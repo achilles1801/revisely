@@ -1,0 +1,44 @@
+# The beginner's "Which surahs do you know?" (Revisely Dev; `e2e/beginner-path` turns it on here): Al-Fatihah, then
+# An-Nas back to Al-Fil, "I don't know any yet" or "Continue", and "Choose from all 114", the classic picker on the same
+# choice, by the ayah, with what it adds under "Also chosen". Light, then dark from a relaunch (setup has no way to
+# Settings: `e2e/theme` sets the next launch's). It looks; the scenarios test the rules (beginnerPath.scenario.tsx). Its
+# screenshots are the run's artifacts (25-beginner-<screen>-<theme>). It ends at setup's next question: a beginner's Home
+# is drawn with Home's ring, which E2E builds keep off.
+# Rules (BEHAVIOUR.md): BEGIN-1, BEGIN-9
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/launch.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+- runFlow: ../subflows/signup.yaml
+- assertVisible:
+    id: welcome
+- openLink:
+    link: revisely://e2e/beginner-path?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/beginner-picker-screens.yaml
+    env:
+      THEME: light
+      SAVE: "no"
+# Dark from the next launch; the link's switch is the app's memory, so it goes again after the relaunch.
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: welcome
+    timeout: 30000
+- openLink:
+    link: revisely://e2e/beginner-path?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/beginner-picker-screens.yaml
+    env:
+      THEME: dark
+      SAVE: "yes"

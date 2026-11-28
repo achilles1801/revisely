@@ -35,7 +35,7 @@ import { describePageRange } from '../lib/passages';
 import { PageStatus } from '../lib/memorizationChanges';
 import { arabicLabelLines } from '../lib/platformUi';
 import { t } from '../i18n';
-import { useMemorizationToggles } from './memorization/useMemorizationToggles';
+import { checkStateOf, useMemorizationToggles } from './memorization/useMemorizationToggles';
 
 if (
   Platform.OS === 'android' &&
@@ -45,6 +45,30 @@ if (
 }
 
 export type BrowserMode = 'chapter' | 'juz' | 'hizb';
+
+/**
+ * Marking by the ayah instead of by the page (a beginner's setup, BEGIN-9): the parent's own choice and toggles, and a
+ * surah's mark from its own ayahs, so a surah that shares its page (An-Nas, on the last page with Al-Falaq and Al-Ikhlas)
+ * shows as itself and never ticks the others. Everyone else marks by the page, as before.
+ */
+export interface ByAyahToggles {
+  getStatus: (page: number) => PageStatus;
+  countMemorized: (pages: number[]) => number;
+  togglePage: (page: number) => void;
+  toggleSurah: (surah: number, pages: number[]) => void;
+  toggleScope: (pages: number[]) => void;
+  /** A surah's ayahs on these pages (all of them on its own pages): how many are chosen, of how many. */
+  surahShare: (surah: number, pages: number[]) => { chosen: number; total: number };
+}
+
+type SurahShare = ByAyahToggles['surahShare'];
+
+/** A surah row's mark and bar: from its ayahs when marking by the ayah, else from its pages. */
+function surahMark(memorized: number, pages: number, share: { chosen: number; total: number } | undefined) {
+  if (share) return { state: checkStateOf(share.chosen, share.total), progress: share.total > 0 ? share.chosen / share.total : 0 };
+  const state: 'empty' | 'partial' | 'full' = memorized === 0 ? 'empty' : memorized === pages ? 'full' : 'partial';
+  return { state, progress: pages > 0 ? memorized / pages : 0 };
+}
 
 interface MemorizationBrowserProps {
   pages: UserPage[];
@@ -70,6 +94,8 @@ interface MemorizationBrowserProps {
    */
   focusPages?: number[];
   onFocusOffset?: (y: number) => void;
+  /** Marking by the ayah (ByAyahToggles): the page drafts above are then not used. */
+  byAyah?: ByAyahToggles;
 }
 
 /** The surah an entry's pages are mostly in (the earliest on a tie): the one to open at. */
@@ -95,6 +121,7 @@ export function MemorizationBrowser({
   hideMarkToggle = false,
   focusPages,
   onFocusOffset,
+  byAyah,
 }: MemorizationBrowserProps) {
   const focusSurah = useMemo(() => (focusPages && focusPages.length > 0 ? surahOfPages(focusPages) : null), [focusPages]);
   const focusSet = useMemo(() => new Set(focusPages ?? []), [focusPages]);
@@ -120,7 +147,7 @@ export function MemorizationBrowser({
   const [expandedKey, setExpandedKey] = useState<string | null>(focusSurah != null ? `surah-${focusSurah}` : null);
   const [expandedChildKey, setExpandedChildKey] = useState<string | null>(null);
 
-  const { getStatus, countMemorized, togglePage, toggleSurah, toggleScope } = useMemorizationToggles({
+  const byPage = useMemorizationToggles({
     pages,
     pendingChanges,
     onChange,
@@ -128,6 +155,8 @@ export function MemorizationBrowser({
     pendingSurahChanges,
     onSurahChange,
   });
+  const { getStatus, countMemorized, togglePage, toggleSurah, toggleScope } = byAyah ?? byPage;
+  const surahShare = byAyah?.surahShare;
 
   const expand = useCallback((key: string | null) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -167,6 +196,7 @@ export function MemorizationBrowser({
           togglePage={togglePage}
           toggleSurah={toggleSurah}
           getStatus={getStatus}
+          surahShare={surahShare}
           focusSurah={focusSurah}
           focusSet={focusSet}
           onFocusRowLayout={setRowY}
@@ -184,6 +214,7 @@ export function MemorizationBrowser({
           toggleSurah={toggleSurah}
           toggleScope={toggleScope}
           getStatus={getStatus}
+          surahShare={surahShare}
         />
       )}
       {mode === 'hizb' && (
@@ -198,6 +229,7 @@ export function MemorizationBrowser({
           toggleSurah={toggleSurah}
           toggleScope={toggleScope}
           getStatus={getStatus}
+          surahShare={surahShare}
         />
       )}
       </View>
@@ -234,6 +266,7 @@ function ChapterList({
   togglePage,
   toggleSurah,
   getStatus,
+  surahShare,
   focusSurah,
   focusSet,
   onFocusRowLayout,
@@ -245,6 +278,7 @@ function ChapterList({
   togglePage: (page: number) => void;
   toggleSurah: (surah: number, pages: number[]) => void;
   getStatus: (page: number) => PageStatus;
+  surahShare?: SurahShare;
   focusSurah?: number | null;
   focusSet?: Set<number>;
   onFocusRowLayout?: (y: number) => void;
@@ -256,13 +290,7 @@ function ChapterList({
         const surahPages = getPagesForSurah(s.number);
         const memorized = countMemorized(surahPages);
         const isExpanded = expandedKey === `surah-${s.number}`;
-        const state: 'empty' | 'partial' | 'full' =
-          memorized === 0
-            ? 'empty'
-            : memorized === surahPages.length
-              ? 'full'
-              : 'partial';
-        const progress = surahPages.length > 0 ? memorized / surahPages.length : 0;
+        const { state, progress } = surahMark(memorized, surahPages.length, surahShare?.(s.number, surahPages));
         return (
           <View
             key={`c-${s.number}`}
@@ -311,6 +339,7 @@ function JuzList({
   toggleSurah,
   toggleScope,
   getStatus,
+  surahShare,
 }: {
   markMode: boolean;
   expandedKey: string | null;
@@ -322,6 +351,7 @@ function JuzList({
   toggleSurah: (surah: number, pages: number[]) => void;
   toggleScope: (pages: number[]) => void;
   getStatus: (page: number) => PageStatus;
+  surahShare?: SurahShare;
 }) {
   const juzes = Array.from({ length: 30 }, (_, i) => i + 1);
   return (
@@ -361,12 +391,7 @@ function JuzList({
                   const sMemorized = countMemorized(s.pagesInJuz);
                   const sExpanded =
                     expandedChildKey === `juz-${juzNumber}-surah-${s.number}`;
-                  const sState: 'empty' | 'partial' | 'full' =
-                    sMemorized === 0
-                      ? 'empty'
-                      : sMemorized === s.pagesInJuz.length
-                        ? 'full'
-                        : 'partial';
+                  const sState = surahMark(sMemorized, s.pagesInJuz.length, surahShare?.(s.number, s.pagesInJuz)).state;
                   return (
                     <View key={`js-${juzNumber}-${s.number}`}>
                       <BaseRow
@@ -418,6 +443,7 @@ function HizbList({
   toggleSurah,
   toggleScope,
   getStatus,
+  surahShare,
 }: {
   markMode: boolean;
   expandedKey: string | null;
@@ -429,6 +455,7 @@ function HizbList({
   toggleSurah: (surah: number, pages: number[]) => void;
   toggleScope: (pages: number[]) => void;
   getStatus: (page: number) => PageStatus;
+  surahShare?: SurahShare;
 }) {
   const hizbs: HizbInfo[] = getAllHizbs();
   return (
@@ -447,6 +474,7 @@ function HizbList({
           toggleSurah={toggleSurah}
           toggleScope={toggleScope}
           getStatus={getStatus}
+          surahShare={surahShare}
         />
       ))}
     </ListGroup>
@@ -465,6 +493,7 @@ function HizbRow({
   toggleSurah,
   toggleScope,
   getStatus,
+  surahShare,
 }: {
   hizb: HizbInfo;
   markMode: boolean;
@@ -477,6 +506,7 @@ function HizbRow({
   toggleSurah: (surah: number, pages: number[]) => void;
   toggleScope: (pages: number[]) => void;
   getStatus: (page: number) => PageStatus;
+  surahShare?: SurahShare;
 }) {
   const hizbPages = useMemo(() => getPagesForHizb(hizb.number), [hizb.number]);
   const startingSurah = useMemo(
@@ -519,12 +549,7 @@ function HizbRow({
             const sMemorized = countMemorized(s.pagesInHizb);
             const sExpanded =
               expandedChildKey === `hizb-${hizb.number}-surah-${s.number}`;
-            const sState: 'empty' | 'partial' | 'full' =
-              sMemorized === 0
-                ? 'empty'
-                : sMemorized === s.pagesInHizb.length
-                  ? 'full'
-                  : 'partial';
+            const sState = surahMark(sMemorized, s.pagesInHizb.length, surahShare?.(s.number, s.pagesInHizb)).state;
             return (
               <View key={`hs-${hizb.number}-${s.number}`}>
                 <BaseRow

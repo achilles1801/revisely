@@ -1,0 +1,164 @@
+# The beginner's "Which surahs do you know?" (BEGIN-1) and the classic picker it opens (BEGIN-9), one pass in the theme
+# on show, from setup's Welcome: the three answers, the eleven with nothing ticked, three ticked (the top, then the end),
+# the classic picker with Al-Mulk ticked in it, and Al-Mulk under "Also chosen". With SAVE yes, Continue and setup's
+# next question; otherwise the choice stays on the phone unsaved (a relaunch forgets it).
+#   env THEME: light or dark
+#   env SAVE:  yes or no
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: welcome-begin
+      OPENS: journey-select
+# The beginner's answer shows once `e2e/beginner-path` has landed (the caller sent it): iOS asks "Open in “Revisely”?",
+# on a slow simulator many seconds later. Confirmed whenever it shows; sent again if neither came.
+- repeat:
+    while:
+      notVisible:
+        id: journey-beginner
+    times: 10
+    commands:
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: journey-beginner
+          timeout: 3000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: "Open"
+          commands:
+            - runFlow:
+                when:
+                  notVisible:
+                    id: journey-beginner
+                commands:
+                  - openLink:
+                      link: revisely://e2e/beginner-path?on=1
+                      optional: true
+- assertVisible:
+    id: journey-beginner
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 25-beginner-journey-${THEME}
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: journey-beginner
+      OPENS: beginner-surahs
+- extendedWaitUntil:
+    visible:
+      id: beginner-surahs-continue
+      text: "I don.t know any yet"
+    timeout: 15000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 25-beginner-none-${THEME}
+
+# Al-Fatihah, An-Nas and Al-Falaq.
+- runFlow:
+    file: tick-line.yaml
+    env:
+      ID: beginner-surah-1
+      LINE: beginner-more
+      BEFORE: "Know another surah.*"
+      AFTER: "1 surah chosen.*"
+- runFlow:
+    file: tick-line.yaml
+    env:
+      ID: beginner-surah-114
+      LINE: beginner-more
+      BEFORE: "1 surah chosen.*"
+      AFTER: "2 surahs chosen.*"
+- runFlow:
+    file: tick-line.yaml
+    env:
+      ID: beginner-surah-113
+      LINE: beginner-more
+      BEFORE: "2 surahs chosen.*"
+      AFTER: "3 surahs chosen.*"
+- scrollUntilVisible:
+    element:
+      id: beginner-surahs
+    direction: UP
+    timeout: 30000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 25-beginner-some-${THEME}
+- scrollUntilVisible:
+    element:
+      id: beginner-surah-105
+    direction: DOWN
+    timeout: 90000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 25-beginner-some-end-${THEME}
+
+# "Choose another": the classic picker, the three ticked in it, An-Nas alone on its page.
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: beginner-more
+      OPENS: beginner-all-sheet
+- extendedWaitUntil:
+    visible:
+      id: beginner-all-summary
+      text: "3 surahs chosen"
+    timeout: 10000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 25-beginner-all-${THEME}
+- runFlow:
+    file: tick-line.yaml
+    env:
+      ID: surah-67-check
+      LINE: beginner-all-summary
+      BEFORE: "3 surahs chosen"
+      AFTER: "4 surahs chosen"
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 25-beginner-all-mulk-${THEME}
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: beginner-all-done
+      OPENS: beginner-also-title
+- extendedWaitUntil:
+    notVisible:
+      id: beginner-all-sheet
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: beginner-also-67
+    direction: DOWN
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: beginner-more
+      text: "4 surahs chosen.*"
+    timeout: 5000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 25-beginner-also-${THEME}
+
+- runFlow:
+    when:
+      true: ${SAVE == 'yes'}
+    commands:
+      - runFlow:
+          file: tap-to-open.yaml
+          env:
+            ID: beginner-surahs-continue
+            OPENS: day-start
+      - runFlow:
+          file: shot.yaml
+          env:
+            NAME: 25-beginner-next-${THEME}

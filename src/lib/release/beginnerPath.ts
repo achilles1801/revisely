@@ -8,6 +8,7 @@
 // with PATH-1's and BEGIN-*'s lines moving from Revo's Dev guide to the main guide, and the store app's onboarding E2E
 // flows and baselines gaining the third answer.
 
+import { useEffect, useReducer } from 'react';
 import { isDevVariant } from '../variant';
 import { homeRingEnabled } from './homeRing';
 
@@ -28,7 +29,24 @@ export function beginnerPathEnabled(): boolean {
   if (forTests !== undefined) return forTests;
   // Under Jest only where a test turns it on, so every other test runs today's setup and Home unchanged.
   if (process.env.NODE_ENV === 'test') return BEGINNER_PATH_RELEASED;
-  // E2E builds keep today's two answers (their flows and screenshots), until the beginner path has flows of its own.
-  if (process.env.EXPO_PUBLIC_E2E === '1') return false;
+  // E2E builds keep today's two answers (their flows and screenshots); 25-beginner-picker's link turns it on for setup.
+  if (process.env.EXPO_PUBLIC_E2E === '1') {
+    return (require('../e2e/beginnerPath') as typeof import('../e2e/beginnerPath')).e2eBeginnerPathOn();
+  }
   return (BEGINNER_PATH_RELEASED || isDevVariant()) && homeRingEnabled();
+}
+
+/**
+ * Draws setup's first question again when an E2E build's link turns the beginner path on while it shows (iOS asks "Open
+ * in Revisely?" first, on a slow simulator late). Elsewhere it does nothing; the screen reads beginnerPathEnabled.
+ */
+export function useBeginnerPathLink(): void {
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  useEffect(
+    () =>
+      process.env.EXPO_PUBLIC_E2E === '1'
+        ? (require('../e2e/beginnerPath') as typeof import('../e2e/beginnerPath')).onBeginnerPathChange(refresh)
+        : undefined,
+    [],
+  );
 }

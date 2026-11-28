@@ -1,4 +1,4 @@
-// The beginner path in Revisely Dev (BEHAVIOUR.md PATH-1, BEGIN-1 to BEGIN-5; Majd, Nov 28 2026: "build C then A -- just
+// The beginner path in Revisely Dev (BEHAVIOUR.md PATH-1, BEGIN-1 to BEGIN-9; Majd, Nov 28 2026: "build C then A -- just
 // make sure there's literally no regression anywhere and this whole new "path" is treated completely independent of the
 // normal current existing path"). Setup's "None yet, or a few surahs" leads to the beginner's own setup and Home; today's
 // answers, and every account set up before, stay on today's path, exactly as they were.
@@ -15,6 +15,7 @@ import { holdFrom, installQuranEnc, releaseHeld, resetQuranEnc, serveWhole } fro
 import { setPhoneFolder } from '../harness/fileSystem';
 import { Home, Onboarding, flatText, onboardingFlow } from '../harness/screens';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
+import { memorizedSurahs, type PageMemorization } from '../../../src/lib/memorizedAyahs';
 
 // Revisely Dev's Home: v3 with the ring, which the beginner's Home is drawn with. The beginner path's switch can be turned
 // off, as the store app has it.
@@ -77,6 +78,7 @@ function devHome(mods: Booted): ReactElement {
 // The ring is a picture to VoiceOver (HOME-10): its figures are looked for among hidden elements too.
 const HIDDEN = { includeHiddenElements: true };
 const has = (app: OpenApp, testID: string) => app.screen.queryByTestId(testID, HIDDEN) != null;
+const checked = (app: OpenApp, testID: string) => app.screen.queryByTestId(testID, HIDDEN)?.props.accessibilityState?.checked;
 const text = (app: OpenApp, testID: string) => {
   const el = app.screen.queryByTestId(testID, HIDDEN);
   return el ? flatText(el).replace(/[ ‑]/g, (c) => (c === ' ' ? ' ' : '-')) : null;
@@ -92,8 +94,11 @@ async function tap(app: OpenApp, testID: string): Promise<void> {
 
 const route = (app: OpenApp) => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation.current.getCurrentRoute();
 
-/** A new account through the real setup, from the welcome, with today's answers or the beginner's. */
-async function setUp(how: { beginner: number[] } | 'part'): Promise<{ phone: Phone; app: OpenApp; email: string }> {
+/**
+ * A new account through the real setup, from the welcome, with today's answers or the beginner's: the short list's ticks,
+ * then `also` (testIDs in the classic picker, "Choose from all 114", BEGIN-9) pressed in order.
+ */
+async function setUp(how: { beginner: number[]; also?: string[] } | 'part'): Promise<{ phone: Phone; app: OpenApp; email: string }> {
   setZone(ZONES.london);
   setNow(`${DAY} 08:00`);
   const email = newEmail();
@@ -116,6 +121,15 @@ async function setUp(how: { beginner: number[] } | 'part'): Promise<{ phone: Pho
     await flow.press('journey-beginner');
     await flow.reach('beginner-surahs');
     for (const sura of how.beginner) await flow.press(`beginner-surah-${sura}`);
+    if (how.also) {
+      await flow.press('beginner-more');
+      await flow.reach('beginner-all-sheet');
+      for (const id of how.also) {
+        await flow.reach(id);
+        await flow.press(id);
+      }
+      await flow.press('beginner-all-done');
+    }
     await flow.press('beginner-surahs-continue');
   }
   await flow.reach('day-start');
@@ -128,6 +142,40 @@ async function setUp(how: { beginner: number[] } | 'part'): Promise<{ phone: Pho
   ramadanIntroSeen(phone);
   return { phone, app, email };
 }
+
+/** A new account in setup, at the beginner's "Which surahs do you know?". */
+async function toThePicker(): Promise<{ app: OpenApp; flow: Onboarding }> {
+  setZone(ZONES.london);
+  setNow(`${DAY} 08:00`);
+  const email = newEmail();
+  createAccountPartWay(email, 'scenario-password', 604);
+  const phone = new Phone('phone');
+  const app = await phone.open(onboardingFlow);
+  await app.act(() => app.auth.signIn(email, 'scenario-password'));
+  await app.until(() => app.app.pages.length === 604, 'the pages');
+  const flow = new Onboarding(app);
+  await flow.press('welcome-begin');
+  await flow.reach('journey-select');
+  // One answer a path: the beginner's first, today's two under it.
+  expect(['journey-beginner', 'journey-part', 'journey-all'].map((id) => has(app, id))).toEqual([true, true, true]);
+  expect(text(app, 'journey-beginner')).toContain('None yet, or a few surahs');
+  await flow.press('journey-beginner');
+  await flow.reach('beginner-surahs');
+  return { app, flow };
+}
+
+/** The rest of the beginner's setup from the list: Continue, the day at midnight, no reminder. */
+async function finish(app: OpenApp, flow: Onboarding): Promise<void> {
+  await flow.press('beginner-surahs-continue');
+  await flow.reach('day-start');
+  await flow.press('day-midnight');
+  await flow.reach('reminder');
+  await flow.press('reminder-off');
+  await app.until(() => app.app.onboardingComplete, 'onboarding to complete');
+  await app.untilSynced();
+}
+
+const knownSurahs = (pages: readonly PageMemorization[]) => memorizedSurahs(pages);
 
 /** An account made as the app makes one, with these pages memorized, on the beginner path or not. */
 async function account(memorized: number[], beginner: boolean): Promise<Phone> {
@@ -161,7 +209,7 @@ function expectTodaysHome(app: OpenApp): void {
 
 describe('the beginner path (Revisely Dev)', () => {
   it('[PATH-1] [BEGIN-1] setup’s third answer: the short surahs (none is fine), the day’s start, the reminder; it saves the surahs by the ayah, 10 pages a day and the path', async () => {
-    // Set up with none ticked first; a second account ticks three.
+    // Set up with none ticked first ("I don't know any yet"); a second account ticks three.
     const { app, email } = await setUp({ beginner: [] });
     expect(app.app.user).toMatchObject({ path: 'beginner', dailyPageCapacity: 10, scheduleMode: 'pages' });
     expect(app.app.pages.filter((p) => p.status !== 'not_memorized')).toEqual([]);
@@ -180,36 +228,121 @@ describe('the beginner path (Revisely Dev)', () => {
     await second.app.close();
   });
 
-  it('[BEGIN-1] the beginner’s questions: three answers first, none chosen still goes on, then four steps in all', async () => {
-    setZone(ZONES.london);
-    setNow(`${DAY} 08:00`);
-    const email = newEmail();
-    createAccountPartWay(email, 'scenario-password', 604);
-    const phone = new Phone('phone');
-    const app = await phone.open(onboardingFlow);
-    await app.act(() => app.auth.signIn(email, 'scenario-password'));
-    await app.until(() => app.app.pages.length === 604, 'the pages');
-    const flow = new Onboarding(app);
-    await flow.press('welcome-begin');
-    await flow.reach('journey-select');
-    // One answer a path: the beginner's first, today's two under it.
-    expect(['journey-beginner', 'journey-part', 'journey-all'].map((id) => has(app, id))).toEqual([true, true, true]);
-    expect(text(app, 'journey-beginner')).toContain('None yet, or a few surahs');
-    await flow.press('journey-beginner');
-    await flow.reach('beginner-surahs');
-    // The path's 38 surahs, Al-Fatihah then An-Nas back to An-Naba; four steps.
-    expect(has(app, 'beginner-surah-1') && has(app, 'beginner-surah-114') && has(app, 'beginner-surah-78')).toBe(true);
-    expect(has(app, 'beginner-surah-77')).toBe(false);
+  it('[BEGIN-1] the beginner’s questions: three answers first; Al-Fatihah then An-Nas back to Al-Fil; I don’t know any yet, or Continue', async () => {
+    const { app, flow } = await toThePicker();
+    // Eleven: Al-Fatihah, then An-Nas back to Al-Fil, and nothing past them; four steps.
+    expect(['1', '114', '113', '112', '111', '110', '109', '108', '107', '106', '105'].every((s) => has(app, `beginner-surah-${s}`))).toBe(true);
+    expect([has(app, 'beginner-surah-104'), has(app, 'beginner-surah-78'), has(app, 'beginner-also-title')]).toEqual([false, false, false]);
     const steps = app.mods.rtl.within(app.screen.getByTestId('beginner-surahs'));
     expect([steps.queryByTestId('step-4') != null, steps.queryByTestId('step-5') != null]).toEqual([true, false]);
-    expect(text(app, 'beginner-surahs-summary')).toBe('None yet? That’s fine. You’ll start with Al-Fatihah.');
+    // Nothing ticked: "Know another surah? Choose from all 114", and the button goes on all the same.
+    expect(text(app, 'beginner-more')).toBe('Know another surah? Choose from all 114');
+    expect(text(app, 'beginner-surahs-continue')).toBe('I don’t know any yet');
     expect(app.screen.getByTestId('beginner-surahs-continue').props.accessibilityState?.disabled).not.toBe(true);
+    // One ticked: "1 surah chosen · Choose another", and Continue.
     await flow.press('beginner-surah-112');
     expect(text(app, 'beginner-surahs-summary')).toBe('1 surah chosen');
+    expect(text(app, 'beginner-more')).toBe('1 surah chosen · Choose another');
+    expect(text(app, 'beginner-surahs-continue')).toBe('Continue');
+    // Taken off again: back to the first words.
     await flow.press('beginner-surah-112');
-    // "Choose by juz" is today's juz grid: today's path.
-    await flow.press('beginner-by-juz');
-    await flow.reach('juz-selection');
+    expect(text(app, 'beginner-surahs-continue')).toBe('I don’t know any yet');
+    await flow.press('beginner-surahs-continue');
+    await flow.reach('day-start');
+    await app.close();
+  });
+
+  it('[BEGIN-1] all eleven: Al-Fatihah’s page, the last three pages whole, and Al-Fil by its ayahs on its page', async () => {
+    const { app } = await setUp({ beginner: [1, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105] });
+    const status = (n: number) => app.app.pages.find((p) => p.pageNumber === n)!;
+    expect([1, 602, 603, 604].map((n) => status(n).status)).toEqual(['memorized', 'memorized', 'memorized', 'memorized']);
+    // Al-Fil shares its page with Al-Asr and Al-Humazah: only its five ayahs.
+    expect(status(601)).toMatchObject({ status: 'in_progress', verses: [1, 2, 3, 4, 5].map((a) => 105000 + a) });
+    expect(app.app.pages.filter((p) => p.status !== 'not_memorized').map((p) => p.pageNumber)).toEqual([1, 601, 602, 603, 604]);
+    await app.close();
+  });
+
+  it('[BEGIN-9] Choose from all 114 is the classic picker: Al-Mulk there saves by the ayah with the list’s ticks, and shows under Also chosen', async () => {
+    const { app, flow } = await toThePicker();
+    await flow.press('beginner-surah-1');
+    await flow.press('beginner-surah-114');
+    await flow.press('beginner-more');
+    await flow.reach('beginner-all-sheet');
+    // The store app's picker: surahs, juz and hizb, with the list's ticks in it, An-Nas alone on its page.
+    expect(['browser-modes', 'surah-2-check', 'surah-67-check'].every((id) => has(app, id))).toBe(true);
+    expect(['surah-1-check', 'surah-114-check', 'surah-113-check', 'surah-112-check'].map((id) => checked(app, id))).toEqual([true, true, false, false]);
+    await flow.press('surah-67-check');
+    expect(text(app, 'beginner-all-summary')).toBe('3 surahs chosen');
+    await flow.press('beginner-all-done');
+    await app.until(() => has(app, 'beginner-also-67'), 'Al-Mulk under Also chosen');
+    expect(text(app, 'beginner-also-title')).toBe('Also chosen');
+    expect(checked(app, 'beginner-also-67')).toBe(true);
+    expect(text(app, 'beginner-also-67-count')).toBe('30 ayahs');
+    expect(text(app, 'beginner-more')).toBe('3 surahs chosen · Choose another');
+    await finish(app, flow);
+    // Al-Fatihah's page, An-Nas by its ayahs, Al-Mulk by its ayahs (its last page shared with Al-Qalam).
+    expect(knownSurahs(app.app.pages)).toEqual([1, 67, 114]);
+    expect(app.app.pages.find((p) => p.pageNumber === 562)?.status).toBe('memorized');
+    expect(app.app.pages.find((p) => p.pageNumber === 564)?.status).toBe('in_progress');
+    expect(await listServerDocs(`users/${app.uid}/memorizations`)).toEqual([]);
+    await app.close();
+  });
+
+  it('[BEGIN-9] back and forth: a pick in either list shows in the other, and taken off in either is off in both', async () => {
+    const { app, flow } = await toThePicker();
+    await flow.press('beginner-surah-114');
+    await flow.press('beginner-surah-112');
+    // Off in the picker: off on the list.
+    await flow.press('beginner-more');
+    await flow.reach('surah-114-check');
+    await flow.press('surah-114-check');
+    // On in the picker: on on the list (Al-Falaq, on the same page as the two).
+    await flow.press('surah-113-check');
+    await flow.press('beginner-all-done');
+    await app.until(() => checked(app, 'beginner-surah-113') === true, 'Al-Falaq ticked on the list');
+    expect([checked(app, 'beginner-surah-114'), checked(app, 'beginner-surah-112')]).toEqual([false, true]);
+    // Off on the list: off in the picker.
+    await flow.press('beginner-surah-113');
+    await flow.press('beginner-more');
+    await flow.reach('surah-113-check');
+    expect(['surah-114-check', 'surah-113-check', 'surah-112-check'].map((id) => checked(app, id))).toEqual([false, false, true]);
+    // Al-Kahf on, then off again, in the picker: listed under Also chosen only while chosen when it closes.
+    await flow.press('surah-18-check');
+    await flow.press('surah-18-check');
+    await flow.press('beginner-all-done');
+    expect(has(app, 'beginner-also-18')).toBe(false);
+    expect(text(app, 'beginner-more')).toBe('1 surah chosen · Choose another');
+    await finish(app, flow);
+    expect(knownSurahs(app.app.pages)).toEqual([112]);
+    await app.close();
+  });
+
+  it('[BEGIN-9] a juz in the picker: every surah of it on the list or under Also chosen, a part of one counted by its ayahs', async () => {
+    const { app, flow } = await toThePicker();
+    await flow.press('beginner-more');
+    await flow.reach('browser-modes');
+    await flow.press('pill-juz');
+    await flow.reach('juz-30-check');
+    await flow.press('juz-30-check');
+    // Juz 1 is Al-Fatihah and Al-Baqarah to its 141st ayah.
+    await flow.press('juz-1-check');
+    await flow.press('beginner-all-done');
+    await app.until(() => has(app, 'beginner-also-78'), 'Juz 30 under Also chosen');
+    // The ten of Juz 30 on the list ticked (and Al-Fatihah, by Juz 1); the rest of Juz 30 under Also chosen.
+    for (const s of [1, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105]) expect([s, checked(app, `beginner-surah-${s}`)]).toEqual([s, true]);
+    for (let s = 78; s <= 104; s++) expect([s, checked(app, `beginner-also-${s}`)]).toEqual([s, true]);
+    expect(checked(app, 'beginner-also-2')).toBe('mixed');
+    expect(text(app, 'beginner-also-2-count')).toBe('141 of 286 ayahs');
+    expect(text(app, 'beginner-surahs-summary')).toBe('39 surahs chosen');
+    // Al-Baqarah whole from its row: then all of it.
+    await flow.press('beginner-also-2');
+    expect(checked(app, 'beginner-also-2')).toBe(true);
+    await flow.press('beginner-also-2');
+    // Off from its row stays listed, unticked, until the picker next closes.
+    expect([has(app, 'beginner-also-2'), checked(app, 'beginner-also-2')]).toEqual([true, false]);
+    await finish(app, flow);
+    expect(app.app.pages.filter((p) => p.status === 'memorized').map((p) => p.pageNumber)).toEqual([1, ...Array.from({ length: 23 }, (_, i) => 582 + i)]);
+    expect(knownSurahs(app.app.pages)).toEqual([1, ...Array.from({ length: 37 }, (_, i) => 78 + i)]);
     await app.close();
   });
 

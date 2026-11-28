@@ -98,10 +98,15 @@ on:
         type: string
         default: ''
       device:
-        description: The iPhone for iOS flows. pro (as CI and nightly) or se (iPhone SE, 3rd generation; screenshots kept, not compared with the Pro's baselines)
+        description: The iPhone for iOS flows. pro (as CI and nightly), se (iPhone SE, 3rd generation) or promax (a Pro Max, Majd's phone's size); screenshots off the Pro are kept, not compared with its baselines
         type: choice
-        options: [pro, se]
+        options: [pro, se, promax]
         default: pro
+      text:
+        description: The iOS Simulator's text size. default, or largest (Dynamic Type's largest, AX5; screenshots kept, not compared with the baselines)
+        type: choice
+        options: [default, largest]
+        default: default
 
 permissions:
   contents: read
@@ -490,6 +495,10 @@ jobs:
             TYPE=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.productFamily == "iPhone") | .identifier] | map(select(test("iPhone-SE-3rd-generation$"))) | last // empty')
             [ -n "$TYPE" ] || { echo "::error::This image has no iPhone SE (3rd generation) simulator."; exit 1; }
             echo "::notice::iPhone SE run: its screenshots are kept, and not compared with the Pro's baselines."
+          elif [ "$DEVICE" = promax ]; then
+            TYPE=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.productFamily == "iPhone") | .identifier] | map(select(test("iPhone-1[6-9]-Pro-Max$"))) | last // empty')
+            [ -n "$TYPE" ] || { echo "::error::This image has no iPhone Pro Max simulator."; exit 1; }
+            echo "::notice::iPhone Pro Max run: its screenshots are kept, and not compared with the Pro's baselines."
           else
             TYPE=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.productFamily == "iPhone") | .identifier] | map(select(test("iPhone-1[6-9]-Pro$"))) | last // empty')
             [ -n "$TYPE" ] || TYPE=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.productFamily == "iPhone")] | last | .identifier')
@@ -627,6 +636,7 @@ jobs:
         if: matrix.shard.flows != ''
         env:
           UDID: ${{ steps.sim.outputs.udid }}
+          TEXT: ${{ github.event_name == 'workflow_dispatch' && inputs.text || 'default' }}
         run: |
           xcrun simctl bootstatus "$UDID" -b
           # The simulator's push service (apsd) can't reach Apple from these runners and
@@ -637,6 +647,11 @@ jobs:
           # phone only). The app's long stalls after a server answer remain without it.
           xcrun simctl spawn "$UDID" launchctl bootout system/com.apple.apsd 2>/dev/null ||
             echo "::warning::Couldn't switch off the simulator's push service (apsd)"
+          # A run by hand at the largest text (text: largest), for checking screens at Dynamic Type's largest size.
+          if [ "$TEXT" = largest ]; then
+            xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large
+            echo "::notice::Text at Dynamic Type's largest (AX5): screenshots kept, not compared with the baselines."
+          fi
           xcrun simctl install "$UDID" .maestro/build/Revisely.app
 
       - name: Run the flows
@@ -708,10 +723,11 @@ jobs:
       # The screenshots against the approved baselines (.maestro/baselines/ios/,
       # .maestro/README.md "Screenshots"): a changed screen fails the job, with a
       # board of it in the artifact below; one with no baseline yet is only reported.
-      # Not on an iPhone SE (device: se): the baselines are the Pro's size.
+      # Not on an iPhone SE or a Pro Max (device: se, promax), nor at the largest text: the baselines are the Pro's, at
+      # the usual size.
       - name: Compare the screenshots
         id: visual
-        if: ${{ always() && !(github.event_name == 'workflow_dispatch' && inputs.device == 'se') && (steps.flows.outcome == 'success' || steps.flows.outcome == 'failure') }}
+        if: ${{ always() && !(github.event_name == 'workflow_dispatch' && (inputs.device == 'se' || inputs.device == 'promax' || inputs.text == 'largest')) && (steps.flows.outcome == 'success' || steps.flows.outcome == 'failure') }}
         run: |
           npm ci --prefix .maestro/visual --no-audit --no-fund --loglevel=error
           (cd .maestro/visual && node --test --test-reporter=dot)
