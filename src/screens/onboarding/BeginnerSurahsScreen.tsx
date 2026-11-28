@@ -44,10 +44,14 @@ function MoreLine({ lead, action, strong, onPress }: { lead: string; action: str
       style={styles.more}
       testID="beginner-more"
     >
-      <Text style={[typeV2.body, styles.center]} maxFontSizeMultiplier={SURAH_ROW_MAX_SCALE}>
-        <Text style={{ color: strong ? palette.text : palette.secondary }} testID="beginner-surahs-summary">
-          {lead}
-        </Text>
+      {/* The theme's colour on the whole line: the dot between its parts is the line's own text (in dark it was drawn
+          black on black). */}
+      <Text
+        style={[typeV2.body, styles.center, { color: strong ? palette.text : palette.secondary }]}
+        maxFontSizeMultiplier={SURAH_ROW_MAX_SCALE}
+        testID="beginner-more-line"
+      >
+        <Text testID="beginner-surahs-summary">{lead}</Text>
         {strong ? `${NBSP}·${NBSP}` : NBSP}
         {/* Held together, so the action never starts a line alone. */}
         <Text style={[styles.action, { color: palette.accentText }]} testID="beginner-more-action">

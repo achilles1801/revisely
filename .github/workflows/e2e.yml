@@ -192,6 +192,8 @@ jobs:
           IOS_SET: ${{ inputs.ios }}
           ANDROID_SET: ${{ inputs.android }}
           PLATFORM: ${{ inputs.platform }}
+          DEVICE: ${{ inputs.device }}
+          TEXT: ${{ inputs.text }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
@@ -257,8 +259,9 @@ jobs:
           fi
           # By hand: iOS jobs the same commit already has running (another run by hand, a
           # PR's or develop's run, the nightly one) aren't started twice; macOS runners
-          # are five at a time.
-          if [ "$EVENT" = workflow_dispatch ] && [ "$ios" != '[]' ]; then
+          # are five at a time. Not for another iPhone or text size (device, text): that is
+          # another job, which the runs on the Pro at the usual size can't stand in for.
+          if [ "$EVENT" = workflow_dispatch ] && [ "$ios" != '[]' ] && [ "${DEVICE:-pro}" = pro ] && [ "${TEXT:-default}" = default ]; then
             running=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=50" --jq ".workflow_runs[] | select(.id != $RUN_ID) | select(.status == \"in_progress\" or .status == \"queued\" or .status == \"waiting\") | .id" 2>/dev/null || true)
             busy=""
             for r in $running; do

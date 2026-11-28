@@ -89,11 +89,12 @@ appId: com.revisionbuddy.app
     file: shot.yaml
     env:
       NAME: 25-beginner-some-${THEME}
-- scrollUntilVisible:
-    element:
-      id: beginner-surah-105
-    direction: DOWN
-    timeout: 90000
+# To the list's end. Swipes, counted: a row under the foot counts as visible to Maestro (it is inside the screen), so
+# scrollUntilVisible wouldn't move. Past the end, a swipe does nothing.
+- repeat:
+    times: 6
+    commands:
+      - scroll
 - runFlow:
     file: shot.yaml
     env:
@@ -114,6 +115,14 @@ appId: com.revisionbuddy.app
     file: shot.yaml
     env:
       NAME: 25-beginner-all-${THEME}
+# Al-Mulk to the sheet's middle first: a row under its pinned foot counts as visible to Maestro, and a tap there would
+# land on Done.
+- scrollUntilVisible:
+    element:
+      id: surah-67-check
+    direction: DOWN
+    centerElement: true
+    timeout: 120000
 - runFlow:
     file: tick-line.yaml
     env:
@@ -134,11 +143,13 @@ appId: com.revisionbuddy.app
     notVisible:
       id: beginner-all-sheet
     timeout: 10000
-- scrollUntilVisible:
-    element:
-      id: beginner-also-67
-    direction: DOWN
-    timeout: 60000
+# To the end, where "Also chosen" is (swipes, counted, as above).
+- repeat:
+    times: 6
+    commands:
+      - scroll
+- assertVisible:
+    id: beginner-also-67
 - extendedWaitUntil:
     visible:
       id: beginner-more

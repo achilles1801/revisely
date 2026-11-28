@@ -244,6 +244,10 @@ describe('the beginner path (Revisely Dev)', () => {
     expect(text(app, 'beginner-surahs-summary')).toBe('1 surah chosen');
     expect(text(app, 'beginner-more')).toBe('1 surah chosen · Choose another');
     expect(text(app, 'beginner-surahs-continue')).toBe('Continue');
+    // The whole line in the theme's colour, the dot between its parts too (in dark it was drawn black on black).
+    const { paletteV2 } = app.mods.require<any>('src/theme/v2');
+    const line = app.mods.require<any>('react-native').StyleSheet.flatten(app.screen.getByTestId('beginner-more-line').props.style);
+    expect([paletteV2(false, 'indigo').text, paletteV2(true, 'indigo').text]).toContain(line.color);
     // Taken off again: back to the first words.
     await flow.press('beginner-surah-112');
     expect(text(app, 'beginner-surahs-continue')).toBe('I don’t know any yet');
