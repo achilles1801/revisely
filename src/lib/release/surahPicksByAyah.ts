@@ -25,7 +25,7 @@ export function surahPicksByAyahEnabled(): boolean {
   // Under Jest only where a test turns it on, so every other test keeps the pickers by the page, as the store app has them.
   if (process.env.NODE_ENV === 'test') return SURAH_PICKS_BY_AYAH_RELEASED;
   // E2E builds keep the pickers' flows and screenshots by the page; 26-memorized-by-ayah's link turns it on.
-  if (process.env.EXPO_PUBLIC_E2E === '1') {
+  if (process.env.EXPO_PUBLIC_E2E === '1' && !isDevVariant()) {
     return (require('../e2e/surahPicks') as typeof import('../e2e/surahPicks')).e2eSurahPicksOn();
   }
   return SURAH_PICKS_BY_AYAH_RELEASED || isDevVariant();

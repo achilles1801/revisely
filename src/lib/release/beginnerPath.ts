@@ -30,7 +30,7 @@ export function beginnerPathEnabled(): boolean {
   // Under Jest only where a test turns it on, so every other test runs today's setup and Home unchanged.
   if (process.env.NODE_ENV === 'test') return BEGINNER_PATH_RELEASED;
   // E2E builds keep today's two answers (their flows and screenshots); 25-beginner-picker's link turns it on for setup.
-  if (process.env.EXPO_PUBLIC_E2E === '1') {
+  if (process.env.EXPO_PUBLIC_E2E === '1' && !isDevVariant()) {
     return (require('../e2e/beginnerPath') as typeof import('../e2e/beginnerPath')).e2eBeginnerPathOn();
   }
   return (BEGINNER_PATH_RELEASED || isDevVariant()) && homeRingEnabled();

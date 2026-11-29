@@ -1,0 +1,163 @@
+# Throwaway: boards 5, 6, 7, 16 and the calendar.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "1"
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "activity-${THEME}"
+- swipe:
+    start: "50%,78%"
+    end: "50%,25%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "activity-s1-${THEME}"
+- swipe:
+    start: "50%,78%"
+    end: "50%,25%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "activity-s2-${THEME}"
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "2"
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "month-${THEME}"
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "3"
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "day-${THEME}"
+- swipe:
+    start: "50%,78%"
+    end: "50%,25%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "day-s1-${THEME}"
+- swipe:
+    start: "50%,78%"
+    end: "50%,25%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "day-s2-${THEME}"
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "4"
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "all-${THEME}"
+- swipe:
+    start: "50%,78%"
+    end: "50%,25%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "all-s1-${THEME}"
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "5"
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "weak-${THEME}"
+- swipe:
+    start: "50%,78%"
+    end: "50%,25%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "weak-s1-${THEME}"
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "6"
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "last-${THEME}"
+- tapOn:
+    id: "last-revised-row-surah-58"
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- swipe:
+    start: "50%,78%"
+    end: "50%,25%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "last-s1-${THEME}"
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "7"
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "plan-${THEME}"
+- swipe:
+    start: "50%,78%"
+    end: "50%,25%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "plan-s1-${THEME}"
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "8"
+- tapOn:
+    id: "plan-quota"
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "quota-${THEME}"
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "9"
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "calc-${THEME}"
+- swipe:
+    start: "50%,78%"
+    end: "50%,25%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "calc-s1-${THEME}"
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "10"
+- tapOn:
+    id: "reader-background"
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    text: "Audio options"
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "audio-${THEME}"
+- swipe:
+    start: "50%,78%"
+    end: "50%,25%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "audio-s1-${THEME}"
