@@ -190,7 +190,16 @@ describe('[ACT-44] Recitation’s page over generated takes', () => {
         const cleared = new Set(mems.filter((m) => !m.open && m.attempts.some((a) => !a.right)).map((m) => m.w));
         expect(f.fixed).toBeLessThanOrEqual([...cleared].filter((w) => !openWords.has(w)).length);
         const l = takeLengths(recs, TODAY, window, words);
-        if (l) expect((l.long?.takes ?? 0) + (l.short?.takes ?? 0)).toBe(liveTakes(recs).filter((tk) => tk.day >= from && !tk.unfinished).length);
+        const finished = liveTakes(recs).filter((tk) => tk.day >= from && !tk.unfinished);
+        if (l) expect((l.long?.takes ?? 0) + (l.short?.takes ?? 0)).toBe(finished.length);
+        // "Across 2 or more pages" and "stay on one" are what the two groups are: the pages each take touches.
+        const touches = (tk: (typeof finished)[number]) => new Set(Array.from({ length: Math.abs(tk.to - tk.from) + 1 }, (_, i) => words.pageOf(Math.min(tk.from, tk.to) + i))).size;
+        if (l) {
+          expect(l.long?.takes ?? 0).toBe(finished.filter((tk) => touches(tk) >= 2).length);
+          expect(l.short?.takes ?? 0).toBe(finished.filter((tk) => touches(tk) === 1).length);
+        }
+        // Before the word data has loaded, which pages a take touches isn't known: neither is said.
+        expect(takeLengths(recs, TODAY, window, null)).toEqual(l ? expect.objectContaining({ long: null, short: null }) : null);
       }),
       { numRuns: runs(150) },
     );
@@ -266,9 +275,9 @@ describe('[ACT-44] whatever the page shows stays whole, on an SE and a Pro Max, 
     const SAID = new RegExp(
       '^(?:' +
         [
-          'No mistakes when you recite 2 pages or more, and none when you recite less',
-          `No mistakes when you recite 2 pages or more, ${FIGURE} a page when you recite less`,
-          `(?:1 mistake|(?!1 )\\d+(?:\\.\\d)? mistakes|Under 0\\.1 mistakes) a page when you recite 2 pages or more, (?:none|${FIGURE}) when you recite less`,
+          'No mistakes when you recite across 2 or more pages, and none when you stay on one',
+          `No mistakes when you recite across 2 or more pages, ${FIGURE} a page when you stay on one`,
+          `(?:1 mistake|(?!1 )\\d+(?:\\.\\d)? mistakes|Under 0\\.1 mistakes) a page when you recite across 2 or more pages, (?:none|${FIGURE}) when you stay on one`,
         ].join('|') +
         ')\\.$',
     );
@@ -279,7 +288,7 @@ describe('[ACT-44] whatever the page shows stays whole, on an SE and a Pro Max, 
         // Never "0 mistakes", and a slip over many pages never reads as none.
         expect(line).not.toMatch(/(?:^|\s)0 |, 0 /);
         expect(/^No mistakes/.test(line)).toBe(long === 0);
-        expect(/none when you recite less/.test(line)).toBe(short === 0);
+        expect(/none when you stay on one/.test(line)).toBe(short === 0);
         // Your takes' column: beside its 28 pt icon, 12 between. It wraps between words, so a word is what could be cut.
         for (const w of WIDTHS) for (const word of line.split(' ')) expect(textWidth(word, 'meta@13', scale) * WIDE).toBeLessThanOrEqual(inner(w) - 40);
       }),

@@ -62,10 +62,10 @@ export function scoreLine(ins: Pick<RecitationInsights, 'takes' | 'score' | 'ear
 export const perPageTenths = (p: Pick<PerPage, 'mistakes' | 'pages'>): number => Math.round((Math.max(0, p.mistakes) / p.pages) * 10) / 10;
 
 /**
- * Under the figure, for the range's takes of 2 pages or more (RECITE-24; Majd, Nov 22 2026: beside the % "for long
+ * Under the figure, for the range's takes that touch 2 pages or more (RECITE-24; Majd, Nov 22 2026: beside the % "for long
  * recitations", "we should aim to keep it clean"; Nov 29: "reword to make it easier to understand"): "1.2 mistakes a page
- * when you recite 2 pages or more", "No mistakes when …", "Under 0.1 mistakes a page when …" (a mistake or two over many
- * pages never reads as none). Null with no long takes. The words say 2 pages: they change with PER_PAGE_FROM
+ * when you recite across 2 or more pages", "No mistakes when …", "Under 0.1 mistakes a page when …" (a mistake or two over
+ * many pages never reads as none). Across: the pages a take touches, so one of 1½ pages that crosses a page turn counts. Null with no long takes. The words say 2 pages: they change with PER_PAGE_FROM
  * (describe.test pins it).
  */
 export function perPageLine(p: PerPage | null): string | null {

@@ -218,7 +218,7 @@ export function TakeSummarySheet({
   const passage = words && from != null && to != null && to >= from ? passageOf(words, from, to) : '';
   // "Not clear" marks (Majd, Nov 15 2026) and words corrected straight away (RECITE-33) never count, so they come last.
   const mistakes = marks.filter(isMistake).length;
-  // A long take (2 pages or more) says its mistakes per page beside the count, where a % alone hides how many there
+  // A long take (one that touches 2 pages or more) says its mistakes per page beside the count, where a % alone hides how many there
   // were (RECITE-24; Tarteel's "N /pg"; Majd, Nov 22 2026: "we should aim to keep it clean": the summary only, never the
   // bar).
   const perPage = check && words && from != null && to != null ? perPageLabel(mistakes, pagesReached(words, from, to)) : null;

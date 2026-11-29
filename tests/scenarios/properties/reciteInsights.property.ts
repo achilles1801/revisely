@@ -359,7 +359,7 @@ describe('Mistakes a page in long takes: Insights and Revo [RECITE-24]', () => {
       [],
     ).map((r, i) => (r.kind === 'take' && gen[i].unfinished ? { ...r, unfinished: true } : r));
 
-  it('pools the window’s finished takes of 2 pages or more, each from its first word’s page to its last’s, between the takes’ own rates', () => {
+  it('pools the window’s finished takes that touch 2 pages or more, each from its first word’s page to its last’s, between the takes’ own rates', () => {
     fc.assert(
       fc.property(fc.array(longArb, { minLength: 1, maxLength: 8 }), (gen) => {
         const recs = recordsOf(gen);
@@ -383,9 +383,9 @@ describe('Mistakes a page in long takes: Insights and Revo [RECITE-24]', () => {
         expect(pooled).toBeLessThanOrEqual(Math.max(...rates) + 1e-9);
         // Its line: none, under a tenth, or the figure to a tenth; never a page number.
         const line = perPageLine(p)!;
-        if (p.mistakes === 0) expect(line).toBe('No mistakes when you recite 2 pages or more');
-        else if (perPageTenths(p) === 0) expect(line).toBe('Under 0.1 mistakes a page when you recite 2 pages or more');
-        else expect(line).toMatch(new RegExp(`^${perPageTenths(p)} mistakes? a page when you recite 2 pages or more$`));
+        if (p.mistakes === 0) expect(line).toBe('No mistakes when you recite across 2 or more pages');
+        else if (perPageTenths(p) === 0) expect(line).toBe('Under 0.1 mistakes a page when you recite across 2 or more pages');
+        else expect(line).toMatch(new RegExp(`^${perPageTenths(p)} mistakes? a page when you recite across 2 or more pages$`));
         expect(line).not.toMatch(/\bp(?:ages?|p?\.)\s?\d/);
       }),
       { numRuns: 150 },
@@ -424,12 +424,12 @@ describe('Mistakes a page in long takes: Insights and Revo [RECITE-24]', () => {
         expect(c.recitation).toEqual(r);
         const text = recitationText(c.recitation!);
         if (!r.perPage) {
-          expect(text).not.toContain('pages or more');
+          expect(text).not.toContain('or more pages');
           return;
         }
         sent += 1;
         expect(r.perPage).toEqual(recitationInsights(recs, TODAY, 28, words).perPage);
-        expect(text).toContain(`In their takes of 2 pages or more (`);
+        expect(text).toContain(`In their takes across 2 or more pages (`);
         const bad = [
           { ...r.perPage, pages: r.perPage.takes * PER_PAGE_FROM - 1 },
           { ...r.perPage, mistakes: r.mistakes + 1 },
