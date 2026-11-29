@@ -1,4 +1,4 @@
-// The E2E build's link for Home's ring (src/lib/e2e/homeRing.ts; 27-learn-new-surahs.yaml): on and off, read by
+// The E2E build's link for Home's ring (src/lib/e2e/homeRing.ts; 29-learn-new-surahs.yaml): on and off, read by
 // homeRingEnabled in an E2E build only, with Home v3 on.
 
 import { e2eHomeRingOn, handleHomeRingLink } from '../homeRing';

@@ -1,5 +1,5 @@
 // E2E builds only: Home's ring (HOME-10), which is Revisely Dev's until it ships, with Home v3 (which it needs): the beginner's
-// Home is drawn with it (BEGIN-2 to BEGIN-6, 27-learn-new-surahs.yaml). 23-journal-design, 25-beginner-picker and the rest
+// Home is drawn with it (BEGIN-2 to BEGIN-6, 29-learn-new-surahs.yaml). 23-journal-design, 25-beginner-picker and the rest
 // keep today's post, as before. Set before Home v3's link (it redraws Home), which the ring reads as Home draws.
 //
 //   revisely://e2e/home-ring?on=1

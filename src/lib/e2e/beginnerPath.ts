@@ -1,7 +1,7 @@
 // E2E builds only: the beginner path (PATH-1, BEGIN-*), which is Revisely Dev's until it ships. 25-beginner-picker.yaml
 // turns it on to shoot setup's "Which surahs do you know?" and the classic picker it opens (BEGIN-1, BEGIN-9), light and
 // dark. It ends at setup's next question: a beginner's Home is drawn with Home's ring, which E2E builds keep off unless
-// e2e/home-ring turns it on (27-learn-new-surahs).
+// e2e/home-ring turns it on (29-learn-new-surahs).
 //
 //   revisely://e2e/beginner-path?on=1
 

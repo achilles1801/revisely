@@ -8,7 +8,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: shot.yaml
     env:
-      NAME: 27-learn-home-${THEME}
+      NAME: 29-learn-home-${THEME}
 # Settings → Revision: its row is the first level's second, on screen on an SE at the largest text too.
 - runFlow:
     file: tap-to-open.yaml
@@ -23,7 +23,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: shot.yaml
     env:
-      NAME: 27-learn-settings-on-${THEME}
+      NAME: 29-learn-settings-on-${THEME}
 # The question, then Cancel: the switch stays on. A tap on the switch that was lost is made again only while the question
 # hasn't come (a second tap with it up can't reach the switch).
 - retry:
@@ -42,7 +42,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: shot.yaml
     env:
-      NAME: 27-learn-off-ask-${THEME}
+      NAME: 29-learn-off-ask-${THEME}
 - tapOn: "Cancel"
 - extendedWaitUntil:
     notVisible: "Turn off .*Learn new surahs.*"
@@ -74,7 +74,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: shot.yaml
     env:
-      NAME: 27-learn-learned-${THEME}
+      NAME: 29-learn-learned-${THEME}
 - scrollUntilVisible:
     element:
       id: learn-learned-all
@@ -85,7 +85,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: shot.yaml
     env:
-      NAME: 27-learn-learned-end-${THEME}
+      NAME: 29-learn-learned-end-${THEME}
 # Home is today's now: no Learn next, the ring's lines alone.
 - tapOn:
     id: learn-done
@@ -106,7 +106,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: shot.yaml
     env:
-      NAME: 27-learn-home-after-${THEME}
+      NAME: 29-learn-home-after-${THEME}
 # The switch, off with the path done; turned on, the beginner's Home is back (with no Learn next: nothing is left).
 - runFlow:
     file: tap-to-open.yaml
@@ -121,7 +121,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: shot.yaml
     env:
-      NAME: 27-learn-settings-done-${THEME}
+      NAME: 29-learn-settings-done-${THEME}
 - tapOn:
     id: learn-surahs-switch
     retryTapIfNoChange: false
@@ -136,4 +136,4 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: shot.yaml
     env:
-      NAME: 27-learn-home-on-done-${THEME}
+      NAME: 29-learn-home-on-done-${THEME}
