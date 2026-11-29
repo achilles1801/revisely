@@ -712,6 +712,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   button or the swipe, returns to the page you left, as you left it. Before Nov 21 2026 the reader turned to it in
   place, so Back left the reader and lost where you were (Majd: "going back should take me back to that exact page i
   was on").
+- **READ-3.** The player's ▶ (❚❚ while it plays) and the mic beside it are filled in the same colour with the same glyph
+  colour, in light and dark, with every accent, in the reader and a session. Before Nov 29 2026 ▶ took the accent's text
+  colour, which is lighter in dark: Play lavender with a black glyph beside an indigo mic with a white one (Majd's #928
+  pick draws both the same).
 - **REC-1.** A sitting in the reader: ending the timer while a recording runs, or is paused,
   ends both. The recording is saved first, then the timed sitting. One note says what was saved, by
   surah and page, and opens its day: "Saved to today: Al-Mulk, first 2 pages, 41 min · Undo · View". Its
