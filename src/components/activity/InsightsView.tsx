@@ -1500,7 +1500,7 @@ const shiftDays = (day: string, n: number) => {
 /**
  * Weak spots' own page (ACT-39, Revisely Dev): from its point, "Which pages are weak now, and are they getting stronger?".
  * The weak pages now with their trend since the range began, weak and moderate week by week (a tap picks a week), the page
- * rated weak most often, and Revise them first tomorrow. Ask and "See all pages by strength" stay.
+ * rated weak most often, and Revise them first tomorrow. Ask, beside the figure, and "See all pages by strength" stay.
  */
 function WeakSpotsPage({
   data,
@@ -1537,12 +1537,13 @@ function WeakSpotsPage({
         };
   const shown = weeks.find((w) => w.end === picked) ?? weeks[weeks.length - 1];
   return (
-    <Section title={t('activity.insights.weakSpots')} detail="" right={ask} testID="insights-weak-spots">
+    <Section title={t('activity.insights.weakSpots')} detail="" testID="insights-weak-spots">
       <InsightHero
         value={String(count.now)}
         unit={t('activity.insights.weakUnit', { count: count.now })}
         trend={trend}
         line={t('activity.insights.weakLine')}
+        right={ask}
         testID="insights-weak-figure"
       />
       <InsightCard title={t('activity.insights.strengthTitle')} hint={t('activity.insights.tapAWeek')} testID="insights-weak-card">
@@ -1561,17 +1562,17 @@ function WeakSpotsPage({
           }))}
           picked={picked}
           onPick={setPicked}
-          colours={[palette.red, palette.warn]}
+          colours={[palette.red, palette.moderate]}
           testID="insights-weak-chart"
           slotLabel={(before) => weekLabel(shiftDays(weeks[0].end, -7 * before), data.today, weeks.length)}
         />
-        <View style={styles.legend}>
+        <View style={[styles.legend, styles.legendTogether]} testID="insights-weak-legend">
           {[
             { key: 'weak', label: t('activity.insights.weakLegend'), color: palette.red },
-            { key: 'moderate', label: t('activity.insights.moderateLegend'), color: palette.warn },
+            { key: 'moderate', label: t('activity.insights.moderateLegend'), color: palette.moderate },
           ].map((l) => (
             <View key={l.key} style={styles.legendItem}>
-              <View style={[styles.swatch, { backgroundColor: l.color }]} />
+              <View style={[styles.swatch, { backgroundColor: l.color }]} testID={`insights-weak-legend-${l.key}`} />
               <ChromeText style={[typeV2.meta, styles.legendText, { color: palette.secondary }]}>{l.label}</ChromeText>
             </View>
           ))}
@@ -2172,6 +2173,8 @@ const styles = StyleSheet.create({
   // One line across the tiles' width, as the mock (iOS draws 13pt a little wider than the mock did,
   // so the gaps give way first); a narrow phone or large text wraps it.
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 6, rowGap: 4, marginTop: 10 },
+  // Few words: side by side from the start, not at the card's two ends (Weak spots, ACT-39).
+  legendTogether: { justifyContent: 'flex-start', columnGap: 20 },
   legendText: { letterSpacing: -0.08 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   swatch: { width: 10, height: 10, borderRadius: 3 },
