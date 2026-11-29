@@ -50,6 +50,7 @@ import { booksValue } from '../../lib/revo/tafsirBooks';
 import { HELP_ICON } from '../../components/help/HelpButton';
 import { useHelpButtons } from '../../components/help/useHelpButtons';
 import { SETTINGS_NAME_SCALE, SETTINGS_TEXT_SCALE, SettingsRow as Row, useSettingsStacked } from '../../components/settings/SettingsRow';
+import { LearnSurahsRow } from '../../components/settings/LearnSurahsRow';
 import { typography } from '../../theme/typography';
 import { spacing } from '../../theme/spacing';
 import { useApp } from '../../context/AppContext';
@@ -934,21 +935,7 @@ export default function SettingsScreen() {
           <Section>
             {/* Only for an account that started on the beginner path, and still there once off (BEGIN-11). */}
             {beginner.started ? (
-              <View style={v2.iconRow} testID="learn-surahs-row">
-                <SettingIcon name="school-outline" />
-                <View style={v2.iconRowText}>
-                  <Text style={[typeV2.body, { color: palette.text }]}>{t('beginner.setting.title')}</Text>
-                  <Text style={[typeV2.meta, { color: palette.secondary }]} testID="learn-surahs-line">
-                    {beginner.done ? t('beginner.setting.lineDone') : t('beginner.setting.line')}
-                  </Text>
-                </View>
-                <SettingSwitch
-                  value={learnSurahsOn}
-                  onValueChange={handleLearnSurahs}
-                  accessibilityLabel={t('beginner.setting.title')}
-                  testID="learn-surahs-switch"
-                />
-              </View>
+              <LearnSurahsRow on={learnSurahsOn} done={beginner.done} onChange={handleLearnSurahs} />
             ) : null}
             {/* Edit schedule, where people look for settings (Majd, Nov 25 2026: "the most intuitive is to just put it in settings"). */}
             <Row

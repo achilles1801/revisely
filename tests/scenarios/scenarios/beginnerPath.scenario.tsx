@@ -682,7 +682,7 @@ describe('a beginner’s Home switches off by itself, and Learn new surahs turns
     expect(learnSurahs(app)).toEqual({
       shown: true,
       on: false,
-      line: 'You’ve learned every surah on the path. Turned on, Home also shows each ayah’s meaning and how long today takes.',
+      line: 'You’ve learned every surah on the path. Turned on, Home also shows how long today takes and the meaning of today’s ayah.',
     });
     // Nothing was written: the switch is the path's own.
     expect((await getServerDoc(`users/${app.uid}`))?.beginnerHome).toBeUndefined();

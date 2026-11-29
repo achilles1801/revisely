@@ -104,7 +104,7 @@ export const beginner = {
     title: 'Learn new surahs',
     line: 'Home suggests the next short surah to learn, with each ayah’s meaning.',
     /** Under it once every surah on the path is memorized (BEGIN-10). */
-    lineDone: 'You’ve learned every surah on the path. Turned on, Home also shows each ayah’s meaning and how long today takes.',
+    lineDone: 'You’ve learned every surah on the path. Turned on, Home also shows how long today takes and the meaning of today’s ayah.',
     offTitle: 'Turn off “{{setting}}”?',
     offBody: 'Home will show just your revision. Your surahs, plan and history stay as they are. You can turn it back on here, in Settings → Revision.',
     off: 'Turn off',

@@ -9,32 +9,12 @@ appId: com.revisionbuddy.app
     file: shot.yaml
     env:
       NAME: 27-learn-home-${THEME}
-# Settings → Revision: the row first (at the largest text it starts below an SE's screen, as theme.yaml's does).
+# Settings → Revision: its row is the first level's second, on screen on an SE at the largest text too.
 - runFlow:
     file: tap-to-open.yaml
     env:
       ID: open-settings
       OPENS: back
-- runFlow:
-    when:
-      notVisible:
-        id: settings-page-revision
-    commands:
-      - repeat:
-          while:
-            notVisible:
-              id: settings-page-revision
-          times: 12
-          commands:
-            - scroll
-      - scrollUntilVisible:
-          element:
-            id: settings-page-revision
-          direction: DOWN
-          centerElement: true
-          timeout: 60000
-      - waitForAnimationToEnd:
-          timeout: 5000
 - runFlow:
     file: settings-row.yaml
     env:
@@ -118,6 +98,11 @@ appId: com.revisionbuddy.app
     notVisible:
       id: learn-next
     timeout: 10000
+# From Home's top: it keeps where it was scrolled to, which at the largest text is past the ring.
+- tapOn:
+    id: tab-Home
+- waitForAnimationToEnd:
+    timeout: 5000
 - runFlow:
     file: shot.yaml
     env:
@@ -128,26 +113,6 @@ appId: com.revisionbuddy.app
     env:
       ID: open-settings
       OPENS: back
-- runFlow:
-    when:
-      notVisible:
-        id: settings-page-revision
-    commands:
-      - repeat:
-          while:
-            notVisible:
-              id: settings-page-revision
-          times: 12
-          commands:
-            - scroll
-      - scrollUntilVisible:
-          element:
-            id: settings-page-revision
-          direction: DOWN
-          centerElement: true
-          timeout: 60000
-      - waitForAnimationToEnd:
-          timeout: 5000
 - runFlow:
     file: settings-row.yaml
     env:
