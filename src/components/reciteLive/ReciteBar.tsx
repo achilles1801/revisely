@@ -24,6 +24,8 @@ export const BAR_WORDS_MAX_SCALE = Math.max(1, BAR_ROOM / (BAR_WORDS.lineHeight 
 
 /** The gap between the time and what the bar says beside it. */
 const MIDDLE_GAP = 10;
+/** Less room than this is Undo's alone: its button (58 pt) and a word of what it undoes don't both fit (an SE or a Pro, the page hidden). */
+const UNDO_ROOM = 92;
 /** The amber line's dot and its gap where the time stepped aside (tightDot, tightNote). */
 const NOTE_TIGHT = 11;
 /**
@@ -318,7 +320,7 @@ export function ReciteBar({
   const alone = aside ? drawnWords[0]?.text : undefined;
   const size = alone && drawn.text === alone ? wordSize(room.middle - 1, drawn.width) : (BAR_WORDS.fontSize as number);
   // Undo, where it has no room for what it undoes as well: the button alone, a little tighter. Its label says it all.
-  const undoAlone = undo != null && clockAside(room.middle, room.time);
+  const undoAlone = undo != null && room.middle > 0 && room.middle < UNDO_ROOM;
   return (
     <View
       style={[styles.capsule, { backgroundColor: surface.background, borderColor: surface.border }]}
@@ -473,7 +475,7 @@ const styles = StyleSheet.create({
   tall: { alignSelf: 'stretch' },
   undo: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   undoText: { flexShrink: 1 },
-  tightPill: { paddingHorizontal: 6 },
+  tightPill: { paddingHorizontal: 2 },
   // Cut with "…" rather than drawn over the score or ✕.
   result: { flexShrink: 1 },
   note: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
