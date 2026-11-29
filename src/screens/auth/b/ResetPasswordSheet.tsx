@@ -3,7 +3,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { Mark } from '../../../components/v2/Mark';
 import { PillButton } from '../../../components/v2/PillButton';
 import { Sheet } from '../../../components/v2/Sheet';
@@ -12,8 +11,13 @@ import { useTheme } from '../../../context/ThemeContext';
 import { useHaptics } from '../../../design/haptics';
 import { typeV2 } from '../../../theme/v2';
 import { t } from '../../../i18n';
+import { ErrorIcon } from './ErrorIcon';
 import { FieldGroup } from './FieldGroup';
 import { BUTTON_HEIGHT } from './providers';
+
+/** How far the line under the title and an error grow with the phone's text size. The line had no cap (Nov 29 2026). */
+export const MESSAGE_CAP = 1.4; // the sheet's own title's
+export const ERROR_CAP = 1.6;
 
 export function ResetPasswordSheet({ visible, initialEmail, onClose }: { visible: boolean; initialEmail: string; onClose: () => void }) {
   const { palette } = useTheme();
@@ -66,6 +70,7 @@ export function ResetPasswordSheet({ visible, initialEmail, onClose }: { visible
       onClose={close}
       title={sent ? t('auth.b.sentTitle') : t('auth.b.resetTitle')}
       message={sent ? undefined : t('auth.b.resetBody')}
+      messageMaxScale={MESSAGE_CAP}
       headerRule="none"
       keyboard
       testID="reset-sheet"
@@ -104,8 +109,8 @@ export function ResetPasswordSheet({ visible, initialEmail, onClose }: { visible
             />
             {problem ? (
               <View style={styles.problem} accessible accessibilityRole="alert" accessibilityLiveRegion="polite" testID="reset-error">
-                <Ionicons name="alert-circle" size={18} color={palette.red} style={styles.problemIcon} />
-                <Text style={[typeV2.body, styles.problemText, { color: palette.red }]} maxFontSizeMultiplier={1.6} testID="reset-error-text">
+                <ErrorIcon cap={ERROR_CAP} testID="reset-error-icon" />
+                <Text style={[typeV2.body, styles.problemText, { color: palette.red }]} maxFontSizeMultiplier={ERROR_CAP} testID="reset-error-text">
                   {problem}
                 </Text>
               </View>
@@ -123,7 +128,6 @@ const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   sent: { alignItems: 'center', gap: 14, paddingTop: 4 },
   problem: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 12 },
-  problemIcon: { marginTop: 1 },
   problemText: { flex: 1 },
   button: { marginTop: 16, minHeight: BUTTON_HEIGHT, borderRadius: BUTTON_HEIGHT / 2, alignSelf: 'stretch' },
 });

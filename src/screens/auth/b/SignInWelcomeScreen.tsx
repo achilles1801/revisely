@@ -7,7 +7,6 @@
 
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenSafeAreaView } from '../../../components/SafeAreaView';
@@ -18,6 +17,7 @@ import { openWebPage } from '../../../lib/openWebPage';
 import { arabicFullV2, layoutV2, typeV2 } from '../../../theme/v2';
 import { t } from '../../../i18n';
 import type { AuthStackParamList } from '../../../navigation/AuthNavigator';
+import { ErrorIcon } from './ErrorIcon';
 import { AppleButton, EmailButton, GoogleButton, useProviderSignIn } from './providers';
 
 export const TERMS_URL = 'https://revisely.app/terms/';
@@ -69,7 +69,7 @@ export default function SignInWelcomeScreen() {
             accessibilityLabel={t('auth.screen.error', { message: error })}
             testID="signin-error"
           >
-            <Ionicons name="alert-circle" size={18} color={palette.red} style={styles.errorIcon} />
+            <ErrorIcon cap={CAP.foot} testID="signin-error-icon" />
             <Text style={[typeV2.body, styles.errorText, { color: palette.red }]} maxFontSizeMultiplier={CAP.foot} testID="signin-error-text">
               {error}
             </Text>
@@ -108,7 +108,6 @@ const styles = StyleSheet.create({
   line: { maxWidth: 320 },
   foot: { paddingHorizontal: layoutV2.gutter, paddingTop: 8, paddingBottom: 12, gap: 12 },
   error: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  errorIcon: { marginTop: 1 },
   errorText: { flex: 1 },
   terms: { marginTop: 10 },
   termsLink: { fontWeight: '600' },

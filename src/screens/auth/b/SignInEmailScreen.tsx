@@ -10,7 +10,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenSafeAreaView } from '../../../components/SafeAreaView';
@@ -24,6 +23,7 @@ import { layoutV2, typeV2 } from '../../../theme/v2';
 import { t } from '../../../i18n';
 import { backIcon } from '../../../i18n/direction';
 import type { AuthStackParamList } from '../../../navigation/AuthNavigator';
+import { ErrorIcon } from './ErrorIcon';
 import { FieldGroup, type FieldSpec } from './FieldGroup';
 import { BUTTON_HEIGHT } from './providers';
 import { ResetPasswordSheet } from './ResetPasswordSheet';
@@ -221,7 +221,7 @@ export default function SignInEmailScreen() {
               accessibilityLabel={t('auth.screen.error', { message: problem.text })}
               testID="email-error"
             >
-              <Ionicons name="alert-circle" size={18} color={palette.red} style={styles.problemIcon} />
+              <ErrorIcon cap={CAP.line} testID="email-error-icon" />
               <Text style={[typeV2.body, styles.problemText, { color: palette.red }]} maxFontSizeMultiplier={CAP.line} testID="email-error-text">
                 {problem.text}
                 {problem.action ? ' ' : ''}
@@ -288,7 +288,6 @@ const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   hint: { marginTop: 12, marginStart: 4 },
   problem: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 14 },
-  problemIcon: { marginTop: 1 },
   problemCompact: { marginTop: 10 },
   problemText: { flex: 1 },
   submit: { marginTop: 16, minHeight: BUTTON_HEIGHT, borderRadius: BUTTON_HEIGHT / 2 },

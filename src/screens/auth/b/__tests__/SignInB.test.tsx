@@ -435,6 +435,26 @@ describe('[AUTH-5] sign-in B’s Forgot password', () => {
   });
 });
 
+// Arithmetic on the styles, not a layout: how they look is for pictures at each size (CI's Android, Nov 29 2026).
+describe('an error’s icon and the reset sheet’s line at 1, 1.3 and 2 text', () => {
+  it.each([
+    [1, 20, 20],
+    [1.3, 26, 26],
+    [2, 26, 32],
+  ])('at %s: the icon’s box is as tall as its words’ first line, and the sheet’s line is capped', async (scale, page, sheet) => {
+    textSize(scale);
+    await open();
+    await toEmail();
+    await press('email-submit');
+    expect(styleOf('email-error-icon')).toMatchObject({ height: page, justifyContent: 'center' });
+    await press('email-switch');
+    await press('email-forgot');
+    await press('reset-send');
+    expect(styleOf('reset-error-icon')).toMatchObject({ height: sheet, justifyContent: 'center' });
+    expect(screen.getByText('We’ll email you a link to set a new one.').props.maxFontSizeMultiplier).toBe(1.4);
+  });
+});
+
 describe('sign-in B in Arabic', () => {
   it('the welcome and the email page in Arabic: the app’s line «ولو آية», nothing cut', async () => {
     const { i18n } = jest.requireActual('../../../../i18n') as typeof import('../../../../i18n');
