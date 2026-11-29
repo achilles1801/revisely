@@ -13,6 +13,11 @@ appId: com.revisionbuddy.app
     optional: true
     retryTapIfNoChange: false
     waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: "jump-sheet"
+    timeout: 8000
+    optional: true
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: "jump-juz-${THEME}"
@@ -21,6 +26,11 @@ appId: com.revisionbuddy.app
     optional: true
     retryTapIfNoChange: false
     waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: "jump-page-wheel"
+    timeout: 8000
+    optional: true
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: "jump-page-${THEME}"
@@ -36,6 +46,11 @@ appId: com.revisionbuddy.app
     optional: true
     retryTapIfNoChange: false
     waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: "prayer-sheet"
+    timeout: 8000
+    optional: true
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: "prayer-times-${THEME}"
@@ -58,11 +73,21 @@ appId: com.revisionbuddy.app
     optional: true
     retryTapIfNoChange: false
     waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: "prayer-sheet"
+    timeout: 8000
+    optional: true
 - tapOn:
     id: "pill-qibla"
     optional: true
     retryTapIfNoChange: false
     waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: "qibla-body"
+    timeout: 8000
+    optional: true
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: "prayer-qibla-${THEME}"
@@ -85,6 +110,11 @@ appId: com.revisionbuddy.app
     optional: true
     retryTapIfNoChange: false
     waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: "help-topic-home.today"
+    timeout: 8000
+    optional: true
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: "help-home-${THEME}"

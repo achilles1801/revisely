@@ -8,6 +8,7 @@ def go(name, tab, screen=None, params=None, acts=()):
     return {'name': name, 'tab': tab, 'screen': screen, 'params': params, 'acts': list(acts)}
 S = lambda tap, name, *more: {'sheet': tap, 'name': name, 'more': list(more)}   # tap, shot, more…, close
 SC = lambda n: {'scroll': n}                                                   # n swipes, a shot after each
+W = lambda tap, name, seen: {'tap': tap, 'name': name, 'seen': seen}          # tap, until `seen` shows, then shot
 T = lambda tap, name=None: {'tap': tap, 'name': name}                          # tap then shot (no close)
 TX = lambda text, name=None: {'taptext': text, 'name': name}
 LP = lambda id_, name: {'longpress': id_, 'name': name}
@@ -99,10 +100,10 @@ EXTRA = [
 ]
 # The boards that were built (Nov 29): 3, 10, 12, 13, 14, 15 and the small fixes.
 BUILT = [
-  go('n-jump', 'Home', acts=[T('today-summary', 'jump-juz'), T('pill-page', 'jump-page')]),
-  go('n-prayer', 'Home', acts=[T('next-prayer-line', 'prayer-times'), SC(1)]),
-  go('n-qibla', 'Home', acts=[T('next-prayer-line'), T('pill-qibla', 'prayer-qibla'), SC(1)]),
-  go('n-help', 'Home', acts=[T('help-button-home', 'help-home'), SC(1)]),
+  go('n-jump', 'Home', acts=[W('today-summary', 'jump-juz', 'jump-sheet'), W('pill-page', 'jump-page', 'jump-page-wheel')]),
+  go('n-prayer', 'Home', acts=[W('next-prayer-line', 'prayer-times', 'prayer-sheet'), SC(1)]),
+  go('n-qibla', 'Home', acts=[W('next-prayer-line', None, 'prayer-sheet'), W('pill-qibla', 'prayer-qibla', 'qibla-body'), SC(1)]),
+  go('n-help', 'Home', acts=[W('help-button-home', 'help-home', 'help-topic-home.today'), SC(1)]),
   go('n-settings', 'Home', 'Settings', {}, [SC(1)]),
   go('n-account', **SET('account')),
   go('n-account-details', **SET('accountDetails')),
@@ -159,6 +160,8 @@ def act(a, name):
             shot(f'{name}-s{i + 1}')
     elif 'tap' in a:
         tap_id(a['tap'])
+        if a.get('seen'):
+            emit(0, '- extendedWaitUntil:'); emit(2, 'visible:'); emit(3, f'id: {y(a["seen"])}'); emit(2, 'timeout: 8000'); emit(2, 'optional: true')
         if a['name']: shot(a['name'])
     elif 'taptext' in a:
         emit(0, '- tapOn:'); emit(2, f'text: {y(a["taptext"])}'); emit(2, 'optional: true'); emit(2, 'retryTapIfNoChange: false'); emit(2, 'waitToSettleTimeoutMs: 500')
