@@ -1,0 +1,117 @@
+# Sign-in B (Revisely Dev; `e2e/sign-in-b` turns it on here): the welcome, the email page with the keyboard up, and the
+# Forgot password sheet. What it proves, on the device's own layout: with the keyboard up, the password takes what is
+# typed and the button takes a tap. A button under the keyboard isn't pressed (the tap lands on a key), no error shows,
+# and the flow fails. Its screenshots (27-signin-<screen>) are for looking at: the SE, the Pro Max, the largest text.
+# Rules (BEHAVIOUR.md): AUTH-3, AUTH-4, AUTH-5
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/launch.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+- openLink:
+    link: revisely://e2e/sign-in-b?on=1
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: signin-welcome
+    times: 10
+    commands:
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: signin-welcome
+          timeout: 3000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: signin-welcome
+          commands:
+            - openLink:
+                link: revisely://e2e/sign-in-b?on=1
+                optional: true
+- assertVisible:
+    id: signin-email
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 27-signin-welcome
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: signin-email
+      OPENS: email-page
+- assertVisible:
+    id: field-name
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 27-signin-create
+# The keyboard stays up from here: each field is tapped with it up, so one under it would not take its text.
+- tapOn:
+    id: field-name
+- inputText: Maryam
+- tapOn:
+    id: field-email
+- inputText: maryam.bint.abdullah@example.com
+- tapOn:
+    id: field-password-reveal
+    retryTapIfNoChange: false
+- tapOn:
+    id: field-password
+- inputText: short
+- assertVisible:
+    id: field-email
+    text: maryam.bint.abdullah@example.com
+- assertVisible:
+    id: field-password
+    text: short
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 27-signin-create-keyboard
+# Too short a password, with the keyboard still up: the error shows only if the tap reached the button.
+- assertNotVisible:
+    id: email-error
+- tapOn:
+    id: email-submit
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: email-error
+    timeout: 8000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 27-signin-error-keyboard
+- runFlow: ../subflows/keyboard-away.yaml
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 27-signin-error
+- tapOn:
+    id: email-switch
+- extendedWaitUntil:
+    visible:
+      id: email-forgot
+    timeout: 8000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 27-signin-signin
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: email-forgot
+      OPENS: reset-email
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 27-signin-forgot

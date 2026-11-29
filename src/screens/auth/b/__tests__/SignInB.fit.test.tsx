@@ -1,5 +1,5 @@
 // Sign-in B is static (Majd, Nov 28 2026: "the sign in shouldn't be scrollable it should be static"): no scroll view, and
-// everything fits on one screen from an SE to a Pro Max, at the default and the largest text size, in English and Arabic,
+// everything is estimated to be on one screen from an SE to a Pro Max, at the default and the largest text size, in English and Arabic,
 // with the keyboard up on the email page, creating and signing in. Worked out with jest/staticFit: an estimate (see its
 // header), never a device's own layout. A screen with a scroll view, a line cut, more height than the phone has, or a
 // word or a row wider than its box fails here.
@@ -153,7 +153,7 @@ describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[AUTH-3] [AUTH-4]
 
   describe.each(['en', 'ar'] as const)('in %s', (lang) => {
     it.each(Object.keys(SIZES) as (keyof typeof SIZES)[])(
-      'the welcome, with AUTH-2’s line and a Google error showing, fits without scrolling at the %s text size',
+      'the welcome, with AUTH-2’s line and a Google error showing, is estimated no taller than the phone at the %s text size',
       async (size) => {
         await open(phone, SIZES[size], lang);
         // Google failing: its words above the buttons (the welcome at its tallest).
@@ -169,7 +169,7 @@ describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[AUTH-3] [AUTH-4]
     );
 
     it.each(Object.keys(SIZES) as (keyof typeof SIZES)[])(
-      'the email page, creating with an error showing, fits; with the keyboard up the fields and the button stay above it (%s text)',
+      'the email page, creating with an error showing, is estimated no taller than the phone; with the keyboard up the fields and the button stay above it (%s text)',
       async (size) => {
         mockAuth.signInDropped = false;
         await open(phone, SIZES[size], lang);
@@ -202,7 +202,7 @@ describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[AUTH-3] [AUTH-4]
     );
 
     it.each((Object.keys(SIZES) as (keyof typeof SIZES)[]).flatMap((size) => [[size, false], [size, true]] as const))(
-      'the email page, signing in, fits, the keyboard up or not (%s text, a wrong password: %s)',
+      'the email page, signing in, is estimated no taller than the phone, the keyboard up or not (%s text, a wrong password: %s)',
       async (size, wrong) => {
         if (wrong) {
           mockAuth.signIn = jest.fn(async () => {

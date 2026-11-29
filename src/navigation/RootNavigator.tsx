@@ -7,7 +7,7 @@ import { OnboardingNavigator } from './OnboardingNavigator';
 import { MainNavigator } from './MainNavigator';
 import { navigationRef } from './navigationRef';
 import AuthScreen from '../screens/auth/AuthScreen';
-import { signInBEnabled } from '../lib/release/signInB';
+import { signInBEnabled, useSignInBLink } from '../lib/release/signInB';
 import { ConnectToSetUp } from '../components/offline/ConnectToSetUp';
 import { WhatsNewScreen } from '../components/whatsNew/WhatsNewScreen';
 import { useWhatsNewDue } from '../components/whatsNew/useWhatsNewDue';
@@ -22,6 +22,7 @@ export function RootNavigator() {
   const { theme, isDark, palette } = useTheme();
   // "What's new" opens before Home for an account set up before the release (NEW-1, NEW-4).
   const whatsNew = useWhatsNewDue();
+  useSignInBLink();
 
   // Nav theme bg is transparent so the flat ground shows through every screen.
   const navigationTheme = {
