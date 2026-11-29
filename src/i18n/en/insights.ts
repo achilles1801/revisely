@@ -133,6 +133,14 @@ export const insights = {
     usuallyWeeks_other: 'you usually revise about every {{count}} weeks',
     usuallyMonths_one: 'you usually revise about every month',
     usuallyMonths_other: 'you usually revise about every {{count}} months',
+    /** The same on Gaps' row in Activity, one line (ACT-37): "1 gap in 30 days · usually every day". */
+    rowUsually_one: 'usually every\u00a0day',
+    rowUsually_other: 'usually every\u00a0{{count}}\u00a0days',
+    rowUsuallyBetween: 'usually every\u00a0{{low}}–{{high}}\u00a0days',
+    rowUsuallyWeeks_one: 'usually every\u00a0week',
+    rowUsuallyWeeks_other: 'usually every\u00a0{{count}}\u00a0weeks',
+    rowUsuallyMonths_one: 'usually every\u00a0month',
+    rowUsuallyMonths_other: 'usually every\u00a0{{count}}\u00a0months',
     /** A gap's row: its length ("5 days", "6 days so far", "60+ days") and its days ("29 Oct – 2 Nov"). */
     gapLabel_one: '{{count}} day',
     gapLabel_other: '{{count}} days',

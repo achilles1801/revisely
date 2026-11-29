@@ -76,16 +76,18 @@ export function recitationRow(score: number | null): RowValue | null {
 }
 
 // ── The grey lines ──────────────────────────────────────────────────────────
-// Gaps' is lib/insightsGaps `gapsSummary`, Consistency's lib/insightsView `busiestHours`, Recitation's
+// Gaps' is lib/insightsGaps `gapsRowLine`, Consistency's lib/insightsView `busiestHours`, Recitation's
 // lib/reciteInsights/describe `scoreLine`.
 
-/** Coverage: the juz left longest and when it was last revised, else how much of what's memorized came round. */
+/**
+ * Coverage: the juz left longest and for how long ("Juz 4 untouched the longest, 41 days"), one never revised ("Juz 4 not
+ * revised yet"), else how much of what's memorized came round.
+ */
 export function coverageLine(left: { juz: number; daysSince: number | null } | null, revised: number, of: number, inWords: string): string {
   return left
-    ? [
-        t('activity.insights.untouchedLongest', { juz: left.juz }),
-        left.daysSince == null ? t('activity.insights.neverRevised') : t('activity.insights.lastRevisedAgo', { count: left.daysSince }),
-      ].join(' · ')
+    ? left.daysSince == null
+      ? t('activity.oneTab.untouchedNever', { juz: left.juz })
+      : t('activity.oneTab.untouched', { juz: left.juz, count: left.daysSince })
     : t('activity.insights.revisedOfMemorized', { n: revised, pages: t('activity.insights.memorizedPages', { count: of }), span: inWords });
 }
 

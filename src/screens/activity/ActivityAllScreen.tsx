@@ -16,7 +16,7 @@ import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useRevisionDay } from '../../hooks/useRevisionDay';
 import {
-  ACTIVITY_KIND_LABELS,
+  activityKindLabel,
   ACTIVITY_KINDS,
   ActivityItem,
   ActivityKind,
@@ -112,8 +112,9 @@ export default function ActivityAllScreen() {
   );
 
   const items = useMemo(
-    () => buildActivityItems({ logs, readings, journal, recordings, spotTests }, user),
-    [logs, readings, journal, recordings, spotTests, user],
+    // Notes as their day names them (ACT-34, Revisely Dev): "Note", "Revised elsewhere", "9:40 PM".
+    () => buildActivityItems({ logs, readings, journal, recordings, spotTests }, user, { asDay: journalDesign }),
+    [logs, readings, journal, recordings, spotTests, user, journalDesign],
   );
   const shown = useMemo(
     () => (kind === 'recitation' ? [] : filterActivityItems(items, { kind, range, query }, today)),
@@ -154,7 +155,7 @@ export default function ActivityAllScreen() {
       ? // A spot test, on its page with its marks, as Recitations' takes open (RMEM-8).
         navigation.navigate('QuranReader', { pageNumber: it.take.page, showTake: it.take.id })
       : navigation.navigate('ActivityDay', { date: it.day, ...(it.recordingId ? { focusRecordingId: it.recordingId } : {}) });
-  const kindLabel = (k: Kind) => (k === 'recitation' ? t('activity.all.recitations') : ACTIVITY_KIND_LABELS[k as ActivityKind]);
+  const kindLabel = (k: Kind) => (k === 'recitation' ? t('activity.all.recitations') : activityKindLabel(k as ActivityKind, journalDesign));
 
   const filtered = query.trim() !== '' || kind !== 'all' || range !== 'all';
 

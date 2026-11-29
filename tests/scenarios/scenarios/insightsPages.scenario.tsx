@@ -60,7 +60,7 @@ function devActivity(mods: Booted) {
   return activityStack(mods);
 }
 
-async function openSection(phone: Phone, row: string, onList?: (app: OpenApp) => void): Promise<OpenApp> {
+async function openSection(phone: Phone, row: string, onList?: (app: OpenApp) => void | Promise<void>): Promise<OpenApp> {
   const app = await phone.open(devActivity);
   await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
   const nav = app.mods.require<{ navigation: { current: any } }>('./navRef').navigation;
@@ -70,14 +70,14 @@ async function openSection(phone: Phone, row: string, onList?: (app: OpenApp) =>
   await app.until(() => shows(app, 'activity-blocks-views'), 'Activity');
   if (onList) {
     await app.until(() => shows(app, row), 'its row');
-    onList(app);
+    await onList(app);
   }
   await tap(app, row);
   await app.until(() => shows(app, 'activity-section'), 'the section’s page');
   return app;
 }
 
-it('[ACT-38] Coverage’s page starts from its point: the share that came round and its trend, each juz by its last revision, and the juz slipping out of rotation with Plan them', async () => {
+it('[ACT-38] [ACT-37] Coverage’s page starts from its point: the share that came round and its trend, each juz by its last revision, and the juz slipping out of rotation with Plan them', async () => {
   setZone(ZONES.chicago);
   // An account since July: Juz 27 to 30 memorized (83 pages), five pages a day.
   setNow('2026-07-01 20:00');
@@ -87,14 +87,22 @@ it('[ACT-38] Coverage’s page starts from its point: the share that came round 
   await first.close();
   await markPreviewTester(uid);
 
-  // Juz 29 and 30 revised 3 days ago (43 pages, 52%); Juz 27 47 days ago and Juz 28 38, both in the 30 days before the
+  // Juz 29 and 30 revised 5, 4 and 3 days ago (43 pages, 52%); Juz 27 47 days ago and Juz 28 38, both in the 30 days before the
   // range (40 pages, 48%).
   await revisedOn(uid, ago(47), pagesRange(522, 541));
   await revisedOn(uid, ago(38), pagesRange(542, 561));
+  await revisedOn(uid, ago(5), pagesRange(562, 604));
+  await revisedOn(uid, ago(4), pagesRange(562, 604));
   await revisedOn(uid, ago(3), pagesRange(562, 604));
 
   setNow(`${TODAY} 09:00`);
-  const app = await openSection(phone, 'insights-row-coverage');
+  const app = await openSection(phone, 'insights-row-coverage', async (list) => {
+    // The rows' lines, in words few enough for one line (board 6): they ended on "ago" and "day" alone on a second one.
+    await list.until(() => /untouched/.test(text(list, 'insights-row-coverage-line') ?? ''), 'Coverage’s line');
+    expect(text(list, 'insights-row-coverage-line')).toBe('Juz 27 untouched the longest, 47 days');
+    await list.until(() => /usually/.test(text(list, 'insights-row-gaps-line') ?? ''), 'Gaps’ line');
+    expect(text(list, 'insights-row-gaps-line')).toBe('2 gaps in 30 days · usually every day');
+  });
 
   // The point first: the share that came round in 30 days, up from the 30 days before.
   await app.until(() => /^52%/.test(label(app, 'insights-coverage-figure') ?? ''), 'the share, 52%');

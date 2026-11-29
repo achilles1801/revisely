@@ -30,7 +30,9 @@ import {
   rowInside,
 } from '../../../lib/activityRowValues';
 import { everyRowCase, longestRowCases, rowCuts, rowFit, type RowCase, type RowName } from '../../../lib/e2e/activityRowCases';
-import { i18n } from '../../../i18n';
+import { gapsRowLine, type GapsView } from '../../../lib/insightsGaps';
+import { rangeSpan } from '../../../lib/insightsRange';
+import { formatNumeral, i18n } from '../../../i18n';
 import { RamadanRow, ramadanRowValue } from '../../ramadan/RamadanRow';
 import { SectionRow } from '../SectionRow';
 import { CHROME_MAX_SCALE } from '../ChromeText';
@@ -99,6 +101,38 @@ const measuring = process.env.MEASURE_ARABIC === '1';
             if (f.whole > f.room) bad.add(`${width} pt ×${scale}: "${c.name}" beside "${c.figure}" "${c.unit ?? ''}"`);
           }
       expect([...bad].slice(0, 8)).toEqual([]);
+    });
+  });
+
+  // Majd, Nov 29 2026, the redesign audit's board 6: "ago" and "day" stood alone on a second line.
+  it.each<[Lang]>([['en'], ['ar']])('%s: at the usual text Coverage’s and Gaps’ lines are one line each, and where one can’t be, no word ends it alone', async (lang) => {
+    await inLanguage(lang, () => {
+      const w = measure(lang);
+      const whole = (line: string) => w(line, 'meta@13', 1);
+      const every = everyRowCase();
+      const bad = new Set<string>();
+      // A juz left the longest (any juz, 31 days to five years, or never): one line on an SE too.
+      const left = every.filter((c) => c.row === 'coverage' && c.line && /untouched|not revised yet|الأطول|لم يُراجَع/.test(c.line));
+      expect(left.length).toBeGreaterThan(30);
+      for (const c of left)
+        for (const width of WIDTHS.filter((x) => x >= 375)) if (whole(c.line!) > fit(c, lang, width, 1).room) bad.add(`${width} pt: "${c.line}" beside "${c.figure}"`);
+      // Gaps: one line on a Pro Max (the board's phone) for the range it opens on and the week, beside every figure it can
+      // have. A month of revising holds ten gaps at most; with none, they revise every day.
+      const figures = [0, 1, 2, 3, 6, 10, 13, 14, 21, 41, 61, 100, 340, 730].map(gapsRow);
+      const lines = [7, 30].flatMap((days) => {
+        const { inWords } = rangeSpan(days as 7 | 30, '2026-11-30');
+        const line = (n: number, usual: number | null) => gapsRowLine({ gaps: Array.from({ length: n }, () => ({ days: 2 })), usual, revisedDays: 5 } as unknown as GapsView, inWords);
+        return [line(0, 1), line(0, null), ...[1, 2, 3, 10].flatMap((n) => [null, 1, 1.5, 2, 2.5, 6, 13, 14, 21].map((usual) => line(n, usual)))];
+      });
+      for (const line of lines)
+        for (const f of figures) {
+          const room = fit({ row: 'gaps', name: '', figure: formatNumeral(f.figure), unit: f.unit, line }, lang, 440, 1).room;
+          if (whole(line) > room) bad.add(`440 pt: "${line}" beside "${f.figure}" "${f.unit}" (${whole(line).toFixed(1)} of ${room.toFixed(1)})`);
+        }
+      // Wherever it does wrap (an SE, "since 28 September"), its last words go down together: "every day", never "day".
+      for (const c of every) if (c.row === 'gaps' && / · /.test(c.line ?? '')) expect(c.line).toMatch(/(every|كل)\u00a0\S+(\u00a0\S+)?$/);
+      for (const c of left) if (/\d|[٠-٩]/.test(c.line!.slice(-12))) expect(c.line).toMatch(/\u00a0\S+$/);
+      expect([...bad].slice(0, 12)).toEqual([]);
     });
   });
 

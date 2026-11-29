@@ -4,7 +4,7 @@
 // longer and measures them. E2E builds and tests only.
 
 import { formatNumeral, t } from '../../i18n';
-import { gapsSummary, type GapsView } from '../insightsGaps';
+import { gapsRowLine, type GapsView } from '../insightsGaps';
 import { busiestHours, quranShare } from '../insightsView';
 import { rangeSpan, type RangeSpan } from '../insightsRange';
 import { describePassage } from '../passages';
@@ -134,7 +134,7 @@ const at = (row: RowName, name: string, value: RowValue | null, line: string | n
 
 const hours = (a: number, b: number): string | null => busiestHours(Array.from({ length: 24 }, (_, h) => (h === a ? 10 : h === b ? 9 : 0)));
 const gapsLine = (count: number, usual: number | null, inWords: string): string =>
-  gapsSummary({ gaps: Array.from({ length: count }, () => ({ days: 2 })), usual, revisedDays: 5 } as unknown as GapsView, inWords);
+  gapsRowLine({ gaps: Array.from({ length: count }, () => ({ days: 2 })), usual, revisedDays: 5 } as unknown as GapsView, inWords);
 const recited = (takes: number, score: number | null, earlier: number | null, inWords: string): string =>
   scoreLine({ takes, score, earlierScore: earlier }, inWords, true);
 
