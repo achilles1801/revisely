@@ -19,6 +19,7 @@ import { TopSafeAreaView } from '../../components/SafeAreaView';
 import { TopBar } from '../../components/v2/TopBar';
 import { ThreadRow } from '../../components/v2/ThreadRow';
 import { Mark } from '../../components/v2/Mark';
+import { CHROME_SCALE, useLargeText } from '../../components/v2/NameValue';
 import { Tap } from '../../components/v2/Tap';
 import { ActionSheet } from '../../components/v2/ActionSheet';
 import { ChoiceChip } from '../../components/activity/ChoiceChip';
@@ -198,6 +199,7 @@ export default function LastRevisedScreen() {
         name={name}
         meta={meta}
         metaBelow
+        wraps
         lineBelow={item.open}
         separator={!item.open}
         figure={<Ionicons name={item.open ? 'chevron-up' : 'chevron-down'} size={18} color={palette.secondary} />}
@@ -350,6 +352,19 @@ function PageLine({
   testID: string;
 }) {
   const { palette } = useTheme();
+  // At large text when it was goes under the name (TEXT-1).
+  const large = useLargeText();
+  const lineName = (
+    <Text style={[thread ? typeV2.body : typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={CHROME_SCALE}>
+      {name}
+      <Text style={[typeV2.meta, { color: palette.secondary }]}>{`  ${pagesNote([page])}`}</Text>
+    </Text>
+  );
+  const lineWhen = (
+    <Text style={[typeV2.meta, large ? null : styles.when, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_SCALE}>
+      {when}
+    </Text>
+  );
   return (
     <View>
       <Tap onPress={onPress} pressedOpacity={0.7} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={[styles.line, thread ? styles.lineIn : styles.lineTop]} testID={testID}>
@@ -359,13 +374,17 @@ function PageLine({
             testID={last ? 'last-revised-thread-end' : 'last-revised-thread'}
           />
         ) : null}
-        <View style={styles.lineText}>
-          <Text style={[thread ? typeV2.body : typeV2.name, styles.lineName, { color: palette.text }]}>
-            {name}
-            <Text style={[typeV2.meta, { color: palette.secondary }]}>{`  ${pagesNote([page])}`}</Text>
-          </Text>
-          <Text style={[typeV2.meta, styles.when, { color: palette.secondary }]}>{when}</Text>
-        </View>
+        {large ? (
+          <View style={styles.lineName}>
+            {lineName}
+            {lineWhen}
+          </View>
+        ) : (
+          <View style={styles.lineText}>
+            <View style={styles.lineName}>{lineName}</View>
+            {lineWhen}
+          </View>
+        )}
         <Ionicons name={forwardIcon()} size={14} color={palette.secondary} />
       </Tap>
       {!thread || last ? <View style={{ height: layoutV2.hairline, backgroundColor: palette.separator }} /> : null}
