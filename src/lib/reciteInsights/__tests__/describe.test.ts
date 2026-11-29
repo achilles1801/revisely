@@ -1,4 +1,5 @@
 import { clearedLine, dayWords, intoLine, kindsLine, passageName, perPageLine, perPageTenths, scoreLine, similarNote, similarTitle, slipNote, weekLabel, weeksSpoken, weeksTakeaway, weeksToDraw } from '../describe';
+import { longShortLine } from '../trendWords';
 import { NO_KINDS, type SimilarSlip, type SlippingPassage } from '../insights';
 import { plainText } from '../../passages';
 import { perPageLabel, PER_PAGE_FROM } from '../../reciteLive/score';
@@ -132,12 +133,12 @@ describe('Recite insights: mistakes a page in long takes, in words (RECITE-24)',
 
   it('says the mistakes a page to a tenth, as the take’s summary rounds them', () => {
     expect(perPageLine(null)).toBeNull();
-    expect(perPageLine(p(3, 2))).toBe('Takes of 2 pages or more: 1.5 mistakes a page');
-    expect(perPageLine(p(2, 2))).toBe('Takes of 2 pages or more: 1 mistake a page');
-    expect(perPageLine(p(7, 3))).toBe('Takes of 2 pages or more: 2.3 mistakes a page');
-    expect(perPageLine(p(0, 6))).toBe('Takes of 2 pages or more: no mistakes');
+    expect(perPageLine(p(3, 2))).toBe('1.5 mistakes a page when you recite 2 pages or more');
+    expect(perPageLine(p(2, 2))).toBe('1 mistake a page when you recite 2 pages or more');
+    expect(perPageLine(p(7, 3))).toBe('2.3 mistakes a page when you recite 2 pages or more');
+    expect(perPageLine(p(0, 6))).toBe('No mistakes when you recite 2 pages or more');
     // A mistake over many pages never reads as none.
-    expect(perPageLine(p(1, 30))).toBe('Takes of 2 pages or more: under 0.1 mistakes a page');
+    expect(perPageLine(p(1, 30))).toBe('Under 0.1 mistakes a page when you recite 2 pages or more');
     // The summary's figure for the same take (lib/reciteLive/score).
     for (const [m, n] of [[3, 2], [7, 3], [5, 4], [1, 12]]) expect(perPageLabel(m, n)).toBe(`${perPageTenths(p(m, n))} a page`);
   });
@@ -149,10 +150,48 @@ describe('Recite insights: mistakes a page in long takes, in words (RECITE-24)',
   it('in Arabic, with Arabic-Indic digits', async () => {
     await i18n.changeLanguage('ar');
     try {
-      expect(perPageLine(p(3, 2))).toBe('مرات التسميع من صفحتين أو أكثر: ١٫٥ خطأ في الصفحة');
-      expect(perPageLine(p(2, 2))).toBe('مرات التسميع من صفحتين أو أكثر: خطأ واحد في الصفحة');
-      expect(perPageLine(p(0, 4))).toBe('مرات التسميع من صفحتين أو أكثر: بلا أخطاء');
-      expect(perPageLine(p(1, 30))).toBe('مرات التسميع من صفحتين أو أكثر: أقل من ٠٫١ خطأ في الصفحة');
+      expect(perPageLine(p(3, 2))).toBe('١٫٥ خطأ في الصفحة حين تسمّع صفحتين أو أكثر');
+      expect(perPageLine(p(2, 2))).toBe('خطأ واحد في الصفحة حين تسمّع صفحتين أو أكثر');
+      expect(perPageLine(p(0, 4))).toBe('بلا أخطاء حين تسمّع صفحتين أو أكثر');
+      expect(perPageLine(p(1, 30))).toBe('أقل من ٠٫١ خطأ في الصفحة حين تسمّع صفحتين أو أكثر');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+});
+
+// Majd, Nov 29 2026, of "Takes of 2 pages or more: 1.5 mistakes a page; shorter ones: 0.8.": "reword to make it easier to
+// understand".
+describe('Recite insights: long takes against shorter ones, as people say it (RECITE-24, ACT-44)', () => {
+  it('the figures to a tenth, one mistake in the singular', () => {
+    expect(longShortLine(1.5, 0.8)).toBe('1.5 mistakes a page when you recite 2 pages or more, 0.8 when you recite less.');
+    expect(longShortLine(1, 2)).toBe('1 mistake a page when you recite 2 pages or more, 2 when you recite less.');
+    expect(longShortLine(0.96, 1.04)).toBe('1 mistake a page when you recite 2 pages or more, 1 when you recite less.');
+    expect(longShortLine(12.345, 30)).toBe('12.3 mistakes a page when you recite 2 pages or more, 30 when you recite less.');
+  });
+
+  it('none and a slip over many pages are words, never "0 mistakes" or "<0.1"', () => {
+    expect(longShortLine(1.5, 0)).toBe('1.5 mistakes a page when you recite 2 pages or more, none when you recite less.');
+    expect(longShortLine(0, 0.8)).toBe('No mistakes when you recite 2 pages or more, 0.8 a page when you recite less.');
+    expect(longShortLine(0, 0)).toBe('No mistakes when you recite 2 pages or more, and none when you recite less.');
+    expect(longShortLine(0.03, 0.8)).toBe('Under 0.1 mistakes a page when you recite 2 pages or more, 0.8 when you recite less.');
+    expect(longShortLine(0.8, 0.03)).toBe('0.8 mistakes a page when you recite 2 pages or more, under 0.1 when you recite less.');
+    expect(longShortLine(0.03, 0)).toBe('Under 0.1 mistakes a page when you recite 2 pages or more, none when you recite less.');
+    expect(longShortLine(0, 0.03)).toBe('No mistakes when you recite 2 pages or more, under 0.1 a page when you recite less.');
+  });
+
+  it('in Arabic, each figure with its noun, 1 and 2 as words', async () => {
+    await i18n.changeLanguage('ar');
+    try {
+      expect(longShortLine(1.5, 0.8)).toBe('١٫٥ خطأ في الصفحة حين تسمّع صفحتين أو أكثر، و٠٫٨ خطأ حين تسمّع أقل من ذلك.');
+      expect(longShortLine(1, 2)).toBe('خطأ واحد في الصفحة حين تسمّع صفحتين أو أكثر، وخطآن حين تسمّع أقل من ذلك.');
+      expect(longShortLine(2, 1)).toBe('خطآن في الصفحة حين تسمّع صفحتين أو أكثر، وخطأ واحد حين تسمّع أقل من ذلك.');
+      expect(longShortLine(3, 11)).toBe('٣ أخطاء في الصفحة حين تسمّع صفحتين أو أكثر، و١١ خطأً حين تسمّع أقل من ذلك.');
+      expect(longShortLine(1.5, 0)).toBe('١٫٥ خطأ في الصفحة حين تسمّع صفحتين أو أكثر، وبلا أخطاء حين تسمّع أقل من ذلك.');
+      expect(longShortLine(0, 0.8)).toBe('بلا أخطاء حين تسمّع صفحتين أو أكثر، و٠٫٨ خطأ في الصفحة حين تسمّع أقل من ذلك.');
+      expect(longShortLine(0, 0)).toBe('بلا أخطاء حين تسمّع صفحتين أو أكثر، وكذلك حين تسمّع أقل من ذلك.');
+      expect(longShortLine(0.03, 0.8)).toBe('أقل من ٠٫١ خطأ في الصفحة حين تسمّع صفحتين أو أكثر، و٠٫٨ خطأ حين تسمّع أقل من ذلك.');
+      expect(longShortLine(0.8, 0.03)).toBe('٠٫٨ خطأ في الصفحة حين تسمّع صفحتين أو أكثر، وأقل من ٠٫١ خطأ حين تسمّع أقل من ذلك.');
     } finally {
       await i18n.changeLanguage('en');
     }

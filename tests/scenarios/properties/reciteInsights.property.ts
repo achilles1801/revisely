@@ -383,9 +383,9 @@ describe('Mistakes a page in long takes: Insights and Revo [RECITE-24]', () => {
         expect(pooled).toBeLessThanOrEqual(Math.max(...rates) + 1e-9);
         // Its line: none, under a tenth, or the figure to a tenth; never a page number.
         const line = perPageLine(p)!;
-        if (p.mistakes === 0) expect(line).toBe('Takes of 2 pages or more: no mistakes');
-        else if (perPageTenths(p) === 0) expect(line).toBe('Takes of 2 pages or more: under 0.1 mistakes a page');
-        else expect(line).toMatch(new RegExp(`: ${perPageTenths(p)} mistakes? a page$`));
+        if (p.mistakes === 0) expect(line).toBe('No mistakes when you recite 2 pages or more');
+        else if (perPageTenths(p) === 0) expect(line).toBe('Under 0.1 mistakes a page when you recite 2 pages or more');
+        else expect(line).toMatch(new RegExp(`^${perPageTenths(p)} mistakes? a page when you recite 2 pages or more$`));
         expect(line).not.toMatch(/\bp(?:ages?|p?\.)\s?\d/);
       }),
       { numRuns: 150 },

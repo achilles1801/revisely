@@ -2,6 +2,7 @@
 // Dev, RINS-2; the end of flow 09-revo-attach). Today is Monday 16 November 2026 (the flow's CLOCK). Writes through the
 // emulators as their admin ("Bearer owner"), as seed-history.js does.
 //   env SMART: "on" (default) or "off": the account's Smart Tracking. With "off" only the account is written again.
+//   env LONG: "off" (default) or "on": a take of two pages too.
 //
 // What it writes:
 //   - the account: previewTester, Smart Tracking; Juz 30 memorized, An-Naba's page rated weak (2) and Al-Infitar's
@@ -12,7 +13,9 @@
 //         wrong three times, ayah 10's لِبَاسًا skipped once, ayah 14's مَآءً a haraka slip, then only "Not clear";
 //       Al-Infitar 1–19 twice (6 and 2 days ago): after ayah 13 (the same words as Al-Mutaffifin 22) the reciter went
 //         on with Al-Mutaffifin 23;
-//       Al-Falaq 1–5 three times (10, 9 and 4 days ago): ayah 3 ended as ayah 5 ends, then right on two days (cleared).
+//       Al-Falaq 1–5 three times (10, 9 and 4 days ago): ayah 3 ended as ayah 5 ends, then right on two days (cleared);
+//       with LONG "on", An-Naba whole, five days ago: two pages, the one long take (RECITE-24), so Your takes sets long
+//         takes against shorter ones (ACT-44). Off otherwise: the Recitation and Revo boards keep their figures.
 
 var AUTH = typeof E2E_AUTH_URL !== 'undefined' && E2E_AUTH_URL ? E2E_AUTH_URL : 'http://127.0.0.1:9099';
 var FIRESTORE = typeof E2E_FIRESTORE_URL !== 'undefined' && E2E_FIRESTORE_URL ? E2E_FIRESTORE_URL : 'http://127.0.0.1:8080';
@@ -21,6 +24,7 @@ var ROOT = FIRESTORE + '/v1/projects/' + PROJECT + '/databases/(default)/documen
 var NAME = 'projects/' + PROJECT + '/databases/(default)/documents/';
 var admin = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
 var SMART_ON = (typeof SMART !== 'undefined' ? SMART : 'on') !== 'off';
+var LONG_ON = (typeof LONG !== 'undefined' ? LONG : 'off') === 'on';
 var TODAY = '2026-11-16';
 
 var lookup = http.post(AUTH + '/identitytoolkit.googleapis.com/v1/projects/' + PROJECT + '/accounts:lookup', {
@@ -79,6 +83,7 @@ if (SMART_ON) {
 
   // Words (the app's word numbers) and their ayahs.
   var NABA = [75121, 75169];
+  var NABA_WHOLE = [75121, 75293];
   var INFITAR = [75710, 75789];
   var FALAQ = [77386, 77408];
   var SUBATA = { w: 75145, sura: 78, ayah: 9 };
@@ -137,6 +142,7 @@ if (SMART_ON) {
   take(10, FALAQ, [mark(WAQAB, 'word', { heard: 'حَسَدَ', heardExact: true, intoW: 77408, intoSura: 113, intoAyah: 5, intoEnding: true })], 0.96);
   take(9, FALAQ, [], 1);
   take(4, FALAQ, [], 1);
+  if (LONG_ON) take(5, NABA_WHOLE, [mark(SUBATA, 'word', { heard: 'سَكَنًا', heardExact: true }), mark(LIBASA, 'skipped')], 0.988);
 }
 
 function pause(ms) {

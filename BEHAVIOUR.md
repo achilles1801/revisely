@@ -1029,7 +1029,8 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
 - **RECITE-24.** (Revisely Dev) A take's summary: a take of 2 pages or more says its mistakes per page beside the count
   ("3 mistakes · 1.5 a page"; never in the bar), where a % alone hides how many there were. Recitation's page (ACT-44)
   compares the range's takes of 2 pages or more (as the summary counts them, from its first word's page to its last's)
-  with shorter ones, both a page by the share of each page recited. Revo is told the long takes' mistakes a page, pooled
+  with shorter ones, both a page by the share of each page recited, as people say it ("1.5 mistakes a page when you recite
+  2 pages or more, 0.8 when you recite less"; Majd, Nov 29 2026: "reword to make it easier to understand"). Revo is told the long takes' mistakes a page, pooled
   over their pages as the summary counts them. Each wrong word, haraka or
   letter slip with what was heard shows two lines, Expected and what was recited, each the phrase around it (two words
   either side, in its ayah), as its card does. (Majd, Nov 22 2026, Tarteel picks 4 and 5: "ur recommended is fine, we
@@ -1623,7 +1624,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     the passage that slips most (RINS-2's row) and "See all 6 passages", which also lists the similar ayahs gone on with
     and, with Smart Tracking, passages rated strong that still slip.
   - Your takes: the usual take's length and time ("Usually 1½ pages, about 6 minutes"; under a page, in lines), the
-    longest, and the mistakes a page of takes of 2 pages or more against shorter ones, when the range has both.
+    longest, and the mistakes a page of takes of 2 pages or more against shorter ones, when the range has both ("1.5 mistakes a
+    page when you recite 2 pages or more, 0.8 when you recite less."). One is "1 mistake", none is "No mistakes" or "none",
+    and a slip over many pages is "under 0.1", never "0 mistakes".
   - Nothing on it that must stay whole wraps or is cut off, and its chart never collapses: at an SE's width and a Pro
     Max's, at the largest text (the tiles stack), with 0, 1, a few or many takes and the longest figures.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or

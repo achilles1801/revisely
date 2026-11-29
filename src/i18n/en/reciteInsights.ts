@@ -17,10 +17,10 @@ export const reciteInsights = {
   onDay: 'on {{day}}',
   noTakes: 'No takes {{when}}',
   /** Under the figure, the range's long takes (RECITE-24); {{n}} is to a tenth ("1.2"), {{count}} picks the form. */
-  perPage_one: 'Takes of 2 pages or more: {{n}} mistake a page',
-  perPage_other: 'Takes of 2 pages or more: {{n}} mistakes a page',
-  perPageNone: 'Takes of 2 pages or more: no mistakes',
-  perPageUnder: 'Takes of 2 pages or more: under {{n}} mistakes a page',
+  perPage_one: '{{n}} mistake a page when you recite 2 pages or more',
+  perPage_other: '{{n}} mistakes a page when you recite 2 pages or more',
+  perPageNone: 'No mistakes when you recite 2 pages or more',
+  perPageUnder: 'Under {{n}} mistakes a page when you recite 2 pages or more',
   sameAsBefore: '{{takes}} · the same as before',
   upFrom: '{{takes}} · up from {{then}}',
   downFrom: '{{takes}} · down from {{then}}',
@@ -149,6 +149,16 @@ export const reciteInsights = {
     usually: 'Usually {{pages}}, {{time}}',
     oneTake: 'One take: {{pages}}, {{time}}',
     longest: 'Longest: {{pages}} {{when}}.',
-    longShort: 'Takes of 2 pages or more: {{long}} mistakes a page; shorter ones: {{short}}.',
+    /** Takes of 2 pages or more against shorter ones (RECITE-24): {{count}} is the long takes' figure, {{short}} one of the
+     * `less` words below. `None`: the long takes have no mistakes, so the shorter ones' figure says what it counts. */
+    longShort_one: '{{long}} mistake a page when you recite 2 pages or more, {{short}} when you recite less.',
+    longShort_other: '{{long}} mistakes a page when you recite 2 pages or more, {{short}} when you recite less.',
+    longShortUnder: 'Under {{long}} mistakes a page when you recite 2 pages or more, {{short}} when you recite less.',
+    longShortNone: 'No mistakes when you recite 2 pages or more, {{short}} a page when you recite less.',
+    longShortBothNone: 'No mistakes when you recite 2 pages or more, and none when you recite less.',
+    less_one: '{{n}}',
+    less_other: '{{n}}',
+    lessUnder: 'under {{n}}',
+    lessNone: 'none',
   },
 } as const;

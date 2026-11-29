@@ -144,6 +144,27 @@ export function takesTitle(l: TakeLengths): string {
   return l.takes === 1 ? t('reciteInsights.page.oneTake', { pages, time }) : t('reciteInsights.page.usually', { pages, time });
 }
 
+/**
+ * The mistakes a page of takes of 2 pages or more against shorter ones, as people say it (Majd, Nov 29 2026: "reword to
+ * make it easier to understand"): "1.5 mistakes a page when you recite 2 pages or more, 0.8 when you recite less.". To a
+ * tenth; none and a slip over many pages are words, never "0 mistakes" or "<0.1". Both rates are a page by the share of
+ * each page recited (RECITE-24). The words say 2 pages: they change with PER_PAGE_FROM.
+ */
+export function longShortLine(long: number, short: number): string {
+  const tenth = formatNumber(0.1, { minimumFractionDigits: 1 });
+  const tenths = (rate: number) => Math.round(rate * 10) / 10;
+  if (long <= 0 && short <= 0) return t('reciteInsights.page.longShortBothNone');
+  const less =
+    short <= 0
+      ? t('reciteInsights.page.lessNone')
+      : tenths(short) <= 0
+        ? t('reciteInsights.page.lessUnder', { n: tenth })
+        : t('reciteInsights.page.less', { count: tenths(short), n: perPageText(short) });
+  if (long <= 0) return t('reciteInsights.page.longShortNone', { short: less });
+  if (tenths(long) <= 0) return t('reciteInsights.page.longShortUnder', { long: tenth, short: less });
+  return t('reciteInsights.page.longShort', { count: tenths(long), long: perPageText(long), short: less });
+}
+
 export function takesLine(l: TakeLengths, today: string): string {
   const parts: string[] = [];
   if (l.takes > 1) {
@@ -153,6 +174,6 @@ export function takesLine(l: TakeLengths, today: string): string {
   }
   const long = l.long ? perPage(l.long) : null;
   const short = l.short ? perPage(l.short) : null;
-  if (long !== null && short !== null) parts.push(t('reciteInsights.page.longShort', { long: perPageText(long), short: perPageText(short) }));
+  if (long !== null && short !== null) parts.push(longShortLine(long, short));
   return parts.join(' ');
 }
