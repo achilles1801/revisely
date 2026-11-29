@@ -637,6 +637,8 @@ export const activity = {
     cyclePages_other: 'of {{count}} pages this cycle',
     planEvery_one: 'every day',
     planEvery_other: 'every {{count}} days',
+    /** A plan that leaves pages out (a custom plan): "280 of your 305 pages". */
+    planSome: 'Your plan goes round {{held}} of your {{all}} pages {{every}}.',
     plan_one: 'Your plan goes round your {{count}} page {{every}}.',
     plan_other: 'Your plan goes round all {{count}} pages {{every}}.',
     thisCycle: 'This cycle',

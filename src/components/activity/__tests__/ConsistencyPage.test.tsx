@@ -178,6 +178,15 @@ describe('[ACT-43] Consistency’s page: what it says', () => {
     expect(screen.getAllByTestId(/^consistency-cycle-.*-late$/).length).toBeGreaterThan(0);
   });
 
+  it('full cycles: a plan that leaves pages out doesn’t say it goes round them all', () => {
+    at(PRO_MAX, 1);
+    const days = everyDay('2026-09-28');
+    const data = { ...account({ revised: days, firstDay: '2026-09-28', range: 30 }), pushBack: { cycleDays: 4, unplanned: [603, 604], late: [], due: null, next: null, days: 0, missed: false } };
+    open(data);
+    kind('cycles');
+    expect(text('consistency-cycles-hero-line')).toBe('Your plan goes round 21 of your 23 pages every 4 days.');
+  });
+
   it('reading: the days read with the time, week by week', () => {
     at(PRO_MAX, 1);
     open(account({ revised: everyDay('2026-09-01'), read: everyDay('2026-09-01', [0, 2, 4, 6]), firstDay: '2026-09-01', range: 30 }));

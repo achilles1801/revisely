@@ -7,7 +7,7 @@
 //   - Mistakes a page over Insights' range, with its trend against the period before (Apple Fitness's Trends).
 //   - Mistakes by kind week by week (a year: month by month), on Insights' one chart (TapChart, ACT-41): a tap on a week
 //     sets the line above it, a tap on a kind shows it alone.
-//   - The words fixed (said right on 2 days) against those still slipping, the share fixed, the worst passage and "See
+//   - The words fixed (said right on 2 days) against those still marked, the share fixed, the worst passage and "See
 //     all", which also lists the similar ayahs gone on with and, with Smart Tracking, passages rated strong that slip.
 //   - Your takes: how long they usually are, the longest, and whether long takes go better than short ones.
 

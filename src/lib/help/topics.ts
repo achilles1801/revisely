@@ -597,7 +597,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         id: 'insightsMore.recitation',
         icon: 'mic-outline',
         title: 'Recitation',
-        text: 'Mistakes a page over the range and by kind week by week, the words you’ve fixed and those still slipping, and how long you usually recite. Tap a passage to read it.',
+        text: 'Mistakes a page over the range and by kind week by week, the words you’ve fixed and those still marked, and how long you usually recite. Tap a passage to read it.',
         covers: ['RINS-2', 'ACT-44'],
         when: 'liveRecite',
       },

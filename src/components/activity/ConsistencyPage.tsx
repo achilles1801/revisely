@@ -242,7 +242,13 @@ function Cycles({ data }: { data: InsightsData }) {
       </ChromeText>
     );
   }
-  const plan = t('activity.consistency.plan', { count: data.memorized.size, every: t('activity.consistency.planEvery', { count: planDays }) });
+  const every = t('activity.consistency.planEvery', { count: planDays });
+  // A plan that leaves memorized pages out doesn't go round all of them, and the line doesn't say it does.
+  const left = (data.pushBack?.unplanned ?? []).filter((p) => data.memorized.has(p)).length;
+  const plan =
+    left > 0
+      ? t('activity.consistency.planSome', { held: formatNumber(data.memorized.size - left), all: formatNumber(data.memorized.size), every })
+      : t('activity.consistency.plan', { count: data.memorized.size, every });
   const finished = figure.finished.length;
   const rows: Cycle[] = [...(figure.current ? [figure.current] : []), ...figure.finished.slice(-CYCLE_ROWS).reverse()];
   const scale = Math.max(planDays * 1.25, ...rows.map((c) => c.days));

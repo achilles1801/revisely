@@ -771,7 +771,9 @@ has them.
   (nothing records what an older plan scheduled): a page's spacing is the days between its next two slots (days off,
   custom plans, juz mode and carried pages included), it is due its spacing after its last revision (never revised:
   after the day it was memorized), and it is late when its next slot comes after that. "Full revision pushed back 5
-  days · 18 pages from your gaps come round by 13 Nov instead of 8 Nov. Your plan goes round every 5 days." runs from
+  days · 18 pages from your gaps come round by 13 Nov instead of 8 Nov. Your plan goes round every 5 days." (the days within which it brings every page it holds round: the longest of its pages'
+  spacings. The usual one until Nov 29 2026: 305 pages at 20 a day read "Every page comes round within 15 days", and all 305 came
+  round in 16.) runs from
   the latest due day of a late page to the latest day one comes round ("from your gaps" when every late page was due
   before today; a catch-up that slid the plan back says only "come round"); none late, after a gap in the range: "Full
   revision on schedule"; none late and no gap: no line. A plan changed mid-cycle is judged by the new plan; pages it
@@ -1567,7 +1569,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   same hour again puts back the busiest. Full cycles: a cycle runs from its first day until every page it needs (those
   memorized by then) has been revised once, and the next begins the day after; the hero is those finished in the range on
   time against the plan's days for one ("3" "of 4 on time", with the trend), with none finished the pages of the one under
-  way ("120" "of 305 pages this cycle"), and "Your plan goes round all 305 pages every 15 days." under it; then the one
+  way ("120" "of 305 pages this cycle"), and "Your plan goes round all 305 pages every 16 days." under it (ACT-28's days, so a plan followed to the day is never late; a plan
+  that leaves pages out says "280 of your 305 pages"); then the one
   under way ("This cycle", "6 days · 120 of 305 pages") and the last six finished, each by its dates with its days and on
   time or so many days late, a bar of its days against the plan's with the days late in red. Reading: the days read the
   same way ("of 90 days read"), the time read and its busiest hours ("12 h 40 min · mostly 6–7 AM"), and days read week by
@@ -1584,7 +1587,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   length of recitations"; "yes build all seven screens" from its board).
   - First, the mistakes a page in Insights' range ("0.5 mistakes a page"), with a chip against the same length before it
     ("↓ from 0.9": green when fewer; ink, never red, when more; none when the same to a tenth, for All time or with no
-    takes before; Insights' pages' hero, InsightPageParts, the pill under the figure when the line is full), and its takes, the words said right and the span ("40 takes · 98.8% of words said right · last 3 months,
+    takes before; Insights' pages' hero, InsightPageParts, the pill under the figure when the line is full), and its takes, their score and the span ("40 takes · score 98.8% · last 3 months,
     against the 3 months before"; "against" only with the chip). A page is fair to long and short takes: each page a take reached counts by the share
     of its words recited, a line at least. Mistakes are the take summary's: never Not clear, a word corrected straight
     away or a tajweed note; a take kept without its final answer never counts in a rate.
@@ -1595,9 +1598,10 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     slot, so a young account's chart is never one wide block. It opens on the newest week or month with takes, picked;
     the line above names the lit bar ("Week of 2 Nov · 0.7 a page", "… · no mistakes", "… · no takes"); a tap on a kind shows it alone, its line and bars that kind's. Takes
     without a mistake in the span say so in place of empty bars; none, "No takes in the last 4 weeks".
-  - Fixed and still slipping: the words fixed (said right on 2 days, never by Clear now; a word still marked in another
+  - Fixed and still slipping, counted in words: the words fixed (said right on 2 days, never by Clear now; a word still marked in another
     way isn't fixed) and how many in the range, against the words still marked on the page, in how many passages and how
-    many first went wrong in the range; the share fixed as a bar ("13 of the 37 words you've slipped on are fixed"). Then
+    many first went wrong in the range; the share fixed as a bar ("13 of 37 words fixed"). A word remembered from a Not clear alone (RMEM-2) is marked, so the words say "still marked", never
+    slipped on or wrong (RECITE-3). Then
     the passage that slips most (RINS-2's row) and "See all 6 passages", which also lists the similar ayahs gone on with
     and, with Smart Tracking, passages rated strong that still slip.
   - Your takes: the usual take's length and time ("Usually 1½ pages, about 6 minutes"; under a page, in lines), the
