@@ -1,6 +1,6 @@
 // How wide a line of chrome text is drawn, in points, from the system font's own advance widths (SF Pro, measured by
 // scripts/measure-sf-advances.swift into jest/sfAdvances.json). Kerning is left out, so it errs a little wide: a line it
-// says fits, fits. A character it has no width for (Arabic, an emoji) counts as an "M", the widest it has.
+// says fits, fits. A character it has no width for (Arabic, an emoji) counts as an "M", which is wide but not the widest ("%" and "W" are wider): don't measure Arabic with it.
 
 const ADVANCES: Record<string, Record<string, number>> = require('./sfAdvances.json');
 
