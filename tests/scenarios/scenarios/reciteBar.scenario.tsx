@@ -31,7 +31,10 @@ jest.mock('../../../src/lib/reciteLive/socket', () => ({
 
 const say = (app: OpenApp, e: LiveEvent) => app.act(async () => mockChecker.onEvent?.(e));
 
-it('[RECITE-34] page hidden on an SE: the clock steps aside for the word said last; with the page shown it is back, and on a Pro Max it never goes; after Stop it never lies over the score', async () => {
+const all = { includeHiddenElements: true };
+
+/** A take on page 1 of a tester's session, from Home: the words before `first + 4` said. */
+async function take(): Promise<{ app: OpenApp; first: number; words: { uthmani: (w: number) => string }; flat: (id: string) => Record<string, unknown> }> {
   setZone(ZONES.kolkata);
   setNow('2026-11-29 20:00');
   const phone = new Phone();
@@ -47,9 +50,7 @@ it('[RECITE-34] page hidden on an SE: the clock steps aside for the word said la
   app.mods.require('src/lib/recite/quranWords').setQuranWordsForTests(fixture.wordsData());
   app.mods.require('expo-audio').getRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: false });
   app.mods.require('src/lib/reciteCheck/settings').setReciteCheckSettings(setup.uid, { noticeSeen: true, amberExplained: true });
-  const { StyleSheet } = app.mods.require('react-native');
   const { fireEvent } = app.mods.rtl;
-  const all = { includeHiddenElements: true };
   const home = new Home(app);
   await home.ready();
   const session = await home.startSession();
@@ -66,29 +67,29 @@ it('[RECITE-34] page hidden on an SE: the clock steps aside for the word said la
   await say(app, { type: 'at', w: first + 3 });
   await say(app, { type: 'said', upTo: first + 3 });
   await app.until(() => app.screen.queryByTestId('recite-words', all) != null, 'the words in the bar');
+  const { StyleSheet } = app.mods.require('react-native');
+  return { app, first, words, flat: (id) => StyleSheet.flatten(app.screen.getByTestId(id, all).props.style) };
+}
 
+it('[RECITE-34] page hidden on an SE: the clock steps aside for the word said last; with the page shown it is back, and on a Pro Max it never goes; after Stop it never lies over the score', async () => {
+  const { app, first, flat } = await take();
+  const { fireEvent } = app.mods.rtl;
   const laidOut = (middle: number, time: number) =>
     app.act(async () => {
       const layout = (width: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width, height: 30 } } });
       fireEvent(app.screen.getByTestId('recite-middle', all), 'layout', layout(middle));
       fireEvent(app.screen.getByTestId('recite-clock', all), 'layout', layout(time));
     });
-  const clock = () => StyleSheet.flatten(app.screen.getByTestId('recite-clock', all).props.style).display !== 'none';
-  const wordsShown = () =>
-    ['current', 'said', 'wrong', 'slip'].reduce((n, tone) => n + app.screen.queryAllByTestId(`recite-word-${tone}`, all).length, 0);
-
+  const clock = () => flat('recite-clock').display !== 'none';
   // Shown, on an SE: the clock and the words.
   await laidOut(132, 43.5);
   expect(clock()).toBe(true);
-  const both = wordsShown();
-  expect(both).toBe(2);
-  // Hidden: 3 pt are left beside the clock. It steps aside, and the word said last has its place.
+  // Hidden: 3 pt are left beside the clock. It steps aside, and the words have its place.
   await app.act(async () => {
     fireEvent.press(app.screen.getByTestId('recite-eye', all));
   });
   await laidOut(56.5, 43.5);
   expect(clock()).toBe(false);
-  expect(wordsShown()).toBe(1);
   expect(app.screen.getByTestId('recite-middle', all).props.accessibilityLabel).toMatch(/^\d+:\d\d/);
   // Shown again: the clock is back.
   await app.act(async () => {
@@ -96,7 +97,6 @@ it('[RECITE-34] page hidden on an SE: the clock steps aside for the word said la
   });
   await laidOut(132, 0);
   expect(clock()).toBe(true);
-  expect(wordsShown()).toBe(2);
   // A Pro Max, hidden: nothing changes.
   await app.act(async () => {
     fireEvent.press(app.screen.getByTestId('recite-eye', all));
@@ -115,9 +115,68 @@ it('[RECITE-34] page hidden on an SE: the clock steps aside for the word said la
     fireEvent(app.screen.getByTestId('recite-measure', all), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 125, height: 18 } } });
   });
   expect(clock()).toBe(false);
-  expect(StyleSheet.flatten(app.screen.getByTestId('recite-result', all).props.style)).toMatchObject({ flexShrink: 1 });
+  expect(flat('recite-result')).toMatchObject({ flexShrink: 1 });
   // A Pro Max has room for both.
   await laidOut(170, 31);
   expect(clock()).toBe(true);
+  await app.close();
+});
+
+// Majd, Nov 29 2026: "if both fit then both should be shown". The bar drew the older word and cut off the one just said.
+it('[RECITE-35] both of the last two words when both fit, else only the newest, on every width; the clock never moves, and a word is drawn one way only', async () => {
+  const { app, first, words, flat } = await take();
+  const { fireEvent } = app.mods.rtl;
+  const layout = (width: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width, height: 50 } } });
+  /** The room the bar leaves its words on a phone, and the width of each letter it draws. */
+  const place = (width: number) =>
+    app.act(async () => {
+      fireEvent(app.screen.getByTestId('recite-words-place', all), 'layout', layout(width));
+    });
+  const letters = (text: string) => [...text.normalize('NFD').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')].length;
+  const widthOf = (text: string) => 9 * letters(text);
+  const frame = () =>
+    app.act(async () => {
+      for (const m of app.screen.queryAllByTestId('recite-measure', all)) m.props.onLayout(layout(widthOf(m.props.children)));
+    });
+  const drawn = (): string[] => {
+    const children = app.screen.getByTestId('recite-words', all).props.children as { props: { children: unknown[] } }[];
+    return children.map((c) => c.props.children[1] as string);
+  };
+  const still = () => [flat('recite-middle').justifyContent, flat('recite-words-place').flex, flat('recite-clock').flexShrink];
+  const label = () => app.screen.getByTestId('recite-middle', all).props.accessibilityLabel as string;
+
+  await frame();
+  const calm = still();
+  expect(calm).toEqual(['flex-start', 1, 0]);
+  const text = (w: number) => words.uthmani(w);
+  // Every width a phone leaves them, hidden and shown: what is drawn is what fits, and nothing else has moved.
+  for (const width of [42.5, 50.5, 56.5, 69, 78.5, 126, 145, 218]) {
+    await place(width);
+    await frame();
+    const pair = [text(first + 2), text(first + 3)];
+    expect(drawn()).toEqual(widthOf(pair.join(' ')) <= width ? pair : [pair[1]]);
+    expect(still()).toEqual(calm);
+    expect(label()).toContain(pair[1]);
+  }
+  // The rest of Al-Fatihah's words come one after another on a Pixel 6 with the page hidden, the score's digits changing
+  // the room under each: a word shows only once measured, and then stays as it is drawn.
+  await place(50.5);
+  await frame();
+  for (let w = first + 4; w < first + 12; w++) {
+    const before = drawn();
+    await say(app, { type: 'at', w });
+    await say(app, { type: 'said', upTo: w });
+    const waiting = app.screen.queryAllByTestId('recite-measure', all).length > 0;
+    if (waiting) expect(drawn()).toEqual(before);
+    await frame();
+    const now = drawn();
+    expect(now[now.length - 1]).toBe(text(w));
+    for (const wobble of [5, 0, 5]) {
+      await place(50.5 + wobble);
+      expect(drawn()).toEqual(now);
+      expect(still()).toEqual(calm);
+    }
+    await place(50.5);
+  }
   await app.close();
 });
