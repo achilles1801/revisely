@@ -1,11 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import * as Notifications from 'expo-notifications';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2, typeV2 } from '../../theme/v2';
-import { Tap } from '../v2/Tap';
 import { Sheet } from '../v2/Sheet';
+import { SettingsRow } from './SettingsRow';
 import { t } from '../../i18n';
 import { formatDate, formatTime } from '../../i18n/format';
 import { logger } from '../../lib/logger';
@@ -84,15 +83,15 @@ export function ScheduledRemindersRow({ read = pendingRevisionReminders }: { rea
   const subtitle = t('settings.testing.remindersSub');
   return (
     <>
-      <Tap onPress={show} accessibilityRole="button" accessibilityLabel={`${label}, ${subtitle}`} testID="settings-scheduled-reminders">
-        <View style={styles.row}>
-          <Ionicons name="alarm-outline" size={24} color={palette.text} />
-          <View style={styles.text}>
-            <Text style={[typeV2.body, { color: palette.text }]}>{label}</Text>
-            <Text style={[typeV2.meta, { color: palette.secondary }]}>{subtitle}</Text>
-          </View>
-        </View>
-      </Tap>
+      <SettingsRow
+        icon="alarm-outline"
+        label={label}
+        subtitle={subtitle}
+        onPress={show}
+        chevron={false}
+        accessibilityLabel={`${label}, ${subtitle}`}
+        testID="settings-scheduled-reminders"
+      />
       <Sheet
         visible={open}
         onClose={() => setOpen(false)}
@@ -125,17 +124,7 @@ export function ScheduledRemindersRow({ read = pendingRevisionReminders }: { rea
   );
 }
 
-// The Settings rows' metrics (16pt gutter, a 24pt glyph, 16pt to the label), as AppInfo's.
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    minHeight: 52,
-    paddingVertical: 12,
-    paddingHorizontal: layoutV2.gutter,
-  },
-  text: { flex: 1 },
   item: {
     paddingVertical: 12,
     paddingHorizontal: layoutV2.gutter,

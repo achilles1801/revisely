@@ -70,8 +70,8 @@ export const plan = {
   /** components/CarryOverSetting. */
   carryOver: {
     label: 'Keep daily amount',
-    keep: 'When you add pages you missed yesterday, today stays its usual size and the rest of your plan moves back.',
-    add: 'When you add pages you missed yesterday, they go on top of today. Your plan stays as it is.',
+    keep: 'Missed pages you add move your plan back',
+    add: 'Missed pages you add go on top of today',
   },
   /** screens/main/PlanEditScreen: the schedule editor. */
   edit: {

@@ -139,8 +139,8 @@ describe('the session and reader in the new design', () => {
     const { rerender } = render(v2(<CarryOverSetting mode="shift" onChange={onChange} />));
     await act(async () => {});
     expect(screen.queryByLabelText('What does Keep daily amount do?')).toBeNull();
-    expect(screen.getByTestId('carry-over-explainer').props.children).toMatch(/today stays its usual size/);
+    expect(screen.getByTestId('carry-over-explainer').props.children).toBe('Missed pages you add move your plan back');
     rerender(v2(<CarryOverSetting mode="add" onChange={onChange} />));
-    expect(screen.getByTestId('carry-over-explainer').props.children).toMatch(/go on top of today/);
+    expect(screen.getByTestId('carry-over-explainer').props.children).toBe('Missed pages you add go on top of today');
   });
 });

@@ -102,7 +102,10 @@ export function BarTitle({ title, fit }: { title: string; fit?: boolean }) {
   );
 }
 
-/** A switch in the new design's colours: ink when on. */
+/**
+ * A switch in the new design's colours: ink when on. In the middle of its row (SET-6): React Native's iPhone switch
+ * otherwise puts itself at the row's top (`alignSelf: 'flex-start'`), above an icon centred beside two or three lines.
+ */
 export function Toggle({
   value,
   onValueChange,
@@ -126,6 +129,7 @@ export function Toggle({
       thumbColor={value ? palette.onPrimary : palette.switchThumb}
       ios_backgroundColor={palette.switchOff}
       accessibilityLabel={accessibilityLabel}
+      style={styles.toggle}
       testID={testID}
     />
   );
@@ -142,5 +146,6 @@ const styles = StyleSheet.create({
   left: { justifyContent: 'flex-start' },
   right: { justifyContent: 'flex-end' },
   center: { flex: 1, alignItems: 'center' },
+  toggle: { alignSelf: 'center' },
   iconButton: { alignItems: 'center', justifyContent: 'center', minWidth: 28, minHeight: 28 },
 });

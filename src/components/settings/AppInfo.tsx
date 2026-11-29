@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { PillButton } from '../v2/PillButton';
+import { SETTINGS_NAME_SCALE, SETTINGS_TEXT_SCALE, useSettingsStacked } from './SettingsRow';
 import { Tap } from '../v2/Tap';
 import { spacing } from '../../theme/spacing';
 import { currentRelease, diagnosticLines, ReleaseInfo } from '../../lib/releaseInfo';
@@ -51,8 +52,12 @@ function VersionRow({ release }: { release: ReleaseInfo }) {
   return (
     <View style={v2.row} accessible accessibilityLabel={t('settings.appInfo.versionLabel', { version: release.versionLabel })} testID="app-version">
       <Ionicons name="information-circle-outline" size={24} color={palette.text} />
-      <Text style={[typeV2.body, styles.text, { color: palette.text }]}>{t('settings.appInfo.version')}</Text>
-      <Text style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]}>{release.versionLabel}</Text>
+      <Text style={[typeV2.body, styles.text, { color: palette.text }]} maxFontSizeMultiplier={SETTINGS_NAME_SCALE}>
+        {t('settings.appInfo.version')}
+      </Text>
+      <Text style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE}>
+        {release.versionLabel}
+      </Text>
     </View>
   );
 }
@@ -64,6 +69,8 @@ function AppInfoTools({ release }: { release: ReleaseInfo }) {
   const { updateId: waiting } = useUpdateOffer();
   const [open, setOpen] = useState(false);
   const [checking, setChecking] = useState(false);
+  // Large text (SET-6): the line wraps rather than being cut.
+  const stacked = useSettingsStacked();
   const lines = diagnosticLines(release, lastCheckForUpdateTimeSinceRestart ?? null);
 
   const check = async () => {
@@ -113,8 +120,10 @@ function AppInfoTools({ release }: { release: ReleaseInfo }) {
       >
         <Ionicons name="information-circle-outline" size={24} color={palette.text} />
         <View style={styles.text}>
-          <Text style={[typeV2.body, { color: palette.text }]}>{t('settings.appInfo.title')}</Text>
-          <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={1}>
+          <Text style={[typeV2.body, { color: palette.text }]} maxFontSizeMultiplier={SETTINGS_NAME_SCALE}>
+            {t('settings.appInfo.title')}
+          </Text>
+          <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={stacked ? undefined : 1} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE}>
             {appInfoSummary(release)}
           </Text>
         </View>
@@ -125,14 +134,14 @@ function AppInfoTools({ release }: { release: ReleaseInfo }) {
         )}
       </Tap>
       {release.isEmergencyLaunch && (
-        <Text style={[typeV2.meta, v2.indented, v2.warning, { color: palette.red }]}>
+        <Text style={[typeV2.meta, v2.indented, v2.warning, { color: palette.red }]} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE}>
           {t('settings.appInfo.emergency')}
         </Text>
       )}
       {open && (
         <View style={[v2.indented, v2.details]} testID="app-info-details">
           {lines.map((l) => (
-            <Text key={l} selectable style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]}>
+            <Text key={l} selectable style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE}>
               {l}
             </Text>
           ))}

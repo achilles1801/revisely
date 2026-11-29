@@ -1,13 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, Alert } from 'react-native';
+import { Alert, View } from 'react-native';
 import * as Location from 'expo-location';
-import { Ionicons } from '@expo/vector-icons';
-import { SettingIcon } from './settings/SettingIcon';
 import { SettingSwitch } from './settings/SettingSwitch';
-import { typeV2 } from '../theme/v2';
+import { SettingsRow } from './settings/SettingsRow';
 import { ActionSheet } from './v2/ActionSheet';
-import { Tap } from './v2/Tap';
-import { useTheme } from '../context/ThemeContext';
 import { useApp } from '../context/AppContext';
 import {
   FAJR_CALCULATION_METHODS,
@@ -15,7 +11,6 @@ import {
   DEFAULT_FAJR_METHOD,
 } from '../lib/fajrBoundary';
 import { t, formatTime } from '../i18n';
-import { forwardIcon } from '../i18n/direction';
 
 /**
  * Settings card for the fajr-based day boundary (`compact`: the toggle alone,
@@ -24,7 +19,6 @@ import { forwardIcon } from '../i18n/direction';
  * time so the user can see the boundary they just configured.
  */
 export function FajrBoundaryCard({ compact = false }: { compact?: boolean } = {}) {
-  const { palette } = useTheme();
   const { user, saveUser } = useApp();
   const [busy, setBusy] = useState(false);
   const [methodOpen, setMethodOpen] = useState(false);
@@ -111,39 +105,31 @@ export function FajrBoundaryCard({ compact = false }: { compact?: boolean } = {}
   // control; no dividers inside the group.
   return (
     <View testID="fajr-boundary-v2">
-      <View style={v2.row}>
-        <SettingIcon name="moon-outline" />
-        <View style={v2.text}>
-          <Text style={[typeV2.body, { color: palette.text }]}>{t('settings.fajr.label')}</Text>
-          <Text style={[typeV2.meta, { color: palette.secondary }]} testID="fajr-resets-at">
-            {resetsAt}
-          </Text>
-        </View>
-        <SettingSwitch
-          value={enabled}
-          onValueChange={handleToggle}
-          disabled={busy}
-          accessibilityLabel={t('settings.fajr.label')}
-          testID="fajr-boundary-switch"
-        />
-      </View>
+      <SettingsRow
+        icon="moon-outline"
+        label={t('settings.fajr.label')}
+        subtitle={resetsAt}
+        subtitleTestID="fajr-resets-at"
+        rightSlot={
+          <SettingSwitch
+            value={enabled}
+            onValueChange={handleToggle}
+            disabled={busy}
+            accessibilityLabel={t('settings.fajr.label')}
+            testID="fajr-boundary-switch"
+          />
+        }
+      />
       {/* In Settings → Prayer the method is under Calculation (shared with prayer times). */}
       {enabled && !compact && (
-        <Tap
+        <SettingsRow
+          icon="calculator-outline"
+          label={t('settings.fajr.method')}
+          value={currentMethodLabel}
           onPress={() => setMethodOpen(true)}
-          accessibilityRole="button"
           accessibilityLabel={t('settings.fajr.methodLabel', { method: currentMethodLabel })}
           testID="fajr-method"
-        >
-          <View style={v2.row}>
-            <SettingIcon name="calculator-outline" />
-            <Text style={[typeV2.body, v2.label, { color: palette.text }]}>{t('settings.fajr.method')}</Text>
-            <Text style={[typeV2.body, v2.value, { color: palette.secondary }]} numberOfLines={1}>
-              {currentMethodLabel}
-            </Text>
-            <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />
-          </View>
-        </Tap>
+        />
       )}
       <ActionSheet
         visible={methodOpen}
@@ -169,12 +155,3 @@ export function FajrBoundaryCard({ compact = false }: { compact?: boolean } = {}
     </View>
   );
 }
-
-// Settings' rows. SettingIcon brings 8pt after its glyph; 8 more makes the 16
-// of the other rows.
-const v2 = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 12, paddingHorizontal: 16, gap: 8 },
-  text: { flex: 1, marginRight: 8 },
-  label: { flex: 1 },
-  value: { flexShrink: 1, maxWidth: '55%', textAlign: 'right', marginRight: 8 },
-});
