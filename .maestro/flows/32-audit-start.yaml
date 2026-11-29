@@ -1,0 +1,229 @@
+# Sign-in B, setup, the beginner path (branch audit/redesign only, never merged): real captures of Revisely Dev's screens for the redesign audit.
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/launch.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "59"
+      CHOICE: dark
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: signin-welcome-dark
+- tapOn:
+    id: signin-email
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: signin-email-dark
+- tapOn:
+    id: email-forgot
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: signin-reset-dark
+- tapOn:
+    point: "50%,8%"
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: email-switch
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: signin-create-dark
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "59"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: signin-welcome-light
+- tapOn:
+    id: signin-email
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: signin-email-light
+- tapOn:
+    id: email-forgot
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: signin-reset-light
+- tapOn:
+    point: "50%,8%"
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: email-switch
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: signin-create-light
+- evalScript: ${output.email = 'e2e' + Date.now() + '@example.com'}
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      ID: field-name
+      TEXT: E2E
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      ID: field-email
+      TEXT: ${output.email}
+- tapOn:
+    id: field-password
+    optional: true
+- inputText: e2e-password
+- runFlow: ../subflows/keyboard-away.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: signin-create-filled-light
+- tapOn:
+    id: email-submit
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: welcome
+    timeout: 45000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ob-welcome-light
+- tapOn:
+    id: welcome-begin
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ob-journey-light
+- tapOn:
+    id: journey-beginner
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: beginner-surahs-continue
+    timeout: 20000
+- tapOn:
+    id: beginner-surah-1
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    id: beginner-surah-114
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    id: beginner-surah-113
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ob-beginner-surahs-light
+- tapOn:
+    id: beginner-surahs-continue
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: day-start
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ob-day-start-light
+- scrollUntilVisible:
+    element:
+      id: day-midnight
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: day-midnight
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: reminder
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ob-reminder-light
+- tapOn:
+    id: reminder-on
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: ../subflows/audit-beginner.yaml
+    env:
+      THEME: light
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "59"
+      CHOICE: dark
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/audit-beginner.yaml
+    env:
+      THEME: dark
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "59"
+      CHOICE: light
+      RAMADAN: "on"
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: b-home-ramadan-light

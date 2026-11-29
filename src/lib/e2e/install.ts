@@ -19,6 +19,7 @@ import { handleReciteLiveLink } from './reciteLive';
 import { handleVoiceSearchLink } from './voiceSearch';
 import { handleBeginnerPathLink } from './beginnerPath';
 import { handleSurahPicksLink } from './surahPicks';
+import { handleAuditLink, loadAudit } from './audit';
 
 let installed = false;
 let ready: Promise<void> = Promise.resolve();
@@ -37,6 +38,7 @@ function handle(url: string | null | undefined): void {
   if (handleVoiceSearchLink(url)) return;
   if (handleBeginnerPathLink(url)) return;
   if (handleSurahPicksLink(url)) return;
+  if (handleAuditLink(url)) return;
   if (handleThemeLink(url)) return;
   handleNetworkLink(url);
 }
@@ -64,7 +66,7 @@ export function installE2E(): void {
   const link = Linking.getInitialURL()
     .then(handle)
     .catch(() => undefined);
-  ready = Promise.all([link, pinFreshTheme()]).then(() => undefined);
+  ready = Promise.all([link, pinFreshTheme(), loadAudit()]).then(() => undefined);
   // eslint-disable-next-line no-console
   console.log('[e2e] installed: revisely-e2e-build');
 }

@@ -134,7 +134,8 @@ env:
   E2E_FIRESTORE_URL: http://127.0.0.1:8080
   # One rerun of a failed flow; a pass on a rerun is reported as a warning, and
   # the job keeps its results (screenshots, logs) as for a failure.
-  E2E_RETRIES: '1'
+  E2E_RETRIES: '0'
+  E2E_FLOW_LIMIT: '5400'
   # A run by hand with `debug`: Firestore's debug log goes into the app's log
   # (src/lib/e2e/firebase.ts), which run.sh keeps for each failed attempt.
   EXPO_PUBLIC_E2E_FIRESTORE_DEBUG: ${{ inputs.debug && '1' || '' }}
@@ -438,7 +439,7 @@ jobs:
     runs-on: macos-26
     # Each flow run twice (a run by hand with repeat 2): twice the flows' time. 120, not 90: a run's one
     # iOS job builds the app itself when it isn't kept (26–35 minutes, a native change).
-    timeout-minutes: ${{ inputs.repeat == '2' && 180 || 120 }}
+    timeout-minutes: 300
     # The macOS runner takes 4–14 minutes a flow, and a native build 20 to 35
     # (when the fingerprint has none kept: a native change). (On Nov 4 a third job
     # sometimes waited for a macOS runner until GitHub gave up on it; none has since,

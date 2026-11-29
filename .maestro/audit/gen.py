@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Generates the redesign audit's capture flows (branch audit/redesign only, never merged): the steps the app walks
+through (src/lib/e2e/auditSteps.ts) and the Maestro flows that tap through them and take the screenshots."""
+import json, os
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+def go(name, tab, screen=None, params=None, acts=()):
+    return {'name': name, 'tab': tab, 'screen': screen, 'params': params, 'acts': list(acts)}
+S = lambda tap, name, *more: {'sheet': tap, 'name': name, 'more': list(more)}   # tap, shot, more…, close
+SC = lambda n: {'scroll': n}                                                   # n swipes, a shot after each
+T = lambda tap, name=None: {'tap': tap, 'name': name}                          # tap then shot (no close)
+TX = lambda text, name=None: {'taptext': text, 'name': name}
+LP = lambda id_, name: {'longpress': id_, 'name': name}
+TYPE = lambda id_, text, name: {'type': id_, 'text': text, 'name': name}
+SET = lambda page: dict(tab='Home', screen='Settings', params={'page': page})
+DAY = '2026-11-03'
+
+HOME = [
+  go('home', 'Home', acts=[S('today-change', 'jump-juz', T('pill-surah', 'jump-surah'), T('pill-page', 'jump-page'))]),
+  go('home2', 'Home', acts=[S('next-prayer-line', 'prayer-times', T('pill-qibla', 'prayer-qibla'))]),
+  go('home3', 'Home', acts=[S('help-button-home', 'help-home')]),
+  go('settings', 'Home', 'Settings', {}, [SC(1)]),
+  go('account', **SET('account'), acts=[S('account-milestones', 'account-badges'), S('account-picture-button', 'account-picture-menu')]),
+  go('account-details', **SET('accountDetails'), acts=[S('settings-name', 'account-name-sheet')]),
+  go('set-revision', **SET('revision')),
+  go('set-reminders', **SET('reminders')),
+  go('set-prayer', **SET('prayer')),
+  go('prayer-calc', 'Home', 'PrayerCalculation', None, [SC(1), ]),
+  go('prayer-calc-menu', 'Home', 'PrayerCalculation', None, [S('prayer-method', 'prayer-method-menu')]),
+  go('prayer-notif', 'Home', 'PrayerNotifications', None, [S('prayer-alert-fajr', 'prayer-alert-sheet')]),
+  go('athan-voice', 'Home', 'AthanVoice', {}, []),
+  go('set-mushaf', **SET('mushaf'), acts=[SC(1)]),
+  go('set-mushaf-2', **SET('mushaf'), acts=[S('mushaf-edition-row', 'mushaf-picker'), S('settings-check-level', 'check-level-sheet')]),
+  go('set-revo', **SET('revo')),
+  go('set-storage', **SET('storage'), acts=[S('mushaf-offline-row', 'mushaf-offline-menu')]),
+  go('set-appearance', **SET('appearance'), acts=[S('settings-language', 'language-sheet'), S('settings-home-background', 'home-background-sheet')]),
+  go('set-help', **SET('help'), acts=[TX('Send feedback', 'feedback-sheet')]),
+  go('set-help-2', **SET('help'), acts=[TX('Report a problem', 'report-sheet')]),
+  go('set-about', **SET('about'), acts=[S('settings-recite-check-notice', 'recite-notice-sheet')]),
+  go('set-testing', **SET('testing'), acts=[SC(1)]),
+  go('set-testing-2', **SET('testing'), acts=[S('settings-scheduled-reminders', 'scheduled-reminders'), S('settings-reset-data', 'reset-sheet')]),
+  go('memorized', 'Home', 'Memorization', {}, [T('memorized-juz-1', 'memorized-juz1')]),
+  go('memorized-2', 'Home', 'Memorization', {}, [T('memorized-mode-surah', 'memorized-surahs'), T('memorized-mode-hizb', 'memorized-hizb')]),
+  go('plan', 'Home', 'PlanEdit', None, [SC(1)]),
+  go('plan-2', 'Home', 'PlanEdit', None, [S('plan-quota', 'plan-quota-sheet')]),
+  go('plan-3', 'Home', 'PlanEdit', None, [SC(2), S('plan-create', 'plan-builder')]),
+  go('plan-4', 'Home', 'PlanEdit', None, [SC(2), S('plan-saved-plans', 'saved-plans')]),
+  go('plan-day', 'Home', 'PlanDayEdit', {'dayIndex': 0, 'initialPages': list(range(542, 562))}, [S('day-pick', 'plan-day-picker')]),
+]
+MORE = [
+  go('activity', 'ActivityTab', acts=[SC(2)]),
+  go('activity-2', 'ActivityTab', acts=[S('help-button-activity', 'help-activity')]),
+  go('activity-edit', 'ActivityTab', acts=[SC(2), S('activity-edit-sections', 'sections-sheet')]),
+  go('month', 'ActivityTab', 'ActivityMonth', None, [S('calendar-day-2026-11-02', 'month-day')]),
+  go('day', 'ActivityTab', 'ActivityDay', {'date': DAY}, [SC(2)]),
+  go('day-add', 'ActivityTab', 'ActivityDay', {'date': DAY}, [S('day-add', 'day-add-menu')]),
+  go('day-revised', 'ActivityTab', 'ActivityDay', {'date': DAY}, [T('day-add'), S('sheet-action-revised', 'add-revised')]),
+  go('day-memorized', 'ActivityTab', 'ActivityDay', {'date': DAY}, [T('day-add'), S('sheet-action-memorized', 'add-memorized')]),
+  go('day-note', 'ActivityTab', 'ActivityDay', {'date': DAY}, [T('day-add'), S('sheet-action-note', 'add-note')]),
+  go('listen-back', 'ActivityTab', 'ActivityDay', {'date': DAY}, [T('recording-open-.*', 'listen-back-1')]),
+  go('all', 'ActivityTab', 'ActivityAll', {}, [S('filter-range', 'all-range')]),
+  go('strength', 'ActivityTab', 'PagesByStrength'),
+  go('last-revised', 'ActivityTab', 'LastRevised', {}, [S('last-revised-unit', 'last-revised-unit-menu')]),
+  go('sec-coverage', 'ActivityTab', 'ActivitySection', {'section': 'coverage'}, [S('juz-tile-28', 'juz-sheet')]),
+  go('sec-consistency', 'ActivityTab', 'ActivitySection', {'section': 'consistency'}, [SC(1)]),
+  go('sec-gaps', 'ActivityTab', 'ActivitySection', {'section': 'gaps'}, [SC(1)]),
+  go('sec-weak', 'ActivityTab', 'ActivitySection', {'section': 'weak'}),
+  go('sec-memorization', 'ActivityTab', 'ActivitySection', {'section': 'memorization'}),
+  go('sec-pace', 'ActivityTab', 'ActivitySection', {'section': 'pace'}),
+  go('ramadan-page', 'ActivityTab', 'ActivityRamadan'),
+  go('read', 'Read', acts=[SC(1)]),
+  go('search', 'Read', 'QuranSearch', {}, [TYPE('search-input', 'mercy', 'search-results')]),
+  go('reader', 'Read', 'QuranReader', {'pageNumber': 379}, [T('reader-background', 'reader-controls'), TX('Audio options', 'audio-options')]),
+  go('reader-2', 'Read', 'QuranReader', {'pageNumber': 379}, [{'longpresspoint': '50%,40%', 'name': 'verse-menu'}, T('verse-menu-translation', 'verse-sheet')]),
+  go('reader-help', 'Read', 'QuranReader', {'pageNumber': 379}, [T('reader-background'), S('help-button-reader', 'help-reader')]),
+  go('session', 'Home', 'ActiveRevision', {}, [S('session-pages', 'session-pages-sheet'), ]),
+  go('session-2', 'Home', 'ActiveRevision', {}, [T('timer-chip-idle', 'session-timer')]),
+  go('revo', 'Home', acts=[T('revo-button', 'revo-1')]),
+  go('whats-new', **SET('about'), acts=[T('settings-whats-new', 'whats-new-1'), TX('Next', 'whats-new-2'), TX('Next', 'whats-new-3'), TX('Next', 'whats-new-4'), TX('Next', 'whats-new-5'), TX('Next', 'whats-new-6')]),
+]
+BEGINNER = [
+  go('b-home', 'Home'),
+  go('b-learn', 'Home', 'LearnSurah', {'sura': 112}, [SC(1), T('learn-step-without', 'b-learn-2'), T('learn-step-recite', 'b-learn-3')]),
+  go('b-surahs', 'Home', 'YourSurahs'),
+  go('b-settings', 'Home', 'Settings', {}),
+  go('b-activity', 'ActivityTab', acts=[SC(1)]),
+]
+LISTS = [('home', HOME), ('more', MORE), ('beginner', BEGINNER)]
+steps, starts = [], {}
+for key, lst in LISTS:
+    starts[key] = len(steps)
+    steps += lst
+
+ts = ['// Generated by .maestro/audit/gen.py (branch audit/redesign only, never merged).',
+      'export interface AuditStep { name: string; tab: string; screen?: string; params?: object }',
+      'export const AUDIT_STEPS: AuditStep[] = [']
+for s in steps:
+    o = {'name': s['name'], 'tab': s['tab']}
+    if s['screen']: o['screen'] = s['screen']
+    if s['params'] is not None: o['params'] = s['params']
+    ts.append('  ' + json.dumps(o) + ',')
+ts.append('];')
+open(f'{ROOT}/src/lib/e2e/auditSteps.ts', 'w').write('\n'.join(ts) + '\n')
+
+def y(s): return json.dumps(s)
+out = []
+def emit(ind, line): out.append('  ' * ind + line)
+def shot(name):
+    emit(0, '- waitForAnimationToEnd:'); emit(2, 'timeout: 2500')
+    emit(0, f'- takeScreenshot: "{name}-${{THEME}}"')
+def tap_id(i):
+    emit(0, '- tapOn:'); emit(2, f'id: {y(i)}'); emit(2, 'optional: true'); emit(2, 'retryTapIfNoChange: false'); emit(2, 'waitToSettleTimeoutMs: 500')
+def act(a, name):
+    if 'sheet' in a:
+        tap_id(a['sheet']); shot(a['name'])
+        for m in a['more']: act(m, name)
+        emit(0, '- tapOn:'); emit(2, 'point: "50%,8%"'); emit(2, 'optional: true')
+        emit(0, '- waitForAnimationToEnd:'); emit(2, 'timeout: 2000')
+    elif 'scroll' in a:
+        for i in range(a['scroll']):
+            emit(0, '- swipe:'); emit(2, 'start: "50%,78%"'); emit(2, 'end: "50%,22%"'); emit(2, 'duration: 600')
+            shot(f'{name}-s{i + 1}')
+    elif 'tap' in a:
+        tap_id(a['tap'])
+        if a['name']: shot(a['name'])
+    elif 'taptext' in a:
+        emit(0, '- tapOn:'); emit(2, f'text: {y(a["taptext"])}'); emit(2, 'optional: true'); emit(2, 'retryTapIfNoChange: false'); emit(2, 'waitToSettleTimeoutMs: 500')
+        if a['name']: shot(a['name'])
+    elif 'type' in a:
+        tap_id(a['type'])
+        emit(0, '- inputText: ' + y(a['text'])); shot(a['name'])
+        emit(0, '- pressKey: Enter'); shot(a['name'] + '-2')
+    elif 'longpresspoint' in a:
+        emit(0, '- longPressOn:'); emit(2, f'point: "{a["longpresspoint"]}"'); emit(2, 'optional: true'); shot(a['name'])
+
+for key, lst in LISTS:
+    out = ['# Generated by .maestro/audit/gen.py (branch audit/redesign only): the audit\'s walk, one pass in the theme on show.',
+           'appId: com.revisionbuddy.app', '---']
+    for k, s in enumerate(lst):
+        n = starts[key] + k + 1
+        emit(0, '- runFlow:'); emit(2, 'file: audit-next.yaml'); emit(2, 'env:'); emit(3, f'N: "{n}"')
+        shot(s['name'])
+        for a in s['acts']: act(a, s['name'])
+    open(f'{ROOT}/.maestro/subflows/audit-{key}.yaml', 'w').write('\n'.join(out) + '\n')
+print(starts, len(steps))
+json.dump(starts, open(f'{ROOT}/.maestro/audit/starts.json', 'w'))
