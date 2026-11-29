@@ -45,6 +45,11 @@ classic default), and a fresh install starts in light.
   (`useSettingsStacked`) the value, or a `wide` control (pills), goes under the name. A new Settings row uses it rather
   than its own layout. A switch is `v2/TopBar`'s `Toggle`, which centres itself in its row: React Native's iPhone switch
   alone goes to the row's top.
+- **The same words in the same style take the same `maxFontSizeMultiplier` everywhere** (Nov 29 2026). React Native 0.81
+  keeps text measurements in a cache that ignores the limit (`TextMeasureCache.h`), so at large text the second place is
+  drawn at the first one's height or width: Settings' "Calculation" was 4 points short because the prayer sheet had drawn
+  it first with a 1.4 limit. A line at about 4 points in a capture, in a text with `adjustsFontSizeToFit` and a fixed
+  line height, is checked on a phone before it's reported (board 2: the simulator's, not Majd's phone's).
 - A sheet closes by a tap on the backdrop, or by dragging its handle or header down (Oct 27 2026):
   it follows the finger on the UI thread and the backdrop fades with it; past 120pt (or 30% of a
   short sheet) or a downward fling over 800pt/s it goes, otherwise it springs back
