@@ -561,8 +561,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   unchanged: before the first take and from About, in English and always in Arabic, the app's only interface
   languages.
 - **SET-6.** A settings row is whole on every phone and at every text size (Majd, Nov 29 2026, boards 3 and 14 of the
-  redesign audit: build). A switch is level with its icon, however many lines the row has. Keep daily amount says what it
-  does in one short line. Names stop growing at 1.6 times the usual text, everything else at 1.4. Above 1.35 times, a
+  redesign audit: build). A switch is level with its icon, however many lines the row has (on Revo's memory page, with its
+  row). Keep daily amount says what it does in one short line. Names stop growing at 1.6 times the usual text, everything else at 1.4. Above 1.35 times, a
   row's value goes under its name, and pills too; a switch stays beside the name, with the explanation under both. On an
   iPhone SE at the largest text no name is cut or broken inside a word. (Until then a switch sat up to 23 points above
   its icon, and at the largest text a row read "Rev / isio / n" beside "20 pa…".)
@@ -675,8 +675,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **SHEET-3.** Everything on a sheet can be reached, on an iPhone SE and at the largest text. The prayer sheet's times, and
   its Qibla, scroll above Done, with Calculation at their end; on every phone they sit 16 points from the sheet's edge,
   as on board A3. Jump to's note stops growing at 1.4 times the usual text, and its list gives way, so the tabs, some of
-  the list and the button always show. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
-  an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet.)
+  the list and the button always show. What a sheet keeps at its foot (Done, Cancel, its own buttons and their lines)
+  stops growing too, at 1.4 times (the surah pickers' own line at 1.6), so it never takes the room of what the sheet
+  holds; Revo's opt-in's foot as well. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
+  an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet and
+  Done was a seventh of the screen.)
 - **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
   amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
   revised. The text there stops growing at
