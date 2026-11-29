@@ -8,7 +8,7 @@
 
 import type { QuranWords } from '../recite/quranWords';
 import { t } from '../../i18n';
-import { formatNumber } from '../../i18n/format';
+import { formatNumber, formatPercentage } from '../../i18n/format';
 
 /** good: at most a mistake a page. warn: two or three. bad: more. */
 export type ScoreLevel = 'good' | 'warn' | 'bad';
@@ -20,13 +20,16 @@ export function scoreLevel(accuracy: number): ScoreLevel {
   return 'bad';
 }
 
-/** "100%", "99.2%": one decimal under 100, rounded down, so a take with a mistake never reads 100%. */
+/**
+ * "100%", "99.2%" («٩٩٫٢٪»): one decimal under 100, rounded down, so a take with a mistake never reads 100%. In the app's
+ * digits: Activity's Recitation row read «انخفضت من 98.8%» in Arabic (Nov 29 2026).
+ */
 export function formatAccuracy(accuracy: number): string {
   const a = Math.min(1, Math.max(0, accuracy));
-  if (a >= 1) return '100%';
+  if (a >= 1) return formatPercentage(100);
   // (a little slack, so 0.985 isn't 984.999… tenths)
   const tenths = Math.floor(a * 1000 + 1e-6);
-  return `${Math.min(999, tenths) / 10}%`.replace(/^(\d+)%$/, '$1.0%');
+  return formatPercentage(Math.min(999, tenths) / 10, 1);
 }
 
 /** The words on the mushaf pages from `first`'s page to `last`'s. */

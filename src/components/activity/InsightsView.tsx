@@ -80,7 +80,7 @@ import { SectionRow } from './SectionRow';
 import { ChartPills, LABELS_ALL_UP_TO, MEM_CHART, TapChart } from './TapChart';
 import { ConsistencyPage } from './ConsistencyPage';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
-import { consistencyRow, coverageRow, pagesRow, paceRow } from '../../lib/activityRowValues';
+import { consistencyRow, coverageLine, coverageRow, memorizationLine, pagesRow, paceLine, paceRow, weakLine } from '../../lib/activityRowValues';
 import { DEFAULT_SECTIONS, sectionsToShow, type InsightsSection, type TabLayout } from '../../lib/activitySections';
 import { stillMarkedWords } from '../../lib/reciteInsights/insights';
 import type { Recitation } from '../../lib/reciteInsights/useRecitation';
@@ -692,12 +692,7 @@ function Coverage({
 
   if (row) {
     // What stands out: the juz left longest, else how much of what's memorized came round in the range.
-    const line = untouched
-      ? [
-          t('activity.insights.untouchedLongest', { juz: untouched.first.juz }),
-          untouched.first.daysSince == null ? t('activity.insights.neverRevised') : t('activity.insights.lastRevisedAgo', { count: untouched.first.daysSince }),
-        ].join(' · ')
-      : t('activity.insights.revisedOfMemorized', { n: count.revised, pages: t('activity.insights.memorizedPages', { count: count.of }), span: span.inWords });
+    const line = coverageLine(untouched?.first ?? null, count.revised, count.of, span.inWords);
     return (
       <SectionRow
         title={t('activity.insights.coverage')}
@@ -1362,7 +1357,7 @@ function WeakSpots({
     return (
       <SectionRow
         title={t('activity.insights.weakSpots')}
-        line={rows.length > 0 ? t('activity.oneTab.weakFirst', { label: rows[0].label }) : null}
+        line={rows.length > 0 ? weakLine(rows[0].label) : null}
         figure={pagesRow(weakNow).figure}
         unit={pagesRow(weakNow).unit}
         onPress={row}
@@ -1772,7 +1767,7 @@ function MemorizationClassic({ data, onOpenDay, row, last }: { data: InsightsDat
     return (
       <SectionRow
         title={t('activity.insights.memorization')}
-        line={[added > 0 ? `+${formatNumber(added)} ${span.inWords}` : null, share].filter(Boolean).join(' · ') || null}
+        line={memorizationLine(added, span.inWords, share)}
         figure={pagesRow(data.memorized.size).figure}
         unit={pagesRow(data.memorized.size).unit}
         onPress={row}
@@ -1936,7 +1931,7 @@ function Pace({ data, onOpenDay, row, last }: { data: InsightsData; onOpenDay?: 
     return (
       <SectionRow
         title={t('activity.insights.pace')}
-        line={change ?? t('activity.insights.revisingSpan', { span: span.lastWords })}
+        line={paceLine(p.perPage, p.before, span)}
         figure={paceRow(p.perPage).figure}
         unit={paceRow(p.perPage).unit}
         onPress={row}

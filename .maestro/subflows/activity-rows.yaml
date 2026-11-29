@@ -1,0 +1,48 @@
+# Every page of the board of Activity's rows (src/lib/e2e/ActivityRowsBoard), a screenshot each: 27-rows-<LANG>-<page>. Run
+# by 27-activity-rows.yaml, from any screen.
+#   env LANG: the app's language, for the screenshots' names
+appId: com.revisionbuddy.app
+---
+- repeat:
+    while:
+      notVisible:
+        id: activity-rows-board
+    times: 5
+    commands:
+      - openLink:
+          link: revisely://e2e/activity-rows?on=1
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: activity-rows-board
+          timeout: 5000
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: activity-rows-page
+      text: "rows 1 of .*"
+    timeout: 10000
+- evalScript: ${output.rowsPage = 1}
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 27-rows-${LANG}-${output.rowsPage}
+- repeat:
+    while:
+      visible:
+        id: activity-rows-next
+    times: 40
+    commands:
+      - evalScript: ${output.rowsPage = output.rowsPage + 1}
+      - tapOn:
+          id: activity-rows-next
+      - extendedWaitUntil:
+          visible:
+            id: activity-rows-page
+            text: "rows ${output.rowsPage} of .*"
+          timeout: 10000
+      - runFlow:
+          file: shot.yaml
+          env:
+            NAME: 27-rows-${LANG}-${output.rowsPage}

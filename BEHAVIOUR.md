@@ -1471,16 +1471,21 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   sign-in. Each fresh answer then replaces them in place and is kept for the next start; a read that fails meanwhile
   (offline, or before Auth) leaves them as they are, quietly. Before anything is kept (a first start, another account) it
   loads as before.
-- **ACT-37.** (Revisely Dev) A row's figure and its words at the end never wrap and never push the row's name aside, for
-  any of the rows (Majd, Nov 27 2026: "the consistency text on the right as u can see is too much and starts to break the
-  formatting -- this should never happen for any of them"). Each is one line, side by side, within half the row on an
-  iPhone SE's width, whatever the numbers; above the usual text size (from 1.05 times it) the words go under the figure,
-  each still one line, up to the largest text the row allows. Measured in English only. So the words are short and the rest is the grey line's or the
-  section's page: Consistency "7" "of 7 days" (since when is on its page; before, "of the last 7 days · 8 of 9 since 19
-  November"), Gaps "Today" "revised" or "6" "days away", in whole weeks, months or years from 2 weeks (before, "you
-  revised, after a 12-day gap" and "Over 3 weeks" "since your last revision, on 24 Oct"). The Ramadan row (THEME-6)
-  stands out from the sections on a warm band in the theme's gold, inset by the margin, with a gold edge (Majd: "shouldn't
-  the ramadan card stand out more? maybe like some highlite"); its text reads at 4.5:1 on it.
+- **ACT-37.** (Revisely Dev) Nothing on an Activity row is ever cut, in English or Arabic, and its figure and words at the
+  end never wrap and never push the row's name aside, for any of the rows (Majd, Nov 27 2026: "the consistency text on the
+  right as u can see is too much and starts to break the formatting -- this should never happen for any of them"; "nothing
+  ever clips"). The figure and its words are one line each, side by side, within half the row on a 320 pt screen, whatever the
+  numbers; above the usual text size (from 1.05 times it) the words go under the figure, each still one line, up to the largest
+  text the row allows. The name is on one line on an SE and wider at any text size; on a 320 pt screen it may wrap between its
+  words. The grey line wraps into the lines it needs (until Nov 29 2026 both were cut: at two lines, and at one). So the words
+  are short and the rest is the grey line's or the section's page: Consistency "7" "of 7 days" (since when is on its page;
+  before, "of the last 7 days · 8 of 9 since 19 November"), Gaps "Today" "revised" or "6" "days away", in whole weeks, months
+  or years from 2 weeks (before, "you revised, after a 12-day gap" and "Over 3 weeks" "since your last revision, on 24 Oct").
+  In Arabic two of something is its one word («أسبوعان», «صفحتان»), never the digit and the word, and every number is in
+  Arabic-Indic digits. Pace's grey line compares as its page does: "The same as the month before" when the two read the same
+  (ACT-40). The Ramadan row (THEME-6) stands out from the sections on a warm band in the theme's gold, inset by the margin, with
+  a gold edge (Majd: "shouldn't the ramadan card stand out more? maybe like some highlite"); its text reads at 4.5:1 on it, and
+  its room is the band's, narrower than a row's (its figure has 135 pt on a 320 pt screen, not 144).
 - **ACT-38.** (Revisely Dev) Coverage's own page (ACT-35) starts from its point, "Is all I've memorized coming round, and
   what's slipping out of rotation?" (Majd, Nov 27 2026: "yes build all seven screens"; board
   `~/Documents/revisely-today-mocks/insights-v2/board-rest.png`). First the share that came round in the range ("91% came

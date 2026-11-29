@@ -159,6 +159,11 @@ Before Nov 7 2026 nothing did: Activity screens that didn't match the approved m
 - **On a Pro Max, or at the largest text** (Nov 28 2026): `-f device=promax` boots a Pro Max (Majd's phone's size),
   and `-f text=largest` sets the Simulator's text to Dynamic Type's largest (AX5) before the app starts. Their
   screenshots are kept and not compared, as an SE's are.
+- **Activity's rows at their longest** (flow 27; BEHAVIOUR.md ACT-37): a board of the real rows over the app
+  (`revisely://e2e/activity-rows?on=1`, `src/lib/e2e/ActivityRowsBoard`), at the phone's width and at 320 pt, in English
+  and then in Arabic, right to left (`subflows/language.yaml`). For what a phone draws of them on a small screen or at
+  the largest text: `-f platform=ios -f flows='27-*' -f device=se -f text=largest`. It also writes each text's width as drawn
+  to the app's log (`[e2e] row-width …`), to check `jest/textWidth` and `jest/arabicWidth` against.
 - **Normalised** before comparing or approving (`lib.mjs`): the status bar cropped, what still
   varies between runs masked (pink), and halved (each pixel the mean of 2×2), which keeps a
   baseline at 40–160 KB. The masks (`screens.mjs`, in the raw capture's pixels):
