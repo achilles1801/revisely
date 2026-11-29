@@ -17,7 +17,8 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 let mockPages: { pageNumber: number; status: string; weaknessRating: number; lastRevisedDate?: string }[] = [];
 let mockUser: { id: string; smartTrackingEnabled: boolean } = { id: 'u1', smartTrackingEnabled: true };
-jest.mock('../../../context/AppContext', () => ({ useApp: () => ({ pages: mockPages, user: mockUser, logs: [] }) }));
+let mockOffline = false;
+jest.mock('../../../context/AppContext', () => ({ useApp: () => ({ pages: mockPages, user: mockUser, logs: [], offline: mockOffline }) }));
 const mockPalette = new Proxy({}, { get: () => '#000000' });
 jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: false }) }));
 jest.mock('../../../services/firestoreService', () => ({
@@ -260,6 +261,14 @@ describe('[ACT-36] until the items are in, nothing is said of them', () => {
     expect(await screen.findByTestId('consistency-page')).toBeTruthy();
     expect(screen.queryByTestId('insights-waiting')).toBeNull();
     expect(mockNet).toBeNull();
+  });
+
+  it('with no connection and a read that hangs, the page says so too', async () => {
+    mockOffline = true;
+    service().getActivityItemsBetween.mockImplementation(never);
+    render(<ActivityBlocksViews {...props()} section="coverage" />);
+    expect(await screen.findByText('Check your connection and try again.')).toBeTruthy();
+    mockOffline = false;
   });
 
   it('a longer range chosen: no figure from the shorter one’s items', async () => {

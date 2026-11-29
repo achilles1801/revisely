@@ -123,7 +123,7 @@ const RETRY_MS = 5000;
 const NO_YEAR: { day: string; pages: number[] }[] = [];
 
 export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
-  const { pages, logs, user } = useApp();
+  const { pages, logs, user, offline } = useApp();
   const { juzFractions: memorizedJuz, share: memorizedShare } = useMemo(() => computeMemorizationStats(pages), [pages]);
   const { palette, isDark } = useTheme();
   // The Ramadan theme (THEME-5, THEME-6): the list's star and its first row.
@@ -232,6 +232,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   // one, and while there is, until it answers (the first read after a connection comes back can still fail).
   const waiting = items == null;
   const missing = waiting || items.from > sectionsFrom;
+  // With no connection a read can hang instead of failing (Android's airplane mode): the app's own word counts too.
+  const why = failed || offline ? ('offline' as const) : ('reading' as const);
   useEffect(() => {
     if (!missing || !failed) return;
     let connected = false;
@@ -419,9 +421,9 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     revised: items?.data.revisions ?? [],
     read: items?.data.reads ?? [],
     // Until they are in, the sections say nothing (ACT-36).
-    waiting: waiting ? (failed ? ('offline' as const) : ('reading' as const)) : null,
+    waiting: waiting ? why : null,
     memorizationsWaiting: loadedYear == null && kept?.year == null,
-    cyclesWaiting: !waiting && missing ? (failed ? ('offline' as const) : ('reading' as const)) : null,
+    cyclesWaiting: !waiting && missing ? why : null,
     memorizations: yearOfMemorizing,
     capacity: user?.dailyPageCapacity ?? 20,
     revo,
