@@ -82,6 +82,8 @@ function firestoreUserToLocal(fsUser: FirestoreUser): User {
     whatsNewSeen: typeof fsUser.whatsNewSeen === 'string' ? fsUser.whatsNewSeen : undefined,
     // Set only by setup's first answer (PATH-1); anything else, or none, is today's path.
     ...(fsUser.path === 'beginner' || fsUser.path === 'hafiz' ? { path: fsUser.path } : {}),
+    // A beginner's Home turned on or off in Settings (BEGIN-11); anything else is the path's own (BEGIN-10).
+    ...(typeof fsUser.beginnerHome === 'boolean' ? { beginnerHome: fsUser.beginnerHome } : {}),
   };
 }
 
@@ -329,6 +331,8 @@ function userFields(updatedUser: User): Record<string, unknown> {
     }),
     // Sent only once set (PATH-1): an account never on another path writes nothing new. Null clears it.
     ...(updatedUser.path !== undefined && { path: updatedUser.path }),
+    // Sent only once turned on or off (BEGIN-11); null gives it back to the path (BEGIN-10).
+    ...(updatedUser.beginnerHome !== undefined && { beginnerHome: updatedUser.beginnerHome }),
   });
 }
 

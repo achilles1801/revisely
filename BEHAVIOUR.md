@@ -119,7 +119,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
 - **BEGIN-6.** (Revisely Dev) Once a beginner's Home isn't the start (BEGIN-2), Learn next sits under today's ring: the
   next surah on the path not yet memorized (Al-Fatihah, then An-Nas back to An-Naba), "Learn next · 3 ayahs", how far
   along the path ("7 of 38 learned") and "Learn", which opens Learn on it, as does the row. With all 38 memorized it
-  goes. An account on today's path never has it.
+  goes, and so does the rest of the beginner's Home (BEGIN-10). An account on today's path never has it.
 - **BEGIN-7.** (Revisely Dev) Learn shows a surah one ayah at a time ("Ayah 1 of 3"): the Arabic in the mushaf's script
   (the app's own text, on the phone), its meaning under it (Saheeh International, in English), the rest of the surah
   quieter below, a tap on one going to it. Every ayah has its meaning, exactly as given (TRANS-1: a footnote's number
@@ -132,9 +132,27 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   Audio Options and reciter).
 - **BEGIN-8.** (Revisely Dev) "I can recite it" memorizes the surah by the ayah (MEM-1) and logs it on today, then
   Learned: "Al-Kawthar is memorized", how many surahs they know, how far along the path, and the next surah on it, which
-  opens Learn on that one; with the path done, "That's every surah on the path. Keep revising them." "Done" returns
-  Home, where it is revised with the rest (MEM-4). Learning isn't revising: the day and the streak still count revision
-  alone (USER-2).
+  opens Learn on that one; with the path done, "That's every surah on the path. Home now shows just your revision. To
+  change that, turn on "Learn new surahs" in Settings → Revision." (BEGIN-10), or, with it turned on after the path was
+  done, "That's every surah on the path. Keep revising them." "Done" returns Home, where it is revised with the rest
+  (MEM-4). Learning isn't revising: the day and the streak still count revision alone (USER-2).
+- **BEGIN-10.** (Revisely Dev) A beginner's Home lasts until every surah on the path is memorized (Majd, Nov 29 2026:
+  "they should switch automatically"): with all 38 (however they were memorized: Learn, Your surahs, setup or the
+  memorized editor), the account's Home is today's ring and lines, with no Learn next, no "about 4 min", no meaning under
+  today's ayah and no "Learned another surah? Add it". Unmemorize one, and the beginner's Home comes back, unless
+  "Learn new surahs" says otherwise (BEGIN-11). Nothing else changes: the revision, what is memorized, the plan, the
+  log and the streak stay as they were.
+- **BEGIN-11.** (Revisely Dev) Settings → Revision starts with "Learn new surahs" ("Home suggests the next short surah to
+  learn, with each ayah's meaning."; with the path done, "You've learned every surah on the path. Turned on, Home also
+  shows each ayah's meaning and how long today takes."), for accounts that started on the beginner path and for no one
+  else (Majd: "only beginners should see the settings switch"). It shows on while their Home is a beginner's and stays
+  there once off, by them or by BEGIN-10, so it is never one-way. Turning it off asks first: "Turn off "Learn new
+  surahs"?", "Home will show just your revision. Your surahs, plan and history stay as they are. You can turn it back
+  on here, in Settings → Revision.", Cancel or Turn off; then Home is today's. Turning it on brings the beginner's Home
+  back at once; turned on before the path is done it still goes by itself at the last surah (BEGIN-10), turned on after,
+  it stays. Either way only Home changes: the revision, what is memorized, the plan, the log and the streak never do.
+  Its name (Majd: "i think learn new surahs is closest to what it actually does") is one string
+  (`beginner.setting.title`), and the app never says "beginner". Setting up again starts it afresh, left to the path.
 - Every screen of the beginner path keeps its words whole on an iPhone SE and a Pro Max, at the largest text, in light,
   dark and Arabic: surah names wrap and never clip or push the Arabic name off the row.
 

@@ -17,6 +17,7 @@ import { LEARN_STEPS, LEARN_VOICE, learnOptions, meaningOf, surahText, type Lear
 import { MeaningText } from '../../components/beginner/MeaningText';
 import { saveSurahAyahs } from '../../lib/beginner/save';
 import { BEGINNER_SURAHS, knownSurahs, nextSurahOnPath, surahChoiceChanges } from '../../lib/beginner/surahs';
+import { useBeginnerHome } from '../../hooks/useBeginnerHome';
 import { getRevisionDayForUser } from '../../lib/fajrBoundary';
 import { logger } from '../../lib/logger';
 import { setPresenting } from '../../lib/nowPlaying';
@@ -329,12 +330,17 @@ function StepChips({ value, onChange }: { value: LearnStep; onChange: (step: Lea
   );
 }
 
-/** Learned (BEGIN-8): it's memorized and part of the revision, how many they know, and the next surah on the path. */
+/**
+ * Learned (BEGIN-8): it's memorized and part of the revision, how many they know, and the next surah on the path. With
+ * the path done, Home goes on as today's (BEGIN-10): it says so, and where "Learn new surahs" brings it back.
+ */
 function Learned({ sura, onDone, onNext }: { sura: number; onDone: () => void; onNext: (sura: number) => void }) {
   const { palette } = useTheme();
   const { pages } = useApp();
   const known = useMemo(() => knownSurahs(pages), [pages]);
   const next = nextSurahOnPath(known);
+  // Still a beginner's Home with the path done: turned on in Settings after it was (BEGIN-11).
+  const home = useBeginnerHome();
   const onPath = BEGINNER_SURAHS.filter((s) => known.has(s)).length;
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]}>
@@ -373,7 +379,7 @@ function Learned({ sura, onDone, onNext }: { sura: number; onDone: () => void; o
           </Tap>
         ) : (
           <Text style={[typeV2.body, styles.center, { color: palette.text }]} maxFontSizeMultiplier={1.6} testID="learn-learned-all">
-            {t('beginner.learn.allDone')}
+            {home.on ? t('beginner.learn.allDone') : t('beginner.learn.allDoneHome', { setting: t('beginner.setting.title') })}
           </Text>
         )}
       </ScrollView>

@@ -143,6 +143,8 @@ import { useNotificationPermission } from '../../hooks/useNotificationPermission
 import { ensureNotificationsPermission } from '../../lib/notifications';
 import { remindersWhileAwayEnabled } from '../../lib/release/remindersWhileAway';
 import { forwardIcon } from '../../i18n/direction';
+import { useBeginnerHome } from '../../hooks/useBeginnerHome';
+import { beginnerHomeField, beginnerHomeOn } from '../../lib/paths';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'Settings'>;
 
@@ -228,6 +230,8 @@ export default function SettingsScreen() {
   // Memorized pages under Revision on the first level (MEM-9, Revisely Dev): the whole pages memorized.
   const memorizedInSettings = memorizedInSettingsEnabled();
   const memorizedCount = useMemo(() => pages.filter((p) => p.status === 'memorized').length, [pages]);
+  // "Learn new surahs" (BEGIN-11): only for an account that started on the beginner path, on or off.
+  const beginner = useBeginnerHome();
   const help = useHelpButtons();
   const { firebaseUser, signOutUser, deleteAccount } = useAuth();
   const { theme, palette, themeMode, setThemeMode } = useTheme();
@@ -459,6 +463,25 @@ export default function SettingsScreen() {
     const updated = { ...localUser, ...updates };
     setLocalUser(updated);
     await saveUser(updated);
+  };
+
+  // "Learn new surahs" (BEGIN-11). Off asks first and says what changes; on brings a beginner's Home back at once. Only
+  // `beginnerHome` changes: the revision, what is memorized, the plan, the log and the streak never do.
+  const learnSurahsOn = beginnerHomeOn(localUser, beginner.known);
+  const handleLearnSurahs = (on: boolean) => {
+    const save = () =>
+      updateUser(beginnerHomeField(on, beginner.known)).catch((err) => {
+        logger.warn('Could not change Learn new surahs', err);
+        Alert.alert(t('beginner.setting.saveFailed'), t('common.tryAgainSentence'));
+      });
+    if (on) {
+      save();
+      return;
+    }
+    Alert.alert(t('beginner.setting.offTitle', { setting: t('beginner.setting.title') }), t('beginner.setting.offBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('beginner.setting.off'), onPress: save },
+    ]);
   };
 
   const handleShareApp = async () => {
@@ -909,6 +932,24 @@ export default function SettingsScreen() {
         ) : null}
         {page === 'revision' ? (
           <Section>
+            {/* Only for an account that started on the beginner path, and still there once off (BEGIN-11). */}
+            {beginner.started ? (
+              <View style={v2.iconRow} testID="learn-surahs-row">
+                <SettingIcon name="school-outline" />
+                <View style={v2.iconRowText}>
+                  <Text style={[typeV2.body, { color: palette.text }]}>{t('beginner.setting.title')}</Text>
+                  <Text style={[typeV2.meta, { color: palette.secondary }]} testID="learn-surahs-line">
+                    {beginner.done ? t('beginner.setting.lineDone') : t('beginner.setting.line')}
+                  </Text>
+                </View>
+                <SettingSwitch
+                  value={learnSurahsOn}
+                  onValueChange={handleLearnSurahs}
+                  accessibilityLabel={t('beginner.setting.title')}
+                  testID="learn-surahs-switch"
+                />
+              </View>
+            ) : null}
             {/* Edit schedule, where people look for settings (Majd, Nov 25 2026: "the most intuitive is to just put it in settings"). */}
             <Row
               icon="calendar-outline"

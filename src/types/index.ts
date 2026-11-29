@@ -85,6 +85,12 @@ export interface User {
    * a path not built yet.
    */
   path?: RevisionPathField | null;
+  /**
+   * A beginner's Home turned on (true) or off (false) in Settings → Revision (BEGIN-11, lib/paths); absent or null: on
+   * until every surah on the path is memorized, then off by itself (BEGIN-10). Read only for an account on the beginner
+   * path.
+   */
+  beginnerHome?: boolean | null;
   // Pages carried into one revision day. They go first that day and replace its
   // first `skip` scheduled pages (the ones the shift moved back). Only applies
   // while `day` is the revision day.

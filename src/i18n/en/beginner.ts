@@ -90,8 +90,25 @@ export const beginner = {
     learnedBody_other: 'It’s part of your revision now. You know {{count}} surahs.',
     nextOnPath: 'Next on your path',
     allDone: 'That’s every surah on the path. Keep revising them.',
+    /** The path done and Home switched to today's (BEGIN-10): {{setting}} is setting.title. */
+    allDoneHome: 'That’s every surah on the path. Home now shows just your revision. To change that, turn on “{{setting}}” in Settings → Revision.',
     done: 'Done',
     saveFailed: 'Couldn’t save',
+  },
+  /**
+   * Settings → Revision, for accounts that started on the beginner path only (BEGIN-11). Its name is title alone (Majd,
+   * Nov 29 2026: "i think learn new surahs is closest to what it actually does"): the other strings take it as
+   * {{setting}}. "Beginner" is never shown.
+   */
+  setting: {
+    title: 'Learn new surahs',
+    line: 'Home suggests the next short surah to learn, with each ayah’s meaning.',
+    /** Under it once every surah on the path is memorized (BEGIN-10). */
+    lineDone: 'You’ve learned every surah on the path. Turned on, Home also shows each ayah’s meaning and how long today takes.',
+    offTitle: 'Turn off “{{setting}}”?',
+    offBody: 'Home will show just your revision. Your surahs, plan and history stay as they are. You can turn it back on here, in Settings → Revision.',
+    off: 'Turn off',
+    saveFailed: 'Couldn’t change it',
   },
   /** Today's ayah on a beginner's Home, with its meaning (BEGIN-4). */
   ayah: {

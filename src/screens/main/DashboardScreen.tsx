@@ -57,8 +57,8 @@ import { HomeAyah } from '../../components/home/feed/HomeAyah';
 import { BeginnerAyah } from '../../components/beginner/BeginnerAyah';
 import { beginnerRing } from '../../components/beginner/BeginnerToday';
 import { LearnNextRow } from '../../components/beginner/LearnNextRow';
-import { BEGINNER_SURAHS, knownSurahs, minutesFor, nextSurahOnPath } from '../../lib/beginner/surahs';
-import { isBeginner } from '../../lib/paths';
+import { BEGINNER_SURAHS, minutesFor, nextSurahOnPath } from '../../lib/beginner/surahs';
+import { useBeginnerHome } from '../../hooks/useBeginnerHome';
 import { useHomeBackground } from '../../lib/homeBackground';
 import { RamadanHome, WithCrescent } from '../../components/ramadan';
 import { RamadanIntro } from '../../components/ramadan/RamadanIntro';
@@ -337,6 +337,8 @@ export default function DashboardScreen() {
   // Includes pages revised ahead for today (lib/aheadCredit).
   // Also the pages today's sessions revised ahead, so "Done" counts the whole day.
   const donePagesToday = useMemo(() => snapshot?.done ?? new Set<number>(), [snapshot]);
+  // A beginner's Home until every surah on the path is memorized (BEGIN-10), or as Settings has it (BEGIN-11).
+  const beginner = useBeginnerHome();
   // Partly memorized pages are named by their memorized ayahs (MEM-4).
   const partial = home?.partial ?? NO_PARTIAL;
   // Carried pages still to revise: once today's own pages are done, the button goes on to them.
@@ -641,9 +643,10 @@ export default function DashboardScreen() {
     aheadNext &&
     navigation.navigate('ActiveRevision', { aheadDay: aheadNext.plan.day, ...(aheadNext.plan.round ? { round: true } : {}) });
   // A beginner's Home (PATH-1, BEGIN-2, BEGIN-3; Revisely Dev): the ring with the beginner's lines and quiet line. Only an
-  // account setup put on the beginner path gets it (lib/paths); everyone else's ring is exactly today's.
+  // account setup put on the beginner path gets it (lib/paths), until all its surahs are memorized (BEGIN-10) or as
+  // Settings has it (BEGIN-11); everyone else's ring is exactly today's.
   const beginnerHome =
-    homeRing && isBeginner(user)
+    homeRing && beginner.on
       ? beginnerRing({
           lines: home.lines,
           status: todayStatus.status,
@@ -654,7 +657,7 @@ export default function DashboardScreen() {
       : null;
   // Learn next (BEGIN-6): the next surah on the path, once the ring isn't the beginner's start (which is Learn itself);
   // none once all of the path is known.
-  const beginnerKnown = beginnerHome && !(home.lines.empty && !home.lines.rest) ? knownSurahs(pages) : null;
+  const beginnerKnown = beginnerHome && !(home.lines.empty && !home.lines.rest) ? beginner.known : null;
   const learnNext = beginnerKnown ? nextSurahOnPath(beginnerKnown) : null;
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]}>

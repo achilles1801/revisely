@@ -67,7 +67,8 @@ function devHome(mods: Booted): ReactElement {
         h(Stack.Screen, { name: 'Dashboard', component: req<any>('src/screens/main/DashboardScreen').default }),
         h(Stack.Screen, { name: 'YourSurahs', component: req<any>('src/screens/main/YourSurahsScreen').default }),
         h(Stack.Screen, { name: 'LearnSurah', component: req<any>('src/screens/main/LearnSurahScreen').default }),
-        ...['ActiveRevision', 'Settings', 'Activity', 'ActivityDay', 'PlanEdit', 'PlanDayEdit', 'Memorization', 'ActivityAll', 'Insights', 'QuranReader'].map(
+        h(Stack.Screen, { name: 'Settings', component: req<any>('src/screens/main/SettingsScreen').default }),
+        ...['ActiveRevision', 'Activity', 'ActivityDay', 'PlanEdit', 'PlanDayEdit', 'Memorization', 'ActivityAll', 'Insights', 'QuranReader'].map(
           (name) => h(Stack.Screen, { key: name, name, component: Elsewhere }),
         ),
       ),
@@ -205,6 +206,12 @@ function expectTodaysHome(app: OpenApp): void {
   expect(has(app, 'learn-next')).toBe(false);
   expect(text(app, 'today-detail')).not.toMatch(/about \d+ min/);
   expect(has(app, 'home-ayah-translation')).toBe(false);
+}
+
+/** The app's Qur'an text on this phone, as it reads it from its asset. */
+function quranText(app: OpenApp): void {
+  const fixture = jest.requireActual<typeof import('../../../src/lib/recite/__fixtures__/quranWords')>('../../../src/lib/recite/__fixtures__/quranWords');
+  app.mods.require<typeof import('../../../src/lib/recite/quranWords')>('src/lib/recite/quranWords').setQuranWordsForTests(fixture.wordsData());
 }
 
 describe('the beginner path (Revisely Dev)', () => {
@@ -366,7 +373,7 @@ describe('the beginner path (Revisely Dev)', () => {
     const phone = await account(pagesRange(582, 604), false);
     const app = await openHome(phone);
     const { pathOf } = app.mods.require<typeof import('../../../src/lib/paths')>('src/lib/paths');
-    expect(pathOf(app.app.user)).toBe('middle');
+    expect(pathOf(app.app.user, new Set())).toBe('middle');
     expectTodaysHome(app);
     expect(text(app, 'today-title')).toMatch(/^Starts at /);
     await app.close();
@@ -551,12 +558,6 @@ describe('the beginner path (Revisely Dev)', () => {
   const meaning = (app: OpenApp, testID: string): string | null =>
     app.screen.queryByTestId(testID, HIDDEN)?.props.accessibilityLabel ?? null;
 
-  /** The app's Qur'an text on this phone, as it reads it from its asset. */
-  function quranText(app: OpenApp): void {
-    const fixture = jest.requireActual<typeof import('../../../src/lib/recite/__fixtures__/quranWords')>('../../../src/lib/recite/__fixtures__/quranWords');
-    app.mods.require<typeof import('../../../src/lib/recite/quranWords')>('src/lib/recite/quranWords').setQuranWordsForTests(fixture.wordsData());
-  }
-
   it('[BEGIN-7] every ayah has its meaning, footnotes and all: Al-Fatihah in QuranEnc’s own Saheeh International', async () => {
     // Majd, Nov 28 2026: "there's no translation for some of these verses" (Al-Fatihah's first, second and fourth, whose
     // meanings carry footnotes).
@@ -604,5 +605,210 @@ describe('the beginner path (Revisely Dev)', () => {
     await again.until(() => has(again, 'learn-meaning-offline'), 'the offline line');
     expect(text(again, 'learn-meaning-offline')).toBe('Its meaning shows once you’re online.');
     await again.close();
+  });
+});
+
+/** Settings → Revision, as Home's gear and then Revision open it. */
+async function revisionSettings(app: OpenApp): Promise<void> {
+  await app.act(async () => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation.current.navigate('Settings', { page: 'revision' }));
+  await app.until(() => has(app, 'settings-schedule'), 'Settings → Revision');
+}
+
+/** Back to Home from Settings. */
+async function backHome(app: OpenApp): Promise<void> {
+  await app.act(async () => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation.current.goBack());
+  await app.until(() => route(app)?.name === 'Dashboard', 'Home');
+  await new Home(app).ready();
+}
+
+/** "Learn new surahs" as Settings shows it: whether it's there, on, and the line under it. */
+const learnSurahs = (app: OpenApp) => ({
+  shown: has(app, 'learn-surahs-row'),
+  on: app.screen.queryByTestId('learn-surahs-switch')?.props.value ?? null,
+  line: text(app, 'learn-surahs-line'),
+});
+
+/**
+ * Flips the switch, answering the question it asks (if any) with `answer`, and waits for what the account then holds
+ * (`lands`: the account's `beginnerHome`, null for none) to reach the server; returns what was asked.
+ */
+async function flipLearnSurahs(
+  app: OpenApp,
+  to: boolean,
+  answer: string | undefined,
+  lands: boolean | null,
+): Promise<{ title: string; message?: string; buttons: string[] }[]> {
+  const { Alert } = app.mods.require<typeof import('react-native')>('react-native');
+  const asked: { title: string; message?: string; buttons: string[] }[] = [];
+  (Alert as { alert: unknown }).alert = (title: string, message?: string, buttons?: { text?: string; onPress?: () => void }[]) => {
+    asked.push({ title, message, buttons: (buttons ?? []).map((b) => b.text ?? '') });
+    if (answer) buttons?.find((b) => b.text === answer)?.onPress?.();
+  };
+  await app.act(async () => {
+    app.mods.rtl.fireEvent(app.screen.getByTestId('learn-surahs-switch'), 'valueChange', to);
+  });
+  await app.until(() => (app.app.user?.beginnerHome ?? null) === lands, `the account’s beginnerHome to be ${lands}`);
+  await app.untilSynced();
+  for (let i = 0; i < 100 && ((await getServerDoc(`users/${app.uid}`))?.beginnerHome ?? null) !== lands; i++) await app.idle(100);
+  return asked;
+}
+
+/** What the switch must never change (BEGIN-10, BEGIN-11): what is memorized, the plan, the log, the streak. */
+async function untouched(app: OpenApp) {
+  const u = app.app.user!;
+  return {
+    pages: app.app.pages.filter((p) => p.status !== 'not_memorized').map((p) => [p.pageNumber, p.status, p.verses ?? null]),
+    plan: [u.dailyPageCapacity, u.scheduleMode, u.scheduleAnchorDate, u.customPlan ?? null, u.streak ?? null],
+    log: (await listServerDocs(`users/${app.uid}/memorizations`)).map((d) => d.id),
+    sessions: (await listServerDocs(`users/${app.uid}/sessions`)).length,
+  };
+}
+
+const ALL_38 = [1, ...pagesRange(582, 604)];
+
+describe('a beginner’s Home switches off by itself, and Learn new surahs turns it off or on (Revisely Dev)', () => {
+  it('[BEGIN-10] with all 38 surahs of the path memorized the Home is today’s: no Learn next, minutes, meaning or Add it', async () => {
+    serveWhole('english_saheeh');
+    const phone = await account(ALL_38, true);
+    const app = await openHome(phone);
+    expect(app.app.user?.path).toBe('beginner');
+    expectTodaysHome(app);
+    expect(text(app, 'today-title')).toMatch(/^Starts at /);
+    // Today's ayah is the one quiet line, as everyone else's (it had the English under it on a beginner's Home).
+    await app.until(() => has(app, 'home-ayah-reference'), 'today’s ayah');
+    expect(text(app, 'home-ayah-reference')).not.toMatch(/Saheeh International/);
+    // The account still started on the path: Settings keeps its switch, off, and says the path is done (BEGIN-11).
+    await revisionSettings(app);
+    expect(learnSurahs(app)).toEqual({
+      shown: true,
+      on: false,
+      line: 'You’ve learned every surah on the path. Turned on, Home also shows each ayah’s meaning and how long today takes.',
+    });
+    // Nothing was written: the switch is the path's own.
+    expect((await getServerDoc(`users/${app.uid}`))?.beginnerHome).toBeUndefined();
+    await app.close();
+  });
+
+  it('[BEGIN-10] [BEGIN-8] learning the path’s last surah: Learned says Home now shows just the revision and where to change it; Done is today’s Home', async () => {
+    // Every surah on the path but An-Naba, whose first 30 ayahs are on page 582.
+    const phone = await account([1, ...pagesRange(583, 604)], true);
+    const app = await openHome(phone);
+    quranText(app);
+    await app.until(() => text(app, 'learn-next-name') === 'An-Naba', 'Learn next on An-Naba');
+    expect(text(app, 'learn-next-learned')).toBe('37 of 38 learned');
+    const before = await untouched(app);
+    await tap(app, 'learn-next-cta');
+    await app.until(() => has(app, 'learn-arabic'), 'An-Naba’s first ayah');
+    await tap(app, 'learn-recite');
+    await app.until(() => has(app, 'learn-learned'), 'Learned');
+    await app.untilSynced();
+    expect(text(app, 'learn-learned-path')).toBe('38 of 38 learned');
+    expect(has(app, 'learn-learned-next')).toBe(false);
+    expect(text(app, 'learn-learned-all')).toBe(
+      'That’s every surah on the path. Home now shows just your revision. To change that, turn on “Learn new surahs” in Settings → Revision.',
+    );
+    // Learned as ever: An-Naba memorized and logged on today.
+    expect(app.app.pages.find((p) => p.pageNumber === 582)?.status).toBe('memorized');
+    expect((await untouched(app)).log).toEqual([...before.log, DAY]);
+
+    await tap(app, 'learn-done');
+    await app.until(() => route(app)?.name === 'Dashboard', 'Home');
+    await new Home(app).ready();
+    expectTodaysHome(app);
+    await app.close();
+  });
+
+  it('[BEGIN-11] Learn new surahs is only for accounts that started on the beginner path', async () => {
+    const phone = await account(pagesRange(582, 604), false);
+    const app = await openHome(phone);
+    await revisionSettings(app);
+    expect(learnSurahs(app)).toEqual({ shown: false, on: null, line: null });
+    await app.close();
+
+    // On the beginner path with its switch off (the store app), none either.
+    const beginner = await account([1], true);
+    mockBeginnerPath = false;
+    const off = await openHome(beginner);
+    await revisionSettings(off);
+    expect(learnSurahs(off).shown).toBe(false);
+    await off.close();
+  });
+
+  it('[BEGIN-11] off asks first and says what changes, then Home is today’s; on brings the beginner’s Home back; nothing else changes', async () => {
+    serveWhole('english_saheeh');
+    const phone = await account([1, 604], true);
+    const app = await openHome(phone);
+    await app.until(() => has(app, 'learn-next'), 'Learn next');
+    expect(has(app, 'beginner-add')).toBe(true);
+    const before = await untouched(app);
+
+    await revisionSettings(app);
+    expect(learnSurahs(app)).toEqual({
+      shown: true,
+      on: true,
+      line: 'Home suggests the next short surah to learn, with each ayah’s meaning.',
+    });
+    expect(app.screen.getByTestId('learn-surahs-switch').props.accessibilityLabel).toBe('Learn new surahs');
+
+    // Off asks first; Cancel keeps it on and writes nothing.
+    const kept = await flipLearnSurahs(app, false, 'Cancel', null);
+    expect(kept).toEqual([
+      {
+        title: 'Turn off “Learn new surahs”?',
+        message: 'Home will show just your revision. Your surahs, plan and history stay as they are. You can turn it back on here, in Settings → Revision.',
+        buttons: ['Cancel', 'Turn off'],
+      },
+    ]);
+    expect(learnSurahs(app).on).toBe(true);
+    expect((await getServerDoc(`users/${app.uid}`))?.beginnerHome).toBeUndefined();
+
+    // Turn off: off, and still there to turn back on.
+    await flipLearnSurahs(app, false, 'Turn off', false);
+    expect(learnSurahs(app)).toMatchObject({ shown: true, on: false });
+    expect((await getServerDoc(`users/${app.uid}`))?.beginnerHome).toBe(false);
+    await backHome(app);
+    expectTodaysHome(app);
+    expect(text(app, 'today-title')).toBe('Starts at Al-Fatihah');
+    expect(await untouched(app)).toEqual(before);
+
+    // On again: no question, and the beginner's Home is back. Mid-path it's given back to the path (null), so it still
+    // goes by itself at the last surah (BEGIN-10).
+    await revisionSettings(app);
+    expect(await flipLearnSurahs(app, true, undefined, null)).toEqual([]);
+    expect(learnSurahs(app).on).toBe(true);
+    expect((await getServerDoc(`users/${app.uid}`))?.beginnerHome).toBeNull();
+    await backHome(app);
+    await app.until(() => has(app, 'learn-next'), 'Learn next back');
+    expect(text(app, 'beginner-add')).toBe('Learned another surah? Add it');
+    expect(text(app, 'today-detail')).toMatch(/about \d+ min/);
+    await app.until(() => has(app, 'home-ayah-translation'), 'its English back under today’s ayah');
+    expect(await untouched(app)).toEqual(before);
+
+    // The next launch reads it from the account.
+    await app.close();
+    const again = await openHome(phone);
+    await again.until(() => has(again, 'learn-next'), 'Learn next after a relaunch');
+    await again.close();
+  });
+
+  it('[BEGIN-11] turned on once the path is done, the beginner’s Home stays (no Learn next: nothing left on the path)', async () => {
+    const phone = await account(ALL_38, true);
+    const app = await openHome(phone);
+    expectTodaysHome(app);
+    const before = await untouched(app);
+    await revisionSettings(app);
+    expect(await flipLearnSurahs(app, true, undefined, true)).toEqual([]);
+    expect((await getServerDoc(`users/${app.uid}`))?.beginnerHome).toBe(true);
+    await backHome(app);
+    await app.until(() => has(app, 'beginner-add'), 'the beginner’s Home');
+    expect(has(app, 'learn-next')).toBe(false);
+    expect(await untouched(app)).toEqual(before);
+    // And off again: today's.
+    await revisionSettings(app);
+    await flipLearnSurahs(app, false, 'Turn off', false);
+    expect((await getServerDoc(`users/${app.uid}`))?.beginnerHome).toBe(false);
+    await backHome(app);
+    expectTodaysHome(app);
+    await app.close();
   });
 });
