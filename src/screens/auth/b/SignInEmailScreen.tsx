@@ -10,7 +10,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenSafeAreaView } from '../../../components/SafeAreaView';
@@ -24,6 +23,7 @@ import { layoutV2, typeV2 } from '../../../theme/v2';
 import { t } from '../../../i18n';
 import { backIcon } from '../../../i18n/direction';
 import type { AuthStackParamList } from '../../../navigation/AuthNavigator';
+import { ErrorLine } from './ErrorLine';
 import { FieldGroup, type FieldSpec } from './FieldGroup';
 import { BUTTON_HEIGHT } from './providers';
 import { ResetPasswordSheet } from './ResetPasswordSheet';
@@ -213,31 +213,26 @@ export default function SignInEmailScreen() {
           <FieldGroup fields={fields} wrong={problem?.field ?? null} testID="field-group" />
 
           {problem ? (
-            <View
+            <ErrorLine
+              text={problem.text}
+              cap={CAP.line}
+              label={t('auth.screen.error', { message: problem.text })}
               style={[styles.problem, compact && styles.problemCompact]}
-              accessible
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-              accessibilityLabel={t('auth.screen.error', { message: problem.text })}
               testID="email-error"
             >
-              <Ionicons name="alert-circle" size={18} color={palette.red} style={styles.problemIcon} />
-              <Text style={[typeV2.body, styles.problemText, { color: palette.red }]} maxFontSizeMultiplier={CAP.line} testID="email-error-text">
-                {problem.text}
-                {problem.action ? ' ' : ''}
-                {problem.action ? (
-                  <Text
-                    style={[typeV2.name, { color: palette.link }]}
-                    onPress={problem.action === 'forgot' ? openReset : () => switchTo('signIn')}
-                    accessibilityRole="button"
-                    suppressHighlighting
-                    testID="email-error-action"
-                  >
-                    {problem.action === 'forgot' ? t('auth.b.forgot') : t('auth.b.signInInstead')}
-                  </Text>
-                ) : null}
-              </Text>
-            </View>
+              {problem.action ? ' ' : ''}
+              {problem.action ? (
+                <Text
+                  style={[typeV2.name, { color: palette.link }]}
+                  onPress={problem.action === 'forgot' ? openReset : () => switchTo('signIn')}
+                  accessibilityRole="button"
+                  suppressHighlighting
+                  testID="email-error-action"
+                >
+                  {problem.action === 'forgot' ? t('auth.b.forgot') : t('auth.b.signInInstead')}
+                </Text>
+              ) : null}
+            </ErrorLine>
           ) : creating ? (
             <Text style={[typeV2.meta, styles.hint, { color: palette.secondary }]} maxFontSizeMultiplier={CAP.line} testID="email-hint">
               {t('auth.b.passwordHint')}
@@ -287,10 +282,8 @@ const styles = StyleSheet.create({
   title: { marginTop: 4, marginBottom: 20 },
   centered: { textAlign: 'center' },
   hint: { marginTop: 12, marginStart: 4 },
-  problem: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 14 },
-  problemIcon: { marginTop: 1 },
+  problem: { marginTop: 14 },
   problemCompact: { marginTop: 10 },
-  problemText: { flex: 1 },
   submit: { marginTop: 16, minHeight: BUTTON_HEIGHT, borderRadius: BUTTON_HEIGHT / 2 },
   submitAfterGroup: { marginTop: 12 },
   link: { alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: 12 },
