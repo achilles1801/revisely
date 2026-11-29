@@ -225,6 +225,8 @@ export const lib = {
     yesterdayTitle: 'Yesterday',
     dayPages_one: '{{day}} · {{count}} page',
     dayPages_other: '{{day}} · {{count}} pages',
+    dayAyahs_one: '{{day}} · {{count}} ayah',
+    dayAyahs_other: '{{day}} · {{count}} ayahs',
     timedDetail_one: '{{day}} · {{count}} page in {{time}}',
     timedDetail_other: '{{day}} · {{count}} pages in {{time}}',
   },

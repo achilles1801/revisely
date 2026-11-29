@@ -1502,14 +1502,17 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Juz 5 are slipping out of rotation" over "Last revised 41 and 33 days ago; your plan goes round every 15 days." The row
   opens the first juz (ACT-21); Plan them (Plan it for one) puts their memorized pages first tomorrow (ACT-24) and becomes
   "First tomorrow ✓", with "Add to plan ›" under it on a custom plan. With none slipping there is no row. The list's row
-  (ACT-35) and the two tabs' Insights are as before.
+  (ACT-35) and the two tabs' Insights are as before. The numbers quoted in ACT-38 to ACT-44 and MEM-11 are examples, most of
+  them the boards' invented ones (`insights-v2/NOTE.md`): never expected values, and never a page's own.
 - **ACT-41.** (Revisely Dev) Insights' charts are one chart, tapped one way (Majd, Nov 27 2026: "i can't even click on an
   hour on that chart i need to hold it down like what bro"; "yes build all seven screens" from the Insights v2 boards).
   Its bars sit side by side, each a button. A tap picks a bar: the line above the chart becomes that bar's value, and the
   other bars fade; the same bar again clears it. Nothing needs a press-and-hold. A bar can be stacked, its parts in the
-  colours of its key. The value shows above every bar when there are 7 or fewer, otherwise above the lit one (the pick,
-  else the newest). The labels under the bars all show up to 10 bars, otherwise the two ends and the pick, each with room
-  of its own at its bar (64 pt, growing with the text), never cut to its bar's slot (a year of weeks on an SE left "31
+  colours of its key. The value shows above every bar when there are 7 or fewer and none meets the next, otherwise above the
+  lit one (the pick, else the newest); it is whole, and moves from its bar's middle only to stay inside the chart ("+404" above
+  the last of thirty days ran past the screen's edge at the largest text). The labels under the bars all show up to 10 bars
+  when each fits its slot (an Arabic month doesn't, at ten months on an SE with large text), otherwise the two ends and the pick,
+  each with room of its own at its bar (64 pt, growing with the text), never cut to its bar's slot (a year of weeks on an SE left "31
   Aug" 3 pt), and an end that would meet the pick's label gives way to it. Its choices are a row of small pills (a range: 4 weeks, 3 months, a year; or Month
   and Day). Memorization's chart (MEM-10) is this chart. It is never one block (Majd, Nov 28 2026, of a month drawn as
   one full-width bar: "plz ensure something like this never happens (garbage ui)"): a bar is at most 28 pt wide, and the
@@ -2195,9 +2198,15 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - Under the figure, the juz dots, then one row, "Edit memorized pages", which opens Memorized pages (MEM-9).
   - The chart has Month and Day. Month: the twelve months up to this one, starting from the first with a page memorized,
     so no run of empty months comes before it. Day: the 30 days up to today, starting from the first day with a page
-    memorized. Pages count by their share (MEM-2). With nothing memorized in the span, no chart.
+    memorized. Pages count by their share (MEM-2). With nothing memorized in the span the chart says so in its one line
+    (ACT-41) and Month and Day stay, so there is always a way to the other (until Nov 29 2026 both went with the chart); with
+    nothing in either, no chart.
   - A bar picks its month or day: the figure becomes it ("3 pages on 25 November"), and what was memorized then is listed
     under the bars, each opening its day. The same bar again clears it.
+  - The figure, its "in all" and Activity's row count a partly memorized page by its share too, to one decimal and never 0
+    once there is any (MEM-2): whole pages alone, they read "0 pages" beside "+0.2 in 30 days" for someone who had memorized
+    one short surah (until Nov 29 2026). A listed day that holds part of a page is named by its ayahs and counted in them
+    ("Al-'Asr", "3 ayahs"), never by the whole page ("Al-'Asr to Al-Fil", "1 page").
 - **MEM-11.** (Revisely Dev) Memorization's page (MEM-10, otherwise as #1066 built it) answers its point, "Am I keeping my
   pace with new pages?" (Majd, Nov 27 2026: "yes build all seven screens"; board
   `~/Documents/revisely-today-mocks/insights-v2/board-rest.png`): under the chart, when the juz in progress is done at this
@@ -2212,8 +2221,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - A bar is at most 28pt wide by month, 14pt by day. The axis has at least 6 slots by month and 7 by day, with now at the
     right edge, so one, two or three bars stand where they fall in time. The empty slots before them have no bar and no
     label.
-  - Under two months with something memorized, it opens on Day (a few weeks read as a chart); from three, on Month. A
-    person's own pick of Month or Day holds.
+  - Under two months with something memorized, it opens on Day (a few weeks read as a chart), unless Day has nothing; from
+    three, on Month. A person's own pick of Month or Day holds.
   - The figure's "+N in 7 days" counts pages by their share, as the bars do (MEM-2), so it is never more than the bar of
     the month that holds those days. Counting each page an entry touched as one, it read "+75 in 7 days" over November's
     74.

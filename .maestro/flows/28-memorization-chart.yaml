@@ -1,0 +1,102 @@
+# Memorization's chart (`e2e/insights-pages`) with nothing in the last 30 days, one page, a few, ten months and a full year, by
+# month and by day, a bar picked: light, then two of them dark, then three in Arabic, right to left. It looks; the scenarios
+# test the rules. Nobody had seen it so but on one account, on a Pro, in English (Nov 29 2026). For the other sizes, by hand
+# (.maestro/README.md): -f device=se or promax, -f text=largest.
+# Rules (BEHAVIOUR.md): MEM-10, MEM-12, ACT-41
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-28T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/backup-notice.yaml
+# Two months of memorizing or fewer open on Day, unless Day has nothing (`earlier`), more on Month (MEM-12).
+- runFlow:
+    file: ../subflows/memorization-chart.yaml
+    env:
+      DATA: earlier
+      NAME: light
+      OTHER: day
+      LAST: ""
+- runFlow:
+    file: ../subflows/memorization-chart.yaml
+    env:
+      DATA: one
+      NAME: light
+      OTHER: month
+      LAST: "2026-11"
+- runFlow:
+    file: ../subflows/memorization-chart.yaml
+    env:
+      DATA: few
+      NAME: light
+      OTHER: month
+      LAST: "2026-11"
+- runFlow:
+    file: ../subflows/memorization-chart.yaml
+    env:
+      DATA: ten
+      NAME: light
+      OTHER: day
+      LAST: "2026-11-28"
+- runFlow:
+    file: ../subflows/memorization-chart.yaml
+    env:
+      DATA: many
+      NAME: light
+      OTHER: day
+      LAST: "2026-11-28"
+# Dark from the next cold start.
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/memorization-chart.yaml
+    env:
+      DATA: one
+      NAME: dark
+      OTHER: month
+      LAST: "2026-11"
+- runFlow:
+    file: ../subflows/memorization-chart.yaml
+    env:
+      DATA: many
+      NAME: dark
+      OTHER: day
+      LAST: "2026-11-28"
+# Arabic, back in light.
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- runFlow:
+    file: ../subflows/memorization-chart.yaml
+    env:
+      DATA: few
+      NAME: ar
+      OTHER: month
+      LAST: "2026-11"
+- runFlow:
+    file: ../subflows/memorization-chart.yaml
+    env:
+      DATA: ten
+      NAME: ar
+      OTHER: day
+      LAST: "2026-11-28"
+- runFlow:
+    file: ../subflows/memorization-chart.yaml
+    env:
+      DATA: many
+      NAME: ar
+      OTHER: day
+      LAST: "2026-11-28"

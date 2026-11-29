@@ -43,13 +43,14 @@ describe('Coverage before the range (ACT-38)', () => {
 });
 
 describe('The juz slipping out of rotation (ACT-38)', () => {
-  // Juz 1–6 and 21–30 memorized; Juz 4 last revised 41 days ago, Juz 5 33, Juz 6 31, the rest this week.
+  // Juz 1–6 and 21–30 memorized; Juz 4 last revised 52 days ago, Juz 5 44, Juz 6 36, the rest this week. (Every number in
+  // this file is its own, worked out from its own fixtures: never the boards' examples.)
   const memorized = new Set([1, 2, 3, 4, 5, 6, ...[21, 22, 23, 24, 25, 26, 27, 28, 29, 30]].flatMap(juz));
   const last = new Map<number, string>();
   for (const p of memorized) last.set(p, ago(2));
-  for (const p of juz(4)) last.set(p, ago(41));
-  for (const p of juz(5)) last.set(p, ago(33));
-  for (const p of juz(6)) last.set(p, ago(31));
+  for (const p of juz(4)) last.set(p, ago(52));
+  for (const p of juz(5)) last.set(p, ago(44));
+  for (const p of juz(6)) last.set(p, ago(36));
   const tiles = juzTiles(memorized, new Set(), last, TODAY);
 
   it('names the two left longest, longest first', () => {
@@ -57,9 +58,9 @@ describe('The juz slipping out of rotation (ACT-38)', () => {
   });
 
   it('only those left longer than the plan takes to go round', () => {
-    expect(slippingJuz(tiles, 32).map((t) => t.juz)).toEqual([4, 5]);
-    expect(slippingJuz(tiles, 35).map((t) => t.juz)).toEqual([4]);
-    expect(slippingJuz(tiles, 45)).toEqual([]);
+    expect(slippingJuz(tiles, 40).map((t) => t.juz)).toEqual([4, 5]);
+    expect(slippingJuz(tiles, 48).map((t) => t.juz)).toEqual([4]);
+    expect(slippingJuz(tiles, 60)).toEqual([]);
   });
 
   it('a juz never revised in the 30+ days on record comes first', () => {
@@ -69,42 +70,42 @@ describe('The juz slipping out of rotation (ACT-38)', () => {
   });
 
   it('says how long ago, and how often the plan goes round', () => {
-    expect(slippingWords(slippingJuz(tiles), 15)).toEqual({
+    expect(slippingWords(slippingJuz(tiles), 12)).toEqual({
       title: 'Juz 4 and Juz 5 are slipping out of rotation',
-      detail: 'Last revised 41 and 33 days ago; your plan goes round every 15 days.',
+      detail: 'Last revised 52 and 44 days ago; your plan goes round every 12 days.',
     });
-    expect(slippingWords(slippingJuz(tiles, 35), null)).toEqual({ title: 'Juz 4 is slipping out of rotation', detail: 'Last revised 41 days ago.' });
+    expect(slippingWords(slippingJuz(tiles, 48), null)).toEqual({ title: 'Juz 4 is slipping out of rotation', detail: 'Last revised 52 days ago.' });
     const never = new Map(last);
     for (const p of juz(21)) never.delete(p);
-    expect(slippingWords(slippingJuz(juzTiles(memorized, new Set(), never, TODAY)), 15).detail).toBe(
-      'Juz 21 never revised · Juz 4 41 days ago; your plan goes round every 15 days.',
+    expect(slippingWords(slippingJuz(juzTiles(memorized, new Set(), never, TODAY)), 12).detail).toBe(
+      'Juz 21 never revised · Juz 4 52 days ago; your plan goes round every 12 days.',
     );
   });
 });
 
 describe('When the juz in progress is done (MEM-11)', () => {
-  // Juz 30 memorized, Juz 29 (20 pages) all but its first 11; 3 pages memorized in each of the last three months.
+  // Juz 30 memorized, Juz 29 (20 pages) all but its first 14; 2 pages memorized in each of the last three months.
   const j29 = juz(29);
-  const memorized = new Set([...juz(30), ...j29.slice(11)]);
+  const memorized = new Set([...juz(30), ...j29.slice(14)]);
   const memorizations = [
-    { day: ago(80), pages: j29.slice(11, 14) },
-    { day: ago(50), pages: j29.slice(14, 17) },
-    { day: ago(10), pages: j29.slice(17) },
+    { day: ago(80), pages: j29.slice(14, 16) },
+    { day: ago(50), pages: j29.slice(16, 18) },
+    { day: ago(10), pages: j29.slice(18) },
   ];
 
   it('the juz the latest memorization went into, at the pace of the last 90 days', () => {
     const done = juzDoneBy({ memorized, memorizations, today: TODAY, firstDay: ago(400) });
     expect(j29).toHaveLength(20);
-    // 9 pages in 90 days: 3 a month, so 11 pages take 110 days.
-    expect(done).toEqual({ juz: 29, left: 11, perMonth: 3, day: '2027-03-18' });
+    // 6 pages in 90 days: 2 a month, so 14 pages take 210 days.
+    expect(done).toEqual({ juz: 29, left: 14, perMonth: 2, day: '2027-06-26' });
   });
 
   it('reads as the part of the month, with the year when it is not this one', () => {
     expect(partOfMonth('2026-12-05', TODAY)).toBe('early December');
     expect(partOfMonth('2027-01-15', TODAY)).toBe('mid-January 2027');
     expect(partOfMonth('2026-12-28', TODAY)).toBe('late December');
-    const done = { juz: 29, left: 11, perMonth: 10, day: '2026-12-15' };
-    expect(doneByWords(done, TODAY)).toEqual({ title: 'At this pace, Juz 29 is done in mid-December', detail: '11 pages to go, at about 10 a month.' });
+    const done = { juz: 28, left: 7, perMonth: 5, day: '2026-12-28' };
+    expect(doneByWords(done, TODAY)).toEqual({ title: 'At this pace, Juz 28 is done in late December', detail: '7 pages to go, at about 5 a month.' });
   });
 
   it('counts from the account’s first day when it is younger than 90 days (30 days at least)', () => {
@@ -115,7 +116,7 @@ describe('When the juz in progress is done (MEM-11)', () => {
 
   it('says nothing with no juz in progress, under a page a month, or two years away', () => {
     expect(juzDoneBy({ memorized: new Set(juz(30)), memorizations: [{ day: ago(5), pages: juz(30) }], today: TODAY, firstDay: ago(400) })).toBeNull();
-    expect(juzDoneBy({ memorized, memorizations: [{ day: ago(200), pages: j29.slice(11) }], today: TODAY, firstDay: ago(400) })).toBeNull();
+    expect(juzDoneBy({ memorized, memorizations: [{ day: ago(200), pages: j29.slice(14) }], today: TODAY, firstDay: ago(400) })).toBeNull();
     // One page in 90 days: a third of a page a month.
     expect(juzDoneBy({ memorized, memorizations: [{ day: ago(5), pages: [j29[19]] }], today: TODAY, firstDay: ago(400) })).toBeNull();
   });
@@ -172,8 +173,8 @@ describe('When they are quickest (ACT-40)', () => {
   });
 
   it('the quickest part and the slowest, from three timed revisions in each', () => {
-    const revised = [session(1, 5, 8), session(2, 5, 8), session(3, 6, 8), session(4, 22, 11), session(5, 22, 11), session(6, 23, 11), session(7, 13, 50)];
-    expect(quickestPart(revised, TODAY, 30)).toEqual({ quickest: { part: 'dawn', perPage: 1.6 }, slowest: { part: 'night', perPage: 2.2 } });
+    const revised = [session(1, 5, 7), session(2, 5, 7), session(3, 6, 7), session(4, 22, 12), session(5, 22, 12), session(6, 23, 12), session(7, 13, 50)];
+    expect(quickestPart(revised, TODAY, 30)).toEqual({ quickest: { part: 'dawn', perPage: 1.4 }, slowest: { part: 'night', perPage: 2.4 } });
   });
 
   it('nothing from one part alone, from too few, or when they differ by under 0.2 min a page', () => {

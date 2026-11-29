@@ -4,7 +4,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { Dimensions } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { chartLayout, ChartPills, LABEL_WIDTH, MAX_BAR_WIDTH, MIN_SLOTS, TapChart, type ChartBar } from '../TapChart';
+import { chartLayout, ChartPills, LABEL_SHRINK, LABEL_WIDTH, roughWidth, MAX_BAR_WIDTH, MIN_SLOTS, TapChart, type ChartBar } from '../TapChart';
 
 const mockPalette = require('../../../theme/v2').paletteV2(false, 'crimson');
 jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: false }) }));
@@ -79,15 +79,15 @@ describe('[ACT-41] the chart', () => {
       const labelWidth = Math.min(chart / 2, LABEL_WIDTH * Math.min(fontScale, 1.4));
       render(<Harness n={52} />);
       const shown = () =>
-        screen.queryAllByTestId(/^chart-label-/).map((el) => StyleSheet.flatten(el.props.style) as { left: number; width: number; textAlign: string });
+        screen.queryAllByTestId(/^chart-label-/).map((el) => StyleSheet.flatten(el.props.style) as { start: number; width: number; textAlign: string });
       const check = () => {
         for (const s of shown()) {
           expect(s.width).toBe(labelWidth);
-          expect(s.left).toBeGreaterThanOrEqual(0);
-          expect(s.left + s.width).toBeLessThanOrEqual(chart + 1e-6);
+          expect(s.start).toBeGreaterThanOrEqual(0);
+          expect(s.start + s.width).toBeLessThanOrEqual(chart + 1e-6);
         }
         // Never two labels over each other.
-        const spans = shown().map((s) => [s.left, s.left + s.width]).sort((a, b) => a[0] - b[0]);
+        const spans = shown().map((s) => [s.start, s.start + s.width]).sort((a, b) => a[0] - b[0]);
         for (let i = 1; i < spans.length; i++) expect(spans[i][0]).toBeGreaterThanOrEqual(spans[i - 1][1] - 1e-6);
       };
       check();
@@ -133,6 +133,88 @@ describe('[ACT-41] the chart', () => {
     render(<ChartPills options={[{ key: '4w', label: '4 weeks' }, { key: '3m', label: '3 months' }, { key: '1y', label: 'Year' }]} value="3m" onChange={onChange} testID="range" />);
     fireEvent.press(screen.getByTestId('range-1y'));
     expect(onChange).toHaveBeenCalledWith('1y');
+  });
+});
+
+describe('[ACT-41] nothing on the chart is cut: a label its slot can’t hold, a value at the edge (Nov 29 2026)', () => {
+  let dims: jest.SpyInstance | null = null;
+  afterEach(() => {
+    dims?.mockRestore();
+    dims = null;
+  });
+  const at = (width: number, fontScale: number) => {
+    dims?.mockRestore();
+    dims = jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 800, scale: 3, fontScale });
+  };
+  const AR_MONTHS = ['فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر'];
+  const EN_MONTHS = ['Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+  const months = (names: string[], value = 9): ChartBar[] => names.map((label, i) => ({ key: `m${i}`, value: value + (i % 3), valueText: `+${value + (i % 3)}`, label, spoken: label }));
+  const draw = (b: ChartBar[], picked: string | null = null) =>
+    render(<TapChart bars={b} picked={picked} onPick={jest.fn()} colours={['red']} testID="chart" maxBar={28} minSlots={6} slotLabel={(n) => `B${n}`} />);
+  const shown = () => screen.queryAllByTestId(/^chart-label-/);
+
+  it.each([
+    ['English', EN_MONTHS, 375, 1, 10],
+    ['English', EN_MONTHS, 375, 3.12, 10],
+    ['Arabic', AR_MONTHS, 440, 1, 10],
+    // Too wide for their slots: the ends and the pick.
+    ['Arabic', AR_MONTHS, 375, 3.12, 3],
+    ['Arabic', AR_MONTHS, 320, 1, 3],
+    ['Arabic', AR_MONTHS, 440, 3.12, 3],
+  ] as const)('%s months, ten of them, %s at %i pt, text ×%d: %i labels, each whole', (_lang, names, width, scale, labels) => {
+    at(width, scale);
+    draw(months([...names]), 'm5');
+    // Where they don't all fit: the pick and the ends it leaves room for.
+    if (labels === 10) expect(shown()).toHaveLength(10);
+    else {
+      expect(screen.getByTestId('chart-label-m5')).toBeTruthy();
+      expect(shown().length).toBeLessThanOrEqual(3);
+    }
+    const s = Math.min(scale, 1.4);
+    const l = chartLayout(10, width - 32);
+    for (const el of shown()) {
+      const text = [el.props.children].flat().join('');
+      const st = StyleSheet.flatten(el.props.style);
+      const room = labels === 10 ? l.slot : (st.width as number);
+      expect({ text, fits: roughWidth(text, s) * (labels === 10 ? LABEL_SHRINK : 0.8) <= room }).toEqual({ text, fits: true });
+    }
+  });
+
+  it('a few months in Arabic at the largest text on a 320 pt screen: the first slot and the last bar are named', () => {
+    at(320, 3.12);
+    draw(months(AR_MONTHS.slice(7)));
+    expect(screen.getByTestId('chart-label-first')).toHaveTextContent('B3');
+    expect(screen.getByTestId('chart-label-m2')).toHaveTextContent('نوفمبر');
+  });
+
+  it.each([320, 375, 440])('at %i pt and the largest text: the value over the last of thirty days is whole and inside the chart', (width) => {
+    at(width, 3.12);
+    const days = Array.from({ length: 30 }, (_, i): ChartBar => ({ key: `d${i}`, value: i === 29 ? 404 : 2, valueText: i === 29 ? '+404' : '+2', label: `${i + 1}`, spoken: `${i}` }));
+    for (const picked of [null, 'd0', 'd14', 'd29']) {
+      draw(days, picked);
+      const values = screen.queryAllByTestId(/^chart-value-/);
+      expect(values).toHaveLength(1);
+      const st = StyleSheet.flatten(values[0].props.style);
+      const i = Number(values[0].props.testID.replace('chart-value-d', ''));
+      const text = values[0].props.children as string;
+      expect(st.width as number).toBeGreaterThanOrEqual(roughWidth(text, 1.4));
+      const l = chartLayout(30, width - 32);
+      const centre = i * (l.slot + l.gap) + l.slot / 2 + (st.start as number);
+      expect(centre - roughWidth(text, 1.4) / 2).toBeGreaterThanOrEqual(-1e-6);
+      expect(centre + roughWidth(text, 1.4) / 2).toBeLessThanOrEqual(width - 32 + 1e-6);
+      screen.unmount();
+    }
+  });
+
+  it('six months with long values at the largest text on a 320 pt screen: the lit one’s value only, none over another', () => {
+    const long = months(EN_MONTHS.slice(4)).map((b) => ({ ...b, value: 88.5, valueText: '+88.5' }));
+    at(320, 3.12);
+    draw(long);
+    expect(screen.queryAllByTestId(/^chart-value-/)).toHaveLength(1);
+    screen.unmount();
+    at(375, 1);
+    draw(long);
+    expect(screen.queryAllByTestId(/^chart-value-/)).toHaveLength(6);
   });
 });
 
