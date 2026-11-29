@@ -1,0 +1,54 @@
+# Throwaway: the line on long and short takes, for its pictures.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-16T20:00
+      BOUNDARY: midnight
+- runFlow:
+    file: ../subflows/takes-line.yaml
+    env:
+      CASE: "on"
+      NAME: light
+- runFlow:
+    file: ../subflows/takes-line.yaml
+    env:
+      CASE: "none"
+      NAME: light
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/takes-line.yaml
+    env:
+      CASE: "on"
+      NAME: dark
+- runFlow:
+    file: ../subflows/takes-line.yaml
+    env:
+      CASE: "under"
+      NAME: dark
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- runFlow:
+    file: ../subflows/takes-line.yaml
+    env:
+      CASE: "on"
+      NAME: ar-dark
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/takes-line.yaml
+    env:
+      CASE: "under"
+      NAME: ar-light

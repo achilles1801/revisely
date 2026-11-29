@@ -24,7 +24,8 @@ var ROOT = FIRESTORE + '/v1/projects/' + PROJECT + '/databases/(default)/documen
 var NAME = 'projects/' + PROJECT + '/databases/(default)/documents/';
 var admin = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
 var SMART_ON = (typeof SMART !== 'undefined' ? SMART : 'on') !== 'off';
-var LONG_ON = (typeof LONG !== 'undefined' ? LONG : 'off') === 'on';
+var LONG_CASE = typeof LONG !== 'undefined' ? LONG : 'off';
+var LONG_ON = LONG_CASE === 'on';
 var TODAY = '2026-11-16';
 
 var lookup = http.post(AUTH + '/identitytoolkit.googleapis.com/v1/projects/' + PROJECT + '/accounts:lookup', {
@@ -142,6 +143,8 @@ if (SMART_ON) {
   take(10, FALAQ, [mark(WAQAB, 'word', { heard: 'حَسَدَ', heardExact: true, intoW: 77408, intoSura: 113, intoAyah: 5, intoEnding: true })], 0.96);
   take(9, FALAQ, [], 1);
   take(4, FALAQ, [], 1);
+  if (LONG_CASE === 'none') take(5, NABA_WHOLE, [], 1);
+  if (LONG_CASE === 'under') take(5, [60000, 75293], [mark(SUBATA, 'word', { heard: 'سَكَنًا', heardExact: true })], 0.999);
   if (LONG_ON) take(5, NABA_WHOLE, [mark(SUBATA, 'word', { heard: 'سَكَنًا', heardExact: true }), mark(LIBASA, 'skipped')], 0.988);
 }
 

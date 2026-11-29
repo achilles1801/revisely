@@ -1,0 +1,66 @@
+# Throwaway.
+appId: com.revisionbuddy.app
+---
+- runFlow: app-sent.yaml
+- runScript:
+    file: ../scripts/seed-recite-takes.js
+    env:
+      LONG: ${CASE}
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- runFlow: backup-notice.yaml
+- openLink:
+    link: revisely://e2e/insights-pages?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- repeat:
+    while:
+      notVisible:
+        id: activity-sections-list
+    times: 3
+    commands:
+      - tapOn:
+          id: tab-ActivityTab
+      - extendedWaitUntil:
+          visible:
+            id: activity-sections-list
+          timeout: 10000
+          optional: true
+- scrollUntilVisible:
+    element:
+      id: insights-row-recitation
+    direction: DOWN
+    centerElement: true
+    timeout: 45000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: insights-row-recitation
+      OPENS: activity-section
+- extendedWaitUntil:
+    visible:
+      id: insights-recitation-hero
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: insights-recitation-takes-line
+    direction: DOWN
+    timeout: 60000
+- repeat:
+    times: 2
+    commands:
+      - swipe:
+          start: 50%, 80%
+          end: 50%, 30%
+          duration: 500
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 99-takes-${CASE}-${NAME}
