@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { TopBar } from '../../components/v2/TopBar';
 import { Tap } from '../../components/v2/Tap';
+import { PillButton } from '../../components/v2/PillButton';
 import { ActionSheet, type SheetAction } from '../../components/v2/ActionSheet';
 import { GroupedSection } from '../../components/plan/Grouped';
 import { layoutV2, typeV2 } from '../../theme/v2';
@@ -38,7 +39,7 @@ export default function AthanVoiceScreen() {
   const insets = useSafeAreaInsets();
   const { palette } = useTheme();
   const prefs = usePrayerPrefs();
-  const { voices, loading, error } = useAthanCatalog();
+  const { voices, loading, error, refresh } = useAthanCatalog();
   const preview = useAthanPreview();
   const [menu, setMenu] = useState<AthanVoice | null>(null);
   // Opened from one prayer's sound (Prayer notifications): the choice is that prayer's alone.
@@ -59,23 +60,31 @@ export default function AthanVoiceScreen() {
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
         {error || (loading && choices.length === 0) ? (
-          <Text style={[typeV2.meta, styles.status, { color: palette.secondary }]} testID="athan-catalog-status">
+          <Text style={[typeV2.meta, styles.status, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="athan-catalog-status">
             {error ?? t('prayer.athan.loading')}
           </Text>
         ) : null}
-        <GroupedSection header={t('prayer.athan.voices')} footer={t('prayer.athan.footer')}>
-          {choices.map((v) => (
-            <VoiceRow
-              key={v.id}
-              voice={v}
-              selected={chosen.has(v.id)}
-              playing={preview.playing === v.id}
-              onPress={() => choose(v)}
-              onPreview={() => preview.toggle(v)}
-              onMenu={() => setMenu(v)}
-            />
-          ))}
-        </GroupedSection>
+        {/* With no connection, something to tap (ATHAN-5); no empty list under it. */}
+        {error ? (
+          <View style={styles.retry}>
+            <PillButton title={t('common.tryAgain')} variant="outline" onPress={() => void refresh()} testID="athan-try-again" />
+          </View>
+        ) : null}
+        {choices.length > 0 ? (
+          <GroupedSection header={t('prayer.athan.voices')} footer={t('prayer.athan.footer')}>
+            {choices.map((v) => (
+              <VoiceRow
+                key={v.id}
+                voice={v}
+                selected={chosen.has(v.id)}
+                playing={preview.playing === v.id}
+                onPress={() => choose(v)}
+                onPreview={() => preview.toggle(v)}
+                onMenu={() => setMenu(v)}
+              />
+            ))}
+          </GroupedSection>
+        ) : null}
       </ScrollView>
       <VoiceMenu voice={menu} onClose={() => setMenu(null)} />
     </View>
@@ -197,6 +206,7 @@ function VoiceMenu({ voice, onClose }: { voice: AthanVoice | null; onClose: () =
 const styles = StyleSheet.create({
   container: { flex: 1 },
   status: { paddingHorizontal: layoutV2.gutter, paddingTop: 12 },
+  retry: { flexDirection: 'row', paddingHorizontal: layoutV2.gutter, paddingTop: 12 },
   row: { flexDirection: 'row', alignItems: 'center', paddingEnd: layoutV2.gutter - 6 },
   choose: {
     flex: 1,

@@ -18,6 +18,7 @@ import {
   type HelpScreen,
   type HelpTopic,
 } from '../../lib/help/topics';
+import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
 import { reciteLiveForAccount } from '../../lib/reciteLive/availability';
 import { gapsInsightsEnabled } from '../../lib/insightsGaps';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
@@ -117,6 +118,7 @@ export function HelpSheet({
   }, [visible, screen]);
   const opts = {
     smartTracking: user?.smartTrackingEnabled === true,
+    memorizedInSettings: memorizedInSettingsEnabled(),
     liveRecite: liveRecite ?? reciteLiveForAccount(user),
     devApp: gapsInsightsEnabled(user),
     sections: activitySectionsEnabled(user),

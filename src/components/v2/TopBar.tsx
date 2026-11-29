@@ -40,6 +40,9 @@ export function IconButton({
   );
 }
 
+/** A bar's sides with the back arrow alone: its 28 points and 8 more before the title. */
+export const BACK_ONLY_SIDE = 36;
+
 /**
  * A screen's top bar: back on the left, the title (or something else) in the
  * middle, actions on the right. The sides are the same width, so the middle is
@@ -52,7 +55,7 @@ export function TopBar({
   left,
   right,
   separator,
-  sideWidth = 84,
+  sideWidth,
 }: {
   title?: string;
   center?: React.ReactNode;
@@ -60,10 +63,14 @@ export function TopBar({
   left?: React.ReactNode;
   right?: React.ReactNode;
   separator?: boolean;
-  /** Each side's width (equal, so the middle stays centred): 84 fits two icons, 120 three. */
+  /**
+   * Each side's width (equal, so the middle stays centred): 84 fits two icons, 120 three. Left out, it is 84, or just
+   * the back arrow's with nothing on the right: a title isn't cut beside an empty side (SET-7).
+   */
   sideWidth?: number;
 }) {
   const { palette } = useTheme();
+  const width = sideWidth ?? (!right && (onBack || !left) ? BACK_ONLY_SIDE : 84);
   return (
     <View
       style={[
@@ -71,13 +78,13 @@ export function TopBar({
         separator && { borderBottomWidth: layoutV2.hairline, borderBottomColor: palette.separator },
       ]}
     >
-      <View style={[styles.side, styles.left, { width: sideWidth }]}>
+      <View style={[styles.side, styles.left, { width }]}>
         {onBack ? <IconButton icon={backIcon()} onPress={onBack} label={t('common.back')} size={26} testID="back" /> : left}
       </View>
       <View style={styles.center}>
         {center ?? (title ? <BarTitle title={title} /> : null)}
       </View>
-      <View style={[styles.side, styles.right, { width: sideWidth }]}>{right}</View>
+      <View style={[styles.side, styles.right, { width }]}>{right}</View>
     </View>
   );
 }
@@ -142,7 +149,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: layoutV2.gutter,
   },
-  side: { width: 84, flexDirection: 'row', alignItems: 'center', gap: 18 },
+  side: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   left: { justifyContent: 'flex-start' },
   right: { justifyContent: 'flex-end' },
   center: { flex: 1, alignItems: 'center' },

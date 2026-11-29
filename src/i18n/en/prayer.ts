@@ -126,7 +126,8 @@ export const prayer = {
     titleFor: 'Athan for {{name}}',
     none: 'None',
     loading: 'Loading voices…',
-    loadFailed: "Couldn't load the voices. Check your connection and try again.",
+    /** Over Try again (ATHAN-5). */
+    loadFailed: "Couldn't load the voices. Check your connection.",
     voices: 'Voices',
     footer: 'A notification plays the first 30 seconds.',
     downloading: 'Downloading {{percent}}%',

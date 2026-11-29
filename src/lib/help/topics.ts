@@ -43,7 +43,8 @@ export type HelpScreen =
 /**
  * When a topic shows: only with Smart Tracking on, only with it off, only with Recite (the one mic, in the reader and
  * sessions, on a phone and print that have it) or only without it, only where Insights has Gaps and Last revised
- * (`devApp`: gapsInsightsEnabled, everyone's from 1.0.5), or only where Activity's sections can be arranged.
+ * (`devApp`: gapsInsightsEnabled, everyone's from 1.0.5), or only where Activity's sections can be arranged; only where
+ * Home has the memorized line, or only where it is in Settings instead (MEM-9).
  */
 export type HelpWhen =
   | 'smartTracking'
@@ -55,11 +56,15 @@ export type HelpWhen =
   | 'oneTab'
   | 'twoTabs'
   | 'beginner'
-  | 'notBeginner';
+  | 'notBeginner'
+  | 'memorizedOnHome'
+  | 'memorizedInSettings';
 
 /** What decides which topics an account sees (HELP-3). */
 export interface HelpOpts {
   smartTracking: boolean;
+  /** Memorized pages are off Home and in Settings (MEM-9, Revisely Dev): Home's help says so (HELP-5). */
+  memorizedInSettings?: boolean;
   liveRecite?: boolean;
   devApp?: boolean;
   sections?: boolean;
@@ -172,6 +177,16 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         title: 'Memorized',
         text: "Each dot is a juz, filling ayah by ayah as you memorize it. Tap the line to change what you've memorized.",
         covers: ['MEM-1', 'MEM-2'],
+        when: 'memorizedOnHome',
+      },
+      {
+        // Revisely Dev (MEM-9): Home has no memorized line or dots.
+        id: 'home.memorizedInSettings',
+        icon: 'leaf-outline',
+        title: 'Memorized',
+        text: "What you've memorized is in Settings, under {{Memorized pages}}, by surah, juz or hizb. Change it there.",
+        covers: ['MEM-9', 'HELP-5'],
+        when: 'memorizedInSettings',
       },
     ],
   },
@@ -681,6 +696,8 @@ export function topicsFor(screen: HelpScreen, opts: HelpOpts): HelpTopic[] {
     if (t.when === 'sections') return opts.sections === true;
     if (t.when === 'oneTab') return opts.oneTab === true;
     if (t.when === 'twoTabs') return opts.oneTab !== true;
+    if (t.when === 'memorizedInSettings') return opts.memorizedInSettings === true;
+    if (t.when === 'memorizedOnHome') return opts.memorizedInSettings !== true;
     if (t.when === 'beginner') return opts.beginner === true;
     if (t.when === 'notBeginner') return opts.beginner !== true;
     return true;

@@ -292,3 +292,28 @@ describe('the help in Activity', () => {
     await app.close();
   });
 });
+
+it('[HELP-5] with Memorized pages off Home, its help says they are in Settings and nothing of the line or its dots', async () => {
+  for (const off of [true, false]) {
+    const phone = await account(false);
+    const app = await phone.open((mods) => {
+      mods.require<any>('src/lib/release/memorizedInSettings').setMemorizedInSettingsForTests(off);
+      return homeAndSettings(mods);
+    });
+    const home = new Home(app);
+    await home.ready();
+    await press(app, 'help-button-home');
+    await app.until(() => app.screen.queryByTestId('help-topic-home.today') != null, 'Home’s help');
+    const shown = (id: string) => app.screen.queryByTestId(`help-topic-home.${id}`) != null;
+    expect([off, shown('memorizedInSettings'), shown('memorized')]).toEqual([off, off, !off]);
+    if (off) {
+      expect(app.screen.getByTestId('help-topic-home.memorizedInSettings').props.accessibilityLabel).toBe(
+        "Memorized, What you've memorized is in Settings, under Memorized pages, by surah, juz or hizb. Change it there.",
+      );
+      expect(app.screen.queryByText(/Each dot is a juz|Tap the line/)).toBeNull();
+      // And they are there: Settings' first level has the row it names (MEM-9).
+      expect(app.screen.queryByTestId('home-memorized')).toBeNull();
+    }
+    await app.close();
+  }
+});
