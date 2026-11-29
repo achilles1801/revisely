@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
 // Gesture Handler's list, so a sideways swipe on it can move to the next tab
 // (navigation/PagerTabs): over React Native's own, the swipe never started.
@@ -27,7 +27,6 @@ import {
 } from '../../lib/readingHistory';
 import { useTabBarFootprint } from '../../navigation/TabBar';
 import type { ReadStackParamList } from '../../navigation/MainNavigator';
-import { arabicLabelLines } from '../../lib/platformUi';
 import { partOfSurah, spokenText } from '../../lib/passages';
 import { formatDate, t, formatNumber } from '../../i18n';
 
@@ -215,11 +214,36 @@ function getFirstSurahOnPage(pageNumber: number): SurahOnPage | undefined {
   return getSurahsForPage(pageNumber)[0];
 }
 
+/** Large text (READ-4): a name stops growing at 1.6 times, what's under it at 1.4, the Arabic at 1.3. */
+const NAME_SCALE = 1.6;
+const META_SCALE = 1.4;
+const ARABIC_SCALE = 1.3;
+
+/** A name is one line, two at large text: on an SE every one fits, on a zoomed display the longest wrap rather than cut. */
+function useNameLines(): number {
+  return useWindowDimensions().fontScale > 1.35 ? 2 : 1;
+}
+
+/** A surah's Arabic name on its own side of the row: one line, as wide as it is, nothing under it (READ-4). */
+function ArabicName({ name }: { name: string }) {
+  const { palette } = useTheme();
+  return (
+    <Text
+      style={[arabicFullV2(20), v2.arabic, { color: palette.text }]}
+      accessibilityLanguage="ar"
+      numberOfLines={1}
+      maxFontSizeMultiplier={ARABIC_SCALE}
+    >
+      {name}
+    </Text>
+  );
+}
+
 function SectionTitleV2({ title }: { title: string }) {
   const { palette } = useTheme();
   return (
     <View style={v2.sectionTitle}>
-      <Text style={[typeV2.name, { color: palette.text }]} accessibilityRole="header">
+      <Text style={[typeV2.name, { color: palette.text }]} accessibilityRole="header" maxFontSizeMultiplier={NAME_SCALE}>
         {title}
       </Text>
     </View>
@@ -228,6 +252,7 @@ function SectionTitleV2({ title }: { title: string }) {
 
 function RecentRowV2({ entry, onPress }: { entry: ReadingHistoryEntry; onPress: () => void }) {
   const { palette } = useTheme();
+  const nameLines = useNameLines();
   const surah = getFirstSurahOnPage(entry.pageNumber);
   const display = surah
     ? getSurahDisplay(surah.number) ?? fallbackDisplay(surah.name, surah.nameArabic)
@@ -251,15 +276,15 @@ function RecentRowV2({ entry, onPress }: { entry: ReadingHistoryEntry; onPress: 
     >
       <Mark size="reply" icon="time-outline" />
       <View style={v2.main}>
-        <Text style={[typeV2.name, { color: palette.text }]} numberOfLines={1}>
+        <Text style={[typeV2.name, { color: palette.text }]} numberOfLines={nameLines} maxFontSizeMultiplier={NAME_SCALE}>
           {name}
         </Text>
-        <Text style={[typeV2.meta, { color: palette.secondary }]}>{meta}</Text>
+        <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={META_SCALE}>
+          {meta}
+        </Text>
       </View>
       {display?.nameArabicVoweled ? (
-        <Text style={[arabicFullV2(20), v2.arabic, { color: palette.text }]} accessibilityLanguage="ar" numberOfLines={arabicLabelLines}>
-          {display.nameArabicVoweled}
-        </Text>
+        <ArabicName name={display.nameArabicVoweled} />
       ) : null}
     </Tap>
   );
@@ -267,6 +292,7 @@ function RecentRowV2({ entry, onPress }: { entry: ReadingHistoryEntry; onPress: 
 
 function SurahRowV2({ row, onPress }: { row: SurahRow; onPress: () => void }) {
   const { palette } = useTheme();
+  const nameLines = useNameLines();
   const place = placeWord(row.revelationPlace);
   const meta =
     row.ayahCount > 0
@@ -276,20 +302,20 @@ function SurahRowV2({ row, onPress }: { row: SurahRow; onPress: () => void }) {
     <Tap
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${formatNumber(row.number)}. ${row.nameDisplay}, ${meta}`}
+      accessibilityLabel={`${formatNumber(row.number)}. ${row.nameDisplay}, ${spokenText(meta)}`}
       style={[v2.row, { borderBottomColor: palette.separator }]}
       testID={`surah-${row.number}`}
     >
       <Mark size="reply" label={formatNumber(row.number)} />
       <View style={v2.main}>
-        <Text style={[typeV2.name, { color: palette.text }]} numberOfLines={1}>
+        <Text style={[typeV2.name, { color: palette.text }]} numberOfLines={nameLines} maxFontSizeMultiplier={NAME_SCALE}>
           {row.nameDisplay}
         </Text>
-        <Text style={[typeV2.meta, { color: palette.secondary }]}>{meta}</Text>
+        <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={META_SCALE}>
+          {meta}
+        </Text>
       </View>
-      <Text style={[arabicFullV2(20), v2.arabic, { color: palette.text }]} accessibilityLanguage="ar" numberOfLines={arabicLabelLines}>
-        {row.nameArabicVoweled}
-      </Text>
+      <ArabicName name={row.nameArabicVoweled} />
     </Tap>
   );
 }
@@ -310,7 +336,7 @@ const v2 = StyleSheet.create({
     borderBottomWidth: layoutV2.hairline,
   },
   main: { flex: 1, minWidth: 0 },
-  arabic: { maxWidth: 140, textAlign: 'right' },
+  arabic: { flexShrink: 0, textAlign: 'right' },
 });
 
 const styles = StyleSheet.create({
