@@ -4,11 +4,11 @@
 // what to do about it (`InsightAdvice`).
 
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { Tap } from '../v2/Tap';
-import { ChromeText } from './ChromeText';
+import { CHROME_MAX_SCALE, ChromeText } from './ChromeText';
 import { typeV2 } from '../../theme/v2';
 import { formatNumeral } from '../../i18n';
 import { chevron, forwardIcon } from '../../i18n/direction';
@@ -28,7 +28,7 @@ export interface Trend {
 /**
  * "91%  came round  ↑ from 84%", over one grey line; with `onPressLine` the line is a button and ends in ›. The pill, then
  * the words, go under the figure when the line is full (Recitation's "mistakes a page" on an SE at 1.1× text, ACT-44),
- * never a word wrapped.
+ * never a word wrapped. `right` sits at the end of the figure's line (Weak spots' Ask, ACT-39), the grey line under both.
  */
 export function InsightHero({
   value,
@@ -37,6 +37,7 @@ export function InsightHero({
   line,
   onPressLine,
   lineHint,
+  right,
   testID,
 }: {
   value: string;
@@ -45,42 +46,54 @@ export function InsightHero({
   line?: string | null;
   onPressLine?: () => void;
   lineHint?: string;
+  right?: React.ReactNode;
   testID?: string;
 }) {
   const { palette } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const lineText = line ? (
     <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>
       {line}
       {onPressLine ? ` ${chevron()}` : ''}
     </ChromeText>
   ) : null;
+  const figure = (
+    <View
+      style={[styles.heroRow, right ? styles.flex : null]}
+      accessible
+      accessibilityLabel={[`${value} ${spokenText(unit)}`, trend?.label].filter(Boolean).join(', ')}
+      testID={testID}
+    >
+      <ChromeText
+        style={[styles.heroNumber, { color: palette.text }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.6}
+        testID={testID ? `${testID}-value` : undefined}
+      >
+        {formatNumeral(value)}
+      </ChromeText>
+      <ChromeText style={[styles.heroUnit, { color: palette.secondary }]} testID={testID ? `${testID}-unit` : undefined}>
+        {unit}
+      </ChromeText>
+      {trend ? (
+        <View style={[styles.trend, { backgroundColor: trend.good ? palette.goodSubtle : palette.fill }]} testID={testID ? `${testID}-trend` : undefined}>
+          <Ionicons name={trend.up ? 'arrow-up' : 'arrow-down'} size={12} color={trend.good ? palette.good : palette.text} />
+          <ChromeText style={[styles.trendText, { color: trend.good ? palette.good : palette.text }]}>{trend.text}</ChromeText>
+        </View>
+      ) : null}
+    </View>
+  );
   return (
     <View style={styles.hero}>
-      <View
-        style={styles.heroRow}
-        accessible
-        accessibilityLabel={[`${value} ${spokenText(unit)}`, trend?.label].filter(Boolean).join(', ')}
-        testID={testID}
-      >
-        <ChromeText
-          style={[styles.heroNumber, { color: palette.text }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.6}
-          testID={testID ? `${testID}-value` : undefined}
-        >
-          {formatNumeral(value)}
-        </ChromeText>
-        <ChromeText style={[styles.heroUnit, { color: palette.secondary }]} testID={testID ? `${testID}-unit` : undefined}>
-          {unit}
-        </ChromeText>
-        {trend ? (
-          <View style={[styles.trend, { backgroundColor: trend.good ? palette.goodSubtle : palette.fill }]} testID={testID ? `${testID}-trend` : undefined}>
-            <Ionicons name={trend.up ? 'arrow-up' : 'arrow-down'} size={12} color={trend.good ? palette.good : palette.text} />
-            <ChromeText style={[styles.trendText, { color: trend.good ? palette.good : palette.text }]}>{trend.text}</ChromeText>
-          </View>
-        ) : null}
-      </View>
+      {right ? (
+        <View style={styles.heroTop} testID={testID ? `${testID}-top` : undefined}>
+          {figure}
+          <View style={[styles.heroRight, { minHeight: 40 * Math.min(fontScale, CHROME_MAX_SCALE) }]}>{right}</View>
+        </View>
+      ) : (
+        figure
+      )}
       {lineText && onPressLine ? (
         <Tap onPress={onPressLine} accessibilityRole="button" accessibilityHint={lineHint} hitSlop={6} style={styles.line} testID={testID ? `${testID}-line` : undefined}>
           {lineText}
@@ -182,6 +195,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   hero: { marginTop: 4 },
   heroRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6, rowGap: 4 },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  // As tall as the figure's own line, so what's in it is level with the figure however many lines its words take.
+  heroRight: { justifyContent: 'center' },
   heroNumber: { fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
   heroUnit: { fontSize: 17, lineHeight: 22, flexShrink: 1 },
   trend: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'center' },

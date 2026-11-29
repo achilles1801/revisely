@@ -30,6 +30,9 @@ const text = (app: OpenApp, testID: string) => {
   const el = app.screen.queryByTestId(testID);
   return el ? flatText(el).replace(/ /g, ' ') : null;
 };
+/** An element's style, flattened. */
+const flatStyle = (app: OpenApp, testID: string): Record<string, unknown> =>
+  Object.assign({}, ...([app.screen.getByTestId(testID).props.style].flat(Infinity).filter(Boolean) as object[]));
 const label = (app: OpenApp, testID: string) => app.screen.queryByTestId(testID)?.props.accessibilityLabel as string | undefined;
 
 /** Pages revised by hand on `day` (a Revised item, as the day's + writes), and each page's own record. */
@@ -257,6 +260,20 @@ it('[ACT-39] Weak spots’ page starts from its point: the pages weak now and th
   expect(text(app, 'insights-weak-week')).toBe('This week · 2 weak · 2 moderate');
   await tap(app, `insights-weak-chart-bar-${ago(28)}`);
   expect(text(app, 'insights-weak-week')).toMatch(/^Week of \d+ \w+ · 3 weak · 1 moderate$/);
+
+  // Moderate is the lighter red (board 5), in the bars and in the legend, whose two words sit together.
+  // (The scenarios' phone is dark.)
+  const { paletteDark: colours } = app.mods.require<{ paletteDark: { red: string; moderate: string } }>('src/theme/v2');
+  expect(colours.moderate).not.toBe(colours.red);
+  expect(flatStyle(app, 'insights-weak-legend-weak').backgroundColor).toBe(colours.red);
+  expect(flatStyle(app, 'insights-weak-legend-moderate').backgroundColor).toBe(colours.moderate);
+  expect(flatStyle(app, `insights-weak-chart-part-${ago(0)}-0`).backgroundColor).toBe(colours.red);
+  expect(flatStyle(app, `insights-weak-chart-part-${ago(0)}-1`).backgroundColor).toBe(colours.moderate);
+  expect(flatStyle(app, 'insights-weak-legend')).toMatchObject({ justifyContent: 'flex-start' });
+  // Ask shares the figure's line: nothing is over the figure, so it starts where the other pages' does.
+  const top = app.mods.rtl.within(app.screen.getByTestId('insights-weak-figure-top'));
+  expect(top.getByTestId('insights-weak-figure')).toBeTruthy();
+  expect(top.getByTestId('insights-ask-revo')).toBeTruthy();
 
   // The page weak most often opens it; Revise them puts the two weak pages first tomorrow.
   // Page 590 is Al-Buruj, whole (its name held together by a no-break hyphen).

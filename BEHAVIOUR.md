@@ -1553,12 +1553,15 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   time or with no session before the range on record) and "Pages you rated weak in your last session of them". Its row on
   the one Activity tab says the same figure, the pages weak now, never the pages skipped twice as well (its line still
   names the weak spot first). Then a card, "Weak and moderate, week by week" (the range's weeks, 4 at least and 26 at most), each week's bar stacked weak
-  (red) under moderate (amber): the pages weak and moderate at that week's end, a page's rating then being its last session
-  rating by then (a page rated only later counts as strong then). The line over the chart is the newest week ("This week ·
-  4 weak · 7 moderate"), or the week tapped (ACT-41). Then the page rated weak most often in the range, at least twice
+  (red) under moderate (a lighter red), the legend's two words together: the pages weak and moderate at that week's end, a
+  page's rating then being its last session rating by then (a page rated only later counts as strong then). The line over
+  the chart is the newest week ("This week · 4 weak · 7 moderate"), or the week tapped (ACT-41). Then the page rated weak most often in the range, at least twice
   ("Al-Hashr, last page" over "weak in 3 sessions in the last 30 days"), which opens it in the reader, and "Revise the 4
-  weak pages first tomorrow" (ACT-24; then "First tomorrow ✓"). Ask stays at the top and "See all pages by strength" at
-  the foot. Without Smart Tracking it is ACT-12's line, as before.
+  weak pages first tomorrow" (ACT-24; then "First tomorrow ✓"). Ask sits beside the figure, so the figure starts where
+  the other pages' do (with no room for both, the figure's words go under it, never cut), and "See all pages by strength"
+  at the foot. The lighter red is this page's alone: a day, a juz's sheet and Pages by strength keep moderate grey, and
+  Recite's amber means a wrong haraka or letter. (Majd, Nov 29 2026, the redesign audit's board 5, "Build it".) Without
+  Smart Tracking it is ACT-12's line, as before.
 - **ACT-40.** (Revisely Dev) Pace's own page (ACT-35) starts from its point, "Am I getting quicker, and when am I
   sharpest?" (same board). First minutes a page ("1.8 min a page") with its trend against the same length before ("↓ from
   2.1", green when quicker; none over All time or when they read the same), over "24 timed revisions, against the 3 months

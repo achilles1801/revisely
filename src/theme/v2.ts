@@ -141,6 +141,11 @@ export interface PaletteV2 extends AccentTokens {
    */
   warn: string;
   /**
+   * A moderate page in Weak spots' weekly bars and their legend, over `red` for a weak one: the lighter red (Majd, Nov 29
+   * 2026, the redesign audit's board 5). A bar's part, never text. Everywhere else moderate is `secondary`.
+   */
+  moderate: string;
+  /**
    * Quiet fills behind `red`, `warn` and `good` (the score pill, a picked mark): `warn` and `good` read at 4.5:1 on
    * theirs; red on its fill is `onRedSubtle` (light's red is only 4.6:1 on white, too little for any tint).
    */
@@ -228,6 +233,7 @@ const BASE_LIGHT: Base = {
   switchOff: '#E5E7EB',
   switchThumb: '#FFFFFF',
   warn: '#B45309',
+  moderate: '#F0A3A3',
   redSubtle: '#FDECEC',
   onRedSubtle: '#B91C1C',
   warnSubtle: '#FDF2E2',
@@ -270,6 +276,7 @@ const BASE_DARK: Base = {
   switchOff: '#39393D',
   switchThumb: '#FFFFFF',
   warn: '#FBBF24',
+  moderate: '#7A3E42',
   redSubtle: '#2A1212',
   onRedSubtle: '#F87171',
   warnSubtle: '#2A2008',
