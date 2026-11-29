@@ -307,3 +307,65 @@ describe('Settings → About → Licences (SET-5): everyone’s with on-device R
     expect(MODEL_LICENSE_RELEASED).toBe(false);
   });
 });
+
+describe('Corrected words (RECITE-33): Revisely Dev’s, through one switch', () => {
+  // Nothing past the checker's messages and the kept takes asks which app this is: both drop `corrected` with it off.
+  const variant = require('../variant') as typeof import('../variant');
+  const { CORRECTED_MARKS_RELEASED, setCorrectedMarksForTests } = require('../release/correctedMarks') as typeof import('../release/correctedMarks');
+  const { parseEvent } = require('../reciteLive/contract') as typeof import('../reciteLive/contract');
+  const { fromStored, toStored } = require('../reciteMemory/record') as typeof import('../reciteMemory/record');
+  afterEach(() => {
+    setCorrectedMarksForTests(undefined);
+    jest.restoreAllMocks();
+  });
+
+  const MARK = { id: 'm', w: 10, ayah: [1, 2] as [number, number], kind: 'word' as const, sure: 'clear' as const, heard: 'ٱللَّهُ', heardExact: true, corrected: true as const };
+  const SCORE = { reached: 9, mistakes: 0, tajweed: 0, unclear: 0, corrected: 1, accuracy: 1 };
+  const DONE = { v: 2, take: 't', from: 0, to: 9, secs: 4, marks: [MARK], score: SCORE };
+  const STORED = {
+    ...toStored({
+      id: 'r', kind: 'take', take: 't', createdAt: 1, rev: 2, day: '2026-11-29', level: 'words', hidden: false, from: 0, to: 9, secs: 4, mistakes: 0, tajweed: 0, unclear: 0, accuracy: 1, marks: [MARK], passed: [], recordingId: null,
+    }),
+  };
+  /** Every place `corrected` can come in: a mark, a score, the take's answer (its marks and its score), a kept take. */
+  const cameIn = () => {
+    const mark = parseEvent({ type: 'mark', mark: MARK }) as { mark: { corrected?: true } };
+    const score = parseEvent({ type: 'score', ...SCORE }) as { score: { corrected?: number } };
+    const done = parseEvent({ type: 'done', result: DONE }) as { result: { marks: { corrected?: true }[]; score: { corrected?: number } } };
+    const kept = fromStored('r', STORED) as { marks: { corrected?: true }[] };
+    return [mark.mark.corrected, score.score.corrected, done.result.marks[0].corrected, done.result.score.corrected, kept.marks[0].corrected];
+  };
+
+  it('[RECITE-33] off: the store app drops it wherever it comes in; Revisely Dev reads it', () => {
+    setCorrectedMarksForTests(undefined);
+    jest.spyOn(variant, 'isDevVariant').mockReturnValue(false);
+    expect(cameIn()).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    jest.spyOn(variant, 'isDevVariant').mockReturnValue(true);
+    expect(cameIn()).toEqual([true, 1, true, 1, true]);
+  });
+
+  it('[RECITE-33] off: a mark and a kept take read exactly as they would without it', () => {
+    jest.spyOn(variant, 'isDevVariant').mockReturnValue(false);
+    const { corrected: _m, ...mark } = MARK;
+    const { corrected: _s, ...score } = SCORE;
+    expect(parseEvent({ type: 'mark', mark: MARK })).toEqual(parseEvent({ type: 'mark', mark }));
+    expect(parseEvent({ type: 'score', ...SCORE })).toEqual(parseEvent({ type: 'score', ...score }));
+    expect(parseEvent({ type: 'done', result: DONE })).toEqual(parseEvent({ type: 'done', result: { ...DONE, marks: [mark], score } }));
+    const without = { ...STORED, marks: (STORED as unknown as { marks: Record<string, unknown>[] }).marks.map(({ corrected: _c, ...m }) => m) };
+    expect((STORED as unknown as { marks: object[] }).marks[0]).toHaveProperty('corrected', true);
+    expect(fromStored('r', STORED)).toEqual(fromStored('r', without));
+  });
+
+  it('[RECITE-33] on: the store app reads it too', () => {
+    setCorrectedMarksForTests(true);
+    jest.spyOn(variant, 'isDevVariant').mockReturnValue(false);
+    expect(cameIn()).toEqual([true, 1, true, 1, true]);
+  });
+
+  it('ships off: Revisely Dev’s for now (Nov 29 2026), and Help and What’s new, which are everyone’s, don’t name it', () => {
+    expect(CORRECTED_MARKS_RELEASED).toBe(false);
+    const { HELP } = require('../help/topics') as typeof import('../help/topics');
+    const { RELEASES, NEXT_RELEASE } = require('../help/whatsNew') as typeof import('../help/whatsNew');
+    for (const said of [HELP, RELEASES, NEXT_RELEASE]) expect(JSON.stringify(said)).not.toMatch(/\{\{Corrected\}\}|\bCorrected\b/);
+  });
+});

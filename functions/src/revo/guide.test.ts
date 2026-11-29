@@ -158,6 +158,11 @@ describe('Revo’s guide names what the app has', () => {
 });
 
 describe('the Dev guide goes only with questions from Revisely Dev', () => {
+  it('[RECITE-33] Corrected words are in the Dev guide only: the store app has none (lib/release/correctedMarks)', () => {
+    expect(DEV_GUIDE).toContain('“Corrected”');
+    expect(REVO_GUIDE).not.toMatch(/\bCorrected\b/);
+  });
+
   const DAY = '2026-11-16';
   const context = (extra: Partial<RevoContext> = {}): RevoContext => ({
     totals: {

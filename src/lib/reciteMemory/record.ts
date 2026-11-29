@@ -15,6 +15,7 @@ import { placeMark } from '../reciteLive/markPlace';
 import type { TajweedRule } from '../reciteCheck/result';
 import type { Mark, MarkDetail, MarkGroup, MarkInto, MarkKind } from '../reciteLive/contract';
 import { WHERE_WHYS, type RunsOn, type WhereWhy } from '../reciteLive/where';
+import { correctedMarksEnabled } from '../release/correctedMarks';
 
 export type TakeLevel = 'words' | 'strict';
 
@@ -232,7 +233,7 @@ function markFromStored(raw: unknown): Mark | null {
   if (num(r.t0) != null && num(r.t1) != null) m.t = [r.t0 as number, r.t1 as number];
   const into = intoFromStored(r);
   if (into) m.into = into;
-  if (r.corrected === true) m.corrected = true;
+  if (r.corrected === true && correctedMarksEnabled()) m.corrected = true;
   // Shown as a take's marks are: an extra word on the word it was reaching for, old records too (lib/reciteLive/markPlace).
   return placeMark(m);
 }

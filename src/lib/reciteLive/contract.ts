@@ -4,6 +4,7 @@
 // dropped, never guessed, as in lib/reciteCheck/result.ts.
 
 import type { TajweedRule } from '../reciteCheck/result';
+import { correctedMarksEnabled } from '../release/correctedMarks';
 
 /** What a mark is about. Its tier (mistake, Not clear, tajweed): `markTier`. Its colour and memory group: `markGroup`. */
 export type MarkKind = 'word' | 'skipped' | 'added' | 'harakat' | 'letter' | 'tajweed';
@@ -269,7 +270,8 @@ export function parseMark(raw: unknown): Mark | null {
   if (t) mark.t = t;
   const into = parseInto(m.into);
   if (into) mark.into = into;
-  if (m.corrected === true) mark.corrected = true;
+  // Revisely Dev's until it is released: elsewhere the field is one this file doesn't know (RECITE-33).
+  if (m.corrected === true && correctedMarksEnabled()) mark.corrected = true;
   return mark;
 }
 
@@ -282,7 +284,7 @@ export function parseScore(raw: unknown): LiveScore | null {
     mistakes: s.mistakes,
     tajweed: isNum(s.tajweed) ? s.tajweed : 0,
     ...(isNum(s.unclear) ? { unclear: s.unclear } : {}),
-    ...(isNum(s.corrected) ? { corrected: s.corrected } : {}),
+    ...(isNum(s.corrected) && correctedMarksEnabled() ? { corrected: s.corrected } : {}),
     accuracy: Math.min(1, Math.max(0, s.accuracy)),
   };
 }

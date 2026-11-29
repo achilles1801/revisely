@@ -48,6 +48,7 @@ import {
   LIVE_IDLE,
   type LiveState,
 } from '../../../src/lib/reciteLive/state';
+import { setCorrectedMarksForTests } from '../../../src/lib/release/correctedMarks';
 import { isATake, LONG_AYAH_WORDS, reachedWord, recitedEnough } from '../../../src/lib/reciteLive/takeEnough';
 import { AT_LAG, clipRange, endsPhrase, LEAD, MAX_SECONDS, phraseOf, SHORT_WORDS, TAIL, WORDS_AFTER, WORDS_BEFORE } from '../../../src/lib/reciteLive/phrase';
 import { pagesReached, perPageLabel, PER_PAGE_FROM } from '../../../src/lib/reciteLive/score';
@@ -359,6 +360,10 @@ describe('[RECITE-4] Not a mistake takes a mark off; Undo or Put back brings it 
 });
 
 describe('[RECITE-33] a word said wrong and corrected straight away is Corrected: shown in its own colour, never counted', () => {
+  // As Revisely Dev runs (lib/release/correctedMarks); off Dev, the last test here.
+  beforeAll(() => setCorrectedMarksForTests(true));
+  afterAll(() => setCorrectedMarksForTests(undefined));
+
   const palette = {
     markWord: 'red',
     markWordFirm: 'red!',
@@ -485,6 +490,55 @@ describe('[RECITE-33] a word said wrong and corrected straight away is Corrected
       }),
       { numRuns: runs(150) },
     );
+  });
+
+  it('outside Revisely Dev a checker that sends it changes nothing: every step of the take, its answer and its record are as without it', () => {
+    /** The same message as a checker that knows corrected words sends it: some marks corrected, the score counting them. */
+    const sent = (e: LiveEvent, flag: (id: string) => boolean): unknown => {
+      const mark = (m: Mark) => (m.kind !== 'tajweed' && flag(m.id) ? { ...m, corrected: true } : m);
+      const score = (x: LiveScore | null) => (x ? { ...x, corrected: 2 } : x);
+      if (e.type === 'mark') return { ...e, mark: mark(e.mark) };
+      if (e.type === 'score') return { type: 'score', ...score(e.score) };
+      if (e.type === 'done') return { ...e, result: { ...e.result, marks: e.result.marks.map(mark), score: score(e.result.score) } };
+      return e;
+    };
+    const plainly = (e: LiveEvent): unknown => (e.type === 'score' ? { type: 'score', ...e.score } : e);
+    let corrected = 0;
+    setCorrectedMarksForTests(false);
+    try {
+      fc.assert(
+        fc.property(takeArb, fc.array(fc.boolean(), { minLength: 1, maxLength: 6 }), fc.boolean(), (t, flags, unclearApart) => {
+          const [from, to] = words.pageRange(t.page);
+          const marks = Object.values(played(t).marks);
+          const flag = (id: string) => flags[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % flags.length];
+          corrected += marks.filter((m) => m.kind !== 'tajweed' && flag(m.id)).length;
+          const answer: LiveEvent = { type: 'done', result: finalOf(marks, from, to - 1, t.lock, scoreOf(marks, to - from, unclearApart)) };
+          const all: LiveEvent[] = [...t.before, { type: 'locked', w: t.lock, s: words.ref(t.lock).sura, a: words.ref(t.lock).ayah }, ...t.after, answer];
+          let a = anywhere(t.page);
+          let b = anywhere(t.page);
+          for (const e of all) {
+            const knows = parseEvent(sent(e, flag));
+            const before = parseEvent(plainly(e));
+            expect(knows).toEqual(before);
+            if (!knows || !before) continue;
+            a = applyEvent(a, knows);
+            b = applyEvent(b, before);
+            expect(a).toEqual(b);
+            expect(mistakeCount(a)).toBe(mistakeCount(b));
+            for (const m of Object.values(a.marks)) expect(markFill(palette, m)).not.toBe('green');
+          }
+          const ctx = { id: 'r', createdAt: 1, rev: 2, day: '2026-11-29', level: 'words' as const, hidden: false, secs: 60, recordingId: null, timeOf: () => null, openWords: () => [] };
+          const r = recordFromTake(a, words, ctx);
+          expect(r).toEqual(recordFromTake(b, words, ctx));
+          if (r) expect(JSON.stringify(toStored(r))).not.toContain('corrected');
+        }),
+        { numRuns: runs(150) },
+      );
+    } finally {
+      setCorrectedMarksForTests(true);
+    }
+    // It did try corrected marks.
+    expect(corrected).toBeGreaterThan(5);
   });
 });
 
