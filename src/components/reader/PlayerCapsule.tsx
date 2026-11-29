@@ -69,7 +69,10 @@ interface PlayerCapsuleProps {
  * itself is highlighted on the page). Then recording and the timer.
  */
 export function PlayerCapsule({ player, page, record, timer, trailing, compact, surface, recording }: PlayerCapsuleProps) {
-  const { theme } = useTheme();
+  const { theme, palette } = useTheme();
+  // ▶ and the mic are one colour (READ-3): the fill the mic has, not the accent's text colour, which is lighter in dark.
+  const fill = palette.primary;
+  const glyph = palette.onPrimary;
   // Every hook goes before the early return below, so a recording that starts or stops keeps the hooks in order.
   const chip = useRef<View>(null);
   const frame = { backgroundColor: surface.background, borderColor: surface.border, borderWidth: StyleSheet.hairlineWidth };
@@ -121,18 +124,18 @@ export function PlayerCapsule({ player, page, record, timer, trailing, compact, 
     <Pressable
       onPress={playing ? player.onPause : player.onResume}
       hitSlop={6}
-      style={[styles.playBtn, { backgroundColor: theme.accent }]}
+      style={[styles.playBtn, { backgroundColor: fill }]}
       accessibilityRole="button"
       accessibilityLabel={playing ? t('reader.player.pause') : failed ? t('reader.player.retry') : t('reader.player.play')}
       testID="player-play-pause"
     >
       {state.status === 'loading' ? (
-        <ActivityIndicator size="small" color={theme.onAccent} />
+        <ActivityIndicator size="small" color={glyph} />
       ) : (
         <Ionicons
           name={playing ? 'pause' : failed ? 'refresh' : 'play'}
           size={16}
-          color={theme.onAccent}
+          color={glyph}
           style={!playing && !failed ? styles.playIcon : undefined}
         />
       )}
@@ -190,12 +193,12 @@ export function PlayerCapsule({ player, page, record, timer, trailing, compact, 
           <Pressable
             onPress={() => player.onPlayPage(page)}
             hitSlop={6}
-            style={[styles.playBtn, { backgroundColor: theme.accent }]}
+            style={[styles.playBtn, { backgroundColor: fill }]}
             accessibilityRole="button"
             accessibilityLabel={t('reader.player.playFromPage')}
             testID="player-play-page"
           >
-            <Ionicons name="play" size={16} color={theme.onAccent} style={styles.playIcon} />
+            <Ionicons name="play" size={16} color={glyph} style={styles.playIcon} />
           </Pressable>
           <Pressable
             style={styles.text}

@@ -279,6 +279,28 @@ describe('v2 palette (white and black grounds, no accent tint)', () => {
   );
 
   it.each(combos)(
+    '%s: a moderate page’s lighter red (Weak spots, ACT-39): apart from weak’s red by lightness, seen on the card',
+    (_name, accent, isDark) => {
+      const p = paletteV2(isDark, accent);
+      const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      // A red: its other two channels alike (no orange, no pink), and the same one for every accent.
+      const [r, g, b] = channels(p.moderate);
+      expect(r).toBeGreaterThan(Math.max(g, b) + 40);
+      expect(Math.abs(g - b)).toBeLessThanOrEqual(10);
+      expect(p.moderate).toBe(paletteV2(isDark, 'jade').moderate);
+      // The two parts of one bar, told apart by lightness (so without colour too); the line over the chart says both counts.
+      expect(contrast(p.red, p.moderate)).toBeGreaterThanOrEqual(2.4);
+      // Seen on the chart's card and on the page: more than a mark's wash (1.3), as it has no word on it. Weak stays the strong one.
+      for (const ground of [p.fill, p.bg]) {
+        expect(contrast(p.moderate, ground)).toBeGreaterThanOrEqual(1.8);
+        expect(contrast(p.red, ground)).toBeGreaterThan(contrast(p.moderate, ground));
+      }
+      // Not Recite's amber (a wrong haraka or letter).
+      expect(p.moderate).not.toBe(p.warn);
+    },
+  );
+
+  it.each(combos)(
     '%s: the live recitation check’s colours (marks, the score, following, Check)',
     (_name, accent, isDark) => {
       const p = paletteV2(isDark, accent);

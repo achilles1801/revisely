@@ -98,6 +98,57 @@ it('[RMEM-3] [RMEM-4] a word missed before stays marked on the page; its card sh
   await app.close();
 });
 
+// Majd's board 17, Nov 29 2026: "2 takes" over one dot in an empty chart, the takes four minutes apart.
+it('[RMEM-9] two takes of one day are two dots in the passage’s progress, the first and last takes’ times under them; one of another day before them brings the dates', async () => {
+  setZone(ZONES.chicago);
+  setNow('2026-11-15 10:03');
+  const phone = new Phone('phone');
+  let app = await newAccount(phone, { memorized: pagesRange(240, 250), user: { dailyPageCapacity: 5 } });
+  await markPreviewTester(app.uid);
+  await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
+  const { remember } = app.mods.require('src/lib/reciteMemory/store');
+  await app.act(() => remember(app.uid, take('take1', Date.now(), '2026-11-15', [lookalike])));
+  setNow('2026-11-15 10:07');
+  await app.act(() => remember(app.uid, take('take2', Date.now(), '2026-11-15', [lookalike])));
+  await app.untilSynced();
+  await app.close();
+
+  const progress = async (): Promise<{ x: number[]; from: string | null; to: string | null }> => {
+    await app.until(() => past(app) != null, 'the remembered mistake on page 246');
+    const words = app.mods.require('src/lib/recite/quranWords').getQuranWords();
+    const box = app.mods.require('src/lib/reciteLive/geometry').wordBox(words, W);
+    await app.act(() => tapPoint((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2));
+    await tap(app, 'past-card-see-all');
+    await app.until(() => app.screen.queryByTestId('progress-sheet') != null, 'the passage’s progress');
+    const all = { includeHiddenElements: true };
+    const label = (end: string) => app.screen.queryByTestId(`progress-chart-${end}`, all)?.props.children ?? null;
+    const { Circle } = app.mods.require('react-native-svg');
+    const x = app.screen.UNSAFE_getAllByType(Circle).filter((c: { props: { testID?: string } }) => c.props.testID === 'progress-dot');
+    return { x: x.map((c: { props: { cx: number } }) => c.props.cx), from: label('from'), to: label('to') };
+  };
+
+  app = await openPage246(phone);
+  let seen = await progress();
+  expect(app.screen.getByTestId('progress-line').props.children).toBe('The same as earlier today · 2 takes');
+  expect(seen.x).toHaveLength(2);
+  const plot = seen.x[1] - seen.x[0];
+  expect(plot).toBeGreaterThan(200);
+  expect([seen.from, seen.to]).toEqual(['10:03 AM', '10:07 AM']);
+  expect(app.screen.getAllByTestId('progress-take')).toHaveLength(2);
+  // A take of Friday, from another phone: three dots a step apart over the same plot, and the days' dates under it.
+  const store = app.mods.require('src/lib/reciteMemory/store');
+  await app.act(() => store.remember(app.uid, take('take0', Date.parse('2026-11-13T20:12:00-06:00'), '2026-11-13', [])));
+  await app.untilSynced();
+  await app.close();
+  app = await openPage246(phone);
+  seen = await progress();
+  expect(seen.x).toHaveLength(3);
+  expect(seen.x[2] - seen.x[0]).toBeCloseTo(plot);
+  expect(seen.x[1] - seen.x[0]).toBeCloseTo(plot / 2);
+  expect([seen.from, seen.to]).toEqual(['13 Nov', 'Today']);
+  await app.close();
+});
+
 it('[RMEM-5] a day lists its takes in one Recited row that opens them; Show on the page opens the take with its marks until Done; All activity has Recitations', async () => {
   setZone(ZONES.chicago);
   setNow('2026-11-15 19:51');

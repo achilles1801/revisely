@@ -296,7 +296,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Takes, past mistakes and progress',
-    covers: ['RMEM-1', 'RMEM-2', 'RMEM-3', 'RMEM-4', 'RMEM-5', 'RMEM-6', 'RINS-1', 'RINS-2', 'RINS-3'],
+    covers: ['RMEM-1', 'RMEM-2', 'RMEM-3', 'RMEM-4', 'RMEM-5', 'RMEM-6', 'RMEM-9', 'RINS-1', 'RINS-2', 'RINS-3'],
     routes: ['QuranReader', 'ActivityDay', 'ActivityAll', 'Activity'],
     text: lines(
       '- Every take with Mark mistakes is kept on the account as text (its marks, place, score, whether the page was hidden), never audio: its audio stays on the phone. Recite alone keeps nothing.',
@@ -511,8 +511,8 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Mark mistakes checks Hafs ʿan ʿĀṣim only; other riwayat aren’t checked yet.',
       '- When checking falls a few seconds behind, the bar says “Slow connection: checking is behind” until it catches up.',
       '- Each new mistake plays a sound and a tap (two notes for red, one for amber; none for Not clear or tajweed; one per 0.7 s at most), in silent mode too; Mushaf and Recite → “Sound on a mistake” turns it off. While recording, it plays from the earpiece.',
-      '- After a take, its summary says the mistakes per page beside the count when it covered 2 pages or more ("3 mistakes · 1.5 a page"), and each wrong word or haraka shows “Expected” and what was recited, each with the words around it.',
-      '- Activity → “Recitation”: mistakes a page against the period before; “Your mistakes, week by week” by kind (tap a week or kind); “Fixed and still slipping” (said right on 2 days vs still marked; “See all”); “Your takes” (usual length, long vs short).',
+      '- After a take, its summary says the mistakes per page beside the count when it touched 2 or more pages ("3 mistakes · 1.5 a page"), and each wrong word or haraka shows “Expected” and what was recited, with the words around.',
+      '- Activity → “Recitation”: mistakes a page against the period before; “Your mistakes, week by week” by kind (tap a week or kind); “Fixed and still slipping” (said right on 2 days vs still marked; “See all”); “Your takes” (usual length, 2+ pages vs one).',
       '- “Your recitation” on a mark’s card plays the phrase the mistake is in (pause mark to pause mark, any but ۙ), or a short ayah whole; never more than 15 seconds. A skipped word plays from the word before it.',
       '- When a take starts, the cursor shows where they seem to be within a second or two of their first word (the page shown only), and settles once the app is sure where they started; "Listening…" stays until then.',
       '- On a hidden page a word shows once it has been said in full or the next word has begun (a long madd waits for its end), never a word ahead. Nothing is drawn on the word being said; the newest word shown is in green ink; a marked word keeps its highlight. The bar shows no more than the page.',
@@ -625,6 +625,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'SET-6': 'layout: Settings’ rows at every text size, and a switch level with its icon; nothing for Revo to explain',
   'SET-8': 'layout: Mushaf and Recite’s rows, icons and pills; what they do is in Recite’s section',
   'TAB-1': 'layout: a sideways swipe never presses the row under the finger; nothing for Revo to explain',
+  'READ-3': 'layout: the player’s Play and the mic are one colour; nothing to do',
   'TAB-3': 'layout: coming back from a pushed screen moves nothing on the screen beneath, and the tab bar and Revo’s button are there at once; nothing for Revo to explain',
   'ACT-32': 'layout: how the calendar’s preview words a day’s Revised figure; nothing for Revo to explain',
   'READ-4': 'layout: the Read list’s rows at every text size; nothing for Revo to explain',

@@ -732,6 +732,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   button or the swipe, returns to the page you left, as you left it. Before Nov 21 2026 the reader turned to it in
   place, so Back left the reader and lost where you were (Majd: "going back should take me back to that exact page i
   was on").
+- **READ-3.** The player's ▶ (❚❚ while it plays) and the mic beside it are filled in the same colour with the same glyph
+  colour, in light and dark, with every accent, in the reader and a session. Before Nov 29 2026 ▶ took the accent's text
+  colour, which is lighter in dark: Play lavender with a black glyph beside an indigo mic with a white one (Majd's #928
+  pick draws both the same).
 - **READ-4.** The Read list's rows are whole at every text size (Majd, Nov 29 2026, board 15 of the redesign audit: build).
   A surah's Arabic name has its own side: one line, as wide as it is, nothing under it. Names stop growing at 1.6 times
   the usual text, what's under them at 1.4, the Arabic at 1.3, so on an iPhone SE at the largest text every surah's name
@@ -1051,11 +1055,14 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   the file as saved); with Save recordings off nothing keeps an earlier take's audio, and its marks have none. (The
   release owner's plan, Nov 22 2026: Recite in a revision session stopped at 15 minutes.)
 
-- **RECITE-24.** (Revisely Dev) A take's summary: a take of 2 pages or more says its mistakes per page beside the count
-  ("3 mistakes · 1.5 a page"; never in the bar), where a % alone hides how many there were. Recitation's page (ACT-44)
-  compares the range's takes of 2 pages or more (as the summary counts them, from its first word's page to its last's)
-  with shorter ones, both a page by the share of each page recited. Revo is told the long takes' mistakes a page, pooled
-  over their pages as the summary counts them. Each wrong word, haraka or
+- **RECITE-24.** (Revisely Dev) A take's summary: a take that touches 2 pages or more (its first word's page to its last's, so
+  one of 1½ pages that crosses a page turn) says its mistakes per page beside the count ("3 mistakes · 1.5 a page"; never in
+  the bar), where a % alone hides how many there were. Recitation's page (ACT-44) compares the range's takes that touch 2
+  pages or more with those that stay on one, both a page by the share of each page recited, as people say it ("1.5 mistakes a
+  page when you recite across 2 or more pages, 0.8 when you stay on one"; Majd, Nov 29 2026: "reword to make it easier to
+  understand"). It never says "2 pages or more" of them: beside "Longest: 1½ pages" that contradicted itself. Before the word
+  data has loaded, which pages a take touches isn't known, and it compares nothing. Revo is told the long takes' mistakes a
+  page, pooled over their pages as the summary counts them, and as takes "across 2 or more pages". Each wrong word, haraka or
   letter slip with what was heard shows two lines, Expected and what was recited, each the phrase around it (two words
   either side, in its ayah), as its card does. (Majd, Nov 22 2026, Tarteel picks 4 and 5: "ur recommended is fine, we
   should aim to keep it clean", "recommended is fine".)
@@ -1265,6 +1272,12 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   opens its day at its takes, and ⋯ has Delete this take. A take kept before Nov 22 2026 has no peeked words or marks
   called Not a mistake to show: the record didn't keep them then. No take of Recite
   alone is kept (RMEM-1), so none has a summary to open.
+
+- **RMEM-9.** "Your progress" draws every take it compares as a dot of its own, a step apart, oldest first, on one line:
+  two takes of one day are two dots at the chart's ends, and one alone is in the middle. Under it, the first and the last
+  take's times when they are from one day ("10:03 AM" and "10:07 AM", the first with its date when that day isn't today),
+  else their dates ("12 Nov" and "Today"). Placed by the clock before Nov 29 2026, the takes of one day were drawn as one
+  dot in an empty chart (Majd, Nov 27 2026, of another chart: "plz ensure something like this never happens").
 
 ## Searching the Qur'an
 
@@ -1578,12 +1591,15 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   time or with no session before the range on record) and "Pages you rated weak in your last session of them". Its row on
   the one Activity tab says the same figure, the pages weak now, never the pages skipped twice as well (its line still
   names the weak spot first). Then a card, "Weak and moderate, week by week" (the range's weeks, 4 at least and 26 at most), each week's bar stacked weak
-  (red) under moderate (amber): the pages weak and moderate at that week's end, a page's rating then being its last session
-  rating by then (a page rated only later counts as strong then). The line over the chart is the newest week ("This week ·
-  4 weak · 7 moderate"), or the week tapped (ACT-41). Then the page rated weak most often in the range, at least twice
+  (red) under moderate (a lighter red), the legend's two words together: the pages weak and moderate at that week's end, a
+  page's rating then being its last session rating by then (a page rated only later counts as strong then). The line over
+  the chart is the newest week ("This week · 4 weak · 7 moderate"), or the week tapped (ACT-41). Then the page rated weak most often in the range, at least twice
   ("Al-Hashr, last page" over "weak in 3 sessions in the last 30 days"), which opens it in the reader, and "Revise the 4
-  weak pages first tomorrow" (ACT-24; then "First tomorrow ✓"). Ask stays at the top and "See all pages by strength" at
-  the foot. Without Smart Tracking it is ACT-12's line, as before.
+  weak pages first tomorrow" (ACT-24; then "First tomorrow ✓"). Ask sits beside the figure, so the figure starts where
+  the other pages' do (with no room for both, the figure's words go under it, never cut), and "See all pages by strength"
+  at the foot. The lighter red is this page's alone: a day, a juz's sheet and Pages by strength keep moderate grey, and
+  Recite's amber means a wrong haraka or letter. (Majd, Nov 29 2026, the redesign audit's board 5, "Build it".) Without
+  Smart Tracking it is ACT-12's line, as before.
 - **ACT-40.** (Revisely Dev) Pace's own page (ACT-35) starts from its point, "Am I getting quicker, and when am I
   sharpest?" (same board). First minutes a page ("1.8 min a page") with its trend against the same length before ("↓ from
   2.1", green when quicker; none over All time or when they read the same), over "24 timed revisions, against the 3 months
@@ -1648,7 +1664,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     the passage that slips most (RINS-2's row) and "See all 6 passages", which also lists the similar ayahs gone on with
     and, with Smart Tracking, passages rated strong that still slip.
   - Your takes: the usual take's length and time ("Usually 1½ pages, about 6 minutes"; under a page, in lines), the
-    longest, and the mistakes a page of takes of 2 pages or more against shorter ones, when the range has both.
+    longest, and the mistakes a page of takes that touch 2 pages or more against those that stay on one, when the range has
+    both ("1.5 mistakes a page when you recite across 2 or more pages, 0.8 when you stay on one."). One is "1 mistake", none is "No mistakes" or "none",
+    and a slip over many pages is "under 0.1", never "0 mistakes".
   - Nothing on it that must stay whole wraps or is cut off, and its chart never collapses: at an SE's width and a Pro
     Max's, at the largest text (the tiles stack), with 0, 1, a few or many takes and the longest figures.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
