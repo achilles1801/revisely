@@ -397,10 +397,18 @@ appId: com.revisionbuddy.app
       NAME: rl10-summary-dark
 # Recite's memory (RMEM-4): the passage's second take, so its summary has Your progress here; it opens the passage's
 # progress, and Done comes back to the summary.
-- extendedWaitUntil:
-    visible:
+# On a small screen it's below the list's window, behind the pinned buttons, where Maestro still counts it as visible and
+# taps the gap between them (an SE, run 46258248538): centred first. Where it's already in view, nothing scrolls.
+- scrollUntilVisible:
+    element:
       id: take-summary-progress
-    timeout: 5000
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: rl10b-summary-scrolled-dark
 - tapOn:
     id: take-summary-progress
 - extendedWaitUntil:
