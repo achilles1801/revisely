@@ -1242,6 +1242,12 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   called Not a mistake to show: the record didn't keep them then. No take of Recite
   alone is kept (RMEM-1), so none has a summary to open.
 
+- **RMEM-9.** "Your progress" draws every take it compares as a dot of its own, a step apart, oldest first, on one line:
+  two takes of one day are two dots at the chart's ends, and one alone is in the middle. Under it, the first and the last
+  take's times when they are from one day ("10:03 AM" and "10:07 AM", the first with its date when that day isn't today),
+  else their dates ("12 Nov" and "Today"). Placed by the clock before Nov 29 2026, the takes of one day were drawn as one
+  dot in an empty chart (Majd, Nov 27 2026, of another chart: "plz ensure something like this never happens").
+
 ## Searching the Qur'an
 
 Every account, from the Read tab: "Search the Quran" under its title (`lib/search`,
