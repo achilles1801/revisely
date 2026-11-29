@@ -197,13 +197,14 @@ describe('[RECITE-34] the clock and the words', () => {
   it('Undo with no room for what it undoes is the button alone, its label whole and on one line', () => {
     const onUndo = jest.fn();
     render(bar({ undo: { text: 'Marked not a mistake', onUndo } }));
-    laidOut(56.5, 43.5);
+    // The clock is away, so it may never have been laid out.
+    laidOut(56.5, 0);
     expect(screen.queryByText('Marked not a mistake')).toBeNull();
     const undo = screen.getByText('Undo');
     expect(undo.props).toMatchObject({ numberOfLines: 1, maxFontSizeMultiplier: 1 });
-    // "Undo" at 14 pt semibold (36 pt) and 6 pt a side fit an SE's 49 pt at the largest text.
-    expect(StyleSheet.flatten(screen.getByTestId('recite-undo').props.style)).toMatchObject({ paddingHorizontal: 6 });
-    expect((textWidth('Undo', 'title@17') * 14) / 17 + 12).toBeLessThanOrEqual(49);
+    // "Undo" at 14 pt semibold and 2 pt a side fit a 360 pt phone's 41 pt, and an SE's 49 at the largest text.
+    expect(StyleSheet.flatten(screen.getByTestId('recite-undo').props.style)).toMatchObject({ paddingHorizontal: 2 });
+    expect((textWidth('Undo', 'title@17') * 14) / 17 + 4).toBeLessThanOrEqual(41);
     expect(screen.getByTestId('recite-undo').props.accessibilityLabel).toContain('Marked not a mistake');
     fireEvent.press(screen.getByTestId('recite-undo'));
     expect(onUndo).toHaveBeenCalledTimes(1);
