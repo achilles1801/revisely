@@ -57,6 +57,12 @@ export function nextAuditStep(): void {
   setAt(at + 1);
   // eslint-disable-next-line no-console
   console.log(`[e2e] audit step ${at} ${step.name}`);
+  if (step.screen === 'ListenBack') {
+    // The newest of the demo recordings (their ids are made on the phone).
+    const { listRecordings } = require('../recordings') as typeof import('../recordings');
+    void listRecordings().then((all) => all[0] && open(step.tab, step.screen, { recordingId: all[0].id }));
+    return;
+  }
   open(step.tab, step.screen, step.params);
 }
 

@@ -65,4 +65,12 @@ export const AUDIT_STEPS: AuditStep[] = [
   {"name": "b-surahs", "tab": "Home", "screen": "YourSurahs"},
   {"name": "b-settings", "tab": "Home", "screen": "Settings", "params": {}},
   {"name": "b-activity", "tab": "ActivityTab"},
+  {"name": "x-jump", "tab": "Home"},
+  {"name": "x-account", "tab": "Home", "screen": "Settings", "params": {"page": "account"}},
+  {"name": "x-memorized", "tab": "Home", "screen": "Memorization", "params": {}},
+  {"name": "listen-back", "tab": "ActivityTab", "screen": "ListenBack", "params": {"recordingId": "newest"}},
+  {"name": "x-reader", "tab": "Read", "screen": "QuranReader", "params": {"pageNumber": 379}},
+  {"name": "x-audio", "tab": "Read", "screen": "QuranReader", "params": {"pageNumber": 379}},
+  {"name": "x-licences", "tab": "Home", "screen": "Settings", "params": {"page": "about"}},
+  {"name": "x-end", "tab": "Home"},
 ];

@@ -85,7 +85,19 @@ BEGINNER = [
   go('b-settings', 'Home', 'Settings', {}),
   go('b-activity', 'ActivityTab', acts=[SC(1)]),
 ]
-LISTS = [('home', HOME), ('more', MORE), ('beginner', BEGINNER)]
+PT = lambda point, name: {'tappoint': point, 'name': name}
+# What the first walks' taps didn't open, at the end so the other lists keep their numbers.
+EXTRA = [
+  go('x-jump', 'Home', acts=[T('today-summary', 'jump-juz'), T('pill-surah', 'jump-surah'), T('pill-page', 'jump-page')]),
+  go('x-account', **SET('account'), acts=[PT('50%,20%', 'account-picture-menu')]),
+  go('x-memorized', 'Home', 'Memorization', {}, [T('memorized-mode-chapter', 'memorized-surahs')]),
+  go('listen-back', 'ActivityTab', 'ListenBack', {'recordingId': 'newest'}),
+  go('x-reader', 'Read', 'QuranReader', {'pageNumber': 379}, [T('reader-background'), T('timer-chip-idle', 'timer-sheet')]),
+  go('x-audio', 'Read', 'QuranReader', {'pageNumber': 379}, [T('reader-background'), TX('Audio options'), TX('Reciter', 'reciter-list')]),
+  go('x-licences', **SET('about'), acts=[TX('.*[Ll]icen[cs]es.*', 'licences')]),
+  go('x-end', 'Home'),
+]
+LISTS = [('home', HOME), ('more', MORE), ('beginner', BEGINNER), ('extra', EXTRA)]
 steps, starts = [], {}
 for key, lst in LISTS:
     starts[key] = len(steps)
@@ -126,6 +138,8 @@ def act(a, name):
     elif 'taptext' in a:
         emit(0, '- tapOn:'); emit(2, f'text: {y(a["taptext"])}'); emit(2, 'optional: true'); emit(2, 'retryTapIfNoChange: false'); emit(2, 'waitToSettleTimeoutMs: 500')
         if a['name']: shot(a['name'])
+    elif 'tappoint' in a:
+        emit(0, '- tapOn:'); emit(2, f'point: "{a["tappoint"]}"'); emit(2, 'optional: true'); shot(a['name'])
     elif 'type' in a:
         tap_id(a['type'])
         emit(0, '- inputText: ' + y(a['text'])); shot(a['name'])
