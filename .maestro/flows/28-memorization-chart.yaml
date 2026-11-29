@@ -11,13 +11,13 @@ appId: com.revisionbuddy.app
       CLOCK: 2026-11-28T12:00
       BOUNDARY: midnight
 - runFlow: ../subflows/backup-notice.yaml
-# Two months of memorizing or fewer open on Day, more on Month (MEM-12).
+# Two months of memorizing or fewer open on Day, unless Day has nothing (`earlier`), more on Month (MEM-12).
 - runFlow:
     file: ../subflows/memorization-chart.yaml
     env:
       DATA: earlier
       NAME: light
-      OTHER: month
+      OTHER: day
       LAST: ""
 - runFlow:
     file: ../subflows/memorization-chart.yaml
