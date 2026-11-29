@@ -133,7 +133,8 @@ describe('the prayer sheet (SHEET-3)', () => {
     const value = screen.getByText(/ · Standard$/);
     expect(value.props.numberOfLines).toBeUndefined();
     expect(value.props.maxFontSizeMultiplier).toBe(1.4);
-    expect(screen.getByText('Calculation').props.maxFontSizeMultiplier).toBe(1.4);
+    // Settings' Calculation row's own limit: React Native measures the same words in the same style once, whatever their limits.
+    expect(screen.getByText('Calculation').props.maxFontSizeMultiplier).toBe(1.6);
   });
 });
 
