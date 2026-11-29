@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { t } from '../../i18n';
+import { START_TEXT } from '../../i18n/direction';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { SettingIcon } from './SettingIcon';
 import { SettingSwitch } from './SettingSwitch';
@@ -34,10 +35,10 @@ export function LearnSurahsRow({
     <View style={styles.row} testID="learn-surahs-row">
       <SettingIcon name="school-outline" />
       <View style={styles.words}>
-        <Text style={[typeV2.body, { color: palette.text }]} maxFontSizeMultiplier={LEARN_SURAHS_MAX_SCALE} testID="learn-surahs-title">
+        <Text style={[typeV2.body, START_TEXT, { color: palette.text }]} maxFontSizeMultiplier={LEARN_SURAHS_MAX_SCALE} testID="learn-surahs-title">
           {t('beginner.setting.title')}
         </Text>
-        <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={LEARN_SURAHS_MAX_SCALE} testID="learn-surahs-line">
+        <Text style={[typeV2.meta, START_TEXT, { color: palette.secondary }]} maxFontSizeMultiplier={LEARN_SURAHS_MAX_SCALE} testID="learn-surahs-line">
           {line}
         </Text>
       </View>

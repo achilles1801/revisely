@@ -6,6 +6,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { paletteV2, typeV2 } from '../../../theme/v2';
 import { textWidth } from '../../../../jest/textWidth';
 import { t } from '../../../i18n';
+import { START_TEXT } from '../../../i18n/direction';
 import { beginner as ar } from '../../../i18n/ar/beginner';
 import { LearnSurahsRow, LEARN_SURAHS_MAX_SCALE, LEARN_SURAHS_SIDES } from '../LearnSurahsRow';
 
@@ -77,6 +78,13 @@ describe('[BEGIN-11] Learn new surahs fits at the largest text', () => {
     const height = (kind: 'body' | 'meta', text: string) =>
       lines(lang, text, kind, ROOMS[0]) * (size(typeV2[kind]).lineHeight ?? size(typeV2[kind]).fontSize * 1.3) * LEARN_SURAHS_MAX_SCALE;
     expect(24 + height('body', title) + height('meta', line)).toBeLessThanOrEqual(SE_BETWEEN_BARS);
+  });
+
+  it('its words start beside its icon in Arabic too: iOS left them at the left of their column (run 46310853385)', () => {
+    render(<LearnSurahsRow on done={false} enough={false} onChange={() => undefined} />);
+    for (const id of ['learn-surahs-title', 'learn-surahs-line']) {
+      expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject(START_TEXT);
+    }
   });
 
   it('says what it does, and with the path done what it still adds; the switch reports the choice', () => {
