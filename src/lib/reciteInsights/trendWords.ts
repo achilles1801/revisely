@@ -42,7 +42,7 @@ export function trendChip(now: Rate, before: Rate | null, beforeWords: string | 
   };
 }
 
-/** Under the figure: "40 takes · 98.8% of words said right · last 3 months against the 3 months before". */
+/** Under the figure: "40 takes · score 98.8% · last 30 days, against the month before". `right`: the score (`meanScore`). */
 export function heroLine(takes: number, right: string | null, lastWords: string, before: string | null): string {
   const n = t('reciteInsights.takes', { count: takes, n: formatNumber(takes) });
   const span = before ? t('reciteInsights.page.against', { last: lastWords, before }) : lastWords;

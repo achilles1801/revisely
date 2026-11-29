@@ -27,7 +27,8 @@ import {
   takePages,
   weekStart,
 } from '../../../src/lib/reciteInsights/trend';
-import { kindName, perPageText, spanLabel, trendChip } from '../../../src/lib/reciteInsights/trendWords';
+import { heroLine, kindName, perPageText, shareLine, slippingTile, spanLabel, trendChip } from '../../../src/lib/reciteInsights/trendWords';
+import { formatAccuracy } from '../../../src/lib/reciteLive/score';
 import { CHROME_MAX_SCALE, STACK_AT_SCALE } from '../../../src/components/activity/ChromeText';
 import { PAGE_TYPE, tilesStack } from '../../../src/components/activity/RecitationInsights';
 import { formatNumber, t } from '../../../src/i18n';
@@ -192,6 +193,22 @@ describe('[ACT-44] Recitation’s page over generated takes', () => {
         if (l) expect((l.long?.takes ?? 0) + (l.short?.takes ?? 0)).toBe(liveTakes(recs).filter((tk) => tk.day >= from && !tk.unfinished).length);
       }),
       { numRuns: runs(150) },
+    );
+  });
+});
+
+describe('[ACT-44] the words say what the figures count', () => {
+  it('[ACT-44] the line gives a score, never words said right; the tile and the share say words, and "marked" (a Not clear alone is never a slip)', () => {
+    fc.assert(
+      fc.property(accountArb, ({ takes, clears, window }) => {
+        const recs = records(takes, clears);
+        const trend = rangeTrend(recs, TODAY, window, window === 400, words);
+        if (trend.score !== null) expect(heroLine(trend.takes, formatAccuracy(trend.score), 'last 30 days', null)).toMatch(/^\d+ takes? · score \d+(\.\d)?% · last 30 days$/);
+        const f = fixedAndSlipping(recs, day(-(window - 1)), TODAY);
+        expect(slippingTile(f, 'in the last 30 days')).toMatch(/^words? still marked/);
+        expect(shareLine(f)).toMatch(/^\d+ of \d+ words? fixed$/);
+      }),
+      { numRuns: runs(100) },
     );
   });
 });

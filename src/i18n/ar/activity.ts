@@ -810,6 +810,7 @@ export const activity: NonNullable<ArStrings['activity']> = {
     planEvery_few: 'كل {{count}} أيام',
     planEvery_many: 'كل {{count}} يومًا',
     planEvery_other: 'كل {{count}} يوم',
+    planSome: 'تمر خطتك على {{held}} من صفحاتك ({{all}}) {{every}}.',
     plan_zero: 'تمر خطتك على صفحاتك كلها ({{count}} صفحة) {{every}}.',
     plan_one: 'تمر خطتك على صفحتك {{every}}.',
     plan_two: 'تمر خطتك على صفحتيك كلتيهما {{every}}.',

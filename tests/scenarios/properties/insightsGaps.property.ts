@@ -4,6 +4,11 @@
 import fc from 'fast-check';
 import { gapsNewestFirst, gapsView, MIN_GAP_DAYS, RED_FROM_DAYS } from '../../../src/lib/insightsGaps';
 import { lastRevisedRows, matchesFilter, pageRecency, type LastRevisedFilter, type LastRevisedSort, type LastRevisedView, type PageRecency } from '../../../src/lib/lastRevised';
+import { getPagesForDay } from '../../../src/lib/algorithm';
+import { fullCycles, lateBy } from '../../../src/lib/consistencyView';
+import { shiftDay } from '../../../src/lib/dayKeys';
+import { pushBack } from '../../../src/lib/gapsCycle';
+import type { User, UserPage } from '../../../src/types';
 import { runs } from './fixtures';
 
 const TODAY = '2026-11-15';
@@ -127,6 +132,37 @@ describe('Last revised (ACT-30)', () => {
         expect(listed).toEqual(new Set(memorized.filter((p) => matchesFilter(pageRecency(p, input), filter))));
       }),
       { numRuns: runs(200) },
+    );
+  });
+});
+
+describe('[ACT-28] [ACT-43] the plan’s days: every page it holds comes round within them', () => {
+  const user = { id: 'u1', createdAt: '2026-01-01T12:00:00Z', scheduleMode: 'pages', dailyJuzCount: 1, customPlan: null, fajrBoundaryEnabled: false, scheduleAnchorDate: '2026-01-01T12:00:00Z' };
+  const START = '2026-01-09';
+
+  it('any pages, any amount a day: followed to the day, no page waits longer and no full cycle is late', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 2, max: 604 }), fc.integer({ min: 1, max: 40 }), (n, perDay) => {
+        fc.pre(n / perDay <= 60);
+        const plain = { ...user, dailyPageCapacity: perDay } as unknown as User;
+        const memorized = Array.from({ length: n }, (_, i) => ({ pageNumber: i + 1, status: 'memorized' })) as unknown as UserPage[];
+        const pb = pushBack({ user: plain, memorized, today: START, lastRevised: () => START, since: () => null });
+        if (!pb) return false;
+        const revised = Array.from({ length: Math.max(8, 4 * pb.cycleDays) }, (_, d) => ({
+          day: shiftDay(START, d),
+          pages: getPagesForDay(plain, new Date(2026, 0, 9 + d), memorized),
+        }));
+        const last = new Map<number, number>();
+        for (const [i, r] of revised.entries())
+          for (const p of r.pages) {
+            if (last.has(p) && i - last.get(p)! > pb.cycleDays) return false;
+            last.set(p, i);
+          }
+        if (last.size !== n || pb.unplanned?.length !== 0) return false;
+        const cycles = fullCycles({ revised, memorized: new Set(last.keys()), today: revised[revised.length - 1].day });
+        return cycles.filter((c) => c.to != null).every((c) => lateBy(c, pb.cycleDays) === 0);
+      }),
+      { numRuns: runs(120) },
     );
   });
 });

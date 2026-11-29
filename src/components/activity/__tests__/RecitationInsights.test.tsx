@@ -17,6 +17,7 @@ import type { MemoryRecord, TakeRecord } from '../../../lib/reciteMemory/record'
 import { openRevo } from '../../../lib/revo/open';
 import { plainText } from '../../../lib/passages';
 import { harakatClip } from '../../../../jest/arabicLines';
+import { pageAccuracy } from '../../../lib/reciteLive/score';
 import { liveTakes } from '../../../lib/reciteInsights/insights';
 import { kindBars, perPage, rateOf, takeLengths } from '../../../lib/reciteInsights/trend';
 import { perPageText, takesLine, takesTitle } from '../../../lib/reciteInsights/trendWords';
@@ -111,7 +112,7 @@ describe('Insights: Recitation’s page (ACT-44, RINS-2)', () => {
     expect(now.mistakes).toBe(6);
     expect(text('insights-recitation-hero-value')).toBe(perPageText(perPage(now)!));
     expect(text('insights-recitation-hero-trend')).toBe('from 0');
-    expect(text('insights-recitation-hero-line')).toMatch(/^5 takes · \d+\.\d% of words said right · last 30 days, against the month before$/);
+    expect(text('insights-recitation-hero-line')).toMatch(/^5 takes · score \d+\.\d% · last 30 days, against the month before$/);
   });
 
   it('[ACT-44] the trend is Insights’ pages’ pill: green when fewer a page, ink when more (never red), none when the same', async () => {
@@ -183,8 +184,8 @@ describe('Insights: Recitation’s page (ACT-44, RINS-2)', () => {
     await open(data());
     expect(text('insights-recitation-fixed-tile')).toBe('0 | words fixed so far: a word is fixed once it’s said right on 2 days');
     // Al-Kahf 22–23's three (the Not clear letter remembered like a slip, RMEM-2) and Al-Baqarah 48's one.
-    expect(text('insights-recitation-slipping-tile')).toBe('4 | still slipping, in 2 passages; 4 new in the last 30 days');
-    expect(text('insights-recitation-fixed')).toContain('0 of the 4 words you’ve slipped on are fixed');
+    expect(text('insights-recitation-slipping-tile')).toBe('4 | words still marked, in 2 passages; 4 new in the last 30 days');
+    expect(text('insights-recitation-fixed')).toContain('0 of 4 words fixed');
     // The passage that slips most, then See all: the other passage, the similar ayah and the passage rated strong.
     expect(text('insights-recitation-slip-18-22')).toContain('Al-Kahf, 4th page · middle | 3 words still marked · wrong in 3 of 4 takes');
     expect(screen.queryByTestId('insights-recitation-slip-2-48')).toBeNull();
@@ -201,8 +202,41 @@ describe('Insights: Recitation’s page (ACT-44, RINS-2)', () => {
     // Al-Kahf 22 said right on the next two revision days after its last slip; 23's harakat too.
     await open(data({ recitation: { records: [...records, right(0)].concat([take(-1, KAHF, [mark(w23 + 1, 'letter', { sure: 'likely' })], 0.99)]), words } }));
     expect(text('insights-recitation-fixed-tile')).toBe('2 | words fixed: said right on 2 days, 2 of them in the last 30 days');
-    expect(text('insights-recitation-slipping-tile')).toBe('2 | still slipping, in 2 passages; 2 new in the last 30 days');
-    expect(text('insights-recitation-fixed')).toContain('2 of the 4 words you’ve slipped on are fixed');
+    expect(text('insights-recitation-slipping-tile')).toBe('2 | words still marked, in 2 passages; 2 new in the last 30 days');
+    expect(text('insights-recitation-fixed')).toContain('2 of 4 words fixed');
+  });
+
+  it('[ACT-44] its words say what its figures count: the score is a score, the tile counts words, a Not clear word is marked, never slipped on', async () => {
+    const i18n = require('../../../i18n').i18n as typeof import('../../../i18n').i18n;
+    // Seven words of a page, one of them wrong: 6 of 7 said right (85.7%), a score of 99.2% by the page.
+    const [a] = words.pageRange(379);
+    const seven = { ...take(-1, [a, a + 6], [mark(a + 2, 'word')], pageAccuracy(words, 1, a, a + 6)) };
+    await open(data({ recitation: { records: [seven], words } }));
+    expect(text('insights-recitation-hero-line')).toBe('1 take · score 99.2% · last 30 days');
+    expect(text('insights-recitation')).not.toMatch(/said right ·|of words said right/);
+    screen.unmount();
+    // A word heard only as Not clear, which is never a mistake (RECITE-3): remembered (RMEM-2), so it is marked, and no more.
+    const unclear = take(-1, [a, a + 60], [mark(a + 5, 'harakat', { sure: 'likely' })], 1);
+    const three = take(-1, [a, a + 60], [mark(a + 5, 'word'), mark(a + 9, 'word'), mark(a + 20, 'word')], 0.97);
+    for (const [records, tile, share] of [
+      [[unclear], '1 | word still marked, in 1 passage; 1 new in the last 30 days', '0 of 1 word fixed'],
+      [[three], '3 | words still marked, in 1 passage; 3 new in the last 30 days', '0 of 3 words fixed'],
+    ] as const) {
+      await open(data({ recitation: { records: [...records], words } }));
+      expect(text('insights-recitation-slipping-tile')).toBe(tile);
+      expect(text('insights-recitation-fixed')).toContain(share);
+      screen.unmount();
+    }
+    await i18n.changeLanguage('ar');
+    try {
+      await open(data({ recitation: { records: [unclear], words } }));
+      // Neither "you still make mistakes in it" nor "you made a mistake in".
+      expect(text('insights-recitation-slipping-tile')).not.toMatch(/تخطئ|أخطأ/);
+      expect(text('insights-recitation-fixed')).not.toMatch(/أخطأت/);
+      expect(text('insights-recitation-hero-line')).toContain('النتيجة');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('[ACT-44] your takes: the usual length and time, the longest, long takes against short ones', async () => {

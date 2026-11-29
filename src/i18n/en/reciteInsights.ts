@@ -84,7 +84,8 @@ export const reciteInsights = {
     /** After the figure ("0.5 mistakes a page"); the figure is to a tenth. */
     unit: 'mistakes a page',
     under: '<{{n}}',
-    line: '{{takes}} · {{right}} of words said right · {{span}}',
+    /** The score is each take's own, by the page (1 − mistakes ÷ the words on the pages it reached): never "words said right". */
+    line: '{{takes}} · score {{right}} · {{span}}',
     lineNoScore: '{{takes}} · {{span}}',
     /** "last 3 months against the 3 months before". */
     against: '{{last}}, against {{before}}',
@@ -126,12 +127,14 @@ export const reciteInsights = {
     fixedNone: 'words fixed so far: a word is fixed once it’s said right on 2 days',
     passages_one: '{{n}} passage',
     passages_other: '{{n}} passages',
-    slipWhat_one: 'word still slipping, in {{passages}}',
-    slipWhat_other: 'still slipping, in {{passages}}',
+    /** The figure counts words, and the words still marked: Not clear ones too, which are never a slip (RECITE-3, RMEM-2). */
+    slipWhat_one: 'word still marked, in {{passages}}',
+    slipWhat_other: 'words still marked, in {{passages}}',
     slipNew: '{{what}}; {{n}} new {{when}}',
-    slipNone: 'words still slipping: none is marked on the page now',
-    share_one: '{{fixed}} of the {{total}} word you’ve slipped on is fixed',
-    share_other: '{{fixed}} of the {{total}} words you’ve slipped on are fixed',
+    slipNone: 'words still marked: none on the page now',
+    /** The words fixed and the words still marked, together (one cleared with Clear now is in neither). */
+    share_one: '{{fixed}} of {{total}} word fixed',
+    share_other: '{{fixed}} of {{total}} words fixed',
     seeAll_one: 'See the passage',
     seeAll_other: 'See all {{n}} passages',
     /** Your takes. */

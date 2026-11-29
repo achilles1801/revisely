@@ -78,7 +78,7 @@ export function rateOf(takes: readonly TakeRecord[], words: QuranWords | null): 
 /** Mistakes a page, or null with no pages. */
 export const perPage = (r: Pick<Rate, 'mistakes' | 'pages'>): number | null => (r.pages > 0 ? r.mistakes / r.pages : null);
 
-/** The page's range against the same length before it (none for All time), and the words said right in the range. */
+/** The page's range against the same length before it (none for All time), and the range's score. */
 export interface RangeTrend {
   now: Rate;
   before: Rate | null;
