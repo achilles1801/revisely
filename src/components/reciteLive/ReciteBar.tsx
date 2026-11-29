@@ -303,13 +303,21 @@ export function ReciteBar({
     const { width } = e.nativeEvent.layout;
     if (width > 0) setRoom((r) => (Math.abs(r[part] - width) < 0.5 ? r : { ...r, [part]: width }));
   };
-  const aside = clockAside(room.middle, room.time);
+  // A finished take's result has room to be read, or the time goes (it lay over the score on an SE, Nov 29 2026).
+  const resultText = phase === 'done' && result ? `${result.text}\u00a0${chevron()}` : null;
+  const [drawn, setDrawn] = useState({ text: '', width: 0 });
+  const onDrawn = (text: string, width: number) => setDrawn((d) => (d.text === text && d.width === width ? d : { text, width }));
+  const aside =
+    resultText != null
+      ? drawn.text === resultText && room.middle > 0 && room.time > 0 && room.middle - room.time - MIDDLE_GAP < drawn.width
+      : clockAside(room.middle, room.time);
   // There, one word fits: the one said last, smaller if it takes that to be whole. In two words' place the first would
   // show and the newest be cut off.
   const drawnWords = aside ? shownWords.slice(-1) : shownWords;
   const alone = aside ? drawnWords[0]?.text : undefined;
-  const [aloneWidth, setAloneWidth] = useState({ text: '', width: 0 });
-  const size = alone && aloneWidth.text === alone ? wordSize(room.middle - 1, aloneWidth.width) : (BAR_WORDS.fontSize as number);
+  const size = alone && drawn.text === alone ? wordSize(room.middle - 1, drawn.width) : (BAR_WORDS.fontSize as number);
+  // Undo, where it has no room for what it undoes as well: the button alone, a little tighter. Its label says it all.
+  const undoAlone = undo != null && clockAside(room.middle, room.time);
   return (
     <View
       style={[styles.capsule, { backgroundColor: surface.background, borderColor: surface.border }]}
@@ -334,18 +342,20 @@ export function ReciteBar({
       <View style={[styles.middle, noteNow?.onPress && styles.tall]} onLayout={measure('middle')} accessible={!(phase === 'done' && result) && !undo && !noteNow?.onPress} accessibilityLabel={`${clock(secs)}${recording && phase === 'live' && !paused ? ', recording' : ''}. ${paused ? shownStatus : noteNow ? noteNow.text : spoken || status}`} testID="recite-middle">
         {undo ? (
           <View style={styles.undo} accessibilityLiveRegion="polite" testID="recite-undo-note">
-            <Text style={[typeV2.meta, styles.undoText, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-              {undo.text}
-            </Text>
+            {undoAlone ? null : (
+              <Text style={[typeV2.meta, styles.undoText, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                {undo.text}
+              </Text>
+            )}
             <Tap
               onPress={undo.onUndo}
               hitSlop={8}
-              style={[styles.pill, { backgroundColor: palette.fill }]}
+              style={[styles.pill, undoAlone && styles.tightPill, { backgroundColor: palette.fill }]}
               accessibilityRole="button"
               accessibilityLabel={t('reciteLive.bar.undoLabel', { text: undo.text })}
               testID="recite-undo"
             >
-              <Text style={[styles.pillText, { color: palette.text }]} maxFontSizeMultiplier={1.2}>
+              <Text style={[styles.pillText, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={undoAlone ? 1 : 1.2}>
                 {t('common.undo')}
               </Text>
             </Tap>
@@ -361,21 +371,25 @@ export function ReciteBar({
         </View>
         {undo ? null : noteNow ? (
           <NoteLine note={noteNow} room={aside ? room.middle : undefined} />
-        ) : phase === 'done' && result ? (
-          <Tap
-            onPress={result.onPress}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('reciteLive.bar.resultLabel', { result: result.text })}
-            testID="recite-result"
-          >
-            <Text style={[typeV2.meta, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-              {`${result.text}\u00a0${chevron()}`}
-            </Text>
-          </Tap>
+        ) : resultText != null && result ? (
+          <>
+            <Measure text={resultText} style={typeV2.meta} maxScale={1.2} onWidth={onDrawn} />
+            <Tap
+              onPress={result.onPress}
+              hitSlop={8}
+              style={styles.result}
+              accessibilityRole="button"
+              accessibilityLabel={t('reciteLive.bar.resultLabel', { result: result.text })}
+              testID="recite-result"
+            >
+              <Text style={[typeV2.meta, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                {resultText}
+              </Text>
+            </Tap>
+          </>
         ) : shownWords.length ? (
           <>
-            {alone ? <Measure text={alone} style={BAR_WORDS} maxScale={BAR_WORDS_MAX_SCALE} onWidth={(text, width) => setAloneWidth((a) => (a.text === text && a.width === width ? a : { text, width }))} /> : null}
+            {alone ? <Measure text={alone} style={BAR_WORDS} maxScale={BAR_WORDS_MAX_SCALE} onWidth={onDrawn} /> : null}
             <Text
               style={[size < (BAR_WORDS.fontSize as number) ? arabicFullV2(size) : BAR_WORDS, styles.words]}
               numberOfLines={1}
@@ -458,6 +472,9 @@ const styles = StyleSheet.create({
   tall: { alignSelf: 'stretch' },
   undo: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   undoText: { flexShrink: 1 },
+  tightPill: { paddingHorizontal: 6 },
+  // Cut with "…" rather than drawn over the score or ✕.
+  result: { flexShrink: 1 },
   note: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   noteDot: { width: 9, height: 9, borderRadius: 4.5, flexShrink: 0 },
   noteText: { flexShrink: 1, lineHeight: 16 },

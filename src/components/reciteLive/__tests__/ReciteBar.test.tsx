@@ -154,6 +154,67 @@ describe('[RECITE-34] the clock and the words', () => {
     expect(screen.getByTestId('recite-words', all).props.numberOfLines).toBe(1);
   });
 
+  const result = (text = '98.5% · 2 mistakes') => ({ text, onPress: jest.fn() });
+  const done = (over: Partial<Props> = {}) => bar({ phase: 'done', result: result(), ...over });
+
+  // After Stop, page hidden on an SE: the clock lay over the score ("98.5%0:44") and the result over ✕.
+  it.each([
+    // Pause is gone and ✕ is 6 pt narrower than Stop: 48 pt more than while reciting. The clock has no dot: 31.
+    ['an SE, hidden', 104.5, 43.5, 126, false],
+    ['an SE, shown', 180, 31, 126, true],
+    ['a Pixel 6, hidden', 148, 31, 128, false],
+    ['a Pro Max, hidden', 170, 31, 126, true],
+    ['a Pro Max, hidden, at the largest text', 162, 37, 151, false],
+    ['a Pro Max, hidden, a short result', 162, 37, 60, true],
+  ])('a finished take’s result: the clock shows only where both fit (%s: %d pt, the clock %d, the result %d)', (_, middle, time, width, shown) => {
+    render(done());
+    laidOut(middle, time);
+    measure(width);
+    expect(clockShown()).toBe(shown);
+    // Whatever is left, it is cut with "…", never drawn over the score.
+    expect(StyleSheet.flatten(screen.getByTestId('recite-result').props.style)).toMatchObject({ flexShrink: 1 });
+    expect(screen.getByTestId('recite-result').props.accessibilityLabel).toContain('2 mistakes');
+  });
+
+  it('the result keeps its clock while nothing is measured, and it opens the summary either way', () => {
+    const r = result();
+    render(done({ result: r }));
+    expect(clockShown()).toBe(true);
+    laidOut(104.5, 43.5);
+    measure(125);
+    fireEvent.press(screen.getByTestId('recite-result'));
+    expect(r.onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('the store app, with no result in the bar, keeps its clock and the ✕', () => {
+    render(done({ result: null }));
+    laidOut(104.5, 43.5);
+    expect(clockShown()).toBe(true);
+    expect(screen.getByTestId('recite-close')).toBeTruthy();
+  });
+
+  it('Undo with no room for what it undoes is the button alone, its label whole and on one line', () => {
+    const onUndo = jest.fn();
+    render(bar({ undo: { text: 'Marked not a mistake', onUndo } }));
+    laidOut(56.5, 43.5);
+    expect(screen.queryByText('Marked not a mistake')).toBeNull();
+    const undo = screen.getByText('Undo');
+    expect(undo.props).toMatchObject({ numberOfLines: 1, maxFontSizeMultiplier: 1 });
+    // "Undo" at 14 pt semibold (36 pt) and 6 pt a side fit an SE's 49 pt at the largest text.
+    expect(StyleSheet.flatten(screen.getByTestId('recite-undo').props.style)).toMatchObject({ paddingHorizontal: 6 });
+    expect((textWidth('Undo', 'title@17') * 14) / 17 + 12).toBeLessThanOrEqual(49);
+    expect(screen.getByTestId('recite-undo').props.accessibilityLabel).toContain('Marked not a mistake');
+    fireEvent.press(screen.getByTestId('recite-undo'));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+  });
+
+  it('Undo where there is room is as it was', () => {
+    render(bar({ hidden: false, undo: { text: 'Marked not a mistake', onUndo: jest.fn() } }));
+    laidOut(132, 43.5);
+    expect(screen.getByText('Marked not a mistake')).toBeTruthy();
+    expect(screen.getByText('Undo').props.maxFontSizeMultiplier).toBe(1.2);
+  });
+
   it('Undo still has the clock’s place and the words’', () => {
     render(bar({ undo: { text: 'Marked not a mistake', onUndo: jest.fn() } }));
     laidOut(200, 40);
