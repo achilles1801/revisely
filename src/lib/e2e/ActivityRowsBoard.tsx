@@ -7,7 +7,8 @@ import { Tap } from '../../components/v2/Tap';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
 import { spacing } from '../../theme/spacing';
 import { getReadPalette } from '../../theme/readPalette';
-import { ReciteBar } from '../../components/reciteLive/ReciteBar';
+import { ReciteBar, BAR_WORDS, BAR_WORDS_MAX_SCALE } from '../../components/reciteLive/ReciteBar';
+import { ReciteBar as TodayBar } from './TodayReciteBar';
 import { BarNotePopup } from '../../components/reciteLive/BarNotePopup';
 import { ReciteMic } from '../../components/reciteLive/ReciteMic';
 import { AccuracyChart } from '../../components/reciteMemory/AccuracyChart';
@@ -21,7 +22,8 @@ const LONG = { w: 3, text: 'وَٱلْمُسْتَضْعَفِينَ', tone: 'cu
 const WRONG = { w: 4, text: 'وَعَزَّرْتُمُوهُمْ', tone: 'wrong' as const };
 const DAY = 86_400_000;
 
-function Bars({ dir }: { dir: 'shown' | 'hidden' }) {
+function Bars({ dir, today }: { dir: 'shown' | 'hidden'; today?: boolean }) {
+  const ReciteBar_ = today ? (TodayBar as unknown as typeof ReciteBar) : ReciteBar;
   const { palette, isDark } = useTheme();
   const read = getReadPalette(isDark);
   const surface = { background: read.control, border: read.divider };
@@ -30,23 +32,70 @@ function Bars({ dir }: { dir: 'shown' | 'hidden' }) {
   const score = { text: '98.5%', level: 'warn' as const };
   const hidden = dir === 'hidden';
   const rows: [string, React.ReactNode][] = [
-    ['no score yet', <ReciteBar key="0" {...base} hidden={hidden} score={null} seconds={9} words={[W1, W2]} phase="live" />],
-    ['two words', <ReciteBar key="a" {...base} hidden={hidden} score={score} seconds={20} words={[W1, W2]} phase="live" />],
-    ['widest word', <ReciteBar key="b" {...base} hidden={hidden} score={score} seconds={605} words={[W1, LONG]} phase="live" />],
-    ['wrong word, 102 min', <ReciteBar key="c" {...base} hidden={hidden} score={{ text: '100%', level: 'good' }} seconds={6135} words={[W1, WRONG]} phase="live" />],
-    ['amber line', <ReciteBar key="d" {...base} hidden={hidden} score={score} seconds={14} words={[W1]} phase="live" note={note} />],
-    ['paused', <ReciteBar key="e" {...base} hidden={hidden} score={score} seconds={14} words={[W1]} phase="live" paused />],
-    ['undo', <ReciteBar key="f" {...base} hidden={hidden} score={score} seconds={14} words={[W1]} phase="live" undo={{ text: t('reciteLive.layer.marked'), onUndo: noop }} />],
-    ['done', <ReciteBar key="g" {...base} hidden={hidden} score={score} seconds={44} words={[W1]} phase="done" result={{ text: '98.5% · 2 mistakes', onPress: noop }} />],
+    ['no score yet', <ReciteBar_ key="0" {...base} hidden={hidden} score={null} seconds={9} words={[W1, W2]} phase="live" />],
+    ['two words', <ReciteBar_ key="a" {...base} hidden={hidden} score={score} seconds={20} words={[W1, W2]} phase="live" />],
+    ['widest word', <ReciteBar_ key="b" {...base} hidden={hidden} score={score} seconds={605} words={[W1, LONG]} phase="live" />],
+    ['wrong word, 102 min', <ReciteBar_ key="c" {...base} hidden={hidden} score={{ text: '100%', level: 'good' }} seconds={6135} words={[W1, WRONG]} phase="live" />],
+    ['amber line', <ReciteBar_ key="d" {...base} hidden={hidden} score={score} seconds={14} words={[W1]} phase="live" note={note} />],
+    ['paused', <ReciteBar_ key="e" {...base} hidden={hidden} score={score} seconds={14} words={[W1]} phase="live" paused />],
+    ['undo', <ReciteBar_ key="f" {...base} hidden={hidden} score={score} seconds={14} words={[W1]} phase="live" undo={{ text: t('reciteLive.layer.marked'), onUndo: noop }} />],
+    ['done', <ReciteBar_ key="g" {...base} hidden={hidden} score={score} seconds={44} words={[W1]} phase="done" result={{ text: '98.5% · 2 mistakes', onPress: noop }} />],
   ];
   return (
     <View style={{ paddingHorizontal: spacing.sm, gap: 3 }}>
       {rows.map(([name, bar]) => (
         <View key={name}>
-          <Text allowFontScaling={false} style={[styles.name, { color: palette.secondary }]}>{`${dir}: ${name}`}</Text>
+          <Text allowFontScaling={false} style={[styles.name, { color: palette.secondary }]}>{`${today ? 'TODAY ' : ''}${dir}: ${name}`}</Text>
           {bar}
         </View>
       ))}
+    </View>
+  );
+}
+
+/** The words' text alone, in the room a bar leaves it, drawn other ways. */
+function Ways() {
+  const { palette } = useTheme();
+  const pairs = [[W1, W2], [W1, LONG], [W1, WRONG]];
+  const ways: [string, object, object][] = [
+    ['as it is', {}, {}],
+    ['textAlign right, full width', {}, { textAlign: 'right', width: '100%' }],
+    ['textAlign left', {}, { textAlign: 'left' }],
+    ['head', { ellipsizeMode: 'head' }, {}],
+    ['clip', { ellipsizeMode: 'clip' }, {}],
+    ['fit both 0.7', { adjustsFontSizeToFit: true, minimumFontScale: 0.7 }, {}],
+    ['newest, fit', { adjustsFontSizeToFit: true, minimumFontScale: 0.6, only: true }, {}],
+    ['flat string', { flat: true }, {}],
+  ];
+  return (
+    <View style={{ paddingHorizontal: 8 }}>
+      {ways.map(([name, props, style]) => {
+        const { only, flat, ...rest } = props as { only?: boolean; flat?: boolean };
+        return (
+          <View key={name}>
+            <Text allowFontScaling={false} style={[styles.name, { color: palette.secondary }]}>{name}</Text>
+            {[51, 100].map((room) => (
+              <View key={room} style={{ flexDirection: 'row', gap: 14 }}>
+                {pairs.map((pair, k) => {
+                  const ws = only ? pair.slice(-1) : pair;
+                  return (
+                    <View key={k} style={{ width: room, height: 40, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', borderColor: palette.red, borderWidth: 0.5 }}>
+                      <Text style={[BAR_WORDS, { writingDirection: 'rtl', flexShrink: 1, color: palette.text }, style]} numberOfLines={1} maxFontSizeMultiplier={BAR_WORDS_MAX_SCALE} {...rest}>
+                        {flat ? ws.map((w) => w.text).join(' ') : ws.map((w, i) => (
+                          <Text key={w.w} style={{ color: w.tone === 'current' ? palette.followInk : palette.text }}>
+                            {i > 0 ? ' ' : ''}
+                            {w.text}
+                          </Text>
+                        ))}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            ))}
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -128,6 +177,9 @@ function Player() {
 }
 
 const PAGES: [string, React.ReactNode][] = [
+  ['today hidden', <Bars key="th" dir="hidden" today />],
+  ['today shown', <Bars key="ts" dir="shown" today />],
+  ['ways', <Ways key="w" />],
   ['bars hidden', <Bars key="h" dir="hidden" />],
   ['bars shown', <Bars key="s" dir="shown" />],
   ['popup', <Popup key="p" />],
