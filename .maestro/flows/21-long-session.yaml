@@ -116,14 +116,16 @@ appId: com.revisionbuddy.app
     env:
       NAME: ls01-hidden-start
 
+# The minute is read from what VoiceOver reads of the bar ("7:05, recording. …"): with the page hidden, an iPhone Pro's bar
+# has no room for a word beside the clock, so the clock isn't drawn (RECITE-34).
 # Each check waits for the take's clock to reach its minute: the emulator's timers run a little slow, so 5x is about
 # 4.7x by the clock (the first run at 5x read 43:07 at 546 s).
 
 # Minute 7: following.
 - extendedWaitUntil:
     visible:
-      id: recite-time
-      text: "([7-9]|1[0-4]):[0-9][0-9]"
+      id: recite-middle
+      text: "([7-9]|1[0-4]):[0-9][0-9], .*"
     timeout: 150000
 - assertVisible:
     id: recite-words
@@ -135,8 +137,8 @@ appId: com.revisionbuddy.app
 # Minute 16: past the first take's end at a pause near 14 minutes, the next take following, no summary or result.
 - extendedWaitUntil:
     visible:
-      id: recite-time
-      text: "1[6-9]:[0-9][0-9]"
+      id: recite-middle
+      text: "1[6-9]:[0-9][0-9], .*"
     timeout: 200000
 - assertVisible:
     id: recite-words
@@ -152,8 +154,8 @@ appId: com.revisionbuddy.app
 # Minute 31: past the second take's end.
 - extendedWaitUntil:
     visible:
-      id: recite-time
-      text: "3[1-9]:[0-9][0-9]"
+      id: recite-middle
+      text: "3[1-9]:[0-9][0-9], .*"
     timeout: 250000
 - assertVisible:
     id: recite-words
@@ -165,8 +167,8 @@ appId: com.revisionbuddy.app
 # Minute 45: still following, then Stop. The result in the bar (a tap opens the summary), or the summary itself.
 - extendedWaitUntil:
     visible:
-      id: recite-time
-      text: "4[5-9]:[0-9][0-9]"
+      id: recite-middle
+      text: "4[5-9]:[0-9][0-9], .*"
     timeout: 250000
 - assertVisible:
     id: recite-words

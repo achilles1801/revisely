@@ -1,0 +1,167 @@
+// The take's bar: the time steps aside where no word fits beside it (RECITE-34), and the line that explains opens its
+// whole sentence on a tap (RECITE-31).
+import React from 'react';
+import { StyleSheet } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { clockAside, ReciteBar, WORD_ROOM } from '../ReciteBar';
+
+let mockIsDark = false;
+jest.mock('../../../context/ThemeContext', () => {
+  const { paletteV2 } = jest.requireActual('../../../theme/v2');
+  return { useTheme: () => ({ palette: paletteV2(mockIsDark, 'indigo'), isDark: mockIsDark }) };
+});
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
+
+const all = { includeHiddenElements: true };
+const NOTE = 'Amber: a wrong haraka or letter, or not clear. Tap a mark to see.';
+const WORDS = [
+  { w: 1, text: 'يَسْجُدُونَ', tone: 'said' as const },
+  { w: 2, text: 'لِلشَّمْسِ', tone: 'current' as const },
+];
+type Props = React.ComponentProps<typeof ReciteBar>;
+const bar = (over: Partial<Props> = {}) => (
+  <ReciteBar
+    hidden
+    onToggleHidden={jest.fn()}
+    onNextWord={jest.fn()}
+    onWholeAyah={jest.fn()}
+    score={{ text: '98.5%', level: 'warn' }}
+    seconds={20}
+    recording
+    words={WORDS}
+    status="Listening…"
+    phase="live"
+    onPause={jest.fn()}
+    onResume={jest.fn()}
+    onStop={jest.fn()}
+    onClose={jest.fn()}
+    surface={{ background: '#F7F7F8', border: '#E5E7EB' }}
+    {...over}
+  />
+);
+/** The bar as laid out: the room between the score and Pause, and the time's own width. */
+function laidOut(middle: number, time: number) {
+  const layout = (width: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width, height: 30 } } });
+  fireEvent(screen.getByTestId('recite-middle', all), 'layout', layout(middle));
+  fireEvent(screen.getByTestId('recite-clock', all), 'layout', layout(time));
+}
+const clockShown = () => StyleSheet.flatten(screen.getByTestId('recite-clock', all).props.style).display !== 'none';
+const said = () => ['current', 'said'].filter((tone) => screen.queryByTestId(`recite-word-${tone}`, all) != null);
+
+describe('[RECITE-34] the clock and the words', () => {
+  // The room between the score and Pause and the clock's own, with the page hidden and a score, measured on the redesign
+  // audit's captures (Nov 29 2026; the Pro's from the Pro Max's, 38 pt wider). Ten minutes in, the clock is 8 pt wider.
+  it.each([
+    ['an SE', 56.5, 43.5, true],
+    ['a Pro', 84, 43, true],
+    ['a Pixel 6', 100, 39.5, false],
+    ['a Pixel 6, ten minutes in', 100, 47.5, false],
+    ['a Pro Max', 122, 43, false],
+    ['a Pro Max at the largest text', 114, 49, false],
+    ['a Pro Max at the largest text, ten minutes in', 114, 59, false],
+  ])('page hidden on %s (%d pt, the clock %d)', (_, middle, time, aside) => {
+    render(bar());
+    laidOut(middle, time);
+    expect(clockShown()).toBe(!aside);
+    // Where it steps aside one word shows, the one said last; elsewhere nothing changes.
+    expect(said()).toEqual(aside ? ['current'] : ['current', 'said']);
+  });
+
+  it('the page shown, an SE and a 360 pt phone keep the clock and both words, at the largest text too', () => {
+    for (const [middle, time] of [[132, 43.5], [117, 43.5], [124, 49], [109, 49]]) expect(clockAside(middle, time)).toBe(false);
+  });
+
+  it('a wider clock is measured: 100 minutes', () => {
+    expect(clockAside(100, 100 - 10 - WORD_ROOM)).toBe(false);
+    expect(clockAside(100, 100 - 10 - WORD_ROOM + 1)).toBe(true);
+  });
+
+  it('the page shown again, or the score gone: the clock is back with both words', () => {
+    const view = render(bar());
+    laidOut(55, 40);
+    expect(clockShown()).toBe(false);
+    view.rerender(bar({ hidden: false }));
+    // Away it has no size: what it was is kept.
+    laidOut(131, 0);
+    expect(clockShown()).toBe(true);
+    expect(said()).toEqual(['current', 'said']);
+  });
+
+  it('before anything is laid out the clock shows, as it always did', () => {
+    render(bar());
+    expect(clockShown()).toBe(true);
+    expect(said()).toEqual(['current', 'said']);
+  });
+
+  it('what VoiceOver reads keeps the time and both words', () => {
+    render(bar());
+    laidOut(55, 40);
+    const label = screen.getByTestId('recite-middle', all).props.accessibilityLabel as string;
+    expect(label).toContain('0:20');
+    expect(label).toContain('يَسْجُدُونَ');
+    expect(label).toContain('لِلشَّمْسِ');
+  });
+
+  it('Undo still has the clock’s place and the words’', () => {
+    render(bar({ undo: { text: 'Marked not a mistake', onUndo: jest.fn() } }));
+    laidOut(200, 40);
+    expect(clockShown()).toBe(false);
+    expect(screen.getByTestId('recite-undo')).toBeTruthy();
+  });
+});
+
+describe('[RECITE-31] the line that explains', () => {
+  const note = (over: Partial<NonNullable<Props['note']>> = {}) => ({ text: NOTE, colour: '#F0C05A', onPress: jest.fn(), ...over });
+
+  it('is where and as it was: two lines at 13 pt with its dot, in the words’ place, the time beside it', () => {
+    render(bar({ hidden: false, note: note() }));
+    laidOut(131, 40);
+    expect(screen.queryByTestId('recite-words')).toBeNull();
+    expect(clockShown()).toBe(true);
+    const line = screen.getByText(NOTE);
+    expect(line.props.numberOfLines).toBe(2);
+    expect(StyleSheet.flatten(line.props.style)).toMatchObject({ fontSize: 13, lineHeight: 16 });
+  });
+
+  it('a tap on it opens its sentence, and touches none of the bar’s buttons', () => {
+    const n = note();
+    const onPause = jest.fn();
+    const onStop = jest.fn();
+    const onScore = jest.fn();
+    render(bar({ hidden: false, note: n, onPause, onStop, onScore }));
+    fireEvent.press(screen.getByTestId('recite-note'));
+    expect(n.onPress).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByTestId('recite-pause'));
+    fireEvent.press(screen.getByTestId('recite-stop'));
+    fireEvent.press(screen.getByTestId('recite-score-tap'));
+    expect([onPause, onStop, onScore].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
+    expect(n.onPress).toHaveBeenCalledTimes(1);
+    // As tall as the bar, and no touch beyond its sides: Pause's and the score's reach 6 pt into the gaps.
+    expect(StyleSheet.flatten(screen.getByTestId('recite-note').props.style)).toMatchObject({ alignSelf: 'stretch' });
+    expect(screen.getByTestId('recite-note').props.hitSlop).toBeUndefined();
+  });
+
+  it('VoiceOver reaches the line as a button of its own and reads all of it', () => {
+    render(bar({ note: note({ open: true }) }));
+    expect(screen.getByTestId('recite-middle', all).props.accessible).toBe(false);
+    const line = screen.getByTestId('recite-note');
+    expect(line.props.accessibilityLabel).toBe(NOTE);
+    expect(line.props.accessibilityRole).toBe('button');
+    expect(line.props.accessibilityState).toMatchObject({ expanded: true });
+  });
+
+  it('page hidden on an SE, the time steps aside for it too, so there is a line to tap', () => {
+    render(bar({ note: note() }));
+    laidOut(55, 40);
+    expect(clockShown()).toBe(false);
+    expect(screen.getByText(NOTE)).toBeTruthy();
+  });
+
+  it('Undo has the line first, and a finished take has no line', () => {
+    const view = render(bar({ note: note(), undo: { text: 'Marked not a mistake', onUndo: jest.fn() } }));
+    expect(screen.queryByTestId('recite-note')).toBeNull();
+    view.rerender(bar({ note: note(), phase: 'done' }));
+    expect(screen.queryByTestId('recite-note')).toBeNull();
+  });
+});
