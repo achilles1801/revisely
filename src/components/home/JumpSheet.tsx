@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { Sheet } from '../v2/Sheet';
@@ -54,6 +54,7 @@ export function JumpSheet({
   onJump: (target: JumpTarget) => void;
 }) {
   const { palette } = useTheme();
+  const largeText = useWindowDimensions().fontScale > 1.35;
   const juzOnly = isJuzMode(user);
   const [tab, setTab] = useState<Tab>('juz');
   const [chosen, setChosen] = useState<JumpTarget | null>(null);
@@ -142,6 +143,7 @@ export function JumpSheet({
       onClose={onClose}
       title={t('home.jump.title')}
       message={t('home.jump.body')}
+      messageMaxScale={1.4}
       testID="jump-sheet"
     >
       <View style={styles.body}>
@@ -163,7 +165,8 @@ export function JumpSheet({
           </View>
         )}
         {tab === 'page' ? (
-          <View style={styles.wheel} testID="jump-pages">
+          // At large text on a small phone the page's words may not fit under the wheel: they scroll, the button stays.
+          <ScrollView style={styles.pages} contentContainerStyle={styles.wheel} scrollEnabled={largeText} bounces={false} testID="jump-pages">
             {/* A row: the wheel fills it across (its height is its own). */}
             <View style={styles.wheelRow}>
               <WheelPicker
@@ -176,7 +179,7 @@ export function JumpSheet({
               />
             </View>
             {pageChosen != null ? (
-              <Text style={[typeV2.meta, styles.centred, { color: palette.secondary }]} testID="jump-page-where">
+              <Text style={[typeV2.meta, styles.centred, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="jump-page-where">
                 {pageChosen === current
                   ? t('home.jump.pageToday', { where: describePageRange(pageChosen, pageChosen, { juz: true }) })
                   : describePageRange(pageChosen, pageChosen, { juz: true })}
@@ -185,7 +188,7 @@ export function JumpSheet({
             {pageChosen != null ? (
               <FirstWords words={firstWordsOfPage(pageChosen)} style={styles.firstWords} testID="jump-page-words" />
             ) : null}
-          </View>
+          </ScrollView>
         ) : (
           <ScrollView style={styles.list} testID={tab === 'juz' ? 'jump-juz-list' : 'jump-surah-list'}>
             {tab === 'juz'
@@ -226,9 +229,10 @@ export function JumpSheet({
 
 const styles = StyleSheet.create({
   firstWords: { alignSelf: 'center' },
-  body: { gap: 12, paddingBottom: 8 },
+  // It gives way when the sheet is at its tallest, and the list in it: the button stays on screen (SHEET-3).
+  body: { gap: 12, paddingBottom: 8, flexShrink: 1 },
   tabs: { paddingHorizontal: layoutV2.gutter },
-  list: { maxHeight: 340 },
+  list: { maxHeight: 340, flexShrink: 1 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -241,6 +245,7 @@ const styles = StyleSheet.create({
   rowLabel: { fontWeight: '600' },
   today: { fontWeight: '600', marginRight: 8 },
   check: { width: 24, alignItems: 'flex-end' },
+  pages: { flexGrow: 0, flexShrink: 1 },
   wheel: { gap: 8, paddingHorizontal: layoutV2.gutter },
   wheelRow: { flexDirection: 'row' },
   centred: { textAlign: 'center' },

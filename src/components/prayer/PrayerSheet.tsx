@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
@@ -60,32 +60,36 @@ export function PrayerSheet({
       footer={{ label: asking ? t('common.notNow') : t('common.done'), onPress: onClose, testID: 'prayer-done' }}
       testID="prayer-sheet"
     >
-      <View style={styles.tabs}>
-        <PillTabs<PrayerTab>
-          options={[
-            { value: 'times', label: t('prayer.sheet.times') },
-            { value: 'qibla', label: t('prayer.sheet.qibla') },
-          ]}
-          value={tab}
-          onChange={onTab}
-          testID="prayer-tabs"
-        />
-      </View>
-      {tab === 'qibla' ? (
-        <QiblaBody view={qibla.view} onAllow={qibla.onAllow} onOpenSettings={qibla.onOpenSettings} onRetry={qibla.onRetry} />
-      ) : times.place && times.today ? (
-        <TimesBody
-          times={times}
-          onBell={(prayer, on) => {
-            if (!on) setPrayerAlert(prayer, { on: false });
-            else permission.ensure(() => setPrayerAlert(prayer, { on: true }));
-          }}
-          onSound={setEditing}
-          onOpenCalculation={onOpenCalculation}
-        />
-      ) : (
-        <TimesLocation status={location.status} onAllow={location.allow} onOpenSettings={location.openSettings} onRetry={location.retry} />
-      )}
+      {/* Scrolls above Done where the phone is shorter than the sheet (SHEET-3: on an SE, Calculation was under Done). Out
+          over the sheet's gutter, so the rows have their own alone, as on board A3. */}
+      <ScrollView style={styles.scroll} bounces={false} testID="prayer-scroll">
+        <View style={styles.tabs}>
+          <PillTabs<PrayerTab>
+            options={[
+              { value: 'times', label: t('prayer.sheet.times') },
+              { value: 'qibla', label: t('prayer.sheet.qibla') },
+            ]}
+            value={tab}
+            onChange={onTab}
+            testID="prayer-tabs"
+          />
+        </View>
+        {tab === 'qibla' ? (
+          <QiblaBody view={qibla.view} onAllow={qibla.onAllow} onOpenSettings={qibla.onOpenSettings} onRetry={qibla.onRetry} />
+        ) : times.place && times.today ? (
+          <TimesBody
+            times={times}
+            onBell={(prayer, on) => {
+              if (!on) setPrayerAlert(prayer, { on: false });
+              else permission.ensure(() => setPrayerAlert(prayer, { on: true }));
+            }}
+            onSound={setEditing}
+            onOpenCalculation={onOpenCalculation}
+          />
+        ) : (
+          <TimesLocation status={location.status} onAllow={location.allow} onOpenSettings={location.openSettings} onRetry={location.retry} />
+        )}
+      </ScrollView>
       {permission.sheets}
       <PrayerAlertSheet
         prayer={visible ? editing : null}
@@ -114,6 +118,7 @@ export function TimesBody({
 }) {
   const { palette } = useTheme();
   const prefs = usePrayerPrefs();
+  const largeText = useWindowDimensions().fontScale > 1.35;
   const { today, next, now, current, placeLabel, settings } = times;
   if (!today) return null;
   const hijri = hijriDate(now);
@@ -168,10 +173,21 @@ export function TimesBody({
       </View>
       <Tap onPress={onOpenCalculation} style={[styles.calc, { borderTopColor: palette.separator }]} accessibilityRole="button" testID="prayer-calculation">
         <Ionicons name="options-outline" size={24} color={palette.text} />
-        <Text style={[typeV2.body, styles.calcLabel, { color: palette.text }]}>{t('prayer.sheet.calculation')}</Text>
-        <Text style={[typeV2.body, styles.calcValue, { color: palette.secondary }]} numberOfLines={1}>
-          {methodLabel(settings.method, true)} · {settings.madhab === 'hanafi' ? t('prayer.sheet.hanafi') : t('prayer.sheet.standard')}
-        </Text>
+        {/* At large text its value goes under its name, so neither is cut. The text limits are Settings' own Calculation
+            row's (SET-6): React Native keeps one measurement for the same words in the same style, whatever their limits, so
+            two limits would draw one of the rows at the other's height. */}
+        <View style={largeText ? styles.calcStacked : styles.calcLine}>
+          <Text style={[typeV2.body, styles.calcLabel, { color: palette.text }]} maxFontSizeMultiplier={1.6}>
+            {t('prayer.sheet.calculation')}
+          </Text>
+          <Text
+            style={[largeText ? typeV2.meta : [typeV2.body, styles.calcValue], { color: palette.secondary }]}
+            numberOfLines={largeText ? undefined : 1}
+            maxFontSizeMultiplier={1.4}
+          >
+            {methodLabel(settings.method, true)} · {settings.madhab === 'hanafi' ? t('prayer.sheet.hanafi') : t('prayer.sheet.standard')}
+          </Text>
+        </View>
         <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />
       </Tap>
     </View>
@@ -330,28 +346,32 @@ function TimesLocation({
 }
 
 const styles = StyleSheet.create({
+  scroll: { marginHorizontal: -layoutV2.gutter, flexGrow: 0, flexShrink: 1 },
   tabs: { paddingHorizontal: layoutV2.gutter, paddingTop: 4, paddingBottom: 8 },
   head: { alignItems: 'center', paddingHorizontal: layoutV2.gutter, paddingTop: 8, paddingBottom: 12, gap: 2 },
   centred: { textAlign: 'center' },
   place: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  rows: { paddingHorizontal: layoutV2.gutter - 4 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 8, paddingLeft: 16, paddingRight: 8 },
+  // As on board A3: the next prayer's band at the gutter, its words 12 inside it, the lines between them as far in.
+  rows: { paddingHorizontal: layoutV2.gutter },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 8, paddingLeft: 12, paddingRight: 4 },
   rowText: { flex: 1, minWidth: 0 },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { fontSize: 17, lineHeight: 22 },
   bold: { fontWeight: '600' },
   arabic: { marginTop: -4 },
   bell: { width: 40, height: 36, alignItems: 'center', justifyContent: 'center', marginLeft: 6 },
-  separator: { position: 'absolute', left: 16, right: 16, bottom: 0, height: StyleSheet.hairlineWidth },
+  separator: { position: 'absolute', left: 12, right: 12, bottom: 0, height: StyleSheet.hairlineWidth },
   calc: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 16,
     minHeight: 52,
     marginTop: 10,
-    paddingHorizontal: layoutV2.gutter,
+    marginHorizontal: layoutV2.gutter,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  calcLine: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  calcStacked: { flex: 1, paddingVertical: 8 },
   calcLabel: { flexShrink: 0 },
   calcValue: { flex: 1, textAlign: 'right' },
   locate: { alignItems: 'center', paddingHorizontal: layoutV2.gutter, paddingVertical: 28, gap: 6 },
