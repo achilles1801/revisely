@@ -8,7 +8,29 @@ appId: com.revisionbuddy.app
     env:
       ID: open-settings
       OPENS: back
-# Appearance's page (SET-1).
+# Appearance's page (SET-1). At the largest text on an SE its row, Settings' eighth, starts screens below (26 at
+# AX5, run 46224134430), where iOS reports no element: scrolled to then, counted swipes and centred as
+# settings-row.yaml does (found at the foot it can sit under the tab bar). Where it shows, nothing scrolls.
+- runFlow:
+    when:
+      notVisible:
+        id: settings-page-appearance
+    commands:
+      - repeat:
+          while:
+            notVisible:
+              id: settings-page-appearance
+          times: 12
+          commands:
+            - scroll
+      - scrollUntilVisible:
+          element:
+            id: settings-page-appearance
+          direction: DOWN
+          centerElement: true
+          timeout: 60000
+      - waitForAnimationToEnd:
+          timeout: 5000
 - runFlow:
     file: tap-to-open.yaml
     env:
