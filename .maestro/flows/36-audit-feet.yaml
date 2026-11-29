@@ -1,0 +1,75 @@
+# The sheets' feet, Revo's memory switch, the prayer sheet with a next prayer today (branch audit/redesign-built only, never merged).
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/location.yaml
+    env:
+      LATITUDE: 41.88
+      LONGITUDE: -87.63
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T12:10
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: warm
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/audit-feet.yaml
+    env:
+      THEME: light
+- extendedWaitUntil:
+    visible:
+      id: revo-button
+    timeout: 15000
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: revo-button
+      OPENS: "whats-new-moment-skip|whats-new-revo-moment|revo-optin"
+- runFlow: ../subflows/revo-moment-skip.yaml
+- extendedWaitUntil:
+    visible:
+      id: revo-turn-on
+    timeout: 40000
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: feet-optin-light
+- tapOn:
+    id: revo-turn-on
+- extendedWaitUntil:
+    visible:
+      id: revo-greeting
+    timeout: 40000
+- takeScreenshot: feet-revo-on-light
+- runFlow: ../subflows/revo-close.yaml
+- runFlow:
+    file: ../subflows/audit-memory.yaml
+    env:
+      THEME: light
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: dark
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/audit-feet.yaml
+    env:
+      THEME: dark
+- runFlow:
+    file: ../subflows/audit-memory.yaml
+    env:
+      THEME: dark

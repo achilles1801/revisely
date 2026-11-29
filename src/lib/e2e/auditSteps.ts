@@ -95,4 +95,11 @@ export const AUDIT_STEPS: AuditStep[] = [
   {"name": "n-plan", "tab": "Home", "screen": "PlanEdit"},
   {"name": "n-read", "tab": "Read"},
   {"name": "n-end", "tab": "Home"},
+  {"name": "f-prayer", "tab": "Home"},
+  {"name": "f-alert", "tab": "Home"},
+  {"name": "f-help", "tab": "Home"},
+  {"name": "f-menu", "tab": "Home", "screen": "Settings", "params": {"page": "appearance"}},
+  {"name": "f-pages", "tab": "Home", "screen": "ActiveRevision", "params": {}},
+  {"name": "f-end", "tab": "Home"},
+  {"name": "m-revo", "tab": "Home", "screen": "Settings", "params": {"page": "revo"}},
 ];

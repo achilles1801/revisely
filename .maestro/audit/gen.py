@@ -123,7 +123,19 @@ BUILT = [
   go('n-read', 'Read', acts=[SC(1)]),
   go('n-end', 'Home'),
 ]
-LISTS = [('home', HOME), ('more', MORE), ('beginner', BEGINNER), ('extra', EXTRA), ('built', BUILT)]
+# The last two (Nov 29): the sheets' feet and Revo's memory switch; the prayer sheet with a next prayer today.
+FEET = [
+  go('f-prayer', 'Home', acts=[W('next-prayer-line', 'feet-prayer', 'prayer-sheet'), SC(1)]),
+  go('f-alert', 'Home', acts=[W('next-prayer-line', None, 'prayer-sheet'), W('prayer-row-dhuhr-sound', 'feet-alert', 'prayer-alert-sheet')]),
+  go('f-help', 'Home', acts=[W('help-button-home', 'feet-help', 'help-topic-home.today')]),
+  go('f-menu', **SET('appearance'), acts=[W('settings-home-background', 'feet-menu', 'home-background-sheet')]),
+  go('f-pages', 'Home', 'ActiveRevision', {}, [W('session-pages', 'feet-pages', 'session-pages-sheet')]),
+  go('f-end', 'Home'),
+]
+MEMORY = [
+  go('m-revo', **SET('revo'), acts=[TX('Memory.*', 'feet-revo-memory')]),
+]
+LISTS = [('home', HOME), ('more', MORE), ('beginner', BEGINNER), ('extra', EXTRA), ('built', BUILT), ('feet', FEET), ('memory', MEMORY)]
 steps, starts = [], {}
 for key, lst in LISTS:
     starts[key] = len(steps)
