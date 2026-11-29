@@ -183,7 +183,7 @@ The English is the app's label (as in `src/i18n/en`), or the concept where there
 | wrong haraka (was "harakat slip") | خطأ في الحركات | خطأ تشكيل, in labels | A mistake like a wrong word (Majd, Nov 22 2026) |
 | wrong letter (was "letter slip") | خطأ في الحروف | | The same |
 | Not clear | غير واضح | | |
-| Corrected (a word said wrong, then right straight away) | مُصحَّحة (كلمة مُصحَّحة) | تصحيح, as the label | **(confirm)** Our own choice, not taken from a source: [TT] wasn't checked, and two code searches of [QC] found nothing. The participle agrees with كلمة, as a mark is on a word. Never called a mistake (RECITE-33) |
+| Corrected (a word said wrong, then right straight away) | مُصحَّحة (كلمة مُصحَّحة) | تصحيح, as the label | **(confirm)** Neither source has a label for this, so the word is ours. [TT] has the root for putting a mistake right: «صحّح أخطاءك», «تصحيح مباشر» (App Store and Google Play, Saudi Arabia) and the setting «عدم التقدم حتى يتم تصحيح الخطأ» (help centre); read Nov 29 2026, with all 52 Arabic help articles. Its strings inside the app weren't reachable, and tarteel.ai/ar came back empty (it needs JavaScript). [QC]: all 1,762 strings of `locales/ar` (production, aff1a035) searched for صحح, صوب, استدرك, خطأ and their English; it marks no recitation, so nothing. The participle agrees with كلمة, as a mark is on a word. Never called a mistake (RECITE-33) |
 | tajweed note | ملاحظة تجويد | خطأ تجويد | It is never counted as a mistake |
 | Beta (tajweed, wherever it shows) | تجريبي, after the name: «… (تجريبي)» | بيتا | Majd, Nov 22 2026: tajweed is marketed as Beta |
 | Not a mistake / Put back / Undo | ليس خطأً / إعادة / تراجع | | Undo is تراجع [AP] |
