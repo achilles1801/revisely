@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { ActionSheet } from '../v2/ActionSheet';
+import { useSettingsStacked } from './SettingsRow';
 import { t } from '../../i18n';
 import { describePack, packMenuActions, packRowShown, usePackStatus } from '../../lib/onDevice/packUi';
 
@@ -23,14 +24,14 @@ function PackRow({ Row }: { Row: React.ComponentType<RowProps> }) {
   const status = usePackStatus();
   const text = describePack(status);
   const [menu, setMenu] = useState(false);
-  const { fontScale } = useWindowDimensions();
+  const stacked = useSettingsStacked();
   return (
     <View testID="recite-pack-row">
       <Row
         icon="hardware-chip-outline"
         label={t('settings.recitePack.title')}
         subtitle={text.subtitle}
-        value={fontScale > 1.35 ? undefined : text.value || undefined}
+        value={stacked ? undefined : text.value || undefined}
         onPress={() => setMenu(true)}
       />
       <ActionSheet

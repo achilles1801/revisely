@@ -5,6 +5,7 @@ import { useHaptics } from '../../design/haptics';
 import { ACCENT_LABELS, ACCENTS, AccentName, paletteV2, radiusV2, typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import { t } from '../../i18n';
+import { SETTINGS_NAME_SCALE } from './SettingsRow';
 
 /**
  * Without a measured row (AccentSetting measures): below this width (an SE is
@@ -90,13 +91,13 @@ export function AccentSetting({ value, onChange }: { value: AccentName; onChange
   const labels = room != null && labelWidth != null && chipsWidth != null && labelWidth + LABEL_GAP + chipsWidth <= room;
   return (
     <View style={styles.setting} onLayout={width(setRoom)} testID="accent-setting">
-      <Text style={[typeV2.body, styles.settingLabel, { color: palette.text }]} numberOfLines={1}>
+      <Text style={[typeV2.body, styles.settingLabel, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={SETTINGS_NAME_SCALE}>
         {t('settings.accent')}
       </Text>
       <AccentPicker value={value} onChange={onChange} labels={labels} />
       {/* The label and the named chips at their natural widths, unseen. */}
       <View style={styles.measure} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={[typeV2.body, styles.natural]} onLayout={width(setLabelWidth)} testID="accent-measure-label">
+        <Text style={[typeV2.body, styles.natural]} maxFontSizeMultiplier={SETTINGS_NAME_SCALE} onLayout={width(setLabelWidth)} testID="accent-measure-label">
           {t('settings.accent')}
         </Text>
         <View style={[styles.row, styles.natural]} onLayout={width(setChipsWidth)} testID="accent-measure-chips">

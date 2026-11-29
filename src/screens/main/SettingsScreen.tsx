@@ -8,9 +8,7 @@ import {
   Platform,
   Share,
   TextInput,
-  AccessibilityState,
   Modal,
-  useWindowDimensions,
   Linking,
 } from 'react-native';
 import * as Notifications from 'expo-notifications';
@@ -51,7 +49,7 @@ import { TafsirBooksSheet } from '../../components/settings/TafsirBooksSheet';
 import { booksValue } from '../../lib/revo/tafsirBooks';
 import { HELP_ICON } from '../../components/help/HelpButton';
 import { useHelpButtons } from '../../components/help/useHelpButtons';
-import { SettingIcon } from '../../components/settings/SettingIcon';
+import { SETTINGS_NAME_SCALE, SETTINGS_TEXT_SCALE, SettingsRow as Row, useSettingsStacked } from '../../components/settings/SettingsRow';
 import { typography } from '../../theme/typography';
 import { spacing } from '../../theme/spacing';
 import { useApp } from '../../context/AppContext';
@@ -162,80 +160,17 @@ function Section({ title, footer, children }: { title?: string; footer?: string;
   return (
     <View style={[v2.section, { borderBottomColor: palette.separator }]}>
       {title ? (
-        <Text style={[typeV2.name, v2.sectionTitle, { color: palette.text }]} accessibilityRole="header">
+        <Text style={[typeV2.name, v2.sectionTitle, { color: palette.text }]} accessibilityRole="header" maxFontSizeMultiplier={SETTINGS_NAME_SCALE}>
           {title}
         </Text>
       ) : null}
       {children}
-      {footer ? <Text style={[typeV2.meta, v2.footer, { color: palette.secondary }]}>{footer}</Text> : null}
-    </View>
-  );
-}
-
-/** A row's icon: a plain 24pt glyph. */
-function RowIcon({ name, destructive }: { name: IconName; destructive?: boolean }) {
-  const { palette } = useTheme();
-  return <Ionicons name={name} size={24} color={destructive ? palette.red : palette.text} />;
-}
-
-function Row({
-  icon,
-  label,
-  subtitle,
-  value,
-  rightSlot,
-  onPress,
-  destructive,
-  accessibilityState,
-  testID,
-}: {
-  icon?: IconName;
-  label: string;
-  /** What it does, under the label. */
-  subtitle?: string;
-  value?: string;
-  rightSlot?: React.ReactNode;
-  onPress?: () => void;
-  destructive?: boolean;
-  accessibilityState?: AccessibilityState;
-  testID?: string;
-}) {
-  const { palette } = useTheme();
-  const row = (
-    <View style={v2.row}>
-      {icon ? <RowIcon name={icon} destructive={destructive} /> : null}
-      {subtitle ? (
-        <View style={[v2.rowLabel, !icon && v2.indent]}>
-          <Text style={[typeV2.body, { color: destructive ? palette.red : palette.text }]}>{label}</Text>
-          <Text style={[typeV2.meta, { color: palette.secondary }]}>{subtitle}</Text>
-        </View>
-      ) : (
-        <Text
-          style={[typeV2.body, v2.rowLabel, !icon && v2.indent, { color: destructive ? palette.red : palette.text }]}
-        >
-          {label}
+      {footer ? (
+        <Text style={[typeV2.meta, v2.footer, { color: palette.secondary }]} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE}>
+          {footer}
         </Text>
-      )}
-      {value !== undefined && (
-        <Text style={[typeV2.body, styles.rowValue, { color: palette.secondary }]} numberOfLines={1}>
-          {value}
-        </Text>
-      )}
-      {rightSlot}
-      {onPress && !rightSlot && <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />}
+      ) : null}
     </View>
-  );
-  if (!onPress) return row;
-  return (
-    <Tap
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={value ? `${label}, ${value}` : label}
-      accessibilityState={accessibilityState}
-      testID={testID}
-    >
-      {row}
-    </Tap>
   );
 }
 
@@ -418,7 +353,8 @@ export default function SettingsScreen() {
   const mushafText = describeMushaf(mushaf);
   // At the accessibility text sizes the line under the label says it all; a
   // value beside it would leave the label a word wide.
-  const { fontScale } = useWindowDimensions();
+  // Large text (SET-6): a row's value goes under its name.
+  const stackedRows = useSettingsStacked();
   const [mushafMenu, setMushafMenu] = useState(false);
   const [mushafPicker, setMushafPicker] = useState(false);
   const edition = useMushafEdition();
@@ -746,7 +682,7 @@ export default function SettingsScreen() {
       <View style={{ flex: 1, minWidth: 0, marginLeft: layoutV2.markGap }}>
         <View style={v2.nameLine}>
           {localUser.name?.trim() ? (
-            <Text style={[typeV2.name, { color: theme.textPrimary, flexShrink: 1 }]} numberOfLines={1}>
+            <Text style={[typeV2.name, { color: theme.textPrimary, flexShrink: 1 }]} numberOfLines={1} maxFontSizeMultiplier={SETTINGS_NAME_SCALE}>
               {localUser.name.trim()}
             </Text>
           ) : null}
@@ -756,7 +692,7 @@ export default function SettingsScreen() {
             </View>
           ) : null}
         </View>
-        <Text style={[typeV2.meta, { color: theme.textSecondary }]} numberOfLines={1} testID="settings-account-revised">
+        <Text style={[typeV2.meta, { color: theme.textSecondary }]} numberOfLines={1} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE} testID="settings-account-revised">
           {journey ? t('account.pagesRevised', { count: journey.pagesRevised, n: formatNumber(journey.pagesRevised) }) : ' '}
         </Text>
       </View>
@@ -771,15 +707,15 @@ export default function SettingsScreen() {
       <View style={{ flex: 1, minWidth: 0, marginLeft: layoutV2.markGap }}>
         {/* Long names wrap to a second line before shrinking or cutting. */}
         {localUser.name?.trim() ? (
-          <Text style={[typeV2.name, { color: theme.textPrimary }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
+          <Text style={[typeV2.name, { color: theme.textPrimary }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={SETTINGS_NAME_SCALE}>
             {localUser.name.trim()}
           </Text>
         ) : null}
-        <Text style={[typeV2.meta, { color: theme.textSecondary }]} numberOfLines={1} ellipsizeMode="middle">
+        <Text style={[typeV2.meta, { color: theme.textSecondary }]} numberOfLines={stackedRows ? 2 : 1} ellipsizeMode="middle" maxFontSizeMultiplier={SETTINGS_TEXT_SCALE}>
           {firebaseUser?.email}
         </Text>
         {premiumLine ? (
-          <Text style={[typeV2.meta, { color: palette.accentText }]} testID="settings-account-premium">
+          <Text style={[typeV2.meta, { color: palette.accentText }]} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE} testID="settings-account-premium">
             {premiumLine}
           </Text>
         ) : null}
@@ -904,27 +840,26 @@ export default function SettingsScreen() {
                 }}
                 testID="settings-name"
               />
-              <View style={v2.iconRow} testID="settings-email">
-                {signInProvider === 'google' ? (
-                  <View style={v2.providerIcon}>
-                    <GoogleGIcon size={20} />
-                  </View>
-                ) : (
-                  <SettingIcon name={signInProvider === 'apple' ? 'logo-apple' : 'mail-outline'} />
-                )}
-                <View style={v2.iconRowText}>
-                  <Text style={[typeV2.body, { color: palette.text }]} numberOfLines={1} ellipsizeMode="middle">
-                    {firebaseUser.email}
-                  </Text>
-                  <Text style={[typeV2.meta, { color: palette.secondary }]}>
-                    {t('account.details.signedInWith', { provider: t(`account.details.${signInProvider}`) })}
-                  </Text>
-                </View>
-              </View>
+              <Row
+                icon={signInProvider === 'apple' ? 'logo-apple' : 'mail-outline'}
+                iconNode={
+                  signInProvider === 'google' ? (
+                    <View style={v2.providerIcon}>
+                      <GoogleGIcon size={20} />
+                    </View>
+                  ) : undefined
+                }
+                label={firebaseUser.email ?? ''}
+                labelLines={stackedRows ? 2 : 1}
+                subtitle={t('account.details.signedInWith', { provider: t(`account.details.${signInProvider}`) })}
+                testID="settings-email"
+              />
             </Section>
             {/* Delete account: findable, as the stores ask, but quiet, at the foot of the page (ACCOUNT-4). */}
             <Tap onPress={handleDeleteAccount} accessibilityRole="button" style={v2.quietDelete} testID="settings-delete-account">
-              <Text style={[typeV2.meta, { color: palette.secondary, textAlign: 'center' }]}>{t('settings.account.deleteAccount')}</Text>
+              <Text style={[typeV2.meta, { color: palette.secondary, textAlign: 'center' }]} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE}>
+                {t('settings.account.deleteAccount')}
+              </Text>
             </Tap>
           </>
         ) : null}
@@ -983,23 +918,20 @@ export default function SettingsScreen() {
               onPress={() => navigation.navigate('PlanEdit')}
               testID="settings-schedule"
             />
-            <View style={v2.iconRow} testID="smart-tracking-row">
-              <SettingIcon name="analytics-outline" />
-              <View style={v2.iconRowText}>
-                <Text style={[typeV2.body, { color: palette.text }]}>{t('settings.revision.smartTracking')}</Text>
-                {!localUser.smartTrackingEnabled && (
-                  <Text style={[typeV2.meta, { color: palette.secondary }]}>
-                    {t('settings.revision.smartTrackingOff')}
-                  </Text>
-                )}
-              </View>
-              <SettingSwitch
-                value={localUser.smartTrackingEnabled}
-                onValueChange={(v) => updateUser({ smartTrackingEnabled: v })}
-                accessibilityLabel={t('settings.revision.smartTracking')}
-                testID="smart-tracking-switch"
-              />
-            </View>
+            <Row
+              icon="analytics-outline"
+              label={t('settings.revision.smartTracking')}
+              subtitle={localUser.smartTrackingEnabled ? undefined : t('settings.revision.smartTrackingOff')}
+              rightSlot={
+                <SettingSwitch
+                  value={localUser.smartTrackingEnabled}
+                  onValueChange={(v) => updateUser({ smartTrackingEnabled: v })}
+                  accessibilityLabel={t('settings.revision.smartTracking')}
+                  testID="smart-tracking-switch"
+                />
+              }
+              testID="smart-tracking-row"
+            />
             <CarryOverSetting
               mode={localUser.carryOverMode}
               onChange={(carryOverMode) => updateUser({ carryOverMode })}
@@ -1114,6 +1046,7 @@ export default function SettingsScreen() {
                     <Row
                       label={t('settings.recite.munfasil')}
                       subtitle={maddChecked('munfasil', reciteCheckSettings.munfasil) ? undefined : t('settings.recite.munfasilTwo')}
+                      wide
                       rightSlot={
                         <PillTabs
                           compact
@@ -1128,6 +1061,7 @@ export default function SettingsScreen() {
                     <Row
                       label={t('settings.recite.muttasil')}
                       subtitle={maddChecked('muttasil', reciteCheckSettings.muttasil) ? undefined : t('settings.recite.muttasilSub')}
+                      wide
                       rightSlot={
                         <PillTabs
                           compact
@@ -1142,6 +1076,7 @@ export default function SettingsScreen() {
                     <Row
                       label={t('settings.recite.aared')}
                       subtitle={t('settings.recite.atStop')}
+                      wide
                       rightSlot={
                         <PillTabs
                           compact
@@ -1224,6 +1159,7 @@ export default function SettingsScreen() {
           <Section title={t('settings.recite.spotTests')}>
             <Row
               label={t('settings.recite.testHowFar')}
+              wide
               rightSlot={
                 <PillTabs
                   compact
@@ -1260,21 +1196,20 @@ export default function SettingsScreen() {
           <>
             {revoShown && (
               <Section footer={t(isDevVariant() ? 'settings.revo.footerTafsir' : 'settings.revo.footer')}>
-                <View style={v2.iconRow} testID="revo-settings-row">
-                  <SettingIcon name="sparkles-outline" />
-                  <View style={v2.iconRowText}>
-                    <Text style={[typeV2.body, { color: palette.text }]}>{t('settings.revo.revo')}</Text>
-                    <Text style={[typeV2.meta, { color: palette.secondary }]}>
-                      {!revoOpen ? t('settings.revo.paused') : revoSettings?.optIn ? t('settings.revo.on') : t('settings.revo.off')}
-                    </Text>
-                  </View>
-                  <SettingSwitch
-                    value={revoSettings?.optIn === true}
-                    onValueChange={(v) => (v ? openRevo({ view: 'optin' }) : confirmRevoOff())}
-                    accessibilityLabel={t('settings.revo.revo')}
-                    testID="revo-settings-switch"
-                  />
-                </View>
+                <Row
+                  icon="sparkles-outline"
+                  label={t('settings.revo.revo')}
+                  subtitle={!revoOpen ? t('settings.revo.paused') : revoSettings?.optIn ? t('settings.revo.on') : t('settings.revo.off')}
+                  rightSlot={
+                    <SettingSwitch
+                      value={revoSettings?.optIn === true}
+                      onValueChange={(v) => (v ? openRevo({ view: 'optin' }) : confirmRevoOff())}
+                      accessibilityLabel={t('settings.revo.revo')}
+                      testID="revo-settings-switch"
+                    />
+                  }
+                  testID="revo-settings-row"
+                />
                 {revoOpen ? (
                   <Row icon="play-circle-outline" label={t('settings.revo.whatRevoCanDo')} onPress={() => setRevoMoment(true)} testID="settings-revo-moment" />
                 ) : null}
@@ -1285,23 +1220,24 @@ export default function SettingsScreen() {
                     ) : null}
                     {revoOpen && isDevVariant() ? (
                       // Revo in the mushaf (REVO-45): at the foot of each page, and Ask Revo in a held ayah's menu.
-                      <View style={v2.iconRow} testID="revo-mushaf-row">
-                        <SettingIcon name="book-outline" />
-                        <View style={v2.iconRowText}>
-                          <Text style={[typeV2.body, { color: palette.text }]}>{t('settings.revo.mushaf')}</Text>
-                          <Text style={[typeV2.meta, { color: palette.secondary }]}>{t('settings.revo.mushafSub')}</Text>
-                        </View>
-                        <SettingSwitch
-                          value={revoSettings.mushafOn !== false}
-                          onValueChange={(v) =>
-                            void revoBackend()
-                              .setOptions({ mushafOn: v })
-                              .catch((err) => Alert.alert(t('settings.revo.mushafFailed'), (err as Error)?.message ?? t('common.tryAgainSentence')))
-                          }
-                          accessibilityLabel={t('settings.revo.mushaf')}
-                          testID="revo-mushaf-switch"
-                        />
-                      </View>
+                      <Row
+                        icon="book-outline"
+                        label={t('settings.revo.mushaf')}
+                        subtitle={t('settings.revo.mushafSub')}
+                        rightSlot={
+                          <SettingSwitch
+                            value={revoSettings.mushafOn !== false}
+                            onValueChange={(v) =>
+                              void revoBackend()
+                                .setOptions({ mushafOn: v })
+                                .catch((err) => Alert.alert(t('settings.revo.mushafFailed'), (err as Error)?.message ?? t('common.tryAgainSentence')))
+                            }
+                            accessibilityLabel={t('settings.revo.mushaf')}
+                            testID="revo-mushaf-switch"
+                          />
+                        }
+                        testID="revo-mushaf-row"
+                      />
                     ) : null}
                     {revoOpen && isDevVariant() ? (
                       // The books Revo answers about the Qur'an from (REVO-47): Ibn Kathir until chosen.
@@ -1344,7 +1280,7 @@ export default function SettingsScreen() {
                 icon="cloud-download-outline"
                 label={t('settings.mushafRows.offline')}
                 subtitle={mushafText.subtitle}
-                value={fontScale > 1.35 ? undefined : mushafText.value || undefined}
+                value={stackedRows ? undefined : mushafText.value || undefined}
                 onPress={() => setMushafMenu(true)}
               />
             </View>
@@ -1486,32 +1422,33 @@ export default function SettingsScreen() {
         ) : null}
         {page === 'appearance' ? (
           <Section>
-            <View style={v2.iconRow}>
-              <SettingIcon name="color-palette-outline" />
-              <View style={styles.rowText}>
-                <Text style={[typeV2.body, { color: theme.textPrimary }]}>{t('settings.appearance.theme')}</Text>
-              </View>
-              <ThemeSegmentedControl
-                value={themeMode}
-                onChange={setThemeMode}
-                options={
-                  systemAppearanceAvailable()
-                    ? [
-                        { value: 'system', label: t('settings.appearance.system') },
-                        { value: 'light', label: t('settings.appearance.light') },
-                        { value: 'dark', label: t('settings.appearance.dark') },
-                      ]
-                    : [
-                        { value: 'light', label: t('settings.appearance.light') },
-                        { value: 'dark', label: t('settings.appearance.dark') },
-                      ]
-                }
-              />
-            </View>
+            <Row
+              icon="color-palette-outline"
+              label={t('settings.appearance.theme')}
+              wide
+              rightSlot={
+                <ThemeSegmentedControl
+                  value={themeMode}
+                  onChange={setThemeMode}
+                  options={
+                    systemAppearanceAvailable()
+                      ? [
+                          { value: 'system', label: t('settings.appearance.system') },
+                          { value: 'light', label: t('settings.appearance.light') },
+                          { value: 'dark', label: t('settings.appearance.dark') },
+                        ]
+                      : [
+                          { value: 'light', label: t('settings.appearance.light') },
+                          { value: 'dark', label: t('settings.appearance.dark') },
+                        ]
+                  }
+                />
+              }
+            />
             {/* Like Theme: the label on the left, the choices on the right.
                 Kept with the account (DesignGate brings it to other devices). */}
-            <View style={v2.iconRow} testID="accent-row">
-              <SettingIcon name="color-filter-outline" />
+            <View style={v2.accentRow} testID="accent-row">
+              <Ionicons name="color-filter-outline" size={24} color={palette.text} />
               <AccentSetting
                 value={design.accent}
                 onChange={(accent) => {
@@ -1536,6 +1473,7 @@ export default function SettingsScreen() {
                 icon="moon-outline"
                 label={t('settings.appearance.ramadan')}
                 subtitle={ramadanChoice === 'auto' ? ramadanSpan : undefined}
+                wide
                 rightSlot={
                   <View testID="settings-ramadan-theme">
                     <ThemeSegmentedControl
@@ -2015,16 +1953,6 @@ const NO_MILESTONE_DAYS: ReadonlyMap<Milestone, string> = new Map();
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  rowText: {
-    flex: 1,
-  },
-  // A row's value shrinks (with an ellipsis) before the label does, and never
-  // takes more than about half the row, so a long name can't hide the label.
-  rowValue: {
-    flexShrink: 1,
-    maxWidth: '55%',
-    textAlign: 'right',
-  },
 });
 
 // The new design: full-bleed rows with a 16pt gutter, no cards.
@@ -2033,20 +1961,9 @@ const v2 = StyleSheet.create({
   section: { paddingTop: 8, paddingBottom: 8, borderBottomWidth: layoutV2.hairline },
   sectionTitle: { paddingHorizontal: layoutV2.gutter, paddingTop: 12, paddingBottom: 4 },
   footer: { paddingHorizontal: layoutV2.gutter, paddingTop: 4, paddingBottom: 8 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 52,
-    paddingVertical: 12,
-    paddingHorizontal: layoutV2.gutter,
-    gap: 16,
-  },
-  rowLabel: { flex: 1 },
-  // A row without an icon lines up with the labels of those with one.
-  indent: { marginLeft: 40 },
   // Your account: the first row of the first level, and the head of the Account page.
   nameLine: { flexDirection: 'row', alignItems: 'center' },
-  providerIcon: { width: 24, marginRight: 8, alignItems: 'center' },
+  providerIcon: { width: 24, alignItems: 'center' },
   quietDelete: { alignSelf: 'center', marginTop: 96, marginBottom: 24, paddingVertical: 12, paddingHorizontal: 16 },
   profileRow: {
     flexDirection: 'row',
@@ -2056,17 +1973,15 @@ const v2 = StyleSheet.create({
     borderBottomWidth: layoutV2.hairline,
   },
   pills: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' },
-  // A row built around SettingIcon, which brings 8pt after its glyph: 8 more
-  // makes the 16 of the other rows.
-  iconRow: {
+  // Accent measures its chips itself, so it isn't a SettingsRow: the same metrics.
+  accentRow: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 52,
     paddingVertical: 12,
     paddingHorizontal: layoutV2.gutter,
-    gap: 8,
+    gap: 16,
   },
-  iconRowText: { flex: 1, marginRight: 8 },
   version: { textAlign: 'center', marginTop: 24, marginBottom: 24 },
   // Sheets.
   sheetBody: { paddingTop: 8, paddingBottom: 4, gap: 12 },

@@ -1,9 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../../context/ThemeContext';
-import { layoutV2, typeV2 } from '../../theme/v2';
-import { Tap } from '../v2/Tap';
+import { SettingsRow } from './SettingsRow';
 import { t } from '../../i18n';
 import { warmEngine, whereNow } from '../../lib/onDevice/engine';
 import type { RunsOn, WhereAnswer } from '../../lib/reciteLive/where';
@@ -41,7 +37,6 @@ export function nextTakeLine(a: WhereAnswer): string {
  * the team has set), this phone and the server. Whatever it says, a take the engine can't run goes to the server.
  */
 export function ReciteWhereRow({ now = whereNow }: { now?: () => WhereAnswer }) {
-  const { palette } = useTheme();
   const [choice, setChoice] = useState<RunsOn | null>(() => reciteWhere().testing);
 
   const next = () => {
@@ -56,38 +51,18 @@ export function ReciteWhereRow({ now = whereNow }: { now?: () => WhereAnswer }) 
   const line = nextTakeLine(now());
 
   return (
-    <Tap
+    <SettingsRow
+      icon="phone-portrait-outline"
+      label={label}
+      subtitle={line}
+      subtitleTestID="settings-recite-where-next"
+      value={value}
+      valueTestID="settings-recite-where-value"
       onPress={next}
-      accessibilityRole="button"
+      chevron={false}
       accessibilityLabel={`${label}, ${value}. ${line}`}
       accessibilityHint={t('settings.testing.whereHint')}
       testID="settings-recite-where"
-    >
-      <View style={styles.row}>
-        <Ionicons name="phone-portrait-outline" size={24} color={palette.text} />
-        <View style={styles.text}>
-          <Text style={[typeV2.body, { color: palette.text }]}>{label}</Text>
-          <Text style={[typeV2.meta, { color: palette.secondary }]} testID="settings-recite-where-next">
-            {line}
-          </Text>
-        </View>
-        <Text style={[typeV2.meta, { color: palette.secondary }]} testID="settings-recite-where-value">
-          {value}
-        </Text>
-      </View>
-    </Tap>
+    />
   );
 }
-
-// The Settings rows' metrics (16pt gutter, a 24pt glyph, 16pt to the label), as CheckerModelRow's.
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    minHeight: 52,
-    paddingVertical: 12,
-    paddingHorizontal: layoutV2.gutter,
-  },
-  text: { flex: 1 },
-});
