@@ -83,10 +83,10 @@ it('[ACT-38] Coverage’s page starts from its point: the share that came round 
   await first.close();
   await markPreviewTester(uid);
 
-  // Juz 29 and 30 revised 3 days ago (43 pages, 52%); Juz 27 41 days ago and Juz 28 33, both in the 30 days before the
+  // Juz 29 and 30 revised 3 days ago (43 pages, 52%); Juz 27 47 days ago and Juz 28 38, both in the 30 days before the
   // range (40 pages, 48%).
-  await revisedOn(uid, ago(41), pagesRange(522, 541));
-  await revisedOn(uid, ago(33), pagesRange(542, 561));
+  await revisedOn(uid, ago(47), pagesRange(522, 541));
+  await revisedOn(uid, ago(38), pagesRange(542, 561));
   await revisedOn(uid, ago(3), pagesRange(562, 604));
 
   setNow(`${TODAY} 09:00`);
@@ -100,13 +100,13 @@ it('[ACT-38] Coverage’s page starts from its point: the share that came round 
 
   // Each juz by its last revision, in a card that says a tile opens its juz.
   expect(text(app, 'insights-coverage-card')).toMatch(/^Each juz, by its last revision\s*tap a juz/);
-  expect(label(app, 'juz-tile-27')).toBe('Juz 27, revised 41 days ago');
+  expect(label(app, 'juz-tile-27')).toBe('Juz 27, revised 47 days ago');
   expect(label(app, 'juz-tile-30')).toBe('Juz 30, revised this week');
 
   // The two juz slipping out of rotation, longer than the plan goes round (83 pages at five a day).
   await app.until(() => shows(app, 'insights-slipping'), 'the juz slipping');
   expect(text(app, 'insights-slipping-row')).toBe(
-    '[warning-outline] Juz 27 and Juz 28 are slipping out of rotation Last revised 41 and 33 days ago; your plan goes round every 17 days.',
+    '[warning-outline] Juz 27 and Juz 28 are slipping out of rotation Last revised 47 and 38 days ago; your plan goes round every 17 days.',
   );
   expect(label(app, 'insights-plan-them')).toBe('Plan Juz 27 and Juz 28');
 
@@ -290,9 +290,9 @@ it('[ACT-40] Pace’s page starts from its point: minutes a page and its trend, 
       id: `manual-${day}`, uid, day, countsFor: day, occurredAt: at, source: 'manual', pages: [582, 583, 584, 585, 586], skipped: [], assigned: [], minutes, recordings: [],
     });
   };
-  // This week, six at dawn (6 AM) at 1.6 min a page; last week six in the morning (9 AM) at 2.2; a month before, 2.5.
-  for (const n of [1, 2, 3, 4, 5, 6]) await timed(n, 6, 8);
-  for (const n of [8, 9, 10, 11, 12, 13]) await timed(n, 9, 11);
+  // This week, six at dawn (6 AM) at 1.4 min a page; last week six in the morning (9 AM) at 2.4; a month before, 2.5.
+  for (const n of [1, 2, 3, 4, 5, 6]) await timed(n, 6, 7);
+  for (const n of [8, 9, 10, 11, 12, 13]) await timed(n, 9, 12);
   for (const n of [40, 45, 50]) await timed(n, 9, 12.5);
 
   setNow(`${TODAY} 09:00`);
@@ -304,12 +304,12 @@ it('[ACT-40] Pace’s page starts from its point: minutes a page and its trend, 
   expect(text(app, 'insights-pace-figure-line')).toBe('12 timed revisions, against the month before ›');
 
   // Week by week from the first with a timed revision: this week on the line, last week on a tap.
-  expect(text(app, 'insights-pace-week')).toBe('This week · 1.6 min a page');
+  expect(text(app, 'insights-pace-week')).toBe('This week · 1.4 min a page');
   await tap(app, `insights-pace-chart-bar-${ago(7)}`);
-  expect(text(app, 'insights-pace-week')).toMatch(/^Week of \d+ \w+ · 2\.2 min a page$/);
+  expect(text(app, 'insights-pace-week')).toMatch(/^Week of \d+ \w+ · 2\.4 min a page$/);
 
   // Quickest at dawn, slowest in the morning.
-  expect(text(app, 'insights-pace-quickest')).toBe('[sunny-outline] Quickest at dawn 1.6 min a page before 7 AM, 2.2 from 7 AM to noon.');
+  expect(text(app, 'insights-pace-quickest')).toBe('[sunny-outline] Quickest at dawn 1.4 min a page before 7 AM, 2.4 from 7 AM to noon.');
   await app.close();
 });
 
