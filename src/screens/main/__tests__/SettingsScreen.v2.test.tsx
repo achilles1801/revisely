@@ -435,7 +435,7 @@ describe('[RECITE-8] Spot tests: their choices on Mushaf and Recite', () => {
     await renderV2('mushaf');
     expect(screen.getByText('Spot tests')).toBeTruthy();
     expect(screen.getByLabelText('1, selected')).toBeTruthy();
-    expect(screen.getByTestId('settings-test-where').props.accessibilityLabel).toBe('Where from, Everything you’ve memorized');
+    expect(screen.getByTestId('settings-test-where').props.accessibilityLabel).toBe('Where from, All you’ve memorized');
     expect(screen.getByTestId('settings-test-progress').props.value).toBe(true);
     fireEvent.press(screen.getByTestId('settings-test-where'));
     await act(async () => {});

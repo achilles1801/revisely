@@ -265,6 +265,8 @@ export const settings = {
     spotTests: 'Spot tests',
     testHowFar: 'How far (pages)',
     testWhere: 'Where from',
+    /** Where from's value: short enough for an iPhone SE's row (SET-8). */
+    testAll: 'All you’ve memorized',
     testProgress: 'Show progress',
     testProgressSub: 'A line under the header fills as you go',
     premium: 'Premium',
@@ -293,7 +295,8 @@ export const settings = {
     mistakeSoundSub: 'A tap and a sound: two notes for a wrong word, one for a wrong haraka or letter',
     /** For every account that recites: Revisely Dev's, and the store app's once released (RECITE-26, lib/release/trainingTakes). */
     keep: 'Help improve mistake detection',
-    keepSub: 'Your recitations and their results help train it. Software checks them; nobody listens.',
+    /** Who hears them is the page's footer, two lines below (SET-8). */
+    keepSub: 'Your recitations and their results help train it',
   },
   notifications: {
     /** Reminders' switch for the revision reminders (REMIND-1). */

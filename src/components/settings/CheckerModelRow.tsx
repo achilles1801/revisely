@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
+import { SETTINGS_NAME_SCALE, SETTINGS_TEXT_SCALE } from './SettingsRow';
 import { t } from '../../i18n';
 import { CheckerModels, readCheckerModels, shortModel } from '../../lib/reciteCheck/checkerModel';
 
@@ -66,11 +67,17 @@ export function CheckerModelRow({ read = readCheckerModels }: { read?: () => Pro
       <View style={styles.row}>
         <Ionicons name="hardware-chip-outline" size={24} color={palette.text} />
         <View style={styles.text}>
-          <Text style={[typeV2.body, { color: palette.text }]}>{label}</Text>
-          <Text style={[typeV2.meta, { color: palette.secondary }]} testID="settings-checker-model-detail">
+          <Text style={[typeV2.body, { color: palette.text }]} maxFontSizeMultiplier={SETTINGS_NAME_SCALE}>
+            {label}
+          </Text>
+          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE} testID="settings-checker-model-detail">
             {detail}
           </Text>
-          {server ? <Text style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]}>{server}</Text> : null}
+          {server ? (
+            <Text style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE}>
+              {server}
+            </Text>
+          ) : null}
         </View>
       </View>
     </Tap>

@@ -41,6 +41,10 @@ classic default), and a fresh install starts in light.
   is `v2/Sheet` (handle, centred title, optional Cancel/Save, optional foot bar, and `pinned`: a sheet's own
   main action kept on screen under its scrolling content; the backdrop is its sibling) and every menu `v2/ActionSheet`; segmented controls are `v2/PillTabs`. Sheets with their
   own frame (gorhom `PlanSheet`) take the same colours and corners.
+- Settings' rows are `settings/SettingsRow` (SET-6, Nov 29 2026): names cap at 1.6, the rest at 1.4, and above text 1.35
+  (`useSettingsStacked`) the value, or a `wide` control (pills), goes under the name. A new Settings row uses it rather
+  than its own layout. A switch is `v2/TopBar`'s `Toggle`, which centres itself in its row: React Native's iPhone switch
+  alone goes to the row's top.
 - A sheet closes by a tap on the backdrop, or by dragging its handle or header down (Oct 27 2026):
   it follows the finger on the UI thread and the backdrop fades with it; past 120pt (or 30% of a
   short sheet) or a downward fling over 800pt/s it goes, otherwise it springs back

@@ -549,6 +549,15 @@ current basic sounds". October 2026's version was removed for the voices it offe
   subtle like a singular button that takes them to the page with the license"). The AI notice the licence asks for is
   unchanged: before the first take and from About, in English and always in Arabic, the app's only interface
   languages.
+- **SET-6.** A settings row is whole on every phone and at every text size (Majd, Nov 29 2026, boards 3 and 14 of the
+  redesign audit: build). A switch is level with its icon, however many lines the row has. Keep daily amount says what it
+  does in one short line. Names stop growing at 1.6 times the usual text, everything else at 1.4. Above 1.35 times, a
+  row's value goes under its name, and pills too; a switch stays beside the name, with the explanation under both. On an
+  iPhone SE at the largest text no name is cut or broken inside a word. (Until then a switch sat up to 23 points above
+  its icon, and at the largest text a row read "Rev / isio / n" beside "20 pa…".)
+- **SET-8.** Mushaf and Recite says who hears a take once, in its footer ("Recordings are checked by software; nobody
+  listens."). Spot tests' rows have icons like every other row's, their chosen pill is the accent's, and on an iPhone SE
+  Where from's value is whole. (Majd, Nov 29 2026, the redesign audit's small fixes: build.)
 
 ## Tabs
 
