@@ -1,0 +1,106 @@
+# Memorized pages by the ayah (MEM-13), one pass in the theme on show, from Home back to Home: Settings → Memorized pages
+# → Surahs, the Quran's last page (Al-Ikhlas, Al-Falaq, An-Nas, all ticked: saved whole, by the page, at setup), then
+# Al-Falaq taken off alone. With SAVE yes it's saved, and An-Nas and Al-Ikhlas stay ticked; otherwise Cancel.
+#   env THEME: light or dark
+#   env SAVE:  yes or no
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: open-settings
+      OPENS: back
+# Memorized pages is on Settings' first level, under Revision: swipes, counted, then centred (settings-row.yaml says why).
+- repeat:
+    while:
+      notVisible:
+        id: settings-memorized-pages
+    times: 12
+    commands:
+      - scroll
+- scrollUntilVisible:
+    element:
+      id: settings-memorized-pages
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: settings-memorized-pages
+      OPENS: memorized-list
+- tapOn:
+    id: memorized-mode-chapter
+- extendedWaitUntil:
+    visible:
+      id: memorized-surah-1
+    timeout: 10000
+# To the list's end, the last three surahs centred (a row at the foot sits under the bar that holds Save).
+- repeat:
+    while:
+      notVisible:
+        id: memorized-surah-112
+    times: 40
+    commands:
+      - scroll
+- scrollUntilVisible:
+    element:
+      id: memorized-surah-113
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 26-memorized-last-page-${THEME}
+# Al-Falaq alone off: tapped again only while Save hasn't come (a tap again after one that took would undo it).
+- tapOn:
+    id: memorized-surah-113-check
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: memorized-save
+    timeout: 6000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: memorized-save
+    commands:
+      - tapOn:
+          id: memorized-surah-113-check
+          retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: memorized-save
+      text: "Save 1 change"
+    timeout: 8000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 26-memorized-falaq-off-${THEME}
+- runFlow:
+    when:
+      true: ${SAVE == 'yes'}
+    commands:
+      - tapOn:
+          id: memorized-save
+      - extendedWaitUntil:
+          notVisible:
+            id: memorized-save
+          timeout: 15000
+      - runFlow:
+          file: shot.yaml
+          env:
+            NAME: 26-memorized-saved-${THEME}
+- runFlow:
+    when:
+      true: ${SAVE != 'yes'}
+    commands:
+      - tapOn:
+          id: memorized-cancel
+      - extendedWaitUntil:
+          notVisible:
+            id: memorized-save
+          timeout: 8000
+- runFlow: back-home.yaml
