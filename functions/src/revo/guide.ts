@@ -377,7 +377,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // lib/release/memorizedInSettings is on. These lines replace, in Revisely Dev, the main guide's Home line and its
     // "Home → … of the Quran memorized ›" and "Settings → Revision → “Memorized pages”, tap the pencil first" path.
     title: 'Memorized pages',
-    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13'],
+    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'HELP-5'],
     routes: ['Settings', 'Memorization', 'ActivitySection'],
     text: lines(
       '- Home shows no memorized line or juz dots. Settings → “Memorized pages” (under “Revision”) opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it. A change shows “Cancel” and e.g. "Save 2 changes".',
@@ -407,13 +407,13 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     // The athan (Majd, Nov 22 2026): Revisely Dev on iPhone until a version has its sounds built in for Android.
     title: 'The athan as a prayer’s notification sound (iPhone)',
-    covers: ['ATHAN-1', 'ATHAN-2', 'ATHAN-3', 'ATHAN-4'],
+    covers: ['ATHAN-1', 'ATHAN-2', 'ATHAN-3', 'ATHAN-4', 'ATHAN-5'],
     routes: ['Settings', 'PrayerNotifications', 'AthanVoice'],
     text: lines(
       '- A prayer’s notification can play the athan: Settings → Prayer → “Prayer notifications” → a prayer that is on → “Sound” → “Athan”, then “Voice” to choose it for that prayer. Tapping a prayer’s name in Home’s prayer times opens it too. Settings → Prayer → “Athan voice” chooses one voice for every prayer set to the athan. Fajr uses the voice’s Fajr athan if it has one; a voice named for Fajr is for Fajr only.',
-      '- An iPhone notification can play only the first 30 seconds of an athan. A reminder before the prayer keeps the standard tone. Silent mode and Focus still apply.',
-      '- A voice downloads when chosen (play listens first); until then, the standard tone. Android doesn’t have the athan yet.',
-      '- To hear the whole athan, tap the prayer’s notification within 15 minutes of it: the app opens and plays that voice’s whole athan from the start, with “Stop”. It needs a connection, and it stops if the app is left.',
+      '- An iPhone notification plays only an athan’s first 30 seconds. A reminder before the prayer keeps the standard tone. Silent mode and Focus still apply.',
+      '- A voice downloads when chosen (play listens first); until then, the standard tone. If none load: “Try again”. Android doesn’t have the athan yet.',
+      '- To hear the whole athan, tap the prayer’s notification within 15 minutes of it: the app opens and plays it from the start, with “Stop”. It needs a connection, and it stops if the app is left.',
     ),
   },
   {
@@ -625,6 +625,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'TAB-3': 'layout: coming back from a pushed screen moves nothing on the screen beneath, and the tab bar and Revo’s button are there at once; nothing for Revo to explain',
   'ACT-32': 'layout: how the calendar’s preview words a day’s Revised figure; nothing for Revo to explain',
   'RECITE-25': 'layout: nothing a take shows covers the page; its bar, a shown take’s card and its Undo sit under it; nothing for Revo to explain',
+  'SET-7': 'layout: a screen’s title is whole when the bar has room; nothing for Revo to explain',
   'LINK-1': 'layout: where a link opens (the app’s own browser, else the phone’s, else its address to copy); the links themselves are in the guide',
   'SYNC-4': 'timing: a new account loads with no relaunch; nothing to do',
   'SYNC-6': 'timing: a page keeps its last revised day, count and rating however long the history grows; nothing to do',
