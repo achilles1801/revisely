@@ -667,7 +667,14 @@ async function setMemorized(app: OpenApp, page: number | number[], memorized: bo
   const status = memorized ? ('memorized' as const) : ('not_memorized' as const);
   const next = app.app.pages.map((p) => (pages.has(p.pageNumber) ? { ...p, status, dateMemorized: memorized ? `${DAY}T09:00:00.000Z` : null } : p));
   await app.act(() => app.app.updatePages(next, [...pages]));
-  await app.until(() => app.app.pages.filter((p) => pages.has(p.pageNumber)).every((p) => p.status === status), `pages ${[...pages]} ${status}`);
+  try {
+    await app.until(() => app.app.pages.filter((p) => pages.has(p.pageNumber)).every((p) => p.status === status), `pages ${[...pages]} ${status}`);
+  } catch (err) {
+    // Once in CI (run 46314834468), a page unmarked just after it was marked stayed memorized on screen with nothing left
+    // to send. What the server holds says whether the change was lost or only not shown.
+    const held = (await getServerDoc(`users/${app.uid}/pages/${[...pages][0]}`))?.status;
+    throw new Error(`${(err as Error).message}\nThe server holds page ${[...pages][0]}: ${held}`);
+  }
   await app.idle(50);
 }
 
@@ -952,6 +959,7 @@ describe('a beginner’s Home switches off by itself, and Learn new surahs turns
     const phone = await account([1, ...pagesRange(583, 604)], true);
     const app = await openHome(phone);
     await setMemorized(app, 582, true);
+    await app.untilSynced();
     await landed(app, 'switched');
     // One unmarked: the path isn't done any more, and Home stays today's. They turn it on from there.
     await setMemorized(app, 582, false);
