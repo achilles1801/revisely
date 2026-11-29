@@ -11,7 +11,7 @@ import { useTheme } from '../../../context/ThemeContext';
 import { useHaptics } from '../../../design/haptics';
 import { typeV2 } from '../../../theme/v2';
 import { t } from '../../../i18n';
-import { ErrorIcon } from './ErrorIcon';
+import { ErrorLine } from './ErrorLine';
 import { FieldGroup } from './FieldGroup';
 import { BUTTON_HEIGHT } from './providers';
 
@@ -108,12 +108,7 @@ export function ResetPasswordSheet({ visible, initialEmail, onClose }: { visible
               testID="reset-group"
             />
             {problem ? (
-              <View style={styles.problem} accessible accessibilityRole="alert" accessibilityLiveRegion="polite" testID="reset-error">
-                <ErrorIcon cap={ERROR_CAP} testID="reset-error-icon" />
-                <Text style={[typeV2.body, styles.problemText, { color: palette.red }]} maxFontSizeMultiplier={ERROR_CAP} testID="reset-error-text">
-                  {problem}
-                </Text>
-              </View>
+              <ErrorLine text={problem} cap={ERROR_CAP} style={styles.problem} testID="reset-error" />
             ) : null}
             <PillButton title={t('auth.b.sendLink')} size="lg" onPress={send} busy={sending} style={styles.button} testID="reset-send" />
           </>
@@ -127,7 +122,6 @@ const styles = StyleSheet.create({
   body: { paddingTop: 8, paddingBottom: 8 },
   centered: { textAlign: 'center' },
   sent: { alignItems: 'center', gap: 14, paddingTop: 4 },
-  problem: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 12 },
-  problemText: { flex: 1 },
+  problem: { marginTop: 12 },
   button: { marginTop: 16, minHeight: BUTTON_HEIGHT, borderRadius: BUTTON_HEIGHT / 2, alignSelf: 'stretch' },
 });

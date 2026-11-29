@@ -435,22 +435,32 @@ describe('[AUTH-5] sign-in B’s Forgot password', () => {
   });
 });
 
-// Arithmetic on the styles, not a layout: how they look is for pictures at each size (CI's Android, Nov 29 2026).
-describe('an error’s icon and the reset sheet’s line at 1, 1.3 and 2 text', () => {
-  it.each([
-    [1, 20, 20],
-    [1.3, 26, 26],
-    [2, 26, 32],
-  ])('at %s: the icon’s box is as tall as its words’ first line, and the sheet’s line is capped', async (scale, page, sheet) => {
-    textSize(scale);
+// What the code does with the line's measure, not how it looks: pictures at 1, 1.3 and 2 decide that (CI, Nov 29 2026). An
+// earlier version passed a test of its styles and was 3.8 pt off in them.
+describe('an error’s icon and the reset sheet’s line', () => {
+  it.each(['email-error', 'reset-error'])('%s: the icon sits at the middle of the first line’s capitals, as the phone laid it out', async (id) => {
     await open();
     await toEmail();
-    await press('email-submit');
-    expect(styleOf('email-error-icon')).toMatchObject({ height: page, justifyContent: 'center' });
+    if (id === 'email-error') await press('email-submit');
+    else {
+      await press('email-switch');
+      await press('email-forgot');
+      await press('reset-send');
+    }
+    const lines = [
+      { x: 0, y: 4, width: 100, height: 40, ascender: 30, descender: 10, capHeight: 14, xHeight: 10, text: '' },
+      { x: 0, y: 44, width: 100, height: 40, ascender: 30, descender: 10, capHeight: 14, xHeight: 10, text: '' },
+    ];
+    fireEvent(screen.getByTestId(`${id}-text`), 'textLayout', { nativeEvent: { lines } });
+    // 4 + 30 − 7 = 27, the capitals' middle; the icon is 18, so its top is 18.
+    expect(styleOf(`${id}-icon`).marginTop).toBe(18);
+  });
+
+  it('the line under the sheet’s title grows no further than the title does', async () => {
+    await open();
+    await toEmail();
     await press('email-switch');
     await press('email-forgot');
-    await press('reset-send');
-    expect(styleOf('reset-error-icon')).toMatchObject({ height: sheet, justifyContent: 'center' });
     expect(screen.getByText('We’ll email you a link to set a new one.').props.maxFontSizeMultiplier).toBe(1.4);
   });
 });
