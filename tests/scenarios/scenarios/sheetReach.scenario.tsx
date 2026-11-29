@@ -1,0 +1,175 @@
+// Everything on a sheet can be reached, on an iPhone SE and at the largest text (BEHAVIOUR.md SHEET-3; Majd, Nov 29 2026:
+// boards 10 and 13 of the redesign audit, "build"). Found by the audit's captures on an SE: Calculation under Done at the
+// usual text (run 46258248538), and at the largest, Jump to's note alone in its sheet (run 46264912945). Layout tests
+// can't measure, so these read the sheets' own structure, and estimate heights as the phone lays them out (jest/staticFit).
+import React from 'react';
+import { Dimensions, StyleSheet } from 'react-native';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { PrayerSheet, type PrayerTab } from '../../../src/components/prayer/PrayerSheet';
+import { JumpSheet } from '../../../src/components/home/JumpSheet';
+import { DEFAULT_PRAYER_PREFS, resetPrayerPrefsForTests } from '../../../src/lib/prayer/prefs';
+import { heightOf, type HostNode } from '../../../jest/staticFit';
+import type { User, UserPage } from '../../../src/types';
+
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 20, bottom: 0, left: 0, right: 0 }),
+  SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('../../../src/context/ThemeContext', () => {
+  const { paletteDark, v2ThemeColors } = require('../../../src/theme/v2');
+  return { useTheme: () => ({ theme: v2ThemeColors(true), isDark: true, palette: paletteDark }) };
+});
+jest.mock('../../../src/context/AppContext', () => ({ useApp: () => ({ user: { id: 'u1', fajrCalculationMethod: 'NorthAmerica' } }) }));
+jest.mock('expo-notifications', () => ({ getPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted', canAskAgain: true })) }));
+jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
+  getForegroundPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
+  getLastKnownPositionAsync: jest.fn(async () => null),
+  getCurrentPositionAsync: jest.fn(async () => new Promise(() => undefined)),
+  watchHeadingAsync: jest.fn(async () => ({ remove: jest.fn() })),
+}));
+
+type ReactTestInstance = ReturnType<typeof screen.getByTestId>;
+
+const SE = { width: 375, height: 667, scale: 2 };
+const PRO_MAX = { width: 440, height: 956, scale: 3 };
+/** iPhone's largest accessibility size, as React Native gives it. */
+const LARGEST = 3.571;
+
+let dims: jest.SpyInstance;
+const onPhone = (phone: typeof SE, fontScale: number) => {
+  dims?.mockRestore();
+  dims = jest.spyOn(Dimensions, 'get').mockReturnValue({ ...phone, fontScale });
+};
+beforeEach(() => resetPrayerPrefsForTests({ ...DEFAULT_PRAYER_PREFS, place: { latitude: 41.88, longitude: -87.63 } }));
+afterEach(() => {
+  cleanup();
+  dims?.mockRestore();
+});
+
+const flat = (style: unknown): Record<string, any> => StyleSheet.flatten(style as never) ?? {};
+/** The views a node sits in, up to `testID`, itself first. */
+function views(node: ReactTestInstance, testID: string): ReactTestInstance[] {
+  const out: ReactTestInstance[] = [];
+  let at: ReactTestInstance | null = node;
+  while (at) {
+    if (typeof at.type === 'string') out.push(at);
+    if (typeof at.type === 'string' && at.props.testID === testID) return out;
+    at = at.parent;
+  }
+  throw new Error(`not in ${testID}`);
+}
+/** How far a node's start is from the sheet's edge: the paddings and margins on the way. */
+const inset = (node: ReactTestInstance, sheet: string) =>
+  views(node, sheet).reduce((sum, v, i) => {
+    const s = flat(v.props.style);
+    const margin = s.marginStart ?? s.marginLeft ?? s.marginHorizontal ?? 0;
+    const padding = i === 0 ? 0 : (s.paddingStart ?? s.paddingLeft ?? s.paddingHorizontal ?? 0);
+    return sum + margin + padding;
+  }, 0);
+const inside = (node: ReactTestInstance, testID: string) => {
+  try {
+    return views(node, testID).length > 1;
+  } catch {
+    return false;
+  }
+};
+/** Every view from `testID` up to the sheet gives way when the sheet is at its tallest. */
+const givesWay = (testID: string, sheet: string) =>
+  views(screen.getByTestId(testID), sheet)
+    .slice(0, -1)
+    .map((v) => flat(v.props.style).flexShrink);
+/** What a sheet takes without the part that gives way, estimated at this phone's width and text. */
+function fixedHeight(sheet: string, part: string, phone: typeof SE, fontScale: number): number {
+  const find = (n: any, id: string): HostNode | null => {
+    if (!n || typeof n === 'string') return null;
+    if (Array.isArray(n)) return n.map((c) => find(c, id)).find(Boolean) ?? null;
+    return n.props?.testID === id ? n : find(n.children ?? [], id);
+  };
+  const tree = find(screen.toJSON(), sheet)!;
+  const giving = find(tree, part)!;
+  return heightOf(tree, phone.width, fontScale) - heightOf(giving, phone.width - 32, fontScale);
+}
+
+async function prayer(tab: PrayerTab) {
+  render(<PrayerSheet visible tab={tab} onTab={jest.fn()} onClose={jest.fn()} onOpenCalculation={jest.fn()} />);
+  await act(async () => {});
+}
+
+describe('the prayer sheet (SHEET-3)', () => {
+  it.each([
+    ['an SE, usual text', SE, 1],
+    ['an SE, the largest text', SE, LARGEST],
+    ['a Pro Max, usual text', PRO_MAX, 1],
+  ])('[SHEET-3] on %s: the tabs, the times and Calculation scroll, and Done stays under them', async (_name, phone, size) => {
+    onPhone(phone, size);
+    await prayer('times');
+    for (const id of ['prayer-tabs', 'prayer-headline', 'prayer-row-fajr', 'prayer-row-isha', 'prayer-calculation']) {
+      expect([id, inside(screen.getByTestId(id), 'prayer-scroll')]).toEqual([id, true]);
+    }
+    expect(inside(screen.getByTestId('prayer-done'), 'prayer-scroll')).toBe(false);
+    expect(givesWay('prayer-scroll', 'prayer-sheet')).toEqual([1, 1]);
+    // Where the board A3 has them: the tabs and Calculation 16 from the edge, a time's name 28.
+    expect(inset(screen.getByTestId('prayer-tabs'), 'prayer-sheet')).toBe(16);
+    const row = screen.getByTestId('prayer-row-sunrise');
+    expect(inset(within(row).getByText('Sunrise'), 'prayer-sheet')).toBe(28);
+    expect(inset(screen.getByText('Calculation'), 'prayer-sheet')).toBe(16);
+  });
+
+  it('[SHEET-3] its Qibla scrolls above Done too', async () => {
+    onPhone(SE, LARGEST);
+    await prayer('qibla');
+    expect(inside(screen.getByTestId('qibla-body'), 'prayer-scroll')).toBe(true);
+    expect(inside(screen.getByTestId('prayer-done'), 'prayer-scroll')).toBe(false);
+  });
+
+  it('[SHEET-3] at the largest text Calculation says its method whole, under its name', async () => {
+    onPhone(SE, LARGEST);
+    await prayer('times');
+    const value = screen.getByText(/ · Standard$/);
+    expect(value.props.numberOfLines).toBeUndefined();
+    expect(value.props.maxFontSizeMultiplier).toBe(1.4);
+    expect(screen.getByText('Calculation').props.maxFontSizeMultiplier).toBe(1.4);
+  });
+});
+
+const MEMORIZED: UserPage[] = Array.from({ length: 604 }, (_, i) => ({
+  pageNumber: i + 1,
+  status: 'memorized',
+  dateMemorized: null,
+  weaknessRating: 4,
+  lastRevisedDate: null,
+  totalRevisionCount: 0,
+  skipCount: 0,
+})) as UserPage[];
+const user = { id: 'u1', createdAt: '2026-01-01T12:00:00Z', dailyPageCapacity: 20, scheduleMode: 'pages', dailyJuzCount: 1, customPlan: null, savedPlans: [], scheduleAnchorDate: '2026-11-01T12:00:00' } as unknown as User;
+
+describe('Jump to (SHEET-3)', () => {
+  it.each([
+    ['an SE', SE],
+    ['a Pro Max', PRO_MAX],
+  ])('[SHEET-3] on %s at the largest text: the tabs, at least two rows and the button fit under its note', async (_name, phone) => {
+    onPhone(phone, LARGEST);
+    render(<JumpSheet visible onClose={jest.fn()} user={user} memorized={MEMORIZED} revisionDate={new Date(2026, 10, 3)} onJump={jest.fn()} />);
+    await act(async () => {});
+    expect(screen.getByText(/Today starts here/).props.maxFontSizeMultiplier).toBe(1.4);
+    // The list gives way, the button doesn't scroll away with it.
+    expect(givesWay('jump-juz-list', 'jump-sheet')).toEqual([1, 1, 1]);
+    expect(inside(screen.getByTestId('jump-go'), 'jump-juz-list')).toBe(false);
+    // A row at this size is about 72 points (its name and its surahs at 1.4).
+    expect(fixedHeight('jump-sheet', 'jump-juz-list', phone, LARGEST) + 2 * 72).toBeLessThanOrEqual(phone.height * 0.9);
+  });
+
+  it('[SHEET-3] its Page tab keeps the wheel and the button on an SE at the largest text', async () => {
+    onPhone(SE, LARGEST);
+    render(<JumpSheet visible onClose={jest.fn()} user={user} memorized={MEMORIZED} revisionDate={new Date(2026, 10, 3)} onJump={jest.fn()} />);
+    await act(async () => {});
+    fireEvent.press(screen.getByTestId('pill-page'));
+    expect(givesWay('jump-pages', 'jump-sheet')).toEqual([1, 1, 1]);
+    expect(screen.getByTestId('jump-pages').props.scrollEnabled).toBe(true);
+    expect(inside(screen.getByTestId('jump-go'), 'jump-pages')).toBe(false);
+    // The wheel is 200 points.
+    expect(fixedHeight('jump-sheet', 'jump-pages', SE, LARGEST) + 200).toBeLessThanOrEqual(SE.height * 0.9);
+  });
+});

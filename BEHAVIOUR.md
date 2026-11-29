@@ -661,6 +661,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
   its header (Cancel, Add, Save) stays on screen and takes taps; its content shrinks instead, and a long note scrolls
   inside its field. (Nov 26 2026: in the Note sheet, a long note put Cancel and Add under the clock, where no tap
   reached them.)
+- **SHEET-3.** Everything on a sheet can be reached, on an iPhone SE and at the largest text. The prayer sheet's times, and
+  its Qibla, scroll above Done, with Calculation at their end; on every phone they sit 16 points from the sheet's edge,
+  as on board A3. Jump to's note stops growing at 1.4 times the usual text, and its list gives way, so the tabs, some of
+  the list and the button always show. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
+  an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet.)
 - **UPD-1.** "A new update is ready" opens by itself once an update has downloaded, on a tab's main
   screen, 1.2 s after nothing is going on: never during a session, a recording, a recitation or a
   timer, nor while another sheet is open (it waits until that one has gone, then the delay again).
