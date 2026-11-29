@@ -134,6 +134,8 @@ appId: com.revisionbuddy.app
     env:
       NAME: 01-onboarding-day-start
 # When the day starts: one tap, and on. At Fajr gets its location first, which can take a few seconds.
+# At the largest text the answers outgrow an SE's screen and the question scrolls: "At midnight" starts below it,
+# where iOS reports no element at all (26 at AX5 on an SE, run 46213385142). Scrolled to first (no scroll when it shows).
 - retry:
     maxRetries: 2
     commands:
@@ -142,6 +144,12 @@ appId: com.revisionbuddy.app
             notVisible:
               id: reminder
           commands:
+            - scrollUntilVisible:
+                element:
+                  id: day-${BOUNDARY}
+                direction: DOWN
+                centerElement: true
+                timeout: 15000
             - tapOn:
                 id: day-${BOUNDARY}
                 retryTapIfNoChange: false
