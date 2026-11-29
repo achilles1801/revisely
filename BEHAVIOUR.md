@@ -144,8 +144,9 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   log and the streak stay as they were.
 - **BEGIN-11.** (Revisely Dev) Settings → Revision starts with "Learn new surahs" ("Home suggests the next short surah to
   learn, with each ayah's meaning."; with the path done, "You've learned every surah on the path. Turned on, Home also
-  shows how long today takes and the meaning of today's ayah."), for accounts that started on the beginner path and for no
-  one else (Majd: "only beginners should see the settings switch"). Its words grow to 1.6×, so the whole row shows on an
+  shows how long today takes and the meaning of today's ayah."; the Arabic lines leave the meaning out, as Home and Learn
+  show one in English only, BEGIN-4), for accounts that started on the beginner path and for no one else (Majd: "only
+  beginners should see the settings switch"). Its words grow to 1.6×, so the whole row shows on an
   SE at the largest text. It shows on while their Home is a beginner's and stays
   there once off, by them or by BEGIN-10, so it is never one-way. Turning it off asks first: "Turn off "Learn new
   surahs"?", "Home will show just your revision. Your surahs, plan and history stay as they are. You can turn it back

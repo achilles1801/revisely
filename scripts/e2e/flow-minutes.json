@@ -34,8 +34,8 @@
     "26-memorized-by-ayah": 10,
     "27-activity-rows": 6,
     "28-memorization-chart": 17,
-    "29-learn-new-surahs-dark": 10.5,
-    "29-learn-new-surahs-light": 10
+    "29-learn-new-surahs-dark": 8,
+    "29-learn-new-surahs-light": 7
   },
   "android": {
     "01-onboarding": 3,
@@ -71,7 +71,7 @@
     "26-memorized-by-ayah": 8,
     "27-activity-rows": 5,
     "28-memorization-chart": 11,
-    "29-learn-new-surahs-dark": 8,
-    "29-learn-new-surahs-light": 7.5
+    "29-learn-new-surahs-dark": 5.5,
+    "29-learn-new-surahs-light": 4.5
   }
 }

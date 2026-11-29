@@ -51,6 +51,13 @@ const TEXTS: { lang: 'en' | 'ar'; title: string; line: string }[] = [
   { lang: 'ar', title: AR.title, line: AR.lineDone },
 ];
 
+describe('[BEGIN-11] Learn new surahs says only what its language shows', () => {
+  it('in Arabic, where Home and Learn show no meaning (BEGIN-4, BEGIN-7: English only), neither line promises one', () => {
+    for (const words of [AR.line, AR.lineDone]) expect(words).not.toMatch(/معنى|معاني/);
+    for (const key of ['beginner.setting.line', 'beginner.setting.lineDone'] as const) expect(t(key)).toContain('meaning');
+  });
+});
+
 describe('[BEGIN-11] Learn new surahs fits at the largest text', () => {
   it('its words grow only so far', () => {
     render(<LearnSurahsRow on done={false} onChange={() => undefined} />);
