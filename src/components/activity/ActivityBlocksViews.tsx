@@ -120,7 +120,7 @@ const NO_YEAR: { day: string; pages: number[] }[] = [];
 
 export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
   const { pages, logs, user } = useApp();
-  const memorizedJuz = useMemo(() => computeMemorizationStats(pages).juzFractions, [pages]);
+  const { juzFractions: memorizedJuz, share: memorizedShare } = useMemo(() => computeMemorizationStats(pages), [pages]);
   const { palette, isDark } = useTheme();
   // The Ramadan theme (THEME-5, THEME-6): the list's star and its first row.
   const ramadanDecor = useRamadanDecor();
@@ -398,6 +398,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     recitation,
     // Each juz's memorized share, by the page (MEM-2), for Memorization's juz dots (MEM-10).
     memorizedJuz,
+    memorizedShare,
     // The sessions' ratings: Weak spots' page reads them week by week (ACT-39).
     logs,
   };

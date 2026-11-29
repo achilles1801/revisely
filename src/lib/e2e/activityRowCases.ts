@@ -175,7 +175,7 @@ export function everyRowCase(): RowCase[] {
   }
 
   for (const s of all)
-    for (const n of [1, 2, 3, 5, 11, 88, 150, 200, 302, 403, 453, 604]) for (const added of [0, 1, 88, 88.5, 604]) out.push(at('memorization', names.memorization, pagesRow(n), memorizationLine(added, s.inWords, quranShare(n))));
+    for (const n of [0.1, 1, 1.2, 2, 2.4, 3, 5, 11, 88, 150, 200, 302, 403, 403.5, 453, 488.8, 604]) for (const added of [0, 0.1, 1, 88, 88.5, 604]) out.push(at('memorization', names.memorization, pagesRow(n), memorizationLine(added, s.inWords, quranShare(n))));
 
   for (const s of all) for (const [now, then] of [[0.8, 8.8], [8.8, 0.8], [8.8, 8.8], [88, 8.8], [8.8, 88], [8.8, null]] as const) out.push(at('pace', names.pace, paceRow(now), paceLine(now, then, s)));
 
@@ -227,7 +227,8 @@ export function longestRowCases(): RowCase[] {
     at('recitation', n('recitation'), recitationRow(null), recited(0, null, null, sep.inWords)),
     at('memorization', n('memorization'), pagesRow(604), memorizationLine(604, sep.inWords, quranShare(604))),
     at('memorization', n('memorization'), pagesRow(453), memorizationLine(88.5, sep.inWords, quranShare(453))),
-    at('memorization', n('memorization'), pagesRow(403), memorizationLine(88.5, aug.inWords, quranShare(403))),
+    // A partly memorized page counts by its share (MEM-2), so the figure can have a decimal.
+    at('memorization', n('memorization'), pagesRow(488.8), memorizationLine(88.5, aug.inWords, quranShare(403))),
     at('memorization', n('memorization'), pagesRow(2), memorizationLine(88.5, aug.inWords, quranShare(2))),
     at('pace', n('pace'), paceRow(8.8), paceLine(8.8, 88, all[2])),
     at('pace', n('pace'), paceRow(0.8), paceLine(0.8, 8.8, all[2])),

@@ -106,11 +106,13 @@ for (var t = 0; t < items.length; t++) {
   writes.push({ update: { name: NAME + 'users/' + uid + '/memorizations/' + it.day, fields: fv(item).mapValue.fields } });
 }
 var held = {};
-for (var h = 0; h < items.length; h++) for (var q = 0; q < items[h].pages.length; q++) held[items[h].pages[q]] = items[h].day;
+for (var h = 0; h < items.length; h++) for (var q = 0; q < items[h].pages.length; q++) held[items[h].pages[q]] = items[h];
 for (var p = 1; p <= 604; p++) {
-  // A page it doesn't hold loses its date (a field named in the mask and left out of the fields).
-  var page = held[p] ? { status: 'memorized', dateMemorized: held[p] + 'T18:00:00.000Z' } : { status: 'not_memorized' };
-  writes.push({ update: { name: NAME + 'users/' + uid + '/pages/' + p, fields: fv(page).mapValue.fields }, updateMask: { fieldPaths: ['status', 'dateMemorized'] } });
+  // A page it doesn't hold loses its date, and one memorized whole its ayahs (a field named in the mask and left out of the
+  // fields). Part of a page is 'learning' with its ayahs, as the app keeps it (MEM-1).
+  var page = { status: 'not_memorized' };
+  if (held[p]) page = held[p].verses ? { status: 'learning', verses: held[p].verses } : { status: 'memorized', dateMemorized: held[p].day + 'T18:00:00.000Z' };
+  writes.push({ update: { name: NAME + 'users/' + uid + '/pages/' + p, fields: fv(page).mapValue.fields }, updateMask: { fieldPaths: ['status', 'dateMemorized', 'verses'] } });
 }
 merge('users/' + uid, { previewTester: true, dailyPageCapacity: 5, recordingBackup: false });
 

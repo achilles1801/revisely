@@ -2203,6 +2203,10 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     nothing in either, no chart.
   - A bar picks its month or day: the figure becomes it ("3 pages on 25 November"), and what was memorized then is listed
     under the bars, each opening its day. The same bar again clears it.
+  - The figure, its "in all" and Activity's row count a partly memorized page by its share too, to one decimal and never 0
+    once there is any (MEM-2): whole pages alone, they read "0 pages" beside "+0.2 in 30 days" for someone who had memorized
+    one short surah (until Nov 29 2026). A listed day that holds part of a page is named by its ayahs and counted in them
+    ("Al-'Asr", "3 ayahs"), never by the whole page ("Al-'Asr to Al-Fil", "1 page").
 - **MEM-11.** (Revisely Dev) Memorization's page (MEM-10, otherwise as #1066 built it) answers its point, "Am I keeping my
   pace with new pages?" (Majd, Nov 27 2026: "yes build all seven screens"; board
   `~/Documents/revisely-today-mocks/insights-v2/board-rest.png`): under the chart, when the juz in progress is done at this

@@ -54,7 +54,7 @@ describe('[ACT-37] a row’s figure and its words fit half the row on an SE, wha
         fc.double({ min: 0.1, max: 99, noNaN: true }),
         fc.double({ min: 0, max: 1, noNaN: true }),
         (pct, tenths, pages, pace, score) =>
-          fits(coverageRow(pct, null)) && fits(coverageRow(0, (tenths / 10).toFixed(1))) && fits(pagesRow(pages)) && fits(paceRow(pace)) && fits(recitationRow(score)!),
+          fits(coverageRow(pct, null)) && fits(coverageRow(0, (tenths / 10).toFixed(1))) && fits(pagesRow(pages)) && fits(pagesRow(Math.max(1, tenths * 6) / 10)) && fits(paceRow(pace)) && fits(recitationRow(score)!),
       ),
       { numRuns: runs(300) },
     );

@@ -60,7 +60,7 @@ function devActivity(mods: Booted) {
   return activityStack(mods);
 }
 
-async function openSection(phone: Phone, row: string): Promise<OpenApp> {
+async function openSection(phone: Phone, row: string, onList?: (app: OpenApp) => void): Promise<OpenApp> {
   const app = await phone.open(devActivity);
   await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
   const nav = app.mods.require<{ navigation: { current: any } }>('./navRef').navigation;
@@ -68,6 +68,10 @@ async function openSection(phone: Phone, row: string): Promise<OpenApp> {
     nav.current.navigate('Activity');
   });
   await app.until(() => shows(app, 'activity-blocks-views'), 'Activity');
+  if (onList) {
+    await app.until(() => shows(app, row), 'its row');
+    onList(app);
+  }
   await tap(app, row);
   await app.until(() => shows(app, 'activity-section'), 'the section’s page');
   return app;
@@ -170,6 +174,36 @@ it('[MEM-10] [MEM-12] Memorization with nothing in the last 30 days opens on Mon
   expect(text(app, 'insights-memorization-bars-day-empty')).toBe('Nothing here yet in this range');
   await tap(app, 'insights-memorization-month');
   await app.until(() => shows(app, 'insights-memorization-bars-month'), 'the months again');
+  await app.close();
+});
+
+it('[MEM-2] [MEM-10] part of a page counts by its share in Memorization’s row, figure and bars, and its day is named and counted by its ayahs', async () => {
+  setZone(ZONES.chicago);
+  setNow('2026-07-01 20:00');
+  const phone = new Phone();
+  const first = await newAccount(phone, { memorized: [], user: { dailyPageCapacity: 5 } });
+  const uid = first.uid;
+  await first.close();
+  await markPreviewTester(uid);
+  // All this account has memorized: Al-'Asr, yesterday, three ayahs of page 601, as the app keeps them (MEM-1).
+  const asr = [103001, 103002, 103003];
+  await setServerDoc(`users/${uid}/pages/601`, { pageNumber: 601, status: 'learning', verses: asr });
+  await setServerDoc(`users/${uid}/memorizations/${ago(1)}`, { id: ago(1), uid, day: ago(1), pages: [601], verses: asr, minutes: null });
+
+  setNow(`${TODAY} 09:00`);
+  const app = await openSection(phone, 'insights-row-memorization', (list) => {
+    expect(text(list, 'insights-row-memorization')).toMatch(/0\.2\s*pages/);
+  });
+  await app.until(() => shows(app, 'insights-memorization-bars-day'), 'Memorization’s chart, by day');
+  // It said "0 pages" beside "+0.2 in 30 days".
+  expect(text(app, 'insights-memorization-figure')).toMatch(/^0\.2\s*pages · under 1% of the Quran\s*\+0\.2 in 30 days/);
+  await tap(app, `insights-memorization-bar-${ago(1)}`);
+  await app.until(() => shows(app, 'insights-memorization-items'), 'the day picked');
+  expect(text(app, 'insights-memorization-figure')).toMatch(/0\.2\s*pages on .*0\.2 in all/);
+  // It said "Al-'Asr to Al-Fil" and "1 page".
+  // (The surah's name holds a no-break hyphen.)
+  const item = text(app, `insights-memorization-item-${ago(1)}`);
+  expect(item).toMatch(/Al.'Asr Friday 27 November · 3 ayahs/);
   await app.close();
 });
 
