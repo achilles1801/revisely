@@ -712,6 +712,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
   button or the swipe, returns to the page you left, as you left it. Before Nov 21 2026 the reader turned to it in
   place, so Back left the reader and lost where you were (Majd: "going back should take me back to that exact page i
   was on").
+- **READ-4.** The Read list's rows are whole at every text size (Majd, Nov 29 2026, board 15 of the redesign audit: build).
+  A surah's Arabic name has its own side: one line, as wide as it is, nothing under it. Names stop growing at 1.6 times
+  the usual text, what's under them at 1.4, the Arabic at 1.3, so on an iPhone SE at the largest text every surah's name
+  is whole on one line, and "page 50" is never split. (Until then, at that size, الفاتحة lost its last letter to a second
+  line and English names read "Al-F…".)
 - **REC-1.** A sitting in the reader: ending the timer while a recording runs, or is paused,
   ends both. The recording is saved first, then the timed sitting. One note says what was saved, by
   surah and page, and opens its day: "Saved to today: Al-Mulk, first 2 pages, 41 min · Undo · View". Its

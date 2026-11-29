@@ -65,8 +65,8 @@ export const read = {
     recentLabel: '{{name}}, {{ayahs}}, page {{page}}, read {{when}}',
     recentLabelNoAyahs: '{{name}}, page {{page}}, read {{when}}',
     /** A surah's row: "Makki · 7 verses · page 1". */
-    surahMeta_one: '{{place}} · {{count}} verse · page {{page}}',
-    surahMeta_other: '{{place}} · {{count}} verses · page {{page}}',
-    surahMetaNoVerses: '{{place}} · page {{page}}',
+    surahMeta_one: '{{place}} · {{count}} verse · page\u00A0{{page}}',
+    surahMeta_other: '{{place}} · {{count}} verses · page\u00A0{{page}}',
+    surahMetaNoVerses: '{{place}} · page\u00A0{{page}}',
   },
 } as const;
