@@ -398,7 +398,10 @@ export function Sheet({
               style={[styles.footer, { backgroundColor: palette.fill }]}
               testID={footer.testID ?? 'sheet-footer'}
             >
-              <Text style={[typeV2.button, styles.footerText, { color: palette.text }]}>{footer.label}</Text>
+              {/* Chrome, as the title and the header's buttons: at the largest text it was a seventh of an SE's screen. */}
+              <Text style={[typeV2.button, styles.footerText, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
+                {footer.label}
+              </Text>
             </Tap>
           ) : null}
         </Animated.View>
