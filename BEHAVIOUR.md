@@ -1155,7 +1155,9 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
 
 - **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
   score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the word said last shows,
-  whole; with the page shown again the time is back. Where a word fits today (a Pro Max, a Pixel) nothing changes: the time
+  whole, drawn smaller if it takes that; with the page shown again the time is back. The amber line (RECITE-31) has that
+  place too, and no word of it is broken in two there. Words too long for their place are cut at their end, with "…",
+  never at their start (Android, before). Where a word fits today (a Pro Max, a Pixel) nothing changes: the time
   and the last two words. VoiceOver reads the time and both words either way. (Majd, Nov 14 2026: the words "inside the
   bar"; before Nov 29 2026 an SE showed a stray dot of them.)
 
