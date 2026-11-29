@@ -3,7 +3,12 @@
 // tree out the way React Native's flexbox does for the cases a static screen uses: columns and rows, padding, margins,
 // borders, gap, minHeight and height, flex children sharing a row's width, absolute children taking no room. Text wraps
 // word by word at the system font's own widths (jest/sfAdvances.json, kerning left out, so it errs wide), at the phone's
-// text size capped by each text's maxFontSizeMultiplier. It errs tall, so a screen it says fits, fits.
+// text size capped by each text's maxFontSizeMultiplier.
+//
+// An estimate, not a device. English widths are measured. Arabic's 0.6 em a letter is a round figure, checked on Nov 29
+// 2026 against CoreText's shaped widths for 15 of sign-in B's strings: wider than every one (the real ones are 0.36 to
+// 0.56 em), so it errs wide there; a new font or much bolder Arabic would need checking again. It knows nothing of glyphs
+// drawn outside their line, and only the flexbox cases above.
 
 const ADVANCES: Record<string, Record<string, number>> = require('./sfAdvances.json');
 
@@ -190,4 +195,30 @@ export function find(node: HostNode | string | null, testID: string): HostNode |
 export function allOf(node: HostNode | string | null, type: string): HostNode[] {
   if (!node || typeof node === 'string') return [];
   return [...(node.type === type ? [node] : []), ...(node.children ?? []).flatMap((c) => allOf(c, type))];
+}
+
+/** Words (with the room they had) wider than the box they're drawn in: they would break mid-word or run into what's beside. */
+export function tooWide(node: HostNode, width: number, fontScale: number): string[] {
+  const s = flatStyle(node.props.style);
+  if (s.position === 'absolute' || s.display === 'none' || node.type === 'Modal' || isIcon(node)) return [];
+  let outer = typeof s.width === 'number' ? s.width : width - horizontal(s, 'margin');
+  if (typeof s.maxWidth === 'number') outer = Math.min(outer, s.maxWidth);
+  const inner = outer - horizontal(s, 'padding') - 2 * num(s.borderWidth);
+  if (node.type === 'Text') {
+    const size = (s.fontSize ?? 14) * scaleOf(node.props, fontScale);
+    return textOf(node)
+      .split(/\s+/)
+      .filter((w) => lineWidth(w, size, s.fontWeight) > inner + 0.5)
+      .map((w) => `${w} in ${Math.round(inner)} pt`);
+  }
+  const kids = (node.children ?? []).filter((c): c is HostNode => typeof c !== 'string' && flatStyle(c.props.style).position !== 'absolute');
+  if ((s.flexDirection ?? 'column') !== 'row') return kids.flatMap((k) => tooWide(k, inner, fontScale));
+  const flexing = kids.filter((k) => num(flatStyle(k.props.style).flex) > 0);
+  const gap = num(s.gap ?? s.columnGap) * Math.max(0, kids.length - 1);
+  // A row's fixed children at what they ask for: together with the gaps they must fit, or they overlap.
+  const asked = kids.map((k) => (flexing.includes(k) ? 0 : naturalWidth(k, Infinity, fontScale)));
+  const left = inner - gap - asked.reduce((a, b) => a + b, 0);
+  const shrinks = kids.some((k) => num(flatStyle(k.props.style).flexShrink) > 0 || allOf(k, 'Text').some((t) => num(flatStyle(t.props.style).flexShrink) > 0));
+  const over = left < -0.5 && !shrinks ? [`a row ${Math.round(-left)} pt over`] : [];
+  return [...over, ...kids.flatMap((k, i) => tooWide(k, flexing.includes(k) ? Math.max(0, left) / flexing.length : Math.min(asked[i], inner), fontScale))];
 }
