@@ -511,7 +511,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Mark mistakes checks Hafs ʿan ʿĀṣim only; other riwayat aren’t checked yet.',
       '- When checking falls a few seconds behind, the bar says “Slow connection: checking is behind” until it catches up.',
       '- Each new mistake plays a sound and a tap (two notes for red, one for amber; none for Not clear or tajweed; one per 0.7 s at most), in silent mode too; Mushaf and Recite → “Sound on a mistake” turns it off. While recording, it plays from the earpiece.',
-      '- After a take, its summary says the mistakes per page beside the count when it touched 2 or more pages ("3 mistakes · 1.5 a page"), and each wrong word or haraka shows “Expected” and what was recited, each with the words around it.',
+      '- After a take, its summary says the mistakes per page beside the count when it touched 2 or more pages ("3 mistakes · 1.5 a page"), and each wrong word or haraka shows “Expected” and what was recited, with the words around.',
       '- Activity → “Recitation”: mistakes a page against the period before; “Your mistakes, week by week” by kind (tap a week or kind); “Fixed and still slipping” (said right on 2 days vs still marked; “See all”); “Your takes” (usual length, 2+ pages vs one).',
       '- “Your recitation” on a mark’s card plays the phrase the mistake is in (pause mark to pause mark, any but ۙ), or a short ayah whole; never more than 15 seconds. A skipped word plays from the word before it.',
       '- When a take starts, the cursor shows where they seem to be within a second or two of their first word (the page shown only), and settles once the app is sure where they started; "Listening…" stays until then.',
