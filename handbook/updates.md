@@ -33,6 +33,23 @@ Moved from CLAUDE.md word for word on Nov 22 2026. CLAUDE.md keeps the rules eve
     `checkForUpdateNow`), which downloads what it finds and always ends in "Update ready ·
     Restart to update". While an update waits, the details show "Restart to update" in its place.
     Everyone else sees only "Version 1.0.3 (5)".
+- **Where the app restarts itself** (a JavaScript restart in the same process; read in the code Nov 29 2026). Every one can
+  meet the iOS crash in the next item.
+  - `ota.ts` `applyUpdate`, the store app's: an update downloaded inside the splash's 2.5 s; back after 15 minutes or more
+    away with one waiting; "Update now" in the update sheet; "Restart to update" in App info (testers).
+  - `i18n/choice.ts` `restartForLanguage`: Settings → Language (Revisely Dev only), and a launch laid out the other way from
+    its language (LANG-1). On the store app's iPhone that can't happen while it is English alone; on Android it can, on a
+    phone set to Arabic, Persian, Urdu or Hebrew, once.
+  - expo-updates itself, after a fatal JavaScript error soon after launch (`ErrorRecovery`, a relaunch from the cache).
+  - **How often, on the store app's iPhone:** once per person per update, at most. The daily health reports have 576 sessions
+    in 32 days (Oct 27 to Nov 28 2026, Nov 23 missing) and 4 updates: between 14 people's first sessions on an update (each
+    update's busiest day) and 70 (every day's people added up, the same person counted each day), so 2% to 12% of sessions
+    at most. Some of those took the update at a cold start instead, which is no restart. Since 1.0.4 (34), Nov 18: no update,
+    so none (114 sessions). A session is not exactly a launch, and nothing counts restarts as such.
+- **A restart can crash on iOS** (expo-modules-core 3.0.30, SDK 54's newest; expo/expo#43937 fixed it in SDK 55). A shared
+  object's JavaScript half was freed on another queue, after the restart had already ended the runtime it belongs to:
+  EXC_BAD_ACCESS in `SharedObjectRegistry.delete`. `patches/expo-modules-core+3.0.30.patch` is SDK 55's file. It goes at the
+  move to SDK 55.
 - **Store versions** (`lib/updates/storeUpdates.ts`, rules in `versions.ts`).
   - **iOS:** once a day, Apple's public lookup (`itunes.apple.com/lookup?bundleId=…`, nothing about
     the user). A newer version than the binary's opens "New version available · Update"
