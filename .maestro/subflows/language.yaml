@@ -25,11 +25,24 @@ appId: com.revisionbuddy.app
     commands:
       - openLink:
           link: revisely://e2e/language?lang=${LANG}
-- extendedWaitUntil:
-    visible:
-      id: e2e-status
-      text: ".* ${LANG}( .*)?"
-    timeout: 30000
+# In short waits that may fail: right after a launch the driver can drop for a moment, and one long wait then ends the flow
+# ("Unknown error": flow 27's first attempt in run 46247080971, as relaunches have before: launch.yaml, clock.yaml).
+- repeat:
+    while:
+      notVisible:
+        id: e2e-status
+        text: ".* ${LANG}( .*)?"
+    times: 8
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: e2e-status
+            text: ".* ${LANG}( .*)?"
+          timeout: 5000
+          optional: true
+- assertVisible:
+    id: e2e-status
+    text: ".* ${LANG}( .*)?"
 # The direction from this launch on.
 - runFlow: relaunch.yaml
 - extendedWaitUntil:

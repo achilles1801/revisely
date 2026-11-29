@@ -21,17 +21,15 @@ import {
   FIGURE_GAP,
   FIGURE_MOST,
   gapsRow,
-  nameRoom,
   pagesRow,
   paceLine,
   RAMADAN_BAND,
-  RAMADAN_CRESCENT,
   ROW_CHEVRON,
   ROW_GAP,
   ROW_STACK_AT,
   rowInside,
 } from '../../../lib/activityRowValues';
-import { everyRowCase, longestRowCases, type RowCase, type RowName } from '../../../lib/e2e/activityRowCases';
+import { everyRowCase, longestRowCases, rowCuts, rowFit, type RowCase, type RowName } from '../../../lib/e2e/activityRowCases';
 import { i18n } from '../../../i18n';
 import { RamadanRow, ramadanRowValue } from '../../ramadan/RamadanRow';
 import { SectionRow } from '../SectionRow';
@@ -52,37 +50,10 @@ type Lang = 'en' | 'ar';
 const measure = (lang: Lang) => (text: string, style: ChromeStyle, scale: number) =>
   (lang === 'ar' ? arabicWidth(text, style, scale) : textWidth(text, style, scale)) * (style === 'figure@20' && scale > 1 ? FIGURE_AT_LARGEST : 1);
 
-/** What a line may break at (a no-break space or hyphen holds its words together). */
-const words = (text: string) => text.split(' ');
-
-interface Fit {
-  /** The figure and its words, side by side or stacked, against their share of the row. */
-  figure: number;
-  share: number;
-  /** The widest word of the name and of the grey line, against the room left. */
-  name: number;
-  line: number;
-  room: number;
-  /** The whole name on one line. */
-  whole: number;
-}
-
-function fit(c: RowCase, lang: Lang, width: number, scale: number): Fit {
+const fit = (c: RowCase, lang: Lang, width: number, scale: number) => {
   const w = measure(lang);
-  const inside = rowInside(width, c.row === 'ramadan');
-  const figure = c.figure ? w(c.figure, 'figure@20', scale) : 0;
-  const unit = c.unit ? w(c.unit, 'meta@13', scale) : 0;
-  const value = scale >= ROW_STACK_AT ? Math.max(figure, unit) : figure + (c.unit ? FIGURE_GAP + unit : 0);
-  const crescent = c.row === 'ramadan' ? RAMADAN_CRESCENT.size + RAMADAN_CRESCENT.gap : 0;
-  return {
-    figure: value,
-    share: inside * FIGURE_MOST,
-    name: crescent + Math.max(...words(c.name).map((x) => w(x, 'title@17', scale))),
-    line: Math.max(0, ...(c.line ? words(c.line).map((x) => w(x, 'meta@13', scale)) : [])),
-    room: nameRoom(inside, value),
-    whole: crescent + w(c.name, 'title@17', scale),
-  };
-}
+  return rowFit(c, width, scale, (text, style) => w(text, style, scale));
+};
 
 async function inLanguage<T>(lang: Lang, run: () => T): Promise<T> {
   await i18n.changeLanguage(lang);
@@ -112,10 +83,7 @@ const measuring = process.env.MEASURE_ARABIC === '1';
         for (const width of WIDTHS)
           for (const scale of new Set(SCALES)) {
             const f = fit(c, lang, width, scale);
-            const where = `${c.row} at ${width} pt, text ×${scale}`;
-            if (f.figure > f.share) bad.add(`${where}: "${c.figure}" "${c.unit ?? ''}" ${f.figure.toFixed(1)} of ${f.share}`);
-            if (f.name > f.room) bad.add(`${where}: the name "${c.name}" ${f.name.toFixed(1)} of ${f.room.toFixed(1)} beside "${c.figure}" "${c.unit ?? ''}"`);
-            if (f.line > f.room) bad.add(`${where}: the line "${c.line}" ${f.line.toFixed(1)} of ${f.room.toFixed(1)}`);
+            for (const cut of rowCuts(c, f)) bad.add(`${c.row} at ${width} pt, text ×${scale}: ${cut}`);
           }
       expect([...bad].slice(0, 12)).toEqual([]);
     });
@@ -178,7 +146,7 @@ const measuring = process.env.MEASURE_ARABIC === '1';
     dims?.mockRestore();
     dims = null;
   });
-  const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+  const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style);
 
   it.each<[Lang]>([['en'], ['ar']])('%s: every longest row, at the usual text and the largest, on an SE: the figure’s parts one line each, the name and the line uncapped', async (lang) => {
     await i18n.changeLanguage(lang);
@@ -218,6 +186,36 @@ const measuring = process.env.MEASURE_ARABIC === '1';
     } finally {
       await i18n.changeLanguage('en');
     }
+  });
+
+  it.each(WIDTHS)('the month’s moons fit the band, at most 3 pt apart, at %i pt (they ran off an SE’s screen)', (width) => {
+    at(width, 1);
+    for (const length of [29, 30]) {
+      const month = {
+        phase: { kind: 'eid', day: 1 },
+        stats: { revisedDays: [1, 2], covered: 40 },
+        dates: { start: '2027-02-08', eid: length === 30 ? '2027-03-10' : '2027-03-09' },
+      };
+      render(<RamadanRow month={month as never} onPress={jest.fn()} />);
+      const strip = style('ramadan-moons-row-0');
+      expect(strip.justifyContent).toBe('space-between');
+      expect(strip.gap).toBeUndefined();
+      expect(strip.maxWidth).toBe(length * 9 + (length - 1) * 3);
+      const moons = screen.getAllByTestId(/^ramadan-moons-\d+$/, { includeHiddenElements: true });
+      expect(moons).toHaveLength(length);
+      const wide = moons.reduce((sum, m) => sum + (StyleSheet.flatten(m.props.style).width as number), 0);
+      expect(wide).toBeLessThanOrEqual(rowInside(width, true));
+      screen.unmount();
+    }
+  });
+
+  it('the name and the line start where the language does: an explicit start, which turns in Arabic (iOS left them at the left)', () => {
+    at(375, 1);
+    render(<SectionRow title="Gaps" line="No gaps yet" figure="6" unit="days away" onPress={jest.fn()} testID="row" />);
+    for (const id of ['row-name', 'row-line']) expect(style(id).textAlign).toBe('left');
+    screen.unmount();
+    render(<RamadanRow month={longestRowCases().find((c) => c.month)!.month!} onPress={jest.fn()} />);
+    for (const id of ['ramadan-row-name', 'ramadan-row-line']) expect(style(id).textAlign).toBe('left');
   });
 
   it('a row’s and the band’s own margins, padding, gaps and › are the ones measured', () => {

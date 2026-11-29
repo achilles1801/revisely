@@ -47,6 +47,13 @@ export function restartForDirection(
 }
 
 /**
+ * Text that starts where its language does: right in Arabic. React Native turns 'left' to right in a right-to-left layout on
+ * both platforms, so 'left' here is "start". A Text with no textAlign doesn't turn on iOS: it takes the app's declared
+ * language's side, and Revisely declares no Arabic yet, so its Arabic stood at the left of its column (Nov 29 2026).
+ */
+export const START_TEXT = { textAlign: 'left' } as const;
+
+/**
  * The › that ends a line leading somewhere ("Starts at Al-Mujadila ›"), pointing the way the
  * language reads: ‹ right to left. Text in src/i18n/en never holds one; the code adds it.
  */

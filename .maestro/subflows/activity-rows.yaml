@@ -23,6 +23,12 @@ appId: com.revisionbuddy.app
       id: activity-rows-page
       text: "rows 1 of .*"
     timeout: 10000
+# The phone's own widths: nothing of any of them would be cut, here or on a 320 pt screen.
+- extendedWaitUntil:
+    visible:
+      id: activity-rows-fit
+      text: "fits"
+    timeout: 20000
 - evalScript: ${output.rowsPage = 1}
 - runFlow:
     file: shot.yaml

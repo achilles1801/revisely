@@ -162,8 +162,9 @@ Before Nov 7 2026 nothing did: Activity screens that didn't match the approved m
 - **Activity's rows at their longest** (flow 27; BEHAVIOUR.md ACT-37): a board of the real rows over the app
   (`revisely://e2e/activity-rows?on=1`, `src/lib/e2e/ActivityRowsBoard`), at the phone's width and at 320 pt, in English
   and then in Arabic, right to left (`subflows/language.yaml`). For what a phone draws of them on a small screen or at
-  the largest text: `-f platform=ios -f flows='27-*' -f device=se -f text=largest`. It also writes each text's width as drawn
-  to the app's log (`[e2e] row-width …`), to check `jest/textWidth` and `jest/arabicWidth` against.
+  the largest text: `-f platform=ios -f flows='27-*' -f device=se -f text=largest`. It also draws
+  each word and figure alone and checks, from the widths the phone drew, that nothing of any row would be cut
+  (`activity-rows-fit` says "fits"): what `jest/textWidth` and `jest/arabicWidth` can only stand in for.
 - **Normalised** before comparing or approving (`lib.mjs`): the status bar cropped, what still
   varies between runs masked (pink), and halved (each pixel the mean of 2×2), which keeps a
   baseline at 40–160 KB. The masks (`screens.mjs`, in the raw capture's pixels):

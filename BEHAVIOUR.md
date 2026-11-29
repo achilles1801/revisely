@@ -1485,7 +1485,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Arabic-Indic digits. Pace's grey line compares as its page does: "The same as the month before" when the two read the same
   (ACT-40). The Ramadan row (THEME-6) stands out from the sections on a warm band in the theme's gold, inset by the margin, with
   a gold edge (Majd: "shouldn't the ramadan card stand out more? maybe like some highlite"); its text reads at 4.5:1 on it, and
-  its room is the band's, narrower than a row's (its figure has 135 pt on a 320 pt screen, not 144).
+  its room is the band's, narrower than a row's (its figure has 135 pt on a 320 pt screen, not 144). Its moons share that width, at
+  most 3 pt apart (they ran out of the band and off an SE's screen). In Arabic the name and the grey line start at the right, as
+  the row does.
 - **ACT-38.** (Revisely Dev) Coverage's own page (ACT-35) starts from its point, "Is all I've memorized coming round, and
   what's slipping out of rotation?" (Majd, Nov 27 2026: "yes build all seven screens"; board
   `~/Documents/revisely-today-mocks/insights-v2/board-rest.png`). First the share that came round in the range ("91% came

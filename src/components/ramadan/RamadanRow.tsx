@@ -9,7 +9,7 @@ import React from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
-import { forwardIcon } from '../../i18n/direction';
+import { forwardIcon, START_TEXT } from '../../i18n/direction';
 import { formatNumeral, t } from '../../i18n';
 import { daysBetween } from '../../lib/dayKeys';
 import { QURAN_PAGES } from '../../lib/ramadanStats';
@@ -75,11 +75,11 @@ export function RamadanRow({ month, onPress }: { month: RamadanMonth; onPress: (
             <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <Crescent size={RAMADAN_CRESCENT.size} tokens={tokens} />
             </View>
-            <Text style={[styles.title, { color: palette.text }]} maxFontSizeMultiplier={1.4} testID="ramadan-row-name">
+            <Text style={[START_TEXT, styles.title, { color: palette.text }]} maxFontSizeMultiplier={1.4} testID="ramadan-row-name">
               {title}
             </Text>
           </View>
-          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="ramadan-row-line">
+          <Text style={[START_TEXT, typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="ramadan-row-line">
             {line}
           </Text>
         </View>

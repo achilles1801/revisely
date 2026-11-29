@@ -13,6 +13,12 @@ import { ramadanRowValue } from '../../components/ramadan/RamadanRow';
 import type { RamadanMonth } from '../../components/ramadan/useRamadanMonth';
 import {
   consistencyRow,
+  FIGURE_GAP,
+  FIGURE_MOST,
+  nameRoom,
+  RAMADAN_CRESCENT,
+  ROW_STACK_AT,
+  rowInside,
   coverageLine,
   coverageRow,
   gapsRow,
@@ -37,6 +43,54 @@ export interface RowCase {
   red?: boolean;
   /** The Ramadan row's month (it draws itself from it). */
   month?: RamadanMonth;
+}
+
+/** The rows' text styles: the name, the figure, its words and the grey line. */
+export type RowStyle = 'title@17' | 'figure@20' | 'meta@13';
+
+export interface RowFit {
+  /** The figure and its words, side by side or stacked, against their share of the row. */
+  figure: number;
+  share: number;
+  /** The widest word of the name and of the grey line, against the room left beside the figure. */
+  name: number;
+  line: number;
+  room: number;
+  /** The whole name on one line. */
+  whole: number;
+}
+
+/** What a line may break at (a no-break space or hyphen holds its words together). */
+export const rowWords = (text: string): string[] => text.split(' ').filter(Boolean);
+
+/**
+ * How a row's parts fit on a screen `width` wide, with its text `scale` times the usual size. `w` is a text's width at that
+ * size: measured (the test) or drawn (the board).
+ */
+export function rowFit(c: RowCase, width: number, scale: number, w: (text: string, style: RowStyle) => number): RowFit {
+  const inside = rowInside(width, c.row === 'ramadan');
+  const figure = c.figure ? w(c.figure, 'figure@20') : 0;
+  const unit = c.unit ? w(c.unit, 'meta@13') : 0;
+  const value = scale >= ROW_STACK_AT ? Math.max(figure, unit) : figure + (c.unit ? FIGURE_GAP + unit : 0);
+  const crescent = c.row === 'ramadan' ? RAMADAN_CRESCENT.size + RAMADAN_CRESCENT.gap : 0;
+  const widest = (text: string | null, style: RowStyle) => Math.max(0, ...(text ? rowWords(text).map((x) => w(x, style)) : []));
+  return {
+    figure: value,
+    share: inside * FIGURE_MOST,
+    name: crescent + widest(c.name, 'title@17'),
+    line: widest(c.line, 'meta@13'),
+    room: nameRoom(inside, value),
+    whole: crescent + w(c.name, 'title@17'),
+  };
+}
+
+/** What of a row would be cut, in words; none when it all fits (`slack` pt allowed, for a phone's rounding). */
+export function rowCuts(c: RowCase, f: RowFit, slack = 0): string[] {
+  const out: string[] = [];
+  if (f.figure > f.share + slack) out.push(`"${c.figure}" "${c.unit ?? ''}" ${f.figure.toFixed(1)} of ${f.share}`);
+  if (f.name > f.room + slack) out.push(`the name "${c.name}" ${f.name.toFixed(1)} of ${f.room.toFixed(1)} beside "${c.figure}" "${c.unit ?? ''}"`);
+  if (f.line > f.room + slack) out.push(`the line "${c.line}" ${f.line.toFixed(1)} of ${f.room.toFixed(1)}`);
+  return out;
 }
 
 const TODAY = '2026-11-30';
