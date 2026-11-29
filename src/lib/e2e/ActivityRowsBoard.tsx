@@ -14,6 +14,7 @@ import { ReciteMic } from '../../components/reciteLive/ReciteMic';
 import { AccuracyChart } from '../../components/reciteMemory/AccuracyChart';
 import { CAPSULE_HEIGHT, PlayerCapsule, type PlayerControls } from '../../components/reader/PlayerCapsule';
 import { t } from '../../i18n';
+import { HearProbe } from './HearProbe';
 
 const noop = () => undefined;
 const W1 = { w: 1, text: 'يَسْجُدُونَ', tone: 'said' as const };
@@ -170,18 +171,7 @@ function Player() {
 }
 
 const PAGES: [string, React.ReactNode][] = [
-  ['moving', <Moving key="mv" />],
-  ['360 today', <Bars key="t360" dir="hidden" width={360} today />],
-  ['360 hidden', <Bars key="h360" dir="hidden" width={360} />],
-  ['375 hidden', <Bars key="h375" dir="hidden" width={375} />],
-  ['today hidden', <Bars key="th" dir="hidden" today />],
-  ['today shown', <Bars key="ts" dir="shown" today />],
-  ['bars hidden', <Bars key="h" dir="hidden" />],
-  ['bars shown', <Bars key="s" dir="shown" />],
-  ['popup', <Popup key="p" />],
-  ['charts few', <Charts key="f" which="few" />],
-  ['charts many', <Charts key="m" which="many" />],
-  ['player', <Player key="c" />],
+  ['hear', <HearProbe key="hear" />],
 ];
 
 export function ActivityRowsBoard() {

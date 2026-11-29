@@ -1,34 +1,33 @@
-# Throwaway: boards 1, 4, 11 and 17's pictures, light, dark and Arabic.
+# Throwaway: starting in the middle of an MP3.
 appId: com.revisionbuddy.app
 ---
 - runFlow:
     file: ../subflows/launch.yaml
     env:
       CLOCK: 2026-11-29T10:08
-- runFlow:
-    file: ../subflows/recite-boards.yaml
-    env:
-      LANG: en
-      THEME: light
-- openLink:
-    link: revisely://e2e/theme?choice=dark
-    optional: true
-- runFlow: ../subflows/open-link-prompt.yaml
-- runFlow:
-    file: ../subflows/recite-boards.yaml
-    env:
-      LANG: en
-      THEME: dark
-- runFlow:
-    file: ../subflows/language.yaml
-    env:
-      LANG: ar
+- repeat:
+    while:
+      notVisible:
+        id: activity-rows-board
+    times: 5
+    commands:
+      - openLink:
+          link: revisely://e2e/activity-rows?on=1
+          optional: true
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: activity-rows-board
+          timeout: 5000
+          optional: true
+- tapOn:
+    id: hear-go
 - extendedWaitUntil:
     visible:
-      id: auth
-    timeout: 30000
+      id: hear-state
+      text: "hear done"
+    timeout: 180000
 - runFlow:
-    file: ../subflows/recite-boards.yaml
+    file: ../subflows/shot.yaml
     env:
-      LANG: ar
-      THEME: dark
+      NAME: 99-hear

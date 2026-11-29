@@ -58,6 +58,7 @@ MAESTRO=${MAESTRO:-$(command -v maestro || echo "$HOME/.maestro/bin/maestro")}
 mkdir -p "$OUT"
 
 DEVICE=${E2E_DEVICE:-}
+node "$ROOT/.maestro/probe/server.js" >/dev/null 2>&1 &
 # Passed on Android too, as pro: a flow's condition on it is read on both platforms.
 IPHONE=${E2E_IPHONE:-pro}
 if [ -z "$DEVICE" ]; then
