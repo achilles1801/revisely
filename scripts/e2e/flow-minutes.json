@@ -30,7 +30,8 @@
     "22-memorized-picker": 12,
     "23-journal-design": 14,
     "24-insights-young": 12,
-    "25-beginner-picker": 9
+    "25-beginner-picker": 9,
+    "26-memorized-by-ayah": 10
   },
   "android": {
     "01-onboarding": 3,
@@ -62,6 +63,7 @@
     "22-memorized-picker": 10,
     "23-journal-design": 12,
     "24-insights-young": 8,
-    "25-beginner-picker": 7
+    "25-beginner-picker": 7,
+    "26-memorized-by-ayah": 8
   }
 }

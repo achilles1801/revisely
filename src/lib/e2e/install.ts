@@ -18,6 +18,7 @@ import { handleMemorizedPickerLink } from './memorizedPicker';
 import { handleReciteLiveLink } from './reciteLive';
 import { handleVoiceSearchLink } from './voiceSearch';
 import { handleBeginnerPathLink } from './beginnerPath';
+import { handleSurahPicksLink } from './surahPicks';
 
 let installed = false;
 let ready: Promise<void> = Promise.resolve();
@@ -35,6 +36,7 @@ function handle(url: string | null | undefined): void {
   if (handleHomeV3Link(url)) return;
   if (handleVoiceSearchLink(url)) return;
   if (handleBeginnerPathLink(url)) return;
+  if (handleSurahPicksLink(url)) return;
   if (handleThemeLink(url)) return;
   handleNetworkLink(url);
 }

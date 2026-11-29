@@ -1,8 +1,9 @@
-// A beginner's choice in setup, held for the screen (BEGIN-1, BEGIN-9): lib/beginner/choice over the account's pages, the
-// short list's toggle, and the classic picker's toggles by the ayah (MemorizationBrowser's ByAyahToggles).
+// What's memorized, chosen by the ayah, held for a picker (BEGIN-1, BEGIN-9, MEM-13): lib/ayahChoice over the
+// account's pages, a surah's toggle, the classic picker's toggles (MemorizationBrowser's ByAyahToggles) and the
+// Settings-style editor's (MemorizedEditor's MemorizedToggles), with the pages as they'd be once saved.
 
 import { useCallback, useMemo, useState } from 'react';
-import { ayahsOfPages, ayahsOnPage, type AyahKey } from '../../lib/ayahKeys';
+import { ayahsOfPages, ayahsOnPage, pageOfAyah, type AyahKey } from '../../lib/ayahKeys';
 import {
   NO_CHANGE,
   chosenAyahs,
@@ -12,9 +13,10 @@ import {
   surahAyahsOn,
   toggleAyahs,
   type AyahChoice,
-} from '../../lib/beginner/choice';
-import { memorizedAyahs } from '../../lib/memorizedAyahs';
+} from '../../lib/ayahChoice';
+import { addAyahs, memorizedAyahs, removeAyahs } from '../../lib/memorizedAyahs';
 import type { ByAyahToggles } from '../MemorizationBrowser';
+import type { MemorizedToggles } from './MemorizedEditor';
 import type { UserPage } from '../../types';
 
 export interface AyahChoiceState {
@@ -27,6 +29,18 @@ export interface AyahChoiceState {
   toggleSurah: (sura: number) => void;
   /** The classic picker's toggles, on the same choice. */
   byAyah: ByAyahToggles;
+  /** The Settings-style editor's toggles, on the same choice. */
+  editorToggles: MemorizedToggles;
+  /** The pages that would change on saving ("Save 2 changes"). */
+  changedPages: number[];
+  /** The pages as they'd be once saved (for the totals above a picker). */
+  draftPages: UserPage[];
+  /** Back to the account as it is. */
+  clear: () => void;
+  /** Replaces the choice (setup's starting choice). */
+  setChoice: (next: AyahChoice | ((c: AyahChoice) => AyahChoice)) => void;
+  /** The account's memorized ayahs, as the choice reads them. */
+  saved: ReadonlySet<AyahKey>;
 }
 
 export function useAyahChoice(pages: readonly UserPage[]): AyahChoiceState {
@@ -52,6 +66,19 @@ export function useAyahChoice(pages: readonly UserPage[]): AyahChoiceState {
     }),
     [chosen, toggle],
   );
+  const editorToggles = byAyah;
 
-  return { choice, chosen, bySurah, toggleSurah, byAyah };
+  const changedPages = useMemo(
+    () => [...new Set([...choice.added, ...choice.removed].map((k) => pageOfAyah(k)))].sort((a, b) => a - b),
+    [choice],
+  );
+  const draftPages = useMemo(() => {
+    if (changedPages.length === 0) return pages as UserPage[];
+    const off = removeAyahs(pages, choice.removed).pages;
+    return addAyahs(off, choice.added, '').pages;
+  }, [pages, choice, changedPages]);
+
+  const clear = useCallback(() => setChoice(NO_CHANGE), []);
+
+  return { choice, chosen, bySurah, toggleSurah, byAyah, editorToggles, changedPages, draftPages, clear, setChoice, saved };
 }

@@ -14,6 +14,8 @@ import { Sheet } from '../../components/v2/Sheet';
 import { ActionBar, useTabBarFootprint } from '../../navigation/TabBar';
 import { MemorizedGroupPage, MemorizedList, MemorizedSummary, groupTitle, type MemorizedGroup, type MemorizedMode } from '../../components/memorization/MemorizedEditor';
 import { useMemorizationToggles } from '../../components/memorization/useMemorizationToggles';
+import { useAyahChoice } from '../../components/memorization/useAyahChoice';
+import { surahPicksByAyahEnabled } from '../../lib/release/surahPicksByAyah';
 import { useSaveMemorization } from '../../hooks/useSaveMemorization';
 import { applyPendingChanges, type PageStatus } from '../../lib/memorizationChanges';
 import { computeMemorizationStats, formatFractional } from '../../lib/memorizationStats';
@@ -48,7 +50,7 @@ export default function MemorizedPagesScreen() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const leaveAfterSave = useRef(false);
 
-  const toggles = useMemorizationToggles({
+  const pageToggles = useMemorizationToggles({
     pages,
     pendingChanges,
     onChange: setPendingChanges,
@@ -56,34 +58,42 @@ export default function MemorizedPagesScreen() {
     pendingSurahChanges,
     onSurahChange: setPendingSurahChanges,
   });
-  const { save, saving, hasCustomPlan } = useSaveMemorization();
+  // By the ayah (MEM-13, Revisely Dev): a surah ticked is its own ayahs, never its whole page.
+  const [byAyah] = useState(surahPicksByAyahEnabled);
+  const ayahs = useAyahChoice(pages);
+  const toggles = byAyah ? ayahs.editorToggles : pageToggles;
+  const { save, saveAyahs, saving, hasCustomPlan } = useSaveMemorization();
   // Something to save: a page, or a surah marked whole (which counts as its pages when they change too). The count is the
-  // pages that change, as the person sees them, not the surah flag besides.
-  const changeCount = pendingChanges.size > 0 ? pendingChanges.size : pendingSurahChanges.size;
+  // pages that change, as the person sees them, not the surah flag besides. By the ayah: the pages whose ayahs change.
+  const changeCount = byAyah ? ayahs.changedPages.length : pendingChanges.size > 0 ? pendingChanges.size : pendingSurahChanges.size;
   // The count above the list follows the drafts.
-  const draft = useMemo(() => applyPendingChanges(pages, pendingChanges).updatedPages, [pages, pendingChanges]);
+  const draft = useMemo(
+    () => (byAyah ? ayahs.draftPages : applyPendingChanges(pages, pendingChanges).updatedPages),
+    [byAyah, ayahs.draftPages, pages, pendingChanges],
+  );
   const stats = useMemo(() => computeMemorizationStats(draft), [draft]);
   const fraction = stats.share / 604;
 
   const clear = () => {
     setPendingChanges(new Map());
     setPendingSurahChanges(new Map());
+    ayahs.clear();
   };
   const open = (g: MemorizedGroup | null) => {
     setGroup(g);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
-  const onSave = () =>
-    save({ pages: pendingChanges, surahs: pendingSurahChanges }, (changed) => {
-      clear();
-      setLeaveOpen(false);
-      if (leaveAfterSave.current) {
-        leaveAfterSave.current = false;
-        navigation.goBack();
-      } else if (changed && hasCustomPlan) {
-        setReviewOpen(true);
-      }
-    });
+  const afterSave = (changed: boolean) => {
+    clear();
+    setLeaveOpen(false);
+    if (leaveAfterSave.current) {
+      leaveAfterSave.current = false;
+      navigation.goBack();
+    } else if (changed && hasCustomPlan) {
+      setReviewOpen(true);
+    }
+  };
+  const onSave = () => (byAyah ? saveAyahs(ayahs.choice, afterSave) : save({ pages: pendingChanges, surahs: pendingSurahChanges }, afterSave));
 
   // Back: an opened surah, juz or hizb returns to the list; unsaved changes ask first.
   const back = () => {

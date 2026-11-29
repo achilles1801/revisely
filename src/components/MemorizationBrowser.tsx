@@ -239,6 +239,14 @@ export function MemorizationBrowser({
 
 // ===== Row helpers =====
 
+/**
+ * A row's name and details grow with Dynamic Type to this, then wrap by the word; the Arabic name to ARABIC_MAX_SCALE. A
+ * row is dense (the circle, the number, the name, the Arabic, the chevron): on an iPhone SE (375pt) the name's column
+ * keeps about 122pt, which the longest word of a surah's name ("Mumtahanah") fills at 1.3 (memorizationBrowserFit.test).
+ */
+export const ROW_MAX_SCALE = 1.3;
+export const ARABIC_MAX_SCALE = 1.2;
+
 interface BaseRowProps {
   number: number;
   englishTitle: string;
@@ -742,8 +750,16 @@ function BaseRow({
           {/* While marking, the box says memorized or not; the mark keeps the number. */}
           <Mark size={nested ? 'nested' : 'reply'} label={String(number)} done={!markMode && checkState === 'full'} />
           <View style={v2s.main}>
-            <Text style={[typeV2.name, { color: palette.text }]}>{englishTitle}</Text>
-            {sub ? <Text style={[typeV2.meta, { color: palette.secondary }]}>{sub}</Text> : null}
+            {/* Chrome: they grow with Dynamic Type to ROW_MAX_SCALE, then wrap by the word. Uncapped, at the largest text on
+                an SE a name broke a syllable a line ("Ash / - / Shu / 'ara") and "10 pages" was cut. */}
+            <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={ROW_MAX_SCALE} testID={testID ? `${testID}-name` : undefined}>
+              {englishTitle}
+            </Text>
+            {sub ? (
+              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={ROW_MAX_SCALE}>
+                {sub}
+              </Text>
+            ) : null}
             {partial && typeof progress === 'number' && progress > 0 ? (
               <View style={v2s.progress}>
                 <ProgressBar progress={progress * 100} height={3} />
@@ -751,7 +767,12 @@ function BaseRow({
             ) : null}
           </View>
           {arabic ? (
-            <Text style={[arabicV2(20), v2s.arabic, { color: palette.text }]} accessibilityLanguage="ar" numberOfLines={arabicLabelLines}>
+            <Text
+              style={[arabicV2(20), v2s.arabic, { color: palette.text }]}
+              accessibilityLanguage="ar"
+              numberOfLines={arabicLabelLines}
+              maxFontSizeMultiplier={ARABIC_MAX_SCALE}
+            >
               {arabic}
             </Text>
           ) : null}

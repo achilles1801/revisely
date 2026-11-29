@@ -5,7 +5,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { OnboardingStackParamList } from '../../navigation/OnboardingNavigator';
 import { BEGINNER_QUESTIONS, QuestionScreen } from '../../components/onboarding/QuestionScreen';
 import { ShortSurahList, SURAH_ROW_MAX_SCALE } from '../../components/beginner/ShortSurahList';
-import { useAyahChoice } from '../../components/beginner/useAyahChoice';
+import { useAyahChoice } from '../../components/memorization/useAyahChoice';
+import { MoreLine } from '../../components/beginner/MoreLine';
 import { MemorizationBrowser } from '../../components/MemorizationBrowser';
 import { PillButton } from '../../components/v2/PillButton';
 import { Sheet } from '../../components/v2/Sheet';
@@ -13,11 +14,10 @@ import { Tap } from '../../components/v2/Tap';
 import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';
 import { ayahCount, pageOfAyah } from '../../lib/ayahKeys';
-import { choiceChanges } from '../../lib/beginner/choice';
+import { choiceChanges } from '../../lib/ayahChoice';
 import { saveSurahAyahs } from '../../lib/beginner/save';
 import { BEGINNER_DAILY_PAGES, PICKER_SURAHS } from '../../lib/beginner/surahs';
 import type { PageStatus } from '../../lib/memorizationChanges';
-import { NBSP } from '../../lib/passages';
 import { logger } from '../../lib/logger';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { formatNumber, t } from '../../i18n';
@@ -30,37 +30,6 @@ const QURAN_SURAHS = 114;
 /** The classic picker marks by the ayah here: its page drafts are never used. */
 const NO_PAGE_DRAFTS = new Map<number, PageStatus>();
 const ignore = () => undefined;
-
-/** The line under the list: what's chosen (or "Know another surah?") and the way to the classic picker, one button. */
-function MoreLine({ lead, action, strong, onPress }: { lead: string; action: string; strong: boolean; onPress: () => void }) {
-  const { palette } = useTheme();
-  return (
-    <Tap
-      onPress={onPress}
-      hitSlop={6}
-      accessibilityRole="button"
-      accessibilityLabel={`${lead} ${action}`}
-      accessibilityLiveRegion="polite"
-      style={styles.more}
-      testID="beginner-more"
-    >
-      {/* The theme's colour on the whole line: the dot between its parts is the line's own text (in dark it was drawn
-          black on black). */}
-      <Text
-        style={[typeV2.body, styles.center, { color: strong ? palette.text : palette.secondary }]}
-        maxFontSizeMultiplier={SURAH_ROW_MAX_SCALE}
-        testID="beginner-more-line"
-      >
-        <Text testID="beginner-surahs-summary">{lead}</Text>
-        {strong ? `${NBSP}·${NBSP}` : NBSP}
-        {/* Held together, so the action never starts a line alone. */}
-        <Text style={[styles.action, { color: palette.accentText }]} testID="beginner-more-action">
-          {action.split(' ').join(NBSP)}
-        </Text>
-      </Text>
-    </Tap>
-  );
-}
 
 /**
  * The beginner path's second question (BEGIN-1, BEGIN-9; Revisely Dev; Majd, Nov 28 2026: "it should only show
@@ -215,8 +184,6 @@ export default function BeginnerSurahsScreen() {
 
 const styles = StyleSheet.create({
   center: { textAlign: 'center' },
-  more: { alignSelf: 'stretch', minHeight: 44, justifyContent: 'center' },
-  action: { fontWeight: '600' },
   also: { marginTop: 24, marginBottom: 8 },
   sheetList: { marginHorizontal: -layoutV2.gutter },
   sheetFoot: { paddingTop: 8, gap: 10 },

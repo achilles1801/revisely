@@ -1,13 +1,13 @@
-// A beginner's choice in setup (BEGIN-1, BEGIN-9; Majd, Nov 28 2026: "if they choose choose from something else then it
-// should show them the classic memorization picker thing since maybe they just know random stuff"). One choice, by the
-// ayah (MEM-1), which the short list and the classic picker ("Choose from all 114", MemorizationBrowser) both read and
-// change: An-Nas ticked in either is An-Nas's six ayahs, never its whole page, so the two always agree. It is kept as
+// What's memorized, chosen by the ayah (MEM-1), as a picker holds it before saving: the beginner's setup list and the
+// classic picker it opens (BEGIN-1, BEGIN-9), and every memorized picker marking by the ayah (MEM-13; Majd, Nov 28 2026:
+// "ticking a surah as memorized means they literally only memorized that surah"). A surah ticked is its own ayahs, never
+// its whole page (An-Nas, Al-Falaq and Al-Ikhlas share the last page), so every list on one choice agrees. It is kept as
 // what changes on the account (ayahs added, ayahs taken off), so what the account already has stays as it is until the
 // choice changes it, and pages that load late are read as they arrive.
 
-import { ayahsOnPage, suraOf, type AyahKey } from '../ayahKeys';
-import { getPagesForSurah } from '../quranData';
-import { surahAyahs } from './surahs';
+import { ayahsOnPage, suraOf, type AyahKey } from './ayahKeys';
+import { getPagesForSurah } from './quranData';
+import { surahAyahs } from './beginner/surahs';
 
 export interface AyahChoice {
   /** Chosen, and not memorized on the account. */

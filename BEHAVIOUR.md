@@ -2204,6 +2204,26 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - The figure's "+N in 7 days" counts pages by their share, as the bars do (MEM-2), so it is never more than the bar of
     the month that holds those days. Counting each page an entry touched as one, it read "+75 in 7 days" over November's
     74.
+- **MEM-13.** (Revisely Dev) The memorized pickers mark by the ayah (Majd, Nov 28 2026: "ticking a surah as memorized
+  means they literally only memorized that surah. we just need to understand and take into account that multiple surahs
+  can be on the same page and those edge cases"). This covers setup's juz grid and "Choose by surah", Memorized pages in
+  Settings, and the store app's Memorization.
+  - A surah ticked is its own ayahs and no more. An-Nas ticked is its six ayahs, and Al-Falaq and Al-Ikhlas on the same
+    page stay as they were. The same holds for a surah that starts or ends partway down a page.
+  - A page, a juz or a hizb ticked is every ayah on it. A surah inside a juz or a hizb is its ayahs there.
+  - Ticking a surah partly chosen chooses all of it; ticking one wholly chosen clears it. Taking one surah off a shared
+    page leaves the others on it as they are.
+  - Every list on the screen reads the one choice. A surah's mark and Whole surah come from its own ayahs ("All", "141 of
+    286 ayahs"). A page shows as memorized once every ayah on it is.
+  - Saving takes the ayahs off, then adds the new ones (MEM-1, MEM-3). "Today" logs the ayahs added on today's item,
+    by their ayahs. Ayahs taken off come out of the items that hold them. A custom plan drops pages left with nothing
+    memorized. Setup's choice is not logged.
+  - What's saved shows everywhere as any partly memorized page does (MEM-2, MEM-4): the revision, Home, the widget,
+    Insights and Revo.
+  - An account saved before this, by the page, shows as it is: a page memorized whole ticks every surah on it. Nothing is
+    rewritten until the person changes something.
+  - Before this, a surah ticked marked its pages whole, so An-Nas brought Al-Falaq and Al-Ikhlas with it. The switch is
+    `src/lib/release/surahPicksByAyah.ts`.
 
 ## Help
 
