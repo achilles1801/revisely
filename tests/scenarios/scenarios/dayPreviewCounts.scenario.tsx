@@ -6,7 +6,7 @@ import { render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CalendarMonth } from '../../../src/components/activity/CalendarMonth';
 import { dayMarks } from '../../../src/lib/activityInsights';
-import type { Revised } from '../../../src/lib/activityInsights';
+import type { Memorized, Revised } from '../../../src/lib/activityInsights';
 
 const mockPalette = new Proxy({}, { get: () => '#000000' });
 jest.mock('../../../src/context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: false }) }));
@@ -14,9 +14,9 @@ jest.mock('../../../src/context/ThemeContext', () => ({ useTheme: () => ({ palet
 const DAY = '2026-11-22';
 const METRICS = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top: 59, left: 0, right: 0, bottom: 34 } };
 const item = (pages: number[], assigned?: number[]): Revised => ({ day: DAY, countsFor: DAY, pages, assigned, minutes: null });
-const data = (revised: Revised[]) => ({ revised, memorized: [], read: [], noteDays: new Set<string>() });
+const data = (revised: Revised[], memorized: Memorized[] = []) => ({ revised, memorized, read: [], noteDays: new Set<string>() });
 
-function show(revised: Revised[], span: 'month' | 'week' = 'month') {
+function show(revised: Revised[], span: 'month' | 'week' = 'month', memorized: Memorized[] = []) {
   return render(
     <SafeAreaProvider initialMetrics={METRICS}>
       <CalendarMonth
@@ -26,7 +26,7 @@ function show(revised: Revised[], span: 'month' | 'week' = 'month') {
         onSpan={jest.fn()}
         today={DAY}
         picked={DAY}
-        data={data(revised)}
+        data={data(revised, memorized)}
         onStep={jest.fn()}
         onPick={jest.fn()}
         onOpen={jest.fn()}
@@ -74,5 +74,17 @@ describe('a day’s Revised figure (ACT-32)', () => {
     show(both);
     expect(figure()).toBe('4 of 5');
     expect(dayMarks(DAY, data(both)).ring).toBeCloseTo(0.8);
+  });
+});
+
+describe('the month’s totals (ACT-18)', () => {
+  const memorized = () => screen.getByTestId('calendar-total-memorized');
+
+  it('[ACT-18] one page memorized is “+1 page”, two are “+2 pages” (it said “+1 pages”)', () => {
+    const one = show([], 'month', [{ day: DAY, pages: [601] }]);
+    expect(within(memorized()).getByText('+1 page')).toBeTruthy();
+    one.unmount();
+    show([], 'month', [{ day: DAY, pages: [601, 602] }]);
+    expect(within(memorized()).getByText('+2 pages')).toBeTruthy();
   });
 });

@@ -1438,7 +1438,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   is, and its preview below (Majd, Nov 8 2026). The picked day's whole preview opens
   that day: its date and Open at the top, each of its rows (Revised, Memorized, Read, Notes) scrolled to
   that block. In Revisely Dev it is ACT-34's one entry. (Majd, Nov 8 2026: Week and Month as a second row of pills was "a whole tab just to show
-  weeks instead of month"; Open alone was easy to miss.)
+  weeks instead of month"; Open alone was easy to miss.) The month's four totals are one size (an SE drew "Memorized" smaller
+  than the other three): each column is as wide as its own words, and they go two by two where four don't fit. One page memorized
+  is "+1 page". (The redesign audit's small fixes, Nov 29 2026.)
 - **ACT-32.** A day's Revised figure in the calendar counts only that day's plan: "3 of 5" is how many of its 5 planned
   pages were revised, and pages revised beyond the plan never take it past 5 or fill the day's ring. A day with no plan
   (pages logged by hand with no session) never says "2 of 0": it names what was revised and how much ("Al-Baqarah · 2
@@ -1457,6 +1459,10 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Note sheet; a day with nothing says so. The calendar and the rest of Overview don't change. A spot test is its own kind
   of entry, apart from Recited (Majd, Nov 23 2026: "its own thing like recited or memorized"): its own line here and its own
   block in the day, each saying Finished or Stopped early. No line ever shrinks or lists its places: a few words and how much.
+  All activity names an entry of the day's notes as the day does, never "Daily log" (Majd's pick of the redesign audit's board 7,
+  Nov 29 2026): a note is "Note", with the day's mark for one; what was revised away from the app is "Revised elsewhere" and
+  what was memorized "Memorized", with the day's pencil and the person's own words alone; times are the day's ("9:40 PM", not
+  "9:40 pm"); and the filter that lists them says "Notes". The search finds them by their words, as before, and by those names.
 - **ACT-35.** (Revisely Dev) Activity is one tab, with no Overview | Insights switch (Majd, Nov 25 2026: "the most important
   things that should be shown as default that isn't overstimulating is the calendar view as well as today's journal card
   because those are essentially the basics, the rest is just nice to know stuff"; he picked version A, then on the v2 boards,
@@ -1496,7 +1502,11 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   ever clips"). The figure and its words are one line each, side by side, within half the row on a 320 pt screen, whatever the
   numbers; above the usual text size (from 1.05 times it) the words go under the figure, each still one line, up to the largest
   text the row allows. The name is on one line on an SE and wider at any text size; on a 320 pt screen it may wrap between its
-  words. The grey line wraps into the lines it needs (until Nov 29 2026 both were cut: at two lines, and at one). So the words
+  words. The grey line wraps into the lines it needs (until Nov 29 2026 both were cut: at two lines, and at one), and its words
+  are few enough for one line at the usual text size (Majd's pick of the redesign audit's board 6, Nov 29 2026): Coverage's "Juz 4
+  untouched the longest, 41 days" (before, "Juz 4, untouched the longest · Last revised 41 days ago") or "Juz 4 not revised yet",
+  Gaps' "1 gap in 30 days · usually every day" (before, "… you usually revise every day"); where one still wraps (an SE, a long
+  "since"), "every day" and "41 days" go down whole, never "day" alone. So the words
   are short and the rest is the grey line's or the section's page: Consistency "7" "of 7 days" (since when is on its page;
   before, "of the last 7 days · 8 of 9 since 19 November"), Gaps "Today" "revised" or "6" "days away", in whole weeks, months
   or years from 2 weeks (before, "you revised, after a 12-day gap" and "Over 3 weeks" "since your last revision, on 24 Oct").

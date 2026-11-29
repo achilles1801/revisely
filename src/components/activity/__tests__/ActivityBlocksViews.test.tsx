@@ -217,7 +217,7 @@ describe('the Activity calendar (gap audit §3)', () => {
       atScale(1);
       render(<ActivityBlocksViews {...props} />);
       await screen.findByTestId('calendar-totals');
-      expect(flat(screen.getByTestId('calendar-total-memorized').props.style)).toMatchObject({ flex: 1 });
+      expect(flat(screen.getByTestId('calendar-total-memorized').props.style)).toMatchObject({ flexGrow: 1, flexBasis: 'auto' });
     });
 
     it('a day’s number shrinks inside its disc rather than spill out', async () => {

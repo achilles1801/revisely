@@ -40,6 +40,17 @@ const MAX_SCALE = 1.4;
 
 /** From this text size the four totals go two by two: four in a row ran off the edge at the largest text. */
 const TOTALS_TWO_BY_TWO = 1.2;
+/**
+ * The room four in a row need between them at the usual text size (a month's most: +99 pages, 59 h 59 min), each column as
+ * wide as its own words: four equal columns drew "Memorized" smaller than the other three on an SE (Nov 29 2026). With less
+ * they go two by two.
+ */
+export const TOTALS_FOUR_ROOM = 304;
+export const TOTALS_PAD = 16;
+export const TOTALS_GAP = 8;
+/** Whether the totals go two by two on a screen `width` wide at this text size. */
+export const totalsTwoByTwo = (width: number, fontScale: number): boolean =>
+  fontScale >= TOTALS_TWO_BY_TWO || (width - 2 * TOTALS_PAD - 3 * TOTALS_GAP) / Math.max(1, Math.min(fontScale, MAX_SCALE)) < TOTALS_FOUR_ROOM;
 
 /** From this text size Today and the arrows take a line of their own under the title and its chip. */
 const HEADER_WRAPS = 1.2;
@@ -142,7 +153,7 @@ export function CalendarMonth({
 }) {
   const { palette } = useTheme();
   const journalDesign = useJournalDesign();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width: windowWidth } = useWindowDimensions();
   const [spanMenu, setSpanMenu] = useState(false);
   const band = useGapBand(gap);
   // The grid's inner width: where each day's disc sits, for the band.
@@ -258,7 +269,7 @@ export function CalendarMonth({
 
   // The sections under the header, in the user's order, those hidden left out (ACT-29): the header (the month or
   // week, Week | Month, Today and the arrows) stays on top, since everything below follows it.
-  // Totals (the month): four equal columns (icon and label, then the value); two by two at large text.
+  // Totals (the month): four columns (icon and label, then the value), each as wide as its words; two by two with no room.
   const totals =
     span === 'month' ? (
       <View style={styles.totals} testID="calendar-totals">
@@ -268,7 +279,7 @@ export function CalendarMonth({
           { icon: 'book-outline' as const, label: t('activity.day.read'), value: data.waiting ? '' : readMinutes > 0 ? formatMinutesLong(readMinutes) : t('activity.calendar.zeroMin') },
           { icon: 'document-text-outline' as const, label: t('activity.day.notes'), value: formatNumber(noteDays) },
         ].map((t) => (
-          <Total key={t.label} {...t} twoByTwo={fontScale >= TOTALS_TWO_BY_TWO} />
+          <Total key={t.label} {...t} twoByTwo={totalsTwoByTwo(windowWidth, fontScale)} />
         ))}
       </View>
     ) : null;
@@ -789,8 +800,8 @@ const styles = StyleSheet.create({
   monthTitle: { flexShrink: 1, fontSize: 20, lineHeight: 24, fontWeight: '700' },
   nav: { flexShrink: 0, marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 18 },
   chevrons: { flexShrink: 0, flexDirection: 'row', gap: 22 },
-  totals: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 10, paddingHorizontal: 16, paddingTop: 4 },
-  total: { flex: 1 },
+  totals: { flexDirection: 'row', flexWrap: 'wrap', columnGap: TOTALS_GAP, rowGap: 10, paddingHorizontal: TOTALS_PAD, paddingTop: 4 },
+  total: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
   totalHalf: { flexBasis: '40%', flexGrow: 1 },
   totalLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   totalLabelText: { flexShrink: 1 },
