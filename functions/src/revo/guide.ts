@@ -625,6 +625,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'READ-3': 'layout: the player’s Play and the mic are one colour; nothing to do',
   'TAB-3': 'layout: coming back from a pushed screen moves nothing on the screen beneath, and the tab bar and Revo’s button are there at once; nothing for Revo to explain',
   'ACT-32': 'layout: how the calendar’s preview words a day’s Revised figure; nothing for Revo to explain',
+  'READ-4': 'layout: the Read list’s rows at every text size; nothing for Revo to explain',
   'RECITE-25': 'layout: nothing a take shows covers the page; its bar, a shown take’s card and its Undo sit under it; nothing for Revo to explain',
   'LINK-1': 'layout: where a link opens (the app’s own browser, else the phone’s, else its address to copy); the links themselves are in the guide',
   'SYNC-4': 'timing: a new account loads with no relaunch; nothing to do',
