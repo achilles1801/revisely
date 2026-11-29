@@ -14,10 +14,22 @@ export const LEARN_SURAHS_SIDES = 2 * layoutV2.gutter + (24 + 8) + 2 * 8 + 8 + 5
 
 /**
  * "Learn new surahs" (BEGIN-11): Settings → Revision, for accounts that started on the beginner path. Its line says what
- * it does, or, with every surah on the path memorized, what it still adds (BEGIN-10).
+ * it does, or, with every surah on the path memorized, what it still adds, or, while off with as much memorized outside the
+ * path as it holds (`enough`), why (BEGIN-10).
  */
-export function LearnSurahsRow({ on, done, onChange }: { on: boolean; done: boolean; onChange: (on: boolean) => void }) {
+export function LearnSurahsRow({
+  on,
+  done,
+  enough,
+  onChange,
+}: {
+  on: boolean;
+  done: boolean;
+  enough: boolean;
+  onChange: (on: boolean) => void;
+}) {
   const { palette } = useTheme();
+  const line = done ? t('beginner.setting.lineDone') : enough && !on ? t('beginner.setting.lineEnough') : t('beginner.setting.line');
   return (
     <View style={styles.row} testID="learn-surahs-row">
       <SettingIcon name="school-outline" />
@@ -26,7 +38,7 @@ export function LearnSurahsRow({ on, done, onChange }: { on: boolean; done: bool
           {t('beginner.setting.title')}
         </Text>
         <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={LEARN_SURAHS_MAX_SCALE} testID="learn-surahs-line">
-          {done ? t('beginner.setting.lineDone') : t('beginner.setting.line')}
+          {line}
         </Text>
       </View>
       <SettingSwitch value={on} onValueChange={onChange} accessibilityLabel={t('beginner.setting.title')} testID="learn-surahs-switch" />

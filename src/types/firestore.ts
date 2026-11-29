@@ -196,8 +196,8 @@ export interface FirestoreUser {
   whatsNewSeen?: string;
   /** The path setup put the account on (PATH-1): 'beginner' (Revisely Dev); absent: today's path. */
   path?: 'beginner' | 'hafiz' | null;
-  /** A beginner's Home turned on or off in Settings (BEGIN-11); absent or null: on until the path is done (BEGIN-10). */
-  beginnerHome?: boolean | null;
+  /** A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11); absent or null: the path's. */
+  beginnerHome?: 'on' | 'off' | 'switched' | null;
   /** Pages carried into one revision day (see User.carryOver). */
   /** Who put the pages there: 'insights' for "Revise these first tomorrow" (absent: the schedule's own). */
   carryOver?: {
@@ -268,8 +268,8 @@ export interface UpdateUserInput {
   whatsNewSeen?: string;
   /** The path setup put the account on (PATH-1): 'beginner' (Revisely Dev); absent: today's path. */
   path?: 'beginner' | 'hafiz' | null;
-  /** A beginner's Home turned on or off in Settings (BEGIN-11); absent or null: on until the path is done (BEGIN-10). */
-  beginnerHome?: boolean | null;
+  /** A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11); absent or null: the path's. */
+  beginnerHome?: 'on' | 'off' | 'switched' | null;
   /** Who put the pages there: 'insights' for "Revise these first tomorrow" (absent: the schedule's own). */
   carryOver?: {
     day: string;

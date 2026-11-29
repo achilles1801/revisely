@@ -155,7 +155,7 @@ describe('Revo’s guide names what the app has', () => {
     // Nov 28 2026: 17,000, for PATH-1 and BEGIN-1 to BEGIN-8 (the beginner path and Learn, ~500 characters in two lines),
     // at about 16,980; about $0.00001 a question cached.
     // Nov 29 2026: 17,300, for BEGIN-10 and BEGIN-11 (the beginner's Home switching off, "Learn new surahs"; one line of
-    // ~190 characters), at about 17,190; about $0.000005 a question cached.
+    // ~280 characters), at 17,278; about $0.00001 a question cached.
     expect(DEV_GUIDE.length).toBeLessThan(17_300);
     expect(DEV_GUIDE).not.toMatch(/\b[A-Z]+-\d+\b/);
   });

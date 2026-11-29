@@ -133,28 +133,42 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
 - **BEGIN-8.** (Revisely Dev) "I can recite it" memorizes the surah by the ayah (MEM-1) and logs it on today, then
   Learned: "Al-Kawthar is memorized", how many surahs they know, how far along the path, and the next surah on it, which
   opens Learn on that one; with the path done, "That's every surah on the path. Home now shows just your revision. To
-  change that, turn on "Learn new surahs" in Settings → Revision." (BEGIN-10), or, with it turned on after the path was
-  done, "That's every surah on the path. Keep revising them." "Done" returns Home, where it is revised with the rest
-  (MEM-4). Learning isn't revising: the day and the streak still count revision alone (USER-2).
-- **BEGIN-10.** (Revisely Dev) A beginner's Home lasts until every surah on the path is memorized (Majd, Nov 29 2026:
-  "they should switch automatically"): with all 38 (however they were memorized: Learn, Your surahs, setup or the
-  memorized editor), the account's Home is today's ring and lines, with no Learn next, no "about 4 min", no meaning under
-  today's ayah and no "Learned another surah? Add it". Unmemorize one, and the beginner's Home comes back, unless
-  "Learn new surahs" says otherwise (BEGIN-11). Nothing else changes: the revision, what is memorized, the plan, the
-  log and the streak stay as they were.
-- **BEGIN-11.** (Revisely Dev) Settings → Revision starts with "Learn new surahs" ("Home suggests the next short surah to
-  learn, with each ayah's meaning."; with the path done, "You've learned every surah on the path. Turned on, Home also
-  shows how long today takes and the meaning of today's ayah."; the Arabic lines leave the meaning out, as Home and Learn
-  show one in English only, BEGIN-4), for accounts that started on the beginner path and for no one else (Majd: "only
-  beginners should see the settings switch"). Its words grow to 1.6×, so the whole row shows on an
-  SE at the largest text. It shows on while their Home is a beginner's and stays
-  there once off, by them or by BEGIN-10, so it is never one-way. Turning it off asks first: "Turn off "Learn new
-  surahs"?", "Home will show just your revision. Your surahs, plan and history stay as they are. You can turn it back
-  on here, in Settings → Revision.", Cancel or Turn off; then Home is today's. Turning it on brings the beginner's Home
-  back at once; turned on before the path is done it still goes by itself at the last surah (BEGIN-10), turned on after,
-  it stays. Either way only Home changes: the revision, what is memorized, the plan, the log and the streak never do.
-  Its name (Majd: "i think learn new surahs is closest to what it actually does") is one string
-  (`beginner.setting.title`), and the app never says "beginner". Setting up again starts it afresh, left to the path.
+  change that, turn on "Learn new surahs" in Settings → Revision." when Home switches with it (BEGIN-10), else (it had
+  switched before, or was turned on or off in Settings) "That's every surah on the path. Keep revising them." "Done"
+  returns Home, where it is revised with the rest (MEM-4). Learning isn't revising: the day and the streak still count
+  revision alone (USER-2).
+- **BEGIN-10.** (Revisely Dev) A beginner's Home lasts until the path is finished, one of two ways (Majd, Nov 29 2026:
+  "they should switch automatically"); the account's Home is then today's ring and lines, with no Learn next, no "about
+  4 min", no meaning under today's ayah and no "Learned another surah? Add it":
+  - every surah on the path is memorized, all 38, however they were (Learn, Your surahs, setup, the memorized editor);
+  - or as much is memorized outside the path as the whole path holds (Majd, of someone with far more memorized but not all
+    38: "switch to normal home"): pages by their share (MEM-2), the 38 surahs' own 24, computed from the path. Only what
+    is outside the 38 counts, never a total: the path's own surahs would use the total up, and someone learning it who
+    also knows Ya-Sin and Al-Mulk (8.2 pages) would lose Learn next with 7 surahs left, Al-Kahf (11.3) with 11. Counted
+    outside, all three together (19.5 pages) keep it to the last of the 38, Al-Baqarah (48) ends it at once, and a surah
+    on the path never does until it's the last.
+  - It switches once and stays switched: unmemorizing a surah, or anything else that leaves less memorized, doesn't bring
+    the beginner's Home back (Majd, of all 38 done and one unmarked: "stay on normal home"). Only "Learn new surahs" does
+    (BEGIN-11), and turned back on after it switched it is never switched off by itself again, either way.
+  - Someone already past it when they choose the beginner's answer in setup goes straight to today's Home: no beginner's
+    Home first, and no path-done words, which only Learn's last surah shows (BEGIN-8). Settings says why (BEGIN-11).
+  - Nothing else changes: the revision, what is memorized, the plan, the log and the streak stay as they were.
+- **BEGIN-11.** (Revisely Dev) Settings → Revision starts with "Learn new surahs", for accounts that started on the
+  beginner path and for no one else (Majd: "only beginners should see the settings switch"). Its line says what it does:
+  "Home suggests the next short surah to learn, with each ayah's meaning."; with the path done, "You've learned every
+  surah on the path. Turned on, Home also shows how long today takes and the meaning of today's ayah."; while off with
+  BEGIN-10's amount memorized outside the path, "You already know as much as all the short surahs together. Turned on,
+  Home suggests the next one to learn, with each ayah's meaning." The Arabic lines leave the meaning out, as Home and
+  Learn show one in English only (BEGIN-4). Its words grow to 1.6×, so the whole row shows on an SE at the largest text.
+  - It shows on while their Home is a beginner's and stays there once off, by them or by BEGIN-10, so it is never one-way.
+  - Turning it off asks first: "Turn off "Learn new surahs"?", "Home will show just your revision. Your surahs, plan and
+    history stay as they are. You can turn it back on here, in Settings → Revision.", Cancel or Turn off; then Home is
+    today's. Turning it on brings the beginner's Home back at once.
+  - Their own choice wins: turned on after Home switched by itself, or with the path finished, it stays, whatever is
+    memorized or unmemorized after. Turned off and on before that, it still switches by itself once (BEGIN-10).
+  - Either way only Home changes: the revision, what is memorized, the plan, the log and the streak never do.
+  - Its name (Majd: "i think learn new surahs is closest to what it actually does") is one string
+    (`beginner.setting.title`), and the app never says "beginner". Setting up again starts it afresh, left to the path.
 - Every screen of the beginner path keeps its words whole on an iPhone SE and a Pro Max, at the largest text, in light,
   dark and Arabic: surah names wrap and never clip or push the Arabic name off the row.
 

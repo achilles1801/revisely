@@ -4,7 +4,7 @@
 import { useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { knownSurahs } from '../lib/beginner/surahs';
-import { beginnerHomeOn, beginnerPathDone, startedOnBeginnerPath } from '../lib/paths';
+import { beginnerHomeOn, beginnerPathDone, pathFinished, startedOnBeginnerPath } from '../lib/paths';
 
 const NO_SURAHS: ReadonlySet<number> = new Set();
 
@@ -15,6 +15,8 @@ export interface BeginnerHome {
   on: boolean;
   /** Every surah on the path is memorized. */
   done: boolean;
+  /** Where it goes by itself (BEGIN-10): done, or as much memorized outside the path as it holds. */
+  finished: boolean;
   /** The surahs memorized whole; read only for an account that started on the path (empty for everyone else). */
   known: ReadonlySet<number>;
 }
@@ -23,5 +25,6 @@ export function useBeginnerHome(): BeginnerHome {
   const { user, pages } = useApp();
   const started = startedOnBeginnerPath(user);
   const known = useMemo(() => (started ? knownSurahs(pages) : NO_SURAHS), [started, pages]);
-  return { started, on: beginnerHomeOn(user, known), done: started && beginnerPathDone(known), known };
+  const finished = useMemo(() => started && pathFinished(pages, known), [started, pages, known]);
+  return { started, on: beginnerHomeOn(user, finished), done: started && beginnerPathDone(known), finished, known };
 }

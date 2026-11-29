@@ -1,29 +1,12 @@
 # Puts the flow's account on the beginner path with all of it but An-Naba memorized (scripts/seed-beginner.js), and its
-# Home drawn as a beginner's: a relaunch, then the links that Revisely Dev has on (Home's ring, the beginner path, and
-# Home v3, whose change redraws Home; in memory, so after the relaunch). Ends on Home with Learn next on An-Naba in view.
+# Home drawn as a beginner's (beginner-open.yaml). Ends on Home with Learn next on An-Naba in view.
 appId: com.revisionbuddy.app
 ---
 # What the app holds goes out first: a change sent after the seed would go over it (app-sent.yaml).
 - runFlow: app-sent.yaml
 - runScript:
     file: ../scripts/seed-beginner.js
-- runFlow: relaunch.yaml
-- openLink:
-    link: revisely://e2e/home-ring?on=1
-    optional: true
-- runFlow: open-link-prompt.yaml
-- openLink:
-    link: revisely://e2e/beginner-path?on=1
-    optional: true
-- runFlow: open-link-prompt.yaml
-- openLink:
-    link: revisely://e2e/home-v3?on=1
-    optional: true
-- runFlow: open-link-prompt.yaml
-- extendedWaitUntil:
-    visible:
-      id: today-post
-    timeout: 30000
+- runFlow: beginner-open.yaml
 - scrollUntilVisible:
     element:
       id: learn-next-name

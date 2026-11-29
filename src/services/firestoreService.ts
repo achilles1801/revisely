@@ -357,7 +357,7 @@ export function userUpdateFields(updates: UpdateUserInput): Record<string, unkno
     'reciter',
     // The path setup put the account on (PATH-1); null clears it.
     'path',
-    // A beginner's Home turned on or off in Settings (BEGIN-11); null gives it back to the path.
+    // A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11); null: the path's own.
     'beginnerHome',
   ] as const;
   for (const k of keys) {

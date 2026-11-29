@@ -47,20 +47,22 @@ function lines(lang: 'en' | 'ar', text: string, kind: 'body' | 'meta', room: num
 const TEXTS: { lang: 'en' | 'ar'; title: string; line: string }[] = [
   { lang: 'en', title: t('beginner.setting.title'), line: t('beginner.setting.line') },
   { lang: 'en', title: t('beginner.setting.title'), line: t('beginner.setting.lineDone') },
+  { lang: 'en', title: t('beginner.setting.title'), line: t('beginner.setting.lineEnough') },
   { lang: 'ar', title: AR.title, line: AR.line },
   { lang: 'ar', title: AR.title, line: AR.lineDone },
+  { lang: 'ar', title: AR.title, line: AR.lineEnough },
 ];
 
 describe('[BEGIN-11] Learn new surahs says only what its language shows', () => {
-  it('in Arabic, where Home and Learn show no meaning (BEGIN-4, BEGIN-7: English only), neither line promises one', () => {
-    for (const words of [AR.line, AR.lineDone]) expect(words).not.toMatch(/معنى|معاني/);
-    for (const key of ['beginner.setting.line', 'beginner.setting.lineDone'] as const) expect(t(key)).toContain('meaning');
+  it('in Arabic, where Home and Learn show no meaning (BEGIN-4, BEGIN-7: English only), no line promises one', () => {
+    for (const words of [AR.line, AR.lineDone, AR.lineEnough]) expect(words).not.toMatch(/معنى|معاني/);
+    for (const key of ['beginner.setting.line', 'beginner.setting.lineDone', 'beginner.setting.lineEnough'] as const) expect(t(key)).toContain('meaning');
   });
 });
 
 describe('[BEGIN-11] Learn new surahs fits at the largest text', () => {
   it('its words grow only so far', () => {
-    render(<LearnSurahsRow on done={false} onChange={() => undefined} />);
+    render(<LearnSurahsRow on done={false} enough={false} onChange={() => undefined} />);
     for (const id of ['learn-surahs-title', 'learn-surahs-line']) {
       expect(screen.getByTestId(id).props.maxFontSizeMultiplier).toBe(LEARN_SURAHS_MAX_SCALE);
       expect(screen.getByTestId(id).props.numberOfLines).toBeUndefined();
@@ -79,14 +81,24 @@ describe('[BEGIN-11] Learn new surahs fits at the largest text', () => {
 
   it('says what it does, and with the path done what it still adds; the switch reports the choice', () => {
     const onChange = jest.fn();
-    const { rerender } = render(<LearnSurahsRow on done={false} onChange={onChange} />);
+    const { rerender } = render(<LearnSurahsRow on done={false} enough={false} onChange={onChange} />);
     expect(screen.getByTestId('learn-surahs-line').props.children).toBe('Home suggests the next short surah to learn, with each ayah’s meaning.');
     fireEvent(screen.getByTestId('learn-surahs-switch'), 'valueChange', false);
     expect(onChange).toHaveBeenCalledWith(false);
-    rerender(<LearnSurahsRow on={false} done onChange={onChange} />);
+    rerender(<LearnSurahsRow on={false} done enough onChange={onChange} />);
     expect(screen.getByTestId('learn-surahs-line').props.children).toBe(
       'You’ve learned every surah on the path. Turned on, Home also shows how long today takes and the meaning of today’s ayah.',
     );
     expect(screen.getByTestId('learn-surahs-switch').props.value).toBe(false);
+  });
+
+  it('[BEGIN-10] off with as much memorized outside the path as it holds, it says why; turned on, what it does', () => {
+    const line = () => screen.getByTestId('learn-surahs-line').props.children;
+    const { rerender } = render(<LearnSurahsRow on={false} done={false} enough onChange={() => undefined} />);
+    expect(line()).toBe('You already know as much as all the short surahs together. Turned on, Home suggests the next one to learn, with each ayah’s meaning.');
+    rerender(<LearnSurahsRow on done={false} enough onChange={() => undefined} />);
+    expect(line()).toBe('Home suggests the next short surah to learn, with each ayah’s meaning.');
+    rerender(<LearnSurahsRow on={false} done={false} enough={false} onChange={() => undefined} />);
+    expect(line()).toBe('Home suggests the next short surah to learn, with each ayah’s meaning.');
   });
 });

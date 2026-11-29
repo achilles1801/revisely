@@ -1,7 +1,8 @@
 # "Learn new surahs" (BEGIN-10, BEGIN-11), one pass in the theme on show, from the beginner's Home with An-Naba left
 # (beginner-seeded.yaml): the Home, Settings → Revision's switch on and the question turning it off asks (Cancel), Learn
 # on An-Naba to Learned's path-done words, today's Home, the switch off with the path done, and the beginner's Home back
-# when it's turned on.
+# when it's turned on. Then the other way there (BEGIN-10): Al-Baqarah known with An-Naba left, the switch off and why, and
+# today's Home.
 #   env THEME: light or dark
 appId: com.revisionbuddy.app
 ---
@@ -137,3 +138,39 @@ appId: com.revisionbuddy.app
     file: shot.yaml
     env:
       NAME: 29-learn-home-on-done-${THEME}
+# An-Naba unmemorized and Al-Baqarah memorized, the account left to the path again. Settings first: its line says so only
+# once what the server holds is in (the phone's copy is still the path done, turned on).
+- runFlow: app-sent.yaml
+- runScript:
+    file: ../scripts/seed-beginner.js
+    env:
+      BESIDES: "1"
+- runFlow: beginner-open.yaml
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: open-settings
+      OPENS: back
+- runFlow:
+    file: settings-row.yaml
+    env:
+      PAGE: revision
+      ROW: learn-surahs-switch
+- extendedWaitUntil:
+    visible:
+      id: learn-surahs-line
+      text: "You already know as much as all the short surahs together.*"
+    timeout: 30000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-settings-besides-${THEME}
+- runFlow: back-home.yaml
+- tapOn:
+    id: tab-Home
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-home-besides-${THEME}
