@@ -12,7 +12,7 @@ import {
   buildInitialPendingSurahsForJourney,
 } from '../../lib/memorizationChanges';
 import { logger } from '../../lib/logger';
-import { beginnerPathEnabled } from '../../lib/release/beginnerPath';
+import { beginnerPathEnabled, useBeginnerPathLink } from '../../lib/release/beginnerPath';
 import { TOTAL_QURAN_PAGES } from '../../types/firestore';
 import { t } from '../../i18n';
 import { useOnboardingAccess } from './onboardingAccess';
@@ -30,6 +30,7 @@ export default function JourneySelectScreen() {
   const { user, pages, updatePages, saveUser } = useOnboardingAccess();
   const [savingAll, setSavingAll] = useState(false);
   const inFlight = useRef(false);
+  useBeginnerPathLink();
 
   useEffect(() => {
     if (!savingAll || inFlight.current || pages.length < TOTAL_QURAN_PAGES) return;

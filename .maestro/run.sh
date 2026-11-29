@@ -12,7 +12,7 @@
 #
 # Environment:
 #   E2E_DEVICE         simulator UDID / adb serial (default: the one booted device)
-#   E2E_IPHONE         which iPhone the simulator is, pro or se (default pro); flows read it as E2E_IPHONE
+#   E2E_IPHONE         which iPhone the simulator is, pro, se or promax (default pro); flows read it as E2E_IPHONE
 #   E2E_AUTH_URL       the Auth emulator as this computer sees it (http://127.0.0.1:9099)
 #   E2E_FIRESTORE_URL  the Firestore emulator (http://127.0.0.1:8080)
 #   E2E_FUNCTIONS_URL  the functions emulator (http://127.0.0.1:5001)

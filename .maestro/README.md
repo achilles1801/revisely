@@ -155,7 +155,10 @@ Before Nov 7 2026 nothing did: Activity screens that didn't match the approved m
   small screens without the Mac's one simulator. Use `gh workflow run e2e.yml -f platform=ios -f device=se`
   (add `-f flows='12-*'` for some flows). Its screenshots are kept in the screens artifact but not compared,
   since the baselines are the Pro's size. CI and nightly runs always use the Pro. Flows see which iPhone
-  it is as `E2E_IPHONE` (`pro` or `se`), for the steps an SE needs done another way (`revo-close.yaml`).
+  it is as `E2E_IPHONE` (`pro`, `se` or `promax`), for the steps an SE needs done another way (`revo-close.yaml`).
+- **On a Pro Max, or at the largest text** (Nov 28 2026): `-f device=promax` boots a Pro Max (Majd's phone's size),
+  and `-f text=largest` sets the Simulator's text to Dynamic Type's largest (AX5) before the app starts. Their
+  screenshots are kept and not compared, as an SE's are.
 - **Normalised** before comparing or approving (`lib.mjs`): the status bar cropped, what still
   varies between runs masked (pink), and halved (each pixel the mean of 2×2), which keeps a
   baseline at 40–160 KB. The masks (`screens.mjs`, in the raw capture's pixels):

@@ -84,11 +84,22 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   is never on it and its Home, plan and document are as they were. Setting up again with today's answers takes a
   beginner off it. The store app keeps two answers.
 - **BEGIN-1.** (Revisely Dev) The beginner path asks four questions: how much is memorized, which surahs, when the day
-  starts and a daily reminder. "Which surahs do you know?" lists Al-Fatihah, then An-Nas back to An-Naba, each with its
-  ayahs; none chosen is fine ("None yet? That's fine. You'll start with Al-Fatihah."), and Continue always goes on,
-  waiting only for a chosen surah's pages to load (as ONBOARD-1). The surahs chosen are memorized by the ayah (MEM-1),
-  not logged, and the plan is 10 pages a day. "Know a whole juz (one of the Quran's 30 parts)? Choose by juz" goes to
-  today's juz grid, which is today's path. The last answer saves the plan and the beginner's path, and setup is done.
+  starts and a daily reminder. "Which surahs do you know?" ("Tick the ones you can recite. Most people start with these.")
+  lists Al-Fatihah, then An-Nas back to Al-Fil, each with its ayahs, and nothing past them (Majd, Nov 28 2026: "it should
+  only show fatiha->fil with an option at the bottom mentioning if they wanna choose something else or if they don't know
+  any to just continue"). With nothing chosen the line under it is "Know another surah? Choose from all 114" and the
+  button "I don't know any yet", which goes on all the same; with something chosen, "3 surahs chosen · Choose another" and
+  "Continue", which waits only for a chosen ayah's page to load (as ONBOARD-1). What is chosen is memorized by the ayah
+  (MEM-1), not logged, and the plan is 10 pages a day. The last answer saves the plan and the beginner's path, and setup
+  is done.
+- **BEGIN-9.** (Revisely Dev) "Choose from all 114" (or "Choose another") opens the classic memorization picker, the
+  store app's surahs, juz and hizb, on the same choice (Majd, Nov 28 2026: "if they choose choose from something else then
+  it should show them the classic memorization picker thing since maybe they just know random stuff"). It marks by the
+  ayah here: a surah ticked in either list shows ticked in the other, and taken off in either is off in both; a surah that
+  shares its page (An-Nas, Al-Falaq and Al-Ikhlas on the last page) marks itself alone; a juz or a page marks every ayah
+  on it. "Done" returns to the list, where what it chose beyond the eleven is listed under "Also chosen" (a part of a
+  surah as "141 of 286 ayahs"), and stays listed, ticked or not, until the picker next closes. All of it counts and saves
+  as the list's ticks do.
 - **BEGIN-2.** (Revisely Dev) A beginner's Home with nothing memorized is the ring dashed with "Start here", "Start with
   Al-Fatihah", "Listen to it ayah by ayah, with its meaning. Mark it once you know it.", and "Learn Al-Fatihah", which
   opens Learn on it (BEGIN-7). Under it, "Know some surahs already? Mark them" opens Your surahs (BEGIN-5). Never

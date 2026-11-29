@@ -7,7 +7,7 @@ import { StyleSheet, Text } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { textWidth } from '../../../../jest/textWidth';
 import { paletteV2 } from '../../../theme/v2';
-import { BEGINNER_SURAHS } from '../../../lib/beginner/surahs';
+import { BEGINNER_SURAHS, PICKER_SURAHS } from '../../../lib/beginner/surahs';
 import { surahNameIn } from '../../../lib/passages';
 import { t } from '../../../i18n';
 import { ShortSurahList, SURAH_CHECK, SURAH_ROW_MAX_SCALE } from '../ShortSurahList';
@@ -31,6 +31,12 @@ const RING_PAD = 24;
 const RING_LINES = 2;
 const RING_MIN_SCALE = 0.7;
 const RING_MAX_SCALE = 1.6;
+
+/** A row's text, whole, as one string. */
+const flat = (el: { props: { children?: unknown } }): string => {
+  const kids = el.props.children;
+  return (Array.isArray(kids) ? kids : [kids]).map((k) => (typeof k === 'string' || typeof k === 'number' ? String(k) : '')).join('');
+};
 
 /** A body line (15pt) from the 13pt widths: an upper bound, as the table errs wide. */
 const bodyWidth = (s: string) => textWidth(s, 'meta@13') * (15 / 13);
@@ -73,10 +79,58 @@ describe('[BEGIN-1] a surah’s row on an SE and a Pro Max, up to the largest te
   });
 
   it('none, one, a few and all ticked: the count says so', () => {
-    expect(t('beginner.surahs.none', { surah: surahNameIn(1) })).toBe('None yet? That’s fine. You’ll start with Al-Fatihah.');
+    expect(t('beginner.surahs.noneYet')).toBe('I don’t know any yet');
     expect(t('beginner.surahs.chosen', { count: 1 })).toBe('1 surah chosen');
     expect(t('beginner.surahs.chosen', { count: 7 })).toBe('7 surahs chosen');
-    expect(t('beginner.surahs.chosen', { count: 38 })).toBe('38 surahs chosen');
+    expect(t('beginner.surahs.chosen', { count: 11 })).toBe('11 surahs chosen');
+    expect(t('beginner.surahs.chosen', { count: 114 })).toBe('114 surahs chosen');
+  });
+});
+
+describe('[BEGIN-1] [BEGIN-9] setup’s list: the eleven, a part of a surah, and its foot on an SE at the largest text', () => {
+  it('Al-Fatihah, then An-Nas back to Al-Fil: eleven, and nothing past them', () => {
+    expect(PICKER_SURAHS).toEqual([1, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105]);
+    render(<ShortSurahList surahs={PICKER_SURAHS} chosen={new Set()} onToggle={() => undefined} testID="row" />);
+    expect(screen.getByTestId('row-105')).toBeTruthy();
+    expect(screen.queryByTestId('row-104')).toBeNull();
+    expect(screen.queryByTestId('row-78')).toBeNull();
+  });
+
+  it('a surah partly chosen says how much, with a part mark, and reads as mixed; a whole one as checked', () => {
+    render(
+      <ShortSurahList surahs={[2, 67]} chosen={new Set([67])} partial={new Map([[2, 141]])} onToggle={() => undefined} testID="also" />,
+    );
+    expect(flat(screen.getByTestId('also-2-count'))).toBe('141 of 286 ayahs');
+    expect(screen.getByTestId('also-2').props.accessibilityState).toMatchObject({ checked: 'mixed' });
+    expect(screen.getByTestId('also-2').props.accessibilityLabel).toBe('Al-Baqarah, 141 of 286 ayahs');
+    expect(flat(screen.getByTestId('also-67-count'))).toBe('30 ayahs');
+    expect(screen.getByTestId('also-67').props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getAllByText('remove')).toHaveLength(1);
+    // The longest count fits one line beside its check on an SE at the usual size; larger, it wraps (never held to a line).
+    const room = SE - 2 * GUTTER - SURAH_CHECK - 2 * GAP - 90;
+    expect(textWidth(t('beginner.surahs.someAyahs', { n: '285', count: 286 }), 'meta@13')).toBeLessThanOrEqual(room);
+    expect(screen.getByTestId('also-2-count').props.numberOfLines).toBeUndefined();
+  });
+
+  it('the button’s words fit its width on an SE at its largest text, both ways', () => {
+    // A full-width button (PillButton lg): the screen's gutters and its own padding; its text grows to 1.4 at most. Its
+    // words are 15pt semibold: measured as 17pt, an upper bound.
+    const room = SE - 2 * GUTTER - 2 * 20;
+    for (const label of [t('beginner.surahs.noneYet'), t('onboarding.continue')]) {
+      expect({ label, fits: textWidth(label, 'title@17', 1.4) <= room }).toEqual({ label, fits: true });
+    }
+  });
+
+  it('the line under the list wraps and never clips, its action held together', () => {
+    // At most two lines at the largest text on an SE, the action whole on one of them.
+    const room = SE - 2 * GUTTER;
+    const action = t('beginner.surahs.more', { n: '114' });
+    expect(action).toBe('Choose from all 114');
+    expect(bodyWidth(action) * SURAH_ROW_MAX_SCALE).toBeLessThanOrEqual(room);
+    expect(bodyWidth(`${t('beginner.surahs.moreLead')} ${action}`) * SURAH_ROW_MAX_SCALE).toBeLessThanOrEqual(2 * room);
+    expect(bodyWidth(`${t('beginner.surahs.chosen', { count: 114 })} · ${t('beginner.surahs.another')}`) * SURAH_ROW_MAX_SCALE).toBeLessThanOrEqual(
+      2 * room,
+    );
   });
 });
 

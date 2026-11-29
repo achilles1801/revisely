@@ -6,19 +6,30 @@ export const beginner = {
     title: 'None yet, or a few surahs',
     detail: 'Start with the short surahs you pray with',
   },
-  /** The beginner's second question (BEGIN-1). */
+  /** The beginner's second question (BEGIN-1), and the classic picker it opens (BEGIN-9). */
   surahs: {
     title: 'Which surahs do you know?',
-    subtitle: 'None yet is fine. Most people start with these.',
+    subtitle: 'Tick the ones you can recite. Most people start with these.',
     ayahs_one: '{{count}} ayah',
     ayahs_other: '{{count}} ayahs',
+    /** A surah partly chosen (a juz's part of it): "40 of 286 ayahs". */
+    someAyahs_one: '{{n}} of {{count}} ayah',
+    someAyahs_other: '{{n}} of {{count}} ayahs',
     /** A row's VoiceOver name: "Al-Fatihah, 7 ayahs". */
     rowLabel: '{{surah}}, {{ayahs}}',
     chosen_one: '{{count}} surah chosen',
     chosen_other: '{{count}} surahs chosen',
-    none: 'None yet? That’s fine. You’ll start with {{surah}}.',
-    /** Leads to today's juz grid (and today's path): "juz" is explained where it first appears. */
-    byJuz: 'Know a whole juz (one of the Quran’s 30 parts)? Choose by juz',
+    /** What was chosen beyond the eleven (in the classic picker). */
+    also: 'Also chosen',
+    /** The button with nothing ticked: it goes on all the same. */
+    noneYet: 'I don’t know any yet',
+    /** Under the list with nothing chosen: "Know another surah? Choose from all 114". */
+    moreLead: 'Know another surah?',
+    more: 'Choose from all {{n}}',
+    /** After "3 surahs chosen ·". */
+    another: 'Choose another',
+    /** The classic picker's title. */
+    allTitle: 'All {{n}} surahs',
   },
   /** A beginner's Home (BEGIN-2, BEGIN-3). */
   home: {

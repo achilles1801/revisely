@@ -10,6 +10,13 @@ import type { PartialPages } from '../passages';
 /** Al-Fatihah, then An-Nas (114) back to An-Naba (78): 38 surahs. */
 export const BEGINNER_SURAHS: readonly number[] = [1, ...Array.from({ length: 114 - 78 + 1 }, (_, i) => 114 - i)];
 
+/**
+ * The surahs setup's "Which surahs do you know?" lists (BEGIN-1; Majd, Nov 28 2026: "it should only show fatiha->fil"):
+ * Al-Fatihah, then An-Nas back to Al-Fil, the eleven most people pray with. The rest of the path, and of the Quran, is
+ * "Choose from all 114" (BEGIN-9).
+ */
+export const PICKER_SURAHS: readonly number[] = [1, ...Array.from({ length: 114 - 105 + 1 }, (_, i) => 114 - i)];
+
 /** Every ayah of a surah, in order. */
 export function surahAyahs(sura: number): AyahKey[] {
   return Array.from({ length: ayahCount(sura) }, (_, i) => ayahKey(sura, i + 1));

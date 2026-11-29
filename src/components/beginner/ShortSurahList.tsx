@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
-import { currentLanguage, t } from '../../i18n';
+import { currentLanguage, formatNumber, t } from '../../i18n';
 import { ayahCount } from '../../lib/ayahKeys';
 import { BEGINNER_SURAHS } from '../../lib/beginner/surahs';
 import { surahNameIn } from '../../lib/passages';
@@ -16,28 +16,34 @@ export const SURAH_ROW_MAX_SCALE = 1.6;
 export const SURAH_CHECK = 26;
 const ARABIC_NAME = 18;
 
-function Check({ on, locked }: { on: boolean; locked: boolean }) {
+function Check({ on, part, locked }: { on: boolean; part: boolean; locked: boolean }) {
   const { palette } = useTheme();
-  if (!on) return <View style={[styles.check, { borderColor: palette.outline, borderWidth: 1.5 }]} />;
+  if (!on && !part) return <View style={[styles.check, { borderColor: palette.outline, borderWidth: 1.5 }]} />;
   return (
     <View style={[styles.check, { backgroundColor: locked ? palette.done : palette.primary }]}>
-      <Ionicons name="checkmark" size={16} color={palette.onPrimary} />
+      <Ionicons name={on ? 'checkmark' : 'remove'} size={16} color={palette.onPrimary} />
     </View>
   );
 }
 
 /**
- * The beginner path's surahs as a list to tick (BEGIN-1, BEGIN-5): Al-Fatihah, then An-Nas back to An-Naba, each with
- * its number of ayahs and, in English, its Arabic name. `locked`: surahs already memorized, shown ticked and not tappable
- * (taking one off is Memorized pages' work).
+ * Surahs as a list to tick (BEGIN-1, BEGIN-5, BEGIN-9): by default the beginner path's, Al-Fatihah then An-Nas back to
+ * An-Naba; setup's eleven, or what was chosen beyond them, with `surahs`. Each with its number of ayahs and, in English,
+ * its Arabic name. `locked`: surahs already memorized, shown ticked and not tappable (taking one off is Memorized pages'
+ * work). `partial`: surahs partly chosen (a juz's part of one, from the classic picker), with how many of their ayahs are,
+ * shown "40 of 286 ayahs" with a part mark.
  */
 export function ShortSurahList({
+  surahs = BEGINNER_SURAHS,
   chosen,
+  partial,
   locked,
   onToggle,
   testID = 'short-surahs',
 }: {
+  surahs?: readonly number[];
   chosen: ReadonlySet<number>;
+  partial?: ReadonlyMap<number, number>;
   locked?: ReadonlySet<number>;
   onToggle: (sura: number) => void;
   testID?: string;
@@ -46,11 +52,15 @@ export function ShortSurahList({
   const english = currentLanguage() !== 'ar';
   return (
     <View style={[styles.list, { borderTopColor: palette.separator }]} testID={testID}>
-      {BEGINNER_SURAHS.map((sura) => {
+      {surahs.map((sura) => {
         const isLocked = locked?.has(sura) ?? false;
         const on = isLocked || chosen.has(sura);
+        const part = !on ? partial?.get(sura) : undefined;
         const name = surahNameIn(sura);
-        const ayahs = t('beginner.surahs.ayahs', { count: ayahCount(sura) });
+        const ayahs =
+          part != null
+            ? t('beginner.surahs.someAyahs', { n: formatNumber(part), count: ayahCount(sura) })
+            : t('beginner.surahs.ayahs', { count: ayahCount(sura) });
         const label = t('beginner.surahs.rowLabel', { surah: name, ayahs });
         return (
           <Tap
@@ -59,16 +69,16 @@ export function ShortSurahList({
             disabled={isLocked}
             accessibilityRole="checkbox"
             accessibilityLabel={isLocked ? `${label}. ${t('beginner.yours.known')}` : label}
-            accessibilityState={{ checked: on, disabled: isLocked }}
+            accessibilityState={{ checked: part != null ? 'mixed' : on, disabled: isLocked }}
             style={[styles.row, { borderBottomColor: palette.separator }]}
             testID={`${testID}-${sura}`}
           >
-            <Check on={on} locked={isLocked} />
+            <Check on={on} part={part != null} locked={isLocked} />
             <View style={styles.text}>
               <Text style={[typeV2.barTitle, { color: palette.text }]} maxFontSizeMultiplier={SURAH_ROW_MAX_SCALE} testID={`${testID}-${sura}-name`}>
                 {name}
               </Text>
-              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={SURAH_ROW_MAX_SCALE}>
+              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={SURAH_ROW_MAX_SCALE} testID={`${testID}-${sura}-count`}>
                 {ayahs}
               </Text>
             </View>

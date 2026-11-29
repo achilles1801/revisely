@@ -9,7 +9,7 @@ import { handleRecordingsLink, installDemoRecordings } from './demoRecordings';
 import { handleVerseLink, installDemoTranslations } from './demoTranslations';
 import { flushE2ELog, installLog } from './log';
 import { handleNetworkLink, installNetwork } from './network';
-import { pinFreshTheme } from './theme';
+import { handleThemeLink, pinFreshTheme } from './theme';
 import { handleUpdateLink } from './updates';
 import { handleJournalDesignLink } from './journalDesign';
 import { handleHomeV3Link } from './homeV3';
@@ -17,6 +17,7 @@ import { handleInsightsPagesLink } from './insightsPages';
 import { handleMemorizedPickerLink } from './memorizedPicker';
 import { handleReciteLiveLink } from './reciteLive';
 import { handleVoiceSearchLink } from './voiceSearch';
+import { handleBeginnerPathLink } from './beginnerPath';
 
 let installed = false;
 let ready: Promise<void> = Promise.resolve();
@@ -33,6 +34,8 @@ function handle(url: string | null | undefined): void {
   if (handleInsightsPagesLink(url)) return;
   if (handleHomeV3Link(url)) return;
   if (handleVoiceSearchLink(url)) return;
+  if (handleBeginnerPathLink(url)) return;
+  if (handleThemeLink(url)) return;
   handleNetworkLink(url);
 }
 
