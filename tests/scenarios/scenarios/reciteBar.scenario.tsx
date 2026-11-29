@@ -31,7 +31,7 @@ jest.mock('../../../src/lib/reciteLive/socket', () => ({
 
 const say = (app: OpenApp, e: LiveEvent) => app.act(async () => mockChecker.onEvent?.(e));
 
-it('[RECITE-34] page hidden on an SE: the clock steps aside for the word said last; with the page shown it is back, and on a Pro Max it never goes', async () => {
+it('[RECITE-34] page hidden on an SE: the clock steps aside for the word said last; with the page shown it is back, and on a Pro Max it never goes; after Stop it never lies over the score', async () => {
   setZone(ZONES.kolkata);
   setNow('2026-11-29 20:00');
   const phone = new Phone();
@@ -102,6 +102,22 @@ it('[RECITE-34] page hidden on an SE: the clock steps aside for the word said la
     fireEvent.press(app.screen.getByTestId('recite-eye', all));
   });
   await laidOut(122, 43);
+  expect(clock()).toBe(true);
+
+  // Stop, on an SE with the page hidden: the result has the room, the clock doesn't lie over the score.
+  await app.act(async () => {
+    fireEvent.press(app.screen.getByTestId('recite-stop', all));
+  });
+  await say(app, { type: 'done', result: { v: 2, take: 't1', from: first, to: first + 7, secs: 20, marks: [], score: null, start: first } });
+  await app.until(() => app.screen.queryByTestId('recite-result', all) != null, 'the result in the bar');
+  await laidOut(104.5, 43.5);
+  await app.act(async () => {
+    fireEvent(app.screen.getByTestId('recite-measure', all), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 125, height: 18 } } });
+  });
+  expect(clock()).toBe(false);
+  expect(StyleSheet.flatten(app.screen.getByTestId('recite-result', all).props.style)).toMatchObject({ flexShrink: 1 });
+  // A Pro Max has room for both.
+  await laidOut(170, 31);
   expect(clock()).toBe(true);
   await app.close();
 });
