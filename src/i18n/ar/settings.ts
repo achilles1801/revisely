@@ -234,6 +234,7 @@ export const settings: NonNullable<ArStrings['settings']> = {
     spotTests: 'الاختبارات',
     testHowFar: 'إلى أين (بالصفحات)',
     testWhere: 'من أين',
+    testAll: 'كل ما حفظته',
     testProgress: 'إظهار التقدّم',
     testProgressSub: 'يمتلئ خط تحت العنوان كلما تقدّمت',
     premium: 'بريميوم',
@@ -258,7 +259,7 @@ export const settings: NonNullable<ArStrings['settings']> = {
     mistakeSound: 'صوت عند الخطأ',
     mistakeSoundSub: 'اهتزاز خفيف وصوت: نغمتان للكلمة الخاطئة، ونغمة واحدة للخطأ في الحركة أو الحرف',
     keep: 'ساعد في تحسين تحديد الأخطاء',
-    keepSub: 'تساعد تلاواتك ونتائجها في تدريبه. تُفحَص آليًا، ولا يستمع إليها أحد.',
+    keepSub: 'تساعد تلاواتك ونتائجها في تدريبه',
   },
   notifications: {
     enable: 'تذكيرات المراجعة',

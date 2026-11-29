@@ -14,6 +14,7 @@ import { Text } from 'react-native';
  * `tone="ink"` (Activity's tabs): the chosen pill is the text colour with a background label, and the
  * others are outlined. `hug`: each pill is as wide as its label, left-aligned (no flex). `compact`: 28
  * tall (a section's own control, e.g. Insights' 7 days | 30 days). `stretch`: ink pills share the row equally.
+ * `tone="accent"` (Settings' choices): drawn as ink's, the chosen pill in the accent, as Theme's and the switches are.
  */
 export function PillTabs<T extends string>({
   options,
@@ -32,14 +33,15 @@ export function PillTabs<T extends string>({
   /** Locks the choice (the value still shows); no press changes it. */
   disabled?: boolean;
   testID?: string;
-  tone?: 'primary' | 'ink';
+  tone?: 'primary' | 'ink' | 'accent';
   hug?: boolean;
   compact?: boolean;
   stretch?: boolean;
 }) {
   const haptics = useHaptics();
   const { palette } = useTheme();
-  if (tone === 'ink') {
+  if (tone === 'ink' || tone === 'accent') {
+    const chosen = tone === 'ink' ? { fill: palette.text, label: palette.bg } : { fill: palette.primary, label: palette.onPrimary };
     return (
       <View style={[styles.row, hug && styles.hug]} accessibilityRole="tablist" testID={testID}>
         {options.map((o) => {
@@ -60,12 +62,12 @@ export function PillTabs<T extends string>({
                 styles.ink,
                 compact && styles.compact,
                 stretch && styles.pill,
-                selected ? { backgroundColor: palette.text } : { borderWidth: 1, borderColor: palette.outline },
+                selected ? { backgroundColor: chosen.fill } : { borderWidth: 1, borderColor: palette.outline },
               ]}
               testID={`pill-${o.value}`}
             >
               {/* Chrome: stops growing at 1.4×, as PillButton's label does (the default tone). */}
-              <Text style={[typeV2.name, { color: selected ? palette.bg : palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+              <Text style={[typeV2.name, { color: selected ? chosen.label : palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
                 {o.label}
               </Text>
             </Tap>

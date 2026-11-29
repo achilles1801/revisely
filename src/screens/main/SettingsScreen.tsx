@@ -1051,7 +1051,7 @@ export default function SettingsScreen() {
                         <PillTabs
                           compact
                           hug
-                          tone="ink"
+                          tone="accent"
                           options={[2, 4, 5].map((n) => ({ value: String(n), label: String(n) }))}
                           value={String(reciteCheckSettings.munfasil)}
                           onChange={(v) => setReciteCheckSettings(user?.id, { munfasil: Number(v) as 2 | 4 | 5 })}
@@ -1066,7 +1066,7 @@ export default function SettingsScreen() {
                         <PillTabs
                           compact
                           hug
-                          tone="ink"
+                          tone="accent"
                           options={[4, 5, 6].map((n) => ({ value: String(n), label: String(n) }))}
                           value={String(reciteCheckSettings.muttasil)}
                           onChange={(v) => setReciteCheckSettings(user?.id, { muttasil: Number(v) as 4 | 5 | 6 })}
@@ -1081,7 +1081,7 @@ export default function SettingsScreen() {
                         <PillTabs
                           compact
                           hug
-                          tone="ink"
+                          tone="accent"
                           options={[{ value: '0', label: t('settings.recite.any') }, ...[2, 4, 6].map((n) => ({ value: String(n), label: String(n) }))]}
                           value={String(reciteCheckSettings.aared)}
                           onChange={(v) => setReciteCheckSettings(user?.id, { aared: Number(v) as 0 | 2 | 4 | 6 })}
@@ -1158,13 +1158,14 @@ export default function SettingsScreen() {
           // that settings page from the test me sheet but subtle"): how far, where from, and the progress line.
           <Section title={t('settings.recite.spotTests')}>
             <Row
+              icon="documents-outline"
               label={t('settings.recite.testHowFar')}
               wide
               rightSlot={
                 <PillTabs
                   compact
                   hug
-                  tone="ink"
+                  tone="accent"
                   options={TEST_LENGTHS.map((n) => ({ value: String(n), label: n === 0.5 ? '½' : String(n) }))}
                   value={String(reciteCheckSettings.testPages)}
                   onChange={(v) => setReciteCheckSettings(user?.id, { testPages: Number(v) as TestLength })}
@@ -1173,12 +1174,14 @@ export default function SettingsScreen() {
               testID="settings-test-pages"
             />
             <Row
+              icon="layers-outline"
               label={t('settings.recite.testWhere')}
-              value={reciteCheckSettings.testJuz == null ? t('reciteLive.test.everything') : t('common.juzN', { n: reciteCheckSettings.testJuz })}
+              value={reciteCheckSettings.testJuz == null ? t('settings.recite.testAll') : t('common.juzN', { n: reciteCheckSettings.testJuz })}
               onPress={() => setTestWhereSheet(true)}
               testID="settings-test-where"
             />
             <Row
+              icon="trending-up-outline"
               label={t('settings.recite.testProgress')}
               subtitle={t('settings.recite.testProgressSub')}
               rightSlot={
@@ -1775,7 +1778,7 @@ export default function SettingsScreen() {
         actions={[
           {
             key: 'all',
-            label: t('reciteLive.test.everything'),
+            label: t('settings.recite.testAll'),
             selected: reciteCheckSettings.testJuz == null,
             onPress: () => setReciteCheckSettings(user?.id, { testJuz: null }),
           },
