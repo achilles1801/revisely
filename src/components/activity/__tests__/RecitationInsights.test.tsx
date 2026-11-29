@@ -248,7 +248,7 @@ describe('Insights: Recitation’s page (ACT-44, RINS-2)', () => {
     expect(l.long?.takes).toBe(3);
     expect(l.short?.takes).toBe(2);
     expect(text('insights-recitation-takes-line')).toBe(plainText(takesLine(l, TODAY)));
-    expect(takesLine(l, TODAY)).toMatch(/^Longest: .+\. [\d.]+ mistakes? a page when you recite 2 pages or more, [\d.]+ when you recite less\.$/);
+    expect(takesLine(l, TODAY)).toMatch(/^Longest: .+\. [\d.]+ mistakes? a page when you recite across 2 or more pages, [\d.]+ when you stay on one\.$/);
   });
 
   it('[RINS-2] a row opens the reader at its ayahs, and Ask opens Revo on the section', async () => {

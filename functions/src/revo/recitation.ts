@@ -57,11 +57,12 @@ function kindsText(r: Pick<RevoRecitation, 'kinds'>): string {
 }
 
 /**
- * The long takes' mistakes a page, as Insights and the take's summary show it (RECITE-24): "In their takes of 2 pages or
- * more (3 takes, 8 pages): 1.4 mistakes a page." To a tenth; a mistake over many pages is "under 0.1", never none.
+ * The long takes' mistakes a page, as Insights and the take's summary show it (RECITE-24): "In their takes across 2 or more
+ * pages (3 takes, touching 8 pages): 1.4 mistakes a page." The pages touched, first word's to last's, so a take of 1½ pages
+ * that crosses a page turn is one of them. To a tenth; a mistake over many pages is "under 0.1", never none.
  */
 export function perPageText(p: NonNullable<RevoRecitation['perPage']>): string {
-  const lead = `In their takes of ${REVO_PER_PAGE_FROM} pages or more (${count(p.takes, 'take')}, ${count(p.pages, 'page')})`;
+  const lead = `In their takes across ${REVO_PER_PAGE_FROM} or more pages (${count(p.takes, 'take')}, touching ${count(p.pages, 'page')})`;
   if (p.mistakes === 0) return `${lead}: no mistakes.`;
   const tenths = Math.round((p.mistakes / p.pages) * 10) / 10;
   if (tenths === 0) return `${lead}: under 0.1 mistakes a page.`;

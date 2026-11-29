@@ -145,9 +145,10 @@ export function takesTitle(l: TakeLengths): string {
 }
 
 /**
- * The mistakes a page of takes of 2 pages or more against shorter ones, as people say it (Majd, Nov 29 2026: "reword to
- * make it easier to understand"): "1.5 mistakes a page when you recite 2 pages or more, 0.8 when you recite less.". To a
- * tenth; none and a slip over many pages are words, never "0 mistakes" or "<0.1". Both rates are a page by the share of
+ * The mistakes a page of takes that touch 2 pages or more against those that stay on one, as people say it (Majd, Nov 29
+ * 2026: "reword to make it easier to understand"): "1.5 mistakes a page when you recite across 2 or more pages, 0.8 when you
+ * stay on one.". Across and not "2 pages or more": a take of 1½ pages that crosses a page turn counts, and "Longest: 1½
+ * pages" stands right beside it. To a tenth; none and a slip over many pages are words, never "0 mistakes" or "<0.1". Both rates are a page by the share of
  * each page recited (RECITE-24). The words say 2 pages: they change with PER_PAGE_FROM.
  */
 export function longShortLine(long: number, short: number): string {

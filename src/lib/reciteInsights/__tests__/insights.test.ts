@@ -236,7 +236,7 @@ describe('Recite insights: mistakes a page in long takes (RECITE-24)', () => {
   const long = (offset: number, first: number, last: number, marks: Mark[], over: Partial<TakeRecord> = {}) =>
     take(offset, marks, { from: start(first) + 3, to: end(last) - 3, ...over });
 
-  it('pools the takes of 2 pages or more: their mistakes over their pages, each take from its first word’s page to its last’s', () => {
+  it('pools the takes that touch 2 pages or more: their mistakes over their pages, each take from its first word’s page to its last’s', () => {
     const w = start(300) + 10;
     const takes = [
       // Pages 300–301: 3 mistakes.

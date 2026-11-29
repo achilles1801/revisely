@@ -133,12 +133,12 @@ describe('Recite insights: mistakes a page in long takes, in words (RECITE-24)',
 
   it('says the mistakes a page to a tenth, as the take’s summary rounds them', () => {
     expect(perPageLine(null)).toBeNull();
-    expect(perPageLine(p(3, 2))).toBe('1.5 mistakes a page when you recite 2 pages or more');
-    expect(perPageLine(p(2, 2))).toBe('1 mistake a page when you recite 2 pages or more');
-    expect(perPageLine(p(7, 3))).toBe('2.3 mistakes a page when you recite 2 pages or more');
-    expect(perPageLine(p(0, 6))).toBe('No mistakes when you recite 2 pages or more');
+    expect(perPageLine(p(3, 2))).toBe('1.5 mistakes a page when you recite across 2 or more pages');
+    expect(perPageLine(p(2, 2))).toBe('1 mistake a page when you recite across 2 or more pages');
+    expect(perPageLine(p(7, 3))).toBe('2.3 mistakes a page when you recite across 2 or more pages');
+    expect(perPageLine(p(0, 6))).toBe('No mistakes when you recite across 2 or more pages');
     // A mistake over many pages never reads as none.
-    expect(perPageLine(p(1, 30))).toBe('Under 0.1 mistakes a page when you recite 2 pages or more');
+    expect(perPageLine(p(1, 30))).toBe('Under 0.1 mistakes a page when you recite across 2 or more pages');
     // The summary's figure for the same take (lib/reciteLive/score).
     for (const [m, n] of [[3, 2], [7, 3], [5, 4], [1, 12]]) expect(perPageLabel(m, n)).toBe(`${perPageTenths(p(m, n))} a page`);
   });
@@ -150,10 +150,10 @@ describe('Recite insights: mistakes a page in long takes, in words (RECITE-24)',
   it('in Arabic, with Arabic-Indic digits', async () => {
     await i18n.changeLanguage('ar');
     try {
-      expect(perPageLine(p(3, 2))).toBe('١٫٥ خطأ في الصفحة حين تسمّع صفحتين أو أكثر');
-      expect(perPageLine(p(2, 2))).toBe('خطأ واحد في الصفحة حين تسمّع صفحتين أو أكثر');
-      expect(perPageLine(p(0, 4))).toBe('بلا أخطاء حين تسمّع صفحتين أو أكثر');
-      expect(perPageLine(p(1, 30))).toBe('أقل من ٠٫١ خطأ في الصفحة حين تسمّع صفحتين أو أكثر');
+      expect(perPageLine(p(3, 2))).toBe('١٫٥ خطأ في الصفحة حين يمتد تسميعك على صفحتين أو أكثر');
+      expect(perPageLine(p(2, 2))).toBe('خطأ واحد في الصفحة حين يمتد تسميعك على صفحتين أو أكثر');
+      expect(perPageLine(p(0, 4))).toBe('بلا أخطاء حين يمتد تسميعك على صفحتين أو أكثر');
+      expect(perPageLine(p(1, 30))).toBe('أقل من ٠٫١ خطأ في الصفحة حين يمتد تسميعك على صفحتين أو أكثر');
     } finally {
       await i18n.changeLanguage('en');
     }
@@ -164,34 +164,34 @@ describe('Recite insights: mistakes a page in long takes, in words (RECITE-24)',
 // understand".
 describe('Recite insights: long takes against shorter ones, as people say it (RECITE-24, ACT-44)', () => {
   it('the figures to a tenth, one mistake in the singular', () => {
-    expect(longShortLine(1.5, 0.8)).toBe('1.5 mistakes a page when you recite 2 pages or more, 0.8 when you recite less.');
-    expect(longShortLine(1, 2)).toBe('1 mistake a page when you recite 2 pages or more, 2 when you recite less.');
-    expect(longShortLine(0.96, 1.04)).toBe('1 mistake a page when you recite 2 pages or more, 1 when you recite less.');
-    expect(longShortLine(12.345, 30)).toBe('12.3 mistakes a page when you recite 2 pages or more, 30 when you recite less.');
+    expect(longShortLine(1.5, 0.8)).toBe('1.5 mistakes a page when you recite across 2 or more pages, 0.8 when you stay on one.');
+    expect(longShortLine(1, 2)).toBe('1 mistake a page when you recite across 2 or more pages, 2 when you stay on one.');
+    expect(longShortLine(0.96, 1.04)).toBe('1 mistake a page when you recite across 2 or more pages, 1 when you stay on one.');
+    expect(longShortLine(12.345, 30)).toBe('12.3 mistakes a page when you recite across 2 or more pages, 30 when you stay on one.');
   });
 
   it('none and a slip over many pages are words, never "0 mistakes" or "<0.1"', () => {
-    expect(longShortLine(1.5, 0)).toBe('1.5 mistakes a page when you recite 2 pages or more, none when you recite less.');
-    expect(longShortLine(0, 0.8)).toBe('No mistakes when you recite 2 pages or more, 0.8 a page when you recite less.');
-    expect(longShortLine(0, 0)).toBe('No mistakes when you recite 2 pages or more, and none when you recite less.');
-    expect(longShortLine(0.03, 0.8)).toBe('Under 0.1 mistakes a page when you recite 2 pages or more, 0.8 when you recite less.');
-    expect(longShortLine(0.8, 0.03)).toBe('0.8 mistakes a page when you recite 2 pages or more, under 0.1 when you recite less.');
-    expect(longShortLine(0.03, 0)).toBe('Under 0.1 mistakes a page when you recite 2 pages or more, none when you recite less.');
-    expect(longShortLine(0, 0.03)).toBe('No mistakes when you recite 2 pages or more, under 0.1 a page when you recite less.');
+    expect(longShortLine(1.5, 0)).toBe('1.5 mistakes a page when you recite across 2 or more pages, none when you stay on one.');
+    expect(longShortLine(0, 0.8)).toBe('No mistakes when you recite across 2 or more pages, 0.8 a page when you stay on one.');
+    expect(longShortLine(0, 0)).toBe('No mistakes when you recite across 2 or more pages, and none when you stay on one.');
+    expect(longShortLine(0.03, 0.8)).toBe('Under 0.1 mistakes a page when you recite across 2 or more pages, 0.8 when you stay on one.');
+    expect(longShortLine(0.8, 0.03)).toBe('0.8 mistakes a page when you recite across 2 or more pages, under 0.1 when you stay on one.');
+    expect(longShortLine(0.03, 0)).toBe('Under 0.1 mistakes a page when you recite across 2 or more pages, none when you stay on one.');
+    expect(longShortLine(0, 0.03)).toBe('No mistakes when you recite across 2 or more pages, under 0.1 a page when you stay on one.');
   });
 
   it('in Arabic, each figure with its noun, 1 and 2 as words', async () => {
     await i18n.changeLanguage('ar');
     try {
-      expect(longShortLine(1.5, 0.8)).toBe('١٫٥ خطأ في الصفحة حين تسمّع صفحتين أو أكثر، و٠٫٨ خطأ حين تسمّع أقل من ذلك.');
-      expect(longShortLine(1, 2)).toBe('خطأ واحد في الصفحة حين تسمّع صفحتين أو أكثر، وخطآن حين تسمّع أقل من ذلك.');
-      expect(longShortLine(2, 1)).toBe('خطآن في الصفحة حين تسمّع صفحتين أو أكثر، وخطأ واحد حين تسمّع أقل من ذلك.');
-      expect(longShortLine(3, 11)).toBe('٣ أخطاء في الصفحة حين تسمّع صفحتين أو أكثر، و١١ خطأً حين تسمّع أقل من ذلك.');
-      expect(longShortLine(1.5, 0)).toBe('١٫٥ خطأ في الصفحة حين تسمّع صفحتين أو أكثر، وبلا أخطاء حين تسمّع أقل من ذلك.');
-      expect(longShortLine(0, 0.8)).toBe('بلا أخطاء حين تسمّع صفحتين أو أكثر، و٠٫٨ خطأ في الصفحة حين تسمّع أقل من ذلك.');
-      expect(longShortLine(0, 0)).toBe('بلا أخطاء حين تسمّع صفحتين أو أكثر، وكذلك حين تسمّع أقل من ذلك.');
-      expect(longShortLine(0.03, 0.8)).toBe('أقل من ٠٫١ خطأ في الصفحة حين تسمّع صفحتين أو أكثر، و٠٫٨ خطأ حين تسمّع أقل من ذلك.');
-      expect(longShortLine(0.8, 0.03)).toBe('٠٫٨ خطأ في الصفحة حين تسمّع صفحتين أو أكثر، وأقل من ٠٫١ خطأ حين تسمّع أقل من ذلك.');
+      expect(longShortLine(1.5, 0.8)).toBe('١٫٥ خطأ في الصفحة حين يمتد تسميعك على صفحتين أو أكثر، و٠٫٨ خطأ حين يبقى في صفحة واحدة.');
+      expect(longShortLine(1, 2)).toBe('خطأ واحد في الصفحة حين يمتد تسميعك على صفحتين أو أكثر، وخطآن حين يبقى في صفحة واحدة.');
+      expect(longShortLine(2, 1)).toBe('خطآن في الصفحة حين يمتد تسميعك على صفحتين أو أكثر، وخطأ واحد حين يبقى في صفحة واحدة.');
+      expect(longShortLine(3, 11)).toBe('٣ أخطاء في الصفحة حين يمتد تسميعك على صفحتين أو أكثر، و١١ خطأً حين يبقى في صفحة واحدة.');
+      expect(longShortLine(1.5, 0)).toBe('١٫٥ خطأ في الصفحة حين يمتد تسميعك على صفحتين أو أكثر، وبلا أخطاء حين يبقى في صفحة واحدة.');
+      expect(longShortLine(0, 0.8)).toBe('بلا أخطاء حين يمتد تسميعك على صفحتين أو أكثر، و٠٫٨ خطأ في الصفحة حين يبقى في صفحة واحدة.');
+      expect(longShortLine(0, 0)).toBe('بلا أخطاء حين يمتد تسميعك على صفحتين أو أكثر، وكذلك حين يبقى في صفحة واحدة.');
+      expect(longShortLine(0.03, 0.8)).toBe('أقل من ٠٫١ خطأ في الصفحة حين يمتد تسميعك على صفحتين أو أكثر، و٠٫٨ خطأ حين يبقى في صفحة واحدة.');
+      expect(longShortLine(0.8, 0.03)).toBe('٠٫٨ خطأ في الصفحة حين يمتد تسميعك على صفحتين أو أكثر، وأقل من ٠٫١ خطأ حين يبقى في صفحة واحدة.');
     } finally {
       await i18n.changeLanguage('en');
     }

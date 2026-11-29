@@ -207,7 +207,10 @@ export interface TakeLengths {
   pages: number;
   secs: number;
   longest: { pages: number; day: string };
-  /** Takes of PER_PAGE_FROM pages or more (as a take's summary counts them, RECITE-24) and the shorter ones. */
+  /**
+   * Takes that touch PER_PAGE_FROM pages or more (as a take's summary counts them, RECITE-24) and those that stay on one.
+   * Neither before the word data has loaded: which pages a take touches isn't known then.
+   */
   long: Rate | null;
   short: Rate | null;
 }
@@ -227,9 +230,9 @@ export function takeLengths(records: readonly MemoryRecord[], today: string, win
   pages.forEach((p, i) => {
     if (p > pages[at] || (p === pages[at] && these[i].day > these[at].day)) at = i;
   });
-  const isLong = (t: TakeRecord) => (words ? pagesReached(words, t.from, t.to) : takePages(t, null)) >= PER_PAGE_FROM;
-  const long = rateOf(these.filter(isLong), words);
-  const short = rateOf(these.filter((t) => !isLong(t)), words);
+  const isLong = (t: TakeRecord) => words != null && pagesReached(words, t.from, t.to) >= PER_PAGE_FROM;
+  const long = rateOf(words ? these.filter(isLong) : [], words);
+  const short = rateOf(words ? these.filter((t) => !isLong(t)) : [], words);
   return {
     takes: these.length,
     pages: median(pages),
