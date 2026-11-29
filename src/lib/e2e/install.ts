@@ -21,6 +21,7 @@ import { handleReciteLiveLink } from './reciteLive';
 import { handleVoiceSearchLink } from './voiceSearch';
 import { handleBeginnerPathLink } from './beginnerPath';
 import { handleSurahPicksLink } from './surahPicks';
+import { handleAuditLink, loadAudit } from './audit';
 
 let installed = false;
 let ready: Promise<void> = Promise.resolve();
@@ -39,6 +40,7 @@ function handle(url: string | null | undefined): void {
   if (handleVoiceSearchLink(url)) return;
   if (handleBeginnerPathLink(url)) return;
   if (handleSurahPicksLink(url)) return;
+  if (handleAuditLink(url)) return;
   if (handleThemeLink(url)) return;
   if (handleLanguageLink(url)) return;
   if (handleActivityRowsLink(url)) return;
@@ -69,7 +71,7 @@ export function installE2E(): void {
     .then(handle)
     .catch(() => undefined);
   // The language a flow asked for (subflows/language.yaml), before the first screen: English otherwise.
-  ready = Promise.all([link, pinFreshTheme(), applyE2ELanguage()]).then(() => undefined);
+  ready = Promise.all([link, pinFreshTheme(), applyE2ELanguage(), loadAudit()]).then(() => undefined);
   // eslint-disable-next-line no-console
   console.log('[e2e] installed: revisely-e2e-build');
 }

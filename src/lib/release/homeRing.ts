@@ -23,6 +23,6 @@ export function homeRingEnabled(): boolean {
   // Under Jest only where a test turns it on, so the tests of today's post keep testing it.
   if (process.env.NODE_ENV === 'test') return HOME_RING_RELEASED;
   // E2E builds keep today's post (its flows and screenshots), until the ring's own flow and baselines exist.
-  if (process.env.EXPO_PUBLIC_E2E === '1') return false;
+  if (process.env.EXPO_PUBLIC_E2E === '1' && !isDevVariant()) return false;
   return (HOME_RING_RELEASED || isDevVariant()) && homeV3Enabled();
 }
