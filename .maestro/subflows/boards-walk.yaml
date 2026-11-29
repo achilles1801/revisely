@@ -123,6 +123,11 @@ appId: com.revisionbuddy.app
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: "quota-${THEME}"
+- tapOn:
+    text: "Cancel"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
 - runFlow:
     file: audit-next.yaml
     env:

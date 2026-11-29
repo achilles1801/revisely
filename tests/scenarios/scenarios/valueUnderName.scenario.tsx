@@ -7,8 +7,10 @@ import { render, screen, within } from '@testing-library/react-native';
 import { textWidth } from '../../../jest/textWidth';
 import { ActivityItemRow } from '../../../src/components/activity/ActivityItemRow';
 import { DayBlock, ItemLine } from '../../../src/components/activity/DayBlockFrame';
-import { GroupedRow } from '../../../src/components/plan/Grouped';
+import { StrengthCounts } from '../../../src/components/activity/DayParts';
+import { GroupedRow, SectionFooter } from '../../../src/components/plan/Grouped';
 import { InlineStepper } from '../../../src/components/plan/InlineStepper';
+import { PillTabs } from '../../../src/components/v2/PillTabs';
 import { ThreadRow } from '../../../src/components/v2/ThreadRow';
 import { Text } from 'react-native';
 import { t } from '../../../src/i18n';
@@ -84,6 +86,45 @@ describe('[TEXT-1] a settings-like row (Audio Options, Edit schedule, Calculatio
       for (const name of [t('plan.edit.dailyAmount'), t('prayer.calculation.highLatitudes'), t('prayer.calculation.method'), t('plan.edit.savedPlans')])
         for (const word of name.split(' ')) expect(wide(word)).toBeLessThanOrEqual(width - 32 - 40 - 32);
     }
+  });
+});
+
+describe('[TEXT-1] what else those screens draw', () => {
+  const options = ['Page', 'Surah', 'Juz’', 'Custom'].map((label) => ({ value: label, label }));
+
+  it.each(SIZES)('[TEXT-1] at %f×: Audio Options’ pills share the row, or at large text each is as wide as its word (“Cus…”)', (size) => {
+    at(size);
+    render(<PillTabs options={options} value="Page" onChange={jest.fn()} wraps testID="pills" />);
+    const pill = flat(screen.getByTestId('pill-Custom'));
+    if (size > 1.35) {
+      expect(flat(screen.getByTestId('pills')).flexWrap).toBe('wrap');
+      expect(pill).toMatchObject({ flexGrow: 1, flexBasis: 'auto' });
+      expect(pill.flex).toBeUndefined();
+    } else {
+      expect(flat(screen.getByTestId('pills')).flexWrap).toBeUndefined();
+      expect(pill.flex).toBe(1);
+    }
+  });
+
+  it('[TEXT-1] elsewhere the pills share the row at any size, as they did', () => {
+    at(3.12);
+    render(<PillTabs options={options} value="Page" onChange={jest.fn()} testID="pills" />);
+    expect(flat(screen.getByTestId('pill-Custom')).flex).toBe(1);
+  });
+
+  it('[TEXT-1] a section’s footer stops growing too (it filled the screen)', () => {
+    at(3.12);
+    render(<SectionFooter>Also used for “Start day at fajr”.</SectionFooter>);
+    expect(limit(screen.getByText('Also used for “Start day at fajr”.'))).toBe(1.4);
+  });
+
+  it('[TEXT-1] a day’s three counts fit one line on an SE at the largest text', () => {
+    at(3.12);
+    render(<StrengthCounts counts={{ weak: 2, moderate: 4, strong: 12 }} />);
+    for (const word of ['2', '4', '12', 'weak', 'moderate', 'strong']) expect(limit(screen.getByText(word))).toBe(1.4);
+    const { columnGap } = flat(screen.getByTestId('activity-strength'));
+    const count = (n: string, label: string) => 7 + 2 + 4 + textWidth(n, 'meta@13', 1.4) * 1.05 + 4 + textWidth(label, 'meta@13', 1.4);
+    expect(count('2', 'weak') + count('4', 'moderate') + count('12', 'strong') + 2 * (columnGap as number)).toBeLessThanOrEqual(375 - 64 - 16);
   });
 });
 

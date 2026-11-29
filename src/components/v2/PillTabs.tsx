@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHaptics } from '../../design/haptics';
 import { PillButton } from './PillButton';
+import { useLargeText } from './NameValue';
 import { Tap } from './Tap';
 import { typeV2 } from '../../theme/v2';
 import { useTheme } from '../../context/ThemeContext';
@@ -13,7 +14,8 @@ import { Text } from 'react-native';
  *
  * `tone="ink"` (Activity's tabs): the chosen pill is the text colour with a background label, and the
  * others are outlined. `hug`: each pill is as wide as its label, left-aligned (no flex). `compact`: 28
- * tall (a section's own control, e.g. Insights' 7 days | 30 days). `stretch`: ink pills share the row equally.
+ * tall (a section's own control, e.g. Insights' 7 days | 30 days). `stretch`: ink pills share the row equally. `wraps`: at
+ * large text each pill is as wide as its label and the row takes the lines it needs, so no label is cut ("Cus…", TEXT-1).
  */
 export function PillTabs<T extends string>({
   options,
@@ -25,6 +27,7 @@ export function PillTabs<T extends string>({
   hug = false,
   compact = false,
   stretch = false,
+  wraps = false,
 }: {
   options: { value: T; label: string; icon?: keyof typeof Ionicons.glyphMap; count?: number }[];
   value: T;
@@ -36,9 +39,11 @@ export function PillTabs<T extends string>({
   hug?: boolean;
   compact?: boolean;
   stretch?: boolean;
+  wraps?: boolean;
 }) {
   const haptics = useHaptics();
   const { palette } = useTheme();
+  const wrapped = useLargeText() && wraps;
   if (tone === 'ink') {
     return (
       <View style={[styles.row, hug && styles.hug]} accessibilityRole="tablist" testID={testID}>
@@ -75,7 +80,7 @@ export function PillTabs<T extends string>({
     );
   }
   return (
-    <View style={[styles.row, hug && styles.hug]} accessibilityRole="tablist" testID={testID}>
+    <View style={[styles.row, hug && styles.hug, wrapped && styles.wrap]} accessibilityRole="tablist" testID={testID}>
       {options.map((o) => {
         const selected = o.value === value;
         const title = o.count != null ? `${o.label} ${o.count}` : o.label;
@@ -93,7 +98,7 @@ export function PillTabs<T extends string>({
               onChange(o.value);
             }}
             accessibilityLabel={`${title}${selected ? ', selected' : ''}`}
-            style={styles.pill}
+            style={wrapped ? styles.own : styles.pill}
             testID={`pill-${o.value}`}
           />
         );
@@ -106,6 +111,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   hug: { alignItems: 'flex-start' },
   pill: { flex: 1 },
+  wrap: { flexWrap: 'wrap' },
+  own: { flexGrow: 1, flexBasis: 'auto' },
   ink: { minHeight: 32, borderRadius: 16, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   compact: { minHeight: 28, borderRadius: 14, paddingHorizontal: 11 },
 });
