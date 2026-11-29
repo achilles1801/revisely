@@ -82,7 +82,7 @@ import { ChartPills, LABELS_ALL_UP_TO, MEM_CHART, TapChart } from './TapChart';
 import { ConsistencyPage } from './ConsistencyPage';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
 import { consistencyRow, coverageLine, coverageRow, memorizationLine, pagesRow, paceLine, paceRow, weakLine } from '../../lib/activityRowValues';
-import { DEFAULT_SECTIONS, sectionsToShow, type InsightsSection, type TabLayout } from '../../lib/activitySections';
+import { DEFAULT_SECTIONS, sectionsToShow, type InsightsSection, type TabLayout, SECTION_LABELS } from '../../lib/activitySections';
 import { stillMarkedWords } from '../../lib/reciteInsights/insights';
 import type { Recitation } from '../../lib/reciteInsights/useRecitation';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -151,6 +151,15 @@ export interface InsightsData {
   pushBack?: PushBack | null;
   /** The takes with Mark mistakes (Revisely Dev, an account that recites): the Recitation section (RINS-2). */
   recitation?: Recitation | null;
+  /**
+   * The items aren't in yet (being read, or the read failed): Coverage, Consistency, Gaps and Pace say nothing until they
+   * are, never a zero (ACT-36). Null or unset: they are in.
+   */
+  waiting?: 'reading' | 'offline' | null;
+  /** The year of memorization isn't in yet: Memorization's page waits for it (its row comes with it). */
+  memorizationsWaiting?: boolean;
+  /** Consistency's year isn't in yet, only what the range needs: Full cycles waits for it. */
+  cyclesWaiting?: boolean;
   /** The sessions' ratings, for Weak spots' page: weak and moderate week by week, and weak as the range began (ACT-39). */
   logs?: { date: string; weaknessUpdates?: { page: number; rating: number }[] }[];
 }
@@ -179,6 +188,19 @@ function FirstTomorrowDone({ pill, testID, onAddToPlan }: { pill?: boolean; test
     >
       <Ionicons name="checkmark" size={16} color={palette.secondary} />
       <ChromeText style={[typeV2.name, { color: palette.secondary }]}>{t('activity.insights.firstTomorrow')}</ChromeText>
+    </View>
+  );
+}
+
+/** The sections drawn from the items read (ACT-36). */
+const FROM_ITEMS: readonly InsightsSection[] = ['coverage', 'consistency', 'gaps', 'pace'];
+
+/** Where a section's figures will be: nothing, until they can be true; with no connection, why. */
+export function InsightsWaiting({ why }: { why?: 'reading' | 'offline' | null }) {
+  const { palette } = useTheme();
+  return (
+    <View style={styles.waiting} testID="insights-waiting">
+      {why === 'offline' ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('common.checkConnection')}</ChromeText> : null}
     </View>
   );
 }
@@ -266,7 +288,9 @@ export function InsightsView({
             ? hasGaps
             : true;
   const shown = sectionsToShow(sections, has);
+  const waits = (id: InsightsSection) => (data.waiting != null && FROM_ITEMS.includes(id)) || (id === 'memorization' && data.memorizationsWaiting === true);
   const part = (id: InsightsSection): React.ReactNode => {
+    if (alone && waits(id)) return <InsightsWaiting why={data.waiting} />;
     switch (id) {
       case 'coverage':
         return <Coverage data={data} onPlanIt={onPlanIt} onAddToPlan={onAddToPlan} onOpenJuz={openJuz} onOpenPage={onOpenPage} />;
@@ -335,6 +359,7 @@ export function InsightsView({
           }).length;
     const says = (id: InsightsSection) =>
       id === 'weak' ? weakCount > 0 : id === 'memorization' ? data.memorizations.some((m) => m.pages.length > 0) : true;
+    // Until the items are in, the rows that will come have their names and no figures (Gaps and Pace may not come).
     const rows = shown.filter(says);
     // The sections this account can have at all (Recitation once it recites, Gaps where open, Weak spots with Smart Tracking):
     // one of them without a row is still to come, and a grey line says so.
@@ -343,6 +368,7 @@ export function InsightsView({
     const open = (id: InsightsSection) => () => onOpenSection?.(id);
     const rowOf = (id: InsightsSection, last: boolean): React.ReactNode => {
       const row = { row: open(id), last };
+      if (waits(id)) return <SectionRow title={SECTION_LABELS.insights[id]} onPress={open(id)} separator={!last} testID={`insights-row-${id}`} />;
       switch (id) {
         case 'coverage':
           return <Coverage data={data} onPlanIt={onPlanIt} onOpenJuz={openJuz} {...row} />;
@@ -392,12 +418,20 @@ export function InsightsView({
         {rows.map((id, i) => (
           <React.Fragment key={id}>{rowOf(id, i === rows.length - 1)}</React.Fragment>
         ))}
-        {rows.length < sectionsToShow(sections, could).length ? (
+        {data.waiting == null && rows.length < sectionsToShow(sections, could).length ? (
           <ChromeText style={[typeV2.meta, styles.later, { color: palette.secondary }]} testID="insights-rows-later">
             {t('activity.oneTab.othersLater')}
           </ChromeText>
         ) : null}
         {shown.length === 0 ? <NothingShown onEdit={onEditSections} /> : null}
+      </View>
+    );
+  }
+  // A section's own page, before `has` can say it is there (Gaps, Pace), or the whole of Insights, before anything is in.
+  if (data.waiting != null && (!alone || sections.order.every((id) => FROM_ITEMS.includes(id)))) {
+    return (
+      <View testID="activity-insights">
+        <InsightsWaiting why={data.waiting} />
       </View>
     );
   }
@@ -2111,6 +2145,8 @@ function PacePage({ data, pace, onShowTimed, sheet }: { data: InsightsData; pace
 }
 
 const styles = StyleSheet.create({
+  // Where the figures will be (InsightsWaiting): about a section's figure and chart, so what follows doesn't jump far.
+  waiting: { minHeight: 160, paddingHorizontal: layoutV2.gutter, paddingTop: layoutV2.rowPad },
   later: { paddingHorizontal: layoutV2.gutter, paddingTop: 12, paddingBottom: 4 },
   aloneControls: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 4 },
   flex: { flex: 1 },

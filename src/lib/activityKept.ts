@@ -6,6 +6,7 @@
 // draws from them at once, and each fresh answer replaces them quietly and is kept for the next start.
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { shiftDay } from './dayKeys';
 import type { JournalEntry, ReadingSession } from '../types';
 import type { getActivityItemsBetween } from '../services/firestoreService';
 
@@ -85,6 +86,45 @@ export function keptItemsFrom(k: ActivityKept | null, from: string): ActivityIte
   if (!items || items.from > from) return null;
   const on = <T extends { day: string }>(list: T[]) => list.filter((x) => x.day >= from);
   return { revisions: on(items.data.revisions), memorized: on(items.data.memorized), reads: on(items.data.reads) };
+}
+
+/** Items read from the server (or kept): those of every day from `from` to `to`. */
+export type ItemsCopy = NonNullable<ActivityKept['items']>;
+
+/**
+ * Keeps a fresh answer's items. What was kept from before the days it answers for stays, so a shorter read (the tab's 90
+ * days) never makes the phone forget a longer one (Consistency's year): that page drew from none at every tap.
+ */
+export function keepItems(uid: string, fresh: ItemsCopy): void {
+  const old = activityKept(uid)?.items;
+  if (!old || old.from >= fresh.from || old.to < shiftDay(fresh.from, -1)) {
+    keepActivity(uid, 'items', fresh);
+    return;
+  }
+  const before = <T extends { day: string }>(list: T[]) => list.filter((x) => x.day < fresh.from);
+  keepActivity(uid, 'items', {
+    from: old.from,
+    to: fresh.to,
+    data: {
+      revisions: [...before(old.data.revisions), ...fresh.data.revisions],
+      memorized: [...before(old.data.memorized), ...fresh.data.memorized],
+      reads: [...before(old.data.reads), ...fresh.data.reads],
+    },
+  });
+}
+
+/**
+ * The items a page is drawn from, and the day they go back to: the first copy that reaches back to a day in `needs`, in that
+ * order; null when none does, and then the page says nothing (ACT-36). A copy that doesn't reach back would be drawn as if the
+ * days before it were empty: "0 of 1 day" from none, or All time's figures from 90 days.
+ */
+export function itemsToDraw(copies: readonly (ItemsCopy | null | undefined)[], needs: readonly string[]): { from: string; data: ActivityItemsData } | null {
+  for (const from of needs)
+    for (const copy of copies) {
+      const data = copy ? keptItemsFrom({ items: copy }, from) : null;
+      if (data) return { from, data };
+    }
+  return null;
 }
 
 /** Tests only. */

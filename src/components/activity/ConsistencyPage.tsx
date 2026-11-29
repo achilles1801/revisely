@@ -92,7 +92,12 @@ export function ConsistencyPage({ data }: { data: InsightsData }) {
       {kind === 'revising' ? (
         <Revising data={data} chartSpan={chartSpan} />
       ) : kind === 'cycles' ? (
-        <Cycles data={data} />
+        // The year of items Full cycles counts isn't in yet (ACT-36): nothing, rather than the cycles of 90 days.
+        data.cyclesWaiting ? (
+          <View style={styles.waiting} testID="insights-waiting" />
+        ) : (
+          <Cycles data={data} />
+        )
       ) : (
         <Reading data={data} chartSpan={chartSpan} />
       )}
@@ -352,6 +357,7 @@ function Reading({ data, chartSpan }: { data: InsightsData; chartSpan: ChartSpan
 }
 
 const styles = StyleSheet.create({
+  waiting: { minHeight: 160 },
   flex: { flex: 1 },
   kinds: { marginBottom: 12 },
   cardLine: { marginTop: 2 },
