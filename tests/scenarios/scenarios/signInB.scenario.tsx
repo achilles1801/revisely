@@ -181,3 +181,29 @@ it('[AUTH-5] Forgot password? sends the reset email to the address typed, and sa
     await app.close();
   }
 });
+
+it('[AUTH-4] on Android the email page pads for the keyboard, so the password and the button stay above it', async () => {
+  setZone(ZONES.chicago);
+  setNow('2026-11-29 12:00');
+  const phone = new Phone('phone');
+  let platform: { OS: string } | undefined;
+  let was = '';
+  const app = await phone.open((mods) => {
+    platform = mods.require<any>('react-native').Platform;
+    was = platform!.OS;
+    return withSignInB(mods);
+  });
+  try {
+    await app.until(() => app.screen.queryByTestId('signin-welcome') != null, 'sign-in’s welcome');
+    platform!.OS = 'android';
+    const b = new SignInB(app);
+    await b.press('signin-email');
+    await app.until(() => b.has('email-page'), 'the email page');
+    let behavior: string | undefined;
+    for (let n: any = app.screen.getByTestId('email-content').parent; n && !behavior; n = n.parent) behavior = n.props?.behavior;
+    expect(behavior).toBe('padding');
+  } finally {
+    platform!.OS = was;
+    await app.close();
+  }
+});

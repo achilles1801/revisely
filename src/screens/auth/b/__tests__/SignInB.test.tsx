@@ -1,7 +1,7 @@
 // Sign-in B (Revisely Dev, AUTH-3–5): the welcome, the email page and the Forgot password sheet, in the navigator they run
 // in, with AuthContext stood in. Board: ~/Documents/revisely-auth-mocks/v2/png/B1–B6.
 import React from 'react';
-import { Dimensions, Keyboard } from 'react-native';
+import { Dimensions, Keyboard, Platform } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
@@ -85,6 +85,14 @@ async function toEmail() {
     fireEvent.press(screen.getByTestId('signin-email'));
   });
   await act(async () => {});
+}
+
+/** How the email page makes room for the keyboard (its KeyboardAvoidingView's behavior). */
+function keyboardLift(): string | undefined {
+  for (let node: any = screen.getByTestId('email-content').parent; node; node = node.parent) {
+    if (node.props?.behavior) return node.props.behavior;
+  }
+  return undefined;
 }
 
 const type = (id: string, text: string) => fireEvent.changeText(screen.getByTestId(id), text);
@@ -367,14 +375,7 @@ describe('[AUTH-4] sign-in B’s email page', () => {
       await open();
       await toEmail();
       expect(screen.UNSAFE_root.findAll((n: any) => n.type === 'RCTScrollView')).toEqual([]);
-      // Inside the keyboard's lift.
-      let node: any = screen.getByTestId('email-content').parent;
-      let lifted = false;
-      while (node) {
-        if (node.props?.behavior === 'padding' || node.props?.behavior === 'height') lifted = true;
-        node = node.parent;
-      }
-      expect(lifted).toBe(true);
+      expect(keyboardLift()).toBe('padding');
       expect(styleOf('email-title').fontSize).toBe(28);
       await act(async () => listeners.keyboardWillShow?.());
       expect(styleOf('email-title').fontSize).toBe(17);
@@ -385,6 +386,22 @@ describe('[AUTH-4] sign-in B’s email page', () => {
     } finally {
       add.mockRestore();
       dismiss.mockRestore();
+    }
+  });
+});
+
+describe('[AUTH-4] on Android', () => {
+  // Edge-to-edge doesn't resize the window for the keyboard there, and 'height' left the password and Sign in under it
+  // (screens/auth/AuthScreen). Sign-in B had 'height' until Nov 29 2026: its test accepted either, and ran as iOS.
+  it.each(['ios', 'android'] as const)('the email page pads for the keyboard on %s', async (os) => {
+    const was = Platform.OS;
+    Platform.OS = os;
+    try {
+      await open();
+      await toEmail();
+      expect(keyboardLift()).toBe('padding');
+    } finally {
+      Platform.OS = was;
     }
   });
 });

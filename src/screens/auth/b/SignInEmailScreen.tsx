@@ -191,8 +191,9 @@ export default function SignInEmailScreen() {
     <ScreenSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]} testID="email-page">
       <HeroGlow />
       {/* The fields and the button stay above the keyboard, on an SE too (AUTH-4): the page lifts, it never scrolls. A tap
-          outside the fields puts the keyboard away. */}
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex}>
+          outside the fields puts the keyboard away. Padding on Android too: with edge-to-edge the window isn't resized for the
+          keyboard, and 'height' left the password and Sign in under it (as screens/auth/AuthScreen found). */}
+      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <Pressable style={styles.content} onPress={Keyboard.dismiss} accessible={false} testID="email-content">
           <View style={[styles.head, compact && styles.headCompact]}>
             <View style={styles.back}>
