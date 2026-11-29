@@ -190,3 +190,30 @@ describe.each([
     await app.close();
   });
 });
+
+it('[SET-8] Mushaf and Recite says who hears a take once; Spot tests’ rows have icons, the accent’s pill and whole values', async () => {
+  const app = await open('dev');
+  const { StyleSheet } = app.mods.require<any>('react-native');
+  const { paletteV2 } = app.mods.require<any>('src/theme/v2');
+  await textSize(app, SE, 1);
+  const tree = (await page(app, 'mushaf'))!;
+  const words = all(tree, /^Text$/).map(textOf);
+  expect(words.filter((w) => /nobody listens/.test(w))).toEqual(['Marking mistakes is AI and can make mistakes. Recordings are checked by software; nobody listens.']);
+  // Help improve mistake detection is offered here, and says only what it does.
+  expect(words).toContain('Your recitations and their results help train it');
+
+  // Each of Spot tests' rows begins with its icon, as every row does.
+  const names = ['How far (pages)', 'Where from', 'Show progress'];
+  expect(names.map((n) => /^\[[a-z-]+\]$/.test(words[words.indexOf(n) - 1] ?? ''))).toEqual([true, true, true]);
+
+  // The chosen pill: the accent's fill and its own ink, as the switches and Theme's pills.
+  const pill = app.screen.getByLabelText('1, selected');
+  const palettes = [true, false].map((dark) => paletteV2(dark, 'indigo'));
+  expect(palettes.map((p) => p.primary)).toContain(StyleSheet.flatten(pill.props.style).backgroundColor);
+  expect(palettes.map((p) => p.text)).not.toContain(StyleSheet.flatten(pill.props.style).backgroundColor);
+
+  // Where from's name and value fit one line of an SE: the gutters, the icon's 40, a gap, the gap and chevron.
+  expect(app.screen.getByTestId('settings-test-where').props.accessibilityLabel).toBe('Where from, All you’ve memorized');
+  expect(lineWidth('Where from', 15) + lineWidth('All you’ve memorized', 15)).toBeLessThanOrEqual(SE.width - 2 * 16 - 40 - 16 - 32);
+  await app.close();
+});
