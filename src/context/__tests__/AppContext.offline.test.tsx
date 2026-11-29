@@ -3,7 +3,7 @@
 // offline reaches the server once when the connection is back.
 import React from 'react';
 import { Text } from 'react-native';
-import { act, render, waitFor } from '@testing-library/react-native';
+import { act, cleanup, render, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Timestamp } from 'firebase/firestore';
 import type { FirestorePage, FirestoreSession, FirestoreUser } from '../../types/firestore';
@@ -447,6 +447,171 @@ describe('changes made offline', () => {
     expect(app.pages).toHaveLength(604);
     expect(app.logs).toHaveLength(1);
     expect(app.error).toBeNull();
+  });
+});
+
+// Firestore's first answer for the pages can lack one this app has just written: a write acknowledged before that answer
+// leaves the SDK nothing to show for the page until the server sends it (measured Nov 29 2026, SDK and emulator alone: 603
+// documents, then 604). Seen as a lost unmark in CI (runs 46314834468 and 46320767382).
+describe('[SYNC-8] a page just written, missing from the server’s first answer', () => {
+  const page = (n: number) => app.pages.find((p) => p.pageNumber === n);
+  const without = (...gone: number[]) => fsPages.filter((p) => !gone.includes(p.pageNumber));
+  const answer = (pages: FirestorePage[]) => act(() => mockListeners.pages!(pages, { fromCache: false }));
+  const save = async (numbers: number[], status: 'memorized' | 'not_memorized') => {
+    // As every screen saves: from the pages it is shown.
+    const next = app.pages.map((p) =>
+      numbers.includes(p.pageNumber)
+        ? { ...p, status, dateMemorized: status === 'memorized' ? '2026-11-02T09:00:00.000Z' : null }
+        : p,
+    );
+    await act(async () => app.updatePages(next, numbers));
+    await settle();
+  };
+  const sent = () =>
+    mockServer.applied.flatMap((a) =>
+      a.entry.op.kind === 'pages' ? a.entry.op.pages.map((p) => [p.pageNumber, p.status]) : [],
+    );
+  async function coldStart() {
+    await keepCopyOnPhone();
+    mockServer.online = true;
+    mockService.getUserFromServer.mockResolvedValue(fsUser);
+    view();
+    await settle();
+    act(() => mockListeners.user!(fsUser, { fromCache: false }));
+  }
+
+  it('stays as it was written, and what is done to it then isn’t lost', async () => {
+    await coldStart();
+    await save([50], 'memorized');
+    await act(async () => settleSync('u1'));
+    answer(without(50));
+    expect(app.pages).toHaveLength(604);
+    expect(page(50)?.status).toBe('memorized');
+    expect(app.pages.map((p) => p.pageNumber)).toEqual(fsPages.map((p) => p.pageNumber));
+    // Not the half-made account of a sign-up that stopped part way (ONBOARD-1): nothing to create.
+    expect(mockService.createMissingPages).not.toHaveBeenCalled();
+    await save([50], 'not_memorized');
+    await act(async () => settleSync('u1'));
+    expect(sent()).toEqual([
+      [50, 'memorized'],
+      [50, 'not_memorized'],
+    ]);
+    // The answer that has it, read between the two, then the next.
+    answer(fsPages);
+    expect(page(50)?.status).toBe('not_memorized');
+  });
+
+  it('several at once, and one still waiting to be sent', async () => {
+    await coldStart();
+    await save([50, 51, 52], 'memorized');
+    await act(async () => settleSync('u1'));
+    mockServer.online = false;
+    await save([53], 'memorized');
+    answer(without(50, 51, 52, 53));
+    for (const n of [50, 51, 52]) expect([n, page(n)?.status]).toEqual([n, 'memorized']);
+  });
+
+  it('a rating taken back in that moment isn’t lost, nor are two changes in a row', async () => {
+    await coldStart();
+    const rate = async (weaknessRating: 1 | 4) => {
+      const next = app.pages.map((p) => (p.pageNumber === 10 ? { ...p, weaknessRating } : p));
+      await act(async () => app.updatePages(next, [10]));
+      await settle();
+    };
+    await rate(1);
+    await act(async () => settleSync('u1'));
+    answer(without(10));
+    expect([app.pages.length, page(10)?.weaknessRating]).toEqual([604, 1]);
+    await rate(4);
+    await save([10], 'not_memorized');
+    await act(async () => settleSync('u1'));
+    const ops = mockServer.applied.flatMap((a) => (a.entry.op.kind === 'pages' ? a.entry.op.pages : []));
+    expect(ops.map(({ pageNumber: _n, ...fields }) => fields)).toEqual([
+      { weaknessRating: 1 },
+      { weaknessRating: 4 },
+      { status: 'not_memorized' },
+    ]);
+    expect([page(10)?.weaknessRating, page(10)?.status]).toEqual([4, 'not_memorized']);
+  });
+
+  it('the connection lost in that moment, a change made meanwhile, and the connection back: it is sent', async () => {
+    await coldStart();
+    await save([50], 'memorized');
+    await act(async () => settleSync('u1'));
+    answer(without(50));
+    mockServer.online = false;
+    goOffline();
+    act(() => mockListeners.pages!(without(50), { fromCache: true }));
+    await save([50], 'not_memorized');
+    expect([page(50)?.status, app.pendingChanges]).toEqual(['not_memorized', 1]);
+    await goOnline();
+    expect(sent()).toEqual([
+      [50, 'memorized'],
+      [50, 'not_memorized'],
+    ]);
+    answer(fsPages);
+    expect([page(50)?.status, app.pendingChanges]).toEqual(['not_memorized', 0]);
+  });
+
+  it('an answer that is genuinely newer, from another phone, wins', async () => {
+    await coldStart();
+    await save([50], 'memorized');
+    await act(async () => settleSync('u1'));
+    // Straight away, or after the answer without it.
+    answer(without(50));
+    const theirs = fsPages.map((p) =>
+      p.pageNumber === 50 ? ({ ...p, status: 'learning', verses: [2030] } as FirestorePage) : p,
+    );
+    answer(theirs);
+    expect([page(50)?.status, page(50)?.verses]).toEqual(['in_progress', [2030]]);
+    // And a page gone from a later answer isn't brought back as this phone wrote it.
+    answer(theirs.filter((p) => p.pageNumber !== 50));
+    expect(page(50)).toBeUndefined();
+  });
+
+  it('changes everywhere else in the same answer show as the server has them', async () => {
+    await coldStart();
+    await save([50], 'memorized');
+    await act(async () => settleSync('u1'));
+    answer(
+      without(50).map((p) =>
+        p.pageNumber === 60 ? ({ ...p, status: 'memorized', weaknessRating: 2 } as FirestorePage) : p,
+      ),
+    );
+    expect([page(60)?.status, page(60)?.weaknessRating, page(50)?.status]).toEqual(['memorized', 2, 'memorized']);
+  });
+
+  it('once an answer has it, the server’s answers are what shows again', async () => {
+    await coldStart();
+    await save([50], 'memorized');
+    await act(async () => settleSync('u1'));
+    answer(without(50));
+    answer(fsPages.map((p) => (p.pageNumber === 50 ? ({ ...p, status: 'memorized' } as FirestorePage) : p)));
+    answer(fsPages);
+    expect(page(50)?.status).toBe('not_memorized');
+  });
+
+  it('a page the server lacks that this app never wrote is still created (ONBOARD-1)', async () => {
+    await coldStart();
+    answer(without(601, 602, 603, 604));
+    expect(app.pages).toHaveLength(600);
+    await settle();
+    expect(mockService.createMissingPages).toHaveBeenCalledTimes(1);
+  });
+
+  it('signed out, nothing of it is kept for the next account', async () => {
+    const shown = view;
+    await coldStart();
+    await save([50], 'memorized');
+    await act(async () => settleSync('u1'));
+    mockAuth.firebaseUser = { uid: 'u2' };
+    cleanup();
+    await writeAccountPart('u2', 'user', { ...fsUser, uid: 'u2' });
+    await writeAccountPart('u2', 'pages', fsPages);
+    shown();
+    await settle();
+    answer(without(50));
+    expect(app.pages).toHaveLength(603);
   });
 });
 

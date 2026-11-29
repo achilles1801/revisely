@@ -212,6 +212,13 @@ the PR's number (`scripts/e2e/revert-suspect.sh`). It opens a PR into develop th
 merged PR, with auto-merge, and starts its CI; it refuses anything that isn't a PR merged into
 develop. The change comes back later with its fix.
 
+**A failure of SYNC-8 is a lost change: don't rerun it away.** `unmarkAtOnce.scenario.tsx` marks a page and unmarks it
+right after a cold start, with nothing waited for, and a failure prints what the screen showed, what the server holds and
+every send. Put those lines on the PR first. The page `undefined` on screen when it was unmarked: an answer came without it
+(`AppContext`'s pages listener; what Nov 29 2026's failures were, runs 46314834468 and 46320767382). Not `undefined`, and
+the server holds `memorized`: the outbox (`lib/offline`) or `savePages`. The server holds `not_memorized`: it was only not
+shown. `UNMARK_TIMES=100` runs it many times.
+
 ## The live smoke check (production)
 
 The only test that touches the real services (`scripts/smoke/live.js`, `.github/workflows/live-smoke.yml`,

@@ -495,6 +495,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
   reads the account once, so its first answer was from that memory, and the screen showed until the server's came. The
   phone is offline when the system says it has no connection (at once), or when the server hasn't answered for 6
   seconds; then SYNC-2 and the first launch's "Connect to the internet to set up" hold as before.
+- **SYNC-8.** What was done last is what shows, and what the server holds once nothing is left to send: however soon after
+  a cold start, and however close together (a page marked memorized and unmarked at once). A page this app has just
+  written stays in the account as it was written until an answer from the server has it: Firestore's first answer comes
+  without a page whose write it acknowledged before it (603 pages, then 604), and what was done to the page in between was
+  lost (Nov 29 2026, seen in CI; it took a change being sent in the first second or two after a cold start).
 - **AUTH-2.** When the app finds the phone signed out at launch, though a sign-in was saved on it (the
   account's sign-ins were ended on the server, or it was disabled or deleted), the sign-in screen says "You were
   signed out. Sign in again to carry on." until the next sign-in, and Sentry hears of it once, with no account
