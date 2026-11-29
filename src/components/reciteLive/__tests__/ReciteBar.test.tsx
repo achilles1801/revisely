@@ -56,6 +56,7 @@ describe('[RECITE-34] the clock and the words', () => {
   it.each([
     ['an SE', 56.5, 43.5, true],
     ['a Pro', 84, 43, true],
+    ['a Pro, at 100%', 89, 43, true],
     ['a Pixel 6', 100, 39.5, false],
     ['a Pixel 6, ten minutes in', 100, 47.5, false],
     ['a Pro Max', 122, 43, false],
