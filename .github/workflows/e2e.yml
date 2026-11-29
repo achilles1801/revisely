@@ -724,6 +724,7 @@ jobs:
             .maestro/build/results/**/*.mp4
             .maestro/**/*.mp4
             *.mp4
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
 
@@ -1015,6 +1016,7 @@ jobs:
             .maestro/build/results/**/*.mp4
             .maestro/**/*.mp4
             *.mp4
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
 
