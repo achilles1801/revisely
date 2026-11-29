@@ -1,21 +1,6 @@
-# The app relaunched on the account as seed-beginner.js left it, with what Revisely Dev has on: Home's ring, the beginner
-# path, and Home v3, whose change redraws Home (links, in memory, so after the relaunch). Ends on Home.
+# The app relaunched on the account as seed-beginner.js left it, with what Revisely Dev has on (beginner-links.yaml). Ends
+# on Home.
 appId: com.revisionbuddy.app
 ---
 - runFlow: relaunch.yaml
-- openLink:
-    link: revisely://e2e/home-ring?on=1
-    optional: true
-- runFlow: open-link-prompt.yaml
-- openLink:
-    link: revisely://e2e/beginner-path?on=1
-    optional: true
-- runFlow: open-link-prompt.yaml
-- openLink:
-    link: revisely://e2e/home-v3?on=1
-    optional: true
-- runFlow: open-link-prompt.yaml
-- extendedWaitUntil:
-    visible:
-      id: today-post
-    timeout: 30000
+- runFlow: beginner-links.yaml

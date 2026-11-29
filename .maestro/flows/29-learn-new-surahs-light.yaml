@@ -1,7 +1,8 @@
 # A beginner's Home that switches off by itself, and Settings' "Learn new surahs" (Revisely Dev; `e2e/home-ring`,
 # `e2e/beginner-path` and `e2e/home-v3` turn the beginner's Home on here): all the path memorized but An-Naba
 # (scripts/seed-beginner.js), then learned. It looks; the scenarios test the rules (beginnerPath.scenario.tsx). Its
-# screenshots are the run's artifacts (29-learn-<screen>-light). 29-learn-new-surahs-dark is the same in dark.
+# screenshots are the run's artifacts (29-learn-<screen>-light). 29-learn-new-surahs-dark is the same in dark,
+# 29-learn-new-surahs-arabic what differs in Arabic.
 # Rules (BEHAVIOUR.md): BEGIN-10, BEGIN-11
 appId: com.revisionbuddy.app
 ---
