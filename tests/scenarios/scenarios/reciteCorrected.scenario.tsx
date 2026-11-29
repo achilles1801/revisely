@@ -1,8 +1,9 @@
 // A word said wrong and corrected straight away (BEHAVIOUR.md, RECITE-33; Majd, Nov 27 2026: "show as corrected i
 // think"). The checker sends the mark, then the same mark again with `corrected` once it is sure the first saying was
 // wrong. The real session screen, opened from Home, in Revisely Dev (the live check's gate: the Dev app, a tester, the
-// microphone stream), against the emulators. The checker is a stand-in at its socket (lib/reciteLive/socket), the
-// outermost edge of an outside service.
+// microphone stream) and in the store app, which drops `corrected` (lib/release/correctedMarks), against the emulators.
+// The checker is a stand-in at its socket (lib/reciteLive/socket), the outermost edge of an outside service: what it
+// sends goes through the app's own reading of it (parseEvent), as a message off the wire does.
 
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
@@ -12,7 +13,8 @@ import { Home, homeStack } from '../harness/screens';
 import { OpenApp, Phone } from '../harness/phone';
 import type { LiveEvent, Mark } from '../../../src/lib/reciteLive/contract';
 
-jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
+let mockDev = true;
+jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => mockDev }));
 jest.mock('../../../src/lib/recite/micSource', () => ({
   ...jest.requireActual('../../../src/lib/recite/micSource'),
   isMicStreamAvailable: () => true,
@@ -30,10 +32,18 @@ jest.mock('../../../src/lib/reciteLive/socket', () => ({
   },
 }));
 
-const say = (app: OpenApp, e: LiveEvent) => app.act(async () => mockChecker.onEvent?.(e));
+const say = (app: OpenApp, e: LiveEvent) =>
+  app.act(async () => {
+    const { parseEvent } = app.mods.require('src/lib/reciteLive/contract');
+    const read = parseEvent(JSON.stringify(e.type === 'score' ? { type: 'score', ...e.score } : e));
+    if (!read) throw new Error(`the app couldn't read ${e.type}`);
+    mockChecker.onEvent?.(read);
+  });
 const plain = (x: unknown) => String(Array.isArray(x) ? x.join('') : x).replace(/[ ‑⁨⁩]/g, (c) => (c === ' ' ? ' ' : c === '‑' ? '-' : ''));
 
-it('[RECITE-33] a word said wrong, then right straight away, turns Corrected: green, never counted, not remembered on the page', async () => {
+/** A session reciting Al-Fatihah with its second word said as another word: the mark on the page, red and counted. */
+async function saidWrong() {
+  delete mockChecker.start;
   setZone(ZONES.kolkata);
   setNow('2026-11-27 20:00');
   const phone = new Phone();
@@ -77,6 +87,15 @@ it('[RECITE-33] a word said wrong, then right straight away, turns Corrected: gr
   await app.until(() => app.screen.queryByTestId('live-mark-word', { includeHiddenElements: true }) != null, 'the mark on the page');
   expect(target().props.accessibilityLabel).toBe(`Wrong word, ${words.uthmani(first + 1)}`);
   expect(app.screen.queryByTestId('live-highlight-word', { includeHiddenElements: true })).toBeTruthy();
+  return { app, setup, words, first, wrong, target, fireEvent };
+}
+
+afterEach(() => {
+  mockDev = true;
+});
+
+it('[RECITE-33] a word said wrong, then right straight away, turns Corrected: green, never counted, not remembered on the page', async () => {
+  const { app, setup, words, first, wrong, target, fireEvent } = await saidWrong();
 
   // They went back and said it right: the checker sends the same mark again, corrected. One mark, now green, uncounted.
   await say(app, { type: 'mark', mark: { ...wrong, corrected: true } });
@@ -111,5 +130,42 @@ it('[RECITE-33] a word said wrong, then right straight away, turns Corrected: gr
   const take = store.memoryRecords(setup.uid).find((r: { kind: string }) => r.kind === 'take');
   expect(take).toMatchObject({ mistakes: 0, marks: [{ id: 'c', corrected: true }] });
   expect([...wordMemories(store.memoryRecords(setup.uid)).values()].filter((m: { open: boolean }) => m.open)).toEqual([]);
+  await app.close();
+});
+
+it('[RECITE-33] in the store app a checker that sends it changes nothing: the mark stays red, a wrong word in the summary, and remembered on the page', async () => {
+  mockDev = false;
+  const { app, setup, words, first, wrong, target, fireEvent } = await saidWrong();
+
+  // The same mark again, corrected: still a wrong word, still red, still one mark.
+  await say(app, { type: 'mark', mark: { ...wrong, corrected: true } });
+  await app.idle(50);
+  expect(app.screen.queryByTestId('live-highlight-corrected', { includeHiddenElements: true })).toBeNull();
+  expect(app.screen.queryByTestId('live-highlight-word', { includeHiddenElements: true })).toBeTruthy();
+  expect(target().props.accessibilityLabel).toBe(`Wrong word, ${words.uthmani(first + 1)}`);
+
+  // The end, counted by a checker that says nothing of corrected words (production's): one mistake, a wrong word.
+  await app.act(async () => {
+    fireEvent.press(app.screen.getByTestId('recite-stop'));
+  });
+  await say(app, {
+    type: 'done',
+    result: { v: 2, take: 't1', from: first, to: first + 7, secs: 20, marks: [{ ...wrong, corrected: true }], score: { reached: 7, mistakes: 1, tajweed: 0, unclear: 0, accuracy: 6 / 7 }, start: first },
+  });
+  // The store app's take ends on its summary.
+  await app.until(() => app.screen.queryByTestId('take-summary-mistakes') != null, 'the summary');
+  expect(plain(app.screen.getByTestId('take-summary-mistakes').props.children)).toBe('1 mistake');
+  expect(app.screen.queryByText(/corrected/i)).toBeNull();
+  expect(plain(app.screen.getByTestId('take-summary-finding-title').props.children)).toMatch(/^Wrong word · /);
+  expect(app.screen.getByTestId('take-summary-swatch-word')).toBeTruthy();
+
+  // Kept without the field, and remembered on the page as a word to fix.
+  const store = app.mods.require('src/lib/reciteMemory/store');
+  const { wordMemories } = app.mods.require('src/lib/reciteMemory/memory');
+  await app.until(() => store.memoryRecords(setup.uid).some((r: { kind: string }) => r.kind === 'take'), 'the take to be kept');
+  const take = store.memoryRecords(setup.uid).find((r: { kind: string }) => r.kind === 'take');
+  expect(take).toMatchObject({ mistakes: 1, marks: [{ id: 'c' }] });
+  expect(take.marks[0]).not.toHaveProperty('corrected');
+  expect([...wordMemories(store.memoryRecords(setup.uid)).values()].filter((m: { open: boolean }) => m.open).map((m: { w: number }) => m.w)).toEqual([first + 1]);
   await app.close();
 });

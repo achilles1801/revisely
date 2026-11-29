@@ -1108,7 +1108,9 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   shows the mistake. The summary lists it after the mistakes and before Not clear ("1 corrected", its row opening the
   word on the page), and a take's line in Recited says it too. Not a mistake, Undo and Put back work on it as on any
   mark. A checker that sends no count of corrected marks (the phone's engine for now) counts them in its mistakes, and
-  they are taken out, as Not clear is (RECITE-3); a mark without `corrected` is as before.
+  they are taken out, as Not clear is (RECITE-3); a mark without `corrected` is as before. Outside Revisely Dev (the store
+  app and its testers) `corrected` is dropped wherever it comes in, from a checker or a kept take, so marks, colours, counts,
+  what is remembered and what is kept are as if it weren't there; Help and the guide Revo has there don't mention it.
 
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 
