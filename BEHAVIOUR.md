@@ -652,6 +652,13 @@ current basic sounds". October 2026's version was removed for the voices it offe
   its header (Cancel, Add, Save) stays on screen and takes taps; its content shrinks instead, and a long note scrolls
   inside its field. (Nov 26 2026: in the Note sheet, a long note put Cancel and Add under the clock, where no tap
   reached them.)
+- **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
+  amount sheet) and a day of it, Calculation, a day in Activity, All activity and Last revised. The text there stops growing at
+  1.4 times, as headers and menu rows do. A value goes under its name where both don't fit; above 1.35 times the usual text (as
+  Settings' rows, SET-6) a row's value is a grey line under its name, an entry's time is under its words, and a name, a day's
+  sub-line and a schedule day's line wrap rather than being cut. A control (− +) stays beside its name, which wraps. A note in All
+  activity is still an excerpt: one line, three at large text. (Majd's pick of the redesign audit's board 16, Nov 29 2026: an SE at
+  the largest text said "Rec… Al-H…", "D… 20 pa…" and "R… 18 of 20".)
 - **UPD-1.** "A new update is ready" opens by itself once an update has downloaded, on a tab's main
   screen, 1.2 s after nothing is going on: never during a session, a recording, a recitation or a
   timer, nor while another sheet is open (it waits until that one has gone, then the delay again).

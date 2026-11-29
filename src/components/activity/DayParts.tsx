@@ -135,8 +135,12 @@ export function StrengthCounts({ counts }: { counts: Record<Strength, number> })
       {shown.map((i) => (
         <View key={i.key} style={styles.count}>
           <View style={[styles.countDot, { backgroundColor: i.color }]} />
-          <Text style={[typeV2.meta, styles.tabular, { color: palette.text, fontWeight: '600' }]}>{formatNumber(counts[i.key])}</Text>
-          <Text style={[typeV2.meta, { color: palette.secondary }]}>{i.label}</Text>
+          <Text style={[typeV2.meta, styles.tabular, { color: palette.text, fontWeight: '600' }]} maxFontSizeMultiplier={1.4}>
+            {formatNumber(counts[i.key])}
+          </Text>
+          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
+            {i.label}
+          </Text>
         </View>
       ))}
     </View>
