@@ -1,7 +1,8 @@
 // A section of one Activity tab as a quiet row (ACT-35, version A): its name, one grey line, its figure at the end and ›.
 // The whole row is one button that opens the section on a page of its own. The figure and its words never wrap and never
-// push the name aside (ACT-37): each is one line, side by side, or the words under the figure above the usual text size (ROW_STACK_AT); their
-// values come from lib/activityRowValues, short enough for an SE-wide screen at the largest text.
+// push the name aside (ACT-37): each is one line, side by side, or the words under the figure above the usual text size
+// (ROW_STACK_AT); their values come from lib/activityRowValues, short enough for an SE-wide screen at the largest text. The
+// name and the grey line are never cut either: they wrap between words into the lines they need.
 
 import React from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -12,7 +13,7 @@ import { forwardIcon } from '../../i18n/direction';
 import { spokenText } from '../../lib/passages';
 import { Tap } from '../v2/Tap';
 import { ChromeText } from './ChromeText';
-import { ROW_STACK_AT } from '../../lib/activityRowValues';
+import { FIGURE_GAP, FIGURE_MOST, ROW_GAP, ROW_STACK_AT } from '../../lib/activityRowValues';
 import { formatNumeral, t } from '../../i18n';
 
 export function SectionRow({
@@ -51,11 +52,11 @@ export function SectionRow({
       testID={testID}
     >
       <View style={styles.words}>
-        <ChromeText style={[styles.title, { color: palette.text }]} numberOfLines={1}>
+        <ChromeText style={[styles.title, { color: palette.text }]} testID={testID ? `${testID}-name` : undefined}>
           {title}
         </ChromeText>
         {line ? (
-          <ChromeText style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={2} testID={testID ? `${testID}-line` : undefined}>
+          <ChromeText style={[typeV2.meta, { color: palette.secondary }]} testID={testID ? `${testID}-line` : undefined}>
             {line}
           </ChromeText>
         ) : null}
@@ -78,10 +79,10 @@ export function SectionRow({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 12, marginStart: layoutV2.gutter, paddingEnd: layoutV2.gutter },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ROW_GAP, minHeight: 64, paddingVertical: 12, marginStart: layoutV2.gutter, paddingEnd: layoutV2.gutter },
   words: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
-  figure: { flexDirection: 'row', alignItems: 'baseline', gap: 4, maxWidth: '50%', justifyContent: 'flex-end' },
+  figure: { flexDirection: 'row', alignItems: 'baseline', gap: FIGURE_GAP, maxWidth: `${FIGURE_MOST * 100}%`, justifyContent: 'flex-end' },
   figureStacked: { flexDirection: 'column', alignItems: 'flex-end', gap: 0 },
   number: { fontSize: 20, lineHeight: 24, fontWeight: '700' },
 });

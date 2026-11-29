@@ -1,13 +1,36 @@
-// Every Activity row's figure and its words stay on one line and never push the name aside (BEHAVIOUR.md ACT-37; Majd,
-// Nov 27 2026: "the consistency text on the right as u can see is too much and starts to break the formatting -- this
-// should never happen for any of them"): values measured with the system font's own widths (jest/textWidth) against the
-// room a row gives them on an iPhone SE, then the rows themselves: one line each, stacked above the usual size, and the
-// Ramadan row on its band.
+// Every Activity row as it is drawn (BEHAVIOUR.md ACT-37; Majd, Nov 27 2026: "the consistency text on the right as u can see
+// is too much and starts to break the formatting -- this should never happen for any of them"; "nothing ever clips"), in
+// English and Arabic, at a 320 pt screen (a zoomed SE), an SE and a Pro Max, from the usual text size to the largest a row
+// allows:
+// - the rows themselves, rendered: the figure and its words one line each within FIGURE_MOST of the row, the name and the grey
+//   line free to wrap;
+// - everything a row can show (lib/e2e/activityRowCases), measured with the system font's own widths (jest/textWidth,
+//   jest/arabicWidth) in the room the row really has: the figure and its words fit on their line, and no word of the name or
+//   the grey line is wider than its room (a line breaks between words only, so none is ever cut).
+// What a phone draws of the longest of them: flow 27 (an SE, its largest text, both languages).
 import React from 'react';
+import { execFileSync } from 'child_process';
+import { writeFileSync } from 'fs';
+import { join } from 'path';
 import { Dimensions, StyleSheet } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
-import { textWidth } from '../../../../jest/textWidth';
-import { consistencyRow, coverageRow, gapsRow, pagesRow, paceRow, recitationRow, ROW_STACK_AT, type RowValue } from '../../../lib/activityRowValues';
+import { arabicPieces, arabicWidth } from '../../../../jest/arabicWidth';
+import { textWidth, type ChromeStyle } from '../../../../jest/textWidth';
+import {
+  consistencyRow,
+  FIGURE_GAP,
+  FIGURE_MOST,
+  gapsRow,
+  pagesRow,
+  paceLine,
+  RAMADAN_BAND,
+  ROW_CHEVRON,
+  ROW_GAP,
+  ROW_STACK_AT,
+  rowInside,
+} from '../../../lib/activityRowValues';
+import { everyRowCase, longestRowCases, rowCuts, rowFit, type RowCase, type RowName } from '../../../lib/e2e/activityRowCases';
+import { i18n } from '../../../i18n';
 import { RamadanRow, ramadanRowValue } from '../../ramadan/RamadanRow';
 import { SectionRow } from '../SectionRow';
 import { CHROME_MAX_SCALE } from '../ChromeText';
@@ -16,91 +39,237 @@ import { paletteV2, ramadanV2 } from '../../../theme/v2';
 const mockPalette = paletteV2(false, 'indigo');
 jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: false }) }));
 
-/** An iPhone SE's width, and the row's margin and padding (layoutV2.gutter each side). */
-const SE_WIDTH = 320;
-const GUTTER = 16;
-/** The figure's room: half the row (SectionRow's and RamadanRow's `maxWidth: '50%'`). */
-const ROOM = (SE_WIDTH - 2 * GUTTER) / 2;
-/** Between the figure and its words, side by side. */
-const GAP = 4;
+/** A 320 pt screen (Display Zoom on an SE), an SE, a Pro, a Pro Max. */
+const WIDTHS = [320, 375, 402, 440];
+/** Every text size iOS offers from the usual up, as a row draws them: it stops at CHROME_MAX_SCALE. */
+const SCALES = [1, 1.12, 1.24, 1.35, 1.65, 2, 2.4, 2.8, 3.12].map((s) => Math.min(s, CHROME_MAX_SCALE));
+/** The system font is spaced a little wider at 28 pt than at 20 pt: a figure at the largest text, over 1.4× its 20 pt width. */
+const FIGURE_AT_LARGEST = 1.02;
 
-/** How wide the value is drawn: side by side just under the stacking size, and stacked at the row's largest. */
-function widths(v: Pick<RowValue, 'figure' | 'unit'>): { inline: number; stacked: number } {
-  const figure = textWidth(v.figure, 'figure@20');
-  const unit = v.unit ? textWidth(v.unit, 'meta@13') : 0;
-  return {
-    inline: (figure + (v.unit ? GAP + unit : 0)) * ROW_STACK_AT,
-    stacked: Math.max(figure, unit) * CHROME_MAX_SCALE,
-  };
+type Lang = 'en' | 'ar';
+const measure = (lang: Lang) => (text: string, style: ChromeStyle, scale: number) =>
+  (lang === 'ar' ? arabicWidth(text, style, scale) : textWidth(text, style, scale)) * (style === 'figure@20' && scale > 1 ? FIGURE_AT_LARGEST : 1);
+
+const fit = (c: RowCase, lang: Lang, width: number, scale: number) => {
+  const w = measure(lang);
+  return rowFit(c, width, scale, (text, style) => w(text, style, scale));
+};
+
+async function inLanguage<T>(lang: Lang, run: () => T): Promise<T> {
+  await i18n.changeLanguage(lang);
+  try {
+    return run();
+  } finally {
+    await i18n.changeLanguage('en');
+  }
 }
 
-function expectFits(name: string, v: Pick<RowValue, 'figure' | 'unit'>) {
-  const w = widths(v);
-  const said = `${name}: "${v.figure}" "${v.unit ?? ''}"`;
-  expect({ said, inline: w.inline <= ROOM }).toEqual({ said, inline: true });
-  expect({ said, stacked: w.stacked <= ROOM }).toEqual({ said, stacked: true });
-}
+// Measuring again (a Mac): every run of letters and every other character the rows can show in Arabic.
+const measuring = process.env.MEASURE_ARABIC === '1';
+(measuring ? it : it.skip)('measures the Arabic (jest/sfArabic.json)', async () => {
+  const pieces = await inLanguage('ar', () => new Set([...everyRowCase(), ...longestRowCases()].flatMap((c) => [c.name, c.figure, c.unit, c.line].flatMap((x) => (x ? arabicPieces(x) : [])))));
+  const root = join(__dirname, '../../../..');
+  const out = execFileSync('swift', [join(root, 'scripts/measure-sf-arabic.swift')], { input: JSON.stringify([...pieces].sort()), maxBuffer: 1 << 26 });
+  writeFileSync(join(root, 'jest/sfArabic.json'), `${JSON.stringify(JSON.parse(out.toString()), null, 1)}\n`);
+});
 
-// Every value at the largest numbers a row can show is measured in tests/scenarios/properties/activityRows.property.ts;
-// here, a few, and the rows themselves.
-describe('[ACT-37] the values fit half the row on an SE', () => {
-  it('the longest of each row’s values fit, and the old words did not', () => {
-    expectFits('Consistency', consistencyRow(1826, 1826));
-    expectFits('Gaps', gapsRow(0));
-    expectFits('Gaps', gapsRow(13));
-    expectFits('Gaps', gapsRow(364));
-    expectFits('Coverage', coverageRow(100, null));
-    expectFits('Coverage', coverageRow(0, '99.9'));
-    expectFits('Pages', pagesRow(604));
-    expectFits('Pace', paceRow(99));
-    expectFits('Recitation', recitationRow(0.988)!);
-    expectFits('Ramadan', ramadanRowValue({ phase: { kind: 'during', day: 30, lastTen: true }, stats: { revisedDays: [], covered: 0 }, dates: { start: '2027-02-08', eid: '2027-03-10' } } as never));
-    expect(widths({ figure: '7', unit: 'of the last 7 days · 8 of 9 since 19 November' }).inline).toBeGreaterThan(ROOM);
-    expect(widths({ figure: 'Today', unit: 'you revised, after a 12-day gap' }).inline).toBeGreaterThan(ROOM);
+(measuring ? describe.skip : describe)('[ACT-37] whatever a row shows, nothing of it is cut', () => {
+  it.each<[Lang]>([['en'], ['ar']])('%s: the figure and its words fit their share, and every word of the name and the line fits the room left', async (lang) => {
+    await inLanguage(lang, () => {
+      const cases = [...everyRowCase(), ...longestRowCases()];
+      expect(cases.length).toBeGreaterThan(2000);
+      const bad = new Set<string>();
+      for (const c of cases)
+        for (const width of WIDTHS)
+          for (const scale of new Set(SCALES)) {
+            const f = fit(c, lang, width, scale);
+            for (const cut of rowCuts(c, f)) bad.add(`${c.row} at ${width} pt, text ×${scale}: ${cut}`);
+          }
+      expect([...bad].slice(0, 12)).toEqual([]);
+    });
+  });
+
+  it.each<[Lang]>([['en'], ['ar']])('%s: on an SE and wider, every name is on one line, at any text size', async (lang) => {
+    await inLanguage(lang, () => {
+      const bad = new Set<string>();
+      for (const c of everyRowCase())
+        for (const width of WIDTHS.filter((w) => w >= 375))
+          for (const scale of new Set(SCALES)) {
+            const f = fit(c, lang, width, scale);
+            if (f.whole > f.room) bad.add(`${width} pt ×${scale}: "${c.name}" beside "${c.figure}" "${c.unit ?? ''}"`);
+          }
+      expect([...bad].slice(0, 8)).toEqual([]);
+    });
+  });
+
+  it.each<[Lang]>([['en'], ['ar']])('%s: the board (flow 27) draws the longest figure, words and line of each row', async (lang) => {
+    await inLanguage(lang, () => {
+      const w = measure(lang);
+      const longest = (cases: RowCase[], row: RowName, part: 'figure' | 'unit' | 'line' | 'name', style: ChromeStyle) =>
+        Math.max(0, ...cases.filter((c) => c.row === row && c[part]).map((c) => w(c[part]!, style, 1)));
+      const every = everyRowCase();
+      const drawn = longestRowCases();
+      for (const row of new Set(every.map((c) => c.row)))
+        for (const [part, style] of [['name', 'title@17'], ['figure', 'figure@20'], ['unit', 'meta@13'], ['line', 'meta@13']] as const) {
+          const most = longest(every, row, part, style);
+          const said = `${row}'s ${part}`;
+          expect({ said, drawn: longest(drawn, row, part, style) >= most - 0.5 }).toEqual({ said, drawn: true });
+        }
+    });
+  });
+
+  it('the old words are what broke it: Consistency’s and Gaps’ longer forms don’t fit', () => {
+    const old = (figure: string, unit: string): RowCase => ({ row: 'consistency', name: 'Consistency', figure, unit, line: null });
+    for (const c of [
+      old('7', 'of the last 7 days · 8 of 9 since 19 November'),
+      old('Today', 'you revised, after a 12-day gap'),
+      old('Over 3 weeks', 'since your last revision, on 24 Oct'),
+    ]) {
+      const f = fit(c, 'en', 320, 1);
+      expect(f.figure).toBeGreaterThan(f.share);
+    }
+  });
+
+  it('the Ramadan row’s room is its band’s: 135 pt for the figure on a 320 pt screen, not a row’s 144', () => {
+    expect(rowInside(320, true) * FIGURE_MOST).toBe(135);
+    expect(rowInside(320, false) * FIGURE_MOST).toBe(144);
   });
 });
 
-describe('[ACT-37] the rows keep each part on one line, the words under the figure above the usual size', () => {
+(measuring ? describe.skip : describe)('[ACT-37] the rows as rendered: the room measured above is the room they have', () => {
   let dims: jest.SpyInstance | null = null;
-  const at = (fontScale: number) => {
+  const at = (width: number, fontScale: number) => {
     dims?.mockRestore();
-    dims = jest.spyOn(Dimensions, 'get').mockReturnValue({ width: SE_WIDTH, height: 568, scale: 2, fontScale });
+    dims = jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 667, scale: 2, fontScale });
   };
   afterEach(() => {
     dims?.mockRestore();
     dims = null;
   });
+  const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style);
 
-  it('side by side at the usual size, stacked above it; never more than one line each', () => {
-    for (const [scale, direction] of [
-      [1, 'row'],
-      [ROW_STACK_AT, 'column'],
-      [CHROME_MAX_SCALE, 'column'],
-    ] as const) {
-      at(scale);
-      const v = consistencyRow(7, 7);
-      render(<SectionRow title="Consistency" line="Mostly 5–7 PM" figure={v.figure} unit={v.unit} onPress={jest.fn()} testID="row" />);
-      expect(StyleSheet.flatten(screen.getByTestId('row-figure').props.style).flexDirection).toBe(direction);
-      expect(screen.getByTestId('row-number').props.numberOfLines).toBe(1);
-      expect(screen.getByTestId('row-unit').props.numberOfLines).toBe(1);
-      expect(screen.getByTestId('row-unit')).toHaveTextContent('of 7 days');
+  it.each<[Lang]>([['en'], ['ar']])('%s: every longest row, at the usual text and the largest, on an SE: the figure’s parts one line each, the name and the line uncapped', async (lang) => {
+    await i18n.changeLanguage(lang);
+    try {
+      for (const scale of [1, 3.12]) {
+        at(375, scale);
+        for (const c of longestRowCases()) {
+          const id = c.row === 'ramadan' ? 'ramadan-row' : 'row';
+          render(
+            c.month ? (
+              <RamadanRow month={c.month} onPress={jest.fn()} />
+            ) : (
+              <SectionRow title={c.name} line={c.line} figure={c.figure} unit={c.unit} red={c.red} onPress={jest.fn()} testID="row" />
+            ),
+          );
+          expect(screen.getByTestId(`${id}-name`)).toHaveTextContent(c.name);
+          expect(screen.getByTestId(`${id}-name`).props.numberOfLines).toBeUndefined();
+          if (c.line) {
+            expect(screen.getByTestId(`${id}-line`)).toHaveTextContent(c.line);
+            expect(screen.getByTestId(`${id}-line`).props.numberOfLines).toBeUndefined();
+          }
+          if (c.figure) {
+            expect(screen.getByTestId(`${id}-number`)).toHaveTextContent(c.figure);
+            expect(screen.getByTestId(`${id}-number`).props.numberOfLines).toBe(1);
+            const f = style(`${id}-figure`);
+            expect(f.maxWidth).toBe(`${FIGURE_MOST * 100}%`);
+            expect(f.flexDirection).toBe(scale >= ROW_STACK_AT ? 'column' : 'row');
+            if (scale < ROW_STACK_AT) expect(f.gap).toBe(FIGURE_GAP);
+          }
+          if (c.unit) {
+            expect(screen.getByTestId(`${id}-unit`)).toHaveTextContent(c.unit);
+            expect(screen.getByTestId(`${id}-unit`).props.numberOfLines).toBe(1);
+          }
+          screen.unmount();
+        }
+      }
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
+  it.each(WIDTHS)('the month’s moons fit the band, at most 3 pt apart, at %i pt (they ran off an SE’s screen)', (width) => {
+    at(width, 1);
+    for (const length of [29, 30]) {
+      const month = {
+        phase: { kind: 'eid', day: 1 },
+        stats: { revisedDays: [1, 2], covered: 40 },
+        dates: { start: '2027-02-08', eid: length === 30 ? '2027-03-10' : '2027-03-09' },
+      };
+      render(<RamadanRow month={month as never} onPress={jest.fn()} />);
+      const strip = style('ramadan-moons-row-0');
+      expect(strip.justifyContent).toBe('space-between');
+      expect(strip.gap).toBeUndefined();
+      expect(strip.maxWidth).toBe(length * 9 + (length - 1) * 3);
+      const moons = screen.getAllByTestId(/^ramadan-moons-\d+$/, { includeHiddenElements: true });
+      expect(moons).toHaveLength(length);
+      const wide = moons.reduce((sum, m) => sum + (StyleSheet.flatten(m.props.style).width as number), 0);
+      expect(wide).toBeLessThanOrEqual(rowInside(width, true));
       screen.unmount();
     }
   });
 
-  it('the Ramadan row stands out on its band, edged in the theme’s gold', () => {
-    at(1);
-    const month = {
-      phase: { kind: 'during', day: 12, lastTen: false },
-      stats: { revisedDays: ['2027-02-08', '2027-02-09'], covered: 40 },
-      dates: { start: '2027-02-08', eid: '2027-03-10' },
-    };
+  it('the name and the line start where the language does: an explicit start, which turns in Arabic (iOS left them at the left)', () => {
+    at(375, 1);
+    render(<SectionRow title="Gaps" line="No gaps yet" figure="6" unit="days away" onPress={jest.fn()} testID="row" />);
+    for (const id of ['row-name', 'row-line']) expect(style(id).textAlign).toBe('left');
+    screen.unmount();
+    render(<RamadanRow month={longestRowCases().find((c) => c.month)!.month!} onPress={jest.fn()} />);
+    for (const id of ['ramadan-row-name', 'ramadan-row-line']) expect(style(id).textAlign).toBe('left');
+  });
+
+  it('a row’s and the band’s own margins, padding, gaps and › are the ones measured', () => {
+    at(320, 1);
+    const v = consistencyRow(7, 7);
+    render(<SectionRow title="Consistency" line="Mostly 5–7 AM" figure={v.figure} unit={v.unit} onPress={jest.fn()} testID="row" />);
+    const row = style('row');
+    expect(320 - row.marginStart - row.paddingEnd - (row.paddingStart ?? 0) - (row.marginEnd ?? 0)).toBe(rowInside(320, false));
+    expect(row.gap).toBe(ROW_GAP);
+    screen.unmount();
+    const month = { phase: { kind: 'during', day: 12, lastTen: false }, stats: { revisedDays: ['2027-02-08', '2027-02-09'], covered: 40 }, dates: { start: '2027-02-08', eid: '2027-03-10' } };
     render(<RamadanRow month={month as never} onPress={jest.fn()} />);
-    const style = StyleSheet.flatten(screen.getByTestId('ramadan-row').props.style);
+    const band = style('ramadan-row');
+    expect([band.marginHorizontal, band.paddingHorizontal, band.borderWidth]).toEqual([RAMADAN_BAND.margin, RAMADAN_BAND.padding, RAMADAN_BAND.edge]);
+    expect(style('ramadan-row-figure').maxWidth).toBe(`${FIGURE_MOST * 100}%`);
+    // The name may wrap beside the crescent.
+    expect(style('ramadan-row-name').flexShrink).toBe(1);
+    expect(ROW_CHEVRON).toBe(16);
+    // The band itself: the theme's gold, edged (THEME-6).
     const tokens = ramadanV2(false, mockPalette.accent);
-    expect(style.backgroundColor).toBe(tokens.band);
-    expect(style.borderColor).toBe(tokens.bandEdge);
-    expect(style.borderRadius).toBeGreaterThan(0);
+    expect([band.backgroundColor, band.borderColor]).toEqual([tokens.band, tokens.bandEdge]);
+    expect(band.borderRadius).toBeGreaterThan(0);
     expect(screen.getByTestId('ramadan-row-figure')).toHaveTextContent('2of 12 days');
+  });
+});
+
+(measuring ? describe.skip : describe)('[ACT-37] the words', () => {
+  it('in Arabic two of something is its one word, never the digit and the word («٢ أسبوعان»)', async () => {
+    await inLanguage('ar', () => {
+      expect(gapsRow(2)).toMatchObject({ figure: 'يومان', unit: 'دون مراجعة' });
+      expect(gapsRow(14)).toMatchObject({ figure: 'أسبوعان', unit: 'دون مراجعة' });
+      expect(gapsRow(61)).toMatchObject({ figure: 'شهران', unit: 'دون مراجعة' });
+      expect(gapsRow(730)).toMatchObject({ figure: 'سنتان', unit: 'دون مراجعة' });
+      expect(pagesRow(2)).toEqual({ figure: 'صفحتان', unit: null });
+      const month = { phase: { kind: 'before', daysTo: 2 }, stats: { revisedDays: [], covered: 0 }, dates: { start: '2027-02-08', eid: '2027-03-10' } };
+      expect(ramadanRowValue(month as never)).toMatchObject({ figure: 'يومان', unit: null });
+    });
+    expect(gapsRow(2)).toMatchObject({ figure: '2', unit: 'days away' });
+    expect(pagesRow(2)).toEqual({ figure: '2', unit: 'pages' });
+  });
+
+  it('in Arabic every number is in Arabic-Indic digits, the percent sign too', async () => {
+    await inLanguage('ar', () => {
+      for (const c of longestRowCases()) for (const part of [c.name, c.figure, c.unit, c.line]) expect(part ?? '').not.toMatch(/[0-9%]/);
+    });
+  });
+
+  it('Pace’s line says the same as its page’s trend (ACT-40): "the same" when the two read the same, never down from itself', () => {
+    const span = { before: 'the month before', lastWords: 'last 30 days' };
+    expect(paceLine(1.84, 1.86, span)).toBe('Down from 1.9 the month before');
+    expect(paceLine(1.81, 1.84, span)).toBe('The same as the month before');
+    // Past 10 a pace is whole minutes: "Down from 10" under "10" said nothing.
+    expect(paceLine(10.1, 10.4, span)).toBe('The same as the month before');
+    expect(paceLine(2.5, 2.1, span)).toBe('Up from 2.1 the month before');
+    expect(paceLine(2.1, null, span)).toBe('Revising, last 30 days');
   });
 });

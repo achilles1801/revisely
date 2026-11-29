@@ -38,6 +38,9 @@ exit 0
   });
   const env = { ...process.env, MAESTRO: fake, E2E_DEVICE: 'test-device', E2E_OUTPUT: path.join(dir, 'out') };
   env.E2E_RETRIES = String(retries);
+  // The stand-in xcrun never says the app is running: don't wait for a crash report (crash.test.js tests them).
+  env.E2E_CRASH_WAIT = '0';
+  env.E2E_CRASH_REPORTS = path.join(dir, 'no-reports');
   delete env.CI;
   delete env.GITHUB_ACTIONS;
   delete env.GITHUB_STEP_SUMMARY;

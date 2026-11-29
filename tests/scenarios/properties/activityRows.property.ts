@@ -4,20 +4,33 @@
 // measured with the system font's own widths (jest/textWidth, from scripts/measure-sf-advances.swift).
 import fc from 'fast-check';
 import { textWidth } from '../../../jest/textWidth';
-import { consistencyRow, coverageRow, gapsRow, pagesRow, paceRow, recitationRow, ROW_STACK_AT, type RowValue } from '../../../src/lib/activityRowValues';
+import {
+  consistencyRow,
+  coverageRow,
+  FIGURE_MOST,
+  gapsRow,
+  pagesRow,
+  paceRow,
+  recitationRow,
+  ROW_STACK_AT,
+  rowInside,
+  type RowValue,
+} from '../../../src/lib/activityRowValues';
 import { ramadanRowValue } from '../../../src/components/ramadan/RamadanRow';
 import { CHROME_MAX_SCALE } from '../../../src/components/activity/ChromeText';
 import { runs } from './fixtures';
 
-/** Half the row on an SE (320 pt, less layoutV2.gutter each side), the figure's `maxWidth: '50%'`. */
-const ROOM = (320 - 2 * 16) / 2;
+/** The figure's share of the row on a 320 pt screen; the Ramadan row's is its band's, narrower (135 pt, not 144). */
+const ROOM = rowInside(320, false) * FIGURE_MOST;
+const RAMADAN_ROOM = rowInside(320, true) * FIGURE_MOST;
 
-function fits(v: Pick<RowValue, 'figure' | 'unit'>): boolean {
+// In English; Arabic, the names and the grey lines: src/components/activity/__tests__/rowValuesFit.test.tsx.
+function fits(v: Pick<RowValue, 'figure' | 'unit'>, room = ROOM): boolean {
   const figure = textWidth(v.figure, 'figure@20');
   const unit = v.unit ? textWidth(v.unit, 'meta@13') : 0;
   const inline = (figure + (v.unit ? 4 + unit : 0)) * ROW_STACK_AT;
   const stacked = Math.max(figure, unit) * CHROME_MAX_SCALE;
-  return inline <= ROOM && stacked <= ROOM;
+  return inline <= room && stacked <= room;
 }
 
 describe('[ACT-37] a row’s figure and its words fit half the row on an SE, whatever the numbers', () => {
@@ -54,9 +67,9 @@ describe('[ACT-37] a row’s figure and its words fit half the row on an SE, wha
       fc.property(fc.integer({ min: 1, max: 400 }), fc.integer({ min: 1, max: 30 }), fc.double({ min: 0, max: 1, noNaN: true }), (daysTo, day, share) => {
         const done = Math.round(day * share);
         return (
-          fits(ramadanRowValue({ phase: { kind: 'before', daysTo }, stats: stats(0), dates } as never)) &&
-          fits(ramadanRowValue({ phase: { kind: 'during', day, lastTen: day > 20 }, stats: stats(done), dates } as never)) &&
-          fits(ramadanRowValue({ phase: { kind: 'eid', day: 1 }, stats: stats(done), dates } as never))
+          fits(ramadanRowValue({ phase: { kind: 'before', daysTo }, stats: stats(0), dates } as never), RAMADAN_ROOM) &&
+          fits(ramadanRowValue({ phase: { kind: 'during', day, lastTen: day > 20 }, stats: stats(done), dates } as never), RAMADAN_ROOM) &&
+          fits(ramadanRowValue({ phase: { kind: 'eid', day: 1 }, stats: stats(done), dates } as never), RAMADAN_ROOM)
         );
       }),
       { numRuns: runs(200) },
