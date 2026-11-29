@@ -75,7 +75,7 @@ if (DATA === 'earlier') {
   on(ago(8), 1);
   on(ago(4), 2);
   // Part of a page: Al-'Asr, at the top of page 601.
-  items.push({ day: ago(1), pages: [601], verses: ['103:1', '103:2', '103:3'] });
+  items.push({ day: ago(1), pages: [601], verses: [103001, 103002, 103003] });
 } else if (DATA === 'ten') {
   for (var m = 2; m <= 10; m++) on('2026-' + pad(m) + '-14', 5 + (m % 4) * 3);
   on(ago(20), 1);
