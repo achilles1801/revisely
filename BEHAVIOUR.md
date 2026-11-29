@@ -1072,7 +1072,8 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   player's place and of its height, in the room the page leaves under it; the card's text is one line each. Not a
   mistake's Undo (RECITE-4) is in the take's bar, in the words' place, for 5 s (15 with VoiceOver or TalkBack), the bar's
   buttons staying; Stop ends it, and the summary's Removed list has Put back. Before, both were notes over the page's
-  last lines. A mark's card, opened from its word, is the one thing over the page, on purpose.
+  last lines. A mark's card, opened from its word, and the amber line's whole sentence, opened from the line (RECITE-31), are
+  the only things over the page, on purpose.
 - **RECITE-26.** (Revisely Dev) "Help improve mistake detection" keeps each take's audio, the checker's result and every
   "Not a mistake" or Put back with it, to train the model; software checks them, and nobody listens to them. It is on
   Settings → Mushaf and Recite, for every account that recites, tester or not. Revisely Dev has it on by default: Revisely
@@ -1124,8 +1125,14 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   mean?"). The first time a take shows an amber mark (a wrong haraka or letter, or Not clear) on an account on this phone,
   the bar's line says what amber is, with an amber dot, in place of the words for 6 seconds or until that take ends
   ("Amber: a wrong haraka or letter, or not clear. Tap a mark to see."), then the words come back. Never again on that account and phone, in the
-  reader or a session. Quiet, as RECITE-5's slow line is: never a pop-up, a sound or speech over the recitation, and never
-  over the page; Undo (RECITE-25) has the line first. A red mark never shows it.
+  reader or a session. Quiet, as RECITE-5's slow line is: nothing pops up by itself, no sound or speech over the recitation,
+  nothing over the page; Undo (RECITE-25) has the line first. A red mark never shows it. The bar has room for the line's
+  start only, so a tap on it opens the whole sentence in a small card just above the bar (Majd, Nov 29 2026: "if u click on
+  it then a small pop up with the full text comes up that auto fades after 5 seconds or click again to close"). It fades
+  after 5 s (15 with VoiceOver or TalkBack), or closes on a second tap, on the line or on it. While it is open the line
+  stays, past its own 6 s, and then goes with it. It takes no touch but its own (Pause, Stop and the page work), and goes
+  with the line, when the bar is put away, and when a mark's card or a sheet opens. VoiceOver reads the whole sentence on
+  the line itself.
 - **RECITE-32.** Mark mistakes is on from the start for anyone who has it (Majd, Nov 25 2026: a friend saw no marks until
   he was told "toggle on mark mistakes"). A first tap on the mic recites with mistakes marked. Holding the mic still
   turns the switch off, and it stays as it was set, on this phone, for that account. A switch that was only ever at its
@@ -1145,6 +1152,12 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   they are taken out, as Not clear is (RECITE-3); a mark without `corrected` is as before. Outside Revisely Dev (the store
   app and its testers) `corrected` is dropped wherever it comes in, from a checker or a kept take, so marks, colours, counts,
   what is remembered and what is kept are as if it weren't there; Help and the guide Revo has there don't mention it.
+
+- **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
+  score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the word said last shows,
+  whole; with the page shown again the time is back. Where a word fits today (a Pro Max, a Pixel) nothing changes: the time
+  and the last two words. VoiceOver reads the time and both words either way. (Majd, Nov 14 2026: the words "inside the
+  bar"; before Nov 29 2026 an SE showed a stray dot of them.)
 
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 

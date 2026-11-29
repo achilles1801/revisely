@@ -79,6 +79,34 @@ it('[RECITE-32] [RECITE-31] Mark mistakes is on from the start; the first amber 
   await app.until(() => app.screen.queryByTestId('recite-note') != null, 'the amber note');
   expect(app.screen.getByText(NOTE)).toBeTruthy();
 
+  // Majd, Nov 29 2026: the bar has room for the line's start only, so a tap on it opens the whole sentence; a tap on that,
+  // or a second one on the line, closes it, and the line is still there. Nothing of the take stops for it.
+  const popup = () => app.screen.queryByTestId('recite-note-popup');
+  const press = (id: string) =>
+    app.act(async () => {
+      fireEvent.press(app.screen.getByTestId(id));
+    });
+  expect(popup()).toBeNull();
+  await press('recite-note');
+  expect(popup()?.props.accessibilityLabel).toBe(NOTE);
+  expect(app.screen.getAllByText(NOTE)).toHaveLength(2);
+  await press('recite-note-popup');
+  await app.until(() => popup() == null, 'the sentence to close');
+  expect(app.screen.queryByTestId('recite-note')).not.toBeNull();
+  await press('recite-note');
+  expect(popup()).not.toBeNull();
+  await press('recite-note');
+  await app.until(() => popup() == null, 'the second tap to close it');
+  // Open, a tap on the page puts the bar away, and the sentence with it; Stop ends both.
+  await press('recite-note');
+  await session.tapPage();
+  await app.until(() => popup() == null, 'the sentence to go with the bar');
+  await session.tapPage();
+  if (app.screen.queryByTestId('recite-note') != null) {
+    await press('recite-note');
+    expect(popup()).not.toBeNull();
+  }
+
   // The take ends; the next one's amber mark says nothing: the note was once, for this account on this phone.
   await app.act(async () => {
     fireEvent.press(app.screen.getByTestId('recite-stop'));
