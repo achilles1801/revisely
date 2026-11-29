@@ -1,5 +1,5 @@
-import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { TakeClock, useTakeSeconds } from '../../lib/reciteLive/takeClock';
@@ -21,6 +21,20 @@ export const BAR_ROOM = CAPSULE_HEIGHT - 1;
  */
 export const BAR_WORDS = arabicFullV2(20);
 export const BAR_WORDS_MAX_SCALE = Math.max(1, BAR_ROOM / (BAR_WORDS.lineHeight as number));
+
+/** The gap between the time and what the bar says beside it. */
+const MIDDLE_GAP = 10;
+/**
+ * The least room a word can be read in beside the time (RECITE-34): two in three of the Qur'an's words are no wider in
+ * BAR_WORDS (Amiri 20: half are under 30 pt, the widest is 83). With less, the time steps aside for the word. With the
+ * page hidden and a score, an SE has 3 pt beside the time, a Pro 31, a Pixel 6 51 (43 past ten minutes) and a Pro Max 69.
+ */
+export const WORD_ROOM = 36;
+
+/** The time steps aside: beside it there's no room for a word. Unmeasured (0), it stays. */
+export function clockAside(middle: number, time: number): boolean {
+  return middle > 0 && time > 0 && middle - time - MIDDLE_GAP < WORD_ROOM;
+}
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -131,6 +145,36 @@ export function spokenBarWord(w: { text: string; tone: string; part?: 'harakat' 
   return mark ? t('reciteLive.bar.wordWithMark', { word: w.text, mark }) : w.text;
 }
 
+/** The line that explains, with its dot; a button when a tap opens the whole sentence. VoiceOver reads all of it here. */
+function NoteLine({ note }: { note: { text: string; colour: string; onPress?: () => void; open?: boolean } }) {
+  const { palette } = useTheme();
+  const line = (
+    <>
+      <View style={[styles.noteDot, { backgroundColor: note.colour }]} />
+      <Text style={[typeV2.meta, styles.noteText, { color: palette.text }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+        {note.text}
+      </Text>
+    </>
+  );
+  // The whole height of the bar takes the tap, and not a point beside it: the score's and Pause's touches are theirs.
+  return note.onPress ? (
+    <Tap
+      onPress={note.onPress}
+      style={[styles.note, styles.tall]}
+      accessibilityRole="button"
+      accessibilityLabel={note.text}
+      accessibilityState={{ expanded: !!note.open }}
+      testID="recite-note"
+    >
+      {line}
+    </Tap>
+  ) : (
+    <View style={styles.note} testID="recite-note">
+      {line}
+    </View>
+  );
+}
+
 export function ReciteBar({
   hidden,
   onToggleHidden,
@@ -194,9 +238,10 @@ export function ReciteBar({
   undo?: { text: string; onUndo: () => void } | null;
   /**
    * A line that explains, once, in the words' place for a few seconds (RECITE-31: what the first amber mark means), with
-   * a dot in the colour it explains. Quiet, as the slow line is: never a pop-up, a sound or speech over the recitation.
+   * a dot in the colour it explains. Quiet, as the slow line is: never a sound or speech over the recitation. The bar has
+   * room for its start only: with `onPress`, a tap on it opens the whole sentence (BarNotePopup), `open` while that shows.
    */
-  note?: { text: string; colour: string } | null;
+  note?: { text: string; colour: string; onPress?: () => void; open?: boolean } | null;
 }) {
   const { palette } = useTheme();
   const ticking = useTakeSeconds(takeClock);
@@ -208,6 +253,16 @@ export function ReciteBar({
   const shownWords = paused || slowNow ? [] : words;
   const shownStatus = paused ? t('reciteLive.bar.paused') : slowNow ? t('reciteLive.bar.slow') : status;
   const noteNow = note && !undo && phase !== 'done' ? note : null;
+  // The time steps aside where there's no room for a word beside it (RECITE-34). Its width is kept while it's away, so it
+  // comes back when there is room again (the page shown, the score gone).
+  const [room, setRoom] = useState({ middle: 0, time: 0 });
+  const measure = (part: 'middle' | 'time') => (e: LayoutChangeEvent) => {
+    const { width } = e.nativeEvent.layout;
+    if (width > 0) setRoom((r) => (Math.abs(r[part] - width) < 0.5 ? r : { ...r, [part]: width }));
+  };
+  const aside = clockAside(room.middle, room.time);
+  // There, one word fits: the one said last. In two words' place the first would show and the newest be cut off.
+  const drawnWords = aside ? shownWords.slice(-1) : shownWords;
   return (
     <View
       style={[styles.capsule, { backgroundColor: surface.background, borderColor: surface.border }]}
@@ -229,7 +284,7 @@ export function ReciteBar({
       ) : null}
       {/* Not a live region: its clock changes every second, and TalkBack would speak each one over the recitation, where
           the microphone hears it. VoiceOver reads it when focused; the summary is spoken once when it shows. */}
-      <View style={styles.middle} accessible={!(phase === 'done' && result) && !undo} accessibilityLabel={`${clock(secs)}${recording && phase === 'live' && !paused ? ', recording' : ''}. ${paused ? shownStatus : noteNow ? noteNow.text : spoken || status}`} testID="recite-middle">
+      <View style={[styles.middle, noteNow?.onPress && styles.tall]} onLayout={measure('middle')} accessible={!(phase === 'done' && result) && !undo && !noteNow?.onPress} accessibilityLabel={`${clock(secs)}${recording && phase === 'live' && !paused ? ', recording' : ''}. ${paused ? shownStatus : noteNow ? noteNow.text : spoken || status}`} testID="recite-middle">
         {undo ? (
           <View style={styles.undo} accessibilityLiveRegion="polite" testID="recite-undo-note">
             <Text style={[typeV2.meta, styles.undoText, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
@@ -249,7 +304,7 @@ export function ReciteBar({
             </Tap>
           </View>
         ) : null}
-        <View style={[styles.time, undo && styles.away]}>
+        <View style={[styles.time, (undo || aside) && styles.away]} onLayout={measure('time')} testID="recite-clock">
           {recording && phase === 'live' && !paused ? (
             <View style={[styles.dot, { backgroundColor: palette.red }]} testID="recite-recording" />
           ) : null}
@@ -258,12 +313,7 @@ export function ReciteBar({
           </Text>
         </View>
         {undo ? null : noteNow ? (
-          <View style={styles.note} testID="recite-note">
-            <View style={[styles.noteDot, { backgroundColor: noteNow.colour }]} />
-            <Text style={[typeV2.meta, styles.noteText, { color: palette.text }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
-              {noteNow.text}
-            </Text>
-          </View>
+          <NoteLine note={noteNow} />
         ) : phase === 'done' && result ? (
           <Tap
             onPress={result.onPress}
@@ -277,8 +327,8 @@ export function ReciteBar({
             </Text>
           </Tap>
         ) : shownWords.length ? (
-          <Text style={[BAR_WORDS, styles.words]} numberOfLines={1} maxFontSizeMultiplier={BAR_WORDS_MAX_SCALE} testID="recite-words">
-            {shownWords.map((w, i) => (
+          <Text style={[BAR_WORDS, styles.words]} numberOfLines={1} maxFontSizeMultiplier={BAR_WORDS_MAX_SCALE} adjustsFontSizeToFit={aside} minimumFontScale={aside ? 0.6 : undefined} testID="recite-words">
+            {drawnWords.map((w, i) => (
               <Text
                 key={w.w}
                 // A mistake is a highlight behind the word, as on the page; blue is only the word being said.
@@ -348,13 +398,15 @@ const styles = StyleSheet.create({
   second: { marginLeft: -10 },
   pill: { height: 30, paddingHorizontal: 11, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   pillText: { fontSize: 14, fontWeight: '600' },
-  middle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  middle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: MIDDLE_GAP },
+  // As tall as the bar.
+  tall: { alignSelf: 'stretch' },
   undo: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   undoText: { flexShrink: 1 },
   note: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   noteDot: { width: 9, height: 9, borderRadius: 4.5, flexShrink: 0 },
   noteText: { flexShrink: 1, lineHeight: 16 },
-  // The time steps aside while Undo has the words' place (it keeps its clock running).
+  // The time steps aside while Undo has the words' place, or no word fits beside it (it keeps its clock running).
   away: { display: 'none' },
   time: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 0 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
