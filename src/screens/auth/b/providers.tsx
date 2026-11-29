@@ -22,7 +22,7 @@ import { t } from '../../../i18n';
 
 /** Every button's height and its round ends (the board's 50 pt pills). */
 export const BUTTON_HEIGHT = 50;
-/** How far a button's words grow with the phone's text size: one line still fits in BUTTON_HEIGHT. */
+/** How far a button's words grow with the phone's text size: by estimate one line stays within BUTTON_HEIGHT. */
 export const CAP_BUTTON = 1.2;
 const RADIUS = BUTTON_HEIGHT / 2;
 

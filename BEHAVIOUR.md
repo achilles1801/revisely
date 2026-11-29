@@ -502,8 +502,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   "By continuing you agree to the Terms", whose Terms opens them. AUTH-2's line shows under the app's line. An Apple or
   Google sign-in that fails says why above the buttons and leaves the welcome as it was; one cancelled says nothing.
   The welcome and the email page are static (Majd, Nov 28 2026: "the sign in shouldn't be scrollable it should be
-  static"): neither scrolls, and everything fits on one screen from an SE to a Pro Max, at the largest text size and in
-  Arabic, because each text grows only so far with the phone's text size.
+  static"): neither scrolls, at any text size, because each text grows only so far with the phone's. That everything then
+  fits on one screen, from an SE to a Pro Max and in Arabic, is an estimate (jest/staticFit) until a device shows it.
 - **AUTH-4.** (Revisely Dev) Continue with email opens the email page, ‹ back to the welcome: "Create your account"
   (Name, Email, Password; "At least 8 characters."; Create account) or "Sign in with email" (Email, Password; Sign in;
   Forgot password?). It opens on creating, or on signing in after AUTH-2's sign-out. The line at its foot switches

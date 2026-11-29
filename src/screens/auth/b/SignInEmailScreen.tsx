@@ -4,9 +4,9 @@
 // on. Forgot password? opens ResetPasswordSheet (AUTH-5).
 //
 // Static (Majd, Nov 28 2026: "the sign in shouldn't be scrollable it should be static"): no scroll view. Text grows with
-// the phone's text size only up to CAP, so the page fits on an SE at the largest size. With the keyboard up on a short
+// the phone's text size only up to CAP, so the page is, by estimate, no taller than an SE at the largest size. With the keyboard up on a short
 // phone the title moves into the row with ‹ (`compact`), so the fields and the button stay above the keyboard (AUTH-4).
-// SignInB.fit.test measures both.
+// SignInB.fit.test estimates both.
 
 import React, { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';

@@ -1,9 +1,9 @@
 // Sign-in B's welcome (AUTH-3; board ~/Documents/revisely-auth-mocks/v2/png/B1): Home's glow, the basmala, "Revisely"
 // and the app's line, then Continue with Apple, Google or email at the foot, and the Terms.
 //
-// Static (Majd, Nov 28 2026: "the sign in shouldn't be scrollable it should be static"): no scroll view. Everything fits
-// on one screen from an SE to a Pro Max at the largest text size, because each text's growth is capped (CAP) instead of
-// the screen scrolling. SignInB.fit.test measures it.
+// Static (Majd, Nov 28 2026: "the sign in shouldn't be scrollable it should be static"): no scroll view. Each text's growth
+// is capped (CAP) instead of the screen scrolling, so that everything is on one screen from an SE to a Pro Max at the
+// largest text size: by SignInB.fit.test's estimate, not a device's layout.
 
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';

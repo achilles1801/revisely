@@ -1,7 +1,8 @@
 // Sign-in B is static (Majd, Nov 28 2026: "the sign in shouldn't be scrollable it should be static"): no scroll view, and
-// everything fits on one screen from an SE to a Pro Max, at the default and the largest text size, in English and Arabic,
-// with the keyboard up on the email page. Measured with jest/staticFit (the system font's own widths; it errs tall).
-// A screen that would scroll, clip a line or overlap fails here.
+// everything is estimated to be on one screen from an SE to a Pro Max, at the default and the largest text size, in English and Arabic,
+// with the keyboard up on the email page, creating and signing in. Worked out with jest/staticFit: an estimate (see its
+// header), never a device's own layout. A screen with a scroll view, a line cut, more height than the phone has, or a
+// word or a row wider than its box fails here.
 import React from 'react';
 import { Dimensions, Keyboard } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -46,7 +47,7 @@ jest.mock('../../../../context/AuthContext', () => ({ useAuth: () => mockAuth })
 import { AuthNavigator } from '../../../../navigation/AuthNavigator';
 import { DesignProvider } from '../../../../design/DesignContext';
 import { ThemeProvider } from '../../../../context/ThemeContext';
-import { allOf, find, heightOf, heightUntil, lineWidth, linesOf, type HostNode } from '../../../../../jest/staticFit';
+import { allOf, find, heightOf, heightUntil, lineWidth, linesOf, tooWide, type HostNode } from '../../../../../jest/staticFit';
 
 /** The phones: an SE and a Pro Max, their safe areas, and the keyboard's height with its predictive bar. */
 const PHONES = {
@@ -152,7 +153,7 @@ describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[AUTH-3] [AUTH-4]
 
   describe.each(['en', 'ar'] as const)('in %s', (lang) => {
     it.each(Object.keys(SIZES) as (keyof typeof SIZES)[])(
-      'the welcome, with AUTH-2’s line and a Google error showing, fits without scrolling at the %s text size',
+      'the welcome, with AUTH-2’s line and a Google error showing, is estimated no taller than the phone at the %s text size',
       async (size) => {
         await open(phone, SIZES[size], lang);
         // Google failing: its words above the buttons (the welcome at its tallest).
@@ -163,11 +164,12 @@ describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[AUTH-3] [AUTH-4]
         const root = node('signin-welcome');
         expectStatic(root, p.width - 2 * GUTTER - 40, SIZES[size]);
         expect(heightOf(root, p.width, SIZES[size])).toBeLessThanOrEqual(room);
+        expect(tooWide(root, p.width, SIZES[size])).toEqual([]);
       },
     );
 
     it.each(Object.keys(SIZES) as (keyof typeof SIZES)[])(
-      'the email page, creating with an error showing, fits; with the keyboard up the fields and the button stay above it (%s text)',
+      'the email page, creating with an error showing, is estimated no taller than the phone; with the keyboard up the fields and the button stay above it (%s text)',
       async (size) => {
         mockAuth.signInDropped = false;
         await open(phone, SIZES[size], lang);
@@ -185,6 +187,7 @@ describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[AUTH-3] [AUTH-4]
         const root = node('email-page');
         expectStatic(root, p.width - 2 * GUTTER - 40, SIZES[size]);
         expect(heightOf(root, p.width, SIZES[size])).toBeLessThanOrEqual(room);
+        expect(tooWide(root, p.width, SIZES[size])).toEqual([]);
 
         // The keyboard comes up: what's above it holds the fields, the error and the button.
         await act(async () => {
@@ -195,6 +198,39 @@ describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[AUTH-3] [AUTH-4]
         expect(heightUntil(node('email-content'), 'email-submit', p.width, SIZES[size])).toBeLessThanOrEqual(above);
         // A short phone moves the title into ‹'s row; a tall one keeps the big title.
         expect(flatTitleSize()).toBe(p.height < 750 ? 17 : 28);
+      },
+    );
+
+    it.each((Object.keys(SIZES) as (keyof typeof SIZES)[]).flatMap((size) => [[size, false], [size, true]] as const))(
+      'the email page, signing in, is estimated no taller than the phone, the keyboard up or not (%s text, a wrong password: %s)',
+      async (size, wrong) => {
+        if (wrong) {
+          mockAuth.signIn = jest.fn(async () => {
+            mockAuth.error = 'Incorrect password';
+            mockAuth.errorCode = 'auth/wrong-password';
+            throw new Error('wrong');
+          });
+        }
+        await open(phone, SIZES[size], lang);
+        await act(async () => {
+          fireEvent.press(screen.getByTestId('signin-email'));
+        });
+        await act(async () => {});
+        fireEvent.changeText(screen.getByTestId('field-email'), 'maryam@example.com');
+        fireEvent.changeText(screen.getByTestId('field-password'), 'not-the-one');
+        if (wrong) {
+          await act(async () => {
+            fireEvent.press(screen.getByTestId('email-submit'));
+          });
+          expect(screen.getByTestId('email-error')).toBeTruthy();
+        }
+        const root = node('email-page');
+        expectStatic(root, p.width - 2 * GUTTER - 40, SIZES[size]);
+        expect(heightOf(root, p.width, SIZES[size])).toBeLessThanOrEqual(room);
+        expect(tooWide(root, p.width, SIZES[size])).toEqual([]);
+        await act(async () => keyboard.keyboardWillShow?.({ endCoordinates: { height: p.keyboard } }));
+        expect(heightUntil(node('email-content'), 'email-submit', p.width, SIZES[size])).toBeLessThanOrEqual(p.height - p.top - p.keyboard);
+        expect(tooWide(node('email-content'), p.width, SIZES[size])).toEqual([]);
       },
     );
   });
