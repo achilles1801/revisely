@@ -289,10 +289,15 @@ export function gapsSummary(v: Pick<GapsView, 'gaps' | 'usual' | 'revisedDays'>,
   return v.usual == null ? count : `${count} · ${usualWords(v.usual, inDays)}`;
 }
 
-/** The same in Activity's row, in fewer words for its one line (ACT-37): "1 gap in 30 days · usually every day". */
-export function gapsRowLine(v: Pick<GapsView, 'gaps' | 'usual' | 'revisedDays'>, inWords: string, inDays = false): string {
+/**
+ * The same in Activity's row, as whole phrases of fewer and fewer words for its one line (ACT-37): "1 gap in 30 days · usually
+ * every day", "1 gap in 30 days", "1 gap".
+ */
+export function gapsRowLines(v: Pick<GapsView, 'gaps' | 'usual' | 'revisedDays'>, inWords: string, inDays = false): string[] {
   const count = gapsCount(v, inWords);
-  return v.usual == null ? count : `${count} · ${usualRowWords(v.usual, inDays)}`;
+  const full = v.usual == null ? null : `${count} · ${usualRowWords(v.usual, inDays)}`;
+  const short = v.gaps.length > 0 ? t('insights.gaps.rowCount', { count: v.gaps.length }) : t('insights.gaps.rowNoGaps');
+  return [...new Set([full, count, short].filter((x): x is string => x != null))];
 }
 
 function gapsCount(v: Pick<GapsView, 'gaps' | 'revisedDays'>, inWords: string): string {

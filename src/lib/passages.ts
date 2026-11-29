@@ -352,11 +352,22 @@ function pageName(page: number, edition: MushafEditionId, asPlace = false): stri
     return t('lib.passages.fromTo', { from: surahName(whole[0]), to: surahName(whole[whole.length - 1]) });
   }
   if (suras.length === 1 && whole.length === 1) return surahName(whole[0]);
-  // A page that opens a surah goes by it, as "Starts at" does, so Home and the session name the page alike.
-  const first = firstAyahOfPage(page, edition);
-  const most =
-    ayahOf(first) === 1 ? suraOf(first) : suras.reduce((best, s) => ((fills.get(s) ?? 0) > (fills.get(best) ?? 0) ? s : best));
+  const most = mostOf(page, fills, edition);
   return inside(surahName(most), pageWords(most, page, edition));
+}
+
+/** A page that opens a surah goes by it, as "Starts at" does, so Home and the session name the page alike; else by the most of it. */
+function mostOf(page: number, fills: Map<number, number>, edition: MushafEditionId): number {
+  const first = firstAyahOfPage(page, edition);
+  return ayahOf(first) === 1 ? suraOf(first) : [...fills.keys()].reduce((best, s) => ((fills.get(s) ?? 0) > (fills.get(best) ?? 0) ? s : best));
+}
+
+/** The surah a page's name starts with ("Al-Inshiqaq, 1st page"), alone: the shortest way to say where it is. */
+export function pageSurahName(page: number, edition: MushafEditionId = getMushafEdition()): string {
+  const fills = new Map<number, number>();
+  for (const [key, share] of ayahSharesOnPage(page, edition)) fills.set(suraOf(key), (fills.get(suraOf(key)) ?? 0) + share);
+  const whole = [...fills.keys()].filter((s) => pageInSurah(page, s, edition)?.count === 1);
+  return surahName(whole.length >= 2 || (fills.size === 1 && whole.length === 1) ? whole[0] : mostOf(page, fills, edition));
 }
 
 /** A run named with ayah numbers: a verse being cited or played. `alone`: the only part named. */

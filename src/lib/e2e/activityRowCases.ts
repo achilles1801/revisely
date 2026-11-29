@@ -4,14 +4,13 @@
 // longer and measures them. E2E builds and tests only.
 
 import { formatNumeral, t } from '../../i18n';
-import { gapsRowLine, type GapsView } from '../insightsGaps';
-import { busiestHours, quranShare } from '../insightsView';
+import { gapsRowLines, type GapsView } from '../insightsGaps';
 import { rangeSpan, type RangeSpan } from '../insightsRange';
-import { describePassage } from '../passages';
-import { scoreLine } from '../reciteInsights/describe';
+import { describePassage, pageSurahName } from '../passages';
 import { ramadanRowValue } from '../../components/ramadan/RamadanRow';
 import type { RamadanMonth } from '../../components/ramadan/useRamadanMonth';
 import {
+  consistencyLines,
   consistencyRow,
   FIGURE_GAP,
   FIGURE_MOST,
@@ -19,15 +18,17 @@ import {
   RAMADAN_CRESCENT,
   ROW_STACK_AT,
   rowInside,
-  coverageLine,
+  coverageLines,
   coverageRow,
   gapsRow,
-  memorizationLine,
+  memorizationLines,
   pagesRow,
-  paceLine,
+  paceLines,
   paceRow,
+  recitationLines,
   recitationRow,
-  weakLine,
+  weakLines,
+  type Ladder,
   type RowValue,
 } from '../activityRowValues';
 
@@ -39,7 +40,8 @@ export interface RowCase {
   /** As drawn (SectionRow puts the figure in the language's digits), or none. */
   figure: string | null;
   unit: string | null;
-  line: string | null;
+  /** The grey line's phrases, the longest first; none without a line. */
+  lines: Ladder;
   red?: boolean;
   /** The Ramadan row's month (it draws itself from it). */
   month?: RamadanMonth;
@@ -52,7 +54,7 @@ export interface RowFit {
   /** The figure and its words, side by side or stacked, against their share of the row. */
   figure: number;
   share: number;
-  /** The widest word of the name and of the grey line, against the room left beside the figure. */
+  /** The widest word of the name, and the grey line's last phrase (the shortest), against the room left beside the figure. */
   name: number;
   line: number;
   room: number;
@@ -78,7 +80,7 @@ export function rowFit(c: RowCase, width: number, scale: number, w: (text: strin
     figure: value,
     share: inside * FIGURE_MOST,
     name: crescent + widest(c.name, 'title@17'),
-    line: widest(c.line, 'meta@13'),
+    line: c.lines.length > 0 ? w(c.lines[c.lines.length - 1], 'meta@13') : 0,
     room: nameRoom(inside, value),
     whole: crescent + w(c.name, 'title@17'),
   };
@@ -89,7 +91,7 @@ export function rowCuts(c: RowCase, f: RowFit, slack = 0): string[] {
   const out: string[] = [];
   if (f.figure > f.share + slack) out.push(`"${c.figure}" "${c.unit ?? ''}" ${f.figure.toFixed(1)} of ${f.share}`);
   if (f.name > f.room + slack) out.push(`the name "${c.name}" ${f.name.toFixed(1)} of ${f.room.toFixed(1)} beside "${c.figure}" "${c.unit ?? ''}"`);
-  if (f.line > f.room + slack) out.push(`the line "${c.line}" ${f.line.toFixed(1)} of ${f.room.toFixed(1)}`);
+  if (f.line > f.room + slack) out.push(`the line's shortest "${c.lines[c.lines.length - 1]}" ${f.line.toFixed(1)} of ${f.room.toFixed(1)} beside "${c.figure}" "${c.unit ?? ''}"`);
   return out;
 }
 
@@ -120,23 +122,24 @@ const month = (phase: RamadanMonth['phase'], revised: number, covered = 0): Rama
 });
 const ramadanCase = (m: RamadanMonth): RowCase => {
   const v = ramadanRowValue(m);
-  return { row: 'ramadan', name: v.title, figure: formatNumeral(v.figure), unit: v.unit, line: v.line, month: m };
+  return { row: 'ramadan', name: v.title, figure: formatNumeral(v.figure), unit: v.unit, lines: v.lines, month: m };
 };
 
-const at = (row: RowName, name: string, value: RowValue | null, line: string | null): RowCase => ({
+const at = (row: RowName, name: string, value: RowValue | null, lines: Ladder | null): RowCase => ({
   row,
   name,
   figure: value ? formatNumeral(value.figure) : null,
   unit: value?.unit ?? null,
-  line,
+  lines: lines ?? [],
   red: value?.red,
 });
 
-const hours = (a: number, b: number): string | null => busiestHours(Array.from({ length: 24 }, (_, h) => (h === a ? 10 : h === b ? 9 : 0)));
-const gapsLine = (count: number, usual: number | null, inWords: string): string =>
-  gapsRowLine({ gaps: Array.from({ length: count }, () => ({ days: 2 })), usual, revisedDays: 5 } as unknown as GapsView, inWords);
-const recited = (takes: number, score: number | null, earlier: number | null, inWords: string): string =>
-  scoreLine({ takes, score, earlierScore: earlier }, inWords, true);
+const hours = (a: number, b: number): Ladder => consistencyLines(Array.from({ length: 24 }, (_, h) => (h === a ? 10 : h === b ? 9 : 0)));
+const gapsLine = (count: number, usual: number | null, inWords: string): Ladder =>
+  gapsRowLines({ gaps: Array.from({ length: count }, () => ({ days: 2 })), usual, revisedDays: 5 } as unknown as GapsView, inWords);
+const recited = (takes: number, score: number | null, earlier: number | null, inWords: string): Ladder =>
+  recitationLines({ takes, score, earlierScore: earlier }, inWords);
+const weak = (pages: number[]): Ladder => weakLines(describePassage(pages), pageSurahName(pages[0]));
 
 /** Everything the rows can show, over the values that change their length. */
 export function everyRowCase(): RowCase[] {
@@ -152,8 +155,8 @@ export function everyRowCase(): RowCase[] {
     pace: t('activity.insights.pace'),
   };
   for (const juz of [1, 2, 11, 28, 30])
-    for (const days of [null, 31, 33, 88, 100, 365, 1826]) out.push(at('coverage', names.coverage, coverageRow(88, null), coverageLine({ juz, daysSince: days }, 0, 0, '')));
-  for (const s of all) for (const n of [1, 2, 3, 11, 305, 604]) out.push(at('coverage', names.coverage, coverageRow(100, null), coverageLine(null, n, n, s.inWords)));
+    for (const days of [null, 31, 33, 88, 100, 365, 1826]) out.push(at('coverage', names.coverage, coverageRow(88, null), coverageLines({ juz, daysSince: days }, 0, 0, '')));
+  for (const s of all) for (const n of [1, 2, 3, 11, 305, 604]) out.push(at('coverage', names.coverage, coverageRow(100, null), coverageLines(null, n, n, s.inWords)));
   for (const c of ['1', '2', '3', '11', '28.8', '88.8', '99.9']) out.push(at('coverage', names.coverage, coverageRow(0, c), null));
 
   for (let a = 0; a < 24; a++) for (let b = 0; b < 24; b++) out.push(at('consistency', names.consistency, consistencyRow(88, 90), hours(a, b)));
@@ -165,7 +168,7 @@ export function everyRowCase(): RowCase[] {
   for (const days of [0, 1, 2, 3, 10, 11, 13, 14, 21, 41, 42, 61, 100, 304, 340, 364, 365, 730, 1100, 3650]) out.push(at('gaps', names.gaps, gapsRow(days), null));
 
   for (let p = 1; p <= 604; p++)
-    for (const run of [[p], [p, p + 1], [p, p + 1, p + 2]]) if (run[run.length - 1] <= 604) out.push(at('weak', names.weak, pagesRow(88), weakLine(describePassage(run))));
+    for (const run of [[p], [p, p + 1], [p, p + 1, p + 2]]) if (run[run.length - 1] <= 604) out.push(at('weak', names.weak, pagesRow(88), weak(run)));
   for (const n of [0, 1, 2, 3, 11, 88, 100, 403, 604]) out.push(at('weak', names.weak, pagesRow(n), null));
 
   for (const s of all) {
@@ -175,9 +178,9 @@ export function everyRowCase(): RowCase[] {
   }
 
   for (const s of all)
-    for (const n of [0.1, 1, 1.2, 2, 2.4, 3, 5, 11, 88, 150, 200, 302, 403, 403.5, 453, 488.8, 604]) for (const added of [0, 0.1, 1, 88, 88.5, 604]) out.push(at('memorization', names.memorization, pagesRow(n), memorizationLine(added, s.inWords, quranShare(n))));
+    for (const n of [0.1, 1, 1.2, 2, 2.4, 3, 5, 11, 88, 150, 200, 302, 403, 403.5, 453, 488.8, 604]) for (const added of [0, 0.1, 1, 88, 88.5, 604]) out.push(at('memorization', names.memorization, pagesRow(n), memorizationLines(added, s.inWords, n)));
 
-  for (const s of all) for (const [now, then] of [[0.8, 8.8], [8.8, 0.8], [8.8, 8.8], [88, 8.8], [8.8, 88], [8.8, null]] as const) out.push(at('pace', names.pace, paceRow(now), paceLine(now, then, s)));
+  for (const s of all) for (const [now, then] of [[0.8, 8.8], [8.8, 0.8], [8.8, 8.8], [88, 8.8], [8.8, 88], [8.8, null]] as const) out.push(at('pace', names.pace, paceRow(now), paceLines(now, then, s)));
 
   for (const days of [1, 2, 3, 11, 75, 88, 100, 355]) out.push(ramadanCase(month({ kind: 'before', daysTo: days }, 0)));
   for (let d = 1; d <= 30; d++)
@@ -207,9 +210,9 @@ export function longestRowCases(): RowCase[] {
       ramadan: '',
     })[key];
   return [
-    at('coverage', n('coverage'), coverageRow(100, null), coverageLine({ juz: 28, daysSince: 1826 }, 0, 0, '')),
-    at('coverage', n('coverage'), coverageRow(0, '88.8'), coverageLine(null, 604, 604, sep.inWords)),
-    at('coverage', n('coverage'), coverageRow(0, '3'), coverageLine(null, 305, 305, aug.inWords)),
+    at('coverage', n('coverage'), coverageRow(100, null), coverageLines({ juz: 28, daysSince: 1826 }, 0, 0, '')),
+    at('coverage', n('coverage'), coverageRow(0, '88.8'), coverageLines(null, 604, 604, sep.inWords)),
+    at('coverage', n('coverage'), coverageRow(0, '3'), coverageLines(null, 305, 305, aug.inWords)),
     at('consistency', n('consistency'), consistencyRow(1888, 1888), hours(11, 23)),
     at('consistency', n('consistency'), consistencyRow(2, 2), hours(23, 11)),
     at('gaps', n('gaps'), gapsRow(0), gapsLine(0, 75, sep.inWords)),
@@ -219,21 +222,31 @@ export function longestRowCases(): RowCase[] {
     at('gaps', n('gaps'), gapsRow(41), gapsLine(0, 100, sep.inWords)),
     at('gaps', n('gaps'), gapsRow(340), gapsLine(88, 100, sep.inWords)),
     at('gaps', n('gaps'), gapsRow(1100), gapsLine(3, 35, sep.inWords)),
-    at('weak', n('weak'), pagesRow(604), weakLine(describePassage([574, 575]))),
-    at('weak', n('weak'), pagesRow(2), weakLine(describePassage([549, 550, 551]))),
-    at('weak', n('weak'), pagesRow(403), weakLine(describePassage([72, 73, 74]))),
+    at('weak', n('weak'), pagesRow(604), weak([574, 575])),
+    at('weak', n('weak'), pagesRow(2), weak([549, 550, 551])),
+    at('weak', n('weak'), pagesRow(403), weak([72, 73, 74])),
     at('recitation', n('recitation'), recitationRow(1), recited(888, 0.988, 0.988, '')),
     at('recitation', n('recitation'), recitationRow(0.888), recited(888, 0.888, 0.988, '')),
     at('recitation', n('recitation'), recitationRow(null), recited(0, null, null, sep.inWords)),
-    at('memorization', n('memorization'), pagesRow(604), memorizationLine(604, sep.inWords, quranShare(604))),
-    at('memorization', n('memorization'), pagesRow(453), memorizationLine(88.5, sep.inWords, quranShare(453))),
+    at('memorization', n('memorization'), pagesRow(604), memorizationLines(604, sep.inWords, 604)),
+    at('memorization', n('memorization'), pagesRow(453), memorizationLines(88.5, sep.inWords, 453)),
     // A partly memorized page counts by its share (MEM-2), so the figure can have a decimal.
-    at('memorization', n('memorization'), pagesRow(488.8), memorizationLine(88.5, aug.inWords, quranShare(403))),
-    at('memorization', n('memorization'), pagesRow(2), memorizationLine(88.5, aug.inWords, quranShare(2))),
-    at('pace', n('pace'), paceRow(8.8), paceLine(8.8, 88, all[2])),
-    at('pace', n('pace'), paceRow(0.8), paceLine(0.8, 8.8, all[2])),
-    at('pace', n('pace'), paceRow(88), paceLine(88, 8.8, all[2])),
-    at('pace', n('pace'), paceRow(8.8), paceLine(8.8, null, sep)),
+    at('memorization', n('memorization'), pagesRow(488.8), memorizationLines(88.5, aug.inWords, 403)),
+    at('memorization', n('memorization'), pagesRow(2), memorizationLines(88.5, aug.inWords, 2)),
+    at('pace', n('pace'), paceRow(8.8), paceLines(8.8, 88, all[2])),
+    at('pace', n('pace'), paceRow(0.8), paceLines(0.8, 8.8, all[2])),
+    at('pace', n('pace'), paceRow(88), paceLines(88, 8.8, all[2])),
+    at('pace', n('pace'), paceRow(8.8), paceLines(8.8, null, sep)),
+    // Majd's own rows over All time (Nov 29 2026): Gaps and Memorization ran on to a second line.
+    ...[rangeSpan('all', TODAY, '2026-08-31')].flatMap((s) => [
+      at('coverage', n('coverage'), coverageRow(0, '3.5'), coverageLines(null, 451, 451, s.inWords)),
+      at('consistency', n('consistency'), consistencyRow(85, 91), hours(5, 20)),
+      at('gaps', n('gaps'), gapsRow(0), gapsLine(0, 1, s.inWords)),
+      at('weak', n('weak'), pagesRow(14), weak([322])),
+      at('recitation', n('recitation'), recitationRow(0.99), recited(132, 0.99, null, s.inWords)),
+      at('memorization', n('memorization'), pagesRow(451.6), memorizationLines(16.6, s.inWords, 451.6)),
+      at('pace', n('pace'), paceRow(2.1), paceLines(2.1, null, s)),
+    ]),
     ramadanCase(month({ kind: 'before', daysTo: 355 }, 0)),
     ramadanCase(month({ kind: 'before', daysTo: 2 }, 0)),
     ramadanCase(month({ kind: 'during', day: 1, length: 30, lastTen: false }, 1)),

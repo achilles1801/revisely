@@ -147,6 +147,8 @@ export default function ActivityScreen() {
         <ScrollView
           ref={scrollRef}
           style={styles.scroll}
+          // Majd, Nov 29 2026: "having a dedicated visual scroll bar seems useless ... since the list cant even get that long" (ACT-35).
+          showsVerticalScrollIndicator={false}
           contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingBottom: tabFootprint + layoutV2.rowPad }}
           refreshControl={
             // Transparent, as Home's: iOS paints the pull area opaque otherwise.

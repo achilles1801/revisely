@@ -32,6 +32,7 @@ export const reciteInsights: NonNullable<ArStrings['reciteInsights']> = {
   daysAgo_other: 'قبل {{count}} يوم',
   onDay: 'في {{day}}',
   noTakes: 'لا تسميع {{when}}',
+  noTakesShort: 'لا تسميع',
   perPage_zero: 'بلا أخطاء حين يمتد تسميعك على صفحتين أو أكثر',
   perPage_one: 'خطأ واحد في الصفحة حين يمتد تسميعك على صفحتين أو أكثر',
   perPage_two: 'خطآن في الصفحة حين يمتد تسميعك على صفحتين أو أكثر',
