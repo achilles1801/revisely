@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, I18nManager, LayoutChangeEvent, StyleSheet, Text, TextStyle, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { TakeClock, useTakeSeconds } from '../../lib/reciteLive/takeClock';
@@ -24,6 +24,8 @@ export const BAR_WORDS_MAX_SCALE = Math.max(1, BAR_ROOM / (BAR_WORDS.lineHeight 
 
 /** The gap between the time and what the bar says beside it. */
 const MIDDLE_GAP = 10;
+/** The amber line's dot and its gap where the time stepped aside (tightDot, tightNote). */
+const NOTE_TIGHT = 11;
 /**
  * The least room a word can be read in beside the time (RECITE-34): two in three of the Qur'an's words are no wider in
  * BAR_WORDS (Amiri 20: half are under 30 pt, the widest is 83). With less, the time steps aside for the word. With the
@@ -34,6 +36,38 @@ export const WORD_ROOM = 36;
 /** The time steps aside: beside it there's no room for a word. Unmeasured (0), it stays. */
 export function clockAside(middle: number, time: number): boolean {
   return middle > 0 && time > 0 && middle - time - MIDDLE_GAP < WORD_ROOM;
+}
+
+/** The smallest a word is drawn where it is the only thing in the words' place: the widest (83 pt) on an SE's 49. */
+const WORD_MIN_SIZE = 11;
+
+/**
+ * The size a word is drawn at to be read whole in `room`: the bar's, or as much smaller as it takes. Worked out from the
+ * word's own width, never React Native's adjustsFontSizeToFit: on Android that draws Amiri's words at their smallest, room
+ * or no room (E2E run 46315044263).
+ */
+export function wordSize(room: number, width: number): number {
+  const full = BAR_WORDS.fontSize as number;
+  if (room <= 0 || width <= 0 || width <= room) return full;
+  return Math.max(WORD_MIN_SIZE, Math.floor(2 * full * (room / width)) / 2);
+}
+
+/** A text alone, off the screen, with all the room it wants: how wide the phone draws it. */
+function Measure({ text, style, maxScale, onWidth }: { text: string; style: TextStyle; maxScale: number; onWidth: (text: string, width: number) => void }) {
+  return (
+    <View style={styles.measure} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Text
+        key={text}
+        style={[style, styles.measured]}
+        numberOfLines={1}
+        maxFontSizeMultiplier={maxScale}
+        onLayout={(e) => onWidth(text, e.nativeEvent.layout.width)}
+        testID="recite-measure"
+      >
+        {text}
+      </Text>
+    </View>
+  );
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -145,13 +179,22 @@ export function spokenBarWord(w: { text: string; tone: string; part?: 'harakat' 
   return mark ? t('reciteLive.bar.wordWithMark', { word: w.text, mark }) : w.text;
 }
 
-/** The line that explains, with its dot; a button when a tap opens the whole sentence. VoiceOver reads all of it here. */
-function NoteLine({ note }: { note: { text: string; colour: string; onPress?: () => void; open?: boolean } }) {
+/**
+ * The line that explains, with its dot; a button when a tap opens the whole sentence. VoiceOver reads all of it here.
+ * `room`: where the time stepped aside for it (RECITE-34), what it has; there it is drawn a little tighter, and on one line
+ * when its first word doesn't fit, as two lines would break the word itself.
+ */
+function NoteLine({ note, room }: { note: { text: string; colour: string; onPress?: () => void; open?: boolean }; room?: number }) {
   const { palette } = useTheme();
+  const tight = room != null;
+  const [first, setFirst] = useState({ text: '', width: 0 });
+  const word = note.text.split(' ')[0];
+  const breaks = tight && first.text === word && first.width > room - NOTE_TIGHT;
   const line = (
     <>
-      <View style={[styles.noteDot, { backgroundColor: note.colour }]} />
-      <Text style={[typeV2.meta, styles.noteText, { color: palette.text }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+      {tight ? <Measure text={word} style={typeV2.meta} maxScale={1} onWidth={(text, width) => setFirst((f) => (f.text === text && f.width === width ? f : { text, width }))} /> : null}
+      <View style={[styles.noteDot, tight && styles.tightDot, { backgroundColor: note.colour }]} />
+      <Text style={[typeV2.meta, styles.noteText, { color: palette.text }]} numberOfLines={breaks ? 1 : 2} maxFontSizeMultiplier={tight ? 1 : 1.2}>
         {note.text}
       </Text>
     </>
@@ -160,7 +203,7 @@ function NoteLine({ note }: { note: { text: string; colour: string; onPress?: ()
   return note.onPress ? (
     <Tap
       onPress={note.onPress}
-      style={[styles.note, styles.tall]}
+      style={[styles.note, tight && styles.tightNote, styles.tall]}
       accessibilityRole="button"
       accessibilityLabel={note.text}
       accessibilityState={{ expanded: !!note.open }}
@@ -169,7 +212,7 @@ function NoteLine({ note }: { note: { text: string; colour: string; onPress?: ()
       {line}
     </Tap>
   ) : (
-    <View style={styles.note} testID="recite-note">
+    <View style={[styles.note, tight && styles.tightNote]} testID="recite-note">
       {line}
     </View>
   );
@@ -261,8 +304,12 @@ export function ReciteBar({
     if (width > 0) setRoom((r) => (Math.abs(r[part] - width) < 0.5 ? r : { ...r, [part]: width }));
   };
   const aside = clockAside(room.middle, room.time);
-  // There, one word fits: the one said last. In two words' place the first would show and the newest be cut off.
+  // There, one word fits: the one said last, smaller if it takes that to be whole. In two words' place the first would
+  // show and the newest be cut off.
   const drawnWords = aside ? shownWords.slice(-1) : shownWords;
+  const alone = aside ? drawnWords[0]?.text : undefined;
+  const [aloneWidth, setAloneWidth] = useState({ text: '', width: 0 });
+  const size = alone && aloneWidth.text === alone ? wordSize(room.middle - 1, aloneWidth.width) : (BAR_WORDS.fontSize as number);
   return (
     <View
       style={[styles.capsule, { backgroundColor: surface.background, borderColor: surface.border }]}
@@ -313,7 +360,7 @@ export function ReciteBar({
           </Text>
         </View>
         {undo ? null : noteNow ? (
-          <NoteLine note={noteNow} />
+          <NoteLine note={noteNow} room={aside ? room.middle : undefined} />
         ) : phase === 'done' && result ? (
           <Tap
             onPress={result.onPress}
@@ -327,24 +374,32 @@ export function ReciteBar({
             </Text>
           </Tap>
         ) : shownWords.length ? (
-          <Text style={[BAR_WORDS, styles.words]} numberOfLines={1} maxFontSizeMultiplier={BAR_WORDS_MAX_SCALE} adjustsFontSizeToFit={aside} minimumFontScale={aside ? 0.6 : undefined} testID="recite-words">
-            {drawnWords.map((w, i) => (
-              <Text
-                key={w.w}
-                // A mistake is a highlight behind the word, as on the page; blue is only the word being said.
-                style={{
-                  color: w.tone === 'current' ? palette.followInk : palette.text,
-                  backgroundColor: toneFill(palette, w.tone),
-                }}
-                testID={`recite-word-${w.tone}`}
-              >
-                {i > 0 ? ' ' : ''}
-                {w.text}
-              </Text>
-            ))}
-          </Text>
+          <>
+            {alone ? <Measure text={alone} style={BAR_WORDS} maxScale={BAR_WORDS_MAX_SCALE} onWidth={(text, width) => setAloneWidth((a) => (a.text === text && a.width === width ? a : { text, width }))} /> : null}
+            <Text
+              style={[size < (BAR_WORDS.fontSize as number) ? arabicFullV2(size) : BAR_WORDS, styles.words]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={BAR_WORDS_MAX_SCALE}
+              testID="recite-words"
+            >
+              {drawnWords.map((w, i) => (
+                <Text
+                  key={w.w}
+                  // A mistake is a highlight behind the word, as on the page; blue is only the word being said.
+                  style={{
+                    color: w.tone === 'current' ? palette.followInk : palette.text,
+                    backgroundColor: toneFill(palette, w.tone),
+                  }}
+                  testID={`recite-word-${w.tone}`}
+                >
+                  {i > 0 ? ' ' : ''}
+                  {w.text}
+                </Text>
+              ))}
+            </Text>
+          </>
         ) : (
-          <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={1.2} testID="recite-status">
+          <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={aside ? 1 : 1.2} testID="recite-status">
             {shownStatus}
           </Text>
         )}
@@ -406,12 +461,18 @@ const styles = StyleSheet.create({
   note: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   noteDot: { width: 9, height: 9, borderRadius: 4.5, flexShrink: 0 },
   noteText: { flexShrink: 1, lineHeight: 16 },
+  tightNote: { gap: 4 },
+  tightDot: { width: 7, height: 7, borderRadius: 3.5 },
   // The time steps aside while Undo has the words' place, or no word fits beside it (it keeps its clock running).
   away: { display: 'none' },
   time: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 0 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
   timeText: { fontSize: 14, fontWeight: '600' },
-  words: { writingDirection: 'rtl', flexShrink: 1 },
+  // Right aligned in every language (React Native swaps left and right in RTL): Arabic words too long for their place are
+  // cut at their end, with "…". Android drew them from the left, so their first letters were cut too, with nothing to say so.
+  words: { writingDirection: 'rtl', flexShrink: 1, textAlign: I18nManager.isRTL ? 'left' : 'right' },
+  measure: { position: 'absolute', top: 0, start: 0, width: 1000, opacity: 0 },
+  measured: { alignSelf: 'flex-start' },
   stop: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   square: { width: 13, height: 13, borderRadius: 3.5 },
 });
