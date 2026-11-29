@@ -265,6 +265,11 @@ export function pagesAfterDeletingItem<T extends UserPage>(
   return removeAyahs(pages, drop, edition);
 }
 
+/** Pages by their share as a figure shows them (MEM-2): to one decimal, and never 0 once there is any (one short ayah). */
+export function shareTenths(pages: number): number {
+  return pages > 0 ? Math.max(0.1, Math.round(pages * 10) / 10) : 0;
+}
+
 /**
  * How many pages an item memorized, by page share (MEM-2): its ayahs' share of their pages, or one
  * per page when it was added as whole pages. Al-Mulk 1–20 is about 1.6.
@@ -314,6 +319,6 @@ export function memorizedByMonth(
   }
   return months.map((month) => {
     const sum = sums.get(month)!;
-    return { month, pages: Math.round(sum.pages * 10) / 10, ayahs: sum.ayahs };
+    return { month, pages: shareTenths(sum.pages), ayahs: sum.ayahs };
   });
 }

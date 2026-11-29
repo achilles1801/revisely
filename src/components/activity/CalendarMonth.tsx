@@ -71,6 +71,8 @@ export interface CalendarData {
   memorized: Memorized[];
   read: Read[];
   noteDays: Set<string>;
+  /** The items of the days shown aren't in yet (ACT-36): no total, count or "nothing" is said of them. */
+  waiting?: boolean;
 }
 
 export function CalendarMonth({
@@ -261,9 +263,9 @@ export function CalendarMonth({
     span === 'month' ? (
       <View style={styles.totals} testID="calendar-totals">
         {[
-          { icon: 'repeat' as const, label: t('activity.day.revised'), value: t('common.days', { count: revisedDays }) },
-          { icon: 'leaf-outline' as const, label: t('activity.day.memorized'), value: t('activity.calendar.plusPages', { count: memorizedPages }) },
-          { icon: 'book-outline' as const, label: t('activity.day.read'), value: readMinutes > 0 ? formatMinutesLong(readMinutes) : t('activity.calendar.zeroMin') },
+          { icon: 'repeat' as const, label: t('activity.day.revised'), value: data.waiting ? '' : t('common.days', { count: revisedDays }) },
+          { icon: 'leaf-outline' as const, label: t('activity.day.memorized'), value: data.waiting ? '' : t('activity.calendar.plusPages', { count: memorizedPages }) },
+          { icon: 'book-outline' as const, label: t('activity.day.read'), value: data.waiting ? '' : readMinutes > 0 ? formatMinutesLong(readMinutes) : t('activity.calendar.zeroMin') },
           { icon: 'document-text-outline' as const, label: t('activity.day.notes'), value: formatNumber(noteDays) },
         ].map((t) => (
           <Total key={t.label} {...t} twoByTwo={fontScale >= TOTALS_TWO_BY_TWO} />
@@ -338,6 +340,7 @@ export function CalendarMonth({
       lines={entryLines}
       note={noteOf?.(shownDay) ?? null}
       showNote={showNote}
+      waiting={data.waiting}
       onOpen={() => onOpen(shownDay)}
       onAddNote={() => (onAddNote ?? onOpen)(shownDay)}
       {...(c2 ? { ring, extras, hijri } : {})}
@@ -439,7 +442,7 @@ export function CalendarMonth({
           ) : null}
         </View>
         <Text style={[typeV2.meta, styles.stripLine, { color: palette.secondary }]} maxFontSizeMultiplier={MAX_SCALE} testID="calendar-week-line">
-          {line}
+          {data.waiting ? ' ' : line}
         </Text>
         <View style={styles.grid}>
           <View style={styles.weekRow}>
@@ -695,7 +698,7 @@ function WeekSummary({ day, data, onOpen }: { day: string; data: CalendarData; o
         {formatDate(new Date(`${day}T00:00:00`), { weekday: 'short', day: 'numeric' })}
       </Text>
       <Text style={[typeV2.body, { color: palette.secondary, flex: 1 }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>
-        {parts.length > 0 ? parts.join(' · ') : t('activity.calendar.nothingLogged')}
+        {parts.length > 0 ? parts.join(' · ') : data.waiting ? '' : t('activity.calendar.nothingLogged')}
       </Text>
     </Tap>
   );

@@ -4,10 +4,10 @@
 // doesn't make anymore and which are still slipping all the time and maybe even length of recitations etc ... we always
 // need to keep in mind, what is the POINT or benefit of this screen"). The point: "Am I getting better at reciting from
 // memory, and what do I still need to fix?" Board: ~/Documents/revisely-today-mocks/insights-v2/board-recitation.png.
-//   - Mistakes a page over Insights' range, with its trend against the period before (Apple Fitness's Trends).
+//   - Mistakes a page over Insights' range, with its trend against the period before it.
 //   - Mistakes by kind week by week (a year: month by month), on Insights' one chart (TapChart, ACT-41): a tap on a week
 //     sets the line above it, a tap on a kind shows it alone.
-//   - The words fixed (said right on 2 days) against those still slipping, the share fixed, the worst passage and "See
+//   - The words fixed (said right on 2 days) against those still marked, the share fixed, the worst passage and "See
 //     all", which also lists the similar ayahs gone on with and, with Smart Tracking, passages rated strong that slip.
 //   - Your takes: how long they usually are, the longest, and whether long takes go better than short ones.
 

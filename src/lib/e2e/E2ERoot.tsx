@@ -21,6 +21,8 @@ import { onOutboxChange, outboxText } from './outboxStatus';
 import { e2eTakeStatsLine, onE2ETakeStats } from './reciteLive';
 import { auditAt, nextAuditStep, onAudit } from './audit';
 import { Pressable } from 'react-native';
+import { languageStatus } from './language';
+import { e2eActivityRowsOn, onActivityRowsChange } from './activityRows';
 
 function zoneName(): string {
   try {
@@ -36,11 +38,12 @@ let netInfoUp = true;
 /**
  * "e2e 2026-11-03 00:30 America/Chicago", then " offline" while the E2E network
  * switch is off, and " · net down" while NetInfo sees no connection (which side
- * is stuck, when a flow waits for the app to come back online). Changes once a
+ * is stuck, when a flow waits for the app to come back online), and " ar rtl" in
+ * Arabic laid out right to left (./language; nothing in English). Changes once a
  * minute at most otherwise.
  */
 export function statusText(): string {
-  return `e2e ${clockLabel()} ${zoneName()}${isOffline() ? ' offline' : ''}${netInfoUp ? '' : ' · net down'}`;
+  return `e2e ${clockLabel()} ${zoneName()}${isOffline() ? ' offline' : ''}${netInfoUp ? '' : ' · net down'}${languageStatus()}`;
 }
 
 function Status() {
@@ -152,6 +155,25 @@ function VerseOverlay() {
   );
 }
 
+/** Activity's rows at their longest (./ActivityRowsBoard), over the app, while a link asks for them (flow 27). */
+function RowsOverlay() {
+  const [shown, setShown] = useState(e2eActivityRowsOn);
+  useEffect(() => onActivityRowsChange(() => setShown(e2eActivityRowsOn())), []);
+  if (!shown) return null;
+  /* eslint-disable @typescript-eslint/no-var-requires */
+  const { ActivityRowsBoard } = require('./ActivityRowsBoard') as typeof import('./ActivityRowsBoard');
+  const { ThemeProvider } = require('../../context/ThemeContext') as typeof import('../../context/ThemeContext');
+  const { DesignProvider } = require('../../design/DesignContext') as typeof import('../../design/DesignContext');
+  /* eslint-enable @typescript-eslint/no-var-requires */
+  return (
+    <DesignProvider>
+      <ThemeProvider>
+        <ActivityRowsBoard />
+      </ThemeProvider>
+    </DesignProvider>
+  );
+}
+
 // Every touch that reaches JavaScript on the app's root, in the app's log (./taps, touchLine).
 /* eslint-disable no-console */
 const logTouch = (kind: string) => (e: GestureResponderEvent) => console.log(touchLine(kind, e));
@@ -189,6 +211,7 @@ export function withE2E<P extends object>(App: React.ComponentType<P>): React.Co
       <View ref={root} style={styles.root} onLayout={onLayout} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}>
         {ready ? <App {...props} /> : null}
         {ready ? <VerseOverlay /> : null}
+        {ready ? <RowsOverlay /> : null}
         <Status />
         <AuditNext />
       </View>

@@ -50,7 +50,9 @@ export function MoonStrip({
   return (
     <View style={styles.rows} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={testID}>
       {rows.map((row, i) => (
-        <View key={i} style={[styles.row, { gap }, numbers && styles.spread]}>
+        // In one row (Insights' row) the moons share the width they have, at most `gap` apart: at 9 and 3 pt thirty of them are
+        // 357 pt, and they ran out of the band and off an SE's screen (Nov 29 2026).
+        <View key={i} testID={`${testID}-row-${i}`} style={[styles.row, styles.spread, numbers ? { gap } : { maxWidth: row.length * size + (row.length - 1) * gap }]}>
           {row.map(moon)}
         </View>
       ))}

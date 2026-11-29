@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-11-28T03:24:36.852Z",
+  "recordedAt": "2026-11-29T13:02:28.704Z",
   "how": "functions/scripts/record-anthropic.js",
   "request": {
     "model": "claude-sonnet-5-5",
@@ -13,13 +13,13 @@
   "status": 200,
   "body": {
     "model": "claude-sonnet-5-5",
-    "id": "msg_011ChUcQ2bNekbF9isJAfbnr",
+    "id": "msg_011ChXGGkp6FDUJe7Y8cJtc3",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "{\"text\":\"You revised 4 of today's 10 pages, 22 minutes of steady work, and your streak is at 2 days. Tonight, finish the last 6 from Al-Infitar, starting with Al-Mutaffifin, which is still weak.\",\"chart\":null,\"textAfter\":null,\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, from Al-Infitar to Al-Ghashiyah\"},\"remember\":[],\"title\":\"Day in review\",\"chips\":[\"Which pages are weakest?\",\"How was my week?\"]}"
+        "text": "{\"text\":\"Today you revised 4 of 10 pages in 22 minutes, and with yesterday's whole plan done your streak stands at 2 days. Tomorrow, start with Al-Inshiqaq, the weak page that has waited longest.\",\"chart\":null,\"textAfter\":null,\"action\":{\"kind\":\"reviseFirst\",\"title\":\"Revise Al-Inshiqaq first tomorrow\",\"detail\":\"Puts its weak page at the front of tomorrow's session\",\"pages\":[589]},\"remember\":[],\"title\":\"Day in review\",\"chips\":[\"How was my week?\",\"Which pages are weak?\"]}"
       }
     ],
     "container": null,
@@ -27,14 +27,14 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 555,
+      "input_tokens": 505,
       "cache_creation_input_tokens": 0,
       "cache_read_input_tokens": 19801,
       "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 191,
+      "output_tokens": 201,
       "output_tokens_details": {
         "thinking_tokens": 0
       },

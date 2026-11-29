@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-11-28T03:24:34.239Z",
+  "recordedAt": "2026-11-29T13:02:26.106Z",
   "how": "functions/scripts/record-anthropic.js",
   "request": {
     "model": "claude-sonnet-5-5",
@@ -13,13 +13,13 @@
   "status": 200,
   "body": {
     "model": "claude-sonnet-5-5",
-    "id": "msg_011ChUcPq7596dPmyV8ruP2K",
+    "id": "msg_011ChXGGXRBK2AuK2jQ8gjKW",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "{\"text\":\"You finished the whole plan on four of the last seven days, and revised on most of the others. Saturday was missed and Thursday fell one page short, so the week is mostly steady.\",\"chart\":{\"kind\":\"dailyPages\",\"title\":\"Pages revised, last 7 days\",\"days\":7},\"textAfter\":\"Today has 6 pages left, starting from Al-Infitar. Finishing them keeps your streak growing.\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, from Al-Infitar\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Why did Saturday slip?\",\"Which pages are weak?\",\"How is the month?\"]}"
+        "text": "{\"text\":\"Your week was steady: you revised on most days, finishing the whole plan on four of the last six, with one missed day on Saturday. Today is 4 pages in, and Al-Infitar to Al-Ghashiyah is next.\",\"chart\":{\"kind\":\"dailyPages\",\"title\":\"Pages revised, last 7 days\",\"days\":7},\"textAfter\":\"Finishing today's remaining pages would keep your streak going.\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"Pick up at Al-Infitar, with Al-Inshiqaq among the pages ahead\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which pages are weak?\",\"How is my streak?\",\"What should I revise first?\"]}"
       }
     ],
     "container": null,
@@ -27,14 +27,14 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 551,
-      "cache_creation_input_tokens": 19801,
-      "cache_read_input_tokens": 0,
+      "input_tokens": 501,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 19801,
       "cache_creation": {
-        "ephemeral_5m_input_tokens": 19801,
+        "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 229,
+      "output_tokens": 246,
       "output_tokens_details": {
         "thinking_tokens": 0
       },

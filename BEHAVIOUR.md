@@ -502,8 +502,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   "By continuing you agree to the Terms", whose Terms opens them. AUTH-2's line shows under the app's line. An Apple or
   Google sign-in that fails says why above the buttons and leaves the welcome as it was; one cancelled says nothing.
   The welcome and the email page are static (Majd, Nov 28 2026: "the sign in shouldn't be scrollable it should be
-  static"): neither scrolls, and everything fits on one screen from an SE to a Pro Max, at the largest text size and in
-  Arabic, because each text grows only so far with the phone's text size.
+  static"): neither scrolls, at any text size, because each text grows only so far with the phone's. That everything then
+  fits on one screen, from an SE to a Pro Max and in Arabic, is an estimate (jest/staticFit) until a device shows it.
 - **AUTH-4.** (Revisely Dev) Continue with email opens the email page, ‹ back to the welcome: "Create your account"
   (Name, Email, Password; "At least 8 characters."; Create account) or "Sign in with email" (Email, Password; Sign in;
   Forgot password?). It opens on creating, or on signing in after AUTH-2's sign-out. The line at its foot switches
@@ -771,7 +771,9 @@ has them.
   (nothing records what an older plan scheduled): a page's spacing is the days between its next two slots (days off,
   custom plans, juz mode and carried pages included), it is due its spacing after its last revision (never revised:
   after the day it was memorized), and it is late when its next slot comes after that. "Full revision pushed back 5
-  days · 18 pages from your gaps come round by 13 Nov instead of 8 Nov. Your plan goes round every 5 days." runs from
+  days · 18 pages from your gaps come round by 13 Nov instead of 8 Nov. Your plan goes round every 5 days." (the days within which it brings every page it holds round: the longest of its pages'
+  spacings. The usual one until Nov 29 2026: 305 pages at 20 a day read "Every page comes round within 15 days", and all 305 came
+  round in 16.) runs from
   the latest due day of a late page to the latest day one comes round ("from your gaps" when every late page was due
   before today; a catch-up that slid the plan back says only "come round"); none late, after a gap in the range: "Full
   revision on schedule"; none late and no gap: no line. A plan changed mid-cycle is judged by the new plan; pages it
@@ -1108,7 +1110,9 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   shows the mistake. The summary lists it after the mistakes and before Not clear ("1 corrected", its row opening the
   word on the page), and a take's line in Recited says it too. Not a mistake, Undo and Put back work on it as on any
   mark. A checker that sends no count of corrected marks (the phone's engine for now) counts them in its mistakes, and
-  they are taken out, as Not clear is (RECITE-3); a mark without `corrected` is as before.
+  they are taken out, as Not clear is (RECITE-3); a mark without `corrected` is as before. Outside Revisely Dev (the store
+  app and its testers) `corrected` is dropped wherever it comes in, from a checker or a kept take, so marks, colours, counts,
+  what is remembered and what is kept are as if it weren't there; Help and the guide Revo has there don't mention it.
 
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 
@@ -1466,17 +1470,30 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   items for its days and Insights' year of memorization), before the server answers or Auth has checked the saved
   sign-in. Each fresh answer then replaces them in place and is kept for the next start; a read that fails meanwhile
   (offline, or before Auth) leaves them as they are, quietly. Before anything is kept (a first start, another account) it
-  loads as before.
-- **ACT-37.** (Revisely Dev) A row's figure and its words at the end never wrap and never push the row's name aside, for
-  any of the rows (Majd, Nov 27 2026: "the consistency text on the right as u can see is too much and starts to break the
-  formatting -- this should never happen for any of them"). Each is one line, side by side, within half the row on an
-  iPhone SE's width, whatever the numbers; from text 1.2 times the usual size the words go under the figure, each still
-  one line, up to the largest text the row allows. So the words are short and the rest is the grey line's or the
-  section's page: Consistency "7" "of 7 days" (since when is on its page; before, "of the last 7 days · 8 of 9 since 19
-  November"), Gaps "Today" "revised" or "6 days" "away" in whole weeks, months or years from 2 weeks (before, "you
-  revised, after a 12-day gap" and "Over 3 weeks" "since your last revision, on 24 Oct"). The Ramadan row (THEME-6)
-  stands out from the sections on a warm band in the theme's gold, inset by the margin, with a gold edge (Majd: "shouldn't
-  the ramadan card stand out more? maybe like some highlite"); its text reads at 4.5:1 on it.
+  loads as before. A figure is never drawn from items that aren't in: Coverage, Consistency, Gaps and Pace are drawn only from
+  items that reach back over every day they count, read or kept, and until there are some a row has its name alone, and a
+  section's page and Insights are blank ("Check your connection and try again." with no connection; it reads again once there
+  is one). What the phone kept from a longer read stays when a shorter one is kept. (Until Nov 29 2026 they were drawn from
+  none meanwhile: "Coverage 0 of 20 memorized pages · 0%" on a first start, and Consistency's page, which wants a year, "0 of 1
+  day · Nothing here yet in this range" at every tap until the server answered, and for good with no connection. Its Full cycles
+  needs the year; the rest of the page needs its range.)
+- **ACT-37.** (Revisely Dev) Nothing on an Activity row is ever cut, in English or Arabic, and its figure and words at the
+  end never wrap and never push the row's name aside, for any of the rows (Majd, Nov 27 2026: "the consistency text on the
+  right as u can see is too much and starts to break the formatting -- this should never happen for any of them"; "nothing
+  ever clips"). The figure and its words are one line each, side by side, within half the row on a 320 pt screen, whatever the
+  numbers; above the usual text size (from 1.05 times it) the words go under the figure, each still one line, up to the largest
+  text the row allows. The name is on one line on an SE and wider at any text size; on a 320 pt screen it may wrap between its
+  words. The grey line wraps into the lines it needs (until Nov 29 2026 both were cut: at two lines, and at one). So the words
+  are short and the rest is the grey line's or the section's page: Consistency "7" "of 7 days" (since when is on its page;
+  before, "of the last 7 days · 8 of 9 since 19 November"), Gaps "Today" "revised" or "6" "days away", in whole weeks, months
+  or years from 2 weeks (before, "you revised, after a 12-day gap" and "Over 3 weeks" "since your last revision, on 24 Oct").
+  In Arabic two of something is its one word («أسبوعان», «صفحتان»), never the digit and the word, and every number is in
+  Arabic-Indic digits. Pace's grey line compares as its page does: "The same as the month before" when the two read the same
+  (ACT-40). The Ramadan row (THEME-6) stands out from the sections on a warm band in the theme's gold, inset by the margin, with
+  a gold edge (Majd: "shouldn't the ramadan card stand out more? maybe like some highlite"); its text reads at 4.5:1 on it, and
+  its room is the band's, narrower than a row's (its figure has 135 pt on a 320 pt screen, not 144). Its moons share that width, at
+  most 3 pt apart (they ran out of the band and off an SE's screen). In Arabic the name and the grey line start at the right, as
+  the row does.
 - **ACT-38.** (Revisely Dev) Coverage's own page (ACT-35) starts from its point, "Is all I've memorized coming round, and
   what's slipping out of rotation?" (Majd, Nov 27 2026: "yes build all seven screens"; board
   `~/Documents/revisely-today-mocks/insights-v2/board-rest.png`). First the share that came round in the range ("91% came
@@ -1491,14 +1508,17 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Juz 5 are slipping out of rotation" over "Last revised 41 and 33 days ago; your plan goes round every 15 days." The row
   opens the first juz (ACT-21); Plan them (Plan it for one) puts their memorized pages first tomorrow (ACT-24) and becomes
   "First tomorrow ✓", with "Add to plan ›" under it on a custom plan. With none slipping there is no row. The list's row
-  (ACT-35) and the two tabs' Insights are as before.
+  (ACT-35) and the two tabs' Insights are as before. The numbers quoted in ACT-38 to ACT-44 and MEM-11 are examples, most of
+  them the boards' invented ones (`insights-v2/NOTE.md`): never expected values, and never a page's own.
 - **ACT-41.** (Revisely Dev) Insights' charts are one chart, tapped one way (Majd, Nov 27 2026: "i can't even click on an
   hour on that chart i need to hold it down like what bro"; "yes build all seven screens" from the Insights v2 boards).
   Its bars sit side by side, each a button. A tap picks a bar: the line above the chart becomes that bar's value, and the
   other bars fade; the same bar again clears it. Nothing needs a press-and-hold. A bar can be stacked, its parts in the
-  colours of its key. The value shows above every bar when there are 7 or fewer, otherwise above the lit one (the pick,
-  else the newest). The labels under the bars all show up to 10 bars, otherwise the two ends and the pick, each with room
-  of its own at its bar (64 pt, growing with the text), never cut to its bar's slot (a year of weeks on an SE left "31
+  colours of its key. The value shows above every bar when there are 7 or fewer and none meets the next, otherwise above the
+  lit one (the pick, else the newest); it is whole, and moves from its bar's middle only to stay inside the chart ("+404" above
+  the last of thirty days ran past the screen's edge at the largest text). The labels under the bars all show up to 10 bars
+  when each fits its slot (an Arabic month doesn't, at ten months on an SE with large text), otherwise the two ends and the pick,
+  each with room of its own at its bar (64 pt, growing with the text), never cut to its bar's slot (a year of weeks on an SE left "31
   Aug" 3 pt), and an end that would meet the pick's label gives way to it. Its choices are a row of small pills (a range: 4 weeks, 3 months, a year; or Month
   and Day). Memorization's chart (MEM-10) is this chart. It is never one block (Majd, Nov 28 2026, of a month drawn as
   one full-width bar: "plz ensure something like this never happens (garbage ui)"): a bar is at most 28 pt wide, and the
@@ -1567,7 +1587,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   same hour again puts back the busiest. Full cycles: a cycle runs from its first day until every page it needs (those
   memorized by then) has been revised once, and the next begins the day after; the hero is those finished in the range on
   time against the plan's days for one ("3" "of 4 on time", with the trend), with none finished the pages of the one under
-  way ("120" "of 305 pages this cycle"), and "Your plan goes round all 305 pages every 15 days." under it; then the one
+  way ("120" "of 305 pages this cycle"), and "Your plan goes round all 305 pages every 16 days." under it (ACT-28's days, so a plan followed to the day is never late; a plan
+  that leaves pages out says "280 of your 305 pages"); then the one
   under way ("This cycle", "6 days · 120 of 305 pages") and the last six finished, each by its dates with its days and on
   time or so many days late, a bar of its days against the plan's with the days late in red. Reading: the days read the
   same way ("of 90 days read"), the time read and its busiest hours ("12 h 40 min · mostly 6–7 AM"), and days read week by
@@ -1584,7 +1605,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   length of recitations"; "yes build all seven screens" from its board).
   - First, the mistakes a page in Insights' range ("0.5 mistakes a page"), with a chip against the same length before it
     ("↓ from 0.9": green when fewer; ink, never red, when more; none when the same to a tenth, for All time or with no
-    takes before; Insights' pages' hero, InsightPageParts, the pill under the figure when the line is full), and its takes, the words said right and the span ("40 takes · 98.8% of words said right · last 3 months,
+    takes before; Insights' pages' hero, InsightPageParts, the pill under the figure when the line is full), and its takes, their score and the span ("40 takes · score 98.8% · last 3 months,
     against the 3 months before"; "against" only with the chip). A page is fair to long and short takes: each page a take reached counts by the share
     of its words recited, a line at least. Mistakes are the take summary's: never Not clear, a word corrected straight
     away or a tajweed note; a take kept without its final answer never counts in a rate.
@@ -1595,9 +1616,10 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     slot, so a young account's chart is never one wide block. It opens on the newest week or month with takes, picked;
     the line above names the lit bar ("Week of 2 Nov · 0.7 a page", "… · no mistakes", "… · no takes"); a tap on a kind shows it alone, its line and bars that kind's. Takes
     without a mistake in the span say so in place of empty bars; none, "No takes in the last 4 weeks".
-  - Fixed and still slipping: the words fixed (said right on 2 days, never by Clear now; a word still marked in another
+  - Fixed and still slipping, counted in words: the words fixed (said right on 2 days, never by Clear now; a word still marked in another
     way isn't fixed) and how many in the range, against the words still marked on the page, in how many passages and how
-    many first went wrong in the range; the share fixed as a bar ("13 of the 37 words you've slipped on are fixed"). Then
+    many first went wrong in the range; the share fixed as a bar ("13 of 37 words fixed"). A word remembered from a Not clear alone (RMEM-2) is marked, so the words say "still marked", never
+    slipped on or wrong (RECITE-3). Then
     the passage that slips most (RINS-2's row) and "See all 6 passages", which also lists the similar ayahs gone on with
     and, with Smart Tracking, passages rated strong that still slip.
   - Your takes: the usual take's length and time ("Usually 1½ pages, about 6 minutes"; under a page, in lines), the
@@ -2182,9 +2204,15 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - Under the figure, the juz dots, then one row, "Edit memorized pages", which opens Memorized pages (MEM-9).
   - The chart has Month and Day. Month: the twelve months up to this one, starting from the first with a page memorized,
     so no run of empty months comes before it. Day: the 30 days up to today, starting from the first day with a page
-    memorized. Pages count by their share (MEM-2). With nothing memorized in the span, no chart.
+    memorized. Pages count by their share (MEM-2). With nothing memorized in the span the chart says so in its one line
+    (ACT-41) and Month and Day stay, so there is always a way to the other (until Nov 29 2026 both went with the chart); with
+    nothing in either, no chart.
   - A bar picks its month or day: the figure becomes it ("3 pages on 25 November"), and what was memorized then is listed
     under the bars, each opening its day. The same bar again clears it.
+  - The figure, its "in all" and Activity's row count a partly memorized page by its share too, to one decimal and never 0
+    once there is any (MEM-2): whole pages alone, they read "0 pages" beside "+0.2 in 30 days" for someone who had memorized
+    one short surah (until Nov 29 2026). A listed day that holds part of a page is named by its ayahs and counted in them
+    ("Al-'Asr", "3 ayahs"), never by the whole page ("Al-'Asr to Al-Fil", "1 page").
 - **MEM-11.** (Revisely Dev) Memorization's page (MEM-10, otherwise as #1066 built it) answers its point, "Am I keeping my
   pace with new pages?" (Majd, Nov 27 2026: "yes build all seven screens"; board
   `~/Documents/revisely-today-mocks/insights-v2/board-rest.png`): under the chart, when the juz in progress is done at this
@@ -2199,8 +2227,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - A bar is at most 28pt wide by month, 14pt by day. The axis has at least 6 slots by month and 7 by day, with now at the
     right edge, so one, two or three bars stand where they fall in time. The empty slots before them have no bar and no
     label.
-  - Under two months with something memorized, it opens on Day (a few weeks read as a chart); from three, on Month. A
-    person's own pick of Month or Day holds.
+  - Under two months with something memorized, it opens on Day (a few weeks read as a chart), unless Day has nothing; from
+    three, on Month. A person's own pick of Month or Day holds.
   - The figure's "+N in 7 days" counts pages by their share, as the bars do (MEM-2), so it is never more than the bar of
     the month that holds those days. Counting each page an entry touched as one, it read "+75 in 7 days" over November's
     74.

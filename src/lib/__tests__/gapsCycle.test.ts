@@ -1,5 +1,7 @@
 import { pushBack, pushBackLine, type PushBackInput } from '../gapsCycle';
-import { juzKeyForPage } from '../algorithm';
+import { getPagesForDay, juzKeyForPage } from '../algorithm';
+import { fullCycles, lateBy } from '../consistencyView';
+import { shiftDay } from '../dayKeys';
 import * as quranData from '../quranData';
 import type { User, UserPage } from '../../types';
 
@@ -52,7 +54,7 @@ const ON_PLAN = { '2026-01-05': range(1, 5), '2026-01-06': range(6, 10), '2026-0
 
 describe('pushBack', () => {
   it('revised on every slot: nothing late, the plan goes round in 4 days', () => {
-    expect(pushBack(input(ON_PLAN))).toEqual({ cycleDays: 4, late: [], due: null, next: null, days: 0, missed: false });
+    expect(pushBack(input(ON_PLAN))).toEqual({ cycleDays: 4, unplanned: [], late: [], due: null, next: null, days: 0, missed: false });
   });
 
   it('two days missed: their pages come round a cycle late, 8 → 12 January', () => {
@@ -109,6 +111,7 @@ describe('pushBack', () => {
     expect(v.late.map((l) => l.page)).toEqual(range(6, 10));
     expect([v.due, v.next, v.days]).toEqual([TODAY, '2026-01-10', 1]);
     expect(v.late.some((l) => l.page > 10)).toBe(false);
+    expect(v.unplanned).toEqual(range(11, 20));
   });
 
   it('juz mode: a juz a day', () => {
@@ -118,6 +121,34 @@ describe('pushBack', () => {
     const v = pushBack(input({ '2026-01-07': range(1, 21), '2026-01-08': range(22, 41) }, { user: juz, memorized }))!;
     expect(v.cycleDays).toBe(2);
     expect(v.late).toEqual([]);
+  });
+
+  // "Every page comes round within N days" (pushBackLine), and Consistency's on time: true of the plan followed to the day.
+  it.each([
+    [305, 20, 16],
+    [302, 20, 16],
+    [300, 20, 15],
+    [101, 10, 11],
+    [89, 5, 18],
+    [604, 20, 31],
+    [23, 5, 5],
+  ])('%i pages at %i a day: the plan goes round within %i days, every page and every full cycle of it', (n, perDay, days) => {
+    const plain: User = { ...user, dailyPageCapacity: perDay };
+    const memorized = pages(1, n);
+    const v = pushBack({ user: plain, memorized, today: TODAY, lastRevised: () => TODAY, since: () => null })!;
+    expect(v.cycleDays).toBe(days);
+    // Followed to the day for the next 200 days.
+    const revised = Array.from({ length: 200 }, (_, d) => {
+      const at = new Date(2026, 0, 9 + d);
+      return { day: shiftDay(TODAY, d), pages: getPagesForDay(plain, at, memorized) };
+    });
+    for (const p of memorized) {
+      const at = revised.flatMap((r, i) => (r.pages.includes(p.pageNumber) ? [i] : []));
+      for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeLessThanOrEqual(days);
+    }
+    const cycles = fullCycles({ revised, memorized: new Set(memorized.map((p) => p.pageNumber)), today: shiftDay(TODAY, 199) }).filter((c) => c.to != null);
+    expect(cycles.length).toBeGreaterThan(3);
+    expect(cycles.map((c) => lateBy(c, v.cycleDays)).filter((late) => late > 0)).toEqual([]);
   });
 
   it('a page never revised counts from when it was memorized', () => {

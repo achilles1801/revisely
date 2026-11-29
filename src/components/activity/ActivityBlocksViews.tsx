@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Gesture } from 'react-native-gesture-handler';
 import { usePagerGesture } from '../../navigation/PagerTabs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import NetInfo from '@react-native-community/netinfo';
 import { calendarScreenLabel, CALENDAR_SPAN_KEY, parseSpan, periodForGap, periodForSpan, shiftWeek, showsToday, weekDays, type CalendarGap, type CalendarSpan } from '../../lib/activityCalendar';
 import { computeMemorizationStats } from '../../lib/memorizationStats';
 import { weekStart as weekStartOf } from '../../lib/activityHeatmap';
@@ -43,7 +44,7 @@ import { InsightsView } from './InsightsView';
 import { useRecitation } from '../../lib/reciteInsights/useRecitation';
 import { useActivityReload } from './useActivityReload';
 import { getAuth } from 'firebase/auth';
-import { keepActivity, keptItemsFrom, useActivityKept } from '../../lib/activityKept';
+import { itemsToDraw, keepActivity, keepItems, keptItemsFrom, useActivityKept, type ItemsCopy } from '../../lib/activityKept';
 import { listRecordings, onRecordingsChanged } from '../../lib/recordings';
 import { sortTakeAudio } from '../../lib/reciteMemory/apart';
 import { coverageSince } from '../../lib/recency';
@@ -116,11 +117,14 @@ interface Props {
   monthPage?: boolean;
 }
 
+/** How often a read that failed with nothing to draw is tried again, while connected. */
+const RETRY_MS = 5000;
+
 const NO_YEAR: { day: string; pages: number[] }[] = [];
 
 export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
-  const { pages, logs, user } = useApp();
-  const memorizedJuz = useMemo(() => computeMemorizationStats(pages).juzFractions, [pages]);
+  const { pages, logs, user, offline } = useApp();
+  const { juzFractions: memorizedJuz, share: memorizedShare } = useMemo(() => computeMemorizationStats(pages), [pages]);
   const { palette, isDark } = useTheme();
   // The Ramadan theme (THEME-5, THEME-6): the list's star and its first row.
   const ramadanDecor = useRamadanDecor();
@@ -175,7 +179,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const [range] = useInsightsRange();
   // The sections read in full: Insights on show, or always on the one tab (its rows) and a section's page.
   const insightsOn = view === 'insights' || oneTab || section != null;
-  const [data, setData] = useState<Awaited<ReturnType<typeof firestoreService.getActivityItemsBetween>> | null>(null);
+  const [loaded, setLoaded] = useState<ItemsCopy | null>(null);
+  const [failed, setFailed] = useState(false);
 
   // The days on screen (the month grid) and the days the insights read: the range and as long before
   // it (Pace compares the two), 90 days at least.
@@ -186,7 +191,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   // All time reads from the account's first day (its creation; the items go back that far).
   const accountStart = useMemo(() => journalFirstDay(user, []), [user]);
   // Consistency's own page (ACT-43) reads a year of weeks whatever the range: its weeks chart offers a year.
-  const loadDays = section === 'consistency' ? Math.max(daysToLoad(range, today, accountStart), CONSISTENCY_LOAD_DAYS) : daysToLoad(range, today, accountStart);
+  const rangeDays = daysToLoad(range, today, accountStart);
+  const loadDays = section === 'consistency' ? Math.max(rangeDays, CONSISTENCY_LOAD_DAYS) : rangeDays;
   const rangeFrom = [shiftDays(today, -loadDays), ...shown].sort()[0];
   const rangeTo = [today, ...shown].sort().reverse()[0];
   const load = useCallback(
@@ -194,22 +200,55 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
       firestoreService
         .getActivityItemsBetween(rangeFrom, rangeTo, undefined, true)
         .then((got) => {
-          setData(got);
+          const copy = { from: rangeFrom, to: rangeTo, data: got };
+          setLoaded(copy);
+          setFailed(false);
           const owner = getAuth().currentUser?.uid;
-          if (owner) keepActivity(owner, 'items', { from: rangeFrom, to: rangeTo, data: got });
+          if (owner) keepItems(owner, copy);
         })
-        .catch((err) => logger.warn('Could not load the Activity items for the calendar', err)),
+        .catch((err) => {
+          setFailed(true);
+          logger.warn('Could not load the Activity items for the calendar', err);
+        }),
     [rangeFrom, rangeTo],
   );
   // Until the server's answer is in, the items the phone kept from the last read (ACT-36): no outlines.
   const kept = useActivityKept(user?.id);
-  const shownData = useMemo(() => data ?? keptItemsFrom(kept, rangeFrom), [data, kept, rangeFrom]);
+  const shownData = useMemo(() => loaded?.data ?? keptItemsFrom(kept, rangeFrom), [loaded, kept, rangeFrom]);
+  // The sections draw only from items that reach back over all they count, read now or kept; until there are some they say
+  // nothing, never a zero (ACT-36; Consistency read "0 of 1 day" at every tap until the server answered, Nov 29 2026).
+  // Consistency's year is for Full cycles: what the range needs does for the rest of the page.
+  const calendarWaiting = itemsToDraw([loaded, kept?.items], [shown[0]]) == null;
+  const sectionsFrom = shiftDays(today, -loadDays);
+  const baseFrom = shiftDays(today, -rangeDays);
+  const items = useMemo(() => itemsToDraw([loaded, kept?.items], [sectionsFrom, baseFrom]), [loaded, kept, sectionsFrom, baseFrom]);
   // Also when the outbox sends a change: a session saved before the screen opened shows once the server
   // has it, without leaving the screen (ACT-27).
   useActivityReload(load, undefined, true);
   useEffect(() => {
     load();
   }, [load]);
+  // Something is still missing (everything, or Consistency's year) and the read failed, no connection: again once there is
+  // one, and while there is, until it answers (the first read after a connection comes back can still fail).
+  const waiting = items == null;
+  const missing = waiting || items.from > sectionsFrom;
+  // With no connection a read can hang instead of failing (Android's airplane mode): the app's own word counts too.
+  const why = failed || offline ? ('offline' as const) : ('reading' as const);
+  useEffect(() => {
+    if (!missing || !failed) return;
+    let connected = false;
+    const off = NetInfo.addEventListener((s) => {
+      connected = s.isConnected === true && s.isInternetReachable !== false;
+      if (connected) load();
+    });
+    const again = setInterval(() => {
+      if (connected) load();
+    }, RETRY_MS);
+    return () => {
+      off();
+      clearInterval(again);
+    };
+  }, [missing, failed, load]);
 
   // The recordings on this phone, by day and kind (the picked day's mic and count, mock d3).
   const [recordings, setRecordings] = useState<Map<string, RecordingCounts>>(new Map());
@@ -347,7 +386,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     if (calendarAt) openCalendarRef.current(calendarAt.month, calendarAt.gap);
   }, [calendarAt]);
   // The account's first day: a range longer than the account counts from it ("50 of 56 days").
-  const firstDay = useMemo(() => journalFirstDay(user, (shownData?.revisions ?? []).map((r) => ({ date: r.day }))), [user, shownData]);
+  const firstDay = useMemo(() => journalFirstDay(user, (items?.data ?? shownData)?.revisions.map((r) => ({ date: r.day })) ?? []), [user, items, shownData]);
   // The day each memorized page counts from when never revised: under 30 days, "not revised yet" (ACT-25).
   const coverageSinceByPage = useMemo(() => {
     const out = new Map<number, string>();
@@ -368,9 +407,9 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     return pushBack({ user, memorized: plan, today, lastRevised: (p) => lastBy.get(p) ?? null, since: (p) => coverageSinceByPage.get(p) ?? null });
   }, [gapsOn, insightsOn, user, pages, today, coverageSinceByPage]);
 
-  const revised: Revised[] = useMemo(() => (shownData?.revisions ?? []).map((r) => ({ day: r.day, countsFor: r.countsFor, pages: r.pages, assigned: r.assigned, minutes: r.minutes })), [data]);
-  const memorized: Memorized[] = useMemo(() => (shownData?.memorized ?? []).map((m) => ({ day: m.day, pages: m.pages })), [data]);
-  const read: Read[] = useMemo(() => (shownData?.reads ?? []).map((r) => ({ day: r.day, pages: r.pages, minutes: r.minutes })), [data]);
+  const revised: Revised[] = useMemo(() => (shownData?.revisions ?? []).map((r) => ({ day: r.day, countsFor: r.countsFor, pages: r.pages, assigned: r.assigned, minutes: r.minutes })), [shownData]);
+  const memorized: Memorized[] = useMemo(() => (shownData?.memorized ?? []).map((m) => ({ day: m.day, pages: m.pages })), [shownData]);
+  const read: Read[] = useMemo(() => (shownData?.reads ?? []).map((r) => ({ day: r.day, pages: r.pages, minutes: r.minutes })), [shownData]);
 
   // What every section reads (ACT-22), for Insights, the one tab's rows and a section's page alike.
   const insightsData = {
@@ -379,8 +418,12 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     learning: learningSet,
     rating: (p: number) => ratingByPage.get(p),
     ratedWeak,
-    revised: shownData?.revisions ?? [],
-    read: shownData?.reads ?? [],
+    revised: items?.data.revisions ?? [],
+    read: items?.data.reads ?? [],
+    // Until they are in, the sections say nothing (ACT-36).
+    waiting: waiting ? why : null,
+    memorizationsWaiting: loadedYear == null && kept?.year == null,
+    cyclesWaiting: !waiting && missing ? why : null,
     memorizations: yearOfMemorizing,
     capacity: user?.dailyPageCapacity ?? 20,
     revo,
@@ -392,12 +435,13 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     firstTomorrow,
     // Gaps waits for the items: drawn from none, it fell back on the pages' last revisions and read "Today you
     // revised" over a strip of "revised on 0 days" while they loaded (ACT-28).
-    gaps: gapsOn && shownData != null,
+    gaps: gapsOn && !waiting,
     pushBack: fullRevision,
-    itemsFrom: rangeFrom,
+    itemsFrom: items?.from ?? rangeFrom,
     recitation,
     // Each juz's memorized share, by the page (MEM-2), for Memorization's juz dots (MEM-10).
     memorizedJuz,
+    memorizedShare,
     // The sessions' ratings: Weak spots' page reads them week by week (ACT-39).
     logs,
   };
@@ -430,7 +474,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         onToday={showsToday(span, { month, week }, today) ? undefined : toToday}
         today={today}
         picked={picked}
-        data={{ revised, memorized, read, noteDays }}
+        data={{ revised, memorized, read, noteDays, waiting: calendarWaiting }}
         onStep={(delta) => stepRef.current(delta)}
         onPick={setPicked}
         onOpen={onOpenDay}

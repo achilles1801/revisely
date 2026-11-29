@@ -537,6 +537,10 @@ export const activity = {
     /** Short enough for a row's end on one line (ACT-37). Consistency's: "7" "of 7 days". */
     ofDays_one: 'of {{count}} day',
     ofDays_other: 'of {{count}} days',
+    /** Two of something as a row's figure. Arabic has a word for it (the digit and the word say two twice). */
+    two: { days: '2', weeks: '2', months: '2', years: '2', pages: '2' },
+    /** Pace's grey line with nothing before to compare with: "Revising, last 30 days". */
+    paceSpan: 'Revising, {{span}}',
     /** Gaps' row: "Today" "revised", or since the last revision "6" "days away", "3" "weeks away". */
     revisedToday: 'revised',
     daysAway_one: 'day away',
@@ -637,6 +641,8 @@ export const activity = {
     cyclePages_other: 'of {{count}} pages this cycle',
     planEvery_one: 'every day',
     planEvery_other: 'every {{count}} days',
+    /** A plan that leaves pages out (a custom plan): "280 of your 305 pages". */
+    planSome: 'Your plan goes round {{held}} of your {{all}} pages {{every}}.',
     plan_one: 'Your plan goes round your {{count}} page {{every}}.',
     plan_other: 'Your plan goes round all {{count}} pages {{every}}.',
     thisCycle: 'This cycle',

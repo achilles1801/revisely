@@ -36,10 +36,46 @@ export interface ChartBar {
   spoken: string;
 }
 
-/** Up to this many bars, every bar's value shows above it. */
+/** Up to this many bars, every bar's value shows above it, when each has the room (`valuesAll`). */
 export const VALUES_ALL_UP_TO = 7;
-/** Up to this many bars, every label shows under its bar. */
+/** Up to this many bars, every label shows under its bar, when each fits its slot (`labelsAll`). */
 export const LABELS_ALL_UP_TO = 10;
+/** A label under its own bar shrinks to this at most, then it would be cut. */
+export const LABEL_SHRINK = 0.6;
+/** A value's room above its bar, at least. */
+const VALUE_WIDTH = 48;
+
+/**
+ * About how wide a label or a value is drawn (typeV2.meta semibold), erring wide: a component can't measure. Letters at 0.72
+ * of the size, digits 0.66, points and commas 0.32, Arabic's marks nothing (tapChart.property holds it to the system font).
+ */
+export function roughWidth(text: string, scale: number): number {
+  let em = 0;
+  for (const ch of text) em += /[.,·٫٬،\u2009\u00A0 ]/.test(ch) ? 0.32 : /[0-9٠-٩]/.test(ch) ? 0.66 : /[\u064B-\u0655\u2066-\u2069]/.test(ch) ? 0 : 0.72;
+  return em * typeV2.meta.fontSize * scale;
+}
+
+/**
+ * Whether every bar has its label under it: up to LABELS_ALL_UP_TO bars, when each fits its slot (Arabic's month names are
+ * twice as wide as English's: at ten months on an SE «أغسطس» was cut at the largest text). Otherwise the ends and the pick.
+ */
+export function labelsAll(labels: readonly string[], slot: number, scale: number): boolean {
+  return labels.length <= LABELS_ALL_UP_TO && labels.every((l) => roughWidth(l, scale) * LABEL_SHRINK <= slot);
+}
+
+/** Whether every bar has its value above it: up to VALUES_ALL_UP_TO bars, when none meets the next. Otherwise the lit one. */
+export function valuesAll(values: readonly string[], step: number, scale: number): boolean {
+  return values.length <= VALUES_ALL_UP_TO && values.every((v) => roughWidth(v, scale) <= step);
+}
+
+/**
+ * How far a value moves from its bar's middle to stay inside the chart: the last of thirty days is 5 pt from its end, and
+ * "+404" above it ran past the screen's edge at the largest text.
+ */
+export function valueShift(centre: number, valueWidth: number, width: number): number {
+  const half = Math.min(valueWidth, width) / 2;
+  return Math.max(half, Math.min(width - half, centre)) - centre;
+}
 
 /**
  * Never one block (Majd, Nov 28 2026, of a month drawn as one full-width bar: "plz ensure something like this never
@@ -71,12 +107,12 @@ export function litIndex(n: number, picked: number | null): number {
 }
 
 /**
- * Whether bar `i` of `n` has its label: every one up to LABELS_ALL_UP_TO, else the two ends and the pick. An end within
+ * Whether bar `i` of `n` has its label: every one up to LABELS_ALL_UP_TO (`all`), else the two ends and the pick. An end within
  * `room` bars of the pick gives way to it, so two labels never run into each other (`labelRoom`: how many bars a label
  * spans past ten; 1 when a label is no wider than a bar).
  */
-export function labelShown(n: number, i: number, picked: number | null, room = 1): boolean {
-  if (n <= LABELS_ALL_UP_TO) return true;
+export function labelShown(n: number, i: number, picked: number | null, room = 1, all = n <= LABELS_ALL_UP_TO): boolean {
+  if (all) return true;
   if (i === picked) return true;
   if (i !== 0 && i !== n - 1) return false;
   return picked == null || Math.abs(i - picked) > room;
@@ -99,9 +135,9 @@ export function labelLeft(i: number, lead: number, step: number, gap: number, la
   return Math.max(0, Math.min(width - labelWidth, centre - labelWidth / 2));
 }
 
-/** Whether bar `i` of `n` shows its value above it. */
-export function valueShown(n: number, i: number, picked: number | null): boolean {
-  return n <= VALUES_ALL_UP_TO || i === litIndex(n, picked);
+/** Whether bar `i` of `n` shows its value above it: all of them (`all`), else the lit one. */
+export function valueShown(n: number, i: number, picked: number | null, all = n <= VALUES_ALL_UP_TO): boolean {
+  return all || i === litIndex(n, picked);
 }
 
 export function TapChart({
@@ -164,10 +200,20 @@ export function TapChart({
   const lit = litIndex(n, pickAt);
   // Past ten bars, a label's own room (LABEL_WIDTH), grown with the text as chrome grows, never past half the chart.
   const step = layout.slot + layout.gap;
-  const labelWidth = Math.min(width / 2, LABEL_WIDTH * Math.min(Math.max(fontScale, 1), CHROME_MAX_SCALE));
+  const scale = Math.min(Math.max(fontScale, 1), CHROME_MAX_SCALE);
+  const labelWidth = Math.min(width / 2, LABEL_WIDTH * scale);
   const room = labelRoom(step, labelWidth);
+  // The first slot's label when there are empty slots before the bars (the month, the day's number it stands for).
+  const leadLabel = layout.lead > 0 && slotLabel ? slotLabel(layout.lead) : null;
+  const everyLabel = labelsAll([...bars.map((b) => b.label), ...(leadLabel ? [leadLabel] : [])], layout.slot, scale);
+  const everyValue = valuesAll(bars.map((b) => (b.value > 0 ? (b.valueText ?? '') : '')), step, scale);
   const top = Math.max(max ?? 0, ...bars.map((b) => b.value), 1e-9);
   const { gap, lead } = layout;
+  // A value has the room it needs, and moves from its bar's middle only as far as it must to stay inside the chart.
+  const valuePlace = (text: string, i: number) => {
+    const wide = Math.max(VALUE_WIDTH, Math.ceil(roughWidth(text, scale)));
+    return { width: wide, start: valueShift((lead + i) * step + layout.slot / 2, roughWidth(text, scale), width) };
+  };
   // A faint mark on the baseline where a slot has nothing: an empty slot, or a bar of nothing.
   const mark = <View style={[styles.mark, { width: layout.bar, backgroundColor: palette.track }]} testID={`${testID}-mark`} />;
   const blanks = Array.from({ length: lead }, (_, i) => (
@@ -194,8 +240,12 @@ export function TapChart({
               accessibilityState={{ selected: picked === b.key }}
               testID={barTestID ? barTestID(b.key) : `${testID}-bar-${b.key}`}
             >
-              {b.valueText && b.value > 0 && valueShown(n, i, pickAt) ? (
-                <ChromeText style={[typeV2.meta, styles.value, { color: on ? palette.text : palette.secondary }]} numberOfLines={1}>
+              {b.valueText && b.value > 0 && valueShown(n, i, pickAt, everyValue) ? (
+                <ChromeText
+                  style={[typeV2.meta, styles.value, valuePlace(b.valueText, i), { color: on ? palette.text : palette.secondary }]}
+                  numberOfLines={1}
+                  testID={`${testID}-value-${b.key}`}
+                >
                   {b.valueText}
                 </ChromeText>
               ) : null}
@@ -222,20 +272,20 @@ export function TapChart({
           );
         })}
       </View>
-      {n <= LABELS_ALL_UP_TO ? (
+      {everyLabel ? (
         <View style={[styles.labels, { gap }]}>
           {Array.from({ length: lead }, (_, i) =>
             // The first slot names where the timeline starts; the others stay quiet.
-            i === 0 && slotLabel ? (
+            i === 0 && leadLabel ? (
               <ChromeText
                 key="lead-0"
                 style={[typeV2.meta, styles.label, { color: palette.secondary }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                minimumFontScale={0.6}
+                minimumFontScale={LABEL_SHRINK}
                 testID={`${testID}-label-first`}
               >
-                {slotLabel(lead)}
+                {leadLabel}
               </ChromeText>
             ) : (
               <View key={`lead-${i}`} style={styles.label} />
@@ -247,7 +297,7 @@ export function TapChart({
               style={[typeV2.meta, styles.label, { color: i === pickAt ? palette.text : palette.secondary, fontWeight: i === pickAt ? '600' : '400' }]}
               numberOfLines={1}
               adjustsFontSizeToFit
-              minimumFontScale={0.6}
+              minimumFontScale={LABEL_SHRINK}
               testID={`${testID}-label-${b.key}`}
             >
               {b.label}
@@ -255,10 +305,22 @@ export function TapChart({
           ))}
         </View>
       ) : (
-        // Past ten bars: the ends and the pick, each in room of its own at its bar (LABEL_WIDTH), never cut to its slot.
-        <View style={[styles.labelsFree, { height: Math.ceil(18 * Math.min(Math.max(fontScale, 1), CHROME_MAX_SCALE)) }]}>
+        // Past ten bars, or where a label wouldn't fit its slot: the ends and the pick, each in room of its own at its bar
+        // (LABEL_WIDTH), never cut to its slot. With empty slots first, the first of them is the start's end.
+        <View style={[styles.labelsFree, { height: Math.ceil(18 * scale) }]}>
+          {leadLabel && !(pickAt != null && pickAt + lead <= room) ? (
+            <ChromeText
+              style={[typeV2.meta, styles.labelFree, { start: 0, width: labelWidth, textAlign: 'auto', color: palette.secondary }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              testID={`${testID}-label-first`}
+            >
+              {leadLabel}
+            </ChromeText>
+          ) : null}
           {bars.map((b, i) => {
-            if (!labelShown(n, i, pickAt, room)) return null;
+            if (!labelShown(n, i, pickAt, room, false) || (leadLabel && i === 0 && n > 1 && pickAt !== 0)) return null;
             const left = labelLeft(i, lead, step, gap, labelWidth, width);
             const align = left <= 0 ? 'left' : left >= width - labelWidth ? 'right' : 'center';
             return (
@@ -267,7 +329,7 @@ export function TapChart({
                 style={[
                   typeV2.meta,
                   styles.labelFree,
-                  { left, width: labelWidth, textAlign: align, color: i === pickAt ? palette.text : palette.secondary, fontWeight: i === pickAt ? '600' : '400' },
+                  { start: left, width: labelWidth, textAlign: align, color: i === pickAt ? palette.text : palette.secondary, fontWeight: i === pickAt ? '600' : '400' },
                 ]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -312,7 +374,7 @@ const styles = StyleSheet.create({
   col: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   bar: { borderRadius: 5, overflow: 'hidden' },
   stack: { flexDirection: 'column' },
-  value: { width: 48, textAlign: 'center', fontWeight: '600', marginBottom: 3 },
+  value: { textAlign: 'center', fontWeight: '600', marginBottom: 3 },
   labels: { flexDirection: 'row', marginTop: 6 },
   label: { flex: 1, textAlign: 'center' },
   labelsFree: { marginTop: 6 },

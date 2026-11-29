@@ -2,7 +2,9 @@
 // pick. Values over every bar up to 7, else over the lit one; labels for every bar up to 10, else the ends and the pick,
 // each in room of its own inside the chart, never two side by side or over each other past 10.
 import fc from 'fast-check';
-import { chartLayout, LABEL_WIDTH, labelLeft, labelRoom, LABELS_ALL_UP_TO, labelShown, litIndex, MAX_BAR_WIDTH, MIN_SLOTS, VALUES_ALL_UP_TO, valueShown } from '../../../src/components/activity/TapChart';
+import { chartLayout, LABEL_WIDTH, labelLeft, labelRoom, LABELS_ALL_UP_TO, labelsAll, labelShown, litIndex, MAX_BAR_WIDTH, MIN_SLOTS, roughWidth, VALUES_ALL_UP_TO, valuesAll, valueShift, valueShown } from '../../../src/components/activity/TapChart';
+import { arabicWidth } from '../../../jest/arabicWidth';
+import { textWidth } from '../../../jest/textWidth';
 import { runs } from './fixtures';
 
 const chart = fc.integer({ min: 1, max: 60 }).chain((n) => fc.record({ n: fc.constant(n), picked: fc.option(fc.integer({ min: 0, max: n - 1 }), { nil: null }) }));
@@ -49,6 +51,40 @@ describe('[ACT-41] the chart’s values and labels', () => {
         for (const left of spans) if (left < -1e-6 || left + w > width + 1e-6) return false;
         for (let i = 1; i < spans.length; i++) if (spans[i] < spans[i - 1] + w - 1e-6) return false;
         return true;
+      }),
+      { numRuns: runs(300) },
+    );
+  });
+
+  it('a label or a value is never wider than the chart takes it to be: English months, days and values, Arabic months', () => {
+    const en = [...'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), 'This wk', ...Array.from({ length: 31 }, (_, i) => `${i + 1}`)];
+    for (const text of en) expect(textWidth(text, 'title@17') * (13 / 17)).toBeLessThanOrEqual(roughWidth(text, 1) + 0.01);
+    const ar = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    for (const text of ar) expect(arabicWidth(text, 'title@17') * (13 / 17)).toBeLessThanOrEqual(roughWidth(text, 1) + 0.01);
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 9999 }), fc.boolean(), (n, tenths) => {
+        const text = `+${tenths ? (n / 10).toFixed(1) : n}`;
+        return textWidth(text, 'title@17') * (13 / 17) <= roughWidth(text, 1) + 0.01;
+      }),
+      { numRuns: runs(300) },
+    );
+  });
+
+  it('every label under its bar only where each fits its slot; every value only where none meets the next; a value stays inside the chart', () => {
+    const text = fc.constantFrom('1', '28', 'Nov', 'نوفمبر', 'أغسطس', '+1', '+404', '+88.5');
+    fc.assert(
+      fc.property(fc.array(text, { minLength: 1, maxLength: 14 }), fc.integer({ min: 240, max: 500 }), fc.double({ min: 1, max: 1.4, noNaN: true }), (texts, width, scale) => {
+        const l = chartLayout(texts.length, width);
+        const all = labelsAll(texts, l.slot, scale);
+        if (all && (texts.length > LABELS_ALL_UP_TO || texts.some((x) => roughWidth(x, scale) * 0.6 > l.slot))) return false;
+        const values = valuesAll(texts, l.slot + l.gap, scale);
+        if (values && (texts.length > VALUES_ALL_UP_TO || texts.some((x) => roughWidth(x, scale) > l.slot + l.gap))) return false;
+        return texts.every((x, i) => {
+          const centre = (l.lead + i) * (l.slot + l.gap) + l.slot / 2;
+          const w = roughWidth(x, scale);
+          const at = centre + valueShift(centre, w, width);
+          return at - w / 2 >= -1e-6 && at + w / 2 <= width + 1e-6;
+        });
       }),
       { numRuns: runs(300) },
     );

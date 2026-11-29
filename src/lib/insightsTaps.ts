@@ -2,7 +2,8 @@
 // revised in the range, and a month of memorizing. Pure: InsightsView draws them.
 
 import { getJuzForPage, getPagesForJuz } from './quranData';
-import { describePassage } from './passages';
+import { ayahsOfItem, memorizedItemAyahs, memorizedItemShare, shareTenths, type MemorizationItemLike } from './memorizedAyahs';
+import { describeAyahs, describePassage } from './passages';
 import { formatDayLong } from './activityFormat';
 import { lastRevisedWords } from './recency';
 import { t, weekdayName } from '../i18n';
@@ -106,20 +107,36 @@ export interface MonthOfMemorizing {
   items: { day: string; label: string; when: string; pages: number }[];
 }
 
-/** One month of memorization items (i10): its total, its passage, its items newest first. */
-export function monthOfMemorizing(items: { day: string; pages: number[] }[], month: string): MonthOfMemorizing {
+/** A memorization in words: by its ayahs when it was added by the ayah ("Al-'Asr", never its whole page), else its pages. */
+function memorizationWords(items: readonly MemorizationItemLike[]): string {
+  return items.some((i) => i.verses && i.verses.length > 0)
+    ? describeAyahs(new Set(items.flatMap((i) => ayahsOfItem(i))), { form: 'short' })
+    : describePassage([...new Set(items.flatMap((i) => i.pages))], { form: 'short' });
+}
+
+/**
+ * One month of memorization items (i10): its total by page share (MEM-2), its passage, its items newest first. An item
+ * that left part of a page is counted in ayahs, as its day counts it (MEM-1).
+ */
+export function monthOfMemorizing(items: readonly MemorizationItemLike[], month: string): MonthOfMemorizing {
   const mine = items.filter((i) => i.day.startsWith(`${month}-`) && i.pages.length > 0).sort((a, b) => b.day.localeCompare(a.day));
-  const all = [...new Set(mine.flatMap((i) => i.pages))];
   return {
     month,
-    pages: mine.reduce((n, i) => n + i.pages.length, 0),
-    passage: describePassage(all, { form: 'short' }),
-    items: mine.map((i) => ({
-      day: i.day,
-      label: describePassage(i.pages, { form: 'short' }),
-      when: t('lib.insights.dayPages', { day: formatDayLong(i.day), count: i.pages.length }),
-      pages: i.pages.length,
-    })),
+    pages: shareTenths(mine.reduce((n, i) => n + memorizedItemShare(i), 0)),
+    passage: memorizationWords(mine),
+    items: mine.map((i) => {
+      const share = memorizedItemShare(i);
+      const day = formatDayLong(i.day);
+      return {
+        day: i.day,
+        label: memorizationWords([i]),
+        when:
+          Math.abs(share - Math.round(share)) < 1e-6
+            ? t('lib.insights.dayPages', { day, count: Math.round(share) })
+            : t('lib.insights.dayAyahs', { day, count: memorizedItemAyahs(i) }),
+        pages: shareTenths(share),
+      };
+    }),
   };
 }
 

@@ -8,6 +8,10 @@
 //
 //   spacing   how often the plan brings a page round: the days between its next two slots (or the larger of its
 //             next two such gaps), off days, custom plans, juz mode and carried pages included.
+//   cycle     the days within which the plan brings every page it holds round: the longest of its pages' spacings, each
+//             its latest two slots (a catch-up now moves only the first). 305 pages at 20 a day come round every 15 or 16
+//             days: 16. It was the usual spacing until Nov 29 2026 (15): the line "Every page comes round within 15 days"
+//             was true of none of the 305, and a plan followed to the day read 1 day late every time (ACT-43).
 //   due       the page's last revision (or, never revised, the day it was memorized) plus its spacing: when the plan
 //             would have brought it round had nothing been missed.
 //   late      its next slot is after its due day: it missed a slot in a gap, or a catch-up slid it back.
@@ -39,8 +43,10 @@ export interface LatePage {
 }
 
 export interface PushBack {
-  /** How often the plan brings a page round, the usual spacing (days). */
+  /** The days within which the plan brings every page it holds round. */
   cycleDays: number;
+  /** The pages given that the plan doesn't hold (a custom plan's "Not in your plan"): it never goes round them. */
+  unplanned?: number[];
   /** Pages whose next slot is after their due day, oldest due first. */
   late: LatePage[];
   /** The latest due day and the latest next day of the late pages; null when none is late. */
@@ -72,14 +78,6 @@ function cycleEstimate(user: User, memorized: UserPage[]): number {
   return perDay > 0 ? Math.ceil(memorized.length / perDay) + 1 : 1;
 }
 
-/** The median of numbers (0 for none). */
-function median(values: number[]): number {
-  if (values.length === 0) return 0;
-  const s = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(s.length / 2);
-  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
-}
-
 /** How far gaps have pushed the full revision back, by the plan as it is now. Null with nothing to measure. */
 export function pushBack(input: PushBackInput): PushBack | null {
   const { user, memorized, today } = input;
@@ -97,24 +95,27 @@ export function pushBack(input: PushBackInput): PushBack | null {
     }
   }
 
-  const spacings: number[] = [];
+  let cycleDays = 0;
+  const unplanned: number[] = [];
   const late: { page: number; due: number; next: number }[] = [];
   for (const p of memorized) {
     const at = slots.get(p.pageNumber);
+    if (!at) unplanned.push(p.pageNumber);
     if (!at || at.length < 2) continue;
     const spacing = Math.max(at[1] - at[0], at.length > 2 ? at[2] - at[1] : 0);
-    spacings.push(spacing);
+    cycleDays = Math.max(cycleDays, at[at.length - 1] - at[at.length - 2]);
     const last = input.lastRevised(p.pageNumber) ?? input.since(p.pageNumber);
     if (!last) continue;
     const due = dayNumber(last) - t + spacing;
     if (at[0] > due) late.push({ page: p.pageNumber, due, next: at[0] });
   }
-  if (spacings.length === 0) return null;
+  if (cycleDays === 0) return null;
   late.sort((a, b) => a.due - b.due || a.page - b.page);
   const due = late.length ? Math.max(...late.map((l) => l.due)) : null;
   const next = late.length ? Math.max(...late.map((l) => l.next)) : null;
   return {
-    cycleDays: Math.round(median(spacings)),
+    cycleDays,
+    unplanned,
     late: late.map((l) => ({ page: l.page, due: dayFromNumber(t + l.due), next: dayFromNumber(t + l.next) })),
     due: due == null ? null : dayFromNumber(t + due),
     next: next == null ? null : dayFromNumber(t + next),

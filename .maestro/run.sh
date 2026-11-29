@@ -134,6 +134,31 @@ set_android_zone() {
 # app.log is the E2E build's own log (src/lib/e2e/log.ts): everything the app's
 # JavaScript said, which an iOS release build doesn't pass to the system log
 # (only console.error reaches it). Android's logcat has it (ReactNativeJS).
+# iOS: the app's crash reports. macOS writes one up to two minutes after the crash, so a failed attempt waits for its own
+# only when the app isn't running any more (a flow that just failed has it running), and what came later is copied at the
+# end. Kept apart from what the machine had before this run: the stamp below. Until Nov 29 2026 none was kept, and an app
+# that crashed and passed on the retry left a warning about a screen that wasn't there (a restart that crashed, 4 of 14).
+CRASH_REPORTS=${E2E_CRASH_REPORTS:-$HOME/Library/Logs/DiagnosticReports}
+CRASH_WAIT=${E2E_CRASH_WAIT:-120}
+CRASH_STAMP=$(mktemp)
+CRASHES_SEEN=0
+crash_reports() { # the reports written since this run began
+  [ "$PLATFORM" = ios ] && [ -d "$CRASH_REPORTS" ] && find "$CRASH_REPORTS" -maxdepth 1 -name 'Revisely-*' -newer "$CRASH_STAMP"
+}
+save_crash_reports() { # into this folder; how many
+  local to=$1 n=0 report
+  while IFS= read -r report; do
+    [ -n "$report" ] || continue
+    mkdir -p "$to" && cp "$report" "$to/" 2>/dev/null && n=$((n + 1))
+  done <<EOF
+$(crash_reports)
+EOF
+  echo "$n"
+}
+app_running() {
+  xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null | grep -q 'UIKitApplication:com.revisionbuddy.app\['
+}
+
 save_device_state() {
   local out=$1
   if [ "$PLATFORM" = ios ]; then
@@ -143,6 +168,16 @@ save_device_state() {
     local data
     data=$(xcrun simctl get_app_container "$DEVICE" com.revisionbuddy.app data 2>/dev/null) &&
       cp "$data/Documents/e2e-log.txt" "$out/app.log" 2>/dev/null || true
+    # The app gone: it crashed, or never started. Its report (the count goes up) says which.
+    if ! app_running; then
+      local before=$CRASHES_SEEN waited=0
+      echo "    the app wasn't running when this attempt failed"
+      while [ "$waited" -lt "$CRASH_WAIT" ] && [ "$(crash_reports | grep -c .)" -le "$before" ]; do
+        sleep 5
+        waited=$((waited + 5))
+      done
+      CRASHES_SEEN=$(save_crash_reports "$out")
+    fi
   else
     adb -s "$DEVICE" exec-out screencap -p > "$out/device.png" 2>/dev/null || true
     adb -s "$DEVICE" logcat -d > "$out/logcat.txt" 2>&1 || true
@@ -275,6 +310,17 @@ for flow in "${FLOWS[@]}"; do
   summary+="| $name | $zone | $result | $time |\n"
   done
 done
+
+# A crash is named even when its flow passed on the retry.
+if [ "$PLATFORM" = ios ]; then
+  crashes=$(save_crash_reports "$OUT/$PLATFORM/crashes")
+  if [ "$crashes" -gt 0 ]; then
+    echo "  the app crashed $crashes time(s) during this run: $OUT/$PLATFORM/crashes"
+    [ -n "${GITHUB_ACTIONS:-}" ] && echo "::warning title=E2E ios: the app crashed::$crashes crash report(s), in the results' crashes folder"
+    # The workflow keeps the results only when an attempt failed; a crash is worth them too.
+    touch "$OUT/$PLATFORM/crashes/attempt-failed"
+  fi
+fi
 
 printf "\n$summary"
 node "$ROOT/.maestro/scripts/attempts.js" "$OUT/$PLATFORM" ||

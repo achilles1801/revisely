@@ -5,7 +5,7 @@
 
 import { formatDate, t, weekdayName } from '../i18n';
 import { dayNumber, daysBetween, shiftDay } from './dayKeys';
-import { memorizedItemShare, type MemorizationItemLike } from './memorizedAyahs';
+import { memorizedItemShare, shareTenths, type MemorizationItemLike } from './memorizedAyahs';
 
 
 export type InsightsRange = 7 | 30 | 90 | 'all';
@@ -200,7 +200,7 @@ export function memorizedIn(items: readonly MemorizationItemLike[], today: strin
       return age >= 0 && age < range;
     })
     .reduce((n, i) => n + memorizedItemShare(i), 0);
-  return Math.round(sum * 10) / 10;
+  return shareTenths(sum);
 }
 
 /**

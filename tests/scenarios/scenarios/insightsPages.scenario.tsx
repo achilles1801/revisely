@@ -60,7 +60,7 @@ function devActivity(mods: Booted) {
   return activityStack(mods);
 }
 
-async function openSection(phone: Phone, row: string): Promise<OpenApp> {
+async function openSection(phone: Phone, row: string, onList?: (app: OpenApp) => void): Promise<OpenApp> {
   const app = await phone.open(devActivity);
   await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
   const nav = app.mods.require<{ navigation: { current: any } }>('./navRef').navigation;
@@ -68,6 +68,10 @@ async function openSection(phone: Phone, row: string): Promise<OpenApp> {
     nav.current.navigate('Activity');
   });
   await app.until(() => shows(app, 'activity-blocks-views'), 'Activity');
+  if (onList) {
+    await app.until(() => shows(app, row), 'its row');
+    onList(app);
+  }
   await tap(app, row);
   await app.until(() => shows(app, 'activity-section'), 'the section’s page');
   return app;
@@ -83,10 +87,10 @@ it('[ACT-38] Coverage’s page starts from its point: the share that came round 
   await first.close();
   await markPreviewTester(uid);
 
-  // Juz 29 and 30 revised 3 days ago (43 pages, 52%); Juz 27 41 days ago and Juz 28 33, both in the 30 days before the
+  // Juz 29 and 30 revised 3 days ago (43 pages, 52%); Juz 27 47 days ago and Juz 28 38, both in the 30 days before the
   // range (40 pages, 48%).
-  await revisedOn(uid, ago(41), pagesRange(522, 541));
-  await revisedOn(uid, ago(33), pagesRange(542, 561));
+  await revisedOn(uid, ago(47), pagesRange(522, 541));
+  await revisedOn(uid, ago(38), pagesRange(542, 561));
   await revisedOn(uid, ago(3), pagesRange(562, 604));
 
   setNow(`${TODAY} 09:00`);
@@ -100,13 +104,13 @@ it('[ACT-38] Coverage’s page starts from its point: the share that came round 
 
   // Each juz by its last revision, in a card that says a tile opens its juz.
   expect(text(app, 'insights-coverage-card')).toMatch(/^Each juz, by its last revision\s*tap a juz/);
-  expect(label(app, 'juz-tile-27')).toBe('Juz 27, revised 41 days ago');
+  expect(label(app, 'juz-tile-27')).toBe('Juz 27, revised 47 days ago');
   expect(label(app, 'juz-tile-30')).toBe('Juz 30, revised this week');
 
   // The two juz slipping out of rotation, longer than the plan goes round (83 pages at five a day).
   await app.until(() => shows(app, 'insights-slipping'), 'the juz slipping');
   expect(text(app, 'insights-slipping-row')).toBe(
-    '[warning-outline] Juz 27 and Juz 28 are slipping out of rotation Last revised 41 and 33 days ago; your plan goes round every 17 days.',
+    '[warning-outline] Juz 27 and Juz 28 are slipping out of rotation Last revised 47 and 38 days ago; your plan goes round every 17 days.',
   );
   expect(label(app, 'insights-plan-them')).toBe('Plan Juz 27 and Juz 28');
 
@@ -148,6 +152,58 @@ it('[MEM-11] Memorization’s page says when the juz in progress is done at this
   // Under #1066's chart, the one addition: 9 pages at 11 in 90 days take 74 days, to 10 February.
   await app.until(() => shows(app, 'insights-memorization-done-by'), 'the line on when Juz 29 is done');
   expect(text(app, 'insights-memorization-done-by')).toBe('[flag-outline] At this pace, Juz 29 is done in early February 2027 9 pages to go, at about 4 a month.');
+  await app.close();
+});
+
+it('[MEM-10] [MEM-12] Memorization with nothing in the last 30 days opens on Month; Day says so in one line, and Month is still there', async () => {
+  setZone(ZONES.chicago);
+  setNow('2026-07-01 20:00');
+  const phone = new Phone();
+  const first = await newAccount(phone, { memorized: pagesRange(582, 604), user: { dailyPageCapacity: 5 } });
+  const uid = first.uid;
+  await first.close();
+  await markPreviewTester(uid);
+  // Three pages 45 days ago, in October, and nothing since: two months, so it would open on Day, which has nothing.
+  await memorizedOn(uid, ago(45), [602, 603, 604]);
+
+  setNow(`${TODAY} 09:00`);
+  const app = await openSection(phone, 'insights-row-memorization');
+  await app.until(() => shows(app, 'insights-memorization-bars-month'), 'the months');
+  await tap(app, 'insights-memorization-day');
+  await app.until(() => shows(app, 'insights-memorization-bars-day-empty'), 'Day’s one line');
+  expect(text(app, 'insights-memorization-bars-day-empty')).toBe('Nothing here yet in this range');
+  await tap(app, 'insights-memorization-month');
+  await app.until(() => shows(app, 'insights-memorization-bars-month'), 'the months again');
+  await app.close();
+});
+
+it('[MEM-2] [MEM-10] part of a page counts by its share in Memorization’s row, figure and bars, and its day is named and counted by its ayahs', async () => {
+  setZone(ZONES.chicago);
+  setNow('2026-07-01 20:00');
+  const phone = new Phone();
+  const first = await newAccount(phone, { memorized: [], user: { dailyPageCapacity: 5 } });
+  const uid = first.uid;
+  await first.close();
+  await markPreviewTester(uid);
+  // All this account has memorized: Al-'Asr, yesterday, three ayahs of page 601, as the app keeps them (MEM-1).
+  const asr = [103001, 103002, 103003];
+  await setServerDoc(`users/${uid}/pages/601`, { pageNumber: 601, status: 'learning', verses: asr });
+  await setServerDoc(`users/${uid}/memorizations/${ago(1)}`, { id: ago(1), uid, day: ago(1), pages: [601], verses: asr, minutes: null });
+
+  setNow(`${TODAY} 09:00`);
+  const app = await openSection(phone, 'insights-row-memorization', (list) => {
+    expect(text(list, 'insights-row-memorization')).toMatch(/0\.2\s*pages/);
+  });
+  await app.until(() => shows(app, 'insights-memorization-bars-day'), 'Memorization’s chart, by day');
+  // It said "0 pages" beside "+0.2 in 30 days".
+  expect(text(app, 'insights-memorization-figure')).toMatch(/^0\.2\s*pages · under 1% of the Quran\s*\+0\.2 in 30 days/);
+  await tap(app, `insights-memorization-bar-${ago(1)}`);
+  await app.until(() => shows(app, 'insights-memorization-items'), 'the day picked');
+  expect(text(app, 'insights-memorization-figure')).toMatch(/0\.2\s*pages on .*0\.2 in all/);
+  // It said "Al-'Asr to Al-Fil" and "1 page".
+  // (The surah's name holds a no-break hyphen.)
+  const item = text(app, `insights-memorization-item-${ago(1)}`);
+  expect(item).toMatch(/Al.'Asr Friday 27 November · 3 ayahs/);
   await app.close();
 });
 
@@ -268,9 +324,9 @@ it('[ACT-40] Pace’s page starts from its point: minutes a page and its trend, 
       id: `manual-${day}`, uid, day, countsFor: day, occurredAt: at, source: 'manual', pages: [582, 583, 584, 585, 586], skipped: [], assigned: [], minutes, recordings: [],
     });
   };
-  // This week, six at dawn (6 AM) at 1.6 min a page; last week six in the morning (9 AM) at 2.2; a month before, 2.5.
-  for (const n of [1, 2, 3, 4, 5, 6]) await timed(n, 6, 8);
-  for (const n of [8, 9, 10, 11, 12, 13]) await timed(n, 9, 11);
+  // This week, six at dawn (6 AM) at 1.4 min a page; last week six in the morning (9 AM) at 2.4; a month before, 2.5.
+  for (const n of [1, 2, 3, 4, 5, 6]) await timed(n, 6, 7);
+  for (const n of [8, 9, 10, 11, 12, 13]) await timed(n, 9, 12);
   for (const n of [40, 45, 50]) await timed(n, 9, 12.5);
 
   setNow(`${TODAY} 09:00`);
@@ -282,12 +338,12 @@ it('[ACT-40] Pace’s page starts from its point: minutes a page and its trend, 
   expect(text(app, 'insights-pace-figure-line')).toBe('12 timed revisions, against the month before ›');
 
   // Week by week from the first with a timed revision: this week on the line, last week on a tap.
-  expect(text(app, 'insights-pace-week')).toBe('This week · 1.6 min a page');
+  expect(text(app, 'insights-pace-week')).toBe('This week · 1.4 min a page');
   await tap(app, `insights-pace-chart-bar-${ago(7)}`);
-  expect(text(app, 'insights-pace-week')).toMatch(/^Week of \d+ \w+ · 2\.2 min a page$/);
+  expect(text(app, 'insights-pace-week')).toMatch(/^Week of \d+ \w+ · 2\.4 min a page$/);
 
   // Quickest at dawn, slowest in the morning.
-  expect(text(app, 'insights-pace-quickest')).toBe('[sunny-outline] Quickest at dawn 1.6 min a page before 7 AM, 2.2 from 7 AM to noon.');
+  expect(text(app, 'insights-pace-quickest')).toBe('[sunny-outline] Quickest at dawn 1.4 min a page before 7 AM, 2.4 from 7 AM to noon.');
   await app.close();
 });
 

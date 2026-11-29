@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { Text, type TextProps } from 'react-native';
+import { START_TEXT } from '../../i18n/direction';
 
 export const CHROME_MAX_SCALE = 1.4;
 
@@ -11,5 +12,5 @@ export const CHROME_MAX_SCALE = 1.4;
 export const STACK_AT_SCALE = 1.2;
 
 export function ChromeText(props: TextProps) {
-  return <Text maxFontSizeMultiplier={CHROME_MAX_SCALE} {...props} />;
+  return <Text maxFontSizeMultiplier={CHROME_MAX_SCALE} {...props} style={[START_TEXT, props.style]} />;
 }

@@ -6,7 +6,7 @@
 import { getPagesForJuz, getSurahsForPage } from './quranData';
 import { describePassage, pagesNote, surahNameIn } from './passages';
 import { PACE_MIN_ITEMS } from './activityInsights';
-import { memorizedByMonth, memorizedItemShare, type MemorizationItemLike } from './memorizedAyahs';
+import { memorizedByMonth, memorizedItemShare, shareTenths, type MemorizationItemLike } from './memorizedAyahs';
 import { coverageRecency, type CoverageRecency } from './recency';
 import { formatDate, t, weekdayLetters, formatNumeral } from '../i18n';
 
@@ -361,7 +361,7 @@ export function memorizationSeries(
   const days: { key: string; pages: number }[] = [];
   for (let d = 0; d < 30; d++) {
     const day = shiftDay(from, d);
-    days.push({ key: day, pages: Math.round((sums.get(day) ?? 0) * 10) / 10 });
+    days.push({ key: day, pages: shareTenths(sums.get(day) ?? 0) });
   }
   const first = days.findIndex((d) => d.pages > 0);
   return first < 0 ? [] : days.slice(first);

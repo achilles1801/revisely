@@ -49,6 +49,7 @@ import { CoverageFill } from './CoverageFill';
 import { PillTabs } from '../v2/PillTabs';
 import { PillButton } from '../v2/PillButton';
 import { JuzDots } from '../v2/JuzDots';
+import { shareTenths } from '../../lib/memorizedAyahs';
 import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
 import { coverageRecency } from '../../lib/recency';
 import {
@@ -77,11 +78,12 @@ import { gapsView } from '../../lib/insightsGaps';
 import { RecitationInsights } from './RecitationInsights';
 import { FirstSection, SectionAlone, useFirstSection, useSectionAlone } from './sectionPlace';
 import { SectionRow } from './SectionRow';
+import { InsightsWaiting } from './InsightsWaiting';
 import { ChartPills, LABELS_ALL_UP_TO, MEM_CHART, TapChart } from './TapChart';
 import { ConsistencyPage } from './ConsistencyPage';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
-import { consistencyRow, coverageRow, pagesRow, paceRow } from '../../lib/activityRowValues';
-import { DEFAULT_SECTIONS, sectionsToShow, type InsightsSection, type TabLayout } from '../../lib/activitySections';
+import { consistencyRow, coverageLine, coverageRow, memorizationLine, pagesRow, paceLine, paceRow, weakLine } from '../../lib/activityRowValues';
+import { DEFAULT_SECTIONS, sectionsToShow, type InsightsSection, type TabLayout, SECTION_LABELS } from '../../lib/activitySections';
 import { stillMarkedWords } from '../../lib/reciteInsights/insights';
 import type { Recitation } from '../../lib/reciteInsights/useRecitation';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -118,7 +120,9 @@ export interface InsightsData {
   revised: { day: string; countsFor: string; pages: number[]; skipped: number[]; minutes: number | null; occurredAt: number | null }[];
   read: { day: string; pages: number[]; minutes: number | null; occurredAt: number | null }[];
   /** Twelve months of memorization items. */
-  memorizations: { day: string; pages: number[] }[];
+  memorizations: { day: string; pages: number[]; verses?: readonly number[] | null }[];
+  /** How many pages are memorized, a partly memorized page by its share (MEM-2), for Memorization's figure (MEM-10). */
+  memorizedShare?: number;
   /** Each juz's memorized share (Memorization's juz dots, MEM-10). */
   memorizedJuz?: number[];
   /** The plan's pages a day (Pace's "A 20-page day"). */
@@ -148,6 +152,15 @@ export interface InsightsData {
   pushBack?: PushBack | null;
   /** The takes with Mark mistakes (Revisely Dev, an account that recites): the Recitation section (RINS-2). */
   recitation?: Recitation | null;
+  /**
+   * The items aren't in yet (being read, or the read failed): Coverage, Consistency, Gaps and Pace say nothing until they
+   * are, never a zero (ACT-36). Null or unset: they are in.
+   */
+  waiting?: 'reading' | 'offline' | null;
+  /** The year of memorization isn't in yet: Memorization's page waits for it (its row comes with it). */
+  memorizationsWaiting?: boolean;
+  /** Consistency's year isn't in yet, only what the range needs: Full cycles waits for it. */
+  cyclesWaiting?: 'reading' | 'offline' | null;
   /** The sessions' ratings, for Weak spots' page: weak and moderate week by week, and weak as the range began (ACT-39). */
   logs?: { date: string; weaknessUpdates?: { page: number; rating: number }[] }[];
 }
@@ -179,6 +192,9 @@ function FirstTomorrowDone({ pill, testID, onAddToPlan }: { pill?: boolean; test
     </View>
   );
 }
+
+/** The sections drawn from the items read (ACT-36). */
+const FROM_ITEMS: readonly InsightsSection[] = ['coverage', 'consistency', 'gaps', 'pace'];
 
 export function InsightsView({
   data,
@@ -263,7 +279,9 @@ export function InsightsView({
             ? hasGaps
             : true;
   const shown = sectionsToShow(sections, has);
+  const waits = (id: InsightsSection) => (data.waiting != null && FROM_ITEMS.includes(id)) || (id === 'memorization' && data.memorizationsWaiting === true);
   const part = (id: InsightsSection): React.ReactNode => {
+    if (alone && waits(id)) return <InsightsWaiting why={data.waiting} />;
     switch (id) {
       case 'coverage':
         return <Coverage data={data} onPlanIt={onPlanIt} onAddToPlan={onAddToPlan} onOpenJuz={openJuz} onOpenPage={onOpenPage} />;
@@ -332,6 +350,7 @@ export function InsightsView({
           }).length;
     const says = (id: InsightsSection) =>
       id === 'weak' ? weakCount > 0 : id === 'memorization' ? data.memorizations.some((m) => m.pages.length > 0) : true;
+    // Until the items are in, the rows that will come have their names and no figures (Gaps and Pace may not come).
     const rows = shown.filter(says);
     // The sections this account can have at all (Recitation once it recites, Gaps where open, Weak spots with Smart Tracking):
     // one of them without a row is still to come, and a grey line says so.
@@ -340,6 +359,7 @@ export function InsightsView({
     const open = (id: InsightsSection) => () => onOpenSection?.(id);
     const rowOf = (id: InsightsSection, last: boolean): React.ReactNode => {
       const row = { row: open(id), last };
+      if (waits(id)) return <SectionRow title={SECTION_LABELS.insights[id]} onPress={open(id)} separator={!last} testID={`insights-row-${id}`} />;
       switch (id) {
         case 'coverage':
           return <Coverage data={data} onPlanIt={onPlanIt} onOpenJuz={openJuz} {...row} />;
@@ -389,12 +409,20 @@ export function InsightsView({
         {rows.map((id, i) => (
           <React.Fragment key={id}>{rowOf(id, i === rows.length - 1)}</React.Fragment>
         ))}
-        {rows.length < sectionsToShow(sections, could).length ? (
+        {data.waiting == null && rows.length < sectionsToShow(sections, could).length ? (
           <ChromeText style={[typeV2.meta, styles.later, { color: palette.secondary }]} testID="insights-rows-later">
             {t('activity.oneTab.othersLater')}
           </ChromeText>
         ) : null}
         {shown.length === 0 ? <NothingShown onEdit={onEditSections} /> : null}
+      </View>
+    );
+  }
+  // A section's own page, before `has` can say it is there (Gaps, Pace), or the whole of Insights, before anything is in.
+  if (data.waiting != null && (!alone || sections.order.every((id) => FROM_ITEMS.includes(id)))) {
+    return (
+      <View testID="activity-insights">
+        <InsightsWaiting why={data.waiting} />
       </View>
     );
   }
@@ -692,12 +720,7 @@ function Coverage({
 
   if (row) {
     // What stands out: the juz left longest, else how much of what's memorized came round in the range.
-    const line = untouched
-      ? [
-          t('activity.insights.untouchedLongest', { juz: untouched.first.juz }),
-          untouched.first.daysSince == null ? t('activity.insights.neverRevised') : t('activity.insights.lastRevisedAgo', { count: untouched.first.daysSince }),
-        ].join(' · ')
-      : t('activity.insights.revisedOfMemorized', { n: count.revised, pages: t('activity.insights.memorizedPages', { count: count.of }), span: span.inWords });
+    const line = coverageLine(untouched?.first ?? null, count.revised, count.of, span.inWords);
     return (
       <SectionRow
         title={t('activity.insights.coverage')}
@@ -1362,7 +1385,7 @@ function WeakSpots({
     return (
       <SectionRow
         title={t('activity.insights.weakSpots')}
-        line={rows.length > 0 ? t('activity.oneTab.weakFirst', { label: rows[0].label }) : null}
+        line={rows.length > 0 ? weakLine(rows[0].label) : null}
         figure={pagesRow(weakNow).figure}
         unit={pagesRow(weakNow).unit}
         onPress={row}
@@ -1599,6 +1622,11 @@ function Memorization({ data, onOpenDay, onEditMemorized, row, last }: { data: I
  * or Day: from the first month (or day) with a page memorized, never a run of empty ones before it. A bar picks its month or
  * day and lists what was memorized then, each opening its day.
  */
+/** Memorization's figure: the pages memorized, a partly memorized page by its share, where MEM-10 is on (MEM-2). */
+function memorizedPages(data: InsightsData): number {
+  return memorizedInSettingsEnabled() && data.memorizedShare != null ? shareTenths(data.memorizedShare) : data.memorized.size;
+}
+
 function MemorizationUpgraded({ data, onOpenDay, onEditMemorized }: { data: InsightsData; onOpenDay?: (day: string) => void; onEditMemorized?: () => void }) {
   const { palette } = useTheme();
   // Under two months of memorizing it opens on Day, where a few weeks are a chart; Month once there are more (MEM-12). The
@@ -1607,11 +1635,13 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized }: { data: Insi
   const [picked, setPicked] = useState<string | null>(null);
   const months = useMemo(() => memorizationSeries(data.memorizations, data.today, 'month'), [data.memorizations, data.today]);
   const days = useMemo(() => memorizationSeries(data.memorizations, data.today, 'day'), [data.memorizations, data.today]);
-  const unit = chosen ?? (months.length <= 2 ? 'day' : 'month');
+  // With nothing in Day's 30 days it opens on Month: it opened on an empty page before, with no way to the months.
+  const unit = chosen ?? (months.length <= 2 && days.length > 0 ? 'day' : 'month');
   const series = unit === 'month' ? months : days;
   const span = rangeSpan(data.range ?? 30, data.today, data.firstDay);
   const added = memorizedIn(data.memorizations, data.today, span.window);
-  const share = quranShare(data.memorized.size);
+  const inAll = memorizedPages(data);
+  const share = quranShare(inAll);
   const top = Math.max(unit === 'month' ? 10 : 3, ...series.map((b) => b.pages));
   const [a, b] = palette.ring;
   const items = picked
@@ -1642,20 +1672,20 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized }: { data: Insi
           text={unit === 'month'
             ? t('activity.insights.pagesInMonth', { count: pickedPages, month: monthName(picked) })
             : t('activity.insights.pagesOnDay', { count: pickedPages, day: dayAndMonth(picked) })}
-          right={<ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.insights.inAll', { n: data.memorized.size })}</ChromeText>}
+          right={<ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.insights.inAll', { n: inAll })}</ChromeText>}
           testID="insights-memorization-figure"
         />
       ) : (
         <Figure
-          value={String(data.memorized.size)}
-          text={[t('activity.insights.pagesWord', { count: data.memorized.size }), share].filter(Boolean).join(' · ')}
+          value={String(inAll)}
+          text={[t('activity.insights.pagesWord', { count: inAll }), share].filter(Boolean).join(' · ')}
           right={added > 0 ? <ChromeText style={[typeV2.name, { color: palette.good }]}>{`+${formatNumber(added)} ${span.inWords}`}</ChromeText> : undefined}
           testID="insights-memorization-figure"
         />
       )}
       {data.memorizedJuz ? (
         <View style={styles.memDots}>
-          <JuzDots juz={data.memorizedJuz} progress={data.memorized.size / 604} label={share ?? ''} testID="insights-memorization-dots" />
+          <JuzDots juz={data.memorizedJuz} progress={inAll / 604} label={share ?? ''} testID="insights-memorization-dots" />
         </View>
       ) : null}
       {onEditMemorized ? (
@@ -1670,7 +1700,8 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized }: { data: Insi
           <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />
         </Tap>
       ) : null}
-      {series.length > 0 ? (
+      {/* Month and Day stay when one of them has nothing: its chart says so (ACT-41). */}
+      {months.length > 0 || days.length > 0 ? (
         <>
           <ChartPills
             options={[
@@ -1767,14 +1798,15 @@ function MemorizationClassic({ data, onOpenDay, row, last }: { data: InsightsDat
   // The figure follows the range ("+9 in 30 days"); the twelve months of bars stay.
   const added = memorizedIn(data.memorizations, data.today, span.window);
   const top = Math.max(10, ...months.map((m) => m.pages));
-  const share = quranShare(data.memorized.size);
+  const inAll = memorizedPages(data);
+  const share = quranShare(inAll);
   if (row) {
     return (
       <SectionRow
         title={t('activity.insights.memorization')}
-        line={[added > 0 ? `+${formatNumber(added)} ${span.inWords}` : null, share].filter(Boolean).join(' · ') || null}
-        figure={pagesRow(data.memorized.size).figure}
-        unit={pagesRow(data.memorized.size).unit}
+        line={memorizationLine(added, span.inWords, share)}
+        figure={pagesRow(inAll).figure}
+        unit={pagesRow(inAll).unit}
         onPress={row}
         separator={!last}
         testID="insights-row-memorization"
@@ -1787,13 +1819,13 @@ function MemorizationClassic({ data, onOpenDay, row, last }: { data: InsightsDat
         <Figure
           value={String(shownMonth.pages)}
           text={[t('activity.insights.pagesInMonth', { count: shownMonth.pages, month: monthName(shownMonth.month) }), shownMonth.passage || null].filter(Boolean).join(' · ')}
-          right={<ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.insights.inAll', { n: data.memorized.size })}</ChromeText>}
+          right={<ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.insights.inAll', { n: inAll })}</ChromeText>}
           testID="insights-memorization-figure"
         />
       ) : (
         <Figure
-          value={String(data.memorized.size)}
-          text={[t('activity.insights.pagesWord', { count: data.memorized.size }), share].filter(Boolean).join(' · ')}
+          value={String(inAll)}
+          text={[t('activity.insights.pagesWord', { count: inAll }), share].filter(Boolean).join(' · ')}
           right={added > 0 ? <ChromeText style={[typeV2.name, { color: palette.good }]}>{`+${formatNumber(added)} ${span.inWords}`}</ChromeText> : undefined}
           testID="insights-memorization-figure"
         />
@@ -1936,7 +1968,7 @@ function Pace({ data, onOpenDay, row, last }: { data: InsightsData; onOpenDay?: 
     return (
       <SectionRow
         title={t('activity.insights.pace')}
-        line={change ?? t('activity.insights.revisingSpan', { span: span.lastWords })}
+        line={paceLine(p.perPage, p.before, span)}
         figure={paceRow(p.perPage).figure}
         unit={paceRow(p.perPage).unit}
         onPress={row}

@@ -293,9 +293,9 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'color-palette-outline',
         title: 'The highlights',
         text:
-          'Red: a word wrong, skipped or hesitated at. Amber: a wrong haraka or letter, or {{Not clear}} (not counted). ' +
-          'Violet: tajweed (Beta). Green: {{Corrected}} (not counted).',
-        covers: ['RECITE-2', 'RECITE-3', 'RECITE-33'],
+          'Red: a word skipped, wrong or hesitated at. Amber: a wrong haraka or letter, a mistake too, or {{Not clear}} (never counted). ' +
+          'Violet: tajweed, with {{Strict (Beta)}}.',
+        covers: ['RECITE-2', 'RECITE-3'],
         when: 'liveRecite',
       },
       {
@@ -597,7 +597,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         id: 'insightsMore.recitation',
         icon: 'mic-outline',
         title: 'Recitation',
-        text: 'Mistakes a page over the range and by kind week by week, the words you’ve fixed and those still slipping, and how long you usually recite. Tap a passage to read it.',
+        text: 'Mistakes a page over the range and by kind week by week, the words you’ve fixed and those still marked, and how long you usually recite. Tap a passage to read it.',
         covers: ['RINS-2', 'ACT-44'],
         when: 'liveRecite',
       },
