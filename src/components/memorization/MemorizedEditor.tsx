@@ -44,6 +44,11 @@ export interface MemorizedToggles {
   togglePage: (page: number) => void;
   toggleSurah: (surah: number, pages: number[]) => void;
   toggleScope: (pages: number[]) => void;
+  /**
+   * Marking by the ayah (MEM-13): a surah's ayahs on these pages, how many are chosen of how many. A surah row and its
+   * Whole surah then read from its own ayahs, so An-Nas shows as itself, not as the Quran's last page.
+   */
+  surahShare?: (surah: number, pages: number[]) => { chosen: number; total: number };
 }
 
 /** The title of an opened group: "Juz 26", "Hizb 3", "Al-Mulk". */
@@ -58,6 +63,23 @@ function valueOf(memorized: number, total: number, empty?: string): string | und
   if (state === 'full') return t('memorization.editor.all');
   if (state === 'partial') return t('common.nOfTotal', { n: formatNumber(memorized), total: formatNumber(total) });
   return empty;
+}
+
+/** A surah row's value and mark: by its ayahs when marking by the ayah ("All", "141 of 286 ayahs"), else by its pages. */
+function surahValue(toggles: MemorizedToggles, surah: number, pages: number[], empty?: string) {
+  const share = toggles.surahShare?.(surah, pages);
+  if (!share) {
+    const m = toggles.countMemorized(pages);
+    return { value: valueOf(m, pages.length, empty), state: checkStateOf(m, pages.length), all: m === pages.length };
+  }
+  const state = checkStateOf(share.chosen, share.total);
+  const value =
+    state === 'full'
+      ? t('memorization.editor.all')
+      : state === 'partial'
+        ? t('memorization.editor.someAyahs', { n: formatNumber(share.chosen), count: share.total })
+        : empty;
+  return { value, state, all: state === 'full' };
 }
 
 // ---------------------------------------------------------------- the top: how much is memorized
@@ -115,6 +137,9 @@ function Check({ state, onPress, label, testID }: { state: 'empty' | 'partial' |
   );
 }
 
+/** A row's grey value grows with Dynamic Type to this, then wraps. */
+export const VALUE_MAX_SCALE = 1.6;
+
 /** A row: its circle, then the label (what it holds under it), the grey value and ›, which open it. */
 function GroupRow({ label, sub, value, state, onCheck, onOpen, testID }: {
   label: string;
@@ -139,7 +164,13 @@ function GroupRow({ label, sub, value, state, onCheck, onOpen, testID }: {
         ) : null}
       </View>
       {value ? (
-        <Text style={[typeV2.body, styles.value, { color: palette.secondary }]} numberOfLines={1} testID={`${testID}-value`}>
+        // Wraps to a second line rather than cut ("141 of 286 ayahs" at the largest text on an SE), growing to 1.6 as chrome.
+        <Text
+          style={[typeV2.body, styles.value, { color: palette.secondary }]}
+          numberOfLines={2}
+          maxFontSizeMultiplier={VALUE_MAX_SCALE}
+          testID={`${testID}-value`}
+        >
           {value}
         </Text>
       ) : null}
@@ -257,14 +288,14 @@ export function MemorizedList({ mode, onMode, toggles, onOpen }: {
   } else {
     rows = getAllSurahs().map((s) => {
       const pages = getPagesForSurah(s.number);
-      const m = countMemorized(pages);
+      const mark = surahValue(toggles, s.number, pages);
       return (
         <GroupRow
           key={s.number}
           label={s.name}
           sub={t('common.pages', { count: pages.length })}
-          value={valueOf(m, pages.length)}
-          state={checkStateOf(m, pages.length)}
+          value={mark.value}
+          state={mark.state}
           onCheck={() => toggleSurah(s.number, pages)}
           onOpen={() => onOpen({ kind: 'surah', n: s.number })}
           testID={`memorized-surah-${s.number}`}
@@ -303,7 +334,7 @@ export function MemorizedGroupPage({ group, toggles, focus }: { group: Memorized
   const { palette } = useTheme();
   const { countMemorized, toggleScope, toggleSurah } = toggles;
   const pages = group.kind === 'juz' ? getPagesForJuz(group.n) : group.kind === 'hizb' ? getPagesForHizb(group.n) : getPagesForSurah(group.n);
-  const all = countMemorized(pages) === pages.length;
+  const all = group.kind === 'surah' ? surahValue(toggles, group.n, pages).all : countMemorized(pages) === pages.length;
   const wholeLabel =
     group.kind === 'juz' ? t('memorization.editor.wholeJuz') : group.kind === 'hizb' ? t('memorization.editor.wholeHizb') : t('memorization.editor.wholeSurah');
   const whole = (
@@ -338,13 +369,13 @@ export function MemorizedGroupPage({ group, toggles, focus }: { group: Memorized
     <View testID={`memorized-group-${group.kind}-${group.n}`}>
       {whole}
       {surahs.map((s) => {
-        const m = countMemorized(s.pages);
+        const mark = surahValue(toggles, s.number, s.pages, t('common.pages', { count: s.pages.length }));
         return (
           <View key={s.number} style={styles.surahBlock}>
             <GroupRow
               label={s.name}
-              value={valueOf(m, s.pages.length, t('common.pages', { count: s.pages.length }))}
-              state={checkStateOf(m, s.pages.length)}
+              value={mark.value}
+              state={mark.state}
               onCheck={() => toggleSurah(s.number, s.pages)}
               testID={`memorized-in-${group.kind}-surah-${s.number}`}
             />

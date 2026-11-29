@@ -1,6 +1,6 @@
 // A beginner's choice in setup, by the ayah (BEHAVIOUR.md BEGIN-1, BEGIN-9): the short list and the classic picker change
 // one choice, kept as what changes on the account.
-import { ayahKey, ayahsOnPage } from '../../ayahKeys';
+import { ayahKey, ayahsOnPage } from '../ayahKeys';
 import {
   NO_CHANGE,
   chosenAyahs,
@@ -12,9 +12,9 @@ import {
   setAyahs,
   surahAyahsOn,
   toggleAyahs,
-} from '../choice';
-import { surahAyahs } from '../surahs';
-import { getSurahsInJuz } from '../../quranData';
+} from '../ayahChoice';
+import { surahAyahs } from '../beginner/surahs';
+import { getSurahsInJuz } from '../quranData';
 
 const none = new Set<number>();
 

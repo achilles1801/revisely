@@ -377,10 +377,10 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // lib/release/memorizedInSettings is on. These lines replace, in Revisely Dev, the main guide's Home line and its
     // "Home → … of the Quran memorized ›" and "Settings → Revision → “Memorized pages”, tap the pencil first" path.
     title: 'Memorized pages',
-    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12'],
+    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13'],
     routes: ['Settings', 'Memorization', 'ActivitySection'],
     text: lines(
-      '- Home shows no memorized line or juz dots. Settings → “Memorized pages” (under “Revision”) opens them ready to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all, the row opens it (“Whole juz” first). A change shows “Cancel” and e.g. "Save 2 changes".',
+      '- Home shows no memorized line or juz dots. Settings → “Memorized pages” (under “Revision”) opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it. A change shows “Cancel” and e.g. "Save 2 changes".',
       '- Activity → “Memorization”: “Edit memorized pages”, the chart by “Month” or “Day” (from the first memorized), and when the juz in progress is done at this pace.',
     ),
   },

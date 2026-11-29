@@ -13,7 +13,9 @@ import {
 import { defaultWhen, memorizationChangeSet, type WhenMemorized } from '../lib/memorizationLog';
 import { queueChange } from '../lib/offline/queue';
 import { getRevisionDayForUser } from '../lib/fajrBoundary';
-import { revisablePages } from '../lib/memorizedAyahs';
+import { addAyahs, removeAyahs, revisablePages } from '../lib/memorizedAyahs';
+import { choiceChanges, type AyahChoice } from '../lib/ayahChoice';
+import { pageOfAyah, type AyahKey } from '../lib/ayahKeys';
 import { useApp } from '../context/AppContext';
 import type { User } from '../types';
 import { t } from '../i18n';
@@ -89,5 +91,68 @@ export function useSaveMemorization() {
     );
   };
 
-  return { save, saving, hasCustomPlan: !!user?.customPlan };
+  /**
+   * Saves a choice made by the ayah (MEM-13): the ayahs taken off, then those added (MEM-1, MEM-3). Today logs the ayahs
+   * added on today's memorization item, by their ayahs; the ayahs taken off come out of the items that hold them, and a
+   * page left with none leaves them. A custom plan drops pages no longer memorized at all.
+   */
+  const commitAyahs = async (choice: AyahChoice, when: WhenMemorized | null): Promise<boolean> => {
+    setSaving(true);
+    try {
+      const { add, remove } = choiceChanges(choice);
+      const off = remove.length > 0 ? removeAyahs(pages, remove) : { pages, changed: [] as number[] };
+      const on =
+        add.length > 0
+          ? addAyahs(off.pages, add, new Date().toISOString())
+          : { pages: off.pages, changed: [] as number[] };
+      const changed = [...new Set([...off.changed, ...on.changed])].sort((a, b) => a - b);
+      if (changed.length > 0) await updatePages(on.pages, changed);
+      if (when === 'today' && add.length > 0 && user) {
+        await queueChange({
+          kind: 'memorization.mark',
+          day: getRevisionDayForUser(user),
+          pages: pagesOfAyahs(add),
+          verses: add,
+          at: Date.now(),
+        });
+      }
+      if (remove.length > 0) {
+        const status = new Map(on.pages.map((p) => [p.pageNumber, p.status]));
+        const gone = changed.filter((p) => status.get(p) === 'not_memorized');
+        await queueChange({ kind: 'memorization.unmark', pages: gone, verses: remove });
+      }
+      if (user?.customPlan) {
+        const memorizedNumbers = revisablePages(on.pages).map((p) => p.pageNumber);
+        const pruned = pruneCustomPlanForMemorized(user.customPlan, memorizedNumbers);
+        if (pruned.removedPageCount > 0) await saveUser({ ...user, customPlan: pruned.plan });
+      }
+      return changed.length > 0;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** saveAyahs: as save, for a choice by the ayah. "When did you memorize these?" when ayahs were added. */
+  const saveAyahs = (choice: AyahChoice, done: (changed: boolean) => void) => {
+    const marked = pagesOfAyahs(choiceChanges(choice).add);
+    const go = (when: WhenMemorized) => void commitAyahs(choice, when).then(done);
+    if (marked.length === 0) {
+      go('before');
+      return;
+    }
+    const today = { text: t('common.today'), onPress: () => go('today') };
+    const before = { text: t('memorization.screen.before'), onPress: () => go('before') };
+    const cancel = { text: t('common.cancel'), style: 'cancel' as const };
+    Alert.alert(
+      t('memorization.screen.whenTitle'),
+      t('memorization.screen.marked', { count: marked.length }),
+      defaultWhen(marked) === 'today' ? [today, before, cancel] : [before, today, cancel],
+    );
+  };
+
+  return { save, saveAyahs, saving, hasCustomPlan: !!user?.customPlan };
 }
+
+/** The pages the ayahs are on, in order. */
+const pagesOfAyahs = (keys: readonly AyahKey[]): number[] =>
+  [...new Set(keys.map((k) => pageOfAyah(k)))].sort((a, b) => a - b);

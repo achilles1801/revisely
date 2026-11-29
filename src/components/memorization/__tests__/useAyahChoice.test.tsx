@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { paletteV2 } from '../../../theme/v2';
 import { PICKER_SURAHS } from '../../../lib/beginner/surahs';
 import { MemorizationBrowser } from '../../MemorizationBrowser';
-import { ShortSurahList } from '../ShortSurahList';
+import { ShortSurahList } from '../../beginner/ShortSurahList';
 import { useAyahChoice } from '../useAyahChoice';
 import { ayahCount } from '../../../lib/ayahKeys';
 import type { UserPage } from '../../../types';

@@ -19,6 +19,8 @@ import { t } from '../../i18n';
 import { useSaveMemorization } from '../../hooks/useSaveMemorization';
 import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
 import MemorizedPagesScreen from './MemorizedPagesScreen';
+import { useAyahChoice } from '../../components/memorization/useAyahChoice';
+import { surahPicksByAyahEnabled } from '../../lib/release/surahPicksByAyah';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'Memorization'>;
 
@@ -57,28 +59,34 @@ function MemorizationClassic() {
     Map<number, PageStatus>
   >(new Map());
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const { save, saving, hasCustomPlan } = useSaveMemorization();
+  const { save, saveAyahs, saving, hasCustomPlan } = useSaveMemorization();
+  // By the ayah (MEM-13): a surah ticked is its own ayahs, never its whole page.
+  const [byAyahMode] = useState(surahPicksByAyahEnabled);
+  const ayahs = useAyahChoice(pages);
   const [reviewPromptOpen, setReviewPromptOpen] = useState(false);
 
   // The tab bar is hidden here (HIDE_TAB_BAR_ON in navigation/MainNavigator).
 
-  const changeCount = pendingChanges.size + pendingSurahChanges.size;
+  const changeCount = byAyahMode ? ayahs.changedPages.length : pendingChanges.size + pendingSurahChanges.size;
 
   const handleCancel = () => {
     setPendingChanges(new Map());
     setPendingSurahChanges(new Map());
+    ayahs.clear();
     setMarkMode(false);
   };
 
   // Saves the manager's changes (useSaveMemorization): "When did you memorize these?" for pages newly marked.
+  const afterSave = (changed: boolean) => {
+    setPendingChanges(new Map());
+    setPendingSurahChanges(new Map());
+    ayahs.clear();
+    setMarkMode(false);
+    setConfirmOpen(false);
+    if (changed && hasCustomPlan) reviewAfterSave.current = true;
+  };
   const handleSave = () =>
-    save({ pages: pendingChanges, surahs: pendingSurahChanges }, (changed) => {
-      setPendingChanges(new Map());
-      setPendingSurahChanges(new Map());
-      setMarkMode(false);
-      setConfirmOpen(false);
-      if (changed && hasCustomPlan) reviewAfterSave.current = true;
-    });
+    byAyahMode ? saveAyahs(ayahs.choice, afterSave) : save({ pages: pendingChanges, surahs: pendingSurahChanges }, afterSave);
 
   const handleReviewSchedule = () => {
     setReviewPromptOpen(false);
@@ -144,6 +152,7 @@ function MemorizationClassic() {
           hideMarkToggle
           focusPages={focusPages}
           onFocusOffset={setFocusY}
+          byAyah={byAyahMode ? ayahs.byAyah : undefined}
         />
         </View>
       </ScrollView>

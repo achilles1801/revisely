@@ -32,6 +32,9 @@ export const memorization = {
     showBy: 'Show by',
     /** A row's value when every page of it is memorized. */
     all: 'All',
+    /** A surah partly memorized, marking by the ayah (MEM-13): "141 of 286 ayahs". */
+    someAyahs_one: '{{n}} of {{count}} ayah',
+    someAyahs_other: '{{n}} of {{count}} ayahs',
     opensHint: 'Opens its pages',
     footerJuz: 'Tap a circle to mark a whole juz. Open a juz for its surahs and pages.',
     footerHizb: 'Tap a circle to mark a whole hizb. Open a hizb for its surahs and pages.',
