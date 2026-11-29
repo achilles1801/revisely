@@ -32,7 +32,8 @@
     "24-insights-young": 12,
     "25-beginner-picker": 9,
     "26-memorized-by-ayah": 10,
-    "27-activity-rows": 6
+    "27-activity-rows": 6,
+    "28-memorization-chart": 17
   },
   "android": {
     "01-onboarding": 3,
@@ -66,6 +67,7 @@
     "24-insights-young": 8,
     "25-beginner-picker": 7,
     "26-memorized-by-ayah": 8,
-    "27-activity-rows": 5
+    "27-activity-rows": 5,
+    "28-memorization-chart": 11
   }
 }

@@ -151,6 +151,28 @@ it('[MEM-11] Memorization’s page says when the juz in progress is done at this
   await app.close();
 });
 
+it('[MEM-10] [MEM-12] Memorization with nothing in the last 30 days opens on Month; Day says so in one line, and Month is still there', async () => {
+  setZone(ZONES.chicago);
+  setNow('2026-07-01 20:00');
+  const phone = new Phone();
+  const first = await newAccount(phone, { memorized: pagesRange(582, 604), user: { dailyPageCapacity: 5 } });
+  const uid = first.uid;
+  await first.close();
+  await markPreviewTester(uid);
+  // Three pages 45 days ago, in October, and nothing since: two months, so it would open on Day, which has nothing.
+  await memorizedOn(uid, ago(45), [602, 603, 604]);
+
+  setNow(`${TODAY} 09:00`);
+  const app = await openSection(phone, 'insights-row-memorization');
+  await app.until(() => shows(app, 'insights-memorization-bars-month'), 'the months');
+  await tap(app, 'insights-memorization-day');
+  await app.until(() => shows(app, 'insights-memorization-bars-day-empty'), 'Day’s one line');
+  expect(text(app, 'insights-memorization-bars-day-empty')).toBe('Nothing here yet in this range');
+  await tap(app, 'insights-memorization-month');
+  await app.until(() => shows(app, 'insights-memorization-bars-month'), 'the months again');
+  await app.close();
+});
+
 /** A finished session on `day` (the app's shape), revising `pages`, with `ratings` [page, rating]. */
 async function sessionOn(uid: string, day: string, pages: number[], ratings: [number, number][]): Promise<void> {
   const at = `${day}T19:00:00.000Z`;

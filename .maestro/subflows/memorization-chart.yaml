@@ -1,0 +1,86 @@
+# Memorization's page with DATA in it (scripts/seed-memorization.js): seeded, a cold start, the page from Activity's row, then
+# its chart as it opens, by the other unit, and with its last bar picked. Screenshots 28-memorization-<DATA>-<NAME>, -other and
+# -picked. From any screen of a signed-in account; run by 28-memorization-chart.yaml.
+#   env DATA: earlier, one, few, ten or many
+#   env NAME: the screenshots' names' last part (light, dark, ar)
+#   env OTHER: the unit it doesn't open on (month or day), as its pill's id ends
+#   env LAST: the last bar's key in that unit (a month 2026-11, a day 2026-11-28); none for a chart with no bar
+appId: com.revisionbuddy.app
+---
+- runFlow: app-sent.yaml
+- runScript:
+    file: ../scripts/seed-memorization.js
+    env:
+      DATA: ${DATA}
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+# The link's switch is the app's memory: again after each cold start.
+- openLink:
+    link: revisely://e2e/insights-pages?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- repeat:
+    while:
+      notVisible:
+        id: activity-sections-list
+    times: 3
+    commands:
+      - tapOn:
+          id: tab-ActivityTab
+      - extendedWaitUntil:
+          visible:
+            id: activity-sections-list
+          timeout: 10000
+          optional: true
+- scrollUntilVisible:
+    element:
+      id: insights-row-memorization
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: insights-row-memorization
+      OPENS: activity-section
+- extendedWaitUntil:
+    visible:
+      id: insights-memorization-pills
+    timeout: 15000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 28-memorization-${DATA}-${NAME}
+- scrollUntilVisible:
+    element:
+      id: insights-memorization-${OTHER}
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: insights-memorization-${OTHER}
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 28-memorization-${DATA}-${NAME}-other
+- runFlow:
+    when:
+      true: ${LAST !== ''}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: insights-memorization-bar-${LAST}
+          direction: DOWN
+          timeout: 20000
+      - tapOn:
+          id: insights-memorization-bar-${LAST}
+      - extendedWaitUntil:
+          visible:
+            id: insights-memorization-items
+          timeout: 10000
+      - runFlow:
+          file: shot.yaml
+          env:
+            NAME: 28-memorization-${DATA}-${NAME}-picked

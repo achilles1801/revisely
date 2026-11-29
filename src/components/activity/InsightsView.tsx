@@ -1602,7 +1602,8 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized }: { data: Insi
   const [picked, setPicked] = useState<string | null>(null);
   const months = useMemo(() => memorizationSeries(data.memorizations, data.today, 'month'), [data.memorizations, data.today]);
   const days = useMemo(() => memorizationSeries(data.memorizations, data.today, 'day'), [data.memorizations, data.today]);
-  const unit = chosen ?? (months.length <= 2 ? 'day' : 'month');
+  // With nothing in Day's 30 days it opens on Month: it opened on an empty page before, with no way to the months.
+  const unit = chosen ?? (months.length <= 2 && days.length > 0 ? 'day' : 'month');
   const series = unit === 'month' ? months : days;
   const span = rangeSpan(data.range ?? 30, data.today, data.firstDay);
   const added = memorizedIn(data.memorizations, data.today, span.window);
@@ -1665,7 +1666,8 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized }: { data: Insi
           <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />
         </Tap>
       ) : null}
-      {series.length > 0 ? (
+      {/* Month and Day stay when one of them has nothing: its chart says so (ACT-41). */}
+      {months.length > 0 || days.length > 0 ? (
         <>
           <ChartPills
             options={[
