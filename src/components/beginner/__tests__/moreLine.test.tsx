@@ -20,15 +20,17 @@ const ROOM = 320 - 2 * layoutV2.gutter;
 const NBSP = ' ';
 const ar114 = '١١٤';
 const fill = (s: string, values: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => values[k]);
+// The Arabic strings are typed as optional (a missing key shows in English): these ones are there.
+const AR = ar.surahs as Record<string, string>;
 
 /** The line's pairs: nothing chosen, one, and the most; English, then Arabic (as the app shows it, Arabic digits). */
 const PAIRS: { lang: 'en' | 'ar'; lead: string; action: string; strong: boolean }[] = [
   { lang: 'en', lead: t('beginner.surahs.moreLead'), action: t('beginner.surahs.more', { n: '114' }), strong: false },
   { lang: 'en', lead: t('beginner.surahs.chosen', { count: 1 }), action: t('beginner.surahs.another'), strong: true },
   { lang: 'en', lead: t('beginner.surahs.chosen', { count: 114 }), action: t('beginner.surahs.another'), strong: true },
-  { lang: 'ar', lead: ar.surahs.moreLead, action: fill(ar.surahs.more, { n: ar114 }), strong: false },
-  { lang: 'ar', lead: ar.surahs.chosen_one, action: ar.surahs.another, strong: true },
-  { lang: 'ar', lead: fill(ar.surahs.chosen_many, { count: ar114 }), action: ar.surahs.another, strong: true },
+  { lang: 'ar', lead: AR.moreLead, action: fill(AR.more, { n: ar114 }), strong: false },
+  { lang: 'ar', lead: AR.chosen_one, action: AR.another, strong: true },
+  { lang: 'ar', lead: fill(AR.chosen_many, { count: ar114 }), action: AR.another, strong: true },
 ];
 
 /** A phrase's width at 15pt and the largest scale: English measured (13pt widths × 15/13, an upper bound); Arabic at a
