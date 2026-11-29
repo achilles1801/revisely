@@ -114,6 +114,9 @@ describe('the prayer sheet (SHEET-3)', () => {
     expect(inset(screen.getByTestId('prayer-tabs'), 'prayer-sheet')).toBe(16);
     const row = screen.getByTestId('prayer-row-sunrise');
     expect(inset(within(row).getByText('Sunrise'), 'prayer-sheet')).toBe(28);
+    // The next prayer's band and Calculation's line end at the gutter, as the tabs do.
+    expect(inset(row, 'prayer-sheet')).toBe(16);
+    expect(inset(screen.getByTestId('prayer-calculation'), 'prayer-sheet')).toBe(16);
     expect(inset(screen.getByText('Calculation'), 'prayer-sheet')).toBe(16);
   });
 
