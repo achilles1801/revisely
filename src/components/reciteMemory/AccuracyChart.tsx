@@ -2,9 +2,8 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '../../context/ThemeContext';
+import { takeClock, takeDaysAgo } from '../../lib/reciteMemory/describe';
 import { dayMonth, t } from '../../i18n';
-
-const DAY_MS = 86_400_000;
 
 /** The y axis's floor: a few points under the lowest take, on an even percent, at most 100 − 2. */
 export function chartFloor(values: number[]): number {
@@ -12,22 +11,38 @@ export function chartFloor(values: number[]): number {
   return Math.max(0, Math.min(98, Math.floor((low - 1) / 2) * 2));
 }
 
-/** The x axis's two dates: the first take's and the last's, or one when they are the same day ("Today" once). */
-export function axisDates(firstAt: number, lastAt: number, now: number): [string, string | null] {
-  const label = (at: number) => {
-    const d = new Date(at);
-    return Math.round((now - at) / DAY_MS) < 1 && new Date(now).getDate() === d.getDate()
-      ? t('reciteMemory.chart.today')
-      : dayMonth(d, { month: 'short' });
-  };
-  const a = label(firstAt);
-  const b = label(lastAt);
-  return [a, b === a ? null : b];
+/**
+ * The x axis's two labels: the first take's and the last's. Takes of one day say their times ("10:03 AM" and "10:07 AM";
+ * "12 Nov, 9:00 AM" first when that day isn't today), even in the same minute, as each is a dot of its own. Takes over
+ * more days say their dates ("12 Nov" and "Today"), with the year when it isn't this one. A single take has one label.
+ */
+export function axisLabels(ats: readonly number[], now: number): [string, string | null] {
+  const first = ats[0];
+  const last = ats[ats.length - 1];
+  const date = (at: number) => dayMonth(new Date(at), { month: 'short', year: new Date(at).getFullYear() !== new Date(now).getFullYear() });
+  const daysAgo = takeDaysAgo(first, now);
+  if (daysAgo === takeDaysAgo(last, now)) {
+    const time = takeClock(first);
+    return [daysAgo === 0 ? time : t('reciteMemory.dateAt', { date: date(first), time }), ats.length > 1 ? takeClock(last) : null];
+  }
+  return [date(first), takeDaysAgo(last, now) === 0 ? t('reciteMemory.chart.today') : date(last)];
+}
+
+/** Where each take's dot goes across the plot: a step a take, the first at its start and the last at its end; one alone in the middle. */
+export function stepXs(count: number, lx: number, rx: number): number[] {
+  if (count === 1) return [(lx + rx) / 2];
+  return Array.from({ length: count }, (_, i) => lx + (i * (rx - lx)) / (count - 1));
+}
+
+/** A dot's radius for its step: the dots of many takes stay apart, down to a line with small beads. */
+export function dotRadius(step: number): number {
+  return Math.max(1.5, Math.min(4, step / 2.5));
 }
 
 /**
- * A passage's accuracy over its takes: one line in ink and a dot a take, by date, the newest larger (Majd's style rule,
- * Nov 15 2026: no coloured circles; the figures beside it carry the score's colours). Gridlines every 2%.
+ * A passage's accuracy over its takes: one line in ink and a dot a take, a step apart, the newest larger (Majd's style
+ * rule, Nov 15 2026: no coloured circles; the figures beside it carry the score's colours). Gridlines every 2%. Placed by
+ * the clock before Nov 29 2026, two takes of one day were one dot in an empty chart (RMEM-9).
  *
  * The dates under it are text beside the plot, not SVG text: react-native-svg measured "Today" short on iOS, and the
  * right one, anchored at the plot's end, lost its last letter past the drawing's edge ("Toda", flow 18's rm03).
@@ -40,14 +55,13 @@ export function AccuracyChart({ points, width, height = 146, now }: { points: Ar
   const ty = 10;
   const by = height - 24;
   const floor = chartFloor(points.map((p) => p.accuracy));
-  const first = points[0].at;
-  const last = Math.max(points[points.length - 1].at, first + DAY_MS);
-  const x = (at: number) => lx + ((at - first) / (last - first)) * (rx - lx);
+  const xs = stepXs(points.length, lx, rx);
+  const r = dotRadius(points.length > 1 ? xs[1] - xs[0] : rx - lx);
   const y = (a: number) => by - ((a * 100 - floor) / (100 - floor)) * (by - ty);
   const grid: number[] = [];
   for (let g = 100; g >= floor; g -= Math.max(2, Math.ceil((100 - floor) / 4 / 2) * 2)) grid.push(g);
-  const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.at).toFixed(1)},${y(p.accuracy).toFixed(1)}`).join(' ');
-  const [fromDate, toDate] = axisDates(points[0].at, points[points.length - 1].at, now);
+  const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${xs[i].toFixed(1)},${y(p.accuracy).toFixed(1)}`).join(' ');
+  const [fromLabel, toLabel] = axisLabels(points.map((p) => p.at), now);
   return (
     <View testID="progress-chart" accessible accessibilityLabel={t('reciteMemory.chart.label', { count: points.length })}>
       <Svg width={width} height={by + 8}>
@@ -61,16 +75,16 @@ export function AccuracyChart({ points, width, height = 146, now }: { points: Ar
         ))}
         <Path d={path} fill="none" stroke={palette.text} strokeWidth={1.8} strokeLinejoin="round" opacity={0.5} />
         {points.map((p, i) => (
-          <Circle key={i} cx={x(p.at)} cy={y(p.accuracy)} r={i === points.length - 1 ? 5 : 4} fill={palette.text} stroke={palette.sheet} strokeWidth={1.5} />
+          <Circle key={i} cx={xs[i]} cy={y(p.accuracy)} r={i === points.length - 1 ? 5 : r} fill={palette.text} stroke={palette.sheet} strokeWidth={i === points.length - 1 || r >= 3 ? 1.5 : 0} testID="progress-dot" />
         ))}
       </Svg>
-      <View style={[styles.dates, { paddingLeft: lx, paddingRight: width - rx, minHeight: height - by - 8 }]}>
+      <View style={[styles.dates, toLabel ? null : styles.alone, { paddingLeft: lx, paddingRight: width - rx, minHeight: height - by - 8 }]}>
         <Text style={[styles.date, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} numberOfLines={1} testID="progress-chart-from">
-          {fromDate}
+          {fromLabel}
         </Text>
-        {toDate ? (
+        {toLabel ? (
           <Text style={[styles.date, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} numberOfLines={1} testID="progress-chart-to">
-            {toDate}
+            {toLabel}
           </Text>
         ) : null}
       </View>
@@ -79,7 +93,9 @@ export function AccuracyChart({ points, width, height = 146, now }: { points: Ar
 }
 
 const styles = StyleSheet.create({
-  dates: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  // The plot runs left to right in Arabic too (its drawing isn't mirrored), so its labels stay under their dots.
+  dates: { direction: 'ltr', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  alone: { justifyContent: 'center' },
   date: { fontSize: 11 },
 });
 
