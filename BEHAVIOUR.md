@@ -712,6 +712,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   button or the swipe, returns to the page you left, as you left it. Before Nov 21 2026 the reader turned to it in
   place, so Back left the reader and lost where you were (Majd: "going back should take me back to that exact page i
   was on").
+- **READ-3.** The player's ▶ (❚❚ while it plays) and the mic beside it are filled in the same colour with the same glyph
+  colour, in light and dark, with every accent, in the reader and a session. Before Nov 29 2026 ▶ took the accent's text
+  colour, which is lighter in dark: Play lavender with a black glyph beside an indigo mic with a white one (Majd's #928
+  pick draws both the same).
 - **REC-1.** A sitting in the reader: ending the timer while a recording runs, or is paused,
   ends both. The recording is saved first, then the timed sitting. One note says what was saved, by
   surah and page, and opens its day: "Saved to today: Al-Mulk, first 2 pages, 41 min · Undo · View". Its
@@ -1253,6 +1257,12 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   opens its day at its takes, and ⋯ has Delete this take. A take kept before Nov 22 2026 has no peeked words or marks
   called Not a mistake to show: the record didn't keep them then. No take of Recite
   alone is kept (RMEM-1), so none has a summary to open.
+
+- **RMEM-9.** "Your progress" draws every take it compares as a dot of its own, a step apart, oldest first, on one line:
+  two takes of one day are two dots at the chart's ends, and one alone is in the middle. Under it, the first and the last
+  take's times when they are from one day ("10:03 AM" and "10:07 AM", the first with its date when that day isn't today),
+  else their dates ("12 Nov" and "Today"). Placed by the clock before Nov 29 2026, the takes of one day were drawn as one
+  dot in an empty chart (Majd, Nov 27 2026, of another chart: "plz ensure something like this never happens").
 
 ## Searching the Qur'an
 
