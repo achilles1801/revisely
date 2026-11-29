@@ -3,7 +3,8 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { clockAside, ReciteBar, WORD_ROOM } from '../ReciteBar';
+import { clockAside, ReciteBar, WORD_ROOM, wordSize } from '../ReciteBar';
+import { textWidth } from '../../../../jest/textWidth';
 
 let mockIsDark = false;
 jest.mock('../../../context/ThemeContext', () => {
@@ -103,6 +104,56 @@ describe('[RECITE-34] the clock and the words', () => {
     expect(label).toContain('لِلشَّمْسِ');
   });
 
+  /** The hidden measure's text, laid out this wide. */
+  const measure = (width: number) =>
+    fireEvent(screen.getByTestId('recite-measure', all), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height: 50 } } });
+  const wordStyle = () => StyleSheet.flatten(screen.getByTestId('recite-words', all).props.style);
+
+  // The widths CoreText gives at the bar's size (scripts, Nov 29 2026): half of the words are under 30 pt, 97% under 56, the
+  // widest 83.
+  it('a word as wide as it is drawn keeps its size; a wider one is smaller, whole, never under 11', () => {
+    expect(wordSize(55.5, 30)).toBe(20);
+    expect(wordSize(55.5, 55.5)).toBe(20);
+    for (const room of [48, 55.5, 83]) for (const width of [49, 57, 70, 82.92]) {
+      const size = wordSize(room, width);
+      expect((width * size) / 20).toBeLessThanOrEqual(Math.max(room, width * (11 / 20)));
+      expect(size).toBeGreaterThanOrEqual(11);
+    }
+    expect(wordSize(55.5, 82.92)).toBe(13);
+    expect(wordSize(48.5, 82.92)).toBe(11.5);
+  });
+
+  it('on an SE the widest word is drawn smaller, on a line that holds its harakat, and not by adjustsFontSizeToFit', () => {
+    render(bar({ words: [WORDS[0], { w: 3, text: 'وَٱلْمُسْتَضْعَفِينَ', tone: 'current' }] }));
+    laidOut(56.5, 43.5);
+    expect(screen.getByTestId('recite-measure', all).props.children).toBe('وَٱلْمُسْتَضْعَفِينَ');
+    expect(wordStyle().fontSize).toBe(20);
+    measure(82.92);
+    expect(wordStyle().fontSize).toBe(13);
+    expect(wordStyle().lineHeight as number).toBeGreaterThanOrEqual(13 * 2.43);
+    expect(screen.getByTestId('recite-words', all).props.adjustsFontSizeToFit).toBeFalsy();
+  });
+
+  it('the next word is at full size again until it’s measured, and two words are never made smaller', () => {
+    const view = render(bar());
+    laidOut(56.5, 43.5);
+    measure(90);
+    expect(wordStyle().fontSize as number).toBeLessThan(20);
+    view.rerender(bar({ words: [{ w: 3, text: 'مِنْ', tone: 'current' }] }));
+    expect(wordStyle().fontSize).toBe(20);
+    laidOut(132, 43.5);
+    view.rerender(bar({ hidden: false }));
+    expect(screen.queryByTestId('recite-measure', all)).toBeNull();
+    expect(wordStyle().fontSize).toBe(20);
+  });
+
+  // Android drew words too long for their place from the left: their first letters were cut, with nothing to say so.
+  it('the words are right aligned, so what doesn’t fit is cut at its end, with the ellipsis', () => {
+    render(bar());
+    expect(wordStyle()).toMatchObject({ textAlign: 'right', writingDirection: 'rtl' });
+    expect(screen.getByTestId('recite-words', all).props.numberOfLines).toBe(1);
+  });
+
   it('Undo still has the clock’s place and the words’', () => {
     render(bar({ undo: { text: 'Marked not a mistake', onUndo: jest.fn() } }));
     laidOut(200, 40);
@@ -156,6 +207,26 @@ describe('[RECITE-31] the line that explains', () => {
     laidOut(55, 40);
     expect(clockShown()).toBe(false);
     expect(screen.getByText(NOTE)).toBeTruthy();
+  });
+
+  it.each([
+    ['an SE', 56.5, 2],
+    ['an SE at the largest text', 49, 1],
+    ['a Pro', 84, 2],
+  ])('where the clock stepped aside, no word of the line is broken in two: %s (%d pt, %i lines)', (_, middle, lines) => {
+    render(bar({ note: note() }));
+    laidOut(middle, 43.5);
+    fireEvent(screen.getByTestId('recite-measure', all), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: textWidth('Amber:', 'meta@13'), height: 16 } } });
+    const line = screen.getByText(NOTE);
+    expect(line.props.numberOfLines).toBe(lines);
+    expect(line.props.maxFontSizeMultiplier).toBe(1);
+  });
+
+  it('where the clock stays, the line is drawn as it was', () => {
+    render(bar({ hidden: false, note: note() }));
+    laidOut(132, 43.5);
+    expect(screen.queryByTestId('recite-measure', all)).toBeNull();
+    expect(screen.getByText(NOTE).props).toMatchObject({ numberOfLines: 2, maxFontSizeMultiplier: 1.2 });
   });
 
   it('Undo has the line first, and a finished take has no line', () => {
