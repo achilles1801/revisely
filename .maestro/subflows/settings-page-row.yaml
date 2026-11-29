@@ -1,0 +1,34 @@
+# Settings (open, on its first level): the row of the page PAGE in view. At the largest text on an SE a row starts screens
+# below (Appearance, the eighth: 26 at AX5, run 46224134430), where iOS reports no element: then swipes, counted, and
+# centred, as settings-row.yaml does (found at the foot it can sit under the tab bar). Where it shows, nothing scrolls.
+#   env PAGE  revision, reminders, prayer, mushaf, revo, storage, appearance, help, about or testing
+# Asked as "visible", which answers at once where the row is there. As a `when: notVisible` it waited 7 s for a row that
+# was there to go (measured: 7.1 s, every theme change, from #1100 on).
+appId: com.revisionbuddy.app
+---
+- evalScript: ${output.pageRowShown = false}
+- runFlow:
+    when:
+      visible:
+        id: settings-page-${PAGE}
+    commands:
+      - evalScript: ${output.pageRowShown = true}
+- runFlow:
+    when:
+      true: ${output.pageRowShown !== true}
+    commands:
+      - repeat:
+          while:
+            notVisible:
+              id: settings-page-${PAGE}
+          times: 12
+          commands:
+            - scroll
+      - scrollUntilVisible:
+          element:
+            id: settings-page-${PAGE}
+          direction: DOWN
+          centerElement: true
+          timeout: 60000
+      - waitForAnimationToEnd:
+          timeout: 5000
