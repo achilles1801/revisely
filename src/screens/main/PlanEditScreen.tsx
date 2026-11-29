@@ -43,6 +43,7 @@ import { isDevVariant } from '../../lib/variant';
 import { pageCountLabel, summarizeDay } from '../../lib/planDisplay';
 import { CustomPlan, SavedPlan, User } from '../../types';
 import { GroupedRow, GroupedSection } from '../../components/plan/Grouped';
+import { CHROME_SCALE } from '../../components/v2/NameValue';
 import { PlanSheet } from '../../components/plan/PlanSheet';
 import { InlineStepper } from '../../components/plan/InlineStepper';
 import { DAY_ROW_INSET } from '../../components/plan/DayRow';
@@ -566,28 +567,28 @@ export default function PlanEditScreen() {
         {/* What the plan is, as the day screen shows what's on a day. */}
         <View style={styles.heroV2} testID="plan-hero">
           {planName && (user.customPlan || isDirty) ? (
-            <Text style={[typeV2.meta, { color: palette.secondary }]} testID="plan-name-line">
+            <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, { color: palette.secondary }]} testID="plan-name-line">
               {planName}
             </Text>
           ) : null}
-          <Text style={[typeV2.title, { color: palette.text }]}>{heroTitle}</Text>
+          <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.title, { color: palette.text }]}>{heroTitle}</Text>
           {hasMemorized && days.length > 0 && !restOnly ? (
-            <Text style={[typeV2.body, styles.heroLineV2, { color: palette.secondary }]}>{repeats}</Text>
+            <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, styles.heroLineV2, { color: palette.secondary }]}>{repeats}</Text>
           ) : null}
           {draftOpen ? (
             <View style={[styles.revoDraftV2, { backgroundColor: palette.accentSubtle }]} testID="plan-revo-draft" accessibilityLiveRegion="polite">
               <Ionicons name="sparkles-outline" size={18} color={palette.accentText} />
-              <Text style={[typeV2.meta, styles.revoDraftTextV2, { color: palette.accentText }]}>{t('plan.edit.revoDraft')}</Text>
+              <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, styles.revoDraftTextV2, { color: palette.accentText }]}>{t('plan.edit.revoDraft')}</Text>
             </View>
           ) : null}
           {/* MEM-6: saving an edit turns the automatic schedule into a custom plan; say so before Save. */}
           {!user.customPlan && isDirty && hasMemorized ? (
-            <Text style={[typeV2.meta, styles.heroNoteV2, { color: palette.secondary }]} testID="plan-custom-note">
+            <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, styles.heroNoteV2, { color: palette.secondary }]} testID="plan-custom-note">
               {t('plan.edit.customNote')}
             </Text>
           ) : null}
           {isDirty ? (
-            <Text style={[typeV2.meta, styles.heroLineV2, { color: palette.accentText }]} testID="plan-dirty">
+            <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, styles.heroLineV2, { color: palette.accentText }]} testID="plan-dirty">
               {t('plan.edit.unsaved')}
             </Text>
           ) : null}

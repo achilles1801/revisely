@@ -39,6 +39,7 @@ import { describeSurahRuns, describeSurahs, pageRuns } from '../../lib/pageRange
 import { logger } from '../../lib/logger';
 import { parseTag, tagFor } from '../../lib/noteTags';
 import type { JournalNote, ReadingSession, RevisionLog } from '../../types';
+import { CHROME_SCALE } from '../v2/NameValue';
 import { Tap } from '../v2/Tap';
 import { ContextMenu, type ContextMenuAction } from '../v2/ContextMenu';
 import { copyText } from '../../lib/clipboard';
@@ -529,8 +530,8 @@ export function DayBlocks({
     noteTap(
       n,
       <ItemLine icon="document-text-outline">
-        <Text style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.day.noteAt', { time: timeOf(n.at) })}</Text>
-        <Text style={[typeV2.body, { color: palette.text }]}>{n.text.trim()}</Text>
+        <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.day.noteAt', { time: timeOf(n.at) })}</Text>
+        <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]}>{n.text.trim()}</Text>
       </ItemLine>,
     );
   // A hand entry (a revision or memorization line written in the log): its text, then time · minutes.
@@ -541,11 +542,11 @@ export function DayBlocks({
         icon="create-outline"
         right={[timeOf(n.at), n.minutes != null && n.minutes > 0 ? formatMinutesLong(n.minutes) : null].filter(Boolean).join(' · ')}
       >
-        <Text style={[typeV2.body, { color: palette.text }]}>{n.text.trim()}</Text>
+        <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]}>{n.text.trim()}</Text>
       </ItemLine>,
     );
   const lineItem = (key: string, text: string, testID?: string) => (
-    <Text key={key} testID={testID} style={[typeV2.meta, { color: palette.secondary }]}>
+    <Text maxFontSizeMultiplier={CHROME_SCALE} key={key} testID={testID} style={[typeV2.meta, { color: palette.secondary }]}>
       {text}
     </Text>
   );
@@ -618,7 +619,7 @@ export function DayBlocks({
       <Tap onPress={() => session && onEditReading(session)} accessibilityRole="button" accessibilityLabel={t('activity.day.sittingEdit', { name: sittingName(i.pages) })}>
         <ItemLine icon="stopwatch-outline" right={timeRange(i.occurredAt, i.minutes)}>
           {/* What the sitting held, by surah and ayah (REC-2), or "Timed in Read" when no pages are known. */}
-          <Text style={[typeV2.body, { color: palette.text }]}>{sittingName(i.pages)}</Text>
+          <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]}>{sittingName(i.pages)}</Text>
         </ItemLine>
       </Tap>
     );
@@ -639,13 +640,13 @@ export function DayBlocks({
     ...(planLine
       ? [
           <ItemLine key="plan" icon="calendar-outline">
-            <Text style={[typeV2.body, { color: palette.text }]} testID="activity-plan-line">
+            <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]} testID="activity-plan-line">
               {planLine.title}
             </Text>
             <View style={styles.links}>
               {planLine.links.map((l) => (
                 <Tap key={l.id} onPress={l.onPress} accessibilityRole="button" testID={l.id}>
-                  <Text style={[typeV2.meta, styles.link, { color: palette.link }]}>{`${l.label}${l.arrow ? ` ${chevron()}` : ''}`}</Text>
+                  <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, styles.link, { color: palette.link }]}>{`${l.label}${l.arrow ? ` ${chevron()}` : ''}`}</Text>
                 </Tap>
               ))}
             </View>
@@ -688,7 +689,7 @@ export function DayBlocks({
           {last && readRecs.length > 0 ? readRecordings : null}
           {open.length > 0 ? (
             <View style={styles.offer} testID={`activity-sitting-offer-${i.id}`}>
-              <Text style={[typeV2.meta, { color: palette.secondary }]}>
+              <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, { color: palette.secondary }]}>
                 {t(open.some((p) => pageByNumber.get(p)?.status === 'in_progress') ? 'activity.day.notAllMemorized' : 'activity.day.notMemorized', { passage: describePassage(open) })}
               </Text>
               <PillButton
@@ -706,7 +707,7 @@ export function DayBlocks({
             </View>
           ) : toRevise && toRevise.pages.length > 0 && reviseWord ? (
             <View style={styles.offer} testID={`activity-sitting-offer-${i.id}`}>
-              <Text style={[typeV2.meta, { color: palette.secondary }]} testID={`activity-sitting-to-revise-${i.id}`}>
+              <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, { color: palette.secondary }]} testID={`activity-sitting-to-revise-${i.id}`}>
                 {sittingToReviseText(toRevise.pages, toRevise.left, reviseWord)}
               </Text>
               <PillButton
@@ -733,8 +734,8 @@ export function DayBlocks({
     noteTap(
       n,
       <>
-        <Text style={[typeV2.meta, { color: palette.secondary }]}>{timeOf(n.at)}</Text>
-        <Text style={[typeV2.body, { color: palette.text }]} numberOfLines={4}>
+        <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, { color: palette.secondary }]}>{timeOf(n.at)}</Text>
+        <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]} numberOfLines={4}>
           {n.text.trim()}
         </Text>
       </>,
@@ -843,13 +844,13 @@ export function DayBlocks({
                     label={describePassage(Array.from({ length: run.last - run.first + 1 }, (_, k) => run.first + k), { form: 'short' })}
                   />
                 ))}
-                <Text style={[typeV2.meta, styles.chipsNote, { color: palette.secondary }]}>
+                <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, styles.chipsNote, { color: palette.secondary }]}>
                   {partlyHere.length > 0
                     ? t('activity.day.quranShareInAll', { share: percentOf(memorizedPageShare(pages)) })
                     : t('activity.day.pagesMemorizedInAll', { count: memorizedSet.size })}
                 </Text>
                 {finishesIt ? (
-                  <Text style={[typeV2.meta, styles.finishes, { color: palette.secondary }]} testID="activity-finishes-page">
+                  <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, styles.finishes, { color: palette.secondary }]} testID="activity-finishes-page">
                     {finishesIt}
                   </Text>
                 ) : null}

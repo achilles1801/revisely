@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2, markV2, typeV2 } from '../../theme/v2';
+import { CHROME_SCALE, useLargeText } from './NameValue';
 import { Tap } from './Tap';
 import { t } from '../../i18n';
 
@@ -26,6 +27,7 @@ export function ThreadRow({
   metaBelow = false,
   figure,
   headerMaxScale,
+  wraps = false,
   onMenu,
   menuLabel = t('common.more'),
   onLongPress,
@@ -53,6 +55,11 @@ export function ThreadRow({
   figure?: React.ReactNode;
   /** Caps how far the name and metadata grow with Dynamic Type. */
   headerMaxScale?: number;
+  /**
+   * A list's row (All activity, Last revised; TEXT-1): its text stops growing at 1.4×, the metadata goes under the name where
+   * both don't fit, and at large text neither is cut (the name and the line under it wrap).
+   */
+  wraps?: boolean;
   onMenu?: () => void;
   menuLabel?: string;
   /** Holding the header opens the caller's menu; the same actions are VoiceOver custom actions. */
@@ -72,8 +79,40 @@ export function ThreadRow({
   testID?: string;
 }) {
   const { palette } = useTheme();
+  const large = useLargeText() && wraps;
+  const maxScale = headerMaxScale ?? (wraps ? CHROME_SCALE : undefined);
   const pad = depth === 0 ? layoutV2.rowPad : layoutV2.nestedPad;
   const line = { width: layoutV2.threadLine, backgroundColor: palette.separator, borderRadius: 1 };
+
+  const nameText = (
+    <Text style={[typeV2.name, styles.name, { color: palette.text }]} numberOfLines={large ? undefined : 1} maxFontSizeMultiplier={maxScale}>
+      {name}
+    </Text>
+  );
+  const metaText =
+    meta && !metaBelow ? (
+      <Text
+        style={[typeV2.meta, wraps ? null : styles.meta, { color: palette.secondary }]}
+        numberOfLines={1}
+        maxFontSizeMultiplier={maxScale}
+        testID={wraps ? 'row-meta' : undefined}
+      >
+        {meta}
+      </Text>
+    ) : null;
+  const headerWords = wraps ? (
+    <View style={styles.wrapped} testID="row-words">
+      {nameText}
+      {nameAfter}
+      {metaText}
+    </View>
+  ) : (
+    <>
+      {nameText}
+      {nameAfter}
+      {metaText}
+    </>
+  );
 
   const body = (
     <>
@@ -94,23 +133,7 @@ export function ThreadRow({
             onAccessibilityAction={(e) => onA11yAction?.(e.nativeEvent.actionName)}
             style={styles.header}
           >
-          <Text
-            style={[typeV2.name, styles.name, { color: palette.text }]}
-            numberOfLines={1}
-            maxFontSizeMultiplier={headerMaxScale}
-          >
-            {name}
-          </Text>
-          {nameAfter}
-          {meta && !metaBelow ? (
-            <Text
-              style={[typeV2.meta, styles.meta, { color: palette.secondary }]}
-              numberOfLines={1}
-              maxFontSizeMultiplier={headerMaxScale}
-            >
-              {meta}
-            </Text>
-          ) : null}
+          {headerWords}
           <View style={styles.spacer} />
           {figure ? <View style={styles.figure}>{figure}</View> : null}
           {onMenu ? (
@@ -128,23 +151,7 @@ export function ThreadRow({
           </Tap>
         ) : (
         <View style={styles.header}>
-          <Text
-            style={[typeV2.name, styles.name, { color: palette.text }]}
-            numberOfLines={1}
-            maxFontSizeMultiplier={headerMaxScale}
-          >
-            {name}
-          </Text>
-          {nameAfter}
-          {meta && !metaBelow ? (
-            <Text
-              style={[typeV2.meta, styles.meta, { color: palette.secondary }]}
-              numberOfLines={1}
-              maxFontSizeMultiplier={headerMaxScale}
-            >
-              {meta}
-            </Text>
-          ) : null}
+          {headerWords}
           <View style={styles.spacer} />
           {figure ? <View style={styles.figure}>{figure}</View> : null}
           {onMenu ? (
@@ -163,7 +170,7 @@ export function ThreadRow({
         )}
         {meta && metaBelow ? (
           // Under the name, flush with it: `styles.meta`'s margin is for the meta beside the name.
-          <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={headerMaxScale}>
+          <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={large ? undefined : 1} maxFontSizeMultiplier={maxScale}>
             {meta}
           </Text>
         ) : null}
@@ -205,11 +212,14 @@ export function RowText({
   children,
   secondary,
   numberOfLines,
+  maxScale,
   style,
 }: {
   children: React.ReactNode;
   secondary?: boolean;
   numberOfLines?: number;
+  /** Caps how far it grows with Dynamic Type. */
+  maxScale?: number;
   style?: object;
 }) {
   const { palette } = useTheme();
@@ -217,6 +227,7 @@ export function RowText({
     <Text
       style={[typeV2.body, { color: secondary ? palette.secondary : palette.text }, style]}
       numberOfLines={numberOfLines}
+      maxFontSizeMultiplier={maxScale}
     >
       {children}
     </Text>
@@ -233,6 +244,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 20, marginBottom: 2 },
   name: { flexShrink: 1 },
   meta: { marginLeft: 6, flexShrink: 0 },
+  // The name, then when it was: side by side where both fit, else under it (TEXT-1).
+  wrapped: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },
   spacer: { flex: 1 },
   menu: { paddingLeft: 8 },
   footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10 },
