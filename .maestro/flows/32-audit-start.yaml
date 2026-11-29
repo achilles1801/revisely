@@ -24,6 +24,15 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: ../subflows/shot.yaml
     env:
+      NAME: signin-create-dark
+- tapOn:
+    id: email-switch
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
       NAME: signin-email-dark
 - tapOn:
     id: email-forgot
@@ -44,10 +53,6 @@ appId: com.revisionbuddy.app
     retryTapIfNoChange: false
     waitToSettleTimeoutMs: 500
 - runFlow:
-    file: ../subflows/shot.yaml
-    env:
-      NAME: signin-create-dark
-- runFlow:
     file: ../subflows/audit-dev.yaml
     env:
       STEP: "59"
@@ -59,6 +64,15 @@ appId: com.revisionbuddy.app
       NAME: signin-welcome-light
 - tapOn:
     id: signin-email
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: signin-create-light
+- tapOn:
+    id: email-switch
     optional: true
     retryTapIfNoChange: false
     waitToSettleTimeoutMs: 500
@@ -84,10 +98,6 @@ appId: com.revisionbuddy.app
     optional: true
     retryTapIfNoChange: false
     waitToSettleTimeoutMs: 500
-- runFlow:
-    file: ../subflows/shot.yaml
-    env:
-      NAME: signin-create-light
 - evalScript: ${output.email = 'e2e' + Date.now() + '@example.com'}
 - runFlow:
     file: ../subflows/type-in-field.yaml

@@ -94,7 +94,7 @@ function AuditNext() {
       accessible
       accessibilityLabel={`audit ${at}`}
       onPress={nextAuditStep}
-      style={{ position: 'absolute', right: 0, bottom: 0, width: 44, height: 22 }}
+      style={{ position: 'absolute', right: 0, bottom: 42, width: 24, height: 24 }}
     />
   );
 }
