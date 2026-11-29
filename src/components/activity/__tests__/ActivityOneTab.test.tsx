@@ -6,7 +6,8 @@ import { Modal } from 'react-native';
 import { act, fireEvent, render as rtlRender, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ActivityBlocksViews } from '../ActivityBlocksViews';
-import { resetInsightsRangeForTests } from '../InsightsRangeChip';
+import { resetInsightsRangeForTests, useInsightsRange } from '../InsightsRangeChip';
+import { resetActivityKeptForTests } from '../../../lib/activityKept';
 import { setActivityOneTabForTests } from '../../../lib/release/activityOneTab';
 import { setJournalDesignReleasedForTests } from '../../../lib/release/journalDesign';
 
@@ -16,12 +17,25 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 let mockPages: { pageNumber: number; status: string; weaknessRating: number; lastRevisedDate?: string }[] = [];
 let mockUser: { id: string; smartTrackingEnabled: boolean } = { id: 'u1', smartTrackingEnabled: true };
-jest.mock('../../../context/AppContext', () => ({ useApp: () => ({ pages: mockPages, user: mockUser, logs: [] }) }));
+let mockOffline = false;
+jest.mock('../../../context/AppContext', () => ({ useApp: () => ({ pages: mockPages, user: mockUser, logs: [], offline: mockOffline }) }));
 const mockPalette = new Proxy({}, { get: () => '#000000' });
 jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: false }) }));
 jest.mock('../../../services/firestoreService', () => ({
   getActivityItemsBetween: jest.fn(() => Promise.resolve({ revisions: [], memorized: [], reads: [] })),
   getMemorizationsBetween: jest.fn(() => Promise.resolve([])),
+}));
+let mockNet: ((s: { isConnected: boolean; isInternetReachable: boolean }) => void) | null = null;
+jest.mock('@react-native-community/netinfo', () => ({
+  __esModule: true,
+  default: {
+    addEventListener: (l: typeof mockNet) => {
+      mockNet = l;
+      return () => {
+        mockNet = null;
+      };
+    },
+  },
 }));
 jest.mock('../../../lib/revo/open', () => ({ openRevo: jest.fn() }));
 jest.mock('../../../lib/logger', () => ({ logger: { warn: jest.fn(), error: jest.fn() } }));
@@ -199,5 +213,81 @@ describe('[ACT-35] one Activity tab', () => {
     render(<ActivityBlocksViews {...props()} section="coverage" />);
     // The range is in the line under Coverage's figure (ACT-38).
     expect(await screen.findByTestId('insights-coverage-figure-line')).toHaveTextContent(/3 months/);
+  });
+});
+
+describe('[ACT-36] until the items are in, nothing is said of them', () => {
+  const service = () => jest.requireMock('../../../services/firestoreService') as { getActivityItemsBetween: jest.Mock };
+  afterEach(() => {
+    service().getActivityItemsBetween.mockImplementation(() => Promise.resolve({ revisions: [], memorized: [], reads: [] }));
+    resetActivityKeptForTests();
+  });
+  const never = () => new Promise(() => undefined);
+  const words = (id: string) => {
+    const node = screen.queryByTestId(id);
+    return node ? (within(node).queryAllByText(/\d/) as unknown[]).length : -1;
+  };
+
+  it('the rows have their names alone, the week has no count, the day no “nothing”, and no line says the others come later', async () => {
+    service().getActivityItemsBetween.mockImplementation(never);
+    const p = props();
+    render(<ActivityBlocksViews {...p} />);
+    const row = await screen.findByTestId('insights-row-coverage');
+    expect(within(row).getByText('Coverage')).toBeTruthy();
+    for (const id of ['insights-row-coverage', 'insights-row-consistency']) expect(words(id)).toBe(0);
+    expect(screen.queryByTestId('insights-rows-later')).toBeNull();
+    expect(screen.getByTestId('calendar-week-line')).toHaveTextContent('');
+    expect(screen.getByTestId('preview-nothing')).toHaveTextContent('');
+    // A row still opens its page.
+    fireEvent.press(row);
+    expect(p.onOpenSection).toHaveBeenCalledWith('coverage');
+  });
+
+  it.each(['coverage', 'consistency', 'gaps', 'pace'] as const)('%s’s page is blank, never “every section is hidden” or a zero', async (section) => {
+    service().getActivityItemsBetween.mockImplementation(never);
+    render(<ActivityBlocksViews {...props()} section={section} />);
+    expect(await screen.findByTestId('insights-waiting')).toHaveTextContent('');
+    expect(screen.queryByTestId('insights-nothing-shown')).toBeNull();
+    expect(words('activity-blocks-views')).toBe(0);
+  });
+
+  it('with no connection the page says so', async () => {
+    service().getActivityItemsBetween.mockImplementation(() => Promise.reject(new Error('unavailable')));
+    render(<ActivityBlocksViews {...props()} section="consistency" />);
+    expect(await screen.findByText('Check your connection and try again.')).toBeTruthy();
+    // Back online: read again, and the figures are there.
+    service().getActivityItemsBetween.mockImplementation(() => Promise.resolve({ revisions: [], memorized: [], reads: [] }));
+    await act(async () => mockNet?.({ isConnected: true, isInternetReachable: true }));
+    expect(await screen.findByTestId('consistency-page')).toBeTruthy();
+    expect(screen.queryByTestId('insights-waiting')).toBeNull();
+    expect(mockNet).toBeNull();
+  });
+
+  it('with no connection and a read that hangs, the page says so too', async () => {
+    mockOffline = true;
+    service().getActivityItemsBetween.mockImplementation(never);
+    render(<ActivityBlocksViews {...props()} section="coverage" />);
+    expect(await screen.findByText('Check your connection and try again.')).toBeTruthy();
+    mockOffline = false;
+  });
+
+  it('a longer range chosen: no figure from the shorter one’s items', async () => {
+    mockUser = { ...mockUser, createdAt: '2025-01-01T12:00:00.000Z' } as never;
+    let change: ReturnType<typeof useInsightsRange>[1] = () => undefined;
+    function Range() {
+      change = useInsightsRange()[1];
+      return null;
+    }
+    render(
+      <>
+        <Range />
+        <ActivityBlocksViews {...props()} />
+      </>,
+    );
+    await screen.findByTestId('insights-row-consistency-figure');
+    service().getActivityItemsBetween.mockImplementation(never);
+    await act(async () => change('all'));
+    expect(screen.queryByTestId('insights-row-consistency-figure')).toBeNull();
+    expect(screen.getByTestId('insights-row-consistency')).toBeTruthy();
   });
 });

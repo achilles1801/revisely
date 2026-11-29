@@ -53,6 +53,7 @@ export function DayEntry({
   ring,
   extras = [],
   hijri,
+  waiting = false,
 }: {
   /** "Wednesday 28 October". */
   date: string;
@@ -68,6 +69,8 @@ export function DayEntry({
   extras?: DayEntryExtra[];
   /** The Ramadan theme (THEME-6): the day's Hijri date in Ramadan or Eid, "12 Ramadan", beside the date. */
   hijri?: string | null;
+  /** The day's items aren't in yet (ACT-36): it doesn't say there are none. */
+  waiting?: boolean;
 }) {
   const { palette, isDark } = useTheme();
   const shownNote = showNote ? note : null;
@@ -133,7 +136,7 @@ export function DayEntry({
           ) : null}
           {!ring && extras.length === 0 ? (
             <Text style={[typeV2.body, styles.nothing, { color: palette.secondary }]} maxFontSizeMultiplier={MAX_SCALE} testID="preview-nothing">
-              {t('activity.calendar.entryNothing')}
+              {waiting ? ' ' : t('activity.calendar.entryNothing')}
             </Text>
           ) : null}
         </Tap>
@@ -188,7 +191,7 @@ export function DayEntry({
         ) : null}
         {lines.length === 0 && !shownNote ? (
           <Text style={[typeV2.body, styles.nothing, { color: palette.secondary }]} maxFontSizeMultiplier={MAX_SCALE} testID="preview-nothing">
-            {t('activity.calendar.entryNothing')}
+            {waiting ? ' ' : t('activity.calendar.entryNothing')}
           </Text>
         ) : null}
       </Tap>

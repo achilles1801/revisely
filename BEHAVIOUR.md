@@ -1470,7 +1470,13 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   items for its days and Insights' year of memorization), before the server answers or Auth has checked the saved
   sign-in. Each fresh answer then replaces them in place and is kept for the next start; a read that fails meanwhile
   (offline, or before Auth) leaves them as they are, quietly. Before anything is kept (a first start, another account) it
-  loads as before.
+  loads as before. A figure is never drawn from items that aren't in: Coverage, Consistency, Gaps and Pace are drawn only from
+  items that reach back over every day they count, read or kept, and until there are some a row has its name alone, and a
+  section's page and Insights are blank ("Check your connection and try again." with no connection; it reads again once there
+  is one). What the phone kept from a longer read stays when a shorter one is kept. (Until Nov 29 2026 they were drawn from
+  none meanwhile: "Coverage 0 of 20 memorized pages · 0%" on a first start, and Consistency's page, which wants a year, "0 of 1
+  day · Nothing here yet in this range" at every tap until the server answered, and for good with no connection. Its Full cycles
+  needs the year; the rest of the page needs its range.)
 - **ACT-37.** (Revisely Dev) Nothing on an Activity row is ever cut, in English or Arabic, and its figure and words at the
   end never wrap and never push the row's name aside, for any of the rows (Majd, Nov 27 2026: "the consistency text on the
   right as u can see is too much and starts to break the formatting -- this should never happen for any of them"; "nothing
