@@ -785,6 +785,7 @@ export default function PlanEditScreen() {
         <View style={styles.sheetBodyV2}>
           <View style={styles.sheetPillsV2}>
             <PillTabs<QuotaMode>
+              wraps
               options={[
                 { value: 'pages', label: t('plan.edit.pages') },
                 { value: 'juz', label: t('common.juz') },

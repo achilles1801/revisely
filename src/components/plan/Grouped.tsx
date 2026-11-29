@@ -83,7 +83,7 @@ export function SectionFooter({
   // A warning is advice, not an error (red is for errors and deleting):
   // full ink, so it stands out from the grey footers.
   return (
-    <Text style={[typeV2.meta, v2.footer, { color: tone === 'warning' ? palette.text : palette.secondary }]}>
+    <Text style={[typeV2.meta, v2.footer, { color: tone === 'warning' ? palette.text : palette.secondary }]} maxFontSizeMultiplier={CHROME_SCALE}>
       {children}
     </Text>
   );

@@ -10,6 +10,7 @@ import { useTabBarFootprint } from '../../navigation/TabBar';
 import { useRevoFootprint } from '../../lib/revo/presence';
 import { OptionSheet } from '../../components/OptionSheet';
 import { PillButton } from '../../components/v2/PillButton';
+import { CHROME_SCALE } from '../../components/v2/NameValue';
 import { Tap } from '../../components/v2/Tap';
 import { TopBar } from '../../components/v2/TopBar';
 import { useApp } from '../../context/AppContext';
@@ -172,6 +173,8 @@ export default function ActivityAllScreen() {
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
+          // Its field is 40 tall: uncapped, the largest text pushed the words out of it and it read as empty (TEXT-1).
+          maxFontSizeMultiplier={CHROME_SCALE}
           clearButtonMode="never"
           accessibilityLabel={t('activity.all.searchLabel')}
           testID="activity-search"
