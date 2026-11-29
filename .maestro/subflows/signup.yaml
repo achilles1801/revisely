@@ -3,6 +3,7 @@
 appId: com.revisionbuddy.app
 ---
 - evalScript: ${output.email = 'e2e' + Date.now() + '@example.com'}
+- evalScript: ${output.confirmShown = false}
 # Sign up (a tap made while the screen settles can be lost: check it took).
 - retry:
     maxRetries: 2
@@ -23,11 +24,14 @@ appId: com.revisionbuddy.app
 # into Confirm Password (keyboard-away.yaml says how). Each pass fixes only what is wrong, so
 # nothing that holds its text is typed again.
 # - The passwords are shown, so their text can be read like the others'. Only while the eye still
-#   says "Show password": a tap toggles it, and a lost tap leaves it saying so. Each eye is looked for
-#   just before its field is typed, the keyboard away: at the largest text on an SE, Confirm
-#   Password's eye starts below the screen (iOS reports no element there) and comes up only as the
-#   fields above it are typed. Looked for first, it was passed over, the field kept its dots, and
-#   its check failed until the driver gave out (26 at AX5, run 46226854640).
+#   says "Show password": a tap toggles it, and a lost tap leaves it saying so. Both first, before
+#   anything is typed. At the largest text on an SE, Confirm Password's eye starts below the screen
+#   (iOS reports no element there: the field kept its dots, and its check failed until the driver
+#   gave out; 26 at AX5, run 46226854640), so it alone is looked for again before its field is typed,
+#   only when it wasn't seen first (output.confirmShown: asked of the screen, it would wait 7 s).
+#   No keyboard-away beyond those: with no keyboard up it polls the screen for 7 s, which Maestro's
+#   driver can die in (keyboard-away.yaml). #1100 put one before each password, and every sign-up
+#   went from 2 such polls to 4 (14 s to 23 s); one died in it (24, run 46231087945).
 # - Each field is typed through type-in-field.yaml, which checks it and types it again if the
 #   keyboard dropped keys.
 # - The keyboard goes before Create account. On iOS, its Return key (keyboard-away.yaml, checked).
@@ -39,6 +43,25 @@ appId: com.revisionbuddy.app
     maxRetries: 2
     commands:
       - runFlow: keyboard-away.yaml
+      - runFlow:
+          when:
+            visible:
+              id: auth-password-reveal
+              text: Show password
+          commands:
+            - tapOn:
+                id: auth-password-reveal
+                retryTapIfNoChange: false
+      - runFlow:
+          when:
+            visible:
+              id: auth-confirm-password-reveal
+              text: Show password
+          commands:
+            - tapOn:
+                id: auth-confirm-password-reveal
+                retryTapIfNoChange: false
+            - evalScript: ${output.confirmShown = true}
       - runFlow:
           when:
             notVisible:
@@ -62,38 +85,30 @@ appId: com.revisionbuddy.app
             notVisible:
               id: auth-password
               text: e2e-password
-          commands:
-            - runFlow: keyboard-away.yaml
-            - runFlow:
-                when:
-                  visible:
-                    id: auth-password-reveal
-                    text: Show password
-                commands:
-                  - tapOn:
-                      id: auth-password-reveal
-                      retryTapIfNoChange: false
-            - runFlow:
-                file: type-in-field.yaml
-                env:
-                  ID: auth-password
-                  TEXT: e2e-password
+          file: type-in-field.yaml
+          env:
+            ID: auth-password
+            TEXT: e2e-password
       - runFlow:
           when:
             notVisible:
               id: auth-confirm-password
               text: e2e-password
           commands:
-            - runFlow: keyboard-away.yaml
             - runFlow:
                 when:
-                  visible:
-                    id: auth-confirm-password-reveal
-                    text: Show password
+                  true: ${output.confirmShown !== true}
                 commands:
-                  - tapOn:
-                      id: auth-confirm-password-reveal
-                      retryTapIfNoChange: false
+                  - runFlow: keyboard-away.yaml
+                  - runFlow:
+                      when:
+                        visible:
+                          id: auth-confirm-password-reveal
+                          text: Show password
+                      commands:
+                        - tapOn:
+                            id: auth-confirm-password-reveal
+                            retryTapIfNoChange: false
             - runFlow:
                 file: type-in-field.yaml
                 env:
@@ -122,19 +137,13 @@ appId: com.revisionbuddy.app
 # Create account, and again only if the tap was lost: then the form is still there, its button
 # enabled. While the app signs up the button is busy and disabled, and once it has, the screen goes;
 # so a second tap never starts a second sign-up. At the largest text on an SE the button can start below
-# the screen once the keyboard has gone: scrolled to then, and only then.
-- runFlow:
-    when:
-      notVisible:
-        id: auth-submit
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: auth-submit
-          direction: DOWN
-          timeout: 15000
-      - waitForAnimationToEnd:
-          timeout: 5000
+# the screen once the keyboard has gone: scrolled to until it shows whole, so not at all when it already does (at once:
+# as a `when: notVisible` it waited 7 s for the button to go, every sign-up from #1100 on).
+- scrollUntilVisible:
+    element:
+      id: auth-submit
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: auth-submit
     retryTapIfNoChange: false
