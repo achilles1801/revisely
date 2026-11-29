@@ -173,13 +173,15 @@ export function TimesBody({
       </View>
       <Tap onPress={onOpenCalculation} style={[styles.calc, { borderTopColor: palette.separator }]} accessibilityRole="button" testID="prayer-calculation">
         <Ionicons name="options-outline" size={24} color={palette.text} />
-        {/* At large text its value goes under its name, so neither is cut. */}
+        {/* At large text its value goes under its name, so neither is cut. The text limits are Settings' own Calculation
+            row's (SET-6): React Native keeps one measurement for the same words in the same style, whatever their limits, so
+            two limits would draw one of the rows at the other's height. */}
         <View style={largeText ? styles.calcStacked : styles.calcLine}>
-          <Text style={[typeV2.body, styles.calcLabel, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
+          <Text style={[typeV2.body, styles.calcLabel, { color: palette.text }]} maxFontSizeMultiplier={1.6}>
             {t('prayer.sheet.calculation')}
           </Text>
           <Text
-            style={[typeV2.body, !largeText && styles.calcValue, { color: palette.secondary }]}
+            style={[largeText ? typeV2.meta : [typeV2.body, styles.calcValue], { color: palette.secondary }]}
             numberOfLines={largeText ? undefined : 1}
             maxFontSizeMultiplier={1.4}
           >
