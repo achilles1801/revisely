@@ -141,11 +141,10 @@ clock line painted out. The section's first set came from runs 43997254931 (ligh
 (`store/screenshots/01-home.png`) into the phone in `docs/assets/img/og.png`, the link preview. Run
 it again whenever that screenshot is retaken.
 
-The words on its left are part of the picture: the app's line (Majd: "yes lock it in"), "Even one verse counts." with
-"counts." in Indigo (#624BD5), and under it "Closer to the Qur’an, every day. Free on iPhone." (a session's wording,
-not Majd's). They are SF Pro, drawn in Chrome over the old words cleared to the ground: the headline 68 px bold, line height
-70 px, letter spacing −0.04em, left 88 px, top 353 px; the line under it 26 px, #6B7280, letter spacing −0.005em, left
-88 px, top 517 px. The old words drawn this way land on the old picture's own pixels, so the settings are the original's.
+The words on its left are part of the picture: the app's line alone, "Even one verse counts." with "counts." in Indigo
+(#624BD5) (Majd, Nov 29 2026: "slogan", choosing it over the slogan and a second line). They are SF Pro, drawn in Chrome
+over the old words cleared to the ground: 68 px bold, line height 70 px, letter spacing −0.04em, left 88 px, top 353 px.
+The old words drawn this way land on the old picture's own pixels, so the settings are the original's.
 
 Use `font-family: system-ui`. Chrome doesn't know `-apple-system`, so it draws Helvetica without a word: the picture was
 Helvetica from Nov 28 to Nov 29 2026, described here as SF Pro.
