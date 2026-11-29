@@ -378,6 +378,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   plays that voice's whole athan from its start, under a sheet with Stop. It stops at its end, on Stop or the sheet
   closing, when other audio starts, and when the app goes to the background. A later tap, a notification that played
   the standard tone, a reminder's, and a voice no longer offered play nothing: the app just opens.
+- **ATHAN-5.** Athan voice with no connection says so in one line and offers Try again, which reads the voices again. With
+  no voices there is no empty "Voices" under it. (Majd, Nov 29 2026, the redesign audit's small fixes: build. It said
+  "try again" with nothing to tap.)
 
 ## Al-Kahf on Friday
 
@@ -542,6 +545,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   Back from a page returns to the first level. A Settings section opened from elsewhere (Revo's card, Insights' "Turn on
   Smart Tracking") opens the page that holds it. No setting was removed or changed by the move; the rows look as they
   did (flat rows, the theme's colours).
+- **SET-7.** A screen's title is whole when the bar has room for it: with only the back arrow in the bar, its sides take the
+  arrow's width and no more, and the title stays centred. (Majd, Nov 29 2026, board 12 of the redesign audit: build. On an
+  SE the bar read "Downloads and stor…" beside 84 empty points.)
 - **SET-5.** (Revisely Dev until on-device Recite ships) Settings → About → Licences opens the Quran Muaalem License in
   full, word for word, with no network: Revisely's recitation model is derived from Quran Muaalem's, and a copy of the
   model on the phone must carry the licence ("Every distribution of the Work or Derivative Works must reproduce this
@@ -2297,6 +2303,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   them on. Help is every account's since the November 2026 release (testers' before). (Majd, Nov 8
   2026: "the helper icons should be on by default for ex a new user account unless a user turns them
   off manually".)
+- **HELP-5.** (Revisely Dev) Home's help describes the Home it is on: where Memorized pages are off Home (MEM-9), its
+  Memorized topic says they're in Settings, and nothing tells of the memorized line or its dots. (Majd, Nov 29 2026, the
+  redesign audit's small fixes: build. #1066 took the line off Home; its help still said "Tap the line".)
 
 ## What's new
 
