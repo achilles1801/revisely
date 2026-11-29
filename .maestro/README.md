@@ -499,6 +499,9 @@ in `.maestro/build/results/<platform>/<flow>/`:
   arrives at once afterwards: in #328's run 42746203992 two swipes reached it together after a
   30 s stall, and 04 lost a page's credit (fixed in #505: MushafPager now reads each drag's page
   from the list's offset).
+- `Revisely-….ips` (iOS): the app's crash reports, with the attempt that found the app gone, and every one of the run in
+  `crashes/` (a warning names them, also when the flow passed on its retry). Read one with `python3 -m json.tool` on its
+  second line on; the thread with `triggered` is the one that crashed.
 - `device.log` (iOS): the unified log. Its `CFNetwork:Summary` lines give each request's length
   (`transaction_duration_ms`; the emulators' ports name the service). On CI the simulator's push
   service (apsd) is switched off before the flows (`e2e.yml`): it couldn't reach Apple from the
