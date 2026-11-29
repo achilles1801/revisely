@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'fs';
+import { join } from 'path';
 import i18next from 'i18next';
 import PluralRules from 'intl-pluralrules/plural-rules';
 import { currentLanguage, t } from '..';
@@ -21,9 +23,30 @@ describe('t()', () => {
 describe('the language', () => {
   it('is English in tests and E2E builds, whatever the phone prefers', () => {
     expect(pinnedToEnglish({ JEST_WORKER_ID: '1' })).toBe(true);
-    expect(pinnedToEnglish({ EXPO_PUBLIC_E2E: '1' })).toBe(true);
-    expect(pinnedToEnglish({})).toBe(false);
+    expect(pinnedToEnglish({}, true)).toBe(true);
+    expect(pinnedToEnglish({}, false)).toBe(false);
     expect(resolveLanguage(['ar-SA'], ['en', 'ar'], true)).toBe('en');
+  });
+
+  // The bundler inlines an EXPO_PUBLIC_ variable only where `process.env.EXPO_PUBLIC_…` is written in full: read off
+  // anything else it is missing from every release build, E2E's included (pinnedToEnglish, until Nov 29 2026).
+  it('reads every EXPO_PUBLIC_ variable written out in full, so a build has it', () => {
+    const found: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name !== '__tests__') walk(path);
+        } else if (/\.tsx?$/.test(entry.name)) {
+          readFileSync(path, 'utf8').split('\n').forEach((line, i) => {
+            const code = line.replace(/process\.env\.EXPO_PUBLIC_/g, '');
+            if (/\.EXPO_PUBLIC_|\[['"`]EXPO_PUBLIC_/.test(code)) found.push(`${path}:${i + 1}`);
+          });
+        }
+      }
+    };
+    walk(join(__dirname, '../..'));
+    expect(found).toEqual([]);
   });
 
   it("is the first of the phone's languages the app has, else English", () => {

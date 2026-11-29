@@ -20,9 +20,16 @@ export function isLanguage(value: unknown): value is Language {
 /**
  * Tests and E2E builds always run in English, whatever the machine's or simulator's language:
  * scenario queries and Maestro flows match the English text.
+ *
+ * `e2e` is written out in full: the bundler inlines `process.env.EXPO_PUBLIC_E2E` only as that text. Read off `env`
+ * (until Nov 29 2026) it was never there in an E2E build, so the build wasn't pinned, and a flow's Arabic launch
+ * restarted the app for its direction.
  */
-export function pinnedToEnglish(env: Record<string, string | undefined> = process.env): boolean {
-  return env.JEST_WORKER_ID != null || env.NODE_ENV === 'test' || env.EXPO_PUBLIC_E2E === '1';
+export function pinnedToEnglish(
+  env: Record<string, string | undefined> = process.env,
+  e2e: boolean = process.env.EXPO_PUBLIC_E2E === '1',
+): boolean {
+  return env.JEST_WORKER_ID != null || env.NODE_ENV === 'test' || e2e;
 }
 
 /**
