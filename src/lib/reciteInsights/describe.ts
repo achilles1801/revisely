@@ -63,9 +63,10 @@ export const perPageTenths = (p: Pick<PerPage, 'mistakes' | 'pages'>): number =>
 
 /**
  * Under the figure, for the range's takes of 2 pages or more (RECITE-24; Majd, Nov 22 2026: beside the % "for long
- * recitations", "we should aim to keep it clean"): "Takes of 2 pages or more: 1.2 mistakes a page", "…: no mistakes",
- * "…: under 0.1 mistakes a page" (a mistake or two over many pages never reads as none). Null with no long takes. The
- * words say 2 pages: they change with PER_PAGE_FROM (describe.test pins it).
+ * recitations", "we should aim to keep it clean"; Nov 29: "reword to make it easier to understand"): "1.2 mistakes a page
+ * when you recite 2 pages or more", "No mistakes when …", "Under 0.1 mistakes a page when …" (a mistake or two over many
+ * pages never reads as none). Null with no long takes. The words say 2 pages: they change with PER_PAGE_FROM
+ * (describe.test pins it).
  */
 export function perPageLine(p: PerPage | null): string | null {
   if (!p || p.pages <= 0) return null;

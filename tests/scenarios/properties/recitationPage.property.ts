@@ -27,7 +27,7 @@ import {
   takePages,
   weekStart,
 } from '../../../src/lib/reciteInsights/trend';
-import { heroLine, kindName, perPageText, shareLine, slippingTile, spanLabel, trendChip } from '../../../src/lib/reciteInsights/trendWords';
+import { heroLine, kindName, longShortLine, perPageText, shareLine, slippingTile, spanLabel, trendChip } from '../../../src/lib/reciteInsights/trendWords';
 import { formatAccuracy } from '../../../src/lib/reciteLive/score';
 import { CHROME_MAX_SCALE, STACK_AT_SCALE } from '../../../src/components/activity/ChromeText';
 import { PAGE_TYPE, tilesStack } from '../../../src/components/activity/RecitationInsights';
@@ -255,6 +255,33 @@ describe('[ACT-44] whatever the page shows stays whole, on an SE and a Pro Max, 
           const room = tilesStack(formatNumber(count).length, w, scale) ? inner(w) - 28 : (inner(w) - 10) / 2 - 28;
           expect(figure).toBeLessThanOrEqual(room);
         }
+      }),
+      { numRuns: runs(300) },
+    );
+  });
+
+  it('[ACT-44] [RECITE-24] long takes against shorter ones reads as people say it, and no word of it is wider than its column', () => {
+    const rateArb = fc.oneof(fc.constant(0), fc.constant(1), fc.double({ min: 0, max: 0.2, noNaN: true }), fc.double({ min: 0, max: 99.9, noNaN: true }));
+    const FIGURE = '(?:\\d+(?:\\.\\d)?|under 0\\.1)';
+    const SAID = new RegExp(
+      '^(?:' +
+        [
+          'No mistakes when you recite 2 pages or more, and none when you recite less',
+          `No mistakes when you recite 2 pages or more, ${FIGURE} a page when you recite less`,
+          `(?:1 mistake|(?!1 )\\d+(?:\\.\\d)? mistakes|Under 0\\.1 mistakes) a page when you recite 2 pages or more, (?:none|${FIGURE}) when you recite less`,
+        ].join('|') +
+        ')\\.$',
+    );
+    fc.assert(
+      fc.property(rateArb, rateArb, scaleArb, (long, short, scale) => {
+        const line = longShortLine(long, short);
+        expect(line).toMatch(SAID);
+        // Never "0 mistakes", and a slip over many pages never reads as none.
+        expect(line).not.toMatch(/(?:^|\s)0 |, 0 /);
+        expect(/^No mistakes/.test(line)).toBe(long === 0);
+        expect(/none when you recite less/.test(line)).toBe(short === 0);
+        // Your takes' column: beside its 28 pt icon, 12 between. It wraps between words, so a word is what could be cut.
+        for (const w of WIDTHS) for (const word of line.split(' ')) expect(textWidth(word, 'meta@13', scale) * WIDE).toBeLessThanOrEqual(inner(w) - 40);
       }),
       { numRuns: runs(300) },
     );
