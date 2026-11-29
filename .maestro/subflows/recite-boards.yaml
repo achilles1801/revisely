@@ -25,7 +25,7 @@ appId: com.revisionbuddy.app
     while:
       visible:
         id: activity-rows-next
-    times: 10
+    times: 14
     commands:
       - evalScript: ${output.rowsPage = output.rowsPage + 1}
       - tapOn:

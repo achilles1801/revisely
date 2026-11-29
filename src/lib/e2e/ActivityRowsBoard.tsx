@@ -22,7 +22,7 @@ const LONG = { w: 3, text: 'وَٱلْمُسْتَضْعَفِينَ', tone: 'cu
 const WRONG = { w: 4, text: 'وَعَزَّرْتُمُوهُمْ', tone: 'wrong' as const };
 const DAY = 86_400_000;
 
-function Bars({ dir, today }: { dir: 'shown' | 'hidden'; today?: boolean }) {
+function Bars({ dir, today, width }: { dir: 'shown' | 'hidden'; today?: boolean; width?: number }) {
   const ReciteBar_ = today ? (TodayBar as unknown as typeof ReciteBar) : ReciteBar;
   const { palette, isDark } = useTheme();
   const read = getReadPalette(isDark);
@@ -42,10 +42,10 @@ function Bars({ dir, today }: { dir: 'shown' | 'hidden'; today?: boolean }) {
     ['done', <ReciteBar_ key="g" {...base} hidden={hidden} score={score} seconds={44} words={[W1]} phase="done" result={{ text: '98.5% · 2 mistakes', onPress: noop }} />],
   ];
   return (
-    <View style={{ paddingHorizontal: spacing.sm, gap: 3 }}>
+    <View style={{ paddingHorizontal: spacing.sm, gap: 3, width }}>
       {rows.map(([name, bar]) => (
         <View key={name}>
-          <Text allowFontScaling={false} style={[styles.name, { color: palette.secondary }]}>{`${today ? 'TODAY ' : ''}${dir}: ${name}`}</Text>
+          <Text allowFontScaling={false} style={[styles.name, { color: palette.secondary }]}>{`${today ? 'TODAY ' : ''}${width ?? ''} ${dir}: ${name}`}</Text>
           {bar}
         </View>
       ))}
@@ -177,6 +177,9 @@ function Player() {
 }
 
 const PAGES: [string, React.ReactNode][] = [
+  ['360 today', <Bars key="t360" dir="hidden" width={360} today />],
+  ['360 hidden', <Bars key="h360" dir="hidden" width={360} />],
+  ['375 hidden', <Bars key="h375" dir="hidden" width={375} />],
   ['today hidden', <Bars key="th" dir="hidden" today />],
   ['today shown', <Bars key="ts" dir="shown" today />],
   ['ways', <Ways key="w" />],
