@@ -665,15 +665,27 @@ async function flipLearnSurahs(
 async function setMemorized(app: OpenApp, page: number | number[], memorized: boolean): Promise<void> {
   const pages = new Set(typeof page === 'number' ? [page] : page);
   const status = memorized ? ('memorized' as const) : ('not_memorized' as const);
+  const first = [...pages][0];
+  const was = app.app.pages.find((p) => p.pageNumber === first);
+  // Every change sent from here on, with what it held (SYNC-8).
+  const { onApplied } = app.mods.require<typeof import('../../../src/lib/offline/sync')>('src/lib/offline/sync');
+  const sent: string[] = [];
+  const off = onApplied((_uid, { op, at }) => {
+    sent.push(`${op.kind} ${at} ${JSON.stringify(op.kind === 'pages' ? op.pages.slice(0, 3) : op.kind === 'user' ? op.fields : null)}`);
+  });
   const next = app.app.pages.map((p) => (pages.has(p.pageNumber) ? { ...p, status, dateMemorized: memorized ? `${DAY}T09:00:00.000Z` : null } : p));
   await app.act(() => app.app.updatePages(next, [...pages]));
   try {
     await app.until(() => app.app.pages.filter((p) => pages.has(p.pageNumber)).every((p) => p.status === status), `pages ${[...pages]} ${status}`);
   } catch (err) {
-    // Once in CI (run 46314834468), a page unmarked just after it was marked stayed memorized on screen with nothing left
-    // to send. What the server holds says whether the change was lost or only not shown.
-    const held = (await getServerDoc(`users/${app.uid}/pages/${[...pages][0]}`))?.status;
-    throw new Error(`${(err as Error).message}\nThe server holds page ${[...pages][0]}: ${held}`);
+    // Twice in CI (runs 46314834468 and 46320767382, Nov 29 2026), a page unmarked just after it was marked stayed
+    // memorized, on screen and on the server, with nothing left to send (SYNC-8; TESTING.md, "Known sightings").
+    const held = await getServerDoc(`users/${app.uid}/pages/${first}`);
+    throw new Error(
+      `${(err as Error).message}\nSYNC-8. Before: ${JSON.stringify(was)}\nSent: ${sent.join(' | ') || 'nothing'}\nThe server holds: ${JSON.stringify(held)}\nOn screen: ${JSON.stringify(app.app.pages.find((p) => p.pageNumber === first))}`,
+    );
+  } finally {
+    off();
   }
   await app.idle(50);
 }
