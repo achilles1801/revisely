@@ -159,7 +159,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   surah on the path. Turned on, Home also shows how long today takes and the meaning of today's ayah."; while off with
   BEGIN-10's amount memorized outside the path, "You already know as much as all the short surahs together. Turned on,
   Home suggests the next one to learn, with each ayah's meaning." The Arabic lines leave the meaning out, as Home and
-  Learn show one in English only (BEGIN-4). Its words grow to 1.6×, so the whole row shows on an SE at the largest text.
+  Learn show one in English only (BEGIN-4). It is one of Settings' rows (SET-6), and the whole of it shows on an SE at the largest text.
   - It shows on while their Home is a beginner's and stays there once off, by them or by BEGIN-10, so it is never one-way.
   - Turning it off asks first: "Turn off "Learn new surahs"?", "Home will show just your revision. Your surahs, plan and
     history stay as they are. You can turn it back on here, in Settings → Revision.", Cancel or Turn off; then Home is
