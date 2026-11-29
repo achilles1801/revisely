@@ -97,7 +97,32 @@ EXTRA = [
   go('x-licences', **SET('about'), acts=[TX('.*[Ll]icen[cs]es.*', 'licences')]),
   go('x-end', 'Home'),
 ]
-LISTS = [('home', HOME), ('more', MORE), ('beginner', BEGINNER), ('extra', EXTRA)]
+# The boards that were built (Nov 29): 3, 10, 12, 13, 14, 15 and the small fixes.
+BUILT = [
+  go('n-jump', 'Home', acts=[T('today-summary', 'jump-juz'), T('pill-page', 'jump-page')]),
+  go('n-prayer', 'Home', acts=[T('next-prayer-line', 'prayer-times'), SC(1)]),
+  go('n-qibla', 'Home', acts=[T('next-prayer-line'), T('pill-qibla', 'prayer-qibla'), SC(1)]),
+  go('n-help', 'Home', acts=[T('help-button-home', 'help-home'), SC(1)]),
+  go('n-settings', 'Home', 'Settings', {}, [SC(1)]),
+  go('n-account', **SET('account')),
+  go('n-account-details', **SET('accountDetails')),
+  go('n-revision', **SET('revision')),
+  go('n-reminders', **SET('reminders')),
+  go('n-prayer-set', **SET('prayer')),
+  go('n-mushaf', **SET('mushaf'), acts=[SC(2)]),
+  go('n-revo', **SET('revo')),
+  go('n-storage', **SET('storage'), acts=[SC(1)]),
+  go('n-appearance', **SET('appearance')),
+  go('n-help-set', **SET('help')),
+  go('n-about', **SET('about')),
+  go('n-testing', **SET('testing'), acts=[SC(2)]),
+  go('n-prayer-notif', 'Home', 'PrayerNotifications'),
+  go('n-athan', 'Home', 'AthanVoice', {}),
+  go('n-plan', 'Home', 'PlanEdit', None, [SC(2), T('plan-create', 'plan-builder'), SC(1)]),
+  go('n-read', 'Read', acts=[SC(1)]),
+  go('n-end', 'Home'),
+]
+LISTS = [('home', HOME), ('more', MORE), ('beginner', BEGINNER), ('extra', EXTRA), ('built', BUILT)]
 steps, starts = [], {}
 for key, lst in LISTS:
     starts[key] = len(steps)
