@@ -74,6 +74,11 @@ it('[ACT-36] Consistency, tapped from Activity with no connection, says what the
   await tap(app, 'pill-cycles');
   expect(has(app, 'insights-waiting')).toBe(true);
   expect(has(app, 'consistency-cycles-none')).toBe(false);
+  expect(text(app, 'insights-waiting')).toBe('Check your connection and try again.');
+  // Back online, the year is read by itself.
+  await phone.goOnline();
+  await app.until(() => /^5\s*of 20 pages/.test(text(app, 'consistency-cycles-hero')), 'the cycle', 45_000);
+  expect(has(app, 'insights-waiting')).toBe(false);
   await app.close();
 });
 

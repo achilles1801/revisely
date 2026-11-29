@@ -78,6 +78,7 @@ import { gapsView } from '../../lib/insightsGaps';
 import { RecitationInsights } from './RecitationInsights';
 import { FirstSection, SectionAlone, useFirstSection, useSectionAlone } from './sectionPlace';
 import { SectionRow } from './SectionRow';
+import { InsightsWaiting } from './InsightsWaiting';
 import { ChartPills, LABELS_ALL_UP_TO, MEM_CHART, TapChart } from './TapChart';
 import { ConsistencyPage } from './ConsistencyPage';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
@@ -159,7 +160,7 @@ export interface InsightsData {
   /** The year of memorization isn't in yet: Memorization's page waits for it (its row comes with it). */
   memorizationsWaiting?: boolean;
   /** Consistency's year isn't in yet, only what the range needs: Full cycles waits for it. */
-  cyclesWaiting?: boolean;
+  cyclesWaiting?: 'reading' | 'offline' | null;
   /** The sessions' ratings, for Weak spots' page: weak and moderate week by week, and weak as the range began (ACT-39). */
   logs?: { date: string; weaknessUpdates?: { page: number; rating: number }[] }[];
 }
@@ -194,16 +195,6 @@ function FirstTomorrowDone({ pill, testID, onAddToPlan }: { pill?: boolean; test
 
 /** The sections drawn from the items read (ACT-36). */
 const FROM_ITEMS: readonly InsightsSection[] = ['coverage', 'consistency', 'gaps', 'pace'];
-
-/** Where a section's figures will be: nothing, until they can be true; with no connection, why. */
-export function InsightsWaiting({ why }: { why?: 'reading' | 'offline' | null }) {
-  const { palette } = useTheme();
-  return (
-    <View style={styles.waiting} testID="insights-waiting">
-      {why === 'offline' ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('common.checkConnection')}</ChromeText> : null}
-    </View>
-  );
-}
 
 export function InsightsView({
   data,
@@ -2145,8 +2136,6 @@ function PacePage({ data, pace, onShowTimed, sheet }: { data: InsightsData; pace
 }
 
 const styles = StyleSheet.create({
-  // Where the figures will be (InsightsWaiting): about a section's figure and chart, so what follows doesn't jump far.
-  waiting: { minHeight: 160, paddingHorizontal: layoutV2.gutter, paddingTop: layoutV2.rowPad },
   later: { paddingHorizontal: layoutV2.gutter, paddingTop: 12, paddingBottom: 4 },
   aloneControls: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 4 },
   flex: { flex: 1 },

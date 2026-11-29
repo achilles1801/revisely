@@ -228,11 +228,12 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   useEffect(() => {
     load();
   }, [load]);
-  // Nothing to draw and the read failed (no connection): again once there is one, and while there is, until it answers (the
-  // first read after a connection comes back can still fail).
+  // Something is still missing (everything, or Consistency's year) and the read failed, no connection: again once there is
+  // one, and while there is, until it answers (the first read after a connection comes back can still fail).
   const waiting = items == null;
+  const missing = waiting || items.from > sectionsFrom;
   useEffect(() => {
-    if (!waiting || !failed) return;
+    if (!missing || !failed) return;
     let connected = false;
     const off = NetInfo.addEventListener((s) => {
       connected = s.isConnected === true && s.isInternetReachable !== false;
@@ -245,7 +246,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
       off();
       clearInterval(again);
     };
-  }, [waiting, failed, load]);
+  }, [missing, failed, load]);
 
   // The recordings on this phone, by day and kind (the picked day's mic and count, mock d3).
   const [recordings, setRecordings] = useState<Map<string, RecordingCounts>>(new Map());
@@ -420,7 +421,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     // Until they are in, the sections say nothing (ACT-36).
     waiting: waiting ? (failed ? ('offline' as const) : ('reading' as const)) : null,
     memorizationsWaiting: loadedYear == null && kept?.year == null,
-    cyclesWaiting: items != null && section === 'consistency' && items.from > sectionsFrom,
+    cyclesWaiting: !waiting && missing ? (failed ? ('offline' as const) : ('reading' as const)) : null,
     memorizations: yearOfMemorizing,
     capacity: user?.dailyPageCapacity ?? 20,
     revo,

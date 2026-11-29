@@ -18,6 +18,7 @@ import { typeV2 } from '../../theme/v2';
 import { PillTabs } from '../v2/PillTabs';
 import { ChromeText } from './ChromeText';
 import { TapChart, type ChartBar } from './TapChart';
+import { InsightsWaiting } from './InsightsWaiting';
 import { InsightCard, InsightHero, type Trend as HeroTrend } from './InsightPageParts';
 import type { InsightsData } from './InsightsView';
 import { busiestHours, busiestRun, HOURS_FROM_DAYS, minutesByHour, timedDays } from '../../lib/insightsView';
@@ -94,7 +95,7 @@ export function ConsistencyPage({ data }: { data: InsightsData }) {
       ) : kind === 'cycles' ? (
         // The year of items Full cycles counts isn't in yet (ACT-36): nothing, rather than the cycles of 90 days.
         data.cyclesWaiting ? (
-          <View style={styles.waiting} testID="insights-waiting" />
+          <InsightsWaiting why={data.cyclesWaiting} />
         ) : (
           <Cycles data={data} />
         )
@@ -357,7 +358,6 @@ function Reading({ data, chartSpan }: { data: InsightsData; chartSpan: ChartSpan
 }
 
 const styles = StyleSheet.create({
-  waiting: { minHeight: 160 },
   flex: { flex: 1 },
   kinds: { marginBottom: 12 },
   cardLine: { marginTop: 2 },
