@@ -12,6 +12,7 @@ import { useItemsOver, useSessionsOver } from './useMemorizingYear';
 
 const NO_ITEMS: YearItem[] = [];
 const NO_SESSIONS: YearSession[] = [];
+const NO_RUN = { from: '', to: '', days: 0 };
 
 export interface StreakNow {
   /** The prefs with a break that a mark has ended already ended (prefs.sinceBack). */
@@ -83,12 +84,14 @@ export function useMemorizingStreak({
     void readBefore(uid, from, today, prefs, marked, worked);
   }, [needs, place, uid, prefs, from, today, marked, worked]);
 
-  // Not before what it goes on into is here: a streak cut at the year's edge is nobody's longest.
-  const longest = now?.longest ?? null;
+  // Not before what it goes on into is here: a streak cut at the year's edge is nobody's longest. Kept when it is another than this
+  // screen had, never because another screen kept one: two that read different days would undo each other without end.
   const settled = !needs && now?.streak != null;
+  const { from: longestFrom, to: longestTo, days: longestDays } = now?.longest ?? NO_RUN;
   useEffect(() => {
-    if (uid && settled) keepLongest(uid, longest);
-  }, [uid, settled, longest]);
+    if (uid && settled)
+      keepLongest(uid, longestDays > 0 ? { from: longestFrom, to: longestTo, days: longestDays } : null);
+  }, [uid, settled, longestFrom, longestTo, longestDays]);
 
   return now;
 }

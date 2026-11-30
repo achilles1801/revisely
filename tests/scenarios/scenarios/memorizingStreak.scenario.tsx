@@ -340,3 +340,17 @@ it('[MEM-18] a break taken on a marked day: “I’m back” the same day leaves
   await app.close();
 });
 
+it('[MEM-18] something marked on another phone while Home is open: Memorization’s page says its own streak, and Home says it once it is back', async () => {
+  const { phone, uid } = await account();
+  const app = await open(phone);
+  await says(app, '2 pages today · 3 days, waiting for today');
+  // Home has today without it; the page reads it as it opens. (They kept undoing each other's longest, and the app stopped: Nov 30 2026.)
+  await item(uid, MONDAY, 21);
+  await openPage(app);
+  await app.until(() => (text(app, 'memorizing-streak') ?? '').includes('4 days in a row'), 'the page has it');
+  expect(text(app, 'memorizing-streak')).toContain('Longest: 4 days');
+  await back(app);
+  await says(app, '50% of today’s goal · 4 days in a row');
+  await app.close();
+});
+
