@@ -10,7 +10,7 @@ import { getReadPalette } from '../../theme/readPalette';
 import { ReciteBar } from '../../components/reciteLive/ReciteBar';
 import { ReciteBar as TodayBar } from './TodayReciteBar';
 import { ReciteBar as Bar1126 } from './Bar1126';
-import { mistakesLabel } from '../../lib/reciteLive/score';
+import { formatAccuracy, mistakesLabel } from '../../lib/reciteLive/score';
 import { BarNotePopup } from '../../components/reciteLive/BarNotePopup';
 import { ReciteMic } from '../../components/reciteLive/ReciteMic';
 import { AccuracyChart } from '../../components/reciteMemory/AccuracyChart';
@@ -39,18 +39,18 @@ function Bars({ dir, which, width }: { dir: 'shown' | 'hidden'; which: Which; wi
   const surface = { background: read.control, border: read.divider };
   const note = { text: t('reciteLive.bar.amberNote'), colour: palette.markSlipFirm, onPress: noop };
   const base = { onToggleHidden: noop, onNextWord: noop, onWholeAyah: noop, recording: true, status: t('reciteLive.layer.listening'), onPause: noop, onResume: noop, onStop: noop, onClose: noop, surface };
-  const score = { text: '98.5%', level: 'warn' as const };
+  const score = { text: formatAccuracy(0.985), level: 'warn' as const };
   const hidden = dir === 'hidden';
   const rows: [string, React.ReactNode][] = [
     ['no score yet', <ReciteBar_ key="0" {...base} hidden={hidden} score={null} seconds={9} words={[W1, W2]} phase="live" />],
     ['two words', <ReciteBar_ key="a" {...base} hidden={hidden} score={score} seconds={20} words={[W1, W2]} phase="live" />],
     ['widest word', <ReciteBar_ key="b" {...base} hidden={hidden} score={score} seconds={605} words={[W1, LONG]} phase="live" />],
-    ['wrong word, 102 min', <ReciteBar_ key="c" {...base} hidden={hidden} score={{ text: '100%', level: 'good' }} seconds={6135} words={[W1, WRONG]} phase="live" />],
+    ['wrong word, 102 min', <ReciteBar_ key="c" {...base} hidden={hidden} score={{ text: formatAccuracy(1), level: 'good' }} seconds={6135} words={[W1, WRONG]} phase="live" />],
     ['amber line', <ReciteBar_ key="d" {...base} hidden={hidden} score={score} seconds={14} words={[W1]} phase="live" note={note} />],
     ['paused', <ReciteBar_ key="e" {...base} hidden={hidden} score={score} seconds={14} words={[W1]} phase="live" paused />],
     ['undo', <ReciteBar_ key="f" {...base} hidden={hidden} score={score} seconds={14} words={[W1]} phase="live" undo={{ text: t('reciteLive.layer.marked'), onUndo: noop }} />],
     ['slow', <ReciteBar_ key="s" {...base} hidden={hidden} score={score} seconds={14} words={[W1]} phase="live" slow />],
-    ['done', <ReciteBar_ key="g" {...base} hidden={hidden} score={score} seconds={44} words={[W1]} phase="done" result={{ text: `98.5% · ${mistakesLabel(2)}`, short: mistakesLabel(2), onPress: noop } as never} />],
+    ['done', <ReciteBar_ key="g" {...base} hidden={hidden} score={score} seconds={44} words={[W1]} phase="done" result={{ text: `${formatAccuracy(0.985)} · ${mistakesLabel(2)}`, short: mistakesLabel(2), onPress: noop } as never} />],
   ];
   return (
     <View style={{ paddingHorizontal: spacing.sm, gap: 3, width }}>
