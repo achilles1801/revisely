@@ -24,7 +24,7 @@ import { greetingName } from '../../lib/displayName';
 import { auth } from '../../lib/firebase';
 import { ChartCard, PlanCard } from './RevoCards';
 import { knownAction } from '../../lib/revo/screens';
-import { refreshRevoRelease } from '../../lib/revo/release';
+import { refreshRevoRelease, useRevoTafsirOn } from '../../lib/revo/release';
 import { RevoComposer } from './RevoComposer';
 import { TafsirSources } from './TafsirSources';
 import { Chips, ContextChip, FeedbackRow, LimitCard, ReviewRow, RevoHeader, RevoText, Typing, UserBubble } from './RevoParts';
@@ -156,8 +156,10 @@ export function RevoChat({
   );
   // From the mushaf, a new conversation is about the page or ayah (REVO-45): its own line and starters.
   const fromMushaf = quran != null && !chatId;
-  // Revisely Dev (REVO-46): while today isn't done, the greeting offers the tafsir of the next page to revise.
-  const nextPage = !fromMushaf && !chatId && (place == null || place.kind === 'home') && isDevVariant() && context && !context.today.done ? (context.today.nextPages[0] ?? null) : null;
+  // Revisely Dev (REVO-46): while today isn't done, the greeting offers the tafsir of the next page to revise; not while
+  // answers from the tafsir are switched off (REVO-48).
+  const tafsirOn = useRevoTafsirOn();
+  const nextPage = !fromMushaf && !chatId && (place == null || place.kind === 'home') && isDevVariant() && tafsirOn && context && !context.today.done ? (context.today.nextPages[0] ?? null) : null;
   const nextOffer: RevoQuranOpen | null = nextPage ? { scope: pageScope(nextPage), label: plainText(describePassage([nextPage])), kind: 'page' } : null;
   const greeting = fromMushaf
     ? t(quran.kind === 'page' ? 'revo.tafsir.greetingPage' : 'revo.tafsir.greetingAyah', { books: booksInWords(tafsirBooks) })

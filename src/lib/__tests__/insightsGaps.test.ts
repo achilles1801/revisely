@@ -1,3 +1,4 @@
+import { i18n } from '../../i18n';
 import {
   durationWords,
   gapDate,
@@ -231,6 +232,19 @@ describe('words', () => {
     expect(gapDates(g('2026-11-10', TODAY, { open: true }))).toBe('10 Nov – today');
     expect(gapDates(g('2026-10-01', '2026-10-19', { atLeast: true }))).toBe('until 19 Oct');
     expect(gapDates(g('2026-10-29', '2026-11-05'), 'long')).toBe('29 October – 5 November');
+  });
+
+  it('[ACT-42] in Arabic a gap’s dates are in one kind of digits, whichever months they span', async () => {
+    const g = (first: string, last: string, over = {}) => ({ first, last, open: false, atLeast: false, ...over });
+    await i18n.changeLanguage('ar');
+    try {
+      expect(gapDates(g('2026-09-18', '2026-09-21'))).toBe('١٨–٢١ سبتمبر');
+      expect(gapDates(g('2026-09-18', '2026-09-21'), 'long')).toBe('١٨–٢١ سبتمبر');
+      for (const x of [g('2026-10-29', '2026-11-05'), g('2026-11-10', TODAY, { open: true }), g('2026-10-01', '2026-10-19', { atLeast: true })])
+        expect(gapDates(x)).not.toMatch(/[0-9]/);
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('a gap for VoiceOver: exact days, the dates in full', () => {

@@ -13,7 +13,7 @@ import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester, watchFunction } from '../harness/admin';
 import { failAppCheck } from '../harness/appCheck';
-import { deleteServerDoc, getServerDoc, listServerDocs, setServerDoc } from '../harness/serverDocs';
+import { deleteServerDoc, deleteServerFields, getServerDoc, listServerDocs, setServerDoc } from '../harness/serverDocs';
 import { Phone, PASSWORD, type Booted, type OpenApp } from '../harness/phone';
 
 type CoachApi = typeof import('../../../src/lib/coach/api');
@@ -472,7 +472,7 @@ it('[REVO-37] the release switch: everyone opens Revo to an account that isn’t
     });
     expect(answer).toMatchObject({ reply: { role: 'revo' }, remainingToday: 19 });
   } finally {
-    await deleteServerDoc('config/app');
+    await deleteServerFields('config/app', ['revo']);
   }
   await app.close();
 });

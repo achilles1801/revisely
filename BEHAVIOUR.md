@@ -1655,7 +1655,10 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   one day missed (not a gap) grey, a gap's days on a quiet red with a red edge, today outlined until revised; 7 a row up to
   a month, 15 up to 100 days, 21 for longer, so a year still fits an SE. A tap on any day of a gap picks it: the line above
   becomes its days and length ("20–21 Nov · 2 days"), the gap fills red, and a tap on the line opens it on the calendar
-  (ACT-28); the same gap again clears it, back to "85 of 90 days revised". Patterns under it: the weekday most missed
+  (ACT-28); the same gap again clears it, back to "85 of 90 days revised". The pick is the gap's own: another range keeps it
+  when the gap is in it (also once its days have been read), and clears it when it isn't; it never becomes another gap
+  (Nov 29 2026: 18–21 Sep picked at 3 months filled 12–14 Jun at All time). The days start at the first revision (ACT-31).
+  A gap's dates within one month are in one kind of digits («١٨–٢١ سبتمبر»). Patterns under it: the weekday most missed
   (ACT-22's words) and, against the range before, "Gaps are rarer and shorter" (or rarer, shorter, "More gaps than
   before") with what it compares. Then the full revision against the plan and "When did I last revise…?", as in ACT-28.
   With no gap: "0 gaps", no tiles, every day revised or one day missed. The store app keeps ACT-28's section.
@@ -1691,11 +1694,11 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   chart i need to hold it down like what bro"; "yes build all seven screens" from the Insights v2 boards). One switch,
   Revising | Full cycles | Reading, each from the range (ACT-22). Revising: the days with a revision, out of the range's
   days ("85" "of 90 days"), with the trend against as many days just before as a pill ("↑ from 76": green when up, ink
-  when down, never red; none when the same; Insights' pages' hero, InsightPageParts), none over All time, on an account younger than the two spans or when the items don't reach back;
+  when down, never red; none when the same; Insights' pages' hero, InsightPageParts), none over All time, when the first revision (ACT-31) falls inside the two spans or when the items don't reach back;
   under it how many days most weeks (the middle half of the whole weeks: "6 or 7 days most weeks") and what the trend
-  compares ("The last 3 months against the 3 before"), or "Since 9 September" when the range is longer than the account.
+  compares ("The last 3 months against the 3 before"), or "Since 9 September" when the range goes back past the first revision.
   Then "Days revised, week by week": a bar a week (Sunday first, none before
-  the account's first week), its line the week tapped, else this one ("Week of 18 Oct · 6 of 7 days", "This week · 3 of 5
+  the first revision's week), its line the week tapped, else this one ("Week of 18 Oct · 6 of 7 days", "This week · 3 of 5
   days so far"), over the range: 4 weeks at 7 or 30 days, 3 months at 3 months, a year at All time (the page reads a
   year of items for it). The header's range is the page's one range, as on every Insights page: the chart's own 4 weeks |
   3 months | Year said the same thing a second way (Nov 28 2026); a short history's first empty slot is named by its week's first day (ACT-41). Then "When you revise": the 24 hours as bars once timed revisions fall on 3 days (ACT-31), the
@@ -1787,7 +1790,14 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   since 19 November", as the other ranges count, with no month beside it; the month beside the week counts from the
   account's first day when it began in that month ("5 of the last 7 days · 10 of 12 since 8 November"). Consistency's
   minutes by hour show once timed revisions or reads fall on 3 days of the range (one session's hour says nothing about
-  when they revise). Memorization's month bars show once a month among them has a page memorized; until then the figure
+  when they revise). Nor are the days before the first revision missed (Nov 29 2026: an account made on 1 March and first
+  revised on 9 March had eight days in a row marked "One day missed", and "187 of 248 days"): Gaps and Consistency count
+  from the first day with a page revised, as they count from the account's first day otherwise, in every figure, chart,
+  pattern and comparison, and say so by its date whenever the range is longer, All time too ("since 9 March"; the range
+  chip and the other sections keep the account's first day). Where a read counts as well (Consistency in the store app,
+  and Reading on its page) it is the first day with either. With nothing on record yet, today. When the items read don't
+  reach back to the account's first day and something older is on record, or may be, it is the account's first day.
+  Memorization's month bars show once a month among them has a page memorized; until then the figure
   alone. Gaps says "No gaps yet" and draws nothing (ACT-28).
 
 - **ACT-23.** Insights answer a tap: a day's circle (or a day of the weeks grid) opens that day, a missed one
@@ -2226,6 +2236,25 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   one offered. A tap asks "What does al-Sa'di say?" in the conversation and shows that book's answer at once, from that
   book alone, its words under it; it isn't counted again. A book that says nothing either is never offered, and with
   none, there is no offer.
+
+- **REVO-48.** (Revisely Dev) Revo's answers from the tafsir have a switch of their own on the server,
+  `config/app.revoTafsirOff` (`functions/scripts/set-app-config.js --revo-tafsir off|on`), with no update and no deploy:
+  on unless it is set. Off, a question about the Qur'an (REVO-44), from wherever it is asked and on any version of the
+  app, is answered "Tafsir answers are off for now." and nothing from a book: no model is asked for an answer, another
+  book's view already found isn't shown (REVO-47), and it isn't counted. The functions apply it within a minute. Once the
+  phone has read it (as REVO-37), the R at a page's foot and Ask Revo (REVO-45), the greeting's offer (REVO-46),
+  Settings' In the mushaf and Tafsir rows and What's new's cards about them are hidden, with no restart, and come back
+  the same way. Everything else of Revo works, in the same conversation too, unless the books had answered
+  in it: what is asked next there gets the sentence, never Revo's own words. Answers already given stay.
+
+- **REVO-49.** (Revisely Dev) Revo states no ruling (fiqh) in its own words, kept in code as well as in its prompt (Nov 30
+  2026: told to give none, it turned al-Sa'di's on al-Ma'idah 34 round). Every sentence of an answer from the tafsir (and
+  of another book's view, REVO-47) that says what is allowed, forbidden, owed, obligatory, lifted or punished is left out,
+  also while the answer is being written; on ayat whose passage speaks of law, the sentences around it are judged more
+  strictly. The book's words stay under the answer, with no English of Revo's where that states a ruling, and one line
+  says these ayat touch on rulings and a qualified teacher is the one to ask. An answer with nothing else left is that
+  line and the book's words. Sentences are judged by their words alone: some that state no ruling are left out too, and
+  the handbook says what it can't catch.
 
 - **REVO-46.** (Revisely Dev) While today isn't done, Revo's greeting from Home ends by offering the tafsir of the next
   page to revise ("Want what the tafsir says about Al-Hashr, 4th page before you go on?"), and its first starter, "What

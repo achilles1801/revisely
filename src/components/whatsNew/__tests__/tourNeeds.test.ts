@@ -27,6 +27,12 @@ describe("the tour's slides and their features", () => {
     expect(shown.map((c) => c.id)).toEqual(NEXT_RELEASE!.cards.map((c) => c.id));
   });
 
+  it('[REVO-48] answers from the tafsir switched off: the two slides about them drop out, Revo’s other one stays', () => {
+    const ids = (tafsirOn: boolean) => cardsFor(NEXT_RELEASE!, (n) => needOpen(n, tester, 'testers', tafsirOn)).map((c) => c.id);
+    expect(ids(true).filter((id) => !ids(false).includes(id))).toEqual(['ask', 'books']);
+    expect(ids(false)).toContain('schedule');
+  });
+
   it('the store app: none until each feature is released', () => {
     mockDev = false;
     const shown = cardsFor(NEXT_RELEASE!, (n) => needOpen(n, { previewTester: false }, 'everyone'));
