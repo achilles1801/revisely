@@ -349,10 +349,14 @@ export function ReciteBar({
   const noteWidths = noteWords.map((w) => widths[`note|${w}`]);
   // Beside the time, the line's words are whole; a word wider than its room would be broken in two.
   const noteTooWide = noteWords.length > 0 && noteWidths.every((w) => w != null) && room.middle > 0 && room.time > 0 && !noteFitsBeside(room.middle, room.time, Math.max(...(noteWidths as number[])));
+  // The status ("Paused", "Listening…") beside the time, where nothing else is: the time steps aside when it doesn't fit.
+  const statusOnly = !undo && !noteNow && resultText == null && shownWords.length === 0;
+  const statusTooWide =
+    statusOnly && room.middle > 0 && room.time > 0 && (widths[`statusWide|${shownStatus}`] ?? 0) > room.middle - room.time - MIDDLE_GAP;
   const aside =
     resultText != null
       ? drawn.text === resultText && room.middle > 0 && room.time > 0 && room.middle - room.time - MIDDLE_GAP < drawn.width
-      : clockAside(room.middle, room.time) || noteTooWide;
+      : clockAside(room.middle, room.time) || noteTooWide || statusTooWide;
   // There, one word fits: the one said last, smaller if it takes that to be whole. In two words' place the first would
   // show and the newest be cut off.
   const drawnWords = aside ? shownWords.slice(-1) : shownWords;
@@ -470,6 +474,7 @@ export function ReciteBar({
           </>
         ) : (
           <>
+            <Measure text={shownStatus} style={typeV2.meta} maxScale={1.2} onWidth={drawnWidth('statusWide')} testID="recite-measure-status-wide" />
             {aside ? <Measure text={shownStatus} style={typeV2.meta} maxScale={1} onWidth={drawnWidth('status')} testID="recite-measure-status" /> : null}
             <Text style={[typeV2.meta, { color: palette.secondary }, statusSize ? { fontSize: statusSize } : null]} numberOfLines={1} maxFontSizeMultiplier={aside ? 1 : 1.2} testID="recite-status">
               {shownStatus}

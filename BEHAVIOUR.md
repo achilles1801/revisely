@@ -1159,9 +1159,9 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   place too, and no word of it is broken in two there. Words too long for their place are cut at their end, with "…",
   never at their start (Android, before). Nothing in the bar is drawn over anything else: a finished take's result has the
   time's place too when both don't fit, and Undo is the button alone unless at least the first word of what it undoes
-  fits beside it (its VoiceOver label says both). Where the amber line's first words don't fit beside the time, whole, the
-  time steps aside for them too (a Pro Max at the largest text), and a label that fits nowhere else (Undo alone, "Paused")
-  is drawn smaller rather than cut. Where a word fits today (a Pro Max, a Pixel) nothing changes: the time
+  fits beside it (its VoiceOver label says both). Where the amber line's first words, or the status ("Paused", in Arabic
+  too), don't fit beside the time, whole, the time steps aside for them too (a Pro Max at the largest text), and a label
+  that fits nowhere else (Undo alone, "Paused") is drawn smaller rather than cut. Where a word fits today (a Pro Max, a Pixel) nothing changes: the time
   and the last two words. VoiceOver reads the time and both words either way. (Majd, Nov 14 2026: the words "inside the
   bar"; before Nov 29 2026 an SE showed a stray dot of them.)
 

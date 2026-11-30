@@ -368,6 +368,22 @@ describe('[RECITE-34] [RECITE-31] at the largest text', () => {
     expect((wide * size) / 13).toBeLessThanOrEqual(NARROW_360 + 0.01);
   });
 
+  it('the status beside the time: the time steps aside where they don’t both fit (Arabic “Paused” on a Pro Max at the largest text)', () => {
+    render(bar({ paused: true }));
+    laidOut(PRO_MAX, 49);
+    expect(clockShown()).toBe(true);
+    // "متوقف مؤقتًا" is 77 pt at 1.2× (run 46334189760); the clock leaves 55.
+    layout('recite-measure-status-wide', 77);
+    expect(clockShown()).toBe(false);
+  });
+
+  it('where both fit the status and the time stay together, as in English on a Pro Max at the largest text', () => {
+    render(bar({ paused: true }));
+    laidOut(PRO_MAX, 49);
+    layout('recite-measure-status-wide', meta('Paused'));
+    expect(clockShown()).toBe(true);
+  });
+
   it('a label never goes under its least size, and one that fits keeps its own', () => {
     expect(fitSize(100, 40, 14, 9)).toBe(14);
     expect(fitSize(5, 40, 14, 9)).toBe(9);
