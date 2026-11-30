@@ -185,6 +185,13 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
     them again when the request's model, thinking or system prompt changes; `revo-tafsir.json` is Ibn Kathir alone, the
     books everyone starts with); `replies.<kind>` on an account sets one kind's reply, and `replies['revo-tafsir:<book>']`
     the reply to a request whose first document is that book's.
+  - **Switching it off** (REVO-48, Nov 30 2026): `config/app.revoTafsirOff: true` (from `functions/`, with that project's
+    credentials: `node scripts/set-app-config.js --revo-tafsir off`, and `on` to clear it; `--show` says which). Unset is on. The
+    functions read it with `revo` (`revoConfig`, at most once a minute) at the top of `answerFromTafsir`, before anything a book
+    says could be shown, so it stops every version of the app; the phone reads it with `revo` (`lib/revo/release`,
+    `useRevoTafsirOn`) and only hides what asks. A question typed in Revo still takes the step that finds its ayat (one
+    small Haiku call): that is how it gets the sentence and not Revo's own guess. All of Revo off is `--revo off` (REVO-37).
+    It has been built, not used: nobody has set it.
   - **The books chosen** (REVO-47; Majd, Nov 27 2026: "pick which tafsir they want with ibn kathir as the default for
     everyone", then "any of the tafsir options or all of them", and the backup "if it exists"). coachSettings
     `tafsirBooks` (written by `revoSetOptions`, any of the four, at least one; `chosenBooks` in `tafsir/books.ts` reads it,

@@ -92,6 +92,8 @@ export const MESSAGES = {
   noAnswer: 'Revo couldn’t answer that. Try again.',
   /** An answer from the tafsir that had no source and wasn't short (never shown), or nothing to answer from. */
   notInBooks: (books: string) => `I couldn’t find that in ${books} on these ayat.`,
+  /** Answers from the tafsir are switched off (REVO-48), in the app's language. */
+  tafsirOff: (english: boolean) => (english ? 'Tafsir answers are off for now.' : 'إجابات التفسير متوقفة حاليًا.'),
 } as const;
 
 export type ReserveResult = { ok: true; count: number } | { ok: false; reason: 'daily' | 'behind' };
@@ -99,6 +101,8 @@ export type ReserveResult = { ok: true; count: number } | { ok: false; reason: '
 export interface RevoStore {
   /** config/app.revo: who has Revo (REVO-37). Left out (an older store), 'testers'. */
   release?(): Promise<RevoRelease>;
+  /** config/app.revoTafsirOff: Revo's answers from the tafsir are off (REVO-48). Left out (an older store), they're on. */
+  tafsirOff?(): Promise<boolean>;
   isPreviewTester(uid: string): Promise<boolean>;
   /**
    * users/{uid}.smartTrackingEnabled, as the app reads it: off unless turned on (REVO-36). Left out
@@ -431,13 +435,17 @@ interface TafsirAsk {
   books: TafsirBook[];
   /** The offer of another book's view, taken: answered from that book alone. */
   fromBook: TafsirBook | null;
+  /** Answers from the tafsir are switched off (REVO-48). */
+  off: boolean;
 }
 
 /** The conversation so far as question and answer pairs, text only. */
 function turnsOf(history: readonly StoredMessage[]): TafsirTurn[] {
   const out: TafsirTurn[] = [];
   for (let i = 0; i < history.length - 1; i++) {
-    if (history[i].role === 'user' && history[i + 1].role === 'revo') out.push({ question: history[i].text, answer: history[i + 1].text });
+    // "Tafsir answers are off" was never an answer: once they are back, the question isn't asked again with it (REVO-48).
+    const off = history[i + 1].text === MESSAGES.tafsirOff(true) || history[i + 1].text === MESSAGES.tafsirOff(false);
+    if (history[i].role === 'user' && history[i + 1].role === 'revo' && !off) out.push({ question: history[i].text, answer: history[i + 1].text });
   }
   return out;
 }
@@ -449,6 +457,12 @@ function turnsOf(history: readonly StoredMessage[]): TafsirTurn[] {
  */
 async function answerFromTafsir(deps: RevoDeps, a: TafsirAsk): Promise<RevoAskResult> {
   const used = a.usage && a.usage.day === a.day ? a.usage.count : 0;
+  // Switched off (REVO-48): one sentence, before anything a book says could be shown (an offer's kept answer and one written
+  // ahead too). Nothing is asked of the model, and it isn't counted.
+  if (a.off) {
+    deps.log({ event: 'answer', attach: 'tafsir-off' });
+    return saveTafsirTurn(deps, a, { text: MESSAGES.tafsirOff(a.english), sources: [] }, Math.max(0, REVO_DAILY_QUESTIONS - used), null, false);
+  }
   // The offer taken (REVO-47): the answer found with the question, at once, and not counted again.
   if (a.fromBook) {
     const offered = [...a.history].reverse().find((m) => m.role === 'revo');
@@ -537,21 +551,26 @@ async function saveTafsirTurn(
   answer: TafsirAnswer,
   remainingToday: number,
   backup: (TafsirAnswer & { book: TafsirBook }) | null = null,
+  /** Whether the conversation, and these two messages, are kept as about these ayat, so what is asked next is about them too. */
+  about = true,
 ): Promise<RevoAskResult> {
   const atReply = Math.max(deps.now().getTime(), a.atAsk + 1);
   const id = a.chat?.id ?? deps.store.newId();
   const title = a.chat?.title ?? a.question.slice(0, 60).trimEnd();
   const q = userMessage(deps.store.newId(), a.uid, a.atAsk, a.question, a.attached);
-  q.quran = a.scope;
-  const r: StoredMessage = { id: deps.store.newId(), uid: a.uid, role: 'revo', text: answer.text, at: atReply, quran: a.scope };
+  const r: StoredMessage = { id: deps.store.newId(), uid: a.uid, role: 'revo', text: answer.text, at: atReply };
+  if (about) {
+    q.quran = a.scope;
+    r.quran = a.scope;
+  }
   if (answer.sources.length) r.sources = answer.sources;
   if (backup) {
     r.offer = backup.book;
     r.backup = backup;
   }
   const saved: RevoChat = a.chat
-    ? { ...a.chat, updatedAt: atReply, turns: a.chat.turns + 1, quran: a.scope }
-    : { id, kind: 'chat', title, day: a.day, createdAt: a.atAsk, updatedAt: atReply, turns: 1, quran: a.scope };
+    ? { ...a.chat, updatedAt: atReply, turns: a.chat.turns + 1, ...(about ? { quran: a.scope } : {}) }
+    : { id, kind: 'chat', title, day: a.day, createdAt: a.atAsk, updatedAt: atReply, turns: 1, ...(about ? { quran: a.scope } : {}) };
   await deps.store.saveTurn(a.uid, saved, [q, r]);
   deps.log({ event: 'saved', attach: 'tafsir', history: a.history.length, memory: a.memory.length, remembered: 0 });
   return {
@@ -610,7 +629,10 @@ export async function handleRevoAsk(auth: { uid: string } | undefined, data: unk
   // A question about the Qur'an is answered from the tafsir (Revisely Dev): the ayat the app sent (the mushaf), the
   // conversation's, or the ones a small Haiku step finds in a question asked anywhere else.
   if (deps.tafsirPages && context.app === 'dev') {
+    const off = (await deps.store.tafsirOff?.()) === true;
     let scope: QuranScope | null = quran ?? chat?.quran ?? null;
+    // Switched off (REVO-48), a question after an answer from the books ("And then?") isn't left to Revo's own words either.
+    if (!scope && off) scope = [...history].reverse().find((m) => m.quran)?.quran ?? null;
     if (!scope && attached.length === 0) scope = await locate(deps, question);
     if (scope) {
       return answerFromTafsir(deps, {
@@ -627,6 +649,7 @@ export async function handleRevoAsk(auth: { uid: string } | undefined, data: unk
         attached,
         books: settings.tafsirBooks ?? ['ibnKathir'],
         fromBook,
+        off,
       });
     }
   }

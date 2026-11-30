@@ -2226,6 +2226,16 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   book alone, its words under it; it isn't counted again. A book that says nothing either is never offered, and with
   none, there is no offer.
 
+- **REVO-48.** (Revisely Dev) Revo's answers from the tafsir have a switch of their own on the server,
+  `config/app.revoTafsirOff` (`functions/scripts/set-app-config.js --revo-tafsir off|on`), with no update and no deploy:
+  on unless it is set. Off, a question about the Qur'an (REVO-44), from wherever it is asked and on any version of the
+  app, is answered "Tafsir answers are off for now." and nothing from a book: no model is asked for an answer, another
+  book's view already found isn't shown (REVO-47), and it isn't counted. The functions apply it within a minute. Once the
+  phone has read it (as REVO-37), the R at a page's foot and Ask Revo (REVO-45), the greeting's offer (REVO-46),
+  Settings' In the mushaf and Tafsir rows and What's new's cards about them are hidden, with no restart, and come back
+  the same way. Everything else of Revo works, in the same conversation too, unless the books had answered
+  in it: what is asked next there gets the sentence, never Revo's own words. Answers already given stay.
+
 - **REVO-46.** (Revisely Dev) While today isn't done, Revo's greeting from Home ends by offering the tafsir of the next
   page to revise ("Want what the tafsir says about Al-Hashr, 4th page before you go on?"), and its first starter, "What
   does the tafsir say?", asks about that page: answered from the tafsir (REVO-44), and counted as a question. During

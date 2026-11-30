@@ -18,6 +18,14 @@ export function revoReleaseOf(value: unknown): RevoRelease {
   return value === 'everyone' || value === 'off' ? value : 'testers';
 }
 
+/**
+ * Whether Revo's answers from the tafsir are switched off (REVO-48): config/app.revoTafsirOff is exactly true. Unset, or anything
+ * else, they are on. Set it with functions/scripts/set-app-config.js --revo-tafsir <on|off>; nothing to deploy or update.
+ */
+export function tafsirOffOf(value: unknown): boolean {
+  return value === true;
+}
+
 /** Whether an account may use Revo under a release. */
 export function revoAllowed(release: RevoRelease, tester: boolean): boolean {
   return release === 'everyone' || (release === 'testers' && tester);

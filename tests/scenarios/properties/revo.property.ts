@@ -24,7 +24,9 @@ import { parseReply } from '../../../functions/src/revo/reply';
 import { REVO_SCREENS, type CachedAnswer, type RevoChat, type RevoContext, type RevoMemoryItem, type RevoPattern, type RevoSettings, type StoredMessage } from '../../../functions/src/revo/types';
 import { validateAttachment, validateContext } from '../../../functions/src/revo/validate';
 import { revoSettingsOf } from '../../../functions/src/revo/settings';
-import { type RevoRelease, revoAllowed, revoReleaseOf } from '../../../functions/src/revo/release';
+import { type RevoRelease, revoAllowed, revoReleaseOf, tafsirOffOf } from '../../../functions/src/revo/release';
+import { asTafsirPage } from '../../../functions/src/revo/tafsir/pages';
+import page379 from '../../../functions/test-recordings/tafsir/p379.json';
 
 const usage = { input_tokens: 2000, output_tokens: 200, cache_read_input_tokens: 1800 };
 const NOW = new Date('2026-11-06T18:00:00Z');
@@ -237,6 +239,123 @@ describe('who has Revo: the release switch (REVO-37)', () => {
       expect(await handleSetOptions(U, {}, deps(later, m.call))).toMatchObject({ optIn: false });
       await expect(handleSetOptions(undefined, { optIn: false }, deps(later, m.call))).rejects.toMatchObject({ code: 'unauthenticated' });
     }
+  });
+});
+
+describe('the switch for answers from the tafsir alone (REVO-48)', () => {
+  const OFF = 'Tafsir answers are off for now.';
+  const OFF_AR = 'إجابات التفسير متوقفة حاليًا.';
+  const quran = { from: [27, 23], to: [27, 35] };
+  const question = 'Why did she send a gift instead of answering?';
+  const dev = (over: Record<string, unknown> = {}) => ask({ question, context: { ...context(), app: 'dev' }, ...over });
+  /** The model: the step that finds the ayat says An-Naml 23–35; an answer quotes the first book sent. */
+  function tafsirModel() {
+    const kinds: string[] = [];
+    const sent: MessagesRequest[] = [];
+    const call = async (r: MessagesRequest) => {
+      const system = r.system.map((s) => s.text).join('\n');
+      const locating = system.startsWith("You find where in the Qur'an");
+      kinds.push(locating ? 'locate' : Array.isArray(r.messages[0].content) ? 'tafsir' : 'ask');
+      sent.push(r);
+      const text = locating ? '{"about_quran":true,"ayat":[{"surah":27,"from":23,"to":35}]}' : json({});
+      const content = [{ type: 'text', text: 'Ibn Kathir says why.', citations: [{ type: 'char_location', cited_text: '', document_index: 0, start_char_index: 0, end_char_index: 40 }] }];
+      return { text, content, usage, attempts: 1 };
+    };
+    return { kinds, sent, call };
+  }
+  const page = asTafsirPage(page379, 379);
+  const answered = { text: 'A book says this.', sources: [{ book: 'ibnKathir', ref: 'An-Naml 23–35', text: 'A book says this.', passage: 'A book says this.', claim: 'It says this.' }] };
+  const on = (off: boolean | undefined, opts: Parameters<typeof fakeStore>[0] = {}) => {
+    const f = fakeStore(opts);
+    const m = tafsirModel();
+    const store: RevoStore = { ...f.store, ...(off === undefined ? {} : { tafsirOff: async () => off }) };
+    const d = { ...deps(store, m.call as unknown as Call), tafsirPages: async () => page, tafsirAhead: async () => answered as never };
+    return { ...f, ...m, d, run: (over: Record<string, unknown> = {}) => handleRevoAsk(U, dev(over), d as never) };
+  };
+
+  it('[REVO-48] on unless the config says exactly true; a store from before the switch is on', async () => {
+    for (const v of [undefined, null, false, 'off', 'true', 1, {}]) expect(tafsirOffOf(v)).toBe(false);
+    expect(tafsirOffOf(true)).toBe(true);
+    for (const off of [undefined, false]) {
+      const t = on(off);
+      const r = await t.run({ quran });
+      expect(r.reply.sources?.map((s) => s.book)).toEqual(['ibnKathir']);
+      expect(t.kinds).toEqual(['tafsir']);
+      expect(t.usage()?.count).toBe(1);
+    }
+  });
+
+  it('[REVO-48] off: asked from the mushaf (the first starter too), typed anywhere, or next in a conversation about the Qur’an, one sentence; nothing asked of the model but where the question is, nothing counted or quoted', async () => {
+    // From the mushaf: the page, then its first starter, which could have had an answer written ahead.
+    for (const q of [question, 'What’s happening here?']) {
+      const t = on(true);
+      const r = await t.run({ quran, question: q });
+      expect(r.reply).toMatchObject({ role: 'revo', text: OFF });
+      expect(r.reply.sources).toBeUndefined();
+      expect(r.reply.offer).toBeUndefined();
+      expect(r.remainingToday).toBe(REVO_DAILY_QUESTIONS);
+      expect(t.kinds).toEqual([]);
+      expect(t.usage()).toBeUndefined();
+    }
+    // Typed in Revo.
+    const typed = on(true);
+    const r = await typed.run();
+    expect(r.reply.text).toBe(OFF);
+    expect(typed.kinds).toEqual(['locate']);
+    // A conversation about the Qur'an from before it was switched off.
+    const before = on(false);
+    const first = await before.run({ quran });
+    const d = { ...before.d, store: { ...before.d.store, tafsirOff: async () => true } };
+    const next = await handleRevoAsk(U, dev({ chatId: first.chatId, question: 'And then?' }), d as never);
+    expect(next.reply.text).toBe(OFF);
+    expect(next.reply.sources).toBeUndefined();
+    expect(before.kinds).toEqual(['tafsir']);
+    expect(before.usage()?.count).toBe(1);
+    expect(next.remainingToday).toBe(REVO_DAILY_QUESTIONS - 1);
+  });
+
+  it('[REVO-48] [REVO-47] off: another book’s view found before it was switched off isn’t shown, though it was kept', async () => {
+    const t = on(true);
+    const chat: RevoChat = { id: 'c', kind: 'chat', title: 'Gift', day: DAY, createdAt: 1, updatedAt: 2, turns: 1, quran: { from: [27, 23], to: [27, 35] } };
+    await t.d.store.saveTurn('u', chat, [
+      { id: 'q', uid: 'u', role: 'user', text: question, at: 1 },
+      { id: 'r', uid: 'u', role: 'revo', text: 'I couldn’t find that in Ibn Kathir on these ayat.', at: 2, offer: 'saadi', backup: { ...answered, book: 'saadi' } } as unknown as StoredMessage,
+    ]);
+    const r = await t.run({ chatId: 'c', question: 'What does al-Sa’di say?', tafsirBook: 'saadi' });
+    expect(r.reply.text).toBe(OFF);
+    expect(r.reply.sources).toBeUndefined();
+    expect(t.kinds).toEqual([]);
+  });
+
+  it('[REVO-48] off: in the Arabic app the sentence is Arabic, and a day out of questions gets it too', async () => {
+    const arabic = on(true);
+    expect((await arabic.run({ quran, context: { ...context(), app: 'dev', language: 'ar' } })).reply.text).toBe(OFF_AR);
+    const full = on(true);
+    for (let i = 0; i < REVO_DAILY_QUESTIONS; i++) await full.d.store.reserveQuestion('u', DAY, REVO_DAILY_QUESTIONS);
+    expect(await full.run({ quran })).toMatchObject({ reply: { text: OFF }, remainingToday: 0 });
+    expect(full.usage()?.count).toBe(REVO_DAILY_QUESTIONS);
+  });
+
+  it('[REVO-48] off: everything else of Revo answers, also next in the conversation that got the sentence; on again, that one answers from the books, and the sentence isn’t sent to the model as an answer', async () => {
+    const t = on(true);
+    const first = await t.run();
+    expect(first.reply.text).toBe(OFF);
+    // Not kept as a conversation about the Qur'an: what is asked next is about what it is about.
+    expect(t.chats().get(first.chatId)?.quran).toBeUndefined();
+    const other = { ...t.d, call: async (r: MessagesRequest) => ({ ...(await t.call(r)), text: r.system[0].text.startsWith('You find') ? '{"about_quran":false,"ayat":[]}' : json({}) }) };
+    const week = await handleRevoAsk(U, dev({ chatId: first.chatId, question: 'How was my week?' }), other as never);
+    expect(week.reply.text).toBe('Revise them first tomorrow.');
+    expect(t.kinds).toEqual(['locate', 'locate', 'ask']);
+    expect(t.usage()?.count).toBe(1);
+
+    const back = { ...t.d, store: { ...t.d.store, tafsirOff: async () => false } };
+    const again = await handleRevoAsk(U, dev({ chatId: first.chatId, quran }), back as never);
+    expect(again.reply.sources?.length).toBe(1);
+    expect(JSON.stringify(t.sent.at(-1)!.messages)).not.toContain(OFF);
+    // The store app was never answered from the tafsir: it is asked as always, on or off.
+    const store = on(true);
+    await handleRevoAsk(U, ask({ question, context: context() }), store.d as never);
+    expect(store.kinds).toEqual(['ask']);
   });
 });
 

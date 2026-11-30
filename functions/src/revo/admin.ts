@@ -2,7 +2,7 @@
  * Revo's Firestore store (firebase-admin). Only these functions write Revo's documents; the
  * rules let the owner read them and change only a few fields (firestore.rules).
  *   users/{uid}.previewTester                      read: the tester gate
- *   config/app.revo                                read: who has Revo (release.ts, REVO-37), at most once a minute
+ *   config/app.revo, .revoTafsirOff                read: who has Revo (release.ts, REVO-37), and whether its answers from the tafsir are off (REVO-48), at most once a minute
  *   config/coach, coachLedgerDay/{day}             read: the daily cap and the day's spend (REVO-4)
  *   users/{uid}.smartTrackingEnabled               read: whether Revo speaks of ratings (REVO-36)
  *   coachSettings/{uid}                            revoOn (Revo's own switch, settings.ts), memoryOn, mushafOn, tafsirBooks; optIn is the Ask coach's
@@ -16,21 +16,26 @@
 import { FieldValue, Firestore } from 'firebase-admin/firestore';
 import { adminCoachStore, coachCaps, spentOn } from '../coach/admin';
 import type { RevoStore } from './handler';
-import { RevoRelease, revoReleaseOf } from './release';
+import { RevoRelease, revoReleaseOf, tafsirOffOf } from './release';
 import { REVO_ON, revoSettingsOf } from './settings';
 import type { CachedAnswer, RevoChat, RevoMemoryItem, StoredMessage } from './types';
 
 const chatsOf = (db: Firestore, uid: string) => db.collection(`users/${uid}/revoChats`);
 
-/** How long a read of config/app's release is used before reading it again (a change applies within this). */
-const RELEASE_CACHE_MS = 60_000;
-let releaseCache: { value: RevoRelease; until: number } | null = null;
+/** How long a read of config/app is used before reading it again (a change applies within this). */
+const CONFIG_CACHE_MS = 60_000;
+interface RevoConfig {
+  release: RevoRelease;
+  tafsirOff: boolean;
+}
+let configCache: { value: RevoConfig; until: number } | null = null;
 
-/** config/app.revo, read at most once a minute (every call in the emulator, where tests flip it). */
-export async function revoRelease(db: Firestore): Promise<RevoRelease> {
-  if (releaseCache && Date.now() < releaseCache.until) return releaseCache.value;
-  const value = revoReleaseOf((await db.doc('config/app').get()).get('revo'));
-  if (process.env.FUNCTIONS_EMULATOR !== 'true') releaseCache = { value, until: Date.now() + RELEASE_CACHE_MS };
+/** config/app's `revo` and `revoTafsirOff`, read at most once a minute (every call in the emulator, where tests flip them). */
+async function revoConfig(db: Firestore): Promise<RevoConfig> {
+  if (configCache && Date.now() < configCache.until) return configCache.value;
+  const snap = await db.doc('config/app').get();
+  const value = { release: revoReleaseOf(snap.get('revo')), tafsirOff: tafsirOffOf(snap.get('revoTafsirOff')) };
+  if (process.env.FUNCTIONS_EMULATOR !== 'true') configCache = { value, until: Date.now() + CONFIG_CACHE_MS };
   return value;
 }
 const memoryOf = (db: Firestore, uid: string) => db.collection(`users/${uid}/revoMemory`);
@@ -103,7 +108,8 @@ export function adminRevoStore(db: Firestore): RevoStore {
   const messagesOf = (uid: string, chatId: string) => chatsOf(db, uid).doc(chatId).collection('messages');
 
   return {
-    release: () => revoRelease(db),
+    release: async () => (await revoConfig(db)).release,
+    tafsirOff: async () => (await revoConfig(db)).tafsirOff,
     async isPreviewTester(uid) {
       const snap = await db.doc(`users/${uid}`).get();
       return snap.exists && snap.get('previewTester') === true;
