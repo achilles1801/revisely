@@ -53,7 +53,8 @@ export const home: NonNullable<ArStrings['home']> = {
     minutesOf_other: '{{done}} من {{n}} دقيقة اليوم',
     onBreak: 'في استراحة',
     imBack: 'عدت',
-    withStreak: '{{said}} ·\u00a0{{streak}}',
+    // A comma: beside an Arabic-Indic number the dot reads as a zero ("· ٤" as ٤٠).
+    withStreak: '{{said}}، {{streak}}',
     inARow_zero: 'بلا أيام متتالية',
     inARow_one: 'يوم واحد',
     inARow_two: 'يومان متتاليان',

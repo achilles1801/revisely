@@ -20,10 +20,10 @@ export function useLatestEntries(): LatestEntries | undefined {
   return useMemo(() => {
     if (!on || !uid) return undefined;
     const items = year?.items ?? [];
-    // Today's own copy has what the server took since the year was read.
+    // Today's own copy has what the server took since the year was read: last, so it is the one taken for today.
     const todays = kept ? withChanges(kept, pendingEntries(uid), today, uid).items : null;
     return {
-      items: todays ? [...items.filter((i) => i.day !== today), ...todays] : items,
+      items: todays ? [...items, ...todays] : items,
       dayOf: (iso) => getRevisionDayForUser(user, new Date(iso)),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,11 +1,12 @@
 // "Set a memorizing goal" under Home's ring (HOME-12, Revisely Dev): for an account that never had a goal, until one is set or the
 // line is dismissed. Its sheet and what it says are drawn by Home; with no line and nothing to say there is none of it.
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useMemorizing } from '../../hooks/useMemorizing';
+import { loadMemorizingYear } from '../../hooks/useMemorizingYear';
 import { t } from '../../i18n';
 import { goalWords, type MemorizingGoal, type Weekday } from '../../lib/memorizing/goal';
 import { DISMISSED, isDismissed, offeredOnHome, withGoal, type MemorizingKept } from '../../lib/memorizing/prefs';
@@ -45,6 +46,12 @@ export function useHomeGoal(today: string, bottomInset: number) {
   // As it is kept when Undo is tapped: a goal set meanwhile (another phone, Memorization's page) stays.
   const latest = useRef(kept);
   latest.current = kept;
+  // Read while they choose, so the place Home first shows is after their latest entry: without the year it goes by the pages' dates,
+  // and changed to another surah a moment after Save. Not before: nothing is read for someone who only sees the line.
+  const choosing = offered && sheet === 'open';
+  useEffect(() => {
+    if (choosing) loadMemorizingYear(today).catch((err) => logger.log('[memorizing] the year was not read', err));
+  }, [choosing, today]);
   const put = (next: MemorizingKept | null, then: () => void) => {
     save(next)
       .then(then)

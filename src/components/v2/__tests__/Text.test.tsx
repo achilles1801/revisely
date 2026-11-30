@@ -12,6 +12,8 @@ const WITH_IT = [
   'components/revo/RevoPages.tsx',
   'components/plan/Grouped.tsx',
   'components/activity/AddMemorizedSheet.tsx',
+  'components/v2/ActionSheet.tsx',
+  'components/revision/UndoToast.tsx',
   'components/activity/AddSheetParts.tsx',
   'components/activity/MemorizedPagePicker.tsx',
   'components/activity/MemorizedPreview.tsx',
@@ -29,7 +31,7 @@ it('[LANG-3] in English it is React Native’s own Text: the same component, so 
 
 it.each(WITH_IT)('[LANG-3] %s has it, and React Native’s Text nowhere', (file) => {
   const code = readFileSync(join(SRC, file), 'utf8');
-  expect(code).toMatch(/import \{ Text \} from '(\.\.\/v2|\.\.\/\.\.\/components\/v2)\/Text';/);
+  expect(code).toMatch(/import \{ Text \} from '(\.|\.\.\/v2|\.\.\/\.\.\/components\/v2)\/Text';/);
   const native = [...code.matchAll(/import \{([^}]*)\} from 'react-native';/g)].flatMap((m) => m[1].split(',').map((n) => n.trim()));
   expect(native).not.toContain('Text');
 });

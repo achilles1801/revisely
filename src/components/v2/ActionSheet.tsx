@@ -1,10 +1,11 @@
 import React, { useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { radiusV2, typeV2 } from '../../theme/v2';
 import { Sheet } from './Sheet';
 import { Tap } from './Tap';
+import { Text } from './Text';
 import { t } from '../../i18n';
 
 type IconName = keyof typeof Ionicons.glyphMap;

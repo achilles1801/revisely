@@ -222,7 +222,13 @@ describe('[MEM-18] the streak on Home', () => {
   });
   it('in Arabic, each number in its form', async () => {
     await i18n.changeLanguage('ar');
-    const ends = (days: number, waiting = false) => said({ streak: streak(days, waiting) }).split(' · ')[1];
+    // After a comma, not the dot: beside an Arabic-Indic number a dot reads as a zero ("· ٤" as ٤٠).
+    const ends = (days: number, waiting = false) => {
+      const words = said({ streak: streak(days, waiting) });
+      expect(words.startsWith('نصف صفحة اليوم، ')).toBe(true);
+      expect(words).not.toContain('·');
+      return words.slice('نصف صفحة اليوم، '.length);
+    };
     expect([ends(2), ends(3), ends(11)]).toEqual(['يومان متتاليان', '٣ أيام متتالية', '١١ يومًا متتاليًا']);
     expect([ends(1, true), ends(2, true)]).toEqual(['يوم واحد، بانتظار اليوم', 'يومان، بانتظار اليوم']);
   });

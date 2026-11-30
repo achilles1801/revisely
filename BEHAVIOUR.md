@@ -742,8 +742,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **HOME-12.** (Revisely Dev) An account that has never had a memorizing goal (MEM-17) has a quiet line last under Home's ring:
   "Set a memorizing goal", with a × beside it. (Majd, Nov 30 2026, looking for memorizing in Dev: "i don't see any of the new
   memorization flow".)
-  - A tap on its words opens the goal's sheet over Home. Once saved the line is gone, Home says the goal, and the inner ring is
-    there (HOME-11). It doesn't come back if the goal is taken away.
+  - A tap on its words opens the goal's sheet over Home, and only then is anything of memorizing read. Once saved the line is gone,
+    Home says the goal, and the inner ring is there (HOME-11). It doesn't come back if the goal is taken away.
   - × takes it off Home for good, on every phone the account is on, at once and offline too; a bar then says where a goal is set,
     with Undo, which puts the line back only while nothing else was kept meanwhile (a goal set on another phone stays). Home is then
     exactly as HOME-10 has it. Dismissed, the offer on a day (MEM-17) isn't made either; a goal can still be set from Memorization's
