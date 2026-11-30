@@ -212,6 +212,7 @@ const ENTRIES: [string, MemorizedEntry][] = [
   ['two', { id: 'b', day: '2026-11-02', pages: [562, 604], verses: [...ayahsOfPages([562]), 112001, 112002, 112003, 112004], minutes: 1440 }],
   ['many', { id: 'c', day: '2026-11-02', pages: Array.from({ length: 48 }, (_, i) => 2 + i) }],
 ];
+BOARD_PAGES.current = []; // no account here: never useApp
 function EditSheet() {
   const [entry, setEntry] = useState<MemorizedEntry | null>(null);
   return (
