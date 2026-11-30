@@ -10,7 +10,7 @@ import { spacing } from '../../theme/spacing';
 import { radius } from '../../theme/radius';
 import type { ReadingSession } from '../../types';
 import { Sheet } from '../v2/Sheet';
-import { formatDate, t } from '../../i18n';
+import { between, formatDate, t } from '../../i18n';
 
 /** Assign pages to a session: free-form ranges plus a one-tap suggestion. */
 export function ReadingPagesSheet({
@@ -44,7 +44,8 @@ export function ReadingPagesSheet({
   const body = session ? (
     <>
       <Text style={styles.meta}>
-        {formatDuration(session.durationSeconds)} ·{' '}
+        {formatDuration(session.durationSeconds)}
+        {between()}
         {formatDate(new Date(session.startedAt), {
           weekday: 'short',
           month: 'short',

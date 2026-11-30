@@ -10,7 +10,7 @@ import type { RecordingMeta } from '../recordings';
 import { dayFacts, type DayExtras, passageFacts, type Prepared } from './facts';
 import { juzOf, passageShort } from './words';
 import type { RevoAttachment, RevoInsight } from './types';
-import { t, formatDate, formatTime } from '../../i18n';
+import { between, t, formatDate, formatTime } from '../../i18n';
 
 /** At most this many pages in a pick of pages (Al-Baqarah has 48). */
 export const MAX_PICK_PAGES = 60;
@@ -41,7 +41,7 @@ export function surahAttachment(surah: number, prepared: Prepared): RevoAttachme
   const name = plainText(getSurah(surah) ? surahNameIn(surah) : t('common.surahN', { n: surah }));
   const pages = surahPages(surah);
   // Named by the surah itself ("Yusuf · Juz 12–13"): its first page may end the surah before.
-  return { kind: 'surah', label: name, surah, facts: passageFacts(pages, prepared, `${name} · ${plainText(juzOf(pages))}`) };
+  return { kind: 'surah', label: name, surah, facts: passageFacts(pages, prepared, `${name}${between()}${plainText(juzOf(pages))}`) };
 }
 
 export function juzAttachment(juz: number, prepared: Prepared): RevoAttachment {

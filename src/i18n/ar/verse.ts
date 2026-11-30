@@ -115,9 +115,9 @@ export const verse: NonNullable<ArStrings['verse']> = {
     withMushaf: 'على هذا الهاتف، مع المصحف دون اتصال',
     downloadsWithMushaf: 'تُنزَّل مع المصحف دون اتصال',
     downloading: 'جارٍ التنزيل… {{percent}}٪',
-    onPhone: 'على هذا الهاتف · {{size}}',
-    failed: 'تعذّر تنزيلها كاملة · {{suras}} من {{total}} سورة على هذا الهاتف',
-    partial: '{{suras}} من {{total}} سورة على هذا الهاتف · {{size}}',
+    onPhone: 'على هذا الهاتف، {{size}}',
+    failed: 'تعذّر تنزيلها كاملة، {{suras}} من {{total}} سورة على هذا الهاتف',
+    partial: '{{suras}} من {{total}} سورة على هذا الهاتف، {{size}}',
   },
   styles: {
     murattal: 'مرتّل',

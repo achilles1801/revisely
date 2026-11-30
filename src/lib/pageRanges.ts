@@ -4,7 +4,7 @@
 
 import { getJuzForPage, getJuzRange, getSurahsForPage } from './quranData';
 import { surahNameIn } from './passages';
-import { formatNumber, t } from '../i18n';
+import { between, formatNumber, t } from '../i18n';
 
 export interface PageRun {
   first: number;
@@ -55,7 +55,7 @@ export function describeSurahs(run: PageRun): string {
 /** Surahs for up to two runs, joined; beyond that, the first and last. */
 export function describeSurahRuns(runs: PageRun[]): string {
   if (runs.length === 0) return '';
-  if (runs.length <= 2) return runs.map(describeSurahs).join(' · ');
+  if (runs.length <= 2) return runs.map(describeSurahs).join(between());
   return describeSurahs({ first: runs[0].first, last: runs[runs.length - 1].last });
 }
 

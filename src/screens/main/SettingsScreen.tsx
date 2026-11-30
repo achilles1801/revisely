@@ -120,7 +120,7 @@ import { getRevisionDateForUser } from '../../lib/fajrBoundary';
 import { revisablePages } from '../../lib/memorizedAyahs';
 import { scheduleSummary } from '../../lib/scheduleSummary';
 import { ReciteCheckNotice } from '../../components/reciteCheck/ReciteCheckNotice';
-import { currentLanguage, dayMonth, t, formatDate, formatNumber } from '../../i18n';
+import { between, currentLanguage, dayMonth, t, formatDate, formatNumber } from '../../i18n';
 import { dateToLocalISODay } from '../../lib/schedulePlans';
 import {
   chooseLanguage,
@@ -376,7 +376,7 @@ export default function SettingsScreen() {
   const qiblaValue = prayerTimes.place
     ? [formatBearing(qiblaBearing(prayerTimes.place)), nearestCity(prayerTimes.place, bundledCities())?.name]
         .filter(Boolean)
-        .join(' · ')
+        .join(between())
     : undefined;
   const [readingSeconds, setReadingSeconds] = useState<number | null>(null);
   const [appSeconds, setAppSeconds] = useState<number | null>(null);
@@ -648,7 +648,7 @@ export default function SettingsScreen() {
   // What each page is set to, beside its name on the first level.
   const remindersOn = localUser.notificationsEnabled && !notificationsRefused;
   const prayerCity = prayerTimes.place ? nearestCity(prayerTimes.place, bundledCities())?.name : undefined;
-  const prayerValue = [methodLabel(prayerTimes.settings.method, true), prayerCity].filter(Boolean).join(' · '); // i18n-ignore (a list's separator)
+  const prayerValue = [methodLabel(prayerTimes.settings.method, true), prayerCity].filter(Boolean).join(between()); // i18n-ignore (a list's separator)
   // On this phone: the offline mushaf, the recordings and the speech model.
   const storedBytes =
     (mushaf.bytes ?? 0) + (recordings?.bytes ?? 0) + (speechModelShown && speechModel.status === 'ready' ? speechModel.bytes : 0);
@@ -657,7 +657,7 @@ export default function SettingsScreen() {
     themeMode === 'system' ? t('settings.appearance.system') : themeMode === 'dark' ? t('settings.appearance.dark') : t('settings.appearance.light');
   const appearanceValue = [themeLabel, ACCENT_LABELS[design.accent], ramadanShows ? t('settings.appearance.ramadanValue') : null]
     .filter(Boolean)
-    .join(' · '); // i18n-ignore (a list's separator)
+    .join(between()); // i18n-ignore (a list's separator)
   // Automatic's span, under the choice: "On from 25 January to 12 March".
   const ramadanSpan = (() => {
     const today = localDay(new Date());
@@ -1336,7 +1336,7 @@ export default function SettingsScreen() {
               label={t('settings.activity.recordings')}
               value={
                 recordings && recordings.count > 0
-                  ? `${formatNumber(recordings.count)} · ${formatBytes(recordings.bytes)}`
+                  ? `${formatNumber(recordings.count)}${between()}${formatBytes(recordings.bytes)}`
                   : t('settings.activity.none')
               }
               onPress={

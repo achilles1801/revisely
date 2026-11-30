@@ -25,7 +25,7 @@ import type { HistoryItem } from '../streakFromItems';
 import type { TodaySnapshot } from '../todaySnapshot';
 import type { RevoDayFacts, RevoPassageFacts, RevoPlanTally, RevoTimes } from './types';
 import { isRevisable } from '../memorizedAyahs';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { daysBetween } from '../dayKeys';
 
 // revo/openers imports daysBetween from here.
@@ -410,7 +410,7 @@ export function passagePreview(f: RevoPassageFacts): string {
   else parts.push(last30.minEach > 0 ? t('revo.preview.revisedTimes', { n: last30.minEach }) : t('revo.preview.partly'));
   if (f.weakSpots.length > 0) parts.push(t('revo.preview.weakSpots', { count: f.weakSpots.length }));
   if (f.memorized < f.pages) parts.push(t('revo.preview.memorizedOf', { n: f.memorized, total: f.pages }));
-  return parts.join(' · ');
+  return parts.join(between());
 }
 
 /** "12 of 20 pages · 25 min · includes 2 notes", "Nothing revised". */
@@ -423,5 +423,5 @@ export function dayPreview(f: RevoDayFacts): string {
   if (f.minutes) parts.push(t('revo.month.minutes', { n: f.minutes }));
   if (f.recordings?.count) parts.push(t('revo.preview.recordings', { count: f.recordings.count }));
   if (f.notes?.length) parts.push(t('revo.preview.includesNotes', { count: f.notes.length }));
-  return parts.join(' · ');
+  return parts.join(between());
 }

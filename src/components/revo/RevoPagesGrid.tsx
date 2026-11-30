@@ -14,7 +14,7 @@ import { typeV2 } from '../../theme/v2';
 import { strengthTone } from '../insights/strength';
 import { Tap } from '../v2/Tap';
 import type { AddKey } from '../../lib/revo/addSelection';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 
 const COLUMNS = 5;
 const MAX = 60;
@@ -141,7 +141,7 @@ export function RevoPagesGrid({
         <View style={[styles.summary, { borderTopColor: palette.separator }]} testID="revo-add-pages-summary">
           <View style={styles.summaryText}>
             <Text style={[styles.summaryName, { color: palette.text }]}>{plainText(describePassage(chosenPages))}</Text>
-            <Text style={[typeV2.meta, { color: palette.secondary }]}>{`${plainText(pagesNote(chosenPages))} · ${passagePreview(facts)}`}</Text>
+            <Text style={[typeV2.meta, { color: palette.secondary }]}>{`${plainText(pagesNote(chosenPages))}${between()}${passagePreview(facts)}`}</Text>
           </View>
           <Tap
             onPress={() => !added && canAdd && onAdd(key)}

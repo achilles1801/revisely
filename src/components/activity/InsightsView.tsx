@@ -107,7 +107,7 @@ import {
   weeksGrid,
   type InsightsRange,
 } from '../../lib/insightsRange';
-import { t, weekdayLetters, formatNumeral, formatPercentage, formatNumber, formatDate, formatDay } from '../../i18n';
+import { between, t, weekdayLetters, formatNumeral, formatPercentage, formatNumber, formatDate, formatDay } from '../../i18n';
 import { chevron, forwardIcon } from '../../i18n/direction';
 import { shrinkToFit } from '../v2/shrinkToFit';
 
@@ -1154,7 +1154,7 @@ function Consistency({
     span.all || inRange.sinceStart
       ? t('activity.insights.ofDaysSince', { count: inRange.of, since: sinceFirst })
       : range === 7
-        ? [t('activity.insights.ofLastWeek'), monthWords].filter(Boolean).join(' · ')
+        ? [t('activity.insights.ofLastWeek'), monthWords].filter(Boolean).join(between())
         : t('activity.insights.ofLastDays', { count: inRange.of });
   const hours = useMemo(() => minutesByHour([...data.revised, ...data.read], data.today, span.window), [data.revised, data.read, data.today, span.window]);
   // The hours from 3 days with something timed: one session's hour says nothing about when they revise (ACT-31).
@@ -1407,7 +1407,7 @@ function WeakSpots({
   const markedOn = (rowPages: number[]) => rowPages.reduce((n, p) => n + (marked.get(p) ?? 0), 0);
   const reasonOf = (r: { pages: number[]; reason: string }) => {
     const n = markedOn(r.pages);
-    return n > 0 ? `${r.reason} · ${t('activity.insights.stillMarked', { count: n })}` : r.reason;
+    return n > 0 ? `${r.reason}${between()}${t('activity.insights.stillMarked', { count: n })}` : r.reason;
   };
   if (row) {
     // The page's own figure, the pages weak now (ACT-39), so the number tapped is the number the page opens on. The rows
@@ -1729,7 +1729,7 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized, onOpenPage, on
       ) : (
         <Figure
           value={String(inAll)}
-          text={[t('activity.insights.pagesWord', { count: inAll }), share].filter(Boolean).join(' · ')}
+          text={[t('activity.insights.pagesWord', { count: inAll }), share].filter(Boolean).join(between())}
           // With the timeline there is no range to add over: a month's pages stand beside its name (MEM-17 has the chip's place).
           right={added > 0 && !timeline ? <ChromeText style={[typeV2.name, { color: palette.good }]}>{`+${formatNumber(added)} ${span.inWords}`}</ChromeText> : undefined}
           testID="insights-memorization-figure"
@@ -1873,14 +1873,14 @@ function MemorizationClassic({ data, onOpenDay, row, last }: { data: InsightsDat
       {shownMonth ? (
         <Figure
           value={String(shownMonth.pages)}
-          text={[t('activity.insights.pagesInMonth', { count: shownMonth.pages, month: monthName(shownMonth.month) }), shownMonth.passage || null].filter(Boolean).join(' · ')}
+          text={[t('activity.insights.pagesInMonth', { count: shownMonth.pages, month: monthName(shownMonth.month) }), shownMonth.passage || null].filter(Boolean).join(between())}
           right={<ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.insights.inAll', { n: inAll })}</ChromeText>}
           testID="insights-memorization-figure"
         />
       ) : (
         <Figure
           value={String(inAll)}
-          text={[t('activity.insights.pagesWord', { count: inAll }), share].filter(Boolean).join(' · ')}
+          text={[t('activity.insights.pagesWord', { count: inAll }), share].filter(Boolean).join(between())}
           right={added > 0 ? <ChromeText style={[typeV2.name, { color: palette.good }]}>{`+${formatNumber(added)} ${span.inWords}`}</ChromeText> : undefined}
           testID="insights-memorization-figure"
         />

@@ -1,7 +1,7 @@
 // Revo's History: conversations grouped by the day they were last active, newest first.
 
 import type { RevoChat } from './types';
-import { t, formatDate, formatTime } from '../../i18n';
+import { between, t, formatDate, formatTime } from '../../i18n';
 
 export interface HistorySection {
   title: string;
@@ -44,5 +44,5 @@ export function historyLine(chat: RevoChat): string {
   if (!chat.meta) return time;
   // The stored mark (lib/revo/backend), in words; a Day in review's line comes from the server.
   const meta = chat.meta === 'plan added' ? t('revo.planAdded') : chat.meta; // i18n-ignore (the stored mark)
-  return `${time} · ${meta}`;
+  return `${time}${between()}${meta}`;
 }

@@ -4,7 +4,7 @@ import { revisionItem } from '../../../lib/activityItems';
 import type { RevisionLog } from '../../../types';
 import { ActivityItemRow } from '../../activity/ActivityItemRow';
 import { ActionSheet } from '../../v2/ActionSheet';
-import { t } from '../../../i18n';
+import { between, t } from '../../../i18n';
 
 /**
  * A past revision session on Home, the way Activity lists things: what was
@@ -42,7 +42,7 @@ export function SessionPost({
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
         title={t('home.session.menuTitle')}
-        message={`${item.title} · ${item.detail}`}
+        message={`${item.title}${between()}${item.detail}`}
         actions={[
           { key: 'edit', label: t('home.session.edit'), icon: 'create-outline', onPress: onEdit },
           { key: 'delete', label: t('home.session.delete'), icon: 'trash-outline', destructive: true, onPress: confirmDelete },

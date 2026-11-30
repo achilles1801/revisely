@@ -34,7 +34,7 @@ import { UserPage } from '../types';
 import { describePageRange } from '../lib/passages';
 import { PageStatus } from '../lib/memorizationChanges';
 import { arabicLabelLines } from '../lib/platformUi';
-import { t } from '../i18n';
+import { between, t } from '../i18n';
 import { checkStateOf, useMemorizationToggles } from './memorization/useMemorizationToggles';
 
 if (
@@ -723,7 +723,7 @@ function BaseRow({
   testID,
 }: BaseRowProps) {
   const { palette } = useTheme();
-  const sub = [englishSub, englishSubAlt].filter(Boolean).join(' · ');
+  const sub = [englishSub, englishSubAlt].filter(Boolean).join(between());
   const partial = checkState === 'partial';
   const state =
     checkState === 'full'

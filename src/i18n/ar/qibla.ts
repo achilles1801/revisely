@@ -3,10 +3,10 @@ import type { ArStrings } from './types';
 
 export const qibla: NonNullable<ArStrings['qibla']> = {
   title: 'القبلة',
-  facts: '{{bearing}} من الشمال · {{distance}} إلى مكة',
+  facts: '{{bearing}} من الشمال، {{distance}} إلى مكة',
   fromNorth: '{{bearing}} من الشمال',
   toMakkah: '{{distance}} إلى مكة',
-  findingNorth: 'جارٍ تحديد الشمال… · {{distance}} إلى مكة',
+  findingNorth: 'جارٍ تحديد الشمال…، {{distance}} إلى مكة',
   facing: 'باتجاه القبلة',
   calibrate: { title: 'معايرة البوصلة', body: 'حرّك هاتفك على شكل الرقم ٨ بضع مرات، بعيدًا عن المعادن والمغناطيس.' },
   atKaaba: 'أنت عند الكعبة',

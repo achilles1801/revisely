@@ -36,7 +36,7 @@ import {
 import { describePageRange, describePassage, spokenText } from '../../lib/passages';
 import { useApp } from '../../context/AppContext';
 import { useRevisionDay } from '../../hooks/useRevisionDay';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 
 export type BuilderMode = 'balanced' | 'juz' | 'weakest';
 
@@ -228,7 +228,7 @@ export const PlanBuilderSheet = forwardRef<PlanBuilderHandle, Props>(function Pl
       key: `juz:${g.juz}`,
       index: String(g.juz),
       title: t('common.juzN', { n: g.juz }),
-      subtitle: `${describePassage(g.pages, { form: 'short', wholeJuz: false, max: 2 })} · ${pageCountLabel(g.pages.length)}`,
+      subtitle: `${describePassage(g.pages, { form: 'short', wholeJuz: false, max: 2 })}${between()}${pageCountLabel(g.pages.length)}`,
       trailing: g.name,
       search: `${g.juz}`,
       checked: startKey === `juz:${g.juz}`,

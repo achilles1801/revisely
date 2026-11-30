@@ -34,7 +34,7 @@ import { copyText } from '../../lib/clipboard';
 import { verseShareText } from '../../lib/verseShare';
 import { everyTranslationOffered } from '../../lib/translationsOffered';
 import { spacing } from '../../theme/spacing';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 
 // The last To chosen by hand (Custom), for the next Play while it still fits.
 let lastCustomTo: VerseKey | null = null;
@@ -347,7 +347,7 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
         point={menuPoint}
         anchor={menuAnchor}
         verseLabel={selected ? `${selectedSurah ? `${selectedSurah} ` : ''}${selected.sura}:${selected.ayah}` : undefined}
-        playSubtitle={`${resolveVoice(user?.reciter).reciter.short} · ${playUpToPhrase(selected, audio.playUpTo)}`}
+        playSubtitle={`${resolveVoice(user?.reciter).reciter.short}${between()}${playUpToPhrase(selected, audio.playUpTo)}`}
         onPlay={play}
         onTranslation={openTranslation}
         onCopy={copyVerse}

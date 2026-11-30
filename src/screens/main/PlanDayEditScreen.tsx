@@ -45,7 +45,7 @@ import { arabicV2, layoutV2, typeV2 } from '../../theme/v2';
 import { useRevisionDay } from '../../hooks/useRevisionDay';
 import { arabicLabelLines } from '../../lib/platformUi';
 import { revisablePages } from '../../lib/memorizedAyahs';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { backIcon } from '../../i18n/direction';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'PlanDayEdit'>;
@@ -204,7 +204,7 @@ export default function PlanDayEditScreen() {
         title: t('common.juzN', { n: g.juz }),
         subtitle: partial
           ? t('plan.day.partOnDay', { n: onDay, total: g.pages.length })
-          : `${describePassage(g.pages, { form: 'short', wholeJuz: false, max: 2 })} · ${pageCountLabel(g.pages.length)}`,
+          : `${describePassage(g.pages, { form: 'short', wholeJuz: false, max: 2 })}${between()}${pageCountLabel(g.pages.length)}`,
         trailing: g.name,
         search: String(g.juz),
         checked: draft.has(`juz:${g.juz}`),
@@ -303,7 +303,7 @@ export default function PlanDayEditScreen() {
               <GroupedRow
                 key={s.number}
                 title={s.name}
-                subtitle={`${partOfSurah(s.number, s.pages)} · ${pageCountLabel(s.pages.length)}`}
+                subtitle={`${partOfSurah(s.number, s.pages)}${between()}${pageCountLabel(s.pages.length)}`}
                 leading={
                   editing ? (
                     <Tap

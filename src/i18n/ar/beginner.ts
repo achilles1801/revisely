@@ -64,7 +64,7 @@ export const beginner: NonNullable<ArStrings['beginner']> = {
   },
   learn: {
     next: 'التالية',
-    nextMeta: 'التالية · {{ayahs}}',
+    nextMeta: 'التالية، {{ayahs}}',
     cta: 'تعلّم',
     nextLabel: 'السورة التالية: {{surah}}، {{ayahs}}',
     learned_zero: 'لم تحفظ أي سورة من {{total}}',
@@ -114,6 +114,6 @@ export const beginner: NonNullable<ArStrings['beginner']> = {
     saveFailed: 'تعذّر التغيير',
   },
   ayah: {
-    credit: '{{credit}} · {{source}}',
+    credit: '{{credit}}، {{source}}',
   },
 };

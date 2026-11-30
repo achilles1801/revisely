@@ -2888,6 +2888,11 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   right, the mirror of English's, and fades to nothing at both its sides on every phone, as Home's does. English is as it
   was. (Until Nov 30 2026 those rows were mirrored with their words at the left, and on a phone wider than 420 points the
   glow stopped in a hard edge.)
+- **LANG-4.** (Revisely Dev) In Arabic no dot stands between a word and a number: a comma does ("بعد، ٤ أيام"). An Arabic-Indic zero
+  is a dot (٠) and digits read left to right, so "· ٤" read as ٤٠, 40 days for 4. Where two things stand on a line ("20 pages · 25
+  min"), code asks `between()` (src/i18n) and the Arabic strings write the comma; a dot between two words stays. English is as it
+  was. (Seen on Nov 30 2026 in Home's "4 days in a row", a day's card and its header. Coverage's, Gaps' and Last revised's lines
+  follow with their page's new build.)
 
 ## The Ramadan theme (Revisely Dev)
 

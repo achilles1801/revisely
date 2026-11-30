@@ -3,6 +3,7 @@
 //   t('updates.store.body', { version, store })   "Revisely 1.0.4 is on the App Store."
 //   dayMonth(date, { weekday: 'long' })           "Wednesday 28 October"
 export { i18n, t, currentLanguage } from './instance';
+export { between, type Between } from './between';
 export {
   dateLocale,
   numberLocale,

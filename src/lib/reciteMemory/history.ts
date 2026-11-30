@@ -9,7 +9,7 @@ import { formatAccuracy, mistakesLabel, scoreLevel } from '../reciteLive/score';
 import type { ScoreLevel } from '../reciteLive/score';
 import type { MemoryRecord, TakeRecord } from './record';
 import { takeDaysAgo } from './describe';
-import { t, weekdayName } from '../../i18n';
+import { between, t, weekdayName } from '../../i18n';
 
 /** The summary lists at most this many earlier takes; the progress page has every one. */
 export const HISTORY_MAX = 5;
@@ -110,7 +110,7 @@ export function historyRows(words: QuranWords, current: { from: number; to: numb
       when,
       score,
       level: scoreLevel(take.accuracy),
-      detail: [range, mistakes, hidden].filter(Boolean).join(' · '), // i18n-ignore (the rows' separator)
+      detail: [range, mistakes, hidden].filter(Boolean).join(between()), // i18n-ignore (the rows' separator)
       label: t('reciteMemory.history.rowLabel', { when, score, detail: spoken }),
     };
   });

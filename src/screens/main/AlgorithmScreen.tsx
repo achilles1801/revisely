@@ -29,7 +29,7 @@ import {
 } from '../../components/insights/InsightsV2';
 import { BrowseByStrength, PageRow, pageRowText, usePageStrengthRows } from '../../components/insights/BrowseByStrength';
 import { layoutV2, typeV2 } from '../../theme/v2';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 
 export { juzMeta } from '../../components/insights/BrowseByStrength';
 
@@ -135,7 +135,7 @@ export default function AlgorithmScreen() {
               <QuietLine testID="focus-empty">{t('insightsTab.focusEmpty')}</QuietLine>
             ) : (
               topPages.map((row, i) => {
-                const text = pageRowText(row.pageNumber, (page) => `${getRatingLabel(row.strength)} · ${page} · ${row.reason}`);
+                const text = pageRowText(row.pageNumber, (page) => `${getRatingLabel(row.strength)}${between()}${page}${between()}${row.reason}`);
                 return (
                   <InsightRow
                     key={`focus-${row.pageNumber}`}

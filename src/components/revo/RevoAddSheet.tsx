@@ -26,7 +26,7 @@ import { Tap } from '../v2/Tap';
 import { ContextChip } from './RevoParts';
 import { RevoMonth, ringOf } from './RevoMonth';
 import { RevoPagesGrid } from './RevoPagesGrid';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 
 type Tab = 'surahs' | 'juz' | 'days' | 'pages';
 const tabs = (): { value: Tab; label: string }[] => [
@@ -98,7 +98,7 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
   const chipLabel = (k: AddKey) => {
     if (k.kind !== 'day') return k.label;
     const n = notesOn(k.day);
-    return `${dayName(k.day, today)}${n ? ` · ${n} ${n === 1 ? 'note' : 'notes'}` : ''}`;
+    return `${dayName(k.day, today)}${n ? `${between()}${n} ${n === 1 ? 'note' : 'notes'}` : ''}`;
   };
 
   const surahRow = (n: number, last: boolean) => {
@@ -111,7 +111,7 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
         mark={<Mark label={String(n)} />}
         name={plainText(s.name)}
         arabic={s.nameArabic}
-        line={`${plainText(juzOf(surahPages(n)))} · ${f ? passagePreview(f) : ''}`}
+        line={`${plainText(juzOf(surahPages(n)))}${between()}${f ? passagePreview(f) : ''}`}
         dim={f?.memorized === 0}
         on={isChosen(keys, key)}
         disabled={!canAdd}
@@ -129,7 +129,7 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
         key={keyId(key)}
         mark={<Mark label={String(n)} />}
         name={t('common.juzN', { n })}
-        line={`${plainText(describePassage(juzPages(n), { form: 'short', wholeJuz: false }))} · ${f ? passagePreview(f) : ''}`}
+        line={`${plainText(describePassage(juzPages(n), { form: 'short', wholeJuz: false }))}${between()}${f ? passagePreview(f) : ''}`}
         dim={f?.memorized === 0}
         on={isChosen(keys, key)}
         disabled={!canAdd}
@@ -150,7 +150,7 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
           key={`r-${i}`}
           mark={<Mark icon="document-text-outline" />}
           name={r.label}
-          line={[plainText(pagesNote(r.pages)), plainText(juzOf(r.pages)), f ? passagePreview(f) : ''].filter(Boolean).join(' · ')}
+          line={[plainText(pagesNote(r.pages)), plainText(juzOf(r.pages)), f ? passagePreview(f) : ''].filter(Boolean).join(between())}
           on={isChosen(keys, key)}
           disabled={!canAdd}
           last={last}

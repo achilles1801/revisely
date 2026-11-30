@@ -22,7 +22,7 @@ import { typeV2 } from '../../theme/v2';
 import type { JournalNote } from '../../types';
 import { BlockMark, type BlockKind } from './BlockMark';
 import { TagChip, dayWords } from './AddSheetParts';
-import { formatTime, t } from '../../i18n';
+import { between, formatTime, t } from '../../i18n';
 
 type TagOption = { tag: string; label: string; kind: BlockKind };
 
@@ -175,7 +175,7 @@ export function AddNoteSheet({
     }
   };
 
-  const stamp = `${capitalized(dayWords(dayName))} · ${formatTime(now)}`;
+  const stamp = `${capitalized(dayWords(dayName))}${between()}${formatTime(now)}`;
   const title = !note
     ? t('activity.add.note')
     : note.kind === 'revision'

@@ -2,7 +2,7 @@
 // thing like recited or memorized when it's shown in journal or activity", stopped ones "marked as incomplete or stopped early").
 
 import type { SpotTestRecord } from './reciteMemory/record';
-import { t } from '../i18n';
+import { between, t } from '../i18n';
 
 /** A day's spot tests: how many, how many stopped early, and the pages they ran on. */
 export interface SpotTestsDay {
@@ -18,5 +18,5 @@ export const spotTestOutcome = (test: Pick<SpotTestRecord, 'finished'>): string 
 export function spotTestsTail(day: SpotTestsDay): string {
   if (day.tests === 1) return spotTestOutcome({ finished: day.stopped === 0 });
   const tests = t('activity.day.spotTests', { count: day.tests });
-  return day.stopped > 0 ? `${tests} · ${t('activity.day.spotStopped', { count: day.stopped })}` : tests;
+  return day.stopped > 0 ? `${tests}${between()}${t('activity.day.spotStopped', { count: day.stopped })}` : tests;
 }

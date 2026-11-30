@@ -29,7 +29,7 @@ import { Tap } from "../v2/Tap";
 import { ActionSheet } from "../v2/ActionSheet";
 import { AudioWaveform } from "../v2/AudioWaveform";
 import { HoldRow } from "../v2/SwipeRow";
-import { formatTime, t } from '../../i18n';
+import { between, formatTime, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 
 interface RecordingsListProps {
@@ -432,7 +432,7 @@ export function RecordingsList({
         title={t('recordings.list.menuTitle')}
         message={
           menuFor
-            ? `${KIND_LABEL[menuFor.kind]} · ${formatRecordingTime(menuFor.durationMs)}`
+            ? `${KIND_LABEL[menuFor.kind]}${between()}${formatRecordingTime(menuFor.durationMs)}`
             : undefined
         }
         actions={

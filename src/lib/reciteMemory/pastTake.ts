@@ -9,7 +9,7 @@ import { clearedBy } from './memory';
 import { comparableTakes, passageTakes, progressLine } from './progress';
 import { MAX_REMOVED, type MemoryRecord, type TakeRecord } from './record';
 import { takeWhen } from './describe';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 
 /**
  * A take kept without its final answer whose audio is all there is (RECITE-12) was never checked: no checker's take id
@@ -26,7 +26,7 @@ export function pastScore(take: TakeRecord): { text: string; level: ScoreLevel }
 
 /** When the take was, for the summary's head: "Yesterday, 9:41 PM", with "page hidden" when it was. */
 export function pastWhen(take: TakeRecord, now: number): string {
-  return [takeWhen(take.createdAt, now, true), take.hidden ? t('reciteMemory.rows.pageHidden') : null].filter(Boolean).join(' · '); // i18n-ignore (the rows' separator)
+  return [takeWhen(take.createdAt, now, true), take.hidden ? t('reciteMemory.rows.pageHidden') : null].filter(Boolean).join(between()); // i18n-ignore (the rows' separator)
 }
 
 /**

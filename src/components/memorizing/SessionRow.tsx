@@ -3,7 +3,7 @@
 import React from 'react';
 import { Text } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { formatTime, t } from '../../i18n';
+import { between, formatTime, t } from '../../i18n';
 import { formatMinutesLong } from '../../lib/activityFormat';
 import { minutesOf, type MemorizingSession } from '../../lib/memorizing/session';
 import { NBSP } from '../../lib/passages';
@@ -29,7 +29,7 @@ export function sessionDid(s: MemorizingSession, has: { recordings: number; take
     has.takes > 0 ? t('activity.day.takes', { count: has.takes }) : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(between());
 }
 
 export function SessionRow({

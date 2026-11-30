@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { NBSP, spoken, type TodayLines, type TodayStatus } from '../../lib/todayLines';
 import { surahNameIn } from '../../lib/passages';
 import { typeV2 } from '../../theme/v2';
@@ -86,7 +86,7 @@ export function beginnerRing({
   return {
     lines: {
       ...lines,
-      brief: lines.brief ? `${lines.brief}${NBSP}·${NBSP}${time}` : time,
+      brief: lines.brief ? `${lines.brief}${between('held')}${time}` : time,
       label: `${lines.label}. ${time}`,
     },
     footer,

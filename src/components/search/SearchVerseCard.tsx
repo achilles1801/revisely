@@ -15,7 +15,7 @@ import { CLEAR_QURAN_ID, creditLine, getVerseTranslation, peekVerseTranslation, 
 import { clearQuranSegments } from '../../lib/clearQuran';
 import { saheehFootnotes, saheehSegments } from '../../lib/saheeh';
 import { openWebPage } from '../../lib/openWebPage';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { drawnArabic } from '../../lib/recite/drawn';
 
 /** A match runs over at most this many ayat in its card (as the reader highlights). */
@@ -172,7 +172,7 @@ export function SearchVerseCard({
             );
           })}
           <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="search-verse-credit">
-            {`${creditLine(tr, shown[0]?.version)} · `}
+            {`${creditLine(tr, shown[0]?.version)}${between()}`}
             <Text
               style={{ color: palette.link }}
               accessibilityRole="link"

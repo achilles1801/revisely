@@ -20,7 +20,7 @@ import type { FactSources } from './facts';
 import type { RevoDayFacts, RevoPassageFacts, RevoTableColumn, RevoVisual } from './types';
 import { passageShort } from './words';
 import { coverageSince, daysSince, lastRevisedWords, recencyLine as recencyWords, timesWord } from '../recency';
-import { currentLanguage, dayMonth as dayMonthOf, formatDate, formatNumber, monthName as monthNameOf, t, weekdayName } from '../../i18n';
+import { between, currentLanguage, dayMonth as dayMonthOf, formatDate, formatNumber, monthName as monthNameOf, t, weekdayName } from '../../i18n';
 
 export { timesWord };
 
@@ -174,7 +174,7 @@ export function dayDetail(bar: DayBar, today: string, logs: readonly RevisionLog
   const ends = stripEnds(revised);
   return {
     title: bar.day === today ? t('revo.readout.today') : formatDayLong(bar.day),
-    line: parts.join(' · '),
+    line: parts.join(between()),
     passage: named.length > 0 ? describePassage(named, { juz: true }) : null,
     planned,
     strip,
@@ -256,7 +256,7 @@ export function pageDetail(page: number, userPage: UserPage | undefined, dots: r
   const weak = dots.filter((d) => d.band === 'weak').length;
   if (weak > 0) parts.push(t('revo.readout.ratedWeak', { times: timesWord(weak), days: RATING_DAYS }));
   parts.push(userPage?.lastRevisedDate ? t('revo.readout.revisedWhen', { when: agoWords(userPage.lastRevisedDate, today) }) : t('revo.readout.notRevisedYet'));
-  return { title: describePassage([page], { juz: true }), note: pagesNote([page]), meta: parts.join(' · ') };
+  return { title: describePassage([page], { juz: true }), note: pagesNote([page]), meta: parts.join(between()) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -430,7 +430,7 @@ export function timelineDetail(mark: TimelineMark, logs: readonly RevisionLog[],
   const total = reviewedOn(logs, mark.day).size;
   const minutes = logs.filter((l) => l.date === mark.day).reduce((n, l) => n + (l.durationMinutes ?? 0), 0);
   return {
-    ratings: smart && parts.length > 0 ? parts.join(' · ') : null,
+    ratings: smart && parts.length > 0 ? parts.join(between()) : null,
     line: minutes > 0 ? t('revo.readout.thatDayIn', { count: total, time: formatMinutesLong(minutes) }) : t('revo.readout.thatDay', { count: total }),
   };
 }
@@ -543,7 +543,7 @@ export function weekdayReadout(rows: readonly { day: string; cell: WeekCell }[][
   if (missed.length > 0) parts.push(t('revo.readout.missedDays', { days: daysList(missed) }));
   if (part.length > 0) parts.push(missed.length > 0 ? t('revo.readout.partOfLower', { days: daysList(part) }) : t('revo.readout.partOf', { days: daysList(part) }));
   if (parts.length === 0) parts.push(cells.length > 0 ? t('revo.readout.noneMissed') : t('revo.readout.noPlan'));
-  return { title, line: parts.join(' · ') };
+  return { title, line: parts.join(between()) };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -20,7 +20,7 @@ import { markFill } from '../reciteLive/markColours';
 import { PAST_OPACITY } from './RememberedLayers';
 import { AccuracyChart } from './AccuracyChart';
 import { WordChip } from '../reciteLive/WordChip';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 
 /** A word's remembered highlight on the sheet: the page's past shade (PAST_OPACITY) as one solid colour, WordChip's fill. */
@@ -143,7 +143,7 @@ export function PassageProgressSheet({
                 {take.hidden ? <Ionicons name="eye-off-outline" size={15} color={palette.secondary} accessibilityLabel={t('reciteMemory.passage.pageHidden')} /> : null}
               </View>
               <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
-                {`${takeRange(words, take, sura)} · ${mistakesLabel(take.mistakes)}`}
+                {`${takeRange(words, take, sura)}${between()}${mistakesLabel(take.mistakes)}`}
               </Text>
             </View>
             <Text style={[typeV2.button, typeV2.numeral, { color }]} maxFontSizeMultiplier={1.3}>

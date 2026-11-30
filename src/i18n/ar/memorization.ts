@@ -77,7 +77,7 @@ export const memorization: NonNullable<ArStrings['memorization']> = {
     marked_other: 'حُدّدت {{count}} صفحة محفوظة.',
     before: 'قبل ذلك (دون تسجيل)',
     pagesOf: '{{n}} من ٦٠٤ صفحة',
-    juzAndSurahs: '{{juz}} من ٣٠ جزءًا · {{surahs}} من ١١٤ سورة',
+    juzAndSurahs: '{{juz}} من ٣٠ جزءًا، {{surahs}} من ١١٤ سورة',
     noChanges: 'لا تغييرات',
     saveCount: 'حفظ ({{n}})',
     confirmTitle_zero: 'حفظ التغييرات؟',

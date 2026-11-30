@@ -27,7 +27,7 @@ import { PillTabs } from '../v2/PillTabs';
 import { Sheet } from '../v2/Sheet';
 import { WheelItem, WheelPicker } from '../v2/WheelPicker';
 import { ReciterList } from './ReciterList';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { backIcon } from '../../i18n/direction';
 
 /** Slowest first, for the stepper's − and +. */
@@ -38,7 +38,7 @@ export const verseLabel = (v: VerseKey) =>
 
 const SURAHS: WheelItem[] = Array.from({ length: 114 }, (_, i) => {
   const s = getSurahDisplay(i + 1);
-  return { key: String(i + 1), label: `${i + 1} · ${s?.nameDisplay ?? ''}`, arabic: s?.nameArabicVoweled };
+  return { key: String(i + 1), label: `${i + 1}${between()}${s?.nameDisplay ?? ''}`, arabic: s?.nameArabicVoweled };
 });
 
 const ayahCount = (sura: number) => getSurahDisplay(sura)?.ayahCount ?? 1;

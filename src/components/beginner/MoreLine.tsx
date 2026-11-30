@@ -5,6 +5,7 @@ import { NBSP } from '../../lib/passages';
 import { typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import { SURAH_ROW_MAX_SCALE } from './ShortSurahList';
+import { between } from '../../i18n';
 
 /** A phrase held together: its spaces no-break, so a line never breaks inside it. */
 export const held = (phrase: string): string => phrase.split(' ').join(NBSP);
@@ -35,7 +36,7 @@ export function MoreLine({ lead, action, strong, onPress }: { lead: string; acti
       >
         <Text testID="beginner-surahs-summary">{held(lead)}</Text>
         {/* The one place the line may break: after the dot (or the question). */}
-        {strong ? `${NBSP}· ` : ' '}
+        {strong ? between('heldBefore') : ' '}
         <Text style={[styles.action, { color: palette.accentText }]} testID="beginner-more-action">
           {held(action)}
         </Text>

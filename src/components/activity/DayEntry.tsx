@@ -13,7 +13,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { ramadanV2, typeV2 } from '../../theme/v2';
 import { Crescent } from '../ramadan/art';
 import { forwardIcon } from '../../i18n/direction';
-import { formatNumber, t } from '../../i18n';
+import { between, formatNumber, t } from '../../i18n';
 
 /** Chrome text stops growing here, as the calendar's does. */
 const MAX_SCALE = 1.4;
@@ -163,7 +163,7 @@ export function DayEntry({
               </Text>
               {l.tail ? (
                 <Text style={[typeV2.body, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE} testID={`preview-tail-${l.key}`}>
-                  {` · ${l.tail}`}
+                  {`${between()}${l.tail}`}
                 </Text>
               ) : null}
             </View>

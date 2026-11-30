@@ -1,7 +1,7 @@
 // What Insights' Recitation section says (pure; Revisely Dev, RINS-2): kinds in words, surahs and ayahs first, days as
 // people say them. Words and similar ayahs come before harakat, and "Not clear" is never counted (Majd, Nov 14 2026).
 
-import { dayMonth, formatNumber, t, weekdayName } from '../../i18n';
+import { between, dayMonth, formatNumber, t, weekdayName } from '../../i18n';
 import { shiftDay } from '../journal';
 import { ayahKey } from '../ayahKeys';
 import { describeAyahs, surahName } from '../passages';
@@ -148,7 +148,7 @@ export function kindsLine(ins: Pick<RecitationInsights, 'kinds' | 'mistakes' | '
           : words >= slips
             ? t('reciteInsights.leadMostlyWords')
             : t('reciteInsights.leadMostlySlips');
-    parts.push(t('reciteInsights.kinds', { lead, list: list.join(' · ') }));
+    parts.push(t('reciteInsights.kinds', { lead, list: list.join(between()) }));
   }
   if (ins.unclear > 0) parts.push(t('reciteInsights.unclear', { count: ins.unclear }));
   if (ins.strictTakes > 0 && ins.tajweed > 0) parts.push(t('reciteInsights.tajweedNotes', { count: ins.tajweed, n: formatNumber(ins.tajweed) }));

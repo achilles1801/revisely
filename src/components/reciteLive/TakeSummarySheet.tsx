@@ -25,7 +25,7 @@ import { peekedLine } from '../../lib/reciteLive/peeked';
 import type { HistoryRow } from '../../lib/reciteMemory/history';
 import type { SpotTestRecord } from '../../lib/reciteMemory/record';
 import { spotTestLine } from '../../lib/reciteLive/testMe';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { chevron, forwardIcon } from '../../i18n/direction';
 import { drawnArabic } from '../../lib/recite/drawn';
 
@@ -325,7 +325,7 @@ export function TakeSummarySheet({
           accessibilityLabel={[passage ? spokenText(passage) : '', spokenClock(seconds)].filter(Boolean).join(', ')}
           testID="take-summary-passage"
         >
-          {[passage, clock(seconds)].filter(Boolean).join(' · ')}
+          {[passage, clock(seconds)].filter(Boolean).join(between())}
         </Text>
         {spotTest ? (
           <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-spot-test">

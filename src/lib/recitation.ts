@@ -33,7 +33,7 @@ import {
   readMediaNotifications,
   stillOnLockScreen,
 } from './mediaNotification';
-import { t } from '../i18n';
+import { between, t } from '../i18n';
 
 /**
  * How a reciter recites. Per-verse audio is organised by these styles, not by
@@ -240,7 +240,7 @@ export function resolveVoice(choice: string | null | undefined): Voice {
 
 export function voiceLabel(voice: Voice): string {
   return voice.reciter.styles.length > 1
-    ? `${voice.reciter.name} · ${STYLE_INFO[voice.style].label}`
+    ? `${voice.reciter.name}${between()}${STYLE_INFO[voice.style].label}`
     : voice.reciter.name;
 }
 

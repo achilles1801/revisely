@@ -10,7 +10,7 @@ import {
 } from './quranData';
 import { describePassage, placeOfPage, surahNameIn } from './passages';
 import { pageRuns } from './pageRanges';
-import { formatNumber, t } from '../i18n';
+import { between, formatNumber, t } from '../i18n';
 
 export interface MemorizedSurahGroup {
   number: number;
@@ -139,7 +139,7 @@ export function summarizeDay(pages: number[]): DaySummary {
       : surahNamesLabel(pages);
   return {
     title: juzTitle(juzList),
-    subtitle: [surahs, pageCountLabel(pages.length)].filter(Boolean).join(' · '),
+    subtitle: [surahs, pageCountLabel(pages.length)].filter(Boolean).join(between()),
     isRest: false,
   };
 }

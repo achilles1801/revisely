@@ -129,7 +129,7 @@ import { pastMemory as pastTakeMemory, pastScore, pastWhen, withMarkBack, withou
 import { deleteTake } from '../../lib/reciteMemory/apart';
 import { mistakesLabel } from '../../lib/reciteLive/score';
 import { sendLabel } from '../../lib/reciteCheck/service';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import type { Strings } from '../../i18n/en';
 
 /** What the recite bar says when a take ends without its answer (src/i18n/en/reciteLive.ts, `failure`). */
@@ -205,7 +205,7 @@ export interface ReciteLayerOptions {
 function takeResultText(state: LiveState, qw: QuranWords | null, startWord: number | null, check: boolean): string {
   const score = check && qw ? scorePill(state, qw, startWord) : null;
   // i18n-ignore (two texts joined as a list)
-  return score ? `${score.text} · ${mistakesLabel(mistakeCount(state))}` : t('reciteLive.bar.resultDone');
+  return score ? `${score.text}${between()}${mistakesLabel(mistakeCount(state))}` : t('reciteLive.bar.resultDone');
 }
 
 export function useReciteLayer({

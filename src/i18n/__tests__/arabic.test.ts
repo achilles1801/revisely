@@ -161,7 +161,7 @@ describe('Arabic on screen', () => {
       expect(tajweedLines(madd(2, 4))).toEqual({ main: 'مددتها نحو حركتين', sub: 'إعدادك: ٤ حركات' });
       expect(tajweedLines(madd(4, 2))).toEqual({ main: 'مددتها نحو ٤ حركات', sub: 'إعدادك: حركتان' });
       expect(i18n.t('reciteLive.describe.countsAbout', { count: 1 })).toBe('حركة واحدة');
-      expect(i18n.t('reciteCheck.aboutSetTo', { name: 'المد', counts: i18n.t('reciteCheck.counts', { count: 2 }), expected: 4 })).toBe('المد · نحو حركتين، والمضبوط ٤');
+      expect(i18n.t('reciteCheck.aboutSetTo', { name: 'المد', counts: i18n.t('reciteCheck.counts', { count: 2 }), expected: 4 })).toBe('المد، نحو حركتين، والمضبوط ٤');
     });
   });
 });
