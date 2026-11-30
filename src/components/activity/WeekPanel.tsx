@@ -396,7 +396,10 @@ function DayCard({
             </View>
           ) : waiting ? (
             // The room its ring will take, so the card and the sections under it stay put as it comes in.
-            <View style={styles.ringRow} testID="preview-waiting" />
+            // (The Hijri date, where it is on the quiet line, isn't one of the day's items.)
+            <View style={styles.ringRow} testID="preview-waiting">
+              {quietLine}
+            </View>
           ) : (
             <>
               {extras.length === 0 ? (

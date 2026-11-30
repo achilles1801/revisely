@@ -218,6 +218,14 @@ describe('[ACT-45] the week opens into the day', () => {
     expect([waiting.minHeight, waiting.marginTop]).toEqual([ring.minHeight, ring.marginTop]);
   });
 
+  it('[THEME-6] where the Hijri date is on the quiet line, it is there while the day’s items are still to come', () => {
+    mockHijri = '12 Ramadan';
+    at(375);
+    show({ data: { waiting: true }, recited: new Map([[TODAY, { takes: 2 } as never]]) });
+    expect(text('preview-hijri-text')).toBe('12 Ramadan');
+    expect(screen.queryByTestId('preview-extra-recited')).toBeNull();
+  });
+
   it('[ACT-31] the count: 0, 1, a few and every day, from the first revision, with the time read', () => {
     const week = weekBack(TODAY, 0);
     const days = (n: number) => week.slice(0, n).map((d) => revised(d, 5, 5));
