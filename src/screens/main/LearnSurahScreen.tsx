@@ -13,7 +13,17 @@ import { useHaptics } from '../../design/haptics';
 import { currentLanguage, t } from '../../i18n';
 import { backIcon, forwardIcon } from '../../i18n/direction';
 import { ayahCount } from '../../lib/ayahKeys';
-import { LEARN_STEPS, LEARN_VOICE, learnOptions, meaningOf, surahText, type LearnStep, type Meaning } from '../../lib/beginner/learn';
+import {
+  LEARN_STEPS,
+  LEARN_VOICE,
+  learnOptions,
+  meaningCredit,
+  meaningOf,
+  meaningSource,
+  surahText,
+  type LearnStep,
+  type Meaning,
+} from '../../lib/beginner/learn';
 import { MeaningText } from '../../components/beginner/MeaningText';
 import { saveSurahAyahs } from '../../lib/beginner/save';
 import { BEGINNER_SURAHS, knownSurahs, nextSurahOnPath, surahChoiceChanges } from '../../lib/beginner/surahs';
@@ -21,6 +31,7 @@ import { useBeginnerHome } from '../../hooks/useBeginnerHome';
 import { getRevisionDayForUser } from '../../lib/fajrBoundary';
 import { logger } from '../../lib/logger';
 import { setPresenting } from '../../lib/nowPlaying';
+import { openWebPage } from '../../lib/openWebPage';
 import { surahNameIn } from '../../lib/passages';
 import { getRecitation, resolveVoice, voiceLabel, type RecitationState } from '../../lib/recitation';
 import { getSaheehVerse, peekSaheehVerse } from '../../lib/saheeh';
@@ -223,9 +234,7 @@ export default function LearnSurahScreen() {
                     style={[typeV2.menu, styles.center, styles.meaning, { color: palette.text }]}
                     testID="learn-meaning"
                   />
-                  <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} testID="learn-credit">
-                    {t('beginner.learn.credit')}
-                  </Text>
+                  <MeaningCredit meaning={current} />
                 </>
               ) : null}
             </>
@@ -294,6 +303,27 @@ export default function LearnSurahScreen() {
         <PillButton title={t('beginner.learn.recite')} size="lg" onPress={onRecite} busy={saving} testID="learn-recite" />
       </View>
     </TopSafeAreaView>
+  );
+}
+
+/** What QuranEnc's terms ask to be named with its text (TRANS-2), as under the reader's, its name a link to the page. */
+function MeaningCredit({ meaning }: { meaning: Meaning }) {
+  const { palette } = useTheme();
+  const source = meaningSource();
+  return (
+    <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} testID="learn-credit">
+      {meaningCredit(meaning)}
+      {' · '}
+      <Text
+        style={{ color: palette.link }}
+        onPress={() => void openWebPage(source.url)}
+        accessibilityRole="link"
+        accessibilityLabel={t('verse.sheet.opensWebsite', { name: source.label })}
+        testID="learn-credit-link"
+      >
+        {source.label}
+      </Text>
+    </Text>
   );
 }
 
