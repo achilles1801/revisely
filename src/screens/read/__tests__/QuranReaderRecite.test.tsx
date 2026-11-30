@@ -16,6 +16,7 @@ import { versesOnPage } from '../../../lib/ayahBounds';
 import { pickTest } from '../../../lib/reciteLive/testMe';
 import { ayahKey, ayahsBetween } from '../../../lib/ayahKeys';
 import { paletteV2 } from '../../../theme/v2';
+import { setMarkCardLineForTests } from '../../../lib/release/markCardLine';
 import { setMistakeDetectionReleasedForTests } from '../../../lib/release/mistakeDetection';
 
 // The release's switch is the kill switch: these tests run with it as each says, and back to as it ships.
@@ -301,6 +302,11 @@ async function openResult() {
   fireEvent.press(screen.getByTestId('recite-result'));
   await flush();
 }
+/** What a view answers when it is asked where it is (measureInWindow): nothing, unless a test says. */
+const mockNative = (() => {
+  const native = require('react-native/jest/MockNativeMethods');
+  return native.default ?? native;
+})();
 /** An element's style, flattened. */
 const flatStyle = (el: { props: { style?: unknown } }): Record<string, unknown> => {
   const flat = (st: unknown): Record<string, unknown> => (Array.isArray(st) ? Object.assign({}, ...st.map(flat)) : ((st as Record<string, unknown>) ?? {}));
@@ -1327,7 +1333,33 @@ describe('Check: a mark’s card, the summary, and Check’s page', () => {
     });
   };
 
+  // A card opened from a summary asks the word's element where it is (RECITE-37): the page says.
+  beforeEach(() => mockNative.measureInWindow.mockImplementation((cb: (x: number, y: number, w: number, h: number) => void) => cb(120, 300, 60, 40)));
+  afterEach(() => {
+    mockNative.measureInWindow.mockReset();
+    setMarkCardLineForTests(undefined);
+  });
+
+  it('[RECITE-37] tapping a marked word opens its card: the line from the page, Heard and Should be', async () => {
+    await startTake('check');
+    await event({ type: 'mark', mark: { id: 'a', w: UTIYAT, ayah: [27, 23], kind: 'word', sure: 'likely', heard: 'وَأُوهِيَتْ', heardExact: false } });
+    await event({ type: 'mark', mark: { id: 'n', w: UTIYAT, ayah: [27, 23], kind: 'tajweed', rule: 'qalqalah', sure: 'clear' } });
+    await tapWord(UTIYAT);
+    const card = within(screen.getByTestId('mark-card'));
+    // Both marks under the one line of the page, each with its own name and Not a mistake; what was heard on its colour.
+    expect(card.getAllByTestId(/^mark-line(-words)?$/)).toHaveLength(1);
+    expect(card.getByText('Wrong word')).toBeTruthy();
+    expect(card.getByText('Should be')).toBeTruthy();
+    expect(card.queryByText('As heard')).toBeNull();
+    expect(card.getAllByTestId('mark-card-dismiss')).toHaveLength(2);
+    expect(flatStyle(card.getAllByTestId('mark-side')[0]).backgroundColor).toBe(paletteV2(false, 'indigo').markWord);
+    fireEvent.press(card.getAllByTestId('mark-card-dismiss')[0]);
+    expect(mockLive.sent).toContainEqual({ type: 'dismiss', id: 'a' });
+  });
+
   it('tapping a marked word opens its card: Expected and As heard; Not a mistake takes it off and tells the checker', async () => {
+    // Today's card: the store app's, until RECITE-37 is released.
+    setMarkCardLineForTests(false);
     await startTake('check');
     await event({ type: 'mark', mark: { id: 'a', w: UTIYAT, ayah: [27, 23], kind: 'word', sure: 'likely', heard: 'وَأُوهِيَتْ', heardExact: false } });
     await event({ type: 'mark', mark: { id: 'n', w: UTIYAT, ayah: [27, 23], kind: 'tajweed', rule: 'qalqalah', sure: 'clear' } });
@@ -1403,7 +1435,8 @@ describe('Check: a mark’s card, the summary, and Check’s page', () => {
       await openResult();
       // From the summary to the word's card: Not a mistake there.
       fireEvent.press(screen.getByTestId('take-summary-finding-word'));
-      await flush();
+      // It opens by its word, once the page says where that is (a frame or more).
+      await settle(() => screen.getByTestId('mark-card-dismiss'));
       fireEvent.press(screen.getByTestId('mark-card-dismiss'));
       expect(sendLabel()).toHaveBeenCalledWith('dismiss', 't1', 'a', expect.any(Number));
       expect(mockLive.sent).not.toContainEqual({ type: 'dismiss', id: 'a' });
@@ -1452,7 +1485,8 @@ describe('Check: a mark’s card, the summary, and Check’s page', () => {
       expect(spoken).toHaveBeenCalledWith('Wrong word put back', { queue: true });
       // After the take, from the summary to the card: said at once.
       fireEvent.press(screen.getByTestId('take-summary-finding-word'));
-      await flush();
+      // It opens by its word, once the page says where that is (a frame or more).
+      await settle(() => screen.getByTestId('mark-card-dismiss'));
       fireEvent.press(screen.getByTestId('mark-card-dismiss'));
       expect(spoken).toHaveBeenCalledWith('Marked not a mistake. Undo is at the bottom of the screen.', { queue: true });
     });
@@ -1466,7 +1500,11 @@ describe('Check: a mark’s card, the summary, and Check’s page', () => {
     expect(screen.getByTestId('recite-middle').props.accessibilityLabel).toContain('وَأُوهِيَتْ, wrong word,');
   });
 
-  it('a “not clear” haraka’s card: Not clear, say it more clearly; what was expected, not a guess at what was heard', async () => {
+  it.each([
+    ['today’s card', false],
+    ['[RECITE-37] the card with the page’s line', true],
+  ])('a “not clear” haraka’s card: Not clear, say it more clearly; what was expected, not a guess at what was heard (%s)', async (_, line) => {
+    setMarkCardLineForTests(line);
     await startTake('check');
     await event({
       type: 'mark',
@@ -1477,8 +1515,10 @@ describe('Check: a mark’s card, the summary, and Check’s page', () => {
     await tapWord(UTIYAT);
     expect(screen.getByText('Not clear')).toBeTruthy();
     expect(screen.getByTestId('mark-card-slip').props.children).toBe('Say it more clearly. Not counted in the score.');
-    expect(screen.getByText('Expected')).toBeTruthy();
-    expect(screen.queryByText('Recited')).toBeNull();
+    // The page's words around it, whichever the card; and nothing of what was heard.
+    expect(screen.getByTestId('mark-card-expected')).toBeTruthy();
+    expect(screen.queryAllByText('Expected')).toHaveLength(line ? 0 : 1);
+    for (const heard of ['Recited', 'As heard', 'Heard', 'By its sound']) expect(screen.queryByText(heard)).toBeNull();
   });
 
   describe('Hear it during a take (Majd, Nov 15 2026: it ended the take, and Husary played on past it)', () => {
@@ -1621,7 +1661,8 @@ describe('Check: a mark’s card, the summary, and Check’s page', () => {
       await openResult();
       await act(async () => mockLive.onClose?.());
       fireEvent.press(screen.getByTestId('take-summary-finding-word'));
-      await flush();
+      // It opens by its word, once the page says where that is (a frame or more).
+      await settle(() => screen.getByTestId('mark-card-dismiss'));
       await act(async () => fireEvent.press(screen.getByTestId('mark-card-yours')));
       expect(mockLive.clips).toHaveLength(1);
       expect(playerUris().at(-1)).toBe('file:///cache/recite-your-recitation.wav');

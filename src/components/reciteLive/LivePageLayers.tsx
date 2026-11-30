@@ -1,6 +1,6 @@
 import { onNextWord } from '../../lib/reciteLive/markPlace';
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Dimensions, StyleSheet, View, type ViewProps } from 'react-native';
 import type { Rect } from '../../lib/ayahBounds';
 import type { QuranWords } from '../../lib/recite/quranWords';
 import type { WordFollow } from '../../lib/recite/hiddenPage';
@@ -14,6 +14,7 @@ import { HiddenInkLayer, shownOnHiddenPage, type InkWash } from './HiddenInkLaye
 import { Wash } from './Wash';
 import { markFill, markFirm, shownGroup } from './markColours';
 import type { PaletteV2 } from '../../theme/v2';
+import type { Box } from '../verse/menuPlacement';
 
 const NO_REVEALED: ReadonlySet<string> = new Set();
 
@@ -208,19 +209,68 @@ export function ShownWashes({
   );
 }
 
+/** How many frames a mark's place is asked for: its page may still be coming into view. */
+const ASK_FRAMES = 30;
+
+/** A mark's element; with `onPlace`, it says where on the screen it is, once its page is the one in view. */
+function MarkTarget({ onPlace, ...props }: ViewProps & { onPlace?: (box: Box) => void }) {
+  const ref = useRef<View>(null);
+  const told = useRef(onPlace);
+  told.current = onPlace;
+  const asked = onPlace != null;
+  useEffect(() => {
+    if (!asked) return undefined;
+    let frame = 0;
+    let left = ASK_FRAMES;
+    const ask = () => {
+      ref.current?.measureInWindow((x, y, width, height) => {
+        if (left <= 0) return;
+        const screen = Dimensions.get('window').width;
+        if (width > 0 && height > 0 && x >= -1 && x + width <= screen + 1) {
+          left = 0;
+          told.current?.({ x, y, width, height });
+        } else {
+          left -= 1;
+          frame = requestAnimationFrame(ask);
+        }
+      });
+    };
+    frame = requestAnimationFrame(ask);
+    return () => {
+      left = 0;
+      cancelAnimationFrame(frame);
+    };
+  }, [asked]);
+  return <View ref={ref} {...props} />;
+}
+
 /**
  * Each mark on the page as an element of its own, over its word: invisible, read by VoiceOver ("Wrong word,
  * وَأُوتِيَتْ") and found by the tests. The pager draws these beside the page's one element (`pageAccessories`): inside
  * it iOS hides them. A touch goes through to the page, which opens the mark's card, as a tap on the word does.
+ * `find`: a card about to open for word `w` from somewhere else (the summary) asks where that word is on the screen.
  */
-export function LiveMarkTargets({ page, scale, words, marks }: { page: number; scale: number; words: QuranWords; marks: Mark[] }) {
+export function LiveMarkTargets({
+  page,
+  scale,
+  words,
+  marks,
+  find = null,
+}: {
+  page: number;
+  scale: number;
+  words: QuranWords;
+  marks: Mark[];
+  find?: { w: number; onPlace: (box: Box) => void } | null;
+}) {
+  const first = find ? marks.find((m) => m.w === find.w) : undefined;
   return (
     <>
       {marks.map((m) => {
         if (words.pageOf(m.w) !== page) return null;
         const box = markBox(words, m);
         return (
-          <View
+          <MarkTarget
             key={m.id}
             pointerEvents="none"
             accessible
@@ -229,6 +279,7 @@ export function LiveMarkTargets({ page, scale, words, marks }: { page: number; s
             accessibilityHint={t('reciteLive.markHint')}
             testID={`live-mark-${m.kind}`}
             style={[styles.abs, rectStyle(box, scale)]}
+            onPlace={m === first ? find?.onPlace : undefined}
           />
         );
       })}

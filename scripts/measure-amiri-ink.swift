@@ -52,12 +52,26 @@ func quranData(_ field: String) throws -> [String] {
   }
 }
 
+// Every letter a mark's card can draw by itself, with each sign (src/lib/reciteLive/letterPlace): an alone letter whose bowl or
+// tail would hold its kasra has the shape it has at a word's start (a zero-width joiner after it).
+var cardLetters: [String] = []
+let cardSigns: [String] = ["\u{64E}", "\u{64F}", "\u{650}", "\u{64B}", "\u{64C}", "\u{64D}", "\u{652}", "\u{651}\u{64E}", "\u{651}\u{64F}", "\u{651}\u{650}", "\u{651}\u{64B}", "\u{651}\u{64C}", "\u{651}\u{64D}"]
+let cardBowls: Set<Unicode.Scalar> = Set("\u{639}\u{63A}\u{62C}\u{62D}\u{62E}\u{645}".unicodeScalars)
+for letter in "\u{621}\u{623}\u{625}\u{624}\u{626}\u{627}\u{628}\u{629}\u{62A}\u{62B}\u{62C}\u{62D}\u{62E}\u{62F}\u{630}\u{631}\u{632}\u{633}\u{634}\u{635}\u{636}\u{637}\u{638}\u{639}\u{63A}\u{641}\u{642}\u{643}\u{644}\u{645}\u{646}\u{647}\u{648}\u{649}\u{64A}".unicodeScalars {
+  // An alif, and a hamza on its seat, are never doubled.
+  let never = "\u{623}\u{625}\u{624}\u{626}\u{627}".unicodeScalars.contains(letter)
+  for sign in cardSigns where !(never && sign.unicodeScalars.contains("\u{651}")) {
+    cardLetters.append(String(letter) + sign + (cardBowls.contains(letter) ? "\u{200D}" : ""))
+  }
+}
+
 let f = { (x: CGFloat) in String(format: "%.3f", x) }
 print("font ascent \(f(CTFontGetAscent(amiri) / size)) descent \(f(CTFontGetDescent(amiri) / size))")
 let groups: [(String, [String])] = [
   ("Qur'an words", Array(words)),
   ("surah names", try quranData("nameArabic")),
   ("voweled surah names", try quranData("nameArabicVoweled")),
+  ("a card's letters", cardLetters),
 ]
 for (name, texts) in groups {
   let r = reach(texts)
