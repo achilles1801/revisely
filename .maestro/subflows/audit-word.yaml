@@ -1,0 +1,80 @@
+# One search by voice, scripted (lib/e2e/voiceSearch), and its card (branch audit/redesign-built only, never merged).
+#   env HEARD (URL-encoded), ID (search-verse-…), NAME
+appId: com.revisionbuddy.app
+---
+- openLink:
+    link: revisely://e2e/voice-search?heard=${HEARD}
+    optional: true
+- runFlow: open-link-prompt.yaml
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: read-search|search-mic
+    commands:
+      - tapOn:
+          id: tab-Read
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2500
+- runFlow:
+    when:
+      notVisible:
+        id: search-mic
+    commands:
+      - tapOn:
+          id: read-search
+- extendedWaitUntil:
+    visible:
+      id: search-mic
+    timeout: 15000
+- tapOn:
+    id: search-mic
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: reader-background|search-results
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: search-mic
+      notVisible:
+        id: reader-background|search-results
+    commands:
+      - tapOn:
+          id: search-mic
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            id: reader-background|search-results
+          timeout: 20000
+          optional: true
+- runFlow:
+    when:
+      visible:
+        id: reader-background
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - runFlow:
+          when:
+            notVisible:
+              id: reader-back
+          commands:
+            - tapOn:
+                id: reader-background
+      - tapOn:
+          id: reader-back
+- extendedWaitUntil:
+    visible:
+      id: ${ID}
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${NAME}
+- tapOn:
+    id: search-back
+    optional: true

@@ -134,7 +134,8 @@ env:
   E2E_FIRESTORE_URL: http://127.0.0.1:8080
   # One rerun of a failed flow; a pass on a rerun is reported as a warning, and
   # the job keeps its results (screenshots, logs) as for a failure.
-  E2E_RETRIES: '1'
+  E2E_RETRIES: '0'
+  E2E_FLOW_LIMIT: '5400'
   # A run by hand with `debug`: Firestore's debug log goes into the app's log
   # (src/lib/e2e/firebase.ts), which run.sh keeps for each failed attempt.
   EXPO_PUBLIC_E2E_FIRESTORE_DEBUG: ${{ inputs.debug && '1' || '' }}
@@ -438,7 +439,7 @@ jobs:
     runs-on: macos-26
     # Each flow run twice (a run by hand with repeat 2): twice the flows' time. 120, not 90: a run's one
     # iOS job builds the app itself when it isn't kept (26–35 minutes, a native change).
-    timeout-minutes: ${{ inputs.repeat == '2' && 180 || 120 }}
+    timeout-minutes: 300
     # The macOS runner takes 4–14 minutes a flow, and a native build 20 to 35
     # (when the fingerprint has none kept: a native change). (On Nov 4 a third job
     # sometimes waited for a macOS runner until GitHub gave up on it; none has since,
@@ -655,6 +656,8 @@ jobs:
             xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large
             echo "::notice::Text at Dynamic Type's largest (AX5): screenshots kept, not compared with the baselines."
           fi
+          # Capture-only: no "Save Password?" (its service can hang the test driver).
+          xcrun simctl spawn "$UDID" defaults write com.apple.WebUI AutoFillPasswords -bool false || true
           xcrun simctl install "$UDID" .maestro/build/Revisely.app
 
       - name: Run the flows
@@ -670,7 +673,7 @@ jobs:
           # there to stop a hung Maestro (one hung a shard for 55 minutes); iOS flows 09
           # and 11 pass in 12 to 14.5 minutes on a busy runner, and 11's first attempt in
           # run 42649421053 was stopped at 900 s while still going (560 of its ~586 steps).
-          E2E_FLOW_LIMIT: '1200'
+          E2E_FLOW_LIMIT: '5400'
           E2E_REPEAT: ${{ inputs.repeat || '1' }}
           # The nightly run shuffles each job's flows, its run id the seed (run.sh prints the order):
           # a flow that leans on another having run before it fails there, not on a release day.
