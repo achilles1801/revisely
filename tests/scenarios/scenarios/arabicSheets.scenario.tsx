@@ -61,7 +61,13 @@ const flush = async () => {
   for (let i = 0; i < 6; i++) await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 };
 
-type Node = ReturnType<typeof screen.getByTestId>;
+/** What is read of a rendered node (react-test-renderer has no types here). */
+interface Node {
+  type: unknown;
+  parent: Node | null;
+  children: (Node | string)[];
+  props: { style?: object };
+}
 /** Every line drawn (a Text inside another is part of its line), with the side it is told to start at. */
 function lines(): { text: string; align: unknown }[] {
   const words = (n: Node | string): string => (typeof n === 'string' ? n : n.children.map(words).join(''));
@@ -70,7 +76,7 @@ function lines(): { text: string; align: unknown }[] {
     for (let p = n.parent; p; p = p.parent) if (isText(p)) return true;
     return false;
   };
-  return screen.UNSAFE_root
+  return (screen.UNSAFE_root as unknown as { findAll(keep: (n: Node) => boolean): Node[] })
     .findAll((n) => isText(n) && !inText(n))
     .map((n) => ({ text: words(n), align: (StyleSheet.flatten(n.props.style) as { textAlign?: string } | undefined)?.textAlign }));
 }

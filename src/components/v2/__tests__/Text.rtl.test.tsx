@@ -1,4 +1,4 @@
-// Right to left, a screen's words start at the right, as its rows do (BEHAVIOUR.md LANG-1). React Native turns 'left' to right
+// Right to left, a screen's words start at the right, as its rows do (BEHAVIOUR.md LANG-3). React Native turns 'left' to right
 // there; a Text told nothing stayed at the left on an iPhone, so the prayer alert's sheet and Revo's Memory had their rows
 // mirrored and their words at the wrong end (Nov 30 2026).
 import React from 'react';
@@ -25,12 +25,18 @@ import { __setRevoBackendForTests } from '../../../lib/revo/backend';
 import { createMemoryRevoBackend } from '../../../lib/revo/memoryBackend';
 
 const hidden = { includeHiddenElements: true };
-type Node = ReturnType<typeof screen.getByTestId>;
+/** What is read of a rendered node (react-test-renderer has no types here). */
+interface Node {
+  type: unknown;
+  parent: Node | null;
+  children: (Node | string)[];
+  props: { style?: object };
+}
 /** Every line of text drawn (a Text inside another is a part of its line), with where it is told to start. */
 function lines(): { text: string; align: unknown }[] {
   const words = (n: Node | string): string => (typeof n === 'string' ? n : n.children.map(words).join(''));
   const isText = (n: Node | null): boolean => n != null && (n.type as unknown) === 'Text';
-  return screen.UNSAFE_root
+  return (screen.UNSAFE_root as unknown as { findAll(keep: (n: Node) => boolean): Node[] })
     .findAll((n) => isText(n))
     .filter((n) => {
       for (let p = n.parent; p; p = p.parent) if (isText(p)) return false;
@@ -44,7 +50,7 @@ const start = (...texts: string[]) => {
   for (const text of texts) expect(all.map((l) => l.text)).toContain(text);
 };
 
-it('[LANG-1] a Text starts where the line does; its own style still decides; a word in a sentence is the sentence’s', () => {
+it('[LANG-3] a Text starts where the line does; its own style still decides; a word in a sentence is the sentence’s', () => {
   render(
     <View>
       <Text testID="plain" style={{ fontSize: 15 }} numberOfLines={2}>
@@ -68,12 +74,12 @@ it('[LANG-1] a Text starts where the line does; its own style still decides; a w
   expect(of('end').textAlign).toBe('right');
 });
 
-it('[LANG-1] the prayer alert’s sheet: its headings, the sounds and their lines, the voice', () => {
+it('[LANG-3] the prayer alert’s sheet: its headings, the sounds and their lines, the voice', () => {
   render(<PrayerAlertSheet prayer="dhuhr" onClose={() => undefined} onVoice={() => undefined} />);
   start('Reminder before', 'Sound', 'Standard tone', 'Athan', 'At the prayer’s time. A reminder before it has the standard tone', 'Silent', 'A banner only');
 });
 
-it('[LANG-1] Revo’s Memory, History and first page', async () => {
+it('[LANG-3] Revo’s Memory, History and first page', async () => {
   __setRevoBackendForTests(createMemoryRevoBackend({}));
   const settings = { revoOn: true, memoryOn: true, mushafOn: true } as never;
   render(<RevoMemory uid="u" settings={settings} today="2026-11-30" onBack={() => undefined} />);
@@ -92,7 +98,7 @@ it('[LANG-1] Revo’s Memory, History and first page', async () => {
   expect(lines().filter((l) => l.align === 'center').length).toBeGreaterThanOrEqual(2);
 });
 
-it('[LANG-1] a grouped list’s title, rows and footer (Athan voice, Calculation, the schedule’s editor, Audio Options)', () => {
+it('[LANG-3] a grouped list’s title, rows and footer (Athan voice, Calculation, the schedule’s editor, Audio Options)', () => {
   render(
     <View>
       <SectionHeader title="Voices" />

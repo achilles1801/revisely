@@ -16,14 +16,14 @@ const WITH_IT = [
   'screens/prayer/PrayerCalculationScreen.tsx',
 ];
 
-it('[LANG-1] in English it is React Native’s own Text: the same component, so the same place', () => {
+it('[LANG-3] in English it is React Native’s own Text: the same component, so the same place', () => {
   expect(I18nManager.isRTL).toBe(false);
   expect(Text).toBe(NativeText);
   expect(textFor(false)).toBe(NativeText);
   expect(textFor(true)).not.toBe(NativeText);
 });
 
-it.each(WITH_IT)('[LANG-1] %s has it, and React Native’s Text nowhere', (file) => {
+it.each(WITH_IT)('[LANG-3] %s has it, and React Native’s Text nowhere', (file) => {
   const code = readFileSync(join(SRC, file), 'utf8');
   expect(code).toMatch(/import \{ Text \} from '(\.\.\/v2|\.\.\/\.\.\/components\/v2)\/Text';/);
   const native = [...code.matchAll(/import \{([^}]*)\} from 'react-native';/g)].flatMap((m) => m[1].split(',').map((n) => n.trim()));
