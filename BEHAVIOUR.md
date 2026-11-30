@@ -1219,7 +1219,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   - Not clear: the line and "Say it more clearly. Not counted in the score." alone, never what was heard (RECITE-3).
     Corrected: as its kind, and its line (RECITE-33).
   - Every letter and sign is whole inside its box, at every text size, light and dark, in English and in Arabic, and no
-    small meem is drawn that the page doesn't have.
+    small meem is drawn that the page doesn't have. Its words start where the language does: at the right in Arabic.
   - The card goes under its word's line, or over it, never on it. Where neither side holds it, its place's line goes, then
     the line from the page and the letters are drawn smaller, and past that the card scrolls inside, the letters first.
     Opened from a summary, it opens by its word too.

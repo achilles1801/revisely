@@ -1,7 +1,7 @@
 // [RECITE-37] A mark's card with the page's own line: what it draws, at every size of text and phone, and that it stays off
 // its word and can be scrolled. How far its letters' ink reaches: letterPlace.test; whose ink the line shows: lineInk.test.
 import React from 'react';
-import { Dimensions, StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet, Text } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { MarkCard } from '../MarkCard';
@@ -10,6 +10,7 @@ import { setMarkCardLineForTests } from '../../../lib/release/markCardLine';
 import { clippedArabic, arabicLines } from '../../../../jest/arabicLines';
 import { touchHandlingAncestor } from '../../../../jest/scrollable';
 import { drawnArabic } from '../../../lib/recite/drawn';
+import { START_TEXT } from '../../../i18n/direction';
 import type { Mark } from '../../../lib/reciteLive/contract';
 
 let mockDark = false;
@@ -155,6 +156,21 @@ describe('[RECITE-37] the card', () => {
     }
   });
 
+  it('its words start where the language does: right in Arabic (a Text with no side stays left on iOS)', () => {
+    for (const marks of [[haraka], [{ ...wrong, corrected: true }], [{ ...wrong, heard: undefined, detail: undefined }]] as Mark[][]) {
+      show(marks);
+      tall(300);
+      const said = screen.UNSAFE_getAllByType(Text).filter((el) => {
+        const above: (string | undefined)[] = [];
+        for (let up = el.parent; up; up = up.parent) above.push(up.props.testID, up.props.accessibilityRole);
+        const own = above.includes('mark-card') && !above.includes('button') && !/^mark-side-(word|letter)$/.test(String(el.props.testID));
+        return own && typeof el.props.children === 'string';
+      });
+      expect(said.length).toBeGreaterThanOrEqual(3);
+      for (const el of said) expect([el.props.children, StyleSheet.flatten(el.props.style).textAlign]).toEqual([el.props.children, START_TEXT.textAlign]);
+      screen.unmount();
+    }
+  });
   it('draws no small meem the page doesn’t have', () => {
     show([wrong]);
     act(() => void jest.advanceTimersByTime(200));

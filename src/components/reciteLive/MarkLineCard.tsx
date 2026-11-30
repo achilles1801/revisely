@@ -20,6 +20,7 @@ import { MarkHead } from './MarkHead';
 import { MarkSides, wordsOf } from './MarkSides';
 import { PageLineStrip } from './PageLineStrip';
 import { useWordWidths } from './wordWidths';
+import { START_TEXT } from '../../i18n/direction';
 
 const CARD_MARGIN = 12;
 const PAD_Y = 14;
@@ -59,7 +60,7 @@ export function MarkLineBlock({
       ) : null}
       <MarkSides body={body} fill={fill} width={width} letter={sizes.letter} word={sizes.word} />
       {body.note ? (
-        <Text style={[typeV2.meta, styles.note, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="mark-card-slip">
+        <Text style={[typeV2.meta, START_TEXT, styles.note, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="mark-card-slip">
           {body.note}
         </Text>
       ) : null}

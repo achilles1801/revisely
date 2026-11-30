@@ -8,6 +8,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { amiriRoom, arabicFullV2, typeV2 } from '../../theme/v2';
 import { spokenSide, type CardBody, type CardSide } from '../../lib/reciteLive/markSides';
 import { drawnArabic } from '../../lib/recite/drawn';
+import { START_TEXT } from '../../i18n/direction';
 import { wordSizeIn, wordWidth } from './wordWidths';
 
 const GAP = 8;
@@ -45,16 +46,16 @@ function Side({ side, sub, fill, dashed, size, width, under }: { side: CardSide;
       testID={dashed ? 'mark-side-empty' : 'mark-side'}
     >
       <View style={under ? null : styles.sideText}>
-        <Text style={[typeV2.meta, { color: palette.text }]} maxFontSizeMultiplier={1.2} testID="mark-side-label">
+        <Text style={[typeV2.meta, START_TEXT, { color: palette.text }]} maxFontSizeMultiplier={1.2} testID="mark-side-label">
           {side.label}
         </Text>
         {side.name ? (
-          <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={1.15} testID="mark-side-name">
+          <Text style={[typeV2.name, START_TEXT, { color: palette.text }]} maxFontSizeMultiplier={1.15} testID="mark-side-name">
             {side.name}
           </Text>
         ) : null}
         {sub ? (
-          <Text style={[typeV2.meta, { color: palette.text }]} maxFontSizeMultiplier={1.2}>
+          <Text style={[typeV2.meta, START_TEXT, { color: palette.text }]} maxFontSizeMultiplier={1.2}>
             {sub}
           </Text>
         ) : null}

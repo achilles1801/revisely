@@ -7,6 +7,7 @@ import { markPlace } from '../../lib/reciteLive/describe';
 import { markFill, shownGroup } from './markColours';
 import { SmallPill } from './MarkParts';
 import { t } from '../../i18n';
+import { START_TEXT } from '../../i18n/direction';
 
 /** A mark's head on its card: what it is, where (`place`), and Not a mistake. */
 export function MarkHead({ mark, title, place = true, onDismiss }: { mark: Mark; title: string; place?: boolean; onDismiss: (id: string) => void }) {
@@ -16,12 +17,12 @@ export function MarkHead({ mark, title, place = true, onDismiss }: { mark: Mark;
       <View style={styles.headText}>
         <View style={styles.titleRow}>
           <View style={[styles.swatch, { backgroundColor: markFill(palette, mark) }]} testID={`mark-card-swatch-${shownGroup(mark)}`} />
-          <Text style={[typeV2.name, styles.title, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
+          <Text style={[typeV2.name, START_TEXT, styles.title, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
             {title}
           </Text>
         </View>
         {place ? (
-          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.3} testID="mark-card-place">
+          <Text style={[typeV2.meta, START_TEXT, { color: palette.secondary }]} maxFontSizeMultiplier={1.3} testID="mark-card-place">
             {markPlace(mark)}
           </Text>
         ) : null}
