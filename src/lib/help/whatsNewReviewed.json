@@ -1,6 +1,6 @@
 {
   "2026-11/activity": {
-    "ACT-18": "91bffb16db1f918a",
+    "ACT-18": "58eba69faf653ff2",
     "ACT-3": "66440e5b3b9fbfc8",
     "ACT-2": "eab521c52fb8dfd8"
   },
@@ -61,11 +61,11 @@
     "SEARCH-1": "25d3ce6d14ad81fe"
   },
   "1.0.6/ask": {
-    "REVO-45": "ff90b843a4ecfcae",
-    "REVO-44": "e65d336c91e16d38"
+    "REVO-45": "920f0f7fef096aa6",
+    "REVO-44": "af8f3ed0bc91cb5c"
   },
   "1.0.6/books": {
-    "REVO-44": "e65d336c91e16d38",
+    "REVO-44": "af8f3ed0bc91cb5c",
     "REVO-47": "21e2e873747cd96c"
   },
   "1.0.6/schedule": {
@@ -79,17 +79,17 @@
   },
   "1.0.6/spot": {
     "RECITE-8": "90988ad7296586ed",
-    "ACT-34": "33c46664e31144d8",
+    "ACT-34": "b533223d410ce91c",
     "RMEM-5": "c9aa0959ca534861"
   },
   "1.0.6/activity": {
-    "ACT-35": "74231a973613b555"
+    "ACT-35": "45a96ed92da1eade"
   },
   "1.0.6/home": {
     "HOME-4": "dbc21650e36f7c97",
     "HOME-5": "d99ff89d61f095df",
     "HOME-6": "9f328fbc05b55707",
-    "HOME-7": "e8dc90b112653969"
+    "HOME-7": "93126a9cb9b24f3e"
   },
   "1.0.6/badges": {
     "ACCOUNT-4": "c614707f6c66b6aa",

@@ -16,6 +16,8 @@ export const reciteInsights = {
   daysAgo_other: '{{count}} days ago',
   onDay: 'on {{day}}',
   noTakes: 'No takes {{when}}',
+  /** Its row's, where that doesn't fit one line (ACT-37). */
+  noTakesShort: 'No takes',
   /** Under the figure, the range's long takes (RECITE-24); {{n}} is to a tenth ("1.2"), {{count}} picks the form. */
   perPage_one: '{{n}} mistake a page when you recite across 2 or more pages',
   perPage_other: '{{n}} mistakes a page when you recite across 2 or more pages',

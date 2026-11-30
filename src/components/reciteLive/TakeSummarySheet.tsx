@@ -26,6 +26,7 @@ import type { SpotTestRecord } from '../../lib/reciteMemory/record';
 import { spotTestLine } from '../../lib/reciteLive/testMe';
 import { t } from '../../i18n';
 import { chevron, forwardIcon } from '../../i18n/direction';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /** "1 minute 42 seconds", for VoiceOver. */
@@ -359,7 +360,7 @@ export function TakeSummarySheet({
               >
                 <Ionicons name={m.into.ending ? 'return-down-back-outline' : 'git-compare-outline'} size={20} color={palette.secondary} />
                 <Text style={[typeV2.body, styles.rowText, { color: palette.text }]} maxFontSizeMultiplier={CHROME_MAX}>
-                  {intoLine(m)}
+                  {drawnArabic(intoLine(m))}
                 </Text>
                 <Ionicons name="chevron-forward" size={16} color={palette.secondary} />
               </Tap>
@@ -378,7 +379,7 @@ export function TakeSummarySheet({
             const arabic = (
               <View style={[styles.arWrap, { backgroundColor: fill }, stacked && styles.arStacked]} testID="take-summary-finding-highlight">
                 <Text style={[arabicFullV2(21), { color: palette.text }]} maxFontSizeMultiplier={ARABIC_MAX} testID="take-summary-finding-arabic">
-                  {words.uthmani(m.w)}
+                  {drawnArabic(words.uthmani(m.w))}
                 </Text>
               </View>
             );
@@ -438,13 +439,13 @@ export function TakeSummarySheet({
                   </Text>
                   {stacked ? (
                     <Text style={[arabicFullV2(21), { color: palette.secondary }]} maxFontSizeMultiplier={ARABIC_MAX} accessibilityLanguage="ar">
-                      {arabic}
+                      {drawnArabic(arabic)}
                     </Text>
                   ) : null}
                 </View>
                 {stacked ? null : (
                   <Text style={[arabicFullV2(21), styles.peekedArabic, { color: palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={ARABIC_MAX} accessibilityLanguage="ar">
-                    {arabic}
+                    {drawnArabic(arabic)}
                   </Text>
                 )}
               </Tap>
@@ -505,7 +506,7 @@ export function TakeSummarySheet({
             </Text>
           </View>
           <Text style={[arabicFullV2(20), styles.cleared, { color: palette.text }]} maxFontSizeMultiplier={ARABIC_MAX} numberOfLines={2}>
-            {memory.cleared.join(' ')}
+            {drawnArabic(memory.cleared.join(' '))}
           </Text>
         </View>
       ) : null}

@@ -119,7 +119,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
 - **BEGIN-6.** (Revisely Dev) Once a beginner's Home isn't the start (BEGIN-2), Learn next sits under today's ring: the
   next surah on the path not yet memorized (Al-Fatihah, then An-Nas back to An-Naba), "Learn next · 3 ayahs", how far
   along the path ("7 of 38 learned") and "Learn", which opens Learn on it, as does the row. With all 38 memorized it
-  goes. An account on today's path never has it.
+  goes, and so does the rest of the beginner's Home (BEGIN-10). An account on today's path never has it.
 - **BEGIN-7.** (Revisely Dev) Learn shows a surah one ayah at a time ("Ayah 1 of 3"): the Arabic in the mushaf's script
   (the app's own text, on the phone), its meaning under it (Saheeh International, in English), the rest of the surah
   quieter below, a tap on one going to it. Every ayah has its meaning, exactly as given (TRANS-1: a footnote's number
@@ -132,9 +132,43 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   Audio Options and reciter).
 - **BEGIN-8.** (Revisely Dev) "I can recite it" memorizes the surah by the ayah (MEM-1) and logs it on today, then
   Learned: "Al-Kawthar is memorized", how many surahs they know, how far along the path, and the next surah on it, which
-  opens Learn on that one; with the path done, "That's every surah on the path. Keep revising them." "Done" returns
-  Home, where it is revised with the rest (MEM-4). Learning isn't revising: the day and the streak still count revision
-  alone (USER-2).
+  opens Learn on that one; with the path done, "That's every surah on the path. Home now shows just your revision. To
+  change that, turn on "Learn new surahs" in Settings → Revision." when Home switches with it (BEGIN-10), else (it had
+  switched before, or was turned on or off in Settings) "That's every surah on the path. Keep revising them." "Done"
+  returns Home, where it is revised with the rest (MEM-4). Learning isn't revising: the day and the streak still count
+  revision alone (USER-2).
+- **BEGIN-10.** (Revisely Dev) A beginner's Home lasts until the path is finished, one of two ways (Majd, Nov 29 2026:
+  "they should switch automatically"); the account's Home is then today's ring and lines, with no Learn next, no "about
+  4 min", no meaning under today's ayah and no "Learned another surah? Add it":
+  - every surah on the path is memorized, all 38, however they were (Learn, Your surahs, setup, the memorized editor);
+  - or as much is memorized outside the path as the whole path holds (Majd, of someone with far more memorized but not all
+    38: "switch to normal home"): pages by their share (MEM-2), the 38 surahs' own 24, computed from the path. Only what
+    is outside the 38 counts, never a total: the path's own surahs would use the total up, and someone learning it who
+    also knows Ya-Sin and Al-Mulk (8.2 pages) would lose Learn next with 7 surahs left, Al-Kahf (11.3) with 11. Counted
+    outside, all three together (19.5 pages) keep it to the last of the 38, Al-Baqarah (48) ends it at once, and a surah
+    on the path never does until it's the last.
+  - It switches once and stays switched: unmemorizing a surah, or anything else that leaves less memorized, doesn't bring
+    the beginner's Home back (Majd, of all 38 done and one unmarked: "stay on normal home"). Only "Learn new surahs" does
+    (BEGIN-11), and turned back on after it switched it is never switched off by itself again, either way.
+  - Someone already past it when they choose the beginner's answer in setup goes straight to today's Home: no beginner's
+    Home first, and no path-done words, which only Learn's last surah shows (BEGIN-8). Settings says why (BEGIN-11).
+  - Nothing else changes: the revision, what is memorized, the plan, the log and the streak stay as they were.
+- **BEGIN-11.** (Revisely Dev) Settings → Revision starts with "Learn new surahs", for accounts that started on the
+  beginner path and for no one else (Majd: "only beginners should see the settings switch"). Its line says what it does:
+  "Home suggests the next short surah to learn, with each ayah's meaning."; with the path done, "You've learned every
+  surah on the path. Turned on, Home also shows how long today takes and the meaning of today's ayah."; while off with
+  BEGIN-10's amount memorized outside the path, "You already know as much as all the short surahs together. Turned on,
+  Home suggests the next one to learn, with each ayah's meaning." The Arabic lines leave the meaning out, as Home and
+  Learn show one in English only (BEGIN-4). It is one of Settings' rows (SET-6), and the whole of it shows on an SE at the largest text.
+  - It shows on while their Home is a beginner's and stays there once off, by them or by BEGIN-10, so it is never one-way.
+  - Turning it off asks first: "Turn off "Learn new surahs"?", "Home will show just your revision. Your surahs, plan and
+    history stay as they are. You can turn it back on here, in Settings → Revision.", Cancel or Turn off; then Home is
+    today's. Turning it on brings the beginner's Home back at once.
+  - Their own choice wins: turned on after Home switched by itself, or with the path finished, it stays, whatever is
+    memorized or unmemorized after. Turned off and on before that, it still switches by itself once (BEGIN-10).
+  - Either way only Home changes: the revision, what is memorized, the plan, the log and the streak never do.
+  - Its name (Majd: "i think learn new surahs is closest to what it actually does") is one string
+    (`beginner.setting.title`), and the app never says "beginner". Setting up again starts it afresh, left to the path.
 - Every screen of the beginner path keeps its words whole on an iPhone SE and a Pro Max, at the largest text, in light,
   dark and Arabic: surah names wrap and never clip or push the Arabic name off the row.
 
@@ -495,6 +529,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
   reads the account once, so its first answer was from that memory, and the screen showed until the server's came. The
   phone is offline when the system says it has no connection (at once), or when the server hasn't answered for 6
   seconds; then SYNC-2 and the first launch's "Connect to the internet to set up" hold as before.
+- **SYNC-8.** What was done last is what shows, and what the server holds once nothing is left to send: however soon after
+  a cold start, and however close together (a page marked memorized and unmarked at once). A page this app has just
+  written stays in the account as it was written until an answer from the server has it: Firestore's first answer comes
+  without a page whose write it acknowledged before it (603 pages, then 604), and what was done to the page in between was
+  lost (Nov 29 2026, seen in CI; it took a change being sent in the first second or two after a cold start).
 - **AUTH-2.** When the app finds the phone signed out at launch, though a sign-in was saved on it (the
   account's sign-ins were ended on the server, or it was disabled or deleted), the sign-in screen says "You were
   signed out. Sign in again to carry on." until the next sign-in, and Sentry hears of it once, with no account
@@ -502,7 +541,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **AUTH-3.** (Revisely Dev) Signed out, the app opens on sign-in's welcome (Majd's direction B, Nov 27 2026): the
   basmala, "Revisely" and the app's line ("Even one verse counts."), then three buttons of one size at the foot:
   Continue with Apple (only where the phone offers Sign in with Apple), Continue with Google and Continue with email, and
-  "By continuing you agree to the Terms", whose Terms opens them. AUTH-2's line shows under the app's line. An Apple or
+  "By continuing you agree to the Terms", whose Terms opens them. The buttons keep Apple's and Google's published rules
+  (Nov 29 2026): Apple's is drawn as tall as the others, and Google's "G" is at least 20 points, 12 from the words, and
+  always in its colours, while a sign-in is going on too; the pills stay one height, on a 320-point phone at the largest
+  text in Arabic as well. AUTH-2's line shows under the app's line. An Apple or
   Google sign-in that fails says why above the buttons and leaves the welcome as it was; one cancelled says nothing.
   The welcome and the email page are static (Majd, Nov 28 2026: "the sign in shouldn't be scrollable it should be
   static"): neither scrolls, at any text size, because each text grows only so far with the phone's. That everything then
@@ -556,10 +598,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   unchanged: before the first take and from About, in English and always in Arabic, the app's only interface
   languages.
 - **SET-6.** A settings row is whole on every phone and at every text size (Majd, Nov 29 2026, boards 3 and 14 of the
-  redesign audit: build). A switch is level with its icon, however many lines the row has. Keep daily amount says what it
-  does in one short line. Names stop growing at 1.6 times the usual text, everything else at 1.4. Above 1.35 times, a
+  redesign audit: build). A switch is level with its icon, however many lines the row has (on Revo's memory page, with its
+  row). Keep daily amount says what it does in one short line. Names stop growing at 1.6 times the usual text, everything else at 1.4. Above 1.35 times, a
   row's value goes under its name, and pills too; a switch stays beside the name, with the explanation under both. On an
-  iPhone SE at the largest text no name is cut or broken inside a word. (Until then a switch sat up to 23 points above
+  iPhone SE at the largest text no name is cut or broken inside a word. Revo's memory switch is such a row. (Until then a switch sat up to 23 points above
   its icon, and at the largest text a row read "Rev / isio / n" beside "20 pa…".)
 - **SET-8.** Mushaf and Recite says who hears a take once, in its footer ("Recordings are checked by software; nobody
   listens."). Spot tests' rows have icons like every other row's, their chosen pill is the accent's, and on an iPhone SE
@@ -620,8 +662,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **HOME-7.** (Revisely Dev) "Glow and an ayah" shows one ayah at the foot of Home: one a day from a short list chosen
   for people who revise (the Qur'an and its remembrance, patience, ease, du'a; whole ayahs, none cut), in order, the
   same all day (the revision day) and the next the day after. It is one quiet line (Majd, Nov 27 2026: "one quiet line",
-  once Home's ring left no room for more on an iPhone SE): the Arabic in the mushaf's script, small, then where it is,
-  "Al-Qamar 54:17", with no translation. It sits under the posts, pushed to the foot of the screen when there is room
+  once Home's ring left no room for more on an iPhone SE): the Arabic in the mushaf's script, small, with the pause marks
+  the mushaf prints inside the ayah (Nov 30 2026: six of the thirty had theirs missing, 2:45, 2:153, 3:8, 13:28, 29:69
+  and 50:16), a mark never starting a line apart from its word, then where it is, "Al-Qamar 54:17", with no translation. It sits under the posts, pushed to the foot of the screen when there is room
   and after them when there isn't, so it never covers them, at any text size, in either direction. A tap opens its page
   in the reader over Home with the ayah highlighted (holding it there gives its meaning), and back, the swipe or the
   button, comes back to Home (Majd, Nov 26 2026: "clicking on the verse of the day on the homepage takes me to the page
@@ -670,8 +713,23 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **SHEET-3.** Everything on a sheet can be reached, on an iPhone SE and at the largest text. The prayer sheet's times, and
   its Qibla, scroll above Done, with Calculation at their end; on every phone they sit 16 points from the sheet's edge,
   as on board A3. Jump to's note stops growing at 1.4 times the usual text, and its list gives way, so the tabs, some of
-  the list and the button always show. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
-  an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet.)
+  the list and the button always show. What a sheet keeps at its foot (Done, Cancel, its own buttons and their lines)
+  stops growing too, at 1.4 times (the surah pickers' own line at 1.6), so it never takes the room of what the sheet
+  holds; Revo's opt-in's foot as well. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
+  an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet and
+  Done was a seventh of the screen.)
+  A prayer's reminder sheet scrolls above Done, to Silent and the athan's voice. A session's Pages sheet has its count on
+  a line over Mark all revised above 1.35 times the usual text, both stopping at 1.4, so its pages always show under them.
+  (Nov 29 2026: at the largest text Silent lay under Done, and on an SE the count stood a letter a line and no page showed.)
+- **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
+  amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
+  revised. The text there stops growing at
+  1.4 times, as headers and menu rows do. A value goes under its name where both don't fit; above 1.35 times the usual text (as
+  Settings' rows, SET-6) a row's value is a grey line under its name, an entry's time is under its words, and a name, a day's
+  sub-line and a schedule day's line wrap rather than being cut. A control (− +) stays beside its name, which wraps; pills
+  are then as wide as their words, on the lines they need; and All activity's search keeps its words in its field. A note in
+  All activity is still an excerpt: one line, three at large text. (Majd's pick of the redesign audit's board 16, Nov 29 2026: an SE at
+  the largest text said "Rec… Al-H…", "D… 20 pa…" and "R… 18 of 20".)
 - **UPD-1.** "A new update is ready" opens by itself once an update has downloaded, on a tab's main
   screen, 1.2 s after nothing is going on: never during a session, a recording, a recitation or a
   timer, nor while another sheet is open (it waits until that one has gone, then the delay again).
@@ -1523,7 +1581,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   is, and its preview below (Majd, Nov 8 2026). The picked day's whole preview opens
   that day: its date and Open at the top, each of its rows (Revised, Memorized, Read, Notes) scrolled to
   that block. In Revisely Dev it is ACT-34's one entry. (Majd, Nov 8 2026: Week and Month as a second row of pills was "a whole tab just to show
-  weeks instead of month"; Open alone was easy to miss.)
+  weeks instead of month"; Open alone was easy to miss.) The month's four totals are one size (an SE drew "Memorized" smaller
+  than the other three): each column is as wide as its own words, and they go two by two where four don't fit. One page memorized
+  is "+1 page". (The redesign audit's small fixes, Nov 29 2026.)
 - **ACT-32.** A day's Revised figure in the calendar counts only that day's plan: "3 of 5" is how many of its 5 planned
   pages were revised, and pages revised beyond the plan never take it past 5 or fill the day's ring. A day with no plan
   (pages logged by hand with no session) never says "2 of 0": it names what was revised and how much ("Al-Baqarah · 2
@@ -1542,6 +1602,10 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Note sheet; a day with nothing says so. The calendar and the rest of Overview don't change. A spot test is its own kind
   of entry, apart from Recited (Majd, Nov 23 2026: "its own thing like recited or memorized"): its own line here and its own
   block in the day, each saying Finished or Stopped early. No line ever shrinks or lists its places: a few words and how much.
+  All activity names an entry of the day's notes as the day does, never "Daily log" (Majd's pick of the redesign audit's board 7,
+  Nov 29 2026): a note is "Note", with the day's mark for one; what was revised away from the app is "Revised elsewhere" and
+  what was memorized "Memorized", with the day's pencil and the person's own words alone; times are the day's ("9:40 PM", not
+  "9:40 pm"); and the filter that lists them says "Notes". The search finds them by their words, as before, and by those names.
 - **ACT-35.** (Revisely Dev) Activity is one tab, with no Overview | Insights switch (Majd, Nov 25 2026: "the most important
   things that should be shown as default that isn't overstimulating is the calendar view as well as today's journal card
   because those are essentially the basics, the rest is just nice to know stuff"; he picked version A, then on the v2 boards,
@@ -1561,7 +1625,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   to say yet has no row: Gaps until a gap can be measured, Weak spots until a page is rated weak (none without Smart
   Tracking), Recitation until a take, Memorization until a page was memorized in the last twelve months, Pace until ten timed
   items. While one the account can have is missing, a grey line says the others show once they have something to say. Edit
-  sections is the list's last row (Insights' sections; the week and the day stay). A gap opens the full calendar's page
+  sections is the list's last row (Insights' sections; the week and the day stay). The page shows no scroll bar (Majd, Nov 29
+  2026: "having a dedicated visual scroll bar seems useless and bad ui since the list cant even get that long"); it scrolls, pulls
+  to refresh and goes to its top as before. A gap opens the full calendar's page
   there (Consistency's page has its weeks instead, ACT-43). Revo's button is on a section's page too, opening as Insights' (Weak spots' as its Ask).
 - **ACT-36.** After a cold start, Activity (and Insights in it) is filled the moment it shows, with no spinner and no
   outlines: it draws from what the phone kept from its last reads for the account (the timed readings, the daily log, the
@@ -1581,8 +1647,20 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   ever clips"). The figure and its words are one line each, side by side, within half the row on a 320 pt screen, whatever the
   numbers; above the usual text size (from 1.05 times it) the words go under the figure, each still one line, up to the largest
   text the row allows. The name is on one line on an SE and wider at any text size; on a 320 pt screen it may wrap between its
-  words. The grey line wraps into the lines it needs (until Nov 29 2026 both were cut: at two lines, and at one). So the words
-  are short and the rest is the grey line's or the section's page: Consistency "7" "of 7 days" (since when is on its page;
+  words. The line under the name is one line, always: every row's (the Ramadan row's too), in every range, beside any figure, in
+  English and Arabic, at every width and text size (Majd, Nov 29 2026, of "No gaps since 31 August · you usually revise / every
+  day" and "+16.6 since 31 August · three quarters of the / Quran": "theres sentences that get cut off to the new line like gaps
+  and memorization, please make sure this can never happen ... just make sure the text there doesnt exceed that limit and mess up
+  the formatting"). Never an "…", never half a sentence: each is a ladder of whole phrases, and the row shows the longest that
+  fits, by the width the phone draws it; the last fits the narrowest phone at the largest text. Coverage: "Juz 4 untouched the
+  longest, 41 days", "Juz 4 untouched 41 days", "Juz 4, 41 days" ("Juz 4 not revised yet", "Juz 4, never"), or "451 of 451
+  memorized pages since 31 August", "451 of 451 memorized pages", "451 of 451 pages". Consistency: "Mostly 5–7 AM, then 9–10 PM",
+  "Mostly 5–7 AM", "5–7 AM". Gaps: "1 gap in 30 days · usually every day", "1 gap in 30 days", "1 gap". Weak spots: "Al-Hashr,
+  last page first", "Al-Hashr, last page", "Al-Hashr". Recitation: "14 takes · up from 97.2%", "14 takes". Memorization: "+16.6
+  since 31 August · three quarters of the Quran", "+16.6 since 31 August", "+16.6" (with none added, "three quarters of the Quran",
+  "75% of the Quran", "75%"). Pace: "Down from 2.1 the month before", "Down from 2.1". The first phrases are Majd's pick of the
+  redesign audit's board 6 (Nov 29 2026; before, "Last revised 41 days ago" and "you usually revise every day"). VoiceOver hears
+  the first. So the words are short and the rest is the grey line's or the section's page: Consistency "7" "of 7 days" (since when is on its page;
   before, "of the last 7 days · 8 of 9 since 19 November"), Gaps "Today" "revised" or "6" "days away", in whole weeks, months
   or years from 2 weeks (before, "you revised, after a 12-day gap" and "Over 3 weeks" "since your last revision, on 24 Oct").
   In Arabic two of something is its one word («أسبوعان», «صفحتان»), never the digit and the word, and every number is in
@@ -1640,7 +1718,10 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   one day missed (not a gap) grey, a gap's days on a quiet red with a red edge, today outlined until revised; 7 a row up to
   a month, 15 up to 100 days, 21 for longer, so a year still fits an SE. A tap on any day of a gap picks it: the line above
   becomes its days and length ("20–21 Nov · 2 days"), the gap fills red, and a tap on the line opens it on the calendar
-  (ACT-28); the same gap again clears it, back to "85 of 90 days revised". Patterns under it: the weekday most missed
+  (ACT-28); the same gap again clears it, back to "85 of 90 days revised". The pick is the gap's own: another range keeps it
+  when the gap is in it (also once its days have been read), and clears it when it isn't; it never becomes another gap
+  (Nov 29 2026: 18–21 Sep picked at 3 months filled 12–14 Jun at All time). The days start at the first revision (ACT-31).
+  A gap's dates within one month are in one kind of digits («١٨–٢١ سبتمبر»). Patterns under it: the weekday most missed
   (ACT-22's words) and, against the range before, "Gaps are rarer and shorter" (or rarer, shorter, "More gaps than
   before") with what it compares. Then the full revision against the plan and "When did I last revise…?", as in ACT-28.
   With no gap: "0 gaps", no tiles, every day revised or one day missed. The store app keeps ACT-28's section.
@@ -1676,11 +1757,11 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   chart i need to hold it down like what bro"; "yes build all seven screens" from the Insights v2 boards). One switch,
   Revising | Full cycles | Reading, each from the range (ACT-22). Revising: the days with a revision, out of the range's
   days ("85" "of 90 days"), with the trend against as many days just before as a pill ("↑ from 76": green when up, ink
-  when down, never red; none when the same; Insights' pages' hero, InsightPageParts), none over All time, on an account younger than the two spans or when the items don't reach back;
+  when down, never red; none when the same; Insights' pages' hero, InsightPageParts), none over All time, when the first revision (ACT-31) falls inside the two spans or when the items don't reach back;
   under it how many days most weeks (the middle half of the whole weeks: "6 or 7 days most weeks") and what the trend
-  compares ("The last 3 months against the 3 before"), or "Since 9 September" when the range is longer than the account.
+  compares ("The last 3 months against the 3 before"), or "Since 9 September" when the range goes back past the first revision.
   Then "Days revised, week by week": a bar a week (Sunday first, none before
-  the account's first week), its line the week tapped, else this one ("Week of 18 Oct · 6 of 7 days", "This week · 3 of 5
+  the first revision's week), its line the week tapped, else this one ("Week of 18 Oct · 6 of 7 days", "This week · 3 of 5
   days so far"), over the range: 4 weeks at 7 or 30 days, 3 months at 3 months, a year at All time (the page reads a
   year of items for it). The header's range is the page's one range, as on every Insights page: the chart's own 4 weeks |
   3 months | Year said the same thing a second way (Nov 28 2026); a short history's first empty slot is named by its week's first day (ACT-41). Then "When you revise": the 24 hours as bars once timed revisions fall on 3 days (ACT-31), the
@@ -1772,7 +1853,14 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   since 19 November", as the other ranges count, with no month beside it; the month beside the week counts from the
   account's first day when it began in that month ("5 of the last 7 days · 10 of 12 since 8 November"). Consistency's
   minutes by hour show once timed revisions or reads fall on 3 days of the range (one session's hour says nothing about
-  when they revise). Memorization's month bars show once a month among them has a page memorized; until then the figure
+  when they revise). Nor are the days before the first revision missed (Nov 29 2026: an account made on 1 March and first
+  revised on 9 March had eight days in a row marked "One day missed", and "187 of 248 days"): Gaps and Consistency count
+  from the first day with a page revised, as they count from the account's first day otherwise, in every figure, chart,
+  pattern and comparison, and say so by its date whenever the range is longer, All time too ("since 9 March"; the range
+  chip and the other sections keep the account's first day). Where a read counts as well (Consistency in the store app,
+  and Reading on its page) it is the first day with either. With nothing on record yet, today. When the items read don't
+  reach back to the account's first day and something older is on record, or may be, it is the account's first day.
+  Memorization's month bars show once a month among them has a page memorized; until then the figure
   alone. Gaps says "No gaps yet" and draws nothing (ACT-28).
 
 - **ACT-23.** Insights answer a tap: a day's circle (or a day of the weeks grid) opens that day, a missed one
@@ -2172,9 +2260,16 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   about the Qur'an is answered as before. The answer comes first, then "From the tafsir": up to three books, one quote
   each, as the book has it (the Arabic with Revo's English for it, labelled "Revo's translation", or Ibn Kathir's own
   English words), with the ayat its passage is about; a tap shows the passage around the words, them in the page's
-  grey highlight. Every quote is the books' own text: a long answer that cites none is never shown. When the books
+  grey highlight. The quote is the words the answer cited: all of them, or the part that holds the most of them when
+  they are too long for a quote or lie in two passages; where the book's words go on, it shows “…”. Every quote is the
+  books' own text: a long answer that cites none is never shown. What Revo is given of the books is whole sentences:
+  never stopping at "he said:" or a source's name before other words, nor starting after one, and each place where
+  words of the book are left out is marked to it, so no one's words are given to another. When the books
   don't answer it, Revo says so in a sentence or two, and it gives no rulings. A follow-up in that conversation is
-  answered from the same ayat. Each counts as one of the day's questions (REVO-22). The answers come from
+  answered from the same ayat, though its words alone don't say so ("And what happened next?"), also from Home and in a
+  conversation opened again later; one that asks about another passage is answered from that one, and what follows goes
+  on from there. One that isn't about the Qur'an (their own revision, the app, thanks) is answered as always, in the same
+  conversation. When Revo can't tell, it is answered from the books, never in Revo's own words. Each counts as one of the day's questions (REVO-22). The answers come from
   claude-haiku-5-5 (Majd's pick, Nov 26 2026), not Revo's own model (REVO-6). The answer's words show as the model
   writes them, in place of Revo's dots, and the finished answer, with the books' words under it, takes their place; no
   more than 60 words of it show before its first quote, so a long answer that cites none never shows in part either.
@@ -2184,9 +2279,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   turned off), the reader shows a small R at the foot of the page while reading, on the other side of the page number,
   in the room kept under the page, so it never covers it; not with the controls up, nor while a take runs. A tap opens
   Revo about that page: its chip ("An-Naml, 3rd page"), a line that it answers only from the tafsir, and three
-  starters; the first, "What's happening here?", is answered ahead for every page, so it comes at once and isn't
-  counted as a question; it is shown only when every book it quotes was chosen (REVO-47), and otherwise answered from
-  the chosen books as any question. A held ayah's menu starts with "Ask Revo" ("About this ayah, from the tafsir"), which opens Revo about
+  starters, each answered from the chosen books as any question, and counted. No answer is ready beforehand (Majd, Nov
+  30 2026: "ur pick is fine", to dropping them; until then the first starter, "What's happening here?", could show one
+  written ahead, at once and not counted). A held ayah's menu starts with "Ask Revo" ("About this ayah, from the tafsir"), which opens Revo about
   that ayah. Their questions are answered from the tafsir (REVO-44). Never in a revision session. Turned off, neither
   shows. Settings → Revo AI's footer says in one line that answers about the Qur'an come only from the four tafsirs.
   Revo's line about the page or ayah names the books chosen ("I answer only from Ibn Kathir"). The switch is kept with
@@ -2207,6 +2302,25 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   one offered. A tap asks "What does al-Sa'di say?" in the conversation and shows that book's answer at once, from that
   book alone, its words under it; it isn't counted again. A book that says nothing either is never offered, and with
   none, there is no offer.
+
+- **REVO-48.** (Revisely Dev) Revo's answers from the tafsir have a switch of their own on the server,
+  `config/app.revoTafsirOff` (`functions/scripts/set-app-config.js --revo-tafsir off|on`), with no update and no deploy:
+  on unless it is set. Off, a question about the Qur'an (REVO-44), from wherever it is asked and on any version of the
+  app, is answered "Tafsir answers are off for now." and nothing from a book: no model is asked for an answer, another
+  book's view already found isn't shown (REVO-47), and it isn't counted. The functions apply it within a minute. Once the
+  phone has read it (as REVO-37), the R at a page's foot and Ask Revo (REVO-45), the greeting's offer (REVO-46),
+  Settings' In the mushaf and Tafsir rows and What's new's cards about them are hidden, with no restart, and come back
+  the same way. Everything else of Revo works, in the same conversation too, unless the books had answered
+  in it: what is asked next there gets the sentence, never Revo's own words. Answers already given stay.
+
+- **REVO-49.** (Revisely Dev) Revo states no ruling (fiqh) in its own words, kept in code as well as in its prompt (Nov 30
+  2026: told to give none, it turned al-Sa'di's on al-Ma'idah 34 round). Every sentence of an answer from the tafsir (and
+  of another book's view, REVO-47) that says what is allowed, forbidden, owed, obligatory, lifted or punished is left out,
+  also while the answer is being written; on ayat whose passage speaks of law, the sentences around it are judged more
+  strictly. The book's words stay under the answer, with no English of Revo's where that states a ruling, and one line
+  says these ayat touch on rulings and a qualified teacher is the one to ask. An answer with nothing else left is that
+  line and the book's words. Sentences are judged by their words alone: some that state no ruling are left out too, and
+  the handbook says what it can't catch.
 
 - **REVO-46.** (Revisely Dev) While today isn't done, Revo's greeting from Home ends by offering the tafsir of the next
   page to revise ("Want what the tafsir says about Al-Hashr, 4th page before you go on?"), and its first starter, "What
@@ -2472,6 +2586,22 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   way where a page isn't enough: the juz sheet's "Up to «…»", and a similar ayah in Recite ("You continued with «…» in Luqman
   (31:6), a similar ayah"), where the reference stays as a quiet detail. (Majd, Nov 23 2026: "third page of maryam and also ...
   the first few words of that page".)
+
+## The Qur'an's words
+
+- **WORD-1.** Every word of the Qur'an the app writes itself (a search's card and what its Copy and Share give, Recite's bar,
+  cards and summaries, a page's first words, the ayahs chosen from) is spelled as the printed page has it, letter for letter
+  and mark for mark. All 77,429 were compared with a second text, Tanzil's, and stay so: a test fails on any that isn't its
+  own. What may differ is only what the two write differently for the same word: two words the mushaf draws as one (2:181, 8:6,
+  13:37, 37:130) and the saktah's sign in 18:1. (Majd, Nov 30 2026: "Correct three misspelled words: Build it". Until then
+  5:52's word had a space inside it, 11:13's the everyday spelling, and 80:25's no hamza. The mushaf's pages are images and
+  were right.)
+- **WORD-2.** No small meem is drawn where the printed page has none. The text writes an open tanween (one that runs into the next
+  word) as the tanween and a small meem's sign, which a mushaf font draws as the tanween's strokes set apart and Amiri draws as
+  a meem: 6,643 words are drawn without it, wherever the app writes the Qur'an's words itself. Iqlab's small meem (a tanween
+  before a ba, or at a surah's end, before the next one's basmala: 339 words) stays, as the page has it, and so does the meem on
+  a noon. It's only how they are drawn: the text itself, what is compared and what Copy and Share give don't change. (Majd, Nov
+  30 2026: "Take away the small meem that isn't on your page: Build it".)
 
 ## Language and layout
 

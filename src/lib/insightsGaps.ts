@@ -173,6 +173,11 @@ export function gapsView(input: GapsInput): GapsView | null {
   return { lastDay, sinceLast, closedToday, longest, usual, gaps: counted, revisedDays, rangeStart: dayFromNumber(rangeStart) };
 }
 
+/** Which gap it is, whatever the range: the revision day that ended it (its list's places change with the range). */
+export function gapId(g: Pick<Gap, 'to'>): string {
+  return g.to ?? 'open';
+}
+
 /** The gaps as the section lists them: the one still open first, then the latest first. */
 export function gapsNewestFirst(gaps: readonly Gap[]): Gap[] {
   return [...gaps].sort((a, b) => (a.open !== b.open ? (a.open ? -1 : 1) : b.last.localeCompare(a.last)));
@@ -262,7 +267,7 @@ export function gapLabel(g: Pick<Gap, 'days'> & { open?: boolean; atLeast?: bool
 export function gapDates(g: Pick<Gap, 'first' | 'last' | 'open' | 'atLeast'>, month: 'short' | 'long' = 'short'): string {
   if (g.atLeast) return t('insights.gaps.datesUntil', { to: gapDate(g.last, month) });
   if (g.open) return t('insights.gaps.datesOpen', { from: gapDate(g.first, month) });
-  if (g.first.slice(0, 7) === g.last.slice(0, 7)) return t('insights.gaps.datesSameMonth', { fromDay: String(Number(g.first.slice(8, 10))), to: gapDate(g.last, month) });
+  if (g.first.slice(0, 7) === g.last.slice(0, 7)) return t('insights.gaps.datesSameMonth', { fromDay: Number(g.first.slice(8, 10)), to: gapDate(g.last, month) });
   return t('insights.gaps.dates', { from: gapDate(g.first, month), to: gapDate(g.last, month) });
 }
 
@@ -285,13 +290,27 @@ export function gapOnCalendar(g: Gap, inDays = false): { from: string; to: strin
  * nothing to compare).
  */
 export function gapsSummary(v: Pick<GapsView, 'gaps' | 'usual' | 'revisedDays'>, inWords: string, inDays = false): string {
-  const count =
-    v.gaps.length > 0
-      ? t('insights.gaps.count', { count: v.gaps.length, range: inWords })
-      : v.revisedDays >= 2
-        ? t('insights.gaps.noGapsIn', { range: inWords })
-        : t('insights.gaps.noGapsYet');
+  const count = gapsCount(v, inWords);
   return v.usual == null ? count : `${count} · ${usualWords(v.usual, inDays)}`;
+}
+
+/**
+ * The same in Activity's row, as whole phrases of fewer and fewer words for its one line (ACT-37): "1 gap in 30 days · usually
+ * every day", "1 gap in 30 days", "1 gap".
+ */
+export function gapsRowLines(v: Pick<GapsView, 'gaps' | 'usual' | 'revisedDays'>, inWords: string, inDays = false): string[] {
+  const count = gapsCount(v, inWords);
+  const full = v.usual == null ? null : `${count} · ${usualRowWords(v.usual, inDays)}`;
+  const short = v.gaps.length > 0 ? t('insights.gaps.rowCount', { count: v.gaps.length }) : t('insights.gaps.rowNoGaps');
+  return [...new Set([full, count, short].filter((x): x is string => x != null))];
+}
+
+function gapsCount(v: Pick<GapsView, 'gaps' | 'revisedDays'>, inWords: string): string {
+  return v.gaps.length > 0
+    ? t('insights.gaps.count', { count: v.gaps.length, range: inWords })
+    : v.revisedDays >= 2
+      ? t('insights.gaps.noGapsIn', { range: inWords })
+      : t('insights.gaps.noGapsYet');
 }
 
 /** The usual rhythm: "you usually revise every day", "… every 1–2 days", from 2 weeks "… about every 2 weeks". */
@@ -303,6 +322,17 @@ export function usualWords(usual: number, inDays = false): string {
   }
   const { low, high } = usualSteps(usual);
   return low === high ? t('insights.gaps.usually', { count: low }) : t('insights.gaps.usuallyBetween', { low, high });
+}
+
+/** `usualWords` in Activity's row: "usually every day", "usually every 1–2 days", "usually every 2 weeks". */
+function usualRowWords(usual: number, inDays: boolean): string {
+  if (!inDays && usual >= NATURAL_FROM_DAYS) {
+    return usual < WEEKS_UNTIL
+      ? t('insights.gaps.rowUsuallyWeeks', { count: Math.round(usual / 7) })
+      : t('insights.gaps.rowUsuallyMonths', { count: Math.max(1, Math.round(usual / MONTH_DAYS)) });
+  }
+  const { low, high } = usualSteps(usual);
+  return low === high ? t('insights.gaps.rowUsually', { count: low }) : t('insights.gaps.rowUsuallyBetween', { low, high });
 }
 
 /** Whether anything the section shows reads differently in days (the Days switch shows only then). */

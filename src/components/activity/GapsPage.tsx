@@ -10,7 +10,7 @@
 // - then the full revision against the plan and "When did I last revise…?", as before.
 // The store app's Insights keep ACT-28's section (GapsSection).
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { typeV2 } from '../../theme/v2';
@@ -22,6 +22,7 @@ import {
   dayMarks,
   gapDate,
   gapDates,
+  gapId,
   gapLabel,
   gapOnCalendar,
   gapsBefore,
@@ -70,10 +71,12 @@ export function tilesStack(values: string[], screenWidth: number, fontScale: num
   return widest > tileRoom(screenWidth, values.length);
 }
 
-export function GapsPage({ view, revised, today, window, firstDay, knownSince, lastRevisedOn, all, onOpenCalendar, pushBack, onOpenLastRevised, ...props }: GapsSectionProps & { view: GapsView; before?: string | null }) {
+export function GapsPage({ view, revised, today, window, firstDay, knownSince, lastRevisedOn, all, onOpenCalendar, pushBack, onOpenLastRevised, pick, ...props }: GapsSectionProps & { view: GapsView; before?: string | null }) {
   const { palette } = useTheme();
   const [inDays, setInDays] = useGapsInDays();
-  const [picked, setPicked] = useState<number | null>(null);
+  // The pick is the gap's own, not its place among them: another range has other gaps (ACT-42).
+  const own = useState<string | null>(null);
+  const [pickedId, setPickedId] = pick ?? own;
   const { width: screenWidth, fontScale } = useWindowDimensions();
 
   // A range longer than the account counts from its first day, and says so (ACT-22): "since 2 November".
@@ -91,7 +94,14 @@ export function GapsPage({ view, revised, today, window, firstDay, knownSince, l
   const revision = pushBack && (pushBack.late.length > 0 || view.gaps.length > 0) ? pushBackLine(pushBack, inDays) : null;
   const switchable = gapsHaveNatural(view) || (revision?.late === true && pushBack != null && naturalDiffers(pushBack.days));
   const count = view.gaps.length;
+  const found = pickedId == null ? -1 : view.gaps.findIndex((g) => gapId(g) === pickedId);
+  const picked = found < 0 ? null : found;
   const gap = picked != null ? view.gaps[picked] : null;
+  // Not in this range: nothing is picked, here or back in the range before.
+  const gone = pickedId != null && picked == null;
+  useEffect(() => {
+    if (gone) setPickedId(null);
+  }, [gone, setPickedId]);
 
   return (
     <View style={styles.page} testID="insights-gaps">
@@ -157,7 +167,7 @@ export function GapsPage({ view, revised, today, window, firstDay, knownSince, l
             {t('insights.gaps.daysRevised', { revised: view.revisedDays, days: marks.length })}
           </ChromeText>
         )}
-        <DayGrid marks={marks} view={view} picked={picked} inDays={inDays} onPick={(i) => setPicked(picked === i ? null : i)} />
+        <DayGrid marks={marks} view={view} picked={picked} inDays={inDays} onPick={(i) => setPickedId(picked === i ? null : gapId(view.gaps[i]))} />
         <View style={styles.legend}>
           <Legend kind="revised" label={t('insights.gaps.legendRevised')} />
           {marks.some((m) => m.mark === 'missed') ? <Legend kind="missed" label={t('insights.gaps.legendMissed')} /> : null}

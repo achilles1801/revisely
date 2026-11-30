@@ -67,7 +67,8 @@ function devHome(mods: Booted): ReactElement {
         h(Stack.Screen, { name: 'Dashboard', component: req<any>('src/screens/main/DashboardScreen').default }),
         h(Stack.Screen, { name: 'YourSurahs', component: req<any>('src/screens/main/YourSurahsScreen').default }),
         h(Stack.Screen, { name: 'LearnSurah', component: req<any>('src/screens/main/LearnSurahScreen').default }),
-        ...['ActiveRevision', 'Settings', 'Activity', 'ActivityDay', 'PlanEdit', 'PlanDayEdit', 'Memorization', 'ActivityAll', 'Insights', 'QuranReader'].map(
+        h(Stack.Screen, { name: 'Settings', component: req<any>('src/screens/main/SettingsScreen').default }),
+        ...['ActiveRevision', 'Activity', 'ActivityDay', 'PlanEdit', 'PlanDayEdit', 'Memorization', 'ActivityAll', 'Insights', 'QuranReader'].map(
           (name) => h(Stack.Screen, { key: name, name, component: Elsewhere }),
         ),
       ),
@@ -205,6 +206,12 @@ function expectTodaysHome(app: OpenApp): void {
   expect(has(app, 'learn-next')).toBe(false);
   expect(text(app, 'today-detail')).not.toMatch(/about \d+ min/);
   expect(has(app, 'home-ayah-translation')).toBe(false);
+}
+
+/** The app's Qur'an text on this phone, as it reads it from its asset. */
+function quranText(app: OpenApp): void {
+  const fixture = jest.requireActual<typeof import('../../../src/lib/recite/__fixtures__/quranWords')>('../../../src/lib/recite/__fixtures__/quranWords');
+  app.mods.require<typeof import('../../../src/lib/recite/quranWords')>('src/lib/recite/quranWords').setQuranWordsForTests(fixture.wordsData());
 }
 
 describe('the beginner path (Revisely Dev)', () => {
@@ -366,7 +373,7 @@ describe('the beginner path (Revisely Dev)', () => {
     const phone = await account(pagesRange(582, 604), false);
     const app = await openHome(phone);
     const { pathOf } = app.mods.require<typeof import('../../../src/lib/paths')>('src/lib/paths');
-    expect(pathOf(app.app.user)).toBe('middle');
+    expect(pathOf(app.app.user, false)).toBe('middle');
     expectTodaysHome(app);
     expect(text(app, 'today-title')).toMatch(/^Starts at /);
     await app.close();
@@ -551,12 +558,6 @@ describe('the beginner path (Revisely Dev)', () => {
   const meaning = (app: OpenApp, testID: string): string | null =>
     app.screen.queryByTestId(testID, HIDDEN)?.props.accessibilityLabel ?? null;
 
-  /** The app's Qur'an text on this phone, as it reads it from its asset. */
-  function quranText(app: OpenApp): void {
-    const fixture = jest.requireActual<typeof import('../../../src/lib/recite/__fixtures__/quranWords')>('../../../src/lib/recite/__fixtures__/quranWords');
-    app.mods.require<typeof import('../../../src/lib/recite/quranWords')>('src/lib/recite/quranWords').setQuranWordsForTests(fixture.wordsData());
-  }
-
   it('[BEGIN-7] every ayah has its meaning, footnotes and all: Al-Fatihah in QuranEnc’s own Saheeh International', async () => {
     // Majd, Nov 28 2026: "there's no translation for some of these verses" (Al-Fatihah's first, second and fourth, whose
     // meanings carry footnotes).
@@ -604,5 +605,430 @@ describe('the beginner path (Revisely Dev)', () => {
     await again.until(() => has(again, 'learn-meaning-offline'), 'the offline line');
     expect(text(again, 'learn-meaning-offline')).toBe('Its meaning shows once you’re online.');
     await again.close();
+  });
+});
+
+/** Settings → Revision, as Home's gear and then Revision open it. */
+async function revisionSettings(app: OpenApp): Promise<void> {
+  await app.act(async () => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation.current.navigate('Settings', { page: 'revision' }));
+  await app.until(() => has(app, 'settings-schedule'), 'Settings → Revision');
+}
+
+/** Back to Home from Settings. */
+async function backHome(app: OpenApp): Promise<void> {
+  await app.act(async () => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation.current.goBack());
+  await app.until(() => route(app)?.name === 'Dashboard', 'Home');
+  await new Home(app).ready();
+}
+
+/** "Learn new surahs" as Settings shows it: whether it's there, on, and the line under it. */
+const learnSurahs = (app: OpenApp) => ({
+  shown: has(app, 'learn-surahs-row'),
+  on: app.screen.queryByTestId('learn-surahs-switch')?.props.value ?? null,
+  line: text(app, 'learn-surahs-line'),
+});
+
+type HomeField = 'on' | 'off' | 'switched' | null;
+
+/** Waits until the account on the server holds this `beginnerHome` (BEGIN-10, BEGIN-11); null: none. */
+async function landed(app: OpenApp, what: HomeField): Promise<void> {
+  for (let i = 0; i < 100 && ((await getServerDoc(`users/${app.uid}`))?.beginnerHome ?? null) !== what; i++) await app.idle(100);
+  expect((await getServerDoc(`users/${app.uid}`))?.beginnerHome ?? null).toBe(what);
+}
+
+/**
+ * Flips the switch, answering the question it asks (if any) with `answer`, and waits for what the account then holds
+ * (`lands`: the account's `beginnerHome`, null for none) to reach the server; returns what was asked.
+ */
+async function flipLearnSurahs(
+  app: OpenApp,
+  to: boolean,
+  answer: string | undefined,
+  lands: HomeField,
+): Promise<{ title: string; message?: string; buttons: string[] }[]> {
+  const { Alert } = app.mods.require<typeof import('react-native')>('react-native');
+  const asked: { title: string; message?: string; buttons: string[] }[] = [];
+  (Alert as { alert: unknown }).alert = (title: string, message?: string, buttons?: { text?: string; onPress?: () => void }[]) => {
+    asked.push({ title, message, buttons: (buttons ?? []).map((b) => b.text ?? '') });
+    if (answer) buttons?.find((b) => b.text === answer)?.onPress?.();
+  };
+  await app.act(async () => {
+    app.mods.rtl.fireEvent(app.screen.getByTestId('learn-surahs-switch'), 'valueChange', to);
+  });
+  await app.until(() => (app.app.user?.beginnerHome ?? null) === lands, `the account’s beginnerHome to be ${lands}`);
+  await app.untilSynced();
+  await landed(app, lands);
+  return asked;
+}
+
+/** Marks pages memorized or not, as every route that does (the memorized editor, Learn, Your surahs, Activity) saves it. */
+async function setMemorized(app: OpenApp, page: number | number[], memorized: boolean): Promise<void> {
+  const pages = new Set(typeof page === 'number' ? [page] : page);
+  const status = memorized ? ('memorized' as const) : ('not_memorized' as const);
+  const first = [...pages][0];
+  const was = app.app.pages.find((p) => p.pageNumber === first);
+  // Every change sent from here on, with what it held (SYNC-8).
+  const { onApplied } = app.mods.require<typeof import('../../../src/lib/offline/sync')>('src/lib/offline/sync');
+  const sent: string[] = [];
+  const off = onApplied((_uid, { op, at }) => {
+    sent.push(`${op.kind} ${at} ${JSON.stringify(op.kind === 'pages' ? op.pages.slice(0, 3) : op.kind === 'user' ? op.fields : null)}`);
+  });
+  const next = app.app.pages.map((p) => (pages.has(p.pageNumber) ? { ...p, status, dateMemorized: memorized ? `${DAY}T09:00:00.000Z` : null } : p));
+  await app.act(() => app.app.updatePages(next, [...pages]));
+  try {
+    await app.until(() => app.app.pages.filter((p) => pages.has(p.pageNumber)).every((p) => p.status === status), `pages ${[...pages]} ${status}`);
+  } catch (err) {
+    // Twice in CI (runs 46314834468 and 46320767382, Nov 29 2026), an unmark just after a mark was lost (SYNC-8). Should a
+    // page not change again, TESTING.md ("When develop is red") says what to do with what this prints.
+    const held = await getServerDoc(`users/${app.uid}/pages/${first}`);
+    throw new Error(
+      `${(err as Error).message}\nSYNC-8. Before: ${JSON.stringify(was)}\nSent: ${sent.join(' | ') || 'nothing'}\nThe server holds: ${JSON.stringify(held)}\nOn screen: ${JSON.stringify(app.app.pages.find((p) => p.pageNumber === first))}`,
+    );
+  } finally {
+    off();
+  }
+  await app.idle(50);
+}
+
+/** What the switch must never change (BEGIN-10, BEGIN-11): what is memorized, the plan, the log, the streak. */
+async function untouched(app: OpenApp) {
+  const u = app.app.user!;
+  return {
+    pages: app.app.pages.filter((p) => p.status !== 'not_memorized').map((p) => [p.pageNumber, p.status, p.verses ?? null]),
+    plan: [u.dailyPageCapacity, u.scheduleMode, u.scheduleAnchorDate, u.customPlan ?? null, u.streak ?? null],
+    log: (await listServerDocs(`users/${app.uid}/memorizations`)).map((d) => d.id),
+    sessions: (await listServerDocs(`users/${app.uid}/sessions`)).length,
+  };
+}
+
+const ALL_38 = [1, ...pagesRange(582, 604)];
+
+describe('a beginner’s Home switches off by itself, and Learn new surahs turns it off or on (Revisely Dev)', () => {
+  it('[BEGIN-10] with all 38 surahs of the path memorized the Home is today’s: no Learn next, minutes, meaning or Add it', async () => {
+    serveWhole('english_saheeh');
+    const phone = await account(ALL_38, true);
+    const app = await openHome(phone);
+    expect(app.app.user?.path).toBe('beginner');
+    expectTodaysHome(app);
+    expect(text(app, 'today-title')).toMatch(/^Starts at /);
+    // Today's ayah is the one quiet line, as everyone else's (it had the English under it on a beginner's Home).
+    await app.until(() => has(app, 'home-ayah-reference'), 'today’s ayah');
+    expect(text(app, 'home-ayah-reference')).not.toMatch(/Saheeh International/);
+    // The account still started on the path: Settings keeps its switch, off, and says the path is done (BEGIN-11).
+    await revisionSettings(app);
+    expect(learnSurahs(app)).toEqual({
+      shown: true,
+      on: false,
+      line: 'You’ve learned every surah on the path. Turned on, Home also shows how long today takes and the meaning of today’s ayah.',
+    });
+    // Nothing was written: the switch is the path's own.
+    expect((await getServerDoc(`users/${app.uid}`))?.beginnerHome).toBeUndefined();
+    await app.close();
+  });
+
+  it('[BEGIN-10] [BEGIN-8] learning the path’s last surah: Learned says Home now shows just the revision and where to change it; Done is today’s Home', async () => {
+    // Every surah on the path but An-Naba, whose first 30 ayahs are on page 582.
+    const phone = await account([1, ...pagesRange(583, 604)], true);
+    const app = await openHome(phone);
+    quranText(app);
+    await app.until(() => text(app, 'learn-next-name') === 'An-Naba', 'Learn next on An-Naba');
+    expect(text(app, 'learn-next-learned')).toBe('37 of 38 learned');
+    const before = await untouched(app);
+    await tap(app, 'learn-next-cta');
+    await app.until(() => has(app, 'learn-arabic'), 'An-Naba’s first ayah');
+    await tap(app, 'learn-recite');
+    await app.until(() => has(app, 'learn-learned'), 'Learned');
+    await app.untilSynced();
+    expect(text(app, 'learn-learned-path')).toBe('38 of 38 learned');
+    expect(has(app, 'learn-learned-next')).toBe(false);
+    expect(text(app, 'learn-learned-all')).toBe(
+      'That’s every surah on the path. Home now shows just your revision. To change that, turn on “Learn new surahs” in Settings → Revision.',
+    );
+    // Learned as ever: An-Naba memorized and logged on today.
+    expect(app.app.pages.find((p) => p.pageNumber === 582)?.status).toBe('memorized');
+    expect((await untouched(app)).log).toEqual([...before.log, DAY]);
+
+    await tap(app, 'learn-done');
+    await app.until(() => route(app)?.name === 'Dashboard', 'Home');
+    await new Home(app).ready();
+    expectTodaysHome(app);
+    await landed(app, 'switched');
+    await app.close();
+  });
+
+  it('[BEGIN-10] switched, Home stays today’s: unmemorizing a surah doesn’t bring the beginner’s Home back, nor does memorizing it again, offline too', async () => {
+    // Majd, Nov 29 2026, of all 38 done and one unmarked: "stay on normal home."
+    const phone = await account([1, ...pagesRange(583, 604)], true);
+    const app = await openHome(phone);
+    await app.until(() => text(app, 'learn-next-name') === 'An-Naba', 'Learn next on An-Naba');
+    // The last of the 38, from the memorized editor (every route saves what is memorized through updatePages).
+    await setMemorized(app, 582, true);
+    await app.until(() => !has(app, 'learn-next'), 'today’s Home');
+    expectTodaysHome(app);
+    await landed(app, 'switched');
+    await app.untilSynced();
+    const before = await untouched(app);
+
+    await setMemorized(app, 582, false);
+    expectTodaysHome(app);
+    await revisionSettings(app);
+    expect(learnSurahs(app)).toEqual({ shown: true, on: false, line: 'Home suggests the next short surah to learn, with each ayah’s meaning.' });
+    await backHome(app);
+    await setMemorized(app, 582, true);
+    expectTodaysHome(app);
+    await app.untilSynced();
+    expect(await untouched(app)).toEqual(before);
+    await app.close();
+
+    // The same without a connection, on another account: finished and one unmarked before anything is sent.
+    const other = await account([1, ...pagesRange(583, 604)], true);
+    const away = await openHome(other);
+    await away.until(() => has(away, 'learn-next'), 'Learn next');
+    await other.goOffline();
+    await setMemorized(away, 582, true);
+    await setMemorized(away, 582, false);
+    expectTodaysHome(away);
+    await other.goOnline();
+    await away.untilSynced();
+    await landed(away, 'switched');
+    await away.close();
+    const again = await openHome(other);
+    expectTodaysHome(again);
+    await again.close();
+  });
+
+  it('[BEGIN-10] an account already there (all 38 known before the switch was kept) stays there when a surah is unmarked', async () => {
+    const phone = await account(ALL_38, true);
+    const app = await openHome(phone);
+    expectTodaysHome(app);
+    await setMemorized(app, 604, false);
+    expectTodaysHome(app);
+    await landed(app, 'switched');
+    await app.close();
+  });
+
+  it('[BEGIN-10] [BEGIN-1] the beginner’s answer with Al-Baqarah known: setup goes straight to today’s Home, Settings says why, and only they bring a beginner’s Home back', async () => {
+    // Majd, Nov 29 2026, of someone with far more memorized but not all 38: "switch to normal home."
+    serveWhole('english_saheeh');
+    const { phone, app: setup } = await setUp({ beginner: [1, 114], also: ['surah-2-check'] });
+    expect(setup.app.user?.path).toBe('beginner');
+    await setup.close();
+    setNow(`${DAY} 10:00`);
+    const app = await phone.open(devHome);
+    // From Home's first draw: no beginner's Home is shown before today's.
+    let shown = false;
+    await app.until(() => {
+      shown ||= ['learn-next', 'beginner-add', 'beginner-mark', 'home-ayah-translation'].some((id) => has(app, id));
+      return has(app, 'today-detail');
+    }, 'Home');
+    await new Home(app).ready();
+    expect(shown).toBe(false);
+    expectTodaysHome(app);
+    expect(has(app, 'learn-learned')).toBe(false);
+    await revisionSettings(app);
+    expect(learnSurahs(app)).toEqual({
+      shown: true,
+      on: false,
+      line: 'You already know as much as all the short surahs together. Turned on, Home suggests the next one to learn, with each ayah’s meaning.',
+    });
+    await backHome(app);
+    // Less of it than the amount now (Al-Baqarah's first 20 pages, of 24): Home stays today's.
+    await setMemorized(app, pagesRange(22, 49), false);
+    expectTodaysHome(app);
+    await landed(app, 'switched');
+    // Their own choice: a beginner's Home, and it stays with all of Al-Baqarah again.
+    await revisionSettings(app);
+    expect(learnSurahs(app)).toMatchObject({ on: false, line: 'Home suggests the next short surah to learn, with each ayah’s meaning.' });
+    expect(await flipLearnSurahs(app, true, undefined, 'on')).toEqual([]);
+    await backHome(app);
+    await app.until(() => text(app, 'learn-next-name') === 'Al-Falaq', 'Learn next on Al-Falaq');
+    await setMemorized(app, pagesRange(22, 49), true);
+    await app.idle(200);
+    expect(text(app, 'learn-next-name')).toBe('Al-Falaq');
+    await app.untilSynced();
+    await landed(app, 'on');
+    await app.close();
+  });
+
+  it('[BEGIN-10] it is what’s outside the path that counts: 23 pages and the path learned to its last stay, the 24th outside ends it at once', async () => {
+    // 23 pages of Al-Baqarah and 37 of the 38 surahs (45 pages in all): still a beginner's Home.
+    const phone = await account([1, ...pagesRange(2, 24), ...pagesRange(583, 604)], true);
+    const app = await openHome(phone);
+    await app.until(() => text(app, 'learn-next-name') === 'An-Naba', 'Learn next on An-Naba');
+    expect(text(app, 'learn-next-learned')).toBe('37 of 38 learned');
+    const before = await untouched(app);
+    // The 24th page outside it: today's Home, the plan, the log and the streak as they were.
+    await setMemorized(app, 25, true);
+    await app.until(() => !has(app, 'learn-next'), 'today’s Home');
+    expectTodaysHome(app);
+    await landed(app, 'switched');
+    const after = await untouched(app);
+    expect({ ...after, pages: after.pages.filter(([n]) => n !== 25) }).toEqual(before);
+    // And that page off again: it stays.
+    await setMemorized(app, 25, false);
+    expectTodaysHome(app);
+    await app.close();
+  });
+
+  it('[BEGIN-11] Learn new surahs is only for accounts that started on the beginner path', async () => {
+    const phone = await account(pagesRange(582, 604), false);
+    const app = await openHome(phone);
+    await revisionSettings(app);
+    expect(learnSurahs(app)).toEqual({ shown: false, on: null, line: null });
+    // Nor is anything of it ever written to their account, all 38 memorized and some unmarked again.
+    await setMemorized(app, 1, true);
+    await setMemorized(app, 604, false);
+    await app.untilSynced();
+    const doc = await getServerDoc(`users/${app.uid}`);
+    expect(doc && 'beginnerHome' in doc).toBe(false);
+    await app.close();
+
+    // On the beginner path with its switch off (the store app), none either.
+    const beginner = await account([1], true);
+    mockBeginnerPath = false;
+    const off = await openHome(beginner);
+    await revisionSettings(off);
+    expect(learnSurahs(off).shown).toBe(false);
+    await off.close();
+  });
+
+  it('[BEGIN-11] off asks first and says what changes, then Home is today’s; on brings the beginner’s Home back; nothing else changes', async () => {
+    serveWhole('english_saheeh');
+    const phone = await account([1, 604], true);
+    const app = await openHome(phone);
+    await app.until(() => has(app, 'learn-next'), 'Learn next');
+    expect(has(app, 'beginner-add')).toBe(true);
+    const before = await untouched(app);
+
+    await revisionSettings(app);
+    expect(learnSurahs(app)).toEqual({
+      shown: true,
+      on: true,
+      line: 'Home suggests the next short surah to learn, with each ayah’s meaning.',
+    });
+    expect(app.screen.getByTestId('learn-surahs-switch').props.accessibilityLabel).toBe('Learn new surahs');
+
+    // Off asks first; Cancel keeps it on and writes nothing.
+    const kept = await flipLearnSurahs(app, false, 'Cancel', null);
+    expect(kept).toEqual([
+      {
+        title: 'Turn off “Learn new surahs”?',
+        message: 'Home will show just your revision. Your surahs, plan and history stay as they are. You can turn it back on here, in Settings → Revision.',
+        buttons: ['Cancel', 'Turn off'],
+      },
+    ]);
+    expect(learnSurahs(app).on).toBe(true);
+    expect((await getServerDoc(`users/${app.uid}`))?.beginnerHome).toBeUndefined();
+
+    // Turn off: off, and still there to turn back on.
+    await flipLearnSurahs(app, false, 'Turn off', 'off');
+    expect(learnSurahs(app)).toMatchObject({ shown: true, on: false });
+    await backHome(app);
+    expectTodaysHome(app);
+    expect(text(app, 'today-title')).toBe('Starts at Al-Fatihah');
+    expect(await untouched(app)).toEqual(before);
+
+    // On again: no question, and the beginner's Home is back. It hadn't switched by itself, so it's given back to the path
+    // (null) and still goes at the last surah (BEGIN-10).
+    await revisionSettings(app);
+    expect(await flipLearnSurahs(app, true, undefined, null)).toEqual([]);
+    expect(learnSurahs(app).on).toBe(true);
+    expect((await getServerDoc(`users/${app.uid}`))?.beginnerHome).toBeNull();
+    await backHome(app);
+    await app.until(() => has(app, 'learn-next'), 'Learn next back');
+    expect(text(app, 'beginner-add')).toBe('Learned another surah? Add it');
+    expect(text(app, 'today-detail')).toMatch(/about \d+ min/);
+    await app.until(() => has(app, 'home-ayah-translation'), 'its English back under today’s ayah');
+    expect(await untouched(app)).toEqual(before);
+
+    // The next launch reads it from the account.
+    await app.close();
+    const again = await openHome(phone);
+    await again.until(() => has(again, 'learn-next'), 'Learn next after a relaunch');
+    await again.close();
+  });
+
+  it('[BEGIN-11] turned on once the path is done, the beginner’s Home stays (no Learn next: nothing left on the path)', async () => {
+    const phone = await account(ALL_38, true);
+    const app = await openHome(phone);
+    expectTodaysHome(app);
+    const before = await untouched(app);
+    await revisionSettings(app);
+    expect(await flipLearnSurahs(app, true, undefined, 'on')).toEqual([]);
+    await backHome(app);
+    await app.until(() => has(app, 'beginner-add'), 'the beginner’s Home');
+    expect(has(app, 'learn-next')).toBe(false);
+    expect(await untouched(app)).toEqual(before);
+    // And off again: today's.
+    await revisionSettings(app);
+    await flipLearnSurahs(app, false, 'Turn off', 'switched');
+    await backHome(app);
+    expectTodaysHome(app);
+    await app.close();
+  });
+
+  it('[BEGIN-11] [BEGIN-10] their own choice wins: turned back on after it switched, with a surah unmarked since, it never goes by itself again', async () => {
+    const phone = await account([1, ...pagesRange(583, 604)], true);
+    const app = await openHome(phone);
+    await setMemorized(app, 582, true);
+    await app.untilSynced();
+    await landed(app, 'switched');
+    // One unmarked: the path isn't done any more, and Home stays today's. They turn it on from there.
+    await setMemorized(app, 582, false);
+    await revisionSettings(app);
+    expect(learnSurahs(app).on).toBe(false);
+    expect(await flipLearnSurahs(app, true, undefined, 'on')).toEqual([]);
+    await backHome(app);
+    await app.until(() => text(app, 'learn-next-name') === 'An-Naba', 'Learn next on An-Naba');
+    // All 38 again, through Learn: Home stays theirs, and Learned doesn't say it changed.
+    quranText(app);
+    await tap(app, 'learn-next-cta');
+    await app.until(() => has(app, 'learn-arabic'), 'An-Naba’s first ayah');
+    await tap(app, 'learn-recite');
+    await app.until(() => has(app, 'learn-learned-all'), 'Learned');
+    expect(text(app, 'learn-learned-all')).toBe('That’s every surah on the path. Keep revising them.');
+    await tap(app, 'learn-done');
+    await app.until(() => has(app, 'beginner-add'), 'the beginner’s Home');
+    await app.untilSynced();
+    await landed(app, 'on');
+    // Off and on again: still theirs.
+    await setMemorized(app, 582, false);
+    await revisionSettings(app);
+    await flipLearnSurahs(app, false, 'Turn off', 'switched');
+    await flipLearnSurahs(app, true, undefined, 'on');
+    await backHome(app);
+    await setMemorized(app, 582, true);
+    await app.until(() => !has(app, 'learn-next'), 'nothing left on the path');
+    expect(has(app, 'beginner-add')).toBe(true);
+    await app.close();
+  });
+
+  it('[BEGIN-10] turned off and on before it ever switched, it still switches once at the path’s last surah', async () => {
+    const phone = await account([1, ...pagesRange(583, 604)], true);
+    const app = await openHome(phone);
+    await revisionSettings(app);
+    await flipLearnSurahs(app, false, 'Turn off', 'off');
+    await flipLearnSurahs(app, true, undefined, null);
+    await backHome(app);
+    await app.until(() => has(app, 'learn-next'), 'Learn next');
+    await setMemorized(app, 582, true);
+    await app.until(() => !has(app, 'learn-next'), 'today’s Home');
+    expectTodaysHome(app);
+    await landed(app, 'switched');
+    await app.close();
+  });
+
+  it('[BEGIN-10] turned off in Settings, finishing the path and unmarking some of it changes nothing of their choice', async () => {
+    const phone = await account([1, ...pagesRange(583, 604)], true);
+    const app = await openHome(phone);
+    await revisionSettings(app);
+    await flipLearnSurahs(app, false, 'Turn off', 'off');
+    await backHome(app);
+    await setMemorized(app, 582, true);
+    await setMemorized(app, 582, false);
+    expectTodaysHome(app);
+    await app.untilSynced();
+    await landed(app, 'off');
+    await app.close();
   });
 });

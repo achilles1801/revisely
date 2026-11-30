@@ -39,7 +39,7 @@ import {
 import { getPagesForJuz } from '../../lib/quranData';
 import { allFirstTomorrow } from '../../lib/weakSpotActions';
 import { openRevo } from '../../lib/revo/open';
-import { describePassage, firstWordsOfPage, spokenText } from '../../lib/passages';
+import { describePassage, firstWordsOfPage, pageSurahName, spokenText } from '../../lib/passages';
 import { FirstWords } from '../v2/FirstWords';
 import { JuzSheet } from './JuzSheet';
 import { Sheet } from '../v2/Sheet';
@@ -82,7 +82,7 @@ import { InsightsWaiting } from './InsightsWaiting';
 import { ChartPills, LABELS_ALL_UP_TO, MEM_CHART, TapChart } from './TapChart';
 import { ConsistencyPage } from './ConsistencyPage';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
-import { consistencyRow, coverageLine, coverageRow, memorizationLine, pagesRow, paceLine, paceRow, weakLine } from '../../lib/activityRowValues';
+import { consistencyLines, consistencyRow, coverageLines, coverageRow, memorizationLines, pagesRow, paceLines, paceRow, weakLines } from '../../lib/activityRowValues';
 import { DEFAULT_SECTIONS, sectionsToShow, type InsightsSection, type TabLayout, SECTION_LABELS } from '../../lib/activitySections';
 import { stillMarkedWords } from '../../lib/reciteInsights/insights';
 import type { Recitation } from '../../lib/reciteInsights/useRecitation';
@@ -148,6 +148,12 @@ export interface InsightsData {
   gaps?: boolean;
   /** The first day the items were read from (Gaps: a gap before it began on a day not read, ACT-28). */
   itemsFrom?: string | null;
+  /**
+   * The day Gaps and Consistency's revisions count from, and Consistency's revisions and reads (lib/countedFrom, ACT-31: the
+   * days before the first revision aren't missed); none: the account's first day.
+   */
+  revisedFrom?: string | null;
+  activeFrom?: string | null;
   /** The full revision against the plan (Gaps, ACT-28; lib/gapsCycle). */
   pushBack?: PushBack | null;
   /** The takes with Mark mistakes (Revisely Dev, an account that recites): the Recitation section (RINS-2). */
@@ -262,12 +268,17 @@ export function InsightsView({
   const hasPace =
     paceView({ revised: data.revised.filter((r) => r.day === r.countsFor), read: data.read, today: data.today, capacity: data.capacity, window: span.window }) != null;
   // Gaps: for the accounts it is open to, once anything was revised (ACT-28).
+  // They count from the first revision (ACT-31), and All time says since then.
+  const gapsFrom = data.revisedFrom ?? data.firstDay;
+  const gapsSpan = rangeSpan(data.range ?? 30, data.today, gapsFrom);
   const hasGaps = useMemo(
     () =>
       data.gaps === true &&
-      gapsView({ revised: data.revised, today: data.today, window: span.window, firstDay: data.firstDay, knownSince: data.itemsFrom, lastRevisedOn: data.lastRevisedOn }) != null,
-    [data.gaps, data.revised, data.today, span.window, data.firstDay, data.itemsFrom, data.lastRevisedOn],
+      gapsView({ revised: data.revised, today: data.today, window: gapsSpan.window, firstDay: gapsFrom, knownSince: data.itemsFrom, lastRevisedOn: data.lastRevisedOn }) != null,
+    [data.gaps, data.revised, data.today, gapsSpan.window, gapsFrom, data.itemsFrom, data.lastRevisedOn],
   );
+  // The gap picked on Gaps' page is held here: the page goes while another range's days are read (ACT-42).
+  const gapPick = useState<string | null>(null);
   const has = (id: InsightsSection) =>
     id === 'weak'
       ? data.smartTracking !== false || onTurnOnSmartTracking != null
@@ -292,18 +303,19 @@ export function InsightsView({
           <GapsSection
             revised={data.revised}
             today={data.today}
-            window={span.window}
-            inWords={span.inWords}
-            lastWords={span.lastWords}
-            before={span.before}
-            all={span.all}
-            firstDay={data.firstDay}
+            window={gapsSpan.window}
+            inWords={gapsSpan.inWords}
+            lastWords={gapsSpan.lastWords}
+            before={gapsSpan.before}
+            all={gapsSpan.all}
+            firstDay={gapsFrom}
             knownSince={data.itemsFrom}
             lastRevisedOn={data.lastRevisedOn}
             onOpenDay={onOpenDay}
             onOpenCalendar={onOpenCalendar}
             pushBack={data.pushBack}
             onOpenLastRevised={onOpenLastRevised}
+            pick={gapPick}
           />
         ) : null;
       case 'weak':
@@ -370,11 +382,11 @@ export function InsightsView({
             <GapsSection
               revised={data.revised}
               today={data.today}
-              window={span.window}
-              inWords={span.inWords}
-              lastWords={span.lastWords}
-              all={span.all}
-              firstDay={data.firstDay}
+              window={gapsSpan.window}
+              inWords={gapsSpan.inWords}
+              lastWords={gapsSpan.lastWords}
+              all={gapsSpan.all}
+              firstDay={gapsFrom}
               knownSince={data.itemsFrom}
               lastRevisedOn={data.lastRevisedOn}
               pushBack={data.pushBack}
@@ -720,11 +732,11 @@ function Coverage({
 
   if (row) {
     // What stands out: the juz left longest, else how much of what's memorized came round in the range.
-    const line = coverageLine(untouched?.first ?? null, count.revised, count.of, span.inWords);
+    const lines = coverageLines(untouched?.first ?? null, count.revised, count.of, span.inWords);
     return (
       <SectionRow
         title={t('activity.insights.coverage')}
-        line={line}
+        lines={lines}
         figure={coverageRow(pct, inCycles ? cyclesText : null).figure}
         unit={coverageRow(pct, inCycles ? cyclesText : null).unit}
         onPress={row}
@@ -1090,22 +1102,24 @@ function Consistency({
   // ACT-4: a day counts with a revision or a read.
   const active = useMemo(() => new Set([...data.revised.map((r) => r.day), ...data.read.map((r) => r.day)]), [data.revised, data.read]);
   const range = data.range ?? 30;
-  const span = rangeSpan(range, data.today, data.firstDay);
-  const week = weekCircles(active, data.today, data.firstDay);
+  // The days count from the first revision or read (ACT-31; the one tab's row, from the first revision).
+  const firstDay = (row && v2 ? data.revisedFrom : data.activeFrom) ?? data.firstDay;
+  const span = rangeSpan(range, data.today, firstDay);
+  const week = weekCircles(active, data.today, firstDay);
   const month = reportMonth(data.today);
-  const m = monthCount(active, month, data.today, data.firstDay);
-  const inRange = activeDays(active, data.today, span.window, data.firstDay);
+  const m = monthCount(active, month, data.today, firstDay);
+  const inRange = activeDays(active, data.today, span.window, firstDay);
   // 3 months and All time: a weeks grid by weekday (up to half a year) and the missed days' pattern;
   // 7 and 30 days: the week's circles. The grid has a column per week since the account's first (a short
   // history is a short grid), its cells a fixed size whatever the history, from the left.
-  const weeks = gridWeeks(range, data.today, data.firstDay);
-  const grid = weeks > 0 ? weeksGrid(active, data.today, weeks, data.firstDay) : null;
-  const pattern = weeks > 0 ? missedPattern(active, data.today, span.window, data.firstDay) : null;
+  const weeks = gridWeeks(range, data.today, firstDay);
+  const grid = weeks > 0 ? weeksGrid(active, data.today, weeks, firstDay) : null;
+  const pattern = weeks > 0 ? missedPattern(active, data.today, span.window, firstDay) : null;
   const { width } = useWindowDimensions();
   const fullWeeks = range === 90 ? 13 : 26;
   const cell = Math.max(8, Math.min(GRID_CELL_MAX, Math.floor((width - 32 - GRID_LABEL_W - fullWeeks * GRID_GAP) / fullWeeks)));
   // A count from the account's first day names it, whatever the range ("since 8 November").
-  const sinceFirst = data.firstDay ? t('activity.insights.sinceDay', { day: dayAndMonth(data.firstDay) }) : t('activity.insights.sinceStarted');
+  const sinceFirst = firstDay ? t('activity.insights.sinceDay', { day: dayAndMonth(firstDay) }) : t('activity.insights.sinceStarted');
   // 7 days: the week and its month beside it ("5 of the last 7 days · 10 of 19 in November"), the month counted from the
   // account's first day when it began in it ("· 10 of 12 since 8 November"); an account younger than the week counts
   // from its first day alone, as the other ranges do (ACT-31: "1 of 19 in November" on a day-old account).
@@ -1147,14 +1161,14 @@ function Consistency({
 
   if (row) {
     // The one tab's row (ACT-43): the days revised, and when they revise from the revisions' hours.
-    const shown = v2 ? activeDays(revisedDays, data.today, span.window, data.firstDay) : inRange;
+    const shown = v2 ? activeDays(revisedDays, data.today, span.window, firstDay) : inRange;
     const revisedHours = v2 ? minutesByHour(data.revised, data.today, span.window) : hours;
-    const when = v2 ? (timedDays(data.revised, data.today, span.window) >= HOURS_FROM_DAYS ? busiestHours(revisedHours) : null) : busiest && hoursShown ? busiest : null;
+    const timed = v2 ? timedDays(data.revised, data.today, span.window) >= HOURS_FROM_DAYS : busiest != null && hoursShown;
     return (
       <SectionRow
         title={t('activity.insights.consistency')}
         // When they revise, once three days have times; otherwise the figure says it all.
-        line={when}
+        lines={timed ? consistencyLines(revisedHours) : null}
         figure={consistencyRow(shown.done, shown.of).figure}
         unit={consistencyRow(shown.done, shown.of).unit}
         onPress={row}
@@ -1385,7 +1399,7 @@ function WeakSpots({
     return (
       <SectionRow
         title={t('activity.insights.weakSpots')}
-        line={rows.length > 0 ? weakLine(rows[0].label) : null}
+        lines={rows.length > 0 ? weakLines(rows[0].label, pageSurahName(rows[0].pages[0])) : null}
         figure={pagesRow(weakNow).figure}
         unit={pagesRow(weakNow).unit}
         onPress={row}
@@ -1805,7 +1819,7 @@ function MemorizationClassic({ data, onOpenDay, row, last }: { data: InsightsDat
     return (
       <SectionRow
         title={t('activity.insights.memorization')}
-        line={memorizationLine(added, span.inWords, share)}
+        lines={memorizationLines(added, span.inWords, inAll)}
         figure={pagesRow(inAll).figure}
         unit={pagesRow(inAll).unit}
         onPress={row}
@@ -1969,7 +1983,7 @@ function Pace({ data, onOpenDay, row, last }: { data: InsightsData; onOpenDay?: 
     return (
       <SectionRow
         title={t('activity.insights.pace')}
-        line={paceLine(p.perPage, p.before, span)}
+        lines={paceLines(p.perPage, p.before, span)}
         figure={paceRow(p.perPage).figure}
         unit={paceRow(p.perPage).unit}
         onPress={row}

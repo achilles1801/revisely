@@ -4,6 +4,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { arabicFullV2 } from '../../theme/v2';
 import type { BarWord } from '../../lib/reciteLive/view';
 import { barLine, lineText, nextLine, ShownLine } from '../../lib/reciteLive/barLine';
+import { drawnArabic } from '../../lib/recite/drawn';
 import { CAPSULE_HEIGHT } from '../reader/PlayerCapsule';
 import { toneFill } from './markColours';
 
@@ -70,7 +71,8 @@ export function BarWords({ words, room = 0 }: { words: readonly BarWord[]; /** T
     setPlace((p) => (Math.abs(p - width) < 0.5 ? p : width));
   };
 
-  const keyed = words.map((w) => ({ key: `${w.w}:${w.text}`, text: w.text }));
+  // Measured as they are drawn (WORD-2).
+  const keyed = words.map((w) => ({ key: `${w.w}:${w.text}`, text: drawnArabic(w.text) }));
   const line = lineText(keyed.map((w) => w.text));
   const newest = keyed[keyed.length - 1]?.text ?? '';
   // What was shown last, and the words it was shown for.
@@ -116,7 +118,7 @@ export function BarWords({ words, room = 0 }: { words: readonly BarWord[]; /** T
             testID={`recite-word-${w.tone}`}
           >
             {i > 0 ? ' ' : ''}
-            {w.text}
+            {drawnArabic(w.text)}
           </Text>
         ))}
       </Text>

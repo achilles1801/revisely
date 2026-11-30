@@ -269,6 +269,23 @@ describe('users/{userId}', () => {
       await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { path: null }));
     });
 
+    it('[BEGIN-10] [BEGIN-11] owner can turn a beginner\'s Home on or off, keep that it switched, and give it back to the path (null)', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { beginnerHome: 'off' }));
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { beginnerHome: 'on' }));
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { beginnerHome: 'switched' }));
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { beginnerHome: null }));
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { path: 'beginner', beginnerHome: null, onboardingComplete: true }));
+    });
+
+    it('[BEGIN-11] rejects a beginner\'s Home that is none of those', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { beginnerHome: true } as any));
+      await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { beginnerHome: 'done' } as any));
+      await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { beginnerHome: 0 } as any));
+      await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { beginnerHome: { on: true } } as any));
+    });
+
     it('[PATH-1] rejects a path that is not one of the paths', async () => {
       const alice = env.authenticatedContext(ALICE).firestore();
       await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { path: 'middle' }));

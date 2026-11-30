@@ -29,6 +29,7 @@ import { Tap } from '../v2/Tap';
 import { PillButton } from '../v2/PillButton';
 import { t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 /** Chrome text stops growing here, as headers and menu rows do. */
 const MAX_SCALE = 1.4;
@@ -342,7 +343,7 @@ export function JuzSheet({
                   {s.name}
                 </ChromeText>
                 <ChromeText style={[typeV2.meta, { color: s.alert ? palette.red : palette.secondary }]} maxFontSizeMultiplier={MAX_SCALE}>
-                  {s.text}
+                  {drawnArabic(s.text)}
                 </ChromeText>
               </View>
               <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />

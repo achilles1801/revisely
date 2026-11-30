@@ -56,6 +56,11 @@ it('[ACT-35] Activity is one tab: this week and the day, then the sections as ro
   });
   await app.until(() => shows(app, 'activity-blocks-views'), 'Activity');
 
+  // No scroll bar (Majd, Nov 29 2026); the pull to refresh stays.
+  const scroll = app.screen.getByTestId('activity-v2');
+  expect(scroll.props.showsVerticalScrollIndicator).toBe(false);
+  expect(scroll.props.refreshControl).toBeTruthy();
+
   // This week and the picked day first (Majd's T1, C2); no month, no Overview | Insights switch.
   expect(shows(app, 'calendar-strip')).toBe(true);
   expect(shows(app, 'calendar-month')).toBe(false);

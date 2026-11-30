@@ -6,9 +6,11 @@ import React from 'react';
 import { Dimensions, StyleSheet } from 'react-native';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { PrayerSheet, type PrayerTab } from '../../../src/components/prayer/PrayerSheet';
+import { PrayerAlertSheet } from '../../../src/components/prayer/PrayerAlertSheet';
 import { JumpSheet } from '../../../src/components/home/JumpSheet';
+import { PagesSheet } from '../../../src/components/revision/PagesSheet';
 import { DEFAULT_PRAYER_PREFS, resetPrayerPrefsForTests } from '../../../src/lib/prayer/prefs';
-import { heightOf, type HostNode } from '../../../jest/staticFit';
+import { find, heightOf, linesOf, type HostNode } from '../../../jest/staticFit';
 import type { User, UserPage } from '../../../src/types';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -22,6 +24,12 @@ jest.mock('../../../src/context/ThemeContext', () => {
 });
 jest.mock('../../../src/context/AppContext', () => ({ useApp: () => ({ user: { id: 'u1', fajrCalculationMethod: 'NorthAmerica' } }) }));
 jest.mock('expo-notifications', () => ({ getPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted', canAskAgain: true })) }));
+// Revisely Dev has the athan and its voice, the sheet's longest; the store app doesn't.
+let mockAthan = false;
+jest.mock('../../../src/lib/athan', () => {
+  const real = jest.requireActual('../../../src/lib/athan');
+  return { ...real, athanEnabled: () => mockAthan };
+});
 jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
   getForegroundPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
@@ -45,6 +53,7 @@ const onPhone = (phone: typeof SE, fontScale: number) => {
 beforeEach(() => resetPrayerPrefsForTests({ ...DEFAULT_PRAYER_PREFS, place: { latitude: 41.88, longitude: -87.63 } }));
 afterEach(() => {
   cleanup();
+  mockAthan = false;
   dims?.mockRestore();
 });
 
@@ -175,5 +184,89 @@ describe('Jump to (SHEET-3)', () => {
     expect(inside(screen.getByTestId('jump-go'), 'jump-pages')).toBe(false);
     // The wheel is 200 points.
     expect(fixedHeight('jump-sheet', 'jump-pages', SE, LARGEST) + 200).toBeLessThanOrEqual(SE.height * 0.9);
+  });
+});
+
+describe('a prayer’s reminder sheet (SHEET-3)', () => {
+  it.each([
+    ['an SE, usual text', SE, 1],
+    ['an SE, the largest text', SE, LARGEST],
+    ['a Pro Max, the largest text', PRO_MAX, LARGEST],
+  ])('[SHEET-3] on %s: every choice scrolls, to Silent and the athan’s voice, and Done stays under them', async (_name, phone, size) => {
+    mockAthan = true;
+    resetPrayerPrefsForTests({
+      ...DEFAULT_PRAYER_PREFS,
+      alerts: { ...DEFAULT_PRAYER_PREFS.alerts, fajr: { ...DEFAULT_PRAYER_PREFS.alerts.fajr, sound: 'athan' } },
+    });
+    onPhone(phone, size);
+    render(<PrayerAlertSheet prayer="fajr" onClose={jest.fn()} onVoice={jest.fn()} />);
+    await act(async () => {});
+    const scrolls = (id: string) => views(screen.getByTestId(id), 'prayer-alert-sheet').some((v) => String(v.type) === 'RCTScrollView');
+    for (const id of ['prayer-before-0', 'prayer-sound-standard', 'prayer-sound-athan', 'prayer-sound-silent', 'prayer-athan-voice']) {
+      expect([id, scrolls(id)]).toEqual([id, true]);
+    }
+    expect(scrolls('prayer-alert-done')).toBe(false);
+    // Why it has to scroll: at the largest text its choices alone are taller than either phone.
+    const sheet = find(screen.toJSON() as HostNode, 'prayer-alert-sheet')!;
+    if (size === LARGEST) expect(heightOf(sheet, phone.width, size)).toBeGreaterThan(phone.height);
+  });
+});
+
+describe('a session’s Pages sheet (SHEET-3)', () => {
+  const pages = Array.from({ length: 10 }, (_, i) => 591 + i);
+  const open = async (phone: typeof SE, size: number, done: number[] = []) => {
+    onPhone(phone, size);
+    const no = jest.fn();
+    render(
+      <PagesSheet visible onClose={no} pages={pages} done={new Set(done)} current={591} onJump={no} onToggle={no} onMarkAll={no} onUnmarkAll={no} />,
+    );
+    await act(async () => {});
+  };
+  const summary = () => flat(screen.getByTestId('session-pages-summary').props.style);
+
+  it.each([
+    ['an SE', SE, []],
+    ['an SE, all revised', SE, pages],
+    ['a Pro Max', PRO_MAX, []],
+  ])('[SHEET-3] on %s at the largest text: the count has lines of its own over Mark all revised, and no word breaks', async (_name, phone, done) => {
+    await open(phone, LARGEST, done);
+    expect(summary().flexDirection).toBe('column');
+    const count = screen.getByTestId('session-pages-count');
+    const action = screen.getByText(done.length ? 'Unmark all' : 'Mark all revised');
+    for (const text of [count, action]) expect(text.props.maxFontSizeMultiplier).toBe(1.4);
+    const words = [count.props.children, action.props.children].join(' ').split(' ');
+    const size = flat(count.props.style).fontSize * 1.4;
+    for (const w of words) expect([w, linesOf(w, phone.width - 32, size, '600')]).toEqual([w, 1]);
+  });
+
+  it.each([
+    ['an SE', SE],
+    ['a Pro Max', PRO_MAX],
+  ])('[SHEET-3] on %s at the largest text at least two pages show between its head and Rate and Help', async (_name, phone) => {
+    onPhone(phone, LARGEST);
+    const no = jest.fn();
+    render(
+      <PagesSheet visible onClose={no} pages={pages} done={new Set()} current={591} onJump={no} onToggle={no} onMarkAll={no} onUnmarkAll={no} onRate={no} onHelp={no} />,
+    );
+    await act(async () => {});
+    const room = phone.height * 0.9 - fixedHeight('session-pages-sheet', 'session-pages-list', phone, LARGEST);
+    // The page on screen and the next, at this size (its pill under its number). The estimate squeezes the count as a phone
+    // does: before this, a letter a line on an SE, it took the whole sheet.
+    const row = (id: string) => heightOf(find(screen.toJSON() as HostNode, id)!, phone.width - 32, LARGEST);
+    expect(room).toBeGreaterThanOrEqual(row('session-pages-here') + row('session-pages-row-592'));
+    expect(givesWay('session-pages-list', 'session-pages-sheet')).toEqual([1, 1]);
+  });
+
+  it('[SHEET-3] at the usual text they stay on one line, the count first', async () => {
+    await open(SE, 1);
+    expect(summary().flexDirection).toBe('row');
+  });
+
+  it.each([
+    [1.35, 'row'],
+    [1.36, 'column'],
+  ])('[SHEET-3] at %s times the usual text it is a %s: the split starts just above 1.35, as a row’s value does', async (size, direction) => {
+    await open(SE, size);
+    expect(summary().flexDirection).toBe(direction);
   });
 });

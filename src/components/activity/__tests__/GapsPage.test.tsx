@@ -67,6 +67,39 @@ describe('[ACT-42] Gaps’ own page', () => {
     expect(screen.queryByText('Every day, last 3 months')).toBeNull();
   });
 
+  it('the days from the first revision: those before it aren’t drawn, and nothing is "One day missed" (ACT-31)', () => {
+    // Made 40 days ago, first revised 20 days ago, every day since but a gap of three.
+    renderPage(allBut(21, [10, 11, 12]), 90, dayBefore(20), null);
+    layOut(SE);
+    expect(screen.getAllByTestId(/^insights-gaps-day-/)).toHaveLength(21);
+    expect(screen.queryByText('One day missed')).toBeNull();
+    expect(screen.getByTestId('insights-gaps-picked').props.children).toBe('18 of 21 days revised');
+  });
+
+  it('the pick is the gap’s own: it stays when another range lists other gaps, and goes when the range doesn’t have it', () => {
+    const off = [3, 4, 30, 31, 32, 33, 60, 61];
+    const revised = revisedOn(allBut(90, off));
+    const at = (window: number) => {
+      const firstDay = dayBefore(200);
+      const view = gapsView({ revised, today: TODAY, window, firstDay, knownSince: firstDay })!;
+      return <GapsPage view={view} revised={revised} today={TODAY} window={window} inWords="" lastWords="" before={null} firstDay={firstDay} knownSince={firstDay} />;
+    };
+    const { rerender } = render(at(90));
+    layOut(SE);
+    // The second of three gaps; of the two gaps of 40 days it is the first.
+    fireEvent.press(screen.getByTestId(`insights-gaps-day-${dayBefore(31)}`));
+    const chosen = () => screen.getAllByTestId(/^insights-gaps-day-/).filter((el) => el.props.accessibilityState?.selected).map((el) => el.props.testID.slice(-10));
+    const gap = [33, 32, 31, 30].map(dayBefore);
+    expect(chosen()).toEqual(gap);
+    rerender(at(40));
+    expect(chosen()).toEqual(gap);
+    // Not in the last 7 days: cleared, and not back with the longer range.
+    rerender(at(7));
+    expect(chosen()).toEqual([]);
+    rerender(at(90));
+    expect(chosen()).toEqual([]);
+  });
+
   it('one gap: one tile, "your only gap", with its dates', () => {
     renderPage(allBut(30, [10, 11, 12]), 30, dayBefore(29), null);
     const tiles = screen.getByTestId('insights-gaps-tiles');

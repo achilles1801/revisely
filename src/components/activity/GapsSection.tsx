@@ -29,6 +29,7 @@ import {
   gapsHaveNatural,
   gapsNewestFirst,
   gapSpoken,
+  gapsRowLines,
   gapsSummary,
   gapsView,
   GAPS_SHOWN,
@@ -71,6 +72,8 @@ export interface GapsSectionProps {
   onOpenLastRevised?: (sort?: 'waiting') => void;
   /** The range before, in words ("the month before"; rangeSpan's `before`): Gaps' own page compares with it (ACT-42). */
   before?: string | null;
+  /** The gap picked on Gaps' own page (gapId) and its setter, held above the page (ACT-42); none: the page's own. */
+  pick?: [string | null, (id: string | null) => void];
   /** Drawn as its row on the one Activity tab (ACT-35): the row's tap, and whether it is the list's last. */
   row?: () => void;
   last?: boolean;
@@ -114,7 +117,7 @@ function Gaps({ view, all, firstDay, onOpenDay, onOpenCalendar, pushBack, onOpen
     return (
       <SectionRow
         title={t('insights.gaps.title')}
-        line={summary}
+        lines={gapsRowLines(view, inWords, inDays)}
         figure={gapsRow(view.sinceLast).figure}
         unit={gapsRow(view.sinceLast).unit}
         red={gapsRow(view.sinceLast).red}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CHROME_SCALE } from '../v2/NameValue';
 import { Tap } from '../v2/Tap';
 import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';
@@ -40,6 +41,7 @@ export function InlineStepper({
     <View style={styles.wrap}>
       <Text
         style={[typeV2.body, typeV2.numeral, styles.valueV2, { color: palette.text }]}
+        maxFontSizeMultiplier={CHROME_SCALE}
         accessibilityLiveRegion="polite"
       >
         {formatValue ? formatValue(value) : value}

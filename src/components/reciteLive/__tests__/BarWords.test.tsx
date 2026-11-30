@@ -47,6 +47,17 @@ afterEach(() => jest.useRealTimers());
 
 const PAIR = [word(1, YASJUDUN), word(2, SHAMS, 'current')];
 
+it('[WORD-2] an open tanween is measured as it is drawn: without the small meem the page doesn’t have', () => {
+  const MARAD = 'مَرَضٌۭ';
+  const DRAWN = 'مَرَضٌ';
+  W[DRAWN] = 40;
+  render(<BarWords words={[word(1, MIN), word(2, MARAD, 'current')]} />);
+  place(50);
+  expect(screen.queryAllByTestId('recite-measure', all).map((m) => m.props.children)).toEqual([`${MIN} ${DRAWN}`, DRAWN]);
+  frame();
+  expect(drawn()).toEqual([DRAWN]);
+});
+
 describe('what is drawn', () => {
   it.each([
     ['a Pro Max, hidden', 69, [SHAMS], 20],

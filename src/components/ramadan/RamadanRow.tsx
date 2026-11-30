@@ -2,7 +2,7 @@
 // laid out as the one Activity tab's section rows (ACT-35): before the month "Ramadan in 75 days", during it the day and
 // a moon for each day, on Eid's days "Eid Mubarak" and the month as it ended. It opens the month's own page. It stands
 // out on a warm band in the theme's gold (Majd, Nov 27 2026: "shouldn't the ramadan card stand out more? maybe like some
-// highlite"), and its figure and words stay on one line, its name and grey line uncut, as every row's do (ACT-37). The band
+// highlite"), and its figure, its words and its grey line are one line each, its name uncut, as every row's are (ACT-37). The band
 // is narrower than a row: rowInside says by how much.
 
 import React from 'react';
@@ -14,42 +14,49 @@ import { formatNumeral, t } from '../../i18n';
 import { daysBetween } from '../../lib/dayKeys';
 import { QURAN_PAGES } from '../../lib/ramadanStats';
 import { layoutV2, ramadanV2, typeV2 } from '../../theme/v2';
+import { FittingLine } from '../activity/FittingLine';
 import { Tap } from '../v2/Tap';
 import { Crescent } from './art';
 import { MoonStrip } from './MoonStrip';
 import type { RamadanMonth } from './useRamadanMonth';
-import { countFigure, FIGURE_GAP, FIGURE_MOST, RAMADAN_BAND, RAMADAN_CRESCENT, ROW_GAP, ROW_STACK_AT } from '../../lib/activityRowValues';
+import { countFigure, FIGURE_GAP, FIGURE_MOST, RAMADAN_BAND, RAMADAN_CRESCENT, ROW_GAP, ROW_STACK_AT, type Ladder } from '../../lib/activityRowValues';
 
-/** The row's words: its title, grey line, figure and the words after it, for the month's phase. */
-export function ramadanRowValue(month: Pick<RamadanMonth, 'phase' | 'stats' | 'dates'>): { title: string; line: string; figure: string; unit: string | null } {
+/** The row's words: its title, its grey line (the longest first, ACT-37), figure and the words after it, for the month's phase. */
+export function ramadanRowValue(month: Pick<RamadanMonth, 'phase' | 'stats' | 'dates'>): { title: string; lines: Ladder; figure: string; unit: string | null } {
   const { phase, stats, dates } = month;
   const length = daysBetween(dates.start, dates.eid);
   const done = stats.revisedDays.length;
   let title: string = t('ramadan.row.title');
-  let line: string;
+  let lines: string[];
   let figure: string;
   let unit: string | null;
   if (phase.kind === 'before') {
-    line = t('ramadan.row.before');
+    lines = [t('ramadan.row.before'), t('ramadan.row.beforeShort'), t('ramadan.row.beforeShortest')];
     figure = countFigure(phase.daysTo, 'days');
     // The word for two days says the days too («يومان»).
     unit = phase.daysTo === 2 && figure !== '2' ? null : t('ramadan.row.daysTo', { count: phase.daysTo });
   } else if (phase.kind === 'during') {
-    line =
+    lines = [
       phase.lastTen
         ? t('ramadan.row.lastTen', { day: phase.day })
         : done === phase.day
           ? t('ramadan.row.everyDay', { day: phase.day })
-          : t('ramadan.row.day', { day: phase.day });
+          : t('ramadan.row.day', { day: phase.day }),
+      t('ramadan.row.dayShort', { day: phase.day }),
+    ];
     figure = String(done);
     unit = t('ramadan.row.ofDays', { count: phase.day });
   } else {
     title = t('ramadan.row.eid');
-    line = stats.covered >= QURAN_PAGES ? t('ramadan.row.eidLineKhatmah', { done, length }) : t('ramadan.row.eidLine', { done, length });
+    lines = [
+      ...(stats.covered >= QURAN_PAGES ? [t('ramadan.row.eidLineKhatmah', { done, length })] : []),
+      t('ramadan.row.eidLine', { done, length }),
+      t('ramadan.row.eidShort', { done, length }),
+    ];
     figure = String(done);
     unit = t('ramadan.row.ofDays', { count: length });
   }
-  return { title, line, figure, unit };
+  return { title, lines, figure, unit };
 }
 
 export function RamadanRow({ month, onPress }: { month: RamadanMonth; onPress: () => void }) {
@@ -57,14 +64,14 @@ export function RamadanRow({ month, onPress }: { month: RamadanMonth; onPress: (
   const stacked = useWindowDimensions().fontScale >= ROW_STACK_AT;
   const { phase, stats, dates } = month;
   const length = daysBetween(dates.start, dates.eid);
-  const { title, line, figure, unit } = ramadanRowValue(month);
+  const { title, lines, figure, unit } = ramadanRowValue(month);
   const tokens = ramadanV2(isDark, palette.accent);
   const today = phase.kind === 'during' ? phase.day : phase.kind === 'eid' ? length + 1 : 0;
   return (
     <Tap
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={[title, [figure, unit].filter(Boolean).join(' '), line].join(', ')}
+      accessibilityLabel={[title, [figure, unit].filter(Boolean).join(' '), lines[0]].join(', ')}
       accessibilityHint={t('ramadan.row.opens')}
       style={[styles.row, { backgroundColor: tokens.band, borderColor: tokens.bandEdge }]}
       testID="ramadan-row"
@@ -79,9 +86,7 @@ export function RamadanRow({ month, onPress }: { month: RamadanMonth; onPress: (
               {title}
             </Text>
           </View>
-          <Text style={[START_TEXT, typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="ramadan-row-line">
-            {line}
-          </Text>
+          <FittingLine lines={lines} color={palette.secondary} testID="ramadan-row-line" />
         </View>
         <View style={[styles.figure, stacked && styles.figureStacked]} testID="ramadan-row-figure">
           <Text style={[styles.number, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.4} testID="ramadan-row-number">

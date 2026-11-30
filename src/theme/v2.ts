@@ -643,6 +643,11 @@ export const AMIRI_NAME_INK = { above: 1.001, below: 0.651 } as const;
  * its haraka over a lam, dammatan on a hamza over an alif) sit higher than the line the font declares.
  */
 export const AMIRI_INK = { above: 1.481, below: 0.95 } as const;
+/**
+ * A pause mark (waqf sign, U+06D6 to U+06DC) after a word, by the same measure (CoreText, Nov 30 2026): higher than any
+ * word, past arabicFullV2's line, so a text that can carry one needs room above its first line (AyahArabic).
+ */
+export const AMIRI_PAUSE_MARK_ABOVE = 1.815;
 
 /** Room beyond the measured ink, for Android's shaping and pixel rounding (a fraction of the font size). */
 const INK_MARGIN = 0.02;

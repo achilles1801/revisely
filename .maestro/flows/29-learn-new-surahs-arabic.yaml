@@ -1,0 +1,137 @@
+# 29-learn-new-surahs-light's screens in Arabic, right to left, that differ there: "Learn new surahs" in Settings with each
+# of its lines (on, the path done, Al-Baqarah known besides), the question turning it off asks, and Learned's path-done
+# words. Signed up and seeded in English, then switched (language.yaml). Taps are by id. It looks; the scenarios and
+# LearnSurahsRow's test check the rules. Screenshots: 29-learn-<screen>-arabic.
+# Rules (BEHAVIOUR.md): BEGIN-8, BEGIN-10, BEGIN-11
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/beginner-seeded.yaml
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- runFlow: ../subflows/beginner-links.yaml
+# On, and the question (Cancel keeps it on).
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: open-settings
+      OPENS: back
+- runFlow:
+    file: ../subflows/settings-row.yaml
+    env:
+      PAGE: revision
+      ROW: learn-surahs-switch
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 29-learn-settings-on-arabic
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          when:
+            notVisible: ".*إلغاء.*"
+          commands:
+            - tapOn:
+                id: learn-surahs-switch
+                retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: ".*إلغاء.*"
+          timeout: 8000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 29-learn-off-ask-arabic
+- tapOn: ".*إلغاء.*"
+- extendedWaitUntil:
+    notVisible: ".*إلغاء.*"
+    timeout: 8000
+# Learn on An-Naba to Learned's path-done words.
+- runFlow: ../subflows/back-home.yaml
+- scrollUntilVisible:
+    element:
+      id: learn-next-cta
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: learn-next-cta
+      OPENS: learn-recite
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: learn-recite
+      OPENS: learn-learned
+- scrollUntilVisible:
+    element:
+      id: learn-learned-all
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 29-learn-learned-end-arabic
+- tapOn:
+    id: learn-done
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 20000
+# Off, the path done.
+- tapOn:
+    id: tab-Home
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: open-settings
+      OPENS: back
+- runFlow:
+    file: ../subflows/settings-row.yaml
+    env:
+      PAGE: revision
+      ROW: learn-surahs-switch
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 29-learn-settings-done-arabic
+# Off, An-Naba unmemorized and Al-Baqarah known besides.
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-beginner.js
+    env:
+      BESIDES: "1"
+- runFlow: ../subflows/beginner-open.yaml
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: open-settings
+      OPENS: back
+- runFlow:
+    file: ../subflows/settings-row.yaml
+    env:
+      PAGE: revision
+      ROW: learn-surahs-switch
+- extendedWaitUntil:
+    visible:
+      id: learn-surahs-line
+      text: "تحفظ بالفعل.*"
+    timeout: 30000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 29-learn-settings-besides-arabic

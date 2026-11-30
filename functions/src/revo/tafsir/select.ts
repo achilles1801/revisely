@@ -12,6 +12,7 @@
  */
 import { TAFSIR_BOOKS, TafsirBook, TafsirSourceBook } from './books';
 import { ayahKey, TafsirPage, TafsirPassage } from './pages';
+import { wholePieces } from './whole';
 
 /** Pieces taken from each of al-Tabari, Ibn Kathir and al-Qurtubi; Ibn Kathir's English adds its own best. */
 export const PER_BOOK = 6;
@@ -48,8 +49,10 @@ export interface BookPieces {
   pieces: Piece[];
 }
 
+// "here" and "happening" say nothing of which ayat a question is about (Nov 30 2026: "here", in "Allah says here", made
+// "What's happening here?" about those ayat on 483 of the 604 pages, and the rest of the page wasn't sent).
 const STOP = new Set(
-  'a an and are as at be but by did do does for from had has have he her him his how i if in into is it its me my of on or our she so that the their them then there they this to was we were what when where which who why will with you your about would could should not no'.split(
+  'here happen happens happening a an and are as at be but by did do does for from had has have he her him his how i if in into is it its me my of on or our she so that the their them then there they this to was we were what when where which who why will with you your about would could should not no'.split(
     ' ',
   ),
 );
@@ -171,5 +174,5 @@ export function selectPieces(
     const chosen = (best.length ? best.map((r) => r.x) : en.slice(0, ENGLISH_PIECES)).sort(inReadingOrder);
     if (chosen.length) out.push({ book: 'ibnKathirEn', pieces: chosen });
   }
-  return out;
+  return out.map((x) => ({ ...x, pieces: wholePieces(x.pieces) })).filter((x) => x.pieces.length > 0);
 }

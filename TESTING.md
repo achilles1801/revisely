@@ -89,7 +89,7 @@ was made with (model, `max_tokens`, `thinking`, the system prompt): record it ag
 **What they hold now** (each file's `how` says): `revo-ask` and `revo-review` are real replies, recorded
 on Nov 10 2026. Since then the guide changed the system prompt without the coach key at hand, so their
 request hash was moved by hand (`recordedAt: null`, the recording's time kept in `how`): the replies
-answer an older prompt. `coach` is still written by hand in the Messages API's shape. `revo-tafsir` and `revo-locate`
+answer an older prompt. `coach` is still written by hand in the Messages API's shape. `revo-tafsir`, `revo-locate` and `revo-locate-next` (Nov 30)
 (Revo's answers from the tafsir) are real replies on Haiku 5.5, recorded Nov 26 2026 (`revo-tafsir` again on Nov 27,
 from Ibn Kathir alone, the books everyone starts with: REVO-47) with
 `functions/scripts/tafsir/record-replies.js`, which records them again. To record real
@@ -211,6 +211,13 @@ was red closes it. Fix it like any failure; don't wait for it to pass on its own
 the PR's number (`scripts/e2e/revert-suspect.sh`). It opens a PR into develop that reverts that one
 merged PR, with auto-merge, and starts its CI; it refuses anything that isn't a PR merged into
 develop. The change comes back later with its fix.
+
+**A failure of SYNC-8 is a lost change: don't rerun it away.** `unmarkAtOnce.scenario.tsx` marks a page and unmarks it
+right after a cold start, with nothing waited for, and a failure prints what the screen showed, what the server holds and
+every send. Put those lines on the PR first. The page `undefined` on screen when it was unmarked: an answer came without it
+(`AppContext`'s pages listener; what Nov 29 2026's failures were, runs 46314834468 and 46320767382). Not `undefined`, and
+the server holds `memorized`: the outbox (`lib/offline`) or `savePages`. The server holds `not_memorized`: it was only not
+shown. `UNMARK_TIMES=100` runs it many times.
 
 ## The live smoke check (production)
 

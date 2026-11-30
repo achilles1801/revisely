@@ -50,6 +50,7 @@ import { booksValue } from '../../lib/revo/tafsirBooks';
 import { HELP_ICON } from '../../components/help/HelpButton';
 import { useHelpButtons } from '../../components/help/useHelpButtons';
 import { SETTINGS_NAME_SCALE, SETTINGS_TEXT_SCALE, SettingsRow as Row, useSettingsStacked } from '../../components/settings/SettingsRow';
+import { LearnSurahsRow } from '../../components/settings/LearnSurahsRow';
 import { typography } from '../../theme/typography';
 import { spacing } from '../../theme/spacing';
 import { useApp } from '../../context/AppContext';
@@ -88,6 +89,7 @@ import { setForcedAtLaunch, useWhatsNewSaved } from '../../lib/whatsNew/state';
 import { WhatsNewReplay } from '../../components/whatsNew/WhatsNewReplay';
 import { useRevoAvailable } from '../../lib/revo/availability';
 import { revoBackend } from '../../lib/revo/backend';
+import { useRevoTafsirOn } from '../../lib/revo/release';
 import { openRevo } from '../../lib/revo/open';
 import { useRevoSettings } from '../../lib/revo/useRevoSettings';
 import { markRevoMomentSeen } from '../../lib/revo/momentSeen';
@@ -143,6 +145,8 @@ import { useNotificationPermission } from '../../hooks/useNotificationPermission
 import { ensureNotificationsPermission } from '../../lib/notifications';
 import { remindersWhileAwayEnabled } from '../../lib/release/remindersWhileAway';
 import { forwardIcon } from '../../i18n/direction';
+import { useBeginnerHome } from '../../hooks/useBeginnerHome';
+import { beginnerHomeField, beginnerHomeOn } from '../../lib/paths';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'Settings'>;
 
@@ -228,6 +232,8 @@ export default function SettingsScreen() {
   // Memorized pages under Revision on the first level (MEM-9, Revisely Dev): the whole pages memorized.
   const memorizedInSettings = memorizedInSettingsEnabled();
   const memorizedCount = useMemo(() => pages.filter((p) => p.status === 'memorized').length, [pages]);
+  // "Learn new surahs" (BEGIN-11): only for an account that started on the beginner path, on or off.
+  const beginner = useBeginnerHome();
   const help = useHelpButtons();
   const { firebaseUser, signOutUser, deleteAccount } = useAuth();
   const { theme, palette, themeMode, setThemeMode } = useTheme();
@@ -314,6 +320,8 @@ export default function SettingsScreen() {
   // An account with Revo on keeps the section while Revo is paused or no longer open to it, so it can
   // still turn Revo off and delete its conversations.
   const revoOpen = useRevoAvailable(user);
+  // Revo's answers from the tafsir: Revisely Dev's, and not switched off (REVO-48).
+  const revoTafsir = useRevoTafsirOn() && isDevVariant();
   const revoSettings = useRevoSettings(!!user);
   const revoShown = revoOpen || revoSettings?.optIn === true;
   // Settings → Revo AI → What Revo can do: Revo's moment again, any time (REVO-39).
@@ -459,6 +467,25 @@ export default function SettingsScreen() {
     const updated = { ...localUser, ...updates };
     setLocalUser(updated);
     await saveUser(updated);
+  };
+
+  // "Learn new surahs" (BEGIN-11). Off asks first and says what changes; on brings a beginner's Home back at once. Only
+  // `beginnerHome` changes: the revision, what is memorized, the plan, the log and the streak never do.
+  const learnSurahsOn = beginnerHomeOn(localUser, beginner.finished);
+  const handleLearnSurahs = (on: boolean) => {
+    const save = () =>
+      updateUser(beginnerHomeField(on, localUser, beginner.finished)).catch((err) => {
+        logger.warn('Could not change Learn new surahs', err);
+        Alert.alert(t('beginner.setting.saveFailed'), t('common.tryAgainSentence'));
+      });
+    if (on) {
+      save();
+      return;
+    }
+    Alert.alert(t('beginner.setting.offTitle', { setting: t('beginner.setting.title') }), t('beginner.setting.offBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('beginner.setting.off'), onPress: save },
+    ]);
   };
 
   const handleShareApp = async () => {
@@ -909,6 +936,10 @@ export default function SettingsScreen() {
         ) : null}
         {page === 'revision' ? (
           <Section>
+            {/* Only for an account that started on the beginner path, and still there once off (BEGIN-11). */}
+            {beginner.started ? (
+              <LearnSurahsRow on={learnSurahsOn} done={beginner.done} enough={beginner.finished} onChange={handleLearnSurahs} />
+            ) : null}
             {/* Edit schedule, where people look for settings (Majd, Nov 25 2026: "the most intuitive is to just put it in settings"). */}
             <Row
               icon="calendar-outline"
@@ -1198,7 +1229,7 @@ export default function SettingsScreen() {
         {page === 'revo' ? (
           <>
             {revoShown && (
-              <Section footer={t(isDevVariant() ? 'settings.revo.footerTafsir' : 'settings.revo.footer')}>
+              <Section footer={t(revoTafsir ? 'settings.revo.footerTafsir' : 'settings.revo.footer')}>
                 <Row
                   icon="sparkles-outline"
                   label={t('settings.revo.revo')}
@@ -1221,7 +1252,7 @@ export default function SettingsScreen() {
                     {revoOpen ? (
                       <Row icon="bulb-outline" label={t('settings.revo.memory')} value={revoSettings.memoryOn ? t('settings.on') : t('settings.off')} onPress={() => openRevo({ view: 'memory' })} />
                     ) : null}
-                    {revoOpen && isDevVariant() ? (
+                    {revoOpen && revoTafsir ? (
                       // Revo in the mushaf (REVO-45): at the foot of each page, and Ask Revo in a held ayah's menu.
                       <Row
                         icon="book-outline"
@@ -1242,7 +1273,7 @@ export default function SettingsScreen() {
                         testID="revo-mushaf-row"
                       />
                     ) : null}
-                    {revoOpen && isDevVariant() ? (
+                    {revoOpen && revoTafsir ? (
                       // The books Revo answers about the Qur'an from (REVO-47): Ibn Kathir until chosen.
                       <Row
                         icon="library-outline"

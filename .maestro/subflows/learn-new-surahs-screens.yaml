@@ -1,0 +1,176 @@
+# "Learn new surahs" (BEGIN-10, BEGIN-11), one pass in the theme on show, from the beginner's Home with An-Naba left
+# (beginner-seeded.yaml): the Home, Settings → Revision's switch on and the question turning it off asks (Cancel), Learn
+# on An-Naba to Learned's path-done words, today's Home, the switch off with the path done, and the beginner's Home back
+# when it's turned on. Then the other way there (BEGIN-10): Al-Baqarah known with An-Naba left, the switch off and why, and
+# today's Home.
+#   env THEME: light or dark
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-home-${THEME}
+# Settings → Revision: its row is the first level's second, on screen on an SE at the largest text too.
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: open-settings
+      OPENS: back
+- runFlow:
+    file: settings-row.yaml
+    env:
+      PAGE: revision
+      ROW: learn-surahs-switch
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-settings-on-${THEME}
+# The question, then Cancel: the switch stays on. A tap on the switch that was lost is made again only while the question
+# hasn't come (a second tap with it up can't reach the switch).
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          when:
+            notVisible: "Turn off .*Learn new surahs.*"
+          commands:
+            - tapOn:
+                id: learn-surahs-switch
+                retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Turn off .*Learn new surahs.*"
+          timeout: 8000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-off-ask-${THEME}
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    notVisible: "Turn off .*Learn new surahs.*"
+    timeout: 8000
+# Learn on An-Naba to the end: "I can recite it" is in the foot, so it is on screen at every size.
+- runFlow: back-home.yaml
+- scrollUntilVisible:
+    element:
+      id: learn-next-cta
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: learn-next-cta
+      OPENS: learn-recite
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: learn-recite
+      OPENS: learn-learned
+- extendedWaitUntil:
+    visible:
+      id: learn-done
+    timeout: 20000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-learned-${THEME}
+- scrollUntilVisible:
+    element:
+      id: learn-learned-all
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-learned-end-${THEME}
+# Home is today's now: no Learn next, the ring's lines alone.
+- tapOn:
+    id: learn-done
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      id: learn-next
+    timeout: 10000
+# From Home's top: it keeps where it was scrolled to, which at the largest text is past the ring.
+- tapOn:
+    id: tab-Home
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-home-after-${THEME}
+# The switch, off with the path done; turned on, the beginner's Home is back (with no Learn next: nothing is left).
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: open-settings
+      OPENS: back
+- runFlow:
+    file: settings-row.yaml
+    env:
+      PAGE: revision
+      ROW: learn-surahs-switch
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-settings-done-${THEME}
+- tapOn:
+    id: learn-surahs-switch
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: back-home.yaml
+- scrollUntilVisible:
+    element:
+      id: beginner-add
+    direction: DOWN
+    timeout: 60000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-home-on-done-${THEME}
+# An-Naba unmemorized and Al-Baqarah memorized, the account left to the path again. Settings first: its line says so only
+# once what the server holds is in (the phone's copy is still the path done, turned on).
+- runFlow: app-sent.yaml
+- runScript:
+    file: ../scripts/seed-beginner.js
+    env:
+      BESIDES: "1"
+- runFlow: beginner-open.yaml
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: open-settings
+      OPENS: back
+- runFlow:
+    file: settings-row.yaml
+    env:
+      PAGE: revision
+      ROW: learn-surahs-switch
+- extendedWaitUntil:
+    visible:
+      id: learn-surahs-line
+      text: "You already know as much as all the short surahs together.*"
+    timeout: 30000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-settings-besides-${THEME}
+- runFlow: back-home.yaml
+- tapOn:
+    id: tab-Home
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-home-besides-${THEME}
