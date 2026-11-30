@@ -113,7 +113,7 @@ export type HomeStackParamList = {
   // Every revised page by strength (the Insights tab's Browse), from Activity's Weak spots.
   PagesByStrength: undefined;
   // When each surah, juz, hizb or page was last revised (ACT-30), from Insights' Gaps.
-  LastRevised: { sort?: 'recent' | 'waiting' | 'mushaf' } | undefined;
+  LastRevised: { sort?: 'recent' | 'waiting' | 'mushaf'; view?: 'surah' | 'juz' | 'hizb' | 'page' } | undefined;
   // Settings → Prayer (testers).
   PrayerCalculation: undefined;
   PrayerNotifications: undefined;

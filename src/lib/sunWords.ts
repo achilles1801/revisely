@@ -8,8 +8,9 @@ import type { MiddleUnit, SunSays, SunSurah } from './sunView';
 
 /** This many late surahs are named; the rest are "and 2 more". */
 export const MOST_NAMED = 4;
-/** "Revise these first tomorrow" for this many days' worth of late pages at most: more would be tomorrow's whole plan and then some. */
+/** "Revise these first tomorrow" for this many days' worth of late pages, or pages, whichever is more: past that it is another day. */
 export const MOST_FIRST_DAYS = 2;
+export const MOST_FIRST_PAGES = 20;
 
 export interface SunWords {
   title: string;
@@ -38,11 +39,18 @@ const comes = (next: string | null, today: string): string =>
 const rest = (by: string, today: string): string =>
   onDay(by, today, { on: (o) => t('sun.restBy', o), tomorrow: () => t('sun.restByTomorrow'), today: () => t('sun.restToday') });
 
-/** "2 pages aren't in your plan. The rest come round by 20 December."; null when the plan holds all of them. */
-function outsidePlan(outside: number, by: string | null, today: string): string | null {
+/** "Luqman isn't in your plan. The others come round by 20 December."; null when the plan holds all of them. */
+function outsidePlan(outside: readonly SunSurah[], of: number, by: string | null, today: string): string | null {
   if (by == null) return t('sun.noneInPlan');
-  return outside > 0 ? `${t('sun.outside', { count: outside })} ${rest(by, today)}` : null;
+  if (outside.length === 0) return null;
+  const others = Math.max(1, of - outside.length);
+  const who = outside.length === 1 ? t('sun.oneOutside', { surah: surahName(outside[0].surah) }) : t('sun.outside', { count: outside.length });
+  const when = { on: (o: { date: string }) => t('sun.othersBy', { count: others, ...o }), tomorrow: () => t('sun.othersByTomorrow', { count: others }), today: () => t('sun.othersToday', { count: others }) };
+  return `${who} ${onDay(by, today, when)}`;
 }
+
+/** Back, not away: something was revised today or yesterday (today isn't over), so what they have done is what to say. */
+export const isBack = (days: number | null): days is number => days != null && days <= 1;
 
 export function sunWords(
   says: SunSays,
@@ -67,12 +75,12 @@ export function sunWords(
     case 'away': {
       const title =
         says.days == null
-          ? t('sun.neverRevised')
-          : says.days === 0
-            ? t('sun.pagesLate', { late: says.late.length, count: says.of })
+          ? t('sun.nothingRevised')
+          : isBack(says.days)
+            ? t('sun.pagesBack', { count: says.of - says.late.length, of: says.of })
             : t('sun.daysSince', { count: says.days });
       const line =
-        outsidePlan(says.outside, says.by, today) ??
+        outsidePlan(says.outside, says.surahs.length, says.by, today) ??
         onDay(says.by!, today, {
           on: (o) => t('sun.everythingBy', o),
           tomorrow: () => t('sun.everythingByTomorrow'),
@@ -85,11 +93,11 @@ export function sunWords(
       const one = n === 1 ? says.surahs[0] : null;
       const title = one ? t('sun.surahLate', { surah: surahName(one.surah) }) : t('sun.surahsLate', { count: n });
       const by =
-        outsidePlan(says.outside, says.by, today) ??
+        outsidePlan(says.outside, n, says.by, today) ??
         (one
           ? onDay(says.by!, today, { on: (o) => t('sun.oneBy', o), tomorrow: () => t('sun.oneByTomorrow'), today: () => t('sun.comesToday') })
           : onDay(says.by!, today, { on: (o) => t('sun.allBy', o), tomorrow: () => t('sun.allByTomorrow'), today: () => t('sun.allToday') }));
-      const first = one != null || says.late.length <= MOST_FIRST_DAYS * Math.max(1, perDay);
+      const first = says.late.length <= Math.max(MOST_FIRST_DAYS * perDay, MOST_FIRST_PAGES);
       return {
         title,
         lines: [one ? revised(one) : lateList(says.surahs), one && says.by == null ? t('sun.notInPlan') : by],
@@ -107,27 +115,38 @@ export function sunWords(
     }
     case 'onTime': {
       const { surah, days, next } = says.longest;
-      if (days === 0) return { title: t('sun.onTime'), lines: [t('sun.allRevisedToday')], action: null };
+      // With no plan nothing can be late, and nobody can say that nothing is.
+      const title = says.plan ? t('sun.onTime') : t('sun.noPlan');
+      if (days === 0) return { title, lines: [t('sun.allRevisedToday')], action: null };
       const name = surahName(surah);
       const line = days == null ? t('sun.partNever', { surah: name }) : t('sun.longest', { count: days, surah: name, days: held(t('sun.days', { count: days })) });
-      return { title: t('sun.onTime'), lines: [line, comes(next, today)], action: null };
+      return { title, lines: says.plan ? [line, comes(next, today)] : [line], action: null };
     }
   }
 }
 
+/** This long at most, a name and its days are one piece; longer, a small phone at large text has no line for it. */
+const ONE_PIECE = 20;
+
+/** "Yusuf 37 days"; "Al-Munafiqun not revised yet" (never one piece, and its name always is). */
+function surahDays({ surah, days, state }: SunSurah): string {
+  const name = surahName(surah);
+  if (days == null) return state === 'never' ? t('sun.surahNever', { surah: name }) : t('sun.surahNotYet', { surah: name });
+  const whole = t('sun.surahDays', { surah: name, count: days });
+  if (whole.length <= ONE_PIECE || !whole.startsWith(`${name} `)) return held(whole);
+  return `${name} ${held(whole.slice(name.length + 1))}`;
+}
+
 /** "Yusuf 37 days, Al-Anbiya 32 days and 2 more." */
 function lateList(surahs: readonly SunSurah[]): string {
-  const each = surahs
-    .slice(0, MOST_NAMED)
-    .map((s) => held(s.days == null ? t('sun.surahNever', { surah: surahName(s.surah) }) : t('sun.surahDays', { surah: surahName(s.surah), count: s.days })))
-    .join(t('sun.listSeparator'));
+  const each = surahs.slice(0, MOST_NAMED).map(surahDays).join(t('sun.listSeparator'));
   const more = surahs.length - MOST_NAMED;
   return more > 0 ? t('sun.andMore', { list: each, count: more }) : t('sun.listEnd', { list: each });
 }
 
-/** "Revised 37 days ago.", "Revised today.", "Not revised yet." */
-function revised({ days }: Pick<SunSurah, 'days'>): string {
-  if (days == null) return t('sun.notRevised');
+/** "Revised 37 days ago.", "Revised today."; as Last revised has it, "Not revised yet." or "Never revised." */
+function revised({ days, state }: Pick<SunSurah, 'days' | 'state'>): string {
+  if (days == null) return state === 'never' ? t('sun.neverRevised') : t('sun.notRevised');
   return days === 0 ? t('sun.revisedToday') : days === 1 ? t('sun.revisedYesterday') : t('sun.revisedAgo', { count: days });
 }
 
@@ -196,8 +215,9 @@ function roundsTitle(n: number): string {
 export const sunLabel = (n: number | null): string => (n == null ? t('sun.label') : t('sun.labelRounds', { rounds: roundsTitle(n) }));
 
 /** "Yusuf, 37 days, late", "Al-Kahf, revised 10 days ago". */
-export function surahValue({ surah, days }: SunSurah, late: boolean): string {
+export function surahValue({ surah, days, state }: SunSurah, late: boolean): string {
   const name = spokenText(surahName(surah));
-  if (late) return days == null ? t('sun.valueNeverLate', { surah: name }) : t('sun.valueLate', { surah: name, days: t('sun.days', { count: days }) });
-  return t('sun.value', { surah: name, what: revised({ days }) });
+  const what = revised({ days, state });
+  if (!late) return t('sun.value', { surah: name, what });
+  return days == null ? t('sun.valueNeverLate', { surah: name, what: what.replace(/\.$/, '') }) : t('sun.valueLate', { surah: name, days: t('sun.days', { count: days }) });
 }

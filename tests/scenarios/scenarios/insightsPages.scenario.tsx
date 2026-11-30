@@ -80,59 +80,6 @@ async function openSection(phone: Phone, row: string, onList?: (app: OpenApp) =>
   return app;
 }
 
-it('[ACT-38] [ACT-37] Coverage’s page starts from its point: the share that came round and its trend, each juz by its last revision, and the juz slipping out of rotation with Plan them', async () => {
-  setZone(ZONES.chicago);
-  // An account since July: Juz 27 to 30 memorized (83 pages), five pages a day.
-  setNow('2026-07-01 20:00');
-  const phone = new Phone();
-  const first = await newAccount(phone, { memorized: pagesRange(522, 604), user: { dailyPageCapacity: 5 } });
-  const uid = first.uid;
-  await first.close();
-  await markPreviewTester(uid);
-
-  // Juz 29 and 30 revised 5, 4 and 3 days ago (43 pages, 52%); Juz 27 47 days ago and Juz 28 38, both in the 30 days before the
-  // range (40 pages, 48%).
-  await revisedOn(uid, ago(47), pagesRange(522, 541));
-  await revisedOn(uid, ago(38), pagesRange(542, 561));
-  await revisedOn(uid, ago(5), pagesRange(562, 604));
-  await revisedOn(uid, ago(4), pagesRange(562, 604));
-  await revisedOn(uid, ago(3), pagesRange(562, 604));
-
-  setNow(`${TODAY} 09:00`);
-  const app = await openSection(phone, 'insights-row-coverage', async (list) => {
-    // The rows on one line each, with no grey line under the name (ACT-45): what it said is on the page.
-    await list.until(() => /52%/.test(text(list, 'insights-row-coverage') ?? ''), 'Coverage’s row');
-    expect(label(list, 'insights-row-coverage')).toBe('Coverage, 52%');
-    await list.until(() => /days/.test(text(list, 'insights-row-gaps') ?? ''), 'Gaps’ row');
-    expect(label(list, 'insights-row-gaps')).toBe('Gaps, 3 days away');
-    for (const row of ['coverage', 'gaps']) expect(shows(list, `insights-row-${row}-line`)).toBe(false);
-  });
-
-  // The point first: the share that came round in 30 days, up from the 30 days before.
-  await app.until(() => /^52%/.test(label(app, 'insights-coverage-figure') ?? ''), 'the share, 52%');
-  expect(label(app, 'insights-coverage-figure')).toBe('52% came round, Up from 48% the month before');
-  expect(text(app, 'insights-coverage-figure-trend')).toBe('[arrow-up] from 48%');
-  expect(text(app, 'insights-coverage-figure-line')).toBe('43 of your 83 memorized pages were revised in 30 days ›');
-
-  // Each juz by its last revision, in a card that says a tile opens its juz.
-  expect(text(app, 'insights-coverage-card')).toMatch(/^Each juz, by its last revision\s*tap a juz/);
-  expect(label(app, 'juz-tile-27')).toBe('Juz 27, revised 47 days ago');
-  expect(label(app, 'juz-tile-30')).toBe('Juz 30, revised this week');
-
-  // The two juz slipping out of rotation, longer than the plan goes round (83 pages at five a day).
-  await app.until(() => shows(app, 'insights-slipping'), 'the juz slipping');
-  expect(text(app, 'insights-slipping-row')).toBe(
-    '[warning-outline] Juz 27 and Juz 28 are slipping out of rotation Last revised 47 and 38 days ago; your plan goes round every 17 days.',
-  );
-  expect(label(app, 'insights-plan-them')).toBe('Plan Juz 27 and Juz 28');
-
-  // Plan them puts both juz first tomorrow, and says so.
-  await tap(app, 'insights-plan-them');
-  await app.until(() => shows(app, 'insights-plan-them-done'), 'First tomorrow ✓');
-  expect(text(app, 'insights-plan-them-done')).toMatch(/First tomorrow/);
-  await app.close();
-});
-
 /** Pages memorized on `day` (a Memorized item, as the day's + writes). */
 async function memorizedOn(uid: string, day: string, pages: number[]): Promise<void> {
   await setServerDoc(`users/${uid}/memorizations/m-${day}`, { id: `m-${day}`, uid, day, pages, minutes: null });
@@ -325,8 +272,8 @@ it('[ACT-39] Weak spots’ row on the list says the page’s own figure, the pag
     nav.current.navigate('Activity');
   });
   await app.until(() => shows(app, 'insights-row-weak'), 'Weak spots’ row');
-  // Once the revisions have loaded (Coverage says them), the two pages weak now; p. 600, skipped twice, isn't one of them.
-  await app.until(() => shows(app, 'insights-row-coverage-figure'), 'the revisions');
+  // Once the revisions have loaded (Consistency says them), the two pages weak now; p. 600, skipped twice, isn't one of them.
+  await app.until(() => shows(app, 'insights-row-consistency-figure'), 'the revisions');
   expect(label(app, 'insights-row-weak')).toBe('Weak spots, 2 pages');
   await tap(app, 'insights-row-weak');
   await app.until(() => /^2 weak pages/.test(label(app, 'insights-weak-figure') ?? ''), 'the page’s two weak pages');

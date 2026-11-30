@@ -425,19 +425,21 @@ it('[HOME-11] [MEM-17] a goal in minutes fills with the time on the page, marked
   await again.close();
 });
 
-it('[MEM-16] a juz’s Continue, on Coverage’s page, opens the memorizing page with a goal; left, the page it was opened from says what was kept', async () => {
+it('[MEM-16] Pick up, on Memorization’s page, opens the memorizing page with a goal; left, the page it was opened from says what was kept', async () => {
   const { phone, uid } = await account();
   await setServerDoc(`users/${uid}/pages/22`, { pageNumber: 22, status: 'in_progress', verses: ayahsOnPage(22).slice(0, 2), weaknessRating: 3, totalRevisionCount: 0, skipCount: 0, dateMemorized: null, lastRevisedDate: null, nextRevisionDate: null });
+  // Memorization's page has its timeline, and Pick up, once something is in it: two weeks before.
+  const before = new Date(Date.parse(`${MONDAY}T12:00:00Z`) - 14 * 86_400_000).toISOString().slice(0, 10);
+  await setServerDoc(`users/${uid}/memorizations/m-${before}`, { id: `m-${before}`, uid, day: before, pages: [20], minutes: null });
   setNow(`${MONDAY} 09:00`);
   const app = await phone.open(devStack);
   await new Home(app).ready();
-  await goTo(app, 'ActivitySection', { section: 'coverage' });
-  await tap(app, 'juz-tile-2');
-  await tap(app, 'juz-sheet-continue');
+  await goTo(app, 'ActivitySection', { section: 'memorization' });
+  await tap(app, 'memorizing-pick-up');
   await app.until(() => has(app, 'memorizing-mark'), 'the memorizing page');
   await time(app, 3);
   await tap(app, 'reader-back');
-  await app.until(() => route(app) === 'ActivitySection', 'back on Coverage');
+  await app.until(() => route(app) === 'ActivitySection', 'back on Memorization');
   await app.until(() => app.screen.queryAllByText('Kept as worked on, 3 minutes').length > 0, 'it says so');
   await app.untilSynced();
   expect((await sessions(uid)).map((x) => [x.timedSecs, x.ayahs])).toEqual([[180, []]]);

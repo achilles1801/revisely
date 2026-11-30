@@ -3,10 +3,10 @@ export const sun = {
   /** Over half is late. */
   daysSince_one: '{{count}} day since you revised',
   daysSince_other: '{{count}} days since you revised',
-  /** The same, but something was revised today: how much of it is late instead. */
-  pagesLate_one: '{{late}} of {{count}} page is late',
-  pagesLate_other: '{{late}} of {{count}} pages are late',
-  neverRevised: 'Not revised yet',
+  /** The same, but something was revised today or yesterday: what has come back, not what is late. */
+  pagesBack_one: '{{count}} of {{of}} pages is back',
+  pagesBack_other: '{{count}} of {{of}} pages are back',
+  nothingRevised: 'Not revised yet',
   /** A few surahs are late. */
   surahLate: '{{surah}} is late',
   surahsLate_one: '{{count}} surah is late',
@@ -14,7 +14,8 @@ export const sun = {
   /** Each with its own days: "Yusuf 37 days, Al-Anbiya 32 days and 2 more." Never broken inside one. */
   surahDays_one: '{{surah}} {{count}} day',
   surahDays_other: '{{surah}} {{count}} days',
-  surahNever: '{{surah}} not revised yet',
+  surahNotYet: '{{surah}} not revised yet',
+  surahNever: '{{surah}} never revised',
   listSeparator: ', ',
   andMore_one: '{{list}} and {{count}} more.',
   andMore_other: '{{list}} and {{count}} more.',
@@ -25,9 +26,16 @@ export const sun = {
   allToday: 'They all come round today.',
   oneBy: 'It comes round by {{date}}.',
   oneByTomorrow: 'It comes round by tomorrow.',
-  /** Pages the plan doesn't hold. */
-  outside_one: '{{count}} page isn’t in your plan.',
-  outside_other: '{{count}} pages aren’t in your plan.',
+  /** Late surahs the plan doesn't hold, then the others. */
+  oneOutside: '{{surah}} isn’t in your plan.',
+  outside_one: '{{count}} of them isn’t in your plan.',
+  outside_other: '{{count}} of them aren’t in your plan.',
+  othersBy_one: 'The other comes round by {{date}}.',
+  othersBy_other: 'The others come round by {{date}}.',
+  othersByTomorrow_one: 'The other comes round by tomorrow.',
+  othersByTomorrow_other: 'The others come round by tomorrow.',
+  othersToday_one: 'The other comes round today.',
+  othersToday_other: 'The others come round today.',
   noneInPlan: 'They aren’t in your plan.',
   restBy: 'The rest come round by {{date}}.',
   restByTomorrow: 'The rest come round by tomorrow.',
@@ -43,6 +51,7 @@ export const sun = {
   firstEndsToday: 'Your first time round ends today.',
   /** Nothing is late. */
   onTime: 'Nothing is late',
+  noPlan: 'Nothing is in your plan',
   longest_one: '{{surah}} has waited longest, {{days}}.',
   longest_other: '{{surah}} has waited longest, {{days}}.',
   days_one: '{{count}} day',
@@ -63,6 +72,7 @@ export const sun = {
   revisedAgo_one: 'Revised {{count}} day ago.',
   revisedAgo_other: 'Revised {{count}} days ago.',
   notRevised: 'Not revised yet.',
+  neverRevised: 'Never revised.',
   notMemorized: 'Not memorized.',
   /** The middle: "3.5" over "times round"; under one round "28%" over "of the first round". The short ones where it is small. */
   timesRound_one: 'time round',
@@ -84,7 +94,7 @@ export const sun = {
   label: 'Your Qur’an',
   labelRounds: 'Your Qur’an, {{rounds}}',
   valueLate: '{{surah}}, {{days}}, late',
-  valueNeverLate: '{{surah}}, not revised yet, late',
+  valueNeverLate: '{{surah}}, {{what}}, late',
   value: '{{surah}}, {{what}}',
   hint: 'Swipe up or down for each surah',
   list: 'Every surah and its date',

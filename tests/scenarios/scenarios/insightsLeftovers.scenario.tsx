@@ -1,5 +1,5 @@
 // Insights' leftovers (Majd, Nov 30 2026: "u can fix the small leftovers"): Consistency's pills are never cut (ACT-43), a
-// bracket is never broken (ACT-42), and Arabic's page numbers and weeks are in its own digits (NAME-1, ACT-18).
+// bracket is never broken (ACT-22), and Arabic's page numbers and weeks are in its own digits (NAME-1, ACT-18).
 import React from 'react';
 import { Dimensions, StyleSheet } from 'react-native';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
@@ -63,7 +63,7 @@ describe('Consistency’s pills (ACT-43)', () => {
   });
 });
 
-it.each(['en', 'ar'] as const)('[ACT-42] in %s, the days in a bracket stay on one line', async (lang) => {
+it.each(['en', 'ar'] as const)('[ACT-22] in %s, the days in a bracket stay on one line', async (lang) => {
   await i18n.changeLanguage(lang);
   // Missed every Saturday of 30 days, and one Tuesday.
   const active = new Set<string>();

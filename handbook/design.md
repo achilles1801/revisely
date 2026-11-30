@@ -21,8 +21,9 @@ classic default), and a fresh install starts in light.
   16pt gutter; each row has an avatar-size mark (40 top-level, 36 reply, 28 nested; `v2/Mark`),
   a name (15/600), metadata (13) and a ⋯ menu, and rows of one thread are joined by a 2pt line
   (`v2/ThreadRow`, ported from the Layl app's ThreadCard). No cards, no glass, no gradient but
-  Home's glow, the accent's progress fill, Premium's mark and ring (`premium`) and the badges' materials (`BADGE_MATERIALS`,
-  Settings → Account; Majd approved them on Nov 26 2026): the primary button is a solid pill
+  Home's glow, the accent's progress fill, Premium's mark and ring (`premium`), the badges' materials (`BADGE_MATERIALS`,
+  Settings → Account; Majd approved them on Nov 26 2026) and the sun's rays (`sunV2`, Coverage's page; Majd picked it on Nov 30
+  2026, "The sun: Chosen", and the pick allowed it): the primary button is a solid pill
   (`v2/PillButton`). Every menu is `v2/ActionSheet` (handle, 18/600 title, icon rows, red
   destructive rows, a Cancel bar); its action runs after the sheet has gone. The one exception is
   the held verse's menu (`verse/VerseMenu`, Oct 27 2026): a small card beside the verse
@@ -118,6 +119,15 @@ classic default), and a fresh install starts in light.
     A line that must not be cut or wrapped is `activity/FittingLine` with a ladder of whole phrases (`lib/fittingLine`), the
     shortest fitting 320 pt at 1.4×: weekPanel.property measures every one in English and Arabic. Gold as text is
     `ramadanV2().goldText`; `gold` alone is a decoration (3.6:1 in light).
+  - **The sun** (ACT-47, ACT-48, Revisely Dev; Majd's pick of `~/Documents/revisely-today-mocks/gaps-nov30-4/`, Nov 30 2026, after
+    "just seems like a lazy design" of a list of surahs with a value each). Coverage's page is one drawing, one title with its
+    sentence, one action. `lib/sunView` is where everything is and what it says, `lib/sunDrawing` its paths, `activity/QuranSun`
+    draws them: each part an Svg of its own, since react-native-svg on Android redraws a whole Svg into a bitmap, so a finger
+    redraws one surah's rays and the rest fades as a view; the light round the rays is ten wider, fainter edges, not a blur; the
+    opening is a cover in the page's ground that opens, so the rays are drawn once. A ray is measured against the plan, never in
+    days, so every plan fills it. Colour goes by how far out a ray reaches: a short ray is dark (light: pale). It reads with no
+    colour at all: length, and whether there is a ray. Crimson's inner colour in light is deeper than the board's, and Indigo
+    and Jade in light weren't on it.
   - Activity is a calendar (`activity/ActivityCalendar`): **a month by default**, ‹ › to step,
     and **Week as the finest view** (seven rows, each day's facts), kept per device. Day shades
     are `lib/activityHeatmap` levels in `palette.heat` (≥ 2:1 on the ground) with

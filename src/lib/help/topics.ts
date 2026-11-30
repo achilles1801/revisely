@@ -44,7 +44,7 @@ export type HelpScreen =
 /**
  * When a topic shows: only with Smart Tracking on, only with it off, only with Recite (the one mic, in the reader and
  * sessions, on a phone and print that have it) or only without it, only where Insights has Gaps and Last revised
- * (`devApp`: gapsInsightsEnabled, everyone's from 1.0.5), or only where Activity's sections can be arranged; only where
+ * (`gapsTab`: gapsInsightsEnabled, everyone's from 1.0.5, on the two tabs; the one tab has the sun, ACT-47), or only where Activity's sections can be arranged; only where
  * Home has the memorized line, or only where it is in Settings instead (MEM-9); only where there is memorizing (MEM-17),
  * without a goal, with one, or with one that Home shows.
  */
@@ -53,7 +53,7 @@ export type HelpWhen =
   | 'noSmartTracking'
   | 'liveRecite'
   | 'noLiveRecite'
-  | 'devApp'
+  | 'gapsTab'
   | 'sections'
   | 'oneTab'
   | 'twoTabs'
@@ -622,6 +622,18 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
           "How much of what you've memorized you revised in the range at the top, by {{Juz}}, {{Surah}} or {{Page}}. " +
           'Tap one to see it.',
         covers: ['ACT-4', 'ACT-21', 'ACT-22', 'ACT-26'],
+        when: 'twoTabs',
+      },
+      {
+        // Coverage's own page on the one Activity tab: the sun, with Gaps in it.
+        id: 'insights.sun',
+        icon: 'sunny-outline',
+        title: 'Coverage',
+        text:
+          "A ray for every memorized page: full the day you revise it, a little shorter every day it waits, and gone once it's late. " +
+          'Hold the sun to see a surah.',
+        covers: ['ACT-47', 'ACT-48'],
+        when: 'oneTab',
       },
       {
         id: 'insights.consistency',
@@ -671,7 +683,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         title: 'Gaps',
         text: 'How long since you last revised, and each time you went 2 days or more without revising: tap one to see it on the calendar. {{Days}} shows exact days.',
         covers: ['ACT-28'],
-        when: 'devApp',
+        when: 'gapsTab',
       },
       {
         id: 'insightsMore.lastRevised',
@@ -679,7 +691,15 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         title: 'Last revised',
         text: '{{When did I last revise…?}}, under Gaps, says when you last revised what you’ve memorized. Choose surahs, juz, hizbs or pages, the order, and a filter.',
         covers: ['ACT-30'],
-        when: 'devApp',
+        when: 'gapsTab',
+      },
+      {
+        id: 'insightsMore.lastRevisedList',
+        icon: 'time-outline',
+        title: 'Last revised',
+        text: 'The list button on Coverage says when you last revised what you’ve memorized, longest waiting first. Choose surahs, juz, hizbs or pages, the order, and a filter.',
+        covers: ['ACT-30', 'ACT-47'],
+        when: 'oneTab',
       },
       {
         id: 'insightsMore.recitation',
@@ -765,7 +785,7 @@ export function topicsFor(screen: HelpScreen, opts: HelpOpts): HelpTopic[] {
     if (t.when === 'noSmartTracking') return !opts.smartTracking;
     if (t.when === 'liveRecite') return opts.liveRecite === true;
     if (t.when === 'noLiveRecite') return opts.liveRecite !== true;
-    if (t.when === 'devApp') return opts.devApp === true;
+    if (t.when === 'gapsTab') return opts.devApp === true && opts.oneTab !== true;
     if (t.when === 'sections') return opts.sections === true;
     if (t.when === 'oneTab') return opts.oneTab === true;
     if (t.when === 'twoTabs') return opts.oneTab !== true;

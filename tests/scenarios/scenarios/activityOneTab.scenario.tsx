@@ -70,24 +70,19 @@ it('[ACT-35] Activity is one tab: this week and the day, then the sections as ro
   expect(shows(app, 'activity-views')).toBe(false);
   expect(shows(app, 'pill-insights')).toBe(false);
 
-  // Under them, "Your revision" and the sections as rows: Coverage says today's five of 23.
+  // Under them, "Your revision" and the sections as rows: Coverage says what its page does, the pages of the first time round (ACT-47).
   await app.until(() => shows(app, 'insights-row-coverage-figure'), 'Coverage’s row');
   expect(text(app, 'activity-sections-list')).toMatch(/^Your revision/);
-  await app.until(() => /^22%/.test(text(app, 'insights-row-coverage-figure') ?? ''), 'Coverage’s figure, 22%');
+  await app.until(() => /^5\s*of 23 pages$/.test(text(app, 'insights-row-coverage-figure') ?? ''), 'Coverage’s figure, 5 of 23 pages');
   expect(shows(app, 'insights-row-consistency')).toBe(true);
   expect(shows(app, 'insights-coverage')).toBe(false);
   expect(shows(app, 'activity-edit-sections')).toBe(true);
 
   // A row opens the section on its own page, drawn in full.
-  await tap(app, 'insights-row-coverage');
-  await app.until(() => shows(app, 'activity-section'), 'Coverage’s page');
-  // The page reads its own items: 0% until they're in (a loaded CI runner read it before, Nov 26 2026).
-  const coverage = () => app.screen.queryByTestId('insights-coverage-figure')?.props.accessibilityLabel;
-  await app.until(() => /^22%/.test(coverage() ?? ''), 'Coverage drawn in full, 22%');
-  // From its point (ACT-38): no trend on a day-old account, the count in the line under it.
-  expect(coverage()).toBe('22% came round');
-  expect(text(app, 'insights-coverage-figure-line')).toBe('5 of your 23 memorized pages were revised in 30 days ›');
-  expect(shows(app, 'juz-tile-30')).toBe(true);
+  await tap(app, 'insights-row-consistency');
+  await app.until(() => shows(app, 'activity-section'), 'Consistency’s page');
+  // The page reads its own items: nothing until they're in (a loaded CI runner read it before, Nov 26 2026).
+  await app.until(() => shows(app, 'consistency-page'), 'Consistency drawn in full');
 
   // Its range is the list's: 7 days here, and the list says 7 days once Back comes to it.
   await tap(app, 'section-range');
