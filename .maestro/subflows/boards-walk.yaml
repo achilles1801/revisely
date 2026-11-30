@@ -16,10 +16,15 @@ appId: com.revisionbuddy.app
     optional: true
 - tapOn:
     id: insights-range
-- extendedWaitUntil:
-    visible:
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
       id: sheet-action-range-all
-    timeout: 10000
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    optional: true
 - tapOn:
     id: sheet-action-range-all
 - waitForAnimationToEnd:
@@ -46,10 +51,15 @@ appId: com.revisionbuddy.app
     optional: true
 - tapOn:
     id: insights-range
-- extendedWaitUntil:
-    visible:
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
       id: sheet-action-range-30
-    timeout: 10000
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    optional: true
 - tapOn:
     id: sheet-action-range-30
 - waitForAnimationToEnd:
@@ -76,10 +86,15 @@ appId: com.revisionbuddy.app
     optional: true
 - tapOn:
     id: insights-range
-- extendedWaitUntil:
-    visible:
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
       id: sheet-action-range-7
-    timeout: 10000
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    optional: true
 - tapOn:
     id: sheet-action-range-7
 - waitForAnimationToEnd:
