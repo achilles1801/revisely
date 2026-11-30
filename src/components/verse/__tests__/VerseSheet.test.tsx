@@ -477,7 +477,7 @@ describe('VerseSheet: moving between verses', () => {
 
 // The Play listing's own picture of the sheet (found Nov 30 2026): 67:3 with no pause mark on its first line, its small alifs cut flat.
 describe('[WORD-3] a pause mark on the ayah’s first line', () => {
-  const { AMIRI_PAUSE_MARK_ABOVE, amiriRoom, layoutV2 } = require('../../../theme/v2');
+  const { AMIRI_PAUSE_MARK_ABOVE, AMIRI_SIDE_INK, amiriRoom, layoutV2 } = require('../../../theme/v2');
   const { getVerseText } = require('../../../lib/translation') as { getVerseText: jest.Mock };
   // The Arabic edition's own way: a mark after a space. Escapes: combining marks side by side get reordered.
   const MARKED = 'سبع طباقاً ۖ ما ترى ۚ من';
@@ -511,6 +511,19 @@ describe('[WORD-3] a pause mark on the ayah’s first line', () => {
     const drawn = [el.props.children].flat().join('');
     expect(drawn).not.toMatch(/ [\u06D6-\u06DC]/);
     expect(drawn.match(/\u00a0[\u06D6-\u06DC] /g)).toHaveLength(2);
+  });
+
+  // Seen on an SE (Nov 30 2026): at a line's start لِّـ had lost part of its shadda and kasra, and the room at the ayah's sides alone
+  // changed nothing: the scroll view ended where the ayah did, and it draws nothing past its own frame.
+  it.each([1, 3.571])('text ×%s: the ink past a line’s ends has its room, inside a scroll view as wide as the sheet', async (fontScale) => {
+    const { s } = await sheet(MARKED, fontScale);
+    const scroll = screen.getByTestId('verse-scroll').props;
+    const [frame, content] = [StyleSheet.flatten(scroll.style), StyleSheet.flatten(scroll.contentContainerStyle)];
+    expect(frame.marginHorizontal).toBe(-layoutV2.gutter);
+    expect(content.paddingHorizontal).toBe(layoutV2.gutter);
+    expect(s.paddingHorizontal).toBeGreaterThanOrEqual(AMIRI_SIDE_INK.end * s.fontSize * Math.min(fontScale, 2));
+    expect(s.paddingHorizontal).toBeLessThanOrEqual(layoutV2.gutter);
+    expect(s.marginHorizontal).toBe(-s.paddingHorizontal);
   });
 
   it('an ayah with none is as it was', async () => {

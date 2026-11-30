@@ -773,8 +773,10 @@ const makeStylesV2 = (p: PaletteV2) =>
     center: { paddingVertical: spacing.xl, paddingHorizontal: layoutV2.gutter, alignItems: 'center', gap: 12 },
     // Sized to the verse up to the room left between the header and the credit,
     // then scrolls: without flexShrink a long verse grew past the sheet.
-    scroll: { flexGrow: 0, flexShrink: 1 },
-    scrollContent: { paddingBottom: spacing.lg },
+    // Out to the sheet's edges, its content in from them by as much: a scroll view draws nothing past its own frame, and the ayah's
+    // ink reaches a little past its lines (AyahArabic's sideRoom).
+    scroll: { flexGrow: 0, flexShrink: 1, marginHorizontal: -layoutV2.gutter },
+    scrollContent: { paddingBottom: spacing.lg, paddingHorizontal: layoutV2.gutter },
     keyChip: {
       alignSelf: 'flex-start',
       paddingHorizontal: 10,

@@ -1,8 +1,21 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
-import { AMIRI_PAUSE_MARK_ABOVE, amiriRoom, arabicFullV2 } from '../../../theme/v2';
+import { AMIRI_PAUSE_MARK_ABOVE, AMIRI_SIDE_INK, amiriRoom, arabicFullV2 } from '../../../theme/v2';
 import { drawnArabic } from '../../../lib/recite/drawn';
 import { drawnSize } from '../../../lib/textScale';
+
+/** The size the letters are drawn at: the phone's text size, as far as the Text's cap. */
+const lettersAt = (size: number, scale: number, max = Infinity): number => Math.min(drawnSize(size, scale), size * max);
+
+/**
+ * The room the ink past a line's two ends needs at each side: a mark over a narrow first letter, a last letter's tail. None on
+ * Android, whose TextView draws nothing over its side padding (TextView.onDraw's clip), and where a padding in whole pixels
+ * changed where a line broke (98:7, Nov 30 2026).
+ */
+export function sideRoom(size: number, scale: number, max?: number): number {
+  if (Platform.OS !== 'ios') return 0;
+  return Math.ceil(Math.max(AMIRI_SIDE_INK.start, AMIRI_SIDE_INK.end) * lettersAt(size, scale, max)) + 1;
+}
 
 /**
  * The room a pause mark needs above the first line, at this size and text scale, beyond what arabicFullV2's line gives. `max`: the
@@ -11,8 +24,8 @@ import { drawnSize } from '../../../lib/textScale';
 export function pauseMarkRoom(size: number, scale: number, max?: number): number {
   const style = arabicFullV2(size, max);
   const line = style.lineHeight as number;
+  const letters = lettersAt(size, scale, max);
   const stop = max ?? Infinity;
-  const letters = Math.min(drawnSize(size, scale), size * stop);
   const drawn = Platform.OS === 'ios' ? line * Math.min(scale, stop) : drawnSize(line, scale);
   const room = amiriRoom(letters, drawn);
   return Math.max(0, Math.ceil(AMIRI_PAUSE_MARK_ABOVE * letters - room.above) + 1);
@@ -56,9 +69,16 @@ export function AyahArabic({
 }) {
   const { fontScale } = useWindowDimensions();
   const room = hasPauseMark(text) ? pauseMarkRoom(size, fontScale, max) : 0;
+  const side = sideRoom(size, fontScale, max);
   return (
     <Text
-      style={[arabicFullV2(size, max), styles.text, style, { paddingTop: room, marginTop: -Math.min(room, space) }]}
+      style={[
+        arabicFullV2(size, max),
+        styles.text,
+        style,
+        { paddingTop: room, marginTop: -Math.min(room, space) },
+        side > 0 && { paddingHorizontal: side, marginHorizontal: -side },
+      ]}
       maxFontSizeMultiplier={max}
       accessibilityLanguage="ar"
       accessibilityLabel={accessibilityLabel}
