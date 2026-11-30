@@ -1,5 +1,5 @@
 import { I18nManager } from 'react-native';
-import { backChevron, backIcon, chevron, forwardIcon } from '../direction';
+import { backChevron, backIcon, chevron, forwardIcon, startInput } from '../direction';
 import { HELP_INLINE_ICONS } from '../../lib/help/topics';
 
 describe('chevrons', () => {
@@ -26,5 +26,13 @@ describe('chevron icons (an icon is a glyph: React Native mirrors rows in RTL, n
     expect([forwardIcon(), backIcon()]).toEqual(['chevron-back', 'chevron-forward']);
     expect([HELP_INLINE_ICONS.next, HELP_INLINE_ICONS.back]).toEqual(['chevron-back', 'chevron-forward']);
     spy.restore();
+  });
+});
+
+describe('startInput (LANG-3)', () => {
+  it('right to left a text field is told right (its left and right are the screen’s own); in English nothing at all', () => {
+    expect(startInput(true)).toEqual({ textAlign: 'right' });
+    expect(startInput(false)).toBeNull();
+    expect(startInput()).toBeNull();
   });
 });

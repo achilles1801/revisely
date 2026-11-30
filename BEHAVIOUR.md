@@ -737,6 +737,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   Done was a seventh of the screen.)
   A prayer's reminder sheet scrolls above Done, to Silent and the athan's voice. A session's Pages sheet has its count on
   a line over Mark all revised above 1.35 times the usual text, both stopping at 1.4, so its pages always show under them.
+  The Memorized picker's note that a page isn't downloaded stops growing at 1.3, and what is under its header gives way, so
+  its bar clears the sheet's foot and its list keeps its room (Nov 30 2026: at the largest text on an SE the note took the
+  whole list and the bar was cut).
   (Nov 29 2026: at the largest text Silent lay under Done, and on an SE the count stood a letter a line and no page showed.)
 - **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
   amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
@@ -2742,8 +2745,10 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   and a swipe credits the page it left (SESS-1). A held verse's menu opens beside the verse. (Until Nov 21 2026 the
   pager was pinned left to right while React Native's list measured from the right, and the page came out black.)
 - **LANG-3.** (Revisely Dev) In Arabic a screen's words start at the right, as its rows do, unless they are centred: the
-  prayer alert's sheet, Athan voice, Prayer notifications, Calculation, the schedule's editor and Revo's Memory, History and
-  first page. The prayer sheet's Hijri date has Arabic's digits, and the athan's choices its words. Revo's glow is at the
+  prayer alert's sheet, Athan voice, Prayer notifications, Calculation, the schedule's editor, the Memorized sheets and their
+  picker, Note's and Revised elsewhere's, and Revo's Memory, History and first page. The prayer sheet's Hijri date and the
+  minutes of those sheets have Arabic's digits (typed in either), the minutes at the right and their unit at the other end,
+  and the athan's choices have their words. Revo's glow is at the
   right, the mirror of English's, and fades to nothing at both its sides on every phone, as Home's does. English is as it
   was. (Until Nov 30 2026 those rows were mirrored with their words at the left, and on a phone wider than 420 points the
   glow stopped in a hard edge.)
