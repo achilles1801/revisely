@@ -109,9 +109,13 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   memorized page by its ayahs' share, the first two pages as half pages), none once today is done or on a rest day. Under
   it, "Learned another surah? Add it" opens Your surahs.
 - **BEGIN-4.** (Revisely Dev) Today's ayah on a beginner's Home (HOME-7) keeps its meaning: Saheeh International's
-  English under the Arabic, in English, once that surah is on the phone, exactly as given (TRANS-1: a footnote's number
-  raised and the footnote under it), then "Al-Qamar 54:17 · Saheeh International". Everyone else's stays the one quiet
-  line. (Before: an ayah with a footnote showed the Arabic alone.)
+  English under the Arabic, in English, when that surah is already on the phone (the offline mushaf, the reader, Learn),
+  exactly as given (TRANS-1: a footnote's number raised and the footnote under it), then "Al-Qamar 54:17" and what QuranEnc's
+  terms ask to be named: "Saheeh International, issued by Noor International Center · v1.1.2 · QuranEnc.com" (TRANS-2). Home
+  asks QuranEnc for nothing, neither the surah nor a newer version of it: without it, it is the Arabic and where it is, and
+  the meaning shows as soon as the surah is there. Everyone else's stays the one quiet line. (Before: an ayah with a
+  footnote showed the Arabic alone; and until Nov 29 2026 opening Home downloaded the surah and named Saheeh International
+  alone.)
 - **BEGIN-5.** (Revisely Dev) Your surahs lists the beginner path's surahs, those already memorized ticked and fixed.
   Ticking others shows "Save N surahs", which asks "When did you memorize these?": Today memorizes them by the ayah and
   logs them on today (the day's Memorized block), Before memorizes them without a log. They come into the revision
@@ -121,7 +125,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   along the path ("7 of 38 learned") and "Learn", which opens Learn on it, as does the row. With all 38 memorized it
   goes, and so does the rest of the beginner's Home (BEGIN-10). An account on today's path never has it.
 - **BEGIN-7.** (Revisely Dev) Learn shows a surah one ayah at a time ("Ayah 1 of 3"): the Arabic in the mushaf's script
-  (the app's own text, on the phone), its meaning under it (Saheeh International, in English), the rest of the surah
+  (the app's own text, on the phone), its meaning under it (Saheeh International, in English, with what QuranEnc asks to be named, TRANS-2), the rest of the surah
   quieter below, a tap on one going to it. Every ayah has its meaning, exactly as given (TRANS-1: a footnote's number
   raised, the footnote under it); while it loads the ayah says "Loading its meaning…", and offline before its surah is on
   the phone "Its meaning shows once you're online", never nothing. (Before: an ayah whose meaning has a footnote showed
@@ -156,7 +160,8 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
 - **BEGIN-11.** (Revisely Dev) Settings → Revision starts with "Learn new surahs", for accounts that started on the
   beginner path and for no one else (Majd: "only beginners should see the settings switch"). Its line says what it does:
   "Home suggests the next short surah to learn, with each ayah's meaning."; with the path done, "You've learned every
-  surah on the path. Turned on, Home also shows how long today takes and the meaning of today's ayah."; while off with
+  surah on the path. Turned on, Home also shows how long today takes, and the meaning of today's ayah when it's on this
+  phone."; while off with
   BEGIN-10's amount memorized outside the path, "You already know as much as all the short surahs together. Turned on,
   Home suggests the next one to learn, with each ayah's meaning." The Arabic lines leave the meaning out, as Home and
   Learn show one in English only (BEGIN-4). It is one of Settings' rows (SET-6), and the whole of it shows on an SE at the largest text.

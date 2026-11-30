@@ -6,6 +6,7 @@ import type { TextSegment } from '../clearQuran';
 import type { RecitationOptions } from '../recitation';
 import { loadQuranWords } from '../recite/quranWords';
 import { saheehFootnotes, saheehSegments, type SaheehVerse } from '../saheeh';
+import { creditLine, DEFAULT_TRANSLATION_ID, resolveTranslation } from '../translation';
 
 export type LearnStep = 'listen' | 'repeat' | 'recall';
 
@@ -34,6 +35,8 @@ export async function surahText(sura: number, ayahs: number): Promise<string[]> 
 
 /** An ayah's meaning as a beginner's screens show it (BEGIN-4, BEGIN-7): the text with its footnote numbers raised, and the footnotes. */
 export interface Meaning {
+  /** QuranEnc's version of the text, which its terms ask to be named with it (TRANS-2). */
+  version: string;
   segments: TextSegment[];
   footnotes: { mark: string; text: string }[];
 }
@@ -43,12 +46,20 @@ export interface Meaning {
  * raised, and its footnotes (QuranEnc's terms: nothing cut). Null only with no verse or no text. (Before: a verse with a
  * footnote was left out, so Al-Fatihah's first, second and fourth ayahs, and 161 of the path's 571, had none.)
  */
-export function meaningOf(verse: Pick<SaheehVerse, 'text' | 'footnotes'> | null | undefined): Meaning | null {
+export function meaningOf(verse: SaheehVerse | null | undefined): Meaning | null {
   const text = verse?.text.trim();
   if (!verse || !text) return null;
   const footnotes = verse.footnotes ?? '';
-  return { segments: saheehSegments(text, footnotes), footnotes: footnotes.trim() ? saheehFootnotes(footnotes) : [] };
+  return { version: verse.version, segments: saheehSegments(text, footnotes), footnotes: footnotes.trim() ? saheehFootnotes(footnotes) : [] };
 }
 
 /** The meaning as one line of text (VoiceOver, tests): the footnote numbers raised in place. */
 export const meaningText = (m: Meaning): string => m.segments.map((s) => ('footnote' in s ? s.footnote : s.text)).join('');
+
+/** Saheeh International's credit, as under the reader's (TRANS-2): who issued it and the version of the text shown. */
+export const meaningCredit = (m: Meaning): string => creditLine(resolveTranslation(DEFAULT_TRANSLATION_ID), m.version);
+/** Where it is from: QuranEnc.com, and its page there. */
+export const meaningSource = (): { label: string; url: string } => {
+  const { linkLabel, url } = resolveTranslation(DEFAULT_TRANSLATION_ID).credit;
+  return { label: linkLabel, url };
+};

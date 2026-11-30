@@ -6,10 +6,13 @@ import fs from 'fs';
 import path from 'path';
 import { ayahCount } from '../../ayahKeys';
 import { BEGINNER_SURAHS } from '../surahs';
-import { meaningOf, meaningText } from '../learn';
+import { meaningCredit, meaningOf, meaningSource, meaningText } from '../learn';
+import { SAHEEH_PAGE_URL } from '../../saheeh';
 
 const FIXTURES = path.resolve(__dirname, '../../../../tests/scenarios/fixtures/quranenc/sura/english_saheeh');
 type Recorded = { sura: string; aya: string; translation: string; footnotes: string };
+/** The version QuranEnc's recorded text is. */
+const VERSION = '1.1.2';
 const recorded = (sura: number): Recorded[] => JSON.parse(fs.readFileSync(path.join(FIXTURES, `${sura}.json`), 'utf8')).result;
 
 describe('[BEGIN-7] every ayah on the path has its meaning', () => {
@@ -22,7 +25,7 @@ describe('[BEGIN-7] every ayah on the path has its meaning', () => {
       expect([sura, verses.length]).toEqual([sura, ayahCount(sura)]);
       for (const v of verses) {
         ayahs += 1;
-        const meaning = meaningOf({ text: v.translation, footnotes: v.footnotes });
+        const meaning = meaningOf({ text: v.translation, footnotes: v.footnotes, version: VERSION });
         if (!meaning || meaningText(meaning).trim().length === 0) {
           missing.push(`${v.sura}:${v.aya}`);
           continue;
@@ -44,7 +47,7 @@ describe('[BEGIN-7] every ayah on the path has its meaning', () => {
   });
 
   it('Al-Fatihah’s first, second and fourth, as Majd found them blank: each shown, its footnote numbers raised', () => {
-    const fatihah = recorded(1).map((v) => meaningOf({ text: v.translation, footnotes: v.footnotes })!);
+    const fatihah = recorded(1).map((v) => meaningOf({ text: v.translation, footnotes: v.footnotes, version: VERSION })!);
     expect(meaningText(fatihah[0])).toBe('In the name of Allāh,² the Entirely Merciful, the Especially Merciful.³');
     expect(meaningText(fatihah[1])).toBe('[All] praise is [due] to Allāh, Lord⁴ of the worlds -');
     expect(meaningText(fatihah[3])).toBe('Sovereign of the Day of Recompense.⁵');
@@ -53,6 +56,12 @@ describe('[BEGIN-7] every ayah on the path has its meaning', () => {
 
   it('no verse, or one with no text, has none (Learn then says it is loading, or offline)', () => {
     expect(meaningOf(null)).toBeNull();
-    expect(meaningOf({ text: '  ', footnotes: '' })).toBeNull();
+    expect(meaningOf({ text: '  ', footnotes: '', version: VERSION })).toBeNull();
+  });
+
+  it('[TRANS-2] carries its version, and its credit names who issued it, that version and QuranEnc.com', () => {
+    const meaning = meaningOf({ text: 'Say', footnotes: '', version: '9.9.9' })!;
+    expect(meaningCredit(meaning)).toBe('Saheeh International, issued by Noor International Center · v9.9.9');
+    expect(meaningSource()).toEqual({ label: 'QuranEnc.com', url: SAHEEH_PAGE_URL });
   });
 });

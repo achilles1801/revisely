@@ -4,12 +4,12 @@ import { useTheme } from '../../context/ThemeContext';
 import { currentLanguage, t } from '../../i18n';
 import { ayahForDay } from '../../lib/homeAyah';
 import { surahNameIn } from '../../lib/passages';
-import { getSaheehVerse, peekSaheehVerse, type SaheehVerse } from '../../lib/saheeh';
+import { onSaheehChange, peekSaheehVerse, saheehVerseOnPhone, type SaheehVerse } from '../../lib/saheeh';
 import { pageOfVerse } from '../../lib/verses';
 import { typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import { AyahArabic } from '../home/feed/AyahArabic';
-import { meaningOf, meaningText } from '../../lib/beginner/learn';
+import { meaningCredit, meaningOf, meaningSource, meaningText } from '../../lib/beginner/learn';
 import { MeaningText } from './MeaningText';
 
 /** The Arabic's size: as today's ayah's, small (HOME-7). It grows with Dynamic Type, as reading text does. */
@@ -19,9 +19,10 @@ const SIDE = 72;
 
 /**
  * Today's ayah on a beginner's Home (BEGIN-4, Revisely Dev): HOME-7's ayah, with its meaning under it for someone who
- * can't read the Arabic yet. Saheeh International's English, in English, once that surah is on the phone (exactly as
- * given: a footnote's number raised and the footnote under it, TRANS-1), then where it is. Everyone else's Home keeps the
- * one quiet line (HomeAyah). A tap opens its page with the ayah highlighted, as HOME-7's does.
+ * can't read the Arabic yet. Saheeh International's English, in English, when that surah is on the phone (exactly as given:
+ * a footnote's number raised and the footnote under it, TRANS-1), then where it is and what QuranEnc's terms ask to be
+ * named (TRANS-2). Home asks QuranEnc for nothing: without the surah it is the Arabic and where it is. Everyone else's Home
+ * keeps the one quiet line (HomeAyah). A tap opens its page with the ayah highlighted, as HOME-7's does.
  */
 export function BeginnerAyah({
   day,
@@ -38,28 +39,33 @@ export function BeginnerAyah({
   useEffect(() => {
     if (!english) return undefined;
     let live = true;
+    const read = () =>
+      saheehVerseOnPhone(sura, ayah)
+        .then((v) => {
+          if (live) setVerse(v);
+        })
+        .catch(() => undefined);
     setVerse(peekSaheehVerse(sura, ayah));
-    getSaheehVerse(sura, ayah)
-      .then((v) => {
-        if (live) setVerse(v);
-      })
-      // Not on the phone and no connection: the Arabic and where it is, as everyone's.
-      .catch(() => undefined);
+    void read();
+    // Kept or removed meanwhile (the reader, Learn, the offline mushaf).
+    const off = onSaheehChange(() => void read());
     return () => {
       live = false;
+      off();
     };
   }, [english, sura, ayah]);
 
   // Every ayah's, its footnotes with it (TRANS-1). (Before: one with a footnote showed the Arabic alone.)
   const meaning = english ? meaningOf(verse) : null;
   const translation = meaning ? meaningText(meaning) : null;
+  const credit = meaning ? t('beginner.ayah.credit', { credit: meaningCredit(meaning), source: meaningSource().label }) : null;
   const place = t('home.ayah.place', { surah: surahNameIn(sura), sura, ayah });
 
   return (
     <Tap
       onPress={() => onOpen({ page: pageOfVerse({ sura, ayah }), sura, ayah })}
       accessibilityRole="button"
-      accessibilityLabel={translation ? `${translation} ${place}` : t('home.ayah.label', { place })}
+      accessibilityLabel={translation ? `${translation} ${place}. ${credit}` : t('home.ayah.label', { place })}
       accessibilityHint={t('home.ayah.hint')}
       style={styles.wrap}
       testID="home-ayah"
@@ -69,8 +75,13 @@ export function BeginnerAyah({
         <MeaningText meaning={meaning} style={[typeV2.meta, styles.center, styles.translation, { color: palette.text }]} testID="home-ayah-translation" />
       ) : null}
       <Text style={[typeV2.meta, styles.center, styles.reference, { color: palette.secondary }]} testID="home-ayah-reference">
-        {translation ? t('beginner.ayah.withSaheeh', { place }) : place}
+        {place}
       </Text>
+      {credit ? (
+        <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="home-ayah-credit">
+          {credit}
+        </Text>
+      ) : null}
     </Tap>
   );
 }

@@ -186,6 +186,7 @@ export interface QuranEncStore {
   readonly key: string;
   getVerse(sura: number, ayah: number): Promise<QuranEncVerse>;
   peekVerse(sura: number, ayah: number): QuranEncVerse | null;
+  verseOnPhone(sura: number, ayah: number): Promise<QuranEncVerse | null>;
   prefetch(sura: number): void;
   hasSura(sura: number): boolean;
   surasOnPhone(): number;
@@ -474,6 +475,13 @@ export function createQuranEncStore(key: string, options: StoreOptions): QuranEn
     /** One verse, if this launch already has its sura in memory. */
     peekVerse(sura, ayah) {
       const file = memory.get(sura);
+      const verse = file?.verses[ayah - 1];
+      return file && verse ? { text: verse[0], footnotes: verse[1], version: file.version } : null;
+    },
+    /** One verse, if its sura is in memory or on the phone, whatever its version. Never asks QuranEnc for anything. */
+    async verseOnPhone(sura, ayah) {
+      const stored = memory.get(sura) ?? (await readSura(sura));
+      const file = stored ? remember(stored) : null;
       const verse = file?.verses[ayah - 1];
       return file && verse ? { text: verse[0], footnotes: verse[1], version: file.version } : null;
     },
