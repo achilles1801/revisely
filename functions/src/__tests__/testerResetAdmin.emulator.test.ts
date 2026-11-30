@@ -61,6 +61,7 @@ run('the backup reads every document of an account in one query', () => {
     await user().collection('journal').doc('2026-11-01').set({ day: '2026-11-01' });
     await user().collection('journal').doc('2026-11-01').collection('entries').doc('e1').set({ uid, text: 'one', at });
     await user().collection('journal').doc('2026-11-02').collection('entries').doc('e2').set({ uid, text: 'two' });
+    await user().collection('memorizing').doc('s1').set({ day: '2026-11-02', pages: [379] });
     await user().collection('revoChats').doc('c1').set({ title: 'Today' });
     await user().collection('revoChats').doc('c1').collection('messages').doc('m1').set({ text: 'hi', ref: user() });
     // Deeper, under two documents that don't exist.
@@ -81,7 +82,7 @@ run('the backup reads every document of an account in one query', () => {
     const walked = await walkDocuments(user());
     const byPath = (list: { path: string; data: unknown }[]) => [...list].sort((a, b) => (a.path < b.path ? -1 : 1));
     expect(byPath(docs)).toEqual(byPath(walked));
-    expect(docs).toHaveLength(604 + 1 + 2 + 1 + 1 + 1);
+    expect(docs).toHaveLength(604 + 1 + 2 + 1 + 1 + 1 + 1);
     const paths = docs.map((d) => d.path);
     expect(paths).toContain(`users/${uid}/journal/2026-11-02/entries/e2`);
     expect(paths).toContain(`users/${uid}/a/b/c/d/e/f`);
@@ -98,7 +99,7 @@ run('the backup reads every document of an account in one query', () => {
     const bucket = memoryBucket();
     const store = adminResetStore(db, bucket);
     const summary = await store.backup(uid, '2026-11-26T12:00:00.000Z');
-    expect(summary.docs).toBe(1 + 604 + 6);
+    expect(summary.docs).toBe(1 + 604 + 7);
     const saved = JSON.parse(bucket.files.get(`${summary.location}/firestore.json`)!.toString('utf8')) as { docs: { path: string }[] };
     expect(saved.docs[0].path).toBe(`users/${uid}`);
     expect(new Set(saved.docs.map((d) => d.path)).size).toBe(summary.docs);
