@@ -58,6 +58,8 @@ export function PrayerAlertSheet({
       onClose={onClose}
       title={TIME_LABELS[shown].en}
       footer={{ label: t('common.done'), onPress: onClose, testID: 'prayer-alert-done' }}
+      // At large text the choices are taller than the phone: they scroll above Done (SHEET-3).
+      scroll
       testID="prayer-alert-sheet"
     >
       <View style={styles.sheet}>

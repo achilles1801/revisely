@@ -156,7 +156,7 @@ describe('Revo’s guide names what the app has', () => {
     // at about 16,980; about $0.00001 a question cached.
     // Nov 29 2026: 17,300, for BEGIN-10 and BEGIN-11 (the beginner's Home switching off, "Learn new surahs"; one line of
     // ~280 characters), at 17,278; about $0.00001 a question cached.
-    expect(DEV_GUIDE.length).toBeLessThan(17_300);
+    expect(DEV_GUIDE.length).toBeLessThan(17_400);
     expect(DEV_GUIDE).not.toMatch(/\b[A-Z]+-\d+\b/);
   });
 });

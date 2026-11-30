@@ -83,7 +83,9 @@ describe('the real stream of an answer from the tafsir', () => {
 
   it('reaches the phone whole through the uncited limit: its first quote comes in time', async () => {
     const sent: string[] = [];
-    const got = await readMessageStream(bodyOf(real), tafsirStream((t) => sent.push(t)));
+    const stream = tafsirStream((t) => sent.push(t));
+    const got = await readMessageStream(bodyOf(real), stream);
+    stream.end();
     expect(sent.join('')).toBe(got.content.map((b) => String(b.text ?? '')).join(''));
   });
 });
@@ -134,32 +136,47 @@ describe('a streamed call (callCoach with onStream)', () => {
 });
 
 describe('an answer from the tafsir as it is written (tafsirStream, REVO-44)', () => {
-  const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ') + ' ';
+  // A sentence for each word, so each can go as it ends.
+  const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}.`).join(' ') + ' ';
 
-  it('passes text on at once while it is short enough to show uncited', () => {
+  it('passes each sentence on as it ends, while it is short enough to show uncited, and the last at the end', () => {
     const sent: string[] = [];
     const s = tafsirStream((t) => sent.push(t));
     s.onText!('Her gift ');
-    s.onText!('was a test.');
-    expect(sent).toEqual(['Her gift ', 'was a test.']);
+    expect(sent).toEqual([]);
+    s.onText!('was a test. He');
+    expect(sent).toEqual(['Her gift was a test. ']);
+    s.onText!(' sent it back.');
+    s.end();
+    expect(sent).toEqual(['Her gift was a test. ', 'He sent it back.']);
+  });
+
+  it('[REVO-49] a sentence that states a ruling never goes, nor any part of it', () => {
+    const sent: string[] = [];
+    const s = tafsirStream((t) => sent.push(t));
+    for (const piece of ['A story. It is ob', 'ligatory on', ' you to fast. Then', ' another story.']) s.onText!(piece);
+    s.end();
+    expect(sent.join('')).toBe('A story. Then another story.');
   });
 
   it('holds what goes past the uncited limit until the first quote, then sends it and the rest at once', () => {
     const sent: string[] = [];
     const s = tafsirStream((t) => sent.push(t));
     s.onText!(words(UNCITED_MAX_WORDS - 2));
-    s.onText!('one two three four ');
-    s.onText!('five ');
+    s.onText!('one two three four. ');
+    s.onText!('five. ');
     expect(sent.join('').trim().split(/\s+/)).toHaveLength(UNCITED_MAX_WORDS - 2);
     s.onCitation!();
     s.onText!('quoted');
-    expect(sent.join('')).toBe(words(UNCITED_MAX_WORDS - 2) + 'one two three four five quoted');
+    s.end();
+    expect(sent.join('')).toBe(words(UNCITED_MAX_WORDS - 2) + 'one two three four. five. quoted');
   });
 
   it('never sends a long answer that quotes nothing past the limit', () => {
     const sent: string[] = [];
     const s = tafsirStream((t) => sent.push(t));
-    for (let i = 0; i < 200; i++) s.onText!(`word${i} `);
+    for (let i = 0; i < 200; i++) s.onText!(`word${i}. `);
+    s.end();
     expect(sent.join('').trim().split(/\s+/).length).toBeLessThanOrEqual(UNCITED_MAX_WORDS);
   });
 });

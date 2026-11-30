@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleProp, StyleSheet, Text, TextStyle } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { arabicFullV2 } from '../../theme/v2';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 /**
  * How a page begins, on its own line under the page's name (NAME-2): its first words as printed, between « », in the
@@ -29,7 +30,7 @@ export function FirstWords({
       importantForAccessibility="no"
       testID={testID}
     >
-      {`«${words}»`}
+      {`«${drawnArabic(words)}»`}
     </Text>
   );
 }

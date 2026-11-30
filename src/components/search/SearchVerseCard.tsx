@@ -16,6 +16,7 @@ import { clearQuranSegments } from '../../lib/clearQuran';
 import { saheehFootnotes, saheehSegments } from '../../lib/saheeh';
 import { openWebPage } from '../../lib/openWebPage';
 import { t } from '../../i18n';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 /** A match runs over at most this many ayat in its card (as the reader highlights). */
 const MAX_CARD_AYAHS = 12;
@@ -131,7 +132,7 @@ export function SearchVerseCard({
               {Array.from({ length: to - from }, (_, k) => from + k).map((i, k) => (
                 <Text key={i} style={{ color: matched.has(i) ? palette.text : palette.secondary }}>
                   {n > 0 || k > 0 ? ' ' : ''}
-                  {words.uthmani(i)}
+                  {drawnArabic(words.uthmani(i))}
                 </Text>
               ))}
               <Text style={{ color: palette.secondary }}>{` ${verseEndMark(ayahOf(key))}`}</Text>

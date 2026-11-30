@@ -1,9 +1,9 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { AYAH_COUNTS, isAyah, PAGE_STARTS, pageOfKey, pagesOfSpan } from './ayat';
-import { buildLocateRequest, parseLocate } from './locate';
+import { buildLocateRequest, parseLocate, LOCATE_NEXT_SYSTEM, LOCATE_SYSTEM, buildLocateNextRequest, parseLocateNext } from './locate';
 import { asTafsirPage, cachedLoader, TafsirPage, TafsirPassage } from './pages';
-import { parseTafsirReply, UNCITED_MAX_WORDS } from './reply';
+import { parseTafsirReply, QUOTE_MAX, UNCITED_MAX_WORDS } from './reply';
 import { buildTafsirRequest } from './request';
 import { bm25, passagesFor, PER_BOOK, selectPieces, words } from './select';
 import { originalRange, plainArabic } from './text';
@@ -146,6 +146,45 @@ describe('the request', () => {
     expect(answer.sources[2].quote).toBe('I will send him a gift befitti');
   });
 
+  // [REVO-44] Nov 29 2026: the API cites whole sentences of the document, and a piece often ends mid-sentence, so a
+  // citation starts with one piece's last words and holds the next. The first piece's part was shown: in 26% of 2,405
+  // answers the quote was mostly not what was cited, and its ayah could be another.
+  it('quotes what was cited when it crosses pieces: their joined words in one place, the main part of two, never a longer quote than a piece', () => {
+    const sentence = (from: number, words: number) => Array.from({ length: words }, (_, i) => `كلمة${from + i}`).join(' ');
+    const first = passage('tabari', [27, 23], [27, 26], `${sentence(1, 30)} أي:`);
+    const second = passage('tabari', [27, 35], [27, 37], `${sentence(100, 20)} أي:|${sentence(200, 25)}.|${sentence(300, 70)}.`);
+    const built = buildTafsirRequest({ question: 'q', place: 'x', books: [{ book: 'tabari', pieces: [{ passage: first, index: 0, range: first.pieces[0] }, ...second.pieces.map((range, index) => ({ passage: second, index, range }))] }] });
+    const doc = (built.request.messages[0].content as { source?: { data: string } }[])[0].source!.data;
+    const quoted = (start: number, end: number) => {
+      const cite = { type: 'char_location', document_index: 0, start_char_index: start, end_char_index: end };
+      return parseTafsirReply([{ type: 'text', text: 'It says so.', citations: [cite] }], built.documents)!.sources[0];
+    };
+    const at = (w: string) => doc.indexOf(w);
+    const endOf = (w: string) => at(w) + w.length;
+
+    // In one piece: exactly the words cited.
+    const one = quoted(at('كلمة200'), endOf('كلمة210'));
+    expect(one.quote).toBe(sentence(200, 11));
+    expect(one.from).toEqual([27, 35]);
+    // One passage's last words, then another passage's sentence: the sentence, and its own ayat.
+    const crossing = quoted(at('أي:'), endOf('كلمة119'));
+    expect(crossing.quote).toBe(sentence(100, 20));
+    expect([crossing.from, crossing.to]).toEqual([[27, 35], [27, 37]]);
+    expect(crossing.before).toBe('');
+    expect(crossing.after.startsWith(' أي:')).toBe(true);
+    // Two pieces that follow on in the book: the words of both.
+    const joined = quoted(at('كلمة110'), endOf('كلمة224'));
+    expect(joined.quote).toBe(`${sentence(110, 10)} أي: ${sentence(200, 25)}`);
+    // Longer than a quote: the part that holds the most of it.
+    const long = quoted(at('كلمة100'), endOf('كلمة369'));
+    expect(long.quote).toBe(sentence(300, 70));
+    expect(long.quote.length).toBeLessThanOrEqual(QUOTE_MAX);
+    // Cited the other way round, mostly in the first place: the first.
+    const start = quoted(at('كلمة5'), endOf('كلمة101'));
+    expect(start.quote.startsWith('كلمة5 ')).toBe(true);
+    expect(start.from).toEqual([27, 23]);
+  });
+
   it('shows a short answer with no source (the books don\'t say), never a long one', () => {
     const short = parseTafsirReply([{ type: 'text', text: "None of the four tafsirs gives a year for this, so I can't tell you one." }], documents);
     expect(short).toEqual({ text: "None of the four tafsirs gives a year for this, so I can't tell you one.", sources: [] });
@@ -166,6 +205,34 @@ describe('finding the ayat of a free question', () => {
     expect(parseLocate('{"about_quran":true,"ayat":[{"surah":115,"from":1,"to":2},{"surah":18,"from":82,"to":60}]}')).toEqual({ surah: 18, from: 60, to: 74 });
     expect(parseLocate('{"about_quran":true,"ayat":[{"surah":1,"from":5,"to":30}]}')).toEqual({ surah: 1, from: 5, to: 7 });
   });
+  it('[REVO-44] the next question of a conversation is asked with where it has been, under its own prompt', () => {
+    const turns = [1, 2, 3, 4].map((n) => ({ question: `q${n}`, answer: `a${n}`.padEnd(400, 'x') }));
+    const r = buildLocateNextRequest('And what happened next?', 'surah 27, ayat 23 to 35', turns);
+    const said = r.messages[0].content as string;
+    expect(said.startsWith('The conversation is about surah 27, ayat 23 to 35.\n')).toBe(true);
+    // The last three turns, each answer's beginning.
+    expect(['q1', 'q2', 'q3', 'q4'].map((q) => said.includes(`They asked: ${q}\n`))).toEqual([false, true, true, true]);
+    expect(said.match(/They were told: a4x+/)![0].length).toBe('They were told: '.length + 300);
+    expect(said.endsWith('\n\nThe next question: And what happened next?')).toBe(true);
+    expect(r.system[0].text).toBe(LOCATE_NEXT_SYSTEM);
+    // The first question's request is as it was measured.
+    expect({ ...r, system: 0, messages: 0 }).toEqual({ ...buildLocateRequest('x'), system: 0, messages: 0 });
+    expect(buildLocateRequest('x').system[0].text).toBe(LOCATE_SYSTEM);
+  });
+
+  it('[REVO-44] its answer is other ayat, the same, or not the Qur’an; what can’t be read is the same, never Revo’s own words', () => {
+    expect(parseLocateNext('{"about_quran":true,"ayat":[{"surah":18,"from":9,"to":12}]}')).toEqual({ surah: 18, from: 9, to: 12 });
+    expect(parseLocateNext('{"about_quran":true,"ayat":[]}')).toBe('same');
+    expect(parseLocateNext('{"about_quran":false,"ayat":[]}')).toBe('not');
+    for (const x of ['', 'no', 'null', '[]', '{}', '{"about_quran":"false"}', '{"about_quran":null,"ayat":[]}', '{"about_quran":true}', '{"about_quran":true,"ayat":[{"surah":200,"from":1,"to":2}]}']) {
+      expect([x, parseLocateNext(x)]).toEqual([x, 'same']);
+    }
+  });
+
+  it('[REVO-44] is nothing for a reply that is JSON but no object (“null” threw, Nov 30 2026)', () => {
+    for (const x of ['null', '7', '"x"', '[]']) expect(parseLocate(x)).toBeNull();
+  });
+
   it("is nothing for a question that isn't about the Qur'an, or a reply that isn't JSON", () => {
     expect(parseLocate('{"about_quran":false,"ayat":[]}')).toBeNull();
     expect(parseLocate('{"about_quran":true,"ayat":[]}')).toBeNull();
@@ -237,6 +304,29 @@ describe('answers written ahead', () => {
     expect(aheadPageOf({ from: [27, 35], to: [27, 35] })).toBeNull();
     expect(lastAyahOfPage(1)).toBe(1007);
     expect(aheadPageOf({ from: [112, 1], to: [114, 6] })).toBe(604);
+  });
+
+  // [REVO-47] Nov 29 2026: the batch script told the model "to surah 2, ayah 0" on the 55 pages that end a surah.
+  it('are asked for with the page’s own range, also where it ends a surah', () => {
+    const { AHEAD_QUESTION, aheadPageOf, aheadRequestOf, aheadScopeOf } = require('./ahead');
+    const told = (page: number) => {
+      const start = PAGE_STARTS[page - 1];
+      const file: TafsirPage = { v: 1, page, start, end: start + 1, passages: [passage('saadi', [Math.floor(start / 1000), start % 1000], [Math.floor(start / 1000), start % 1000], 'سعدي أ')] };
+      const content = aheadRequestOf(file, ['saadi']).request.messages[0].content as { type: string; text?: string; context?: string }[];
+      expect(content.filter((b) => b.type === 'document')).toHaveLength(1);
+      const question = content[content.length - 1].text as string;
+      expect(content[0].context).toBe(question.split('\n')[0].replace('They are asking about ', 'On ').replace(/\.$/, ''));
+      expect(question.endsWith(AHEAD_QUESTION)).toBe(true);
+      return question.split('\n')[0];
+    };
+    expect(told(1)).toBe('They are asking about surah 1, ayat 1 to 7.');
+    expect(told(379)).toBe('They are asking about surah 27, ayat 23 to 35.');
+    expect(told(602)).toBe('They are asking about surah 106 ayah 1 to surah 108 ayah 3.');
+    expect(told(604)).toBe('They are asking about surah 112 ayah 1 to surah 114 ayah 6.');
+    for (let page = 1; page <= 604; page++) {
+      expect(aheadPageOf(aheadScopeOf(page))).toBe(page);
+      expect(told(page)).not.toMatch(/\b0\b/);
+    }
   });
 });
 

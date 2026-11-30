@@ -16,7 +16,7 @@ jest.mock('../../logger', () => ({ logger: { warn: jest.fn(), error: jest.fn() }
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { revoAvailable, useRevoAvailable } from '../availability';
-import { REVO_PATTERNS_KEY, REVO_RECITE_KEY, REVO_RELEASE_EVERY_MS, REVO_RELEASE_KEY, refreshRevoRelease, resetRevoReleaseForTests, revoPatternsOn, revoReciteOn, revoReleaseOf, startRevoRelease, useRevoRelease } from '../release';
+import { REVO_PATTERNS_KEY, REVO_RECITE_KEY, REVO_RELEASE_EVERY_MS, REVO_RELEASE_KEY, REVO_TAFSIR_KEY, refreshRevoRelease, resetRevoReleaseForTests, revoPatternsOn, revoReciteOn, revoReleaseOf, revoTafsirOn, startRevoRelease, useRevoRelease, useRevoTafsirOn } from '../release';
 
 const tester = { previewTester: true };
 const member = { previewTester: false };
@@ -70,6 +70,43 @@ describe('who has Revo (REVO-37)', () => {
     mockConfig = {};
     await act(() => refreshRevoRelease(true));
     expect(result.current).toBe('testers');
+  });
+});
+
+describe('whether Revo answers from the tafsir (REVO-48)', () => {
+  it('[REVO-48] on unless config/app.revoTafsirOff is true: no config, unset, false and anything else are on', async () => {
+    const { result } = renderHook(() => useRevoTafsirOn());
+    expect(result.current).toBe(true);
+    for (const config of [null, {}, { revo: 'everyone' }, { revoTafsirOff: false }, { revoTafsirOff: 'off' }, { revoTafsirOff: null }]) {
+      mockConfig = config;
+      await act(() => refreshRevoRelease(true));
+      expect([config, result.current]).toEqual([config, true]);
+    }
+  });
+
+  it('[REVO-48] off and on again reach what shows it at once, with no restart; kept on the phone; who has Revo is untouched', async () => {
+    mockConfig = { revo: 'everyone' };
+    const { result } = renderHook(() => useRevoTafsirOn());
+    await waitFor(() => expect(mockGetDoc).toHaveBeenCalled());
+    mockConfig = { revo: 'everyone', revoTafsirOff: true };
+    await act(() => refreshRevoRelease(true));
+    expect(result.current).toBe(false);
+    expect(revoTafsirOn()).toBe(false);
+    expect(revoAvailable(member, 'everyone')).toBe(true);
+    expect(await AsyncStorage.getItem(REVO_TAFSIR_KEY)).toBe('0');
+    mockConfig = { revo: 'everyone' };
+    await act(() => refreshRevoRelease(true));
+    expect(result.current).toBe(true);
+    expect(await AsyncStorage.getItem(REVO_TAFSIR_KEY)).toBe('1');
+  });
+
+  it('[REVO-48] a launch offline uses the value kept from the last read, and a read that fails changes nothing', async () => {
+    await AsyncStorage.setItem(REVO_TAFSIR_KEY, '0');
+    mockFails = true;
+    const { result } = renderHook(() => useRevoTafsirOn());
+    await waitFor(() => expect(result.current).toBe(false));
+    await act(() => refreshRevoRelease(true));
+    expect(result.current).toBe(false);
   });
 });
 

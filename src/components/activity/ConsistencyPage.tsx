@@ -23,7 +23,7 @@ import { InsightCard, InsightHero, type Trend as HeroTrend } from './InsightPage
 import type { InsightsData } from './InsightsView';
 import { busiestHours, busiestRun, HOURS_FROM_DAYS, minutesByHour, timedDays } from '../../lib/insightsView';
 import { hourDetail, minutesWords } from '../../lib/insightsTaps';
-import { dayAndMonth, rangeSpan } from '../../lib/insightsRange';
+import { dayAndMonth, rangeSpan, type InsightsRange } from '../../lib/insightsRange';
 import {
   againstWords,
   cyclesFigure,
@@ -106,10 +106,9 @@ export function ConsistencyPage({ data }: { data: InsightsData }) {
   );
 }
 
-/** "Since 9 September" when the range is longer than the account, or All time; else what the trend compares. */
-function sinceOrAgainst(data: InsightsData, sinceStart: string | null, hasTrend: boolean): string | null {
-  const range = data.range ?? 30;
-  const since = sinceStart ?? (range === 'all' ? (data.firstDay ?? null) : null);
+/** "Since 9 September" when the range goes back past the first day counted (ACT-31), or All time; else what the trend compares. */
+function sinceOrAgainst(range: InsightsRange, firstDay: string | null | undefined, sinceStart: string | null, hasTrend: boolean): string | null {
+  const since = sinceStart ?? (range === 'all' ? (firstDay ?? null) : null);
   if (since) return t('activity.consistency.since', { day: dayAndMonth(since.slice(0, 10)) });
   return hasTrend ? againstWords(range) : null;
 }
@@ -119,13 +118,15 @@ function sinceOrAgainst(data: InsightsData, sinceStart: string | null, hasTrend:
 function Revising({ data, chartSpan }: { data: InsightsData; chartSpan: ChartSpan }) {
   const { palette } = useTheme();
   const range = data.range ?? 30;
-  const span = rangeSpan(range, data.today, data.firstDay);
+  // The days before the first revision aren't missed (ACT-31).
+  const firstDay = data.revisedFrom ?? data.firstDay;
+  const span = rangeSpan(range, data.today, firstDay);
   const days = useMemo(() => new Set(data.revised.map((r) => r.day)), [data.revised]);
-  const figure = daysAgainstBefore(days, data.today, span.window, span.all, data.firstDay, data.itemsFrom);
+  const figure = daysAgainstBefore(days, data.today, span.window, span.all, firstDay, data.itemsFrom);
   const trend = trendOf(figure.done, figure.before);
-  const most = mostWeeks(wholeWeekCounts(days, data.today, span.window, data.firstDay));
-  const line = [most ? mostWeeksWords(most) : null, sinceOrAgainst(data, figure.sinceStart, trend != null)].filter(Boolean).join(' · ');
-  const weeks = useMemo(() => weekBars(data.revised, data.today, SPAN_WEEKS[chartSpan], data.firstDay), [data.revised, data.today, chartSpan, data.firstDay]);
+  const most = mostWeeks(wholeWeekCounts(days, data.today, span.window, firstDay));
+  const line = [most ? mostWeeksWords(most) : null, sinceOrAgainst(range, firstDay, figure.sinceStart, trend != null)].filter(Boolean).join(' · ');
+  const weeks = useMemo(() => weekBars(data.revised, data.today, SPAN_WEEKS[chartSpan], firstDay), [data.revised, data.today, chartSpan, firstDay]);
 
   // When you revise: the minutes by hour in the range, once timed revisions fall on 3 days (ACT-31).
   const hours = useMemo(() => minutesByHour(data.revised, data.today, span.window), [data.revised, data.today, span.window]);
@@ -234,13 +235,14 @@ const CYCLE_ROWS = 6;
 function Cycles({ data }: { data: InsightsData }) {
   const { palette } = useTheme();
   const range = data.range ?? 30;
-  const span = rangeSpan(range, data.today, data.firstDay);
+  const firstDay = data.revisedFrom ?? data.firstDay;
+  const span = rangeSpan(range, data.today, firstDay);
   const cycles = useMemo(
     () => fullCycles({ revised: data.revised, memorized: data.memorized, since: data.coverageSince, today: data.today }),
     [data.revised, data.memorized, data.coverageSince, data.today],
   );
   const planDays = planCycleDays(data.pushBack?.cycleDays, data.memorized.size, data.capacity);
-  const figure = cyclesFigure(cycles, planDays, data.today, span.window, span.all, data.firstDay, data.itemsFrom);
+  const figure = cyclesFigure(cycles, planDays, data.today, span.window, span.all, firstDay, data.itemsFrom);
   if (data.memorized.size === 0 || cycles.length === 0) {
     return (
       <ChromeText style={[typeV2.body, styles.quiet, { color: palette.secondary }]} testID="consistency-cycles-none">
@@ -320,16 +322,18 @@ function Cycles({ data }: { data: InsightsData }) {
 
 function Reading({ data, chartSpan }: { data: InsightsData; chartSpan: ChartSpan }) {
   const range = data.range ?? 30;
-  const span = rangeSpan(range, data.today, data.firstDay);
+  // From the first day revised or read (ACT-31).
+  const firstDay = data.activeFrom ?? data.firstDay;
+  const span = rangeSpan(range, data.today, firstDay);
   const days = useMemo(() => new Set(data.read.map((r) => r.day)), [data.read]);
-  const figure = daysAgainstBefore(days, data.today, span.window, span.all, data.firstDay, data.itemsFrom);
+  const figure = daysAgainstBefore(days, data.today, span.window, span.all, firstDay, data.itemsFrom);
   const hours = useMemo(() => minutesByHour(data.read, data.today, span.window), [data.read, data.today, span.window]);
   const total = hours.reduce((a, b) => a + b, 0);
   const run = busiestRun(hours);
   const time = total > 0 ? (run ? t('activity.consistency.readLine', { time: minutesWords(total), hours: run }) : minutesWords(total)) : null;
-  const since = figure.sinceStart ?? (range === 'all' ? (data.firstDay ?? null) : null);
+  const since = figure.sinceStart ?? (range === 'all' ? (firstDay ?? null) : null);
   const line = [time, since ? t('activity.consistency.since', { day: dayAndMonth(since.slice(0, 10)) }) : null].filter(Boolean).join(' · ');
-  const weeks = useMemo(() => weekBars(data.read, data.today, SPAN_WEEKS[chartSpan], data.firstDay), [data.read, data.today, chartSpan, data.firstDay]);
+  const weeks = useMemo(() => weekBars(data.read, data.today, SPAN_WEEKS[chartSpan], firstDay), [data.read, data.today, chartSpan, firstDay]);
   return (
     <>
       <InsightHero

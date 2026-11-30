@@ -12,13 +12,14 @@ import { BlocksRequest, CoachCallError, CoachReply, MessagesRequest } from '../c
 import type { StreamEvents } from '../coach/stream';
 import { CallLedger, MONTHLY_CAP_USD, ledgerOf } from '../coach/handler';
 import { costUsd, worstCaseCostUsd } from '../coach/pricing';
-import { LOCATE_MAX_TOKENS, LOCATE_MODEL, buildLocateRequest, parseLocate } from './tafsir/locate';
+import { LOCATE_MAX_TOKENS, LOCATE_MODEL, buildLocateNextRequest, buildLocateRequest, parseLocate, parseLocateNext } from './tafsir/locate';
 import { PageLoader, TafsirPage } from './tafsir/pages';
 import { BACKUP_ORDER, TafsirBook, booksInWords, chosenBooks, isTafsirBook, quotableBooks } from './tafsir/books';
 import { TafsirAnswer, parseTafsirReply } from './tafsir/reply';
-import { AHEAD_QUESTION, aheadPageOf } from './tafsir/ahead';
+import { AHEAD_QUESTION, READY_ANSWERS, aheadPageOf } from './tafsir/ahead';
 import { TAFSIR_MAX_TOKENS, TafsirTurn, buildTafsirRequest } from './tafsir/request';
 import { tafsirStream } from './tafsir/stream';
+import { touchesLaw, withoutRulings } from './tafsir/rulings';
 import { loadScopePages, placeOf, scopeOfLocated, spanOf, validateQuranScope } from './tafsir/scope';
 import { selectPieces } from './tafsir/select';
 import { REVO_HISTORY, REVO_MAX_TOKENS, buildAskRequest, buildReviewRequest, withStoreSchema } from './prompt';
@@ -92,6 +93,8 @@ export const MESSAGES = {
   noAnswer: 'Revo couldn’t answer that. Try again.',
   /** An answer from the tafsir that had no source and wasn't short (never shown), or nothing to answer from. */
   notInBooks: (books: string) => `I couldn’t find that in ${books} on these ayat.`,
+  /** Answers from the tafsir are switched off (REVO-48), in the app's language. */
+  tafsirOff: (english: boolean) => (english ? 'Tafsir answers are off for now.' : 'إجابات التفسير متوقفة حاليًا.'),
 } as const;
 
 export type ReserveResult = { ok: true; count: number } | { ok: false; reason: 'daily' | 'behind' };
@@ -99,6 +102,8 @@ export type ReserveResult = { ok: true; count: number } | { ok: false; reason: '
 export interface RevoStore {
   /** config/app.revo: who has Revo (REVO-37). Left out (an older store), 'testers'. */
   release?(): Promise<RevoRelease>;
+  /** config/app.revoTafsirOff: Revo's answers from the tafsir are off (REVO-48). Left out (an older store), they're on. */
+  tafsirOff?(): Promise<boolean>;
   isPreviewTester(uid: string): Promise<boolean>;
   /**
    * users/{uid}.smartTrackingEnabled, as the app reads it: off unless turned on (REVO-36). Left out
@@ -402,6 +407,22 @@ async function smartTrackingOf(deps: RevoDeps, uid: string): Promise<boolean> {
   return deps.store.smartTracking ? deps.store.smartTracking(uid) : true;
 }
 
+/**
+ * Where the next question of a conversation about the Qur'an is (REVO-44): its own ayat, others, or null when it isn't about
+ * the Qur'an. When the step can't say, or fails, it is the conversation's: never left to Revo's own words.
+ */
+async function locateNext(deps: RevoDeps, question: string, scope: QuranScope, history: readonly StoredMessage[]): Promise<QuranScope | null> {
+  let result: Awaited<ReturnType<typeof metered>>;
+  try {
+    result = await metered(deps, buildLocateNextRequest(question, placeOf(scope), turnsOf(history)), 'locate');
+  } catch {
+    return scope;
+  }
+  if (typeof result === 'string') return scope;
+  const found = parseLocateNext(result.reply.text);
+  return found === 'not' ? null : found === 'same' ? scope : scopeOfLocated(found);
+}
+
 /** The ayat a question asked outside the mushaf is about, when it is about the Qur'an (one small Haiku call). */
 async function locate(deps: RevoDeps, question: string): Promise<QuranScope | null> {
   let result: Awaited<ReturnType<typeof metered>>;
@@ -431,13 +452,17 @@ interface TafsirAsk {
   books: TafsirBook[];
   /** The offer of another book's view, taken: answered from that book alone. */
   fromBook: TafsirBook | null;
+  /** Answers from the tafsir are switched off (REVO-48). */
+  off: boolean;
 }
 
 /** The conversation so far as question and answer pairs, text only. */
 function turnsOf(history: readonly StoredMessage[]): TafsirTurn[] {
   const out: TafsirTurn[] = [];
   for (let i = 0; i < history.length - 1; i++) {
-    if (history[i].role === 'user' && history[i + 1].role === 'revo') out.push({ question: history[i].text, answer: history[i + 1].text });
+    // "Tafsir answers are off" was never an answer: once they are back, the question isn't asked again with it (REVO-48).
+    const off = history[i + 1].text === MESSAGES.tafsirOff(true) || history[i + 1].text === MESSAGES.tafsirOff(false);
+    if (history[i].role === 'user' && history[i + 1].role === 'revo' && !off) out.push({ question: history[i].text, answer: history[i + 1].text });
   }
   return out;
 }
@@ -449,26 +474,33 @@ function turnsOf(history: readonly StoredMessage[]): TafsirTurn[] {
  */
 async function answerFromTafsir(deps: RevoDeps, a: TafsirAsk): Promise<RevoAskResult> {
   const used = a.usage && a.usage.day === a.day ? a.usage.count : 0;
+  // Switched off (REVO-48): one sentence, before anything a book says could be shown (an offer's kept answer and one written
+  // ahead too). Nothing is asked of the model, and it isn't counted.
+  if (a.off) {
+    deps.log({ event: 'answer', attach: 'tafsir-off' });
+    return saveTafsirTurn(deps, a, { text: MESSAGES.tafsirOff(a.english), sources: [] }, Math.max(0, REVO_DAILY_QUESTIONS - used), null, false);
+  }
   // The offer taken (REVO-47): the answer found with the question, at once, and not counted again.
   if (a.fromBook) {
     const offered = [...a.history].reverse().find((m) => m.role === 'revo');
     if (offered?.backup && offered.offer === a.fromBook) {
       deps.log({ event: 'answer', cached: true, attach: 'tafsir-backup' });
       const { book: _book, ...answer } = offered.backup;
-      return saveTafsirTurn(deps, a, answer, Math.max(0, REVO_DAILY_QUESTIONS - used));
+      // Kept with the question; one kept before REVO-49 is checked now.
+      return saveTafsirTurn(deps, a, withoutRulings(answer, a.english, true), Math.max(0, REVO_DAILY_QUESTIONS - used));
     }
   }
   const books = a.fromBook ? [a.fromBook] : a.books;
-  // The mushaf's first starter on a whole page: answered ahead, at once, and free (no model call, not counted), when
-  // every book the answer quotes was chosen: all four's answer, or one written from a chosen book alone.
-  const aheadPage = !a.chat && !a.fromBook && a.question === AHEAD_QUESTION ? aheadPageOf(a.scope) : null;
+  // Off since Nov 30 2026 (READY_ANSWERS): the mushaf's first starter on a whole page, answered ahead, at once, and free
+  // (no model call, not counted), when every book the answer quotes was chosen: all four's, or one written from a chosen book alone.
+  const aheadPage = READY_ANSWERS && !a.chat && !a.fromBook && a.question === AHEAD_QUESTION ? aheadPageOf(a.scope) : null;
   if (aheadPage && deps.tafsirAhead) {
     const quotable = quotableBooks(books);
     for (const book of [undefined, ...books]) {
       const ahead = await deps.tafsirAhead(aheadPage, book).catch(() => null);
       if (ahead && ahead.sources.length > 0 && ahead.sources.every((x) => quotable.has(x.book))) {
         deps.log({ event: 'answer', cached: true, attach: book ? `tafsir-ahead-${book}` : 'tafsir-ahead' });
-        return saveTafsirTurn(deps, a, ahead, Math.max(0, REVO_DAILY_QUESTIONS - used));
+        return saveTafsirTurn(deps, a, withoutRulings(ahead, a.english, true), Math.max(0, REVO_DAILY_QUESTIONS - used));
       }
     }
   }
@@ -487,7 +519,9 @@ async function answerFromTafsir(deps: RevoDeps, a: TafsirAsk): Promise<RevoAskRe
     if (pieces.length > 0) {
       const built = buildTafsirRequest({ question: a.question, place: placeOf(a.scope), books: pieces, history: turnsOf(a.history), memory: a.memory.map((m) => m.text) });
       documents = built.documents;
-      result = await metered(deps, built.request, 'tafsir', null, deps.stream ? tafsirStream((text) => deps.stream!({ text })) : undefined);
+      const stream = deps.stream ? tafsirStream((text) => deps.stream!({ text }), touchesLaw(documents)) : undefined;
+      result = await metered(deps, built.request, 'tafsir', null, stream);
+      if (typeof result !== 'string') stream?.end();
     }
   } catch (err) {
     await deps.store.releaseQuestion(a.uid, a.day);
@@ -501,7 +535,9 @@ async function answerFromTafsir(deps: RevoDeps, a: TafsirAsk): Promise<RevoAskRe
       ? new RevoError('resource-exhausted', MESSAGES.monthly, { reason: 'monthly' })
       : new RevoError('resource-exhausted', MESSAGES.resting(deps.now()), { reason: 'resting' });
   }
-  const answer = (result ? parseTafsirReply(result.reply.content, documents) : null) ?? { text: MESSAGES.notInBooks(booksInWords(books)), sources: [] };
+  const parsed = result ? parseTafsirReply(result.reply.content, documents) : null;
+  // No ruling in Revo's own words (REVO-49), whatever the model wrote.
+  const answer = parsed ? withoutRulings(parsed, a.english, touchesLaw(documents)) : { text: MESSAGES.notInBooks(booksInWords(books)), sources: [] };
   const backup = answer.sources.length === 0 && !a.fromBook ? await backupOf(deps, a, pages) : null;
   return saveTafsirTurn(deps, a, answer, Math.max(0, REVO_DAILY_QUESTIONS - reserved.count), backup);
 }
@@ -521,7 +557,7 @@ async function backupOf(deps: RevoDeps, a: TafsirAsk, pages: readonly TafsirPage
         const result = await metered(deps, built.request, 'tafsir-backup');
         if (typeof result === 'string') return null;
         const answer = parseTafsirReply(result.reply.content, built.documents);
-        return answer && answer.sources.length > 0 ? { ...answer, book } : null;
+        return answer && answer.sources.length > 0 ? { ...withoutRulings(answer, a.english, touchesLaw(built.documents)), book } : null;
       } catch {
         return null;
       }
@@ -537,21 +573,26 @@ async function saveTafsirTurn(
   answer: TafsirAnswer,
   remainingToday: number,
   backup: (TafsirAnswer & { book: TafsirBook }) | null = null,
+  /** Whether the conversation, and these two messages, are kept as about these ayat, so what is asked next is about them too. */
+  about = true,
 ): Promise<RevoAskResult> {
   const atReply = Math.max(deps.now().getTime(), a.atAsk + 1);
   const id = a.chat?.id ?? deps.store.newId();
   const title = a.chat?.title ?? a.question.slice(0, 60).trimEnd();
   const q = userMessage(deps.store.newId(), a.uid, a.atAsk, a.question, a.attached);
-  q.quran = a.scope;
-  const r: StoredMessage = { id: deps.store.newId(), uid: a.uid, role: 'revo', text: answer.text, at: atReply, quran: a.scope };
+  const r: StoredMessage = { id: deps.store.newId(), uid: a.uid, role: 'revo', text: answer.text, at: atReply };
+  if (about) {
+    q.quran = a.scope;
+    r.quran = a.scope;
+  }
   if (answer.sources.length) r.sources = answer.sources;
   if (backup) {
     r.offer = backup.book;
     r.backup = backup;
   }
   const saved: RevoChat = a.chat
-    ? { ...a.chat, updatedAt: atReply, turns: a.chat.turns + 1, quran: a.scope }
-    : { id, kind: 'chat', title, day: a.day, createdAt: a.atAsk, updatedAt: atReply, turns: 1, quran: a.scope };
+    ? { ...a.chat, updatedAt: atReply, turns: a.chat.turns + 1, ...(about ? { quran: a.scope } : {}) }
+    : { id, kind: 'chat', title, day: a.day, createdAt: a.atAsk, updatedAt: atReply, turns: 1, ...(about ? { quran: a.scope } : {}) };
   await deps.store.saveTurn(a.uid, saved, [q, r]);
   deps.log({ event: 'saved', attach: 'tafsir', history: a.history.length, memory: a.memory.length, remembered: 0 });
   return {
@@ -607,11 +648,18 @@ export async function handleRevoAsk(auth: { uid: string } | undefined, data: unk
     }
   }
 
-  // A question about the Qur'an is answered from the tafsir (Revisely Dev): the ayat the app sent (the mushaf), the
-  // conversation's, or the ones a small Haiku step finds in a question asked anywhere else.
+  // A question about the Qur'an is answered from the tafsir (Revisely Dev): the ayat the app sent (the mushaf); in a
+  // conversation about the Qur'an, its own or the others a small Haiku step finds the question to be about; or the ones that
+  // step finds in a question asked anywhere else.
   if (deps.tafsirPages && context.app === 'dev') {
-    let scope: QuranScope | null = quran ?? chat?.quran ?? null;
-    if (!scope && attached.length === 0) scope = await locate(deps, question);
+    const off = (await deps.store.tafsirOff?.()) === true;
+    const about = chat?.quran ?? null;
+    let scope: QuranScope | null = quran ?? about;
+    // A tap on another book's offer is about the conversation's ayat, whatever its words; switched off, nothing is asked.
+    if (!quran && about && !fromBook && !off) scope = await locateNext(deps, question, about, history);
+    // Switched off (REVO-48), a question after an answer from the books ("And then?") isn't left to Revo's own words either.
+    if (!scope && off) scope = [...history].reverse().find((m) => m.quran)?.quran ?? null;
+    if (!scope && !about && attached.length === 0) scope = await locate(deps, question);
     if (scope) {
       return answerFromTafsir(deps, {
         uid,
@@ -627,6 +675,7 @@ export async function handleRevoAsk(auth: { uid: string } | undefined, data: unk
         attached,
         books: settings.tafsirBooks ?? ['ibnKathir'],
         fromBook,
+        off,
       });
     }
   }

@@ -399,6 +399,10 @@ jobs:
       - name: Typecheck (app, worker)
         id: typecheck
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        # TypeScript needs just over 2 GB for the app now, Node's own limit on these runners: it ran out of memory on a PR that
+        # added one small file (run 46341803553, Nov 30 2026). 4 GB leaves room.
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npx tsc --noEmit && npx tsc --noEmit -p worker
 
       # ESLint on the app (scripts/lint/README.md: its own package, so the app's package.json, part of

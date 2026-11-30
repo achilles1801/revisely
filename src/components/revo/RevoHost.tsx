@@ -13,7 +13,7 @@ import { useBottomGap, useTabBarHeight } from '../../navigation/TabBar';
 import { fade, front, useReveal, type Front } from '../../navigation/tabReveal';
 import { MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT } from '../player/MiniPlayer';
 import { useMiniPlayer } from '../../lib/nowPlaying';
-import { refreshRevoRelease } from '../../lib/revo/release';
+import { refreshRevoRelease, useRevoTafsirOn } from '../../lib/revo/release';
 import { REVO_BUTTON_NO_TAB_BAR, REVO_BUTTON_ROUTES, useRevoAvailable } from '../../lib/revo/availability';
 import { useRevoButtonSide } from '../../lib/revo/buttonSide';
 import { revoBackend } from '../../lib/revo/backend';
@@ -132,11 +132,13 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
   const { day, build, sources } = useRevoContext();
 
   const [settings, setSettings] = useState<RevoSettings | null>(null);
-  // Revo in the mushaf (REVO-45): Revisely Dev only, Revo on, the switch on (on unless turned off).
+  // Revo in the mushaf (REVO-45): Revisely Dev only, Revo on, the switch on (on unless turned off), and answers from the
+  // tafsir not switched off for everyone (REVO-48).
+  const tafsirOn = useRevoTafsirOn();
   useEffect(() => {
-    setRevoInMushaf(isDevVariant() && settings?.optIn === true && settings.mushafOn !== false);
+    setRevoInMushaf(isDevVariant() && tafsirOn && settings?.optIn === true && settings.mushafOn !== false);
     return () => setRevoInMushaf(false);
-  }, [settings]);
+  }, [settings, tafsirOn]);
   const [usage, setUsage] = useState({ day: '', count: 0 });
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);

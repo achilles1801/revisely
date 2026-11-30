@@ -17,7 +17,7 @@
  *   or `network` (the connection fails every attempt); its `reply` (`{ text, stopReason? }`) puts
  *   that text in the recorded reply, for a test of how our code reads a given answer (a reply cut
   *   off at max_tokens, a chart on a page the model wasn't given), or its `content` (text blocks with citations) an
-  *   answer from the tafsir; `replies.<kind>` (`revo-locate`, `revo-tafsir`, …) does the same for one kind of request
+  *   answer from the tafsir; `replies.<kind>` (`revo-ask`, `revo-tafsir`, …) does the same for one kind of request
   *   only, and `replies['revo-tafsir:<book>']` for an answer from the tafsir whose first document is that book's; its `refuseSchemaWith` (a string) answers a request whose reply schema contains it with the API's 400 for a
   *   schema too complex to compile (Revisely Dev's draft, Nov 26 2026). Per account, so tests running side
   *   by side on one emulator don't change each other's answers. A reply schema is answered as the real API
@@ -32,6 +32,7 @@ import { join } from 'path';
 import type { Firestore } from 'firebase-admin/firestore';
 import { ANTHROPIC_URL, ANTHROPIC_VERSION, BlocksRequest, MessagesRequest } from './coach/call';
 import { BOOK_TITLES } from './revo/tafsir/books';
+import { LOCATE_NEXT_SYSTEM, NEXT_QUESTION } from './revo/tafsir/locate';
 import { TAFSIR_SYSTEM_MARK } from './revo/tafsir/request';
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
@@ -52,17 +53,26 @@ export function testNow(headers: Record<string, string | string[] | undefined> |
 }
 
 /** What a request is for: the recording that answers it. */
-export type RecordingKind = 'revo-ask' | 'revo-review' | 'revo-tafsir' | 'revo-locate' | 'coach';
+export type RecordingKind = 'revo-ask' | 'revo-review' | 'revo-tafsir' | 'revo-locate' | 'revo-locate-next' | 'coach';
 
 export const REVIEW_INSTRUCTION = 'Write the day in review for this revision day.';
 
 export function kindOf(request: MessagesRequest | BlocksRequest): RecordingKind {
   const system = request.system.map((s) => s.text).join('\n');
+  if (system === LOCATE_NEXT_SYSTEM) return 'revo-locate-next';
   if (system.startsWith("You find where in the Qur'an")) return 'revo-locate';
   if (!system.startsWith('You are Revo')) return 'coach';
   if (system.includes(TAFSIR_SYSTEM_MARK)) return 'revo-tafsir';
   const last = request.messages[request.messages.length - 1];
   return last?.role === 'user' && typeof last.content === 'string' && last.content.endsWith(REVIEW_INSTRUCTION) ? 'revo-review' : 'revo-ask';
+}
+
+/** The question the step that finds the ayat was asked, or null when the request isn't one. */
+export function locatedQuestion(request: MessagesRequest | BlocksRequest): string | null {
+  const kind = kindOf(request);
+  const content = request.messages[request.messages.length - 1]?.content;
+  if (typeof content !== 'string' || (kind !== 'revo-locate' && kind !== 'revo-locate-next')) return null;
+  return kind === 'revo-locate' ? content : content.slice(content.lastIndexOf(NEXT_QUESTION) + NEXT_QUESTION.length);
 }
 
 /** The book of an answer from the tafsir's first document (its title), or null. */
@@ -217,8 +227,15 @@ export function recordedAnthropic(db: Firestore, uid: string | undefined): Fetch
     // `replies['revo-tafsir:<book>']` for an answer from the tafsir whose first document is that book's (REVO-47: the
     // chosen books, then each other book on its own).
     const replies = settings.get('replies') as Record<string, unknown> | undefined;
-    const perKind = (kind === 'revo-tafsir' && request ? replies?.[`revo-tafsir:${firstBookOf(request)}`] : undefined) ?? replies?.[kind ?? ''];
-    const given = (perKind ?? settings.get('reply')) as { text?: unknown; content?: unknown; stopReason?: unknown } | undefined;
+    let perKind = (kind === 'revo-tafsir' && request ? replies?.[`revo-tafsir:${firstBookOf(request)}`] : undefined) ?? replies?.[kind ?? ''];
+    // Where a question is, is said of the questions it names, never of every one: until Nov 30 2026 one reply placed all of
+    // a test's questions at An-Naml, "What does al-Sa'di say?" too, and a conversation that forgot its ayat passed.
+    if (request && (kind === 'revo-locate' || kind === 'revo-locate-next') && perKind !== undefined) {
+      const asked = locatedQuestion(request);
+      if (!Array.isArray(perKind)) problems.push(`replies['${kind}'] must be a list of { question, text }`);
+      perKind = Array.isArray(perKind) ? (perKind as { question?: unknown }[]).find((r) => r.question === asked) : undefined;
+    }
+    const given = (perKind ?? (kind === 'revo-locate' || kind === 'revo-locate-next' ? undefined : settings.get('reply'))) as { text?: unknown; content?: unknown; stopReason?: unknown } | undefined;
     const answer = kind ? recording(kind) : null;
     const drift = request && answer ? driftOf(shortRequest(request), answer.request) : [];
     await account.collection('requests').add({

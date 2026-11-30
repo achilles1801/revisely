@@ -112,6 +112,12 @@ export interface PaletteV2 extends AccentTokens {
   /** Marks, chips, the Cancel bar: a quiet fill on the ground. */
   fill: string;
   /**
+   * The Activity page's one panel, the week and its day's card (ACT-45; Majd's pick of the hierarchy mocks, Nov 29 2026). In
+   * dark it is quieter than `fill`: every accent's numbers read at 4.5:1 on it and its rings at 3:1, which `bubble` (Crimson's
+   * number 4.44) and `fill` (Indigo's filled day 2.95) don't give.
+   */
+  panel: string;
+  /**
    * A recording's voice bubble (Activity) and Listen back's bar: a step firmer
    * than `fill`, so the bubble reads on the ground without an outline.
    */
@@ -223,6 +229,7 @@ const BASE_LIGHT: Base = {
   onRedFill: '#FFFFFF',
   good: '#0E6B5A',
   fill: '#F7F7F8',
+  panel: '#F7F7F8',
   bubble: '#F0F0F2',
   sheet: '#FFFFFF',
   handle: '#D1D5DB',
@@ -266,6 +273,7 @@ const BASE_DARK: Base = {
   onRedFill: '#FFFFFF',
   good: '#4DBA9F',
   fill: '#181818',
+  panel: '#141416',
   bubble: '#1C1C1E',
   sheet: '#101010',
   handle: '#3A3A3C',
@@ -643,6 +651,11 @@ export const AMIRI_NAME_INK = { above: 1.001, below: 0.651 } as const;
  * its haraka over a lam, dammatan on a hamza over an alif) sit higher than the line the font declares.
  */
 export const AMIRI_INK = { above: 1.481, below: 0.95 } as const;
+/**
+ * A pause mark (waqf sign, U+06D6 to U+06DC) after a word, by the same measure (CoreText, Nov 30 2026): higher than any
+ * word, past arabicFullV2's line, so a text that can carry one needs room above its first line (AyahArabic).
+ */
+export const AMIRI_PAUSE_MARK_ABOVE = 1.815;
 
 /** Room beyond the measured ink, for Android's shaping and pixel rounding (a fraction of the font size). */
 const INK_MARGIN = 0.02;
@@ -764,8 +777,10 @@ export const revoV2 = {
  * ramadan-theme.md).
  */
 export interface RamadanTokens {
-  /** Lantern metal, the crescent, sparkles, the rope the lanterns hang from. */
+  /** Lantern metal, the crescent, sparkles, the rope the lanterns hang from. A decoration: in light it is 3.6:1 on white. */
   gold: string;
+  /** The same gold as text (the Ramadan row's name; Majd, Nov 29 2026: "name in gold too"), ≥ 4.5:1 on the ground. */
+  goldText: string;
   /** Lantern glass and its halo, drawn at `glassOpacity`. */
   glass: string;
   glassOpacity: number;
@@ -778,17 +793,12 @@ export interface RamadanTokens {
   wire: string;
   /** The string lights' bulbs, in turn. */
   bulbs: readonly [string, string, string];
-  /**
-   * Insights' Ramadan row, set apart from the sections (Majd, Nov 27 2026: "shouldn't the ramadan card stand out more?
-   * maybe like some highlite"): a warm band behind it, edged in `bandEdge`. Text and grey text read at 4.5:1 on it.
-   */
-  band: string;
-  bandEdge: string;
 }
 
 const RAMADAN_BASE = {
   light: {
     gold: '#B07D1E',
+    goldText: '#8F6412',
     glass: '#F7C561',
     glassOpacity: 0.4,
     flame: '#FFE7A8',
@@ -797,11 +807,10 @@ const RAMADAN_BASE = {
     wire: '#CBBFA6',
     amber: '#E3A72F',
     third: '#D9774A',
-    band: '#FBEFD4',
-    bandEdge: '#E6C98A',
   },
   dark: {
     gold: '#E8B65A',
+    goldText: '#E8B65A',
     glass: '#FFCF73',
     glassOpacity: 0.55,
     flame: '#FFF1CC',
@@ -810,8 +819,6 @@ const RAMADAN_BASE = {
     wire: '#5A4F3C',
     amber: '#FFC857',
     third: '#FFE9B8',
-    band: '#241B0C',
-    bandEdge: '#6B5226',
   },
 } as const;
 
@@ -819,6 +826,7 @@ export function ramadanV2(isDark: boolean, accent: AccentName = DEFAULT_ACCENT):
   const b = RAMADAN_BASE[isDark ? 'dark' : 'light'];
   return {
     gold: b.gold,
+    goldText: b.goldText,
     glass: b.glass,
     glassOpacity: b.glassOpacity,
     flame: b.flame,
@@ -828,8 +836,6 @@ export function ramadanV2(isDark: boolean, accent: AccentName = DEFAULT_ACCENT):
     // doneText: the accent itself for every accent (Jade's accentText is ink). An accent it doesn't know (a test's stand-in
     // palette) takes the default's, so a bulb never goes missing.
     bulbs: [b.amber, paletteV2(isDark, ACCENTS.includes(accent) ? accent : DEFAULT_ACCENT).doneText, b.third],
-    band: b.band,
-    bandEdge: b.bandEdge,
   };
 }
 

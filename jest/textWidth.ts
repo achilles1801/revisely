@@ -4,8 +4,11 @@
 
 const ADVANCES: Record<string, Record<string, number>> = require('./sfAdvances.json');
 
-/** The styles measured: a row's grey words (13 pt), its figure (20 pt bold), its title (17 pt semibold). */
-export type ChromeStyle = 'meta@13' | 'figure@20' | 'title@17';
+/**
+ * The styles measured: an Activity row's words (13 pt), its name (15 pt medium; the Ramadan row's 16 pt semibold) and its figure
+ * (16 pt bold; 17), the panel's place (15 pt), its date (17 pt semibold) and the week's name (20 pt bold).
+ */
+export type ChromeStyle = 'meta@13' | 'body@15' | 'row@15' | 'gold@16' | 'figure@16' | 'figure@17' | 'figure@20' | 'title@17';
 
 export function textWidth(text: string, style: ChromeStyle, scale = 1): number {
   const table = ADVANCES[style];

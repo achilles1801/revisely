@@ -5,8 +5,9 @@
 import React from 'react';
 import { Text, type TextProps } from 'react-native';
 import { START_TEXT } from '../../i18n/direction';
+import { ROW_MAX_SCALE } from '../../lib/activityRowValues';
 
-export const CHROME_MAX_SCALE = 1.4;
+export const CHROME_MAX_SCALE = ROW_MAX_SCALE;
 
 /** From this text size Insights' side-by-side figures stack (Pace's tiles, a figure's right-hand words). */
 export const STACK_AT_SCALE = 1.2;

@@ -107,6 +107,15 @@ classic default), and a fresh install starts in light.
     how often each page comes round (never "Automatic"); Daily amount is the first row; the days don't fold; "Create
     new plan" and "Saved plans" (a sheet) are two rows; an edit on the automatic schedule says before Save that it
     becomes a custom plan (MEM-6). Other directions are being explored as mocks only.
+  - **The Activity page's order** (ACT-45, Revisely Dev; Majd's pick of the hierarchy mocks, Nov 29 2026, "The week opens into
+    the day"; `~/Documents/revisely-today-mocks/activity-hierarchy/one-*.png`). `activity/WeekPanel` is the page's one panel,
+    and the one card: the picked day's column and its card are the same `palette.panel` (its own token: on `bubble` Crimson's
+    number is 4.44:1, on `fill` Indigo's filled day is 2.95:1). The days swipe (`activity/useWeekSwipe`, the tab pager's rules:
+    nothing renders while they move; each week stands at its own place, so landing moves nothing). Under it the sections are
+    one line each, 40 pt: the mock's 37 is too little to tap, and at 44 Pace's figure goes under Revo's button on a Pro Max.
+    A line that must not be cut or wrapped is `activity/FittingLine` with a ladder of whole phrases (`lib/fittingLine`), the
+    shortest fitting 320 pt at 1.4×: weekPanel.property measures every one in English and Arabic. Gold as text is
+    `ramadanV2().goldText`; `gold` alone is a decoration (3.6:1 in light).
   - Activity is a calendar (`activity/ActivityCalendar`): **a month by default**, ‹ › to step,
     and **Week as the finest view** (seven rows, each day's facts), kept per device. Day shades
     are `lib/activityHeatmap` levels in `palette.heat` (≥ 2:1 on the ground) with
