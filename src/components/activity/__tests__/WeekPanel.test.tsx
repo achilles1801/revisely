@@ -65,7 +65,8 @@ import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { fireEvent } from '@testing-library/react-native';
 import { WeekPanel, type WeekPanelProps } from '../WeekPanel';
-import { weekBack } from '../../../lib/weekPanel';
+import { landedDay, weekBack } from '../../../lib/weekPanel';
+import { weeksDrawn } from '../useWeekSwipe';
 import { paletteV2 } from '../../../theme/v2';
 import { i18n } from '../../../i18n';
 
@@ -397,6 +398,23 @@ describe('[ACT-46] the week swipes', () => {
     view.rerender(element({ back: 1, day: '2026-11-18' }));
     expect(open().opacity).toBe(1);
     expect(style('calendar-column').opacity).toBe(1);
+  });
+
+  // Android's accessibility tree leaves out what is outside its parent's box: after a swipe none of the week's days were in it
+  // (run 46354143813, Nov 30 2026: TalkBack could reach none of them, and the pictures looked right).
+  it.each([[0, 0], [0, 1], [0, 13], [1, 1], [1, 13], [2, 13], [12, 13], [13, 13], [520, 520]])('the row holds every week it draws, each at its own place: %i of %i weeks back', (back, most) => {
+    at(440);
+    const weekday = landedDay(TODAY, TODAY, back);
+    show({ back, most, day: weekday });
+    const row = style('week-row') as { width: number; marginStart: number };
+    for (const b of weeksDrawn(back, most)) {
+      const s = style(b === back ? 'calendar-week-shown' : `calendar-week-beside-${weekBack(TODAY, b)[0]}`) as { width: number; marginStart?: number; start?: number };
+      const from = b === back ? s.marginStart! : s.start!;
+      expect(from).toBeGreaterThanOrEqual(0);
+      expect(from + s.width).toBeLessThanOrEqual(row.width);
+      // Its place on the screen before the swipe's shift: a screen to the start for each week back.
+      expect(row.marginStart + from).toBeCloseTo(-b * 440, 5);
+    }
   });
 
   it('Today shows on an earlier week only, beside Month, and comes back; its week slides in a page at most', () => {

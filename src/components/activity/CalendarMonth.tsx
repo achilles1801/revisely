@@ -329,7 +329,7 @@ export function CalendarMonth({
   // The month page's day (no note) is C2's form; elsewhere ACT-34's lines.
   const c2 = !showNote;
   // The Ramadan theme (THEME-6): the picked day's Hijri date in Ramadan or Eid.
-  const hijri = useRamadanHijri(shownDay);
+  const hijri = useRamadanHijri(shownDay, today);
   const dayPart = journalDesign ? (
     <DayEntry
       date={formatDayLong(shownDay)}
