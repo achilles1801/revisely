@@ -11,6 +11,8 @@ let styles: [(name: String, size: CGFloat, weight: CGFloat)] = [
 ]
 var chars = (32...126).map { Character(UnicodeScalar($0)!) }
 chars += ["\u{00A0}", "\u{00B7}", "\u{2013}", "\u{2014}", "\u{2011}", "\u{2019}", "\u{2018}", "\u{201C}", "\u{201D}", "\u{2026}", "\u{2192}", "\u{203A}", "\u{00D7}"]
+// What else an Activity row's strings hold (jest/rowVocabulary, which rowVocabulary.test checks).
+chars += ["\u{00AB}", "\u{00BB}", "\u{00BD}", "\u{02BF}", "\u{0100}", "\u{1E63}", "\u{2212}", "\u{202F}"]
 var out: [String: [String: Double]] = [:]
 for s in styles {
   let traits: [CFString: Any] = [kCTFontWeightTrait: s.weight]
