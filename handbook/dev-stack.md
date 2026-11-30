@@ -282,7 +282,7 @@ until its part is set up.
     The clip is a WAV in the caches folder (`lib/reciteLive/clipFile`), on this phone only. A past take's ▶ (Recite's
     memory, `clipOfTake`) still plays a moment around one time: its record keeps no time for every word.
   - **A mark's card** (RECITE-37; Majd, Nov 29 2026, board B of the mocks; `MarkLineCard`, gate `lib/release/markCardLine`): the
-    page's own line enlarged, then what was heard and what it should be. The store app keeps the card with two rows of words.
+    page's own line enlarged, then what was heard and what it should be. The store app, and Android for now, keep the card with two rows of words.
     - **Which letter** (`lib/reciteLive/letterPlace`): the checker says a slip and spells what it heard, never where it is, so
       the phone lines the two spellings up and takes the letter only when one fits. On every slip the judge can offer, all
       6,236 ayat (675,717): harakat 99.7%, letters 99.3%, shadda 90.1%, a vowel dropped 100% found, none wrong. If the checker
@@ -294,8 +294,8 @@ until its part is set up.
       never shows across it.
     - **Letters on a line of their own:** Apple's text engine and HarfBuzz set a hamza on a stroke differently, so alone it is
       drawn as a plain hamza; an alone ع ج ح خ غ م takes its word-start shape (a joiner after it). Word widths are measured on
-      the phone: a table of Amiri's letters is off by up to half the size. Flow 30 and `scripts/verify/mark-card-letters.py`
-      check every letter's ink on both platforms. Sides of the card are pure (`markSides`, `cardFit`).
+      the phone: a table of Amiri's letters is off by up to half the size. A board (`lib/e2e/MarkCardBoard`) draws every card
+      and letter, and `scripts/verify/mark-card-letters.py` checks the letters' ink in its screenshots. Sides of the card are pure (`markSides`, `cardFit`).
     - **Arabic in source:** write signs as escapes (`\u064E`). Side by side in a file, combining marks get reordered.
   - **Where a slip went** (`into`, contract draft 6; Majd said yes, Nov 15 2026; live on the checker since #617/#618):
     the final answer can name, on the first skipped or wrong word of a run, the similar ayah the reciter went on with,

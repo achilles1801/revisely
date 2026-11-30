@@ -165,10 +165,6 @@ Before Nov 7 2026 nothing did: Activity screens that didn't match the approved m
   the largest text: `-f platform=ios -f flows='27-*' -f device=se -f text=largest`. It also draws
   each word and figure alone and checks, from the widths the phone drew, that nothing of any row would be cut
   (`activity-rows-fit` says "fits"): what `jest/textWidth` and `jest/arabicWidth` can only stand in for.
-- **A mark's card** (flow 30; BEHAVIOUR.md RECITE-37): a board of the real card over the app (`revisely://e2e/mark-card`,
-  `src/lib/e2e/MarkCardBoard`), every kind of mark by its word on page 379, and every letter a card can draw in a box of its
-  own. `scripts/verify/mark-card-letters.py <the screenshots' folder>` checks each letter's ink in them against the font's own
-  outlines: none cut, none outside its box. For an SE or the largest text: `-f flows='30-*' -f device=se -f text=largest`.
 - **Normalised** before comparing or approving (`lib.mjs`): the status bar cropped, what still
   varies between runs masked (pink), and halved (each pixel the mean of 2×2), which keeps a
   baseline at 40–160 KB. The masks (`screens.mjs`, in the raw capture's pixels):
