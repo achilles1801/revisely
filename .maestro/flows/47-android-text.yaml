@@ -1,0 +1,70 @@
+# Qur'an text at Android's larger text sizes (branch shots/learn-marks only, never merged). Run with text=largest; the size
+# is .maestro/scripts/largest-when-ready.sh's.
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-13T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-memorized.js
+    env:
+      PAGES: '334,335,379'
+- runScript:
+    file: ../scripts/server-plan.js
+    env:
+      DAYS: '334,335'
+      START: '2026-11-13'
+- runScript:
+    file: ../scripts/mark-ready.js
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 12000
+    optional: true
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: big-home
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
+      ID: search-verse-2-10
+      NAME: big-search
+- openLink:
+    link: revisely://e2e/verse?ref=2:10
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: big-verse
+- openLink:
+    link: revisely://e2e/verse?close=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A110%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: big-learn
