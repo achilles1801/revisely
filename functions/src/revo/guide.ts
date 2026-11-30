@@ -248,7 +248,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     text: lines(
       '- Everything works offline from the copy on the phone: changes are saved on the phone and sent in order once back online, and Home shows “Offline”. Pages not downloaded or opened before need the internet, so download the offline mushaf (below) to read and revise anywhere. Another phone signed in to the account sees changes once sent. The same day revised on two phones offline keeps every page.',
       '- The first setup on a phone needs the internet, and so do Revo, recitation, The Clear Quran (unless read before) and a day’s notes not opened before.',
-      '- Offline mushaf: Settings → Downloads and storage → “Offline mushaf” → “Download now”: every page, the Arabic text and Saheeh International (up to about 250 MB). Wi-Fi only unless “Download over mobile data”; it downloads while the app is open and carries on where it stopped. “Remove from this phone” deletes it.',
+      '- Offline mushaf: Settings → Downloads and storage → “Offline mushaf” → “Download now”: every page and Saheeh International (up to about 250 MB). Wi-Fi only unless “Download over mobile data”; it downloads while the app is open and carries on where it stopped. “Remove from this phone” deletes it.',
       '- “Delete account” (Settings → your name, confirmed twice) deletes the account and everything in it; it needs the internet.',
       '- Updates come by themselves: “A new update is ready” → “Update now” or “Later”.',
     ),
@@ -635,6 +635,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'WORD-2': 'layout: an open tanween is drawn without the small meem its text has, as on the page; nothing for Revo to explain',
   'WORD-3': 'layout: no Arabic is cut or lost at any text size; nothing for Revo to explain',
   'WORD-4': 'layout: a search’s card, its Copy and its Share have the mushaf’s pause marks; nothing for Revo to explain',
+  'WORD-5': 'layout: the verse sheet, Copy and Share give the ayah in the app’s own words, on the phone; nothing for Revo to explain',
   'TAB-1': 'layout: a sideways swipe never presses the row under the finger; nothing for Revo to explain',
   'READ-3': 'layout: the player’s Play and the mic are one colour; nothing to do',
   'TAB-3': 'layout: coming back from a pushed screen moves nothing on the screen beneath, and the tab bar and Revo’s button are there at once; nothing for Revo to explain',

@@ -4,9 +4,9 @@
 //
 //   Āli-'Imrān, Ayah 5
 //
-// The Arabic is the verse sheet's (Uthmani, alquran.cloud; lib/translation):
-// always the whole verse, as the API gives it, never a page's lines (in this
-// mushaf every page ends at the end of a verse anyway). It sits between
+// The Arabic is the verse sheet's, the app's own words (WORD-5, lib/recite/ayahText):
+// always the whole verse, never a page's lines (in this mushaf every page ends
+// at the end of a verse anyway). It sits between
 // right-to-left embedding marks, so it pastes right to left in left-to-right
 // apps too; the verse number is in Arabic-Indic digits inside the ornate
 // parentheses the mushaf uses. The reference is the app's surah name.
@@ -46,12 +46,7 @@ export function formatVerseForSharing(arabic: string, sura: number, ayah: number
   return `${RLE}${arabic.trim()}${verseEndMark(ayah)}${PDF}\n\n${verseReference(sura, ayah)}`;
 }
 
-/**
- * The shareable text of a verse held on `page`. The hold has already started
- * loading its Arabic (prefetchVerseText), so this is usually immediate; it
- * fails only when the verse was never loaded and there is no connection.
- */
-export async function verseShareText(page: number, sura: number, ayah: number): Promise<string> {
-  const arabic = await getArabicVerse(page, sura, ayah);
-  return formatVerseForSharing(arabic, sura, ayah);
+/** The shareable text of a verse: its words are on the phone, so it needs no connection. */
+export async function verseShareText(sura: number, ayah: number): Promise<string> {
+  return formatVerseForSharing(await getArabicVerse(sura, ayah), sura, ayah);
 }

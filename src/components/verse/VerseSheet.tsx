@@ -29,7 +29,6 @@ import {
   DEFAULT_TRANSLATION_ID,
   getVerseText,
   fallbackTranslation,
-  hasArabicForPage,
   hasTranslationSura,
   isTranslationAvailable,
   nameWithLanguage,
@@ -284,13 +283,13 @@ export function VerseSheet({
     const loadFor = `${translation.id}|${verse.sura}:${verse.ayah}`;
     // The verses either side, so previous / next show at once.
     prefetchVerseNeighbours(verse, translation.id);
-    const known = peekVerseText(verse.page, verse.sura, verse.ayah, translation.id);
+    const known = peekVerseText(verse.sura, verse.ayah, translation.id);
     if (known) {
       setState({ status: 'ready', text: known, for: loadFor });
       return;
     }
     setState({ status: 'loading' });
-    getVerseText(verse.page, verse.sura, verse.ayah, translation.id)
+    getVerseText(verse.sura, verse.ayah, translation.id)
       .then((text) => live && setState({ status: 'ready', text, for: loadFor }))
       .catch((error) => live && setState({ status: 'error', error, for: loadFor }));
     return () => {
@@ -305,23 +304,22 @@ export function VerseSheet({
   let view = visibleLoadState(state, current);
   if (view.status === 'loading' && verse) {
     // Fetched ahead (a neighbour): shown in this very frame, without a spinner.
-    const known = peekVerseText(verse.page, verse.sura, verse.ayah, translation.id);
+    const known = peekVerseText(verse.sura, verse.ayah, translation.id);
     if (known) view = { status: 'ready', text: known, for: current };
   }
   const prev = verse ? previousVerse(verse) : null;
   const next = verse ? nextVerse(verse) : null;
   failedRef.current = view.status === 'error';
-  // Offline, with this page's Arabic here: the translation is what's missing, and another one on the
+  // Offline the translation is what's missing (the Arabic is the app's own), and another one on the
   // phone can show the verse (TRANS-7): the same language first, then Saheeh International.
   const offline = view.status === 'error' && knownOffline();
-  const arabicHere = offline && !!verse && hasArabicForPage(verse.page);
   const alternative =
-    arabicHere && verse
+    offline && verse
       ? fallbackTranslation(translation, verse.sura, offeredTranslations(everyTranslation), (option, sura) =>
           option.id === DEFAULT_TRANSLATION_ID ? hasSaheehSura(sura) : hasTranslationSura(option, sura),
         )
       : null;
-  const notDownloaded = arabicHere && translation.source === 'quranenc' && translation.id !== DEFAULT_TRANSLATION_ID;
+  const notDownloaded = offline && translation.source === 'quranenc' && translation.id !== DEFAULT_TRANSLATION_ID;
   // Urdu, Persian, Kurdish, Pashto, Uyghur, N'Ko: the translation reads right to left.
   const rtl = translation.direction === 'rtl';
 
@@ -557,7 +555,7 @@ export function VerseSheet({
               )}
               {view.status === 'error' && (
                 <View style={styles.center} testID="verse-error">
-                  {translation.id === CLEAR_QURAN_ID && arabicHere ? (
+                  {translation.id === CLEAR_QURAN_ID && offline ? (
                     // Offline: kept only as read (its terms), so a verse not read before can't
                     // show. Saheeh International can, once it's on the phone; only if chosen.
                     <>

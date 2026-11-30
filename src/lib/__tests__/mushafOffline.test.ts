@@ -1,4 +1,4 @@
-// The page store, the Arabic text and Saheeh International, faked: they "download" at once unless told otherwise.
+// The page store and Saheeh International, faked: they "download" at once unless told otherwise.
 // Pages are kept per edition (lib/mushafEdition); mockPhone is the 1405 pages.
 const mockPhone = new Set<number>();
 const mockPhone1441 = new Set<number>();
@@ -7,11 +7,8 @@ let mockFail: (page: number) => boolean = () => false;
 let mockStored: ((page: number, edition: string) => void) | null = null;
 let mockRemoved: ((page: number, edition: string) => void) | null = null;
 const mockDownloadedEditions: string[] = [];
-let mockArabicCalls = 0;
-let mockDuringArabic: () => void = () => undefined;
 const mockDownloaded: number[] = [];
-let mockArabic = false;
-let mockArabicFails = false;
+let mockOldText = false;
 let mockFree: number | null = 10e9;
 let mockBeforeDownload: (page: number) => void = () => undefined;
 let mockSaheeh = 0;
@@ -57,16 +54,8 @@ jest.mock('../pageCache', () => {
   };
 });
 jest.mock('../translation', () => ({
-  hasArabicText: () => mockArabic,
-  downloadArabicText: async (stillWanted: () => boolean = () => true) => {
-    mockArabicCalls++;
-    mockDuringArabic();
-    await Promise.resolve();
-    if (mockArabicFails) throw new Error('offline');
-    if (stillWanted()) mockArabic = true;
-  },
-  removeArabicText: () => {
-    mockArabic = false;
+  removeOldArabicText: () => {
+    mockOldText = false;
   },
 }));
 jest.mock('../saheeh', () => ({
@@ -104,7 +93,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import sizes from '../../data/mushafSizes.json';
 import {
   __resetMushafOfflineForTests,
-  ARABIC_TEXT_BYTES,
   downloadMushafNow,
   getMushafStatus,
   prepareMushafOffline,
@@ -124,7 +112,7 @@ const WIFI = { connected: true, type: 'wifi' };
 const CELLULAR = { connected: true, type: 'cellular' };
 const OFFLINE = { connected: false, type: 'none' };
 const PAGE_BYTES = (sizes.full as number[]).reduce((a, b) => a + b, 0);
-const FULL_BYTES = PAGE_BYTES + ARABIC_TEXT_BYTES + 1_093_165;
+const FULL_BYTES = PAGE_BYTES + 1_093_165;
 
 async function settle() {
   for (let i = 0; i < 5; i++) {
@@ -145,10 +133,7 @@ beforeEach(async () => {
   mockFail = () => false;
   mockStored = null;
   mockRemoved = null;
-  mockArabicCalls = 0;
-  mockDuringArabic = () => undefined;
-  mockArabic = false;
-  mockArabicFails = false;
+  mockOldText = false;
   mockFree = 10e9;
   mockBeforeDownload = () => undefined;
   mockSaheeh = 0;
@@ -163,7 +148,7 @@ afterEach(() => {
 });
 
 describe('the offline mushaf download', () => {
-  it('waits for the start, then downloads every page, the Arabic text and Saheeh International on Wi-Fi', async () => {
+  it('waits for the start, then downloads every page and Saheeh International on Wi-Fi', async () => {
     setNetworkState(WIFI);
     await prepareMushafOffline();
     await settle();
@@ -173,7 +158,6 @@ describe('the offline mushaf download', () => {
     startMushafOffline();
     await settle();
     expect(mockPhone.size).toBe(604);
-    expect(mockArabic).toBe(true);
     expect(mockSaheeh).toBe(114);
     const s = getMushafStatus();
     expect(s.phase).toBe('complete');
@@ -181,7 +165,7 @@ describe('the offline mushaf download', () => {
     expect(s.bytes).toBe(FULL_BYTES);
     expect(describeMushaf(s)).toEqual({
       value: 'Downloaded',
-      subtitle: 'All 604 pages and Saheeh International · 250\u00A0MB',
+      subtitle: 'All 604 pages and Saheeh International · 248\u00A0MB',
     });
   });
 
@@ -305,41 +289,6 @@ describe('the offline mushaf download', () => {
     expect(getMushafStatus().phase).toBe('complete');
   });
 
-  it('carries on without the Arabic text if it fails (tried again next time)', async () => {
-    mockArabicFails = true;
-    setNetworkState(WIFI);
-    await prepareMushafOffline();
-    startMushafOffline();
-    await settle();
-    expect(mockPhone.size).toBe(604);
-    expect(mockSaheeh).toBe(114);
-    expect(mockArabic).toBe(false);
-    // Not done until the text is here too.
-    expect(getMushafStatus().phase).toBe('error');
-    expect(getMushafStatus().textReady).toBe(false);
-  });
-
-  it('gets the Arabic text on a later run when every page is already here', async () => {
-    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
-    for (let p = 1; p <= 604; p++) mockPhone.add(p);
-    mockSaheeh = 114;
-    mockArabicFails = true;
-    setNetworkState(WIFI);
-    await prepareMushafOffline();
-    startMushafOffline();
-    await settle();
-    expect(mockArabic).toBe(false);
-    expect(getMushafStatus().phase).toBe('error');
-    expect(describeMushaf(getMushafStatus()).subtitle).toBe("Some of it didn't download · tries again soon");
-    mockArabicFails = false;
-    // After its backoff (a minute after the first failure), on the retry timer.
-    jest.advanceTimersByTime(61_000);
-    await settle();
-    expect(mockArabic).toBe(true);
-    expect(mockDownloaded).toEqual([]);
-    expect(getMushafStatus().phase).toBe('complete');
-  });
-
   it('pages done, text still coming: the progress names the text', async () => {
     for (let p = 1; p <= 604; p++) mockPhone.add(p);
     setNetworkState(WIFI);
@@ -347,7 +296,7 @@ describe('the offline mushaf download', () => {
     const s = getMushafStatus();
     expect(s.phase).toBe('pending');
     expect(describeMushaf({ ...s, phase: 'downloading' }).subtitle).toBe('Downloading · the text and translation');
-    expect(describeMushaf(s).value).toBe('98%');
+    expect(describeMushaf(s).value).toBe('99%');
   });
 
   it('tries Saheeh International again later when it fails, and is done once it comes', async () => {
@@ -396,7 +345,6 @@ describe('the offline mushaf download', () => {
 
   it('once everything is here, each run still asks for a newer version of the translation', async () => {
     for (let p = 1; p <= 604; p++) mockPhone.add(p);
-    mockArabic = true;
     mockSaheeh = 114;
     setNetworkState(WIFI);
     await prepareMushafOffline();
@@ -404,7 +352,6 @@ describe('the offline mushaf download', () => {
     await settle();
     expect(getMushafStatus().phase).toBe('complete');
     expect(mockSaheehCalls).toBe(1);
-    expect(mockArabicCalls).toBe(0);
     expect(mockDownloaded).toEqual([]);
   });
 
@@ -418,14 +365,13 @@ describe('the offline mushaf download', () => {
     expect(getMushafStatus().bytes - before).toBe(Math.round(1_093_165 / 2));
   });
 
-  it('needs room for the next page and a margin; the text (~3 MB) still comes', async () => {
+  it('needs room for the next page and a margin; the text (~1 MB) still comes', async () => {
     mockFree = 100_000_000;
     setNetworkState(WIFI);
     await prepareMushafOffline();
     startMushafOffline();
     await settle();
     expect(mockDownloaded).toEqual([]);
-    expect(mockArabic).toBe(true);
     expect(mockSaheeh).toBe(114);
     expect(getMushafStatus().phase).toBe('no-space');
     expect(describeMushaf(getMushafStatus()).subtitle).toBe('Not enough free space · 0 of 604 pages');
@@ -462,31 +408,6 @@ describe('the offline mushaf download', () => {
     await settle();
     expect(mockDownloaded).toEqual([5]);
     expect(getMushafStatus().phase).toBe('complete');
-  });
-
-  it('tries the Arabic text again only after a while', async () => {
-    mockArabicFails = true;
-    setNetworkState(WIFI);
-    await prepareMushafOffline();
-    startMushafOffline();
-    await settle();
-    expect(mockArabicCalls).toBe(1);
-    setMushafActive(true);
-    await settle();
-    setNetworkState(CELLULAR);
-    setNetworkState(WIFI);
-    await settle();
-    expect(mockArabicCalls).toBe(1);
-  });
-
-  it('Remove while the Arabic text is downloading: it is not saved', async () => {
-    setNetworkState(WIFI);
-    await prepareMushafOffline();
-    mockDuringArabic = () => void removeMushafDownload();
-    startMushafOffline();
-    await settle();
-    expect(mockArabic).toBe(false);
-    expect(getMushafStatus().phase).toBe('paused');
   });
 
   it('a switch flipped before the saved choices have loaded keeps them', async () => {
@@ -540,7 +461,7 @@ describe('the offline mushaf download', () => {
     expect(s.phase).toBe('complete');
     const bytes1441 = ((sizes as Record<string, number[]>)['1441/w1440'] ?? []).reduce((a, b) => a + b, 0);
     expect(bytes1441).toBeGreaterThan(0);
-    expect(s.totalBytes).toBe(bytes1441 + ARABIC_TEXT_BYTES + 1_093_165);
+    expect(s.totalBytes).toBe(bytes1441 + 1_093_165);
 
     expect(otherEditionsOnPhone()).toEqual([{ edition: 'madani1405', pages: 604, bytes: PAGE_BYTES }]);
     removeOtherEditionPages('madani1405');
@@ -577,12 +498,14 @@ describe('the offline mushaf download', () => {
     await prepareMushafOffline();
     startMushafOffline();
     await settle();
+    mockOldText = true;
     await removeMushafDownload();
     expect(mockPhone.size).toBe(0);
-    expect(mockArabic).toBe(false);
+    // What an earlier version downloaded of the Arabic goes too.
+    expect(mockOldText).toBe(false);
     expect(mockSaheeh).toBe(0);
     expect(getMushafStatus().phase).toBe('paused');
-    expect(describeMushaf(getMushafStatus())).toEqual({ value: 'Download', subtitle: 'Not on this phone · 250\u00A0MB' });
+    expect(describeMushaf(getMushafStatus())).toEqual({ value: 'Download', subtitle: 'Not on this phone · 248\u00A0MB' });
 
     setNetworkState(CELLULAR);
     setNetworkState(WIFI);
@@ -619,11 +542,11 @@ describe('describeMushaf', () => {
   });
   it('says how it will download before it starts', () => {
     expect(describeMushaf({ ...base, phase: 'pending', pages: 0, bytes: 0 }).subtitle).toBe(
-      'Downloads on Wi-Fi · 250\u00A0MB',
+      'Downloads on Wi-Fi · 248\u00A0MB',
     );
     expect(
       describeMushaf({ ...base, prefs: { auto: true, cellular: true }, phase: 'pending', pages: 0, bytes: 0 }).subtitle,
-    ).toBe('Downloads on Wi-Fi or mobile data · 250\u00A0MB');
+    ).toBe('Downloads on Wi-Fi or mobile data · 248\u00A0MB');
   });
   it('formats sizes as the system does', () => {
     expect(formatMegabytes(135_200_000)).toBe('135\u00A0MB');

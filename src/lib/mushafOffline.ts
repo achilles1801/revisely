@@ -11,9 +11,9 @@
 //   where it was: a page is either whole on the phone or not there.
 // - Failed pages are tried again on the next run: the connection coming back,
 //   the app coming to the front, or a timer (1, 5, 15 minutes).
-// - The text comes first: the whole Arabic (lib/translation, ~1.8 MB) and Saheeh
-//   International (lib/saheeh, ~1.1 MB, its 114 suras from QuranEnc.com). Each
-//   failure is tried again on a later run, no sooner than its own backoff. Once
+// - The text comes first: Saheeh International (lib/saheeh, ~1.1 MB, its 114
+//   suras from QuranEnc.com; the Arabic is the app's own, WORD-5). A failure is
+//   tried again on a later run, no sooner than its own backoff. Once
 //   everything is here, a run still asks whether QuranEnc has a newer version
 //   of the translation (at most once a day), as its terms require, and
 //   downloads it quietly. The Clear Quran® is never downloaded whole (its terms
@@ -43,7 +43,7 @@ import {
   removeEditionPages,
 } from './pageCache';
 import { getMushafEdition, MUSHAF_EDITION_ORDER, MushafEditionId, onMushafEdition } from './mushafEdition';
-import { downloadArabicText, hasArabicText, removeArabicText } from './translation';
+import { removeOldArabicText } from './translation';
 import { downloadSaheeh, onSaheehChange, removeSaheeh, SAHEEH_BYTES, SAHEEH_SURAS, saheehSurasOnPhone } from './saheeh';
 import { NetworkState, networkState, onNetworkState, onUnmeteredNetwork } from './networkState';
 import { logger } from './logger';
@@ -74,16 +74,13 @@ export interface MushafStatus {
   phase: MushafPhase;
   pages: number;
   total: number;
-  /** The Arabic text and the whole of Saheeh International are on the phone too. */
+  /** The whole of Saheeh International is on the phone too. */
   textReady: boolean;
   /** On the phone, by the size table (pages and text). */
   bytes: number;
   totalBytes: number;
   prefs: MushafPrefs;
 }
-
-/** The whole Arabic text on the phone (measured Nov 2 2026). */
-export const ARABIC_TEXT_BYTES = 1_784_369;
 
 const PREFS_KEY = '@revisely_mushaf_offline:v1';
 const DEFAULT_PREFS: MushafPrefs = { auto: true, cellular: false };
@@ -108,10 +105,8 @@ let downloading = false;
 let failedRun = false;
 let noSpace = false;
 let attempt = 0;
-type TextPart = 'arabic' | 'saheeh';
-let textAttempt: Record<TextPart, number> = { arabic: 0, saheeh: 0 };
-let textRetryAt: Record<TextPart, number> = { arabic: 0, saheeh: 0 };
-let arabicHere = false;
+let textAttempt = 0;
+let textRetryAt = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let unsubscribe: (() => void)[] = [];
 
@@ -122,7 +117,7 @@ function sizeTable(): number[] {
 }
 
 function totalBytes(): number {
-  return sizeTable().reduce((a, b) => a + b, 0) + ARABIC_TEXT_BYTES + SAHEEH_BYTES;
+  return sizeTable().reduce((a, b) => a + b, 0) + SAHEEH_BYTES;
 }
 
 function bytesOnPhone(): number {
@@ -131,13 +126,12 @@ function bytesOnPhone(): number {
   present.forEach((p) => {
     n += table[p - 1] ?? 0;
   });
-  if (arabicHere) n += ARABIC_TEXT_BYTES;
   return n + Math.round((SAHEEH_BYTES * saheehSurasOnPhone()) / SAHEEH_SURAS);
 }
 
-/** The Arabic and every sura of Saheeh International (any version) are here. */
+/** Every sura of Saheeh International (any version) is here. */
 function textOnPhone(): boolean {
-  return arabicHere && saheehSurasOnPhone() >= SAHEEH_SURAS;
+  return saheehSurasOnPhone() >= SAHEEH_SURAS;
 }
 
 function canUseNetwork(net: NetworkState | null): boolean {
@@ -254,7 +248,6 @@ export function prepareMushafOffline(): Promise<void> {
       }
       migrateLegacyPages();
       present = pagesOnPhone();
-      arabicHere = hasArabicText();
       unsubscribe.push(
         // A sura read in the verse sheet counts too.
         onSaheehChange(() => publish()),
@@ -317,8 +310,8 @@ export async function downloadMushafNow({ overMobileData = false } = {}): Promis
   failedRun = false;
   noSpace = false;
   attempt = 0;
-  textAttempt = { arabic: 0, saheeh: 0 };
-  textRetryAt = { arabic: 0, saheeh: 0 };
+  textAttempt = 0;
+  textRetryAt = 0;
   started = true;
   if (!prefs.auto) await savePrefs({ ...prefs, auto: true });
   requestMushafDownload();
@@ -333,7 +326,7 @@ export async function setMushafCellular(value: boolean): Promise<void> {
   requestMushafDownload();
 }
 
-/** "Remove from this phone": every page and the Arabic text; the download stays off until "Download now". */
+/** "Remove from this phone": every page and the translation; the download stays off until "Download now". */
 export async function removeMushafDownload(): Promise<void> {
   await prepareMushafOffline();
   generation++;
@@ -342,9 +335,8 @@ export async function removeMushafDownload(): Promise<void> {
   noSpace = false;
   clearRetry();
   removeAllPages();
-  removeArabicText();
+  removeOldArabicText();
   removeSaheeh();
-  arabicHere = false;
   present = new Set();
   await savePrefs({ ...prefs, auto: false });
 }
@@ -419,46 +411,32 @@ function roomFor(page: number): boolean {
 }
 
 /**
- * One part of the text, unless it failed too recently: the Arabic (if it isn't
- * here) or Saheeh International (the suras missing or older than QuranEnc's
- * newest version). False if it isn't all here and up to date.
+ * Saheeh International, the suras missing or older than QuranEnc's newest version, unless it failed
+ * too recently. False if it isn't all here and up to date.
  */
-async function fetchText(part: TextPart, gen: number): Promise<boolean> {
-  if (part === 'arabic' && arabicHere) return true;
-  if (Date.now() < textRetryAt[part]) return false;
+async function fetchText(gen: number): Promise<boolean> {
+  if (Date.now() < textRetryAt) return false;
   try {
-    if (part === 'arabic') {
-      await downloadArabicText(() => gen === generation);
-      arabicHere = gen === generation && hasArabicText();
-    } else {
-      await downloadSaheeh(() => mayRun(gen));
-      // Stopped between suras (the network, the app leaving): carries on next run.
-      if (!mayRun(gen)) return false;
-      if (saheehSurasOnPhone() < SAHEEH_SURAS) throw new Error('Some suras were not kept');
-    }
-    textAttempt[part] = 0;
+    await downloadSaheeh(() => mayRun(gen));
+    // Stopped between suras (the network, the app leaving): carries on next run.
+    if (!mayRun(gen)) return false;
+    if (saheehSurasOnPhone() < SAHEEH_SURAS) throw new Error('Some suras were not kept');
+    textAttempt = 0;
     return true;
   } catch (err) {
-    logger.warn(part === 'arabic' ? 'Arabic text download failed' : 'Translation download failed', err);
-    textRetryAt[part] = Date.now() + RETRY_MS[Math.min(textAttempt[part], RETRY_MS.length - 1)];
-    textAttempt[part]++;
+    logger.warn('Translation download failed', err);
+    textRetryAt = Date.now() + RETRY_MS[Math.min(textAttempt, RETRY_MS.length - 1)];
+    textAttempt++;
     return false;
   } finally {
     publish();
   }
 }
 
-/** Until the first text part may be tried again. */
+/** Until the text may be tried again. */
 function textRetryDelay(): number {
-  const now = Date.now();
-  const waits = (['arabic', 'saheeh'] as TextPart[]).map((p) => textRetryAt[p] - now).filter((w) => w > 0);
-  return Math.max(1_000, waits.length > 0 ? Math.min(...waits) : RETRY_MS[0]);
-}
-
-async function fetchTexts(gen: number): Promise<boolean> {
-  const arabic = await fetchText('arabic', gen);
-  const saheeh = mayRun(gen) ? await fetchText('saheeh', gen) : false;
-  return arabic && saheeh;
+  const wait = textRetryAt - Date.now();
+  return Math.max(1_000, wait > 0 ? wait : RETRY_MS[0]);
 }
 
 async function runOnce(): Promise<void> {
@@ -467,7 +445,7 @@ async function runOnce(): Promise<void> {
   if (!mayRun(gen)) return;
   if (present.size >= PAGE_COUNT && textOnPhone()) {
     // Everything is here: QuranEnc may have a newer version (asked once a day).
-    await fetchTexts(gen);
+    await fetchText(gen);
     return;
   }
   clearRetry();
@@ -478,8 +456,8 @@ async function runOnce(): Promise<void> {
   downloading = true;
   publish();
   try {
-    // The text first (~3 MB): it comes even when the pages don't fit.
-    const textOk = await fetchTexts(gen);
+    // The text first (~1 MB): it comes even when the pages don't fit.
+    const textOk = mayRun(gen) ? await fetchText(gen) : false;
     if (missing.length > 0 && !roomFor(missing[0])) {
       noSpace = true;
       return;
@@ -572,9 +550,8 @@ export function __resetMushafOfflineForTests(): void {
   failedRun = false;
   noSpace = false;
   attempt = 0;
-  textAttempt = { arabic: 0, saheeh: 0 };
-  textRetryAt = { arabic: 0, saheeh: 0 };
-  arabicHere = false;
+  textAttempt = 0;
+  textRetryAt = 0;
   if (trailing) clearTimeout(trailing);
   trailing = null;
   lastPublish = 0;

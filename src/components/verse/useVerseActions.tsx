@@ -133,7 +133,7 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
   const onLongPressAyah = useCallback((ayah: AyahRef, point?: { x: number; y: number }, verse?: Box | null) => {
     haptics.impact();
     // The menu offers Translation: its text starts loading now, not on the tap.
-    prefetchVerseText(ayah.page, ayah.sura, ayah.ayah, translationIdRef.current);
+    prefetchVerseText(ayah.sura, ayah.ayah, translationIdRef.current);
     setSelected(ayah);
     setMenuAnchor(verse ?? null);
     const { width, height } = Dimensions.get('window');
@@ -213,7 +213,7 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
     setMenuPoint(null);
     setSelected(null);
     if (!verse) return;
-    verseShareText(verse.page, verse.sura, verse.ayah)
+    verseShareText(verse.sura, verse.ayah)
       .then((text) => {
         copyText(text);
         haptics.light();
@@ -230,7 +230,7 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
     setMenuPoint(null);
     setSelected(null);
     if (!verse) return;
-    verseShareText(verse.page, verse.sura, verse.ayah)
+    verseShareText(verse.sura, verse.ayah)
       .then((message) => Share.share({ message }))
       .catch((err) => {
         logger.warn('Could not share the verse', err);

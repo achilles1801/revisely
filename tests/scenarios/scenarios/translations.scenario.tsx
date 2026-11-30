@@ -1,7 +1,7 @@
 // A held verse's translation (TRANS-*): the app's own translation code (lib/translation,
-// lib/quranenc, lib/saheeh) and the verse sheet, on the phone's disk, with QuranEnc.com and
-// alquran.cloud answering from their recorded answers (harness/quranenc). Al-Ikhlas 2 (page 604)
-// has a footnote in Urdu, French and English.
+// lib/quranenc, lib/saheeh) and the verse sheet, on the phone's disk, with QuranEnc.com answering
+// from its recorded answers (harness/quranenc). Al-Ikhlas 2 (page 604) has a footnote in Urdu,
+// French and English.
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -23,6 +23,8 @@ import {
 } from '../harness/quranenc';
 import { setOnline } from '../harness/netinfo';
 import { Alert } from 'react-native';
+import { quranWords, wordsData } from '../../../src/lib/recite/__fixtures__/quranWords';
+import { setQuranWordsForTests } from '../../../src/lib/recite/quranWords';
 import { VerseSheet } from '../../../src/components/verse/VerseSheet';
 import { everyTranslationOffered } from '../../../src/lib/translationsOffered';
 import { ThemeProvider } from '../../../src/context/ThemeContext';
@@ -54,6 +56,7 @@ type TranslationModule = typeof import('../../../src/lib/translation');
 function launch(): TranslationModule {
   let lib!: TranslationModule;
   jest.isolateModules(() => {
+    (require('../../../src/lib/recite/quranWords') as typeof import('../../../src/lib/recite/quranWords')).setQuranWordsForTests(wordsData());
     lib = require('../../../src/lib/translation');
   });
   return lib;
@@ -130,6 +133,7 @@ beforeEach(() => {
   setNow('2026-11-08 10:00');
   setPhoneFolder(fs.mkdtempSync(path.join(os.tmpdir(), 'revisely-phone-')));
   resetQuranEnc();
+  setQuranWordsForTests(wordsData());
   // A new phone: nothing of the last one's translations in memory either.
   __resetQuranEncForTests();
   __resetDownloadsForTests();
@@ -169,10 +173,9 @@ describe('a held verse in a QuranEnc translation (TRANS)', () => {
     await until(() => shown() != null, 'the translation');
     expect(textOf(screen.getByTestId('verse-translation') as never)).toBe('اللہ تعالیٰ بے نیاز ہے.¹');
     expect(textOf(screen.getByTestId('verse-footnotes') as never)).toBe('¹ یعنی سب اس کے محتاج ہیں، وہ کسی کا محتاج نہیں۔');
-    // The Arabic is the verse's own, as alquran.cloud gives it.
-    const page = JSON.parse(fs.readFileSync(path.join(__dirname, '../fixtures/quranenc/alquran/page-604-quran-uthmani.json'), 'utf8'));
-    const arabic = page.data.ayahs.find((a: { surah: { number: number }; numberInSurah: number }) => a.surah.number === 112 && a.numberInSurah === 2).text;
-    expect(screen.getByText(arabic)).toBeTruthy();
+    // The Arabic is the verse's own, the app's words (WORD-5).
+    const [from, to] = quranWords().verseRange(112, 2);
+    expect(screen.getByText(Array.from({ length: to - from }, (_, k) => quranWords().uthmani(from + k)).join(' '))).toBeTruthy();
   });
 
   it('[TRANS-1] a translation that can’t load says so, and shows no other translation in its place', async () => {
@@ -233,14 +236,14 @@ describe('a held verse in a QuranEnc translation (TRANS)', () => {
   it('[TRANS-4] a new version on QuranEnc: the sura kept is shown with its own version, then fetched again the next day', async () => {
     // Day 1: read and kept on the phone at 1.1.3.
     let lib = launch();
-    expect((await lib.getVerseText(604, 112, 2, URDU)).version).toBe('1.1.3');
+    expect((await lib.getVerseText(112, 2, URDU)).version).toBe('1.1.3');
     await settle();
     expect(requestsTo('translations/list')).toHaveLength(1);
     expect(requestsTo('sura/urdu_junagarhi/112')).toHaveLength(1);
 
     // The same day, another launch: from the phone, no new request.
     lib = launch();
-    expect((await lib.getVerseText(604, 112, 2, URDU)).version).toBe('1.1.3');
+    expect((await lib.getVerseText(112, 2, URDU)).version).toBe('1.1.3');
     await settle();
     expect(requestsTo('translations/list')).toHaveLength(1);
     expect(requestsTo('sura/urdu_junagarhi/112')).toHaveLength(1);
@@ -249,23 +252,23 @@ describe('a held verse in a QuranEnc translation (TRANS)', () => {
     publishVersion('urdu_junagarhi', '1.1.4');
     setNow('2026-11-09 10:30');
     lib = launch();
-    expect((await lib.getVerseText(604, 112, 2, URDU)).version).toBe('1.1.3');
+    expect((await lib.getVerseText(112, 2, URDU)).version).toBe('1.1.3');
     for (let i = 0; i < 200 && requestsTo('sura/urdu_junagarhi/112').length < 2; i++) await settle();
     expect(requestsTo('translations/list')).toHaveLength(2);
     expect(requestsTo('sura/urdu_junagarhi/112')).toHaveLength(2);
     await settle();
-    expect((await lib.getVerseText(604, 112, 2, URDU)).version).toBe('1.1.4');
+    expect((await lib.getVerseText(112, 2, URDU)).version).toBe('1.1.4');
 
     // And after a restart, from the phone at 1.1.4.
     lib = launch();
-    expect((await lib.getVerseText(604, 112, 2, URDU)).version).toBe('1.1.4');
+    expect((await lib.getVerseText(112, 2, URDU)).version).toBe('1.1.4');
   });
 
   it('[TRANS-4] one reading of QuranEnc’s list answers for every translation that day', async () => {
     const lib = launch();
-    await lib.getVerseText(604, 112, 2, URDU);
-    await lib.getVerseText(604, 112, 2, FRENCH);
-    await lib.getVerseText(604, 112, 2, 'en.sahih');
+    await lib.getVerseText(112, 2, URDU);
+    await lib.getVerseText(112, 2, FRENCH);
+    await lib.getVerseText(112, 2, 'en.sahih');
     await settle();
     expect(requestsTo('translations/list')).toHaveLength(1);
   });
@@ -446,13 +449,17 @@ describe('offline, a translation not on the phone (TRANS-7)', () => {
     expect(screen.queryByText(/^Show /)).toBeNull();
   });
 
-  it('[TRANS-7] the Arabic isn’t on the phone either: it shows once back online, by itself', async () => {
-    serveWhole('urdu_junagarhi');
-    openSheet(URDU, APP_STORE, { page: 1, sura: 1, ayah: 2 });
+  it('[TRANS-7] Saheeh International itself not on the phone: it shows once back online, by itself', async () => {
     await goOffline();
+    openSheet('en.sahih', APP_STORE, { page: 1, sura: 1, ayah: 2 });
     await until(() => screen.queryByTestId('verse-error') != null, 'the error');
     expect(screen.getByText("This verse isn't downloaded yet. It shows when you're back online.")).toBeTruthy();
     expect(screen.queryByText(/^Show /)).toBeNull();
+    setOnline(true);
+    await until(() => shown() != null, 'the verse, back online');
+    // QuranEnc's own words for it, as recorded.
+    expect(textOf(shown() as never)).toMatch(/^\[All\] praise is \[due\] to Allāh/);
+    expect(screen.getByTestId('verse-arabic')).toBeTruthy();
   });
 });
 

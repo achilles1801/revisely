@@ -1574,8 +1574,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   says so and keeps what came. Saheeh International comes and goes with the offline mushaf, as before.
 - **TRANS-7.** Offline, a verse in a translation that isn't on the phone says so ("This translation isn't
   downloaded"; The Clear Quran® "needs the internet") and offers a translation of that sura that is on
-  the phone: one in the same language first, then Saheeh International, then any other. A verse whose
-  Arabic isn't on the phone either says it shows once back online. Back online, it loads by itself.
+  the phone: one in the same language first, then Saheeh International, then any other. Saheeh
+  International not on the phone, the verse says it shows once back online. Back online, it loads by itself.
 - **TRANS-8.** Starred translations are kept under Favorites, below Selected, in the order they were
   starred. Edit moves a favorite up or down or takes its star away, and deletes downloads (after a
   confirmation). Favorites are kept on the phone for each account.
@@ -2918,6 +2918,13 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   stand apart as on the page, in the verse sheet too (the second was drawn over the first's end), and 18:1's last word has
   its sign in it and is not given a second. (Until Nov 30 2026 the card, its Copy and its Share had none: 2:2 read without
   the marks after its fourth and fifth words.)
+- **WORD-5.** The verse sheet, the reader's Copy and its Share give an ayah in the app's own words (WORD-1's: the ones search,
+  Recite, Home and Learn have), each with its pause marks (WORD-4's one list), the quarter's sign (۞) before its 199 ayat and the
+  sajdah's (۩) after its 15, where the mushaf prints them. The words are on the phone with the app, so the Arabic, Copy and Share
+  ask nobody for anything and work without internet. Nothing the app shows takes the Qur'an's text from anywhere else, and what a
+  phone kept of the old text is never shown. (Majd, Nov 30 2026: "Use the app's own checked words everywhere: Chosen". Until then
+  the three had an older copy of Tanzil's text, which wrote a ى after the ص of 12:39's and 12:41's first word that the page
+  doesn't have, and 303 more ayat in an older spelling.)
 
 ## Language and layout
 

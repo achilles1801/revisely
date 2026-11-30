@@ -16,14 +16,13 @@ on the images (its header says how to fetch them): it fails on a page whose boxe
 `ayahBounds.test` holds measured ink for pages 3, 4, 50, 300 and 604, and `MushafPager.test` that
 a box is the bounds × the page's scale, drawn in the image's own frame, at any phone size. Translations: Saheeh International from QuranEnc.com
 (licensed, see Offline mushaf), and The Clear Quran® (Dr. Mustafa Khattab) through our worker (below).
-Both are in the privacy policy, with alquran.cloud for the Arabic.
+Both are in the privacy policy, with alquran.cloud for the Arabic (what the app used until Nov 30 2026).
 
 **Copy and Share** (the held-verse menu; `lib/verseShare.ts`): the verse's Arabic, the verse sheet's
-own (`getArabicVerse`, alquran.cloud `quran-uthmani`, basmala stripped as the sheet does), then
+own (`getArabicVerse`: the app's own words, marks and signs, `lib/recite/ayahText`, WORD-5), then
 `﴿ ٥ ﴾` (U+FD3F, Arabic-Indic digits, U+FD3E), all between U+202B and U+202C so it pastes right to
 left; a blank line; "Āli-'Imrān, Ayah 5" (the app's `nameDisplay`, which writes ʿayn and hamza as
-`'`). The hold has already started loading the text; never loaded and offline, it says so and copies
-nothing. Copy uses React Native's own Clipboard module through `TurboModuleRegistry`
+`'`). The words are on the phone, so it needs no connection. Copy uses React Native's own Clipboard module through `TurboModuleRegistry`
 (`lib/clipboard.ts`): it is in every build, while `expo-clipboard` would be a native change. Every
 page of this mushaf ends at the end of a verse, so a held verse is always whole on its page.
 

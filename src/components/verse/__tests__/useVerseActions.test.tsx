@@ -138,7 +138,7 @@ describe('useVerseActions: Copy and Share', () => {
     mockImpact.mockClear();
     await act(async () => menu(result).props.onCopy());
     // The verse as held: on page 48, though it began on 47.
-    expect(mockShareText).toHaveBeenCalledWith(48, 2, 282);
+    expect(mockShareText).toHaveBeenCalledWith(2, 282);
     expect(mockCopy).toHaveBeenCalledWith('TEXT');
     expect(mockImpact).toHaveBeenCalledWith('l');
     expect(note(result).props).toMatchObject({ visible: true, message: 'Copied', duration: 1500 });
