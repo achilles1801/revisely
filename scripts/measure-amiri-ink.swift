@@ -4,6 +4,7 @@
 // names are printed too: they carry harakat, so they take arabicFullV2 (src/design/__tests__/arabicLines.test.tsx).
 //
 //   swift scripts/measure-amiri-ink.swift            (from the repository's root, on a Mac)
+//   swift scripts/measure-amiri-ink.swift tests/scenarios/fixtures/amiriSides.json     (and write what reaches past a line's ends)
 //
 // Nov 22 2026, Amiri-Regular.ttf as bundled: ascent 1.124, descent 0.634 (hhea). Qur'an words: 1.481 above (ظَمَأٌۭ) and
 // 0.950 below; the median word reaches 1.149 above, past the font's own ascent. Surah names: 1.001 above (الأحزاب, الأنبياء) and
@@ -76,4 +77,38 @@ let groups: [(String, [String])] = [
 for (name, texts) in groups {
   let r = reach(texts)
   print("\(name) (\(texts.count)): above \(f(r.above.0)) (\(r.above.1)), below \(f(r.below.0)) (\(r.below.1)), median above \(f(r.medianAbove))")
+}
+
+// How far a line's ink reaches past its ends (theme/v2's AMIRI_SIDE_INK, AyahArabic's room at the sides): a word's ink before its
+// first letter's place (a line begins there, on the right) and after its last letter's, with a pause mark after it or without.
+// The Quran's own text has the drawn words, so an open tanween's small meem goes (lib/recite/drawn).
+let openTanween = try NSRegularExpression(pattern: "([\\u064B\\u064C][\\u0651\\u0653-\\u0655]*)\\u06ED|(\\u064D[\\u0651\\u0653-\\u0655]*)\\u06E2")
+let drawnWords = words.map { openTanween.stringByReplacingMatches(in: $0, range: NSRange($0.startIndex..., in: $0), withTemplate: "$1$2") }
+let pauseMarks = (0x6D6...0x6DC).map { String(Unicode.Scalar($0)!) }
+
+/** The ink past each end of a text's own width: at its start (the right) and its end. */
+func past(_ text: String) -> (start: CGFloat, end: CGFloat) {
+  let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [kCTFontAttributeName as NSAttributedString.Key: amiri]))
+  let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+  let width = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+  return ((ink.origin.x + ink.size.width - width) / size, -ink.origin.x / size)
+}
+let starts = drawnWords.map { (past($0).start, $0) }.sorted { $0.0 < $1.0 }
+let ends = drawnWords.map { (past($0).end, $0) }.sorted { $0.0 < $1.0 }
+let marked = drawnWords.flatMap { w in pauseMarks.map { (past(w + "\u{A0}" + $0).end, w + $0) } }.sorted { $0.0 < $1.0 }
+print("past the sides: start \(f(starts.last!.0)) (\(starts.last!.1)), end \(f(ends.last!.0)) (\(ends.last!.1)), end with a pause mark \(f(marked.last!.0)) (\(marked.last!.1))")
+print("words past the start by 0.02 or more: \(starts.filter { $0.0 >= 0.02 }.count) of \(starts.count); past the end: \(ends.filter { $0.0 >= 0.02 }.count)")
+
+// The words past the line's ends and by how much (thousandths of the size, rounded up), for the test that the room holds every
+// one of them (tests/scenarios/properties/arabicSides.property.ts):
+//   swift scripts/measure-amiri-ink.swift tests/scenarios/fixtures/amiriSides.json
+if CommandLine.arguments.count > 1 {
+  func grouped(_ reach: [(CGFloat, String)]) -> [String: [String]] {
+    var out: [String: [String]] = [:]
+    for (r, word) in reach where r > 0.0005 { out[String(Int((r * 1000).rounded(.up))), default: []].append(word) }
+    return out.mapValues { $0.sorted() }
+  }
+  let sides: [String: Any] = ["start": grouped(starts), "end": grouped(ends), "marked": String(Int((marked.last!.0 * 1000).rounded(.up)))]
+  let json = try JSONSerialization.data(withJSONObject: sides, options: [.sortedKeys])
+  try json.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
 }

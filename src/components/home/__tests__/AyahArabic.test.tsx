@@ -3,7 +3,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
-import { AyahArabic, pauseMarkRoom } from '../feed/AyahArabic';
+import { AyahArabic, pauseMarkRoom, sideRoom } from '../feed/AyahArabic';
 import { HOME_AYAHS } from '../../../lib/homeAyah';
 import { AMIRI_PAUSE_MARK_ABOVE, amiriRoom, arabicFullV2 } from '../../../theme/v2';
 
@@ -28,5 +28,21 @@ describe('[HOME-7] today’s ayah has room for its pause marks', () => {
     expect(style.paddingTop).toBeGreaterThan(0);
     expect(style.marginTop).toBe(-style.paddingTop);
     expect(screen.getByTestId('ayah').props.children).toBe(ayah.arabic);
+  });
+});
+
+describe('[WORD-3] an ayah has room at its sides for the marks and tails past its lines’ ends', () => {
+  it.each([undefined, 2])('at any size it is given inside and pulled back, so the lines keep their width and place (cap %s)', (max) => {
+    for (const size of [16, 20, 28]) {
+      const { unmount } = render(<AyahArabic text="إِنَّ شَانِئَكَ هُوَ ٱلْأَبْتَرُ" size={size} max={max} style={{ textAlign: 'right' }} testID="ayah" />);
+      const style = StyleSheet.flatten(screen.getByTestId('ayah').props.style) as Record<string, number>;
+      expect(style.paddingHorizontal).toBe(sideRoom(size, 2, max));
+      expect(style.marginHorizontal).toBe(-style.paddingHorizontal);
+      unmount();
+    }
+  });
+
+  it('no more than the verse sheet’s gutter at its largest text', () => {
+    expect(sideRoom(28, 3.571, 2)).toBeLessThanOrEqual(16);
   });
 });

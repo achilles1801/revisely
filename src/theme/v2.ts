@@ -657,6 +657,13 @@ export const AMIRI_INK = { above: 1.481, below: 0.95 } as const;
  * word, past arabicFullV2's line, so a text that can carry one needs room above its first line (AyahArabic).
  */
 export const AMIRI_PAUSE_MARK_ABOVE = 1.815;
+/**
+ * How far a line of it reaches past its own ends, as fractions of the font size: a mark over or under a narrow first letter
+ * (`start`, on the right), a last letter's tail or the small meem on a tanween (`end`), by the same measure over every word
+ * (CoreText, Nov 30 2026: 1,522 of 19,480 words by 0.02 or more at the start). A text has no room there of its own: 2:2's second line
+ * lost part of its first letter's shadda and kasra (AyahArabic).
+ */
+export const AMIRI_SIDE_INK = { start: 0.105, end: 0.245 } as const;
 
 /** Room beyond the measured ink, for Android's shaping and pixel rounding (a fraction of the font size). */
 const INK_MARGIN = 0.02;
