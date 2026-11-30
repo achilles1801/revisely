@@ -43,13 +43,13 @@ for (const book of TAFSIR_BOOKS) {
         if (next && !goesOn(s, next)) {
           t.gaps++;
           if (!texts[i].slice(s.end, next.start).includes('[…]')) t.unmarked++;
-          if (/:$/.test(plain)) t.colon++;
-          if (SPEAKER.test(plain)) {
+          if (/:[\s*=–—-]*$/.test(plain)) t.colon++;
+          if (SPEAKER.test(plain.replace(/[\s=–—-]+$/, ''))) {
             t.speaker++;
             pages.add(page);
           }
         }
-        if (!(prev && goesOn(prev, s)) && /:[\s*]*$/.test(text.slice(0, s.offset))) t.starts++;
+        if (!(prev && goesOn(prev, s)) && /:[\s*=–—-]*$/.test(text.slice(0, s.offset))) t.starts++;
       }),
     );
   }

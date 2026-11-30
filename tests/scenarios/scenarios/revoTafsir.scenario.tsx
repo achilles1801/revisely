@@ -98,12 +98,12 @@ it('[REVO-44] [REVO-47] a question about the Qur’an asked in Revo (Revisely De
 
     // The answer first (the recorded reply, functions/test-recordings/anthropic/revo-tafsir.json, from Ibn Kathir alone),
     // then the book's own words: its Arabic (as the book has it) with Revo's English, labelled, and its own English words.
-    expect(app.screen.getByText(/She sent the gift because she wanted to avoid war and keep her people safe/)).toBeTruthy();
+    expect(app.screen.getByText(/reasoning is that she did not want to fight/)).toBeTruthy();
     expect(app.screen.getByText('From the tafsir')).toBeTruthy();
     expect(app.screen.getByTestId('revo-tafsir-source-ibnKathir')).toBeTruthy();
     expect(app.screen.getByTestId('revo-tafsir-source-ibnKathirEn')).toBeTruthy();
     expect(app.screen.queryByTestId('revo-tafsir-source-saadi')).toBeNull();
-    expect(app.mods.rtl.within(app.screen.getByTestId('revo-tafsir-source-ibnKathirEn')).getByText(/I will send him a gift befitting for one of his status/)).toBeTruthy();
+    expect(app.mods.rtl.within(app.screen.getByTestId('revo-tafsir-source-ibnKathirEn')).getByText(/She said to her people, if he accepts the gift, he is a king/)).toBeTruthy();
     expect(app.screen.getAllByText(/Revo’s translation/).length).toBe(1);
     // Ibn Kathir's Arabic keeps the book's harakat.
     const arabic = app.mods.rtl.within(app.screen.getByTestId('revo-tafsir-source-ibnKathir')).queryAllByText(/.+/).map((e: { props: { children: unknown } }) => String(e.props.children));
@@ -157,7 +157,7 @@ it('[REVO-44] the books’ words are sent as whole sentences with the gaps marke
   // The first citation starts with the end of Ibn Kathir's passage on 22–26 and, past the gap marked after it, holds his
   // words on 32–35; the second stays inside one piece of the English.
   const across: [number, number] = [317, 498];
-  const inside: [number, number] = [411, 639];
+  const inside: [number, number] = [453, 681];
   const cite = (doc: number, title: string, [start, end]: [number, number]) => [
     { type: 'char_location', cited_text: '', document_index: doc, document_title: title, start_char_index: start, end_char_index: end },
   ];

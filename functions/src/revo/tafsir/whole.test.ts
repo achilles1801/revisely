@@ -59,10 +59,10 @@ function faults(doc: TafsirDocument, text: string): string[] {
     const goesOn = prev && prev.passage === s.passage && follows(book, prev.offset + prev.length, s.offset);
     const between = prev ? text.slice(prev.end, s.start) : '';
     if (prev && between.includes('[…]') === goesOn) out.push(`${goesOn ? 'a gap marked where there is none' : 'a gap not marked'} before «${piece.slice(0, 40)}»`);
-    if (!goesOn && /:[\s*]*$/.test(book.slice(0, s.offset))) out.push(`starts after a colon: «${book.slice(Math.max(0, s.offset - 30), s.offset)}» «${piece.slice(0, 40)}»`);
+    if (!goesOn && /:[\s*=–—-]*$/.test(book.slice(0, s.offset))) out.push(`starts after a colon: «${book.slice(Math.max(0, s.offset - 30), s.offset)}» «${piece.slice(0, 40)}»`);
     const next = doc.segments[i + 1];
     const on = next && next.passage === s.passage && follows(book, s.offset + s.length, next.offset);
-    if (next && !on && /:[\s*]*$/.test(piece)) out.push(`stops at a colon: «${piece.slice(-40)}»`);
+    if (next && !on && /:[\s*=–—-]*$/.test(piece)) out.push(`stops at a colon: «${piece.slice(-40)}»`);
     if (s.length > PIECE_MAX) out.push(`a piece of ${s.length}`);
   });
   return out;
@@ -107,6 +107,9 @@ describe('[REVO-44] whole sentences', () => {
     expect([at('قال.'), at('نعم؟'), at('لا!'), at('سطر\n'), at('﴿آية﴾.')].map((i) => endsSentence(t, i))).toEqual([true, true, true, true, true]);
     expect([at('ثم قال:'), at('ثم قال:\n'), at('كذا،'), at('ثم')].map((i) => endsSentence(t, i))).toEqual([false, false, false, false]);
     expect(endsSentence('قال:', 4)).toBe(false); // a passage that stops at "said:" is no sentence's end either
+    // As al-Tabari's editors write it, and as the English edition quotes an ayah before its English.
+    expect(['كما:-\n', 'في ذلك:=\n', 'Allah, the Exalted, has said\n', 'Ibn Abbas said that,\n\nوَالْجَارِ ذِي الْقُرْبَى\n'].map((x) => endsSentence(x, x.length))).toEqual([false, false, false, false]);
+    expect(endsSentence('هذا كلام‏.‏ ثم', 11)).toBe(true);
   });
 
   it('a piece that stops at "he said:" grows to what he said, or is cut back to the sentence before', () => {
@@ -149,7 +152,7 @@ describe('[REVO-44] whole sentences', () => {
     let seed = 20261130;
     const rnd = (n: number) => Math.floor(((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) * n);
     const word = () => ['قال', 'ابن', 'عباس', 'يقول', 'تعالى', 'ذكره', 'المعنى', 'وهذا', 'قول', 'حدثنا', 'عن', 'مجاهد', 'أي', 'كلام', 'الله', 'said', 'means'][rnd(17)];
-    const stop = () => ['.', '.', '؟', '!', ':', ':', '،', '،', '\n', '.\n\n', ':\n\n', '\n\n* *\n\n', ' ﴿آية﴾ .', ''][rnd(14)];
+    const stop = () => ['.', '.', '؟', '!', ':', ':', '،', '،', '\n', '.\n\n', ':\n\n', '\n\n* *\n\n', ' ﴿آية﴾ .', ' كما:-\n\n', ''][rnd(15)];
     let gaps = 0;
     for (let k = 0; k < 400; k++) {
       const passages = Array.from({ length: 1 + rnd(4) }, (_, n) => {

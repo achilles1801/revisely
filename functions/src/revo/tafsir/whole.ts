@@ -16,11 +16,24 @@ export const PIECE_MAX = 700;
 /** A piece is cut back to a sentence's end only when this share of it is left. */
 export const KEEP_SHARE = 0.4;
 
-/** What can close a sentence after its full stop: brackets, quotation marks, the books' "* *" between parts. */
-const CLOSER = /[\s*)\]}»”"'’﴾]/;
+/**
+ * What can close a sentence after its full stop: brackets, quotation marks, the books' "* *" between parts, marks for
+ * direction, and the dash or equals sign the editors of al-Tabari write after a colon ("كما:-").
+ */
+const CLOSER = /[\s*)\]}»”"'’﴾\u200E\u200F=–—-]/;
 const FULL_STOP = /[.؟!?]/;
 
-/** Whether the text before `at` is whole sentences: it stops at a full stop, or at a line's end not after a colon or a comma. */
+/** A line that stops at a word that leads on. */
+const LEADS_ON = /(?:^|[\s(])(?:said|says|saying|that|and|or|by|Ayah|قال|يقول|قوله|أن|عن)$/i;
+
+/** Whether the line that ends at `i` is an ayah in Arabic inside an English book: what it says comes on the next line. */
+function arabicInEnglish(text: string, i: number): boolean {
+  const start = text.lastIndexOf('\n', i) + 1;
+  const line = text.slice(start, i + 1);
+  return /[ء-ي]/.test(line) && !/[A-Za-z]/.test(line) && /[A-Za-z]{3}/.test(text.slice(Math.max(0, start - 200), start));
+}
+
+/** Whether the text before `at` is whole sentences: it stops at a full stop, or at a line's end that doesn't lead on. */
 export function endsSentence(text: string, at: number): boolean {
   let i = at - 1;
   let line = false;
@@ -29,7 +42,8 @@ export function endsSentence(text: string, at: number): boolean {
     i--;
   }
   if (i < 0 || FULL_STOP.test(text[i])) return true;
-  return (line || at >= text.length) && !/[:،؛,;]/.test(text[i]);
+  if (!line && at < text.length) return false;
+  return !/[:،؛,;]/.test(text[i]) && !LEADS_ON.test(plainArabic(text.slice(Math.max(0, i - 24), i + 1)).text) && !arabicInEnglish(text, i);
 }
 
 /** Words that name who is speaking: a clause that ends with one, or with a name after one, introduces what follows. */
@@ -55,7 +69,7 @@ function endsOf(passage: TafsirPassage): Ends {
   const { text } = passage;
   const sentences = [0];
   const clauses: number[] = [];
-  for (const m of text.matchAll(/[.؟!?][)\]}»”"'’﴾]*(?=\s|$)|[\s*]*\n[\s*]*|[،؛,;](?=\s)/g)) {
+  for (const m of text.matchAll(/[.؟!?][)\]}»”"'’﴾\u200E\u200F]*(?=\s|$)|[\s*]*\n[\s*]*|[،؛,;](?=\s)/g)) {
     const at = m.index + m[0].length;
     if (endsSentence(text, at)) sentences.push(at);
     else if (endsClause(text, at)) clauses.push(at);
