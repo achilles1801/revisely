@@ -306,6 +306,18 @@ describe('users/{userId}', () => {
         await assertSucceeds(write(prefs({ past: [] })));
       });
 
+      it('a goal taken away (null) keeps what went with it, and is set again beside it', async () => {
+        const kept = { rest: [5, 6], hidden: true, pausedOn: '2026-11-30', past: [stretch(0), stretch(1)] };
+        await assertSucceeds(write(prefs(kept)));
+        await assertSucceeds(write(prefs({ ...kept, goal: null })));
+        await assertSucceeds(write(prefs({ ...kept, goal: { kind: 'ayahs', n: 3 } })));
+        await assertSucceeds(write(prefs({ goal: null })));
+        // What goes with a null goal is held to the same rules.
+        await assertFails(write(prefs({ goal: null, rest: [7] })));
+        await assertFails(write(prefs({ goal: null, past: 'none' })));
+        await assertFails(write(prefs({ goal: null, isAdmin: true })));
+      });
+
       it('rejects a sixty-first, and a past that isn’t a list', async () => {
         await assertFails(write(prefs({ past: Array.from({ length: 61 }, (_, i) => stretch(i)) })));
         for (const past of [null, 'none', 3, true, stretch(0), { 0: stretch(0) }]) await assertFails(write(prefs({ past })));
@@ -324,7 +336,7 @@ describe('users/{userId}', () => {
       });
 
       it('rejects a goal that is none of those', async () => {
-        for (const goal of [null, 'pages', [], {}, { kind: 'pages' }, { n: 1 }, { kind: 'juz', n: 1 }, { kind: 'pages', n: 0 }, { kind: 'pages', n: 20.5 }, { kind: 'pages', n: '1' },
+        for (const goal of ['pages', '', 0, false, [], {}, { kind: null, n: null }, { kind: 'pages', n: null }, { kind: 'pages' }, { n: 1 }, { kind: 'juz', n: 1 }, { kind: 'pages', n: 0 }, { kind: 'pages', n: 20.5 }, { kind: 'pages', n: '1' },
           { kind: 'ayahs', n: 0 }, { kind: 'ayahs', n: 101 }, { kind: 'ayahs', n: 1.5 }, { kind: 'minutes', n: 0 }, { kind: 'minutes', n: 481 }, { kind: 'minutes', n: 2.5 }, { kind: 'pages', n: 1, x: 1 }])
           await assertFails(write(prefs({ goal })));
       });
