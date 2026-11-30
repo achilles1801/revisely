@@ -7,6 +7,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { t } from '../../i18n';
+import { DottedRing } from '../memorizing/DottedRing';
 
 export type BlockKind = 'revised' | 'memorized' | 'read' | 'notes' | 'recited';
 
@@ -37,7 +38,7 @@ const OUTLINE = 26;
 const OUTLINE_MAX_SCALE = 1.4;
 
 /**
- * A day worked on with nothing marked, on its number in the calendar and the week: the timeline's own outline, at its size (MEM-14),
+ * A day worked on with nothing marked, on its number in the calendar and the week: the timeline's own dots, at its size (MEM-14),
  * growing with the number to the disc's (it crossed a number at the largest text).
  */
 export function WorkedOutline({ disc }: { disc: number }) {
@@ -46,16 +47,19 @@ export function WorkedOutline({ disc }: { disc: number }) {
   const size = Math.min(disc, OUTLINE * Math.max(1, Math.min(fontScale, OUTLINE_MAX_SCALE)));
   return (
     <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none" testID="calendar-worked">
-      <View style={[styles.outline, { width: size, height: size, borderRadius: size / 2, borderColor: palette.done }]} testID="calendar-worked-ring" />
+      <DottedRing size={size} color={palette.done} testID="calendar-worked-ring" />
     </View>
   );
 }
 
-/** The Worked on block's (MEM-19): the Memorized leaf in a ring, not a filled bubble, as the day is outlined in the timeline. */
+/** The Worked on block's (MEM-19): the Memorized leaf in a ring of dots, not a filled bubble, as the day is in the timeline. */
 export function WorkedMark({ size = 36 }: { size?: number }) {
   const { palette } = useTheme();
   return (
-    <View style={[styles.bubble, styles.ring, { width: size, height: size, borderRadius: size / 2, borderColor: palette.done }]}>
+    <View style={[styles.bubble, { width: size, height: size }]}>
+      <View style={StyleSheet.absoluteFill}>
+        <DottedRing size={size} color={palette.done} />
+      </View>
       <Ionicons name={BLOCK_ICON.memorized} size={Math.round(size * 0.5)} color={palette.text} />
     </View>
   );
@@ -102,7 +106,5 @@ export function RevisedMark({ fraction, done, size = 36 }: { fraction: number; d
 
 const styles = StyleSheet.create({
   bubble: { alignItems: 'center', justifyContent: 'center' },
-  ring: { borderWidth: 2 },
-  outline: { borderWidth: 2 },
   center: { alignItems: 'center', justifyContent: 'center' },
 });

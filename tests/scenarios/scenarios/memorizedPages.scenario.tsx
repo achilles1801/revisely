@@ -249,7 +249,7 @@ it('[MEM-14] Memorization opens on where they left off and the timeline: the str
     await app.until(() => has(app, 'memorizing-timeline'), 'the timeline');
     expect(has(app, 'memorizing-pick-up')).toBe(true);
     expect(order(app, /^memorizing-(stretch|break)-/)).toEqual(['memorizing-stretch-2026-11-05', 'memorizing-break-2026-11-03', 'memorizing-stretch-2026-11-02']);
-    expect(has(app, 'memorizing-today')).toBe(false); // memorized today
+    expect(has(app, 'memorizing-last')).toBe(false); // memorized today
     expect(has(app, 'insights-memorization-bars-day')).toBe(false);
     expect(has(app, 'insights-edit-memorized')).toBe(true);
     await app.close();

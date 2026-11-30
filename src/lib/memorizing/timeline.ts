@@ -162,3 +162,9 @@ export function monthsAtFirst(months: readonly TimelineMonth[]): number {
   const n = months.findIndex((m) => m.blocks.some((b) => b.kind === 'stretch'));
   return n < 0 ? months.length : n + 1;
 }
+
+/** The first day on the line: the oldest stretch's. */
+export function firstDayOf(months: readonly TimelineMonth[]): string {
+  const days = months.flatMap((m) => m.blocks.flatMap((b) => (b.kind === 'stretch' ? [b.first] : [])));
+  return days.sort()[0] ?? '';
+}

@@ -25,6 +25,7 @@ import { useRamadanHijri } from '../ramadan/useRamadanHijri';
 import { DayEntry, type DayEntryLine, type DayEntryRing } from './DayEntry';
 import { dayFacts, minutesText, workedLines } from './dayFacts';
 import { WorkedOutline } from './BlockMark';
+import { DottedRing } from '../memorizing/DottedRing';
 import { spotTestsTail, type SpotTestsDay } from '../../lib/spotTests';
 import { formatDayLong, formatMinutesLong } from '../../lib/activityFormat';
 import { describePassage, fewPlaces } from '../../lib/passages';
@@ -320,7 +321,7 @@ export function CalendarMonth({
       </LegendItem>
       {data.worked && data.worked.size > 0 ? (
         <LegendItem label={t('activity.oneTab.worked')}>
-          <View style={[styles.legendWorked, { borderColor: palette.done }]} />
+          <DottedRing size={11} width={1.6} color={palette.done} />
         </LegendItem>
       ) : null}
       <LegendItem label={t('activity.day.read')}>
@@ -766,7 +767,6 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendMark: { width: 12, height: 12, alignItems: 'center', justifyContent: 'center' },
   legendDot: { width: 6, height: 6, borderRadius: 3 },
-  legendWorked: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
   legendRule: { height: StyleSheet.hairlineWidth, marginTop: 10 },
   // Under the picked day when a section follows it (ACT-29).
   ruleAfter: { marginTop: 6 },

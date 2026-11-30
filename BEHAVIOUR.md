@@ -2597,19 +2597,24 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   timeline that's easy to distinguish the months/days on it and it visually shows those "breaks""; "Stretches, with their
   days" chosen). The place is the first ayah to go after their latest Memorized entry (MEM-8), named by its page, and Pick up
   opens that page. Under it one line from today backwards, in months:
-  - Today says when they last memorized; memorized today, it is today's own stretch.
+  - It is drawn as one thread down the page: its living end at the top, a ring beside the place, Pick up and when they last memorized;
+    thick where they memorized, hollow and dotted where they only worked on it, thin where one stretch meets the next, loose and dotted
+    through a break, and a dot where it begins. It draws itself up to today once as the page opens, and is simply there with
+    Reduce Motion. The words beside it say all of it, so VoiceOver doesn't meet it. Memorized today, the first stretch is today's.
   - A stretch is days in a row in one surah, named by what it holds, with its dates, its pages (by their share, MEM-2) and its
     days as numbers, the marked ones filled; a tap opens that day. One empty day between two of them stays in it, unfilled.
   - A day worked on with nothing marked (MEM-19; Majd, Nov 30 2026: "even if u worked on it and didnt finish that should still
-    count and show as irs own thing") is outlined, opens that day too, and is said: "1 day worked on". It belongs to the stretch
+    count and show as irs own thing") is a ring of dots, opens that day too, and is said: "1 day worked on". It belongs to the stretch
     beside it and is never part of a break; with no marked day beside it, it is a stretch of its own, named by the pages it was on,
-    its line outlined. "Last memorized" stays the last day marked.
+    its line's edge dotted. "Last memorized" stays the last day marked.
   - A break is the days between two stretches, with its dates and "No memorizing for 3 weeks", drawn longer when it is longer.
     It is said once, whole, in the newest month it reaches; a month that is all break has no heading.
   - A day off stays in its stretch whichever it is, said as "1 rest day", and is never counted in a break: a break of days off alone
     isn't one. Both by the days off that held then (MEM-17); with no goal there are none.
   - A change still waiting on this phone (a mark, an edit, a delete) is in it at once (ACT-13).
-  - It starts with this month, and on to the first with something memorized; "Show October" goes further down, month by month.
+  - It starts with this month, and on to the first with something memorized; "Show October" goes further down, month by month (a
+    month of another year with its year). Past the year kept here (400 days) the same tap reads what is before it, a part at a
+    time. With nothing older it ends on a dot and "First logged 4 November"; not knowing (offline), it says neither.
   - The figure, the juz dots, Edit memorized pages and "At this pace" (MEM-11) stay under it. The chart (MEM-10, MEM-12) goes:
     a month's pages stand beside its name, a day is under its number. With nothing memorized or worked on by day there is no
     timeline.
@@ -2658,8 +2663,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - It belongs to the account that opened the page, whoever is signed in by the time it ends, and waits for the server offline.
   - Worked on with nothing marked, its day says so wherever days are shown: on Home (HOME-11), in the timeline (MEM-14), on the day
     (a Worked on block, with Delete), in All activity, and in the week and the calendar (Majd: "that should still count and show"),
-    where its number has the timeline's outline, unless the day has a mark of its own (a revision's ring, something marked): the
-    revision's marks are as they are without it. The day's card says "Worked on · 7 min". VoiceOver reads "Friday 30 October, worked on".
+    where its number has the timeline's ring of dots, unless the day has a mark of its own (a revision's ring, something marked): the
+    revision's marks are as they are without it. Dots are the one mark for it, wherever it is drawn (the key, the card and the day's
+    block too), as a break's are on Home: kept, nothing added; a whole ring read as a revision's, nearly done. The day's card says "Worked on · 7 min". VoiceOver reads "Friday 30 October, worked on".
   - A session says how, never what is memorized: that stays in the pages and the day's entry. Whether it marked or was worked on
     is read from the entry each time, so an Undo, an edit (MEM-15) or a delete (ACT-7) needs nothing written to it.
 - **MEM-18.** (Revisely Dev) With a goal, memorizing has a streak of its own (Majd, Nov 30 2026, on a worked-on day: "that should
