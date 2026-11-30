@@ -673,7 +673,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   the list and the button always show. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
   an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet.)
 - **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
-  amount sheet) and a day of it, Calculation, a day in Activity, All activity and Last revised. The text there stops growing at
+  amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
+  revised. The text there stops growing at
   1.4 times, as headers and menu rows do. A value goes under its name where both don't fit; above 1.35 times the usual text (as
   Settings' rows, SET-6) a row's value is a grey line under its name, an entry's time is under its words, and a name, a day's
   sub-line and a schedule day's line wrap rather than being cut. A control (− +) stays beside its name, which wraps; pills

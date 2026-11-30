@@ -244,8 +244,9 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 20, marginBottom: 2 },
   name: { flexShrink: 1 },
   meta: { marginLeft: 6, flexShrink: 0 },
-  // The name, then when it was: side by side where both fit, else under it (TEXT-1).
-  wrapped: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },
+  // The name, then when it was: side by side where both fit, else under it (TEXT-1). Centred, as the header lines them up, so
+  // Home's Recent sessions, the same rows, are to the pixel what they were.
+  wrapped: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
   spacer: { flex: 1 },
   menu: { paddingLeft: 8 },
   footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10 },

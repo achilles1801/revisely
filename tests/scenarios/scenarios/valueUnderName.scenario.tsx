@@ -180,7 +180,8 @@ describe('[TEXT-1] All activity’s and Last revised’s rows', () => {
     const name = screen.getByText(item.title);
     const when = screen.getByTestId('row-meta');
     expect([limit(name), limit(when), limit(screen.getByText(item.detail))]).toEqual([1.4, 1.4, 1.4]);
-    expect(flat(screen.getByTestId('row-words'))).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    // Centred as the header was: Home's Recent sessions are these rows too, and a baseline moved their "Today" a pixel.
+    expect(flat(screen.getByTestId('row-words'))).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 });
     expect(uncut(name)).toBe(size > 1.35);
     expect(screen.getByText(item.detail).props.numberOfLines).toBe(size > 1.35 ? 3 : 1);
   });
