@@ -2248,7 +2248,10 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   they are too long for a quote or lie in two passages; where the book's words go on, it shows “…”. Every quote is the
   books' own text: a long answer that cites none is never shown. What Revo is given of the books is whole sentences:
   never stopping at "he said:" or a source's name before other words, nor starting after one, and each place where
-  words of the book are left out is marked to it, so no one's words are given to another. When the books
+  words of the book are left out is marked to it, so no one's words are given to another. The app's own questions (the
+  starters on a page and on a held ayah, the next page's, another book's view) ask about all of what is on screen, in
+  English and Arabic: their words never choose among the ayat (until Nov 30 2026 "What do these ayat teach?" was sent about
+  two thirds of its page, and one answer said Ibn Kathir "says nothing" on ayat he explains). When the books
   don't answer it, Revo says so in a sentence or two, and it gives no rulings. A follow-up in that conversation is
   answered from the same ayat, though its words alone don't say so ("And what happened next?"), also from Home and in a
   conversation opened again later; one that asks about another passage is answered from that one, and what follows goes

@@ -57,8 +57,35 @@ const STOP = new Set(
   ),
 );
 
+/**
+ * Words of a question that asks about the text as a whole ("these" and "ayat" chose the ayat of "What do these ayat teach?",
+ * as "here" had; "ayah" and "mean" a held ayah's). A question with nothing else in it searches for nothing; beside a word of
+ * its own they search as before ("What do these ayat teach about small deeds?").
+ */
+const GENERAL = new Set('these those ayat ayah ayahs verse verses page passage surah teach teaches taught lesson lessons mean means meaning say says tell explain tafsir happened going'.split(' '));
+
 export function words(text: string): string[] {
   return (text.toLowerCase().match(/[a-z']+/g) ?? []).map((w) => w.replace(/'s$/, '')).filter((w) => w.length > 1 && !STOP.has(w));
+}
+
+/**
+ * The app's own questions (src/i18n/en/revo.ts and ar, `revo.tafsir`: the starters on a page and on a held ayah, the
+ * next page's chip, another book's view). They ask about all of what is on screen, so their words never search. tests/scenarios/properties/tafsirStarters.property.ts reads them from the app and fails when one is missing.
+ */
+const OWN = [
+  'what’s happening here', 'what do these ayat teach', 'who is this about', 'what does this ayah mean', 'what does it teach', 'what happened here', 'what does the tafsir say',
+  'ماذا يحدث هنا', 'ماذا تعلمنا هذه الآيات', 'عمن تتحدث', 'ما معنى هذه الآية', 'ماذا تعلمنا', 'ماذا حدث هنا', 'ماذا يقول التفسير',
+];
+const OWN_BOOK = /^what does (?:al-tabari|ibn kathir|al-qurtubi|al-sa’di) say$|^ماذا يقول (?:الطبري|ابن كثير|القرطبي|السعدي)$/;
+const plain = (q: string) => q.trim().toLowerCase().replace(/['‘ʼ`]/g, '’').replace(/\s+/g, ' ').replace(/[\s?؟.!…]+$/, '');
+
+/** Whether a question is one of the app's own, word for word. */
+export const isOwnQuestion = (q: string): boolean => OWN.includes(plain(q)) || OWN_BOOK.test(plain(q));
+
+/** The words a question searches with: none for the app's own, nor for one that asks about the text as a whole. */
+export function searchWords(question: string): string[] {
+  const q = words(question);
+  return isOwnQuestion(question) || q.every((w) => GENERAL.has(w)) ? [] : q;
 }
 
 /** BM25 scores of each document for the query (k1 1.2, b 0.75). */
@@ -129,7 +156,7 @@ export function selectPieces(
   const perBook = piecesPerBook(books.length);
   const passages = passagesFor(pages, scope);
   const of = (book: TafsirSourceBook) => passages.filter((p) => p.book === book);
-  const q = words(question);
+  const q = searchWords(question);
 
   // The focus: the ayat of the English pieces that match the question best (the whole scope when none match).
   const en = of('ibnKathirEn').flatMap(piecesOf);
