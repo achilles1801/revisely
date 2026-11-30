@@ -1,0 +1,274 @@
+# The small meem, today's drawing and the new one (WORD-2; branch audit/redesign-built only, never merged).
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-13T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-memorized.js
+    env:
+      PAGES: '334,335,379'
+- runScript:
+    file: ../scripts/server-plan.js
+    env:
+      DAYS: '334,335'
+      START: '2026-11-13'
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- openLink:
+    link: revisely://e2e/audit?meem=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-first-words
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-home-before-light
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-ayah-before-light
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
+      ID: search-verse-2-10
+      NAME: meem-search-before-light
+- openLink:
+    link: revisely://e2e/verse?ref=2:10
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-verse-before-light
+- openLink:
+    link: revisely://e2e/verse?close=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A104%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-learn-before-light
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?meem=0
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-first-words
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-home-after-light
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-ayah-after-light
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
+      ID: search-verse-2-10
+      NAME: meem-search-after-light
+- openLink:
+    link: revisely://e2e/verse?ref=2:10
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-verse-after-light
+- openLink:
+    link: revisely://e2e/verse?close=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A104%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-learn-after-light
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: dark
+      RAMADAN: "off"
+- openLink:
+    link: revisely://e2e/audit?meem=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-first-words
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-home-before-dark
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-ayah-before-dark
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
+      ID: search-verse-2-10
+      NAME: meem-search-before-dark
+- openLink:
+    link: revisely://e2e/verse?ref=2:10
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-verse-before-dark
+- openLink:
+    link: revisely://e2e/verse?close=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A104%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-learn-before-dark
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?meem=0
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-first-words
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-home-after-dark
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-ayah-after-dark
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
+      ID: search-verse-2-10
+      NAME: meem-search-after-dark
+- openLink:
+    link: revisely://e2e/verse?ref=2:10
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-verse-after-dark
+- openLink:
+    link: revisely://e2e/verse?close=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A104%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-learn-after-dark
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml

@@ -1,0 +1,214 @@
+# A beginner's Home (Revisely Dev): two of the ayahs (their marks on the second line) with a pause mark (#1134; branch audit/redesign-built only, never merged).
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/launch.yaml
+    env:
+      CLOCK: 2026-10-30T11:00
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- extendedWaitUntil:
+    visible:
+      id: signin-welcome
+    timeout: 20000
+- tapOn:
+    id: signin-email
+- evalScript: ${output.email = 'e2e' + Date.now() + '@example.com'}
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      ID: field-name
+      TEXT: E2E
+- runFlow:
+    file: ../subflows/type-in-field.yaml
+    env:
+      ID: field-email
+      TEXT: ${output.email}
+- tapOn:
+    id: field-password
+    optional: true
+- inputText: e2e-password
+- runFlow: ../subflows/keyboard-away.yaml
+- tapOn:
+    id: email-submit
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: welcome
+    timeout: 45000
+    optional: true
+- tapOn:
+    id: welcome-begin
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    id: journey-beginner
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: beginner-surahs-continue
+    timeout: 20000
+- tapOn:
+    id: beginner-surah-1
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    id: beginner-surah-114
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    id: beginner-surah-113
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    id: beginner-surahs-continue
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: day-start
+    timeout: 30000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: day-midnight
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: day-midnight
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: reminder
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: reminder-on
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-24T12:00
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-beginner-3-8-light
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-beginner-3-8-dark
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-25T12:00
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-beginner-50-16-light
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-beginner-50-16-dark

@@ -1,0 +1,244 @@
+# Qur'an text at Android's text sizes, before and after (branch shots/android-lines only, never merged).
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-07T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-memorized.js
+    env:
+      PAGES: '334,335,379'
+- runScript:
+    file: ../scripts/server-plan.js
+    env:
+      DAYS: '334,335'
+      START: '2026-11-07'
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow: ../subflows/relaunch.yaml
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: '1.15'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 6000
+    optional: true
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/audit?oldlines=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2500
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: dev-home-before-115
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 20%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: dev-ayah-before-115
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/audit?oldlines=0
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2500
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: dev-home-after-115
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 20%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: dev-ayah-after-115
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: '1.3'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 6000
+    optional: true
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/audit?oldlines=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2500
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: dev-home-before-13
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 20%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: dev-ayah-before-13
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/audit?oldlines=0
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2500
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: dev-home-after-13
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 20%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: dev-ayah-after-13
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: '1.5'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 6000
+    optional: true
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/audit?oldlines=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2500
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: dev-home-before-15
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 20%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: dev-ayah-before-15
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/audit?oldlines=0
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2500
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: dev-home-after-15
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 20%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: dev-ayah-after-15
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: '2.0'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 6000
+    optional: true
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/audit?oldlines=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2500
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: dev-home-before-20
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 20%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: dev-ayah-before-20
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/audit?oldlines=0
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2500
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: dev-home-after-20
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 20%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: dev-ayah-after-20
+# Fails on purpose, so that the run keeps the app's log (the phone's own numbers).
+- assertVisible:
+    id: never-there

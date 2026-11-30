@@ -1,0 +1,316 @@
+# Qur'an text at Android's text sizes, before and after (branch shots/android-lines only, never merged).
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-07T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-memorized.js
+    env:
+      PAGES: '334,335,379'
+- runScript:
+    file: ../scripts/server-plan.js
+    env:
+      DAYS: '334,335'
+      START: '2026-11-07'
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow: ../subflows/relaunch.yaml
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: '1.5'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 6000
+    optional: true
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/audit?oldlines=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1200
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: lines-home-before-15
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 20%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: lines-ayah-before-15
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
+      ID: search-verse-2-10
+      NAME: lines-search-before-15
+- openLink:
+    link: revisely://e2e/verse?ref=2:10
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: lines-verse-before-15
+- openLink:
+    link: revisely://e2e/verse?close=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A110%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: lines-learn-before-15
+- openLink:
+    link: revisely://e2e/audit?tab=Read
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: lines-read-before-15
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/audit?oldlines=0
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1200
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: lines-home-after-15
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 20%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: lines-ayah-after-15
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
+      ID: search-verse-2-10
+      NAME: lines-search-after-15
+- openLink:
+    link: revisely://e2e/verse?ref=2:10
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: lines-verse-after-15
+- openLink:
+    link: revisely://e2e/verse?close=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A110%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: lines-learn-after-15
+- openLink:
+    link: revisely://e2e/audit?tab=Read
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: lines-read-after-15
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: '2.0'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 6000
+    optional: true
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/audit?oldlines=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1200
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: lines-home-before-20
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 20%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: lines-ayah-before-20
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
+      ID: search-verse-2-10
+      NAME: lines-search-before-20
+- openLink:
+    link: revisely://e2e/verse?ref=2:10
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: lines-verse-before-20
+- openLink:
+    link: revisely://e2e/verse?close=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A110%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: lines-learn-before-20
+- openLink:
+    link: revisely://e2e/audit?tab=Read
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: lines-read-before-20
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/audit?oldlines=0
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1200
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: lines-home-after-20
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 20%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: lines-ayah-after-20
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
+      ID: search-verse-2-10
+      NAME: lines-search-after-20
+- openLink:
+    link: revisely://e2e/verse?ref=2:10
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: lines-verse-after-20
+- openLink:
+    link: revisely://e2e/verse?close=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A110%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: lines-learn-after-20
+- openLink:
+    link: revisely://e2e/audit?tab=Read
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: lines-read-after-20
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: '1.0'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 6000
+    optional: true
