@@ -101,6 +101,7 @@ export function EditMemorizedSheet({
       onClose={onClose}
       title={t('activity.day.memorized')}
       message={dayName}
+      messageMaxScale={1.2}
       titleMark={<BlockMark kind="memorized" size={24} />}
       headerRule="full"
       left={{ label: t('common.cancel'), onPress: onClose, testID: 'edit-memorized-cancel' }}
