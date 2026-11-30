@@ -1,0 +1,115 @@
+# The text size changed while the app runs: Qur'an text at Android's text sizes, before and after (branch shots/android-lines only, never merged).
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-07T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-memorized.js
+    env:
+      PAGES: '334,335,379'
+- runScript:
+    file: ../scripts/server-plan.js
+    env:
+      DAYS: '334,335'
+      START: '2026-11-07'
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow: ../subflows/relaunch.yaml
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: live-home-10
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: '1.5'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: live-home-15
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: '2.0'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: live-home-20
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: '1.0'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: live-home-back-10
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A110%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: live-learn-10
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: '1.5'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: live-learn-15
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: '2.0'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: live-learn-20
+# Fails on purpose, so that the run keeps the app's log (the phone's own numbers).
+- assertVisible:
+    id: never-there
