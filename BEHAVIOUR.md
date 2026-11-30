@@ -662,8 +662,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **HOME-7.** (Revisely Dev) "Glow and an ayah" shows one ayah at the foot of Home: one a day from a short list chosen
   for people who revise (the Qur'an and its remembrance, patience, ease, du'a; whole ayahs, none cut), in order, the
   same all day (the revision day) and the next the day after. It is one quiet line (Majd, Nov 27 2026: "one quiet line",
-  once Home's ring left no room for more on an iPhone SE): the Arabic in the mushaf's script, small, then where it is,
-  "Al-Qamar 54:17", with no translation. It sits under the posts, pushed to the foot of the screen when there is room
+  once Home's ring left no room for more on an iPhone SE): the Arabic in the mushaf's script, small, with the pause marks
+  the mushaf prints inside the ayah (Nov 30 2026: six of the thirty had theirs missing, 2:45, 2:153, 3:8, 13:28, 29:69
+  and 50:16), a mark never starting a line apart from its word, then where it is, "Al-Qamar 54:17", with no translation. It sits under the posts, pushed to the foot of the screen when there is room
   and after them when there isn't, so it never covers them, at any text size, in either direction. A tap opens its page
   in the reader over Home with the ayah highlighted (holding it there gives its meaning), and back, the swipe or the
   button, comes back to Home (Majd, Nov 26 2026: "clicking on the verse of the day on the homepage takes me to the page
@@ -2257,6 +2258,15 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   Settings' In the mushaf and Tafsir rows and What's new's cards about them are hidden, with no restart, and come back
   the same way. Everything else of Revo works, in the same conversation too, unless the books had answered
   in it: what is asked next there gets the sentence, never Revo's own words. Answers already given stay.
+
+- **REVO-49.** (Revisely Dev) Revo states no ruling (fiqh) in its own words, kept in code as well as in its prompt (Nov 30
+  2026: told to give none, it turned al-Sa'di's on al-Ma'idah 34 round). Every sentence of an answer from the tafsir (and
+  of another book's view, REVO-47) that says what is allowed, forbidden, owed, obligatory, lifted or punished is left out,
+  also while the answer is being written; on ayat whose passage speaks of law, the sentences around it are judged more
+  strictly. The book's words stay under the answer, with no English of Revo's where that states a ruling, and one line
+  says these ayat touch on rulings and a qualified teacher is the one to ask. An answer with nothing else left is that
+  line and the book's words. Sentences are judged by their words alone: some that state no ruling are left out too, and
+  the handbook says what it can't catch.
 
 - **REVO-46.** (Revisely Dev) While today isn't done, Revo's greeting from Home ends by offering the tafsir of the next
   page to revise ("Want what the tafsir says about Al-Hashr, 4th page before you go on?"), and its first starter, "What

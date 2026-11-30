@@ -185,6 +185,20 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
     them again when the request's model, thinking or system prompt changes; `revo-tafsir.json` is Ibn Kathir alone, the
     books everyone starts with); `replies.<kind>` on an account sets one kind's reply, and `replies['revo-tafsir:<book>']`
     the reply to a request whose first document is that book's.
+  - **No rulings, in code** (REVO-49, Nov 30 2026; `tafsir/rulings.ts`). The prompt says to give none and the models do:
+    6 of 40 Haiku answers and 4 of 40 Sonnet answers stated one, and Haiku's on al-Ma'idah 34 (al-Sa'di) was the reverse of
+    the book. `withoutRulings` drops each sentence `statesRuling` finds (English and Arabic word lists), keeps the quotes,
+    empties `said` where Revo's English states one, and adds the line. `touchesLaw` (two different words of the law in the
+    Arabic sent) makes the rest of an answer that states one stricter. `tafsirStream` sends whole sentences, none that states one.
+    Measured on the 2,405 answers of Nov 30's redo (one reader): on the pages of law about 9 in 10 of the sentences that state
+    one are left out (94% in the last sample, 85% in the one before it); on the other pages 14% of answers lose a sentence, most of them needlessly,
+    and 1.5% keep a third or less.
+    **What it can't catch:** a ruling told in none of its words ("his repentance settles what was between him and his Lord"), or
+    told as a story; one in another language (Revo answers in the question's); a mistake that isn't a ruling, which is most of
+    them; a ruling in the book's own words under the answer, shown on purpose; Revo's ordinary answers, which aren't from the
+    tafsir; answers kept from before. It knows words, not law: it can't tell a right ruling from a reversed one, so it leaves both out.
+    **Who has read these answers:** one reader (a Claude session), no one who knows tafsir or fiqh. Before this leaves Revisely
+    Dev, someone who does should read a sample of answers against the books, on ayat of law above all.
   - **Switching it off** (REVO-48, Nov 30 2026): `config/app.revoTafsirOff: true` (from `functions/`, with that project's
     credentials: `node scripts/set-app-config.js --revo-tafsir off`, and `on` to clear it; `--show` says which). Unset is on. The
     functions read it with `revo` (`revoConfig`, at most once a minute) at the top of `answerFromTafsir`, before anything a book

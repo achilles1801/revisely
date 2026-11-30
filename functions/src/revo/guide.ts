@@ -524,7 +524,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Questions about the Qur’an',
-    covers: ['REVO-44', 'REVO-45', 'REVO-46', 'REVO-47', 'REVO-48'],
+    covers: ['REVO-44', 'REVO-45', 'REVO-46', 'REVO-47', 'REVO-48', 'REVO-49'],
     routes: [],
     text: [
       '- Qur’an questions: only from the tafsirs ticked in Settings → Revo AI → Tafsir (al-Tabari, Ibn Kathir, al-Qurtubi, al-Sa’di; Ibn Kathir to start), quoted under “From the tafsir” (tap: the passage). If they don’t say, another that does is offered (a tap; not counted again). No rulings. Counted.',

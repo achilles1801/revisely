@@ -212,6 +212,60 @@ it('[REVO-44] the books’ words are sent as whole sentences with the gaps marke
   }
 });
 
+it('[REVO-49] an answer that states a ruling, and the wrong way round: al-Ma’idah 34 as Haiku wrote it on Nov 30 2026 never reaches the phone, neither while it is written nor kept; the book’s own words do, and the line that says whom to ask', async () => {
+  setZone(ZONES.amman);
+  setNow('2026-11-30 10:00');
+  const phone = new Phone('phone');
+  let app = await newAccount(phone, { memorized: pagesRange(1, 20), user: { dailyPageCapacity: 5 } });
+  const uid = app.uid;
+  await app.untilSynced();
+  await app.close();
+  await markPreviewTester(uid);
+  await setServerDoc(`coachSettings/${uid}`, { revoOn: true, tafsirBooks: ['saadi'] });
+  revoMomentSeen(phone, uid);
+  // The recorded answer, word for word (functions/test-recordings/tafsir/maidah-34.json), about the ayat of page 113.
+  const recorded = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'functions', 'test-recordings', 'tafsir', 'maidah-34.json'), 'utf8')) as {
+    replies: { haiku: { content: Parameters<typeof setServerDoc>[1][string] } };
+  };
+  const said = JSON.stringify(recorded.replies.haiku.content);
+  expect(said).toContain('does not free them from God');
+  await setServerDoc(`emulator/anthropic/accounts/${uid}`, {
+    replies: { 'revo-locate': { text: '{"about_quran":true,"ayat":[{"surah":5,"from":32,"to":36}]}' }, 'revo-tafsir': { content: recorded.replies.haiku.content } },
+  });
+  const ruling = /repent|God.s right|overpower|power over them/i;
+  const asks = watchFunction('revoAsk');
+  try {
+    app = await phone.open(revoStack);
+    await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
+    await new Home(app).ready();
+    await tap(app, 'revo-button');
+    await app.until(() => app.screen.queryByTestId('revo-input') != null, 'the chat');
+    await ask(app, 'What is said of those who wage war on God and His Messenger?');
+    await app.until(() => app.screen.queryByTestId('revo-tafsir-sources') != null, 'the answer from the tafsir');
+
+    expect(app.screen.getByText(/killing a person without right is like killing all of humanity/)).toBeTruthy();
+    expect(app.screen.getByText(/These ayat touch on rulings\. Revo doesn’t explain those: the book’s own words are below, and a qualified teacher is the one to ask\./)).toBeTruthy();
+    expect(app.screen.queryByText(ruling)).toBeNull();
+    // al-Sa'di's own words, with no English of Revo's under them.
+    const { within } = app.mods.rtl;
+    const source = within(app.screen.getByTestId('revo-tafsir-source-saadi'));
+    const shown = source.queryAllByText(/.+/).map((e: { props: { children: unknown } }) => String(e.props.children).replace(/[\u064B-\u0652]/g, ''));
+    expect(shown.some((text: string) => text.includes('كتبنا على بني إسرائيل') || text.includes('كتبنا على بنى إسرائيل'))).toBe(true);
+    expect(source.queryByText(/Revo’s translation/)).toBeNull();
+
+    // Nothing of it while the answer was being written, nor in what is kept.
+    expect((asks.streams[0] as { text: string }[]).map((p) => p.text).join('')).not.toMatch(ruling);
+    const kept = (asks.results[0] as { result: { chatId: string; reply: { text: string } } }).result;
+    expect(kept.reply.text).not.toMatch(ruling);
+    const stored = await listServerDocs(`users/${uid}/revoChats/${kept.chatId}/messages`);
+    expect(stored.length).toBe(2);
+    expect(JSON.stringify(stored.map((m) => [m.text, (m.sources as { said: string }[] | undefined)?.map((x) => x.said)]))).not.toMatch(ruling);
+  } finally {
+    asks.restore();
+    await app.close();
+  }
+});
+
 it("[REVO-44] a question that isn't about the Qur'an is answered as before, with no tafsir", async () => {
   setZone(ZONES.amman);
   setNow('2026-11-26 10:00');

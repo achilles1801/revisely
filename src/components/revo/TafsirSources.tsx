@@ -28,7 +28,10 @@ export function sourcePlace(s: TafsirSource): string {
   return describeAyahs(keys, { form: 'ayahsCompact' });
 }
 
-/** Under an answer from the tafsir: each book's words as a reply in the thread; a tap shows the passage around them. */
+/**
+ * Under an answer from the tafsir: each book's words as a reply in the thread; a tap shows the passage around them. Where the
+ * words are a ruling there is no English of Revo's under them (REVO-49): the book's own Arabic alone.
+ */
 export function TafsirSources({ sources }: { sources: readonly TafsirSource[] }) {
   const { palette } = useTheme();
   const [open, setOpen] = useState<number | null>(null);
@@ -80,12 +83,16 @@ export function TafsirSources({ sources }: { sources: readonly TafsirSource[] })
                   {quote}
                 </Text>
               )}
-              <Text style={[typeV2.body, { color: palette.text }]} selectable>
-                {english ? `“${quote}”` : s.said}
-              </Text>
-              <Text style={[typeV2.meta, styles.note, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
-                {t(english ? 'revo.tafsir.englishNote' : 'revo.tafsir.translationNote')}
-              </Text>
+              {english || s.said ? (
+                <>
+                  <Text style={[typeV2.body, { color: palette.text }]} selectable>
+                    {english ? `“${quote}”` : s.said}
+                  </Text>
+                  <Text style={[typeV2.meta, styles.note, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
+                    {t(english ? 'revo.tafsir.englishNote' : 'revo.tafsir.translationNote')}
+                  </Text>
+                </>
+              ) : null}
               {shown ? <Passage source={s} /> : null}
             </View>
           </Pressable>
