@@ -101,6 +101,7 @@ export function EditMemorizedSheet({
       onClose={onClose}
       title={t('activity.day.memorized')}
       message={dayName}
+      messageMaxScale={1.2}
       titleMark={<BlockMark kind="memorized" size={24} />}
       headerRule="full"
       left={{ label: t('common.cancel'), onPress: onClose, testID: 'edit-memorized-cancel' }}
@@ -110,12 +111,12 @@ export function EditMemorizedSheet({
       testID="edit-memorized-sheet"
     >
       <View style={styles.body}>
-        <FormLabel text="WHAT" />
+        <FormLabel text={t('activity.add.whatLabel')} />
         <View style={styles.fields}>
           <MemorizedPreview pages={preview} ayahs={ayahs} memorized={elsewhere} name={name} empty={t('activity.entry.nothingSub')} onOpen={openPicker} onChange={() => openPicker()} />
         </View>
         <DismissArea>
-          <FormLabel text="MINUTES" />
+          <FormLabel text={t('activity.add.minutesLabel')} />
           <MinutesField value={minutes} onChange={setMinutes} testID="edit-memorized-minutes" />
           <InfoLine text={t('activity.entry.foot')} />
         </DismissArea>

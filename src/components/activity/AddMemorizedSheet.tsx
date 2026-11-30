@@ -334,7 +334,7 @@ export function AddMemorizedSheet({
           </View>
         )}
 
-        <FormLabel text="WHAT" />
+        <FormLabel text={t('activity.add.whatLabel')} />
         <Segmented<What>
           options={
             onThePage
@@ -417,7 +417,7 @@ export function AddMemorizedSheet({
         )}
 
         <Foot>
-        <FormLabel text="MINUTES" />
+        <FormLabel text={t('activity.add.minutesLabel')} />
         <MinutesField value={minutes} onChange={setMinutes} testID="add-memorized-minutes" />
 
         {what === 'ayahs' && shareAfter > shareNow ? (
