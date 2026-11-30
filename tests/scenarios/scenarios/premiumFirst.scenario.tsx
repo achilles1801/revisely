@@ -168,6 +168,25 @@ it('[RECITE-38] left before the answer: nothing starts behind Home', async () =>
   await app.close();
 });
 
+it('[RECITE-38] another screen opened over the session before the answer: nothing starts behind it, nor on coming back', async () => {
+  const { app, tap, starting } = await atTheMic();
+  const nav = app.mods.require<{ navigation: { current: any } }>('./navRef').navigation;
+  await tap();
+  expect(starting()).toBe(true);
+  const session = nav.current.getCurrentRoute().name;
+  await app.act(async () => nav.current.navigate('Settings'));
+  await app.until(() => nav.current.getCurrentRoute().name === 'Settings', 'Settings');
+  await answer(app);
+  await app.idle(WAIT_MS + 500);
+  expect(mockChecker.start).toBeUndefined();
+  await app.act(async () => nav.current.goBack());
+  await app.until(() => nav.current.getCurrentRoute().name === session, 'the session again');
+  await app.idle(300);
+  expect(mockChecker.start).toBeUndefined();
+  expect(starting()).toBe(false);
+  await app.close();
+});
+
 it('[RECITE-38] the store app, as it is until its switch is on: a tap before the answer starts a take with no marks', async () => {
   mockDev = false;
   const { app, tap } = await atTheMic();
