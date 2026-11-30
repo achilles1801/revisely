@@ -21,6 +21,7 @@ export async function loadAudit(): Promise<void> {
   try {
     dev = (await AsyncStorage.getItem(DEV_KEY)) === '1';
     at = Number((await AsyncStorage.getItem(STEP_KEY)) ?? '0') || 0;
+    (globalThis as { __SMALL_MEEM__?: boolean }).__SMALL_MEEM__ = (await AsyncStorage.getItem('@e2e_meem')) === '1';
   } catch {
     dev = false;
   }
@@ -76,6 +77,10 @@ export function handleAuditLink(url: string): boolean {
   }
   if (q.dev != null) void AsyncStorage.setItem(DEV_KEY, q.dev).catch(() => undefined);
   if (q.ramadan != null) void AsyncStorage.setItem(RAMADAN_KEY, q.ramadan).catch(() => undefined);
+  if (q.meem != null) {
+    (globalThis as { __SMALL_MEEM__?: boolean }).__SMALL_MEEM__ = q.meem === '1';
+    void AsyncStorage.setItem('@e2e_meem', q.meem).catch(() => undefined);
+  }
   if (q.step != null) setAt(Number(q.step) || 0);
   if (q.tab) open(q.tab, q.screen, q.params ? (JSON.parse(q.params) as object) : undefined);
   // eslint-disable-next-line no-console
