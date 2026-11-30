@@ -1,7 +1,8 @@
 // How wide a line of chrome text is drawn in Arabic, in points: runs of Arabic letters as the system font shapes them
 // (jest/sfArabic.json, from scripts/measure-sf-arabic.swift), everything else character by character, as jest/textWidth does
 // for English. A run or a character it hasn't measured throws: there is no guessing at Arabic (textWidth counts each letter
-// as an "M", so it says nothing). To measure new words, on a Mac: MEASURE_ARABIC=1 npx jest rowValuesFit
+// as an "M", so it says nothing). What is measured is every word an Activity row can write (jest/rowVocabulary); after a string
+// of theirs changes, on a Mac: MEASURE_ARABIC=1 npx jest rowValuesFit
 
 import type { ChromeStyle } from './textWidth';
 
