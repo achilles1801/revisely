@@ -53,6 +53,7 @@ import { shareTenths } from '../../lib/memorizedAyahs';
 import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { MemorizationTimeline } from './MemorizationTimeline';
+import { SetGoalRow } from '../memorizing/SetGoalRow';
 import { coverageRecency } from '../../lib/recency';
 import {
   COVERAGE_OPEN_KEY,
@@ -129,6 +130,8 @@ export interface InsightsData {
   leftOff?: number | null;
   /** Each juz's memorized share (Memorization's juz dots, MEM-10). */
   memorizedJuz?: number[];
+  /** A memorizing goal (MEM-17, Revisely Dev): whether the account can have one, and whether it has. Absent: as before it. */
+  memorizingGoal?: { offered: boolean; set: boolean };
   /** The plan's pages a day (Pace's "A 20-page day"). */
   capacity: number;
   /** Revo's Ask on Weak spots (REVO-1: testers who can use Revo). */
@@ -221,6 +224,7 @@ export function InsightsView({
   onEditSections,
   onOpenLastRevised,
   onEditMemorized,
+  onSetGoal,
   mode = 'page',
   onOpenSection,
   alone = false,
@@ -250,6 +254,8 @@ export function InsightsView({
   onOpenLastRevised?: (sort?: 'waiting') => void;
   /** Memorization's "Edit memorized pages" (MEM-10, Revisely Dev): the memorized pages, ready to edit. */
   onEditMemorized?: () => void;
+  /** Memorization's "Set a memorizing goal" (MEM-17, Revisely Dev). */
+  onSetGoal?: () => void;
   /**
    * 'rows' (the one Activity tab, ACT-35): each section a quiet row, its name, one grey line and its figure, that opens it on
    * a page of its own (`onOpenSection`); a section with nothing to say yet has no row. 'page': the sections drawn in full.
@@ -344,7 +350,7 @@ export function InsightsView({
           />
         ) : null;
       case 'memorization':
-        return <Memorization data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} onOpenPage={onOpenPage} />;
+        return <Memorization data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} onOpenPage={onOpenPage} onSetGoal={onSetGoal} />;
       case 'pace':
         return <Pace data={data} onOpenDay={onOpenDay} />;
     }
@@ -365,7 +371,7 @@ export function InsightsView({
             inWords: span.inWords,
           }).length;
     const says = (id: InsightsSection) =>
-      id === 'weak' ? weakCount > 0 : id === 'memorization' ? data.memorizations.some((m) => m.pages.length > 0) : true;
+      id === 'weak' ? weakCount > 0 : id === 'memorization' ? data.memorizingGoal?.offered === true || data.memorizations.some((m) => m.pages.length > 0) : true;
     // Until the items are in, the rows that will come have their names and no figures (Gaps and Pace may not come).
     const rows = shown.filter(says);
     // The sections this account can have at all (Recitation once it recites, Gaps where open, Weak spots with Smart Tracking):
@@ -1620,9 +1626,9 @@ function WeakSpotsPage({
 
 // ── Memorization ─────────────────────────────────────────────────────────
 
-function Memorization({ data, onOpenDay, onEditMemorized, onOpenPage, row, last }: { data: InsightsData; onOpenDay?: (day: string) => void; onEditMemorized?: () => void; onOpenPage?: (page: number) => void } & AsRow) {
+function Memorization({ data, onOpenDay, onEditMemorized, onOpenPage, onSetGoal, row, last }: { data: InsightsData; onOpenDay?: (day: string) => void; onEditMemorized?: () => void; onOpenPage?: (page: number) => void; onSetGoal?: () => void } & AsRow) {
   // Revisely Dev (MEM-10): the section opens the memorized pages, and its chart goes by month or by day.
-  if (!row && memorizedInSettingsEnabled()) return <MemorizationUpgraded data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} onOpenPage={onOpenPage} />;
+  if (!row && memorizedInSettingsEnabled()) return <MemorizationUpgraded data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} onOpenPage={onOpenPage} onSetGoal={onSetGoal} />;
   return <MemorizationClassic data={data} onOpenDay={onOpenDay} row={row} last={last} />;
 }
 
@@ -1638,7 +1644,7 @@ function memorizedPages(data: InsightsData): number {
   return memorizedInSettingsEnabled() && data.memorizedShare != null ? shareTenths(data.memorizedShare) : data.memorized.size;
 }
 
-function MemorizationUpgraded({ data, onOpenDay, onEditMemorized, onOpenPage }: { data: InsightsData; onOpenDay?: (day: string) => void; onEditMemorized?: () => void; onOpenPage?: (page: number) => void }) {
+function MemorizationUpgraded({ data, onOpenDay, onEditMemorized, onOpenPage, onSetGoal }: { data: InsightsData; onOpenDay?: (day: string) => void; onEditMemorized?: () => void; onOpenPage?: (page: number) => void; onSetGoal?: () => void }) {
   const { palette } = useTheme();
   // Under two months of memorizing it opens on Day, where a few weeks are a chart; Month once there are more (MEM-12). The
   // person's own pick then holds.
@@ -1678,6 +1684,8 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized, onOpenPage }: 
       detail={unit === 'month' ? t('activity.insights.memorizationDetail') : t('activity.insights.memorizationDetailDays')}
       testID="insights-memorization"
     >
+      {/* With no goal, the way to one, first on the page (MEM-17). */}
+      {timeline && onSetGoal && data.memorizingGoal?.offered && !data.memorizingGoal.set ? <SetGoalRow onPress={onSetGoal} /> : null}
       {/* Memorizing, kept up (MEM-14): the place and the timeline come first, and stand for the chart. */}
       {timeline && onOpenPage ? (
         <MemorizationTimeline items={data.memorizations} today={data.today} leftOff={data.leftOff ?? null} onOpenPage={onOpenPage} onOpenDay={onOpenDay} />
@@ -1695,7 +1703,8 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized, onOpenPage }: 
         <Figure
           value={String(inAll)}
           text={[t('activity.insights.pagesWord', { count: inAll }), share].filter(Boolean).join(' · ')}
-          right={added > 0 ? <ChromeText style={[typeV2.name, { color: palette.good }]}>{`+${formatNumber(added)} ${span.inWords}`}</ChromeText> : undefined}
+          // With the timeline there is no range to add over: a month's pages stand beside its name (MEM-17 has the chip's place).
+          right={added > 0 && !timeline ? <ChromeText style={[typeV2.name, { color: palette.good }]}>{`+${formatNumber(added)} ${span.inWords}`}</ChromeText> : undefined}
           testID="insights-memorization-figure"
         />
       )}
@@ -1817,6 +1826,10 @@ function MemorizationClassic({ data, onOpenDay, row, last }: { data: InsightsDat
   const inAll = memorizedPages(data);
   const share = quranShare(inAll);
   if (row) {
+    // Nothing memorized, and nothing in the year: the row is there for the goal alone (MEM-17), and says so, or just its name.
+    if (data.memorizingGoal?.offered && inAll === 0 && !data.memorizations.some((m) => m.pages.length > 0)) {
+      return <SectionRow title={t(data.memorizingGoal.set ? 'activity.insights.memorization' : 'activity.memorizing.goal.set')} onPress={row} separator={!last} testID="insights-row-memorization" />;
+    }
     return (
       <SectionRow
         title={t('activity.insights.memorization')}

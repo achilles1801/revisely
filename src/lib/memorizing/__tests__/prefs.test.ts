@@ -1,0 +1,117 @@
+import { hasGoal, heldOn, memorizingApplies, PAST_MAX, readMemorizing, withGoal, withoutGoal, type MemorizingPrefs } from '../prefs';
+import { nextIsoDay } from '../../streak';
+import type { Weekday } from '../goal';
+
+const KEPT: MemorizingPrefs = {
+  goal: { kind: 'pages', n: 0.5 },
+  rest: [5],
+  hidden: true,
+  pausedOn: '2026-11-30',
+  past: [{ to: '2026-10-31', rest: [5, 6], paused: false }, { to: '2026-11-09', rest: [5, 6], paused: true }],
+};
+const HALF = { kind: 'pages', n: 0.5 } as const;
+
+describe('[MEM-17] what is kept', () => {
+  it('reads back what the rules take', () => {
+    expect(readMemorizing(KEPT)).toEqual(KEPT);
+    expect(readMemorizing({ ...KEPT, hidden: false, pausedOn: null, rest: [], past: [] })).toEqual({ ...KEPT, hidden: false, pausedOn: null, rest: [], past: [] });
+  });
+  it('nothing there, or not a map, is nothing kept', () => {
+    for (const v of [undefined, null, 'pages', 3, true, []]) expect(readMemorizing(v)).toBeNull();
+  });
+  it('a goal taken away, or one that is none, is no goal, and what went with it is kept', () => {
+    for (const goal of [null, undefined, { kind: 'juz', n: 1 }]) {
+      const kept = readMemorizing({ ...KEPT, goal });
+      expect(kept).toEqual({ ...KEPT, goal: null });
+      expect(hasGoal(kept)).toBe(false);
+    }
+    expect([hasGoal(null), hasGoal(readMemorizing(KEPT))]).toEqual([false, true]);
+  });
+  it('a key missing or wrong is its usual, never a crash', () => {
+    const bare = { goal: KEPT.goal, rest: [], hidden: false, pausedOn: null, past: [] };
+    expect(readMemorizing({ goal: KEPT.goal })).toEqual(bare);
+    expect(readMemorizing({ ...KEPT, rest: 'x', hidden: 'yes', pausedOn: 'today', past: 'none' })).toEqual(bare);
+    expect(readMemorizing({ ...KEPT, past: [null, 3, {}, { to: 'x' }, { to: '2026-11-09', rest: 'x', paused: 1 }] })?.past).toEqual([{ to: '2026-11-09', rest: [], paused: false }]);
+  });
+  it('what held before is read in order, one to a day, the newest sixty', () => {
+    expect(readMemorizing({ ...KEPT, past: [KEPT.past[1], KEPT.past[0], KEPT.past[1]] })?.past).toEqual([KEPT.past[1]]);
+    const many = Array.from({ length: 70 }, (_, i) => ({ to: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), rest: [], paused: false }));
+    expect(readMemorizing({ ...KEPT, past: many })?.past).toEqual(many.slice(-PAST_MAX));
+  });
+  it('a beginner’s Home and the whole Qur’an have no goal', () => {
+    expect(memorizingApplies({ beginnerHome: false, memorizedPages: 0 })).toBe(true);
+    expect(memorizingApplies({ beginnerHome: false, memorizedPages: 603 })).toBe(true);
+    expect(memorizingApplies({ beginnerHome: false, memorizedPages: 604 })).toBe(false);
+    expect(memorizingApplies({ beginnerHome: true, memorizedPages: 10 })).toBe(false);
+  });
+});
+
+describe('[MEM-17] setting and changing a goal', () => {
+  const first = withGoal(null, HALF, [5], '2026-11-30');
+  it('a first goal shows on Home and has no past', () => {
+    expect(first).toEqual({ goal: HALF, rest: [5], hidden: false, pausedOn: null, past: [] });
+  });
+  it('another amount keeps everything else, and no past is made of it', () => {
+    expect(withGoal(KEPT, { kind: 'ayahs', n: 3 }, [5], '2026-12-05')).toEqual({ ...KEPT, goal: { kind: 'ayahs', n: 3 } });
+  });
+  it('other days off hold from today; the days before keep theirs', () => {
+    const changed = withGoal(first, HALF, [0, 6], '2026-12-10');
+    expect(changed.past).toEqual([{ to: '2026-12-09', rest: [5], paused: false }]);
+    for (const day of ['2026-01-01', '2026-11-30', '2026-12-09']) expect(heldOn(changed, day)).toMatchObject({ rest: [5], paused: false });
+    for (const day of ['2026-12-10', '2027-06-01']) expect(heldOn(changed, day)).toEqual({ rest: [0, 6], paused: false });
+  });
+  it('changed twice in a day, only the last holds: what was tried in between held for no day', () => {
+    const tried = withGoal(withGoal(first, HALF, [0], '2026-12-10'), HALF, [1, 2], '2026-12-10');
+    expect(tried.past).toEqual([{ to: '2026-12-09', rest: [5], paused: false }]);
+    expect(tried.rest).toEqual([1, 2]);
+  });
+  it('the order of the days isn’t a change', () => {
+    const two = withGoal(null, HALF, [5, 6], '2026-11-30');
+    expect(withGoal(two, HALF, [6, 5], '2026-12-10').past).toEqual([]);
+  });
+  it('A to B to A in one day: every day, before it and after, still has A, and no entry says otherwise', () => {
+    const there = withGoal(withGoal(first, HALF, [0], '2026-12-10'), HALF, [5], '2026-12-10');
+    expect(there.past.every((h) => h.rest.join() === '5' && !h.paused)).toBe(true);
+    for (const day of ['2026-11-30', '2026-12-09', '2026-12-10', '2026-12-11']) expect(heldOn(there, day)).toEqual({ ...(day <= '2026-12-09' ? { to: '2026-12-09' } : {}), rest: [5], paused: false });
+    // The same on a day that already had a change the week before.
+    const later = withGoal(withGoal(withGoal(first, HALF, [0], '2026-12-03'), HALF, [1], '2026-12-10'), HALF, [0], '2026-12-10');
+    expect(later.past).toEqual([{ to: '2026-12-02', rest: [5], paused: false }, { to: '2026-12-09', rest: [0], paused: false }]);
+  });
+  it('taken away and set again, it goes on from what was kept: the days off, the break, the past', () => {
+    const kept: MemorizingPrefs = { ...KEPT, hidden: false };
+    const gone = withoutGoal(kept);
+    expect(gone).toEqual({ ...kept, goal: null });
+    expect(withGoal(gone, HALF, [5], '2026-12-20')).toEqual(kept);
+    // Other days off as it is set again: the days without a goal keep the ones that held.
+    expect(withGoal({ ...gone, pausedOn: null }, HALF, [1], '2026-12-20').past).toEqual([...KEPT.past, { to: '2026-12-19', rest: [5], paused: false }]);
+  });
+  it('hidden, taken away and set again, it shows on Home: a goal nobody can see is no goal set', () => {
+    expect(withGoal(withoutGoal(KEPT), HALF, [5], '2026-12-20').hidden).toBe(false);
+    expect(withGoal(KEPT, HALF, [5], '2026-12-20').hidden).toBe(true);
+  });
+  it('changed and put back, the same days off are one entry that grows', () => {
+    const there = withGoal(withGoal(first, HALF, [0], '2026-12-10'), HALF, [5], '2026-12-10');
+    expect(withGoal(there, HALF, [1], '2026-12-20').past).toEqual([{ to: '2026-12-19', rest: [5], paused: false }]);
+  });
+  it('on a break, days off since changed leave the days before a break', () => {
+    const paused: MemorizingPrefs = { ...first, pausedOn: '2026-12-01', past: [{ to: '2026-11-30', rest: [5], paused: false }] };
+    const changed = withGoal(paused, HALF, [], '2026-12-10');
+    expect(changed.past).toEqual([{ to: '2026-11-30', rest: [5], paused: false }, { to: '2026-12-09', rest: [5], paused: true }]);
+    expect(heldOn(changed, '2026-11-30').paused).toBe(false);
+    expect(heldOn(changed, '2026-12-05')).toMatchObject({ rest: [5], paused: true });
+    expect(heldOn(changed, '2026-12-10')).toEqual({ rest: [], paused: true });
+  });
+  it('at the sixty-first the oldest goes, and its days are read with the oldest left', () => {
+    let prefs = first;
+    let day = '2026-12-01';
+    for (let i = 0; i < 61; i++) {
+      prefs = withGoal(prefs, HALF, [(i % 7) as Weekday], day);
+      day = nextIsoDay(day);
+      if (i % 7 === 6) day = nextIsoDay(day);
+    }
+    expect(prefs.past).toHaveLength(PAST_MAX);
+    expect(prefs.past[0].rest).not.toEqual([5]);
+    expect(heldOn(prefs, '2026-11-30').rest).toEqual(prefs.past[0].rest);
+    expect(readMemorizing(prefs)).toEqual(prefs);
+  });
+});

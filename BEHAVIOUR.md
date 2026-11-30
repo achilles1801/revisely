@@ -2584,6 +2584,21 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     again changes nothing.
   - Until then Edit opened Memorized pages at the entry: Save stayed there, a page added went to today's entry or to none
     ("Before"), and the entry itself took only what was unmarked.
+- **MEM-17.** (Revisely Dev) A memorizing goal is what puts memorizing in the app (Majd, Nov 30 2026: "i thought a goal would be a
+  pre req to memorizing"); there is none until it's set, and without one Home is exactly as it was. It is an amount each day (3
+  ayahs, half a page, 1 page or 2 pages) and the days it's for; the last day can't be taken off, and a day missed is never added
+  to the next. (A goal in minutes can be kept; the sheet offers one once a session is timed for memorizing.)
+  - The way in is "Set a memorizing goal" at the top of Memorization's page, there while there is no goal. Activity's Memorization
+    row is always there for it; with nothing memorized, "Set a memorizing goal" is the row's own words.
+  - It is offered once, quietly: a line under today's Memorized entry the first time there is one, with the same link. It is
+    shown that one time for an account on a phone, whatever became of it.
+  - With a goal, ⋯ is in the page's header, in the range's place: Goal, with the goal in words ("Half a page a day, not
+    Fridays"), and Remove goal, which takes it away at once, with Undo. Without one everything is as before there was one, and the days
+    off and what held before are kept for a goal set again, which shows on Home.
+  - Changing the days off changes the days from today on: the days before keep theirs. It is kept at once on the phone, offline
+    too, by a change of its own.
+  - A beginner's Home (BEGIN-2) and an account with all 604 pages memorized aren't offered a goal, and one set before is out of
+    sight until that changes.
 
 ## Help
 
