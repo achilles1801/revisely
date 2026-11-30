@@ -142,13 +142,13 @@ describe('[ACT-35] one Activity tab', () => {
     expect(screen.getByTestId('insights-rows-later')).toHaveTextContent('The other sections show here once they have something to say.');
   });
 
-  it('Weak spots has a row once a page is rated weak, with how many and where first', async () => {
+  it('Weak spots has a row once a page is rated weak, with how many, on one line (ACT-45: where is its page’s)', async () => {
     mockPages = memorized(2);
     render(<ActivityBlocksViews {...props()} />);
     const weak = await screen.findByTestId('insights-row-weak');
     expect(within(weak).getByText('Weak spots')).toBeTruthy();
     expect(screen.getByTestId('insights-row-weak-figure')).toHaveTextContent(/^\d+\s*pages$/);
-    expect(screen.getByTestId('insights-row-weak-line')).toHaveTextContent(/ first$/);
+    expect(screen.queryByTestId('insights-row-weak-line')).toBeNull();
   });
 
   it('without Smart Tracking, Weak spots has no row (it has no ratings), and no invite either', async () => {
@@ -172,7 +172,7 @@ describe('[ACT-35] one Activity tab', () => {
     expect(screen.queryByText("Which juz you've revised lately")).toBeNull();
   });
 
-  it('the day in C2’s form: its ring and “N of M revised”, the other kinds in one grey line with the calendar’s marks', async () => {
+  it('[ACT-45] the day’s card: its ring and “N of M revised”, where, then the time and the other kinds in one quiet line with the calendar’s marks', async () => {
     const service = jest.requireMock('../../../services/firestoreService') as { getActivityItemsBetween: jest.Mock };
     service.getActivityItemsBetween.mockResolvedValue({
       revisions: [{ id: TODAY, day: TODAY, countsFor: TODAY, pages: [582, 583, 584], skipped: [], assigned: [582, 583, 584, 585], minutes: 12, occurredAt: null }],
@@ -182,8 +182,10 @@ describe('[ACT-35] one Activity tab', () => {
     try {
       render(<ActivityBlocksViews {...props()} />);
       expect(await screen.findByTestId('preview-ring-figure')).toHaveTextContent('3 of 4 revised');
-      expect(screen.getByTestId('preview-extra-memorized')).toHaveTextContent('1 page memorized');
-      expect(screen.getByTestId('preview-extra-read')).toHaveTextContent('22 min read');
+      expect(screen.getByTestId('preview-place')).toHaveTextContent(/^An.Naba to An.Nazi.at$/);
+      expect(screen.getByTestId('preview-time-text')).toHaveTextContent('12 min');
+      expect(screen.getByTestId('preview-extra-memorized-text')).toHaveTextContent('1 page memorized');
+      expect(screen.getByTestId('preview-extra-read-text')).toHaveTextContent('22 min read');
       // No chip backgrounds: plain lines, and no note or Add a note.
       expect(screen.queryByTestId('preview-add-note')).toBeNull();
       expect(screen.getByTestId('calendar-week-line')).toHaveTextContent('1 of 5 days revised · 22 min read');

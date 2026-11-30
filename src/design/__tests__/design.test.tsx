@@ -240,6 +240,11 @@ describe('v2 palette (white and black grounds, no accent tint)', () => {
           expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
         }
       }
+      // The Activity page's panel (ACT-45): its text, the accent's numbers in it and a filled day's number; its rings, its filled
+      // days and its marks stand out from it (3:1), in both modes (the fills under the number are their own pair, below).
+      for (const ink of [p.text, p.secondary, p.accentText, p.doneText]) expect(contrast(ink, p.panel)).toBeGreaterThanOrEqual(4.5);
+      for (const mark of [p.done, p.doneText, p.primary]) expect(contrast(mark, p.panel)).toBeGreaterThanOrEqual(3);
+      expect(contrast(p.panel, p.bg)).toBeGreaterThan(1.05);
       // The accent's tint marks a picked or running thing (a time, a drop slot,
       // the timer chip); its labels are ink or grey.
       for (const ink of [p.text, p.secondary, p.subtleText]) {

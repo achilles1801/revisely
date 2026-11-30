@@ -41,23 +41,12 @@ export const ramadan = {
   row: {
     title: 'Ramadan',
     eid: 'Eid Mubarak',
-    before: 'Build your Qur’an habit before it begins',
     /** After the days to go: "75 days". */
     daysTo_one: 'day',
     daysTo_other: 'days',
-    everyDay: 'Day {{day}} · every day so far',
-    day: 'Day {{day}} of Ramadan',
-    lastTen: 'Day {{day}} · the last ten nights',
     /** After the days revised: "12 of 12 days". */
     ofDays_one: 'of {{count}} day',
     ofDays_other: 'of {{count}} days',
-    eidLine: 'Your Ramadan: {{done}} of {{length}} days',
-    eidLineKhatmah: 'Your Ramadan: {{done}} of {{length}} days · a khatmah',
-    /** The grey line in fewer words, where it doesn't fit its one line (ACT-37). */
-    beforeShort: 'Build your Qur’an habit',
-    beforeShortest: 'Build your habit',
-    dayShort: 'Day {{day}}',
-    eidShort: '{{done}} of {{length}} days',
     opens: 'Opens Ramadan',
   },
   /** The Ramadan row's own page (THEME-6). */

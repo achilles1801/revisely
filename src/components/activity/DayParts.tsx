@@ -22,9 +22,9 @@ import { formatNumber, t } from '../../i18n';
  * `absoluteFill` it fills the ring's box and its glyph sits at the box's top start, cut by the ring (Majd's Calendar
  * day card, Nov 26 2026). `ringChildrenCentred` (jest/rings.ts) checks every ring and disc for it.
  */
-export function ProgressRing({ fraction, done, size = 40 }: { fraction: number; done: boolean; size?: number }) {
+export function ProgressRing({ fraction, done, size = 40, stroke = 3, color }: { fraction: number; done: boolean; size?: number; stroke?: number; color?: string }) {
   const { palette } = useTheme();
-  const stroke = 3;
+  const ink = color ?? palette.primary;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const f = Math.max(0, Math.min(1, fraction));
@@ -40,7 +40,7 @@ export function ProgressRing({ fraction, done, size = 40 }: { fraction: number; 
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={palette.primary}
+          stroke={ink}
           strokeWidth={stroke}
           fill="none"
           strokeDasharray={`${c * f} ${c}`}
@@ -48,7 +48,7 @@ export function ProgressRing({ fraction, done, size = 40 }: { fraction: number; 
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
-      {done ? <Ionicons name="checkmark" size={Math.round(size * 0.45)} color={palette.primary} testID="progress-ring-check" /> : null}
+      {done ? <Ionicons name="checkmark" size={Math.round(size * 0.45)} color={ink} testID="progress-ring-check" /> : null}
     </View>
   );
 }

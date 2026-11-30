@@ -529,23 +529,6 @@ export const activity = {
     othersLater: 'The other sections show here once they have something to say.',
     /** VoiceOver, on a row: "Opens Coverage". */
     opensSection: 'Opens {{section}}',
-    /** Weak spots' row: "Al-Hashr, last page first". */
-    weakFirst: '{{label}} first',
-    /** Coverage's row, one line (ACT-37): "Juz 4 untouched the longest, 41 days"; a juz never revised in the days on record. */
-    untouched_one: 'Juz {{juz}} untouched the longest, {{count}} day',
-    untouched_other: 'Juz {{juz}} untouched the longest, {{count}} days',
-    untouchedNever: 'Juz {{juz}} not revised yet',
-    untouchedNeverShort: 'Juz {{juz}}, never',
-    /** A row's line in fewer words, where the whole of it doesn't fit its one line (ACT-37). */
-    untouchedShort_one: 'Juz {{juz}} untouched {{count}} day',
-    untouchedShort_other: 'Juz {{juz}} untouched {{count}} days',
-    ofPages_one: '{{n}} of {{count}} page',
-    ofPages_other: '{{n}} of {{count}} pages',
-    paceDown: 'Down from {{pace}}',
-    paceUp: 'Up from {{pace}}',
-    paceSame: 'The same as before',
-    paceSameShort: 'The same',
-    paceRevising: 'Revising',
     /** After Coverage's figure at All time: "3.1 cycles". */
     cycles_one: 'cycle',
     cycles_other: 'cycles',
@@ -554,8 +537,6 @@ export const activity = {
     ofDays_other: 'of {{count}} days',
     /** Two of something as a row's figure. Arabic has a word for it (the digit and the word say two twice). */
     two: { days: '2', weeks: '2', months: '2', years: '2', pages: '2' },
-    /** Pace's grey line with nothing before to compare with: "Revising, last 30 days". */
-    paceSpan: 'Revising, {{span}}',
     /** Gaps' row: "Today" "revised", or since the last revision "6" "days away", "3" "weeks away". */
     revisedToday: 'revised',
     daysAway_one: 'day away',
@@ -568,6 +549,11 @@ export const activity = {
     yearsAway_other: 'years away',
     /** The week at the top (Majd's T1): its title, "Month ›" and its grey line. */
     thisWeek: 'This week',
+    /** An earlier week's name: "22–28 November", "29 November – 5 December". */
+    weekIn: '{{from}}–{{to}}',
+    weekOver: '{{from}} – {{to}}',
+    /** VoiceOver, on Today beside Month: what it does. */
+    backToThisWeek: 'Shows this week, with today',
     month: 'Month',
     openMonth: 'Open the month',
     /** The month page's title. */
