@@ -28,6 +28,7 @@ export function GoalSheet({
   rest,
   onSave,
   onHidden,
+  takes,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -36,6 +37,8 @@ export function GoalSheet({
   rest: readonly Weekday[];
   onSave: (goal: MemorizingGoal, rest: Weekday[]) => void;
   onHidden?: () => void;
+  /** What a goal usually takes, in words (HOME-13, Revisely Dev); null when it isn't known. */
+  takes?: (goal: MemorizingGoal) => string | null;
 }) {
   const { palette } = useTheme();
   const haptics = useHaptics();
@@ -59,6 +62,7 @@ export function GoalSheet({
   }, [visible]);
 
   const chosen = kind === 'amount' ? amount : time;
+  const said = takes?.(chosen) ?? null;
   const options = kind === 'amount' ? AMOUNTS : TIMES;
   const letters = weekdayLetters();
   const chip = (o: MemorizingGoal) => {
@@ -126,6 +130,11 @@ export function GoalSheet({
             </View>
           ))}
         </View>
+        {said ? (
+          <ChromeText style={[typeV2.meta, styles.takes, { color: palette.secondary }]} testID="goal-takes">
+            {said}
+          </ChromeText>
+        ) : null}
         <ChromeText style={[typeV2.name, styles.label, { color: palette.text }]}>{t('activity.memorizing.goal.on')}</ChromeText>
         <View style={styles.days}>
           {WEEK.map((d) => {
@@ -169,6 +178,7 @@ const styles = StyleSheet.create({
   days: { flexDirection: 'row' },
   day: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   circle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  takes: { marginTop: 8 },
   never: { marginTop: 8 },
   save: { paddingHorizontal: layoutV2.gutter, paddingTop: 12 },
 });

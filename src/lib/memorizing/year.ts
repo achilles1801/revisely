@@ -9,6 +9,8 @@ export interface YearItem {
   day: string;
   pages: number[];
   verses?: number[];
+  /** How long it took, when it was kept (ACT-49). */
+  minutes?: number;
 }
 
 const KINDS = new Set<string>(['memorization.mark', 'memorization.delete', 'memorization.edit', 'memorization.unmark']);
@@ -24,7 +26,7 @@ export function itemsWith(items: readonly YearItem[], entries: readonly OutboxEn
     for (const day of days) {
       if (!touchesDay(op, day)) continue;
       const { memorized } = overlayDayItems({ revisions: [], memorized: out.filter((i) => i.day === day), reads: [], doneAhead: [] }, [entry], day, uid);
-      out = [...out.filter((i) => i.day !== day), ...memorized.map(({ id, day: on, pages, verses }) => ({ id, day: on, pages, ...(verses ? { verses } : {}) }))];
+      out = [...out.filter((i) => i.day !== day), ...memorized.map(({ id, day: on, pages, verses, minutes }) => ({ id, day: on, pages, ...(verses ? { verses } : {}), ...(minutes ? { minutes } : {}) }))];
     }
   }
   return out;

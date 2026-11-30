@@ -1,0 +1,77 @@
+// How long things take (BEHAVIOUR.md ACT-49, Revisely Dev; lib/howLong/words).
+export const howLong = {
+  /** The figures: "2" "min" over "to revise a page". From an hour: "1 h 20". */
+  min: 'min',
+  hours: '{{hours}} h',
+  hoursMinutes: '{{hours}} h {{minutes}}',
+  toRevise: 'to revise a page',
+  toRead: 'to read a page',
+  toMemorize: 'to memorize a page',
+  /** "to memorize half a page", the goal's amount. */
+  toMemorizeGoal: 'to memorize {{amount}}',
+  /** For VoiceOver: "About 2 minutes to revise a page". */
+  spoken: 'About {{time}} {{what}}',
+  /** A time in a sentence: "40 minutes", "1 hour", "1 hour 20 minutes". */
+  minutes_one: '{{count}} minute',
+  minutes_other: '{{count}} minutes',
+  hour_one: '{{count}} hour',
+  hour_other: '{{count}} hours',
+  both: '{{hours}} {{minutes}}',
+  /** Under the rings. */
+  reviseDay: 'About {{time}} on a day you revise.',
+  readDay: 'About {{time}} on a day you read.',
+  memorizeDay: 'About {{time}} on a day you memorize.',
+  /** In their middle: "85" over "of 91 days". */
+  ofDays_one: 'of {{count}} day',
+  ofDays_other: 'of {{count}} days',
+  /** One of them, touched: "34 minutes revising" under its date. */
+  reviseOn: '{{time}} revising',
+  readOn: '{{time}} reading',
+  memorizeOn: '{{time}} memorizing',
+  byHand: 'Logged by hand, with no minutes',
+  nothingOn: 'Nothing that day',
+  /** Before there is enough to say how long a page takes. */
+  soonRevise_one: 'How long a page takes you shows after {{count}} day of revising. {{done}} so far.',
+  soonRevise_other: 'How long a page takes you shows after {{count}} days of revising. {{done}} so far.',
+  noMinutes: 'Nothing here has minutes yet. Pages logged by hand have none.',
+  none: 'How long things take you shows here once you have revised.',
+  /** Under the hour. */
+  today_one: 'Today’s {{count}} page takes about {{time}}.',
+  today_other: 'Today’s {{count}} pages take about {{time}}.',
+  todayLeft: '{{all}} About {{time}} left.',
+  todayDone_one: '{{all}} It’s done.',
+  todayDone_other: '{{all}} They’re done.',
+  todayNothing: 'Nothing to revise today.',
+  todayGoal: 'Today’s goal takes about {{time}}.',
+  aSitting: 'You usually read for about {{time}}.',
+  aPage: 'A page takes about {{time}}.',
+  /** In the hour's middle, under the time: "40 min" over "today". */
+  midToday: 'today',
+  midGoal: 'your goal',
+  midSitting: 'at a time',
+  midPage: 'a page',
+  /** On Home (HOME-13): beside the juz, and beside the memorizing goal. */
+  left: 'about {{time}} left',
+  about: 'about {{time}}',
+  shortMinutes: '{{minutes}} min',
+  /** Under the goal being chosen: "Half a page takes you about 25 minutes."; for one in minutes, what it usually comes to. */
+  goalTakes_one: '{{amount}} takes you about {{time}}.',
+  goalTakes_other: '{{amount}} take you about {{time}}.',
+  timeGives: 'Usually about {{amount}}.',
+  timeLines_one: 'Usually about {{count}} line.',
+  timeLines_other: 'Usually about {{count}} lines.',
+  quarterPage: 'a quarter of a page',
+  halfPage: 'half a page',
+  threeQuarters: 'three quarters of a page',
+  pages_one: '{{n}} page',
+  pages_other: '{{n}} pages',
+  /** The clock's words: "1 hour" at its top. */
+  clockHours_one: '{{count}} hour',
+  clockHours_other: '{{count}} hours',
+  /** VoiceOver: the rings as one adjustable, a day at a time; the list's button. */
+  ringsLabel: 'Your days, {{days}}',
+  hourLabel: 'A clock: {{time}}',
+  figuresLabel: 'How long things take you',
+  ringsHint: 'Swipe up or down for each day',
+  weeks: 'Every week',
+} as const;
