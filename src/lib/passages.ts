@@ -734,15 +734,15 @@ export function fewPlaces(pages: Iterable<number>, edition: MushafEditionId = ge
 
 /**
  * The page numbers, as a quiet detail after the words where they help:
- * "p. 542", "pp. 542–561", "pp. 595–604, 1–10" (at most three runs, then "…").
+ * "p. 542", "pp. 542–561", "pp. 595–604, 1–10" (at most three runs, then "…"); in Arabic «ص ٥٤٢–٥٦١».
  */
 export function pagesNote(pages: Iterable<number>, opts: Pick<PassageOptions, 'order'> = {}): string {
   const runs = runsOf(pages, opts.order ?? 'mushaf');
   if (runs.length === 0) return '';
-  const span = (r: Run) => (r.first === r.last ? `${r.first}` : `${r.first}–${r.last}`);
+  const span = (r: Run) => (r.first === r.last ? formatNumber(r.first) : `${formatNumber(r.first)}–${formatNumber(r.last)}`);
   const one = runs.length === 1 && runs[0].first === runs[0].last;
-  const shown = runs.slice(0, 3).map(span).join(', ');
-  return `${one ? 'p.' : 'pp.'}${NBSP}${shown}${runs.length > 3 ? ', …' : ''}`;
+  const list = [...runs.slice(0, 3).map(span), ...(runs.length > 3 ? ['…'] : [])].join(t('lib.passages.listSeparator'));
+  return t(one ? 'lib.passages.pageNote' : 'lib.passages.pagesNote', { list });
 }
 
 /**

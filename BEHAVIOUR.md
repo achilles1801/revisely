@@ -1523,7 +1523,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   that block. In Revisely Dev it is ACT-34's one entry. (Majd, Nov 8 2026: Week and Month as a second row of pills was "a whole tab just to show
   weeks instead of month"; Open alone was easy to miss.) The month's four totals are one size (an SE drew "Memorized" smaller
   than the other three): each column is as wide as its own words, and they go two by two where four don't fit. One page memorized
-  is "+1 page". (The redesign audit's small fixes, Nov 29 2026.)
+  is "+1 page". (The redesign audit's small fixes, Nov 29 2026.) A week's title in Arabic says the month once, last, in
+  Arabic's digits («١ – ٧ نوفمبر»).
 - **ACT-32.** A day's Revised figure in the calendar counts only that day's plan: "3 of 5" is how many of its 5 planned
   pages were revised, and pages revised beyond the plan never take it past 5 or fill the day's ring. A day with no plan
   (pages logged by hand with no session) never says "2 of 0": it names what was revised and how much ("Al-Baqarah · 2
@@ -1649,7 +1650,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   when the gap is in it (also once its days have been read), and clears it when it isn't; it never becomes another gap
   (Nov 29 2026: 18–21 Sep picked at 3 months filled 12–14 Jun at All time). The days start at the first revision (ACT-31).
   A gap's dates within one month are in one kind of digits («١٨–٢١ سبتمبر»). Patterns under it: the weekday most missed
-  (ACT-22's words) and, against the range before, "Gaps are rarer and shorter" (or rarer, shorter, "More gaps than
+  (ACT-22's words, its "(13 of 18)" never broken) and, against the range before, "Gaps are rarer and shorter" (or rarer, shorter, "More gaps than
   before") with what it compares. Then the full revision against the plan and "When did I last revise…?", as in ACT-28.
   With no gap: "0 gaps", no tiles, every day revised or one day missed. The store app keeps ACT-28's section.
 - **ACT-39.** (Revisely Dev) Weak spots' own page (ACT-35) starts from its point, "Which pages are weak now, and are they
@@ -1682,7 +1683,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   2026: "i can't even see how my consistent is the last month or two weeks ago or what my trend is ... what about
   consistency is completing our cycles? or consistency in terms of reading a page ... i can't even click on an hour on that
   chart i need to hold it down like what bro"; "yes build all seven screens" from the Insights v2 boards). One switch,
-  Revising | Full cycles | Reading, each from the range (ACT-22). Revising: the days with a revision, out of the range's
+  Revising | Full cycles | Reading, each from the range (ACT-22), its names never cut, at any text size, in English or
+  Arabic: a pill is as wide as its name, on the lines they need (until Nov 30 2026 they were equal thirds: "Full cy…", «الدورات ال…»).
+  Revising: the days with a revision, out of the range's
   days ("85" "of 90 days"), with the trend against as many days just before as a pill ("↑ from 76": green when up, ink
   when down, never red; none when the same; Insights' pages' hero, InsightPageParts), none over All time, when the first revision (ACT-31) falls inside the two spans or when the items don't reach back;
   under it how many days most weeks (the middle half of the whole weeks: "6 or 7 days most weeks") and what the trend
@@ -2531,7 +2534,8 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   Juz 2", "Continue at Al-Hashr, 3rd page". Amounts are fine ("20 pages"). The mushaf's page numbers stay a quiet detail
   inside the reader and the session, and where the user chooses by page (Jump to's Page
   tab, From and To). Ayah numbers stay only where a verse is cited or played: a held verse, search results, Audio Options
-  and "Play from", and for now the Memorized sheet's picker, which is being rebuilt.
+  and "Play from", and for now the Memorized sheet's picker, which is being rebuilt. In Arabic the page numbers beside a name
+  («ص ٥٤٢–٥٤٤», in English "pp. 542–544") and a reading session's pages («٤٥–٤٧، ٦٠») are in Arabic's digits.
 - **NAME-2.** A place to start, a weak spot or a page chosen by number also shows how its page begins: its first words as
   printed (up to four, never part of a word), between « », in the mushaf's script, on their own line, from the chosen print.
   They show on Home's Today post (not when the page opens a surah or juz, which its name already says, nor on a part-memorized

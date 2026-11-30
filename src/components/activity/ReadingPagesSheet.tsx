@@ -56,7 +56,7 @@ export function ReadingPagesSheet({
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="e.g. 45–52, 60"
+          placeholder={t('activity.readingPages.placeholder')}
           placeholderTextColor={theme.textMuted}
           keyboardType="numbers-and-punctuation"
           autoFocus={session.pages.length === 0 && session.pagesVisited.length === 0}
