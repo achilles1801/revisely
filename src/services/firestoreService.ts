@@ -1089,6 +1089,28 @@ export async function getActivityItemsForDay(
   };
 }
 
+/** A day's memorized items alone, from the server (Home's ring, HOME-11): never Firestore's memory, empty on a cold start. */
+export async function getMemorizationItemsForDay(
+  day: string,
+  userId?: string,
+): Promise<
+  { id: string; day: string; pages: number[]; minutes: number | null; updatedAt: number | null; verses?: number[] }[]
+> {
+  const uid = userId || getCurrentUserId();
+  const snap = await getDocsFromServer(query(collection(db, 'users', uid, 'memorizations'), where('day', '==', day)));
+  return snap.docs.map((d) => {
+    const x = d.data();
+    return {
+      id: d.id,
+      day: x.day,
+      pages: x.pages ?? [],
+      minutes: x.minutes ?? null,
+      updatedAt: typeof x.updatedAt === 'number' ? x.updatedAt : null,
+      ...(Array.isArray(x.verses) ? { verses: x.verses as number[] } : {}),
+    };
+  });
+}
+
 /**
  * Pages memorized on `day` (the memorization manager, Today): merged into that day's item, so
  * saving the same pages again changes nothing (ids come from the day).

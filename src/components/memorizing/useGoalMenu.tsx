@@ -46,6 +46,7 @@ export function useGoalMenu(today: string, bottomInset: number) {
         setSaid({ text: t('activity.memorizing.goal.couldnt') });
       });
   };
+  const hide = (hidden: boolean) => prefs && put({ ...prefs, hidden });
 
   return {
     /** A goal can be set: the account has memorizing, and no goal yet. */
@@ -65,6 +66,13 @@ export function useGoalMenu(today: string, bottomInset: number) {
               icon: 'flag-outline',
               onPress: () => setSheet(true),
             },
+            ...(prefs
+              ? [
+                  prefs.hidden
+                    ? { key: 'show', label: t('activity.memorizing.goal.show'), icon: 'eye-outline' as const, onPress: () => hide(false) }
+                    : { key: 'hide', label: t('activity.memorizing.goal.hide'), subtitle: t('activity.memorizing.goal.hideDetail'), icon: 'eye-off-outline' as const, onPress: () => hide(true) },
+                ]
+              : []),
             { key: 'remove', label: t('activity.memorizing.goal.remove'), icon: 'trash-outline', destructive: true, onPress: remove },
           ]}
           testID="memorizing-menu-sheet"

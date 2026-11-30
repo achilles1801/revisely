@@ -707,6 +707,21 @@ current basic sounds". October 2026's version was removed for the voices it offe
   and a tap on the lines does too. The button is the post's (HOME-5), and "Add to today" and "Tomorrow starts at …" stay
   quiet lines under it (CARRY-1). The ring is a picture: VoiceOver reads the lines. (Before: the Today post's lines
   beside the picture, with its button under them.)
+- **HOME-11.** (Revisely Dev) With a memorizing goal (MEM-17), Home's ring has an inner ring for memorizing today (Majd, Nov 30
+  2026: "i like the inner ring idea", and of the boards "i like this design"). Without a goal, hidden from Home, for a beginner's
+  Home or with all 604 pages memorized, Home is exactly as HOME-10 has it, and nothing of memorizing is read for it.
+  - The outer ring, its lines and its button are the revision's, unchanged, and neither ring moves the other. The inner ring
+    fills with what is marked today toward the goal: ayahs, pages by their share (MEM-2), or the minutes given with them. A goal in
+    pages is reached within a line of it, since an ayah's end rarely falls on the half. On a day off with nothing marked it is
+    dots; something marked on one counts as on any day. Marked and unmarked, it moves at once, offline too.
+  - Under the revision's lines: where they left off, by its page (MEM-14), over today in words: "Half a page today", then "40% of
+    today's goal" or "1 of 3 ayahs today", "Half a page today, done", or over it "1 page today, goal half a page", with no +; on a day off,
+    "Rest day for memorizing". From the third day with nothing marked it says "Where you left off", with the page's first words
+    when that is the page's top, and nothing about the days between.
+  - Memorize ("Pick up", coming back) is an outline beside the revision's button, under it where the two don't fit, and opens
+    that page. Timeline opens Memorization's page. The rings are a picture: VoiceOver reads the lines.
+  - ⋯ on Memorization's page has Hide from Home, and Show on Home once hidden; the goal is kept.
+  - The revision streak, the widget and the reminders don't move with any of it.
 
 ## Sheets and updates
 

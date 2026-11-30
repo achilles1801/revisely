@@ -390,6 +390,9 @@ export const activity = {
       menu: 'Memorizing',
       menuTitle: 'Memorizing',
       goal: 'Goal',
+      hide: 'Hide from Home',
+      hideDetail: 'The ring goes, this page stays',
+      show: 'Show on Home',
       remove: 'Remove goal',
       removed: 'Goal removed',
       /** Once saved: "Your goal: Half a page a day, not Fridays". */
@@ -400,6 +403,7 @@ export const activity = {
       ayahs_one: '{{n}} ayah',
       ayahs_other: '{{n}} ayahs',
       halfPage: 'Half a page',
+      halfPageMid: 'half a page',
       halfShort: '½ page',
       pages_one: '{{n}} page',
       pages_other: '{{n}} pages',
