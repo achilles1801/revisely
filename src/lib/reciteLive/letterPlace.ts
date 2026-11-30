@@ -236,6 +236,20 @@ export function letterSides(word: string, at: number, slip: LetterSlip | null): 
 const SOUND_LETTER: Record<string, string> = { '\u06BA': '\u0646', '\u0672': '\u0627', '\u06E5': '\u0648', '\u06E6': '\u064A' };
 const DOTTED_CIRCLE = '\u25CC';
 
+/**
+ * The letter a slip names as the word writes it (its shadda too, when the slip has one), or null: what the checker names is a
+ * sound, and a word can have one it doesn't write (the ya a noon becomes before the next word's ya, the hamza of the opening
+ * letters' names), or writes two ways (a hamza on two seats). Only a letter the word has is ever shown as what it should be.
+ */
+export function writtenAs(word: string, sound: string): string | null {
+  const [letter] = [...sound].map((c) => SOUND_LETTER[c] ?? c);
+  if (!letter) return null;
+  const doubled = sound.includes(SHADDA);
+  const same = letterClusters(word).filter((c) => base(c) === base(letter) && (!doubled || c.includes(SHADDA)));
+  const written = [...new Set(same.map((c) => (bareHamza(c) ? HAMZA : c[0])))];
+  return written.length === 1 ? shaped(written[0] + (doubled ? SHADDA : '')) : null;
+}
+
 /** What a slip names with no letter to put it on: a sign on a dotted circle, a letter by itself. */
 export function signAlone(text: string): string | null {
   const known = [...text].map((c) => SOUND_LETTER[c] ?? c).join('');

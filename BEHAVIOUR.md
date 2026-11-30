@@ -1209,10 +1209,12 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   out, and no ink of the lines above or below. Under it, two boxes: "Heard", on the mark's colour, and "Should be", on grey.
   - A wrong haraka, letter or shadda: the one letter it is on with its own signs, as heard and as it should be, in the
     page's own spelling, and the sign by name ("Kasra" and "Fatha", "No shadda" and "Shadda"). The letter is found on the
-    phone; where it isn't the only one it could be, the sign is shown alone on a dotted circle, or the letter alone. Never
-    a wrong letter, and never the same on both sides, and never what was heard written as a word: that is its sounds, whose
-    joins the page doesn't write, so a join read right would look like the mistake. A vowel heard as dropped (a letter's mark from the checker) is titled
-    "Wrong haraka" on the card, over "No fatha"; its kind, its count and its name elsewhere don't change.
+    phone; where it isn't the only one it could be, the sign is shown alone on a dotted circle (a shadda too), or the letter
+    alone, as the word writes it. Never a wrong letter, never one the word doesn't have (a doubling two words make by
+    joining is the sign alone; a letter the word doesn't write is "Not known which"), never the same on both sides, and
+    never what was heard written as a word: that is its sounds, whose joins the page doesn't write, so a join read right
+    would look like the mistake. A vowel heard as dropped (a letter's mark from the checker) is titled "Wrong haraka" on
+    the card, over "No fatha"; its kind, its count and its name elsewhere don't change.
   - A wrong word or one out of order: both words. One heard only by its sounds says "By its sound".
   - Nothing heard to show: one box says so ("Left out", "Another word", "Not known which", and before or after its word
     "Something else said"). A madd note: the counts heard and set; another note, its line.

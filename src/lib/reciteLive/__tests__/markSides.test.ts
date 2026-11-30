@@ -73,12 +73,43 @@ describe('[RECITE-37] a wrong haraka, letter or shadda', () => {
 
   it('whose letter isn’t found is the sign alone, or the letter alone, never a letter guessed', () => {
     expect(said(cardBody(words, mark({ slip: { expected: text(0x64e), heard: text(0x650) } })))).toMatchObject({ heard: ['Heard', 'Kasra', '25cc 650'], should: ['Should be', 'Fatha', '25cc 64e'] });
-    expect(said(cardBody(words, mark({ kind: 'letter', slip: { expected: text(0x62b), heard: text(0x62a) } })))).toMatchObject({ heard: ['Heard', null, '62a'], should: ['Should be', null, '62b'] });
-    expect(said(cardBody(words, mark({ detail: 'shadda', slip: { expected: text(0x64a, 0x651), heard: text(0x64a) } })))).toMatchObject({ heard: ['Heard', 'No shadda', '64a'], should: ['Should be', 'Shadda', '64a 651'] });
+    expect(said(cardBody(words, mark({ kind: 'letter', slip: { expected: text(0x646), heard: text(0x645) } })))).toMatchObject({ heard: ['Heard', null, '645 200d'], should: ['Should be', null, '646'] });
     // An older checker's slip of two signs at once (the E2E take's).
     expect(said(cardBody(words, mark({ slip: { expected: text(0x64d), heard: text(0x64c, 0x651) } })))).toMatchObject({ heard: ['Heard', 'Dammatan and shadda', '25cc 64c 651'], should: ['Should be', 'Kasratan', '25cc 64d'] });
     expect(said(cardBody(words, mark({ slip: { expected: text(0x651), heard: '' } })))).toMatchObject({ heard: ['Heard', 'No shadda', null], should: ['Should be', 'Shadda', '25cc 651'] });
     expect(said(cardBody(words, mark({ slip: { expected: '', heard: text(0x651) } })))).toMatchObject({ heard: ['Heard', 'Shadda', '25cc 651'], should: ['Should be', 'Nothing', null] });
+  });
+
+  it('a letter the word doesn’t have is never shown: a doubling two words make by joining is its sign alone', () => {
+    const from = wordOf(27, 23, text(0x645, 0x650, 0x646));
+    const joined = mark({ w: from, ayah: [27, 23], detail: 'shadda', slip: { expected: text(0x64a, 0x651), heard: text(0x64a) } });
+    expect(said(cardBody(words, joined))).toMatchObject({ heard: ['Heard', 'No shadda', '25cc'], should: ['Should be', 'Shadda', '25cc 651'] });
+    const said1 = (slip: Mark['slip'], m: Partial<Mark> = {}) => said(cardBody(words, mark({ kind: 'letter', w: from, ayah: [27, 23], slip, ...m })));
+    const unknown = { one: ['Heard', 'Not known which', null] };
+    expect(said1({ expected: text(0x64a), heard: text(0x646) })).toMatchObject(unknown);
+    // Its own letter, but not doubled on the page; and the hamza of the opening letters' names.
+    expect(said1({ expected: text(0x646, 0x651), heard: text(0x645, 0x651) })).toMatchObject(unknown);
+    expect(said1({ expected: text(0x621), heard: text(0x639) }, { w: words.verseFirstWord(2, 1), ayah: [2, 1] })).toMatchObject(unknown);
+    // Written as the word writes it: a ta marbuta, not a ta.
+    const gift = wordOf(27, 35, text(0x647, 0x64e, 0x62f));
+    expect(said1({ expected: text(0x62a), heard: text(0x637) }, { w: gift, ayah: [27, 35] })).toMatchObject({ should: ['Should be', null, '629'] });
+  });
+
+  it('so it is on every slip the checker can say, found or not', () => {
+    const slips = (require('../__fixtures__/slips.json') as { slips: [number, number, number, string, string, string, string, number | null][] }).slips;
+    const one = (c: string) => ({ [text(0x625)]: text(0x623), [text(0x624)]: text(0x623), [text(0x626)]: text(0x623), [text(0x621)]: text(0x623), [text(0x654)]: text(0x623), [text(0x622)]: text(0x623) })[c] ?? c;
+    let shown = 0;
+    for (const [s, a, w, kind, expected, heard, spelled] of slips) {
+      for (const h of [spelled, undefined]) {
+        const at = words.verseFirstWord(s, a) + w;
+        const b = cardBody(words, mark({ w: at, ayah: [s, a], kind: kind === 'haraka' ? 'harakat' : 'letter', slip: kind === 'dropped' ? undefined : { expected, heard }, heard: h, heardExact: false }));
+        const letter = b.kind === 'pair' && b.should.arabic ? [...b.should.arabic][0] : text(0x25cc);
+        if (letter === text(0x25cc)) continue;
+        shown++;
+        expect([s, a, w, letter, [...words.uthmani(at)].map(one).includes(one(letter))]).toEqual([s, a, w, letter, true]);
+      }
+    }
+    expect(shown).toBeGreaterThan(slips.length / 2);
   });
 
   it('a checker that says nothing but that it is wrong: that it isn’t known, never its sounds written as a word', () => {

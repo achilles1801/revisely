@@ -6,7 +6,7 @@ import type { QuranWords } from '../recite/quranWords';
 import { drawnArabic } from '../recite/drawn';
 import { isCorrected, isUnclear, type Mark } from './contract';
 import { correctedNote, markTitle, signNames, tajweedLines, unclearNote } from './describe';
-import { letterSides, signAlone, slipLetter } from './letterPlace';
+import { letterSides, signAlone, slipLetter, writtenAs } from './letterPlace';
 import { onNextWord } from './markPlace';
 import { t } from '../../i18n';
 
@@ -43,6 +43,7 @@ function wordPair(words: QuranWords, mark: Mark, heard: string, note: string | n
 }
 
 const SHADDA = '\u0651';
+const DOTTED_CIRCLE = '\u25CC';
 
 /** A wrong haraka, letter or shadda: the one letter it is on, as heard and as it should be, or what is known of it. */
 function letterBody(words: QuranWords, mark: Mark, note: string | null): CardBody {
@@ -59,13 +60,18 @@ function letterBody(words: QuranWords, mark: Mark, note: string | null): CardBod
     return { kind: 'pair', heard: heardSide(heard, sides.heard.letter), should: shouldSide(should, sides.should.letter), note };
   }
   if (slip) {
-    const should = shadda ? signNames(SHADDA) : signNames(slip.expected);
-    const heard = shadda && should ? noSign(should) : slip.heard === '' && should ? noSign(should) : signNames(slip.heard);
+    // A shadda with no letter to put it on is the sign alone, as a haraka is: which letter it was isn't known.
+    if (shadda) return { kind: 'pair', heard: heardSide(noSign(signNames(SHADDA) ?? ''), DOTTED_CIRCLE), should: shouldSide(signNames(SHADDA), signAlone(SHADDA)), note };
+    const should = signNames(slip.expected);
+    // Never a letter the word doesn't have: then only that something was heard otherwise.
+    const letter = should ? signAlone(slip.expected) : writtenAs(word, slip.expected);
+    if (slip.expected && letter == null) return one(heardSide(t('reciteLive.card.notKnown')), note);
+    const heard = slip.heard === '' && should ? noSign(should) : signNames(slip.heard);
     const none = t('reciteLive.card.nothing');
     return {
       kind: 'pair',
       heard: heardSide(heard ?? (slip.heard ? null : none), signAlone(slip.heard)),
-      should: shouldSide(should ?? (slip.expected ? null : none), signAlone(slip.expected)),
+      should: shouldSide(should ?? (slip.expected ? null : none), letter),
       note,
     };
   }
