@@ -8,6 +8,7 @@ import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
 import { spacing } from '../../theme/spacing';
 import { getReadPalette } from '../../theme/readPalette';
 import { ReciteBar } from '../../components/reciteLive/ReciteBar';
+import { ReciteBar as TodayBar } from './TodayReciteBar';
 import { BarNotePopup } from '../../components/reciteLive/BarNotePopup';
 import { ReciteMic } from '../../components/reciteLive/ReciteMic';
 import { AccuracyChart } from '../../components/reciteMemory/AccuracyChart';
@@ -22,7 +23,7 @@ const WRONG = { w: 4, text: 'وَعَزَّرْتُمُوهُمْ', tone: 'wrong
 const DAY = 86_400_000;
 
 function Bars({ dir, today, width }: { dir: 'shown' | 'hidden'; today?: boolean; width?: number }) {
-  const ReciteBar_ = ReciteBar;
+  const ReciteBar_ = today ? (TodayBar as unknown as typeof ReciteBar) : ReciteBar;
   const { palette, isDark } = useTheme();
   const read = getReadPalette(isDark);
   const surface = { background: read.control, border: read.divider };
@@ -170,7 +171,9 @@ function Player() {
 
 const PAGES: [string, React.ReactNode][] = [
   ['moving', <Moving key="mv" />],
+  ['today hidden', <Bars key="th" dir="hidden" today />],
   ['bars hidden', <Bars key="h" dir="hidden" />],
+  ['today shown', <Bars key="ts" dir="shown" today />],
   ['bars shown', <Bars key="s" dir="shown" />],
 ];
 
