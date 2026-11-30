@@ -2,7 +2,7 @@
 import React from 'react';
 import { I18nManager, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { BAR_WORDS, BarWords, forgetBarWidthsForTests, MEASURE_WAIT_MS } from '../BarWords';
+import { BAR_WORDS_SIZE, BarWords, forgetBarWidthsForTests, MEASURE_WAIT_MS } from '../BarWords';
 import { BarWord } from '../../../lib/reciteLive/view';
 import { paletteV2 } from '../../../theme/v2';
 import { clippedArabic } from '../../../../jest/arabicLines';
@@ -80,7 +80,7 @@ describe('what is drawn', () => {
     frame();
     expect(drawn()).toEqual([WIDEST]);
     expect(size()).toBe(16.5);
-    expect((W[WIDEST] * size()) / (BAR_WORDS.fontSize as number)).toBeLessThanOrEqual(69);
+    expect((W[WIDEST] * size()) / BAR_WORDS_SIZE).toBeLessThanOrEqual(69);
     expect(clippedArabic(screen.UNSAFE_root)).toEqual([]);
   });
 

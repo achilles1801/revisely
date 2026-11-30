@@ -23,7 +23,7 @@ export function FirstWords({
   if (!words) return null;
   return (
     <Text
-      style={[arabicFullV2(size), styles.words, { color: palette.secondary }, style]}
+      style={[arabicFullV2(size, 1.3), styles.words, { color: palette.secondary }, style]}
       numberOfLines={1}
       maxFontSizeMultiplier={1.3}
       accessibilityElementsHidden

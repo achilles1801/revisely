@@ -2669,6 +2669,13 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   before a ba, or at a surah's end, before the next one's basmala: 339 words) stays, as the page has it, and so does the meem on
   a noon. It's only how they are drawn: the text itself, what is compared and what Copy and Share give don't change. (Majd, Nov
   30 2026: "Take away the small meem that isn't on your page: Build it".)
+- **WORD-3.** Nothing of the Arabic the app writes is cut or lost, at any text size: a Text draws only inside its own box, so
+  its lines hold the highest haraka and the lowest tail (and a pause mark has its room, HOME-7), and its last line always
+  fits. From Android 14 a larger text size makes small text grow more than large, so a line grows less than its letters:
+  there the phone is asked how large it draws each size, and the line is the one that comes out right; at the normal size, on
+  iOS and until Android 13 nothing differs. (Until Nov 30 2026, on an iPhone at a text size of its own, a long ayah could come
+  out a pixel too short for its last line, whose words were then drawn over the line before or not at all; and on Android 14
+  and later, from one notch above the normal size, the tops of the harakat on an ayah's first line were cut.)
 
 ## Language and layout
 

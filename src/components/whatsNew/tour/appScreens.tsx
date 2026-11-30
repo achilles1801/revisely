@@ -159,7 +159,7 @@ export function HomeAyah() {
         <View style={[styles.diamond, { backgroundColor: gold }]} />
         <View style={[styles.rule, { backgroundColor: gold }]} />
       </View>
-      <T style={[arabicV2(21), styles.centerText, { color: palette.text, opacity: 0.85 }]}>
+      <T style={[arabicV2(21, 1), styles.centerText, { color: palette.text, opacity: 0.85 }]}>
         وَلَقَدْ يَسَّرْنَا ٱلْقُرْءَانَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ
       </T>
       <T style={[styles.meta, styles.centerText, { color: palette.secondary, marginTop: 4 }]}>
@@ -237,7 +237,7 @@ export function HomeSketch({
       {clean ? <View style={at(32, 556, 338)}>{foot ?? <HomeAyah />}</View> : null}
       <View style={[at(0, 62, 402, 44), styles.homeTop]}>
         <View style={styles.salam}>
-          <T style={[arabicV2(22), { color: palette.text }]}>السلام عليكم</T>
+          <T style={[arabicV2(22, 1), { color: palette.text }]}>السلام عليكم</T>
           {greetingEnd ?? (clean && decor ? <Crescent size={17} tokens={ramadanV2(isDark, palette.accent)} /> : null)}
         </View>
         <View style={at(358, 9)}>

@@ -28,7 +28,7 @@ const UNDO_ROOM = 123;
 const NOTE_TIGHT = 11;
 /**
  * The least room a word can be read in beside the time (RECITE-34): three in four of the Qur'an's words are no wider in
- * BAR_WORDS (Amiri 20: half are under 30 pt, the widest is 83). With less, the time steps aside for the word. With the
+ * barWords (Amiri 20: half are under 30 pt, the widest is 83). With less, the time steps aside for the word. With the
  * page hidden and a score, an SE has 3 pt beside the time, a Pro 31 (36 at "100%", 5 pt narrower than "98.5%"), a Pixel 6
  * 51 (43 past ten minutes) and a Pro Max 69: each on one side of it, whatever the score. With 46 the widest word of the
  * Qur'an (83 pt at 20) is 11 pt beside the time, the least; with 40, 40 of its 77,429 words were smaller (RECITE-35).

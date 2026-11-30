@@ -53,7 +53,7 @@ export default function WelcomeScreen() {
       <HeroGlow />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Animated.View style={[styles.top, wordsAnim]}>
-          <Text style={[arabicV2(26), { color: palette.text }]} accessibilityLanguage="ar" maxFontSizeMultiplier={1.4} testID="salam">
+          <Text style={[arabicV2(26, 1.4), { color: palette.text }]} accessibilityLanguage="ar" maxFontSizeMultiplier={1.4} testID="salam">
             السلام عليكم
           </Text>
         </Animated.View>

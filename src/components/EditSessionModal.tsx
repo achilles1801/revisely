@@ -218,7 +218,7 @@ export function EditSessionModal({
                   </Text>
                 ) : null}
                 {firstSurah?.nameArabic ? (
-                  <Text style={[arabicV2(13), { color: read.textSecondary }]} maxFontSizeMultiplier={1.3} numberOfLines={arabicLabelLines}>
+                  <Text style={[arabicV2(13, 1.3), { color: read.textSecondary }]} maxFontSizeMultiplier={1.3} numberOfLines={arabicLabelLines}>
                     {firstSurah.nameArabic}
                   </Text>
                 ) : null}
