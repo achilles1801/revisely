@@ -2612,7 +2612,8 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   Android. From Android 14 a larger text size makes small text grow more than large, so a line grows less than its letters:
   there the phone is asked how large it draws each size, and the line is the one that comes out right. At the normal size, on
   iOS and until Android 13 nothing differs. (Until Nov 30 2026, from one notch above the normal size on Android 14 and later,
-  the tops of the harakat on an ayah's first line were cut.)
+  the tops of the harakat on an ayah's first line were cut.) Nor is its last line lost: on an iPhone at a larger text a long
+  ayah could come out a pixel too short for it, and its words were drawn over the line before or not at all.
 
 ## Language and layout
 

@@ -2,6 +2,7 @@
 // (run RUN, density 2.625), as its probe reported them.
 import { PixelRatio, Platform } from 'react-native';
 import { asksThePhone, drawnSize, lineHeightFor, PROBE_SIZES, setMeasuredTextScale } from '../textScale';
+import { arabicForV2, arabicFullV2, arabicV2 } from '../../theme/v2';
 
 describe('[WORD-3] how the phone scales text', () => {
   const at = (os: string, fontScale: number) => {
@@ -64,5 +65,27 @@ describe('[WORD-3] how the phone scales text', () => {
     expect(lineHeightFor(20, 2.512)).toBe(51);
     setMeasuredTextScale([]);
     expect(lineHeightFor(20, 2.512)).toBe(51);
+  });
+
+  // A text's end is floored to a pixel when its height is a whole number of them, and at three pixels a point a height past 512
+  // isn't exact: the last line then misses by a pixel and is drawn over the one before. A tenth of a point makes it round up.
+  it('[WORD-3] on an iPhone at a text size of its own, Arabic’s height rounds up, so its last line always fits; nowhere else', () => {
+    const styles = () => [arabicFullV2(16), arabicV2(16), arabicForV2('قُلْ', 16)];
+    const up = { paddingBottom: 0.1, marginBottom: -0.1 };
+    for (const [os, density, scale, rounds] of [
+      ['ios', 3, 3.571, true],
+      ['ios', 3, 1.118, true],
+      ['ios', 3, 1, false],
+      ['ios', 2, 3.571, false],
+      ['android', 2.625, 2, false],
+    ] as const) {
+      at(os, scale);
+      (PixelRatio.get as jest.Mock).mockReturnValue(density);
+      for (const style of styles()) {
+        if (rounds) expect(style).toMatchObject(up);
+        else expect([style.paddingBottom, style.marginBottom]).toEqual([undefined, undefined]);
+      }
+      jest.restoreAllMocks();
+    }
   });
 });

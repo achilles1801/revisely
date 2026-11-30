@@ -82,13 +82,14 @@ it('[WORD-3] the room above a pause mark holds it, on any phone', () => {
 it('[WORD-3] at the normal size, where sizes scale by one number, and on iOS, the line is as it always was', () => {
   const before = (size: number, cap?: number) => {
     setMeasuredTextScale(null);
-    return [arabicFullV2(size, cap), arabicV2(size, cap)];
+    return lines(size, cap);
   };
+  const lines = (size: number, cap?: number) => [arabicFullV2(size, cap), arabicV2(size, cap)].map((s) => [s.fontSize, s.lineHeight]);
   fc.assert(
     fc.property(linear, sizes, caps, (phone, size, cap) => {
       const was = before(size);
       on(phone);
-      expect([arabicFullV2(size, cap), arabicV2(size, cap)]).toEqual(was);
+      expect(lines(size, cap)).toEqual(was);
     }),
     { numRuns: runs(200) },
   );
@@ -97,7 +98,7 @@ it('[WORD-3] at the normal size, where sizes scale by one number, and on iOS, th
     fc.property(nonLinear, sizes, caps, (phone, size, cap) => {
       const was = before(size);
       on(phone);
-      expect([arabicFullV2(size, cap), arabicV2(size, cap)]).toEqual(was);
+      expect(lines(size, cap)).toEqual(was);
     }),
     { numRuns: runs(100) },
   );
