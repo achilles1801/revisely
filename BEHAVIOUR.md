@@ -541,7 +541,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **AUTH-3.** (Revisely Dev) Signed out, the app opens on sign-in's welcome (Majd's direction B, Nov 27 2026): the
   basmala, "Revisely" and the app's line ("Even one verse counts."), then three buttons of one size at the foot:
   Continue with Apple (only where the phone offers Sign in with Apple), Continue with Google and Continue with email, and
-  "By continuing you agree to the Terms", whose Terms opens them. AUTH-2's line shows under the app's line. An Apple or
+  "By continuing you agree to the Terms", whose Terms opens them. The buttons keep Apple's and Google's published rules
+  (Nov 29 2026): Apple's is drawn as tall as the others, and Google's "G" is at least 20 points, 12 from the words, and
+  always in its colours, while a sign-in is going on too; the pills stay one height, on a 320-point phone at the largest
+  text in Arabic as well. AUTH-2's line shows under the app's line. An Apple or
   Google sign-in that fails says why above the buttons and leaves the welcome as it was; one cancelled says nothing.
   The welcome and the email page are static (Majd, Nov 28 2026: "the sign in shouldn't be scrollable it should be
   static"): neither scrolls, at any text size, because each text grows only so far with the phone's. That everything then
@@ -595,8 +598,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   unchanged: before the first take and from About, in English and always in Arabic, the app's only interface
   languages.
 - **SET-6.** A settings row is whole on every phone and at every text size (Majd, Nov 29 2026, boards 3 and 14 of the
-  redesign audit: build). A switch is level with its icon, however many lines the row has. Keep daily amount says what it
-  does in one short line. Names stop growing at 1.6 times the usual text, everything else at 1.4. Above 1.35 times, a
+  redesign audit: build). A switch is level with its icon, however many lines the row has (on Revo's memory page, with its
+  row). Keep daily amount says what it does in one short line. Names stop growing at 1.6 times the usual text, everything else at 1.4. Above 1.35 times, a
   row's value goes under its name, and pills too; a switch stays beside the name, with the explanation under both. On an
   iPhone SE at the largest text no name is cut or broken inside a word. (Until then a switch sat up to 23 points above
   its icon, and at the largest text a row read "Rev / isio / n" beside "20 pa…".)
@@ -659,8 +662,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **HOME-7.** (Revisely Dev) "Glow and an ayah" shows one ayah at the foot of Home: one a day from a short list chosen
   for people who revise (the Qur'an and its remembrance, patience, ease, du'a; whole ayahs, none cut), in order, the
   same all day (the revision day) and the next the day after. It is one quiet line (Majd, Nov 27 2026: "one quiet line",
-  once Home's ring left no room for more on an iPhone SE): the Arabic in the mushaf's script, small, then where it is,
-  "Al-Qamar 54:17", with no translation. It sits under the posts, pushed to the foot of the screen when there is room
+  once Home's ring left no room for more on an iPhone SE): the Arabic in the mushaf's script, small, with the pause marks
+  the mushaf prints inside the ayah (Nov 30 2026: six of the thirty had theirs missing, 2:45, 2:153, 3:8, 13:28, 29:69
+  and 50:16), a mark never starting a line apart from its word, then where it is, "Al-Qamar 54:17", with no translation. It sits under the posts, pushed to the foot of the screen when there is room
   and after them when there isn't, so it never covers them, at any text size, in either direction. A tap opens its page
   in the reader over Home with the ayah highlighted (holding it there gives its meaning), and back, the swipe or the
   button, comes back to Home (Majd, Nov 26 2026: "clicking on the verse of the day on the homepage takes me to the page
@@ -709,8 +713,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **SHEET-3.** Everything on a sheet can be reached, on an iPhone SE and at the largest text. The prayer sheet's times, and
   its Qibla, scroll above Done, with Calculation at their end; on every phone they sit 16 points from the sheet's edge,
   as on board A3. Jump to's note stops growing at 1.4 times the usual text, and its list gives way, so the tabs, some of
-  the list and the button always show. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
-  an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet.)
+  the list and the button always show. What a sheet keeps at its foot (Done, Cancel, its own buttons and their lines)
+  stops growing too, at 1.4 times (the surah pickers' own line at 1.6), so it never takes the room of what the sheet
+  holds; Revo's opt-in's foot as well. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
+  an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet and
+  Done was a seventh of the screen.)
 - **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
   amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
   revised. The text there stops growing at
@@ -1541,7 +1548,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   because those are essentially the basics, the rest is just nice to know stuff"; he picked version A, then on the v2 boards,
   Nov 26 2026, "T1 and C2", after "i love the calendar but ... it's 'too much' in my face"). On top, the week and the picked
   day in one panel (ACT-45): "This week" and "Month ›", one grey line (the days revised so far of the days so far, and the
-  time read), its seven days in one line, each with the calendar's ring and marks, and the picked day under them; a tap picks
+  time read), its seven days in one line, each with the calendar's ring and no marks (the card says them, and Month has
+  them), and the picked day under them; a tap picks
   a day, and a swipe shows an earlier week (ACT-46). "Month ›" opens the full calendar on a page of its own (ACT-18:
   Week | Month, Today, ‹ ›, its totals and key), with the picked day there too, in C2's form: its ring and "N of M revised",
   where and how long under it, then the other kinds in one grey line with the calendar's own marks (pages memorized, time
@@ -1748,7 +1756,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   a swipe, back as far as the account's first week and never past this week: at either end they give a little and come back.
   Meanwhile the card lets go of the old day and dims; landing, the same weekday is picked and its card shows (a weekday still to
   come this week is today), the title is the week's ("22–28 November") with its own count, and Today, beside Month, brings back
-  this week with today picked. Nothing renders while the days move: the day changes once they are still. The swipe is the days'
+  this week with today picked; nothing moves as Today comes and goes. Nothing renders while the days move: the day changes once they are still. The swipe is the days'
   alone: the tab pager waits for it, a vertical drag scrolls the page, and anywhere else on the page a swipe still moves between
   tabs (TAB-2). Right to left, earlier weeks are to the right. With VoiceOver the week's name steps the weeks by its actions. A
   week whose items aren't in yet says nothing of its days until they are (ACT-36).
@@ -2202,7 +2210,11 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   about the Qur'an is answered as before. The answer comes first, then "From the tafsir": up to three books, one quote
   each, as the book has it (the Arabic with Revo's English for it, labelled "Revo's translation", or Ibn Kathir's own
   English words), with the ayat its passage is about; a tap shows the passage around the words, them in the page's
-  grey highlight. Every quote is the books' own text: a long answer that cites none is never shown. When the books
+  grey highlight. The quote is the words the answer cited: all of them, or the part that holds the most of them when
+  they are too long for a quote or lie in two passages; where the book's words go on, it shows “…”. Every quote is the
+  books' own text: a long answer that cites none is never shown. What Revo is given of the books is whole sentences:
+  never stopping at "he said:" or a source's name before other words, nor starting after one, and each place where
+  words of the book are left out is marked to it, so no one's words are given to another. When the books
   don't answer it, Revo says so in a sentence or two, and it gives no rulings. A follow-up in that conversation is
   answered from the same ayat. Each counts as one of the day's questions (REVO-22). The answers come from
   claude-haiku-5-5 (Majd's pick, Nov 26 2026), not Revo's own model (REVO-6). The answer's words show as the model
@@ -2214,9 +2226,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   turned off), the reader shows a small R at the foot of the page while reading, on the other side of the page number,
   in the room kept under the page, so it never covers it; not with the controls up, nor while a take runs. A tap opens
   Revo about that page: its chip ("An-Naml, 3rd page"), a line that it answers only from the tafsir, and three
-  starters; the first, "What's happening here?", is answered ahead for every page, so it comes at once and isn't
-  counted as a question; it is shown only when every book it quotes was chosen (REVO-47), and otherwise answered from
-  the chosen books as any question. A held ayah's menu starts with "Ask Revo" ("About this ayah, from the tafsir"), which opens Revo about
+  starters, each answered from the chosen books as any question, and counted. No answer is ready beforehand (Majd, Nov
+  30 2026: "ur pick is fine", to dropping them; until then the first starter, "What's happening here?", could show one
+  written ahead, at once and not counted). A held ayah's menu starts with "Ask Revo" ("About this ayah, from the tafsir"), which opens Revo about
   that ayah. Their questions are answered from the tafsir (REVO-44). Never in a revision session. Turned off, neither
   shows. Settings → Revo AI's footer says in one line that answers about the Qur'an come only from the four tafsirs.
   Revo's line about the page or ayah names the books chosen ("I answer only from Ibn Kathir"). The switch is kept with
@@ -2237,6 +2249,25 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   one offered. A tap asks "What does al-Sa'di say?" in the conversation and shows that book's answer at once, from that
   book alone, its words under it; it isn't counted again. A book that says nothing either is never offered, and with
   none, there is no offer.
+
+- **REVO-48.** (Revisely Dev) Revo's answers from the tafsir have a switch of their own on the server,
+  `config/app.revoTafsirOff` (`functions/scripts/set-app-config.js --revo-tafsir off|on`), with no update and no deploy:
+  on unless it is set. Off, a question about the Qur'an (REVO-44), from wherever it is asked and on any version of the
+  app, is answered "Tafsir answers are off for now." and nothing from a book: no model is asked for an answer, another
+  book's view already found isn't shown (REVO-47), and it isn't counted. The functions apply it within a minute. Once the
+  phone has read it (as REVO-37), the R at a page's foot and Ask Revo (REVO-45), the greeting's offer (REVO-46),
+  Settings' In the mushaf and Tafsir rows and What's new's cards about them are hidden, with no restart, and come back
+  the same way. Everything else of Revo works, in the same conversation too, unless the books had answered
+  in it: what is asked next there gets the sentence, never Revo's own words. Answers already given stay.
+
+- **REVO-49.** (Revisely Dev) Revo states no ruling (fiqh) in its own words, kept in code as well as in its prompt (Nov 30
+  2026: told to give none, it turned al-Sa'di's on al-Ma'idah 34 round). Every sentence of an answer from the tafsir (and
+  of another book's view, REVO-47) that says what is allowed, forbidden, owed, obligatory, lifted or punished is left out,
+  also while the answer is being written; on ayat whose passage speaks of law, the sentences around it are judged more
+  strictly. The book's words stay under the answer, with no English of Revo's where that states a ruling, and one line
+  says these ayat touch on rulings and a qualified teacher is the one to ask. An answer with nothing else left is that
+  line and the book's words. Sentences are judged by their words alone: some that state no ruling are left out too, and
+  the handbook says what it can't catch.
 
 - **REVO-46.** (Revisely Dev) While today isn't done, Revo's greeting from Home ends by offering the tafsir of the next
   page to revise ("Want what the tafsir says about Al-Hashr, 4th page before you go on?"), and its first starter, "What

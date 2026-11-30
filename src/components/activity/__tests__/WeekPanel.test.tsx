@@ -64,10 +64,10 @@ jest.mock('../../ramadan/useRamadanHijri', () => ({ useRamadanHijri: () => mockH
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { fireEvent } from '@testing-library/react-native';
-import { WeekPanel, type WeekPanelProps } from '../WeekPanel';
+import { panelNarrow, WeekPanel, type WeekPanelProps } from '../WeekPanel';
 import { landedDay, weekBack } from '../../../lib/weekPanel';
 import { weeksDrawn } from '../useWeekSwipe';
-import { paletteV2 } from '../../../theme/v2';
+import { paletteV2, typeV2 } from '../../../theme/v2';
 import { i18n } from '../../../i18n';
 
 const mockPalette = paletteV2(true, 'crimson');
@@ -423,6 +423,25 @@ describe('[ACT-46] the week swipes', () => {
       // Its place on the screen before the swipe's shift: a screen to the start for each week back.
       expect(row.marginStart + from).toBeCloseTo(-b * 440, 5);
     }
+  });
+
+  // Nothing may move as Today comes and goes: its box, margins and all, is no taller than what its line has without it.
+  it.each([[320, 1], [375, 1], [375, 1.4], [440, 1], [440, 1.2], [440, 1.4]])('Today changes no height: %i pt, text %f', (width, scale) => {
+    at(width, scale);
+    show({ back: 1, day: '2026-11-18' });
+    const chip = style('calendar-today') as { minHeight: number; marginTop?: number; marginBottom?: number };
+    const tall = Math.max(chip.minHeight, typeV2.meta.lineHeight * scale) + (chip.marginTop ?? 0) + (chip.marginBottom ?? 0);
+    const line = panelNarrow(width, scale) ? typeV2.meta.lineHeight * scale : 30; // the count's line, or the title's 38 less its 8 above
+    expect(tall).toBeLessThanOrEqual(line + 0.01);
+  });
+
+  it('a day has its ring and no marks: the picked picture has none, its card says them and Month has them', () => {
+    show({ data: { revised: [revised(TODAY, 9, 20, 15)], memorized: [{ day: TODAY, pages: [1, 2] }], read: [{ day: TODAY, pages: [1], minutes: 22 }], noteDays: new Set([TODAY]) } as never });
+    const column = screen.getByTestId(`calendar-day-${TODAY}`);
+    const round = column.findAll((n) => typeof n.type === 'string' && (StyleSheet.flatten(n.props.style) as { width?: number } | undefined)?.width === 5);
+    expect(round).toHaveLength(0);
+    expect(text('preview-extra-memorized-text')).toMatch(/2 pages/);
+    expect(column.props.accessibilityLabel).toMatch(/memorized/i);
   });
 
   it('Today shows on an earlier week only, beside Month, and comes back; its week slides in a page at most', () => {
