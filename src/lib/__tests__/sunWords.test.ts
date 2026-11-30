@@ -78,6 +78,22 @@ describe('the cases the boards don’t show', () => {
     expect(said(late(surahs.slice(0, 5)))[1]).toBe('Al-Baqarah never revised, Yusuf 37 days, Al-Anbiya 32 days, Ya-Sin 27 days and 1 more.');
   });
 
+  it('all of them never revised: said once', () => {
+    const never = (n: number) => Array.from({ length: n }, (_, i) => s(67 + i, null));
+    expect(said(late(never(11)))[1]).toBe("Al-Mulk, Al-Qalam, Al-Haqqah, Al-Ma'arij and 7 more were never revised.");
+    expect(said(late(never(5)))[1]).toBe("Al-Mulk, Al-Qalam, Al-Haqqah, Al-Ma'arij and 1 more were never revised.");
+    expect(said(late(never(2)))[1]).toBe('Al-Mulk and Al-Qalam were never revised.');
+    // One of them has a date, or is inside its first 30 days: each says its own.
+    expect(said(late([...never(2), s(12, 9)]))[1]).toBe('Al-Mulk never revised, Al-Qalam never revised, Yusuf 9 days.');
+    expect(said(late([s(67, null), s(68, null, on(1), 'notYet')]))[1]).toBe('Al-Mulk never revised, Al-Qalam not revised yet.');
+  });
+
+  it('a count, and the words after a name, are never broken across lines', () => {
+    const line = sunWords(late([s(2, null), s(12, 37), s(21, 32), s(36, 27), s(18, 26)]), opts).lines[0];
+    expect(line).toContain(`and${NBSP}1${NBSP}more.`);
+    expect(line).toContain(`Al‑Baqarah never${NBSP}revised`);
+  });
+
   it('the button puts two days’ worth of pages first at most, or 20 where that is more; one surah is no exception', () => {
     const pages = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
     const action = (n: number, perDay: number, surahs = [s(12, 37), s(21, 32)]) => sunWords(late(surahs, { late: pages(n) }), { ...opts, perDay }).action;
@@ -107,11 +123,11 @@ describe('the cases the boards don’t show', () => {
     expect(said({ kind: 'onTime', plan: false, longest: s(43, 0, null) })).toEqual(['Nothing is in your plan', 'You revised all of it today.']);
   });
 
-  it('over half late and something revised today or yesterday: what is back, not what is late; nothing ever revised', () => {
-    expect(said(away({ days: 0 }), { todayLeft: false })).toEqual(['20 of 453 pages are back', 'Your plan brings everything round by 22 December.']);
-    expect(said(away({ days: 1 }))[0]).toBe('20 of 453 pages are back');
+  it('over half late and something revised today or yesterday: what is on time, not what is late; nothing ever revised', () => {
+    expect(said(away({ days: 0 }), { todayLeft: false })).toEqual(['20 of 453 pages are on time', 'Your plan brings everything round by 22 December.']);
+    expect(said(away({ days: 1 }))[0]).toBe('20 of 453 pages are on time');
     expect(said(away({ days: 2 }))[0]).toBe('2 days since you revised');
-    expect(said(away({ days: 0, of: 453, late: Array.from({ length: 452 }, (_, i) => i + 1) }))[0]).toBe('1 of 453 pages is back');
+    expect(said(away({ days: 0, of: 453, late: Array.from({ length: 452 }, (_, i) => i + 1) }))[0]).toBe('1 of 453 pages is on time');
     expect(said(away({ days: null }))[0]).toBe('Not revised yet');
   });
 
@@ -123,7 +139,7 @@ describe('the cases the boards don’t show', () => {
   it('all of it revised today, part of it not revised yet, nothing memorized', () => {
     expect(said({ kind: 'onTime', plan: true, longest: s(1, 0) })).toEqual(['Nothing is late', 'You revised all of it today.']);
     expect(said({ kind: 'onTime', plan: true, longest: s(2, null, on(1)) })).toEqual(['Nothing is late', 'Al-Baqarah isn’t all revised yet.', 'It comes round tomorrow.']);
-    expect(said({ kind: 'empty' })).toEqual(['Nothing memorized yet', 'What you memorize shows here, a ray a page.']);
+    expect(said({ kind: 'empty' })).toEqual(['Nothing memorized yet', 'Every page you memorize becomes a ray here.']);
     expect(surahWords(2, null, TODAY).lines).toEqual(['Not memorized.']);
   });
 
@@ -133,7 +149,7 @@ describe('the cases the boards don’t show', () => {
 
   it('but a long one only holds its days: whole, it is wider than a small phone’s line at large text', () => {
     expect(sunWords(late([s(74, 365), s(12, 37)]), opts).lines[0]).toBe(`Al‑Muddaththir 365${NBSP}days, Yusuf${NBSP}37${NBSP}days.`);
-    expect(sunWords(late([s(63, null), s(12, 37)]), opts).lines[0]).toBe(`Al‑Munafiqun never revised, Yusuf${NBSP}37${NBSP}days.`);
+    expect(sunWords(late([s(63, null), s(12, 37)]), opts).lines[0]).toBe(`Al‑Munafiqun never${NBSP}revised, Yusuf${NBSP}37${NBSP}days.`);
   });
 
   it('VoiceOver', () => {
@@ -158,7 +174,7 @@ describe('Coverage’s row says the title in short', () => {
     expect(row({ kind: 'onTime', plan: true, longest: s(43, 24) })).toBe('None late');
     expect(row(away())).toBe('5 weeks away');
     expect(row(away({ days: 9 }))).toBe('9 days away');
-    for (const days of [0, 1]) expect(row(away({ days }))).toBe('20 back');
+    for (const days of [0, 1]) expect(row(away({ days }))).toBe('20 pages on time');
     expect(row({ kind: 'first', done: 12, of: 43, ends: on(8) })).toBe('12 of 43 pages');
     expect([row(away({ days: null })), row({ kind: 'onTime', plan: false, longest: s(43, 24, null) }), row({ kind: 'empty' })]).toEqual([null, null, null]);
     // Never red: it says how it stands, it doesn't scold.

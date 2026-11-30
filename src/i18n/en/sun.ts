@@ -3,9 +3,9 @@ export const sun = {
   /** Over half is late. */
   daysSince_one: '{{count}} day since you revised',
   daysSince_other: '{{count}} days since you revised',
-  /** The same, but something was revised today or yesterday: what has come back, not what is late. */
-  pagesBack_one: '{{count}} of {{of}} pages is back',
-  pagesBack_other: '{{count}} of {{of}} pages are back',
+  /** The same, but something was revised today or yesterday: what is on time, late turned round. */
+  pagesOnTime_one: '{{count}} of {{of}} pages is on time',
+  pagesOnTime_other: '{{count}} of {{of}} pages are on time',
   nothingRevised: 'Not revised yet',
   /** A few surahs are late. */
   surahLate: '{{surah}} is late',
@@ -17,8 +17,13 @@ export const sun = {
   surahNotYet: '{{surah}} not revised yet',
   surahNever: '{{surah}} never revised',
   listSeparator: ', ',
-  andMore_one: '{{list}} and {{count}} more.',
-  andMore_other: '{{list}} and {{count}} more.',
+  andMore_one: '{{list}} and\u00a0{{count}}\u00a0more.',
+  andMore_other: '{{list}} and\u00a0{{count}}\u00a0more.',
+  /** When all of those named are never revised, it is said once. */
+  listLast: '{{list}} and {{last}}',
+  allNever: '{{list}} were never\u00a0revised.',
+  allNeverMore_one: '{{list}} and\u00a0{{count}}\u00a0more were never\u00a0revised.',
+  allNeverMore_other: '{{list}} and\u00a0{{count}}\u00a0more were never\u00a0revised.',
   listEnd: '{{list}}.',
   /** When late parts come round. */
   allBy: 'They all come round by {{date}}.',
@@ -44,8 +49,8 @@ export const sun = {
   everythingByTomorrow: 'Your plan brings everything round by tomorrow.',
   everythingToday: 'Your plan brings everything round today.',
   /** The first time round. */
-  soFar_one: '{{done}} of {{count}} page so far',
-  soFar_other: '{{done}} of {{count}} pages so far',
+  soFar_one: '{{done}} of {{count}} page so\u00a0far',
+  soFar_other: '{{done}} of {{count}} pages so\u00a0far',
   firstEnds: 'Your first time round ends on {{date}}.',
   firstEndsTomorrow: 'Your first time round ends tomorrow.',
   firstEndsToday: 'Your first time round ends today.',
@@ -65,7 +70,7 @@ export const sun = {
   notInPlan: 'It isn’t in your plan.',
   /** Nothing memorized. */
   empty: 'Nothing memorized yet',
-  emptyLine: 'What you memorize shows here, a ray a page.',
+  emptyLine: 'Every page you memorize becomes a ray here.',
   /** A surah under a finger. */
   revisedToday: 'Revised today.',
   revisedYesterday: 'Revised yesterday.',

@@ -150,7 +150,13 @@ export function sunLayout(pages: readonly SunPage[]): SunLayout {
   return { arcs, per, slices: cut, runs };
 }
 
-/** Today's place: past the end of the latest day's last page. None when nothing was revised or everything is late. */
+/** Today's place in the circle: just past the latest day's last page, never far from it (one page can be most of the circle). */
+export function todayTurn(layout: Pick<SunLayout, 'arcs'>, page: number): number {
+  const { from, to } = layout.arcs[page - 1];
+  return (from + to) / 2 + Math.min((to - from) / 2, 8 / 360);
+}
+
+/** The latest day's last page. None when nothing was revised or everything is late. */
 export function todayPage(pages: readonly SunPage[]): number | null {
   if (pages.every((p) => p.late)) return null;
   let best: SunPage | null = null;
@@ -356,14 +362,17 @@ export interface Ray {
   length: number;
 }
 
-/** A page is wide enough at the rim to be one line with round ends (a small account's sun). */
-export const lineRays = (layout: Pick<SunLayout, 'per'>, inner: number): boolean => layout.per * 2 * Math.PI * inner > 2.6;
+/**
+ * A page is wide enough to be one line with round ends (a small account's sun): by its angle, so the same account is drawn the same
+ * on every phone (2.6 pt at the rim of a Pro Max).
+ */
+export const lineRays = (layout: Pick<SunLayout, 'per'>): boolean => layout.per * 2 * Math.PI > 2.6 / 74.8;
 /** Those lines' width. */
 export const lineWidth = (layout: Pick<SunLayout, 'per'>, inner: number): number => Math.min(layout.per * 2 * Math.PI * inner * 0.6, 6);
 
 /** Every page with a ray, in order; a petal's corners round (its outer pages a little shorter) unless the rays are lines. */
 export function sunRays(pages: readonly SunPage[], layout: SunLayout, days: number, { outer, inner }: Pick<SunFrame, 'outer' | 'inner'>): Ray[] {
-  const lines = lineRays(layout, inner);
+  const lines = lineRays(layout);
   const out: Ray[] = [];
   for (const run of layout.runs) {
     if (run[0].late || run[0].state !== 'dated') continue;
@@ -430,11 +439,15 @@ export function roundPath(frame: SunFrame, radius: number, share: number): strin
   return `M${at(frame, radius, 0)}${round(frame, radius, 0, to)}`;
 }
 
-/** A slice's part of the circle: from its first page to its last. */
-export const sliceArc = (layout: Pick<SunLayout, 'arcs'>, run: readonly number[]): Arc => ({
-  from: layout.arcs[run[0] - 1].from,
-  to: layout.arcs[run[run.length - 1] - 1].to,
-});
+/**
+ * A slice's part of the circle: from its first page to its last. `cap`: where it begins or ends at 12 o'clock it takes the round
+ * start of the round in hand with it, which is that much wider (a speck of it stuck out on the other side).
+ */
+export function sliceArc(layout: Pick<SunLayout, 'arcs'>, run: readonly number[], cap = 0): Arc {
+  const { from } = layout.arcs[run[0] - 1];
+  const { to } = layout.arcs[run[run.length - 1] - 1];
+  return { from: from < cap ? from - cap : from, to: to > 1 - cap ? to + cap : to };
+}
 
 /** A small disc as a path (many of them in one). */
 export function dotPath(frame: SunFrame, radius: number, turn: number, r: number): string {
@@ -456,9 +469,10 @@ export function sunMiddle(
   inner: number,
   text: string,
   units: readonly MiddleUnit[],
-  { first, fontScale }: { first: boolean; fontScale: number },
+  { first, fontScale, factor = 1 }: { first: boolean; fontScale: number; factor?: number },
 ): { size: number; baseline: number; unit: { text: string; size: number; baseline: number } | null } {
-  const size = Math.min(inner * 0.62, (inner * 1.725) / Math.max(1, text.length));
+  // `factor`: a font whose digits are drawn small for their size (Android's Arabic).
+  const size = Math.min(inner * 0.62, (inner * 1.725) / Math.max(1, text.length)) * factor;
   const baseline = size * 0.16;
   const unitSize = first ? Math.max(10.5, Math.min(12.5, inner * 0.165)) : Math.max(11.5, Math.min(15, inner * 0.19)) * Math.min(Math.max(1, fontScale), 1.15);
   const under = baseline + unitSize * 1.5;

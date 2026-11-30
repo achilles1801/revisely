@@ -23,6 +23,7 @@ import {
   sunRays,
   surahsOn,
   todayPage,
+  todayTurn,
   waited,
   SUN_PAGES,
   type Ray,
@@ -61,21 +62,23 @@ export interface SunDrawing {
 }
 
 /**
- * The light round the petals: their shapes' edges, wider and fainter, as a blur of 9 pt fades (its own curve, in 2 pt steps: fewer
- * steps show as rings). As shares of the full light (`SunTokens.glow` over the board's 0.55); the petals' insides at `fill`.
+ * The light round the petals: their shapes' edges, wider and fainter, as the board's light falls off outside a petal (measured on
+ * it every 2.5 pt: 41, 27, 20, 13, 7, 1 of 255). Twenty copies: ten showed as rings.
  */
-export const GLOW_EDGES: readonly { width: number; opacity: number }[] = [
-  { width: 40, opacity: 0.007 },
-  { width: 36, opacity: 0.0075 },
-  { width: 32, opacity: 0.0095 },
-  { width: 28, opacity: 0.013 },
-  { width: 24, opacity: 0.018 },
-  { width: 20, opacity: 0.024 },
-  { width: 16, opacity: 0.031 },
-  { width: 12, opacity: 0.037 },
-  { width: 8, opacity: 0.042 },
-  { width: 4, opacity: 0.048 },
-];
+const FALLS = [41, 27, 20, 13, 7, 1, 0];
+const GLOW_COPIES = 20;
+const GLOW_OUT = 14;
+/** How bright the light is, `d` pt outside a petal. 41 of 255 is this much of the copies' paint. */
+const light = (d: number): number => {
+  const k = Math.min(FALLS.length - 2, Math.floor(d / 2.5));
+  return ((FALLS[k] + (FALLS[k + 1] - FALLS[k]) * Math.min(1, d / 2.5 - k)) / 41) * 0.1735;
+};
+export const GLOW_EDGES: readonly { width: number; opacity: number }[] = Array.from({ length: GLOW_COPIES }, (_, i) => {
+  const step = GLOW_OUT / GLOW_COPIES;
+  const out = GLOW_OUT - i * step;
+  // Copy by copy the light adds up to light(d): each is the rise from the one outside it.
+  return { width: 2 * out, opacity: light(out - step) - light(out) };
+});
 export const GLOW_FILL = 0.3;
 /** The light's colours come this much further out than the rays': outside a tip it is the tip's neighbours', not its white. */
 export const GLOW_REACH = 22;
@@ -99,7 +102,7 @@ function outline(frame: SunFrame, rays: readonly Ray[]): string {
 
 export function sunDrawing(pages: readonly SunPage[], days: number, frame: SunFrame): SunDrawing {
   const layout = sunLayout(pages);
-  const lines = lineRays(layout, frame.inner);
+  const lines = lineRays(layout);
   const rays = sunRays(pages, layout, days, frame);
   const byJuz = new Map<number, string>();
   for (const ray of rays) {
@@ -147,8 +150,8 @@ export function sunDrawing(pages: readonly SunPage[], days: number, frame: SunFr
       .join(''),
     fresh: fresh.length < DOTS_FROM * pages.length ? '' : fresh.map((p) => dotPath(frame, frame.inner + 3, mid(p.page), dot)).join(''),
     rest,
-    slices: layout.slices.map((run) => slicePath(frame, sliceArc(layout, run))).join(''),
-    bead: today == null ? null : sunPoint(frame, frame.outer + 11, layout.arcs[today - 1].to),
+    slices: layout.slices.map((run) => slicePath(frame, sliceArc(layout, run, 1.8 / (2 * Math.PI * (frame.inner - 7))))).join(''),
+    bead: today == null ? null : sunPoint(frame, frame.outer + 11, todayTurn(layout, today)),
     ends,
   };
 }

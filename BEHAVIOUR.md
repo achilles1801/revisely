@@ -1791,12 +1791,12 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   the surah the app names the page by is, and a finger on that slice finds the same. One never revised is said as Last revised says
   it ("not revised yet", "never revised"). The button is there while the late pages are at most two days' worth of the plan's, or 20
   where that is more: past that tomorrow would be another day. Over half late: "36 days since you revised" (once something was
-  revised, today or yesterday, what is back: "20 of 453 pages are back"; nothing ever revised, "Not revised yet"), when the plan has
+  revised, today or yesterday, what is on time: "20 of 453 pages are on time"; nothing ever revised, "Not revised yet"), when the plan has
   brought everything round, and Start with today's pages while today has some. Over a fifth not revised yet: "12 of 43 pages so far" and when the first time round ends (or, months in, when the
   rest come round). Late surahs the plan doesn't hold come first ("Luqman isn't in your plan. The others come round by 20
   December."), and nothing says they come round; with no plan at all, "Nothing is in your plan" and the longest wait alone.
   Coverage's row on the list says the title in short, from the account's pages alone, so it waits for no items and follows no range:
-  "3 surahs late", "None late", "5 weeks away", "20 back", "12 of 43 pages"; its name alone with nothing revised, memorized or in
+  "3 surahs late", "None late", "5 weeks away", "20 pages on time", "12 of 43 pages"; its name alone with nothing revised, memorized or in
   the plan. Every day it says is Last revised's
   (ACT-30), so the two never disagree; the list button in the top bar opens Last revised by surah, longest waiting first, for that
   visit. There is no range, no tiles, no juz sheet and no Gaps on the one tab. The store app's two tabs have Coverage and Gaps as
