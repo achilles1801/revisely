@@ -26,8 +26,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WORDS = ROOT / "src" / "data" / "quranWords.dat"
 PRINTS = ROOT / "tests" / "scenarios" / "fixtures" / "quranText" / "tanzilUthmani.json"
-NBSP = " "
-SAKT = "ۜ"
 
 # What the printed page has, word by word, in code points: (surah, ayah, word from 1): (quran.com's, the page's).
 CORRECTIONS = {
@@ -35,10 +33,19 @@ CORRECTIONS = {
     (11, 13, 3): ("0627 0641 0652 062A 064E 0631 064E 0627 0647 064F", "0671 0641 0652 062A 064E 0631 064E 0649 0670 0647 064F"),
     (80, 25, 1): ("0627 064E 0646 0651 064E 0627", "0623 064E 0646 0651 064E 0627"),
 }
-# Two words of the text that the mushaf's glyphs draw as one: the app keeps them as one, with a no-break space inside.
-JOINED = {(2, 181), (8, 6), (13, 37), (37, 130)}
-# Hafs's short pause without breath, which the app writes on its word in 18:1; Tanzil's copy is without pause marks.
-SAKTS = {(18, 1)}
+# The five words that may differ from Tanzil's, and nothing else: two words of the text that the mushaf's glyphs draw as one
+# (the app keeps them as one, with a no-break space inside), and Hafs's short pause without breath, which the app writes on
+# its word in 18:1 (Tanzil's copy is without pause marks). Where each is, its code points, and what Tanzil writes there.
+PINNED = {
+    (2, 181): (3, "0628 064E 0639 0652 062F 064E 00A0 0645 064E 0627", "0628 064E 0639 0652 062F 064E 0020 0645 064E 0627"),
+    (8, 6): (4, "0628 064E 0639 0652 062F 064E 00A0 0645 064E 0627", "0628 064E 0639 0652 062F 064E 0020 0645 064E 0627"),
+    (13, 37): (8, "0628 064E 0639 0652 062F 064E 00A0 0645 064E 0627", "0628 064E 0639 0652 062F 064E 0020 0645 064E 0627"),
+    (18, 1): (11, "0639 0650 0648 064E 062C 064E 0627 06DC", "0639 0650 0648 064E 062C 064E 0627"),
+    (37, 130): (3, "0625 0650 0644 0652 00A0 064A 064E 0627 0633 0650 064A 0646 064E", "0625 0650 0644 0652 0020 064A 064E 0627 0633 0650 064A 0646 064E"),
+}
+# How many words each ayah has, joined and hashed: every word number in the app, and in the checker that is running, counts on
+# them, so a spelling never changes them.
+COUNTS = "4bae933eae00a30050a29304a29732e3f328f5683b3b2bd082f3710a4cf57a13"
 
 
 def text(points):
@@ -50,11 +57,14 @@ def points(word):
 
 
 def comparable(ayah, ref):
-    """The app's ayah as Tanzil would write it, and nothing else changed."""
-    if ref in JOINED:
-        ayah = ayah.replace(NBSP, " ")
-    if ref in SAKTS:
-        ayah = ayah.replace(SAKT, "")
+    """The app's ayah as Tanzil would write it, its pinned word alone put in Tanzil's way; None when it isn't there as pinned."""
+    if ref in PINNED:
+        at, ours, theirs = PINNED[ref]
+        words = ayah.split(" ")
+        if len(words) < at or words[at - 1] != text(ours):
+            return None
+        words[at - 1] = text(theirs)
+        ayah = " ".join(words)
     return unicodedata.normalize("NFC", ayah)
 
 
@@ -72,6 +82,8 @@ def main():
     tanzil = [((int(s.get("index")), int(a.get("index"))), a.get("text")) for s in ET.parse(files[0]).getroot().findall("sura") for a in s.findall("aya")]
     if not (len(tanzil) == len(data["uthmani"]) == len(data["counts"]) == 6236):
         sys.exit("not the same 6,236 ayat")
+    if hashlib.sha256(",".join(map(str, data["counts"])).encode()).hexdigest() != COUNTS:
+        sys.exit("an ayah has more or fewer words than before: every word number after it would move")
 
     if write:
         for v, (ref, _) in enumerate(tanzil):
@@ -97,6 +109,10 @@ def main():
             sys.exit(f"{ref}: the words don't add up")
         mine = comparable(ours, ref)
         other = unicodedata.normalize("NFC", theirs)
+        if mine is None:
+            wrong += 1
+            print(f"{ref[0]}:{ref[1]} word {PINNED[ref][0]} isn't as it is pinned [{PINNED[ref][1]}]: {ours}")
+            continue
         if mine == other:
             same += data["counts"][v]
             continue
