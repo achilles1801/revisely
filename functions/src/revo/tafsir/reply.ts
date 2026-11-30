@@ -102,8 +102,9 @@ function sourceOf(c: Citation, documents: readonly TafsirDocument[], said: strin
   if (!held) return null;
   const text = held.passage.text;
   let { start: qs, end: qe } = held;
-  while (qs < qe && /\s/.test(text[qs])) qs++;
-  while (qe > qs && /\s/.test(text[qe - 1])) qe--;
+  // Not the space nor the books' "* *" around it.
+  while (qs < qe && /[\s*]/.test(text[qs])) qs++;
+  while (qe > qs && /[\s*]/.test(text[qe - 1])) qe--;
   const quote = text.slice(qs, qe);
   if (!quote) return null;
   return {

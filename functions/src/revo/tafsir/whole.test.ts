@@ -110,6 +110,8 @@ describe('[REVO-44] whole sentences', () => {
     // As al-Tabari's editors write it, and as the English edition quotes an ayah before its English.
     expect(['كما:-\n', 'في ذلك:=\n', 'Allah, the Exalted, has said\n', 'Ibn Abbas said that,\n\nوَالْجَارِ ذِي الْقُرْبَى\n'].map((x) => endsSentence(x, x.length))).toEqual([false, false, false, false]);
     expect(endsSentence('هذا كلام‏.‏ ثم', 11)).toBe(true);
+    // A list's number, as the English edition numbers the ayat.
+    expect(['(1. By the sun.)', '(9. He', 'In 91:10.)'].map((x) => endsSentence(x, x.indexOf('.') + 1))).toEqual([false, false, true]);
   });
 
   it('a piece that stops at "he said:" grows to what he said, or is cut back to the sentence before', () => {
@@ -202,6 +204,11 @@ it('[REVO-44] a quote that goes on says so, at either end', () => {
   };
   expect(quoted('جملة ثانية', 'ثانية كاملة.')).toEqual({ quote: 'جملة ثانية كاملة.', cutStart: undefined, cutEnd: undefined });
   expect(quoted('ثانية كاملة', 'ثانية')).toEqual({ quote: 'ثانية', cutStart: true, cutEnd: true });
+  // The books' "* *" between parts is no part of a quote.
+  const starred = passageOf('* *\n\nوقوله: كذا وكذا.\n\n* *', 'qurtubi', [27, 2]);
+  const one = buildTafsirRequest({ question: 'q', place: 'x', books: [{ book: 'qurtubi', pieces: [{ passage: starred, range: [0, starred.text.length], index: 0 }] }] });
+  const all = { type: 'char_location', document_index: 0, start_char_index: 0, end_char_index: starred.text.length };
+  expect(parseTafsirReply([{ type: 'text', text: 'So.', citations: [all] }], one.documents)!.sources[0].quote).toBe('وقوله: كذا وكذا.');
   // Cited across the gap: the main part, and what was cited before it is marked.
   expect(quoted('كاملة. جملة ثالثة', 'آية أخرى.')).toMatchObject({ cutEnd: true, quote: expect.stringContaining('جملة ثالثة') });
 });

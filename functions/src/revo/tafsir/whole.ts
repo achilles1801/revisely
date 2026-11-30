@@ -41,6 +41,8 @@ export function endsSentence(text: string, at: number): boolean {
     if (text[i] === '\n') line = true;
     i--;
   }
+  // The stop in a list's number ("(1. By the sun") ends nothing.
+  if (i >= 0 && text[i] === '.' && /\([0-9٠-٩]+$/.test(text.slice(Math.max(0, i - 5), i))) return false;
   if (i < 0 || FULL_STOP.test(text[i])) return true;
   if (!line && at < text.length) return false;
   return !/[:،؛,;]/.test(text[i]) && !LEADS_ON.test(plainArabic(text.slice(Math.max(0, i - 24), i + 1)).text) && !arabicInEnglish(text, i);
