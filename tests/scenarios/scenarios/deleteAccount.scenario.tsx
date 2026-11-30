@@ -194,13 +194,16 @@ it('[ACCOUNT-1] deleting the account leaves no document under it, in any collect
     await setServerDoc(invite('used', id), { status: 'used', usedBy: id });
     await setServerDoc(invite('pending', id), { status: 'pending' });
   }
-  // Majd's to decide (Nov 30 2026): left as they are.
-  const kept = [`feedback/${uid}-1`, `adminResets/${uid}`, `consoleAudit/${uid}-1`, `reciteLabelClips/clip-${uid}/labels/${uid}`];
-  for (const path of kept) await setServerDoc(path, { uid, by: { uid } });
-  const files = (id: string) => [`recordings/${id}/a-1.m4a`, `users/${id}/profile/me.jpg`, `recite-tests/${id}/t.wav`];
+  // The staff console's log is kept; what they wrote to us and labelled, without who it was; a tester's reset date and backups go
+  // (Majd, Nov 30 2026).
+  const kept = [`consoleAudit/${uid}-1`];
+  for (const path of [...kept, `adminResets/${uid}`]) await setServerDoc(path, { uid, by: { uid } });
+  await setServerDoc(`feedback/${uid}-1`, { uid, email: 'a@example.com', displayName: 'A', message: 'A verse is cut on my phone' });
+  await setServerDoc(`reciteLabelClips/clip-${uid}`, { status: 'done', labelledBy: [uid] });
+  await setServerDoc(`reciteLabelClips/clip-${uid}/labels/${uid}`, { by: { uid, email: 'a@example.com' }, answers: 3 });
+  const backup = (id: string) => `backups/tester-resets/${id}/2026-11-01/firestore.json`;
+  const files = (id: string) => [`recordings/${id}/a-1.m4a`, `users/${id}/profile/me.jpg`, `recite-tests/${id}/t.wav`, backup(id)];
   for (const id of [uid, other]) for (const name of files(id)) await putObject(name, new Uint8Array([1]), 'audio/mp4');
-  const backup = `backups/tester-resets/${uid}/2026-11-01/firestore.json`;
-  await putObject(backup, '{}', 'application/json');
 
   // They are all there before.
   const before = await pathsUnder(`users/${uid}`);
@@ -212,17 +215,22 @@ it('[ACCOUNT-1] deleting the account leaves no document under it, in any collect
   expect(await pathsUnder(`users/${uid}`)).toEqual([]);
   expect(await getServerDoc(`users/${uid}`)).toBeNull();
   const left: string[] = [];
-  for (const path of [...elsewhere(uid), invite('used', uid)]) if (await getServerDoc(path)) left.push(path);
+  for (const path of [...elsewhere(uid), invite('used', uid), `adminResets/${uid}`, `reciteLabelClips/clip-${uid}/labels/${uid}`]) if (await getServerDoc(path)) left.push(path);
   expect(left).toEqual([]);
   for (const name of files(uid)) expect(await listObjects(name)).toEqual([]);
 
-  // Another account's, a pending invite (an email's, not an account's), and what Majd decides about.
+  expect(await getServerDoc(`feedback/${uid}-1`)).toMatchObject({ uid: null, email: null, displayName: null, message: 'A verse is cut on my phone' });
+  const [label] = (await listServerDocs(`reciteLabelClips/clip-${uid}/labels`)) as { id: string; by: { uid: string; email: null }; answers: number }[];
+  expect(label).toMatchObject({ by: { uid: label.id, email: null }, answers: 3 });
+  expect(label.id).not.toBe(uid);
+
+  // Another account's, a pending invite (an email's, not an account's), and the staff console's log.
   expect(await pathsUnder(`users/${other}`)).toEqual(under.map((p) => `users/${other}/${p}`).sort());
   const stays = [...elsewhere(other), invite('used', other), invite('pending', uid), ...kept];
   const gone: string[] = [];
   for (const path of stays) if (!(await getServerDoc(path))) gone.push(path);
   expect(gone).toEqual([]);
-  for (const name of [...files(other), backup]) expect(await listObjects(name)).toEqual([name]);
+  for (const name of files(other)) expect(await listObjects(name)).toEqual([name]);
   await app.close();
 });
 
