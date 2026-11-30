@@ -30,7 +30,8 @@ import { adminCoachStore } from './coach/admin';
 import { CoachError, handleAskCoach, handleSetOptIn } from './coach/handler';
 import { callCoach } from './coach/call';
 import type { StreamEvents } from './coach/stream';
-import { adminRevoStore, deleteRevoData } from './revo/admin';
+import { deleteAccount } from './accountDeletion';
+import { adminRevoStore } from './revo/admin';
 import { RevoError, type RevoStreamChunk, handleClear, handleDayInReview, handleRevoAsk, handleSetOptions } from './revo/handler';
 import { inTestEmulator, recordedAnthropic, testNow } from './emulator';
 import { asTafsirPage, cachedLoader } from './revo/tafsir/pages';
@@ -55,7 +56,7 @@ import {
 import { adminRevoStore as adminConsoleRevoStore, adminTotalsStore, collector } from './metrics/adminStore';
 import { SUPPORT_ORIGINS, SUPPORT_PAGES, SupportError } from './support/logic';
 import { handleDevPremium, handleSupportApplication, handleSupportLink } from './support/handler';
-import { adminSupportStore, deleteSupportData } from './support/admin';
+import { adminSupportStore } from './support/admin';
 import { AccountInfo, consoleErrorOf, handleAdminConsole } from './console/handler';
 import { Role, StaffCaller, roleOf } from './console/roles';
 import { RoleActor, setRole, staff as consoleStaff } from './console/staff';
@@ -102,26 +103,8 @@ function resetStoreFor(raw: { headers?: Record<string, string | string[] | undef
 }
 
 /**
- * Delete the caller's account and all their data.
- * Required by Apple App Store guideline 5.1.1(v).
- *
- * Deletes (in order):
- *  1. Storage recordings/{uid}/ — the audio of backed-up recordings. First, so
- *     that if it fails nothing else is gone yet and a retry starts over.
- *  2. users/{uid}/pages/* — page progress docs
- *  3. users/{uid}/sessions/* — session docs
- *  4. users/{uid}/journal/* — daily journal entries, and their notes
- *     (journal/{day}/entries/*, found by uid: a day can have notes and no day doc)
- *  5. users/{uid}/readingSessions/* — reading timer sessions
- *  6. users/{uid}/stats/* — app usage totals
- *  7. users/{uid}/_quota/* — legacy rate-limit counter docs (if any)
- *  8. users/{uid}/recordings/* — the records of backed-up recordings
- *  9. The Ask coach's and Revo's documents (Revo's chats with their messages,
- *     memory, cached answers and daily count)
- * 10. The support program's and Premium's documents (application, entitlements,
- *     link codes, limits)
- * 11. users/{uid} — user profile doc
- * 12. Firebase Auth user
+ * Delete the caller's account and all their data: what goes, what doesn't and in what order is in
+ * accountDeletion.ts. Required by Apple App Store guideline 5.1.1(v).
  *
  * Requires App Check to prevent abuse: an attacker with a stolen ID token
  * could otherwise use this to delete arbitrary accounts they happen to control.
@@ -132,75 +115,21 @@ export const deleteUserAccount = onCall(
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'Must be signed in.');
     }
-    const uid = request.auth.uid;
-
-    const userRef = adminDb.doc(`users/${uid}`);
-
-    async function deleteSubcollection(name: string) {
-      while (true) {
-        const snap = await userRef.collection(name).limit(400).get();
-        if (snap.empty) return;
-        const batch = adminDb.batch();
-        for (const doc of snap.docs) batch.delete(doc.ref);
-        await batch.commit();
-      }
-    }
-
-    // The default bucket (from FIREBASE_CONFIG). The slash keeps it to this account.
-    await getStorage().bucket().deleteFiles({ prefix: `recordings/${uid}/` });
-    // The account's picture and anything else under its own folder (storage.rules: users/<uid>/profile/).
-    await getStorage().bucket().deleteFiles({ prefix: `users/${uid}/` });
-    // The takes "Help improve mistake detection" kept (RECITE-26): the checker writes them under recite-tests/<uid>/ of
-    // this same default bucket (its BUCKET), out of every client's reach (storage.rules).
-    await getStorage().bucket().deleteFiles({ prefix: `recite-tests/${uid}/` });
-
-    await deleteSubcollection('pages');
-    await deleteSubcollection('sessions');
-    // Notes first, found across every day by uid: a day can hold notes without
-    // a day document, so deleting the day documents alone would leave them.
-    while (true) {
-      const notes = await adminDb.collectionGroup('entries').where('uid', '==', uid).limit(400).get();
-      if (notes.empty) break;
-      const batch = adminDb.batch();
-      for (const doc of notes.docs) batch.delete(doc.ref);
-      await batch.commit();
-    }
-    await deleteSubcollection('journal');
-    await deleteSubcollection('readingSessions');
-    await deleteSubcollection('stats');
-    await deleteSubcollection('_quota');
-    await deleteSubcollection('recordings');
-    // Recite's memory: each take's marks and the words cleared by hand (lib/reciteMemory).
-    await deleteSubcollection('reciteTakes');
-    // Memorizing sessions: the pages worked on, and the ids of their recordings and takes (src/lib/memorizing).
-    await deleteSubcollection('memorizing');
-
-    // The Ask coach's documents: top-level, keyed by uid (functions/src/coach/admin.ts).
-    for (const col of ['coachAnswers', 'coachUsage'] as const) {
-      while (true) {
-        const snap = await adminDb.collection(col).where('uid', '==', uid).limit(400).get();
-        if (snap.empty) break;
-        const batch = adminDb.batch();
-        for (const doc of snap.docs) batch.delete(doc.ref);
-        await batch.commit();
-      }
-    }
-    await adminDb.doc(`coachSettings/${uid}`).delete();
-    // Revo's: chats (with every messages subcollection), memory, cached answers, the daily count.
-    await deleteRevoData(adminDb, uid, { usage: true });
-    await deleteSupportData(adminDb, uid);
-
-    await userRef.delete();
-
-    try {
-      await getAuth().deleteUser(uid);
-    } catch (err) {
-      throw new HttpsError(
-        'internal',
-        `User data deleted but auth deletion failed: ${(err as Error).message}`,
-      );
-    }
-
+    await deleteAccount(
+      {
+        db: adminDb,
+        // The default bucket (from FIREBASE_CONFIG).
+        bucket: getStorage().bucket(),
+        deleteSignIn: async (uid) => {
+          try {
+            await getAuth().deleteUser(uid);
+          } catch (err) {
+            throw new HttpsError('internal', `User data deleted but auth deletion failed: ${(err as Error).message}`);
+          }
+        },
+      },
+      request.auth.uid,
+    );
     return { ok: true };
   },
 );

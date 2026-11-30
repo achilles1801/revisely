@@ -494,8 +494,14 @@ current basic sounds". October 2026's version was removed for the voices it offe
   scenarios stay loadable for the automated tests; their Offline queue holds its changes on the phone until
   "Send held changes" (or the next start of the app), then sends them in order.
 - **ACCOUNT-1.** Delete account (Settings → Account, confirmed twice) removes the account from the server with everything of it
-  (pages, sessions, notes, Revo's and the coach's data, backed-up recordings, its picture, the takes it kept to help improve
-  mistake detection, RECITE-26) and signs the phone out. Offline, or when
+  and signs the phone out. Everything under the account goes, whatever its collection is called (pages, sessions, notes, what
+  was revised, memorized and read each day, memorizing sessions, recordings' records, Recite's takes, Revo's chats and
+  memory), so a collection added later goes too without being named. So do its files (backed-up recordings, its picture, the
+  takes it kept to help improve mistake detection, RECITE-26) and what is kept by account elsewhere (Revo's and the coach's
+  answers, settings and counts, Open Door's and Premium's records, Recite's counters, its request for the staff console, an
+  invite it used there). The files go first, then those, the account's own document after everything under it, and the
+  sign-in last, so a deletion that stopped part-way is finished by asking again. Not deleted: feedback it sent, a tester's
+  reset record and backups, and the staff console's audit and labels. Offline, or when
   the server refuses (App Check), nothing is deleted and the user stays signed in.
 - **ACCOUNT-3.** Delete account always ends, in "Account deleted" (signed out) or an error with Try again: never an
   endless spinner. The app waits for the server at most 30 seconds. With no answer (lost, or offline), it asks whether
