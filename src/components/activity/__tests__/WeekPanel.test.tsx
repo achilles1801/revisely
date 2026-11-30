@@ -438,7 +438,7 @@ describe('[ACT-46] the week swipes', () => {
   it('a day has its ring and no marks: the picked picture has none, its card says them and Month has them', () => {
     show({ data: { revised: [revised(TODAY, 9, 20, 15)], memorized: [{ day: TODAY, pages: [1, 2] }], read: [{ day: TODAY, pages: [1], minutes: 22 }], noteDays: new Set([TODAY]) } as never });
     const column = screen.getByTestId(`calendar-day-${TODAY}`);
-    const round = column.findAll((n) => typeof n.type === 'string' && (StyleSheet.flatten(n.props.style) as { width?: number } | undefined)?.width === 5);
+    const round = column.findAll((n: { type: unknown; props: { style?: never } }) => typeof n.type === 'string' && (StyleSheet.flatten(n.props.style) as { width?: number } | undefined)?.width === 5);
     expect(round).toHaveLength(0);
     expect(text('preview-extra-memorized-text')).toMatch(/2 pages/);
     expect(column.props.accessibilityLabel).toMatch(/memorized/i);
