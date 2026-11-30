@@ -405,6 +405,35 @@ it('[HOME-12] someone who has heard of none of it: the line under the ring opens
   await away.close();
 });
 
+it('[HOME-12] [MEM-14] the first place Home shows after Save is after their latest entry', async () => {
+  const { phone, uid } = await account();
+  const { ayahsOnPage } = jest.requireActual<typeof import('../../../src/lib/ayahKeys')>('../../../src/lib/ayahKeys');
+  // Two pages begun, Ali 'Imran's last, dated by their entries alone (as the test scenarios write them).
+  for (const [page, day, n] of [[300, '2026-11-01', 3], [50, MONDAY, 5]] as const) {
+    const verses = ayahsOnPage(page).slice(0, n);
+    await setServerDoc(`users/${uid}/pages/${page}`, { status: 'learning', verses, dateMemorized: null });
+    await setServerDoc(`users/${uid}/memorizations/${day}`, { id: day, uid, day, pages: [page], verses, occurredAt: 1, updatedAt: 1, v: 1, source: 'auto', recordings: [] });
+  }
+  const app = await open(phone);
+  await app.until(() => app.app.pages.find((p) => p.pageNumber === 50)?.status === 'in_progress', 'the pages');
+  await tap(app, 'home-set-goal');
+  await app.until(() => has(app, 'goal-sheet'), 'the sheet');
+  await app.idle(600);
+  // The connection goes before Save: what Home shows first can only be what was read while they chose.
+  await phone.goOffline();
+  const shown: (string | null)[] = [];
+  await app.act(async () => void app.mods.rtl.fireEvent.press(app.screen.getByTestId('goal-save')));
+  await app.until(() => {
+    if (has(app, 'memorizing-place')) shown.push(text(app, 'memorizing-place'));
+    return shown.length > 0;
+  }, 'a place');
+  await app.idle(300);
+  shown.push(text(app, 'memorizing-place'));
+  for (const place of shown) expect(place).toMatch(/^Ali 'Imran, 1st page/);
+  await phone.goOnline();
+  await app.close();
+});
+
 it('[HOME-12] closed without saving, the line stays as it was', async () => {
   const { phone, uid } = await account();
   const app = await open(phone);
@@ -433,7 +462,7 @@ it('[HOME-12] × takes it off for good, offline too and through a restart: Home 
   await app.until(() => has(app, 'home-set-goal-line'), 'the line');
   await tap(app, 'home-set-goal-dismiss');
   await app.until(() => !has(app, 'home-set-goal-line'), 'gone');
-  expect(app.screen.queryByText('You can set one in Activity, under Memorization')).toBeTruthy();
+  expect(app.screen.queryByText('Still in Activity, under Memorization')).toBeTruthy();
   await app.untilSynced();
   expect(await onServer(uid)).toEqual(DISMISSED);
   await press(app, 'Undo');

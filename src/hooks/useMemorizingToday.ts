@@ -122,7 +122,8 @@ export function useMemorizingToday(today: string): HomeMemorizingNow {
       sessions,
       streak: streak.streak,
       leftOff: leftOffAyah(pages, new Set(memorizedAyahs(pages)), {
-        items: [...(year?.items ?? []).filter((i) => i.day !== today), ...memorized],
+        // Today's entry from the year too: just after a goal is set, today hasn't been read yet.
+        items: [...(year?.items ?? []), ...memorized],
         dayOf: (iso) => getRevisionDayForUser(user, new Date(iso)),
       }),
       lastDay: last,

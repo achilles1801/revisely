@@ -13,9 +13,9 @@ jest.mock('../../../context/AppContext', () => ({ useApp: () => ({ user: null })
 
 import { DesignProvider } from '../../../design/DesignContext';
 import { ThemeProvider } from '../../../context/ThemeContext';
-import { i18n } from '../../../i18n';
+import { i18n, t } from '../../../i18n';
 import { todayLines, type TodayStatus } from '../../../lib/todayLines';
-import { allOf, find, flatStyle, heightOf, tooWide, type HostNode } from '../../../../jest/staticFit';
+import { allOf, find, flatStyle, heightOf, linesOf, lineWidth, tooWide, type HostNode } from '../../../../jest/staticFit';
 import { TodayRing } from '../../home/feed/TodayRing';
 import { SetGoalLine } from '../useHomeGoal';
 
@@ -109,5 +109,14 @@ describe.each(['en', 'ar'] as const)('[HOME-12] in %s', (lang) => {
     const added = (await body(line)) - (await body(null));
     expect(added).toBeGreaterThan(0);
     expect(added).toBeLessThanOrEqual(size === 'usual' ? 28 : 48);
+  });
+
+  it.each(cases)('on an %s at the %s text what × says fits the bar’s two lines beside Undo', async (phone, size) => {
+    await i18n.changeLanguage(lang);
+    // UndoToast: 16 pt either side of the bar, 16 and 4 inside it, 8 between; its words and Undo grow to 1.4 (12 pt beside Undo).
+    const scale = Math.min(1.4, SIZES[size]);
+    const undo = lineWidth(t('common.undo'), 15 * scale, '600') + 24;
+    const room = PHONES[phone].width - 32 - 20 - 8 - undo;
+    expect(linesOf(t('home.memorizing.dismissed'), room, 15 * scale)).toBeLessThanOrEqual(2);
   });
 });

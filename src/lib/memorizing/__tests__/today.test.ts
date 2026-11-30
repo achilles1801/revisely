@@ -194,9 +194,10 @@ describe('[MEM-18] the streak on Home', () => {
     expect(said({ streak: streak(8), prefs: prefs({ rest: [1] }) })).toBe('Rest day for memorizing · 8 days in a row');
   });
   it('is never broken inside: at large text a line breaks before it', () => {
-    const whole_ = home({ streak: streak(11), items: [whole(378)] })!.status.split(' · ');
-    expect(whole_[1]).toBe('11\u00a0days\u00a0in\u00a0a\u00a0row');
-    expect(home({ streak: streak(10, true) })!.status.split(' · ')[1]).not.toMatch(/ /);
+    // The dot goes with it: a line never ends on the dot.
+    const status = (days: number, waiting = false) => home({ streak: streak(days, waiting), items: waiting ? [] : [whole(378)] })!.status;
+    expect(status(11).split(' ').pop()).toBe('·\u00a011\u00a0days\u00a0in\u00a0a\u00a0row');
+    expect(status(10, true).split(' ').pop()).toMatch(/^·\u00a010\u00a0days,/);
   });
   it('waiting for today, from one day', () => {
     expect(said({ streak: streak(10, true) })).toBe('Half a page today · 10 days, waiting for today');
@@ -221,7 +222,13 @@ describe('[MEM-18] the streak on Home', () => {
   });
   it('in Arabic, each number in its form', async () => {
     await i18n.changeLanguage('ar');
-    const ends = (days: number, waiting = false) => said({ streak: streak(days, waiting) }).split(' · ')[1];
+    // After a comma, not the dot: beside an Arabic-Indic number a dot reads as a zero ("· ٤" as ٤٠).
+    const ends = (days: number, waiting = false) => {
+      const words = said({ streak: streak(days, waiting) });
+      expect(words.startsWith('نصف صفحة اليوم، ')).toBe(true);
+      expect(words).not.toContain('·');
+      return words.slice('نصف صفحة اليوم، '.length);
+    };
     expect([ends(2), ends(3), ends(11)]).toEqual(['يومان متتاليان', '٣ أيام متتالية', '١١ يومًا متتاليًا']);
     expect([ends(1, true), ends(2, true)]).toEqual(['يوم واحد، بانتظار اليوم', 'يومان، بانتظار اليوم']);
   });

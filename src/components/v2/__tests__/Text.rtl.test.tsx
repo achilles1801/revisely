@@ -17,7 +17,9 @@ jest.mock('../../prayer/useChosenAthanVoice', () => ({ useChosenAthanVoice: () =
 const mockPalette = require('../../../theme/v2').paletteV2(false, 'indigo');
 jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: false }) }));
 
+import { ActionSheet } from '../ActionSheet';
 import { Text } from '../Text';
+import { UndoToast } from '../../revision/UndoToast';
 import { SectionFooter, SectionHeader, GroupedRow } from '../../plan/Grouped';
 import { PrayerAlertSheet } from '../../prayer/PrayerAlertSheet';
 import { RevoHistory, RevoMemory, RevoOptIn } from '../../revo/RevoPages';
@@ -108,4 +110,26 @@ it('[LANG-3] a grouped list’s title, rows and footer (Athan voice, Calculation
   );
   start('Voices', 'Name', 'Its line', 'A notification plays the first 30 seconds.');
   expect(screen.queryAllByText(/./, hidden).length).toBeGreaterThan(3);
+});
+
+it('[LANG-3] a menu’s rows and their lines, and the bar that says what was done', async () => {
+  render(
+    <ActionSheet
+      visible
+      onClose={() => undefined}
+      title="Memorizing"
+      actions={[
+        { key: 'goal', label: 'Goal', subtitle: 'Half a page a day', icon: 'flag-outline', section: 'Section', onPress: () => undefined },
+        { key: 'break', label: 'Take a break', detail: 'Detail', onPress: () => undefined },
+      ]}
+    />,
+  );
+  await act(async () => undefined);
+  start('Section', 'Goal', 'Half a page a day', 'Take a break', 'Detail');
+  screen.unmount();
+  render(<UndoToast visible message="Your goal: half a page a day" onUndo={() => undefined} onDismiss={() => undefined} />);
+  start('Your goal: half a page a day', 'Undo');
+  screen.unmount();
+  render(<UndoToast visible message="Copied" onDismiss={() => undefined} />);
+  start('Copied');
 });
