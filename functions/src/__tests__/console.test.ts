@@ -1,7 +1,20 @@
+import fs from 'fs';
+import path from 'path';
 import type { Firestore } from 'firebase-admin/firestore';
 import { ConsoleDeps, handleAdminConsole } from '../console/handler';
 import { LabelDeps, checkActions, checkLabel } from '../console/labels';
 import { ConsoleError, GRANTS, PERMISSIONS, ROLES, Role, StaffCaller, can, claimsWithRole, permissionsOf, requirePermission, roleOf } from '../console/roles';
+import { SOURCES } from '../support/logic';
+
+// Early access was added as a Premium source (Nov 16 2026) after these pages were written, and each showed less than
+// the whole until someone noticed: every source must have its name on them.
+describe('the pages that name where Premium came from', () => {
+  it.each(['premium.js', 'opendoor.js'])('admin/%s names every source', (file) => {
+    const page = fs.readFileSync(path.join(__dirname, '../../../admin', file), 'utf8');
+    const missing = SOURCES.filter((s) => !new RegExp(`(\\['${s}',|\\b${s}: ')`).test(page));
+    expect(missing).toEqual([]);
+  });
+});
 
 describe('console roles', () => {
   it('reads the role from the claims; the old admin claim counts as owner; anything else is no role', () => {
@@ -108,6 +121,7 @@ describe('adminConsole: who gets what', () => {
       { action: 'od.revoke', uid: 'u1', note: 'x', requestId: 'r_0123456789abcdefXYZ' },
       { action: 'audit.decisions' },
       { action: 'audit.roles' },
+      { action: 'premium.summary' },
       { action: 'staff.list' },
       { action: 'staff.set', email: 'a@example.com', role: 'owner' },
     ];
@@ -120,7 +134,7 @@ describe('adminConsole: who gets what', () => {
       expect(await code(handleAdminConsole(as('admin'), data, true, deps()))).toBe('permission-denied');
       expect(await code(handleAdminConsole(as('reviewer'), data, true, deps()))).toBe('permission-denied');
     }
-    for (const data of [actions[5], actions[6], actions[7]]) {
+    for (const data of [actions[5], actions[6], actions[7], actions[8]]) {
       expect(await code(handleAdminConsole(as('reviewer'), data, true, deps()))).toBe('permission-denied');
     }
   });
