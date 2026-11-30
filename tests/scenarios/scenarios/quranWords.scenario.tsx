@@ -4,6 +4,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react-native';
 import { SearchVerseCard, hitShareText } from '../../../src/components/search/SearchVerseCard';
 import { quranWords } from '../../../src/lib/recite/__fixtures__/quranWords';
+import { drawnArabic } from '../../../src/lib/recite/drawn';
 import { searchText, type VerseHit } from '../../../src/lib/search/quranSearch';
 import { firstWordsOfPlace } from '../../../src/lib/passages';
 
@@ -43,7 +44,8 @@ it.each(CASES)('[WORD-1] $ref: found by its words, the card writes the ayah as t
   const hit = find(said, ref);
   render(<SearchVerseCard hit={hit} matched={new Set()} words={words} load={false} onOpen={() => undefined} onShare={() => undefined} onCopy={() => undefined} />);
   const shown = textOf(screen.getByTestId('search-verse-arabic'));
-  expect(shown).toContain(right);
+  // As it is drawn (WORD-2): the same word without the small meem its open tanween is written with.
+  expect(shown).toContain(drawnArabic(right));
   expect(shown).not.toContain(wrong);
   const given = hitShareText(words, hit);
   expect(given).toContain(right);
