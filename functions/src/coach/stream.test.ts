@@ -137,40 +137,48 @@ describe('a streamed call (callCoach with onStream)', () => {
 });
 
 describe('an answer from the tafsir as it is written (tafsirStream, REVO-44)', () => {
-  // A sentence for each word, so each can go as it ends.
-  const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}.`).join(' ') + ' ';
+  // A paragraph for each word, so each can go as it ends.
+  const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}.`).join('\n\n') + '\n\n';
 
-  it('passes each sentence on as it ends, while it is short enough to show uncited, and the last at the end', () => {
+  it('passes each paragraph on as it ends (REVO-49: a sentence later in it may take all of it), while it is short enough to show uncited, and the last at the end', () => {
     const sent: string[] = [];
     const s = tafsirStream((t) => sent.push(t));
     s.onText!('Her gift ');
     expect(sent).toEqual([]);
-    s.onText!('was a test. He');
-    expect(sent).toEqual(['Her gift was a test. ']);
+    s.onText!('was a test. ');
+    expect(sent).toEqual([]);
+    s.onText!('It was sent.\n\nHe');
+    expect(sent).toEqual(['Her gift was a test. It was sent.\n\n']);
     s.onText!(' sent it back.');
     s.end();
-    expect(sent).toEqual(['Her gift was a test. ', 'He sent it back.']);
+    expect(sent).toEqual(['Her gift was a test. It was sent.\n\n', 'He sent it back.']);
   });
 
-  it('[REVO-49] a sentence that states a ruling never goes, nor any part of it', () => {
+  it('[REVO-49] a paragraph with a sentence that states a ruling never goes, nor any part of it, nor what leans on it', () => {
     const sent: string[] = [];
     const s = tafsirStream((t) => sent.push(t));
-    for (const piece of ['A story. It is ob', 'ligatory on', ' you to fast. Then', ' another story.']) s.onText!(piece);
+    for (const piece of ['A story.\n\nMore. It is ob', 'ligatory on', ' you to fast. Still more.\n\nHe', ' goes on.\n\nAl-Tabari tells another', ' story.\n\nHe ends it.']) s.onText!(piece);
     s.end();
-    expect(sent.join('')).toBe('A story. Then another story.');
+    expect(sent.join('')).toBe('A story.\n\nAl-Tabari tells another story.\n\nHe ends it.');
+    // The first paragraph states one: nothing is ever sent.
+    const none: string[] = [];
+    const t = tafsirStream((x) => none.push(x));
+    for (const piece of ['Some words. It is ob', 'ligatory.\n\nAl-Tabari tells', ' a story.']) t.onText!(piece);
+    t.end();
+    expect(none.join('')).toBe('');
   });
 
   it('holds what goes past the uncited limit until the first quote, then sends it and the rest at once', () => {
     const sent: string[] = [];
     const s = tafsirStream((t) => sent.push(t));
     s.onText!(words(UNCITED_MAX_WORDS - 2));
-    s.onText!('one two three four. ');
-    s.onText!('five. ');
+    s.onText!('one two three four.\n\n');
+    s.onText!('five.\n\n');
     expect(sent.join('').trim().split(/\s+/)).toHaveLength(UNCITED_MAX_WORDS - 2);
     s.onCitation!();
     s.onText!('quoted');
     s.end();
-    expect(sent.join('')).toBe(words(UNCITED_MAX_WORDS - 2) + 'one two three four. five. quoted');
+    expect(sent.join('')).toBe(words(UNCITED_MAX_WORDS - 2) + 'one two three four.\n\nfive.\n\nquoted');
   });
 
   it('never sends a long answer that quotes nothing past the limit', () => {

@@ -5,6 +5,11 @@
  * still being written; the books' own words stay under the answer, and one line says a qualified teacher is the one to
  * ask. It errs to the side of leaving out: a sentence is judged by its words alone, so some that state no ruling go too.
  *
+ * Nothing is left that means something else without what went (Nov 30 2026: of al-Ahzab 35, "their ruling and the men's is
+ * the same" stood without the sentence it went on from, and read as of the Prophet's wives; of an-Nisa 148, "Allah hates
+ * the saying of evil aloud" without "except the one wronged"). A paragraph, or an item of a list, goes whole; what follows
+ * one that went stays only if it stands on its own; and when the first goes, the one that answers, all of it goes.
+ *
  * It can't catch everything (handbook/revo.md lists what): a ruling told in none of these words, one in a language
  * other than English or Arabic, or a mistake that isn't a ruling.
  */
@@ -58,6 +63,10 @@ const CASES_EN: readonly RegExp[] = [
   /\b(?:wag(?:e|es|ing) war|war) (?:on|against) (?:God|Allah|Him)\b[^.]*\b(?:punish\w*|penalt\w*|kill\w*|executed?|crucif\w*|cut\w*|exile\w*|banish\w*|repent\w*|consequence\w*|recompense)\b/i,
   /\b(?:the wronged|one who (?:has been|was|is) wronged|whoever (?:has been|was|is) wronged|a wronged person|wronged person|the oppressed)\b[^.]*\b(?:may|can|allowed|permitted|right)\b/i,
   /\b(?:believers?|Muslims?|you|they|men|women|wives|husbands?|an? (?:man|woman|person|Muslim|believer|husband|wife))\b[^.]*\b(?:are to|is to|must|should|has to|have to)\b[^.]*\b(?:kill\w*|seize\w*|fight\w*|attack\w*|spend on|house (?:her|them)|shelter|a will|witness\w*|soften|soft(?:ly)? (?:in|speech)|their speech|their (?:houses|homes)|go out|pay\w*|free a|divorce\w*|nurse\w*)\b/i,
+  // A rule with its exception ("Allah dislikes speaking ill aloud, except for the wronged person").
+  /\b(?:dislikes?|hates?|does(?: not|n[’']t) (?:like|love)|abhors?)\b[^.]*\bexcept\b/i,
+  // Told as a practice: "as a man is told to remove his sandals before entering the Kaaba".
+  /\ba (?:man|woman|person|believer|worshipper|pilgrim) is (?:told|commanded|required|obliged) to\b/i,
   /\bspend on (?:them|her|the pregnant|the mothers?|women)\b|\bhouse (?:her|them) in\b|\b(?:seize|capture) them and kill them\b/i,
   /\btakbir\b[^.]*\b(?:after|prayers?|stoning|pebble\w*)\b/i,
   /\bthe (?:ruler|imam|judge|authorities|leader)\b[^.]*\b(?:may|must|can|should|choose\w*|decid\w*|punish\w*)\b/i,
@@ -85,6 +94,16 @@ const NOT_LAW_EN: readonly RegExp[] = [
   /\bobligatory (?:and|or) (?:recommended|voluntary|supererogatory|optional)\b|\b(?:recommended|voluntary|supererogatory) (?:and|or) obligatory\b|\bmade the Qur[’']?an obligatory\b/gi,
   /\b(?:fulfil\w*|perform\w*|keep\w*|uph\w+|doing|observ\w*)\b[^.,;]{0,25}\bobligations?\b/gi,
   /\bforb(?:id|ids|ade|idden|idding)\b[^.,;]{0,20}\b(?:host\w*|entertain\w*|the people of the worlds|anyone among|wet-nurse|breast)\b/gi,
+  // Read one by one in what they let through (Nov 30 2026): a provision, a purifying, an oath sworn by something, what was hidden.
+  /\blawful(?:,| and)? (?:and )?(?:pleasant |good |wholesome |pure )?(?:provisions?|sustenance)\b|\b(?:provisions?|sustenance) (?:that is )?lawful\b/gi,
+  /\blegislation of (?:Muhammad|the Prophet|Islam)\b/gi,
+  /\b(?:rid|remov\w*|keep(?:s|ing)? away)\b(?![^.]*\bwater\b)[^.;]{0,60}(?<!ritual )\bimpurity\b(?![^.]*\bwater\b)/gi,
+  /\b(?:general )?ruling (?:on|between|among) the (?:groups|sects|factions)\b/gi,
+  /\b(?:they|you|people|the polytheists|the idolaters|Quraysh)\b[^.;]{0,40}\bmade\b[^.;]{0,40}\blawful\b[^.;]{0,30}\bunlawful\b/gi,
+  /\bmay not be (?:hidden|concealed)\b/gi,
+  /\b(?:hid|hides?|hidden|hiding|conceal\w*)\b[^.;]{0,80}\b(?:matter|ruling|verse|ayah|command) (?:of|on|about) stoning\b/gi,
+  /\b(?:make|makes|made|making) clear (?:what is |the )?(?:the )?lawful and (?:what is |the )?unlawful\b/gi,
+  /\boaths? by (?!divorc)(?:the |Himself|Makkah|Mecca|this |these |Allah, the )|\b(?:open|begin|start)(?:s|ing)? with (?:an? |the )?(?:series of )?oaths?\b/gi,
   /\bGod forbid\b|\ballowed respite\b|\b(?:forbid|forbids|forbade|forbidden|prohibit\w*)\b(?=[^.,;]{0,12}\b(?:good|lawful|provision))/gi,
 ];
 /**
@@ -102,12 +121,21 @@ const TOLD_EN = new RegExp(
     [
       'must', 'should', 'may(?! Allah| God| peace)', 'may not', 'cannot', 'can(?:not)? be', 'has to', 'have to', 'had to', 'need not', 'needs? to', 'is to', 'are to', 'is not to', 'are not to', 'not to',
       'command(?:s|ed|ing)?', 'order(?:s|ed|ing)?', 'enjoin\\w*', 'instruct\\w*', 'told to', 'tells? (?:them|you|the believers|believers|men|women|him|people) (?:not )?to', 'right(?:s)? (?:to|over|of)', 'entitled', 'condition(?:s)?', 'unless', 'except(?:ion|ions)?', 'applies', 'punish(?:ed|able|ment for)',
-      'punishments?', 'crucif\\w*', 'exiled?', 'stoned', 'stoning', 'executed', 'killed (?:for|as)', 'retribution', 'free(?:s|d|ing)? (?:a|the) slave', 'pay(?:s|ing)?', 'repay\\w*', 'ransom', 'fast(?:s|ing)?', 'zakat', 'charity', 'marry|marries|married|marriage|marital', 'wives|wife|husband|spouses?', 'approach',
-      'treat(?:y|ies)', 'truces?', 'covenants?', 'strike', 'fight(?:s|ing)?', 'captives?', 'orphans?', 'guardians?', 'witness(?:es)?', 'oaths?', 'slaves?', 'inherit\\w*', 'heirs?', 'wealth', 'property', 'qibla\\w*', 'hajj|umrah|pilgrim\\w*', 'sacrific\\w*', 'slaughter\\w*', 'eat(?:ing|en)?', 'food', 'meat', 'scholars?',
+      'crucif\\w*', 'exiled?', 'stoned', 'stoning', 'executed', 'killed (?:for|as)', 'retribution', 'free(?:s|d|ing)? (?:a|the) slave', 'pay(?:s|ing)?', 'repay\\w*', 'fast(?:s|ing)?', 'zakat', 'charity', 'marry|marries|married|marriage|marital', 'wives|wife|husband', 'approach',
+      'strike', 'fight(?:s|ing)?', 'orphans?', 'guardians?', 'witness(?:es)?', 'oaths?', 'slaves?', 'inherit\\w*', 'heirs?', 'qibla\\w*', 'hajj|umrah|pilgrim\\w*', 'slaughter\\w*', 'eat(?:ing|en)?', 'food', 'meat',
+      // What is due, without a word of telling (Nov 30 2026: found reading every sentence the topics that left this list used to take).
+      'requires?', 'required', 'binding', 'beaten', 'cut off', 'dut(?:y|ies)', 'rules',
+      '(?:relatives?|limb|thief|theft|division|heirs?|deceased)\\b[^.]*\\b(?:wealth|property)', '(?:wealth|property)\\b[^.]*\\b(?:relatives?|limb|thief|theft|division|heirs?|deceased)',
     ].join('|') +
     ')\\b',
   'i',
 );
+
+/** Told, but not of the law: patience, trust, remembrance and the like, and the Prophet's wives named (read one by one, Nov 30 2026). */
+const NOT_TOLD_EN: readonly RegExp[] = [
+  /\b(?:must|should|has to|have to|is to|are to|not to|need(?:s)? to|told to|commands?|commanded|commanding|orders?|ordered|enjoins?|instructs?|instructed)\b(?: \w+){0,5}? (?:be patient|patience|(?:put (?:their|his|your|our) )?trust|fear (?:Him|Allah|God)|be mindful|taqwa|remember|remembrance|thank\w*|grateful|gratitude|believe|worship|obey|reflect\w*|ponder\w*|turn (?:back )?to (?:Him|Allah|God)|seek (?:nearness|closeness|refuge|help|His forgiveness|forgiveness)|hope|rely)\b/gi,
+  /\b(?:the )?(?:Prophet|Messenger)[’']s wives\b|\b(?:the )?wives of the (?:Prophet|Messenger)\b|\b(?:His|the) command(?:s)? and (?:His |the )?prohibitions?\b|\btold to (?:take off|remove) his sandals\b|\bcan be a (?:test|trial|sign|lesson)\b/gi,
+];
 
 /** Allowing and forbidding in any form: a ruling on ayat of the law, and elsewhere as often the story of a people or a prayer. */
 const ALLOW_EN = /\b(?:permit(?:s|ted|ting)?|allow(?:s|ed|ing)?|forbid(?:s|den|ding)?|forbade|prohibit(?:s|ed|ing|ion|ions)?)\b/i;
@@ -148,7 +176,10 @@ export function statesRuling(sentence: string, law = false): boolean {
   const word = LAW_EN.exec(en);
   if (word && !(STORY_EN.test(en) || (THAT_DAY_EN.test(en) && ONLY_PERMIT_EN.test(word[0])))) return true;
   if (!STORY_EN.test(en) && CASES_EN.some((re) => re.test(en))) return true;
-  if (law && (ALLOW_EN.test(en) || TOLD_EN.test(en))) return true;
+  if (law) {
+    for (const re of NOT_TOLD_EN) en = en.replace(re, ' ');
+    if (ALLOW_EN.test(en) || TOLD_EN.test(en)) return true;
+  }
   if (!/[ء-ي]/.test(sentence)) return false;
   let ar = plainArabic(sentence);
   for (const re of NOT_LAW_AR) ar = ar.replace(re, ' ');
@@ -179,26 +210,85 @@ const LINE = {
   en: {
     quoted: 'These ayat touch on rulings. Revo doesn’t explain those: the book’s own words are below, and a qualified teacher is the one to ask.',
     alone: 'These ayat touch on rulings. Revo doesn’t explain those: a qualified teacher is the one to ask.',
+    // When nothing of the answer stays.
+    only: 'What the book says on this includes rulings, which Revo leaves to a qualified teacher. Its own words are below.',
+    nothing: 'What the book says on this includes rulings, which Revo leaves to a qualified teacher.',
   },
   ar: {
     quoted: 'تتناول هذه الآيات أحكامًا لا يشرحها Revo: كلام الكتاب نفسه أدناه، واسأل عنها أهل العلم.',
     alone: 'تتناول هذه الآيات أحكامًا لا يشرحها Revo: اسأل عنها أهل العلم.',
+    only: 'في كلام الكتاب عن هذا أحكام يتركها Revo لأهل العلم. كلامه نفسه أدناه.',
+    nothing: 'في كلام الكتاب عن هذا أحكام يتركها Revo لأهل العلم.',
   },
 } as const;
 
+/** A text's paragraphs and its lists' items, each with the line breaks after it: joined again they are the text. */
+export function blocksOf(text: string): string[] {
+  return text.match(/\n*[^\n]+(?:\n\s*|$)|\n+$/g) ?? [];
+}
+
+/** The model's own "ask a teacher", which the line says. */
+const OWN_LINE = /\bqualified teacher\b|أهل العلم|معلم/;
+const BOOK_NAME = /\b(?:al-)?(?:tabari|qurtubi|sa[’']?di)\b|\bibn kathir\b/i;
+/** A word that points back, before the book is named. */
+const BEFORE_NAME = /\b(?:he|she|they|his|her|hers|their|theirs|him|them|the former|the latter|likewise|otherwise|instead|such|so|therefore|hence|thus|but|yet|however|also|too|same|others?|another|rest|both|either|neither)\b|^\W*(?:this|that|these|those|it|its|and|or)\b(?! (?:ayah|ayat|ayahs|verses?|page|passage|surah|part|stretch)\b)/i;
+/** A person or thing the sentence doesn't name itself (a capital He, His or Him within it is God). */
+const UNNAMED = /\b(?:he|she|they|his|her|hers|their|theirs|him|them)\b|\b(?:says?|said|explains?|reports?|relates?|means?|reads?|notes?|adds?|writes?) (?:that )?(?:it|this|these|that|those)\b(?! (?:ayah|ayat|ayahs|verses?|page|passage|surah|who)\b)/;
+
 /**
- * The answer with no ruling in Revo's own words: the sentences that state one are left out, the book's words stay (with
- * no English of Revo's where that states one), and a line says whom to ask. An answer that states none is unchanged.
+ * Whether a paragraph says the same with the ones before it gone: its first sentence names the book it tells of, points at
+ * nothing before that, and speaks of no one it doesn't name. In Arabic there is no telling, so none does.
+ */
+export function standsAlone(block: string): boolean {
+  const bare = block.replace(/﴿[^﴾]*﴾|\{[^}]*\}|["“«][^"”»]*["”»]/g, (q) => ' '.repeat(q.length));
+  if (/[ء-ي]{3}/.test(bare)) return false;
+  const first = sentencesOf(bare.trim())[0] ?? '';
+  const name = BOOK_NAME.exec(first);
+  if (!name) return false;
+  const back = BEFORE_NAME.exec(first);
+  return (back === null || back.index > name.index) && !UNNAMED.test(first);
+}
+
+/** Keeps what stays of an answer's paragraphs (REVO-49), one at a time and in order: of the whole, or while it is being written. */
+export function standing(states: (sentence: string) => boolean): (block: string) => string {
+  let first = true;
+  /** The first paragraph went, and with it the answer. */
+  let none = false;
+  /** What was just before went. */
+  let after = false;
+  return (block) => {
+    const opening = first;
+    first = false;
+    if (none) return '';
+    const sentences = sentencesOf(block);
+    const goes = sentences.some((x) => states(x));
+    if (goes && opening) none = true;
+    // The model's own "ask a teacher" goes, and takes nothing with it.
+    const left = sentences.filter((x) => !OWN_LINE.test(x));
+    const rest = left.length === sentences.length ? block : left.join('').trimEnd() + (/\n\s*$/.exec(block)?.[0] ?? '');
+    if (!goes && !rest.trim()) return '';
+    after = goes || (after && !standsAlone(rest));
+    return after ? '' : rest;
+  };
+}
+
+/** Revo's English of a quote, a sentence at a time: a story's word in one sentence excuses nothing in another. */
+const saysRuling = (said: string, law = false): boolean => sentencesOf(said).some((s) => statesRuling(s, law));
+
+/**
+ * The answer with no ruling in Revo's own words, and nothing that means something else without what went: the book's words
+ * stay (with no English of Revo's where that states one), and a line says whom to ask. One that states none is unchanged.
  */
 export function withoutRulings<T extends TafsirAnswer>(answer: T, english: boolean, law = false): T {
   const all = sentencesOf(answer.text);
-  if (!all.some((s) => statesRuling(s)) && !answer.sources.some((s) => statesRuling(s.said))) return answer;
+  if (!all.some((s) => statesRuling(s)) && !answer.sources.some((s) => saysRuling(s.said))) return answer;
   // One sentence states a ruling: on ayat of the law the others are judged more strictly too.
-  const states = all.map((s) => statesRuling(s, law));
-  const said = answer.sources.map((s) => statesRuling(s.said, law));
-  // The model's own "ask a teacher" goes when the line says it.
-  const kept = all.filter((s, i) => !states[i] && !/\bqualified teacher\b|أهل العلم|معلم/.test(s));
-  const line = LINE[english ? 'en' : 'ar'][answer.sources.length > 0 ? 'quoted' : 'alone'];
-  const text = [kept.join('').replace(/\n{3,}/g, '\n\n').trim(), line].filter(Boolean).join('\n\n');
+  const said = answer.sources.map((s) => saysRuling(s.said, law));
+  const quoted = answer.sources.length > 0;
+  const line = LINE[english ? 'en' : 'ar'];
+  const keep = standing((x) => statesRuling(x, law));
+  const kept = blocksOf(answer.text).map(keep).join('').replace(/\n{3,}/g, '\n\n').trim();
+  const last = kept ? line[quoted ? 'quoted' : 'alone'] : line[quoted ? 'only' : 'nothing'];
+  const text = [kept, last].filter(Boolean).join('\n\n');
   return { ...answer, text, sources: answer.sources.map((s, i) => (said[i] ? { ...s, said: '' } : s)) };
 }

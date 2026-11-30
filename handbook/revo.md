@@ -198,12 +198,17 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
     the reply to a request whose first document is that book's.
   - **No rulings, in code** (REVO-49, Nov 30 2026; `tafsir/rulings.ts`). The prompt says to give none and the models do:
     6 of 40 Haiku answers and 4 of 40 Sonnet answers stated one, and Haiku's on al-Ma'idah 34 (al-Sa'di) was the reverse of
-    the book. `withoutRulings` drops each sentence `statesRuling` finds (English and Arabic word lists), keeps the quotes,
-    empties `said` where Revo's English states one, and adds the line. `touchesLaw` (two different words of the law in the
-    Arabic sent) makes the rest of an answer that states one stricter. `tafsirStream` sends whole sentences, none that states one.
-    Measured on the 2,405 answers of Nov 30's redo (one reader): on the pages of law about 9 in 10 of the sentences that state
-    one are left out (94% in the last sample, 85% in the one before it); on the other pages 14% of answers lose a sentence, most of them needlessly,
-    and 1.5% keep a third or less.
+    the book. `statesRuling` finds a sentence that states one (English and Arabic word lists; `touchesLaw`, two different words of
+    the law in the Arabic sent, makes the rest of an answer that states one stricter). `withoutRulings` takes the whole paragraph,
+    then what doesn't stand without it (`standing`, `standsAlone`), and everything when the first paragraph goes; it keeps the
+    quotes, empties `said` where Revo's English states one, and adds the line. `tafsirStream` sends whole paragraphs, so the
+    first words come once the first paragraph is written. Until Nov 30 2026 only the sentence went, and two of twenty answers
+    read as shown said something else for it (REVO-49).
+    Measured on Sonnet's 60 answers, every sentence read and labelled by one reader (`test-recordings/tafsir/guard-sentences.json`,
+    which the unit test holds it to): 13 sentences state a ruling, in 9 answers; none gets through; the other 51 answers are
+    untouched (before, 7 of them lost something); 69 sentences go, the 13 among them (59 before); 3 answers are the line alone. A change of the words
+    is read before it is made: every sentence it would let through, of the 60 and of the 2,405 older answers
+    (`~/Documents/revisely-revo-mocks/tafsir/guard-test`: `build.js`, `check.js`; no API).
     **What it can't catch:** a ruling told in none of its words ("his repentance settles what was between him and his Lord"), or
     told as a story; one in another language (Revo answers in the question's); a mistake that isn't a ruling, which is most of
     them; a ruling in the book's own words under the answer, shown on purpose; Revo's ordinary answers, which aren't from the

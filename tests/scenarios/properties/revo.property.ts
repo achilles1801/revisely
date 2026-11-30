@@ -474,7 +474,7 @@ describe('no ruling in Revo’s own words, whichever way the answer comes (REVO-
     const sent: string[] = [];
     const call = async (r: MessagesRequest, stream?: { onText?: (t: string) => void; onCitation?: () => void }) => {
       const doc = (r.messages[0].content as unknown as { type: string; title?: string }[]).find((b) => b.type === 'document')!.title!;
-      const content = doc === 'Tafsir Ibn Kathir' ? ibnKathir : doc === "Tafsir al-Sa'di" ? [quote(`She tested him. ${RULING} She was wise.`)] : [{ type: 'text', text: 'It doesn’t say.' }];
+      const content = doc === 'Tafsir Ibn Kathir' ? ibnKathir : doc === "Tafsir al-Sa'di" ? [quote(`She tested him.\n\nMore. ${RULING} She was wise.\n\nAl-Sa’di says it was a test.`)] : [{ type: 'text', text: 'It doesn’t say.' }];
       for (const b of content as { text: string; citations?: unknown[] }[]) {
         for (let i = 0; i < b.text.length; i += 5) stream?.onText?.(b.text.slice(i, i + 5));
         if (b.citations) stream?.onCitation?.();
@@ -485,12 +485,13 @@ describe('no ruling in Revo’s own words, whichever way the answer comes (REVO-
     return { ...f, sent, d };
   };
 
-  it('[REVO-49] an answer: the sentence is neither streamed, returned nor kept, its English under the quote neither; the rest is', async () => {
-    const t = setup([quote(`The hoopoe told him. ${RULING} He wrote a letter.`)]);
+  it('[REVO-49] an answer: its paragraph is neither streamed, returned nor kept, its English under the quote neither, nor what leans on it; the rest is', async () => {
+    const t = setup([quote(`The hoopoe told him.\n\nMore. ${RULING} He wrote a letter.\n\nHe sealed it.\n\nIbn Kathir says the queen read a letter.`)]);
     const r = await handleRevoAsk(U, dev(), t.d as never);
     expect(r.reply.text).toContain('The hoopoe told him.');
     expect(r.reply.text).toContain('a qualified teacher is the one to ask');
-    expect(t.sent.join('')).toBe('The hoopoe told him. He wrote a letter.');
+    expect(t.sent.join('')).toBe('The hoopoe told him.\n\nIbn Kathir says the queen read a letter.');
+    expect(r.reply.text).not.toMatch(/sealed|wrote a letter/);
     expect(r.reply.sources?.map((s) => s.said)).toEqual(['']);
     expect(JSON.stringify([r, t.messages('u', r.chatId)])).not.toContain('obligatory');
   });
@@ -499,7 +500,7 @@ describe('no ruling in Revo’s own words, whichever way the answer comes (REVO-
     const f = fakeStore({ settings: { tafsirBooks: ['saadi'] } });
     const sent: string[] = [];
     const told = 'They should not be soft with him.';
-    const content = [quote(`${told} ${RULING} God is Forgiving.`)];
+    const content = [quote(`God is Forgiving.\n\n${told}\n\n${RULING}\n\nAl-Sa’di says God is Kind.`)];
     const call = async (_r: MessagesRequest, stream?: { onText?: (t: string) => void; onCitation?: () => void }) => {
       stream?.onText?.(content[0].text);
       stream?.onCitation?.();
@@ -507,7 +508,7 @@ describe('no ruling in Revo’s own words, whichever way the answer comes (REVO-
     };
     const d = { ...deps(f.store, call as unknown as Call), tafsirPages: async () => asTafsirPage(page113, 113), stream: (c: { text: string }) => void sent.push(c.text) };
     const r = await handleRevoAsk(U, dev({ quran: { from: [5, 32], to: [5, 36] } }), d as never);
-    expect(sent.join('')).toBe('God is Forgiving.');
+    expect(sent.join('')).toBe('God is Forgiving.\n\nAl-Sa’di says God is Kind.');
     expect(r.reply.text).not.toContain(told);
   });
 
@@ -525,7 +526,7 @@ describe('no ruling in Revo’s own words, whichever way the answer comes (REVO-
     const again = setup([]);
     await again.d.store.saveTurn('u', { id: 'c', kind: 'chat', title: 't', day: DAY, createdAt: 1, updatedAt: 2, turns: 1, quran: quran as never }, [
       { id: 'q', uid: 'u', role: 'user', text: 'What does this teach?', at: 1 },
-      { ...old, id: 'r', at: 2, backup: { ...old.backup!, text: `She tested him. ${RULING}`, sources: old.backup!.sources.map((s) => ({ ...s, said: RULING })) } },
+      { ...old, id: 'r', at: 2, backup: { ...old.backup!, text: `She tested him.\n\n${RULING}`, sources: old.backup!.sources.map((s) => ({ ...s, said: RULING })) } },
     ]);
     const late = await handleRevoAsk(U, dev({ chatId: 'c', question: 'What does al-Sa’di say?', tafsirBook: 'saadi' }), again.d as never);
     expect(late.reply.text).toContain('She tested him.');

@@ -2319,12 +2319,17 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
 
 - **REVO-49.** (Revisely Dev) Revo states no ruling (fiqh) in its own words, kept in code as well as in its prompt (Nov 30
   2026: told to give none, it turned al-Sa'di's on al-Ma'idah 34 round). Every sentence of an answer from the tafsir (and
-  of another book's view, REVO-47) that says what is allowed, forbidden, owed, obligatory, lifted or punished is left out,
-  also while the answer is being written; on ayat whose passage speaks of law, the sentences around it are judged more
-  strictly. The book's words stay under the answer, with no English of Revo's where that states a ruling, and one line
-  says these ayat touch on rulings and a qualified teacher is the one to ask. An answer with nothing else left is that
-  line and the book's words. Sentences are judged by their words alone: some that state no ruling are left out too, and
-  the handbook says what it can't catch.
+  of another book's view, REVO-47) that says what is allowed, forbidden, owed, obligatory, lifted or punished takes its
+  whole paragraph (or its list's item) with it, also while the answer is being written; on ayat whose passage speaks of
+  law, the sentences around it are judged more strictly. Nothing is left that says something else without what went: a
+  paragraph after one that went stays only if it names its book first and speaks of no one it doesn't name, and when the
+  first goes, the one that answers, all of it does. (Nov 30 2026, as shown in Dev: of al-Ahzab 35, "their ruling and the men's is the
+  same" stood without the sentence before it and read as of the Prophet's wives; of an-Nisa 148, "Allah hates the saying of evil aloud"
+  stood without "except the one wronged".) The book's words stay under the answer, with no English of Revo's where that
+  states a ruling, and one line says these ayat touch on rulings and a qualified teacher is the one to ask; with nothing
+  left, that what the book says on this includes rulings, which Revo leaves to a teacher, over the book's words.
+  Sentences are judged by their words alone: some that state no ruling are left out too, and the handbook says what it
+  can't catch.
 
 - **REVO-46.** (Revisely Dev) While today isn't done, Revo's greeting from Home ends by offering the tafsir of the next
   page to revise ("Want what the tafsir says about Al-Hashr, 4th page before you go on?"), and its first starter, "What

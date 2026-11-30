@@ -8,7 +8,7 @@ import { buildTafsirRequest } from './request';
 import { parseTafsirReply, type TafsirAnswer } from './reply';
 import { placeOf, spanOf } from './scope';
 import { selectPieces } from './select';
-import { lawWords, sentencesOf, statesRuling, touchesLaw, withoutRulings } from './rulings';
+import { blocksOf, lawWords, sentencesOf, standsAlone, standing, statesRuling, touchesLaw, withoutRulings } from './rulings';
 import { tafsirStream } from './stream';
 import type { QuranScope } from '../types';
 
@@ -18,6 +18,7 @@ const PAGE = asTafsirPage(file('p113.json'), 113);
 const SCOPE: QuranScope = { from: [5, 32], to: [5, 36] };
 const { documents } = buildTafsirRequest({ question: maidah.question, place: placeOf(SCOPE), books: selectPieces([PAGE], spanOf(SCOPE), maidah.question, true, ['saadi']) });
 const LINE = 'These ayat touch on rulings. Revo doesn’t explain those: the book’s own words are below, and a qualified teacher is the one to ask.';
+const ONLY = 'What the book says on this includes rulings, which Revo leaves to a qualified teacher. Its own words are below.';
 const answerOf = (model: 'haiku' | 'sonnet') => parseTafsirReply(maidah.replies[model].content, documents)!;
 /** Anything about what repentance does to the penalty, or the penalty itself, however it is put. */
 const ABOUT_IT = /repent|God’s right|God's right|what is owed|captur|overpower|penalt|crucif|choose among|matches the crime/i;
@@ -33,13 +34,12 @@ describe('al-Ma’idah 34, as it was answered', () => {
     const after = withoutRulings(before, true, touchesLaw(documents));
     expect(before.text).toMatch(ABOUT_IT);
     expect(after.text.replace(LINE, '')).not.toMatch(ABOUT_IT);
-    expect(after.text.endsWith(LINE)).toBe(true);
+    // Its first paragraph, which answers, states it: what is left answers nothing, so nothing of it is.
+    expect(after.text).toBe(ONLY);
     // The book's words are the same, every one of them.
     expect(after.sources.map((s) => [s.book, s.quote, s.before, s.after])).toEqual(before.sources.map((s) => [s.book, s.quote, s.before, s.after]));
     expect(after.sources.length).toBeGreaterThan(0);
     for (const s of after.sources) expect(s.said).not.toMatch(ABOUT_IT);
-    // What isn't a ruling is still told.
-    expect(after.text).toMatch(/killing a (?:person|soul) without right|kills a soul without right/);
     // Checked again, nothing more goes.
     expect(withoutRulings(after, true, true)).toEqual(after);
   });
@@ -145,10 +145,30 @@ describe('the sentences that state a ruling', () => {
     expect(withoutRulings(answer(`${told}${story}`), true, true).text).not.toContain('soft in speech');
     const alone = answer(`The believers are told to be patient. ${story}`);
     expect(withoutRulings(alone, true, true)).toBe(alone);
-    expect(withoutRulings(answer(`It is obligatory. The believers are told to be patient. ${story}`), true, true).text).toBe(
-      `${story}\n\nThese ayat touch on rulings. Revo doesn’t explain those: a qualified teacher is the one to ask.`,
-    );
+    const strict = answer(`${story}\n\nIt is obligatory.\n\nAl-Tabari says the believers are told to fast.\n\nAl-Tabari says the passage praises the patient.`);
+    expect(withoutRulings(strict, true, true).text).toBe(`${story}\n\nAl-Tabari says the passage praises the patient.\n\nThese ayat touch on rulings. Revo doesn’t explain those: a qualified teacher is the one to ask.`);
   });
+
+  it.each([
+    ['The believer should be patient and trust Him.', false],
+    ['They are told to remember Allah.', false],
+    ['These ayat are about the wives of the Prophet ﷺ.', false],
+    ['He was told to take off his sandals.', false],
+    ['Wealth can be a test.', false],
+    ['They are told to fast.', true],
+    ['The wives wait four months.', true],
+    ['The believers should be patient and fast.', true],
+  ])('[REVO-49] on ayat of the law: %s', (s, ruling) => expect(statesRuling(s, true)).toBe(ruling));
+
+  it.each([
+    ['These ayat teach that Allah dislikes speaking ill aloud, except for the wronged person.', true],
+    ['He sent down water that purifies from ritual impurity.', true],
+    ['God wants to rid them of harm, evil and impurity.', false],
+    ['He provided lawful, pleasant provision.', false],
+    ['The surah opens with oaths by the sun.', false],
+    ['They made some food lawful and some unlawful on their own.', false],
+    ['Some food is lawful and some is unlawful.', true],
+  ])('[REVO-49] anywhere: %s', (s, ruling) => expect(statesRuling(s)).toBe(ruling));
 
   it('[REVO-49] a passage on a story doesn’t count as of the law; one on inheritance or robbery does', () => {
     expect(lawWords('فلما جاء السحرة قالوا لفرعون أئن لنا لأجرا إن كنا نحن الغالبين')).toEqual([]);
@@ -166,9 +186,11 @@ describe('what is left of an answer', () => {
 
   it('[REVO-49] one that is nothing else is the line and the book’s words; with no book’s words, the line alone; in Arabic for the Arabic app', () => {
     const a = { text: 'It is obligatory. It is haram to leave it.', sources: [source('It is obligatory.')] };
-    expect(withoutRulings(a, true)).toEqual({ text: LINE, sources: [{ ...a.sources[0], said: '' }] });
-    expect(withoutRulings({ ...a, sources: [] }, true).text).toBe('These ayat touch on rulings. Revo doesn’t explain those: a qualified teacher is the one to ask.');
-    expect(withoutRulings({ text: 'يجب ذلك عليه. وفي القصة عبرة.', sources: [] }, false).text).toBe('وفي القصة عبرة.\n\nتتناول هذه الآيات أحكامًا لا يشرحها Revo: اسأل عنها أهل العلم.');
+    expect(withoutRulings(a, true)).toEqual({ text: ONLY, sources: [{ ...a.sources[0], said: '' }] });
+    expect(withoutRulings({ ...a, sources: [] }, true).text).toBe('What the book says on this includes rulings, which Revo leaves to a qualified teacher.');
+    expect(withoutRulings({ text: 'يجب ذلك عليه. وفي القصة عبرة.', sources: [] }, false).text).toBe('في كلام الكتاب عن هذا أحكام يتركها Revo لأهل العلم.');
+    // In Arabic nothing is judged to stand on its own after what went.
+    expect(withoutRulings({ text: 'في الآيات قصة.\n\nيجب ذلك عليه.\n\nوقال الطبري: في القصة عبرة.', sources: [] }, false).text).toBe('في الآيات قصة.\n\nتتناول هذه الآيات أحكامًا لا يشرحها Revo: اسأل عنها أهل العلم.');
   });
 
   it('[REVO-49] a ruling in Revo’s English of a quote alone goes too, and the line says why there is none', () => {
@@ -176,15 +198,96 @@ describe('what is left of an answer', () => {
     expect(withoutRulings(a, true)).toEqual({ text: `The book speaks of the orphans.\n\n${LINE}`, sources: [{ ...a.sources[0], said: '' }, a.sources[1]] });
   });
 
+  it('[REVO-49] Revo’s English of a quote is judged a sentence at a time: a story’s word in one excuses nothing in another', () => {
+    const a = { text: 'Ibn Kathir tells of the gift.', sources: [source('The queen sent a gift. It is obligatory to answer.')] };
+    expect(withoutRulings(a, true).sources[0].said).toBe('');
+  });
+
   it('[REVO-49] the model’s own “ask a teacher” isn’t said twice, and the sentences left keep their paragraphs', () => {
-    const a = { text: 'A story first.\n\nThen it is obligatory. A qualified teacher is the one to ask.\n\nA story last.', sources: [source('A story.')] };
-    expect(withoutRulings(a, true).text).toBe(`A story first.\n\nA story last.\n\n${LINE}`);
+    const a = { text: 'A story first.\n\nThen it is obligatory. A qualified teacher is the one to ask.\n\nAl-Sa’di ends with a story.\n\nFor more, ask a qualified teacher.', sources: [source('A story.')] };
+    expect(withoutRulings(a, true).text).toBe(`A story first.\n\nAl-Sa’di ends with a story.\n\n${LINE}`);
+    // Alone it takes nothing with it.
+    const b = { text: 'A story first. A qualified teacher is the one to ask.\n\nHe ends with a story.', sources: [source('It is obligatory.')] };
+    expect(withoutRulings(b, true).text).toBe(`A story first.\n\nHe ends with a story.\n\n${LINE}`);
   });
 
   it('[REVO-49] a text’s sentences joined again are the text', () => {
     for (const t of ['', 'One.', 'One. Two!\n\nThree? "Four." Five', 'No end\nthen a line\n\n', 'قال: نعم؟ ثم مضى. (34) وبعد…', ...Object.values(maidah.replies).map((r) => r.content.map((b) => b.text ?? '').join(''))]) {
       expect(sentencesOf(t).join('')).toBe(t);
     }
+  });
+});
+
+// Every sentence of these was read against its passage and labelled by one reader (a Claude session, Nov 30 2026; no scholar):
+// Sonnet's 60 answers, and the sentences of the 2,405 older ones that a change of the words would have let through.
+describe('the labelled sentences (test-recordings/tafsir/guard-sentences.json)', () => {
+  const set = file('guard-sentences.json') as { answers: { id: string; law: boolean; text: string; rulings: string[] }[]; rulings: string[]; none: string[] };
+  const shown = (a: { text: string; law: boolean }) => withoutRulings<TafsirAnswer>({ text: a.text, sources: [] }, true, a.law).text;
+
+  it('[REVO-49] no sentence labelled a ruling gets through, in Sonnet’s answers or the others', () => {
+    const through = set.answers.flatMap((a) => a.rulings.filter((r) => shown(a).includes(r)).map((r) => `${a.id}: ${r}`));
+    expect(through).toEqual([]);
+    expect(set.answers.flatMap((a) => a.rulings)).toHaveLength(13);
+    expect(set.rulings.filter((s) => !statesRuling(s, true))).toEqual([]);
+    expect(set.rulings).toHaveLength(40);
+  });
+
+  it('[REVO-49] an answer that states none is left as it is: 51 of the 60 (the 9 others state one)', () => {
+    const touched = set.answers.filter((a) => shown(a) !== a.text).map((a) => a.id);
+    expect(touched).toEqual(set.answers.filter((a) => a.rulings.length > 0).map((a) => a.id));
+    expect(touched).toHaveLength(9);
+    // Three are the line alone: al-Ma'idah 32–36 twice, and an-Nisa 148's opening, which states one.
+    expect(set.answers.filter((a) => shown(a).startsWith('What the book says on this')).map((a) => a.id)).toEqual(['S40 saadi 113', 'S20 saadi 113', 'S20 saadi 102']);
+  });
+
+  it('[REVO-49] al-Ahzab 35: "their ruling and the men’s" never stands without whose it is', () => {
+    const a = set.answers.find((x) => x.id === 'S20 saadi 422')!;
+    expect(a.text).toContain('Since their ruling and the men\'s is the same');
+    // As Dev showed it, with the sentence on "the rest of the women" gone, it read as of the Prophet's wives.
+    expect(shown(a)).toContain('For the rest of the women, he writes');
+    // Even where the sentence before it goes, the paragraph goes whole.
+    const cut = withoutRulings<TafsirAnswer>({ text: a.text.replace('For the rest of the women, he', 'It is obligatory for the rest of the women; he'), sources: [] }, true, true).text;
+    expect(cut).not.toContain('their ruling');
+  });
+
+  it('[REVO-49] an-Nisa 148: the rule never stands without its exception', () => {
+    for (const a of set.answers.filter((x) => / saadi 102$/.test(x.id))) {
+      const text = shown(a);
+      if (/(?:hates|dislikes|does not (?:like|love)) (?:the )?(?:saying|speaking|mention|public)/i.test(text)) expect(text).toMatch(/except|wronged/i);
+      expect(text).not.toMatch(/hates the saying of evil/);
+    }
+  });
+});
+
+describe('what stands without what went', () => {
+  it.each([
+    ['Al-Sa’di says Allah decreed upon the Children of Israel that whoever kills a soul, it is as if he killed all people.', false],
+    ['Al-Sa\'di says Allah loves those who are patient. He adds more.', true],
+    ['Finally, al-Tabari says the people of Lut were destroyed at sunrise.', true],
+    ['On Ghafir 66, Ibn Kathir says Allah tells Muhammad to speak to the idolaters.', true],
+    ['On the messengers, he says those who believe in some only cling to wishes.', false],
+    ['He adds that Al-Tabari agrees.', false],
+    ['Al-Tabari says they denied their messenger.', false],
+    ['Al-Qurtubi says this means the Day of Resurrection.', false],
+    ['Al-Qurtubi says this ayah came down in Madinah.', true],
+    ['Since their ruling and the men’s is the same, Al-Sa’di says the promise is shared.', false],
+    ['But Al-Tabari prefers the first.', false],
+    ['That is why Ibn Kathir calls the surah a comfort.', false],
+    ['These ayat end with a promise, Ibn Kathir says.', true],
+    ['The passage ends with a promise.', false],
+    ['وقال الطبري: في القصة عبرة.', false],
+  ])('[REVO-49] %s', (s, alone) => expect(standsAlone(s)).toBe(alone));
+
+  it('[REVO-49] when the first paragraph goes, nothing of the answer stays; after one that goes, only what stands; then what follows that', () => {
+    const run = (blocks: string[]) => blocks.map(standing((x) => /RULING/.test(x)));
+    expect(run(['RULING.', 'Al-Tabari says a thing.', 'He adds another.'])).toEqual(['', '', '']);
+    expect(run(['One.', 'Two. RULING. Three.', 'He says four.', 'Al-Tabari says five.', 'He says six.'])).toEqual(['One.', '', '', 'Al-Tabari says five.', 'He says six.']);
+    // A list: the item goes, and the ones after it that lean on it.
+    expect(withoutRulings<TafsirAnswer>({ text: 'Three things.\n- One.\n- It is obligatory.\n- It is also kind.', sources: [] }, true).text).toBe('Three things.\n- One.\n\nThese ayat touch on rulings. Revo doesn’t explain those: a qualified teacher is the one to ask.');
+  });
+
+  it('[REVO-49] a text’s paragraphs joined again are the text', () => {
+    for (const t of ['', 'One.', '\n\nOne.\n\nTwo.\n- three\n- four\n', 'قال.\n\n\nثم مضى.']) expect(blocksOf(t).join('')).toBe(t);
   });
 });
 
