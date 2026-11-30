@@ -1143,6 +1143,7 @@ export function useReciteLayer({
             (quietEnd || test) && barPhase === 'done' && takeId
               ? {
                   text: test?.finished === false ? t('reciteLive.test.stoppedEarly') : takeResultText(live.state, qw, live.startWord, checkTake),
+                  short: test?.finished === false || !checkTake ? undefined : mistakesLabel(mistakeCount(live.state)),
                   onPress: () => setSummaryShown(takeId),
                 }
               : null

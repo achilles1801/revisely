@@ -892,7 +892,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
 - **RECITE-5.** A take whose connection drops and comes back shows the same take: its start, the words recited, its
   marks and its score. Anything the checker sends again changes none of them. (The hidden view's red cover, a hint,
   may show again on the next word until it is reached.) When a slow connection leaves the checker 3 s or more behind
-  what was recorded and still falling behind, the bar's line says "Slow connection: checking is behind" in place of the
+  what was recorded and still falling behind, the bar's line says "Slow connection" ("Slow connection: checking is behind" to VoiceOver) in place of the
   words until it is under 2 s behind again: quietly, never a pop-up, a sound or speech. A resume is measured afresh,
   and while the checker checks the take again from its start (its held audio going out again) the note never shows:
   the words stay. A take the checker hasn't answered within 20 s of its start (at capacity it holds a new take, then
@@ -1158,8 +1158,10 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   whole, drawn smaller if it takes that; with the page shown again the time is back. The amber line (RECITE-31) has that
   place too, and no word of it is broken in two there. Words too long for their place are cut at their end, with "…",
   never at their start (Android, before). Nothing in the bar is drawn over anything else: a finished take's result has the
-  time's place too when both don't fit, and Undo is the button alone unless at least the first word of what it undoes
-  fits beside it (its VoiceOver label says both). Where the amber line's first words, or the status ("Paused", in Arabic
+  time's place too when both don't fit, and Undo is the button alone unless "Removed" fits beside it whole (VoiceOver
+  says "Marked not a mistake" either way: a cut text is worse than none). "Slow connection" is drawn down to 11 pt and, where
+  that doesn't fit, not at all, the time keeping its place. A finished take's result that doesn't fit beside the score's
+  pill is its mistakes alone ("2 mistakes"). Where the amber line's first words, or the status ("Paused", in Arabic
   too), don't fit beside the time, whole, the time steps aside for them too (a Pro Max at the largest text), and a label
   that fits nowhere else (Undo alone, "Paused") is drawn smaller rather than cut. Where a word fits today (a Pro Max, a Pixel) nothing changes: the time
   and the last two words. VoiceOver reads the time and both words either way. (Majd, Nov 14 2026: the words "inside the

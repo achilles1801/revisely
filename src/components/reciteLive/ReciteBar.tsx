@@ -24,8 +24,8 @@ export const BAR_WORDS_MAX_SCALE = Math.max(1, BAR_ROOM / (BAR_WORDS.lineHeight 
 
 /** The gap between the time and what the bar says beside it. */
 const MIDDLE_GAP = 10;
-/** Less room than this is Undo's alone: its button (58 pt) and a word of what it undoes don't both fit (an SE or a Pro, the page hidden). */
-const UNDO_ROOM = 92;
+/** Until they are measured: less room than this is Undo's alone (its button, 58 pt, and "Removed", 57, with the gap between). */
+const UNDO_ROOM = 123;
 /** The amber line's dot and its gap where the time stepped aside (tightDot, tightNote). */
 const NOTE_TIGHT = 11;
 /**
@@ -44,6 +44,8 @@ export function fitSize(room: number, width: number, full: number, min: number):
 
 /** The smallest Undo and the status are drawn where they are all the middle holds (a 360 pt phone at the largest text: 34 pt). */
 const LABEL_MIN_SIZE = 9;
+/** The least "Slow connection" is drawn at; smaller than that it isn't drawn at all. */
+const SLOW_MIN_SIZE = 11;
 /** The amber line's dot and its gap beside the time (noteDot, note). */
 const NOTE_LOOSE = 15;
 /** The amber line's first words: the two lines it has show no more, and none of them may be broken in two. */
@@ -53,8 +55,8 @@ const UNDO_GAP = 8;
 const PILL_SIDES = 22;
 
 /**
- * Whether Undo stands alone: what it undoes must be seen at least its first word whole beside the button. `word` and `undo`
- * are their widths as drawn; not measured (null), the bar's usual limit is used.
+ * Whether Undo stands alone: "Removed" is beside it only where it fits whole (a cut text is worse than none). `word` and
+ * `undo` are their widths as drawn; not measured (null), the bar's usual limit is used.
  */
 export function undoStandsAlone(middle: number, word: number | null, undo: number | null): boolean {
   if (middle <= 0) return false;
@@ -307,7 +309,7 @@ export function ReciteBar({
    * Once the take is done: its result in the words' place ("96% · 1 mistake ›", or "Done ›"), and a tap on it opens the
    * summary. Nothing opens by itself after Stop (Majd, Nov 22 2026: "nothing pops up in my face at any time").
    */
-  result?: { text: string; onPress: () => void } | null;
+  result?: { text: string; /** Its mistakes alone ("2 mistakes"), where the score's pill says the rest. */ short?: string; onPress: () => void } | null;
   /**
    * A mark just called Not a mistake: "Marked not a mistake" and Undo in the words' place for a few seconds, the bar's
    * buttons staying (RECITE-25). It used to be a note above the bar, over the page's last lines.
@@ -351,12 +353,23 @@ export function ReciteBar({
   const noteTooWide = noteWords.length > 0 && noteWidths.every((w) => w != null) && room.middle > 0 && room.time > 0 && !noteFitsBeside(room.middle, room.time, Math.max(...(noteWidths as number[])));
   // The status ("Paused", "Listening…") beside the time, where nothing else is: the time steps aside when it doesn't fit.
   const statusOnly = !undo && !noteNow && resultText == null && shownWords.length === 0;
+  const drawnStatus = slowNow ? t('reciteLive.bar.slowShort') : shownStatus;
+  const statusAlone = widths[`status|${drawnStatus}`] ?? 0;
   const statusTooWide =
-    statusOnly && room.middle > 0 && room.time > 0 && (widths[`statusWide|${shownStatus}`] ?? 0) > room.middle - room.time - MIDDLE_GAP;
+    statusOnly && room.middle > 0 && room.time > 0 && (widths[`statusWide|${drawnStatus}`] ?? 0) > room.middle - room.time - MIDDLE_GAP;
+  // "Slow connection" that doesn't fit even alone at its least size isn't drawn: the time has the place, if it fits.
+  const slowNone = slowNow && statusOnly && room.middle > 0 && (statusAlone * SLOW_MIN_SIZE) / (typeV2.meta.fontSize as number) > room.middle;
+  // A result whose score the pill already shows is the mistakes alone where both don't fit (RECITE-34).
+  const resultShort = phase === 'done' && result?.short && score ? `${result.short}\u00a0${chevron()}` : null;
+  const shortResult = resultText != null && resultShort != null && room.middle > 0 && drawn.text === resultText && drawn.width > room.middle;
+  const resultDrawn = shortResult ? resultShort : resultText;
+  const resultWidth = shortResult ? widths[`result|${resultShort}`] ?? 0 : drawn.text === resultText ? drawn.width : 0;
   const aside =
     resultText != null
-      ? drawn.text === resultText && room.middle > 0 && room.time > 0 && room.middle - room.time - MIDDLE_GAP < drawn.width
-      : clockAside(room.middle, room.time) || noteTooWide || statusTooWide;
+      ? room.middle > 0 && room.time > 0 && resultWidth > 0 && room.middle - room.time - MIDDLE_GAP < resultWidth
+      : slowNone
+        ? room.time > room.middle
+        : clockAside(room.middle, room.time) || noteTooWide || statusTooWide;
   // There, one word fits: the one said last, smaller if it takes that to be whole. In two words' place the first would
   // show and the newest be cut off.
   const drawnWords = aside ? shownWords.slice(-1) : shownWords;
@@ -364,11 +377,11 @@ export function ReciteBar({
   const size = alone && drawn.text === alone ? wordSize(room.middle - 1, drawn.width) : (BAR_WORDS.fontSize as number);
   // Undo, where it has no room for what it undoes as well: the button alone, a little tighter. Its label says it all.
   const undoLabel = t('common.undo');
-  const undoWord = undo ? undo.text.split(' ')[0] : '';
+  const undoWord = t('reciteLive.bar.removed');
   const undoAlone =
     undo != null && undoStandsAlone(room.middle, widths[`undoWord|${undoWord}`] ?? null, widths[`undoLabel|${undoLabel}`] ?? null);
   const undoSize = undoAlone ? fitSize(room.middle - 4, widths[`undoAlone|${undoLabel}`] ?? 0, styles.pillText.fontSize, LABEL_MIN_SIZE) : styles.pillText.fontSize;
-  const statusSize = aside ? fitSize(room.middle, widths[`status|${shownStatus}`] ?? 0, typeV2.meta.fontSize as number, LABEL_MIN_SIZE) : undefined;
+  const statusSize = aside ? fitSize(room.middle, statusAlone, typeV2.meta.fontSize as number, slowNow ? SLOW_MIN_SIZE : LABEL_MIN_SIZE) : undefined;
   return (
     <View
       style={[styles.capsule, { backgroundColor: surface.background, borderColor: surface.border }]}
@@ -390,7 +403,7 @@ export function ReciteBar({
       ) : null}
       {/* Not a live region: its clock changes every second, and TalkBack would speak each one over the recitation, where
           the microphone hears it. VoiceOver reads it when focused; the summary is spoken once when it shows. */}
-      <View style={[styles.middle, noteNow?.onPress && styles.tall]} onLayout={measure('middle')} accessible={!(phase === 'done' && result) && !undo && !noteNow?.onPress} accessibilityLabel={`${clock(secs)}${recording && phase === 'live' && !paused ? ', recording' : ''}. ${paused ? shownStatus : noteNow ? noteNow.text : spoken || status}`} testID="recite-middle">
+      <View style={[styles.middle, noteNow?.onPress && styles.tall]} onLayout={measure('middle')} accessible={!(phase === 'done' && result) && !undo && !noteNow?.onPress} accessibilityLabel={`${clock(secs)}${recording && phase === 'live' && !paused ? ', recording' : ''}. ${paused || slowNow ? shownStatus : noteNow ? noteNow.text : spoken || status}`} testID="recite-middle">
         {undo ? (
           <View style={styles.undo} accessibilityLiveRegion="polite" testID="recite-undo-note">
             {/* How wide the first word of what it undoes and the button are, drawn: whether they fit together. */}
@@ -398,8 +411,8 @@ export function ReciteBar({
             <Measure text={undoLabel} style={styles.pillText} maxScale={1.2} onWidth={drawnWidth('undoLabel')} testID="recite-measure-undo-label" />
             {undoAlone ? <Measure text={undoLabel} style={styles.pillText} maxScale={1} onWidth={drawnWidth('undoAlone')} testID="recite-measure-undo-alone" /> : null}
             {undoAlone ? null : (
-              <Text style={[typeV2.meta, styles.undoText, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-                {undo.text}
+              <Text style={[typeV2.meta, styles.undoText, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2} accessibilityLabel={undo.text} testID="recite-undo-text">
+                {undoWord}
               </Text>
             )}
             <Tap
@@ -434,6 +447,7 @@ export function ReciteBar({
         ) : resultText != null && result ? (
           <>
             <Measure text={resultText} style={typeV2.meta} maxScale={1.2} onWidth={onDrawn} />
+            {resultShort ? <Measure text={resultShort} style={typeV2.meta} maxScale={1.2} onWidth={drawnWidth('result')} testID="recite-measure-result-short" /> : null}
             <Tap
               onPress={result.onPress}
               hitSlop={8}
@@ -443,7 +457,7 @@ export function ReciteBar({
               testID="recite-result"
             >
               <Text style={[typeV2.meta, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-                {resultText}
+                {resultDrawn}
               </Text>
             </Tap>
           </>
@@ -474,11 +488,13 @@ export function ReciteBar({
           </>
         ) : (
           <>
-            <Measure text={shownStatus} style={typeV2.meta} maxScale={1.2} onWidth={drawnWidth('statusWide')} testID="recite-measure-status-wide" />
-            {aside ? <Measure text={shownStatus} style={typeV2.meta} maxScale={1} onWidth={drawnWidth('status')} testID="recite-measure-status" /> : null}
-            <Text style={[typeV2.meta, { color: palette.secondary }, statusSize ? { fontSize: statusSize } : null]} numberOfLines={1} maxFontSizeMultiplier={aside ? 1 : 1.2} testID="recite-status">
-              {shownStatus}
-            </Text>
+            <Measure text={drawnStatus} style={typeV2.meta} maxScale={1.2} onWidth={drawnWidth('statusWide')} testID="recite-measure-status-wide" />
+            <Measure text={drawnStatus} style={typeV2.meta} maxScale={1} onWidth={drawnWidth('status')} testID="recite-measure-status" />
+            {slowNone ? null : (
+              <Text style={[typeV2.meta, { color: palette.secondary }, statusSize ? { fontSize: statusSize } : null]} numberOfLines={1} maxFontSizeMultiplier={aside ? 1 : 1.2} testID="recite-status">
+                {drawnStatus}
+              </Text>
+            )}
           </>
         )}
       </View>

@@ -199,7 +199,7 @@ describe('[RECITE-34] the clock and the words', () => {
     render(bar({ undo: { text: 'Marked not a mistake', onUndo } }));
     // The clock is away, so it may never have been laid out.
     laidOut(56.5, 0);
-    expect(screen.queryByText('Marked not a mistake')).toBeNull();
+    expect(screen.queryByTestId('recite-undo-text')).toBeNull();
     const undo = screen.getByText('Undo');
     expect(undo.props).toMatchObject({ numberOfLines: 1, maxFontSizeMultiplier: 1 });
     // "Undo" at 14 pt semibold and 2 pt a side fit a 360 pt phone's 41 pt, and an SE's 49 at the largest text.
@@ -213,7 +213,7 @@ describe('[RECITE-34] the clock and the words', () => {
   it('Undo where there is room is as it was', () => {
     render(bar({ hidden: false, undo: { text: 'Marked not a mistake', onUndo: jest.fn() } }));
     laidOut(132, 43.5);
-    expect(screen.getByText('Marked not a mistake')).toBeTruthy();
+    expect(screen.getByText('Removed')).toBeTruthy();
     expect(screen.getByText('Undo').props.maxFontSizeMultiplier).toBe(1.2);
   });
 
@@ -331,18 +331,67 @@ describe('[RECITE-34] [RECITE-31] at the largest text', () => {
     expect(clockShown()).toBe(true);
   });
 
-  it('Undo: alone where not even the first word of what it undoes fits beside the button, as at the largest text on a Pro Max', () => {
-    const word = meta('Marked');
+  it('Undo: "Removed" beside it where it fits whole, else alone; VoiceOver says what it undoes either way', () => {
     const undo = (textWidth('Undo', 'title@17') * 14 * 1.2) / 17;
-    expect(undoStandsAlone(PRO_MAX, word, undo)).toBe(true);
-    // Beside the button with the page shown, on a Pro Max at the largest text, there is room for a word.
-    expect(undoStandsAlone(200, word, undo)).toBe(false);
-    render(bar({ undo: { text: 'Marked not a mistake', onUndo: jest.fn() } }));
-    laidOut(PRO_MAX, 0);
-    layout('recite-measure-undo-word', word);
-    layout('recite-measure-undo-label', undo);
-    expect(screen.queryByText('Marked not a mistake')).toBeNull();
-    expect(screen.getByText('Undo')).toBeTruthy();
+    const need = meta('Removed') + 8 + undo + 22;
+    for (const [middle, whole] of [[need + 0.5, true], [need - 0.5, false], [PRO_MAX, false], [200, true]] as const) {
+      expect(undoStandsAlone(middle, meta('Removed'), undo)).toBe(!whole);
+      const view = render(bar({ undo: { text: 'Marked not a mistake', onUndo: jest.fn() } }));
+      laidOut(middle, 0);
+      layout('recite-measure-undo-word', meta('Removed'));
+      layout('recite-measure-undo-label', undo);
+      expect(screen.queryByTestId('recite-undo-text') != null).toBe(whole);
+      if (whole) expect(screen.getByTestId('recite-undo-text').props).toMatchObject({ children: 'Removed', accessibilityLabel: 'Marked not a mistake' });
+      expect(screen.getByTestId('recite-undo').props.accessibilityLabel).toBe('Marked not a mistake. Undo');
+      view.unmount();
+    }
+  });
+
+  it('a slow connection: "Slow connection", smaller down to 11 pt, then nothing, never cut; VoiceOver the whole sentence', () => {
+    // 100 pt at 13 pt; at 11 pt 84.6: 100 and 90 hold it, 80 doesn't.
+    for (const [middle, size] of [[100, 13], [90, 11.5], [80, null], [34, null]] as const) {
+      const view = render(bar({ slow: true }));
+      laidOut(middle, 43);
+      layout('recite-measure-status-wide', 120);
+      layout('recite-measure-status', 100);
+      const line = screen.queryByTestId('recite-status', all);
+      if (size == null) expect(line).toBeNull();
+      else {
+        expect(line!.props.children).toBe('Slow connection');
+        expect(StyleSheet.flatten(line!.props.style).fontSize).toBe(size);
+      }
+      // Nothing of it drawn: the time has the place, unless it doesn't fit either.
+      expect(clockShown()).toBe(size == null && middle >= 43);
+      expect(screen.getByTestId('recite-middle', all).props.accessibilityLabel).toContain('Slow connection: checking is behind');
+      view.unmount();
+    }
+  });
+
+  it('a result the score’s pill says half of: its mistakes alone where it doesn’t fit whole, else as it was', () => {
+    const result = { text: '98.5% · 2 mistakes', short: '2 mistakes', onPress: jest.fn() };
+    const drawn = () => screen.getByTestId('recite-result');
+    const show = (over: Partial<Props>, middle: number) => {
+      const view = render(bar({ phase: 'done', result, ...over }));
+      laidOut(middle, 31);
+      layout('recite-measure', 126);
+      if (screen.queryAllByTestId('recite-measure-result-short', all).length) layout('recite-measure-result-short', 70);
+      return view;
+    };
+    let view = show({}, 170);
+    expect(screen.getByText(/98\.5% · 2 mistakes/)).toBeTruthy();
+    view.unmount();
+    // An SE, the page hidden: 104.5 pt, where it was cut.
+    view = show({}, 104.5);
+    expect(screen.queryByText(/98\.5% · 2/)).toBeNull();
+    expect(screen.getByText(/^2 mistakes/)).toBeTruthy();
+    expect(drawn().props.accessibilityLabel).toContain('98.5% · 2 mistakes');
+    // 70 + the time's 31 and the gap's 10 is more than 104.5.
+    expect(clockShown()).toBe(false);
+    view.unmount();
+    // No pill says the score: the result as it was.
+    view = show({ score: null }, 104.5);
+    expect(screen.getByText(/98\.5% · 2 mistakes/)).toBeTruthy();
+    view.unmount();
   });
 
   it('Undo alone, where its label doesn’t fit either, is smaller, never cut: a 360 pt phone at the largest text', () => {

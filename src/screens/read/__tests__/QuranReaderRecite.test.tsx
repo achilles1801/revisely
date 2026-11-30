@@ -502,16 +502,16 @@ describe('a checker whose said follows the voice, and a slow connection (Nov 22 
     await startTake('check');
     await act(async () => mockMic!.onAudio(new Int16Array(16000 * 5)));
     await event({ type: 'beat', t: 1, rx: 1 } as LiveEvent);
-    expect(screen.queryByText('Slow connection: checking is behind')).toBeNull();
+    expect(screen.queryByText('Slow connection')).toBeNull();
     await act(async () => mockMic!.onAudio(new Int16Array(16000)));
     await event({ type: 'beat', t: 1.5, rx: 1.5 } as LiveEvent);
-    expect(screen.getByText('Slow connection: checking is behind')).toBeTruthy();
+    expect(screen.getByText('Slow connection')).toBeTruthy();
     await event({ type: 'beat', t: 5, rx: 5.5 } as LiveEvent);
-    expect(screen.queryByText('Slow connection: checking is behind')).toBeNull();
+    expect(screen.queryByText('Slow connection')).toBeNull();
   });
 
   it('[RECITE-5] a resume onto another instance: its catch-up never says "Slow connection", the words stay; a slow connection after it still does', async () => {
-    const slowText = 'Slow connection: checking is behind';
+    const slowText = 'Slow connection';
     await startTake('check');
     await act(async () => mockMic!.onAudio(new Int16Array(16000 * 12)));
     await event({ type: 'at', w: A23 + 3, t: 10 });
@@ -990,6 +990,14 @@ describe('a take starts anywhere on the page (Majd, Nov 14 2026)', () => {
     fireEvent.press(screen.getByTestId('recite-stop'));
     await done({ start: A25, marks: [skipped] });
     await settle(() => expect(screen.getByTestId('recite-result')).toBeTruthy());
+    // Where the whole result doesn't fit beside its score's pill, the bar has the mistakes alone (RECITE-34).
+    const size = (id: string, width: number) => act(async () => fireEvent(screen.getByTestId(id, { includeHiddenElements: true }), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height: 30 } } }));
+    const whole = screen.getByTestId('recite-measure', { includeHiddenElements: true }).props.children as string;
+    expect(whole).toMatch(/^[\d.]+% · .*mistake/);
+    await size('recite-middle', 80);
+    await size('recite-measure', 126);
+    expect(screen.getByText(whole.split(' · ')[1], { exact: false })).toBeTruthy();
+    expect(screen.queryAllByText(whole)).toHaveLength(0);
     await openResult();
     const passage = String(screen.getByTestId('take-summary-passage').props.children);
     expect(passage).toMatch(/^An.Naml,\s3rd\spage\s·\smiddle\s·\s/);
@@ -1357,7 +1365,7 @@ describe('Check: a mark’s card, the summary, and Check’s page', () => {
       await tapWord(UTIYAT);
       fireEvent.press(screen.getByTestId('mark-card-dismiss'));
       expect(screen.queryByTestId('live-mark-word')).toBeNull();
-      expect(screen.getByText('Marked not a mistake')).toBeTruthy();
+      expect(screen.getByText('Removed').props.accessibilityLabel).toBe('Marked not a mistake');
       // [RECITE-25] In the take's bar, in the words' place, Stop still there: never a note over the page's last lines.
       expect(screen.queryByTestId('undo-toast')).toBeNull();
       expect(within(screen.getByTestId('recite-bar')).getByTestId('recite-undo')).toBeTruthy();

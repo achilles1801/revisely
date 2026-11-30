@@ -34,6 +34,8 @@ export const reciteLive: NonNullable<ArStrings['reciteLive']> = {
     paused: 'متوقف مؤقتًا',
     undoLabel: '{{text}}. تراجع',
     slow: 'الاتصال بطيء: الفحص متأخر عن تلاوتك',
+    slowShort: 'الاتصال بطيء',
+    removed: 'أُزيل',
     amberNote: 'الأصفر: خطأ في الحركة أو الحرف، أو غير واضح. اضغط على أي تظليل لترى التفاصيل.',
     amberNoteUnclear: 'الأصفر: لم يُسمع بوضوح، ولا يُحتسب. اضغط على أي تظليل لترى التفاصيل.',
     scoreLabel: 'النتيجة {{score}}. عرض أخطائك',

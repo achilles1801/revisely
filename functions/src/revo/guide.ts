@@ -509,7 +509,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Pause on the bar keeps the take open however long the pause; its summary only comes after Stop. During a take the score on the bar opens what it has found so far (Done goes back to the take); after it, the score opens the take’s summary again.',
       '- “Not clear” words stay amber on the page after the take too (and on a hidden page’s covers), remembered like a wrong haraka until the word is said clearly in 2 takes on 2 days; a take that heard it only as Not clear again counts as not clear.',
       '- Mark mistakes checks Hafs ʿan ʿĀṣim only; other riwayat aren’t checked yet.',
-      '- When checking falls a few seconds behind, the bar says “Slow connection: checking is behind” until it catches up.',
+      '- When checking falls a few seconds behind, the bar says “Slow connection” until it catches up.',
       '- Each new mistake plays a sound and a tap (two notes for red, one for amber; none for Not clear or tajweed; one per 0.7 s at most), in silent mode too; Mushaf and Recite → “Sound on a mistake” turns it off. While recording, it plays from the earpiece.',
       '- After a take, its summary says the mistakes per page beside the count when it touched 2 or more pages ("3 mistakes · 1.5 a page"), and each wrong word or haraka shows “Expected” and what was recited, with the words around.',
       '- Activity → “Recitation”: mistakes a page against the period before; “Your mistakes, week by week” by kind (tap a week or kind); “Fixed and still slipping” (said right on 2 days vs still marked; “See all”); “Your takes” (usual length, 2+ pages vs one).',
