@@ -950,7 +950,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
 - **RECITE-5.** A take whose connection drops and comes back shows the same take: its start, the words recited, its
   marks and its score. Anything the checker sends again changes none of them. (The hidden view's red cover, a hint,
   may show again on the next word until it is reached.) When a slow connection leaves the checker 3 s or more behind
-  what was recorded and still falling behind, the bar's line says "Slow connection: checking is behind" in place of the
+  what was recorded and still falling behind, the bar's line says "Slow connection" ("Slow connection: checking is behind" to VoiceOver) in place of the
   words until it is under 2 s behind again: quietly, never a pop-up, a sound or speech. A resume is measured afresh,
   and while the checker checks the take again from its start (its held audio going out again) the note never shows:
   the words stay. A take the checker hasn't answered within 20 s of its start (at capacity it holds a new take, then
@@ -1130,7 +1130,8 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   player's place and of its height, in the room the page leaves under it; the card's text is one line each. Not a
   mistake's Undo (RECITE-4) is in the take's bar, in the words' place, for 5 s (15 with VoiceOver or TalkBack), the bar's
   buttons staying; Stop ends it, and the summary's Removed list has Put back. Before, both were notes over the page's
-  last lines. A mark's card, opened from its word, is the one thing over the page, on purpose.
+  last lines. A mark's card, opened from its word, and the amber line's whole sentence, opened from the line (RECITE-31), are
+  the only things over the page, on purpose.
 - **RECITE-26.** (Revisely Dev) "Help improve mistake detection" keeps each take's audio, the checker's result and every
   "Not a mistake" or Put back with it, to train the model; software checks them, and nobody listens to them. It is on
   Settings → Mushaf and Recite, for every account that recites, tester or not. Revisely Dev has it on by default: Revisely
@@ -1182,8 +1183,14 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   mean?"). The first time a take shows an amber mark (a wrong haraka or letter, or Not clear) on an account on this phone,
   the bar's line says what amber is, with an amber dot, in place of the words for 6 seconds or until that take ends
   ("Amber: a wrong haraka or letter, or not clear. Tap a mark to see."), then the words come back. Never again on that account and phone, in the
-  reader or a session. Quiet, as RECITE-5's slow line is: never a pop-up, a sound or speech over the recitation, and never
-  over the page; Undo (RECITE-25) has the line first. A red mark never shows it.
+  reader or a session. Quiet, as RECITE-5's slow line is: nothing pops up by itself, no sound or speech over the recitation,
+  nothing over the page; Undo (RECITE-25) has the line first. A red mark never shows it. The bar has room for the line's
+  start only, so a tap on it opens the whole sentence in a small card just above the bar (Majd, Nov 29 2026: "if u click on
+  it then a small pop up with the full text comes up that auto fades after 5 seconds or click again to close"). It fades
+  after 5 s (15 with VoiceOver or TalkBack), or closes on a second tap, on the line or on it. While it is open the line
+  stays, past its own 6 s, and then goes with it. It takes no touch but its own (Pause, Stop and the page work), and goes
+  with the line, when the bar is put away, and when a mark's card or a sheet opens. VoiceOver reads the whole sentence on
+  the line itself.
 - **RECITE-32.** Mark mistakes is on from the start for anyone who has it (Majd, Nov 25 2026: a friend saw no marks until
   he was told "toggle on mark mistakes"). A first tap on the mic recites with mistakes marked. Holding the mic still
   turns the switch off, and it stays as it was set, on this phone, for that account. A switch that was only ever at its
@@ -1203,6 +1210,30 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   they are taken out, as Not clear is (RECITE-3); a mark without `corrected` is as before. Outside Revisely Dev (the store
   app and its testers) `corrected` is dropped wherever it comes in, from a checker or a kept take, so marks, colours, counts,
   what is remembered and what is kept are as if it weren't there; Help and the guide Revo has there don't mention it.
+
+- **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
+  score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the words have its
+  place (RECITE-35); with the page shown again the time is back. The amber line (RECITE-31) has that
+  place too, and no word of it is broken in two there. Nothing in the bar is drawn over anything else: a finished take's result has the
+  time's place too when both don't fit, and Undo is the button alone unless "Removed" fits beside it whole (VoiceOver
+  says "Marked not a mistake" either way: a cut text is worse than none). "Slow connection" is drawn down to 11 pt and, where
+  that doesn't fit, not at all, the time keeping its place. A finished take's result that doesn't fit beside the score's
+  pill is its mistakes alone ("2 mistakes"). Where the amber line's first words, or the status ("Paused", in Arabic
+  too), don't fit beside the time, whole, the time steps aside for them too (a Pro Max at the largest text), and a label
+  that fits nowhere else (Undo alone, "Paused") is drawn smaller, down to 9 pt (on a 360 pt phone at the largest text
+  Arabic's "Paused" is still cut). Where a word fits (a Pro Max, a Pixel)
+  the time stays. VoiceOver reads the time and both words either way. (Majd, Nov 14 2026: the words "inside the
+  bar"; before Nov 29 2026 an SE showed a stray dot of them.)
+
+- **RECITE-35.** The bar shows both of the last two words when both fit beside the time, else only the newest, whole, made
+  smaller only if it must be but never under 11 pt beside the time (with less than 46 pt there the time is aside, whatever
+  the words), the time staying (Majd, Nov 29 2026: "if both fit then both should be shown"). On every phone,
+  the page hidden or shown, with a score and before one, in English and Arabic. Before, it drew the older word first and
+  cut off the one just said (both fit in 58 of 100 pairs on a Pro Max with the page hidden, 16 on a Pixel 6), and Android
+  cut the first letters too. It is calm: the time, the score and the buttons never move as words come; a word is drawn once
+  it has been measured (a frame or two, the words before it staying meanwhile), so it is never drawn one way and then
+  another; and while it is the newest, what it shows with doesn't come and go with the score's or the clock's digits. The
+  page hidden or shown lays the line out anew. VoiceOver reads both words either way.
 
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 

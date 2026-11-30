@@ -43,6 +43,10 @@ export const reciteLive = {
     /** Said once to screen reader users when a take ends (the microphone already off). */
     resultSpoken: 'Take done. {{result}}',
     slow: 'Slow connection: checking is behind',
+    /** What the bar draws of it; VoiceOver reads the whole sentence (RECITE-34). */
+    slowShort: 'Slow connection',
+    /** Beside Undo, for layer.marked, which VoiceOver reads (RECITE-34). */
+    removed: 'Removed',
     /** Said once, the first time a take shows an amber mark (RECITE-31), with an amber dot before it. */
     amberNote: 'Amber: a wrong haraka or letter, or not clear. Tap a mark to see.',
     /** The same, if amber is ever only "Not clear" (markColours' COLOURS_FOLLOW_TIERS). */
