@@ -37,9 +37,13 @@ const textOf = (n: unknown): string => {
   if (typeof n === 'string' || typeof n === 'number') return String(n);
   return n && typeof n === 'object' && 'props' in n ? textOf((n as { props: { children?: unknown } }).props.children) : '';
 };
-type Json = ReturnType<typeof screen.toJSON> | string;
-const flat = (n: Json): string => (n == null ? '' : typeof n === 'string' ? n : Array.isArray(n) ? n.map(flat).join('') : (n.children ?? []).map((c) => flat(c as Json)).join(''));
-const drawn = () => flat(screen.toJSON());
+type Json = null | string | Json[] | { children?: Json[] | null };
+const flat = (n: Json): string => {
+  if (n == null) return '';
+  if (typeof n === 'string') return n;
+  return (Array.isArray(n) ? n : (n.children ?? [])).map(flat).join('');
+};
+const drawn = () => flat(screen.toJSON() as Json);
 /** Al-Baqarah 10: two open tanweens (a sickness, twice), and iqlab's (a painful punishment, for...). */
 const [from, to] = words.verseRange(2, 10);
 const ayah = Array.from({ length: to - from }, (_, i) => words.uthmani(from + i));
