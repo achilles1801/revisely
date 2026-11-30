@@ -41,7 +41,7 @@ export const asksThePhone = (): boolean => Platform.OS === 'android' && Math.abs
 export function setMeasuredTextScale(samples: readonly (readonly [number, number])[] | null, fontScale = PixelRatio.getFontScale(), density = PixelRatio.get()): void {
   const linear = samples?.every(([sp, dp]) => Math.abs(dp - sp * fontScale) <= 1 / density + 0.001) ?? true;
   measured = samples && samples.length > 1 && !linear ? { fontScale, samples: [...samples].sort((a, b) => a[0] - b[0]) } : null;
-  answered = samples ? fontScale : answered;
+  answered = fontScale;
   answers += 1;
   listeners.forEach((l) => l());
 }

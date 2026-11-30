@@ -171,6 +171,8 @@ describe('the app’s Arabic', () => {
     });
     expect(loading).toEqual([]);
     expect(calls).toBeGreaterThan(50);
+  });
+
   it('tells them where its letters stop growing (maxFontSizeMultiplier), so a line grows with its letters on Android too', () => {
     // React Native caps a text's size and not its line (lib/textScale): a helper that isn't told the Text's own cap would give
     // it the line of letters it never draws. A Text that doesn't scale (What's new's tour: T, WordsIn) says 1.
