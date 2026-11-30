@@ -290,21 +290,23 @@ function Item({
 }) {
   const { palette } = useTheme();
   const { positions, activeId, dragTop, rowH } = shared;
-  const y = useSharedValue(index * height);
+  // React places the row where it first is, and Reanimated only how far it is from there (SCHED-9: why is in ReorderableDayList).
+  const home = useRef(index).current;
+  const y = useSharedValue(0);
   const hasPress = onPress != null;
 
   // Follow the finger while lifted; otherwise glide to this row's slot.
   useAnimatedReaction(
     () => ({
       active: activeId.value === id,
-      y: activeId.value === id ? dragTop.value : (positions.value[id] ?? index) * rowH.value,
+      y: (activeId.value === id ? dragTop.value : (positions.value[id] ?? index) * rowH.value) - home * rowH.value,
       h: rowH.value,
     }),
     (cur, prev) => {
       if (cur.active || prev === null || cur.h !== prev.h) y.value = cur.y;
       else if (prev.active || cur.y !== prev.y) y.value = withSpring(cur.y, SPRING);
     },
-    [id, index],
+    [id, index, home],
   );
 
   // Ids by the row's key, so a flow or a test finds a row wherever it has moved.
@@ -364,7 +366,7 @@ function Item({
   };
 
   return (
-    <Animated.View style={[styles.item, { height, zIndex: raised ? 2 : 1 }, itemStyle]} pointerEvents="box-none">
+    <Animated.View style={[styles.item, { top: home * height, height, zIndex: raised ? 2 : 1 }, itemStyle]} pointerEvents="box-none" testID={`${testID}-row-${id}`}>
       <GestureDetector gesture={gesture}>
         <Animated.View
           style={styles.content}
@@ -393,7 +395,7 @@ function Item({
 const styles = StyleSheet.create({
   list: { overflow: 'visible' },
   line: { position: 'absolute', right: 0, height: layoutV2.hairline },
-  item: { position: 'absolute', left: 0, right: 0, top: 0 },
+  item: { position: 'absolute', left: 0, right: 0 },
   content: { ...StyleSheet.absoluteFillObject, justifyContent: 'center' },
   inner: { minHeight: MIN_ROW, justifyContent: 'center' },
   lifted: {

@@ -214,6 +214,11 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   plan of rest days alone reads "Rest days only", with no line about pages coming round, here and in Settings (Majd, Nov
   27 2026).
 
+- **SCHED-9.** Edit schedule's days rest on their dates, and the list is as tall as they are, whatever becomes of an
+  animation: where a row rests, and the list's height, are laid out by React, and Reanimated draws only what moves (a day
+  lifted, the days gliding after one is moved, added or deleted). So a frame Reanimated never draws costs a glide, never a
+  place. The sections' list (Arrange sections) too. (Nov 30 2026: on Android the days could be drawn over each other under a
+  list too short, the rows still where they were before their text was measured.)
 ## A revision session
 
 - **SESS-1.** Swiping off a page marks it revised, the last page by swiping onto the end card. A strip above the page,
