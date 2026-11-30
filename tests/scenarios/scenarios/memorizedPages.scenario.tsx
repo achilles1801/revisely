@@ -8,6 +8,7 @@ import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester } from '../harness/admin';
 import { Home, flatText } from '../harness/screens';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
+import { setMemorizingForTests } from '../../../src/lib/release/memorizing';
 
 jest.mock('../../../src/lib/release/memorizedInSettings', () => ({
   ...jest.requireActual('../../../src/lib/release/memorizedInSettings'),
@@ -214,4 +215,40 @@ it('[MEM-10] [MEM-12] Activity’s Memorization opens the memorized pages; its c
   await tap(app, 'insights-edit-memorized');
   await app.until(() => has(app, 'memorized-pages'), 'Memorized pages from Activity');
   await app.close();
+});
+
+it('[MEM-14] Memorization opens on where they left off and the timeline: the stretches, the break between, and no chart; off, the page is as it was', async () => {
+  const phone = await account();
+  setMemorizingForTests(true);
+  try {
+    // A page on Monday, then nothing until Thursday: a two-day break between two stretches.
+    for (const [at, page] of [[`${MONDAY} 09:00`, 561], ['2026-11-05 09:00', 560]] as const) {
+      setNow(at);
+      const app = await phone.open(devStack);
+      await new Home(app).ready();
+      await go(app, (n) => n.navigate('Memorization'));
+      await app.until(() => has(app, 'memorized-pages'), 'Memorized pages');
+      await tap(app, 'memorized-juz-28-open');
+      await tap(app, `memorized-page-66-${page}`);
+      answerWhen(app, 'Today');
+      await tap(app, 'memorized-save');
+      await app.until(() => !has(app, 'memorized-save'), 'the save to finish');
+      await app.untilSynced();
+      await app.close();
+    }
+
+    setNow('2026-11-05 10:00');
+    const app = await phone.open(devStack);
+    await new Home(app).ready();
+    await go(app, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
+    await app.until(() => has(app, 'memorizing-timeline'), 'the timeline');
+    expect(has(app, 'memorizing-pick-up')).toBe(true);
+    expect(order(app, /^memorizing-(stretch|break)-/)).toEqual(['memorizing-stretch-2026-11-05', 'memorizing-break-2026-11-03', 'memorizing-stretch-2026-11-02']);
+    expect(has(app, 'memorizing-today')).toBe(false); // memorized today
+    expect(has(app, 'insights-memorization-bars-day')).toBe(false);
+    expect(has(app, 'insights-edit-memorized')).toBe(true);
+    await app.close();
+  } finally {
+    setMemorizingForTests(undefined);
+  }
 });

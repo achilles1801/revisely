@@ -9,6 +9,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { calendarScreenLabel, CALENDAR_SPAN_KEY, parseSpan, periodForGap, periodForSpan, shiftWeek, showsToday, weekDays, type CalendarGap, type CalendarSpan } from '../../lib/activityCalendar';
 import { computeMemorizationStats } from '../../lib/memorizationStats';
+import { memorizedAyahs } from '../../lib/memorizedAyahs';
+import { leftOffAyah } from '../../lib/memorizedPick';
+import { memorizingEnabled } from '../../lib/release/memorizing';
 import { weekStart as weekStartOf } from '../../lib/activityHeatmap';
 import { StyleSheet, View as RNView } from 'react-native';
 import { SESSIONS_READ, useApp } from '../../context/AppContext';
@@ -137,6 +140,7 @@ const NO_YEAR: { day: string; pages: number[] }[] = [];
 export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
   const { pages, logs, user, offline } = useApp();
   const { juzFractions: memorizedJuz, share: memorizedShare } = useMemo(() => computeMemorizationStats(pages), [pages]);
+  const leftOff = useMemo(() => (memorizingEnabled() ? leftOffAyah(pages, new Set(memorizedAyahs(pages))) : null), [pages]);
   const { palette, isDark } = useTheme();
   // The Ramadan theme (THEME-5, THEME-6): the list's star and its first row.
   const ramadanDecor = useRamadanDecor();
@@ -469,6 +473,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     // Each juz's memorized share, by the page (MEM-2), for Memorization's juz dots (MEM-10).
     memorizedJuz,
     memorizedShare,
+    leftOff,
     // The sessions' ratings: Weak spots' page reads them week by week (ACT-39).
     logs,
   };
