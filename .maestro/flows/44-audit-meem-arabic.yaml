@@ -1,0 +1,169 @@
+# The small meem (WORD-2): Home's five ayahs that had it, as they're drawn now, then Home, the verse sheet and Learn in Arabic,
+# before and after (branch audit/small-meem only, never merged).
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-12T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-memorized.js
+    env:
+      PAGES: '334,335,379'
+- runScript:
+    file: ../scripts/server-plan.js
+    env:
+      DAYS: '334,335'
+      START: '2026-11-12'
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-12T12:00
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-ayah-94-6-after-light
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-16T12:00
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-ayah-38-29-after-light
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-26T12:00
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-ayah-2-201-after-light
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-27T12:00
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-ayah-54-17-after-light
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-28T12:00
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- openLink:
+    link: revisely://e2e/audit?meem=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: meem-home-ar-before
+- openLink:
+    link: revisely://e2e/verse?ref=2:10
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-verse-ar-before
+- openLink:
+    link: revisely://e2e/verse?close=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A104%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-learn-ar-before
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?meem=0
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: meem-home-ar-after
+- openLink:
+    link: revisely://e2e/verse?ref=2:10
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-verse-ar-after
+- openLink:
+    link: revisely://e2e/verse?close=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A104%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-learn-ar-after
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml

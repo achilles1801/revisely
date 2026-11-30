@@ -22,6 +22,6 @@ export function signInBEnabled(): boolean {
   // Under Jest only where a test turns it on, so the tests of today's sign-in screen keep testing it.
   if (process.env.NODE_ENV === 'test') return SIGN_IN_B_RELEASED;
   // E2E builds keep today's screen (the sign-up flow types into it), until B has its own flow and baselines.
-  if (process.env.EXPO_PUBLIC_E2E === '1') return false;
+  if (process.env.EXPO_PUBLIC_E2E === '1' && !isDevVariant()) return false;
   return SIGN_IN_B_RELEASED || isDevVariant();
 }
