@@ -1,6 +1,6 @@
 // Editing a day's Memorized entry (MEM-15): the entry after an edit, and what an edit does to what is memorized.
 import { ayahsOfPages, ayahsOnPage } from '../ayahKeys';
-import { addAyahs, ayahsOfItem, memorizedAyahs, pagesAfterDeletingItem } from '../memorizedAyahs';
+import { addAyahs, ayahsOfItem, memorizedAyahs, pagesAfterDeletingItem, removeAyahs } from '../memorizedAyahs';
 import { ENTRY_AYAHS_MAX, entryAfterEdit, pagesPutBack, planEntryEdit } from '../memorizedEntry';
 import { overlayDayItems } from '../offline/dayItems';
 import { memorizationItemsWithWaiting } from '../offline/memorizationItems';
@@ -90,9 +90,19 @@ describe('what an edit does to what is memorized', () => {
     const plan = planEntryEdit(pages, entry, [], on, NOON);
     const before = pages.filter((p) => plan.changed.includes(p.pageNumber));
     const since = plan.pages.map((p) => (p.pageNumber === P + 1 ? ({ ...p, weaknessRating: 2 } as UserPage) : p));
-    const back = pagesPutBack(since, before);
+    const back = pagesPutBack(since, before, plan.pages);
     expect(memorizedAyahs(back)).toEqual(entry.verses);
     expect(back[P]).toMatchObject({ status: 'memorized', weaknessRating: 2, dateMemorized: NOON });
+  });
+
+  it('[MEM-15] Undo takes back its own ayahs alone: one that joined the page since stays, and one that left it doesn’t come back', () => {
+    // The edit takes off the second page's last three and adds two of the third's; meanwhile its 1st leaves and the third gains its 5th.
+    const third = ayahsOnPage(P + 2);
+    const plan = planEntryEdit(pages, entry, [], [...on, ...next.slice(0, -3), ...third.slice(0, 2)], NOON);
+    const before = pages.filter((p) => plan.changed.includes(p.pageNumber));
+    const since = removeAyahs(addAyahs(plan.pages, [third[4]], NOON).pages, [next[0]]).pages;
+    const back = memorizedAyahs(pagesPutBack(since, before, plan.pages));
+    expect(back).toEqual([...on, ...next.slice(1), third[4]]);
   });
 });
 
