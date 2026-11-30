@@ -86,7 +86,7 @@ function firestoreUserToLocal(fsUser: FirestoreUser): User {
 }
 
 /** How many sessions (days) the app reads, the latest first (SYNC-6: the self-heal knows it holds no more). */
-const SESSIONS_READ = 100;
+export const SESSIONS_READ = 100;
 
 function firestorePageToLocal(fsPage: FirestorePage): UserPage {
   return {

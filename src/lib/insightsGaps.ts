@@ -173,6 +173,11 @@ export function gapsView(input: GapsInput): GapsView | null {
   return { lastDay, sinceLast, closedToday, longest, usual, gaps: counted, revisedDays, rangeStart: dayFromNumber(rangeStart) };
 }
 
+/** Which gap it is, whatever the range: the revision day that ended it (its list's places change with the range). */
+export function gapId(g: Pick<Gap, 'to'>): string {
+  return g.to ?? 'open';
+}
+
 /** The gaps as the section lists them: the one still open first, then the latest first. */
 export function gapsNewestFirst(gaps: readonly Gap[]): Gap[] {
   return [...gaps].sort((a, b) => (a.open !== b.open ? (a.open ? -1 : 1) : b.last.localeCompare(a.last)));
@@ -262,7 +267,7 @@ export function gapLabel(g: Pick<Gap, 'days'> & { open?: boolean; atLeast?: bool
 export function gapDates(g: Pick<Gap, 'first' | 'last' | 'open' | 'atLeast'>, month: 'short' | 'long' = 'short'): string {
   if (g.atLeast) return t('insights.gaps.datesUntil', { to: gapDate(g.last, month) });
   if (g.open) return t('insights.gaps.datesOpen', { from: gapDate(g.first, month) });
-  if (g.first.slice(0, 7) === g.last.slice(0, 7)) return t('insights.gaps.datesSameMonth', { fromDay: String(Number(g.first.slice(8, 10))), to: gapDate(g.last, month) });
+  if (g.first.slice(0, 7) === g.last.slice(0, 7)) return t('insights.gaps.datesSameMonth', { fromDay: Number(g.first.slice(8, 10)), to: gapDate(g.last, month) });
   return t('insights.gaps.dates', { from: gapDate(g.first, month), to: gapDate(g.last, month) });
 }
 
