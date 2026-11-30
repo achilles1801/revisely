@@ -190,7 +190,8 @@ describe('the app’s Arabic', () => {
       'src/components/revo/TafsirSources.tsx|arabicForV2(source.quote, 17)': 'Passage: no cap',
       'src/components/reciteLive/MarkSides.tsx|arabicFullV2(size, 1)': 'amiriIn: a Text that does not scale',
       'src/components/reciteLive/BarWords.tsx|arabicFullV2(size, BAR_WORDS_MAX_SCALE)': 'barWords',
-      'src/components/home/feed/AyahArabic.tsx|arabicFullV2(size, max)': 'the room above, with the cap of the Text under it',
+      'src/components/home/feed/AyahArabic.tsx|arabicFullV2(size, max)':
+        'the room above, with the cap of the Text under it',
     };
     let seen = 0;
     const found = SOURCES.flatMap((f) => {
