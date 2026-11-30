@@ -109,6 +109,7 @@ export function MarkCard({
   anchor,
   onDismiss,
   onHear,
+  hearVoice,
   onYours,
   onSimilar,
   hasSimilar,
@@ -120,6 +121,8 @@ export function MarkCard({
   anchor: Box | null;
   onDismiss: (id: string) => void;
   onHear: (mark: Mark) => void;
+  /** Whose voice Hear it plays, when it isn't the account's (RECITE-36). */
+  hearVoice?: string;
   /** Your recitation: the reciter's own voice at the mark; absent when the take's audio for it isn't on the phone. */
   onYours?: (mark: Mark) => void;
   onSimilar: (mark: Mark) => void;
@@ -146,7 +149,7 @@ export function MarkCard({
   const main = marks[0];
   const actions = (
     <View style={styles.actions}>
-      <SmallPill icon="volume-high-outline" label={t('reciteLive.card.hear')} onPress={() => onHear(main)} testID="mark-card-hear" />
+      <SmallPill icon="volume-high-outline" label={hearVoice ? t('reciteLive.card.hearVoice', { voice: hearVoice }) : t('reciteLive.card.hear')} onPress={() => onHear(main)} testID="mark-card-hear" />
       {onYours ? (
         <SmallPill icon="person-outline" label={t('reciteLive.card.yours')} onPress={() => onYours(main)} testID="mark-card-yours" />
       ) : null}

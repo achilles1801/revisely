@@ -318,7 +318,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'chatbox-ellipses-outline',
         title: 'A mistake',
         text:
-          '{{Hear it}} plays the ayah and pauses your take; {{Your recitation}} plays you there. ' +
+          '{{Hear it}} plays the reciter there and pauses your take; {{Your recitation}} plays you. ' +
           '{{Not a mistake}} takes it off, and {{Undo}} or {{Put back}} brings it back.',
         covers: ['RECITE-4'],
         when: 'liveRecite',

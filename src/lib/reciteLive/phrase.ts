@@ -63,20 +63,23 @@ export const endsPhrase = (w: number): boolean => {
   return m != null && m !== NO_STOP;
 };
 
+/** Whether a phrase may end after word `w` (RECITE-36: only where the reciter Hear it plays stops too). */
+export type EndsPhrase = (w: number) => boolean;
+
 /** The phrase word `w` is in, as its first and last word: within its ayah, between pause marks. */
-export function phraseOf(words: QuranWords, w: number): [number, number] {
+export function phraseOf(words: QuranWords, w: number, ends: EndsPhrase = endsPhrase): [number, number] {
   const r = words.ref(w);
   const [a0, a1] = words.verseRange(r.sura, r.ayah);
   let first = a0;
   for (let i = w - 1; i >= a0; i--) {
-    if (endsPhrase(i)) {
+    if (ends(i)) {
       first = i + 1;
       break;
     }
   }
   let last = a1 - 1;
   for (let i = w; i < a1; i++) {
-    if (endsPhrase(i)) {
+    if (ends(i)) {
       last = i;
       break;
     }
@@ -96,36 +99,77 @@ function span(first: number, last: number, timeOf: (w: number) => number | null,
   return to > from ? [from, to] : null;
 }
 
+/** A moment of the take around a mark: its seconds, and the first and last word said in them (the mark's ayah's only). */
+export interface Clip {
+  from: number;
+  to: number;
+  first: number;
+  last: number;
+}
+
+/** A short ayah plays whole, whatever the take. */
+export const shortAyah = (words: number) => words <= SHORT_WORDS;
+
 /**
- * The part of the take "Your recitation" plays for mark `m`, in seconds: the phrase the mistake is in (whole for a short
- * ayah), at most MAX_SECONDS. `timeOf` is when the cursor first reached a word, `takeEnd` how much of the take is held.
- * When the cursor never reached the phrase: the mark's own second, when it has one, as before, else across where it
- * should have been. Null when the cursor reached nothing near it.
+ * The words Hear it plays for a mark on word `w` when nothing of the take says which (a take kept before its marks' own
+ * phrases were, RECITE-36): the phrase, or the ayah when it's short.
  */
-export function clipRange(
+export function phraseWords(words: QuranWords, w: number, ends: EndsPhrase = endsPhrase): [number, number] {
+  const r = words.ref(w);
+  const [a0, a1] = words.verseRange(r.sura, r.ayah);
+  return shortAyah(a1 - a0) ? [a0, a1 - 1] : phraseOf(words, w, ends);
+}
+
+/**
+ * The part of the take "Your recitation" plays for mark `m`, in seconds, and the words said in it, which Hear it plays in
+ * the reciter's voice (RECITE-36): the phrase the mistake is in (whole for a short ayah), at most MAX_SECONDS. `timeOf` is
+ * when the cursor first reached a word, `takeEnd` how much of the take is held. When the cursor never reached the phrase:
+ * the mark's own second, when it has one, as before, else across where it should have been. Null when the cursor reached
+ * nothing near it.
+ */
+export function clipOf(
   words: QuranWords,
   m: Mark,
   timeOf: (w: number) => number | null,
   takeEnd: number,
-): [number, number] | null {
-  const own: [number, number] | null = m.t ? [Math.max(0, m.t[0] - 0.6), Math.min(takeEnd, m.t[1] + 0.4)] : null;
+  ends: EndsPhrase = endsPhrase,
+): Clip | null {
   // Where the checker put it: an extra word plays from the phrase of the word it came after (RECITE-18).
   const w = checkerWord(m);
   const r = words.ref(w);
   const [a0, a1] = words.verseRange(r.sura, r.ayah);
+  const clip = (range: [number, number], first: number, last: number): Clip => ({
+    from: range[0],
+    to: range[1],
+    first: Math.max(a0, Math.min(first, w)),
+    last: Math.min(a1 - 1, Math.max(last, w)),
+  });
+  const ownRange: [number, number] | null = m.t ? [Math.max(0, m.t[0] - 0.6), Math.min(takeEnd, m.t[1] + 0.4)] : null;
+  const own = ownRange ? clip(ownRange, w, w) : null;
   const ayah = span(a0, a1 - 1, timeOf, takeEnd);
   let range: [number, number] | null;
+  let first = a0;
+  let last = a1 - 1;
   // The ayah's own length in the take (its clip less the room before and after).
   const recited = ayah ? ayah[1] - ayah[0] - LEAD - TAIL : Infinity;
-  if (ayah && (a1 - a0 <= SHORT_WORDS || recited <= SHORT_SECONDS) && ayah[1] - ayah[0] <= MAX_SECONDS) range = ayah;
+  if (ayah && (shortAyah(a1 - a0) || recited <= SHORT_SECONDS) && ayah[1] - ayah[0] <= MAX_SECONDS) range = ayah;
   else {
-    const [first, last] = phraseOf(words, w);
+    [first, last] = phraseOf(words, w, ends);
     range = span(first, last, timeOf, takeEnd);
     if (range && range[1] - range[0] > MAX_SECONDS) {
-      range = span(Math.max(first, w - WORDS_BEFORE), Math.min(last, w + WORDS_AFTER), timeOf, takeEnd);
+      first = Math.max(first, w - WORDS_BEFORE);
+      last = Math.min(last, w + WORDS_AFTER);
+      range = span(first, last, timeOf, takeEnd);
     }
   }
-  if (!range) return own ?? across(w, timeOf, takeEnd);
+  if (!range) {
+    if (own) return own;
+    const over = across(w, timeOf, takeEnd);
+    if (!over) return null;
+    // Across where it should have been: the words it should have said there, which is what there is to compare.
+    const [before, after] = reachedAround(w, timeOf);
+    return clip(over, before ?? first, after ?? last);
+  }
   // The mistake isn't in it (the reciter started the ayah again: the times are when the cursor first reached each word):
   // around the mark's own second.
   if (own && m.t && (m.t[0] < range[0] || m.t[1] > range[1])) return own;
@@ -133,7 +177,13 @@ export function clipRange(
   // so the jump over it is heard.
   if (timeOf(w) == null) {
     const [prev] = heardAround(w, timeOf);
-    if (prev != null) range = [Math.min(range[0], Math.max(0, prev - AT_LAG - LEAD)), range[1]];
+    if (prev != null) {
+      const from = Math.max(0, prev - AT_LAG - LEAD);
+      if (from < range[0]) {
+        range = [from, range[1]];
+        first = Math.min(first, reachedAround(w, timeOf)[0] ?? first);
+      }
+    }
   }
   // Still longer than MAX_SECONDS (a slow take, or words the cursor never reached in between): the mark's own second
   // when it has one, else MAX_SECONDS of the range around the mistake's moment (shifted to stay inside it, so it is
@@ -142,9 +192,45 @@ export function clipRange(
     if (own) return own;
     const at = momentOf(w, timeOf) ?? range[0];
     const start = Math.min(Math.max(range[0], at - MAX_SECONDS / 2), range[1] - MAX_SECONDS);
-    return [start, start + MAX_SECONDS];
+    const cut: [number, number] = [start, start + MAX_SECONDS];
+    const [f, l] = wordsIn(cut, first, last, timeOf);
+    return clip(cut, f, l);
   }
-  return range;
+  return clip(range, first, last);
+}
+
+/** The part of the take "Your recitation" plays for mark `m`, in seconds (clipOf). */
+export function clipRange(
+  words: QuranWords,
+  m: Mark,
+  timeOf: (w: number) => number | null,
+  takeEnd: number,
+  ends: EndsPhrase = endsPhrase,
+): [number, number] | null {
+  const c = clipOf(words, m, timeOf, takeEnd, ends);
+  return c ? [c.from, c.to] : null;
+}
+
+/** The words [first, last] holds that began in these seconds of the take (all of them when none says when it began). */
+function wordsIn([from, to]: [number, number], first: number, last: number, timeOf: (w: number) => number | null): [number, number] {
+  let f: number | null = null;
+  let l: number | null = null;
+  for (let i = first; i <= last; i++) {
+    const t = timeOf(i);
+    if (t == null || t - AT_LAG < from - 0.05 || t - AT_LAG >= to) continue;
+    f ??= i;
+    l = i;
+  }
+  return f == null || l == null ? [first, last] : [f, l];
+}
+
+/** The nearest words either side of `w` the cursor reached (null for a side with none). */
+function reachedAround(w: number, timeOf: (w: number) => number | null): [number | null, number | null] {
+  let prev: number | null = null;
+  let next: number | null = null;
+  for (let i = w - 1; i >= Math.max(0, w - LOOK_AROUND) && prev == null; i--) if (timeOf(i) != null) prev = i;
+  for (let i = w + 1; i <= w + LOOK_AROUND && next == null; i++) if (timeOf(i) != null) next = i;
+  return [prev, next];
 }
 
 /** The nearest words either side of `w` the cursor reached: their times (null for a side with none). */

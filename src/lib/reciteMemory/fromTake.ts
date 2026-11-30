@@ -3,7 +3,8 @@
 import type { QuranWords } from '../recite/quranWords';
 import { pageAccuracy } from '../reciteLive/score';
 import { furthestWord, LiveState, marksInOrder, mistakeCount, removedMarks } from '../reciteLive/state';
-import { countsAsMistake, isUnclear } from '../reciteLive/contract';
+import { countsAsMistake, isUnclear, type Mark } from '../reciteLive/contract';
+import type { Clip } from '../reciteLive/phrase';
 import type { WhereAnswer } from '../reciteLive/where';
 import { MAX_LINKS, MAX_MARKS, MAX_PASSED, MAX_PEEKED, MAX_REMOVED, TakeLevel, TakeRecord, type SpotTestRecord } from './record';
 
@@ -18,6 +19,8 @@ export interface TakeContext {
   recordingId: string | null;
   /** When the take reached a word (seconds into it), for the words that had a remembered mistake. */
   timeOf: (w: number) => number | null;
+  /** The part of the take Your recitation plays at a mark (RECITE-36), kept with it: past cards play the same. */
+  phraseOf?: (m: Mark) => Clip | null;
   /** Those words. */
   openWords: (from: number, to: number) => number[];
   /** A recitation longer than the checker's cap: its takes, each one's id and first word (RECITE-22). */
@@ -65,7 +68,7 @@ export function recordFromTake(state: LiveState, words: QuranWords, ctx: TakeCon
     tajweed,
     unclear,
     accuracy: pageAccuracy(words, mistakes, from, to),
-    marks: marks.slice(0, MAX_MARKS),
+    marks: marks.slice(0, MAX_MARKS).map((m) => withPhrase(m, ctx.phraseOf)),
     passed: passed.slice(0, MAX_PASSED),
     recordingId: ctx.recordingId,
     // No final answer came (lib/reciteLive/state `settleUnfinished`): what the take found before it.
@@ -78,6 +81,13 @@ export function recordFromTake(state: LiveState, words: QuranWords, ctx: TakeCon
     ...removedOf(state),
     ...(ctx.spotTest ? { spotTest: ctx.spotTest } : {}),
   };
+}
+
+const hundredth = (s: number) => Math.round(s * 100) / 100;
+
+function withPhrase(m: Mark, phraseOf: TakeContext['phraseOf']): Mark {
+  const clip = phraseOf?.(m);
+  return clip ? { ...m, said: { t: [hundredth(clip.from), hundredth(clip.to)], w: [clip.first, clip.last] } } : m;
 }
 
 function peekedOf(peeked: ReadonlySet<number> | null | undefined): { peeked?: number[] } {

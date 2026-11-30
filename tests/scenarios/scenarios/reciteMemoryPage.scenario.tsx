@@ -149,6 +149,93 @@ it('[RMEM-9] two takes of one day are two dots in the passage’s progress, the 
   await app.close();
 });
 
+// Majd, Nov 29 2026: "the "hear it" plays the whole ayah when i just wanna know what the part i messed up sounds like …
+// they should both play the same thing".
+it('[RECITE-36] Hear it on a past word plays the phrase its take played, in Al-Husary’s voice where the account’s has no word times, and says so; an ayah with no times plays whole, as before', async () => {
+  setZone(ZONES.chicago);
+  setNow('2026-11-15 19:51');
+  const phone = new Phone('phone');
+  let app = await newAccount(phone, { memorized: pagesRange(240, 250), user: { dailyPageCapacity: 5 } });
+  await markPreviewTester(app.uid);
+  await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
+  // Yusuf 88 has 21 words, with a pause mark after its 17th: the take played the last four, 40 to 44.5 s.
+  const first = W - 20;
+  const said = { t: [40, 44.5] as [number, number], w: [first + 17, W] as [number, number] };
+  const { remember } = app.mods.require('src/lib/reciteMemory/store');
+  await app.act(() => remember(app.uid, take('take1', Date.now(), '2026-11-15', [{ ...lookalike, said }])));
+  await app.untilSynced();
+  await app.close();
+
+  /** 12:88's times: each word half a second, and a second's stop after the words `stops` (from 1). */
+  const times = (stops: number[]) => {
+    const bytes: number[] = [];
+    for (let i = 0; i < 21; i++) bytes.push(stops.includes(i) ? 50 : 0, 25);
+    const lines: string[] = Array(6236).fill('');
+    lines[1596 + 87] = bytes.map((b) => b.toString(16).padStart(2, '0')).join('');
+    return lines.join('\n');
+  };
+  const hear = async (stops: number[] | null) => {
+    const { setWordTimesForTests } = app.mods.require('src/lib/reciteLive/wordTimes');
+    setWordTimesForTests(stops ? times(stops) : null);
+    const { createAudioPlayer } = app.mods.require('expo-audio');
+    // How loud it is as it starts, and over the fade.
+    let startVolume: number | undefined;
+    const p = {
+      isLoaded: true,
+      currentTime: 0,
+      volume: 1,
+      play: jest.fn(() => void (startVolume = p.volume)),
+      pause: jest.fn(),
+      remove: jest.fn(),
+      addListener: jest.fn(() => ({ remove: jest.fn() })),
+      seekTo: jest.fn(async (t: number) => void (p.currentTime = t)),
+    };
+    createAudioPlayer.mockImplementationOnce(() => p);
+    const words = app.mods.require('src/lib/recite/quranWords').getQuranWords();
+    const box = app.mods.require('src/lib/reciteLive/geometry').wordBox(words, W);
+    await app.act(() => tapPoint((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2));
+    await app.until(() => app.screen.queryByTestId('past-card') != null, 'the word’s card');
+    const label = app.screen.getByTestId('past-card-hear').props.accessibilityLabel;
+    await tap(app, 'past-card-hear');
+    await app.until(() => p.play.mock.calls.length > 0, 'Hear it to play');
+    const from = p.currentTime;
+    const volumeAt = async (t: number) => {
+      p.currentTime = t;
+      await app.act(async () => new Promise((r) => setTimeout(r, 60)));
+      return p.volume;
+    };
+    const fade = stops ? [await volumeAt(from + 0.05), await volumeAt(from + 0.1), await volumeAt(from + 0.5)] : [];
+    const uri = createAudioPlayer.mock.calls.at(-1)[0].uri as string;
+    const { stopHearing } = app.mods.require('src/lib/reciteLive/hearAudio');
+    await app.act(async () => stopHearing());
+    return { label, uri, startVolume, fade, seek: p.seekTo.mock.calls[0]?.[0] as number | undefined };
+  };
+
+  app = await openPage246(phone);
+  await app.until(() => past(app) != null, 'the remembered mistake on page 246');
+  await app.act(async () => app.mods.require('src/lib/recitation').getRecitation().setVoice('alafasy:murattal'));
+  // Where Al-Husary stops after the 17th word: the last four words, from a little before the 18th.
+  const part = await hear([17]);
+  expect(part.uri).toMatch(/Husary_64kbps\/012088\.mp3$/);
+  expect(part.label).toBe('Hear it · Al-Husary');
+  // 0.15 s before the 18th word, and the 0.1 s it fades in over before that, silent as it starts.
+  expect(part.seek).toBeCloseTo(17 * 0.5 + 1 - 0.15 - 0.1, 2);
+  expect(part.startVolume).toBe(0);
+  expect(part.fade.map((v) => Math.round(v * 10) / 10)).toEqual([0.5, 1, 1]);
+  await app.close();
+
+  // No times for the ayah: the whole of it, in the account's own voice, as before.
+  app = await openPage246(phone);
+  await app.until(() => past(app) != null, 'the remembered mistake again');
+  await app.act(async () => app.mods.require('src/lib/recitation').getRecitation().setVoice('alafasy:murattal'));
+  const whole = await hear(null);
+  expect(whole.uri).toMatch(/Alafasy_64kbps\/012088\.mp3$/);
+  expect(whole.label).toBe('Hear it');
+  expect(whole.seek).toBeUndefined();
+  expect(whole.startVolume).toBe(1);
+  await app.close();
+});
+
 it('[RMEM-5] a day lists its takes in one Recited row that opens them; Show on the page opens the take with its marks until Done; All activity has Recitations', async () => {
   setZone(ZONES.chicago);
   setNow('2026-11-15 19:51');

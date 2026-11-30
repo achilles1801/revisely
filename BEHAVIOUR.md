@@ -1276,6 +1276,35 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   another; and while it is the newest, what it shows with doesn't come and go with the score's or the clock's digits. The
   page hidden or shown lays the line out anew. VoiceOver reads both words either way.
 
+- **RECITE-36.** (Revisely Dev) "Hear it" on a mark's card plays the reciter saying the words "Your recitation" plays, so the
+  two can be compared (Majd, Nov 29 2026: "the "hear it" plays the whole ayah when i just wanna know what the part i messed
+  up sounds like … they should both play the same thing"; a few words, not the whole ayah). On the live card, a past word's
+  card and a shown take's. The words are Your recitation's, three at least when the ayah has them, so never one word alone,
+  and 15 seconds at most as RECITE-18 has it (an end moved for the better can go a word or two past). Each end of them is
+  moved, by two words at most and never past the mistake, to one of Al-Husary's pauses (0.15 s or more between the words'
+  times; an ayah's start and end count as one); else to an edge where the two words don't share a held sound (the next
+  word doubled, a silent n or a tanwin before ي ر م ل و ن, a silent m before m or b, a long vowel held before a hamza);
+  else it stays, mid-flow. Words that share a sound are never an end when there is a better one near, as cutting there
+  takes part of the next word or misses part of this one (`lib/reciteLive/sharedSound`). When the words are all the
+  ayah's, it is the whole ayah in the account's own voice. Else it is Al-Husary (murattal), the voice whose word times
+  hold up, from 0.15 s before the first word to 0.2 s after the last, fading over 0.1 s outside them so a neighbour
+  comes and goes quietly, and the button says "Hear it · Al-Husary" when that isn't the account's voice. An ayah
+  whose words have no times, or a file that can't start in the middle, plays whole, as before. The audio is streamed from
+  where it always was. A take keeps each mark's phrase (its seconds, its first and last word), so a past card's "Your
+  recitation" plays what the take's own card did; a take kept before that plays around the word as it did, and its Hear it
+  plays the phrase, its words at most 15 seconds of Al-Husary's voice (a longer one is the mistake with up to four words
+  before and three after, as in a take; three words are never cut, however long he holds them). Moving its ends can then
+  add a word or two, up to 20 s: past that the end comes in to the last word before 20 s that shares no sound with the next,
+  and, where there is none, the start too (29 words of the Qur'an have no such place and play longer, 28:46's the longest at
+  29.5 s). A live card's words are the take's, with no such limit, so a reciter twice as fast as he is hears more than 15 s
+  of him in about 43 of 100 (simulated). Nothing plays across a gap of 3 s or more between two words' times (458, in 406
+  ayat), and it isn't a pause of his: the lab's audio has his pauses up to 2.4 s, all silent, and what is in the longer ones
+  isn't known (27:36 has 18.9 s; most likely he went back over words the times list once). So there the words are those on
+  the mistake's side, even under three, and an end already beside one stays. What was measured: on the lab's 120 ayat, with the lab's own model aligned to the text (nobody has
+  listened), cutting where the words share no sound lost no first letter in 133 ayah-held-out edges (95% at most 2.7 in
+  100) and 1 last letter in 133 (67:9, word 12; at most 4.1 in 100). The times hide some of his pauses (2:255, word 40,
+  2.5 s), so a clip can begin with silence.
+
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 
 - **RINS-1.** Revo knows what Recite found in the account's takes, worked out on the phone: the last 4
