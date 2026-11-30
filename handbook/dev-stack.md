@@ -78,15 +78,22 @@ until its part is set up.
     after the first upload, or Google sign-in fails on Play installs) and "Revisely Dev Web"
     (`…:web:3d6ee9a1d16883d7bbf0b0`, the JavaScript SDK's `FIREBASE_APP_ID`, as production uses its web
     app). Sign-in: email and password, Google, Apple.
-  - **Deploys:** `dev-backend.yml` deploys rules, indexes, Storage rules and every function on each
-    develop push that changes them. Majd's standing OK covers dev only.
+  - **Deploys:** `dev-backend.yml` deploys rules, indexes, Storage rules and every function when develop has
+    a change to them that dev doesn't. Majd's standing OK covers dev only.
+    - Every push to develop looks, and what goes out is **develop's head**, not the push's own commit
+      (`.github/scripts/dev-backend.sh`, Nov 30 2026): a push GitHub started no run for goes out with the next one,
+      and a run that starts late never takes dev back to an older commit.
+    - The commit on dev is the newest GitHub deployment of the environment `dev-backend`:
+      `gh api "repos/achilles1801/revisely/deployments?environment=dev-backend&per_page=1" --jq '.[0].sha'`. A green
+      run for a commit means dev has that commit's backend, deployed by it or by another run. By hand it deploys
+      develop's head again, never an older commit over a newer one.
     - It runs keyless: GitHub OIDC through Workload Identity, develop of this repository only.
     - Its variables are `DEV_BACKEND`, `DEV_FIREBASE_PROJECT`, `DEV_WIF_PROVIDER` and `DEV_DEPLOY_SA`.
     - It refuses the production project. Production deploys stay by hand.
     - It never deletes anything on dev (Nov 16 2026): functions go by name, with no `--force`. Its `--force` deleted
       Revisely Console's functions and indexes on every develop deploy while they lived on a branch. A function or
       index taken out of the source stays on dev until it is deleted by hand.
-    - Its `HOLD` lists functions a branch not yet in develop owns on dev, deployed by hand from it, so develop's older
+    - `HOLD` (in the script) lists functions a branch not yet in develop owns on dev, deployed by hand from it, so develop's older
       copies don't overwrite them. The change that brings them to develop empties it.
   - **Revo** has its own key there (a "revisely-dev" Anthropic workspace with a $10 monthly limit) and a
     `config/coach` cap of $10.
