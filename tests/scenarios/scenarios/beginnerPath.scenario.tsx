@@ -678,8 +678,8 @@ async function setMemorized(app: OpenApp, page: number | number[], memorized: bo
   try {
     await app.until(() => app.app.pages.filter((p) => pages.has(p.pageNumber)).every((p) => p.status === status), `pages ${[...pages]} ${status}`);
   } catch (err) {
-    // Twice in CI (runs 46314834468 and 46320767382, Nov 29 2026), a page unmarked just after it was marked stayed
-    // memorized, on screen and on the server, with nothing left to send (SYNC-8; TESTING.md, "Known sightings").
+    // Twice in CI (runs 46314834468 and 46320767382, Nov 29 2026), an unmark just after a mark was lost (SYNC-8). Should a
+    // page not change again, TESTING.md ("When develop is red") says what to do with what this prints.
     const held = await getServerDoc(`users/${app.uid}/pages/${first}`);
     throw new Error(
       `${(err as Error).message}\nSYNC-8. Before: ${JSON.stringify(was)}\nSent: ${sent.join(' | ') || 'nothing'}\nThe server holds: ${JSON.stringify(held)}\nOn screen: ${JSON.stringify(app.app.pages.find((p) => p.pageNumber === first))}`,
