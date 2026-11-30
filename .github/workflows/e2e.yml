@@ -503,7 +503,7 @@ jobs:
             [ -n "$TYPE" ] || { echo "::error::This image has no iPhone Pro Max simulator."; exit 1; }
             echo "::notice::iPhone Pro Max run: its screenshots are kept, and not compared with the Pro's baselines."
           else
-            TYPE=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.productFamily == "iPhone") | .identifier] | map(select(test("iPhone-1[6-9]-Pro$"))) | last // empty')
+            TYPE=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.productFamily == "iPhone") | .identifier] | map(select(test("iPhone-16e$"))) | last // empty')
             [ -n "$TYPE" ] || TYPE=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.productFamily == "iPhone")] | last | .identifier')
           fi
           UDID=$(xcrun simctl create "Revisely E2E" "$TYPE" "$RUNTIME")

@@ -1,6 +1,6 @@
 // Throwaway: boards 1, 4, 11 and 17 (Nov 29 2026) as a phone draws them.
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Dimensions, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets, SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import { Tap } from '../../components/v2/Tap';
@@ -49,7 +49,7 @@ function Bars({ dir, which, width }: { dir: 'shown' | 'hidden'; which: Which; wi
     <View style={{ paddingHorizontal: spacing.sm, gap: 3, width }}>
       {rows.map(([name, bar]) => (
         <View key={name}>
-          <Text allowFontScaling={false} style={[styles.name, { color: palette.secondary }]}>{`${which} ${width ?? ''} ${dir}: ${name}`}</Text>
+          <Text allowFontScaling={false} style={[styles.name, { color: palette.secondary }]}>{`${which} ${width ?? ''} ${dir}${width === PHONE ? '' : ` (drawn on a ${PHONE})`}: ${name}`}</Text>
           {bar}
         </View>
       ))}
@@ -173,7 +173,10 @@ function Player() {
   );
 }
 
-const PAGES: [string, React.ReactNode][] = ([375, 390, 440] as const).flatMap((w) =>
+/** A Pro Max draws the three widths; a smaller phone, its own alone. */
+const PHONE = Math.round(Dimensions.get('window').width);
+const OWN: readonly number[] = PHONE >= 430 ? [375, 390, 440] : [PHONE];
+const PAGES: [string, React.ReactNode][] = OWN.flatMap((w) =>
   (['hidden', 'shown'] as const).flatMap((dir) =>
     (['develop', '1126', 'both'] as const).map((which): [string, React.ReactNode] => [`${w} ${dir} ${which}`, <Bars key={`${w}${dir}${which}`} dir={dir} which={which} width={w} />]),
   ),
