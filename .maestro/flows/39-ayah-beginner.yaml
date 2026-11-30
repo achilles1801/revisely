@@ -129,6 +129,12 @@ appId: com.revisionbuddy.app
     optional: true
 - waitForAnimationToEnd:
     timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 2500
 - takeScreenshot: ayah-beginner-13-28-light
 - openLink:
     link: revisely://e2e/theme?choice=dark
@@ -145,6 +151,12 @@ appId: com.revisionbuddy.app
     timeout: 20000
     visibilityPercentage: 100
     optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: ayah-beginner-13-28-dark
@@ -169,6 +181,12 @@ appId: com.revisionbuddy.app
     optional: true
 - waitForAnimationToEnd:
     timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 2500
 - takeScreenshot: ayah-beginner-2-153-light
 - openLink:
     link: revisely://e2e/theme?choice=dark
@@ -185,6 +203,12 @@ appId: com.revisionbuddy.app
     timeout: 20000
     visibilityPercentage: 100
     optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: ayah-beginner-2-153-dark
@@ -209,6 +233,12 @@ appId: com.revisionbuddy.app
     optional: true
 - waitForAnimationToEnd:
     timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 2500
 - takeScreenshot: ayah-beginner-2-45-light
 - openLink:
     link: revisely://e2e/theme?choice=dark
@@ -225,6 +255,12 @@ appId: com.revisionbuddy.app
     timeout: 20000
     visibilityPercentage: 100
     optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: ayah-beginner-2-45-dark
@@ -249,6 +285,12 @@ appId: com.revisionbuddy.app
     optional: true
 - waitForAnimationToEnd:
     timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 2500
 - takeScreenshot: ayah-beginner-29-69-light
 - openLink:
     link: revisely://e2e/theme?choice=dark
@@ -265,6 +307,12 @@ appId: com.revisionbuddy.app
     timeout: 20000
     visibilityPercentage: 100
     optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: ayah-beginner-29-69-dark
@@ -289,6 +337,12 @@ appId: com.revisionbuddy.app
     optional: true
 - waitForAnimationToEnd:
     timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 2500
 - takeScreenshot: ayah-beginner-3-8-light
 - openLink:
     link: revisely://e2e/theme?choice=dark
@@ -305,6 +359,12 @@ appId: com.revisionbuddy.app
     timeout: 20000
     visibilityPercentage: 100
     optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: ayah-beginner-3-8-dark
@@ -329,6 +389,12 @@ appId: com.revisionbuddy.app
     optional: true
 - waitForAnimationToEnd:
     timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 2500
 - takeScreenshot: ayah-beginner-50-16-light
 - openLink:
     link: revisely://e2e/theme?choice=dark
@@ -345,6 +411,12 @@ appId: com.revisionbuddy.app
     timeout: 20000
     visibilityPercentage: 100
     optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+    duration: 500
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: ayah-beginner-50-16-dark
