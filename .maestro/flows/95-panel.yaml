@@ -28,7 +28,7 @@ appId: com.revisionbuddy.app
     from:
       id: week-window
     direction: LEFT
-    duration: 300
+    duration: 140
 - waitForAnimationToEnd:
     timeout: 2000
 - assertVisible:
@@ -44,7 +44,7 @@ appId: com.revisionbuddy.app
     from:
       id: week-window
     direction: RIGHT
-    duration: 350
+    duration: 140
 - waitForAnimationToEnd:
     timeout: 2000
 - tapOn:

@@ -19,7 +19,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { paletteV2 } from '../../theme/v2';
 import { onOutboxChange, outboxText } from './outboxStatus';
 import { e2eTakeStatsLine, onE2ETakeStats } from './reciteLive';
-import { auditAt, nextAuditStep, onAudit } from './audit';
+import { auditAt, auditCfg, nextAuditStep, onAudit } from './audit';
 import { Pressable } from 'react-native';
 import { languageStatus } from './language';
 import { e2eActivityRowsOn, onActivityRowsChange } from './activityRows';
@@ -43,7 +43,7 @@ let netInfoUp = true;
  * minute at most otherwise.
  */
 export function statusText(): string {
-  return `e2e ${clockLabel()} ${zoneName()}${isOffline() ? ' offline' : ''}${netInfoUp ? '' : ' · net down'}${languageStatus()}`;
+  return `e2e ${clockLabel()} ${zoneName()}${isOffline() ? ' offline' : ''}${netInfoUp ? '' : ' · net down'}${languageStatus()}${auditCfg() ? ` cfg ${auditCfg()}` : ''}`;
 }
 
 function Status() {

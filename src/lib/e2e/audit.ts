@@ -12,6 +12,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const DEV_KEY = '@e2e_audit_dev';
 const RAMADAN_KEY = '@revisely_ramadan_theme:v1';
 const STEP_KEY = '@e2e_audit_step';
+/** What the last setup link asked for ("dark-on"), said on the status line from the next launch: a lost link is sent again. */
+const CFG_KEY = '@e2e_audit_cfg';
+let cfg = '';
+export const auditCfg = (): string => cfg;
 let dev = false;
 /** The last step the walk took (1-based; 0 before the first). Kept, so a relaunch carries on. */
 let at = 0;
@@ -20,6 +24,7 @@ const listeners = new Set<() => void>();
 export async function loadAudit(): Promise<void> {
   try {
     dev = (await AsyncStorage.getItem(DEV_KEY)) === '1';
+    cfg = (await AsyncStorage.getItem(CFG_KEY)) ?? '';
     at = Number((await AsyncStorage.getItem(STEP_KEY)) ?? '0') || 0;
   } catch {
     dev = false;
@@ -78,6 +83,8 @@ export function handleAuditLink(url: string): boolean {
   // With the theme's one-time card (THEME-7) as seen: it opens by itself over the page and takes every look at it.
   if (q.ramadan != null) void AsyncStorage.multiSet([[RAMADAN_KEY, q.ramadan], ['@revisely_ramadan_intro:v1', '1']]).catch(() => undefined);
   if (q.rtest != null) void AsyncStorage.setItem('@revisely_ramadan_test:v1', q.rtest).catch(() => undefined);
+  if (q.cfg != null) void AsyncStorage.setItem(CFG_KEY, q.cfg).catch(() => undefined);
+  if (q.theme != null) (require('./theme') as { handleThemeLink: (u: string) => boolean }).handleThemeLink(`revisely://e2e/theme?choice=${q.theme}`);
   if (q.step != null) setAt(Number(q.step) || 0);
   if (q.tab) open(q.tab, q.screen, q.params ? (JSON.parse(q.params) as object) : undefined);
   // eslint-disable-next-line no-console
