@@ -287,7 +287,8 @@ describe('users/{userId}', () => {
     });
 
     describe('memorizing: the goal, the days off, a break, hidden', () => {
-      const prefs = (over: Record<string, unknown> = {}) => ({ goal: { kind: 'pages', n: 0.5 }, rest: [5], hidden: false, pausedOn: null, ...over });
+      const prefs = (over: Record<string, unknown> = {}) => ({ goal: { kind: 'pages', n: 0.5 }, rest: [5], hidden: false, pausedOn: null, past: [], ...over });
+      const stretch = (i: number) => ({ to: `2026-${String(1 + (i % 12)).padStart(2, '0')}-01`, rest: [5, 6], paused: i % 2 === 1 });
       const write = (memorizing: unknown, uid = ALICE) =>
         updateDoc(doc(env.authenticatedContext(uid).firestore(), `users/${ALICE}`), { memorizing } as any);
 
@@ -298,6 +299,28 @@ describe('users/{userId}', () => {
         for (const rest of [[], [0], [0, 1, 2, 3, 4, 5]]) await assertSucceeds(write(prefs({ rest })));
         await assertSucceeds(write(prefs({ hidden: true, pausedOn: '2026-11-30' })));
         await assertSucceeds(write(null));
+      });
+
+      it('keeps what held before: none, a break that ended and days off since changed, up to sixty', async () => {
+        for (const n of [1, 2, 60]) await assertSucceeds(write(prefs({ past: Array.from({ length: n }, (_, i) => stretch(i)) })));
+        await assertSucceeds(write(prefs({ past: [] })));
+      });
+
+      it('a goal taken away (null) keeps what went with it, and is set again beside it', async () => {
+        const kept = { rest: [5, 6], hidden: true, pausedOn: '2026-11-30', past: [stretch(0), stretch(1)] };
+        await assertSucceeds(write(prefs(kept)));
+        await assertSucceeds(write(prefs({ ...kept, goal: null })));
+        await assertSucceeds(write(prefs({ ...kept, goal: { kind: 'ayahs', n: 3 } })));
+        await assertSucceeds(write(prefs({ goal: null })));
+        // What goes with a null goal is held to the same rules.
+        await assertFails(write(prefs({ goal: null, rest: [7] })));
+        await assertFails(write(prefs({ goal: null, past: 'none' })));
+        await assertFails(write(prefs({ goal: null, isAdmin: true })));
+      });
+
+      it('rejects a sixty-first, and a past that isn’t a list', async () => {
+        await assertFails(write(prefs({ past: Array.from({ length: 61 }, (_, i) => stretch(i)) })));
+        for (const past of [null, 'none', 3, true, stretch(0), { 0: stretch(0) }]) await assertFails(write(prefs({ past })));
       });
 
       it('an account without it, or with it, writes its other fields as before (an older build)', async () => {
@@ -313,7 +336,7 @@ describe('users/{userId}', () => {
       });
 
       it('rejects a goal that is none of those', async () => {
-        for (const goal of [null, 'pages', [], {}, { kind: 'pages' }, { n: 1 }, { kind: 'juz', n: 1 }, { kind: 'pages', n: 0 }, { kind: 'pages', n: 20.5 }, { kind: 'pages', n: '1' },
+        for (const goal of ['pages', '', 0, false, [], {}, { kind: null, n: null }, { kind: 'pages', n: null }, { kind: 'pages' }, { n: 1 }, { kind: 'juz', n: 1 }, { kind: 'pages', n: 0 }, { kind: 'pages', n: 20.5 }, { kind: 'pages', n: '1' },
           { kind: 'ayahs', n: 0 }, { kind: 'ayahs', n: 101 }, { kind: 'ayahs', n: 1.5 }, { kind: 'minutes', n: 0 }, { kind: 'minutes', n: 481 }, { kind: 'minutes', n: 2.5 }, { kind: 'pages', n: 1, x: 1 }])
           await assertFails(write(prefs({ goal })));
       });
@@ -322,7 +345,7 @@ describe('users/{userId}', () => {
         for (const rest of [[0, 1, 2, 3, 4, 5, 6], [7], [-1], [1, 1], ['5'], null, '5', { a: 1 }]) await assertFails(write(prefs({ rest })));
         for (const hidden of [null, 1, 'yes']) await assertFails(write(prefs({ hidden })));
         for (const pausedOn of ['30 Nov', 20261130, true]) await assertFails(write(prefs({ pausedOn })));
-        for (const key of ['goal', 'rest', 'hidden', 'pausedOn']) {
+        for (const key of ['goal', 'rest', 'hidden', 'pausedOn', 'past']) {
           const less: Record<string, unknown> = prefs();
           delete less[key];
           await assertFails(write(less));

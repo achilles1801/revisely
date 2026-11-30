@@ -12,6 +12,7 @@ import { computeMemorizationStats } from '../../lib/memorizationStats';
 import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { leftOffAyah } from '../../lib/memorizedPick';
 import { memorizingEnabled } from '../../lib/release/memorizing';
+import { useMemorizing } from '../../hooks/useMemorizing';
 import { weekStart as weekStartOf } from '../../lib/activityHeatmap';
 import { StyleSheet, View as RNView } from 'react-native';
 import { SESSIONS_READ, useApp } from '../../context/AppContext';
@@ -99,6 +100,8 @@ interface Props {
   onTurnOnSmartTracking?: () => void;
   /** Memorization's "Edit memorized pages" (MEM-10, Revisely Dev). */
   onEditMemorized?: () => void;
+  /** Memorization's "Set a memorizing goal" (MEM-17, Revisely Dev): on its page, while a goal can be set. */
+  onSetGoal?: () => void;
   /** Days with a note in the log (the calendar's note dot). */
   noteDays: Set<string>;
   /** The day's note and the day entry's Add a note (ACT-34). */
@@ -137,9 +140,10 @@ const RETRY_MS = 5000;
 
 const NO_YEAR: { day: string; pages: number[] }[] = [];
 
-export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
+export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, onSetGoal, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
   const { pages, logs, user, offline } = useApp();
   const { juzFractions: memorizedJuz, share: memorizedShare } = useMemo(() => computeMemorizationStats(pages), [pages]);
+  const memorizing = useMemorizing();
   const leftOff = useMemo(() => (memorizingEnabled() ? leftOffAyah(pages, new Set(memorizedAyahs(pages))) : null), [pages]);
   const { palette, isDark } = useTheme();
   // The Ramadan theme (THEME-5, THEME-6): the list's star and its first row.
@@ -474,6 +478,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     memorizedJuz,
     memorizedShare,
     leftOff,
+    ...(memorizing.on ? { memorizingGoal: { offered: true, set: memorizing.prefs != null } } : {}),
     // The sessions' ratings: Weak spots' page reads them week by week (ACT-39).
     logs,
   };
@@ -489,6 +494,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     onOpenLastRevised,
     onTurnOnSmartTracking,
     onEditMemorized,
+    onSetGoal,
   };
   // Recitation only for an account that recites, Gaps where it is open; Weak spots with Smart Tracking off is its invite.
   const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn : true);

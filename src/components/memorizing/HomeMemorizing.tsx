@@ -1,0 +1,113 @@
+// Memorizing on Home's ring (HOME-11, Revisely Dev): the inner ring, and under the revision's lines the place, today against the
+// goal, Memorize beside the revision's button, and Timeline. Drawn only with a goal; without one none of this is there.
+
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Circle } from 'react-native-svg';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../context/ThemeContext';
+import { t } from '../../i18n';
+import { forwardIcon } from '../../i18n/direction';
+import type { InnerRing, MemorizingToday } from '../../lib/memorizing/today';
+import { NBSP } from '../../lib/todayLines';
+import { typeV2 } from '../../theme/v2';
+import { FirstWords } from '../v2/FirstWords';
+import { PillButton } from '../v2/PillButton';
+import { Tap } from '../v2/Tap';
+
+/** The lines under the ring grow as the revision's do (TodayRing). */
+const LINES_MAX_SCALE = 1.6;
+/** The inner ring: its stroke, and how far its middle is from the ring's edge (the outer's stroke, a gap, half its own). */
+export const INNER_STROKE = 8;
+export const INNER_INSET = 9 + 6 + INNER_STROKE / 2;
+
+/** The inner circle, inside the ring's own drawing. Filled in ink, the revision's in the accent: two rings, never one colour. */
+export function InnerCircle({ size, state }: { size: number; state: InnerRing }) {
+  const { palette } = useTheme();
+  const mid = size / 2;
+  const r = mid - INNER_INSET;
+  const c = 2 * Math.PI * r;
+  const at = { cx: mid, cy: mid, r, fill: 'none' } as const;
+  if (state.kind === 'rest') {
+    return <Circle {...at} stroke={palette.secondary} strokeWidth={3} strokeDasharray="0.1 9" strokeLinecap="round" testID="today-inner-rest" />;
+  }
+  return (
+    <>
+      <Circle {...at} stroke={palette.track} strokeWidth={INNER_STROKE} testID="today-inner-track" />
+      {state.kind === 'arc' ? (
+        <Circle
+          {...at}
+          stroke={palette.text}
+          strokeWidth={INNER_STROKE}
+          strokeDasharray={`${c * state.fraction} ${c}`}
+          // A round end only while there is one to see.
+          strokeLinecap={state.fraction < 1 ? 'round' : 'butt'}
+          transform={`rotate(-90 ${mid} ${mid})`}
+          testID="today-inner-arc"
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** The place and today's words, read together by VoiceOver (the ring is a picture, HOME-10). */
+export function MemorizingLines({ memorizing }: { memorizing: MemorizingToday }) {
+  const { palette } = useTheme();
+  return (
+    <View style={styles.lines} accessible accessibilityLabel={memorizing.spoken} testID="memorizing-lines">
+      <View style={styles.place}>
+        <View style={[styles.glyph, { borderColor: palette.text }]} />
+        {/* Whole: it wraps rather than shrinks, a page's place being what they came for. */}
+        <Text style={[typeV2.name, styles.center, styles.shrink, { color: palette.text }]} maxFontSizeMultiplier={LINES_MAX_SCALE} testID="memorizing-place">
+          {memorizing.place}
+        </Text>
+      </View>
+      <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={LINES_MAX_SCALE} testID="memorizing-status">
+        {memorizing.status}
+      </Text>
+      {memorizing.words ? <FirstWords words={memorizing.words} style={styles.centred} testID="memorizing-words" /> : null}
+    </View>
+  );
+}
+
+/** The revision's button and Memorize, side by side, one under the other where they don't fit. */
+export function TodayButtons({ revision, memorizing, onMemorize }: { revision: React.ReactNode; memorizing: MemorizingToday; onMemorize: (page: number) => void }) {
+  return (
+    <View style={styles.buttons} testID="today-buttons">
+      {revision}
+      <PillButton
+        title={memorizing.button}
+        variant="outline"
+        onPress={() => onMemorize(memorizing.page)}
+        accessibilityLabel={`${memorizing.button}, ${memorizing.spoken}`}
+        style={styles.memorize}
+        testID="today-memorize"
+      />
+    </View>
+  );
+}
+
+export function TimelineLink({ onPress }: { onPress: () => void }) {
+  const { palette } = useTheme();
+  return (
+    <Tap onPress={onPress} accessibilityRole="button" style={styles.timeline} testID="today-timeline">
+      <Text style={[typeV2.name, { color: palette.link }]} maxFontSizeMultiplier={LINES_MAX_SCALE}>
+        {t('home.memorizing.timeline')}
+        {NBSP}
+        <Ionicons name={forwardIcon()} size={13} color={palette.link} allowFontScaling />
+      </Text>
+    </Tap>
+  );
+}
+
+const styles = StyleSheet.create({
+  lines: { alignItems: 'center', alignSelf: 'stretch', marginTop: 14, gap: 1 },
+  place: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  glyph: { width: 12, height: 12, borderRadius: 6, borderWidth: 3.5 },
+  center: { textAlign: 'center' },
+  shrink: { flexShrink: 1 },
+  centred: { alignSelf: 'center' },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 16, alignSelf: 'stretch' },
+  memorize: { minHeight: 44, paddingHorizontal: 22 },
+  timeline: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, marginTop: 2 },
+});

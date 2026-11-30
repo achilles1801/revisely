@@ -25,6 +25,24 @@ export const home = {
     /** Under the ring once today is done. */
     ringDone: 'Done for today',
   },
+  /** Memorizing on Home's ring (HOME-11, Revisely Dev), with a goal. */
+  memorizing: {
+    memorize: 'Memorize',
+    pickUp: 'Pick up',
+    timeline: 'Timeline',
+    leftOff: 'Where you left off',
+    rest: 'Rest day for memorizing',
+    /** "Half a page today", nothing marked yet. */
+    goal: '{{amount}} today',
+    done: '{{amount}} today, done',
+    over: '{{amount}} today, goal {{goal}}',
+    part: '{{percent}} of today’s goal',
+    ayahsOf_one: '{{done}} of {{n}} ayah today',
+    ayahsOf_other: '{{done}} of {{n}} ayahs today',
+    minutesOf_one: '{{done}} of {{n}} minute today',
+    minutesOf_other: '{{done}} of {{n}} minutes today',
+    spoken: 'Memorizing: {{place}}. {{status}}',
+  },
   jump: {
     title: 'Jump to',
     body: 'Today starts here and the days after follow on. Your plan stays the same.',

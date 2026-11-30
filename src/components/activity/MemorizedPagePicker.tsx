@@ -5,11 +5,12 @@
 // A page that isn't on the phone, and VoiceOver, get the same choice as a list of first words.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, I18nManager, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
+import { AccessibilityInfo, I18nManager, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Sheet } from '../v2/Sheet';
 import { Tap } from '../v2/Tap';
+import { Text } from '../v2/Text';
 import { RangePickerSheet } from '../memorization/RangePickerSheet';
 import { useQuranWordsWhen } from '../reciteMemory/TakeRows';
 import { useTheme } from '../../context/ThemeContext';
@@ -17,14 +18,18 @@ import { ayahAt } from '../../lib/ayahBounds';
 import { ayahKey, ayahOf, ayahsOnPage, firstAyahOfPage, pageOfAyah, suraOf, type AyahKey } from '../../lib/ayahKeys';
 import {
   chosenAyahs,
+  clearInSet,
   clearPage,
   firstOpenIn,
   pageOfSurah,
   pageWord,
   reachAyah,
+  reachInSet,
   startAtAyah,
+  startInSet,
   surahOfPage,
   wholePage,
+  wholePageInSet,
   type AyahPick,
 } from '../../lib/memorizedPick';
 import { fitPage } from '../../lib/pageFit';
@@ -37,6 +42,7 @@ import { drawnArabic } from '../../lib/recite/drawn';
 const MAX_SCALE = 1.3;
 /** The sheet's grab handle, two-line header and a little air. */
 const HEADER_ROOM = 104;
+const NOTHING: ReadonlySet<AyahKey> = new Set();
 
 /** The first words of an ayah, as printed. */
 export function firstWordsOf(words: QuranWords | null, key: AyahKey, count = 4): string | null {
@@ -87,7 +93,9 @@ function AyahList({
       {note ? (
         <View style={styles.note}>
           <Ionicons name="cloud-download-outline" size={16} color={palette.secondary} />
-          <Text style={[typeV2.meta, styles.flex, { color: palette.secondary }]}>{t('activity.pick.notDownloaded')}</Text>
+          <Text style={[typeV2.meta, styles.flex, { color: palette.secondary }]} maxFontSizeMultiplier={MAX_SCALE} testID="memorized-picker-note">
+            {t('activity.pick.notDownloaded')}
+          </Text>
         </View>
       ) : null}
       {ayahsOnPage(page).map((key) => {
@@ -143,6 +151,7 @@ export function MemorizedPagePicker({
   leftOff,
   held,
   only: startOnly,
+  entry,
   onHidden,
 }: {
   visible: boolean;
@@ -160,12 +169,15 @@ export function MemorizedPagePicker({
   held: number[] | null;
   /** The pages a choice keeps to as it opens: the sitting's, or the day's reading until it is changed. */
   only: number[] | null;
+  /** An entry being edited (MEM-15): its ayahs, which can be several parts. It stands for `pick`; Done gives the ayahs. */
+  entry?: { ayahs: ReadonlySet<AyahKey>; onDone: (ayahs: ReadonlySet<AyahKey>) => void };
   onHidden?: () => void;
 }) {
   const { palette } = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [draft, setDraft] = useState<AyahPick | null>(pick);
+  const [draftSet, setDraftSet] = useState<ReadonlySet<AyahKey>>(entry?.ayahs ?? NOTHING);
   const [page, setPage] = useState(openPage);
   const [area, setArea] = useState({ width: 0, height: 0 });
   const [missingPage, setMissingPage] = useState<number | null>(null);
@@ -177,6 +189,7 @@ export function MemorizedPagePicker({
   useEffect(() => {
     if (!visible) return;
     setDraft(pick);
+    setDraftSet(entry?.ayahs ?? NOTHING);
     setPage(openPage);
     setMissingPage(null);
     setOnly(startOnly);
@@ -184,7 +197,11 @@ export function MemorizedPagePicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
-  const chosen = useMemo(() => new Set(chosenAyahs(draft, memorized, only)), [draft, memorized, only]);
+  const ofEntry = entry != null;
+  const chosen = useMemo(
+    () => (ofEntry ? draftSet : new Set(chosenAyahs(draft, memorized, only))),
+    [ofEntry, draftSet, draft, memorized, only],
+  );
   const here = useMemo(() => ayahsOnPage(page), [page]);
   const open = here.filter((k) => !memorized.has(k));
   const chosenHere = here.filter((k) => chosen.has(k));
@@ -199,8 +216,12 @@ export function MemorizedPagePicker({
     setDraft(change);
     if (!held) setOnly(null);
   };
-  const tapAyah = (key: AyahKey) => edit((d) => reachAyah(d, key, page, memorized, leftOff));
-  const holdAyah = (key: AyahKey) => edit((d) => startAtAyah(d, key, memorized));
+  const tapAyah = (key: AyahKey) =>
+    ofEntry ? setDraftSet((s) => reachInSet(s, key, page, memorized)) : edit((d) => reachAyah(d, key, page, memorized, leftOff));
+  const holdAyah = (key: AyahKey) =>
+    ofEntry ? setDraftSet((s) => startInSet(s, key, memorized)) : edit((d) => startAtAyah(d, key, memorized));
+  const takeWhole = () => (ofEntry ? setDraftSet((s) => wholePageInSet(s, page, memorized)) : edit((d) => wholePage(d, page, memorized)));
+  const clearHere = () => (ofEntry ? setDraftSet((s) => clearInSet(s, page)) : edit((d) => clearPage(d, page)));
   const pageAfter = held ? (held.find((p) => p > page) ?? null) : page < 604 ? page + 1 : null;
   const pageBefore = held ? ([...held].reverse().find((p) => p < page) ?? null) : page > 1 ? page - 1 : null;
   const atPoint = (e: GestureResponderEvent): AyahKey | null => {
@@ -256,19 +277,21 @@ export function MemorizedPagePicker({
       right={{
         label: t('common.done'),
         onPress: () => {
-          onDone(draft, only);
+          if (entry) entry.onDone(draftSet);
+          else onDone(draft, only);
           onClose();
         },
         strong: true,
         accent: true,
-        disabled: draft == null && pick == null,
+        disabled: !ofEntry && draft == null && pick == null,
         testID: 'memorized-picker-done',
       }}
       testID="memorized-picker"
     >
-      <View style={[styles.body, { height: height * 0.9 - HEADER_ROOM - Math.max(insets.bottom, layoutV2.gutter) }]}>
+      <View style={[styles.body, { height: height * 0.9 - HEADER_ROOM - Math.max(insets.bottom, layoutV2.gutter) }]} testID="memorized-picker-body">
         <View
           style={styles.area}
+          testID="memorized-picker-area"
           onLayout={(e) => setArea({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
         >
           {showList ? (
@@ -315,7 +338,7 @@ export function MemorizedPagePicker({
         </View>
 
         {/* Two lines in every state, so the page never changes size under the finger. */}
-        <View style={[styles.bar, { backgroundColor: palette.bubble }]}>
+        <View style={[styles.bar, { backgroundColor: palette.bubble }]} testID="memorized-picker-bar">
           <View style={styles.line}>
             <Text style={[typeV2.name, styles.headline, { color: palette.text }]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE} testID="memorized-picker-headline">
               {headline}
@@ -332,7 +355,7 @@ export function MemorizedPagePicker({
           </Text>
           {chosenHere.length < open.length ? (
             <Tap
-              onPress={() => edit((d) => wholePage(d, page, memorized))}
+              onPress={takeWhole}
               accessibilityRole="button"
               accessibilityLabel={t('activity.pick.wholePage')}
               style={[styles.pill, { backgroundColor: palette.raised }]}
@@ -345,7 +368,7 @@ export function MemorizedPagePicker({
           ) : null}
           {chosenHere.length > 0 ? (
             <Tap
-              onPress={() => edit((d) => clearPage(d, page))}
+              onPress={clearHere}
               accessibilityRole="button"
               accessibilityLabel={t('activity.pick.clear')}
               style={[styles.pill, { backgroundColor: palette.raised }]}
@@ -373,7 +396,8 @@ export function MemorizedPagePicker({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { flex: 1, alignSelf: 'stretch' },
-  body: { paddingTop: 6 },
+  // Shrinks with the sheet where its header is taller than HEADER_ROOM (the largest text): the bar stays above the sheet's foot.
+  body: { paddingTop: 6, flexShrink: 1 },
   area: { flex: 1, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
   nav: { direction: 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8 },
   arrow: { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, maxWidth: '36%' },

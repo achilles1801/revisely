@@ -7,9 +7,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { formatNumber, t } from '../../i18n';
 import { durationWords, gapDate, gapDates } from '../../lib/insightsGaps';
-import { ayahsOnPage, pageOfAyah, suraOf, type AyahKey } from '../../lib/ayahKeys';
+import { ayahsOnPage, pageOfAyah, type AyahKey } from '../../lib/ayahKeys';
 import { monthsAtFirst, timelineMonths, type TimelineBlock, type TimelineItem } from '../../lib/memorizing/timeline';
-import { describeAyahs, firstWordsOfPage, spokenText } from '../../lib/passages';
+import { placeWords } from '../../lib/memorizing/today';
+import { firstWordsOfPage, spokenText } from '../../lib/passages';
 import { monthName } from '../../lib/insightsView';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { FirstWords } from '../v2/FirstWords';
@@ -22,11 +23,6 @@ const CELL_MAX_SCALE = 1.25;
 /** A break's line: longer for a longer break, up to this. */
 const BREAK_MAX = 170;
 const dates = (first: string, last: string) => (first === last ? gapDate(first, 'long') : gapDates({ first, last, open: false, atLeast: false }, 'long'));
-
-/** The place in words: the rest of the page from the first ayah to go, in its surah ("An-Naml, 8th page · end"). */
-export function placeLeftOff(leftOff: AyahKey): string {
-  return describeAyahs(ayahsOnPage(pageOfAyah(leftOff)).filter((k) => k >= leftOff && suraOf(k) === suraOf(leftOff)));
-}
 
 export function MemorizationTimeline({
   items,
@@ -53,7 +49,7 @@ export function MemorizationTimeline({
 
   const page = leftOff != null ? pageOfAyah(leftOff) : null;
   const atTop = page != null && ayahsOnPage(page)[0] === leftOff;
-  const place = leftOff != null ? placeLeftOff(leftOff) : null;
+  const place = leftOff != null ? placeWords(leftOff) : null;
   const button = page != null ? <PillButton title={t('activity.memorizing.pickUp')} onPress={() => onOpenPage(page)} accessibilityLabel={t('activity.memorizing.pickUpLabel', { place: spokenText(place ?? '') })} testID="memorizing-pick-up" /> : null;
 
   const block = (b: TimelineBlock) => {

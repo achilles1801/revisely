@@ -63,6 +63,7 @@ export const memorization: NonNullable<ArStrings['memorization']> = {
     saveChanges_few: 'حفظ {{count}} تغييرات',
     saveChanges_many: 'حفظ {{count}} تغييرًا',
     saveChanges_other: 'حفظ {{count}} تغيير',
+    saved: 'سُجّلت الصفحات المحفوظة',
   },
   screen: {
     title: 'الحفظ',

@@ -16,6 +16,7 @@ import { PageStrip, StrengthCounts, StripSummary, WindowFooter } from './DayPart
 import { DayBlock, ItemLine, PageChip } from './DayBlockFrame';
 import { BlockMark, RevisedMark } from './BlockMark';
 import { creditLine, dayTitle, formatMinutesLong, windowFooter } from '../../lib/activityFormat';
+import { useGoalOffer } from '../memorizing/useGoalOffer';
 import { describePassage, pageNameOfAyah } from '../../lib/passages';
 import { RecordingsList } from '../recordings/RecordingsList';
 import { RecitedMark, TakeDayRow, dayTakeLine, useQuranWordsWhen, type TakeMenuAction } from '../reciteMemory/TakeRows';
@@ -66,6 +67,7 @@ import { scheduledDaysFrom } from '../../lib/algorithm';
 import { allFirstTomorrow, firstTomorrowPages } from '../../lib/weakSpotActions';
 import { JOURNAL_KIND_LABELS, formatEntryTime, shiftDay } from '../../lib/journal';
 import { AddMemorizedSheet, type SittingToAdd } from './AddMemorizedSheet';
+import type { MemorizedEntry } from './EditMemorizedSheet';
 import { JuzSheet } from './JuzSheet';
 import { smartTrackingOn } from '../../lib/smartTracking';
 import { juzOfPages } from '../../lib/juzSheet';
@@ -108,8 +110,8 @@ interface Props {
   onDeleteRevised: (log: RevisionLog) => void;
   /** A memorization item of the day: deleting it un-marks its pages (the screen does that). */
   onDeleteMemorized: (item: { id: string; day: string; pages: number[]; verses?: number[] }) => void;
-  /** A memorization item's Edit: the memorized pages, opened at its pages (the screen navigates). */
-  onEditMemorized?: (pages: number[]) => void;
+  /** A memorization item's Edit (ACT-6): the screen opens the entry itself (MEM-15), or the memorized pages at its pages. */
+  onEditMemorized?: (item: MemorizedEntry) => void;
   /** A page of the strip: the reader at it, over the day (ACT-20). */
   onOpenPage?: (page: number) => void;
   /** Opened at a block (a row of Overview's picked day, ACT-18): where that block sits, once laid out. */
@@ -392,6 +394,8 @@ export function DayBlocks({
     () => (items ? buildDayView(day, { ...items, notes: [] }, memorizedSet) : null),
     [items, day, memorizedSet],
   );
+  // A memorizing goal's one offer (MEM-17): under today's Memorized entry.
+  const goalOffer = useGoalOffer(user?.id, today, day === today && (items?.memorized.length ?? 0) > 0);
   if (!view) return null;
 
   const [revisedRaw, memorized] = view.blocks as [RevisedBlock, { items: { id: string; pages: number[]; minutes?: number | null; verses?: number[] }[] }];
@@ -400,8 +404,8 @@ export function DayBlocks({
   const readItems = view.blocks[2] as { items: { id: string; pages: number[]; minutes: number | null; occurredAt?: number | null }[] };
   const readMinutes = readItems.items.reduce((n, i) => n + (i.minutes ?? 0), 0);
 
-  // Memorized: Edit and Delete, nothing else (Majd, Nov 8 2026). Edit opens the memorized pages at
-  // the entry; with several entries each pair names its own.
+  // Memorized: Edit and Delete, nothing else (Majd, Nov 8 2026). Edit opens the entry (MEM-15; the
+  // memorized pages at it, in the store app); with several entries each pair names its own.
   const oneMemorized = memorized.items.length === 1;
   const memorizedMenu = headerMenu(
     t('activity.day.memorized'),
@@ -409,7 +413,7 @@ export function DayBlocks({
       const name = oneMemorized ? '' : ` ${describePassage(i.pages, { form: 'short' })}`;
       return [
         ...(onEditMemorized
-          ? [{ key: `edit-${i.id}`, label: `Edit${name}`, icon: 'create-outline' as const, onPress: () => onEditMemorized(i.pages) }]
+          ? [{ key: `edit-${i.id}`, label: `Edit${name}`, icon: 'create-outline' as const, onPress: () => onEditMemorized({ ...i, day }) }]
           : []),
         {
           key: `delete-${i.id}`,
@@ -650,6 +654,23 @@ export function DayBlocks({
                 </Tap>
               ))}
             </View>
+          </ItemLine>,
+        ]
+      : []),
+    ...(goalOffer
+      ? [
+          <ItemLine key="goal" icon="flag-outline">
+            <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]} testID="activity-goal-offer">
+              {goalOffer.text}
+            </Text>
+            {goalOffer.link ? (
+              <View style={styles.links}>
+                <Tap onPress={goalOffer.link.onPress} accessibilityRole="button" hitSlop={12} testID="activity-goal-offer-set">
+                  <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, styles.link, { color: palette.link }]}>{`${goalOffer.link.label} ${chevron()}`}</Text>
+                </Tap>
+              </View>
+            ) : null}
+            {goalOffer.sheet}
           </ItemLine>,
         ]
       : []),

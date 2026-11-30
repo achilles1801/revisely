@@ -5,7 +5,8 @@ jest.mock('../../../context/ThemeContext', () => {
   const { paletteV2 } = require('../../../theme/v2');
   return { useTheme: () => ({ palette: paletteV2(true, 'crimson'), theme: {}, isDark: true }) };
 });
-import { MemorizationTimeline, placeLeftOff } from '../MemorizationTimeline';
+import { MemorizationTimeline } from '../MemorizationTimeline';
+import { placeWords } from '../../../lib/memorizing/today';
 import { plainText } from '../../../lib/passages';
 
 const items = [
@@ -23,7 +24,7 @@ describe('[MEM-14] the timeline on screen', () => {
   it('says where they left off, when they last memorized, and each break in dates and words', () => {
     const s = draw();
     expect(s.getByText('Where you left off')).toBeTruthy();
-    expect(plainText(placeLeftOff(27023))).toBe('An-Naml, 3rd page');
+    expect(plainText(placeWords(27023))).toBe('An-Naml, 3rd page');
     expect(s.getByText('Last memorized 8 November')).toBeTruthy();
     expect(s.getByText(/^No memorizing for .*3 weeks$/)).toBeTruthy();
     fireEvent.press(s.getByTestId('memorizing-pick-up'));

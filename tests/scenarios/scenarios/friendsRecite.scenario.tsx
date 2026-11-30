@@ -60,6 +60,7 @@ it('[RECITE-32] [RECITE-31] Mark mistakes is on from the start; the first amber 
   // RECITE-32: the mic says it marks mistakes, and a tap starts a take that does (not one that only follows).
   await session.tapPage();
   await app.until(() => app.screen.queryByTestId('recite-mic') != null, 'the mic in the controls');
+  await app.until(() => app.screen.queryByTestId('recite-mic-badge-check') != null, 'the mic to mark mistakes');
   expect(mic().props.accessibilityLabel).toBe('Recite and mark mistakes');
   await app.act(async () => {
     fireEvent.press(mic());

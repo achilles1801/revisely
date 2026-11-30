@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,6 +7,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
 import { TopBar } from '../../components/v2/TopBar';
 import { Tap } from '../../components/v2/Tap';
+import { Text } from '../../components/v2/Text';
 import { GroupedSection } from '../../components/plan/Grouped';
 import { SettingSwitch } from '../../components/settings/SettingSwitch';
 import { layoutV2, typeV2 } from '../../theme/v2';

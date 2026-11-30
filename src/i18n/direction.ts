@@ -54,6 +54,14 @@ export function restartForDirection(
 export const START_TEXT = { textAlign: 'left' } as const;
 
 /**
+ * A text field that starts where its language does. Unlike a Text's, an input's left and right are the screen's own on both
+ * platforms (React Native turns them only for a Text), so right to left it is told 'right', and in English nothing.
+ */
+export function startInput(rtl: boolean = I18nManager.isRTL): { textAlign: 'right' } | null {
+  return rtl ? { textAlign: 'right' } : null;
+}
+
+/**
  * The › that ends a line leading somewhere ("Starts at Al-Mujadila ›"), pointing the way the
  * language reads: ‹ right to left. Text in src/i18n/en never holds one; the code adds it.
  */

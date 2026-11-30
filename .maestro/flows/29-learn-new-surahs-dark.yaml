@@ -6,7 +6,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: ../subflows/new-account.yaml
     env:
-      CLOCK: 2026-11-03T12:00
+      CLOCK: 2026-11-12T12:00
       BOUNDARY: midnight
 - runFlow: ../subflows/beginner-seeded.yaml
 - runFlow:
