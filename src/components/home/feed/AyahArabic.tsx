@@ -18,6 +18,12 @@ export function pauseMarkRoom(size: number, scale: number, max?: number): number
   return Math.max(0, Math.ceil(AMIRI_PAUSE_MARK_ABOVE * letters - room.above) + 1);
 }
 
+/**
+ * Each pause mark held to its word: some texts have an ordinary space before it (the verse sheet's edition), and where a line
+ * ended there the mark began the next one, with no letter to stand on, and wasn't drawn (found Nov 30 2026, 67:3).
+ */
+export const heldMarks = (text: string): string => text.replace(/ +(?=[\u06D6-\u06DC])/g, '\u00a0');
+
 /** Whether a pause mark (waqf sign) is in the text. */
 const hasPauseMark = (text: string): boolean => /[\u06D6-\u06DC]/.test(text);
 
@@ -59,10 +65,10 @@ export function AyahArabic({
       testID={testID}
     >
       {children == null ? (
-        drawnArabic(text)
+        drawnArabic(heldMarks(text))
       ) : (
         <>
-          {drawnArabic(text)}
+          {drawnArabic(heldMarks(text))}
           {children}
         </>
       )}

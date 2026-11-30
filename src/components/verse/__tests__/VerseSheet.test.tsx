@@ -487,7 +487,7 @@ describe('[WORD-3] a pause mark on the ayah’s first line', () => {
     const window = Dimensions.get('window');
     jest.spyOn(Dimensions, 'get').mockReturnValue({ ...window, fontScale });
     render(wrap(<VerseSheet {...props({ page: 562, sura: 67, ayah: 3 })} />));
-    const el = await screen.findByText(arabic, {}, { timeout: 10_000 });
+    const el = await screen.findByText(arabic.replace(/ (?=[\u06D6-\u06DC])/g, '\u00a0'), {}, { timeout: 10_000 });
     return { el, s: StyleSheet.flatten(el.props.style) as Record<string, number> };
   };
   afterEach(() => jest.restoreAllMocks());
@@ -504,6 +504,13 @@ describe('[WORD-3] a pause mark on the ayah’s first line', () => {
     // The room is above the ayah, not in it: it moves up into the space under the chip, and down only by what doesn't fit there.
     expect(-(s.marginTop ?? 0)).toBe(Math.min(s.paddingTop, layoutV2.gutter));
     expect(s.paddingTop).toBeLessThanOrEqual(2 * layoutV2.gutter);
+  });
+
+  it('is held to its word: a line never ends between them, where the mark would begin the next and not be drawn', async () => {
+    const { el } = await sheet(MARKED, 1);
+    const drawn = [el.props.children].flat().join('');
+    expect(drawn).not.toMatch(/ [\u06D6-\u06DC]/);
+    expect(drawn.match(/\u00a0[\u06D6-\u06DC] /g)).toHaveLength(2);
   });
 
   it('an ayah with none is as it was', async () => {
