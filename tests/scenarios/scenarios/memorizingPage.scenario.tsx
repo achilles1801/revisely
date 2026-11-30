@@ -104,6 +104,7 @@ async function memorizingPage(phone: Phone, at = `${MONDAY} 09:00`): Promise<Ope
 }
 const entry = async (uid: string, day = MONDAY) => await getServerDoc(`users/${uid}/memorizations/${day}`);
 const readings = async (uid: string) => await listServerDocs(`users/${uid}/readingSessions`);
+const sessions = async (uid: string) => (await listServerDocs(`users/${uid}/memorizing`)).sort((a, b) => Number(a.startedAt) - Number(b.startedAt));
 const PAGE = ayahsOnPage(21);
 
 /** Times `minutes` on the page with the app's own timer (what the capsule's chip starts and ends), and ends it there. */
@@ -164,7 +165,7 @@ it('[MEM-16] the ayah they reached: what is before it on the page is marked, and
   await app.close();
 });
 
-it('[MEM-16] time kept on the page goes with the mark, not to a reading; Undo makes it the reading it would have been', async () => {
+it('[MEM-16] [MEM-19] time kept on the page goes with the mark and its session, not to a reading; undone, the session is worked on by itself', async () => {
   const { phone, uid } = await account();
   const app = await memorizingPage(phone);
   await time(app, 12);
@@ -175,38 +176,64 @@ it('[MEM-16] time kept on the page goes with the mark, not to a reading; Undo ma
   await app.until(() => route(app) === 'Dashboard', 'back on Home');
   await app.untilSynced();
   expect(await entry(uid)).toMatchObject({ pages: [21], minutes: 12 });
-  expect(await readings(uid)).toEqual([]);
+  expect(await sessions(uid)).toEqual([expect.objectContaining({ v: 1, day: MONDAY, timedSecs: 720, pages: [21], ayahs: PAGE, recordings: [], takes: [], listened: null })]);
+  expect(Number((await sessions(uid))[0].heldSecs)).toBeGreaterThanOrEqual(720);
   await press(app, 'Undo');
   await app.untilSynced();
-  await app.idle(200);
-  await app.untilSynced();
   expect(await entry(uid)).toBeNull();
-  expect((await readings(uid)).map((r) => r.durationSeconds)).toEqual([12 * 60]);
+  // What it was about stays, with its time; whether it marked anything is read from the day's entry, which holds none of it now.
+  expect(await sessions(uid)).toHaveLength(1);
+  expect(await readings(uid)).toEqual([]);
   await app.close();
 });
 
-it('[MEM-16] left without marking, no time is lost: it is a timed reading, at once or after the app was closed on the page', async () => {
+it('[MEM-19] left without marking, it is kept as worked on, with Undo; closed on the page, at the next start; twice in a day are two', async () => {
   const { phone, uid } = await account();
   const app = await memorizingPage(phone);
   await time(app, 7);
-  await tap(app, 'reader-back');
+  await tap(app, 'memorizing-mark');
+  await press(app, 'Nothing yet');
   await app.until(() => route(app) === 'Dashboard', 'Home');
-  await app.idle(200);
+  await app.until(() => app.screen.queryByText('Kept as worked on, 7 minutes') != null, 'the note');
   await app.untilSynced();
-  expect((await readings(uid)).map((r) => r.durationSeconds)).toEqual([7 * 60]);
-  expect(await entry(uid)).toBeNull();
+  expect(await sessions(uid)).toEqual([expect.objectContaining({ timedSecs: 420, pages: [21], ayahs: [] })]);
+  expect([await readings(uid), await entry(uid)]).toEqual([[], null]);
   await app.close();
 
   const second = await memorizingPage(phone, `${MONDAY} 10:00`);
   await time(second, 5, `${MONDAY} 10:00`);
-  expect(await readings(uid)).toHaveLength(1);
   await second.close();
   const third = await phone.open(devStack);
   await new Home(third).ready();
   await third.idle(300);
   await third.untilSynced();
-  expect((await readings(uid)).map((r) => r.durationSeconds).sort((a, b) => Number(a) - Number(b))).toEqual([5 * 60, 7 * 60]);
+  expect((await sessions(uid)).map((x) => [x.timedSecs, x.ayahs])).toEqual([[420, []], [300, []]]);
+  expect(await readings(uid)).toEqual([]);
+
+  // A third, taken back.
+  setNow(`${MONDAY} 11:00`);
+  await third.act(async () => nav(third).navigate('QuranReader', { pageNumber: 21, memorizing: true }));
+  await third.until(() => has(third, 'memorizing-mark'), 'the page');
+  await time(third, 3, `${MONDAY} 11:00`);
+  await tap(third, 'reader-back');
+  await third.until(() => third.screen.queryByText('Kept as worked on, 3 minutes') != null, 'the note');
+  await third.untilSynced();
+  expect(await sessions(uid)).toHaveLength(3);
+  await press(third, 'Undo');
+  await third.untilSynced();
+  expect((await sessions(uid)).map((x) => x.timedSecs)).toEqual([420, 300]);
   await third.close();
+});
+
+it('[MEM-19] opened and left at once is nothing', async () => {
+  const { phone, uid } = await account();
+  const app = await memorizingPage(phone);
+  await tap(app, 'reader-back');
+  await app.until(() => route(app) === 'Dashboard', 'Home');
+  await app.idle(200);
+  await app.untilSynced();
+  expect([await sessions(uid), await readings(uid)]).toEqual([[], []]);
+  await app.close();
 });
 
 it('[MEM-16] offline it is marked at once; the same page again has nothing left to mark; the reader opened any other way has no Mark', async () => {
@@ -231,7 +258,7 @@ it('[MEM-16] offline it is marked at once; the same page again has nothing left 
   await app.close();
 });
 
-it('[MEM-16] signed out with time held on the page, it is never another accountâ€™s: the next to sign in gets none of it, and it is saved at its own next start', async () => {
+it('[MEM-16] [MEM-19] signed out on the page, what was held is never another accountâ€™s: the next to sign in gets none of it, and it is kept for its own', async () => {
   const other = await account(false);
   const otherEmail = other.phone.email!;
   const { phone, uid } = await account();
@@ -244,7 +271,7 @@ it('[MEM-16] signed out with time held on the page, it is never another accountâ
   await app.until(() => app.app.user != null, 'the other account');
   await app.idle(300);
   await app.untilSynced();
-  expect(await readings(other.uid)).toEqual([]);
+  expect([await readings(other.uid), await sessions(other.uid)]).toEqual([[], []]);
   expect(await entry(other.uid)).toBeNull();
   await app.act(() => (app.auth.signOutUser as () => Promise<void>)());
   await app.until(() => !app.auth.firebaseUser && !app.app.user, 'signed out again');
@@ -255,6 +282,7 @@ it('[MEM-16] signed out with time held on the page, it is never another accountâ
   await new Home(again).ready();
   await again.idle(300);
   await again.untilSynced();
-  expect((await readings(uid)).map((r) => r.durationSeconds)).toEqual([9 * 60]);
+  expect((await sessions(uid)).map((x) => [x.timedSecs, x.ayahs])).toEqual([[9 * 60, []]]);
+  expect(await readings(uid)).toEqual([]);
   await again.close();
 });

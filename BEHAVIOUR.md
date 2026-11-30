@@ -2627,11 +2627,21 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - Mark asks how far they got: the ayah they reached, chosen on the page (MEM-8), or the whole page. What isn't memorized yet
     becomes memorized today and joins the day's Memorized entry (ACT-5), at once, offline too. Then the page is left for the screen
     it was opened from, which says what was marked, with View and Undo; with a recording or a take on, it stays.
-  - A timer started on the page holds its time for what is marked there: the minutes join the entry, and no reading is saved.
-    Left without marking, or with the app closed on the page, the time is a timed reading, as the reader saves it: no time is lost.
-    A timer already running from the reader stays the reader's.
-  - Undo takes back exactly what the mark brought: those ayahs, the pages as they were, and a custom plan's pages (MEM-6); its time
-    becomes the timed reading it would have been. (The entry's own minutes stay when other ayahs of it do.)
+  - A timer started on the page holds its time for the session (MEM-19): with a mark its minutes join the entry too. It is never a
+    timed reading, and never lost: refused by the phone, signed out, or with the app closed, it stays held for its account. A
+    timer already running from the reader stays the reader's.
+  - Undo takes back exactly what the mark brought: those ayahs, the pages as they were, and a custom plan's pages (MEM-6). The
+    session stays, worked on. (The entry's own minutes stay when other ayahs of it do.)
+- **MEM-19.** (Revisely Dev) Each opening of the memorizing page is a session, kept by itself (Majd, Nov 30 2026: "whatever done from
+  that page specially like timing it should all be recorded correctly to that specific memorization “session”"): when, how long it
+  was on screen (not with the app away) and timed, the pages on screen a minute or more, what it marked, the recordings and
+  takes made meanwhile, and how long the reciter was listened to and whose. It ends at Mark or as the page is left.
+  - Left without marking ("Nothing yet", or back) it is kept as worked on, said with View and Undo: after a minute on a page, or
+    any timing, recording, take or listening. Less than that is nothing, and nothing is written.
+  - Twice in a day are two. The app closed on the page, it is ended at the next start, where it was last seen.
+  - It belongs to the account that opened the page, whoever is signed in by the time it ends, and waits for the server offline.
+  - A session says how, never what is memorized: that stays in the pages and the day's entry. Whether it marked or was worked on
+    is read from the entry each time, so an Undo, an edit (MEM-15) or a delete (ACT-7) needs nothing written to it.
 - **MEM-17.** (Revisely Dev) A memorizing goal is what puts memorizing in the app (Majd, Nov 30 2026: "i thought a goal would be a
   pre req to memorizing"); there is none until it's set, and without one Home is exactly as it was. It is an amount each day (3
   ayahs, half a page, 1 page or 2 pages) and the days it's for; the last day can't be taken off, and a day missed is never added

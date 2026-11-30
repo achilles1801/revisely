@@ -46,6 +46,9 @@ export function touchesDay(op: OutboxOp, day: string): boolean {
       return op.day === day;
     case 'memorization.unmark':
       return op.day == null || op.day === day;
+    case 'memorizing.put':
+      return op.session.day === day;
+    case 'memorizing.delete':
     case 'reading.pages':
     case 'reading.delete':
       return true;

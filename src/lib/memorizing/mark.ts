@@ -7,7 +7,8 @@ import { customPlanAfterUnmemorizing } from '../memorizationChanges';
 import { addAyahs, memorizedAyahs } from '../memorizedAyahs';
 import { pagesPutBack } from '../memorizedEntry';
 import { currentAccount, queueChange } from '../offline/queue';
-import { claim, heldTimed, holdAgain, letGo, saveHeld, timedMinutes } from './timed';
+import { logger } from '../logger';
+import { claim, heldTimed, holdAgain, letGo, saveHeld, timedMinutes, type TimedReading } from './timed';
 
 export interface MarkDeps {
   uid: string;
@@ -17,6 +18,8 @@ export interface MarkDeps {
   user: () => User | null;
   updatePages: (pages: UserPage[], changed: number[]) => Promise<void>;
   saveUser: (user: User) => Promise<void>;
+  /** Ends the session with what was marked and the time that went with it, once the mark is in the outbox (MEM-19). */
+  end?: (ayahs: AyahKey[], timed: readonly TimedReading[]) => Promise<void>;
 }
 
 /** A change is written for whoever is signed in: never for another account than the one that marked. */
@@ -45,7 +48,12 @@ export async function markAyahs(asked: readonly AyahKey[], deps: MarkDeps, now =
     release();
     throw err;
   }
-  await letGo(deps.uid, timed.map((r) => r.id));
+  // The session's record carries the time from here (and lets it go once it is in the outbox); failed, the draft and the time stay
+  // for the next start, which keeps it as worked on. Without one, the entry's minutes are all there is of it.
+  if (deps.end) {
+    release();
+    await deps.end([...ayahs], timed).catch((err) => logger.warn('Could not keep the memorizing session', err));
+  } else await letGo(deps.uid, timed.map((r) => r.id));
 
   const touched = new Set(changed);
   const previous = before.filter((p) => touched.has(p.pageNumber));
@@ -53,7 +61,8 @@ export async function markAyahs(asked: readonly AyahKey[], deps: MarkDeps, now =
   const undo = async () => {
     mine(deps.uid);
     // Its time isn't lost: held first, so nothing after this can lose it, then saved as the timed reading it would have been.
-    await holdAgain(deps.uid, timed);
+    // With a session, its record has it, and is worked on by itself once the entry holds none of its ayahs.
+    if (!deps.end) await holdAgain(deps.uid, timed);
     // Each page as memorized as it was (a rating or a revision given since stays, and so does an ayah marked since), and only the ayahs this mark brought out of the
     // day's entry: what was there before it stays.
     const back = pagesPutBack(deps.pages(), previous, after);
@@ -64,7 +73,7 @@ export async function markAyahs(asked: readonly AyahKey[], deps: MarkDeps, now =
     const plan: CustomPlan | null | undefined = customPlanAfterUnmemorizing(user?.customPlan, back);
     mine(deps.uid);
     if (plan && user) await deps.saveUser({ ...user, customPlan: plan });
-    await saveHeld(deps.uid);
+    if (!deps.end) await saveHeld(deps.uid);
   };
   return { ayahs, undo };
 }

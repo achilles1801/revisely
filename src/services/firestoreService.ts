@@ -1089,6 +1089,19 @@ export async function getActivityItemsForDay(
   };
 }
 
+/** A memorizing session (MEM-19), whole: the same one sent twice is one document. */
+export async function putMemorizingSession(
+  session: import('../lib/memorizing/session').MemorizingSession,
+  userId: string,
+): Promise<void> {
+  const { id, ...record } = session;
+  await setDoc(doc(collection(db, 'users', userId, 'memorizing'), id), { ...record, updatedAt: serverTimestamp() });
+}
+
+export async function deleteMemorizingSession(id: string, userId: string): Promise<void> {
+  await deleteDoc(doc(collection(db, 'users', userId, 'memorizing'), id));
+}
+
 /** A day's memorized items alone, from the server (Home's ring, HOME-11): never Firestore's memory, empty on a cold start. */
 export async function getMemorizationItemsForDay(
   day: string,
