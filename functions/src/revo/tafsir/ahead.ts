@@ -10,6 +10,14 @@ import { buildTafsirRequest } from './request';
 import { placeOf, spanOf } from './scope';
 import { selectPieces } from './select';
 
+/**
+ * Whether an answer written ahead is ever served. Off (Majd, Nov 30 2026: "ur pick is fine", to dropping them), so Revo
+ * answers live: the quotes under them are often not what was cited (fixed for new answers only), and of the ones redone
+ * from each book alone, never uploaded, 3 of the 10 read against their passages had a mistake.
+ * The files stay where they are, in the repository and in Storage. Serving them again is this one line (and REVO-45's words).
+ */
+export const READY_ANSWERS: boolean = false;
+
 /** The mushaf's first starter (src/i18n/en/revo.ts revo.tafsir.startPage1), word for word. */
 export const AHEAD_QUESTION = 'What’s happening here?';
 
