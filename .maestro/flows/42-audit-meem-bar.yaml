@@ -156,6 +156,20 @@ appId: com.revisionbuddy.app
 - takeScreenshot: meem-bar-before-light-10
 - takeScreenshot: meem-bar-before-light-11
 - takeScreenshot: meem-bar-before-light-12
+- takeScreenshot: meem-bar-before-light-13
+- takeScreenshot: meem-bar-before-light-14
+- takeScreenshot: meem-bar-before-light-15
+- takeScreenshot: meem-bar-before-light-16
+- takeScreenshot: meem-bar-before-light-17
+- takeScreenshot: meem-bar-before-light-18
+- takeScreenshot: meem-bar-before-light-19
+- takeScreenshot: meem-bar-before-light-20
+- takeScreenshot: meem-bar-before-light-21
+- takeScreenshot: meem-bar-before-light-22
+- takeScreenshot: meem-bar-before-light-23
+- takeScreenshot: meem-bar-before-light-24
+- takeScreenshot: meem-bar-before-light-25
+- takeScreenshot: meem-bar-before-light-26
 - tapOn:
     id: recite-stop
     optional: true
@@ -208,6 +222,20 @@ appId: com.revisionbuddy.app
 - takeScreenshot: meem-bar-after-light-10
 - takeScreenshot: meem-bar-after-light-11
 - takeScreenshot: meem-bar-after-light-12
+- takeScreenshot: meem-bar-after-light-13
+- takeScreenshot: meem-bar-after-light-14
+- takeScreenshot: meem-bar-after-light-15
+- takeScreenshot: meem-bar-after-light-16
+- takeScreenshot: meem-bar-after-light-17
+- takeScreenshot: meem-bar-after-light-18
+- takeScreenshot: meem-bar-after-light-19
+- takeScreenshot: meem-bar-after-light-20
+- takeScreenshot: meem-bar-after-light-21
+- takeScreenshot: meem-bar-after-light-22
+- takeScreenshot: meem-bar-after-light-23
+- takeScreenshot: meem-bar-after-light-24
+- takeScreenshot: meem-bar-after-light-25
+- takeScreenshot: meem-bar-after-light-26
 - tapOn:
     id: recite-stop
     optional: true
@@ -266,6 +294,20 @@ appId: com.revisionbuddy.app
 - takeScreenshot: meem-bar-before-dark-10
 - takeScreenshot: meem-bar-before-dark-11
 - takeScreenshot: meem-bar-before-dark-12
+- takeScreenshot: meem-bar-before-dark-13
+- takeScreenshot: meem-bar-before-dark-14
+- takeScreenshot: meem-bar-before-dark-15
+- takeScreenshot: meem-bar-before-dark-16
+- takeScreenshot: meem-bar-before-dark-17
+- takeScreenshot: meem-bar-before-dark-18
+- takeScreenshot: meem-bar-before-dark-19
+- takeScreenshot: meem-bar-before-dark-20
+- takeScreenshot: meem-bar-before-dark-21
+- takeScreenshot: meem-bar-before-dark-22
+- takeScreenshot: meem-bar-before-dark-23
+- takeScreenshot: meem-bar-before-dark-24
+- takeScreenshot: meem-bar-before-dark-25
+- takeScreenshot: meem-bar-before-dark-26
 - tapOn:
     id: recite-stop
     optional: true
@@ -318,6 +360,20 @@ appId: com.revisionbuddy.app
 - takeScreenshot: meem-bar-after-dark-10
 - takeScreenshot: meem-bar-after-dark-11
 - takeScreenshot: meem-bar-after-dark-12
+- takeScreenshot: meem-bar-after-dark-13
+- takeScreenshot: meem-bar-after-dark-14
+- takeScreenshot: meem-bar-after-dark-15
+- takeScreenshot: meem-bar-after-dark-16
+- takeScreenshot: meem-bar-after-dark-17
+- takeScreenshot: meem-bar-after-dark-18
+- takeScreenshot: meem-bar-after-dark-19
+- takeScreenshot: meem-bar-after-dark-20
+- takeScreenshot: meem-bar-after-dark-21
+- takeScreenshot: meem-bar-after-dark-22
+- takeScreenshot: meem-bar-after-dark-23
+- takeScreenshot: meem-bar-after-dark-24
+- takeScreenshot: meem-bar-after-dark-25
+- takeScreenshot: meem-bar-after-dark-26
 - tapOn:
     id: recite-stop
     optional: true
