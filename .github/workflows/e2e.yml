@@ -719,7 +719,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-ios-screens-${{ strategy.job-index }}-${{ github.run_id }}
-          path: .maestro/build/results/**/takeScreenshot/*.png
+          path: |
+            .maestro/build/results/**/takeScreenshot/*.png
+            .maestro/build/results/**/*.mp4
+            .maestro/**/*.mp4
+            *.mp4
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
 
@@ -1006,7 +1011,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-android-screens-${{ strategy.job-index }}-${{ github.run_id }}
-          path: .maestro/build/results/**/takeScreenshot/*.png
+          path: |
+            .maestro/build/results/**/takeScreenshot/*.png
+            .maestro/build/results/**/*.mp4
+            .maestro/**/*.mp4
+            *.mp4
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
 
