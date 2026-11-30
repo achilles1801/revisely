@@ -1,24 +1,25 @@
 #!/bin/sh
 # Revisely Dev's backend (dev-backend.yml): develop's head, when dev doesn't have it yet.
 #   dev-backend.sh check    prints needed=true or needed=false, deploys nothing
-#   dev-backend.sh deploy   looks again, deploys and keeps which commit it was
+#   dev-backend.sh deploy   looks again, and deploys (deployed=<commit> in GITHUB_OUTPUT)
+#   dev-backend.sh record <commit>   keeps that commit as dev's, unless a newer one is kept already
 #
 # What is deployed is always the checked-out commit, and the workflow checks out develop's head, not the commit its push
 # was for. So a push GitHub started no run for goes out with the next one, whatever that one changed (Nov 30 2026: one
 # merge commit started none, and nothing noticed), and a run that starts late never takes dev back to its own older
 # commit (9bfdeb8a's started ten minutes late the same night).
 #
-# The commit on dev is the newest GitHub deployment of the environment dev-backend (the repository's own record; it needs
-# no key). Left alone: dev has a newer commit than this one, or nothing of the backend changed since the one it has.
+# The commit on dev is the git ref refs/deploys/dev-backend. A ref, not GitHub's API: the API's allowance for Actions ran
+# out for an hour on Nov 30 2026, and every workflow that asked it something failed; git isn't counted there. Left alone: dev has a newer commit than this one, or nothing of the backend changed since the one it has.
 # FORCE=true (by hand) deploys in the second case too, never in the first. Runs hold the concurrency group dev-backend,
 # so looking and deploying are one step.
 #
-# Reads REPO (owner/name), GH_TOKEN, FORCE and, to deploy, PROJECT and RUN_URL.
+# Reads FORCE and, to deploy, PROJECT.
 set -eu
 
-MODE=${1:?check or deploy}
+MODE=${1:?check, deploy or record}
 PRODUCTION=revision-buddy-3a398
-ENVIRONMENT=dev-backend
+REF=refs/deploys/dev-backend
 COMMIT=$(git rev-parse HEAD)
 
 # Functions a branch not yet in develop owns on dev (deployed by hand from it), which develop's older copies must not
@@ -33,8 +34,8 @@ say() { echo "$*" >&2; }
 # The commit on dev (nothing: none kept yet). Fails when GitHub can't say.
 deployed() {
   for wait in 5 20 0; do
-    if sha=$(gh api "repos/$REPO/deployments?environment=$ENVIRONMENT&per_page=1" --jq '.[0].sha // empty'); then
-      printf '%s' "$sha"
+    if line=$(git ls-remote origin "$REF"); then
+      printf '%s' "$line" | cut -f 1
       return 0
     fi
     [ "$wait" = 0 ] || sleep "${RETRY_SECONDS:-$wait}"
@@ -73,7 +74,20 @@ if [ "$MODE" = check ]; then
   exit 0
 fi
 
-[ "$MODE" = deploy ] || { say "check or deploy, not '$MODE'."; exit 1; }
+if [ "$MODE" = record ]; then
+  commit=${2:?the commit that was deployed}
+  there=$(deployed) || { say "::error title=Dev backend::GitHub couldn't say which commit is kept for dev."; exit 1; }
+  if [ -n "$there" ] && { git cat-file -e "$there^{commit}" 2>/dev/null || git fetch -q origin "$there" 2>/dev/null; } &&
+    [ "$there" != "$commit" ] && git merge-base --is-ancestor "$commit" "$there"; then
+    echo "A newer commit is kept already: $there."
+    exit 0
+  fi
+  git push -q --force-with-lease="$REF:$there" origin "$commit:$REF"
+  echo "Kept: $commit."
+  exit 0
+fi
+
+[ "$MODE" = deploy ] || { say "check, deploy or record, not '$MODE'."; exit 1; }
 if [ -z "${PROJECT:-}" ] || [ "$PROJECT" = "$PRODUCTION" ]; then
   say "::error::PROJECT must name the dev project, never production (it is '${PROJECT:-unset}')."
   exit 1
@@ -111,11 +125,6 @@ echo "Deploying $(echo "$FUNCTIONS" | sed 's/functions://g'); held back: ${HOLD:
 npx -y "firebase-tools@$VERSION" deploy --only "firestore,storage,$FUNCTIONS" --project "$PROJECT" --non-interactive
 echo "::notice title=Dev backend::Deployed $COMMIT to $PROJECT (held back: ${HOLD:-none})."
 
-# Kept once it is out, never before. Not kept (GitHub's API failing): the next run deploys once more, which changes nothing.
-if id=$(printf '{"ref":"%s","environment":"%s","description":"Revisely Dev backend","auto_merge":false,"required_contexts":[],"production_environment":false}' "$COMMIT" "$ENVIRONMENT" \
-  | gh api "repos/$REPO/deployments" -X POST --input - --jq .id) && [ -n "$id" ]; then
-  gh api "repos/$REPO/deployments/$id/statuses" -X POST -f state=success -f log_url="${RUN_URL:-}" >/dev/null ||
-    echo "::warning title=Dev backend::The deploy of $COMMIT is kept, without its success mark."
-else
-  echo "::warning title=Dev backend::$COMMIT is on dev, but GitHub didn't keep it: the next run deploys it again."
-fi
+# Kept once it is out, never before (the workflow's record job: only that one may write). Not kept: the next run deploys
+# once more, which changes nothing.
+[ -z "${GITHUB_OUTPUT:-}" ] || echo "deployed=$COMMIT" >> "$GITHUB_OUTPUT"

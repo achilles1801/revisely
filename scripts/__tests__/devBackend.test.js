@@ -1,6 +1,6 @@
 // .github/scripts/dev-backend.sh and dev-backend.yml: what reaches Revisely Dev's backend is develop's head, once, and
-// never an older commit over a newer one. A real git history and the real script; `gh`, `npm` and `npx` (firebase-tools)
-// are stand-ins that answer from the environment and log what they were asked.
+// never an older commit over a newer one. A real git history, a real remote and the real script; `npm` and `npx`
+// (firebase-tools) are stand-ins that log what they were asked.
 const { spawnSync, execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -10,17 +10,6 @@ const ROOT = path.join(__dirname, '..', '..');
 const SCRIPT = path.join(ROOT, '.github/scripts/dev-backend.sh');
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
-// GitHub: DEPLOYED is the newest deployment's commit; GH_FAILS: how many of its first reads fail; GH_KEEP=FAIL: the write does.
-const FAKE_GH = `#!/bin/sh
-printf 'gh %s\\n' "$*" >> "$LOG"
-case "$*" in
-  *statuses*) exit 0 ;;
-  *"-X POST"*) cat >> "$LOG"; echo >> "$LOG"; [ "\${GH_KEEP:-}" = FAIL ] && exit 1; echo 77; exit 0 ;;
-esac
-n=$(cat "$COUNT" 2>/dev/null || echo 0); echo $((n + 1)) > "$COUNT"
-[ "$n" -lt "\${GH_FAILS:-0}" ] && exit 1
-printf '%s\\n' "$DEPLOYED"
-`;
 const FAKE_NPM = `#!/bin/sh
 printf 'npm %s\\n' "$*" >> "$LOG"
 `;
@@ -54,8 +43,10 @@ describe('dev-backend.sh', () => {
     repo = path.join(dir, 'repo');
     fs.mkdirSync(bin);
     fs.mkdirSync(repo);
-    for (const [name, text] of [['gh', FAKE_GH], ['npm', FAKE_NPM], ['npx', FAKE_NPX]]) fs.writeFileSync(path.join(bin, name), text, { mode: 0o755 });
+    for (const [name, text] of [['npm', FAKE_NPM], ['npx', FAKE_NPX]]) fs.writeFileSync(path.join(bin, name), text, { mode: 0o755 });
     git(repo, 'init', '-q');
+    git(dir, 'init', '-q', '--bare', 'remote.git');
+    git(repo, 'remote', 'add', 'origin', path.join(dir, 'remote.git'));
     git(repo, 'config', 'user.email', 'test@example.com');
     git(repo, 'config', 'user.name', 'Test');
     commit('first', {
@@ -69,30 +60,27 @@ describe('dev-backend.sh', () => {
     commit('functions', { 'functions/src/a.ts': 'a\n' });
     git(repo, 'checkout', '-q', '--orphan', 'elsewhere');
     commit('elsewhere', { 'firestore.rules': 'other\n' });
+    for (const [name, sha] of Object.entries(at)) git(repo, 'push', '-q', 'origin', `${sha}:refs/heads/${name}`);
   });
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-  function run(mode, here, env = {}) {
+  const REF = 'refs/deploys/dev-backend';
+  const kept = () => git(repo, 'ls-remote', 'origin', REF).split('\t')[0];
+  /** Runs the script at `here` with `DEPLOYED` kept as dev's commit ('' none); OFFLINE: the remote can't be reached. */
+  function run(mode, here, { DEPLOYED = '', OFFLINE = false, ...env } = {}, ...args) {
     git(repo, 'checkout', '-q', '--force', at[here]);
-    fs.rmSync(log, { force: true });
-    fs.rmSync(path.join(dir, 'count'), { force: true });
-    const r = spawnSync('sh', [SCRIPT, mode], {
+    for (const f of [log, path.join(dir, 'out')]) fs.rmSync(f, { force: true });
+    git(repo, 'push', '-q', '--force', 'origin', DEPLOYED ? `${DEPLOYED}:${REF}` : `:${REF}`);
+    git(repo, 'remote', 'set-url', 'origin', path.join(dir, OFFLINE ? 'nowhere.git' : 'remote.git'));
+    const r = spawnSync('sh', [SCRIPT, mode, ...args], {
       cwd: repo,
       encoding: 'utf8',
-      env: {
-        PATH: `${bin}:${process.env.PATH}`,
-        LOG: log,
-        COUNT: path.join(dir, 'count'),
-        RETRY_SECONDS: '0',
-        REPO: 'o/r',
-        PROJECT: 'revisely-dev',
-        RUN_URL: 'https://example.com/run',
-        DEPLOYED: '',
-        ...env,
-      },
+      env: { PATH: `${bin}:${process.env.PATH}`, LOG: log, GITHUB_OUTPUT: path.join(dir, 'out'), RETRY_SECONDS: '0', PROJECT: 'revisely-dev', ...env },
     });
+    git(repo, 'remote', 'set-url', 'origin', path.join(dir, 'remote.git'));
     const said = fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '';
-    return { code: r.status, out: r.stdout, err: r.stderr, said, deployed: said.includes('firebase-tools'), kept: /"ref":"([0-9a-f]{40})"/.exec(said)?.[1] };
+    const out = fs.existsSync(path.join(dir, 'out')) ? fs.readFileSync(path.join(dir, 'out'), 'utf8') : '';
+    return { code: r.status, out: r.stdout, err: r.stderr, said, deployed: said.includes('firebase-tools'), kept: /^deployed=([0-9a-f]{40})$/m.exec(out)?.[1] };
   }
 
   describe('deploy', () => {
@@ -111,8 +99,6 @@ describe('dev-backend.sh', () => {
     it('a change dev lacks is deployed, and the commit kept as dev’s', () => {
       const r = run('deploy', 'functions', { DEPLOYED: at.app });
       expect([r.code, r.deployed, r.kept]).toEqual([0, true, at.functions]);
-      expect(r.said).toContain('"environment":"dev-backend"');
-      expect(r.said).toContain('deployments/77/statuses');
     });
 
     it('a commit whose own push started no run goes out with the next one, which changed nothing of the backend', () => {
@@ -132,8 +118,8 @@ describe('dev-backend.sh', () => {
       expect(run('deploy', 'app', { DEPLOYED: at.rules, FORCE: 'true' }).deployed).toBe(true);
     });
 
-    it('deploys when nothing is kept yet, the commit kept is gone, or history was rewritten', () => {
-      for (const DEPLOYED of ['', '0'.repeat(40), at.elsewhere]) expect(run('deploy', 'functions', { DEPLOYED }).deployed).toBe(true);
+    it('deploys when nothing is kept yet, or history was rewritten', () => {
+      for (const DEPLOYED of ['', at.elsewhere]) expect(run('deploy', 'functions', { DEPLOYED }).deployed).toBe(true);
     });
 
     it('names each function of the source, deletes nothing, and goes to the dev project with the pinned firebase-tools', () => {
@@ -155,16 +141,25 @@ describe('dev-backend.sh', () => {
       expect(r.kept).toBeUndefined();
     });
 
-    it('GitHub failing to say what is on dev is asked again, then stops the run: it never guesses', () => {
-      expect(run('deploy', 'functions', { DEPLOYED: at.app, GH_FAILS: '2' }).deployed).toBe(true);
-      const r = run('deploy', 'functions', { DEPLOYED: at.app, GH_FAILS: '3' });
-      expect([r.code, r.deployed]).toEqual([1, false]);
+    it('GitHub not saying what is on dev stops the run: it never guesses', () => {
+      const r = run('deploy', 'functions', { DEPLOYED: at.app, OFFLINE: true });
+      expect([r.code, r.deployed, r.kept]).toEqual([1, false, undefined]);
     });
+  });
 
-    it('a deploy that is out stays a success when GitHub didn’t keep it, with a warning', () => {
-      const r = run('deploy', 'functions', { DEPLOYED: at.app, GH_KEEP: 'FAIL' });
-      expect([r.code, r.deployed]).toEqual([0, true]);
-      expect(r.out).toContain('::warning');
+  describe('record', () => {
+    it('keeps the commit that was deployed, over an older one or none', () => {
+      for (const DEPLOYED of ['', at.rules, at.functions, at.elsewhere]) {
+        expect(run('record', 'functions', { DEPLOYED }, at.functions).code).toBe(0);
+        expect(kept()).toBe(at.functions);
+      }
+    });
+    it('never over a newer one, whichever run finishes last', () => {
+      expect(run('record', 'functions', { DEPLOYED: at.functions }, at.rules).code).toBe(0);
+      expect(kept()).toBe(at.functions);
+    });
+    it('fails when GitHub can’t say', () => {
+      expect(run('record', 'functions', { DEPLOYED: at.app, OFFLINE: true }, at.functions).code).not.toBe(0);
     });
   });
 
@@ -183,7 +178,7 @@ describe('dev-backend.sh', () => {
       expect(check('functions', {})).toBe('needed=true\n');
     });
     it('leaves it to the deploy when GitHub can’t say', () => {
-      expect(check('app', { DEPLOYED: at.rules, GH_FAILS: '3' })).toBe('needed=true\n');
+      expect(check('app', { DEPLOYED: at.rules, OFFLINE: true })).toBe('needed=true\n');
     });
   });
 });
@@ -191,7 +186,8 @@ describe('dev-backend.sh', () => {
 describe('dev-backend.yml', () => {
   const text = fs.readFileSync(path.join(ROOT, '.github/workflows/dev-backend.yml'), 'utf8');
   const check = text.slice(text.indexOf('\n  check:'), text.indexOf('\n  deploy:'));
-  const deploy = text.slice(text.indexOf('\n  deploy:'));
+  const deploy = text.slice(text.indexOf('\n  deploy:'), text.indexOf('\n  record:'));
+  const record = text.slice(text.indexOf('\n  record:'));
 
   it('looks on every push to develop: no list of paths a missed push could be outside of', () => {
     expect(text).toContain("on:\n  push:\n    branches: [develop]\n  workflow_dispatch:\n");
@@ -199,15 +195,19 @@ describe('dev-backend.yml', () => {
   });
 
   it('both jobs take develop’s head with its history, not the push’s commit', () => {
-    for (const job of [check, deploy]) expect(job).toMatch(/actions\/checkout@v4\n\s+with:\n\s+ref: develop\n\s+fetch-depth: 0\n/);
+    for (const job of [check, deploy, record]) expect(job).toMatch(/actions\/checkout@v4\n\s+with:\n\s+ref: develop\n\s+fetch-depth: 0\n/);
   });
 
-  it('only the deploy holds the group, and runs one at a time; only it can sign in or write', () => {
+  it('only the deploy holds the group, and runs one at a time; only it can sign in, and neither writes to the repository', () => {
     expect(text.match(/\nconcurrency:/)).toBeNull();
     expect(check).not.toMatch(/concurrency|id-token|: write/);
     expect(deploy).toMatch(/concurrency:\n\s+group: dev-backend\n\s+cancel-in-progress: false/);
     expect(deploy).toContain("needs.check.outputs.needed == 'true'");
-    expect(text).not.toContain('contents: write');
+    expect(deploy).not.toContain('contents: write');
+    // The job that may write runs git alone: no npm, no build, no sign-in.
+    expect(record).toContain('contents: write');
+    expect(record).not.toMatch(/npm|npx|id-token|auth@/);
+    expect(record).toContain("needs.deploy.outputs.deployed != ''");
   });
 
   it('forces only by hand', () => {

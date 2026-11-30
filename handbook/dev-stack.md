@@ -83,8 +83,7 @@ until its part is set up.
     - Every push to develop looks, and what goes out is **develop's head**, not the push's own commit
       (`.github/scripts/dev-backend.sh`, Nov 30 2026): a push GitHub started no run for goes out with the next one,
       and a run that starts late never takes dev back to an older commit.
-    - The commit on dev is the newest GitHub deployment of the environment `dev-backend`:
-      `gh api "repos/achilles1801/revisely/deployments?environment=dev-backend&per_page=1" --jq '.[0].sha'`. A green
+    - The commit on dev is the git ref `refs/deploys/dev-backend`: `git ls-remote origin refs/deploys/dev-backend`. A green
       run for a commit means dev has that commit's backend, deployed by it or by another run. By hand it deploys
       develop's head again, never an older commit over a newer one.
     - It runs keyless: GitHub OIDC through Workload Identity, develop of this repository only.

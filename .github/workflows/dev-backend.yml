@@ -32,9 +32,6 @@ jobs:
     if: ${{ vars.DEV_BACKEND == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
-      deployments: read
     outputs:
       needed: ${{ steps.check.outputs.needed }}
     steps:
@@ -54,8 +51,6 @@ jobs:
 
       - id: check
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' }}
         run: sh .github/scripts/dev-backend.sh check >> "$GITHUB_OUTPUT"
 
@@ -72,7 +67,8 @@ jobs:
     permissions:
       contents: read
       id-token: write # Workload Identity Federation
-      deployments: write # which commit is on dev
+    outputs:
+      deployed: ${{ steps.deploy.outputs.deployed }}
     env:
       PROJECT: ${{ vars.DEV_FIREBASE_PROJECT }}
     steps:
@@ -106,9 +102,27 @@ jobs:
           service_account: ${{ vars.DEV_DEPLOY_SA }}
 
       - name: firebase deploy
+        id: deploy
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' }}
         run: sh .github/scripts/dev-backend.sh deploy
+
+  # Apart from the deploy, which runs npm: only this job may write to the repository, and it runs git alone.
+  record:
+    name: Keep which commit is on dev
+    needs: deploy
+    if: ${{ needs.deploy.outputs.deployed != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # refs/deploys/dev-backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          filter: blob:none
+
+      - env:
+          COMMIT: ${{ needs.deploy.outputs.deployed }}
+        run: sh .github/scripts/dev-backend.sh record "$COMMIT"
