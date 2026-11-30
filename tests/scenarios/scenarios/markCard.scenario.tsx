@@ -69,6 +69,9 @@ async function taking() {
 
   await session.tapPage();
   await app.until(() => app.screen.queryByTestId('recite-mic') != null, 'the mic in the controls');
+  // The mic's badge: the phone has heard that the account has Premium. In the store app a tap before it starts a take with no
+  // marks (RECITE-38), and there this screen is the first to ask (in Revisely Dev, Home has).
+  await app.until(() => app.screen.queryByTestId('recite-mic-badge-check') != null, 'the mic to mark mistakes');
   await app.act(async () => {
     fireEvent.press(mic());
   });
