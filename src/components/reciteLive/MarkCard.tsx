@@ -8,8 +8,10 @@ import { Tap } from '../v2/Tap';
 import { Box, placeMenu } from '../verse/menuPlacement';
 import type { QuranWords } from '../../lib/recite/quranWords';
 import type { Mark } from '../../lib/reciteLive/contract';
+import { markCardLineEnabled } from '../../lib/release/markCardLine';
 import { isCorrected, isUnclear } from '../../lib/reciteLive/contract';
 import { markFill, shownGroup } from './markColours';
+import { MarkLineCard } from './MarkLineCard';
 import { Phrase, Row, SmallPill } from './MarkParts';
 import {
   correctedNote,
@@ -142,6 +144,21 @@ export function MarkCard({
   }, [frame, size, anchor, insets]);
   if (!visible) return null;
   const main = marks[0];
+  const actions = (
+    <View style={styles.actions}>
+      <SmallPill icon="volume-high-outline" label={t('reciteLive.card.hear')} onPress={() => onHear(main)} testID="mark-card-hear" />
+      {onYours ? (
+        <SmallPill icon="person-outline" label={t('reciteLive.card.yours')} onPress={() => onYours(main)} testID="mark-card-yours" />
+      ) : null}
+      {hasSimilar ? (
+        <SmallPill icon="git-compare-outline" label={t('reciteLive.card.similar')} onPress={() => onSimilar(main)} testID="mark-card-similar" />
+      ) : null}
+    </View>
+  );
+  // The page's own line, enlarged (RECITE-37): Revisely Dev's until it is released.
+  if (markCardLineEnabled()) {
+    return <MarkLineCard marks={marks} words={words} anchor={anchor} onDismiss={onDismiss} onClose={onClose} actions={actions} />;
+  }
   return (
     <View
       style={StyleSheet.absoluteFill}
@@ -179,15 +196,7 @@ export function MarkCard({
         {marks.map((m, i) => (
           <MarkBlock key={m.id} mark={m} words={words} onDismiss={onDismiss} first={i === 0} />
         ))}
-        <View style={styles.actions}>
-          <SmallPill icon="volume-high-outline" label={t('reciteLive.card.hear')} onPress={() => onHear(main)} testID="mark-card-hear" />
-          {onYours ? (
-            <SmallPill icon="person-outline" label={t('reciteLive.card.yours')} onPress={() => onYours(main)} testID="mark-card-yours" />
-          ) : null}
-          {hasSimilar ? (
-            <SmallPill icon="git-compare-outline" label={t('reciteLive.card.similar')} onPress={() => onSimilar(main)} testID="mark-card-similar" />
-          ) : null}
-        </View>
+        {actions}
       </View>
     </View>
   );

@@ -1,0 +1,40 @@
+# A mark's card in Recite, as a phone draws it (`e2e/mark-card`: the real card on a board of its own, over the app, no
+# account): every kind of mark by its word on page 379, in English and light, then in Arabic, right to left, and dark; and
+# every letter a card can draw, with each sign, in a box of its own, whose ink scripts/verify/mark-card-letters.py checks in
+# the screenshots against the font's outlines. For an SE, a Pro Max and the largest text, by hand (.maestro/README.md):
+# -f device=se -f text=largest.
+# Screenshots: 30-cards-<pass>-<page>, 30-letters-<pass>-<page>.
+# Rules (BEHAVIOUR.md): RECITE-37
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/launch.yaml
+    env:
+      CLOCK: 2026-11-30T12:00
+- runFlow:
+    file: ../subflows/mark-card-board.yaml
+    env:
+      BOARD: cards
+      NAME: en-light
+- runFlow:
+    file: ../subflows/mark-card-board.yaml
+    env:
+      BOARD: letters
+      NAME: en-light
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- extendedWaitUntil:
+    visible:
+      id: auth
+    timeout: 30000
+- runFlow:
+    file: ../subflows/mark-card-board.yaml
+    env:
+      BOARD: cards
+      NAME: ar-dark

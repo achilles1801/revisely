@@ -1,0 +1,104 @@
+// What a mark's card says under the page's line (RECITE-37, pure): two boxes, "Heard" and "Should be", each with a sign's
+// name and the letter (or the word) as it was heard and as it should be; or one box, when nothing heard can be shown; or a
+// line alone. Every kind of mark, every one of them without something.
+
+import type { QuranWords } from '../recite/quranWords';
+import { drawnArabic } from '../recite/drawn';
+import { isCorrected, isUnclear, type Mark } from './contract';
+import { correctedNote, signNames, tajweedLines, unclearNote } from './describe';
+import { letterSides, signAlone, slipLetter } from './letterPlace';
+import { onNextWord } from './markPlace';
+import { t } from '../../i18n';
+
+/** A box: its label, the sign's name or the words it says, and its Arabic: one letter with its signs, or a whole word. */
+export interface CardSide {
+  label: string;
+  name: string | null;
+  arabic: string | null;
+  word: boolean;
+}
+
+export type CardBody = (
+  | { kind: 'pair'; heard: CardSide; should: CardSide }
+  /** One box across. `empty`: there is nothing heard to show in it (drawn dashed). */
+  | { kind: 'one'; side: CardSide; sub: string | null; empty: boolean }
+  | { kind: 'none' }
+) & {
+  /** A line under the boxes. */
+  note: string | null;
+};
+
+const cap = (x: string | null) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
+const side = (label: string, name: string | null, arabic: string | null = null, word = false): CardSide => ({ label, name: cap(name), arabic, word });
+const heardSide = (name: string | null, arabic: string | null = null, word = false) => side(t('reciteLive.card.heard'), name, arabic, word);
+const shouldSide = (name: string | null, arabic: string | null = null, word = false) => side(t('reciteLive.card.shouldBe'), name, arabic, word);
+const noSign = (name: string) => t('reciteLive.card.noSign', { sign: name });
+
+const one = (s: CardSide, note: string | null, sub: string | null = null, empty = true): CardBody => ({ kind: 'one', side: s, sub, empty, note });
+
+/** A word as heard beside the word it should be. What was heard by its sounds alone says so: it isn't a spelling. */
+function wordPair(words: QuranWords, mark: Mark, heard: string, note: string | null): CardBody {
+  const label = mark.heardExact === false ? t('reciteLive.card.bySound') : t('reciteLive.card.heard');
+  return { kind: 'pair', heard: side(label, null, drawnArabic(heard), true), should: shouldSide(null, drawnArabic(words.uthmani(mark.w)), true), note };
+}
+
+const SHADDA = '\u0651';
+
+/** A wrong haraka, letter or shadda: the one letter it is on, as heard and as it should be, or what is known of it. */
+function letterBody(words: QuranWords, mark: Mark, note: string | null): CardBody {
+  const slip = mark.slip ?? null;
+  const word = words.uthmani(mark.w);
+  const at = slipLetter(word, mark.heard, slip);
+  const sides = at == null ? null : letterSides(word, at, slip);
+  const shadda = slip != null && slip.expected.length === 2 && slip.expected[1] === SHADDA && slip.heard === slip.expected[0];
+  if (sides) {
+    const should = sides.should.sign ? signNames(sides.should.sign) : null;
+    // A shadda or a vowel left out is named for what is missing; a haraka for what was said; a letter needs no name.
+    const missing = shadda || slip == null || slip.heard === '';
+    const heard = missing && should ? noSign(should) : sides.heard.sign ? signNames(sides.heard.sign) : null;
+    return { kind: 'pair', heard: heardSide(heard, sides.heard.letter), should: shouldSide(should, sides.should.letter), note };
+  }
+  if (slip) {
+    const should = shadda ? signNames(SHADDA) : signNames(slip.expected);
+    const heard = shadda && should ? noSign(should) : slip.heard === '' && should ? noSign(should) : signNames(slip.heard);
+    const none = t('reciteLive.card.nothing');
+    return {
+      kind: 'pair',
+      heard: heardSide(heard ?? (slip.heard ? null : none), signAlone(slip.heard)),
+      should: shouldSide(should ?? (slip.expected ? null : none), signAlone(slip.expected)),
+      note,
+    };
+  }
+  if (mark.heard) return wordPair(words, mark, mark.heard, note);
+  return one(heardSide(t('reciteLive.card.notKnown')), note);
+}
+
+function tajweedBody(mark: Mark): CardBody {
+  const counts = (n: number) => t('reciteLive.describe.counts', { count: Math.round(n) });
+  const set = mark.rule === 'madd_lazim' ? 6 : mark.expected;
+  const madd = mark.rule === 'madd_munfasil' || mark.rule === 'madd_muttasil' || mark.rule === 'madd_aared' || mark.rule === 'madd_lazim';
+  if (madd && mark.got != null && set != null) {
+    return { kind: 'pair', heard: heardSide(t('reciteLive.card.aboutCounts', { counts: counts(mark.got) })), should: shouldSide(counts(set)), note: null };
+  }
+  const { main, sub } = tajweedLines(mark);
+  return one(heardSide(main), null, sub, false);
+}
+
+export function cardBody(words: QuranWords, mark: Mark): CardBody {
+  if (isUnclear(mark)) return { kind: 'none', note: unclearNote() };
+  if (mark.kind === 'tajweed') return tajweedBody(mark);
+  const note = isCorrected(mark) ? correctedNote() : null;
+  if (mark.kind === 'skipped') return one(heardSide(t('reciteLive.card.leftOut')), note);
+  if (mark.kind === 'added') {
+    const label = onNextWord(mark) ? t('reciteLive.card.beforeThis') : t('reciteLive.card.afterThis');
+    return mark.heard
+      ? one(side(label, null, drawnArabic(mark.heard), true), note, null, false)
+      : one(side(label, t('reciteLive.card.somethingElse')), note);
+  }
+  if (mark.kind === 'word') return mark.heard ? wordPair(words, mark, mark.heard, note) : one(heardSide(t('reciteLive.card.anotherWord')), note);
+  return letterBody(words, mark, note);
+}
+
+/** A box as VoiceOver reads it. */
+export const spokenSide = (s: CardSide, sub: string | null = null) =>
+  t('reciteLive.card.side', { label: s.label, what: [s.name, s.arabic, sub].filter(Boolean).join(', ') });

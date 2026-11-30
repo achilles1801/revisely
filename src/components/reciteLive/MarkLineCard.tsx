@@ -1,0 +1,193 @@
+// A mark's card with the page's own line (RECITE-37; Majd, Nov 29 2026: "the words r so compressed i can't even tell what the
+// mistake is", then board B of the mocks page, "Your page's own word, enlarged: Chosen"): the line its word is on, enlarged
+// from the page, and under it what was heard and what it should be. It never covers its word (lib/reciteLive/cardFit).
+
+import React, { useMemo, useState } from 'react';
+import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../../context/ThemeContext';
+import { layoutV2, typeV2 } from '../../theme/v2';
+import { spacing } from '../../theme/spacing';
+import { CAPSULE_HEIGHT } from '../reader/PlayerCapsule';
+import type { Box } from '../verse/menuPlacement';
+import type { QuranWords } from '../../lib/recite/quranWords';
+import type { Mark } from '../../lib/reciteLive/contract';
+import { cardBody } from '../../lib/reciteLive/markSides';
+import { type CardFit, cardRoom, cardSizes, fitCard, FULL_FIT, placeCard, roomiest } from '../../lib/reciteLive/cardFit';
+import { markFill } from './markColours';
+import { MarkHead } from './MarkHead';
+import { MarkSides, wordsOf } from './MarkSides';
+import { PageLineStrip } from './PageLineStrip';
+import { useWordWidths } from './wordWidths';
+
+const CARD_MARGIN = 12;
+const PAD_Y = 14;
+/** The card's borders and padding, above and below what is in it. */
+const CHROME = 2 * PAD_Y + 2 * StyleSheet.hairlineWidth;
+/** The fade at the foot of a card that scrolls. */
+const FADE = 34;
+
+/** One mark's part of the card: its head, the line (the first mark's: they are all on one word), the boxes, a line. */
+export function MarkLineBlock({
+  mark,
+  words,
+  fit,
+  width,
+  first,
+  onDismiss,
+}: {
+  mark: Mark;
+  words: QuranWords;
+  fit: CardFit;
+  /** The card's inside. */
+  width: number;
+  first: boolean;
+  onDismiss: (id: string) => void;
+}) {
+  const { palette } = useTheme();
+  const fill = markFill(palette, mark);
+  const body = cardBody(words, mark);
+  const sizes = cardSizes(fit.k);
+  return (
+    <View style={first ? null : [styles.next, { borderTopColor: palette.separator }]} testID={`mark-card-${mark.kind}`}>
+      <MarkHead mark={mark} place={fit.place && first} onDismiss={onDismiss} />
+      {first ? (
+        <View style={styles.strip}>
+          <PageLineStrip words={words} mark={mark} fill={fill} width={width} height={sizes.strip} zoom={sizes.zoom} />
+        </View>
+      ) : null}
+      <MarkSides body={body} fill={fill} width={width} letter={sizes.letter} word={sizes.word} />
+      {body.note ? (
+        <Text style={[typeV2.meta, styles.note, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="mark-card-slip">
+          {body.note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+export function MarkLineCard({
+  marks,
+  words,
+  anchor,
+  onDismiss,
+  onClose,
+  actions,
+}: {
+  marks: Mark[];
+  words: QuranWords;
+  /** The word's box on screen (window coordinates). */
+  anchor: Box;
+  onDismiss: (id: string) => void;
+  onClose: () => void;
+  /** Hear it, Your recitation, Similar phrases. */
+  actions: React.ReactNode;
+}) {
+  const { palette, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const [frame, setFrame] = useState<{ width: number; height: number } | null>(null);
+  const [end, setEnd] = useState(false);
+  const bodies = useMemo(() => marks.map((m) => cardBody(words, m)), [marks, words]);
+  const { ready, measure } = useWordWidths(bodies.flatMap(wordsOf));
+  // What is in the card, at its fullest: its height decides how large it is drawn.
+  const what = `${marks.map((m) => `${m.id}${m.corrected ? 'c' : ''}`).join()}|${frame?.width ?? 0}|${fontScale}`;
+  const [full, setFull] = useState<{ of: string; height: number } | null>(null);
+  const [drawn, setDrawn] = useState<{ of: string; height: number } | null>(null);
+  const room = frame ? cardRoom(anchor, frame, { top: insets.top, bottom: insets.bottom + spacing.sm + CAPSULE_HEIGHT }) : null;
+  const boxes = bodies.some((b) => b.kind === 'pair' && b.heard.arabic != null);
+  const known = full?.of === what ? full.height : null;
+  const fit =
+    known != null && room ? fitCard(known + CHROME, roomiest(room), Math.ceil((typeV2.meta.lineHeight as number) * Math.min(Math.max(fontScale, 1), 1.3)), boxes) : FULL_FIT;
+  const whole = fit.k === 1 && fit.place;
+  const at = `${what}|${fit.k}|${fit.place}`;
+  const height = known == null ? null : whole ? known : drawn?.of === at ? drawn.height : null;
+  const placed = height != null && room ? placeCard(height + CHROME, room) : null;
+  const scrolls = placed != null && height != null && placed.height < height + CHROME - 0.5;
+  const inside = Math.round((frame?.width ?? windowWidth) - 2 * CARD_MARGIN - 2 * layoutV2.gutter - 2 * StyleSheet.hairlineWidth);
+  const onInside = (e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height;
+    if (h <= 0) return;
+    if (whole) setFull((f) => (f?.of === what && Math.abs(f.height - h) < 0.5 ? f : { of: what, height: h }));
+    else setDrawn((d) => (d?.of === at && Math.abs(d.height - h) < 0.5 ? d : { of: at, height: h }));
+  };
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="box-none"
+      onLayout={(e: LayoutChangeEvent) => setFrame({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+      accessibilityViewIsModal
+      onAccessibilityEscape={onClose}
+      testID="mark-card-layer"
+    >
+      <View
+        style={StyleSheet.absoluteFill}
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={onClose}
+        accessible={false}
+        testID="mark-card-backdrop"
+      />
+      {measure}
+      {ready ? (
+        <View
+          style={[
+            styles.card,
+            {
+              top: placed?.top ?? 0,
+              opacity: placed == null ? 0 : 1,
+              backgroundColor: palette.sheet,
+              borderColor: palette.outline,
+              shadowColor: palette.shadow,
+              shadowOpacity: isDark ? 0 : 0.14,
+            },
+          ]}
+          testID="mark-card"
+        >
+          <ScrollView
+            style={[styles.scroll, placed ? { maxHeight: placed.height - CHROME } : null]}
+            scrollEnabled={scrolls}
+            bounces={false}
+            showsVerticalScrollIndicator={scrolls}
+            scrollEventThrottle={32}
+            onScroll={(e) => {
+              const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+              setEnd(contentOffset.y + layoutMeasurement.height >= contentSize.height - 1);
+            }}
+            testID="mark-card-scroll"
+          >
+            <View onLayout={onInside} testID="mark-card-inside">
+              {marks.map((m, i) => (
+                <MarkLineBlock key={m.id} mark={m} words={words} fit={fit} width={inside} first={i === 0} onDismiss={onDismiss} />
+              ))}
+              {actions}
+            </View>
+          </ScrollView>
+          {scrolls && !end ? (
+            <LinearGradient colors={[`${palette.sheet}00`, palette.sheet]} style={styles.fade} pointerEvents="none" testID="mark-card-fade" />
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    position: 'absolute',
+    left: CARD_MARGIN,
+    right: CARD_MARGIN,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowOffset: { width: 0, height: 10 },
+    shadowRadius: 24,
+    elevation: 8,
+    paddingHorizontal: layoutV2.gutter,
+    paddingVertical: PAD_Y,
+  },
+  scroll: { flexGrow: 0 },
+  strip: { marginTop: 8 },
+  note: { marginTop: 8 },
+  next: { marginTop: 12, paddingTop: 12, borderTopWidth: layoutV2.hairline },
+  fade: { position: 'absolute', start: 0, end: 0, bottom: PAD_Y, height: FADE },
+});
