@@ -90,19 +90,37 @@ export async function loadMemorizingYear(today: string): Promise<{ list: YearIte
           return null;
         })
     : null;
-  const [list, read] = await Promise.all([
-    firestoreService.getMemorizationsBetween(from, today, undefined, true),
-    reading,
-  ]);
+  // What the server takes while its answer is on the way may not be in it: laid over it, so the copy kept is never behind.
   const owner = getAuth().currentUser?.uid;
-  if (owner) {
-    const sessions = read ?? activityKept(owner)?.year?.sessions;
-    keepActivity(owner, 'year', { from, to: today, list, ...(sessions ? { sessions } : {}) });
+  const meanwhile: OutboxEntry[] = [];
+  const off = onApplied((u, e) => {
+    if (u === owner) meanwhile.push(e);
+  });
+  try {
+    const [found, sessions] = await Promise.all([
+      firestoreService.getMemorizationsBetween(from, today, undefined, true),
+      reading,
+    ]);
+    const list = owner && memorizingEnabled() && meanwhile.length > 0 ? itemsWith(found, meanwhile, owner) : found;
+    const read = sessions
+      ? sessionsWith(
+          sessions,
+          meanwhile.map((e) => e.op),
+        ).map((s) => ('heldSecs' in s ? yearSession(s) : s))
+      : null;
+    if (owner) {
+      const known = read ?? activityKept(owner)?.year?.sessions;
+      keepActivity(owner, 'year', { from, to: today, list, ...(known ? { sessions: known } : {}) });
+    }
+    return { list, sessions: read };
+  } finally {
+    off();
   }
-  return { list, sessions: read };
 }
 
 export interface MemorizingYear {
+  /** The day it begins on. */
+  from: string;
   items: readonly YearItem[];
   sessions: readonly Pick<MemorizingSession, 'id' | 'day'>[];
 }
@@ -113,7 +131,7 @@ export function useKeptYear(uid: string | null | undefined, active: boolean): Me
   const year = useMemo(() => (kept ? keptYear(uid) : null), [kept, uid]);
   const items = useItemsOver(year?.list ?? NO_ITEMS, active ? uid : null);
   const sessions = useSessionsOver(year?.sessions ?? NO_SESSION_DAYS, active ? uid : null);
-  return useMemo(() => (year ? { items, sessions } : null), [year, items, sessions]);
+  return useMemo(() => (year ? { from: year.from, items, sessions } : null), [year, items, sessions]);
 }
 
 /**

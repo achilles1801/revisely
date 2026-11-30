@@ -1444,6 +1444,27 @@ export async function getMemorizationsBetween(
   });
 }
 
+/** The memorization items before a day, newest first, at most `most` of them (MEM-14, MEM-18). */
+export async function getMemorizationsBefore(
+  day: string,
+  most: number,
+  userId?: string,
+): Promise<{ id: string; day: string; pages: number[]; verses?: number[] }[]> {
+  const uid = userId || getCurrentUserId();
+  const snap = await getDocsFromServer(
+    query(collection(db, 'users', uid, 'memorizations'), where('day', '<', day), orderBy('day', 'desc'), limit(most)),
+  );
+  return snap.docs.map((d) => {
+    const data = d.data();
+    return {
+      id: d.id,
+      day: data.day,
+      pages: data.pages ?? [],
+      ...(Array.isArray(data.verses) ? { verses: data.verses as number[] } : {}),
+    };
+  });
+}
+
 /** Save a finished session. Returns the new document id. */
 export async function addReadingSession(session: Omit<ReadingSession, 'id'>, userId?: string): Promise<string> {
   const ref = await addDoc(getReadingSessionsRef(userId), {

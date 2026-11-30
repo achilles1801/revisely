@@ -244,3 +244,99 @@ it('[MEM-14] a mark, a delete and an edit still waiting on the phone are in the 
   await app.until(() => label(app, '2026-10-28') === undefined && label(app, '2026-10-29') === '29 October, memorized', 'and once it is sent');
   await app.close();
 });
+
+it('[MEM-18] a streak longer than the year that is read goes on into the days before it, and through a restart and the next day', async () => {
+  const { phone, uid } = await account();
+  // 430 days, to yesterday: the year read is 400.
+  const day = (n: number) => new Date(Date.UTC(2026, 10, 1 - n)).toISOString().slice(0, 10);
+  for (let n = 0; n < 430; n += 43) await Promise.all(Array.from({ length: 43 }, (_, i) => item(uid, day(n + i), 1 + ((n + i) % 20))));
+  const app = await open(phone);
+  await says(app, '2 pages today · 430 days in a row');
+  await openPage(app);
+  await app.until(() => (text(app, 'memorizing-streak') ?? '').includes('Longest: 430 days'), 'the longest');
+  await back(app);
+  await mark(app, 21, MONDAY);
+  await says(app, '50% of today’s goal · 431 days in a row');
+  await app.untilSynced();
+  await app.close();
+  // From what the phone kept, before anything is read.
+  const again = await open(phone);
+  await says(again, '50% of today’s goal · 431 days in a row');
+  await again.close();
+  // The year moves on a day: what fell off it is still counted.
+  const next = await open(phone, '2026-11-03 09:00');
+  await says(next, '2 pages today · 431 days in a row');
+  // An entry of long ago taken away: two days with nothing there end it where they are.
+  await queue(next, { kind: 'memorization.delete', day: day(425), id: day(425) });
+  await queue(next, { kind: 'memorization.delete', day: day(424), id: day(424) });
+  await says(next, '2 pages today · 425 days in a row');
+  await next.untilSynced();
+  await next.close();
+});
+
+it('[MEM-18] a break taken with something already marked today holds, through a restart; something more marked ends it', async () => {
+  const { phone, uid } = await account();
+  const app = await open(phone);
+  await mark(app, 21, MONDAY);
+  await says(app, '50% of today’s goal · 4 days in a row');
+  await openPage(app);
+  await tap(app, 'memorizing-menu');
+  await press(app, 'Take a break');
+  await app.until(() => (text(app, 'memorizing-streak') ?? '').includes('On a break · 4 days kept'), 'the page says it');
+  await back(app);
+  await says(app, 'On a break · 4 days kept');
+  // What was marked stays in the ring.
+  expect(has(app, 'today-inner-arc')).toBe(true);
+  await app.untilSynced();
+  expect(await kept(uid)).toEqual({ ...GOAL, pausedOn: '2026-11-03' });
+  await app.close();
+  const again = await open(phone);
+  await says(again, 'On a break · 4 days kept');
+  expect(text(again, 'today-memorize')).toBe('I’m back');
+  await again.close();
+  // The next day, and three weeks on, it is what any break is.
+  const later = await open(phone, '2026-11-23 09:00');
+  await says(later, 'On a break · 4 days kept');
+  expect(has(later, 'today-inner-rest')).toBe(true);
+  await later.close();
+
+  const { phone: other, uid: theirs } = await account();
+  const same = await open(other);
+  await mark(same, 21, MONDAY);
+  await openPage(same);
+  await tap(same, 'memorizing-menu');
+  await press(same, 'Take a break');
+  await same.until(() => (text(same, 'memorizing-streak') ?? '').includes('On a break'), 'on a break');
+  await back(same);
+  await mark(same, 22, MONDAY);
+  await says(same, '2 pages today, done · 4 days in a row');
+  await same.untilSynced();
+  expect(await kept(theirs)).toEqual(GOAL);
+  await same.close();
+});
+
+it('[MEM-18] a break taken on a marked day: “I’m back” the same day leaves nothing of it; the mark taken back, it begins that day', async () => {
+  const { phone, uid } = await account();
+  const app = await open(phone);
+  const pause = async () => {
+    await openPage(app);
+    await tap(app, 'memorizing-menu');
+    await press(app, 'Take a break');
+    await app.until(() => (text(app, 'memorizing-streak') ?? '').includes('On a break'), 'on a break');
+    await back(app);
+  };
+  await mark(app, 21, MONDAY);
+  await pause();
+  await tap(app, 'today-memorize');
+  await says(app, '50% of today’s goal · 4 days in a row');
+  await app.untilSynced();
+  expect(await kept(uid)).toEqual(GOAL);
+  await pause();
+  await queue(app, { kind: 'memorization.delete', day: MONDAY, id: MONDAY });
+  await says(app, 'On a break · 3 days kept');
+  expect(has(app, 'today-inner-rest')).toBe(true);
+  await app.untilSynced();
+  expect(await kept(uid)).toEqual({ ...GOAL, pausedOn: MONDAY, past: [{ to: '2026-11-01', rest: [], paused: false }] });
+  await app.close();
+});
+

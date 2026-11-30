@@ -81,7 +81,7 @@ export function useGoalMenu(today: string, bottomInset: number) {
               ? [
                   onBreak
                     ? { key: 'back', label: t('home.memorizing.imBack'), icon: 'play-outline' as const, onPress: () => put(withoutBreak(kept, today)) }
-                    : { key: 'break', label: t('activity.memorizing.streak.break'), subtitle: t('activity.memorizing.streak.breakDetail'), icon: 'pause-outline' as const, onPress: () => put(withBreak(kept, today)) },
+                    : { key: 'break', label: t('activity.memorizing.streak.break'), subtitle: t('activity.memorizing.streak.breakDetail'), icon: 'pause-outline' as const, onPress: () => put(withBreak(kept, today, marked.has(today))) },
                   prefs.hidden
                     ? { key: 'show', label: t('activity.memorizing.goal.show'), icon: 'eye-outline' as const, onPress: () => hide(false) }
                     : { key: 'hide', label: t('activity.memorizing.goal.hide'), subtitle: t('activity.memorizing.goal.hideDetail'), icon: 'eye-off-outline' as const, onPress: () => hide(true) },

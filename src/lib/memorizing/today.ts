@@ -94,8 +94,9 @@ export function memorizingToday(input: {
   /** Nothing marked, and nothing of the goal's kind either: only minutes can be there without a mark. */
   const started = any || (worked && done > 0);
   const held = heldOn(prefs, today);
-  // Anything marked ends a break (prefs.sinceBack): while it lasts there is nothing marked since.
-  const onBreak = held.paused && !any;
+  // A break a mark has ended isn't one here any more (prefs.sinceBack). Taken with something marked today, it is on from now, and
+  // what was marked stays in the ring.
+  const onBreak = prefs.pausedOn != null;
   const resting = !any && !worked && !onBreak && held.rest.includes(weekday(today));
   const back = !any && !worked && !onBreak && !resting && lastDay != null && daysBetween(lastDay, today) >= BACK_AFTER_DAYS;
 

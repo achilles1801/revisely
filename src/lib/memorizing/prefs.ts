@@ -3,7 +3,7 @@
 // went with it for a goal set again. A goal the rules would refuse is read as none, so a half-written or newer map never shows one
 // that can't be saved back.
 
-import { previousIsoDay } from '../streak';
+import { nextIsoDay, previousIsoDay } from '../streak';
 import { readGoal, readRest, type MemorizingGoal, type Weekday } from './goal';
 
 /** What held before, up to and with its day `to`: from the day after the entry before it (the first: from always). */
@@ -78,13 +78,14 @@ function pastBeforeBreak(kept: MemorizingKept): Held[] {
 
 /**
  * The past with what held until yesterday in it, before today changes it. Changed already today, it stays: what was tried in
- * between held for no day.
+ * between held for no day. A break that begins today or tomorrow held for none of them yet.
  */
 function pastUntil(prefs: MemorizingKept, today: string): Held[] {
   const to = previousIsoDay(today);
-  const past = pastBeforeBreak(prefs);
+  const began = prefs.pausedOn != null && prefs.pausedOn <= to;
+  const past = began ? pastBeforeBreak(prefs) : prefs.past;
   const last = past[past.length - 1];
-  return last && last.to >= to ? past : grown(past, { to, rest: prefs.rest, paused: prefs.pausedOn != null });
+  return last && last.to >= to ? past : grown(past, { to, rest: prefs.rest, paused: began });
 }
 
 /**
@@ -126,10 +127,19 @@ export function sinceBack<K extends MemorizingKept>(kept: K, marked: Iterable<st
   return { ...kept, pausedOn: null, past };
 }
 
-/** On a break from today (MEM-18); already on one, as it is. */
-export const withBreak = <K extends MemorizingKept>(kept: K, today: string): K => (kept.pausedOn ? kept : { ...kept, pausedOn: today, past: pastUntil(kept, today) });
+/**
+ * On a break from today (MEM-18); already on one, as it is. With something marked today it begins tomorrow, or today's own mark would
+ * end it: today stays the marked day it is.
+ */
+export function withBreak<K extends MemorizingKept>(kept: K, today: string, markedToday: boolean): K {
+  if (kept.pausedOn) return kept;
+  return markedToday ? { ...kept, pausedOn: nextIsoDay(today) } : { ...kept, pausedOn: today, past: pastUntil(kept, today) };
+}
 
-/** Back today: the break held until yesterday. Begun today, it never was one. */
+/** A break taken on a marked day: it begins tomorrow, and is on from now. */
+export const beginsTomorrow = (kept: MemorizingKept, today: string): boolean => kept.pausedOn != null && kept.pausedOn > today;
+
+/** Back today: the break held until yesterday. Begun today, or beginning tomorrow, it never was one. */
 export const withoutBreak = <K extends MemorizingKept>(kept: K, today: string): K =>
   kept.pausedOn == null ? kept : { ...kept, pausedOn: null, past: kept.pausedOn >= today ? kept.past : pastUntil(kept, today) };
 

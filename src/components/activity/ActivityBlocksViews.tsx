@@ -13,11 +13,10 @@ import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { leftOffAyah } from '../../lib/memorizedPick';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { workedDays, type YearSession } from '../../lib/memorizing/session';
-import { loadMemorizingYear, useItemsOver, useSessionsOver } from '../../hooks/useMemorizingYear';
+import { loadMemorizingYear, SESSION_DAYS, useItemsOver, useSessionsOver } from '../../hooks/useMemorizingYear';
+import { useMemorizingStreak } from '../../hooks/useMemorizingStreak';
 import { keptYear } from '../../lib/memorizing/yearKept';
 import { markedDays, type YearItem } from '../../lib/memorizing/year';
-import { sinceBack } from '../../lib/memorizing/prefs';
-import { memorizingStreak } from '../../lib/memorizing/streak';
 import { useMemorizing } from '../../hooks/useMemorizing';
 import { weekStart as weekStartOf } from '../../lib/activityHeatmap';
 import { StyleSheet, View as RNView } from 'react-native';
@@ -361,12 +360,18 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const yearOfMemorizing = useItemsOver(loadedYear?.list ?? keptOne?.list ?? NO_YEAR, user?.id);
   const yearOfSessions = useSessionsOver(loadedYear?.sessions ?? keptOne?.sessions ?? NO_SESSIONS, user?.id);
   // The goal with a break that a mark has ended already ended, and the streak (MEM-18): with a goal alone.
-  const streakNow = useMemo(() => {
-    if (!memorizing.prefs) return null;
-    const marked = markedDays(yearOfMemorizing);
-    const now = sinceBack(memorizing.prefs, marked);
-    return { kept: now, streak: memorizingStreak(marked, new Set(yearOfSessions.map((s) => s.day)), now, today), onBreak: now.pausedOn != null };
-  }, [memorizing.prefs, yearOfMemorizing, yearOfSessions, today]);
+  const yearMarked = useMemo(() => markedDays(yearOfMemorizing), [yearOfMemorizing]);
+  const yearWorked = useMemo(() => new Set(yearOfSessions.map((s) => s.day)), [yearOfSessions]);
+  const streakOf = useMemorizingStreak({
+    uid: user?.id,
+    today,
+    prefs: memorizing.prefs,
+    marked: yearMarked,
+    worked: yearWorked,
+    from: loadedYear || keptOne ? (loadedYear ? shiftDays(today, -SESSION_DAYS) : keptOne!.from) : null,
+    ready: !offline && getAuth().currentUser?.uid === user?.id,
+  });
+  const streakNow = useMemo(() => (streakOf?.streak ? { kept: streakOf.held, streak: streakOf.streak, onBreak: streakOf.held.pausedOn != null } : null), [streakOf]);
   const loadYear = useCallback(async () => {
     if (!insightsOn) return;
     await loadMemorizingYear(today)

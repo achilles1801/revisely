@@ -211,7 +211,9 @@ describe('[MEM-18] the streak on Home', () => {
     expect([b.ring, plainText(b.status), b.button, b.onBreak, b.words]).toEqual([{ kind: 'rest' }, 'On a break · 10 days kept', 'I’m back', true, null]);
     expect(said({ prefs: on })).toBe('On a break');
     expect(said({ prefs: on, streak: streak(1) })).toBe('On a break · 1 day kept');
-    expect(home({ prefs: on, items: [whole(378)] })!.onBreak).toBe(false);
+    // Taken on a day already marked: on from now, with what was marked still in the ring.
+    const marked = home({ prefs: on, items: [whole(378)], streak: streak(10) })!;
+    expect([marked.ring, plainText(marked.status), marked.button]).toEqual([{ kind: 'arc', fraction: 1 }, 'On a break · 10 days kept', 'I’m back']);
     // Worked on during it, it says so, and the break goes on.
     const worked = home({ prefs: on, streak: streak(10), sessions: [session(4)] })!;
     expect([worked.ring, plainText(worked.status), worked.button]).toEqual([{ kind: 'line', fraction: 1 }, 'Worked on today, nothing marked yet · 10 days kept', 'I’m back']);

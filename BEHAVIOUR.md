@@ -2662,7 +2662,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     is read from the entry each time, so an Undo, an edit (MEM-15) or a delete (ACT-7) needs nothing written to it.
 - **MEM-18.** (Revisely Dev) With a goal, memorizing has a streak of its own (Majd, Nov 30 2026, on a worked-on day: "that should
   still count and show as irs own thing", and chose "Only a marked day adds. A worked-on day keeps it."). It is worked out each time
-  from the days' entries and sessions, of the last 400 days; nothing of it is kept, so an entry added, edited or deleted changes it.
+  from the days' entries and sessions, so an entry added, edited or deleted changes it. The last 400 days are read, and a year
+  further back, and again, for as long as a streak goes on before what was read: 430 days say 430. The longest is kept on the phone
+  once worked out, so days no longer read can't shrink it.
   - A day something is marked adds one. A day worked on (MEM-19), a day off (MEM-17) and a day on a break keep it and add nothing.
     One other day with nothing waits; a second ends it, and only a marked or worked-on day between two makes them not two. Today
     isn't a day with nothing until it's over. The days off are those that held then.
@@ -2674,6 +2676,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     and the button is "I'm back", which ends it, as ⋯'s "I'm back" does. Anything marked ends it too, from that day; nothing is
     written for that, so taken back, they are on the break again. A day worked on doesn't end it, and is
     said as on any day.
+  - With something already marked today, a break begins tomorrow and is on from now: today's own mark doesn't end it, and stays in
+    the ring. That day, something more marked ends it, "I'm back" leaves nothing of it, and everything marked taken back makes
+    today part of it (the first and the last are the only times a mark writes the goal's prefs). From tomorrow it is as any break.
   - It never counts in the revision streak (SESS-2), the widget or the reminders, and they never count in it.
 - **MEM-17.** (Revisely Dev) A memorizing goal is what puts memorizing in the app (Majd, Nov 30 2026: "i thought a goal would be a
   pre req to memorizing"); there is none until it's set, and without one Home is exactly as it was. It is an amount each day (3

@@ -1,4 +1,4 @@
-import { hasGoal, heldOn, memorizingApplies, PAST_MAX, readMemorizing, sinceBack, withBreak, withGoal, withoutBreak, withoutGoal, type MemorizingPrefs } from '../prefs';
+import { beginsTomorrow, hasGoal, heldOn, memorizingApplies, PAST_MAX, readMemorizing, sinceBack, withBreak, withGoal, withoutBreak, withoutGoal, type MemorizingPrefs } from '../prefs';
 import { nextIsoDay } from '../../streak';
 import type { Weekday } from '../goal';
 
@@ -122,23 +122,23 @@ describe('[MEM-18] a break', () => {
   const on: MemorizingPrefs = { goal: HALF, rest: [5], hidden: false, pausedOn: null, past: [] };
   const paused = (prefs: MemorizingPrefs, ...days: string[]) => days.map((d) => heldOn(prefs, d).paused);
   it('holds from the day it’s taken, and the days before it are none of it', () => {
-    const b = withBreak(on, '2026-12-01');
+    const b = withBreak(on, '2026-12-01', false);
     expect(b).toEqual({ ...on, pausedOn: '2026-12-01', past: [{ to: '2026-11-30', rest: [5], paused: false }] });
     expect(paused(b, '2026-11-30', '2026-12-01', '2027-03-01')).toEqual([false, true, true]);
-    expect(withBreak(b, '2026-12-05')).toBe(b);
+    expect(withBreak(b, '2026-12-05', false)).toBe(b);
   });
   it('“I’m back” ends it yesterday; the same day, it never was one', () => {
-    const b = withBreak(on, '2026-12-01');
+    const b = withBreak(on, '2026-12-01', false);
     const back = withoutBreak(b, '2026-12-10');
     expect(back.pausedOn).toBeNull();
     expect(paused(back, '2026-11-30', '2026-12-01', '2026-12-09', '2026-12-10')).toEqual([false, true, true, false]);
     expect(paused(withoutBreak(b, '2026-12-01'), '2026-11-30', '2026-12-01')).toEqual([false, false]);
     expect(withoutBreak(on, '2026-12-10')).toBe(on);
     // A second break, the first kept.
-    expect(paused(withBreak(back, '2026-12-20'), '2026-12-05', '2026-12-15', '2026-12-20')).toEqual([true, false, true]);
+    expect(paused(withBreak(back, '2026-12-20', false), '2026-12-05', '2026-12-15', '2026-12-20')).toEqual([true, false, true]);
   });
   it('the first day marked since ends it from that day, with nothing written; taken back, it goes on', () => {
-    const b = withBreak(on, '2026-12-01');
+    const b = withBreak(on, '2026-12-01', false);
     const back = sinceBack(b, ['2026-11-20', '2026-12-08', '2026-12-04']);
     expect(back.pausedOn).toBeNull();
     expect(paused(back, '2026-11-30', '2026-12-01', '2026-12-03', '2026-12-04', '2026-12-05')).toEqual([false, true, true, false, false]);
@@ -148,7 +148,7 @@ describe('[MEM-18] a break', () => {
     expect(paused(sinceBack(b, ['2026-12-01']), '2026-11-30', '2026-12-01', '2026-12-02')).toEqual([false, false, false]);
   });
   it('days off changed during it, before and after they came back, keep their own days', () => {
-    const before = withGoal(withBreak(on, '2026-12-01'), HALF, [0], '2026-12-05');
+    const before = withGoal(withBreak(on, '2026-12-01', false), HALF, [0], '2026-12-05');
     const a = sinceBack(before, ['2026-12-08']);
     expect(['2026-11-30', '2026-12-03', '2026-12-06', '2026-12-08'].map((d) => heldOn(a, d))).toEqual([
       { to: '2026-11-30', rest: [5], paused: false },
@@ -157,7 +157,7 @@ describe('[MEM-18] a break', () => {
       { rest: [0], paused: false },
     ]);
     // Changed after they came back, by a phone that didn't know it: written as a break, read as none.
-    const after = withGoal(withBreak(on, '2026-12-01'), HALF, [0], '2026-12-12');
+    const after = withGoal(withBreak(on, '2026-12-01', false), HALF, [0], '2026-12-12');
     const c = sinceBack(after, ['2026-12-08']);
     expect(paused(c, '2026-12-07', '2026-12-08', '2026-12-11', '2026-12-12')).toEqual([true, false, false, false]);
     expect(heldOn(c, '2026-12-11').rest).toEqual([5]);
@@ -167,11 +167,37 @@ describe('[MEM-18] a break', () => {
     expect(paused(withoutBreak(bare, '2026-12-10'), '2026-10-01', '2026-11-30', '2026-12-01', '2026-12-09')).toEqual([false, false, true, true]);
     expect(paused(sinceBack(bare, ['2026-12-05']), '2026-10-01', '2026-11-30', '2026-12-01', '2026-12-05')).toEqual([false, false, true, false]);
   });
+  it('taken on a day already marked it begins tomorrow, so the day’s own mark never ends it, and is on from now', () => {
+    const b = withBreak(on, '2026-12-01', true);
+    expect(b).toEqual({ ...on, pausedOn: '2026-12-02' });
+    expect([beginsTomorrow(b, '2026-12-01'), beginsTomorrow(b, '2026-12-02'), beginsTomorrow(on, '2026-12-01')]).toEqual([true, false, false]);
+    expect(sinceBack(b, ['2026-12-01'])).toBe(b);
+    expect(paused(b, '2026-12-01', '2026-12-02', '2027-01-01')).toEqual([false, true, true]);
+    // A mark on a day of it ends it, from that day.
+    expect(paused(sinceBack(b, ['2026-12-01', '2026-12-05']), '2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05')).toEqual([false, true, true, false]);
+    // Back on a day of it.
+    expect(paused(withoutBreak(b, '2026-12-05'), '2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05')).toEqual([false, true, true, false]);
+  });
+  it('“I’m back” the same day: it never was, and nothing of it is left', () => {
+    expect(withoutBreak(withBreak(on, '2026-12-01', true), '2026-12-01')).toEqual(on);
+  });
+  it('the days off changed while it begins tomorrow hold from today, as ever', () => {
+    const changed = withGoal(withBreak(on, '2026-12-01', true), HALF, [0], '2026-12-01');
+    expect(changed).toMatchObject({ pausedOn: '2026-12-02', past: [{ to: '2026-11-30', rest: [5], paused: false }] });
+    expect(heldOn(changed, '2026-12-01')).toEqual({ rest: [0], paused: false });
+    expect(heldOn(changed, '2026-12-02')).toEqual({ rest: [0], paused: true });
+    // And back from it later, the days of it are those.
+    expect(heldOn(withoutBreak(changed, '2026-12-10'), '2026-12-05')).toMatchObject({ rest: [0], paused: true });
+  });
+  it('the day’s marks all taken back, it begins that day (useBreakEnds)', () => {
+    const b = withBreak({ ...withBreak(on, '2026-12-01', true), pausedOn: null }, '2026-12-01', false);
+    expect(b).toEqual(withBreak(on, '2026-12-01', false));
+  });
   it('sixty breaks on, the list is still what the rules take, and in order', () => {
     let p = on;
     for (let m = 0; m < 80; m++) {
       const day = (d: number) => new Date(Date.UTC(2026, m, d)).toISOString().slice(0, 10);
-      p = withoutBreak(withBreak(p, day(3)), day(10));
+      p = withoutBreak(withBreak(p, day(3), false), day(10));
     }
     expect(p.past).toHaveLength(PAST_MAX);
     expect(p.past.every((h, i) => i === 0 || h.to > p.past[i - 1].to)).toBe(true);
