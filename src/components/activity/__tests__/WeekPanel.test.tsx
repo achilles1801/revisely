@@ -73,7 +73,7 @@ const mockPalette = paletteV2(true, 'crimson');
 jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: true }) }));
 
 const TODAY = '2026-11-25'; // A Wednesday.
-type Over = Partial<WeekPanelProps> & { data?: Partial<WeekPanelProps['data']> };
+type Over = Omit<Partial<WeekPanelProps>, 'data'> & { data?: Partial<WeekPanelProps['data']> };
 const onBack = jest.fn();
 const onPick = jest.fn();
 const onOpen = jest.fn();
