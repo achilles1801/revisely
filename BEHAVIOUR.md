@@ -601,7 +601,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   redesign audit: build). A switch is level with its icon, however many lines the row has (on Revo's memory page, with its
   row). Keep daily amount says what it does in one short line. Names stop growing at 1.6 times the usual text, everything else at 1.4. Above 1.35 times, a
   row's value goes under its name, and pills too; a switch stays beside the name, with the explanation under both. On an
-  iPhone SE at the largest text no name is cut or broken inside a word. (Until then a switch sat up to 23 points above
+  iPhone SE at the largest text no name is cut or broken inside a word. Revo's memory switch is such a row. (Until then a switch sat up to 23 points above
   its icon, and at the largest text a row read "Rev / isio / n" beside "20 pa…".)
 - **SET-8.** Mushaf and Recite says who hears a take once, in its footer ("Recordings are checked by software; nobody
   listens."). Spot tests' rows have icons like every other row's, their chosen pill is the accent's, and on an iPhone SE
@@ -718,8 +718,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet and
   Done was a seventh of the screen.)
   A prayer's reminder sheet scrolls above Done, to Silent and the athan's voice. A session's Pages sheet has its count on
-  a line over Mark all revised above 1.35 times the usual text, both stopping at 1.4. (Nov 29 2026: at the largest text
-  Silent lay under Done, and "0 of 10 revised" broke inside a word.)
+  a line over Mark all revised above 1.35 times the usual text, both stopping at 1.4, so its pages always show under them.
+  (Nov 29 2026: at the largest text Silent lay under Done, and on an SE the count stood a letter a line and no page showed.)
 - **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
   amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
   revised. The text there stops growing at

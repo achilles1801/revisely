@@ -127,7 +127,7 @@ export function PagesSheet({
           </Text>
         </Tap>
       </View>
-      <ScrollView ref={list} style={styles.list} contentContainerStyle={styles.listContent} bounces={false}>
+      <ScrollView ref={list} style={styles.list} contentContainerStyle={styles.listContent} bounces={false} testID="session-pages-list">
         {pages.map((page, i) => {
           const here = page === current;
           const checked = done.has(page);

@@ -239,6 +239,21 @@ describe('a session’s Pages sheet (SHEET-3)', () => {
     for (const w of words) expect([w, linesOf(w, phone.width - 32, size, '600')]).toEqual([w, 1]);
   });
 
+  it.each([
+    ['an SE', SE],
+    ['a Pro Max', PRO_MAX],
+  ])('[SHEET-3] on %s at the largest text at least two pages show between its head and Rate and Help', async (_name, phone) => {
+    onPhone(phone, LARGEST);
+    const no = jest.fn();
+    render(
+      <PagesSheet visible onClose={no} pages={pages} done={new Set()} current={591} onJump={no} onToggle={no} onMarkAll={no} onUnmarkAll={no} onRate={no} onHelp={no} />,
+    );
+    await act(async () => {});
+    const room = phone.height * 0.9 - fixedHeight('session-pages-sheet', 'session-pages-list', phone, LARGEST);
+    expect(room).toBeGreaterThan(2 * 56);
+    expect(givesWay('session-pages-list', 'session-pages-sheet')).toEqual([1, 1]);
+  });
+
   it('[SHEET-3] at the usual text they stay on one line, the count first', async () => {
     await open(SE, 1);
     expect(summary().flexDirection).toBe('row');
