@@ -54,7 +54,19 @@ const ON_PLAN = { '2026-01-05': range(1, 5), '2026-01-06': range(6, 10), '2026-0
 
 describe('pushBack', () => {
   it('revised on every slot: nothing late, the plan goes round in 4 days', () => {
-    expect(pushBack(input(ON_PLAN))).toEqual({ cycleDays: 4, unplanned: [], late: [], due: null, next: null, days: 0, missed: false });
+    expect(pushBack(input(ON_PLAN))).toMatchObject({ cycleDays: 4, unplanned: [], late: [], due: null, next: null, days: 0, missed: false });
+  });
+
+  it('says the day each page comes round next: today until it is revised today, and nothing for one the plan doesn’t hold', () => {
+    const before = pushBack(input(ON_PLAN))!.comesRound!;
+    expect([1, 6, 11, 16].map((p) => before.get(p))).toEqual(['2026-01-09', '2026-01-10', '2026-01-11', '2026-01-12']);
+    const done = pushBack(input({ ...ON_PLAN, [TODAY]: range(1, 5) }))!.comesRound!;
+    expect([1, 6].map((p) => done.get(p))).toEqual(['2026-01-13', '2026-01-10']);
+    const some = { ...user, customPlan: { days: [range(1, 10), range(11, 19)], cycleStartDate: '2026-01-01', direction: 'forward' } } as User;
+    const own = pushBack(input(ON_PLAN, { user: some }))!;
+    expect(own.unplanned).toEqual([20]);
+    expect(own.comesRound!.has(20)).toBe(false);
+    expect(own.comesRound!.get(1)).toBe('2026-01-09');
   });
 
   it('two days missed: their pages come round a cycle late, 8 → 12 January', () => {

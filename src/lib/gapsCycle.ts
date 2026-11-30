@@ -47,6 +47,8 @@ export interface PushBack {
   cycleDays: number;
   /** The pages given that the plan doesn't hold (a custom plan's "Not in your plan"): it never goes round them. */
   unplanned?: number[];
+  /** The day the plan brings each page it holds round next; today only until it has been revised today. */
+  comesRound?: ReadonlyMap<number, string>;
   /** Pages whose next slot is after their due day, oldest due first. */
   late: LatePage[];
   /** The latest due day and the latest next day of the late pages; null when none is late. */
@@ -97,10 +99,13 @@ export function pushBack(input: PushBackInput): PushBack | null {
 
   let cycleDays = 0;
   const unplanned: number[] = [];
+  const comesRound = new Map<number, string>();
   const late: { page: number; due: number; next: number }[] = [];
   for (const p of memorized) {
     const at = slots.get(p.pageNumber);
     if (!at) unplanned.push(p.pageNumber);
+    const next = at && (at[0] === 0 && input.lastRevised(p.pageNumber) === today ? at[1] : at[0]);
+    if (next != null) comesRound.set(p.pageNumber, dayFromNumber(t + next));
     if (!at || at.length < 2) continue;
     const spacing = Math.max(at[1] - at[0], at.length > 2 ? at[2] - at[1] : 0);
     cycleDays = Math.max(cycleDays, at[at.length - 1] - at[at.length - 2]);
@@ -116,6 +121,7 @@ export function pushBack(input: PushBackInput): PushBack | null {
   return {
     cycleDays,
     unplanned,
+    comesRound,
     late: late.map((l) => ({ page: l.page, due: dayFromNumber(t + l.due), next: dayFromNumber(t + l.next) })),
     due: due == null ? null : dayFromNumber(t + due),
     next: next == null ? null : dayFromNumber(t + next),

@@ -861,6 +861,63 @@ export function ramadanV2(isDark: boolean, accent: AccentName = DEFAULT_ACCENT):
 }
 
 /**
+ * The sun's colours (Coverage's own page, Revisely Dev; ACT-47; handbook/design.md): a ray's light from the middle outwards, in
+ * the accent, a gradient Majd allowed by picking the drawing (Nov 30 2026, "The sun: Chosen"; the values are its board's,
+ * gaps-nov30-4/BUILD.md). Colour goes by how far out a ray reaches. Not on the board: light's `in` for Crimson, deepened so a
+ * short ray and the slices beside it read on white (the board's note asks for it), and Indigo and Jade in light.
+ */
+export interface SunTokens {
+  /** A ray's light at the rim, half way, three quarters, and at its tip. */
+  in: string;
+  mid: string;
+  hot: string;
+  tip: string;
+  /** The middle's disc and the ring in it; the round in hand on that ring is `hot`. */
+  core: string;
+  rim: string;
+  /** The number's words, on the disc (≥ 4.5:1). */
+  words: string;
+  /** Pages not memorized, pages not revised yet. */
+  rest: string;
+  fresh: string;
+  /** The light round the rays, and a late page's ghost (in `text`), at these opacities. */
+  glow: number;
+  ghost: number;
+  /** Today's bead, and the light round it (`hot`). */
+  bead: string;
+  beadGlow: number;
+}
+
+const SUN_BASE = {
+  light: { words: '#616977', rest: '#CDD1D8', fresh: '#616977', glow: 0.16, ghost: 0.1, beadGlow: 0.25 },
+  dark: { words: '#A0A0A8', rest: '#333338', fresh: '#8A8A93', glow: 0.55, ghost: 0.15, beadGlow: 0.45 },
+} as const;
+
+const SUN_RAYS: Record<
+  AccentName,
+  Record<'light' | 'dark', Pick<SunTokens, 'in' | 'mid' | 'hot' | 'tip' | 'core' | 'rim'>>
+> = {
+  crimson: {
+    light: { in: '#F6A9B7', mid: '#F0687F', hot: '#DC1433', tip: '#6E0A1B', core: '#FFF1F3', rim: '#F8D3D9' },
+    dark: { in: '#45091A', mid: '#D61437', hot: '#FF4F6B', tip: '#FFEDEF', core: '#16080C', rim: '#34121B' },
+  },
+  indigo: {
+    light: { in: '#BFB3F0', mid: '#8F7CE2', hot: '#624BD5', tip: '#1F1170', core: '#F3F0FE', rim: '#DAD3F7' },
+    dark: { in: '#170B4D', mid: '#5238D8', hot: '#8F7CF2', tip: '#EDE9FF', core: '#0D0820', rim: '#241A4A' },
+  },
+  jade: {
+    light: { in: '#8CCBB6', mid: '#3AA183', hot: '#0E6B5A', tip: '#053A30', core: '#EEF8F5', rim: '#CBE9E0' },
+    dark: { in: '#062A21', mid: '#178A6C', hot: '#33C39D', tip: '#DDFBF1', core: '#06140F', rim: '#123A2E' },
+  },
+};
+
+export function sunV2(isDark: boolean, accent: AccentName = DEFAULT_ACCENT): SunTokens {
+  const mode = isDark ? 'dark' : 'light';
+  const rays = SUN_RAYS[ACCENTS.includes(accent) ? accent : DEFAULT_ACCENT][mode];
+  return { ...SUN_BASE[mode], ...rays, bead: isDark ? rays.tip : rays.hot };
+}
+
+/**
  * The badges for pages revised (Settings → Account, ACCOUNT-5; Majd approved the boards on Nov 26 2026, their soft
  * two-colour materials an exception to the no-gradient rule): one material a tier, the same in light and dark. Each is a
  * gradient from `light` (top left) to `deep`, edged in `rim`, with the milestone in `ink`. A badge not won yet is drawn in
