@@ -1,6 +1,6 @@
 import { ReadingSession, ReadingTimerMode } from '../types';
 import { westernDigits } from '../i18n/digits';
-import { t } from '../i18n';
+import { formatNumber, t } from '../i18n';
 
 /** What a timer was started for. Kept on the persisted timer for
  *  compatibility; since there is one floating timer, both behave the same
@@ -235,7 +235,7 @@ export function parsePageRanges(text: string): number[] | null {
   return [...pages].sort((x, y) => x - y);
 }
 
-/** [45,46,47,60] → "45–47, 60". */
+/** [45,46,47,60] → "45–47, 60"; in Arabic «٤٥–٤٧، ٦٠», which parsePageRanges reads back. */
 export function formatPageRanges(pages: number[]): string {
   const sorted = [...new Set(pages)].sort((a, b) => a - b);
   const out: string[] = [];
@@ -243,8 +243,8 @@ export function formatPageRanges(pages: number[]): string {
   while (i < sorted.length) {
     let j = i;
     while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++;
-    out.push(i === j ? `${sorted[i]}` : `${sorted[i]}–${sorted[j]}`);
+    out.push(i === j ? formatNumber(sorted[i]) : `${formatNumber(sorted[i])}–${formatNumber(sorted[j])}`);
     i = j + 1;
   }
-  return out.join(', ');
+  return out.join(t('lib.passages.listSeparator'));
 }

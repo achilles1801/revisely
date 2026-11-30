@@ -623,6 +623,7 @@ export const activity: NonNullable<ArStrings['activity']> = {
     noteSubtitle: 'فكرة، أو خطأ تنتبه له',
   },
   readingPages: {
+    placeholder: 'مثل ٤٥–٥٢، ٦٠',
     hintInvalid: 'استخدم أرقام الصفحات من ١ إلى ٦٠٤، مثل ٤٥–٥٢، ٦٠',
     hintEmpty: 'أرقام صفحات أو نطاقات، تفصل بينها فواصل',
     openedInReader: 'فُتحت في المصحف: {{pages}}',

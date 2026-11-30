@@ -17,7 +17,8 @@ import { Text } from 'react-native';
  * tall (a section's own control, e.g. Insights' 7 days | 30 days). `stretch`: ink pills share the row equally.
  * `tone="accent"` (Settings' choices): drawn as ink's, the chosen pill in the accent, as Theme's and the switches are.
  * `wraps`: at large text each pill is as wide as its label and the row takes the lines it needs, so no label is cut ("Cus…",
- * TEXT-1).
+ * TEXT-1). With `stretch`, at every size: the pills share what their labels leave of the row (Consistency's "Full cy…", and
+ * «الدورات ال…», which equal pills cut on a phone at the usual text).
  */
 export function PillTabs<T extends string>({
   options,
@@ -45,11 +46,12 @@ export function PillTabs<T extends string>({
 }) {
   const haptics = useHaptics();
   const { palette } = useTheme();
-  const wrapped = useLargeText() && wraps;
+  const large = useLargeText();
+  const wrapped = wraps && (large || stretch);
   if (tone === 'ink' || tone === 'accent') {
     const chosen = tone === 'ink' ? { fill: palette.text, label: palette.bg } : { fill: palette.primary, label: palette.onPrimary };
     return (
-      <View style={[styles.row, hug && styles.hug]} accessibilityRole="tablist" testID={testID}>
+      <View style={[styles.row, hug && styles.hug, wrapped && styles.wrap]} accessibilityRole="tablist" testID={testID}>
         {options.map((o) => {
           const selected = o.value === value;
           return (
@@ -67,7 +69,7 @@ export function PillTabs<T extends string>({
               style={[
                 styles.ink,
                 compact && styles.compact,
-                stretch && styles.pill,
+                stretch && (wrapped ? styles.own : styles.pill),
                 selected ? { backgroundColor: chosen.fill } : { borderWidth: 1, borderColor: palette.outline },
               ]}
               testID={`pill-${o.value}`}

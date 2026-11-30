@@ -80,6 +80,7 @@ export function ConsistencyPage({ data }: { data: InsightsData }) {
         <PillTabs
           tone="ink"
           stretch
+          wraps
           options={[
             { value: 'revising', label: t('activity.consistency.revising') },
             { value: 'cycles', label: t('activity.consistency.cycles') },

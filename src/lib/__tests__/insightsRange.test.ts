@@ -124,7 +124,7 @@ describe('Insights’ range', () => {
     expect(missedPattern(activeExcept(90, friSat), TODAY, 30)).toBe('Every missed day was a Friday or a Saturday');
     // Mostly Sundays.
     const suns = ['2026-11-01', '2026-10-25', '2026-10-18', '2026-10-28'];
-    expect(missedPattern(activeExcept(90, suns), TODAY, 30)).toBe('Most missed days were Sundays (3 of 4)');
+    expect(missedPattern(activeExcept(90, suns), TODAY, 30)).toBe('Most missed days were Sundays (3\u00a0of\u00a04)');
     // Too few, or no pattern.
     expect(missedPattern(activeExcept(90, sats.slice(0, 2)), TODAY, 30)).toBeNull();
     expect(missedPattern(activeExcept(90, ['2026-11-01', '2026-10-27', '2026-10-22', '2026-10-15']), TODAY, 30)).toBeNull();

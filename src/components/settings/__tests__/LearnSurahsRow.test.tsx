@@ -113,7 +113,7 @@ describe('[BEGIN-11] [SET-6] Learn new surahs is one of Settings’ rows, whole 
     expect(onChange).toHaveBeenCalledWith(false);
     rerender(row({ on: false, done: true, enough: true, onChange }));
     expect(screen.getByTestId('learn-surahs-line').props.children).toBe(
-      'You’ve learned every surah on the path. Turned on, Home also shows how long today takes and the meaning of today’s ayah.',
+      'You’ve learned every surah on the path. Turned on, Home also shows how long today takes, and the meaning of today’s ayah when it’s on this phone.',
     );
     expect(screen.getByTestId('learn-surahs-switch').props.value).toBe(false);
   });

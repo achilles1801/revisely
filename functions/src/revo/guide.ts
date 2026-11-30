@@ -391,8 +391,8 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: ['PATH-1', 'BEGIN-1', 'BEGIN-2', 'BEGIN-3', 'BEGIN-4', 'BEGIN-5', 'BEGIN-6', 'BEGIN-7', 'BEGIN-8', 'BEGIN-9', 'BEGIN-10', 'BEGIN-11'],
     routes: ['Dashboard', 'YourSurahs', 'LearnSurah', 'Settings'],
     text: lines(
-      '- Setup’s “None yet, or a few surahs”: tick Al-Fatihah, An-Nas to Al-Fil (or “I don’t know any yet”); "Choose from all 114" is the usual surah/juz picker. Home: “Start with …” Al-Fatihah, then the ring with how long and “Learn next”; “Mark them” or “Add it” opens “Your surahs”. Their Home ayah has its English.',
-      '- “Learn”: an ayah at a time with its meaning: “Listen” (3× slowly), “Repeat”, “Without looking”; “I can recite it” memorizes it. Learning isn’t revising (no streak).',
+      '- Setup’s “None yet, or a few surahs”: tick Al-Fatihah, An-Nas to Al-Fil (or “I don’t know any yet”); "Choose from all 114" is the usual picker. Home: “Start with …” Al-Fatihah, then the ring with how long and “Learn next”; “Mark them” or “Add it” opens “Your surahs”. Home’s ayah has English once on the phone.',
+      '- “Learn”: a surah, tap an ayah; at the foot its player (“Listen” 3× slowly, “Repeat”, “Without looking”); “I can recite it” memorizes it. Not revising (no streak).',
       '- With all 38 memorized, or as much outside them (24 pages), Home turns usual for good, even if some is unmarked (no “Learn next”, times or meanings). Settings → Revision → “Learn new surahs” (only theirs) turns it off or back on (kept, once Home had turned); nothing else changes.',
     ),
   },

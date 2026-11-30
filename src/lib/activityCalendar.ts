@@ -2,8 +2,8 @@
 // Week | Month toggle. The screen's label is one constant until Majd confirms the name.
 
 import { shiftDay } from './journal';
-import { weekOf, weekStart } from './activityHeatmap';
-import { formatDate, t } from '../i18n';
+import { weekOf, weekSpan, weekStart } from './activityHeatmap';
+import { t } from '../i18n';
 
 /** The name of the calendar screen (Majd chose "Overview"). */
 export const calendarScreenLabel = () => t('lib.activity.overview');
@@ -25,18 +25,11 @@ export function shiftWeek(start: string, delta: number): string {
   return shiftDay(start, 7 * delta);
 }
 
-/** "Nov 1 – 7" or "Oct 26 – Nov 1" for a week. */
+/** "Nov 1 – 7" or "Oct 26 – Nov 1" for a week; «١ – ٧ نوفمبر» in Arabic. */
 export function weekTitle(start: string): string {
   const days = weekDays(start);
-  const fmt = (d: string, opts: Intl.DateTimeFormatOptions) => {
-    const [y, m, day] = d.split('-').map(Number);
-    return formatDate(new Date(y, m - 1, day), opts);
-  };
-  const first = fmt(days[0], { month: 'short', day: 'numeric' });
-  const last = days[6].slice(5, 7) === days[0].slice(5, 7)
-    ? fmt(days[6], { day: 'numeric' })
-    : fmt(days[6], { month: 'short', day: 'numeric' });
-  return `${first} – ${last}`;
+  const date = (d: string) => new Date(`${d}T00:00:00`);
+  return weekSpan(date(days[0]), date(days[6]));
 }
 
 export { weekStart };

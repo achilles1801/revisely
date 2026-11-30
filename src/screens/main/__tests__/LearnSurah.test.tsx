@@ -1,10 +1,13 @@
 // Learn's player (BEHAVIOUR.md BEGIN-7): Listen plays the ayah three times at 0.75× in Al-Husary's Mu'allim recitation,
 // Repeat adds a pause as long as it after each, another ayah or step stops what was playing, and leaving gives the
-// player back as it was (the reader's Audio Options and reciter). And its words stay whole on an SE at the largest text:
-// the steps wrap rather than clip, Learn next's name wraps beside its button (BEGIN-6).
+// player back as it was (the reader's Audio Options and reciter). The whole surah is in order, every ayah numbered, and the
+// player is at the foot with "I can recite it", on an SE in the button's own row. And its words stay whole on an SE at the
+// largest text: the steps wrap rather than clip, Learn next's name wraps beside its button (BEGIN-6).
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Dimensions, ScrollView, StyleSheet, Text } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { textWidth } from '../../../../jest/textWidth';
+import { arabicLines } from '../../../../jest/arabicLines';
 import { paletteV2 } from '../../../theme/v2';
 import { setQuranWordsForTests } from '../../../lib/recite/quranWords';
 import { wordsData } from '../../../lib/recite/__fixtures__/quranWords';
@@ -25,8 +28,11 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'l', Medium: 'm', Heavy: 'h' },
   NotificationFeedbackType: { Success: 's', Warning: 'w' },
 }));
+// The meanings on the phone, by ayah: none, unless a test puts some here.
+let mockVerses: Record<number, { text: string; footnotes: string; version: string }> = {};
 jest.mock('../../../lib/saheeh', () => ({
-  peekSaheehVerse: () => null,
+  ...jest.requireActual('../../../lib/saheeh'),
+  peekSaheehVerse: (_sura: number, ayah: number) => mockVerses[ayah] ?? null,
   getSaheehVerse: () => Promise.reject(new Error('offline')),
 }));
 jest.mock('../../../lib/nowPlaying', () => ({ setPresenting: jest.fn() }));
@@ -94,6 +100,22 @@ jest.mock('../../../context/AppContext', () => ({
 
 import LearnSurahScreen from '../LearnSurahScreen';
 
+// useWindowDimensions reads Dimensions.get (Jest's own is 750 pt wide at text ×2).
+let dims: jest.SpyInstance | null = null;
+function at(width: number, height: number, fontScale = 1) {
+  dims?.mockRestore();
+  dims = jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 3, fontScale });
+}
+/** Majd's phone, and the SE the E2E boards use; AX5, Dynamic Type's largest. */
+const PRO_MAX = [440, 956] as const;
+const SE = [375, 667] as const;
+const AX5 = 3.1;
+beforeEach(() => at(...PRO_MAX));
+afterEach(() => {
+  dims?.mockRestore();
+  dims = null;
+});
+
 beforeAll(() => setQuranWordsForTests(wordsData()));
 afterAll(() => setQuranWordsForTests(null));
 beforeEach(() => {
@@ -156,6 +178,219 @@ describe('[BEGIN-7] Learn’s player', () => {
     expect(screen.queryByTestId('learn-play')).toBeNull();
     fireEvent.press(screen.getByTestId('learn-show'));
     expect(screen.getByTestId('learn-arabic')).toBeTruthy();
+  });
+});
+
+describe('[BEGIN-7] the whole surah, in order and numbered', () => {
+  /** The ayahs as they stand, top to bottom: "2" the chosen one, "1" another. */
+  const order = () =>
+    screen
+      .getAllByTestId(/^learn-ayah(-\d+)?$/)
+      .map((el) => (el.props.testID === 'learn-ayah' ? 'chosen' : el.props.testID.replace('learn-ayah-', '')));
+  const words = (el: { findAllByType?: unknown; props: any } | any): string =>
+    el.children.map((c: any) => (typeof c === 'string' ? c : words(c))).join('');
+
+  it('an ayah chosen stays in its place among the others', async () => {
+    await open();
+    expect(order()).toEqual(['chosen', '2', '3']);
+    fireEvent.press(screen.getByTestId('learn-next-ayah'));
+    expect(order()).toEqual(['1', 'chosen', '3']);
+    fireEvent.press(screen.getByTestId('learn-ayah-3'));
+    expect(order()).toEqual(['1', '2', 'chosen']);
+  });
+
+  it('every ayah has its number, the hidden ones too', async () => {
+    await open();
+    expect(words(screen.getByTestId('learn-arabic'))).toMatch(/^إِنَّ.*\u00a0\ufd3f١\ufd3e$/);
+    expect(words(screen.getByTestId('learn-ayah-2'))).toContain('\ufd3f٢\ufd3e');
+    expect(words(screen.getByTestId('learn-ayah-3'))).toContain('\ufd3f٣\ufd3e');
+    fireEvent.press(screen.getByTestId('learn-step-recall'));
+    // Alone, between right-to-left marks: with no word beside it, it would take the app's direction and face outwards.
+    expect(words(screen.getByTestId('learn-ayah-2'))).toBe('\u200f\ufd3f٢\ufd3e\u200f');
+    expect(words(screen.getByTestId('learn-ayah'))).toContain('\u200f\ufd3f١\ufd3e\u200f');
+    expect(words(screen.getByTestId('learn-surah'))).not.toMatch(/ٱلْكَوْثَرَ|وَٱنْحَرْ|ٱلْأَبْتَرُ/);
+  });
+
+  it('its words and numbers clip no haraka', async () => {
+    await open();
+    const lines = arabicLines(screen.getByTestId('learn-surah') as never);
+    expect(lines.length).toBeGreaterThan(2);
+    expect(lines.filter((l) => l.clip)).toEqual([]);
+  });
+
+  it('choosing another brings it to the top, until they scroll themselves; the first, the page’s top', async () => {
+    await open();
+    const scrollTo = jest.spyOn(ScrollView.prototype as any, 'scrollTo').mockImplementation(() => undefined);
+    const laidOut = (y: number, height = 120) => ({ nativeEvent: { layout: { x: 0, y, width: 440, height } } });
+    fireEvent(screen.getByTestId('learn-ayah-2'), 'layout', laidOut(300));
+    expect(scrollTo).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('learn-next-ayah'));
+    fireEvent(screen.getByTestId('learn-ayah'), 'layout', laidOut(280));
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 280, animated: true });
+    // Its meaning arriving moves it: still followed.
+    fireEvent(screen.getByTestId('learn-ayah'), 'layout', laidOut(310));
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 310, animated: true });
+    scrollTo.mockClear();
+    fireEvent(screen.getByTestId('learn-surah'), 'scrollBeginDrag', {});
+    fireEvent(screen.getByTestId('learn-ayah'), 'layout', laidOut(330));
+    expect(scrollTo).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('learn-previous'));
+    fireEvent(screen.getByTestId('learn-ayah'), 'layout', laidOut(90));
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: true });
+    // Another step makes what is above it taller or shorter: brought back too.
+    fireEvent.press(screen.getByTestId('learn-next-ayah'));
+    fireEvent(screen.getByTestId('learn-surah'), 'scrollBeginDrag', {});
+    scrollTo.mockClear();
+    fireEvent.press(screen.getByTestId('learn-step-recall'));
+    fireEvent(screen.getByTestId('learn-ayah'), 'layout', laidOut(64));
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 64, animated: true });
+    scrollTo.mockRestore();
+  });
+});
+
+describe('[BEGIN-7] [TRANS-2] QuranEnc’s credit is once, after the last ayah', () => {
+  const verse = (n: number) => ({ text: `Meaning ${n}`, footnotes: '', version: '1.1.2' });
+  /** The surah's ayahs and the credit as they stand, top to bottom. */
+  const down = () => within(screen.getByTestId('learn-surah')).getAllByTestId(/^(learn-ayah(-\d+)?|learn-credit)$/).map((el) => el.props.testID as string);
+  beforeEach(() => {
+    mockVerses = { 1: verse(1), 2: verse(2), 3: verse(3) };
+  });
+  afterEach(() => {
+    mockVerses = {};
+  });
+
+  it('below the last ayah, whichever is chosen, and never under the ayah itself', async () => {
+    await open();
+    for (const n of [1, 2, 3]) {
+      expect([n, screen.getAllByTestId('learn-credit').length]).toEqual([n, 1]);
+      expect(down()[down().length - 1]).toBe('learn-credit');
+      expect(within(screen.getByTestId('learn-ayah')).queryByTestId('learn-credit')).toBeNull();
+      expect(screen.getByTestId('learn-credit').props.children[0]).toBe('Saheeh International, issued by Noor International Center · v1.1.2');
+      if (n < 3) fireEvent.press(screen.getByTestId('learn-next-ayah'));
+    }
+  });
+
+  it('only with a meaning on screen: not when every meaning is hidden (Without looking), and again when one is shown', async () => {
+    await open();
+    fireEvent.press(screen.getByTestId('learn-step-recall'));
+    expect(screen.queryByTestId('learn-credit')).toBeNull();
+    fireEvent.press(screen.getByTestId('learn-show'));
+    expect(screen.getAllByTestId('learn-credit')).toHaveLength(1);
+    fireEvent.press(screen.getByTestId('learn-step-listen'));
+    expect(screen.getAllByTestId('learn-credit')).toHaveLength(1);
+  });
+
+  it('not with no meaning on the phone', async () => {
+    mockVerses = {};
+    await open();
+    expect(screen.queryByTestId('learn-credit')).toBeNull();
+  });
+
+  it('one meaning on the phone is enough for it, and the others’ ayahs have none of their own', async () => {
+    mockVerses = { 3: verse(3) };
+    await open();
+    expect(screen.getAllByTestId('learn-credit')).toHaveLength(1);
+  });
+});
+
+describe('[BEGIN-7] the player is at the foot with “I can recite it”, never inside the surah', () => {
+  const CASES: [string, readonly [number, number], number][] = [
+    ['a Pro Max', PRO_MAX, 1],
+    ['a Pro Max at the largest text', PRO_MAX, AX5],
+    ['an SE', SE, 1],
+    ['an SE at the largest text', SE, AX5],
+    ['a small Android', [320, 640], 1],
+  ];
+  it.each(CASES)('%s', async (_name, size, scale) => {
+    at(...size, scale);
+    await open();
+    for (const step of ['listen', 'repeat', 'recall']) {
+      fireEvent.press(screen.getByTestId(`learn-step-${step}`));
+      const foot = within(screen.getByTestId('learn-foot'));
+      const inside = within(screen.getByTestId('learn-surah'));
+      for (const id of ['learn-previous', 'learn-next-ayah', 'learn-recite', ...(step === 'recall' ? [] : ['learn-play'])]) {
+        expect([step, id, foot.queryByTestId(id) != null, inside.queryByTestId(id) != null]).toEqual([step, id, true, false]);
+      }
+    }
+  });
+
+  const foot = () => StyleSheet.flatten(screen.getByTestId('learn-foot').props.style);
+
+  it('with room, the reciter’s line is between the player and the button', async () => {
+    await open();
+    expect(foot().flexDirection).not.toBe('row');
+    expect(within(screen.getByTestId('learn-foot')).getByTestId('learn-voice').props.children).toBe('Al-Husary · Mu\'allim, slowly, three times each');
+  });
+
+  it.each(CASES.filter(([, size, scale]) => size !== PRO_MAX || scale > 1))('%s: the foot is the player and the button, the reciter’s line ends the surah', async (_name, size, scale) => {
+    at(...size, scale);
+    await open();
+    // One row, the button going under the player by itself when its words don't fit beside.
+    expect(foot()).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    expect(within(screen.getByTestId('learn-foot')).queryByTestId('learn-voice')).toBeNull();
+    expect(within(screen.getByTestId('learn-surah')).getByTestId('learn-voice')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('learn-recite').props.style)).toMatchObject({ flexGrow: 1, flexShrink: 0 });
+  });
+
+  it('on an SE the one row fits, and is no taller than the button was by itself', async () => {
+    at(...SE);
+    await open();
+    const row = StyleSheet.flatten(screen.getByTestId('learn-player').props.style);
+    const play = StyleSheet.flatten(screen.getByTestId('learn-play').props.style);
+    const button = StyleSheet.flatten(screen.getByTestId('learn-recite').props.style);
+    const player = 2 * 28 + play.width + 2 * row.gap;
+    const words = textWidth('I can recite it', 'title@17') * (15 / 17) + 2 * button.paddingHorizontal;
+    expect(player + foot().columnGap + words).toBeLessThanOrEqual(375 - 2 * foot().paddingHorizontal);
+    expect(Math.max(play.height, button.minHeight)).toBe(48);
+    // As it was: the button's 48 between 10 above and 16 below.
+    expect([foot().paddingTop, foot().paddingBottom]).toEqual([10, 16]);
+  });
+
+  it('the steps stay at the top, over the surah and never in it, at every text size', async () => {
+    // Never a sticky header: on Android it stayed where it had been scrolled to once the surah was shorter, over the ayahs.
+    for (const [, size, scale] of CASES) {
+      at(...size, scale);
+      await open();
+      expect([screen.queryByTestId('learn-steps') != null, within(screen.getByTestId('learn-surah')).queryByTestId('learn-steps') != null]).toEqual([true, false]);
+      expect(screen.getByTestId('learn-surah').props.stickyHeaderIndices).toBeUndefined();
+      screen.unmount();
+    }
+  });
+
+  it('a line under the steps once the surah is scrolled under them, none at rest, and nothing moves for it', async () => {
+    for (const [, size, scale] of CASES) {
+      at(...size, scale);
+      await open();
+      const bar = () => StyleSheet.flatten(screen.getByTestId('learn-steps-bar').props.style);
+      const scrolledTo = (y: number) => fireEvent.scroll(screen.getByTestId('learn-surah'), { nativeEvent: { contentOffset: { x: 0, y } } });
+      const rest = bar();
+      expect([rest.borderBottomWidth, rest.borderBottomColor]).toEqual([StyleSheet.hairlineWidth, 'transparent']);
+      // Pulled down, or only the space above the hint under them: still none.
+      for (const y of [-40, 0, 4]) {
+        scrolledTo(y);
+        expect(bar().borderBottomColor).toBe('transparent');
+      }
+      scrolledTo(120);
+      expect(bar()).toEqual({ ...rest, borderBottomColor: mockPalette.separator });
+      scrolledTo(0);
+      expect(bar()).toEqual(rest);
+      screen.unmount();
+    }
+  });
+
+  it('at the largest text the steps are one line on an SE, their words whole', async () => {
+    at(...SE, AX5);
+    await open();
+    const chips = StyleSheet.flatten(screen.getByTestId('learn-steps').props.style);
+    const steps = ['listen', 'repeat', 'recall'] as const;
+    let total = 2 * chips.gap;
+    for (const step of steps) {
+      const chip = screen.getByTestId(`learn-step-${step}`);
+      const word = within(chip).UNSAFE_getByType(Text);
+      expect(word.props.numberOfLines).toBeUndefined();
+      total += textWidth(word.props.children, 'title@17', word.props.maxFontSizeMultiplier) * (15 / 17) + 2 * StyleSheet.flatten(chip.props.style).paddingHorizontal;
+    }
+    expect(total).toBeLessThanOrEqual(375 - 2 * 16);
   });
 });
 
