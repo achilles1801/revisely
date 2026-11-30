@@ -1228,8 +1228,8 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   they are taken out, as Not clear is (RECITE-3); a mark without `corrected` is as before. Outside Revisely Dev (the store
   app and its testers) `corrected` is dropped wherever it comes in, from a checker or a kept take, so marks, colours, counts,
   what is remembered and what is kept are as if it weren't there; Help and the guide Revo has there don't mention it.
-- **RECITE-37.** (Revisely Dev, on iPhone; Android keeps the card with two rows for now) A mark's card shows the line its
-  word is on from the page itself, enlarged (Majd, Nov 29 2026: "the words r so compressed i can't even tell what the mistake is"; board B of the mocks, "Your page's own word,
+- **RECITE-37.** (Revisely Dev) A mark's card shows the line its word is on from the page itself, enlarged (Majd, Nov 29
+  2026: "the words r so compressed i can't even tell what the mistake is"; board B of the mocks, "Your page's own word,
   enlarged: Chosen"): the print they memorized from, the word's wash behind its ink as on the page, the line's ends fading
   out, and no ink of the lines above or below. Under it, two boxes: "Heard", on the mark's colour, and "Should be", on grey.
   - A wrong haraka, letter or shadda: the one letter it is on with its own signs, as heard and as it should be, in the
