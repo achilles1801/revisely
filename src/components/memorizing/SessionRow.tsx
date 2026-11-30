@@ -6,6 +6,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { formatTime, t } from '../../i18n';
 import { formatMinutesLong } from '../../lib/activityFormat';
 import { minutesOf, type MemorizingSession } from '../../lib/memorizing/session';
+import { NBSP } from '../../lib/passages';
 import { resolveVoice, shortVoiceLabel } from '../../lib/recitation';
 import { typeV2 } from '../../theme/v2';
 import { ItemLine } from '../activity/DayBlockFrame';
@@ -22,7 +23,7 @@ export function sessionTime(s: MemorizingSession): string {
 export function sessionDid(s: MemorizingSession, has: { recordings: number; takes: number }): string {
   return [
     s.listened
-      ? t('activity.memorizing.session.listened', { reciter: shortVoiceLabel(resolveVoice(s.listened.reciter)), time: formatMinutesLong(Math.max(1, Math.round(s.listened.secs / 60))) })
+      ? t('activity.memorizing.session.listened', { reciter: shortVoiceLabel(resolveVoice(s.listened.reciter)), time: formatMinutesLong(Math.max(1, Math.round(s.listened.secs / 60))).split(' ').join(NBSP) })
       : null,
     has.recordings > 0 ? t('activity.memorizing.session.recordings', { count: has.recordings }) : null,
     has.takes > 0 ? t('activity.day.takes', { count: has.takes }) : null,

@@ -4,7 +4,7 @@
 import { formatPercentage, formatNumber, t } from '../../i18n';
 import { pageOfAyah, ayahsOnPage, suraOf, type AyahKey } from '../ayahKeys';
 import { ayahsOfItem, memorizedItemAyahs, memorizedItemShare, shareTenths, type MemorizationItemLike } from '../memorizedAyahs';
-import { describeAyahs, firstWordsOfPage, spokenText } from '../passages';
+import { describeAyahs, firstWordsOfPage, spokenText, NBSP } from '../passages';
 import { amountMid, amountWords, type MemorizingGoal, type Weekday } from './goal';
 import { heldOn, type MemorizingPrefs } from './prefs';
 import { minutesWithSessions, type MemorizingSession } from './session';
@@ -120,7 +120,8 @@ export function memorizingToday(input: {
                 ? t('home.memorizing.part', { percent: formatPercentage(Math.max(1, Math.min(99, Math.round((done / goal.n) * 100)))) })
                 : t(`home.memorizing.${goal.kind}Of`, { count: goal.n, done: formatNumber(done), n: formatNumber(goal.n) });
   const fraction = reached ? 1 : Math.max(0.02, done / goal.n);
-  const inARow = back ? null : streakWords(streak, onBreak);
+  // Kept whole: at large text a line breaks before it, never inside it (a number apart from its days).
+  const inARow = back ? null : streakWords(streak, onBreak)?.split(' ').join(NBSP);
   const status = inARow ? t('home.memorizing.withStreak', { said, streak: inARow }) : said;
   const button = onBreak ? t('home.memorizing.imBack') : back ? t('home.memorizing.pickUp') : t('home.memorizing.memorize');
   return {
