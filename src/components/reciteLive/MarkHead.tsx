@@ -3,13 +3,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { typeV2 } from '../../theme/v2';
 import type { Mark } from '../../lib/reciteLive/contract';
-import { markPlace, markTitle } from '../../lib/reciteLive/describe';
+import { markPlace } from '../../lib/reciteLive/describe';
 import { markFill, shownGroup } from './markColours';
 import { SmallPill } from './MarkParts';
 import { t } from '../../i18n';
 
 /** A mark's head on its card: what it is, where (`place`), and Not a mistake. */
-export function MarkHead({ mark, place = true, onDismiss }: { mark: Mark; place?: boolean; onDismiss: (id: string) => void }) {
+export function MarkHead({ mark, title, place = true, onDismiss }: { mark: Mark; title: string; place?: boolean; onDismiss: (id: string) => void }) {
   const { palette } = useTheme();
   return (
     <View style={styles.head}>
@@ -17,7 +17,7 @@ export function MarkHead({ mark, place = true, onDismiss }: { mark: Mark; place?
         <View style={styles.titleRow}>
           <View style={[styles.swatch, { backgroundColor: markFill(palette, mark) }]} testID={`mark-card-swatch-${shownGroup(mark)}`} />
           <Text style={[typeV2.name, styles.title, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
-            {markTitle(mark)}
+            {title}
           </Text>
         </View>
         {place ? (

@@ -1,5 +1,6 @@
 // [RECITE-37] What a mark's card says under the page's line: every kind of mark, with and without what was heard.
-import { cardBody, spokenSide, type CardBody } from '../markSides';
+import { cardBody, cardTitle, spokenSide, type CardBody } from '../markSides';
+import { markTitle } from '../describe';
 import { placeMark } from '../markPlace';
 import { setCorrectedMarksForTests } from '../../release/correctedMarks';
 import { drawnArabic } from '../../recite/drawn';
@@ -45,6 +46,23 @@ describe('[RECITE-37] a wrong haraka, letter or shadda', () => {
     const gold = wordOf(18, 31, text(0x630, 0x64e, 0x647, 0x64e));
     const dropped = said(cardBody(words, mark({ kind: 'letter', w: gold, ayah: [18, 31], heard: text(0x630, 0x64e, 0x647, 0x628, 0x650, 0x646), heardExact: false })));
     expect(dropped).toMatchObject({ heard: ['Heard', 'No fatha', '647 652'], should: ['Should be', 'Fatha', '647 64e'] });
+  });
+
+  it('a vowel heard as dropped is titled a wrong haraka, on the card alone; nothing else is', () => {
+    const gold = wordOf(18, 31, text(0x630, 0x64e, 0x647, 0x64e));
+    const dropped = mark({ kind: 'letter', w: gold, ayah: [18, 31], heard: text(0x630, 0x64e, 0x647, 0x628, 0x650, 0x646), heardExact: false });
+    expect(cardTitle(words, dropped)).toBe('Wrong haraka');
+    expect(markTitle(dropped)).toBe('Wrong letter');
+    expect(dropped.kind).toBe('letter');
+    expect(cardTitle(words, { ...dropped, slip: { expected: text(0x64e), heard: '' } })).toBe('Wrong haraka');
+    // Not found, a letter said as another, Not clear and Corrected keep theirs.
+    expect(cardTitle(words, mark({ kind: 'letter' }))).toBe('Wrong letter');
+    expect(cardTitle(words, mark({ kind: 'letter', heard: text(0x643, 0x64e, 0x630, 0x627), heardExact: false }))).toBe('Wrong letter');
+    expect(cardTitle(words, mark({ kind: 'letter', slip: { expected: text(0x636), heard: text(0x638) }, heard: HEARD, heardExact: false }))).toBe('Wrong letter');
+    expect(cardTitle(words, { ...dropped, sure: 'likely' })).toBe('Not clear');
+    expect(cardTitle(words, mark({}))).toBe('Wrong haraka');
+    setCorrectedMarksForTests(true);
+    expect(cardTitle(words, { ...dropped, corrected: true })).toBe('Corrected');
   });
 
   it('a wrong letter has no name, only the letter', () => {
