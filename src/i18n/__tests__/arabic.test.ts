@@ -7,6 +7,8 @@ import type { PluralForm } from '../ar/types';
 import { localDigits, localNumber } from '../digits';
 import { en } from '../en';
 import { formatDate, formatNumber, formatTime, dayMonth, i18n, t } from '..';
+import type { Mark } from '../../lib/reciteLive/contract';
+import { tajweedLines } from '../../lib/reciteLive/describe';
 import {
   languagePickerOffered,
   offeredLanguages,
@@ -144,6 +146,22 @@ describe('Arabic on screen', () => {
       expect(dayMonth(day)).toContain('٢١');
       expect(formatDate(day, { month: 'long' })).toBe('نوفمبر');
       expect(formatTime(day)).not.toMatch(/[0-9]/);
+    });
+
+    it('a day in a date has its whole name: an iPhone’s short one leaves the article out («ثلاثاء»)', () => {
+      const asked = jest.spyOn(Date.prototype, 'toLocaleDateString');
+      expect(dayMonth(new Date(2026, 9, 6), { month: 'short', weekday: 'short' })).toMatch(/^الثلاثاء/);
+      expect(asked.mock.calls.map((c) => c[1]?.weekday)).toEqual(['long']);
+      asked.mockRestore();
+    });
+
+    it('«نحو حركتين», and «حركتان» where nothing comes before it', () => {
+      const madd = (got: number, expected: number) =>
+        ({ id: 'm', w: 10, kind: 'tajweed', tier: 'tajweed', confidence: 'certain', rule: 'madd_munfasil', got, expected }) as unknown as Mark;
+      expect(tajweedLines(madd(2, 4))).toEqual({ main: 'مددتها نحو حركتين', sub: 'إعدادك: ٤ حركات' });
+      expect(tajweedLines(madd(4, 2))).toEqual({ main: 'مددتها نحو ٤ حركات', sub: 'إعدادك: حركتان' });
+      expect(i18n.t('reciteLive.describe.countsAbout', { count: 1 })).toBe('حركة واحدة');
+      expect(i18n.t('reciteCheck.aboutSetTo', { name: 'المد', counts: i18n.t('reciteCheck.counts', { count: 2 }), expected: 4 })).toBe('المد · نحو حركتين، والمضبوط ٤');
     });
   });
 });

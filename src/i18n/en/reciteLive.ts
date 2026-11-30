@@ -295,6 +295,9 @@ export const reciteLive = {
     heardFor: '{{heard}} heard for {{expected}}',
     counts_one: '{{count}} count',
     counts_other: '{{count}} counts',
+    /** After "about": the same in English, another case in Arabic («نحو حركتين»). */
+    countsAbout_one: '{{count}} count',
+    countsAbout_other: '{{count}} counts',
     heldAbout: 'Held about {{counts}}',
     notLengthSet: 'Not the length set',
     yourSetting: 'Your setting: {{counts}}',

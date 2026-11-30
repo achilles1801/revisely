@@ -117,7 +117,8 @@ export function dayMonth(
   return formatDate(date, {
     day: 'numeric',
     month,
-    ...(opts.weekday ? { weekday: opts.weekday } : {}),
+    // Arabic has no shorter day to put in a date: an iPhone gives «ثلاثاء» where a date says «الثلاثاء» (as Android does).
+    ...(opts.weekday ? { weekday: currentLanguage() === 'ar' ? 'long' : opts.weekday } : {}),
     ...(opts.year ? { year: 'numeric' } : {}),
   });
 }
