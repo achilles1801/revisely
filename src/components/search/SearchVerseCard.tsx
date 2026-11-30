@@ -18,7 +18,7 @@ import { openWebPage } from '../../lib/openWebPage';
 import { between, t } from '../../i18n';
 import { drawnArabic } from '../../lib/recite/drawn';
 import { markedWord } from '../../lib/recite/markedWord';
-import { ayahRoom } from '../home/feed/AyahArabic';
+import { ayahRoom, heldMarks } from '../home/feed/AyahArabic';
 
 /** A match runs over at most this many ayat in its card (as the reader highlights). */
 const MAX_CARD_AYAHS = 12;
@@ -124,7 +124,7 @@ export function SearchVerseCard({
   const ayahs = useMemo(() => hitAyahs(hit), [hit]);
   // Each ayah's words as they are drawn, with their pause marks (WORD-4), and as they are said: a mark is for the eye.
   const lines = useMemo(
-    () => ayahs.map((key) => ({ key, words: ayahWords(words, key).map((w) => ({ w, text: drawnArabic(markedWord(words, w)) })) })),
+    () => ayahs.map((key) => ({ key, words: ayahWords(words, key).map((w) => ({ w, text: drawnArabic(heldMarks(markedWord(words, w))) })) })),
     [ayahs, words],
   );
   const spoken = useMemo(

@@ -33,9 +33,11 @@ export function pauseMarkRoom(size: number, scale: number, max?: number): number
 
 /**
  * Each pause mark held to its word: some texts have an ordinary space before it (the verse sheet's edition), and where a line
- * ended there the mark began the next one, with no letter to stand on, and wasn't drawn (found Nov 30 2026, 67:3).
+ * ended there the mark began the next one, with no letter to stand on, and wasn't drawn (found Nov 30 2026, 67:3). Two on one
+ * word (36:52) stand apart, as on the page: a mark is wider than the space it stands on, and the second was drawn over the first.
  */
-export const heldMarks = (text: string): string => text.replace(/ +(?=[\u06D6-\u06DC])/g, '\u00a0');
+export const heldMarks = (text: string): string =>
+  text.replace(/ +(?=[\u06D6-\u06DC])/g, '\u00a0').replace(/([\u06D6-\u06DC])\u00a0(?=[\u06D6-\u06DC])/g, '$1\u00a0\u00a0');
 
 /**
  * The room an ayah's own Text has for the ink past its lines (WORD-3): above the first when the text has a pause mark, at most

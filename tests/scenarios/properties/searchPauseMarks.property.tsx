@@ -71,7 +71,7 @@ it('[WORD-4] every ayah: each mark held to its word, and without its marks the w
       expect(drawn.replace(/(?: [ۖ-ۜ])+$/, '')).toBe(words.uthmani(w));
       expect(drawn).not.toMatch(/ [ۖ-ۜ]/);
       // As the sheet draws its own text: a plain space before a mark, held.
-      expect(heldMarks(markedWord(words, w, ' '))).toBe(drawn);
+      expect(heldMarks(markedWord(words, w, ' '))).toBe(heldMarks(drawn));
     }
   }
 });
@@ -100,7 +100,7 @@ it('[WORD-4] whatever the ayah and whatever of it was found, the card draws its 
       const matched = new Set(wordsOf(ref).filter((w) => found(w)));
       render(<SearchVerseCard hit={hit} matched={matched} words={words} load={false} onOpen={() => undefined} onShare={() => undefined} onCopy={() => undefined} />);
       const arabic = screen.getByTestId('search-verse-arabic');
-      expect(textOf(arabic)).toBe(`${wordsOf(ref).map((w) => drawnArabic(markedWord(words, w))).join(' ')} ${verseEndMark(ref[1])}`);
+      expect(textOf(arabic)).toBe(`${wordsOf(ref).map((w) => drawnArabic(heldMarks(markedWord(words, w)))).join(' ')} ${verseEndMark(ref[1])}`);
       expect(arabic.props.accessibilityLabel).toBe(`${wordsOf(ref).map((w) => drawnArabic(words.uthmani(w))).join(' ')} ${verseEndMark(ref[1])}`);
       screen.unmount();
     }),

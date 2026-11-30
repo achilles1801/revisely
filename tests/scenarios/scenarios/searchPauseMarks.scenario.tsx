@@ -5,6 +5,7 @@ import * as ReactNative from 'react-native';
 import { Platform, StyleSheet } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { hitShareText, SearchVerseCard } from '../../../src/components/search/SearchVerseCard';
+import { heldMarks } from '../../../src/components/home/feed/AyahArabic';
 import { quranWords } from '../../../src/lib/recite/__fixtures__/quranWords';
 import type { VerseHit } from '../../../src/lib/search/quranSearch';
 import { formatVerseForSharing, verseEndMark } from '../../../src/lib/verseShare';
@@ -42,7 +43,7 @@ const arabic = () => screen.getByTestId('search-verse-arabic');
 /** The card's words, each with what is held to it. */
 const shownWords = () => textOf(arabic()).split(' ');
 /** [word of the ayah, its marks], of the words that have any after them. */
-const marksShown = () => shownWords().flatMap((w, i) => (w.includes(HELD) ? [[i + 1, w.split(HELD).slice(1).join(' ')]] : []));
+const marksShown = () => shownWords().flatMap((w, i) => (w.includes(HELD) ? [[i + 1, w.split(HELD).slice(1).filter(Boolean).join(' ')]] : []));
 
 /** The printed page's marks, entered by reading it, not from the list the app draws them from. */
 const PRINTED: [string, number, number, [number, string][]][] = [
@@ -58,6 +59,17 @@ it.each(PRINTED)('[WORD-4] %s: the card has the marks the page prints, where it 
   expect(marksShown()).toEqual(marks);
   expect(textOf(arabic()).match(MARK) ?? []).toHaveLength(marks.flatMap(([, m]) => m.split(' ')).length);
   expect(textOf(arabic())).not.toMatch(/ [ۖ-ۜ]/);
+});
+
+it('[WORD-4] 36:52: its two marks stand apart, as on the page, however the text came', () => {
+  show(hitOf(36, 52));
+  expect(textOf(arabic())).toContain(`${HELD}\u06DC${HELD}${HELD}\u06D7 `);
+  // The verse sheet's text, with its ordinary spaces; and once held it stays as it is.
+  const held = heldMarks(`${words.uthmani(words.verseFirstWord(36, 52) + 5)} \u06DC \u06D7 ${words.uthmani(words.verseFirstWord(36, 52) + 6)}`);
+  expect(held.slice(held.indexOf(HELD), held.indexOf(' '))).toBe(`${HELD}\u06DC${HELD}${HELD}\u06D7`);
+  expect(heldMarks(held)).toBe(held);
+  // 83:14's are on two words, each with its one space.
+  expect(heldMarks(hitShareText(words, hitOf(83, 14))).split(HELD)).toHaveLength(3);
 });
 
 it('[WORD-4] 18:1: its last word has its sign in it, and is not given a second', () => {
