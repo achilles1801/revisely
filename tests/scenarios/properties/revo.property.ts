@@ -24,7 +24,9 @@ import { parseReply } from '../../../functions/src/revo/reply';
 import { REVO_SCREENS, type CachedAnswer, type RevoChat, type RevoContext, type RevoMemoryItem, type RevoPattern, type RevoSettings, type StoredMessage } from '../../../functions/src/revo/types';
 import { validateAttachment, validateContext } from '../../../functions/src/revo/validate';
 import { revoSettingsOf } from '../../../functions/src/revo/settings';
+import { asChat, asMessage, chatFields } from '../../../functions/src/revo/stored';
 import { type RevoRelease, revoAllowed, revoReleaseOf, tafsirOffOf } from '../../../functions/src/revo/release';
+import { LOCATE_NEXT_SYSTEM } from '../../../functions/src/revo/tafsir/locate';
 import { asTafsirPage } from '../../../functions/src/revo/tafsir/pages';
 import page113 from '../../../functions/test-recordings/tafsir/p113.json';
 import page379 from '../../../functions/test-recordings/tafsir/p379.json';
@@ -55,20 +57,33 @@ const context = (over: Partial<RevoContext['today']> = {}): RevoContext => ({
   localTime: '21:41',
 });
 
-/** An account's Revo, in memory. */
+/** A document as Firestore gives it back: plain data, no `undefined`, and no array right inside an array (it refuses one). */
+function firestoreCopy(v: unknown): Record<string, unknown> {
+  const nested = (x: unknown): boolean => (Array.isArray(x) ? x.some((y) => Array.isArray(y) || nested(y)) : !!x && typeof x === 'object' && Object.values(x).some(nested));
+  if (nested(v)) throw new Error('Firestore refuses an array inside an array');
+  const undef = (x: unknown): boolean => x === undefined || (!!x && typeof x === 'object' && Object.values(x).some(undef));
+  if (undef(v)) throw new Error('Firestore refuses undefined');
+  return JSON.parse(JSON.stringify(v)) as Record<string, unknown>;
+}
+
+/**
+ * An account's Revo, in memory. Conversations and messages are kept as documents, written and read back by the functions'
+ * own code (functions/src/revo/stored.ts, as admin.ts does): what it doesn't read back isn't there here either.
+ */
 function fakeStore(
   opts: { tester?: boolean; settings?: Partial<RevoSettings>; cap?: number; smartTracking?: boolean; release?: RevoRelease; dailyCap?: number; spentToday?: number } = {},
 ) {
   const settings = new Map<string, RevoSettings>();
   const usageDoc = new Map<string, { day: string; count: number }>();
-  const chats = new Map<string, Map<string, RevoChat>>();
-  const messages = new Map<string, StoredMessage[]>();
+  const chats = new Map<string, Map<string, Record<string, unknown>>>();
+  const messages = new Map<string, { id: string; doc: Record<string, unknown> }[]>();
   const answers = new Map<string, CachedAnswer>();
   const memory = new Map<string, RevoMemoryItem[]>();
   let spend = 0;
   let ids = 0;
   const chatsOf = (uid: string) => chats.get(uid) ?? chats.set(uid, new Map()).get(uid)!;
   const key = (uid: string, chatId: string) => `${uid}/${chatId}`;
+  const read = (uid: string, chatId: string): StoredMessage[] => (messages.get(key(uid, chatId)) ?? []).map(({ id, doc }) => asMessage(id, firestoreCopy(doc)));
   const store: RevoStore = {
     ...(opts.release !== undefined ? { release: async () => opts.release! } : {}),
     ...(opts.dailyCap !== undefined ? { dailyCapUsd: async () => opts.dailyCap!, spentOn: async () => opts.spentToday ?? 0 } : {}),
@@ -100,18 +115,19 @@ function fakeStore(
     },
     monthlyCapUsd: opts.cap == null ? undefined : async () => opts.cap!,
     settleSpend: async (_m, reserved, actual) => void (spend = spend - reserved + actual),
-    getChat: async (uid, id) => chatsOf(uid).get(id) ?? null,
-    getMessage: async (uid, chatId, id) => (messages.get(key(uid, chatId)) ?? []).find((m) => m.id === id) ?? null,
-    lastMessages: async (uid, chatId, n) => (messages.get(key(uid, chatId)) ?? []).slice(-n),
+    getChat: async (uid, id) => (chatsOf(uid).has(id) ? asChat(id, firestoreCopy(chatsOf(uid).get(id))) : null),
+    getMessage: async (uid, chatId, id) => read(uid, chatId).find((m) => m.id === id) ?? null,
+    lastMessages: async (uid, chatId, n) => read(uid, chatId).sort((a, b) => a.at - b.at).slice(-n),
     saveTurn: async (uid, chat, ms) => {
-      const prev = chatsOf(uid).get(chat.id);
-      chatsOf(uid).set(chat.id, { ...chat, ...(prev?.meta ? { meta: prev.meta } : {}) });
-      messages.set(key(uid, chat.id), [...(messages.get(key(uid, chat.id)) ?? []), ...ms]);
+      // Merged into the document; meta is left as it is.
+      const { meta: _meta, ...fields } = chatFields(chat, uid);
+      chatsOf(uid).set(chat.id, { ...chatsOf(uid).get(chat.id), ...firestoreCopy(fields) });
+      messages.set(key(uid, chat.id), [...(messages.get(key(uid, chat.id)) ?? []), ...ms.map((m) => ({ id: m.id, doc: firestoreCopy(m) }))]);
     },
     createReview: async (uid, chat, m) => {
       if (chatsOf(uid).has(chat.id)) return false;
-      chatsOf(uid).set(chat.id, chat);
-      messages.set(key(uid, chat.id), [m]);
+      chatsOf(uid).set(chat.id, firestoreCopy(chatFields(chat, uid)));
+      messages.set(key(uid, chat.id), [{ id: m.id, doc: firestoreCopy(m) }]);
       return true;
     },
     getAnswer: async (uid, k) => answers.get(`${uid}__${k}`) ?? null,
@@ -134,7 +150,7 @@ function fakeStore(
     },
     newId: () => `id${++ids}`,
   };
-  return { store, spend: () => spend, usage: (uid = 'u') => usageDoc.get(uid), chats: (uid = 'u') => chatsOf(uid), messages: (uid: string, c: string) => messages.get(key(uid, c)) ?? [], memory: (uid = 'u') => memory.get(uid) ?? [], answers };
+  return { store, spend: () => spend, usage: (uid = 'u') => usageDoc.get(uid), chats: (uid = 'u') => new Map([...chatsOf(uid)].map(([id, d]) => [id, asChat(id, d)])), messages: (uid: string, c: string) => read(uid, c), memory: (uid = 'u') => memory.get(uid) ?? [], answers };
 }
 
 type Call = (r: MessagesRequest) => Promise<{ text: string; usage: typeof usage; attempts: number; stopReason?: string }>;
@@ -357,6 +373,93 @@ describe('the switch for answers from the tafsir alone (REVO-48)', () => {
     const store = on(true);
     await handleRevoAsk(U, ask({ question, context: context() }), store.d as never);
     expect(store.kinds).toEqual(['ask']);
+  });
+});
+
+describe('what is asked next in a conversation about the Qur’an (REVO-44)', () => {
+  const quran = { from: [27, 23], to: [27, 35] };
+  const GIFT = 'Why did she send a gift instead of answering?';
+  const dev = (over: Record<string, unknown> = {}) => ask({ question: GIFT, context: { ...context(), app: 'dev' }, ...over });
+  const quoted = [{ type: 'text', text: 'Ibn Kathir says why.', citations: [{ type: 'char_location', cited_text: '', document_index: 0, start_char_index: 0, end_char_index: 40 }] }];
+  /** The model: a first question is at An-Naml 23–35; where the next one is, is what `next` says (or throws). */
+  function setup(next: () => string, opts: Parameters<typeof fakeStore>[0] = {}) {
+    const f = fakeStore(opts);
+    const kinds: string[] = [];
+    const call = async (r: MessagesRequest) => {
+      const system = r.system.map((s) => s.text).join('\n');
+      const kind = system === LOCATE_NEXT_SYSTEM ? 'next' : system.startsWith("You find where in the Qur'an") ? 'locate' : Array.isArray(r.messages[0].content) ? 'tafsir' : 'ask';
+      kinds.push(kind);
+      const text = kind === 'next' ? next() : kind === 'locate' ? '{"about_quran":true,"ayat":[{"surah":27,"from":23,"to":35}]}' : json({});
+      return { text, content: quoted, usage, attempts: 1 };
+    };
+    const d = { ...deps(f.store, call as unknown as Call), tafsirPages: async (p: number) => asTafsirPage(p === 113 ? page113 : page379, p === 113 ? 113 : 379) };
+    const run = (over: Record<string, unknown> = {}) => handleRevoAsk(U, dev(over), d as never);
+    return { ...f, kinds, d, run };
+  }
+
+  it('[REVO-44] the same ayat, another passage, or Revo, as the step says; whatever it can’t say, or fails, is the same ayat', async () => {
+    const CASES: [string, () => string, string[], number[] | null][] = [
+      ['same', () => '{"about_quran":true,"ayat":[]}', ['locate', 'tafsir', 'next', 'tafsir'], [27, 23]],
+      ['another', () => '{"about_quran":true,"ayat":[{"surah":5,"from":32,"to":36}]}', ['locate', 'tafsir', 'next', 'tafsir'], [5, 32]],
+      ['not the Qur’an', () => '{"about_quran":false,"ayat":[]}', ['locate', 'tafsir', 'next', 'ask'], null],
+      ['no JSON', () => 'I think so', ['locate', 'tafsir', 'next', 'tafsir'], [27, 23]],
+      ['half of it', () => '{"about_quran":', ['locate', 'tafsir', 'next', 'tafsir'], [27, 23]],
+      ['a surah there isn’t', () => '{"about_quran":true,"ayat":[{"surah":0,"from":1,"to":1}]}', ['locate', 'tafsir', 'next', 'tafsir'], [27, 23]],
+      ['a failed call', () => { throw new CoachCallError('busy', 529, true); }, ['locate', 'tafsir', 'next', 'tafsir'], [27, 23]],
+    ];
+    for (const [name, next, kinds, from] of CASES) {
+      const t = setup(next, { settings: { tafsirBooks: ['saadi', 'ibnKathir'] } });
+      const first = await t.run();
+      const r = await t.run({ chatId: first.chatId, question: 'And what happened next?' });
+      expect([name, t.kinds]).toEqual([name, kinds]);
+      expect([name, r.reply.quran?.from ?? null]).toEqual([name, from]);
+      expect([name, !!r.reply.sources?.length]).toEqual([name, from !== null]);
+      // The conversation stays about the Qur'an, where it went; its count goes up either way.
+      expect([name, t.chats().get(first.chatId)?.quran?.from]).toEqual([name, from ?? [27, 23]]);
+      expect(t.usage()?.count).toBe(2);
+    }
+  });
+
+  it('[REVO-44] with something attached too: the step says which it is', async () => {
+    const attach = { kind: 'insight', label: 'Weak spots', insight: 'weakSpots' };
+    for (const [says, last] of [['{"about_quran":false,"ayat":[]}', 'ask'], ['{"about_quran":true,"ayat":[]}', 'tafsir']]) {
+      const t = setup(() => says);
+      const first = await t.run();
+      await t.run({ chatId: first.chatId, question: 'How is this going?', attach });
+      expect(t.kinds).toEqual(['locate', 'tafsir', 'next', last]);
+    }
+  });
+
+  it('[REVO-44] [REVO-45] from the mushaf the ayat are the app’s: the step isn’t asked', async () => {
+    const t = setup(() => '{"about_quran":false,"ayat":[]}');
+    const first = await t.run({ quran });
+    await t.run({ chatId: first.chatId, question: 'And then?', quran });
+    expect(t.kinds).toEqual(['tafsir', 'tafsir']);
+  });
+
+  it('[REVO-44] the store app is never answered from the books, in such a conversation either', async () => {
+    const t = setup(() => '{"about_quran":true,"ayat":[]}');
+    const first = await t.run();
+    await handleRevoAsk(U, ask({ chatId: first.chatId, question: 'And then?', context: context() }), t.d as never);
+    expect(t.kinds).toEqual(['locate', 'tafsir', 'ask']);
+  });
+
+  it('[REVO-44] [REVO-48] switched off, nothing is asked of the step: the sentence', async () => {
+    const t = setup(() => '{"about_quran":false,"ayat":[]}');
+    const first = await t.run();
+    const r = await handleRevoAsk(U, dev({ chatId: first.chatId, question: 'And then?' }), { ...t.d, store: { ...t.d.store, tafsirOff: async () => true } } as never);
+    expect(r.reply.text).toBe('Tafsir answers are off for now.');
+    expect(t.kinds).toEqual(['locate', 'tafsir']);
+  });
+
+  it('[REVO-44] a conversation that was never about the Qur’an is asked about as before', async () => {
+    const t = setup(() => {
+      throw new Error('not asked');
+    });
+    const f = { ...t.d, call: async (r: MessagesRequest) => ({ ...(await (t.d.call as Call)(r)), text: r.system[0].text.startsWith('You find') ? '{"about_quran":false,"ayat":[]}' : json({}) }) };
+    const first = await handleRevoAsk(U, dev({ question: 'How was my week?' }), f as never);
+    await handleRevoAsk(U, dev({ chatId: first.chatId, question: 'And the one before?' }), f as never);
+    expect(t.kinds).toEqual(['locate', 'ask', 'locate', 'ask']);
   });
 });
 
