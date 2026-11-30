@@ -29,7 +29,7 @@ import { WordChip } from '../../components/reciteLive/WordChip';
 import { ReciteCheckNotice } from '../../components/reciteCheck/ReciteCheckNotice';
 import { SimilarPhrasesSheet } from '../../components/reciteLive/SimilarPhrasesSheet';
 import { TakeSummarySheet } from '../../components/reciteLive/TakeSummarySheet';
-import { BAR_ROOM, BAR_WORDS, BAR_WORDS_MAX_SCALE } from '../../components/reciteLive/ReciteBar';
+import { BAR_ROOM, BAR_WORDS, BAR_WORDS_MAX_SCALE } from '../../components/reciteLive/BarWords';
 import { CAPSULE_HEIGHT } from '../../components/reader/PlayerCapsule';
 import type { Mark } from '../../lib/reciteLive/contract';
 
