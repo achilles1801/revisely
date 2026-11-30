@@ -38,14 +38,14 @@ describe('[RECITE-36] words that run together', () => {
 
   it('two ayat: the text may share a sound across the edge (لِّلْمُتَّقِينَ | ٱلَّذِينَ, 2:2–2:3), which is a place he stops', () => {
     expect(sharesSound(words.uthmani(at(2, 2, 7)), words.uthmani(at(2, 3, 1)))).toBe(true);
-    // Across every ayah's end: 1,242 of them. `hearWords` reads none of it (an ayah's end is a pause): its test below.
+    // Across every ayah's end: 1,243 of them (80:25's hamza, WORD-1, made one). `hearWords` reads none of it (an ayah's end is a pause): its test below.
     let across = 0;
     for (let w = 0; w + 1 < words.count; w++) {
       const r = words.ref(w);
       const next = words.ref(w + 1);
       if (r.sura === next.sura && r.ayah !== next.ayah && sharesSound(words.uthmani(w), words.uthmani(w + 1))) across += 1;
     }
-    expect(across).toBe(1242);
+    expect(across).toBe(1243);
   });
 
   it('it is one thing for every pair of neighbours in the mushaf: 10,185 of 71,193 (the measured rule)', () => {
