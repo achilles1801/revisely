@@ -7,8 +7,13 @@ import { drawnSize } from '../../../lib/textScale';
 /** The size the letters are drawn at: the phone's text size, as far as the Text's cap. */
 const lettersAt = (size: number, scale: number, max = Infinity): number => Math.min(drawnSize(size, scale), size * max);
 
-/** The room the ink past a line's two ends needs at each side: a mark over a narrow first letter, a last letter's tail. */
+/**
+ * The room the ink past a line's two ends needs at each side: a mark over a narrow first letter, a last letter's tail. None on
+ * Android, whose TextView draws nothing over its side padding (TextView.onDraw's clip), and where a padding in whole pixels
+ * changed where a line broke (98:7, Nov 30 2026).
+ */
 export function sideRoom(size: number, scale: number, max?: number): number {
+  if (Platform.OS !== 'ios') return 0;
   return Math.ceil(Math.max(AMIRI_SIDE_INK.start, AMIRI_SIDE_INK.end) * lettersAt(size, scale, max)) + 1;
 }
 
@@ -71,7 +76,8 @@ export function AyahArabic({
         arabicFullV2(size, max),
         styles.text,
         style,
-        { paddingTop: room, marginTop: -Math.min(room, space), paddingHorizontal: side, marginHorizontal: -side },
+        { paddingTop: room, marginTop: -Math.min(room, space) },
+        side > 0 && { paddingHorizontal: side, marginHorizontal: -side },
       ]}
       maxFontSizeMultiplier={max}
       accessibilityLanguage="ar"
