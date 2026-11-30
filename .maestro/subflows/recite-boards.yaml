@@ -83,6 +83,12 @@ appId: com.revisionbuddy.app
     file: shot.yaml
     env:
       NAME: 99-edit-${LANG}-${THEME}-one
+- scrollUntilVisible:
+    element:
+      id: add-memorized-change
+    direction: DOWN
+    timeout: 10000
+    optional: true
 - tapOn:
     id: add-memorized-change
 - extendedWaitUntil:
