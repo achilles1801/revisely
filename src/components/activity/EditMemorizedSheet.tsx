@@ -11,11 +11,14 @@ import { pageOfAyah, sortedAyahs, type AyahKey } from '../../lib/ayahKeys';
 import { ayahsOfItem, memorizedAyahs } from '../../lib/memorizedAyahs';
 import { onePart, pagesOfAyahs, pickName } from '../../lib/memorizedPick';
 import { t } from '../../i18n';
+import type { UserPage } from '../../types';
 import { BlockMark } from './BlockMark';
 import { MemorizedPagePicker } from './MemorizedPagePicker';
 import { MemorizedPreview } from './MemorizedPreview';
 import { DismissArea, FormLabel, InfoLine, MinutesField } from './AddSheetParts';
 
+/** Throwaway: the board's pages. */
+export const BOARD_PAGES: { current: UserPage[] | null } = { current: null };
 /** The most minutes a day's item may have (firestore.rules, isValidJournalMinutes). */
 const MINUTES_MAX = 1440;
 const NOTHING: ReadonlySet<AyahKey> = new Set();
@@ -45,7 +48,8 @@ export function EditMemorizedSheet({
   /** Saved with nothing chosen. */
   onEmptied: (entry: MemorizedEntry) => void;
 }) {
-  const { pages } = useApp();
+  const boardPages = BOARD_PAGES.current;
+  const pages = boardPages ?? useApp().pages;
   // Kept while the sheet slides away.
   const last = useRef<MemorizedEntry | null>(entry);
   if (entry) last.current = entry;
