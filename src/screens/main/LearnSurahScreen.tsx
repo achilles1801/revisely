@@ -104,13 +104,15 @@ function useMeanings(sura: number, ayahs: number): MeaningState[] {
 export default function LearnSurahScreen() {
   const navigation = useNavigation<Nav>();
   const { sura } = useRoute<Route>().params;
+  // Capture-only: opened on an ayah.
+  const startAt = (useRoute().params as { ayah?: number }).ayah ?? 1;
   const { palette } = useTheme();
   const haptics = useHaptics();
   const { user, pages, updatePages } = useApp();
   const total = ayahCount(sura);
   const name = surahNameIn(sura);
 
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(startAt - 1);
   const [step, setStep] = useState<LearnStep>('listen');
   const [shown, setShown] = useState(false);
   const [text, setText] = useState<string[] | 'loading' | 'failed'>('loading');
@@ -162,7 +164,7 @@ export default function LearnSurahScreen() {
   // The ayah chosen comes to the top; again as its meaning or another step moves it, until they scroll themselves.
   // Choosing an ayah draws it anew, so it is laid out (onAyahLayout) after everything above it.
   const scroll = useRef<ScrollView>(null);
-  const following = useRef(false);
+  const following = useRef(startAt > 1);
   const still = useReduceMotion();
   // The surah is under the steps: a line there, or its words are cut off under nothing.
   const [under, setUnder] = useState(false);

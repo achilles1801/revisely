@@ -1,0 +1,459 @@
+# Learn's pause marks (BEGIN-7): the 17 ayahs that have one, each chosen (branch shots/learn-marks only, never merged). A
+# second picture of each, scrolled.
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-14T10:00
+      BOUNDARY: midnight
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A78%2C%22ayah%22%3A37%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-78-37-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-78-37-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A78%2C%22ayah%22%3A38%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-78-38-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-78-38-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A78%2C%22ayah%22%3A39%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-78-39-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-78-39-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A79%2C%22ayah%22%3A27%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-79-27-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-79-27-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A82%2C%22ayah%22%3A19%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-82-19-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-82-19-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A83%2C%22ayah%22%3A14%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-83-14-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-83-14-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A83%2C%22ayah%22%3A26%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-83-26-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-83-26-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A85%2C%22ayah%22%3A9%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-85-9-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-85-9-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A85%2C%22ayah%22%3A11%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-85-11-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-85-11-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A87%2C%22ayah%22%3A7%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-87-7-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-87-7-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A89%2C%22ayah%22%3A17%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-89-17-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-89-17-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A89%2C%22ayah%22%3A23%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-89-23-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-89-23-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A98%2C%22ayah%22%3A5%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-98-5-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-98-5-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A98%2C%22ayah%22%3A6%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-98-6-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-98-6-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A98%2C%22ayah%22%3A8%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-98-8-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-98-8-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A104%2C%22ayah%22%3A4%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-104-4-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-104-4-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A110%2C%22ayah%22%3A3%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-110-3-light
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-110-3-light-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: dark
+      RAMADAN: "off"
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A83%2C%22ayah%22%3A14%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-83-14-dark
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-83-14-dark-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A110%2C%22ayah%22%3A3%7D
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: learn-110-3-dark
+- swipe:
+    start: 50%, 62%
+    end: 50%, 28%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: learn-110-3-dark-2
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml

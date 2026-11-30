@@ -978,7 +978,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
-          script: bash .maestro/scripts/await-bundle.sh && adb install -r .maestro/build/revisely-e2e.apk && bash .maestro/run.sh android $E2E_FLOWS
+          script: bash .maestro/scripts/await-bundle.sh && adb install -r .maestro/build/revisely-e2e.apk && (test "${{ inputs.text }}" != largest || adb shell settings put system font_scale 2.0) && bash .maestro/run.sh android $E2E_FLOWS
 
       # Each flow's attempts (run.sh's attempts.json: passed on the first attempt or
       # not, and why not), from every run, for the weekly flake report (e2e-flakes.yml).
