@@ -6,6 +6,7 @@ import { layoutV2, typeV2 } from '../../theme/v2';
 import { Tap } from './Tap';
 import { t } from '../../i18n';
 import { backIcon } from '../../i18n/direction';
+import { shrinkToFit } from './shrinkToFit';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -97,11 +98,10 @@ export function BarTitle({ title, fit }: { title: string; fit?: boolean }) {
   const { palette } = useTheme();
   return (
     <Text
-      style={[typeV2.barTitle, { color: palette.text }]}
+      {...(fit ? shrinkToFit([typeV2.barTitle, { color: palette.text }]) : { style: [typeV2.barTitle, { color: palette.text }] })}
       numberOfLines={1}
       accessibilityRole="header"
       maxFontSizeMultiplier={1.4}
-      adjustsFontSizeToFit={fit}
       minimumFontScale={fit ? 0.8 : undefined}
     >
       {title}

@@ -14,6 +14,7 @@ import { Tap } from '../v2/Tap';
 import { ChromeText } from './ChromeText';
 import { FIGURE_GAP, NAME_MIN_SCALE, ROW_CHEVRON, ROW_CHEVRON_GAP, ROW_GAP, rowStacks } from '../../lib/activityRowValues';
 import { formatNumeral, t } from '../../i18n';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 /** The row's least height: the mock's 37 pt is too little to tap among six others, and Revo's button still covers none of them. */
 export const ROW_MIN_HEIGHT = 40;
@@ -74,7 +75,7 @@ export function SectionRow({
       style={[styles.row, separator && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.separator }]}
       testID={testID}
     >
-      <ChromeText style={[styles.title, { color: palette.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={NAME_MIN_SCALE} testID={testID ? `${testID}-name` : undefined}>
+      <ChromeText {...shrinkToFit([styles.title, { color: palette.text }])} numberOfLines={1} minimumFontScale={NAME_MIN_SCALE} testID={testID ? `${testID}-name` : undefined}>
         {title}
       </ChromeText>
       <View style={styles.end}>

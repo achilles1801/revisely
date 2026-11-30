@@ -36,6 +36,7 @@ import type { Memorized, Read, Revised } from '../../lib/activityInsights';
 import { formatDate, t, weekdayLetters, formatNumber } from '../../i18n';
 import { DEFAULT_SECTIONS, sectionsToShow, type OverviewSection, type TabLayout } from '../../lib/activitySections';
 import { forwardIcon, backIcon } from '../../i18n/direction';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 /** Chrome text (the pills, the title, the totals, the grid, the preview) stops growing here, as headers and menu rows do. */
 const MAX_SCALE = 1.4;
@@ -395,9 +396,8 @@ export function CalendarMonth({
             {r.label}
           </Text>
           <Text
-            style={[typeV2.body, styles.tabular, { color: palette.text, flex: 1, textAlign: 'right' }]}
+            {...shrinkToFit([typeV2.body, styles.tabular, { color: palette.text, flex: 1, textAlign: 'right' }])}
             numberOfLines={1}
-            adjustsFontSizeToFit
             minimumFontScale={0.75}
             maxFontSizeMultiplier={MAX_SCALE}
             testID={`preview-value-${r.key}`}
@@ -428,9 +428,8 @@ export function CalendarMonth({
       <View style={[styles.monthHead, fontScale >= HEADER_WRAPS && styles.monthHeadWrap]} testID="calendar-head">
         <View style={styles.titleGroup}>
           <Text
-            style={[styles.monthTitle, { color: palette.text }]}
+            {...shrinkToFit([styles.monthTitle, { color: palette.text }])}
             numberOfLines={1}
-            adjustsFontSizeToFit
             minimumFontScale={0.6}
             maxFontSizeMultiplier={MAX_SCALE}
             accessibilityRole="header"
@@ -670,11 +669,11 @@ function Total({ icon, label, value, twoByTwo }: { icon: React.ComponentProps<ty
     <View style={twoByTwo ? styles.totalHalf : styles.total} testID={`calendar-total-${label.toLowerCase()}`}>
       <View style={styles.totalLabel}>
         <Ionicons name={icon} size={14} color={palette.secondary} />
-        <Text style={[typeV2.meta, styles.totalLabelText, { color: palette.secondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={MAX_SCALE}>
+        <Text {...shrinkToFit([typeV2.meta, styles.totalLabelText, { color: palette.secondary }])} numberOfLines={1} minimumFontScale={0.75} maxFontSizeMultiplier={MAX_SCALE}>
           {label}
         </Text>
       </View>
-      <Text style={[styles.totalValue, { color: palette.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={MAX_SCALE}>
+      <Text {...shrinkToFit([styles.totalValue, { color: palette.text }])} numberOfLines={1} minimumFontScale={0.5} maxFontSizeMultiplier={MAX_SCALE}>
         {value}
       </Text>
     </View>
@@ -712,9 +711,8 @@ function DayDisc({ ring, worked, isToday, isFuture, number }: { ring: number | n
       {worked && ring == null ? <WorkedOutline /> : null}
       {/* Inside the 34pt disc: it stops at 1.4× and shrinks rather than clip. */}
       <Text
-        style={[styles.number, { color: numberColor, fontWeight: done || ring != null ? '600' : '400', opacity: isFuture && !done && ring == null ? 0.5 : 1 }]}
+        {...shrinkToFit([styles.number, { color: numberColor, fontWeight: done || ring != null ? '600' : '400', opacity: isFuture && !done && ring == null ? 0.5 : 1 }])}
         numberOfLines={1}
-        adjustsFontSizeToFit
         minimumFontScale={0.6}
         maxFontSizeMultiplier={MAX_SCALE}
       >

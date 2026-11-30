@@ -6,6 +6,7 @@ import { useHaptics } from '../../design/haptics';
 import { layoutV2, radiusV2, typeV2 } from '../../theme/v2';
 import { JUZ_NUMBERS, JuzState } from '../../lib/onboardingChoices';
 import { formatNumber, t } from '../../i18n';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 const COLUMNS = 6;
 /** A touch target's minimum, kept on the narrowest phone (320 wide: 44 with 4.8 between). */
@@ -80,9 +81,8 @@ export function JuzGrid({
                 testID={`juz-cell-${juz}`}
               >
                 <Text
-                  style={[typeV2.button, typeV2.numeral, styles.number, { color: ink }]}
+                  {...shrinkToFit([typeV2.button, typeV2.numeral, styles.number, { color: ink }])}
                   numberOfLines={1}
-                  adjustsFontSizeToFit
                   minimumFontScale={0.7}
                   maxFontSizeMultiplier={1.2}
                 >

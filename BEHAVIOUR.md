@@ -780,7 +780,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   sub-line and a schedule day's line wrap rather than being cut. A control (− +) stays beside its name, which wraps; pills
   are then as wide as their words, on the lines they need; and All activity's search keeps its words in its field. A note in
   All activity is still an excerpt: one line, three at large text. (Majd's pick of the redesign audit's board 16, Nov 29 2026: an SE at
-  the largest text said "Rec… Al-H…", "D… 20 pa…" and "R… 18 of 20".)
+  the largest text said "Rec… Al-H…", "D… 20 pa…" and "R… 18 of 20".) Everywhere, a text that shrinks to fit is drawn at its size
+  when it fits. (Until Nov 30 2026, on an iPhone of three pixels a point, at some places on a screen it was drawn at 4 points,
+  at the normal text size too: Gaps' "2 days" on a Pro Max.)
 - **UPD-1.** "A new update is ready" opens by itself once an update has downloaded, on a tab's main
   screen, 1.2 s after nothing is going on: never during a session, a recording, a recitation or a
   timer, nor while another sheet is open (it waits until that one has gone, then the delay again).

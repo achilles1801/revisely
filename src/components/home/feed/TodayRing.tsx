@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
@@ -16,6 +16,7 @@ import { forwardIcon } from '../../../i18n/direction';
 import { InnerCircle, MemorizingLines, TimelineLink, TodayButtons } from '../../memorizing/HomeMemorizing';
 import type { InnerRing, MemorizingToday } from '../../../lib/memorizing/today';
 import { HEADER_MAX_SCALE } from './TodayPost';
+import { shrinkToFit } from '../../v2/shrinkToFit';
 
 /** The ring's size and stroke (Majd's pick of the Home revision boards, direction C). */
 export const RING_SIZE = 136;
@@ -203,18 +204,18 @@ export function TodayRing({
       ? t('home.today.streak', { days: streak })
       : t('common.today');
   const state = ringState(lines, status, done);
-  const fit = { numberOfLines: 2, adjustsFontSizeToFit: true, minimumFontScale: 0.7, maxFontSizeMultiplier: LINES_MAX_SCALE };
+  const fit = (style: StyleProp<TextStyle>) => ({ ...shrinkToFit(style), numberOfLines: 2, minimumFontScale: 0.7, maxFontSizeMultiplier: LINES_MAX_SCALE });
   const title = state.kind === 'done' ? t('home.today.ringDone') : lines.title.text;
   const change = lines.title.chevron;
 
   const words = (
     <>
-      <Text style={[styles.title, { color: palette.text }]} {...fit} testID="today-title">
+      <Text {...fit([styles.title, { color: palette.text }])} testID="today-title">
         {title}
       </Text>
       <FirstWords words={lines.words} style={styles.centred} testID="today-first-words" />
       {lines.brief || change ? (
-        <Text style={[typeV2.body, styles.center, { color: palette.secondary }]} {...fit} testID="today-detail">
+        <Text {...fit([typeV2.body, styles.center, { color: palette.secondary }])} testID="today-detail">
           {lines.brief}
           {change ? (
             // "Change" ends the line, held to its last word so it never starts a line alone (HOME-3).

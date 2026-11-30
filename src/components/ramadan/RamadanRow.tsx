@@ -19,6 +19,7 @@ import { Crescent } from './art';
 import { MoonStrip } from './MoonStrip';
 import type { RamadanMonth } from './useRamadanMonth';
 import { countFigure, NAME_MIN_SCALE, RAMADAN_CRESCENT, RAMADAN_FIGURE, ROW_CHEVRON, ROW_CHEVRON_GAP, ROW_GAP } from '../../lib/activityRowValues';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 /** The row's words: its name, its figure and the words after it, for the month's phase. */
 export function ramadanRowValue(month: Pick<RamadanMonth, 'phase' | 'stats' | 'dates'>): { title: string; figure: string; unit: string | null } {
@@ -55,7 +56,7 @@ export function RamadanRow({ month, onPress }: { month: RamadanMonth; onPress: (
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Crescent size={RAMADAN_CRESCENT.size} tokens={tokens} />
           </View>
-          <ChromeText style={[styles.title, { color: tokens.goldText }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={NAME_MIN_SCALE} testID="ramadan-row-name">
+          <ChromeText {...shrinkToFit([styles.title, { color: tokens.goldText }])} numberOfLines={1} minimumFontScale={NAME_MIN_SCALE} testID="ramadan-row-name">
             {title}
           </ChromeText>
         </View>
