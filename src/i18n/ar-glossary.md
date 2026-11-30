@@ -209,6 +209,9 @@ The English is the app's label (as in `src/i18n/en`), or the concept where there
 | Hanafi (Asr) | الحنفي | | |
 | Qibla | القبلة; "Facing the Qibla" «باتجاه القبلة» | | |
 | Makkah | مكة (مكة المكرمة in titles) | | |
+| athan; the athan for Fajr | الأذان؛ أذان الفجر | | |
+| athan voice | صوت الأذان **(confirm)** | المؤذن | The picker lists voices, some of them places (Makkah). Quran.com's Arabic has no athan. |
+| None (no athan voice yet) | لم يُختر **(confirm)** | لا شيء | |
 
 ### The app and the account
 

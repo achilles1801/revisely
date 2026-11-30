@@ -377,11 +377,12 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // lib/release/memorizedInSettings is on. These lines replace, in Revisely Dev, the main guide's Home line and its
     // "Home → … of the Quran memorized ›" and "Settings → Revision → “Memorized pages”, tap the pencil first" path.
     title: 'Memorized pages',
-    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'HELP-5'],
+    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'MEM-16', 'MEM-17', 'MEM-18', 'MEM-19', 'HOME-11', 'HELP-5'],
     routes: ['Settings', 'Memorization', 'ActivitySection'],
     text: lines(
-      '- Home shows no memorized line or juz dots. Settings → “Memorized pages” (under “Revision”) opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it. A change shows “Cancel” and e.g. "Save 2 changes".',
-      '- Activity → “Memorization”: where you left off (“Pick up”), a timeline by day with its breaks, “Edit memorized pages”, and when the juz in progress is done at this pace.',
+      '- Home shows no memorized line or juz dots. Settings → “Memorized pages” opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it.',
+      '- Activity → “Memorization”: “Set a memorizing goal”, then ⋯ (“Take a break”), where you left off (“Pick up”), a timeline, when the juz is done. With a goal: Home’s inner ring, “Memorize” (“Mark”, or a thin line and the day’s “Worked on”), a streak.',
+      '- Hold a day’s Memorized header → “Edit”: ayahs, minutes.',
     ),
   },
   {
@@ -393,7 +394,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     text: lines(
       '- Setup’s “None yet, or a few surahs”: tick Al-Fatihah, An-Nas to Al-Fil (or “I don’t know any yet”); "Choose from all 114" is the usual picker. Home: “Start with …” Al-Fatihah, then the ring with how long and “Learn next”; “Mark them” or “Add it” opens “Your surahs”. Home’s ayah has English once on the phone.',
       '- “Learn”: a surah, tap an ayah; at the foot its player (“Listen” 3× slowly, “Repeat”, “Without looking”); “I can recite it” memorizes it. Not revising (no streak).',
-      '- With all 38 memorized, or as much outside them (24 pages), Home turns usual for good, even if some is unmarked (no “Learn next”, times or meanings). Settings → Revision → “Learn new surahs” (only theirs) turns it off or back on (kept, once Home had turned); nothing else changes.',
+      '- With all 38 memorized, or as much outside them (24 pages), Home turns usual for good, even if some is unmarked (no “Learn next”, times or meanings). Settings → Revision → “Learn new surahs” (only theirs) turns it off or back on (kept, once Home had turned).',
     ),
   },
   {
@@ -433,7 +434,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Mistake detection reached the store app with 1.0.5 (its lines are in GUIDE_SECTIONS). Strict stays Revisely Dev's
     // until it has a release of its own (Majd, Nov 17 2026).
     title: 'Only in Revisely Dev',
-    covers: ['SESS-8', 'LANG-2', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-33', 'SET-5', 'ONBOARD-5'],
+    covers: ['SESS-8', 'LANG-2', 'LANG-3', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-33', 'RECITE-38', 'SET-5', 'ONBOARD-5'],
     routes: ['Settings'],
     text: lines(
       '- Settings → Testing → “Preview onboarding”: the first setup on a blank account, saving nothing.',
@@ -623,6 +624,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'ONBOARD-2': 'server: the server repairs a sign-up stopped half way; nothing to do',
   'LANG-1': 'layout: the layout follows the app’s language, not the phone’s; nothing for Revo to explain',
   'SHEET-1': 'layout: one sheet at a time, so the screen under them always takes taps again; nothing for Revo to explain',
+  'SCHED-9': 'layout: Edit schedule’s days and the sections’ rows rest where they are laid out, whatever becomes of an animation; nothing for Revo to explain',
   'SHEET-3': 'layout: the prayer sheet and Jump to fit every phone and text size; nothing for Revo to explain',
   'SHEET-2': 'layout: a sheet with the keyboard up fits under the status bar, so its Cancel and Add stay on screen; nothing for Revo to explain',
   'SET-6': 'layout: Settings’ rows at every text size, and a switch level with its icon; nothing for Revo to explain',

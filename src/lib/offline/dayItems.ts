@@ -6,6 +6,8 @@ import { readItemFor } from '../readItems';
 import { memorizedMinutesAfter } from '../activityAdd';
 import type { OutboxEntry, OutboxOp } from './ops';
 import { ayahsOfPages, pageOfAyah, sortedAyahs } from '../ayahKeys';
+import { entryAfterEdit } from '../memorizedEntry';
+import { sessionsWith, type MemorizingSession } from '../memorizing/session';
 
 export interface DayItems {
   revisions: {
@@ -27,6 +29,8 @@ export interface DayItems {
   }[];
   reads: { id: string; day: string; pages: number[]; minutes: number | null; occurredAt: number | null }[];
   doneAhead: { fromDay: string; pages: number[] }[];
+  /** The day's memorizing sessions (MEM-19, Revisely Dev), oldest first; absent where nobody reads them. */
+  sessions?: MemorizingSession[];
 }
 
 /**
@@ -41,9 +45,13 @@ export function touchesDay(op: OutboxOp, day: string): boolean {
     case 'revision.delete':
     case 'memorization.mark':
     case 'memorization.delete':
+    case 'memorization.edit':
       return op.day === day;
     case 'memorization.unmark':
       return op.day == null || op.day === day;
+    case 'memorizing.put':
+      return op.session.day === day;
+    case 'memorizing.delete':
     case 'reading.pages':
     case 'reading.delete':
       return true;
@@ -106,7 +114,7 @@ export function dayChangesKey(entries: readonly OutboxEntry[], day: string): str
  * them), a memorization removed, pages un-memorized, and timed reads added, edited or deleted.
  */
 export function overlayDayItems(items: DayItems, entries: readonly OutboxEntry[], day: string, uid: string): DayItems {
-  let { revisions, memorized, reads } = items;
+  let { revisions, memorized, reads, sessions } = items;
   const seen = new Set<string>();
   for (const e of entries) {
     // A change taken by the server and still in the outbox is listed twice: once is enough.
@@ -139,6 +147,17 @@ export function overlayDayItems(items: DayItems, entries: readonly OutboxEntry[]
       ];
     } else if (op.kind === 'memorization.delete' && op.day === day) {
       memorized = memorized.filter((m) => m.id !== op.id);
+    } else if (op.kind === 'memorization.edit' && op.day === day) {
+      // In its place: the entry keeps its id, so its notes stay under it (MEM-15).
+      const prev = memorized.find((m) => m.id === op.id);
+      const after = entryAfterEdit(prev ?? null, op);
+      const { verses: _old, ...rest } = prev ?? { id: op.id, day };
+      const now = after && { ...rest, ...after, ...(op.minutes !== undefined ? { minutes: op.minutes } : {}) };
+      memorized = prev
+        ? memorized.flatMap((m) => (m.id !== op.id ? [m] : now ? [now] : []))
+        : now
+          ? [...memorized, now]
+          : memorized;
     } else if (op.kind === 'memorization.unmark') {
       // As the server does it (firestoreService.removeMemorizationPages): from that day's item alone
       // when the change names one (an Undo, ACT-7), else from every item.
@@ -165,9 +184,14 @@ export function overlayDayItems(items: DayItems, entries: readonly OutboxEntry[]
       reads = reads.map((x) => (x.id === op.id ? { ...x, pages: op.pages } : x));
     } else if (op.kind === 'reading.delete') {
       reads = reads.filter((x) => x.id !== op.id);
+    } else if (sessions && (op.kind === 'memorizing.put' || op.kind === 'memorizing.delete')) {
+      sessions = sessionsWith(sessions, [op], day);
     }
   }
-  return revisions === items.revisions && memorized === items.memorized && reads === items.reads
+  return revisions === items.revisions &&
+    memorized === items.memorized &&
+    reads === items.reads &&
+    sessions === items.sessions
     ? items
-    : { ...items, revisions, memorized, reads };
+    : { ...items, revisions, memorized, reads, ...(sessions ? { sessions } : {}) };
 }

@@ -198,6 +198,8 @@ export interface FirestoreUser {
   path?: 'beginner' | 'hafiz' | null;
   /** A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11); absent or null: the path's. */
   beginnerHome?: 'on' | 'off' | 'switched' | null;
+  /** Memorizing (MEM-17): the goal and what goes with it, as firestore.rules holds it; absent, null, or a null goal: no goal. */
+  memorizing?: unknown;
   /** Pages carried into one revision day (see User.carryOver). */
   /** Who put the pages there: 'insights' for "Revise these first tomorrow" (absent: the schedule's own). */
   carryOver?: {

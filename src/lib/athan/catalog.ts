@@ -10,6 +10,8 @@
 // text is capped, and anything odd is dropped rather than shown. A voice that is withdrawn
 // (enabled: false, or gone) is not listed, and phones delete their copy of it (store.ts).
 
+import { formatNumeral, t } from '../../i18n';
+
 export const ATHAN_BASE_URL = 'https://storage.googleapis.com/revisely-dev.firebasestorage.app/athan/';
 export const ATHAN_CATALOG_URL = `${ATHAN_BASE_URL}catalog.json`;
 
@@ -124,5 +126,7 @@ export function fajrVariant(voice: AthanVoice, voices: AthanVoice[]): AthanVoice
 /** "350 KB", "4.7 MB". */
 export function formatAthanSize(bytes: number | null): string | null {
   if (bytes == null) return null;
-  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return bytes < 1024 * 1024
+    ? t('prayer.athan.kilobytes', { n: formatNumeral(String(Math.max(1, Math.round(bytes / 1024)))) })
+    : t('common.megabytes', { n: formatNumeral((bytes / (1024 * 1024)).toFixed(1)) });
 }

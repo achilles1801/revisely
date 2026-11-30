@@ -18,6 +18,7 @@ import { Tap } from '../v2/Tap';
 import { PillButton } from '../v2/PillButton';
 import { CHROME_MAX_SCALE, ChromeText } from './ChromeText';
 import { t } from '../../i18n';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 export interface ChartBar {
   /** Stable for the chart (a month "2026-11", a day "2026-11-27", a week's first day). */
@@ -279,9 +280,8 @@ export function TapChart({
             i === 0 && leadLabel ? (
               <ChromeText
                 key="lead-0"
-                style={[typeV2.meta, styles.label, { color: palette.secondary }]}
+                {...shrinkToFit([typeV2.meta, styles.label, { color: palette.secondary }])}
                 numberOfLines={1}
-                adjustsFontSizeToFit
                 minimumFontScale={LABEL_SHRINK}
                 testID={`${testID}-label-first`}
               >
@@ -294,9 +294,8 @@ export function TapChart({
           {bars.map((b, i) => (
             <ChromeText
               key={b.key}
-              style={[typeV2.meta, styles.label, { color: i === pickAt ? palette.text : palette.secondary, fontWeight: i === pickAt ? '600' : '400' }]}
+              {...shrinkToFit([typeV2.meta, styles.label, { color: i === pickAt ? palette.text : palette.secondary, fontWeight: i === pickAt ? '600' : '400' }])}
               numberOfLines={1}
-              adjustsFontSizeToFit
               minimumFontScale={LABEL_SHRINK}
               testID={`${testID}-label-${b.key}`}
             >
@@ -310,9 +309,8 @@ export function TapChart({
         <View style={[styles.labelsFree, { height: Math.ceil(18 * scale) }]}>
           {leadLabel && !(pickAt != null && pickAt + lead <= room) ? (
             <ChromeText
-              style={[typeV2.meta, styles.labelFree, { start: 0, width: labelWidth, textAlign: 'auto', color: palette.secondary }]}
+              {...shrinkToFit([typeV2.meta, styles.labelFree, { start: 0, width: labelWidth, textAlign: 'auto', color: palette.secondary }])}
               numberOfLines={1}
-              adjustsFontSizeToFit
               minimumFontScale={0.8}
               testID={`${testID}-label-first`}
             >
@@ -326,13 +324,12 @@ export function TapChart({
             return (
               <ChromeText
                 key={b.key}
-                style={[
+                {...shrinkToFit([
                   typeV2.meta,
                   styles.labelFree,
                   { start: left, width: labelWidth, textAlign: align, color: i === pickAt ? palette.text : palette.secondary, fontWeight: i === pickAt ? '600' : '400' },
-                ]}
+                ])}
                 numberOfLines={1}
-                adjustsFontSizeToFit
                 minimumFontScale={0.8}
                 testID={`${testID}-label-${b.key}`}
               >

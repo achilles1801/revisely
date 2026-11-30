@@ -85,7 +85,7 @@ function tajweedBody(mark: Mark): CardBody {
   const set = mark.rule === 'madd_lazim' ? 6 : mark.expected;
   const madd = mark.rule === 'madd_munfasil' || mark.rule === 'madd_muttasil' || mark.rule === 'madd_aared' || mark.rule === 'madd_lazim';
   if (madd && mark.got != null && set != null) {
-    return { kind: 'pair', heard: heardSide(t('reciteLive.card.aboutCounts', { counts: counts(mark.got) })), should: shouldSide(counts(set)), note: null };
+    return { kind: 'pair', heard: heardSide(t('reciteLive.card.aboutCounts', { counts: t('reciteLive.describe.countsAbout', { count: Math.round(mark.got) }) })), should: shouldSide(counts(set)), note: null };
   }
   const { main, sub } = tajweedLines(mark);
   return one(heardSide(main), null, sub, false);

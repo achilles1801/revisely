@@ -179,8 +179,9 @@ save_device_state() {
       CRASHES_SEEN=$(save_crash_reports "$out")
     fi
   else
-    adb -s "$DEVICE" exec-out screencap -p > "$out/device.png" 2>/dev/null || true
-    adb -s "$DEVICE" logcat -d > "$out/logcat.txt" 2>&1 || true
+    # adb waits for good for a device that is gone (logcat did, to the job's 90 minutes: Nov 30 2026).
+    with_limit 30 adb -s "$DEVICE" exec-out screencap -p > "$out/device.png" 2>/dev/null || true
+    with_limit 30 adb -s "$DEVICE" logcat -d > "$out/logcat.txt" 2>&1 || true
   fi
 }
 
@@ -259,6 +260,22 @@ else
   echo "  warm-up failed (see $OUT/$PLATFORM/warm-up.log); going on"
 fi
 
+# The emulator no longer answers (it died, or left adb): asked three times, since adb can drop a busy one for a moment.
+device_gone() {
+  [ "$PLATFORM" = android ] || return 1
+  local try said
+  said=$(mktemp)
+  for try in 1 2 3; do
+    # Into a file: with_limit's timer would hold a $(…) open for its whole time.
+    with_limit 20 adb -s "$DEVICE" get-state > "$said" 2>/dev/null
+    if grep -q '^device' "$said"; then rm -f "$said"; return 1; fi
+    sleep 5
+  done
+  rm -f "$said"
+  return 0
+}
+
+GONE=""
 failed=0
 summary="| Flow | Zone | Result | Time |\n| --- | --- | --- | --- |\n"
 # Every attempt, one line each (flow, zone, attempt, passed|failed, seconds, its folder):
@@ -298,6 +315,14 @@ for flow in "${FLOWS[@]}"; do
     # The workflow keeps the results of a job with a failed attempt (a pass on a retry too).
     touch "$out/attempt-failed"
     tail -25 "$out/maestro.log" | sed 's/^/    /'
+    if device_gone; then
+      # Nothing can run on it: the rest fails here, with what the computer says of the emulator's end.
+      echo "  the Android emulator is gone: nothing more can run"
+      [ -n "${GITHUB_ACTIONS:-}" ] && echo "::error title=E2E android::the emulator died during $name"
+      [ -n "${GITHUB_ACTIONS:-}" ] && sudo dmesg 2>/dev/null | grep -iE 'segfault|out of memory|oom-kill' | tail -5 | tee "$out/host.txt" | sed 's/^/    /'
+      GONE=1
+      break
+    fi
   done
   secs=$(( $(date +%s) - start ))
   time=$(printf '%d:%02d' $((secs / 60)) $((secs % 60)))
@@ -308,6 +333,7 @@ for flow in "${FLOWS[@]}"; do
     echo "::$level title=E2E $PLATFORM::$name $result ($zone)"
   fi
   summary+="| $name | $zone | $result | $time |\n"
+  [ -n "$GONE" ] && break 2
   done
 done
 

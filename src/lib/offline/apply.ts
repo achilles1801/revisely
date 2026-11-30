@@ -105,6 +105,8 @@ export async function applyEntry(uid: string, entry: OutboxEntry): Promise<void>
       return op.verses
         ? firestoreService.removeMemorizationPages(op.pages, uid, op.verses)
         : firestoreService.removeMemorizationPages(op.pages, uid);
+    case 'memorization.edit':
+      return firestoreService.editMemorizationItem(op, uid);
     case 'reading.add':
       await firestoreService.putReadingSession(op.id, op.session, entry.at, uid);
       return mirrorReadItem(uid, () => firestoreService.setReadItem(readItemFor(op.id, uid, op.session), uid));
@@ -131,5 +133,9 @@ export async function applyEntry(uid: string, entry: OutboxEntry): Promise<void>
       return firestoreService.addAppUsageSeconds(op.seconds, uid);
     case 'reciteMemory.put':
       return putMemoryRecord(uid, op.record);
+    case 'memorizing.put':
+      return firestoreService.putMemorizingSession(op.session, uid);
+    case 'memorizing.delete':
+      return firestoreService.deleteMemorizingSession(op.id, uid);
   }
 }

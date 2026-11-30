@@ -234,7 +234,7 @@ function accountOf(path: string, collection: string): string | null {
  * no log text, no take audio or transcripts.
  */
 export async function readActivity(db: Firestore): Promise<ActivityRow[]> {
-  const [users, sessions, revisions, memorizations, reads, journal, takes] = await Promise.all([
+  const [users, sessions, revisions, memorizations, reads, journal, takes, memorizing] = await Promise.all([
     db.collection('users').select('createdAt', 'onboardingComplete', 'previewTester', 'email').get(),
     db.collectionGroup('sessions').select('date', 'pagesRevised', 'durationMinutes').get(),
     db.collectionGroup('revisions').select('day', 'pages').get(),
@@ -242,6 +242,7 @@ export async function readActivity(db: Firestore): Promise<ActivityRow[]> {
     db.collectionGroup('reads').select('day', 'pages').get(),
     db.collectionGroup('journal').select('date').get(),
     db.collectionGroup('reciteTakes').select('day', 'createdAt', 'updatedAt').get(),
+    db.collectionGroup('memorizing').select('day').get(),
   ]);
   const days = new Map<string, Set<string>>();
   const add = (uid: string | null, day: string | null) => {
@@ -264,6 +265,9 @@ export async function readActivity(db: Firestore): Promise<ActivityRow[]> {
   }
   for (const d of journal.docs) add(accountOf(d.ref.path, 'journal'), asDay(d.get('date') ?? d.id));
   for (const d of takes.docs) add(accountOf(d.ref.path, 'reciteTakes'), asDay(d.get('day') ?? d.get('createdAt') ?? d.get('updatedAt')));
+
+  // A memorizing session is a day of it, marked or worked on (MEM-19).
+  for (const d of memorizing.docs) add(accountOf(d.ref.path, 'memorizing'), asDay(d.get('day')));
 
   const rows: ActivityRow[] = [];
   const seen = new Set<string>();

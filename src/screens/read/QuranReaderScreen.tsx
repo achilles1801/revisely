@@ -7,6 +7,8 @@ import { MushafScrubber } from '../../components/MushafScrubber';
 import { useVerseActions } from '../../components/verse/useVerseActions';
 import { RecordingSavedToast, SavedRecording } from '../../components/recordings/RecordingSavedToast';
 import { HELP_ICON, HelpButton } from '../../components/help/HelpButton';
+import { headerIsTight, useMemorizingPage } from '../../components/memorizing/useMemorizingPage';
+import { memorizingEnabled } from '../../lib/release/memorizing';
 import { HelpToast } from '../../components/help/HelpToast';
 import { RecordButton, recorderTakesCapsule } from '../../components/recordings/RecordButton';
 import { useVoiceRecorder } from '../../hooks/useVoiceRecorder';
@@ -67,6 +69,8 @@ function searchHighlightOf(key: string | null): AyahRef[] | null {
   const keys = Number.isFinite(to) && to > from ? ayahsBetween(from, to).slice(0, MAX_SEARCH_HIGHLIGHT) : [from];
   return keys.map((k) => toAyahRef({ sura: suraOf(k), ayah: ayahOf(k) }));
 }
+
+const quietSaved = () => undefined;
 
 /** Wrapped so the Ramadan theme never dresses its page or the sheets over it (THEME-1, THEME-4). */
 export default function QuranReaderScreen() {
@@ -209,7 +213,7 @@ function QuranReaderScreenBody() {
     dismissHint();
     toggleChrome();
   }, [dismissHint, toggleChrome]);
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
   const handlePageChange = useCallback(
@@ -278,6 +282,28 @@ function QuranReaderScreenBody() {
   const recordingLive = recorderTakesCapsule(recorder);
   const compact = (width < 430 && crowded) || (recordingLive && timer != null);
 
+  // Opened to memorize (MEM-16, Revisely Dev): Mark in the header. Null, and the reader exactly as it was, anywhere else.
+  const memorizing = useMemorizingPage({
+    on: route.params.memorizing === true && memorizingEnabled(),
+    page: currentPage,
+    day: today ?? null,
+    busy: recordingOn || recite.active,
+    focused: isScreenFocused,
+    listening: verseActions.player.state.status === 'playing',
+    reciter: user?.reciter ?? null,
+    onLeave: () => navigation.goBack(),
+    bottomInset: insets.bottom - spacing.sm,
+  });
+  // It opens with its controls showing: Mark is among them. A tap on the page puts them away, as anywhere.
+  const onMemorizing = memorizing != null;
+  const tight = onMemorizing && headerIsTight(width, fontScale);
+  const showChrome = chrome.show;
+  useEffect(() => {
+    if (onMemorizing) showChrome();
+    // Once, as it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onMemorizing]);
+
   return (
     <View style={styles.container}>
       <ReaderFrame
@@ -298,12 +324,13 @@ function QuranReaderScreenBody() {
         header={
           <View style={styles.header}>
             <RoundButton icon={backIcon()} label={t('common.back')} onPress={() => navigation.goBack()} palette={palette} testID="reader-back" />
-            <View style={styles.titleCol}>
-              <SurahName surah={firstSurah} palette={palette} />
+            <View style={[styles.titleCol, memorizing && styles.titleStart]}>
+              <SurahName surah={firstSurah} palette={palette} latinOnly={tight} />
               <Text style={styles.subtitle} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-                {t('read.reader.subtitle', { page: currentPage, juz, hizb })}
+                {tight ? t('read.reader.subtitleShort', { page: currentPage, juz }) : t('read.reader.subtitle', { page: currentPage, juz, hizb })}
               </Text>
             </View>
+            {memorizing?.button}
             {/* Its help (HELP-1), a round button like Back; hidden, the same room keeps the title centred. */}
             <HelpButton
               // While a take is open: how Recite works (Revisely Dev); otherwise the reader's own help.
@@ -332,7 +359,8 @@ function QuranReaderScreenBody() {
                   timer={
                     <TimerChip
                       compact={compact}
-                      onSaved={sittings ? onSittingSaved : undefined}
+                      // On the memorizing page the time is held for what is marked, and the page says so (MEM-16).
+                      onSaved={memorizing ? quietSaved : sittings ? onSittingSaved : undefined}
                       beforeEnd={sittings && recordingOn ? endRecordingWithTimer : undefined}
                     />
                   }
@@ -407,6 +435,7 @@ function QuranReaderScreenBody() {
       <HelpToast screen="reader" bottomInset={insets.bottom - spacing.sm} />
       {verseActions.overlay}
       {recite.sheets}
+      {memorizing?.sheets}
     </View>
   );
 }
@@ -416,10 +445,13 @@ function SurahName({
   surah,
   palette,
   quiet,
+  latinOnly,
 }: {
   surah: ReturnType<typeof getSurahsForPage>[number] | undefined;
   palette: ReadPalette;
   quiet?: boolean;
+  /** Without its Arabic name, where there is no room for both (the memorizing page's header on a small screen). */
+  latinOnly?: boolean;
 }) {
   if (!surah) return null;
   const color = quiet ? palette.textSecondary : palette.textPrimary;
@@ -432,7 +464,7 @@ function SurahName({
       >
         {surah.name}
       </Text>
-      {surah.nameArabic ? (
+      {surah.nameArabic && !latinOnly ? (
         <Text
           style={[surahStyles.arabic, { color, fontSize: quiet ? 13 : 16 }]}
           numberOfLines={1}
@@ -476,6 +508,8 @@ const makeStyles = (palette: ReadPalette) =>
       gap: spacing.sm,
     },
     titleCol: { flex: 1, alignItems: 'center' },
+    // Beside Mark there is no middle to be in.
+    titleStart: { alignItems: 'flex-start' },
     subtitle: {
       ...typography.caption,
       color: palette.textSecondary,

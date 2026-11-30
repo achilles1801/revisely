@@ -158,7 +158,7 @@ function RowsOverlay() {
   );
 }
 
-/** A mark's card, every kind of it (./MarkCardBoard), over the app, while a link asks for it (flow 30). */
+/** A mark's card, every kind of it (./MarkCardBoard), over the app, while a link asks for it (flow 31). */
 function MarkCardOverlay() {
   const [shown, setShown] = useState(e2eMarkCardBoard);
   useEffect(() => onMarkCardBoardChange(() => setShown(e2eMarkCardBoard())), []);

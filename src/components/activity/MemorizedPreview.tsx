@@ -3,9 +3,10 @@
 // Change. Before anything is chosen, the row is the one way into the picker.
 
 import React, { useMemo } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Tap } from '../v2/Tap';
+import { Text } from '../v2/Text';
 import { useQuranWordsWhen } from '../reciteMemory/TakeRows';
 import { useTheme } from '../../context/ThemeContext';
 import { ayahsOfPages, type AyahKey } from '../../lib/ayahKeys';
@@ -19,6 +20,7 @@ import { drawnArabic } from '../../lib/recite/drawn';
 
 const THUMB = 88;
 const GAP = 10;
+const THUMB_BORDER = 1.5;
 const MAX_SCALE = 1.3;
 const NOTHING: ReadonlySet<AyahKey> = new Set();
 
@@ -65,6 +67,7 @@ export function MemorizedPreview({
   memorized,
   name,
   byPages = false,
+  empty,
   onOpen,
   onChange,
 }: {
@@ -74,19 +77,22 @@ export function MemorizedPreview({
   name: string;
   /** A surah or juz: how much is said in pages. */
   byPages?: boolean;
+  /** What is said with nothing chosen (an entry being edited, MEM-15). */
+  empty?: string;
   /** A tap on a page: the picker, on that page. */
   onOpen: (page: number) => void;
   onChange: () => void;
 }) {
   const { palette } = useTheme();
-  const size = useMemo(() => fitPage(THUMB, 1000), []);
+  // Inside its border: wider than its place, the first page's outer edge was cut off.
+  const size = useMemo(() => fitPage(THUMB - 2 * THUMB_BORDER, 1000), []);
   const chosen = useMemo(() => new Set(ayahs), [ayahs]);
   const partway = !byPages && stopsPartway(ayahs);
   const wholePages = useMemo(() => ayahs.length > 0 && ayahs.length === ayahsOfPages(pages).length, [ayahs, pages]);
   const words = useQuranWordsWhen(partway);
   const stopped = partway ? firstWordsOf(words, ayahs[ayahs.length - 1]) : null;
   const near = ayahs[0];
-  const sub = ayahs.length === 0 ? t('activity.pick.allMemorized') : byPages || wholePages ? t('activity.pick.pagesCount', { count: pages.length }) : partway ? t('activity.pick.upTo', { count: ayahs.length }) : t('activity.pick.ayahsCount', { count: ayahs.length });
+  const sub = ayahs.length === 0 ? (empty ?? t('activity.pick.allMemorized')) : byPages || wholePages ? t('activity.pick.pagesCount', { count: pages.length }) : partway ? t('activity.pick.upTo', { count: ayahs.length }) : t('activity.pick.ayahsCount', { count: ayahs.length });
 
   return (
     <View testID="add-memorized-preview">
@@ -148,7 +154,7 @@ const styles = StyleSheet.create({
   entry: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14 },
   entryPage: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, overflow: 'hidden' },
   thumb: { width: THUMB, marginEnd: GAP, alignItems: 'center' },
-  thumbPage: { borderWidth: 1.5, borderRadius: 5, overflow: 'hidden' },
+  thumbPage: { borderWidth: THUMB_BORDER, borderRadius: 5, overflow: 'hidden' },
   thumbLabel: { marginTop: 4, fontWeight: '600' },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 5 },

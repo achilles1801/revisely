@@ -1,5 +1,5 @@
-// E2E builds only: a mark's card as a phone draws it (RECITE-37; flow 30), every kind of mark by its word on page 379, and
-// every letter a card can draw in a box of its own. Flow 30 takes a screenshot of each page; scripts/verify/mark-card-letters.py
+// E2E builds only: a mark's card as a phone draws it (RECITE-37; flow 31), every kind of mark by its word on page 379, and
+// every letter a card can draw in a box of its own. Flow 31 takes a screenshot of each page; scripts/verify/mark-card-letters.py
 // checks the letters' ink in them against the font's own outlines: none cut, none outside its box.
 
 import React, { useState, useSyncExternalStore } from 'react';

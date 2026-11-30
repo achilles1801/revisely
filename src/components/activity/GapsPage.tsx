@@ -40,6 +40,7 @@ import { pushBackLine } from '../../lib/gapsCycle';
 import { GapsDaysSwitch, GapsLastRevisedLink, useGapsInDays } from './GapsParts';
 import { InsightAdvice, InsightCard, InsightHero } from './InsightPageParts';
 import type { GapsSectionProps } from './GapsSection';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 /** The day grid: columns for the range's length, the gap between cells, and the largest a cell grows (a young account's
  * few days stay small). A year at an SE's width still has cells of 10pt (GapsPage.test). */
@@ -206,9 +207,8 @@ function Tile({ tile }: { tile: GapTile }) {
   return (
     <View style={[styles.tile, { backgroundColor: palette.fill }]} testID={`insights-gaps-tile-${tile.key}`}>
       <ChromeText
-        style={[styles.tileValue, { color: tile.quiet ? palette.secondary : palette.text }]}
+        {...shrinkToFit([styles.tileValue, { color: tile.quiet ? palette.secondary : palette.text }])}
         numberOfLines={1}
-        adjustsFontSizeToFit
         minimumFontScale={TILE_MIN_SHRINK}
         testID={`insights-gaps-tile-${tile.key}-value`}
       >

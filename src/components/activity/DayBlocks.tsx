@@ -14,8 +14,12 @@ import { stripCells, strengthCounts, stripSummary } from '../../lib/activityDayP
 import { getFajrTimeFor } from '../../lib/fajrBoundary';
 import { PageStrip, StrengthCounts, StripSummary, WindowFooter } from './DayParts';
 import { DayBlock, ItemLine, PageChip } from './DayBlockFrame';
-import { BlockMark, RevisedMark } from './BlockMark';
+import { BlockMark, RevisedMark, WorkedMark } from './BlockMark';
 import { creditLine, dayTitle, formatMinutesLong, windowFooter } from '../../lib/activityFormat';
+import { useGoalOffer } from '../memorizing/useGoalOffer';
+import { SessionRow, sessionTime } from '../memorizing/SessionRow';
+import { isMarked, type MemorizingSession } from '../../lib/memorizing/session';
+import { dropSession } from '../../lib/memorizing/sessionStore';
 import { describePassage, pageNameOfAyah } from '../../lib/passages';
 import { RecordingsList } from '../recordings/RecordingsList';
 import { RecitedMark, TakeDayRow, dayTakeLine, useQuranWordsWhen, type TakeMenuAction } from '../reciteMemory/TakeRows';
@@ -66,6 +70,7 @@ import { scheduledDaysFrom } from '../../lib/algorithm';
 import { allFirstTomorrow, firstTomorrowPages } from '../../lib/weakSpotActions';
 import { JOURNAL_KIND_LABELS, formatEntryTime, shiftDay } from '../../lib/journal';
 import { AddMemorizedSheet, type SittingToAdd } from './AddMemorizedSheet';
+import type { MemorizedEntry } from './EditMemorizedSheet';
 import { JuzSheet } from './JuzSheet';
 import { smartTrackingOn } from '../../lib/smartTracking';
 import { juzOfPages } from '../../lib/juzSheet';
@@ -108,10 +113,12 @@ interface Props {
   onDeleteRevised: (log: RevisionLog) => void;
   /** A memorization item of the day: deleting it un-marks its pages (the screen does that). */
   onDeleteMemorized: (item: { id: string; day: string; pages: number[]; verses?: number[] }) => void;
-  /** A memorization item's Edit: the memorized pages, opened at its pages (the screen navigates). */
-  onEditMemorized?: (pages: number[]) => void;
+  /** A memorization item's Edit (ACT-6): the screen opens the entry itself (MEM-15), or the memorized pages at its pages. */
+  onEditMemorized?: (item: MemorizedEntry) => void;
   /** A page of the strip: the reader at it, over the day (ACT-20). */
   onOpenPage?: (page: number) => void;
+  /** With a memorizing goal: the memorizing page, for the juz sheet's Continue (MEM-16). */
+  onMemorize?: (page: number) => void;
   /** Opened at a block (a row of Overview's picked day, ACT-18): where that block sits, once laid out. */
   focusBlock?: DayBlockKind;
   onFocusBlockLayout?: (y: number) => void;
@@ -193,6 +200,7 @@ export function DayBlocks({
   onDeleteMemorized,
   onEditMemorized,
   onOpenPage,
+  onMemorize,
   focusBlock,
   onFocusBlockLayout,
   onOpenRecording,
@@ -371,7 +379,11 @@ export function DayBlocks({
     return out;
   };
   const revRecs = recs.filter((r) => r.kind === 'revision');
-  const readRecs = recs.filter((r) => r.kind === 'reading' && notTake(r));
+  // The day's memorizing sessions (MEM-19), oldest first; none where nobody reads them. Their recordings are under them, not under Read.
+  const sessions = useMemo(() => [...(items?.sessions ?? [])].sort((a, b) => a.startedAt - b.startedAt), [items]);
+  const sessionRecordings = useMemo(() => new Set(sessions.flatMap((s) => s.recordings)), [sessions]);
+  const notOfSession = useCallback((r: RecordingMeta) => notTake(r) && !sessionRecordings.has(r.id), [notTake, sessionRecordings]);
+  const readRecs = recs.filter((r) => r.kind === 'reading' && notOfSession(r));
   useActivityReload(load, day);
 
   const memorizedSet = useMemo(() => new Set(pages.filter((p) => p.status === 'memorized').map((p) => p.pageNumber)), [pages]);
@@ -392,6 +404,8 @@ export function DayBlocks({
     () => (items ? buildDayView(day, { ...items, notes: [] }, memorizedSet) : null),
     [items, day, memorizedSet],
   );
+  // A memorizing goal's one offer (MEM-17): under today's Memorized entry.
+  const goalOffer = useGoalOffer(user?.id, today, day === today && (items?.memorized.length ?? 0) > 0);
   if (!view) return null;
 
   const [revisedRaw, memorized] = view.blocks as [RevisedBlock, { items: { id: string; pages: number[]; minutes?: number | null; verses?: number[] }[] }];
@@ -400,8 +414,8 @@ export function DayBlocks({
   const readItems = view.blocks[2] as { items: { id: string; pages: number[]; minutes: number | null; occurredAt?: number | null }[] };
   const readMinutes = readItems.items.reduce((n, i) => n + (i.minutes ?? 0), 0);
 
-  // Memorized: Edit and Delete, nothing else (Majd, Nov 8 2026). Edit opens the memorized pages at
-  // the entry; with several entries each pair names its own.
+  // Memorized: Edit and Delete, nothing else (Majd, Nov 8 2026). Edit opens the entry (MEM-15; the
+  // memorized pages at it, in the store app); with several entries each pair names its own.
   const oneMemorized = memorized.items.length === 1;
   const memorizedMenu = headerMenu(
     t('activity.day.memorized'),
@@ -409,7 +423,7 @@ export function DayBlocks({
       const name = oneMemorized ? '' : ` ${describePassage(i.pages, { form: 'short' })}`;
       return [
         ...(onEditMemorized
-          ? [{ key: `edit-${i.id}`, label: `Edit${name}`, icon: 'create-outline' as const, onPress: () => onEditMemorized(i.pages) }]
+          ? [{ key: `edit-${i.id}`, label: `Edit${name}`, icon: 'create-outline' as const, onPress: () => onEditMemorized({ ...i, day }) }]
           : []),
         {
           key: `delete-${i.id}`,
@@ -626,10 +640,45 @@ export function DayBlocks({
   };
   const readRecordings = (
     <View style={styles.underItem}>
-      <RecordingsList day={day} kind="reading" emptyText={null} variant="block" only={notTake} onOpen={(r) => onOpenRecording(r.id)} />
+      <RecordingsList day={day} kind="reading" emptyText={null} variant="block" only={notOfSession} onOpen={(r) => onOpenRecording(r.id)} />
     </View>
   );
+  // Marked or worked on is read from the day's entry, each time (MEM-19).
+  const dayMarked = new Set(memorized.items.flatMap((i) => ayahsOfItem(i)));
+  const markedSessions = sessions.filter((s) => isMarked(s, dayMarked));
+  const workedSessions = sessions.filter((s) => !isMarked(s, dayMarked));
+  const sessionNode = (s: MemorizingSession, passage: string | null) => {
+    const its = new Set(s.recordings);
+    const here = recs.filter((r) => its.has(r.id));
+    return (
+      <View key={`session-${s.id}`} testID={`activity-session-${s.id}`}>
+        <SessionRow session={s} passage={passage} recordings={here.length} takes={dayTakes.filter((x) => s.takes.includes(x.id)).length} />
+        {here.length > 0 ? (
+          <View style={styles.underItem}>
+            <RecordingsList day={day} emptyText={null} variant="block" only={(r) => its.has(r.id)} onOpen={(r) => onOpenRecording(r.id)} />
+          </View>
+        ) : null}
+      </View>
+    );
+  };
+  const placeOf = (s: MemorizingSession) => (s.pages.length > 0 ? describePassage(s.pages, { form: 'compact' }) : null);
+  const workedMenu = headerMenu(
+    t('activity.memorizing.workedOn'),
+    workedSessions.map((s) => ({
+      key: `delete-${s.id}`,
+      label: workedSessions.length === 1 ? t('activity.memorizing.session.delete') : t('activity.memorizing.session.deleteThing', { label: timeOf(s.startedAt) }),
+      icon: 'trash-outline' as const,
+      destructive: true,
+      onPress: () =>
+        confirmDelete(t('activity.memorizing.session.deleteTitle'), t('activity.memorizing.session.deleteBody'), () => {
+          const uid = currentAccount();
+          if (uid) dropSession(uid, s.id).catch((err) => logger.warn('Could not delete the memorizing session', err));
+        }),
+    })),
+    workedSessions.length === 1 ? sessionTime(workedSessions[0]) : undefined,
+  );
   const memorizedItems: React.ReactNode[] = [
+    ...markedSessions.map((s) => sessionNode(s, markedSessions.length > 1 ? describeAyahs(s.ayahs.filter((k) => dayMarked.has(k)), { form: 'compact' }) : null)),
     // A sitting memorized that day, with its recording when every sitting of the day is here.
     ...nested.map((i, idx) => (
       <View key={i.id} testID={`activity-sitting-${i.id}`}>
@@ -650,6 +699,23 @@ export function DayBlocks({
                 </Tap>
               ))}
             </View>
+          </ItemLine>,
+        ]
+      : []),
+    ...(goalOffer
+      ? [
+          <ItemLine key="goal" icon="flag-outline">
+            <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]} testID="activity-goal-offer">
+              {goalOffer.text}
+            </Text>
+            {goalOffer.link ? (
+              <View style={styles.links}>
+                <Tap onPress={goalOffer.link.onPress} accessibilityRole="button" hitSlop={12} testID="activity-goal-offer-set">
+                  <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, styles.link, { color: palette.link }]}>{`${goalOffer.link.label} ${chevron()}`}</Text>
+                </Tap>
+              </View>
+            ) : null}
+            {goalOffer.sheet}
           </ItemLine>,
         ]
       : []),
@@ -863,6 +929,17 @@ export function DayBlocks({
           testID="activity-block-memorized"
         />
       )}
+      {workedSessions.length > 0 && (
+        <DayBlock
+          mark={<WorkedMark />}
+          title={t('activity.memorizing.workedOn')}
+          subline={t('activity.memorizing.session.nothingMarked')}
+          // Where is the row's, whole: a block's sub-line is cut at the usual text.
+          items={workedSessions.map((s) => sessionNode(s, placeOf(s)))}
+          header={workedMenu}
+          testID="activity-block-worked"
+        />
+      )}
       {(readHere.length > 0 || (readRecs.length > 0 && nested.length === 0)) && (
         <DayBlock
           mark={<BlockMark kind="read" />}
@@ -990,7 +1067,7 @@ export function DayBlocks({
         />
       )}
       <WindowFooter text={footerText} />
-      {juzUsed && onOpenPage ? <JuzSheet juz={juzShown} onClose={() => setJuzShown(null)} today={today} onOpenPage={onOpenPage} /> : null}
+      {juzUsed && onOpenPage ? <JuzSheet juz={juzShown} onClose={() => setJuzShown(null)} today={today} onOpenPage={onOpenPage} onContinue={onMemorize} /> : null}
       {sheetUsed ? (
       <AddMemorizedSheet
         visible={sittingToAdd != null}

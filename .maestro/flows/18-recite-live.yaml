@@ -140,8 +140,11 @@ appId: com.revisionbuddy.app
     visible:
       id: recite-notice-agree
     timeout: 5000
+# The take's page moves from the tap on, so Maestro isn't to wait for it to settle: the tap took 12 s, and the words it then
+# looked for had given way to the amber line, which an E2E build holds for 20 s (run 46429622887, both attempts).
 - tapOn:
     id: recite-notice-agree
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible:
       id: recite-words
@@ -293,8 +296,9 @@ appId: com.revisionbuddy.app
       id: past-card
     timeout: 5000
 - assertVisible:
-    id: past-try-wrong
-- assertVisible: "2 more right takes, on 2 different days, clear it."
+    id: past-card-see-all
+- assertVisible:
+    id: past-card-clear
 - runFlow:
     file: ../subflows/shot.yaml
     env:
@@ -537,6 +541,7 @@ appId: com.revisionbuddy.app
 - runFlow: ../subflows/reader-controls.yaml
 - tapOn:
     id: recite-mic
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible:
       id: recite-words

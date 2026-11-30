@@ -9,6 +9,9 @@ import { PrayerSheet, type PrayerTab } from '../../../src/components/prayer/Pray
 import { PrayerAlertSheet } from '../../../src/components/prayer/PrayerAlertSheet';
 import { JumpSheet } from '../../../src/components/home/JumpSheet';
 import { PagesSheet } from '../../../src/components/revision/PagesSheet';
+import { MemorizedPagePicker } from '../../../src/components/activity/MemorizedPagePicker';
+import { ayahsOnPage } from '../../../src/lib/ayahKeys';
+import { i18n, t } from '../../../src/i18n';
 import { DEFAULT_PRAYER_PREFS, resetPrayerPrefsForTests } from '../../../src/lib/prayer/prefs';
 import { find, heightOf, linesOf, type HostNode } from '../../../jest/staticFit';
 import type { User, UserPage } from '../../../src/types';
@@ -36,6 +39,14 @@ jest.mock('expo-location', () => ({
   getLastKnownPositionAsync: jest.fn(async () => null),
   getCurrentPositionAsync: jest.fn(async () => new Promise(() => undefined)),
   watchHeadingAsync: jest.fn(async () => ({ remove: jest.fn() })),
+}));
+
+// The Memorized picker's page isn't on the phone, and the phone is offline: its list (MEM-8).
+jest.mock('../../../src/lib/pageCache', () => ({ ...jest.requireActual('../../../src/lib/pageCache'), getCachedPageUri: () => null, cachePage: async () => null }));
+jest.mock('../../../src/lib/networkState', () => ({ ...jest.requireActual('../../../src/lib/networkState'), knownOffline: () => true }));
+jest.mock('../../../src/components/memorization/RangePickerSheet', () => ({ RangePickerSheet: () => null }));
+jest.mock('../../../src/components/reciteMemory/TakeRows', () => ({
+  useQuranWordsWhen: () => jest.requireActual('../../../src/lib/recite/__fixtures__/quranWords').quranWords(),
 }));
 
 type ReactTestInstance = ReturnType<typeof screen.getByTestId>;
@@ -268,5 +279,87 @@ describe('a session’s Pages sheet (SHEET-3)', () => {
   ])('[SHEET-3] at %s times the usual text it is a %s: the split starts just above 1.35, as a row’s value does', async (size, direction) => {
     await open(SE, size);
     expect(summary().flexDirection).toBe(direction);
+  });
+});
+
+// On an SE at the largest text (the pictures of Nov 30 2026, both languages) the picker's note that the page isn't downloaded had
+// no cap and took the whole list, and the bar at its foot was cut: its room was worked out for a header of a usual text's height.
+describe('the Memorized picker (SHEET-3)', () => {
+  const PAGE = 563;
+  afterEach(() => i18n.changeLanguage('en'));
+  const tree = (id: string) => find(screen.toJSON() as HostNode, id)!;
+  const kids = (id: string) => (tree(id).children ?? []).filter((c): c is HostNode => typeof c !== 'string');
+
+  async function open(chosen = 0) {
+    const ayahs = new Set(ayahsOnPage(PAGE).slice(0, chosen));
+    render(
+      <MemorizedPagePicker
+        visible
+        onClose={jest.fn()}
+        onDone={jest.fn()}
+        pick={null}
+        openPage={PAGE}
+        memorized={new Set()}
+        leftOff={null}
+        held={null}
+        only={null}
+        entry={{ ayahs, onDone: jest.fn() }}
+      />,
+    );
+    await act(async () => {});
+    // The area is laid out, and the page turns out not to be there.
+    await act(async () => fireEvent(screen.getByTestId('memorized-picker-area'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 343, height: 260 } } }));
+    await act(async () => {});
+    expect(screen.getByTestId('memorized-picker-note')).toBeTruthy();
+  }
+
+  it.each([
+    ['en', 0],
+    ['en', 8],
+    ['ar', 0],
+    ['ar', 8],
+  ])('[SHEET-3] on an SE at the largest text, in %s with %i ayahs chosen: the bar clears the foot, and the list keeps its room', async (language, chosen) => {
+    await i18n.changeLanguage(language);
+    onPhone(SE, LARGEST);
+    await open(chosen);
+    // The sheet's tallest; its header, at this text, is taller than the room the picker keeps for one…
+    const most = SE.height * 0.9;
+    const header = fixedHeight('memorized-picker', 'memorized-picker-body', SE, LARGEST);
+    const asked = flat(screen.getByTestId('memorized-picker-body').props.style).height as number;
+    if (language === 'en') expect(header + asked).toBeGreaterThan(most);
+    // …so what is under it gives way, all the way up, and ends at the sheet's foot.
+    expect(givesWay('memorized-picker-body', 'memorized-picker')).toEqual([1, 1]);
+    const body = Math.min(asked, most - header);
+    const [, nav, bar] = kids('memorized-picker-body');
+    const width = SE.width - 32;
+    const list = body - 6 - heightOf(nav, width, LARGEST) - heightOf(bar, width, LARGEST);
+    // The note is chrome: at most three lines of it, and two ayahs or more under it.
+    const note = heightOf(noteOf(), width, LARGEST);
+    expect(note).toBeLessThanOrEqual(3 * 18 * 1.3 + 16);
+    expect(list - note).toBeGreaterThanOrEqual(2 * 46);
+    expect(screen.getByTestId('memorized-picker-note').props.maxFontSizeMultiplier).toBe(1.3);
+    expect(screen.getByTestId('memorized-picker-note')).toHaveTextContent(t('activity.pick.notDownloaded'));
+  });
+
+  /** The note's row (its icon and its words), as drawn. */
+  function noteOf(): HostNode {
+    const holder = (n: HostNode): HostNode | null => {
+      const under = (n.children ?? []).filter((c): c is HostNode => typeof c !== 'string');
+      if (under.some((c) => c.props?.testID === 'memorized-picker-note')) return n;
+      for (const c of under) {
+        const found = holder(c);
+        if (found) return found;
+      }
+      return null;
+    };
+    return holder(tree('memorized-picker-list'))!;
+  }
+
+  it('[SHEET-3] at the usual text nothing gives way: the page keeps the size it had', async () => {
+    onPhone(SE, 1);
+    await open();
+    const header = fixedHeight('memorized-picker', 'memorized-picker-body', SE, 1);
+    const asked = flat(screen.getByTestId('memorized-picker-body').props.style).height as number;
+    expect(header + asked).toBeLessThanOrEqual(SE.height * 0.9);
   });
 });

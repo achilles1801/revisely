@@ -55,6 +55,17 @@ export type OutboxOp =
   /** Pages un-memorized: removed from the items that hold them; `verses`, ayahs taken off (MEM-3), from theirs.
    *  With `day`, from that day's item alone (Undo of an add on the Day, ACT-7). */
   | { kind: 'memorization.unmark'; pages: number[]; verses?: number[]; day?: string }
+  /** A day's Memorized entry edited (MEM-15): the ayahs that join it and those that leave it (nothing left: it goes), and
+   *  its minutes when they changed (the number itself; null: none). `at`: an entry made again by an Undo is dated it. */
+  | {
+      kind: 'memorization.edit';
+      day: string;
+      id: string;
+      add: number[];
+      remove: number[];
+      minutes?: number | null;
+      at: number;
+    }
   /** A Revised item added by hand (Activity's add sheet): one write, never merged. */
   | { kind: 'revision.add'; item: import('../revisionItems').RevisionItem }
   /** A Revised item added by hand, deleted from the day's Revised block (ACT-7). */
@@ -146,7 +157,10 @@ export type OutboxOp =
   | { kind: 'journal.delete'; date: string }
   | { kind: 'usage'; seconds: number }
   /** Recite's memory (Revisely Dev): a take's record, or a word cleared by hand, written whole (lib/reciteMemory). */
-  | { kind: 'reciteMemory.put'; record: import('../reciteMemory/record').MemoryRecord };
+  | { kind: 'reciteMemory.put'; record: import('../reciteMemory/record').MemoryRecord }
+  /** A memorizing session (MEM-19), written whole under its own id; taken back by its Undo. */
+  | { kind: 'memorizing.put'; session: import('../memorizing/session').MemorizingSession }
+  | { kind: 'memorizing.delete'; id: string };
 
 export interface OutboxEntry {
   id: string;

@@ -12,6 +12,12 @@ import { computeMemorizationStats } from '../../lib/memorizationStats';
 import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { leftOffAyah } from '../../lib/memorizedPick';
 import { memorizingEnabled } from '../../lib/release/memorizing';
+import { workedDays, type YearSession } from '../../lib/memorizing/session';
+import { loadMemorizingYear, SESSION_DAYS, useItemsOver, useSessionsOver } from '../../hooks/useMemorizingYear';
+import { useMemorizingStreak } from '../../hooks/useMemorizingStreak';
+import { keptYear } from '../../lib/memorizing/yearKept';
+import { markedDays, type YearItem } from '../../lib/memorizing/year';
+import { useMemorizing } from '../../hooks/useMemorizing';
 import { weekStart as weekStartOf } from '../../lib/activityHeatmap';
 import { StyleSheet, View as RNView } from 'react-native';
 import { SESSIONS_READ, useApp } from '../../context/AppContext';
@@ -55,7 +61,7 @@ import { InsightsView } from './InsightsView';
 import { useRecitation } from '../../lib/reciteInsights/useRecitation';
 import { useActivityReload } from './useActivityReload';
 import { getAuth } from 'firebase/auth';
-import { itemsToDraw, keepActivity, keepItems, keptItemsFrom, useActivityKept, type ItemsCopy } from '../../lib/activityKept';
+import { itemsToDraw, keepItems, keptItemsFrom, useActivityKept, type ItemsCopy } from '../../lib/activityKept';
 import { listRecordings, onRecordingsChanged } from '../../lib/recordings';
 import { sortTakeAudio } from '../../lib/reciteMemory/apart';
 import { coverageSince } from '../../lib/recency';
@@ -99,6 +105,10 @@ interface Props {
   onTurnOnSmartTracking?: () => void;
   /** Memorization's "Edit memorized pages" (MEM-10, Revisely Dev). */
   onEditMemorized?: () => void;
+  /** Memorization's "Set a memorizing goal" (MEM-17, Revisely Dev): on its page, while a goal can be set. */
+  onSetGoal?: () => void;
+  /** Memorization's Pick up, when it opens the memorizing page (MEM-16); absent: the reader, as onOpenPage. */
+  onPickUp?: (page: number) => void;
   /** Days with a note in the log (the calendar's note dot). */
   noteDays: Set<string>;
   /** The day's note and the day entry's Add a note (ACT-34). */
@@ -135,11 +145,13 @@ const STRIP_READ_DAYS = 91;
 /** How often a read that failed with nothing to draw is tried again, while connected. */
 const RETRY_MS = 5000;
 
-const NO_YEAR: { day: string; pages: number[] }[] = [];
+const NO_YEAR: YearItem[] = [];
+const NO_SESSIONS: YearSession[] = [];
 
-export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
+export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, onSetGoal, onPickUp, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
   const { pages, logs, user, offline } = useApp();
   const { juzFractions: memorizedJuz, share: memorizedShare } = useMemo(() => computeMemorizationStats(pages), [pages]);
+  const memorizing = useMemorizing();
   const leftOff = useMemo(() => (memorizingEnabled() ? leftOffAyah(pages, new Set(memorizedAyahs(pages))) : null), [pages]);
   const { palette, isDark } = useTheme();
   // The Ramadan theme (THEME-5, THEME-6): the list's star and its first row.
@@ -342,18 +354,28 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   }, [pager]);
 
   // Insights' twelve months of memorization (the calendar's window is 90 days).
-  const [loadedYear, setYearOfMemorizing] = useState<{ day: string; pages: number[] }[] | null>(null);
-  const yearOfMemorizing = loadedYear ?? kept?.year?.list ?? NO_YEAR;
+  const [loadedYear, setYearOfMemorizing] = useState<{ list: YearItem[]; sessions: YearSession[] | null } | null>(null);
+  const keptOne = useMemo(() => (kept?.year ? keptYear(user?.id) : null), [kept?.year, user?.id]);
+  // In Revisely Dev with the changes still waiting on this phone laid over them (MEM-14, MEM-18), and the memorizing sessions (MEM-19).
+  const yearOfMemorizing = useItemsOver(loadedYear?.list ?? keptOne?.list ?? NO_YEAR, user?.id);
+  const yearOfSessions = useSessionsOver(loadedYear?.sessions ?? keptOne?.sessions ?? NO_SESSIONS, user?.id);
+  // The goal with a break that a mark has ended already ended, and the streak (MEM-18): with a goal alone.
+  const yearMarked = useMemo(() => markedDays(yearOfMemorizing), [yearOfMemorizing]);
+  const yearWorked = useMemo(() => new Set(yearOfSessions.map((s) => s.day)), [yearOfSessions]);
+  const streakOf = useMemorizingStreak({
+    uid: user?.id,
+    today,
+    prefs: memorizing.prefs,
+    marked: yearMarked,
+    worked: yearWorked,
+    from: loadedYear || keptOne ? (loadedYear ? shiftDays(today, -SESSION_DAYS) : keptOne!.from) : null,
+    ready: !offline && getAuth().currentUser?.uid === user?.id,
+  });
+  const streakNow = useMemo(() => (streakOf?.streak ? { kept: streakOf.held, streak: streakOf.streak, onBreak: streakOf.held.pausedOn != null } : null), [streakOf]);
   const loadYear = useCallback(async () => {
     if (!insightsOn) return;
-    const from = shiftDays(today, -400);
-    await firestoreService
-      .getMemorizationsBetween(from, today, undefined, true)
-      .then((list) => {
-        setYearOfMemorizing(list);
-        const owner = getAuth().currentUser?.uid;
-        if (owner) keepActivity(owner, 'year', { from, list });
-      })
+    await loadMemorizingYear(today)
+      .then(setYearOfMemorizing)
       .catch((err) => logger.warn('Could not load the year of memorization for Insights', err));
   }, [insightsOn, today]);
   useActivityReload(loadYear, undefined, true);
@@ -431,6 +453,11 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
 
   const revised: Revised[] = useMemo(() => (shownData?.revisions ?? []).map((r) => ({ day: r.day, countsFor: r.countsFor, pages: r.pages, assigned: r.assigned, minutes: r.minutes })), [shownData]);
   const memorized: Memorized[] = useMemo(() => (shownData?.memorized ?? []).map((m) => ({ day: m.day, pages: m.pages })), [shownData]);
+  // Days worked on with nothing marked (MEM-19, Revisely Dev), for the calendar, the week and the day's card.
+  const worked = useMemo(
+    () => (yearOfSessions.length > 0 ? workedDays(yearOfSessions, new Set([...memorized, ...yearOfMemorizing].filter((m) => m.pages.length > 0).map((m) => m.day))) : undefined),
+    [yearOfSessions, memorized, yearOfMemorizing],
+  );
   const read: Read[] = useMemo(() => (shownData?.reads ?? []).map((r) => ({ day: r.day, pages: r.pages, minutes: r.minutes })), [shownData]);
 
   // The day Gaps and Consistency count from: the first revision (ACT-31).
@@ -454,6 +481,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     memorizationsWaiting: loadedYear == null && kept?.year == null,
     cyclesWaiting: !waiting && missing ? why : null,
     memorizations: yearOfMemorizing,
+    memorizingSessions: yearOfSessions,
+    memorizingStreak: streakNow,
     capacity: user?.dailyPageCapacity ?? 20,
     revo,
     smartTracking: smartTrackingOn(user),
@@ -474,6 +503,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     memorizedJuz,
     memorizedShare,
     leftOff,
+    ...(memorizing.on ? { memorizingGoal: { offered: true, set: memorizing.prefs != null } } : {}),
     // The sessions' ratings: Weak spots' page reads them week by week (ACT-39).
     logs,
   };
@@ -489,6 +519,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     onOpenLastRevised,
     onTurnOnSmartTracking,
     onEditMemorized,
+    onSetGoal,
+    onPickUp,
   };
   // Recitation only for an account that recites, Gaps where it is open; Weak spots with Smart Tracking off is its invite.
   const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn : true);
@@ -530,7 +562,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         onPick={setPicked}
         onOpen={onOpenDay}
         onMonth={onOpenMonth}
-        data={{ revised, memorized, read, noteDays, waiting: calendarWaiting }}
+        data={{ revised, memorized, read, noteDays, worked, waiting: calendarWaiting }}
         countedFrom={counted.revised ?? firstDay}
         start={startToday}
         recited={recited}
@@ -550,7 +582,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         onToday={showsToday(span, { month, week }, today) ? undefined : toToday}
         today={today}
         picked={picked}
-        data={{ revised, memorized, read, noteDays, waiting: calendarWaiting }}
+        data={{ revised, memorized, read, noteDays, worked, waiting: calendarWaiting }}
         onStep={(delta) => stepRef.current(delta)}
         onPick={setPicked}
         onOpen={onOpenDay}

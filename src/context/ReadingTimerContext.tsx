@@ -25,6 +25,8 @@ import { autoId } from '../lib/offline/apply';
 import { alertSessionSaved } from '../components/timer/sessionSavedAlert';
 import { logger } from '../lib/logger';
 import { sittingsEnabled } from '../lib/sitting';
+import { holdTimed, memorizingPageOpen, saveHeld } from '../lib/memorizing/timed';
+import { endLeftOver } from '../lib/memorizing/sessionStore';
 import { setBusy } from '../lib/updates/busy';
 import { REMINDER_CHANNEL_ID } from '../lib/notificationChannels';
 import { ReadingTimerMode } from '../types';
@@ -75,6 +77,7 @@ async function scheduleCompletionNotification(timer: ActiveReadingTimer) {
 
 export function ReadingTimerProvider({ children }: { children: ReactNode }) {
   const { user } = useApp();
+  const uid = user?.id ?? null;
   const [timer, setTimerState] = useState<ActiveReadingTimer | null>(null);
   const timerRef = useRef<ActiveReadingTimer | null>(null);
   const finishingRef = useRef(false);
@@ -95,10 +98,15 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
       if (durationSeconds < MIN_SESSION_SECONDS) return null;
       // Saved on the phone at once; it reaches the server when it can.
       const id = autoId();
+      // Started on the memorizing page and ended there: held for what they mark (MEM-16), not a reading of its own yet.
+      if (t.purpose === 'memorizing' && memorizingPageOpen() && uid) {
+        await holdTimed(uid, { id, session });
+        return null;
+      }
       await queueChange({ kind: 'reading.add', id, session });
       return id;
     },
-    [holdPages],
+    [holdPages, uid],
   );
 
   const finish = useCallback(async (): Promise<{ sessionId: string | null } | null> => {
@@ -128,6 +136,8 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
     if (!running || finishingRef.current) return;
     hapticOf('success').catch(() => {});
     if (!(await finish())) return;
+    // Held by the memorizing page, which says so itself.
+    if (running.purpose === 'memorizing' && memorizingPageOpen()) return;
     alertSessionSaved(running.date, running.targetSeconds ?? 0, t('timer.sessionComplete'));
   }, [finish]);
 
@@ -150,6 +160,13 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
   }, []);
 
+  // The memorizing page the app closed on (MEM-19), and time held for a mark that never came (MEM-16).
+  useEffect(() => {
+    if (!uid || memorizingPageOpen()) return;
+    // A session left over first: its time goes with it. What no session took is a timed reading.
+    void endLeftOver(uid).then(() => saveHeld(uid));
+  }, [uid]);
+
   // Watch for the target being reached — while open and on returning to the app.
   useEffect(() => {
     if (!timer || timer.targetSeconds == null || timer.runningSince == null) return;
@@ -170,7 +187,13 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
 
   const start = useCallback(
     (mode: ReadingTimerMode, targetSeconds: number | null, purpose?: ReadingTimerPurpose) => {
-      const next = startTimer(mode, targetSeconds, getCurrentRevisionDay(user), Date.now(), purpose);
+      const next = startTimer(
+        mode,
+        targetSeconds,
+        getCurrentRevisionDay(user),
+        Date.now(),
+        purpose ?? (memorizingPageOpen() ? 'memorizing' : undefined),
+      );
       setTimer(next);
       scheduleCompletionNotification(next);
     },

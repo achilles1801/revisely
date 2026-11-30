@@ -23,10 +23,12 @@ import {
   meaningOf,
   meaningSource,
   surahText,
+  withoutPauseMarks,
   type LearnStep,
   type Meaning,
 } from '../../lib/beginner/learn';
 import { MeaningText } from '../../components/beginner/MeaningText';
+import { AyahArabic } from '../../components/home/feed/AyahArabic';
 import { saveSurahAyahs } from '../../lib/beginner/save';
 import { BEGINNER_SURAHS, knownSurahs, nextSurahOnPath, surahChoiceChanges } from '../../lib/beginner/surahs';
 import { useBeginnerHome } from '../../hooks/useBeginnerHome';
@@ -38,8 +40,7 @@ import { surahNameIn } from '../../lib/passages';
 import { getRecitation, resolveVoice, STYLE_INFO, type RecitationState } from '../../lib/recitation';
 import { getSaheehVerse, peekSaheehVerse } from '../../lib/saheeh';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
-import { layoutV2, arabicFullV2, typeV2 } from '../../theme/v2';
-import { drawnArabic } from '../../lib/recite/drawn';
+import { layoutV2, typeV2 } from '../../theme/v2';
 
 type Nav = NativeStackNavigationProp<HomeStackParamList, 'LearnSurah'>;
 type Route = RouteProp<HomeStackParamList, 'LearnSurah'>;
@@ -48,6 +49,9 @@ type Route = RouteProp<HomeStackParamList, 'LearnSurah'>;
 const OWNER = 'learn-surah';
 /** The ayah's Arabic: large, reading text (it grows with Dynamic Type and wraps). */
 const ARABIC = 28;
+/** Above and below the chosen ayah, in its card, and the others: a pause mark on an ayah's first line reaches into it. */
+const CARD_PAD = 18;
+const OTHER_PAD = 12;
 const PLAY = 64;
 /** Beside "I can recite it", as tall as it: on a short phone the foot is then no taller than the button by itself. */
 const PLAY_COMPACT = 48;
@@ -239,6 +243,9 @@ export default function LearnSurahScreen() {
     <Text style={{ color: palette.secondary }}>{alone ? `\u200f${ayahMark(i + 1)}\u200f` : ayahMark(i + 1)}</Text>
   );
 
+  // VoiceOver and TalkBack are given the words and the number, without the pause marks.
+  const spoken = (i: number) => `${withoutPauseMarks(ayahs?.[i] ?? '')} ${ayahMark(i + 1)}`;
+
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]}>
       <TopBar title={name} onBack={() => navigation.goBack()} separator />
@@ -284,22 +291,24 @@ export default function LearnSurahScreen() {
                   </View>
                 ) : hidden ? (
                   <>
-                    <Text style={[arabicFullV2(ARABIC), styles.center]} accessibilityLanguage="ar">
+                    <AyahArabic text="" size={ARABIC} style={styles.center}>
                       {mark(i, true)}
-                    </Text>
+                    </AyahArabic>
                     <PillButton title={t('beginner.learn.show')} variant="outline" onPress={() => setShown(true)} testID="learn-show" />
                   </>
                 ) : (
                   <>
-                    <Text
-                      style={[arabicFullV2(ARABIC), styles.center, { color: palette.text, writingDirection: 'rtl' }]}
-                      accessibilityLanguage="ar"
+                    <AyahArabic
+                      text={ayahs?.[i] ?? ''}
+                      size={ARABIC}
+                      space={CARD_PAD}
+                      style={[styles.center, { color: palette.text }]}
+                      accessibilityLabel={spoken(i)}
                       testID="learn-arabic"
                     >
-                      {drawnArabic(ayahs?.[i] ?? '')}
                       {'\u00a0'}
                       {mark(i)}
-                    </Text>
+                    </AyahArabic>
                     {current === 'loading' || current === 'offline' ? (
                       // Never a silent blank: while it loads, or offline before its surah is on the phone, it says so.
                       <Text style={[typeV2.meta, styles.center, styles.meaning, { color: palette.secondary }]} testID={`learn-meaning-${current}`}>
@@ -328,10 +337,10 @@ export default function LearnSurahScreen() {
               style={[styles.other, { borderTopColor: palette.separator }]}
               testID={`learn-ayah-${i + 1}`}
             >
-              <Text style={[arabicFullV2(20), styles.center, { color: palette.secondary, writingDirection: 'rtl' }]} accessibilityLanguage="ar">
-                {step === 'recall' ? null : `${drawnArabic(ayahs?.[i] ?? '')}\u00a0`}
+              <AyahArabic text={step === 'recall' ? '' : (ayahs?.[i] ?? '')} size={20} space={OTHER_PAD} style={[styles.center, { color: palette.secondary }]}>
+                {step === 'recall' ? null : '\u00a0'}
                 {mark(i, step === 'recall')}
-              </Text>
+              </AyahArabic>
               {step !== 'recall' && meaning && typeof meaning === 'object' ? (
                 <MeaningText meaning={meaning} style={[typeV2.body, styles.center, { color: palette.secondary }]} testID={`learn-ayah-${i + 1}-meaning`} />
               ) : null}
@@ -512,7 +521,7 @@ const styles = StyleSheet.create({
   chip: { minHeight: 32, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
   chipsTight: { gap: 4 },
   chipTight: { paddingHorizontal: 8 },
-  card: { paddingHorizontal: 20, paddingVertical: 18, gap: 6, minHeight: 120, justifyContent: 'center', alignItems: 'stretch' },
+  card: { paddingHorizontal: 20, paddingVertical: CARD_PAD, gap: 6, minHeight: 120, justifyContent: 'center', alignItems: 'stretch' },
   meaning: { marginTop: 4 },
   failed: { gap: 12, alignItems: 'center' },
   player: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 },
@@ -523,7 +532,7 @@ const styles = StyleSheet.create({
   playGlyph: { marginStart: 4 },
   credit: { paddingTop: 12, paddingHorizontal: layoutV2.gutter },
   voiceEnd: { paddingTop: 16, paddingHorizontal: layoutV2.gutter },
-  other: { paddingHorizontal: 20, paddingVertical: 12, gap: 2, borderTopWidth: StyleSheet.hairlineWidth, opacity: 0.75 },
+  other: { paddingHorizontal: 20, paddingVertical: OTHER_PAD, gap: 2, borderTopWidth: StyleSheet.hairlineWidth, opacity: 0.75 },
   foot: { paddingHorizontal: layoutV2.gutter, paddingTop: 10, paddingBottom: 16, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   footCompact: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 16, rowGap: 8 },
   // Beside the player, taking what is left of the row; under it, the whole row, when its words don't fit beside.

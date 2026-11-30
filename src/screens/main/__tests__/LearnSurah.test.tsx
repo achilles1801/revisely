@@ -8,9 +8,9 @@ import { Dimensions, ScrollView, StyleSheet, Text } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { textWidth } from '../../../../jest/textWidth';
 import { arabicLines } from '../../../../jest/arabicLines';
-import { paletteV2 } from '../../../theme/v2';
+import { AMIRI_PAUSE_MARK_ABOVE, amiriRoom, fontsV2, paletteV2 } from '../../../theme/v2';
 import { setQuranWordsForTests } from '../../../lib/recite/quranWords';
-import { wordsData } from '../../../lib/recite/__fixtures__/quranWords';
+import { quranWords, wordsData } from '../../../lib/recite/__fixtures__/quranWords';
 import { LearnNextRow } from '../../../components/beginner/LearnNextRow';
 
 const mockPalette = paletteV2(false, 'indigo');
@@ -90,9 +90,10 @@ jest.mock('../../../lib/recitation', () => ({
 }));
 
 const mockNavigation = { goBack: jest.fn(), replace: jest.fn(), navigate: jest.fn() };
+let mockSura = 108;
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => mockNavigation,
-  useRoute: () => ({ key: 'learn', params: { sura: 108 } }),
+  useRoute: () => ({ key: 'learn', params: { sura: mockSura } }),
 }));
 jest.mock('../../../context/AppContext', () => ({
   useApp: () => ({ user: { id: 'u' }, pages: [], updatePages: jest.fn(async () => undefined) }),
@@ -178,6 +179,67 @@ describe('[BEGIN-7] Learn’s player', () => {
     expect(screen.queryByTestId('learn-play')).toBeNull();
     fireEvent.press(screen.getByTestId('learn-show'));
     expect(screen.getByTestId('learn-arabic')).toBeTruthy();
+  });
+});
+
+// An-Nasr's third ayah has a jim after its fourth word, which is on the first or the second line, as the width has it.
+describe('[BEGIN-7] the mushaf’s pause marks', () => {
+  beforeEach(() => {
+    mockSura = 110;
+  });
+  afterEach(() => {
+    mockSura = 108;
+  });
+  const JIM = '\u00a0\u06DA';
+  const words = (el: any): string => el.children.map((c: any) => (typeof c === 'string' ? c : words(c))).join('');
+  /** The host Text that sets Amiri's line, of the chosen ayah or of another. */
+  const line = (testID: string): { text: string; style: any } => {
+    const all = screen.getByTestId(testID).findAll((n: any) => n.type === 'Text' && StyleSheet.flatten(n.props.style)?.fontFamily === fontsV2.arabic);
+    return { text: words(all[0]), style: StyleSheet.flatten(all[0].props.style) };
+  };
+
+  it('are drawn in the chosen ayah and in the others, held to their word', async () => {
+    await open();
+    expect(words(screen.getByTestId('learn-arabic'))).not.toMatch(/[\u06D6-\u06DC]/);
+    expect(words(screen.getByTestId('learn-ayah-3'))).toContain(JIM);
+    fireEvent.press(screen.getByTestId('learn-ayah-3'));
+    expect(words(screen.getByTestId('learn-arabic'))).toContain(JIM);
+    expect(words(screen.getByTestId('learn-arabic')).split(' ')).toHaveLength(7);
+  });
+
+  it('VoiceOver and TalkBack are given the words and the number, without them', async () => {
+    await open();
+    fireEvent.press(screen.getByTestId('learn-ayah-3'));
+    const label = screen.getByTestId('learn-arabic').props.accessibilityLabel as string;
+    expect(label).not.toMatch(/[\u06D6-\u06DC]/);
+    const data = wordsData();
+    const v = data.uthmani.findIndex((_, i) => data.counts.slice(0, i).reduce((a, b) => a + b, 0) === quranWords().verseFirstWord(110, 3));
+    expect(label).toBe(`${data.uthmani[v]} \ufd3f٣\ufd3e`);
+  });
+
+  // The usual text and up to iPhone's largest: the line and the room above it hold a mark on the first line, which stays in
+  // its card, and at the usual text nothing under it moves.
+  it.each([0.8, 1, 1.35, 2, 3.1, 3.571])('text ×%s: a mark on the first line clips nowhere and stays in its card', async (scale) => {
+    at(...SE, scale);
+    await open();
+    for (const id of ['learn-ayah', 'learn-ayah-3']) {
+      if (id === 'learn-ayah') fireEvent.press(screen.getByTestId('learn-ayah-3'));
+      else fireEvent.press(screen.getByTestId('learn-ayah-1'));
+      const { text, style } = line(id);
+      expect(text).toContain(JIM);
+      const ink = AMIRI_PAUSE_MARK_ABOVE * style.fontSize * scale;
+      const above = amiriRoom(style.fontSize * scale, style.lineHeight * scale).above;
+      expect(above + style.paddingTop).toBeGreaterThanOrEqual(ink);
+      const card = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      // Never out of its card, and nothing moves while the card's own padding is enough.
+      expect(-style.marginTop).toBeLessThanOrEqual(card.paddingVertical);
+      expect(-style.marginTop).toBe(Math.min(style.paddingTop, card.paddingVertical));
+    }
+  });
+
+  it('an ayah with none has no room added', async () => {
+    await open();
+    expect([line('learn-ayah').style.paddingTop, line('learn-ayah-2').style.paddingTop]).toEqual([0, 0]);
   });
 });
 

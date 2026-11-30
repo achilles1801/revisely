@@ -9,6 +9,7 @@ import { layoutV2, typeV2 } from '../../theme/v2';
 import { formatDate } from '../../i18n';
 import { t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 export function addDays(date: Date, days: number): Date {
   const next = new Date(date);
@@ -39,9 +40,8 @@ export function DateBadge({ index, today }: { index: number; today: Date }) {
   return (
     <View style={styles.badge} testID={`date-badge-${index}`}>
       <Text
-        style={[styles.weekdayV2, { color: isToday ? palette.accentText : palette.secondary }]}
+        {...shrinkToFit([styles.weekdayV2, { color: isToday ? palette.accentText : palette.secondary }])}
         numberOfLines={1}
-        adjustsFontSizeToFit
         maxFontSizeMultiplier={1.3}
       >
         {isToday ? t('common.today') : weekday}

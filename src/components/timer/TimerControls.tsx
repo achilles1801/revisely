@@ -21,6 +21,7 @@ import { Tap } from '../v2/Tap';
 import { t } from '../../i18n';
 import type { SittingEnded } from '../../lib/sitting';
 import { westernDigits } from '../../i18n/digits';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 type Kind = 'stopwatch' | 'timer';
 type Direction = 'countUp' | 'countDown';
@@ -311,9 +312,8 @@ export function TimerControls(props: TimerControlsProps) {
             testID="timer-clock-tap"
           >
             <Text
-              style={[v2.clock, typeV2.numeral, { color: palette.text }]}
+              {...shrinkToFit([v2.clock, typeV2.numeral, { color: palette.text }])}
               numberOfLines={1}
-              adjustsFontSizeToFit
               maxFontSizeMultiplier={1.2}
               accessibilityRole="timer"
               testID="timer-clock"

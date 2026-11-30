@@ -64,7 +64,10 @@ import { db, auth } from '../lib/firebase';
 import { logger } from '../lib/logger';
 import { isDeadlineError, withTimeLimit } from '../lib/timeLimit';
 import { memorizedMinutesAfter } from '../lib/activityAdd';
+import { memorizingEnabled } from '../lib/release/memorizing';
 import { ayahsOfPages, pageOfAyah, sortedAyahs } from '../lib/ayahKeys';
+import { entryAfterEdit } from '../lib/memorizedEntry';
+import { readSession, type MemorizingSession } from '../lib/memorizing/session';
 
 // ============================================================================
 // REFERENCE HELPERS
@@ -1045,13 +1048,22 @@ export async function getActivityItemsForDay(
   reads: { id: string; day: string; pages: number[]; minutes: number | null; occurredAt: number | null }[];
   /** Pages revised in an earlier session, credited to this day ("done ahead"). */
   doneAhead: { fromDay: string; pages: number[] }[];
+  /** The day's memorizing sessions (MEM-19); with the switch off they aren't read. */
+  sessions?: MemorizingSession[];
 }> {
   const uid = userId || getCurrentUserId();
-  const [rev, mem, read, ahead] = await Promise.all([
+  const [rev, mem, read, ahead, sessions] = await Promise.all([
     getDocs(query(collection(db, 'users', uid, 'revisions'), where('day', '==', day))),
     getDocs(query(collection(db, 'users', uid, 'memorizations'), where('day', '==', day))),
     getDocs(query(collection(db, 'users', uid, 'reads'), where('day', '==', day))),
     getDocs(query(collection(db, 'users', uid, 'revisions'), where('countsFor', '==', day))),
+    memorizingEnabled()
+      ? getMemorizingSessionsBetween(day, day, uid).catch((err) => {
+          // The day's other items never wait on them.
+          logger.warn('Could not read the day’s memorizing sessions', err);
+          return [];
+        })
+      : undefined,
   ]);
   return {
     revisions: rev.docs.map((d) => {
@@ -1085,7 +1097,57 @@ export async function getActivityItemsForDay(
     doneAhead: ahead.docs
       .filter((d) => d.data().day !== day)
       .map((d) => ({ fromDay: d.data().day, pages: d.data().pages ?? [] })),
+    ...(sessions ? { sessions } : {}),
   };
+}
+
+/** A memorizing session (MEM-19), whole: the same one sent twice is one document. */
+export async function putMemorizingSession(session: MemorizingSession, userId: string): Promise<void> {
+  const { id, ...record } = session;
+  await setDoc(doc(collection(db, 'users', userId, 'memorizing'), id), { ...record, updatedAt: serverTimestamp() });
+}
+
+export async function deleteMemorizingSession(id: string, userId: string): Promise<void> {
+  await deleteDoc(doc(collection(db, 'users', userId, 'memorizing'), id));
+}
+
+/** The memorizing sessions between two revision days, inclusive (MEM-19), oldest first. `fromServer`: never Firestore's memory. */
+export async function getMemorizingSessionsBetween(
+  from: string,
+  to: string,
+  userId?: string,
+  fromServer = false,
+): Promise<MemorizingSession[]> {
+  const uid = userId || getCurrentUserId();
+  const snap = await (fromServer ? getDocsFromServer : getDocs)(
+    query(collection(db, 'users', uid, 'memorizing'), where('day', '>=', from), where('day', '<=', to)),
+  );
+  return snap.docs
+    .map((d) => readSession(d.id, d.data()))
+    .filter((s): s is MemorizingSession => s != null)
+    .sort((a, b) => a.startedAt - b.startedAt);
+}
+
+/** A day's memorized items alone, from the server (Home's ring, HOME-11): never Firestore's memory, empty on a cold start. */
+export async function getMemorizationItemsForDay(
+  day: string,
+  userId?: string,
+): Promise<
+  { id: string; day: string; pages: number[]; minutes: number | null; updatedAt: number | null; verses?: number[] }[]
+> {
+  const uid = userId || getCurrentUserId();
+  const snap = await getDocsFromServer(query(collection(db, 'users', uid, 'memorizations'), where('day', '==', day)));
+  return snap.docs.map((d) => {
+    const x = d.data();
+    return {
+      id: d.id,
+      day: x.day,
+      pages: x.pages ?? [],
+      minutes: x.minutes ?? null,
+      updatedAt: typeof x.updatedAt === 'number' ? x.updatedAt : null,
+      ...(Array.isArray(x.verses) ? { verses: x.verses as number[] } : {}),
+    };
+  });
 }
 
 /**
@@ -1178,6 +1240,46 @@ export async function removeMemorizationPages(
         });
     }),
   );
+}
+
+/**
+ * A day's Memorized entry edited (MEM-15): the ayahs that join it and those that leave it, in a transaction, so what
+ * another phone added meanwhile stays. Nothing left: the item goes. Its minutes are written when they changed.
+ */
+export async function editMemorizationItem(
+  edit: { id: string; day: string; add: number[]; remove: number[]; minutes?: number | null; at: number },
+  userId: string,
+): Promise<void> {
+  const ref = doc(collection(db, 'users', userId, 'memorizations'), edit.id);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const prev = snap.exists() ? (snap.data() as { pages?: number[]; verses?: number[] }) : null;
+    const after = entryAfterEdit(prev ? { pages: prev.pages ?? [], verses: prev.verses } : null, edit);
+    if (!after) {
+      if (prev) tx.delete(ref);
+      return;
+    }
+    if (prev) {
+      tx.update(ref, {
+        pages: after.pages,
+        verses: after.verses ?? deleteField(),
+        ...(edit.minutes !== undefined ? { minutes: edit.minutes } : {}),
+      });
+      return;
+    }
+    tx.set(ref, {
+      id: edit.id,
+      uid: userId,
+      day: edit.day,
+      occurredAt: edit.at,
+      source: 'manual',
+      pages: after.pages,
+      minutes: edit.minutes ?? null,
+      updatedAt: edit.at,
+      recordings: [],
+      ...(after.verses ? { verses: after.verses } : {}),
+    });
+  });
 }
 
 /** Removes a memorization item (C4): its pages are un-marked by their own change. */
@@ -1323,7 +1425,7 @@ export async function getMemorizationsBetween(
   to: string,
   userId?: string,
   fromServer = false,
-): Promise<{ day: string; pages: number[]; verses?: number[] }[]> {
+): Promise<{ id: string; day: string; pages: number[]; verses?: number[] }[]> {
   const uid = userId || getCurrentUserId();
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
@@ -1334,6 +1436,28 @@ export async function getMemorizationsBetween(
   return snap.docs.map((d) => {
     const data = d.data();
     return {
+      id: d.id,
+      day: data.day,
+      pages: data.pages ?? [],
+      ...(Array.isArray(data.verses) ? { verses: data.verses as number[] } : {}),
+    };
+  });
+}
+
+/** The memorization items before a day, newest first, at most `most` of them (MEM-14, MEM-18). */
+export async function getMemorizationsBefore(
+  day: string,
+  most: number,
+  userId?: string,
+): Promise<{ id: string; day: string; pages: number[]; verses?: number[] }[]> {
+  const uid = userId || getCurrentUserId();
+  const snap = await getDocsFromServer(
+    query(collection(db, 'users', uid, 'memorizations'), where('day', '<', day), orderBy('day', 'desc'), limit(most)),
+  );
+  return snap.docs.map((d) => {
+    const data = d.data();
+    return {
+      id: d.id,
       day: data.day,
       pages: data.pages ?? [],
       ...(Array.isArray(data.verses) ? { verses: data.verses as number[] } : {}),

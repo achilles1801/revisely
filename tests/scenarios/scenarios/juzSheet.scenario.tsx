@@ -191,6 +191,32 @@ describe('the juz sheet', () => {
     expect(onOpenPage).toHaveBeenLastCalledWith(563);
   });
 
+  it('[MEM-16] with a memorizing goal its Continue goes to the memorizing page, and only its Continue', async () => {
+    mockApp.pages = [
+      { ...page(562, ''), lastRevisedDate: null },
+      { pageNumber: 563, status: 'in_progress', verses: Array.from({ length: 8 }, (_, i) => 67013 + i), weaknessRating: 4, lastRevisedDate: null, skipCount: 0 },
+    ];
+    mockApp.user = { smartTrackingEnabled: false };
+    const [onOpenPage, onPickUp] = [jest.fn(), jest.fn()];
+    const data: InsightsData = { today: TODAY, memorized: new Set([562]), learning: new Set([563]), rating: () => 4, ratedWeak: new Map(), revised: [], read: [], memorizations: [], capacity: 20, revo: false, smartTracking: false };
+    render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <InsightsView data={data} onReviseTomorrow={jest.fn()} onPlanIt={jest.fn()} onOpenPage={onOpenPage} onPickUp={onPickUp} />
+      </SafeAreaProvider>,
+    );
+    fireEvent.press(screen.getByTestId('juz-tile-29'));
+    await flush();
+    fireEvent.press(screen.getByTestId('juz-cell-562'));
+    sheetGone();
+    expect([onOpenPage.mock.calls, onPickUp.mock.calls]).toEqual([[[562]], []]);
+    fireEvent.press(screen.getByTestId('juz-tile-29'));
+    await flush();
+    fireEvent.press(screen.getByTestId('juz-sheet-continue'));
+    sheetGone();
+    expect(onPickUp.mock.calls).toEqual([[563]]);
+    expect(onOpenPage).toHaveBeenCalledTimes(1);
+  });
+
   it('[ACT-21] the untouched row opens its juz, stale, and plans it for tomorrow', async () => {
     const { onPlanIt } = insights(false);
     fireEvent.press(screen.getByTestId('insights-untouched'));

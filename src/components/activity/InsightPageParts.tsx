@@ -13,6 +13,7 @@ import { typeV2 } from '../../theme/v2';
 import { formatNumeral } from '../../i18n';
 import { chevron, forwardIcon } from '../../i18n/direction';
 import { spokenText } from '../../lib/passages';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 export interface Trend {
   /** "from 84%", after the arrow. */
@@ -65,9 +66,8 @@ export function InsightHero({
       testID={testID}
     >
       <ChromeText
-        style={[styles.heroNumber, { color: palette.text }]}
+        {...shrinkToFit([styles.heroNumber, { color: palette.text }])}
         numberOfLines={1}
-        adjustsFontSizeToFit
         minimumFontScale={0.6}
         testID={testID ? `${testID}-value` : undefined}
       >

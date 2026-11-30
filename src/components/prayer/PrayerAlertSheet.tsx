@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { Sheet } from '../v2/Sheet';
 import { Tap } from '../v2/Tap';
+import { Text } from '../v2/Text';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { PrayerAlert, PrayerName, REMINDER_OPTIONS, setPrayerAlert, usePrayerPrefs } from '../../lib/prayer/prefs';
 import { TIME_LABELS } from '../../lib/prayer/times';

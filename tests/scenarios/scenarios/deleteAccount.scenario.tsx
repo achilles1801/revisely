@@ -9,7 +9,8 @@ import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markOnServer, watchFunction } from '../harness/admin';
 import { trackingListeners, type ListenerTracker } from '../harness/listeners';
-import { getServerDoc, listServerDocs, setServerDoc } from '../harness/serverDocs';
+import { rulesUnderUsers } from '../harness/rulesPaths';
+import { getServerDoc, listServerDocs, pathsUnder, setServerDoc } from '../harness/serverDocs';
 import { listObjects, putObject } from '../harness/storageObjects';
 import { Phone, PASSWORD, type OpenApp } from '../harness/phone';
 
@@ -131,6 +132,97 @@ it('[ACCOUNT-1] deleting the account deletes its memorizing sessions, and no one
   await app.until(() => app.auth.firebaseUser == null, 'the phone to be signed out');
   expect(await listServerDocs(`users/${uid}/memorizing`)).toEqual([]);
   expect(await listServerDocs('users/someone-else/memorizing')).toHaveLength(1);
+  await app.close();
+});
+
+// Account deletion named the collections it deleted, and three were never added to the list: what someone revised,
+// memorized and read each day stayed after they deleted their account (found Nov 30 2026).
+
+/** A document in each collection firestore.rules names under an account, by the rule's path. */
+const IN_EVERY_COLLECTION: Record<string, string> = {
+  'pages/{}': 'pages/604',
+  'sessions/{}': 'sessions/2026-11-01',
+  'journal/{}': 'journal/2026-11-01',
+  // A day with a note and no document of its own, and a message whose chat has none.
+  'journal/{}/entries/{}': 'journal/2026-11-02/entries/n1',
+  'readingSessions/{}': 'readingSessions/r1',
+  'revisions/{}': 'revisions/2026-11-01_s1',
+  'memorizations/{}': 'memorizations/m1',
+  'reads/{}': 'reads/d1',
+  'recordings/{}': 'recordings/rec1',
+  'stats/usage': 'stats/usage',
+  'revoChats/{}': 'revoChats/c1',
+  'revoChats/{}/messages/{}': 'revoChats/c2/messages/m1',
+  'revoMemory/{}': 'revoMemory/f1',
+  'memorizing/{}': 'memorizing/s1',
+  'reciteTakes/{}': 'reciteTakes/t1',
+};
+/** And where no rule reaches: an old counter, a server's own document, a name nobody has used yet, deep under nothing. */
+const IN_NO_RULE = ['_quota/q1', 'stats/server', 'notNamedAnywhere/x', 'a/b/c/d/e/f'];
+
+it('[ACCOUNT-1] deleting the account leaves no document under it, in any collection, and nothing it kept elsewhere; another account’s stay', async () => {
+  // A collection the rules gain fails here until it has a line above. Under users/{uid} nothing else is needed (it is
+  // deleted whatever it's called); what is kept by account anywhere else goes in functions/src/accountDeletion.ts.
+  expect(rulesUnderUsers()).toEqual(Object.keys(IN_EVERY_COLLECTION).sort());
+
+  const { app, uid } = await accountWithListeners();
+  // An account whose id starts with this one's.
+  const other = `${uid}0`;
+  const under = [...Object.values(IN_EVERY_COLLECTION), ...IN_NO_RULE];
+  for (const id of [uid, other]) for (const path of under) await setServerDoc(`users/${id}/${path}`, { uid: id, n: 1 });
+
+  // What is kept by account elsewhere, with its other account's beside it.
+  const elsewhere = (id: string) => [
+    `coachSettings/${id}`,
+    `coachAnswers/${id}__insight__2026-11-01`,
+    `coachUsage/${id}__2026-11-01`,
+    `revoUsage/${id}`,
+    `revoAnswers/${id}__abc`,
+    `entitlements/${id}`,
+    `supportApplications/${id}`,
+    `supportLimits/${id}`,
+    `supportCodes/code-${id}`,
+    `supportDecisions/decision-${id}`,
+    `recitePackLimits/${id}`,
+    `reciteLimits/${id}_2026110109`,
+    `reciteLimits/${id}_2026110110`,
+    `consoleRequests/${id}`,
+  ];
+  const invite = (status: 'used' | 'pending', id: string) => `consoleInvites/${status}-${id}@example.com`;
+  for (const id of [uid, other]) {
+    for (const path of elsewhere(id)) await setServerDoc(path, { uid: id });
+    await setServerDoc(invite('used', id), { status: 'used', usedBy: id });
+    await setServerDoc(invite('pending', id), { status: 'pending' });
+  }
+  // Majd's to decide (Nov 30 2026): left as they are.
+  const kept = [`feedback/${uid}-1`, `adminResets/${uid}`, `consoleAudit/${uid}-1`, `reciteLabelClips/clip-${uid}/labels/${uid}`];
+  for (const path of kept) await setServerDoc(path, { uid, by: { uid } });
+  const files = (id: string) => [`recordings/${id}/a-1.m4a`, `users/${id}/profile/me.jpg`, `recite-tests/${id}/t.wav`];
+  for (const id of [uid, other]) for (const name of files(id)) await putObject(name, new Uint8Array([1]), 'audio/mp4');
+  const backup = `backups/tester-resets/${uid}/2026-11-01/firestore.json`;
+  await putObject(backup, '{}', 'application/json');
+
+  // They are all there before.
+  const before = await pathsUnder(`users/${uid}`);
+  expect(before).toEqual(expect.arrayContaining(under.map((p) => `users/${uid}/${p}`)));
+
+  await app.act(() => (app.auth.deleteAccount as () => Promise<void>)());
+  await app.until(() => app.auth.firebaseUser == null, 'the phone to be signed out');
+
+  expect(await pathsUnder(`users/${uid}`)).toEqual([]);
+  expect(await getServerDoc(`users/${uid}`)).toBeNull();
+  const left: string[] = [];
+  for (const path of [...elsewhere(uid), invite('used', uid)]) if (await getServerDoc(path)) left.push(path);
+  expect(left).toEqual([]);
+  for (const name of files(uid)) expect(await listObjects(name)).toEqual([]);
+
+  // Another account's, a pending invite (an email's, not an account's), and what Majd decides about.
+  expect(await pathsUnder(`users/${other}`)).toEqual(under.map((p) => `users/${other}/${p}`).sort());
+  const stays = [...elsewhere(other), invite('used', other), invite('pending', uid), ...kept];
+  const gone: string[] = [];
+  for (const path of stays) if (!(await getServerDoc(path))) gone.push(path);
+  expect(gone).toEqual([]);
+  for (const name of [...files(other), backup]) expect(await listObjects(name)).toEqual([name]);
   await app.close();
 });
 

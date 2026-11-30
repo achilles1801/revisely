@@ -5,7 +5,8 @@ import { formatNumber, t } from '../i18n';
 /** What a timer was started for. Kept on the persisted timer for
  *  compatibility; since there is one floating timer, both behave the same
  *  (revision timers used to pause on leaving the revision screen). */
-export type ReadingTimerPurpose = 'reading' | 'revision';
+/** 'memorizing': started on the memorizing page (MEM-16), whose time is held for what is marked there. */
+export type ReadingTimerPurpose = 'reading' | 'revision' | 'memorizing';
 
 /**
  * State of an in-progress reading timer. Wall-clock based (not tick-counted)

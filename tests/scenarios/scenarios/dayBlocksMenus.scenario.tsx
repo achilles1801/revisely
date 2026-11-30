@@ -92,7 +92,7 @@ describe('Activity day rows (ACT-6)', () => {
     expect(sheet().actions.some((a) => a.label.startsWith('Delete'))).toBe(true);
   });
 
-  it('[ACT-6] a Memorized entry holds exactly Edit and Delete; Edit opens the memorized pages at it', async () => {
+  it('[ACT-6] a Memorized entry holds exactly Edit and Delete; Edit opens it', async () => {
     (firestoreService.getActivityItemsForDay as unknown as jest.Mock).mockResolvedValue({
       revisions: [],
       memorized: [{ id: 'm1', day: '2026-11-03', pages: [562, 563], minutes: 25 }],
@@ -112,7 +112,8 @@ describe('Activity day rows (ACT-6)', () => {
     // The preview names the entry, by surah.
     expect(plainText(sheet().preview?.text ?? '')).toMatch(/^Al-Mulk/);
     act(() => sheet().actions[0].onPress());
-    expect(onEditMemorized).toHaveBeenCalledWith([562, 563]);
+    // The whole entry: Revisely Dev edits it itself (MEM-15), the store app opens the memorized pages at its pages.
+    expect(onEditMemorized).toHaveBeenCalledWith({ id: 'm1', day: '2026-11-03', pages: [562, 563], minutes: 25 });
   });
 
   it('[ACT-6] two Memorized entries: Edit and Delete for each, named', async () => {

@@ -4,7 +4,8 @@ import type { ArStrings } from './types';
 export const reciteCheck: NonNullable<ArStrings['reciteCheck']> = {
   counts_zero: 'لا حركات',
   counts_one: 'حركة واحدة',
-  counts_two: 'حركتان',
+  // Both places say it after «نحو».
+  counts_two: 'حركتين',
   counts_few: '{{count}} حركات',
   counts_many: '{{count}} حركة',
   counts_other: '{{count}} حركة',

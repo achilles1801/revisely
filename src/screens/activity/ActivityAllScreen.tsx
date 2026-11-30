@@ -15,7 +15,9 @@ import { Tap } from '../../components/v2/Tap';
 import { TopBar } from '../../components/v2/TopBar';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useMemorizingSessions } from '../../hooks/useMemorizingSessions';
 import { useRevisionDay } from '../../hooks/useRevisionDay';
+import { memorizingEnabled } from '../../lib/release/memorizing';
 import {
   activityKindLabel,
   ACTIVITY_KINDS,
@@ -112,10 +114,12 @@ export default function ActivityAllScreen() {
     [spotTakes, takeWords],
   );
 
+  // Memorizing sessions are items too (MEM-19, Revisely Dev).
+  const memorizing = useMemorizingSessions(user?.id, today);
   const items = useMemo(
     // Notes as their day names them (ACT-34, Revisely Dev): "Note", "Revised elsewhere", "9:40 PM".
-    () => buildActivityItems({ logs, readings, journal, recordings, spotTests }, user, { asDay: journalDesign }),
-    [logs, readings, journal, recordings, spotTests, user, journalDesign],
+    () => buildActivityItems({ logs, readings, journal, recordings, spotTests, memorizing }, user, { asDay: journalDesign }),
+    [logs, readings, journal, recordings, spotTests, memorizing, user, journalDesign],
   );
   const shown = useMemo(
     () => (kind === 'recitation' ? [] : filterActivityItems(items, { kind, range, query }, today)),
@@ -198,7 +202,9 @@ export default function ActivityAllScreen() {
         {(
           [
             'all',
-            ...ACTIVITY_KINDS.flatMap((x) => (x === 'revision' && memoryOn ? [x, 'recitation', ...(spotOn ? ['spotTest'] : [])] : [x])),
+            ...ACTIVITY_KINDS.flatMap((x) =>
+              x === 'revision' ? [x, ...(memoryOn ? ['recitation', ...(spotOn ? ['spotTest'] : [])] : []), ...(memorizingEnabled() ? ['memorizing'] : [])] : [x],
+            ),
           ] as Kind[]
         ).map((k) => (
           <PillButton

@@ -298,6 +298,7 @@ export const activity = {
     /** A day of the calendar, for VoiceOver: "12, revised 80 percent, memorized, note". */
     cellRevised: 'revised {{n}} percent',
     cellMemorized: 'memorized',
+    cellWorked: 'worked on',
     cellRead: 'read',
     cellNote: 'note',
     summaryRevised: 'Revised {{done}} of {{assigned}}',
@@ -375,7 +376,94 @@ export const activity = {
     pages_other: '{{n}} pages',
     show: 'Show {{month}}',
     dayMarked: '{{day}}, memorized',
+    dayWorked: '{{day}}, worked on',
     dayEmpty: '{{day}}, nothing memorized',
+    /** A stretch or a day's block with nothing marked, when it isn't known where. */
+    workedOn: 'Worked on',
+    /** A session's row in its day (MEM-19). */
+    session: {
+      one: 'Memorizing session',
+      timed: '{{time}} timed',
+      onPage: '{{time}} on the page',
+      listened: 'Listened to {{reciter}}, {{time}}',
+      recordings_one: '{{count}} recording',
+      recordings_other: '{{count}} recordings',
+      nothingMarked: 'Nothing marked',
+      delete: 'Delete this session',
+      deleteThing: 'Delete {{label}}',
+      deleteTitle: 'Delete this session?',
+      deleteBody: 'Its time leaves the day. Its recordings stay.',
+    },
+    dayOff: '{{day}}, a day off',
+    daysOff_one: '{{n}} rest day',
+    daysOff_other: '{{n}} rest days',
+    /** The memorizing streak (MEM-18). */
+    streak: {
+      again: 'Starts again today',
+      break: 'Take a break',
+      breakDetail: 'Your place and your streak are kept',
+      longest_one: 'Longest: {{n}} day',
+      longest_other: 'Longest: {{n}} days',
+    },
+    daysWorked_one: '{{n}} day worked on',
+    daysWorked_other: '{{n}} days worked on',
+    /** The memorizing page (MEM-16): the reader with Mark in its header. */
+    page: {
+      mark: 'Mark',
+      howFar: 'How far did you get?',
+      reached: 'Tap the ayah I reached',
+      whole: 'The whole page',
+      already: 'Already memorized',
+      marked: 'Memorized: {{ayahs}}',
+      held_one: '{{n}} minute, kept for what you mark',
+      held_other: '{{n}} minutes, kept for what you mark',
+      nothing: 'Nothing yet',
+      nothingDetail: 'Today is kept as worked on',
+      kept_one: 'Kept as worked on, {{n}} minute',
+      kept_other: 'Kept as worked on, {{n}} minutes',
+      markFailed: 'Couldn’t mark it',
+      undoFailed: 'Couldn’t undo it',
+    },
+    /** The memorizing goal (MEM-17). */
+    goal: {
+      set: 'Set a memorizing goal',
+      title: 'Memorizing goal',
+      amount: 'Amount',
+      time: 'Time',
+      eachDay: 'Each day',
+      on: 'On',
+      /** A day's button in the sheet, for VoiceOver: "Friday, a day off". */
+      dayOn: '{{day}}',
+      dayOff: '{{day}}, a day off',
+      menu: 'Memorizing',
+      menuTitle: 'Memorizing',
+      goal: 'Goal',
+      hide: 'Hide from Home',
+      hideDetail: 'The ring goes, this page stays',
+      show: 'Show on Home',
+      remove: 'Remove goal',
+      removed: 'Goal removed',
+      /** Once saved: "Your goal: half a page a day, not Fridays". */
+      kept: 'Your goal: {{goal}}',
+      couldnt: 'Couldn’t save your goal. Please try again.',
+      offer: 'Memorizing most days?',
+      never: 'A day you miss is never added to the next.',
+      ayahs_one: '{{n}} ayah',
+      ayahs_other: '{{n}} ayahs',
+      halfPage: 'Half a page',
+      halfPageMid: 'half a page',
+      halfShort: '½ page',
+      pages_one: '{{n}} page',
+      pages_other: '{{n}} pages',
+      minutes_one: '{{n}} minute',
+      minutes_other: '{{n}} minutes',
+      min: '{{n}} min',
+      everyDay: '{{amount}} a day',
+      notOne: '{{amount}} a day, not {{day}}s',
+      notTwo: '{{amount}} a day, not {{first}}s or {{second}}s',
+      daysAWeek_one: '{{amount}}, {{n}} day a week',
+      daysAWeek_other: '{{amount}}, {{n}} days a week',
+    },
   },
   /** The Memorized picker (MEM-8): pages by surah and place, never by ayah number. */
   pick: {
@@ -423,7 +511,17 @@ export const activity = {
     allMemorized: 'Already memorized',
     startHere: 'Start here',
   },
+  /** A day's Memorized entry, edited (MEM-15). */
+  entry: {
+    saved: 'Memorized entry saved',
+    nothing: 'Nothing chosen',
+    nothingSub: 'Save deletes this entry',
+    foot: 'What you take off stops being memorized, unless another day has it or it was memorized before.',
+  },
   add: {
+    /** The Memorized sheets' two labels. */
+    whatLabel: 'WHAT',
+    minutesLabel: 'MINUTES',
     /** The day an add sheet adds to, inside a sentence ("read today"). */
     today: 'today',
     yesterday: 'yesterday',
@@ -542,6 +640,9 @@ export const activity = {
   /** The one Activity tab (ACT-35, Revisely Dev): the sections' list under the calendar and the day. */
   oneTab: {
     yourRevision: 'Your revision',
+    /** The day's card: worked on with nothing marked (MEM-19), and its time. */
+    worked: 'Worked on',
+    workedTime: 'Worked on · {{time}}',
     /** Under the rows when a section has nothing to say yet (Gaps, Weak spots, Recitation, Memorization, Pace). */
     othersLater: 'The other sections show here once they have something to say.',
     /** VoiceOver, on a row: "Opens Coverage". */

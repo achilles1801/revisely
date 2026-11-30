@@ -103,7 +103,8 @@ export type HomeStackParamList = {
   // opened (ACT-20), unlike the Read tab's reader.
   // `highlight`: ayahs highlighted until the page is turned (Insights' Recitation rows, RINS-2), as the Read tab's.
   // `showTake`: a past recitation take (Recite's memory, Revisely Dev) shown on its page with its marks.
-  QuranReader: { pageNumber: number; highlight?: { sura: number; ayah: number; last?: { sura: number; ayah: number } }; showTake?: string };
+  /** `memorizing`: opened to memorize, with Mark in its header (MEM-16, Revisely Dev). */
+  QuranReader: { pageNumber: number; highlight?: { sura: number; ayah: number; last?: { sura: number; ayah: number } }; showTake?: string; memorizing?: true };
   // A recording played over the pages it was recorded on, from fromMs (ms
   // into it; default the start).
   ListenBack: { recordingId: string; fromMs?: number };
@@ -137,6 +138,8 @@ export type ReadStackParamList = {
     highlight?: { sura: number; ayah: number; last?: { sura: number; ayah: number } };
     /** A past recitation take (Recite's memory, Revisely Dev) shown on its page with its marks. */
     showTake?: string;
+    /** Opened to memorize (MEM-16, Revisely Dev). */
+    memorizing?: true;
   };
   /** Search the Qur'an (testers); `listen`: start listening at once (the Read tab's mic). */
   QuranSearch: { listen?: boolean } | undefined;

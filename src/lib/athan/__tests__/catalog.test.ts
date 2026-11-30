@@ -1,3 +1,4 @@
+import { i18n } from '../../../i18n';
 import {
   ATHAN_BASE_URL,
   clipIds,
@@ -144,5 +145,15 @@ describe('helpers', () => {
     expect(formatAthanSize(345_754)).toBe('338 KB');
     expect(formatAthanSize(4_700_000)).toBe('4.5 MB');
     expect(formatAthanSize(null)).toBeNull();
+  });
+
+  it('[LANG-3] a size in Arabic: its words and digits', async () => {
+    await i18n.changeLanguage('ar');
+    try {
+      expect(formatAthanSize(345_754)).toBe('٣٣٨ كيلوبايت');
+      expect(formatAthanSize(4_700_000)).toBe('٤٫٥ ميغابايت');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

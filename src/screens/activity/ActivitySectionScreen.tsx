@@ -22,6 +22,9 @@ import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2 } from '../../theme/v2';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
+import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
+import { useGoalMenu } from '../../components/memorizing/useGoalMenu';
+import { memorizingEnabled } from '../../lib/release/memorizing';
 import { useInsightsActions } from './useInsightsActions';
 
 export default function ActivitySectionScreen() {
@@ -34,7 +37,10 @@ export default function ActivitySectionScreen() {
   const refresh = useRef<(() => Promise<unknown>) | null>(null);
   const { width, fontScale } = useWindowDimensions();
   const bar = sectionBar(width, fontScale);
-  const chip = <InsightsRangeChip firstDay={journalFirstDay(user, [])} testID="section-range" />;
+  // Memorization with the timeline has no range (MEM-14): ⋯ has the chip's place, once there is a goal (MEM-17).
+  const timeline = section === 'memorization' && memorizingEnabled();
+  const goal = useGoalMenu(props.today, bottom);
+  const chip = timeline ? null : <InsightsRangeChip firstDay={journalFirstDay(user, [])} testID="section-range" />;
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]} testID="activity-section">
       {/* Back and help on one side, the range on the other, so the name has the middle: with both on the right (sides of
@@ -48,12 +54,12 @@ export default function ActivitySectionScreen() {
             <HelpButton screen="insights" />
           </>
         }
-        right={bar.chipInBar ? chip : undefined}
+        right={timeline ? goal.button ?? undefined : bar.chipInBar ? chip : undefined}
         sideWidth={bar.side}
         separator
       />
       <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: bottom + layoutV2.rowPad }} contentInsetAdjustmentBehavior="never">
-        {bar.chipInBar ? null : (
+        {bar.chipInBar || timeline ? null : (
           <View style={styles.chipRow} testID="section-range-row">
             {chip}
           </View>
@@ -66,9 +72,14 @@ export default function ActivitySectionScreen() {
           // Consistency's figure and a gap (ACT-23, ACT-28): the full calendar, at that month, the gap marked.
           onOpenCalendar={(month, gap) => navigation.navigate('ActivityMonth', { calendarAt: { month, ...(gap ? { gap } : {}) } })}
           refreshRef={refresh}
+          onSetGoal={timeline ? goal.open : undefined}
+          // Pick up, and a juz's Continue, open the memorizing page once there is a goal (MEM-16); before, the reader as ever.
+          onPickUp={goal.on ? (pageNumber) => navigation.navigate('QuranReader', { pageNumber, memorizing: true }) : undefined}
         />
       </ScrollView>
       {toast}
+      {timeline ? goal.sheets : null}
+      {goal.on ? <MemorizedToast bottomInset={bottom} onView={(date) => navigation.navigate('ActivityDay', { date })} /> : null}
     </TopSafeAreaView>
   );
 }

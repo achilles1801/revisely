@@ -1,8 +1,9 @@
 import React from 'react';
-import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CHROME_SCALE, NameValue, useLargeText } from '../v2/NameValue';
 import { Tap } from '../v2/Tap';
+import { Text } from '../v2/Text';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { t } from '../../i18n';
