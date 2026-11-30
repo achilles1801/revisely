@@ -1,0 +1,215 @@
+# Throwaway.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "1"
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: section-range
+    direction: UP
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: section-range
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      id: sheet-action-range-90
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: sheet-action-range-90
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "after-gaps-90-0-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "after-gaps-90-1-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "after-gaps-90-2-${THEME}"
+- scrollUntilVisible:
+    element:
+      id: "insights-gaps-day-2026-09-19"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: "insights-gaps-day-2026-09-19"
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: "after-gaps-90-tap-${THEME}"
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: "96%,30%"
+          end: "96%,75%"
+          duration: 400
+- scrollUntilVisible:
+    element:
+      id: section-range
+    direction: UP
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: section-range
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      id: sheet-action-range-all
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: sheet-action-range-all
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "after-gaps-all-0-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "after-gaps-all-1-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "after-gaps-all-2-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "after-gaps-all-3-${THEME}"
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: "96%,30%"
+          end: "96%,75%"
+          duration: 400
+- scrollUntilVisible:
+    element:
+      id: section-range
+    direction: UP
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: section-range
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      id: sheet-action-range-30
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: sheet-action-range-30
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "after-gaps-30-0-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "after-gaps-30-1-${THEME}"
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: "96%,30%"
+          end: "96%,75%"
+          duration: 400
+- scrollUntilVisible:
+    element:
+      id: section-range
+    direction: UP
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: section-range
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      id: sheet-action-range-all
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: sheet-action-range-all
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 4000
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "2"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: "after-consistency-all-0-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "after-consistency-all-1-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "after-consistency-all-2-${THEME}"
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "3"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: "after-list-0-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "after-list-1-${THEME}"
