@@ -25,6 +25,7 @@ import { getRecitation, resolveVoice, voiceLabel, type RecitationState } from '.
 import { getSaheehVerse, peekSaheehVerse } from '../../lib/saheeh';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { layoutV2, arabicFullV2, typeV2 } from '../../theme/v2';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 type Nav = NativeStackNavigationProp<HomeStackParamList, 'LearnSurah'>;
 type Route = RouteProp<HomeStackParamList, 'LearnSurah'>;
@@ -205,7 +206,7 @@ export default function LearnSurahScreen() {
                 accessibilityLanguage="ar"
                 testID="learn-arabic"
               >
-                {ayahs?.[index]}
+                {drawnArabic(ayahs?.[index] ?? '')}
               </Text>
               {current === 'loading' || current === 'offline' ? (
                 // Never a silent blank: while it loads, or offline before its surah is on the phone, it says so.
@@ -271,7 +272,7 @@ export default function LearnSurahScreen() {
                   testID={`learn-ayah-${i + 1}`}
                 >
                   <Text style={[arabicFullV2(20), styles.center, { color: palette.secondary, writingDirection: 'rtl' }]} accessibilityLanguage="ar">
-                    {step === 'recall' ? '' : arabic}
+                    {step === 'recall' ? '' : drawnArabic(arabic)}
                   </Text>
                   {step !== 'recall' && meanings[i] && typeof meanings[i] === 'object' ? (
                     <MeaningText
