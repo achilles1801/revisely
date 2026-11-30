@@ -2515,7 +2515,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
 - **MEM-8.** (Revisely Dev) The Memorized sheet chooses on the real mushaf page (Majd, Nov 23 2026: "tap where you stopped
   but once the user is done adding their stuff and they go back then i think it should still show the page "preview"
   of what they selected"). Its tabs are On the page, Surah and Juz.
-  - The picker opens where they left off: the first ayah to go after their latest Memorized entry, going round to the
+  - The picker opens where they left off: the first ayah to go after their latest Memorized entry (that entry's, not the page
+    dated last: a page keeps the day its first ayah was marked), going round to the
     Quran's start, or on the page they tapped. What is memorized is faded. A tap on an ayah is the ayah they reached: it
     fills from where they left off, or the page's first ayah to go, to there, and another tap moves the end. A hold starts
     there. Whole page and Clear act on that page. What is already memorized is never added again.
@@ -2675,7 +2676,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - Worked on with nothing marked, its day says so wherever days are shown: on Home (HOME-11), in the timeline (MEM-14), on the day
     (a Worked on block, with Delete), in All activity, and in the week and the calendar (Majd: "that should still count and show"),
     where its number has the timeline's ring of dots, unless the day has a mark of its own (a revision's ring, something marked): the
-    revision's marks are as they are without it. Dots are the one mark for it, wherever it is drawn (the key, the card and the day's
+    revision's marks are as they are without it, and in the calendar a small ring of dots is under it, in the Memorized dot's place (for
+    someone who revises each day the calendar never showed it). Dots are the one mark for it, wherever it is drawn (the key, the card and the day's
     block too), as a break's are on Home: kept, nothing added; a whole ring read as a revision's, nearly done. The day's card says "Worked on · 7 min". VoiceOver reads "Friday 30 October, worked on".
   - A session says how, never what is memorized: that stays in the pages and the day's entry. Whether it marked or was worked on
     is read from the entry each time, so an Undo, an edit (MEM-15) or a delete (ACT-7) needs nothing written to it.

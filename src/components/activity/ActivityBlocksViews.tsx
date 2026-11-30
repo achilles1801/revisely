@@ -10,6 +10,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { calendarScreenLabel, CALENDAR_SPAN_KEY, parseSpan, periodForGap, periodForSpan, shiftWeek, showsToday, weekDays, type CalendarGap, type CalendarSpan } from '../../lib/activityCalendar';
 import { computeMemorizationStats } from '../../lib/memorizationStats';
 import { memorizedAyahs } from '../../lib/memorizedAyahs';
+import { getRevisionDayForUser } from '../../lib/fajrBoundary';
 import { leftOffAyah } from '../../lib/memorizedPick';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { workedDays, type YearSession } from '../../lib/memorizing/session';
@@ -153,7 +154,6 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const { pages, logs, user, offline } = useApp();
   const { juzFractions: memorizedJuz, share: memorizedShare } = useMemo(() => computeMemorizationStats(pages), [pages]);
   const memorizing = useMemorizing();
-  const leftOff = useMemo(() => (memorizingEnabled() ? leftOffAyah(pages, new Set(memorizedAyahs(pages))) : null), [pages]);
   const { palette, isDark } = useTheme();
   // The Ramadan theme (THEME-5, THEME-6): the list's star and its first row.
   const ramadanDecor = useRamadanDecor();
@@ -359,6 +359,14 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const keptOne = useMemo(() => (kept?.year ? keptYear(user?.id) : null), [kept?.year, user?.id]);
   // In Revisely Dev with the changes still waiting on this phone laid over them (MEM-14, MEM-18), and the memorizing sessions (MEM-19).
   const yearOfMemorizing = useItemsOver(loadedYear?.list ?? keptOne?.list ?? NO_YEAR, user?.id);
+  const leftOff = useMemo(
+    () =>
+      memorizingEnabled()
+        ? leftOffAyah(pages, new Set(memorizedAyahs(pages)), { items: yearOfMemorizing, dayOf: (iso) => getRevisionDayForUser(user, new Date(iso)) })
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pages, yearOfMemorizing, user?.fajrBoundaryEnabled],
+  );
   const yearOfSessions = useSessionsOver(loadedYear?.sessions ?? keptOne?.sessions ?? NO_SESSIONS, user?.id);
   // The goal with a break that a mark has ended already ended, and the streak (MEM-18): with a goal alone.
   const yearMarked = useMemo(() => markedDays(yearOfMemorizing), [yearOfMemorizing]);

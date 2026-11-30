@@ -305,6 +305,53 @@ it('[HOME-11] Memorize opens their page, Timeline opens Memorization’s; hidden
   await app.close();
 });
 
+it('[MEM-14] where they left off is after their latest entry: going on with a page begun before another one, Home and the page say that page', async () => {
+  const { phone } = await account({ memorizing: goal() });
+  const KAHF = 300;
+  const IMRAN = 50;
+  async function markSome(day: string, page: number, from: number, to: number): Promise<OpenApp> {
+    const app = await withRing(phone, `${day} 09:00`);
+    const { markAyahs } = app.mods.require<typeof import('../../../src/lib/memorizing/mark')>('src/lib/memorizing/mark');
+    const { ayahsOnPage } = app.mods.require<typeof import('../../../src/lib/ayahKeys')>('src/lib/ayahKeys');
+    await app.act(
+      async () =>
+        void (await markAyahs(ayahsOnPage(page).slice(from, to), {
+          uid: app.uid,
+          day,
+          pages: () => app.app.pages,
+          user: () => app.app.user,
+          updatePages: (pages, changed) => app.app.updatePages(pages, changed),
+          saveUser: (user) => app.app.saveUser(user),
+        })),
+    );
+    await app.untilSynced();
+    await app.idle(100);
+    return app;
+  }
+  await (await markSome('2026-11-02', KAHF, 0, 3)).close();
+  const imran = await markSome('2026-11-03', IMRAN, 0, 5);
+  await imran.until(() => /^Ali 'Imran, 1st page/.test(text(imran, 'memorizing-place') ?? ''), 'Ali ‘Imran');
+  await imran.close();
+
+  // On with Al-Kahf: its page was begun before Ali 'Imran's.
+  const kahf = await markSome('2026-11-04', KAHF, 3, 5);
+  await kahf.until(() => /^Al-Kahf, 8th page/.test(text(kahf, 'memorizing-place') ?? ''), 'Al-Kahf');
+  await tap(kahf, 'today-memorize');
+  expect(nav(kahf).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: KAHF } });
+  await go(kahf, (n) => n.goBack());
+  await tap(kahf, 'today-timeline');
+  await kahf.until(() => /Al-Kahf, 8th page/.test(text(kahf, 'memorizing-timeline') ?? ''), 'the timeline');
+  expect(text(kahf, 'memorizing-timeline')).toMatch(/^Where you left off\s*Al-Kahf, 8th page/);
+  await kahf.close();
+
+  // Started again with no connection, from what the phone kept.
+  await phone.goOffline();
+  const offline = await withRing(phone, '2026-11-04 12:00');
+  await offline.until(() => /^Al-Kahf, 8th page/.test(text(offline, 'memorizing-place') ?? ''), 'Al-Kahf, offline');
+  await phone.goOnline();
+  await offline.close();
+});
+
 it('[HOME-11] a beginner’s Home keeps Learn next, with no ring of its own for a goal kept from before', async () => {
   const { phone } = await account({ memorizing: goal(), path: 'beginner', beginnerHome: 'on' }, pagesRange(603, 604));
   mockBeginner = true;

@@ -69,6 +69,46 @@ describe('the Memorized picker’s choice (MEM-8)', () => {
     expect(leftOffAyah(entries, memorized)).toBe(on[3]);
   });
 
+  describe('[MEM-8] [MEM-14] the latest is the entry, not the page dated last', () => {
+    const Q = 301;
+    const q = ayahsOnPage(Q);
+    const part = (pageNumber: number, n: number, dateMemorized: string | null) => ({ pageNumber, status: 'in_progress' as const, verses: ayahsOnPage(pageNumber).slice(0, n), dateMemorized });
+    const set = (pages: { pageNumber: number; verses: number[] }[]) => new Set(pages.flatMap((p) => p.verses));
+    const known = (items: { day: string; pages: number[]; verses?: number[] }[]) => ({ items, dayOf: (iso: string) => iso.slice(0, 10) });
+    const left = (pages: ReturnType<typeof part>[], items: { day: string; pages: number[]; verses?: number[] }[]) => leftOffAyah(pages, set(pages), known(items));
+
+    it('going on with a page begun before another one', () => {
+      const pages = [part(Q, 5, '2026-11-22T12:00:00.000Z'), part(P, 3, '2026-11-25T12:00:00.000Z')];
+      const items = [
+        { day: '2026-11-22', pages: [Q], verses: q.slice(0, 3) },
+        { day: '2026-11-25', pages: [P], verses: on.slice(0, 3) },
+        { day: '2026-11-28', pages: [Q], verses: q.slice(3, 5) },
+      ];
+      expect(left(pages, items)).toBe(q[5]);
+      expect(left(pages, items.slice(0, 2))).toBe(on[3]);
+      // Nothing known of the entries: the page dated last, as before.
+      expect(leftOffAyah(pages, set(pages))).toBe(on[3]);
+      expect(left(pages, [])).toBe(on[3]);
+    });
+    it('pages in part with no date of their own (the test scenarios’)', () => {
+      const pages = [part(Q, 3, null), part(P, 5, null)];
+      expect(left(pages, [{ day: '2026-11-22', pages: [Q], verses: q.slice(0, 3) }, { day: '2026-11-25', pages: [P], verses: on.slice(0, 5) }])).toBe(on[5]);
+    });
+    it('pages marked after it with no entry are later, and the same day they are not', () => {
+      const pages = [part(Q, 3, '2026-11-22T12:00:00.000Z'), part(P, 3, '2026-11-25T12:00:00.000Z')];
+      const entry = { pages: [Q], verses: q.slice(0, 3) };
+      expect(left(pages, [{ day: '2026-11-22', ...entry }])).toBe(on[3]);
+      expect(left(pages, [{ day: '2026-11-25', ...entry }])).toBe(q[3]);
+    });
+    it('of an entry’s pages, the one dated last, then the last in the Quran; what isn’t memorized any more is no entry', () => {
+      const late = [part(Q, 3, '2026-11-25T12:00:00.000Z'), part(P, 3, '2026-11-25T13:00:00.000Z')];
+      const both = { day: '2026-11-25', pages: [P, Q], verses: [...on.slice(0, 3), ...q.slice(0, 3)] };
+      expect(left(late, [both])).toBe(on[3]);
+      expect(left([part(Q, 3, null), part(P, 3, null)], [both])).toBe(Math.max(on[3], q[3]));
+      expect(left(late, [both, { day: '2026-11-28', pages: [600] }])).toBe(on[3]);
+    });
+  });
+
   it('[MEM-8] with no dated entry, or nothing after the latest, it is the first ayah to go', () => {
     const memorized = new Set(ayahsOnPage(1));
     expect(leftOffAyah([{ pageNumber: 1, status: 'memorized', dateMemorized: null }], memorized)).toBe(firstAyahOfPage(2));

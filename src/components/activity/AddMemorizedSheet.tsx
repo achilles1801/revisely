@@ -10,6 +10,7 @@
 import { formatPercent } from '../../lib/homeToday';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
+import { useLatestEntries } from '../../hooks/useLatestEntries';
 import { Sheet } from '../v2/Sheet';
 import { Text } from '../v2/Text';
 import { RangePickerSheet } from '../memorization/RangePickerSheet';
@@ -131,6 +132,7 @@ export function AddMemorizedSheet({
 
   const memorized = useMemo(() => new Set((pages ?? []).filter((p) => p.status === 'memorized').map((p) => p.pageNumber)), [pages]);
   const memorizedNow = useMemo(() => new Set(memorizedAyahs(pages ?? [])), [pages]);
+  const latest = useLatestEntries();
   // Whole pages from the first page not memorized, to the sitting's last page (or that one page).
   const openPages = () => {
     let first = pageBounds.lo;
@@ -277,8 +279,8 @@ export function AddMemorizedSheet({
     [onRange, rangePick, held, ayahs],
   );
   const leftOff = useMemo(
-    () => (held ? firstOpenIn(held, memorizedNow) : leftOffAyah(pages ?? [], memorizedNow)),
-    [held, pages, memorizedNow],
+    () => (held ? firstOpenIn(held, memorizedNow) : leftOffAyah(pages ?? [], memorizedNow, latest)),
+    [held, pages, memorizedNow, latest],
   );
   const leftOffPage = leftOff != null ? pageOfAyah(leftOff) : pageBounds.lo;
   // One sheet at a time in this one: the next waits until the last has gone.
