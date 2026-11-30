@@ -39,7 +39,8 @@
     "29-learn-new-surahs-light": 9,
     "30-learn-arabic": 6,
     "30-learn-dark": 6,
-    "30-learn-light": 8
+    "30-learn-light": 8,
+    "31-mark-card": 11
   },
   "android": {
     "01-onboarding": 3,
@@ -80,6 +81,7 @@
     "29-learn-new-surahs-light": 5,
     "30-learn-arabic": 3.5,
     "30-learn-dark": 4,
-    "30-learn-light": 3.5
+    "30-learn-light": 3.5,
+    "31-mark-card": 8
   }
 }

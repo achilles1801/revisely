@@ -1,0 +1,54 @@
+# Every page of the board of a mark's card (src/lib/e2e/MarkCardBoard), a screenshot each: 31-<BOARD>-<NAME>-<page>. Run by
+# 31-mark-card.yaml, from any screen.
+#   env BOARD: cards | past | letters
+#   env NAME: the pass, for the screenshots' names (en-light, ar-dark)
+appId: com.revisionbuddy.app
+---
+- repeat:
+    while:
+      notVisible:
+        id: mark-card-board-page
+        text: "${BOARD == 'cards' ? 'card 1 of .*' : BOARD + ' 1 of .*'}"
+    times: 8
+    commands:
+      - openLink:
+          link: revisely://e2e/mark-card?on=${BOARD}
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: mark-card-board-page
+            text: "${BOARD == 'cards' ? 'card 1 of .*' : BOARD + ' 1 of .*'}"
+          timeout: 5000
+          optional: true
+- evalScript: ${output.markCardPage = 1}
+- runFlow:
+    file: mark-card-shown.yaml
+    env:
+      BOARD: ${BOARD}
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 31-${BOARD}-${NAME}-${output.markCardPage}
+- repeat:
+    while:
+      visible:
+        id: mark-card-board-next
+    times: 60
+    commands:
+      - evalScript: ${output.markCardPage = output.markCardPage + 1}
+      - tapOn:
+          id: mark-card-board-next
+      - extendedWaitUntil:
+          visible:
+            id: mark-card-board-page
+            text: "${BOARD == 'cards' ? 'card' : BOARD} ${output.markCardPage} of .*"
+          timeout: 10000
+      - runFlow:
+          file: mark-card-shown.yaml
+          env:
+            BOARD: ${BOARD}
+      - runFlow:
+          file: shot.yaml
+          env:
+            NAME: 31-${BOARD}-${NAME}-${output.markCardPage}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Every letter a mark's card can draw, as a phone drew it: none cut, none outside its box (RECITE-37).
 
-Flow 30's board (src/lib/e2e/MarkCardBoard) draws each letter with each sign in a box like a card's, at the card's largest and
+Flow 31's board (src/lib/e2e/MarkCardBoard) draws each letter with each sign in a box like a card's, at the card's largest and
 smallest sizes. This finds the boxes in the flow's screenshots and measures the ink in each: it must lie inside its box with a
 pixel to spare, and be as tall and as wide as the font's own outlines say (HarfBuzz on the app's Amiri), so a line that
 clipped a haraka, or a letter's tail past its box, shows as ink too short, or on the edge, or between the boxes.
@@ -89,9 +89,9 @@ def boxes(im):
 
 def main():
     folder = sys.argv[1]
-    shots = sorted(glob.glob(f"{folder}/**/30-letters-*.png", recursive=True), key=lambda p: int(re.search(r"-(\d+)\.png$", p).group(1)))
+    shots = sorted(glob.glob(f"{folder}/**/31-letters-*.png", recursive=True), key=lambda p: int(re.search(r"-(\d+)\.png$", p).group(1)))
     if not shots:
-        sys.exit(f"no 30-letters-*.png under {folder}")
+        sys.exit(f"no 31-letters-*.png under {folder}")
     want = letters()
     pages = []
     for p in shots:

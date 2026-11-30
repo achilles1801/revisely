@@ -307,7 +307,7 @@ until its part is set up.
       kept, with 10 GB free; none without the gradient, without the corners, or in English). No phone was seen to fail.
     - **Letters on a line of their own:** Apple's text engine and HarfBuzz set a hamza on a stroke differently, so alone it is
       drawn as a plain hamza; an alone ع ج ح خ غ م takes its word-start shape (a joiner after it). Word widths are measured on
-      the phone: a table of Amiri's letters is off by up to half the size. Flow 30 and `scripts/verify/mark-card-letters.py`
+      the phone: a table of Amiri's letters is off by up to half the size. Flow 31 and `scripts/verify/mark-card-letters.py`
       check every letter's ink on both platforms. Sides of the card are pure (`markSides`, `cardFit`).
     - **Arabic in source:** write signs as escapes (`\u064E`). Side by side in a file, combining marks get reordered.
   - **Where a slip went** (`into`, contract draft 6; Majd said yes, Nov 15 2026; live on the checker since #617/#618):
