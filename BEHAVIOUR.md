@@ -2535,6 +2535,18 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     rewritten until the person changes something.
   - Before this, a surah ticked marked its pages whole, so An-Nas brought Al-Falaq and Al-Ikhlas with it. The switch is
     `src/lib/release/surahPicksByAyah.ts`.
+- **MEM-14.** (Revisely Dev) Memorization's page opens on where they left off and a timeline (Majd, Nov 30 2026: "a continuous
+  timeline that's easy to distinguish the months/days on it and it visually shows those "breaks""; "Stretches, with their
+  days" chosen). The place is the first ayah to go after their latest Memorized entry (MEM-8), named by its page, and Pick up
+  opens that page. Under it one line from today backwards, in months:
+  - Today says when they last memorized; memorized today, it is today's own stretch.
+  - A stretch is days in a row in one surah, named by what it holds, with its dates, its pages (by their share, MEM-2) and its
+    days as numbers, the marked ones filled; a tap opens that day. One empty day between two of them stays in it, unfilled.
+  - A break is the days between two stretches, with its dates and "No memorizing for 3 weeks", drawn longer when it is longer.
+    It is said once, whole, in the newest month it reaches; a month that is all break has no heading.
+  - It starts with this month, and on to the first with something memorized; "Show October" goes further down, month by month.
+  - The figure, the juz dots, Edit memorized pages and "At this pace" (MEM-11) stay under it. The chart (MEM-10, MEM-12) goes:
+    a month's pages stand beside its name, a day is under its number. With nothing memorized by day there is no timeline.
 
 ## Help
 

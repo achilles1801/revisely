@@ -51,6 +51,8 @@ import { PillButton } from '../v2/PillButton';
 import { JuzDots } from '../v2/JuzDots';
 import { shareTenths } from '../../lib/memorizedAyahs';
 import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
+import { memorizingEnabled } from '../../lib/release/memorizing';
+import { MemorizationTimeline } from './MemorizationTimeline';
 import { coverageRecency } from '../../lib/recency';
 import {
   COVERAGE_OPEN_KEY,
@@ -123,6 +125,8 @@ export interface InsightsData {
   memorizations: { day: string; pages: number[]; verses?: readonly number[] | null }[];
   /** How many pages are memorized, a partly memorized page by its share (MEM-2), for Memorization's figure (MEM-10). */
   memorizedShare?: number;
+  /** The first ayah to go after the latest memorized (MEM-14, Revisely Dev): where Pick up opens. */
+  leftOff?: number | null;
   /** Each juz's memorized share (Memorization's juz dots, MEM-10). */
   memorizedJuz?: number[];
   /** The plan's pages a day (Pace's "A 20-page day"). */
@@ -340,7 +344,7 @@ export function InsightsView({
           />
         ) : null;
       case 'memorization':
-        return <Memorization data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} />;
+        return <Memorization data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} onOpenPage={onOpenPage} />;
       case 'pace':
         return <Pace data={data} onOpenDay={onOpenDay} />;
     }
@@ -1616,9 +1620,9 @@ function WeakSpotsPage({
 
 // ── Memorization ─────────────────────────────────────────────────────────
 
-function Memorization({ data, onOpenDay, onEditMemorized, row, last }: { data: InsightsData; onOpenDay?: (day: string) => void; onEditMemorized?: () => void } & AsRow) {
+function Memorization({ data, onOpenDay, onEditMemorized, onOpenPage, row, last }: { data: InsightsData; onOpenDay?: (day: string) => void; onEditMemorized?: () => void; onOpenPage?: (page: number) => void } & AsRow) {
   // Revisely Dev (MEM-10): the section opens the memorized pages, and its chart goes by month or by day.
-  if (!row && memorizedInSettingsEnabled()) return <MemorizationUpgraded data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} />;
+  if (!row && memorizedInSettingsEnabled()) return <MemorizationUpgraded data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} onOpenPage={onOpenPage} />;
   return <MemorizationClassic data={data} onOpenDay={onOpenDay} row={row} last={last} />;
 }
 
@@ -1634,7 +1638,7 @@ function memorizedPages(data: InsightsData): number {
   return memorizedInSettingsEnabled() && data.memorizedShare != null ? shareTenths(data.memorizedShare) : data.memorized.size;
 }
 
-function MemorizationUpgraded({ data, onOpenDay, onEditMemorized }: { data: InsightsData; onOpenDay?: (day: string) => void; onEditMemorized?: () => void }) {
+function MemorizationUpgraded({ data, onOpenDay, onEditMemorized, onOpenPage }: { data: InsightsData; onOpenDay?: (day: string) => void; onEditMemorized?: () => void; onOpenPage?: (page: number) => void }) {
   const { palette } = useTheme();
   // Under two months of memorizing it opens on Day, where a few weeks are a chart; Month once there are more (MEM-12). The
   // person's own pick then holds.
@@ -1657,6 +1661,7 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized }: { data: Insi
         : monthOfMemorizing(data.memorizations, picked.slice(0, 7)).items.filter((it) => it.day === picked))
     : [];
   const pickedPages = picked ? series.find((x) => x.key === picked)?.pages ?? 0 : 0;
+  const timeline = memorizingEnabled();
   const choose = (u: 'month' | 'day') => {
     setChosen(u);
     setPicked(null);
@@ -1673,6 +1678,10 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized }: { data: Insi
       detail={unit === 'month' ? t('activity.insights.memorizationDetail') : t('activity.insights.memorizationDetailDays')}
       testID="insights-memorization"
     >
+      {/* Memorizing, kept up (MEM-14): the place and the timeline come first, and stand for the chart. */}
+      {timeline && onOpenPage ? (
+        <MemorizationTimeline items={data.memorizations} today={data.today} leftOff={data.leftOff ?? null} onOpenPage={onOpenPage} onOpenDay={onOpenDay} />
+      ) : null}
       {picked ? (
         <Figure
           value={String(pickedPages)}
@@ -1708,7 +1717,7 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized }: { data: Insi
         </Tap>
       ) : null}
       {/* Month and Day stay when one of them has nothing: its chart says so (ACT-41). */}
-      {months.length > 0 || days.length > 0 ? (
+      {!timeline && (months.length > 0 || days.length > 0) ? (
         <>
           <ChartPills
             options={[
