@@ -5,7 +5,7 @@
  *   cd functions && bash ../scripts/emulators.sh exec auth,firestore demo-revisely 'npx jest --runInBand "\.emulator\.test"'
  */
 import { deleteApp, initializeApp, App } from 'firebase-admin/app';
-import { Firestore, getFirestore } from 'firebase-admin/firestore';
+import { FieldValue, Firestore, getFirestore } from 'firebase-admin/firestore';
 import { AccountStores, FILES, deleteAccount } from '../accountDeletion';
 import { documentsUnder } from '../testerResetAdmin';
 
@@ -166,6 +166,84 @@ run('[ACCOUNT-1] account deletion', () => {
       expect(await exists(`consoleRequests/${id}`)).toBe(true);
     }
   }, 60_000);
+
+  const labels = async (clip: string) => (await db.collection(`reciteLabelClips/${clip}/labels`).get()).docs;
+  /** A message to us, and a clip two volunteers labelled and one was sent to: everything of it that could say who. */
+  async function wrote(id: string) {
+    const other = `${id}-other`;
+    for (const k of [1, 2]) await db.doc(`feedback/${id}-${k}`).set({ uid: id, email: 'a@example.com', displayName: 'A', message: `words ${k}`, appVersion: '1.0.5' });
+    await db.doc(`reciteLabelClips/both-${id}`).set({ order: 1, status: 'done', labelledBy: [other, id], queue: [], labelledAt: 5 });
+    for (const by of [other, id]) await db.doc(`reciteLabelClips/both-${id}/labels/${by}`).set({ by: { uid: by, email: `${by}@example.com`, role: 'labeller' }, at: 5, answers: 3, words: { 2: 'yes' }, n: 2 });
+    await db.doc(`reciteLabelClips/sent-${id}`).set({ order: 2, status: 'open', labelledBy: [], queue: [id, other] });
+    return other;
+  }
+
+  it('what they wrote to us and what they labelled stay, word for word, with nothing of who it was', async () => {
+    const other = await wrote(uid);
+    await db.doc(`adminResets/${uid}`).set({ at: 1 });
+    await deleteAccount(stores(), uid);
+    for (const k of [1, 2]) expect((await db.doc(`feedback/${uid}-${k}`).get()).data()).toEqual({ uid: null, email: null, displayName: null, message: `words ${k}`, appVersion: '1.0.5' });
+    const kept = await labels(`both-${uid}`);
+    expect(kept).toHaveLength(2);
+    const theirs = kept.find((d) => d.id !== other)!;
+    expect(theirs.data()).toEqual({ by: { uid: theirs.id, email: null, role: null }, at: 5, answers: 3, words: { 2: 'yes' }, n: 2 });
+    // The other volunteer's is as it was; the clip is still labelled by two.
+    expect(kept.find((d) => d.id === other)!.get('by.email')).toBe(`${other}@example.com`);
+    expect((await db.doc(`reciteLabelClips/both-${uid}`).get()).data()).toEqual({ order: 1, status: 'done', labelledBy: expect.arrayContaining([other, theirs.id]), queue: [], labelledAt: 5 });
+    expect((await db.doc(`reciteLabelClips/both-${uid}`).get()).get('labelledBy')).toHaveLength(2);
+    expect((await db.doc(`reciteLabelClips/sent-${uid}`).get()).data()).toEqual({ order: 2, status: 'open', labelledBy: [], queue: [other] });
+    expect(await exists(`adminResets/${uid}`)).toBe(false);
+    // Nothing anywhere still says who: each document of it, read whole.
+    for (const name of ['feedback', 'reciteLabelClips']) for (const d of (await db.collection(name).get()).docs) if (d.id.endsWith(uid)) expect(JSON.stringify(d.data()).split(other).join('')).not.toContain(uid);
+    for (const d of kept) expect(d.id === other || !JSON.stringify(d.data()).includes(uid)).toBe(true);
+  });
+
+  it('stopped before the sign-in and asked again: no label is kept twice and none is lost', async () => {
+    await wrote(uid);
+    await expect(deleteAccount(stores((s) => s === 'the sign-in'), uid)).rejects.toThrow('stopped');
+    await deleteAccount(stores(), uid);
+    expect(await labels(`both-${uid}`)).toHaveLength(2);
+    expect((await db.doc(`reciteLabelClips/both-${uid}`).get()).get('labelledBy')).toHaveLength(2);
+  });
+
+  it('a volunteer who labels the same clip while it runs keeps their place in its list', async () => {
+    const other = await wrote(uid);
+    const clip = db.doc(`reciteLabelClips/both-${uid}`);
+    const late: string[] = [];
+    // Just before each batch is committed, after whatever it was made from was read.
+    const meanwhile = new Proxy(db, {
+      get(target, key) {
+        const value = Reflect.get(target, key) as unknown;
+        if (key !== 'batch') return typeof value === 'function' ? value.bind(target) : value;
+        return () => {
+          const batch = target.batch();
+          const commit = batch.commit.bind(batch);
+          batch.commit = async () => {
+            if ((await clip.get()).get('labelledBy').includes(uid)) {
+              late.push(`late-${late.length}`);
+              await clip.update({ labelledBy: FieldValue.arrayUnion(late[late.length - 1]) });
+            }
+            return commit();
+          };
+          return batch;
+        };
+      },
+    });
+    await deleteAccount({ ...stores(), db: meanwhile }, uid);
+    expect(late.length).toBeGreaterThan(0);
+    const labelledBy = (await clip.get()).get('labelledBy') as string[];
+    expect(labelledBy).toEqual(expect.arrayContaining([other, ...late]));
+    expect(labelledBy).not.toContain(uid);
+  });
+
+  it('another account’s words and labels are untouched, its id starting with this one’s or not', async () => {
+    const id = `${uid}0`;
+    await wrote(id);
+    await deleteAccount(stores(), uid);
+    expect((await db.doc(`feedback/${id}-1`).get()).get('email')).toBe('a@example.com');
+    expect((await labels(`both-${id}`)).map((d) => d.id).sort()).toEqual([id, `${id}-other`].sort());
+    expect((await db.doc(`reciteLabelClips/sent-${id}`).get()).get('queue')).toEqual([id, `${id}-other`]);
+  });
 
   it.each(['', 'a/b'])('an id that isn’t one name (“%s”) deletes nothing', async (id) => {
     await expect(deleteAccount(stores(), id)).rejects.toThrow('Not an account id');

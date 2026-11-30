@@ -500,8 +500,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   takes it kept to help improve mistake detection, RECITE-26) and what is kept by account elsewhere (Revo's and the coach's
   answers, settings and counts, Open Door's and Premium's records, Recite's counters, its request for the staff console, an
   invite it used there). The files go first, then those, the account's own document after everything under it, and the
-  sign-in last, so a deletion that stopped part-way is finished by asking again. Not deleted: feedback it sent, a tester's
-  reset record and backups, and the staff console's audit and labels. Offline, or when
+  sign-in last, so a deletion that stopped part-way is finished by asking again. A tester's reset date and their resets' backups
+  go with it. What they wrote to us and the labels a volunteer gave clips are kept word for word, with nothing of who it was; the
+  staff console's log is kept as it is (Majd, Nov 30 2026, of each: "Do each as you suggest"). Offline, or when
   the server refuses (App Check), nothing is deleted and the user stays signed in.
 - **ACCOUNT-3.** Delete account always ends, in "Account deleted" (signed out) or an error with Try again: never an
   endless spinner. The app waits for the server at most 30 seconds. With no answer (lost, or offline), it asks whether

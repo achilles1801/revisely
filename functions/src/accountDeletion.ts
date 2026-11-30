@@ -5,8 +5,9 @@
  * depth and under documents that exist only as parents (a day of the log with notes and no document). The collections used to
  * be named one by one, and three were never added: what someone revised, memorized and read each day stayed (Nov 30 2026).
  *
- * Outside users/{uid} there is nothing to list by, so every top-level collection is in one of the three lists below
- * (accountDeletion.test.ts fails on one that isn't).
+ * Outside users/{uid} there is nothing to list by, so every top-level collection is in one of the four lists below
+ * (accountDeletion.test.ts fails on one that isn't). What someone wrote to us, and what a volunteer labelled, is kept without
+ * who it was (Majd, Nov 30 2026, of the five places: "Do each as you suggest: Chosen").
  *
  * The order makes a deletion that stopped part-way safe to ask for again:
  *   1. the account's files: if this fails nothing else is gone
@@ -16,13 +17,14 @@
  *   5. the document users/{uid}, only once nothing is left under it (the app takes an account without one for a new one)
  *   6. the sign-in, last: it is what lets the account ask again
  */
-import { DocumentReference, FieldPath, Firestore, Query } from 'firebase-admin/firestore';
+import { DocumentReference, FieldPath, FieldValue, Firestore, Query } from 'firebase-admin/firestore';
 import { INVITES, REQUESTS } from './console/invites';
+import { CLIPS, LABELS } from './console/labels';
 import { deleteRevoAnswers } from './revo/admin';
 import { deleteSupportData } from './support/admin';
 
-/** The account's folders in the default bucket: backed-up recordings, its picture, the takes it kept (RECITE-26). */
-export const FILES = ['recordings', 'users', 'recite-tests'] as const;
+/** The account's folders in the default bucket: backed-up recordings, its picture, the takes it kept (RECITE-26), a tester's resets' backups. */
+export const FILES = ['recordings', 'users', 'recite-tests', 'backups/tester-resets'] as const;
 
 /** Top-level collections that hold something by account, deleted with it. */
 export const DELETED = [
@@ -43,14 +45,16 @@ export const DELETED = [
   // email's, not an account's, and whoever signs in with that email may still use it.
   REQUESTS,
   INVITES,
+  // When a tester last reset their data.
+  'adminResets',
 ];
+
+/** Top-level collections that keep what was written, without who wrote it: their words to us, a volunteer's labels on clips. */
+export const ANONYMOUS = ['feedback', CLIPS];
 
 /** Top-level collections that hold something by account and are left alone, and why. */
 export const KEPT: Record<string, string> = {
-  feedback: 'what someone wrote to us: Majd decides',
-  adminResets: 'how often a tester reset their data: Majd decides',
-  consoleAudit: 'who did what in the staff console: Majd decides',
-  reciteLabelClips: 'the labels a labeller gave a clip, under their account id: Majd decides',
+  consoleAudit: 'who did what in the staff console: the log is kept (Majd, Nov 30 2026)',
 };
 
 /** Top-level collections with nothing by account. */
@@ -114,9 +118,52 @@ async function deleteElsewhere(db: Firestore, uid: string): Promise<void> {
   const hours = await db.collection('reciteLimits').where(FieldPath.documentId(), '>=', `${uid}_0`).where(FieldPath.documentId(), '<', `${uid}_:`).get();
   await deleteAll(db, hours.docs.map((d) => d.ref).filter((ref) => /^\d{10}$/.test(ref.id.slice(uid.length + 1))));
   await deleteFound(db, of(INVITES, 'usedBy'));
+  await forgetWho(db, uid);
   const batch = db.batch();
-  for (const name of ['coachSettings', 'revoUsage', 'recitePackLimits', REQUESTS]) batch.delete(db.doc(`${name}/${uid}`));
+  for (const name of ['coachSettings', 'revoUsage', 'recitePackLimits', REQUESTS, 'adminResets']) batch.delete(db.doc(`${name}/${uid}`));
   await batch.commit();
+}
+
+/**
+ * ANONYMOUS's places, without who it was. Each is found by the account's id and no longer is once it's done, so a deletion that
+ * stopped part-way goes on from there.
+ */
+async function forgetWho(db: Firestore, uid: string): Promise<void> {
+  for (;;) {
+    const mine = await db.collection('feedback').where('uid', '==', uid).limit(400).get();
+    if (mine.empty) break;
+    const batch = db.batch();
+    for (const d of mine.docs) batch.update(d.ref, { uid: null, email: null, displayName: null });
+    await batch.commit();
+  }
+  // A label is kept under its labeller's id, and the clip lists who has labelled it: both take an id that says nothing, a new one
+  // for each clip. The clip stays labelled, by as many people.
+  for (;;) {
+    const clips = await db.collection(CLIPS).where('labelledBy', 'array-contains', uid).limit(100).get();
+    if (clips.empty) break;
+    const batch = db.batch();
+    for (const clip of clips.docs) {
+      const label = clip.ref.collection(LABELS).doc(uid);
+      const was = await label.get();
+      const nobody = clip.ref.collection(LABELS).doc();
+      if (was.exists) {
+        batch.set(nobody, { ...was.data(), by: { uid: nobody.id, email: null, role: null } });
+        batch.delete(label);
+      }
+      // Never the list as it was read: a volunteer who labels the clip meanwhile keeps their place in it.
+      batch.update(clip.ref, { labelledBy: FieldValue.arrayUnion(nobody.id), queue: FieldValue.arrayRemove(uid) });
+      batch.update(clip.ref, { labelledBy: FieldValue.arrayRemove(uid) });
+    }
+    await batch.commit();
+  }
+  // Clips sent to them that they never labelled.
+  for (;;) {
+    const sent = await db.collection(CLIPS).where('queue', 'array-contains', uid).limit(400).get();
+    if (sent.empty) break;
+    const batch = db.batch();
+    for (const clip of sent.docs) batch.update(clip.ref, { queue: FieldValue.arrayRemove(uid) });
+    await batch.commit();
+  }
 }
 
 /** Every document a query finds, 400 at a time. */
