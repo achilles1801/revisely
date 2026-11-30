@@ -12,7 +12,8 @@ const SIZE = 16;
 const WRAP_TOP = 24;
 
 describe('[HOME-7] today’s ayah has room for its pause marks', () => {
-  it.each([0.8, 1, 1.35, 2, 3.1])('text ×%s: the line alone would clip a mark, with the room it fits, inside the space above', (scale) => {
+  // Up to iPhone's largest accessibility size, as React Native gives it (3.571): 18 pt of the 24 above.
+  it.each([0.8, 1, 1.35, 2, 3.1, 3.571])('text ×%s: the line alone would clip a mark, with the room it fits, inside the space above', (scale) => {
     const line = amiriRoom(SIZE * scale, (arabicFullV2(SIZE).lineHeight as number) * scale).above;
     const ink = AMIRI_PAUSE_MARK_ABOVE * SIZE * scale;
     expect(line).toBeLessThan(ink);
