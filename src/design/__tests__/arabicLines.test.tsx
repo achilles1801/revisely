@@ -187,7 +187,9 @@ describe('the app’s Arabic', () => {
         const own = cap < 0 ? null : props.slice(cap + 23, close(props, cap + 22, '{', '}'));
         const told = tag[1] === 'T' || tag[1] === 'WordsIn' ? '1' : own;
         // What it is told is its last argument, after the size (and the text, arabicForV2).
-        const ok = told ? call.endsWith(`, ${told})`) : call.split(', ').length === (call.startsWith('arabicForV2') ? 2 : 1);
+        const ok = told
+          ? call.endsWith(`, ${told})`)
+          : call.split(', ').length === (call.startsWith('arabicForV2') ? 2 : 1);
         return ok ? [] : [`${f}: ${call} in <${tag[1]}> with maxFontSizeMultiplier ${told ?? 'none'}`];
       });
     });
