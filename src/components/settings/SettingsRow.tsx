@@ -3,7 +3,7 @@ import { AccessibilityState, StyleSheet, Text, useWindowDimensions, View } from 
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2, typeV2 } from '../../theme/v2';
-import { forwardIcon } from '../../i18n/direction';
+import { forwardIcon, START_TEXT } from '../../i18n/direction';
 import { Tap } from '../v2/Tap';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -73,7 +73,7 @@ export function SettingsRow({
   const glyph = iconNode ?? (icon ? <Ionicons name={icon} size={24} color={destructive ? palette.red : palette.text} /> : null);
   const name = (
     <Text
-      style={[typeV2.body, { color: destructive ? palette.red : palette.text }]}
+      style={[typeV2.body, START_TEXT, { color: destructive ? palette.red : palette.text }]}
       maxFontSizeMultiplier={SETTINGS_NAME_SCALE}
       numberOfLines={labelLines}
       ellipsizeMode={labelLines ? 'middle' : undefined}
@@ -82,7 +82,7 @@ export function SettingsRow({
     </Text>
   );
   const under = subtitle ? (
-    <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE} testID={subtitleTestID}>
+    <Text style={[typeV2.meta, START_TEXT, { color: palette.secondary }]} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE} testID={subtitleTestID}>
       {subtitle}
     </Text>
   ) : null;
@@ -114,7 +114,7 @@ export function SettingsRow({
   } else {
     const valueUnder =
       value !== undefined ? (
-        <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE} testID={valueTestID}>
+        <Text style={[typeV2.meta, START_TEXT, { color: palette.secondary }]} maxFontSizeMultiplier={SETTINGS_TEXT_SCALE} testID={valueTestID}>
           {value}
         </Text>
       ) : null;

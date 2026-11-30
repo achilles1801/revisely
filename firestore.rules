@@ -157,6 +157,9 @@ service cloud.firestore {
         // The path setup's first answer put the account on (PATH-1, src/lib/paths):
         // 'beginner' (Revisely Dev); absent is today's path, null clears it.
         'path',
+        // A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11, src/lib/paths);
+        // absent or null: on until the path is finished.
+        'beginnerHome',
         // Stat fields — currently client-written; will move server-side later.
         'streak', 'totalMemorizedPages', 'totalLearningPages',
         'totalSessionsCompleted', 'totalPagesRevisedAllTime', 'lastRevisionDate',
@@ -290,6 +293,8 @@ service cloud.firestore {
                         incomingData().accent in ['indigo', 'crimson', 'jade']) &&
                        (!hasField('path') || incomingData().path == null ||
                         incomingData().path in ['beginner', 'hafiz']) &&
+                       (!hasField('beginnerHome') || incomingData().beginnerHome == null ||
+                        incomingData().beginnerHome in ['on', 'off', 'switched']) &&
                        (!hasField('whatsNewSeen') ||
                         (incomingData().whatsNewSeen is string &&
                          incomingData().whatsNewSeen.matches('^[a-z0-9.-]{1,20}$'))) &&

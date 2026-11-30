@@ -39,6 +39,7 @@ import { restartFirestore, watchConnectivity } from '../lib/offline/connectivity
 import { setCurrentAccount } from '../lib/offline/queue';
 import { removeAheadPages } from '../lib/aheadCredit';
 import { CURRENT_RELEASE } from '../lib/help/whatsNew';
+import { homeSwitch, isBeginnerHomeField } from '../lib/paths';
 
 // ============================================================================
 // CONVERSION HELPERS - Convert between Firestore and local types
@@ -82,6 +83,8 @@ function firestoreUserToLocal(fsUser: FirestoreUser): User {
     whatsNewSeen: typeof fsUser.whatsNewSeen === 'string' ? fsUser.whatsNewSeen : undefined,
     // Set only by setup's first answer (PATH-1); anything else, or none, is today's path.
     ...(fsUser.path === 'beginner' || fsUser.path === 'hafiz' ? { path: fsUser.path } : {}),
+    // A beginner's Home switched by itself, or turned on or off (BEGIN-10, BEGIN-11); anything else is the path's own.
+    ...(isBeginnerHomeField(fsUser.beginnerHome) ? { beginnerHome: fsUser.beginnerHome } : {}),
   };
 }
 
@@ -329,6 +332,8 @@ function userFields(updatedUser: User): Record<string, unknown> {
     }),
     // Sent only once set (PATH-1): an account never on another path writes nothing new. Null clears it.
     ...(updatedUser.path !== undefined && { path: updatedUser.path }),
+    // Sent only once switched, or turned on or off (BEGIN-10, BEGIN-11); null gives it back to the path.
+    ...(updatedUser.beginnerHome !== undefined && { beginnerHome: updatedUser.beginnerHome }),
   });
 }
 
@@ -930,7 +935,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         .map((p) => pageChange(p, shown.get(p.pageNumber)))
         .filter((c): c is PageFields => c != null);
       if (changes.length === 0) return;
-      await enqueueOp({ kind: 'pages', pages: changes });
+      // A beginner's Home that this finishes the path of, or that was already past it, has switched for good (BEGIN-10):
+      // kept on the account with the change, queued together so nothing shows between them. Null for everyone else.
+      const switched = changes.some((c) => 'status' in c || 'verses' in c)
+        ? homeSwitch(viewRef.current.user, pagesRef.current, pagesToSync)
+        : null;
+      await Promise.all([
+        ...(switched ? [enqueueOp({ kind: 'user', fields: switched })] : []),
+        enqueueOp({ kind: 'pages', pages: changes }),
+      ]);
     },
     [enqueueOp],
   );

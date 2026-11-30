@@ -1,0 +1,19 @@
+# 29-learn-new-surahs-light, in dark: the beginner's Home, "Learn new surahs", Learn to Learned's path-done words, today's
+# Home and the switch again (29-learn-<screen>-dark). A flow of its own: both themes in one take more than its 15 minutes.
+# Rules (BEHAVIOUR.md): BEGIN-10, BEGIN-11
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/beginner-seeded.yaml
+- runFlow:
+    file: ../subflows/theme.yaml
+    env:
+      THEME: Dark
+- runFlow:
+    file: ../subflows/learn-new-surahs-screens.yaml
+    env:
+      THEME: dark
