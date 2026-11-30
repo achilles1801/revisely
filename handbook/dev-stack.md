@@ -281,6 +281,22 @@ until its part is set up.
     It works until the take is closed, and has no button when the moment isn't known (E2E's recorded take has no audio).
     The clip is a WAV in the caches folder (`lib/reciteLive/clipFile`), on this phone only. A past take's ▶ (Recite's
     memory, `clipOfTake`) still plays a moment around one time: its record keeps no time for every word.
+  - **A mark's card** (RECITE-37; Majd, Nov 29 2026, board B of the mocks; `MarkLineCard`, gate `lib/release/markCardLine`): the
+    page's own line enlarged, then what was heard and what it should be. The store app, and Android for now, keep the card with two rows of words.
+    - **Which letter** (`lib/reciteLive/letterPlace`): the checker says a slip and spells what it heard, never where it is, so
+      the phone lines the two spellings up and takes the letter only when one fits. On every slip the judge can offer, all
+      6,236 ayat (675,717): harakat 99.7%, letters 99.3%, shadda 90.1%, a vowel dropped 100% found, none wrong. If the checker
+      sends `at` one day, keep the guard. The heard letter is made from the written one, never by replacing the slip's
+      character (a hamza's seat, a ta marbuta and a tanween would show the same letter twice).
+    - **The line's own ink** (`lib/recite/lineInk`): hiddenInk.dat's patches and notches, and `src/data/lineInk.json` where
+      two lines' covers share rows. `scripts/check-page-line.py` writes it and checks all 8,820 lines in the three image sets;
+      run it after the word boxes, page lines or hiddenInk.dat change. A cover draws the wash again inside itself, so its edge
+      never shows across it.
+    - **Letters on a line of their own:** Apple's text engine and HarfBuzz set a hamza on a stroke differently, so alone it is
+      drawn as a plain hamza; an alone ع ج ح خ غ م takes its word-start shape (a joiner after it). Word widths are measured on
+      the phone: a table of Amiri's letters is off by up to half the size. A board (`lib/e2e/MarkCardBoard`) draws every card
+      and letter, and `scripts/verify/mark-card-letters.py` checks the letters' ink in its screenshots. Sides of the card are pure (`markSides`, `cardFit`).
+    - **Arabic in source:** write signs as escapes (`\u064E`). Side by side in a file, combining marks get reordered.
   - **Where a slip went** (`into`, contract draft 6; Majd said yes, Nov 15 2026; live on the checker since #617/#618):
     the final answer can name, on the first skipped or wrong word of a run, the similar ayah the reciter went on with,
     or (`ending`) the ayah whose ending they used. The summary gives each a row under its head ("You continued with

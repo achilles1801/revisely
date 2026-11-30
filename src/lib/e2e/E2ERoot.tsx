@@ -21,6 +21,7 @@ import { onOutboxChange, outboxText } from './outboxStatus';
 import { e2eTakeStatsLine, onE2ETakeStats } from './reciteLive';
 import { languageStatus } from './language';
 import { e2eActivityRowsOn, onActivityRowsChange } from './activityRows';
+import { e2eMarkCardBoard, onMarkCardBoardChange } from './markCard';
 
 function zoneName(): string {
   try {
@@ -157,6 +158,25 @@ function RowsOverlay() {
   );
 }
 
+/** A mark's card, every kind of it (./MarkCardBoard), over the app, while a link asks for it (flow 30). */
+function MarkCardOverlay() {
+  const [shown, setShown] = useState(e2eMarkCardBoard);
+  useEffect(() => onMarkCardBoardChange(() => setShown(e2eMarkCardBoard())), []);
+  if (!shown) return null;
+  /* eslint-disable @typescript-eslint/no-var-requires */
+  const { MarkCardBoard } = require('./MarkCardBoard') as typeof import('./MarkCardBoard');
+  const { ThemeProvider } = require('../../context/ThemeContext') as typeof import('../../context/ThemeContext');
+  const { DesignProvider } = require('../../design/DesignContext') as typeof import('../../design/DesignContext');
+  /* eslint-enable @typescript-eslint/no-var-requires */
+  return (
+    <DesignProvider>
+      <ThemeProvider>
+        <MarkCardBoard />
+      </ThemeProvider>
+    </DesignProvider>
+  );
+}
+
 // Every touch that reaches JavaScript on the app's root, in the app's log (./taps, touchLine).
 /* eslint-disable no-console */
 const logTouch = (kind: string) => (e: GestureResponderEvent) => console.log(touchLine(kind, e));
@@ -195,6 +215,7 @@ export function withE2E<P extends object>(App: React.ComponentType<P>): React.Co
         {ready ? <App {...props} /> : null}
         {ready ? <VerseOverlay /> : null}
         {ready ? <RowsOverlay /> : null}
+        {ready ? <MarkCardOverlay /> : null}
         <Status />
       </View>
     );

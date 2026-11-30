@@ -5,6 +5,7 @@
 
 import { AppState, Linking } from 'react-native';
 import { handleActivityRowsLink } from './activityRows';
+import { handleMarkCardLink } from './markCard';
 import { handleClockLink, installClock } from './clock';
 import { applyE2ELanguage, handleLanguageLink } from './language';
 import { handleRecordingsLink, installDemoRecordings } from './demoRecordings';
@@ -44,6 +45,7 @@ function handle(url: string | null | undefined): void {
   if (handleThemeLink(url)) return;
   if (handleLanguageLink(url)) return;
   if (handleActivityRowsLink(url)) return;
+  if (handleMarkCardLink(url)) return;
   handleNetworkLink(url);
 }
 

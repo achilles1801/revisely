@@ -1217,8 +1217,8 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   checker says so by sending the mark again with `corrected` once it is sure the first saying was wrong (until then,
   1–3 s, the mark shows as it came), or by taking the mark back as before. It is one mark, never two. It shows in a
   colour of its own, a calm green, never red, amber or violet: on the page, in the bar (VoiceOver says "corrected") and
-  on its card, which reads "Corrected" with what was heard and expected and "You said another word here, then corrected
-  it. Not counted in the score.". It never counts: not in the score, the take's "N mistakes", Recite's memory (it isn't
+  on its card, which reads "Corrected" with what was heard and expected and "You corrected it. Not
+  counted in the score." (Majd, Nov 29 2026, of the shorter line: "Build it"). It never counts: not in the score, the take's "N mistakes", Recite's memory (it isn't
   remembered on the page), Insights' counts or Keeps slipping, nor the marks Revo is told. A word with a mistake too
   shows the mistake. The summary lists it after the mistakes and before Not clear ("1 corrected", its row opening the
   word on the page), and a take's line in Recited says it too. Not a mistake, Undo and Put back work on it as on any
@@ -1226,6 +1226,29 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   they are taken out, as Not clear is (RECITE-3); a mark without `corrected` is as before. Outside Revisely Dev (the store
   app and its testers) `corrected` is dropped wherever it comes in, from a checker or a kept take, so marks, colours, counts,
   what is remembered and what is kept are as if it weren't there; Help and the guide Revo has there don't mention it.
+- **RECITE-37.** (Revisely Dev, on iPhone; Android keeps the card with two rows for now) A mark's card shows the line its
+  word is on from the page itself, enlarged (Majd, Nov 29 2026: "the words r so compressed i can't even tell what the mistake is"; board B of the mocks, "Your page's own word,
+  enlarged: Chosen"): the print they memorized from, the word's wash behind its ink as on the page, the line's ends fading
+  out, and no ink of the lines above or below. Under it, two boxes: "Heard", on the mark's colour, and "Should be", on grey.
+  - A wrong haraka, letter or shadda: the one letter it is on with its own signs, as heard and as it should be, in the
+    page's own spelling, and the sign by name ("Kasra" and "Fatha", "No shadda" and "Shadda"). The letter is found on the
+    phone; where it isn't the only one it could be, the sign is shown alone on a dotted circle (a shadda too), or the letter
+    alone, as the word writes it. Never a wrong letter, never one the word doesn't have (a doubling two words make by
+    joining is the sign alone; a letter the word doesn't write is "Not known which"), never the same on both sides, and
+    never what was heard written as a word: that is its sounds, whose joins the page doesn't write, so a join read right
+    would look like the mistake. A vowel heard as dropped (a letter's mark from the checker) is titled "Wrong haraka" on
+    the card, over "No fatha"; its kind, its count and its name elsewhere don't change.
+  - A wrong word or one out of order: both words. One heard only by its sounds says "By its sound".
+  - Nothing heard to show: one box says so ("Left out", "Another word", "Not known which", and before or after its word
+    "Something else said"). A madd note: the counts heard and set; another note, its line.
+  - Not clear: the line and "Say it more clearly. Not counted in the score." alone, never what was heard (RECITE-3).
+    Corrected: as its kind, and its line (RECITE-33).
+  - Every letter and sign is whole inside its box, at every text size, light and dark, in English and in Arabic, and no
+    small meem is drawn that the page doesn't have. Its words start where the language does: at the right in Arabic.
+  - The card goes under its word's line, or over it, never on it. Where neither side holds it, its place's line goes, then
+    the line from the page and the letters are drawn smaller, and past that the card scrolls inside, the letters first.
+    Opened from a summary, it opens by its word too.
+  - Several marks on one word share the line. Elsewhere the card is as before: the words around it, expected and as heard.
 
 - **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
   score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the words have its

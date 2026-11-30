@@ -116,21 +116,22 @@ const HARAKA_NAMES: Record<string, 'fathatan' | 'dammatan' | 'kasratan' | 'fatha
 };
 // i18n-ignore-end
 
-/** A slip's side in words: harakat by name ("dammatan and shadda"), letters as Arabic in an isolate. */
-function slipSide(text: string): string {
+/** Signs by name ("dammatan and shadda"), or null when the text isn't signs alone. */
+export function signNames(text: string): string | null {
   const chars = [...text];
-  if (chars.length && chars.every((c) => HARAKA_NAMES[c])) {
-    // A shadda first reads best: "shadda and damma".
-    const names = chars.map((c) => t(`reciteLive.describe.${HARAKA_NAMES[c]}`));
-    return names.length === 1
-      ? names[0]
-      : t('reciteLive.describe.listAnd', {
-          list: names.slice(0, -1).join(t('reciteLive.describe.listSeparator')),
-          last: names[names.length - 1],
-        });
-  }
-  return `\u2068${text}\u2069`;
+  if (chars.length === 0 || !chars.every((c) => HARAKA_NAMES[c])) return null;
+  // A shadda first reads best: "shadda and damma".
+  const names = chars.map((c) => t(`reciteLive.describe.${HARAKA_NAMES[c]}`));
+  return names.length === 1
+    ? names[0]
+    : t('reciteLive.describe.listAnd', {
+        list: names.slice(0, -1).join(t('reciteLive.describe.listSeparator')),
+        last: names[names.length - 1],
+      });
 }
+
+/** A slip's side in words: harakat by name ("dammatan and shadda"), letters as Arabic in an isolate. */
+const slipSide = (text: string): string => signNames(text) ?? `\u2068${text}\u2069`;
 
 /**
  * A harakat or letter slip in a line, Latin first: "Dammatan and shadda heard for kasratan", "⁨س⁩ heard for ⁨ص⁩".

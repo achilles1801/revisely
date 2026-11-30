@@ -20,6 +20,24 @@ export const reciteLive = {
     hear: 'Hear it',
     yours: 'Your recitation',
     similar: 'Similar phrases',
+    /** The two boxes under the page's line (RECITE-37): what was heard, and what the page has. */
+    heard: 'Heard',
+    shouldBe: 'Should be',
+    /** In "Heard"'s place, when what was heard is spelled by its sounds. */
+    bySound: 'By its sound',
+    beforeThis: 'Before this word',
+    afterThis: 'After this word',
+    somethingElse: 'Something else said',
+    leftOut: 'Left out',
+    anotherWord: 'Another word',
+    notKnown: 'Not known which',
+    /** A sign that wasn't heard: "No shadda", "No fatha". */
+    noSign: 'No {{sign}}',
+    nothing: 'Nothing',
+    /** A madd: "About 2 counts". */
+    aboutCounts: 'About {{counts}}',
+    /** A box as VoiceOver reads it: "Heard: Kasra, ت". */
+    side: '{{label}}: {{what}}',
   },
   bar: {
     hide: 'Hide the page',
@@ -221,7 +239,7 @@ export const reciteLive = {
     notClear: 'Not clear',
     /** A word said wrong and corrected straight away (RECITE-33; Majd, Nov 27 2026). */
     corrected: 'Corrected',
-    correctedNote: 'You said another word here, then corrected it. Not counted in the score.',
+    correctedNote: 'You corrected it. Not counted in the score.',
     outOfOrder: 'Out of order',
     wrongWord: 'Wrong word',
     skippedWord: 'Skipped word',

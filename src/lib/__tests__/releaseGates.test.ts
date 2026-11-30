@@ -86,6 +86,31 @@ describe('Help improve mistake detection (RECITE-26): the store app’s through 
   });
 });
 
+describe('a mark’s card with the page’s own line: one switch (RECITE-37)', () => {
+  const variant = require('../variant') as typeof import('../variant');
+  const { markCardLineEnabled, MARK_CARD_LINE_RELEASED, setMarkCardLineForTests } =
+    require('../release/markCardLine') as typeof import('../release/markCardLine');
+  afterEach(() => {
+    setMarkCardLineForTests(undefined);
+    jest.restoreAllMocks();
+  });
+
+  it('[RECITE-37] is Revisely Dev’s until released, then everyone’s', () => {
+    expect(MARK_CARD_LINE_RELEASED).toBe(false);
+    jest.spyOn(variant, 'isDevVariant').mockReturnValue(false);
+    expect(markCardLineEnabled()).toBe(false);
+    jest.spyOn(variant, 'isDevVariant').mockReturnValue(true);
+    expect(markCardLineEnabled()).toBe(true);
+  });
+
+  it('[RECITE-37] not on Android yet, whoever it is', () => {
+    const { Platform } = require('react-native') as typeof import('react-native');
+    jest.spyOn(variant, 'isDevVariant').mockReturnValue(true);
+    jest.replaceProperty(Platform, 'OS', 'android');
+    expect(markCardLineEnabled()).toBe(false);
+  });
+});
+
 describe('Home, version 3: one switch (HOME-4, HOME-5)', () => {
   const { homeV3Enabled, HOME_V3_RELEASED, setHomeV3ForTests } =
     require('../release/homeV3') as typeof import('../release/homeV3');

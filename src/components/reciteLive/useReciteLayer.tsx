@@ -74,6 +74,8 @@ import { followCues } from '../../lib/reciteLive/wash';
 import { hiddenTakeInfo, keepRecited, revealedOnHide } from '../../lib/reciteLive/hideSwitch';
 
 const NO_VERSES: ReadonlySet<string> = new Set();
+/** A card opened from a summary waits this long for its word's place on the page, then opens at the top (RECITE-37). */
+const FIND_WORD_MS = 700;
 /** How long the amber marks' one-time note holds the bar's line (RECITE-31). */
 export const AMBER_NOTE_MS = 6000;
 import { ReciteNoticeSheet } from './ReciteNoticeSheet';
@@ -96,6 +98,7 @@ import { markAt, wordBox } from '../../lib/reciteLive/geometry';
 import { similarPhrases } from '../../lib/reciteLive/similar';
 import type { Mark } from '../../lib/reciteLive/contract';
 import type { Box } from '../verse/menuPlacement';
+import { markCardLineEnabled } from '../../lib/release/markCardLine';
 import { playClip, playReference, stopHearing } from '../../lib/reciteLive/hearAudio';
 import { useKeepCheckerWarm } from './useKeepCheckerWarm';
 import { type LiveFailure, markGroup, needsPremium } from '../../lib/reciteLive/contract';
@@ -331,7 +334,8 @@ export function useReciteLayer({
   // The AI notice comes before the first take: the take it was asked for starts once it's agreed.
   const [noticeFor, setNoticeFor] = useState<{ mode: LiveMode; span: TakeSpan | null; reveal: Revealed } | null>(null);
   // Check: the word a card is open on (and where it is on screen), similar phrases, the summary, Check's page.
-  const [cardAt, setCardAt] = useState<{ w: number; anchor: Box } | null>(null);
+  // `find`: opened from the summary, where its word is on the screen isn't known yet (RECITE-37: the card never covers it).
+  const [cardAt, setCardAt] = useState<{ w: number; anchor: Box; find?: boolean } | null>(null);
   // What the card plays stops when the card closes, and when the reader goes (Majd, Nov 15 2026: Husary played on past
   // the take, into Control Center).
   useEffect(() => {
@@ -604,11 +608,33 @@ export function useReciteLayer({
     },
     [showing, qw, shownTake],
   );
-  const [shownCardAt, setShownCardAt] = useState<{ w: number; anchor: Box } | null>(null);
+  const [shownCardAt, setShownCardAt] = useState<{ w: number; anchor: Box; find?: boolean } | null>(null);
   const shownCardMarks = useMemo(() => (shownCardAt && shownTake ? shownTake.marks.filter((m) => m.w === shownCardAt.w) : []), [shownCardAt, shownTake]);
   useEffect(() => {
     if (!shownCardAt) stopHearing();
   }, [shownCardAt]);
+  // A card opened from a summary opens by its word, once the page says where it is; without an answer, at the top.
+  const finding = cardAt?.find ? cardAt.w : shownCardAt?.find ? shownCardAt.w : null;
+  const findWord = useMemo(() => {
+    if (finding == null) return null;
+    const put = (c: { w: number; anchor: Box; find?: boolean } | null, box: Box) => (c?.find && c.w === finding ? { w: c.w, anchor: box } : c);
+    return {
+      w: finding,
+      onPlace: (box: Box) => {
+        setCardAt((c) => put(c, box));
+        setShownCardAt((c) => put(c, box));
+      },
+    };
+  }, [finding]);
+  useEffect(() => {
+    if (finding == null) return undefined;
+    const id = setTimeout(() => {
+      const open = (c: { w: number; anchor: Box; find?: boolean } | null) => (c?.find ? { w: c.w, anchor: c.anchor } : c);
+      setCardAt(open);
+      setShownCardAt(open);
+    }, FIND_WORD_MS);
+    return () => clearTimeout(id);
+  }, [finding]);
   useEffect(() => {
     if (shownCardAt && shownCardMarks.length === 0) setShownCardAt(null);
   }, [shownCardAt, shownCardMarks.length]);
@@ -1007,12 +1033,12 @@ export function useReciteLayer({
       liveOn && qw
         ? (page: number, scale: number) => (
             <>
-              <LiveMarkTargets page={page} scale={scale} words={qw} marks={showing ? shownOnPage(page) : pageMarks(page)} />
+              <LiveMarkTargets page={page} scale={scale} words={qw} marks={showing ? shownOnPage(page) : pageMarks(page)} find={findWord} />
               <RememberedTargets page={page} scale={scale} words={qw} memories={pastOnPage(page)} />
             </>
           )
         : undefined,
-    [liveOn, qw, pageMarks, pastOnPage, showing, shownOnPage],
+    [liveOn, qw, pageMarks, pastOnPage, showing, shownOnPage, findWord],
   );
 
   const liveStatus = live.state.status;
@@ -1259,7 +1285,7 @@ export function useReciteLayer({
           <MarkCard
             marks={cardMarks}
             words={qw}
-            anchor={cardAt?.anchor ?? null}
+            anchor={cardAt && !cardAt.find ? cardAt.anchor : null}
             onDismiss={(id) => {
               live.dismiss(id);
               setUndoFor(id);
@@ -1322,7 +1348,7 @@ export function useReciteLayer({
           <MarkCard
             marks={shownCardMarks}
             words={qw}
-            anchor={shownCardAt?.anchor ?? null}
+            anchor={shownCardAt && !shownCardAt.find ? shownCardAt.anchor : null}
             onDismiss={dismissShown}
             onHear={(m) => void playReference({ sura: m.ayah[0], ayah: m.ayah[1] })}
             onYours={
@@ -1419,7 +1445,7 @@ export function useReciteLayer({
             setSoFar(false);
             if (!qw) return;
             goTo(qw.pageOf(m.w));
-            setCardAt({ w: m.w, anchor: { x: width / 2, y: insets.top + 120, width: 1, height: 1 } });
+            setCardAt({ w: m.w, anchor: { x: width / 2, y: insets.top + 120, width: 1, height: 1 }, find: markCardLineEnabled() });
           }}
           onInto={(into) => {
             // That ayah, highlighted as a search result is, until the page is turned (once its page is the one shown).
@@ -1516,7 +1542,7 @@ export function useReciteLayer({
             setPastOpen(false);
             if (!qw) return;
             goTo(qw.pageOf(m.w));
-            setShownCardAt({ w: m.w, anchor: { x: width / 2, y: insets.top + 120, width: 1, height: 1 } });
+            setShownCardAt({ w: m.w, anchor: { x: width / 2, y: insets.top + 120, width: 1, height: 1 }, find: markCardLineEnabled() });
           }}
           onInto={(into) => {
             setPastOpen(false);
