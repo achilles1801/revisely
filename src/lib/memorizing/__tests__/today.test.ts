@@ -194,9 +194,10 @@ describe('[MEM-18] the streak on Home', () => {
     expect(said({ streak: streak(8), prefs: prefs({ rest: [1] }) })).toBe('Rest day for memorizing · 8 days in a row');
   });
   it('is never broken inside: at large text a line breaks before it', () => {
-    const whole_ = home({ streak: streak(11), items: [whole(378)] })!.status.split(' · ');
-    expect(whole_[1]).toBe('11\u00a0days\u00a0in\u00a0a\u00a0row');
-    expect(home({ streak: streak(10, true) })!.status.split(' · ')[1]).not.toMatch(/ /);
+    // The dot goes with it: a line never ends on the dot.
+    const status = (days: number, waiting = false) => home({ streak: streak(days, waiting), items: waiting ? [] : [whole(378)] })!.status;
+    expect(status(11).split(' ').pop()).toBe('·\u00a011\u00a0days\u00a0in\u00a0a\u00a0row');
+    expect(status(10, true).split(' ').pop()).toMatch(/^·\u00a010\u00a0days,/);
   });
   it('waiting for today, from one day', () => {
     expect(said({ streak: streak(10, true) })).toBe('Half a page today · 10 days, waiting for today');

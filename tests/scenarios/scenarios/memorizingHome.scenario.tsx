@@ -433,7 +433,7 @@ it('[HOME-12] × takes it off for good, offline too and through a restart: Home 
   await app.until(() => has(app, 'home-set-goal-line'), 'the line');
   await tap(app, 'home-set-goal-dismiss');
   await app.until(() => !has(app, 'home-set-goal-line'), 'gone');
-  expect(app.screen.queryByText('You can set one in Activity, under Memorization')).toBeTruthy();
+  expect(app.screen.queryByText('Still in Activity, under Memorization')).toBeTruthy();
   await app.untilSynced();
   expect(await onServer(uid)).toEqual(DISMISSED);
   await press(app, 'Undo');

@@ -53,7 +53,7 @@ export const home: NonNullable<ArStrings['home']> = {
     minutesOf_other: '{{done}} من {{n}} دقيقة اليوم',
     onBreak: 'في استراحة',
     imBack: 'عدت',
-    withStreak: '{{said}} · {{streak}}',
+    withStreak: '{{said}} ·\u00a0{{streak}}',
     inARow_zero: 'بلا أيام متتالية',
     inARow_one: 'يوم واحد',
     inARow_two: 'يومان متتاليان',
@@ -74,7 +74,7 @@ export const home: NonNullable<ArStrings['home']> = {
     streakKept_other: '{{n}} يوم محفوظ لك',
     spoken: 'الحفظ: {{place}}. {{status}}',
     dismiss: 'إزالة «حدّد هدفًا للحفظ» من الرئيسية',
-    dismissed: 'يمكنك تحديده من «النشاط»، في «الحفظ»',
+    dismissed: 'تجده في «النشاط»، تحت «الحفظ»',
   },
   jump: {
     title: 'الانتقال إلى',

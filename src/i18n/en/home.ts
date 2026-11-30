@@ -46,8 +46,8 @@ export const home = {
     /** On a break (MEM-18), and the button that ends it. */
     onBreak: 'On a break',
     imBack: 'I’m back',
-    /** The streak after today's words: "Half a page today · 8 days in a row". */
-    withStreak: '{{said}} · {{streak}}',
+    /** The streak after today's words: "Half a page today · 8 days in a row". With a no-break space: a line breaks before the dot. */
+    withStreak: '{{said}} ·\u00a0{{streak}}',
     inARow_one: '{{n}} day',
     inARow_other: '{{n}} days in a row',
     streakWaits_one: '{{n}} day, waiting for today',
@@ -57,7 +57,7 @@ export const home = {
     spoken: 'Memorizing: {{place}}. {{status}}',
     /** × beside "Set a memorizing goal" (HOME-12), for VoiceOver, and what it says once tapped. */
     dismiss: 'Take “Set a memorizing goal” off Home',
-    dismissed: 'You can set one in Activity, under Memorization',
+    dismissed: 'Still in Activity, under Memorization',
   },
   jump: {
     title: 'Jump to',

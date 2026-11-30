@@ -204,7 +204,7 @@ describe('[MEM-18] the streak on Memorization’s page', () => {
     expect(lines(draw(goal(10, 10, true)))).toEqual(['10 days, waiting for today', 'Longest: 10 days']);
     expect(lines(draw(goal(0, 10)))).toEqual(['Starts again today', 'Longest: 10 days']);
     expect(lines(draw(goal(0, 1)))).toEqual(['Starts again today']);
-    expect(lines(draw(goal(10, 12, false, true)))).toEqual(['On a break · 10 days kept', 'Longest: 12 days']);
+    expect(lines(draw(goal(10, 12, false, true)))).toEqual(['On a break ·\u00a010 days kept', 'Longest: 12 days']);
     expect(lines(draw(goal(0, 12, false, true)))).toEqual(['On a break', 'Longest: 12 days']);
     expect(lines(draw(goal(0, 0)))).toBeNull();
     expect(lines(draw())).toBeNull();
