@@ -39,7 +39,8 @@ TOLERANCE = 3
 def letters():
     base = "ءأإؤئابةتثجحخدذرزسشصضطظعغفقكلمنهوىي"
     har = ["َ", "ُ", "ِ", "ً", "ٌ", "ٍ"]
-    out = [l + s for l in base for s in har + ["ْ"] + ["ّ" + h for h in har]]
+    never = "\u0623\u0625\u0624\u0626\u0627"  # an alif, and a hamza on its seat, are never doubled
+    out = [l + s for l in base for s in har + [chr(0x652)] + ([] if l in never else [chr(0x651) + h for h in har])]
     return [x + "‍" if x[0] in BOWLS else x for x in out]
 
 

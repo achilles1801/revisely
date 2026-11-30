@@ -50,4 +50,8 @@ export const MARK_CARD_CASES: MarkCardCase[] = [
 const LETTERS = '\u0621\u0623\u0625\u0624\u0626\u0627\u0628\u0629\u062A\u062B\u062C\u062D\u062E\u062F\u0630\u0631\u0632\u0633\u0634\u0635\u0636\u0637\u0638\u0639\u063A\u0641\u0642\u0643\u0644\u0645\u0646\u0647\u0648\u0649\u064A';
 const SHADDA = '\u0651';
 const HARAKAT = ['\u064E', '\u064F', '\u0650', '\u064B', '\u064C', '\u064D'];
-export const CARD_LETTERS: readonly string[] = [...LETTERS].flatMap((l) => [...HARAKAT, '\u0652', ...HARAKAT.map((h) => SHADDA + h)].map((s) => l + s));
+/** Never doubled in the Qur'an's words, nor said for a doubled letter: an alif, and a hamza on its seat. */
+const NEVER_DOUBLED = '\u0623\u0625\u0624\u0626\u0627';
+export const CARD_LETTERS: readonly string[] = [...LETTERS].flatMap((l) =>
+  [...HARAKAT, '\u0652', ...(NEVER_DOUBLED.includes(l) ? [] : HARAKAT.map((h) => SHADDA + h))].map((s) => l + s),
+);
