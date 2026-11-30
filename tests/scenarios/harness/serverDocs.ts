@@ -78,3 +78,15 @@ export async function listServerDocs(path: string): Promise<(Record<string, Plai
   const body = (await res.json()) as { documents?: { name: string; fields?: Record<string, any> }[] };
   return (body.documents ?? []).map((d) => ({ ...fields(d), id: d.name.split('/').pop()! }));
 }
+
+/** Every document under `path` (not itself), at any depth and under parents that don't exist: their paths, sorted. One query. */
+export async function pathsUnder(path: string): Promise<string[]> {
+  const res = await fetch(`${BASE}/${path}:runQuery`, {
+    method: 'POST',
+    headers: HEADERS,
+    body: JSON.stringify({ structuredQuery: { select: { fields: [{ fieldPath: '__name__' }] }, from: [{ allDescendants: true }] } }),
+  });
+  if (!res.ok) throw new Error(`query under ${path}: ${res.status} ${await res.text()}`);
+  const rows = (await res.json()) as { document?: { name: string } }[];
+  return rows.flatMap((r) => (r.document ? [r.document.name.split('/documents/')[1]] : [])).sort();
+}

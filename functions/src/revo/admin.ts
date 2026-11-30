@@ -71,13 +71,6 @@ export async function deleteRevoMemory(db: Firestore, uid: string): Promise<numb
   return n;
 }
 
-/** All of an account's Revo data, for account deletion (with its daily count) or a reset (without). */
-export async function deleteRevoData(db: Firestore, uid: string, opts: { usage: boolean }): Promise<void> {
-  await deleteRevoHistory(db, uid);
-  await deleteRevoMemory(db, uid);
-  if (opts.usage) await db.doc(`revoUsage/${uid}`).delete();
-}
-
 export function adminRevoStore(db: Firestore): RevoStore {
   const coach = adminCoachStore(db);
   const usageRef = (uid: string) => db.doc(`revoUsage/${uid}`);
