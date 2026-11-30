@@ -125,8 +125,9 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   along the path ("7 of 38 learned") and "Learn", which opens Learn on it, as does the row. With all 38 memorized it
   goes, and so does the rest of the beginner's Home (BEGIN-10). An account on today's path never has it.
 - **BEGIN-7.** (Revisely Dev) Learn shows a whole surah, one ayah of it chosen ("Ayah 1 of 3"): its ayahs in order, each
-  with its number (﴿١﴾), in the mushaf's script (the app's own text, on the phone), its meaning under it (Saheeh
-  International, in English); what QuranEnc asks to be named (TRANS-2) is once, below the last ayah, while a meaning is on
+  with its number (﴿١﴾), in the mushaf's script (the app's own text, on the phone), with the pause marks the mushaf prints
+  inside it, each held to its word and never cut (Majd, Nov 30 2026: "yeah put them in"; until then none of the path's 19
+  was there), its meaning under it (Saheeh International, in English); what QuranEnc asks to be named (TRANS-2) is once, below the last ayah, while a meaning is on
   screen; the chosen one large and highlighted, the others quieter, a tap on one choosing it. Choosing
   another brings it to the top, until they scroll themselves. Every ayah has its meaning, exactly as given (TRANS-1: a
   footnote's number raised, the footnote under it); while it loads the ayah says "Loading its meaning…", and offline before

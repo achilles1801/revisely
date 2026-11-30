@@ -5,6 +5,7 @@
 import type { TextSegment } from '../clearQuran';
 import type { RecitationOptions } from '../recitation';
 import { loadQuranWords } from '../recite/quranWords';
+import { pauseAfter } from '../reciteLive/phrase';
 import { saheehFootnotes, saheehSegments, type SaheehVerse } from '../saheeh';
 import { creditLine, DEFAULT_TRANSLATION_ID, resolveTranslation } from '../translation';
 import { arabicDigits } from '../verseShare';
@@ -23,16 +24,27 @@ export function learnOptions(step: LearnStep): RecitationOptions {
   return { speed: LEARN_SPEED, repeat: LEARN_PLAYS, pauseFactor: step === 'repeat' ? 1 : 0 };
 }
 
-/** A surah's ayahs in the mushaf's script, from the app's own Qur'an text (src/data/quranWords.dat, on the phone). */
+/**
+ * A surah's ayahs in the mushaf's script, from the app's own Qur'an text (src/data/quranWords.dat, on the phone), which keeps
+ * no pause marks: each mark the mushaf prints inside an ayah comes from src/data/quranWaqf.json, after its word and held to
+ * it by a no-break space, as Home's ayah has them (HOME-7; 19 on the path). Draw them with home/feed/AyahArabic: a mark
+ * reaches above the line Amiri's words need.
+ */
 export async function surahText(sura: number, ayahs: number): Promise<string[]> {
   const words = await loadQuranWords();
   return Array.from({ length: ayahs }, (_, i) => {
     const [start, end] = words.verseRange(sura, i + 1);
     const out: string[] = [];
-    for (let w = start; w < end; w++) out.push(words.uthmani(w));
+    for (let w = start; w < end; w++) {
+      const mark = pauseAfter(w);
+      out.push(mark ? `${words.uthmani(w)}\u00a0${mark}` : words.uthmani(w));
+    }
     return out.join(' ');
   });
 }
+
+/** An ayah's words alone, as VoiceOver and TalkBack are given them: a pause mark is for the eye. */
+export const withoutPauseMarks = (ayah: string): string => ayah.replace(/\u00a0[\u06D6-\u06DC]/g, '');
 
 /** An ayah's number as it ends the ayah, in the mushaf's ornate brackets (in verseEndMark's order): "﴿٥﴾". */
 export const ayahMark = (ayah: number): string => `\uFD3F${arabicDigits(ayah)}\uFD3E`;

@@ -1,0 +1,24 @@
+# 30-learn-light's Al-Ikhlas in Arabic, right to left, where no meaning is shown (30-learn-<screen>-arabic). Signed up and
+# seeded in English, then switched (language.yaml).
+# Rules (BEHAVIOUR.md): BEGIN-7
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+      BOUNDARY: midnight
+# What the app holds goes out first: a change sent after the seed would go over it (app-sent.yaml).
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-learn.js
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- runFlow: ../subflows/beginner-links.yaml
+- runFlow: ../subflows/learn-open.yaml
+- runFlow:
+    file: ../subflows/learn-screens.yaml
+    env:
+      NAME: arabic
