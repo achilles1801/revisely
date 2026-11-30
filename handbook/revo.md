@@ -152,7 +152,10 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
     could stop at "Ibn Abbas said:" and be followed by another place's words. Each is moved to the ends of its sentences,
     and `[…]` stands wherever words of the book are left out. `scripts/tafsir/pieces-report.js` counts it over the local copy
     (604 pages a book): none stops at or starts after a colon beside other words, and every gap is marked. "here" and
-    "happening" in a question no longer choose the ayat (they kept a third of the page from being sent).
+    "happening" in a question no longer choose the ayat (they kept a third of the page from being sent). Nov 30 2026: nor do
+    any words of the app's own questions (`isOwnQuestion`, `select.ts`; "these", "ayat", "ayah", "mean" and "teach" did the same),
+    nor the same asked by hand (a question of `GENERAL` words alone). `scripts/tafsir/starter-coverage.js` measures every starter over the
+    604 pages, no API: run it after changing a starter, `GENERAL`, `STOP` or the selection.
   - **The request** (`request.ts`): its own small system prompt, the books as documents with Anthropic's Citations on
     (each quote comes back as exact words and their place, guaranteed real; quoted words cost no output tokens), no
     structured output (Citations can't be combined with it), the rules and al-Sa'di cached. `reply.ts` maps each
