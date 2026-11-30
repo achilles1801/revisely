@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
@@ -17,6 +17,7 @@ import { saheehFootnotes, saheehSegments } from '../../lib/saheeh';
 import { openWebPage } from '../../lib/openWebPage';
 import { between, t } from '../../i18n';
 import { drawnArabic } from '../../lib/recite/drawn';
+import { sideRoom } from '../home/feed/AyahArabic';
 
 /** A match runs over at most this many ayat in its card (as the reader highlights). */
 const MAX_CARD_AYAHS = 12;
@@ -83,6 +84,10 @@ function useTranslations(ayahs: number[], translationId: string | null | undefin
   return loaded;
 }
 
+const ARABIC = 26;
+/** As far as it grows with the text size. */
+const ARABIC_MAX = 2;
+
 /**
  * A verse a search found: where it is (surah and ayah, the page as a quiet detail), the ayat large with the words found
  * in full ink, the chosen translation exactly as given (footnote markers raised, its footnotes and credit kept, as its
@@ -109,6 +114,9 @@ export function SearchVerseCard({
   onCopy: () => void;
 }) {
   const { palette } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  // Room at its lines' ends, as an ayah's own Text has (WORD-3).
+  const side = sideRoom(ARABIC, fontScale, ARABIC_MAX);
   const ayahs = useMemo(() => hitAyahs(hit), [hit]);
   const title = hitTitle(hit);
   const page = pageOfVerse(hit);
@@ -124,7 +132,12 @@ export function SearchVerseCard({
         </Text>
         <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX}>{t('common.pageShort', { n: page })}</Text>
       </Tap>
-      <Text style={[arabicFullV2(26, 2), styles.arabic]} accessibilityLanguage="ar" maxFontSizeMultiplier={2} testID="search-verse-arabic">
+      <Text
+        style={[arabicFullV2(ARABIC, ARABIC_MAX), styles.arabic, side > 0 && { paddingHorizontal: side, marginHorizontal: -side }]}
+        accessibilityLanguage="ar"
+        maxFontSizeMultiplier={ARABIC_MAX}
+        testID="search-verse-arabic"
+      >
         {ayahs.map((key, n) => {
           const [from, to] = words.verseRange(suraOf(key), ayahOf(key));
           return (
