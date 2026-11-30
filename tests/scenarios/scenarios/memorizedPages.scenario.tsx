@@ -8,8 +8,13 @@ import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester } from '../harness/admin';
 import { Home, flatText } from '../harness/screens';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
-import { setMemorizingForTests } from '../../../src/lib/release/memorizing';
 
+// The timeline's switch (MEM-14), read by every phone the test opens (each has modules of its own): off but where a test turns it on.
+let mockMemorizing = false;
+jest.mock('../../../src/lib/release/memorizing', () => ({
+  ...jest.requireActual('../../../src/lib/release/memorizing'),
+  memorizingEnabled: () => mockMemorizing,
+}));
 jest.mock('../../../src/lib/release/memorizedInSettings', () => ({
   ...jest.requireActual('../../../src/lib/release/memorizedInSettings'),
   memorizedInSettingsEnabled: () => true,
@@ -219,7 +224,7 @@ it('[MEM-10] [MEM-12] Activity’s Memorization opens the memorized pages; its c
 
 it('[MEM-14] Memorization opens on where they left off and the timeline: the stretches, the break between, and no chart; off, the page is as it was', async () => {
   const phone = await account();
-  setMemorizingForTests(true);
+  mockMemorizing = true;
   try {
     // A page on Monday, then nothing until Thursday: a two-day break between two stretches.
     for (const [at, page] of [[`${MONDAY} 09:00`, 561], ['2026-11-05 09:00', 560]] as const) {
@@ -249,6 +254,6 @@ it('[MEM-14] Memorization opens on where they left off and the timeline: the str
     expect(has(app, 'insights-edit-memorized')).toBe(true);
     await app.close();
   } finally {
-    setMemorizingForTests(undefined);
+    mockMemorizing = false;
   }
 });
