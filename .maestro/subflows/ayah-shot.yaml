@@ -1,0 +1,35 @@
+# Not for develop: today's ayah on the day AT, light then dark (HOME-7's pause marks, #1134).
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: set-clock-and-relaunch.yaml
+    env:
+      AT: ${AT}
+- openLink:
+    link: revisely://e2e/home-v3?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-ayah
+    timeout: 20000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: ayah-${REF}-light
+- runFlow:
+    file: theme.yaml
+    env:
+      THEME: Dark
+- extendedWaitUntil:
+    visible:
+      id: home-ayah
+    timeout: 20000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: ayah-${REF}-dark
+- runFlow:
+    file: theme.yaml
+    env:
+      THEME: Light

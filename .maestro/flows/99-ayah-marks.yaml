@@ -1,0 +1,38 @@
+# Not for develop: pictures of the six ayahs with a pause mark (#1134).
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-10-30T11:00
+      BOUNDARY: midnight
+- runFlow:
+    file: ../subflows/ayah-shot.yaml
+    env:
+      AT: 2026-10-30T12:00
+      REF: '13-28'
+- runFlow:
+    file: ../subflows/ayah-shot.yaml
+    env:
+      AT: 2026-11-07T12:00
+      REF: '2-153'
+- runFlow:
+    file: ../subflows/ayah-shot.yaml
+    env:
+      AT: 2026-11-21T12:00
+      REF: '2-45'
+- runFlow:
+    file: ../subflows/ayah-shot.yaml
+    env:
+      AT: 2026-11-23T12:00
+      REF: '29-69'
+- runFlow:
+    file: ../subflows/ayah-shot.yaml
+    env:
+      AT: 2026-11-24T12:00
+      REF: '3-8'
+- runFlow:
+    file: ../subflows/ayah-shot.yaml
+    env:
+      AT: 2026-11-25T12:00
+      REF: '50-16'
