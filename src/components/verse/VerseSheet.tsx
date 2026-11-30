@@ -53,6 +53,7 @@ import { AyahRef } from '../../lib/ayahBounds';
 import { t } from '../../i18n';
 import { openWebPage } from '../../lib/openWebPage';
 import { forwardIcon, backIcon } from '../../i18n/direction';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 interface VerseSheetProps {
   /** Verse shown; null hides the sheet. */
@@ -632,7 +633,7 @@ export function VerseSheet({
                     </View>
                     {/* The Arabic grows to twice its size; the translation as far as the reader's setting goes. */}
                     <Text style={styles.arabic} maxFontSizeMultiplier={2}>
-                      {view.text.arabic}
+                      {drawnArabic(view.text.arabic)}
                     </Text>
                     <Text
                       style={[styles.translation, rtl && styles.rtlText]}

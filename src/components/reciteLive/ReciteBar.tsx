@@ -6,6 +6,7 @@ import { TakeClock, useTakeSeconds } from '../../lib/reciteLive/takeClock';
 import { arabicFullV2, typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import type { BarWord } from '../../lib/reciteLive/view';
+import { drawnArabic } from '../../lib/recite/drawn';
 import type { ScoreLevel } from '../../lib/reciteLive/score';
 import { CAPSULE_HEIGHT } from '../reader/PlayerCapsule';
 import { t } from '../../i18n';
@@ -289,7 +290,7 @@ export function ReciteBar({
                 testID={`recite-word-${w.tone}`}
               >
                 {i > 0 ? ' ' : ''}
-                {w.text}
+                {drawnArabic(w.text)}
               </Text>
             ))}
           </Text>

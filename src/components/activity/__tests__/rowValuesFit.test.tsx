@@ -14,7 +14,8 @@ import { writeFileSync } from 'fs';
 import { join } from 'path';
 import { Dimensions, StyleSheet } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
-import { arabicPieces, arabicWidth } from '../../../../jest/arabicWidth';
+import { arabicWidth } from '../../../../jest/arabicWidth';
+import { arabicRowPieces } from '../../../../jest/rowVocabulary';
 import { textWidth, type ChromeStyle } from '../../../../jest/textWidth';
 import {
   consistencyRow,
@@ -67,10 +68,11 @@ async function inLanguage<T>(lang: Lang, run: () => T): Promise<T> {
   }
 }
 
-// Measuring again (a Mac): every run of letters and every other character the rows can show in Arabic.
+// Measuring again (a Mac): every run of letters and every other character the rows can write in Arabic, listed from their own
+// strings (jest/rowVocabulary), not from the cases below.
 const measuring = process.env.MEASURE_ARABIC === '1';
 (measuring ? it : it.skip)('measures the Arabic (jest/sfArabic.json)', async () => {
-  const pieces = await inLanguage('ar', () => new Set([...everyRowCase(), ...longestRowCases()].flatMap((c) => [c.name, c.figure, c.unit, ...c.lines].flatMap((x) => (x ? arabicPieces(x) : [])))));
+  const pieces = await inLanguage('ar', () => arabicRowPieces());
   const root = join(__dirname, '../../../..');
   const out = execFileSync('swift', [join(root, 'scripts/measure-sf-arabic.swift')], { input: JSON.stringify([...pieces].sort()), maxBuffer: 1 << 26 });
   writeFileSync(join(root, 'jest/sfArabic.json'), `${JSON.stringify(JSON.parse(out.toString()), null, 1)}\n`);

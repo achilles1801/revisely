@@ -17,6 +17,7 @@ import { getQuranWords, loadQuranWords } from '../../lib/recite/quranWords';
 import { QURAN_PAGES } from '../../lib/ramadanStats';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
 import { formatNumber, t } from '../../i18n';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 /** Al-Baqarah 185's first words, in the mushaf's script from the app's word data: "the month of Ramadan in which the Qur'an was sent down". */
 const AYAH = { sura: 2, ayah: 185, words: 6 };
@@ -66,7 +67,7 @@ export default function ActivityRamadanScreen() {
         {ayah ? (
           <View style={styles.ayah}>
             <Text style={[arabicFullV2(22), styles.center, { color: palette.text }]} testID="ramadan-ayah">
-              {ayah}
+              {drawnArabic(ayah)}
             </Text>
             <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]}>{t('ramadan.page.ayahCite')}</Text>
           </View>

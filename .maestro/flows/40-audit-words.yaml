@@ -1,0 +1,85 @@
+# The three words corrected and the small meem, on a search's card (WORD-1, WORD-2; branch audit/redesign-built only, never merged).
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T12:10
+      BOUNDARY: midnight
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: %D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7
+      ID: search-verse-2-10
+      NAME: word-2-10-light
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: %D9%86%D8%AE%D8%B4%D9%89%20%D8%A3%D9%86%20%D8%AA%D8%B5%D9%8A%D8%A8%D9%86%D8%A7%20%D8%AF%D8%A7%D8%A6%D8%B1%D8%A9
+      ID: search-verse-5-52
+      NAME: word-5-52-light
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: %D8%A3%D9%85%20%D9%8A%D9%82%D9%88%D9%84%D9%88%D9%86%20%D8%A7%D9%81%D8%AA%D8%B1%D8%A7%D9%87%20%D9%82%D9%84%20%D9%81%D8%A3%D8%AA%D9%88%D8%A7%20%D8%A8%D8%B9%D8%B4%D8%B1%20%D8%B3%D9%88%D8%B1
+      ID: search-verse-11-13
+      NAME: word-11-13-light
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: %D8%A3%D9%86%D8%A7%20%D8%B5%D8%A8%D8%A8%D9%86%D8%A7%20%D8%A7%D9%84%D9%85%D8%A7%D8%A1%20%D8%B5%D8%A8%D8%A7
+      ID: search-verse-80-25
+      NAME: word-80-25-light
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: dark
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: %D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7
+      ID: search-verse-2-10
+      NAME: word-2-10-dark
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: %D9%86%D8%AE%D8%B4%D9%89%20%D8%A3%D9%86%20%D8%AA%D8%B5%D9%8A%D8%A8%D9%86%D8%A7%20%D8%AF%D8%A7%D8%A6%D8%B1%D8%A9
+      ID: search-verse-5-52
+      NAME: word-5-52-dark
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: %D8%A3%D9%85%20%D9%8A%D9%82%D9%88%D9%84%D9%88%D9%86%20%D8%A7%D9%81%D8%AA%D8%B1%D8%A7%D9%87%20%D9%82%D9%84%20%D9%81%D8%A3%D8%AA%D9%88%D8%A7%20%D8%A8%D8%B9%D8%B4%D8%B1%20%D8%B3%D9%88%D8%B1
+      ID: search-verse-11-13
+      NAME: word-11-13-dark
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: %D8%A3%D9%86%D8%A7%20%D8%B5%D8%A8%D8%A8%D9%86%D8%A7%20%D8%A7%D9%84%D9%85%D8%A7%D8%A1%20%D8%B5%D8%A8%D8%A7
+      ID: search-verse-80-25
+      NAME: word-80-25-dark
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: %D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7
+      ID: search-verse-2-10
+      NAME: word-2-10-ar-dark
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: %D8%A3%D9%85%20%D9%8A%D9%82%D9%88%D9%84%D9%88%D9%86%20%D8%A7%D9%81%D8%AA%D8%B1%D8%A7%D9%87%20%D9%82%D9%84%20%D9%81%D8%A3%D8%AA%D9%88%D8%A7%20%D8%A8%D8%B9%D8%B4%D8%B1%20%D8%B3%D9%88%D8%B1
+      ID: search-verse-11-13
+      NAME: word-11-13-ar-dark

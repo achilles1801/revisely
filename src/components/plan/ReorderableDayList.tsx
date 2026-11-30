@@ -25,6 +25,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+import { CHROME_SCALE, useLargeText } from '../v2/NameValue';
 import { useHaptics } from '../../design/haptics';
 import { summarizeDay } from '../../lib/planDisplay';
 import { moveDay, removeDay } from '../../lib/planBuilder';
@@ -442,6 +443,7 @@ function DayItem({
   onA11yMove: (from: number, to: number) => void;
 }) {
   const { palette } = useTheme();
+  const large = useLargeText();
   const summary = summarizeDay(pages);
   const { positions, activeId, openId, dragTop, rowH, width } = shared;
 
@@ -634,13 +636,14 @@ function DayItem({
               >
                 <Text
                   style={[typeV2.name, { color: summary.isRest ? palette.secondary : palette.text }]}
-                  numberOfLines={1}
+                  numberOfLines={large ? 2 : 1}
+                  maxFontSizeMultiplier={CHROME_SCALE}
                   testID={`day-title-${index}`}
                 >
                   {summary.title}
                 </Text>
                 {summary.subtitle ? (
-                  <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={2}>
+                  <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={large ? 4 : 2} maxFontSizeMultiplier={CHROME_SCALE}>
                     {summary.subtitle}
                   </Text>
                 ) : null}

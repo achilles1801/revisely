@@ -495,6 +495,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
   reads the account once, so its first answer was from that memory, and the screen showed until the server's came. The
   phone is offline when the system says it has no connection (at once), or when the server hasn't answered for 6
   seconds; then SYNC-2 and the first launch's "Connect to the internet to set up" hold as before.
+- **SYNC-8.** What was done last is what shows, and what the server holds once nothing is left to send: however soon after
+  a cold start, and however close together (a page marked memorized and unmarked at once). A page this app has just
+  written stays in the account as it was written until an answer from the server has it: Firestore's first answer comes
+  without a page whose write it acknowledged before it (603 pages, then 604), and what was done to the page in between was
+  lost (Nov 29 2026, seen in CI; it took a change being sent in the first second or two after a cold start).
 - **AUTH-2.** When the app finds the phone signed out at launch, though a sign-in was saved on it (the
   account's sign-ins were ended on the server, or it was disabled or deleted), the sign-in screen says "You were
   signed out. Sign in again to carry on." until the next sign-in, and Sentry hears of it once, with no account
@@ -679,6 +684,15 @@ current basic sounds". October 2026's version was removed for the voices it offe
   holds; Revo's opt-in's foot as well. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
   an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet and
   Done was a seventh of the screen.)
+- **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
+  amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
+  revised. The text there stops growing at
+  1.4 times, as headers and menu rows do. A value goes under its name where both don't fit; above 1.35 times the usual text (as
+  Settings' rows, SET-6) a row's value is a grey line under its name, an entry's time is under its words, and a name, a day's
+  sub-line and a schedule day's line wrap rather than being cut. A control (− +) stays beside its name, which wraps; pills
+  are then as wide as their words, on the lines they need; and All activity's search keeps its words in its field. A note in
+  All activity is still an excerpt: one line, three at large text. (Majd's pick of the redesign audit's board 16, Nov 29 2026: an SE at
+  the largest text said "Rec… Al-H…", "D… 20 pa…" and "R… 18 of 20".)
 - **UPD-1.** "A new update is ready" opens by itself once an update has downloaded, on a tab's main
   screen, 1.2 s after nothing is going on: never during a session, a recording, a recitation or a
   timer, nor while another sheet is open (it waits until that one has gone, then the delay again).
@@ -2439,6 +2453,22 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   way where a page isn't enough: the juz sheet's "Up to «…»", and a similar ayah in Recite ("You continued with «…» in Luqman
   (31:6), a similar ayah"), where the reference stays as a quiet detail. (Majd, Nov 23 2026: "third page of maryam and also ...
   the first few words of that page".)
+
+## The Qur'an's words
+
+- **WORD-1.** Every word of the Qur'an the app writes itself (a search's card and what its Copy and Share give, Recite's bar,
+  cards and summaries, a page's first words, the ayahs chosen from) is spelled as the printed page has it, letter for letter
+  and mark for mark. All 77,429 were compared with a second text, Tanzil's, and stay so: a test fails on any that isn't its
+  own. What may differ is only what the two write differently for the same word: two words the mushaf draws as one (2:181, 8:6,
+  13:37, 37:130) and the saktah's sign in 18:1. (Majd, Nov 30 2026: "Correct three misspelled words: Build it". Until then
+  5:52's word had a space inside it, 11:13's the everyday spelling, and 80:25's no hamza. The mushaf's pages are images and
+  were right.)
+- **WORD-2.** No small meem is drawn where the printed page has none. The text writes an open tanween (one that runs into the next
+  word) as the tanween and a small meem's sign, which a mushaf font draws as the tanween's strokes set apart and Amiri draws as
+  a meem: 6,643 words are drawn without it, wherever the app writes the Qur'an's words itself. Iqlab's small meem (a tanween
+  before a ba, or at a surah's end, before the next one's basmala: 339 words) stays, as the page has it, and so does the meem on
+  a noon. It's only how they are drawn: the text itself, what is compared and what Copy and Share give don't change. (Majd, Nov
+  30 2026: "Take away the small meem that isn't on your page: Build it".)
 
 ## Language and layout
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CHROME_SCALE, useLargeText } from '../v2/NameValue';
 import { Tap } from '../v2/Tap';
 import { useTheme } from '../../context/ThemeContext';
 import { summarizeDay } from '../../lib/planDisplay';
@@ -80,6 +81,7 @@ export function DayRow({
   showChevron?: boolean;
 }) {
   const { palette } = useTheme();
+  const large = useLargeText();
   const summary = summarizeDay(pages);
   const label = `${dayTitle(index, today)}: ${summary.title}, ${summary.subtitle}`;
 
@@ -89,11 +91,11 @@ export function DayRow({
       {leading}
       <DateBadge index={index} today={today} />
       <View style={styles.textV2}>
-        <Text style={[typeV2.name, { color: summary.isRest ? palette.secondary : palette.text }]} numberOfLines={1}>
+        <Text style={[typeV2.name, { color: summary.isRest ? palette.secondary : palette.text }]} numberOfLines={large ? 2 : 1} maxFontSizeMultiplier={CHROME_SCALE}>
           {summary.title}
         </Text>
         {summary.subtitle ? (
-          <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={2}>
+          <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={large ? 4 : 2} maxFontSizeMultiplier={CHROME_SCALE}>
             {summary.subtitle}
           </Text>
         ) : null}

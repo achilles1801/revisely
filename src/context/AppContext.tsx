@@ -377,6 +377,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Bumped to subscribe the listeners again (one ended in an error, or "Try again").
   const [listenEpoch, setListenEpoch] = useState(0);
 
+  // The pages this app has written that no answer of the pages listener has held since (SYNC-8, see the listener).
+  const justWritten = useRef(new Set<number>());
+
   const uidRef = useRef<string | null>(uid);
   uidRef.current = uid;
   const serverReachableRef = useRef<boolean | null>(null);
@@ -483,6 +486,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         next = commitToBase(b, entry);
         return next;
       });
+      if (next && entry.op.kind === 'pages') entry.op.pages.forEach((p) => justWritten.current.add(p.pageNumber));
       const committed = next as Base | null;
       if (!committed) return;
       const parts: AccountPart[] =
@@ -557,6 +561,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     let active = true;
+    justWritten.current.clear();
     mutateBase(() => emptyBase(uid));
     setPending(pendingEntries(uid));
     setCacheChecked(null);
@@ -756,9 +761,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ensure('pages', false);
           return;
         }
-        update((b) => ({ ...b, pages: fsPages, pagesFresh: true }));
-        saveCopy(uid, 'pages', fsPages);
-        if (fsPages.length < TOTAL_QURAN_PAGES) completePages();
+        // A write acknowledged before the listener's first answer leaves Firestore nothing to show for that page, and the
+        // answer comes without it: 603 pages, then 604 (measured Nov 29 2026). A change made from that list left the page
+        // out and was lost. So a page just written stays, as it was written, until an answer has it (SYNC-8).
+        const answered = new Set(fsPages.map((p) => p.pageNumber));
+        justWritten.current.forEach((n) => answered.has(n) && justWritten.current.delete(n));
+        const kept = (baseRef.current?.uid === uid ? (baseRef.current.pages ?? []) : []).filter((p) =>
+          justWritten.current.has(p.pageNumber),
+        );
+        const all = kept.length > 0 ? [...fsPages, ...kept].sort((a, b) => a.pageNumber - b.pageNumber) : fsPages;
+        update((b) => ({ ...b, pages: all, pagesFresh: true }));
+        saveCopy(uid, 'pages', all);
+        if (all.length < TOTAL_QURAN_PAGES) completePages();
       },
       uid,
       onListenError,
