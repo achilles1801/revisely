@@ -42,11 +42,24 @@ appId: com.revisionbuddy.app
     when:
       true: ${FULL == 'yes'}
     commands:
-      - swipe:
-          from:
-            id: week-window
-          direction: ${BACK}
-          duration: 350
+      - runFlow:
+          when:
+            true: ${BACK == 'RIGHT'}
+          commands:
+            - swipe:
+                from:
+                  id: week-window
+                direction: RIGHT
+                duration: 350
+      - runFlow:
+          when:
+            true: ${BACK == 'LEFT'}
+          commands:
+            - swipe:
+                from:
+                  id: week-window
+                direction: LEFT
+                duration: 350
       - waitForAnimationToEnd:
           timeout: 2000
       - takeScreenshot: "panel-${NAME}-5-landed"
