@@ -3,7 +3,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { clockAside, ReciteBar, WORD_ROOM, wordSize } from '../ReciteBar';
+import { clockAside, fitSize, noteFitsBeside, ReciteBar, undoStandsAlone, WORD_ROOM, wordSize } from '../ReciteBar';
 import { textWidth } from '../../../../jest/textWidth';
 
 let mockIsDark = false;
@@ -297,5 +297,80 @@ describe('[RECITE-31] the line that explains', () => {
     expect(screen.queryByTestId('recite-note')).toBeNull();
     view.rerender(bar({ note: note(), phase: 'done' }));
     expect(screen.queryByTestId('recite-note')).toBeNull();
+  });
+});
+
+// What the pictures of the Pro Max at the largest text showed (run 46328577744, Nov 29 2026): "Amb / er:…" and "Mar…",
+// and on a 360 pt phone "U…" for Undo and "Pa…" for Paused. The bar's middle on each, as the pictures measure it.
+describe('[RECITE-34] [RECITE-31] at the largest text', () => {
+  const NARROW_360 = 34; // a 360 pt phone, a score, the page hidden
+  const PRO_MAX = 114;
+  const layout = (id: string, width: number) =>
+    screen.getAllByTestId(id, all).forEach((m) => fireEvent(m, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height: 16 } } }));
+  const note = (over: Partial<NonNullable<Props['note']>> = {}) => ({ text: NOTE, colour: '#F0C05A', onPress: jest.fn(), ...over });
+  const meta = (text: string, scale = 1.2) => textWidth(text, 'meta@13', scale);
+  const amber = (text: string) => Math.max(...text.split(' ').slice(0, 3).map((w) => meta(w)));
+
+  it('the amber line: the time steps aside when its first words don’t fit beside it, so none is broken in two', () => {
+    render(bar({ note: note() }));
+    laidOut(PRO_MAX, 49);
+    expect(clockShown()).toBe(true); // Nothing measured yet: as it was.
+    layout('recite-measure-note', amber(NOTE));
+    expect(noteFitsBeside(PRO_MAX, 49, amber(NOTE))).toBe(false);
+    expect(clockShown()).toBe(false);
+    // The line has the whole middle then, and "Amber:" fits it at 1× (a tight line, its dot and gap off it).
+    expect(meta('Amber:', 1)).toBeLessThanOrEqual(PRO_MAX - 11);
+  });
+
+  it('at the default size on a Pro Max the time stays beside the amber line', () => {
+    const need = Math.max(...NOTE.split(' ').slice(0, 3).map((w) => meta(w, 1)));
+    expect(noteFitsBeside(122, 43, need)).toBe(true);
+    render(bar({ note: note() }));
+    laidOut(122, 43);
+    layout('recite-measure-note', need);
+    expect(clockShown()).toBe(true);
+  });
+
+  it('Undo: alone where not even the first word of what it undoes fits beside the button, as at the largest text on a Pro Max', () => {
+    const word = meta('Marked');
+    const undo = (textWidth('Undo', 'title@17') * 14 * 1.2) / 17;
+    expect(undoStandsAlone(PRO_MAX, word, undo)).toBe(true);
+    // Beside the button with the page shown, on a Pro Max at the largest text, there is room for a word.
+    expect(undoStandsAlone(200, word, undo)).toBe(false);
+    render(bar({ undo: { text: 'Marked not a mistake', onUndo: jest.fn() } }));
+    laidOut(PRO_MAX, 0);
+    layout('recite-measure-undo-word', word);
+    layout('recite-measure-undo-label', undo);
+    expect(screen.queryByText('Marked not a mistake')).toBeNull();
+    expect(screen.getByText('Undo')).toBeTruthy();
+  });
+
+  it('Undo alone, where its label doesn’t fit either, is smaller, never cut: a 360 pt phone at the largest text', () => {
+    render(bar({ undo: { text: 'Marked not a mistake', onUndo: jest.fn() } }));
+    laidOut(NARROW_360, 0);
+    const wide = (textWidth('Undo', 'title@17') * 14) / 17;
+    layout('recite-measure-undo-alone', wide);
+    const size = StyleSheet.flatten(screen.getByText('Undo').props.style).fontSize as number;
+    expect(size).toBeLessThan(14);
+    expect((wide * size) / 14 + 4).toBeLessThanOrEqual(NARROW_360 + 0.01);
+    // On a phone where it fits it is as it was.
+    expect(fitSize(60, wide, 14, 9)).toBe(14);
+  });
+
+  it('Paused, where the time stepped aside, is smaller rather than cut: a 360 pt phone at the largest text', () => {
+    render(bar({ paused: true }));
+    laidOut(NARROW_360, 43.5);
+    expect(clockShown()).toBe(false);
+    const wide = meta('Paused', 1);
+    layout('recite-measure-status', wide);
+    const size = StyleSheet.flatten(screen.getByTestId('recite-status', all).props.style).fontSize as number;
+    expect(size).toBeLessThan(13);
+    expect((wide * size) / 13).toBeLessThanOrEqual(NARROW_360 + 0.01);
+  });
+
+  it('a label never goes under its least size, and one that fits keeps its own', () => {
+    expect(fitSize(100, 40, 14, 9)).toBe(14);
+    expect(fitSize(5, 40, 14, 9)).toBe(9);
+    expect(fitSize(0, 40, 14, 9)).toBe(14); // Not laid out yet.
   });
 });
