@@ -3,14 +3,13 @@
 # (scripts/seed-beginner.js), then learned. It looks; the scenarios test the rules (beginnerPath.scenario.tsx). Its
 # screenshots are the run's artifacts (29-learn-<screen>-light). 29-learn-new-surahs-dark is the same in dark,
 # 29-learn-new-surahs-arabic what differs in Arabic.
-# On Nov 12 2026 Home's ayah is Ash-Sharh 94:6, whose meaning E2E builds have (BEGIN-4, src/lib/e2e/demoTranslations.ts).
-# Rules (BEHAVIOUR.md): BEGIN-4, BEGIN-10, BEGIN-11
+# Rules (BEHAVIOUR.md): BEGIN-10, BEGIN-11
 appId: com.revisionbuddy.app
 ---
 - runFlow:
     file: ../subflows/new-account.yaml
     env:
-      CLOCK: 2026-11-12T12:00
+      CLOCK: 2026-11-03T12:00
       BOUNDARY: midnight
 - runFlow: ../subflows/beginner-seeded.yaml
 - runFlow:
