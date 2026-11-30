@@ -53,3 +53,6 @@ appId: com.revisionbuddy.app
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: swipe-4-half
+# Kept on purpose: a failed flow keeps the log.
+- assertVisible:
+    id: keep-the-log
