@@ -40,10 +40,17 @@ import { setCurrentAccount } from '../lib/offline/queue';
 import { removeAheadPages } from '../lib/aheadCredit';
 import { CURRENT_RELEASE } from '../lib/help/whatsNew';
 import { homeSwitch, isBeginnerHomeField } from '../lib/paths';
+import { readMemorizing } from '../lib/memorizing/prefs';
 
 // ============================================================================
 // CONVERSION HELPERS - Convert between Firestore and local types
 // ============================================================================
+
+/** The user's `memorizing`, and no key at all where nothing is kept: such an account's user is as it was. */
+const memorizingOf = (value: unknown): Pick<User, 'memorizing'> => {
+  const memorizing = readMemorizing(value);
+  return memorizing ? { memorizing } : {};
+};
 
 function firestoreUserToLocal(fsUser: FirestoreUser): User {
   return {
@@ -85,6 +92,8 @@ function firestoreUserToLocal(fsUser: FirestoreUser): User {
     ...(fsUser.path === 'beginner' || fsUser.path === 'hafiz' ? { path: fsUser.path } : {}),
     // A beginner's Home switched by itself, or turned on or off (BEGIN-10, BEGIN-11); anything else is the path's own.
     ...(isBeginnerHomeField(fsUser.beginnerHome) ? { beginnerHome: fsUser.beginnerHome } : {}),
+    // Memorizing (MEM-17), where something is kept; written by a change of its own, never by saveUser.
+    ...memorizingOf(fsUser.memorizing),
   };
 }
 
