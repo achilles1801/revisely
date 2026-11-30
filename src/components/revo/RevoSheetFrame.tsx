@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, type KeyboardEvent, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { I18nManager, Keyboard, type KeyboardEvent, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Reanimated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,7 +39,7 @@ function useKeyboardCover(frameHeight: number, bottomInset: number): { cover: nu
 
 /**
  * Revo's sheet: the `sheet` ground, radius 22, a 40 × 4 handle, and one soft Indigo glow at
- * the top-left. Two heights: medium (55%) and full. Dragging the handle up expands it; down
+ * the top-left (top-right in Arabic). Two heights: medium (55%) and full. Dragging the handle up expands it; down
  * shrinks a full sheet, or closes a medium one (as every sheet closes: past the distance or a
  * fling). A tap on the backdrop closes it; VoiceOver's escape too. With the keyboard up it sits on
  * the keyboard and gets shorter (revoSheetFit): the header stays, the composer rides up.
@@ -186,11 +186,12 @@ export function RevoSheetFrame({
             style={[styles.sheet, { backgroundColor: palette.sheet, paddingBottom: cover > 0 ? REVO_KEYBOARD_PAD : Math.max(insets.bottom, 12) }, sheetStyle]}
             testID={testID}
           >
-            {/* One soft glow, top-left, in the accent (none for Jade in dark, as on Home). */}
+            {/* One soft glow, at the top where the line starts (left; right in Arabic), in the accent (none for Jade in dark,
+                as on Home). Its box is narrower than a large phone's sheet, so it fades to nothing at the side it ends in. */}
             {glow ? (
               <Svg pointerEvents="none" style={styles.glow} width={420} height={260}>
                 <Defs>
-                  <RadialGradient id="revoGlow" cx="20%" cy="0%" rx="80%" ry="100%">
+                  <RadialGradient id="revoGlow" cx={I18nManager.isRTL ? '80%' : '20%'} cy="0%" rx="80%" ry="100%">
                     <Stop offset="0" stopColor={glow.color} stopOpacity={glow.opacity} />
                     <Stop offset="1" stopColor={glow.color} stopOpacity={0} />
                   </RadialGradient>

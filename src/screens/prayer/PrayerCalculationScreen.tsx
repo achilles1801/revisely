@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
@@ -9,6 +9,7 @@ import { PillTabs } from '../../components/v2/PillTabs';
 import { ActionSheet } from '../../components/v2/ActionSheet';
 import { CHROME_SCALE } from '../../components/v2/NameValue';
 import { Tap } from '../../components/v2/Tap';
+import { Text } from '../../components/v2/Text';
 import { GroupedRow, GroupedSection } from '../../components/plan/Grouped';
 import { InlineStepper } from '../../components/plan/InlineStepper';
 import { layoutV2, typeV2 } from '../../theme/v2';
