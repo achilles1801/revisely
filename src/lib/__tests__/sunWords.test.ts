@@ -110,6 +110,11 @@ describe('the cases the boards don’t show', () => {
     expect(sunWords(late([s(12, 37), s(3, 32)]), opts).lines[0]).toBe(`Yusuf${NBSP}37${NBSP}days, Ali${NBSP}'Imran${NBSP}32${NBSP}days.`);
   });
 
+  it('but a long one only holds its days: whole, it is wider than a small phone’s line at large text', () => {
+    expect(sunWords(late([s(74, 365), s(12, 37)]), opts).lines[0]).toBe(`Al‑Muddaththir 365${NBSP}days, Yusuf${NBSP}37${NBSP}days.`);
+    expect(sunWords(late([s(63, null), s(12, 37)]), opts).lines[0]).toBe(`Al‑Munafiqun not revised yet, Yusuf${NBSP}37${NBSP}days.`);
+  });
+
   it('VoiceOver', () => {
     expect(sunLabel(3.5)).toBe('Your Qur’an, 3.5 times round');
     expect(sunLabel(0.28)).toBe('Your Qur’an, 28% of the first round');

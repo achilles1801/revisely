@@ -161,6 +161,19 @@ describe('Last revised', () => {
     expect(await AsyncStorage.getItem(lastRevisedPrefsKey('u1'))).toBeNull();
   });
 
+  it('[ACT-47] Coverage’s list button opens it by surah, whatever suits or was picked, for that visit alone; a unit picked there is kept', async () => {
+    mockApp.user = { ...user, scheduleMode: 'juz' };
+    await AsyncStorage.setItem(lastRevisedPrefsKey('u1'), JSON.stringify({ view: 'page', sort: 'recent' }));
+    mockParams = { sort: 'waiting', view: 'surah' };
+    await open();
+    expect(screen.getByTestId('last-revised-unit').props.accessibilityLabel).toBe('Showing Surahs');
+    expect(screen.getByTestId('last-revised-sort').props.accessibilityLabel).toBe('Sorted: Longest waiting first');
+    expect(JSON.parse((await AsyncStorage.getItem(lastRevisedPrefsKey('u1')))!)).toEqual({ view: 'page', sort: 'recent' });
+    await choose('last-revised-unit', 'unit-hizb');
+    expect(screen.getByTestId('last-revised-unit').props.accessibilityLabel).toBe('Showing Hizbs');
+    expect(JSON.parse((await AsyncStorage.getItem(lastRevisedPrefsKey('u1')))!).view).toBe('hizb');
+  });
+
   it('nothing memorized: says so', async () => {
     mockApp.pages = [];
     await open();

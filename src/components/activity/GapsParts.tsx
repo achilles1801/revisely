@@ -1,4 +1,4 @@
-// Gaps' parts that both its layouts use (ACT-28's section in the store app, ACT-42's own page in Revisely Dev): the Days
+// Gaps' parts (ACT-28's section, the two tabs'): the Days
 // switch and its stored choice, the full revision against the plan, and "When did I last revise…?".
 
 import React, { useEffect, useRef, useState } from 'react';

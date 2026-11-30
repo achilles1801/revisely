@@ -115,12 +115,21 @@ export function sunWords(
   }
 }
 
+/** This long at most, a name and its days are one piece; longer, a small phone at large text has no line for it. */
+const ONE_PIECE = 20;
+
+/** "Yusuf 37 days"; "Al-Munafiqun not revised yet" (never one piece, and its name always is). */
+function surahDays({ surah, days }: SunSurah): string {
+  const name = surahName(surah);
+  if (days == null) return t('sun.surahNever', { surah: name });
+  const whole = t('sun.surahDays', { surah: name, count: days });
+  if (whole.length <= ONE_PIECE || !whole.startsWith(`${name} `)) return held(whole);
+  return `${name} ${held(whole.slice(name.length + 1))}`;
+}
+
 /** "Yusuf 37 days, Al-Anbiya 32 days and 2 more." */
 function lateList(surahs: readonly SunSurah[]): string {
-  const each = surahs
-    .slice(0, MOST_NAMED)
-    .map((s) => held(s.days == null ? t('sun.surahNever', { surah: surahName(s.surah) }) : t('sun.surahDays', { surah: surahName(s.surah), count: s.days })))
-    .join(t('sun.listSeparator'));
+  const each = surahs.slice(0, MOST_NAMED).map(surahDays).join(t('sun.listSeparator'));
   const more = surahs.length - MOST_NAMED;
   return more > 0 ? t('sun.andMore', { list: each, count: more }) : t('sun.listEnd', { list: each });
 }

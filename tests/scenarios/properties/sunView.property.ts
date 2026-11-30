@@ -81,7 +81,7 @@ const check = (n: number, body: (input: SunInput, c: Case) => void) => fc.assert
 const FRAME: SunFrame = { size: 440, outer: 178.2, inner: 74.844, mirrored: false };
 const TINY = 1e-9;
 
-describe('the sun’s circle', () => {
+describe('[ACT-47] the sun’s circle', () => {
   it('every page has its place, in the mushaf’s order, none over another, and all of them are the circle', () => {
     check(300, (input) => {
       const { arcs } = sunLayout(sunPages(input));
@@ -117,7 +117,7 @@ describe('the sun’s circle', () => {
   });
 });
 
-describe('the sun’s rays', () => {
+describe('[ACT-47] the sun’s rays', () => {
   it('a memorized page that was revised and isn’t late has one, and no other page has', () => {
     check(300, (input) => {
       const pages = sunPages(input);
@@ -189,7 +189,7 @@ describe('the sun’s rays', () => {
   });
 });
 
-describe('late', () => {
+describe('[ACT-47] late', () => {
   it('is drawn as slices only when it is a few parts and under half; they are then every late page', () => {
     check(300, (input) => {
       const pages = sunPages(input);
@@ -234,7 +234,7 @@ describe('late', () => {
   });
 });
 
-describe('what the page says', () => {
+describe('[ACT-47] [ACT-30] what the page says', () => {
   it('is one of five things, and half decides: late over half, some late, the first round, nothing late, nothing memorized', () => {
     check(400, (input) => {
       const pages = sunPages(input);
@@ -281,7 +281,7 @@ describe('what the page says', () => {
   });
 });
 
-describe('today’s place', () => {
+describe('[ACT-47] today’s place', () => {
   it('is past the latest day’s last page; none when nothing was revised or all of it is late', () => {
     check(300, (input) => {
       const pages = sunPages(input);
@@ -297,7 +297,7 @@ describe('today’s place', () => {
   });
 });
 
-describe('under a finger', () => {
+describe('[ACT-48] under a finger', () => {
   it('any place in a page’s part of the circle is that page, and one of its surahs; every one of the 114 can be reached', () => {
     check(60, (input) => {
       const layout = sunLayout(sunPages(input));
@@ -336,7 +336,7 @@ describe('under a finger', () => {
   });
 });
 
-describe('in Arabic', () => {
+describe('[ACT-47] in Arabic', () => {
   /** Which way each arc of a path goes (1 clockwise). */
   const ways = (d: string) => [...d.matchAll(/A\S+ \S+ 0 [01] ([01])/g)].map((m) => m[1]);
   /** A path's points, the circles' sizes and flags aside. */
@@ -367,7 +367,7 @@ describe('in Arabic', () => {
   });
 });
 
-describe('its sizes', () => {
+describe('[ACT-47] its sizes', () => {
   it('the longest ray, its touched end and today’s dot with its light are in the box at every width', () => {
     fc.assert(
       fc.property(fc.integer({ min: 236, max: 470 }), (box) => {

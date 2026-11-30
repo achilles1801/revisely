@@ -48,6 +48,7 @@ import { journalFirstDay } from '../../lib/journal';
 import { smartTrackingOn } from '../../lib/smartTracking';
 import { gapsInsightsEnabled } from '../../lib/insightsGaps';
 import { pushBack } from '../../lib/gapsCycle';
+import { sunData } from '../../lib/sunData';
 import { CONSISTENCY_LOAD_DAYS } from '../../lib/consistencyView';
 import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { lastRevisedDay } from '../../lib/recency';
@@ -111,6 +112,8 @@ interface Props {
   onSetGoal?: () => void;
   /** Memorization's Pick up, when it opens the memorizing page (MEM-16); absent: the reader, as onOpenPage. */
   onPickUp?: (page: number) => void;
+  /** The sun's "Start with today's pages" (ACT-47). */
+  onStartToday?: () => void;
   /** Days with a note in the log (the calendar's note dot). */
   noteDays: Set<string>;
   /** The day's note and the day entry's Add a note (ACT-34). */
@@ -150,7 +153,7 @@ const RETRY_MS = 5000;
 const NO_YEAR: YearItem[] = [];
 const NO_SESSIONS: YearSession[] = [];
 
-export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, onSetGoal, onPickUp, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
+export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, onSetGoal, onPickUp, onStartToday, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
   const { pages, logs, user, offline } = useApp();
   const { juzFractions: memorizedJuz, share: memorizedShare } = useMemo(() => computeMemorizationStats(pages), [pages]);
   const memorizing = useMemorizing();
@@ -208,7 +211,9 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     setPicked(today);
   };
   // Insights' range (ACT-22): one for the whole of Activity, kept on the phone like Week | Month (every chip shows it).
-  const [range] = useInsightsRange();
+  // Coverage's own page has none (ACT-47): its times round are since the account's first day.
+  const [pickedRange] = useInsightsRange();
+  const range = section === 'coverage' ? 'all' : pickedRange;
   // The sections read in full: Insights on show, or always on the one tab (its rows) and a section's page.
   const insightsOn = view === 'insights' || oneTab || section != null;
   const [loaded, setLoaded] = useState<ItemsCopy | null>(null);
@@ -458,11 +463,13 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   // Gaps' full revision against the plan (ACT-28): only while Insights shows it.
   const gapsOn = gapsInsightsEnabled(user);
   const fullRevision = useMemo(() => {
-    if (!gapsOn || !insightsOn || !user) return null;
+    if (!gapsOn || !insightsOn || section === 'coverage' || !user) return null;
     const plan = revisablePages(pages);
     const lastBy = new Map(plan.filter((p) => p.lastRevisedDate).map((p) => [p.pageNumber, lastRevisedDay(user, p.lastRevisedDate as string)]));
     return pushBack({ user, memorized: plan, today, lastRevised: (p) => lastBy.get(p) ?? null, since: (p) => coverageSinceByPage.get(p) ?? null });
-  }, [gapsOn, insightsOn, user, pages, today, coverageSinceByPage]);
+  }, [gapsOn, insightsOn, section, user, pages, today, coverageSinceByPage]);
+  // The sun (ACT-47), Coverage's own page: from the account's pages and its plan alone, so it waits for no items.
+  const sun = useMemo(() => (section === 'coverage' && user ? sunData(user, pages, logs, today) : null), [section, user, pages, logs, today]);
 
   const revised: Revised[] = useMemo(() => (shownData?.revisions ?? []).map((r) => ({ day: r.day, countsFor: r.countsFor, pages: r.pages, assigned: r.assigned, minutes: r.minutes })), [shownData]);
   const memorized: Memorized[] = useMemo(() => (shownData?.memorized ?? []).map((m) => ({ day: m.day, pages: m.pages })), [shownData]);
@@ -509,6 +516,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     // revised" over a strip of "revised on 0 days" while they loaded (ACT-28).
     gaps: gapsOn && !waiting,
     pushBack: fullRevision,
+    sun,
     itemsFrom,
     revisedFrom: counted.revised,
     activeFrom: counted.active,
@@ -535,9 +543,11 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     onEditMemorized,
     onSetGoal,
     onPickUp,
+    onStartToday,
   };
-  // Recitation only for an account that recites, Gaps where it is open; Weak spots with Smart Tracking off is its invite.
-  const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn : true);
+  // Recitation only for an account that recites, Gaps where it is open (on the one tab it is in Coverage's page, ACT-47); Weak
+  // spots with Smart Tracking off is its invite.
+  const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn && !oneTab : true);
   // The one tab's panel (ACT-45, ACT-46): the week, and the picked day's card under it. The weeks go back to the account's first.
   const firstOnRecord = useMemo(
     () => journalFirstDay(user, [...logs.map((l) => ({ date: l.date })), ...[...revised, ...memorized, ...read].map((i) => ({ date: i.day }))]),

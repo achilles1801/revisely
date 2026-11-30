@@ -10,7 +10,7 @@ import Svg, { Polyline } from 'react-native-svg';
 import { useTheme } from '../../context/ThemeContext';
 import { CHROME_MAX_SCALE, ChromeText, STACK_AT_SCALE } from './ChromeText';
 import { Tap } from '../v2/Tap';
-import { AddToPlanLink } from './AddToPlanLink';
+import { FirstTomorrowDone } from './FirstTomorrowDone';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { lastRevisedByPage } from '../../lib/activityInsights';
 import { shiftMonth } from '../../lib/activityHeatmap';
@@ -47,7 +47,6 @@ import { hourDetail, minutesWords, monthOfMemorizing, uncoveredRows, type Uncove
 import { COVERAGE_LABELS, coverageLook, fillLook } from './coverageLook';
 import { CoverageFill } from './CoverageFill';
 import { PillTabs } from '../v2/PillTabs';
-import { PillButton } from '../v2/PillButton';
 import { JuzDots } from '../v2/JuzDots';
 import { shareTenths } from '../../lib/memorizedAyahs';
 import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
@@ -76,8 +75,10 @@ import {
   type SurahCoverage,
 } from '../../lib/coverageViews';
 import { PaceSheet } from './PaceSheet';
-import { AdviceButton, InsightAdvice, InsightCard, InsightHero, type Trend } from './InsightPageParts';
-import { coverageBefore, doneByWords, juzDoneBy, quickestPart, slippingJuz, slippingWords, strengthWeeks, weakCount, weakMostOften, weekBarLabel, weekName, type DayPart } from '../../lib/insightsPages';
+import { SunPage } from './SunPage';
+import type { SunData } from '../../lib/sunData';
+import { InsightAdvice, InsightCard, InsightHero, type Trend } from './InsightPageParts';
+import { doneByWords, juzDoneBy, quickestPart, strengthWeeks, weakCount, weakMostOften, weekBarLabel, weekName, type DayPart } from '../../lib/insightsPages';
 import { GapsSection } from './GapsSection';
 import type { PushBack } from '../../lib/gapsCycle';
 import { gapsView } from '../../lib/insightsGaps';
@@ -173,6 +174,8 @@ export interface InsightsData {
   activeFrom?: string | null;
   /** The full revision against the plan (Gaps, ACT-28; lib/gapsCycle). */
   pushBack?: PushBack | null;
+  /** Coverage's own page, the sun (ACT-47, the one Activity tab): the account's pages and its plan. */
+  sun?: SunData | null;
   /** The takes with Mark mistakes (Revisely Dev, an account that recites): the Recitation section (RINS-2). */
   recitation?: Recitation | null;
   /**
@@ -186,34 +189,6 @@ export interface InsightsData {
   cyclesWaiting?: 'reading' | 'offline' | null;
   /** The sessions' ratings, for Weak spots' page: weak and moderate week by week, and weak as the range began (ACT-39). */
   logs?: { date: string; weaknessUpdates?: { page: number; rating: number }[] }[];
-}
-
-/**
- * A button's done state once its pages go first tomorrow: quiet, with a check, not tappable twice. On a
- * custom plan, Plan it's has "Add to plan" under it, the deliberate step to keep them in the plan.
- */
-function FirstTomorrowDone({ pill, testID, onAddToPlan }: { pill?: boolean; testID: string; onAddToPlan?: () => void }) {
-  const { palette } = useTheme();
-  if (onAddToPlan) {
-    return (
-      <View style={styles.doneStack}>
-        <FirstTomorrowDone pill={pill} testID={testID} />
-        <AddToPlanLink onPress={onAddToPlan} testID={testID.replace(/-done$/, '-add-to-plan')} />
-      </View>
-    );
-  }
-  return (
-    <View
-      style={pill ? [styles.outlinePill, styles.donePill, { borderColor: palette.separator }] : styles.doneLink}
-      accessible
-      accessibilityRole="text"
-      accessibilityLabel={t('activity.insights.goesFirstTomorrow')}
-      testID={testID}
-    >
-      <Ionicons name="checkmark" size={16} color={palette.secondary} />
-      <ChromeText style={[typeV2.name, { color: palette.secondary }]}>{t('activity.insights.firstTomorrow')}</ChromeText>
-    </View>
-  );
 }
 
 /** The sections drawn from the items read (ACT-36). */
@@ -236,6 +211,7 @@ export function InsightsView({
   onEditMemorized,
   onSetGoal,
   onPickUp,
+  onStartToday,
   mode = 'page',
   onOpenSection,
   alone = false,
@@ -269,6 +245,8 @@ export function InsightsView({
   onSetGoal?: () => void;
   /** Memorization's Pick up (MEM-16, Revisely Dev); without it, the reader as onOpenPage opens it. */
   onPickUp?: (page: number) => void;
+  /** The sun's "Start with today's pages" (ACT-47): today's session. */
+  onStartToday?: () => void;
   /**
    * 'rows' (the one Activity tab, ACT-35): each section a quiet row, its name, one grey line and its figure, that opens it on
    * a page of its own (`onOpenSection`); a section with nothing to say yet has no row. 'page': the sections drawn in full.
@@ -290,18 +268,18 @@ export function InsightsView({
   const span = rangeSpan(data.range ?? 30, data.today, data.firstDay);
   const hasPace =
     paceView({ revised: data.revised.filter((r) => r.day === r.countsFor), read: data.read, today: data.today, capacity: data.capacity, window: span.window }) != null;
-  // Gaps: for the accounts it is open to, once anything was revised (ACT-28).
+  // Gaps: for the accounts it is open to, once anything was revised (ACT-28). On the one tab it is in Coverage's page (ACT-47).
+  const oneTab = activityOneTabEnabled();
   // They count from the first revision (ACT-31), and All time says since then.
   const gapsFrom = data.revisedFrom ?? data.firstDay;
   const gapsSpan = rangeSpan(data.range ?? 30, data.today, gapsFrom);
   const hasGaps = useMemo(
     () =>
       data.gaps === true &&
+      !oneTab &&
       gapsView({ revised: data.revised, today: data.today, window: gapsSpan.window, firstDay: gapsFrom, knownSince: data.itemsFrom, lastRevisedOn: data.lastRevisedOn }) != null,
-    [data.gaps, data.revised, data.today, gapsSpan.window, gapsFrom, data.itemsFrom, data.lastRevisedOn],
+    [data.gaps, oneTab, data.revised, data.today, gapsSpan.window, gapsFrom, data.itemsFrom, data.lastRevisedOn],
   );
-  // The gap picked on Gaps' page is held here: the page goes while another range's days are read (ACT-42).
-  const gapPick = useState<string | null>(null);
   const has = (id: InsightsSection) =>
     id === 'weak'
       ? data.smartTracking !== false || onTurnOnSmartTracking != null
@@ -315,6 +293,10 @@ export function InsightsView({
   const shown = sectionsToShow(sections, has);
   const waits = (id: InsightsSection) => (data.waiting != null && FROM_ITEMS.includes(id)) || (id === 'memorization' && data.memorizationsWaiting === true);
   const part = (id: InsightsSection): React.ReactNode => {
+    // Coverage's own page is the sun (ACT-47): it draws from the account's pages, so it waits for no items.
+    if (alone && id === 'coverage' && data.sun) {
+      return <SunPage sun={data.sun} revised={data.waiting == null ? data.revised : null} firstTomorrow={data.firstTomorrow} onReviseTomorrow={onReviseTomorrow} onAddToPlan={onAddToPlan} onStartToday={onStartToday} />;
+    }
     if (alone && waits(id)) return <InsightsWaiting why={data.waiting} />;
     switch (id) {
       case 'coverage':
@@ -329,7 +311,6 @@ export function InsightsView({
             window={gapsSpan.window}
             inWords={gapsSpan.inWords}
             lastWords={gapsSpan.lastWords}
-            before={gapsSpan.before}
             all={gapsSpan.all}
             firstDay={gapsFrom}
             knownSince={data.itemsFrom}
@@ -338,7 +319,6 @@ export function InsightsView({
             onOpenCalendar={onOpenCalendar}
             pushBack={data.pushBack}
             onOpenLastRevised={onOpenLastRevised}
-            pick={gapPick}
           />
         ) : null;
       case 'weak':
@@ -390,7 +370,7 @@ export function InsightsView({
     // The sections this account can have at all (Recitation once it recites, Gaps where open, Weak spots with Smart Tracking):
     // one of them without a row is still to come, and a grey line says so.
     const could = (id: InsightsSection) =>
-      id === 'recitation' ? data.recitation != null && onOpenAyahs != null : id === 'gaps' ? data.gaps === true : id === 'weak' ? data.smartTracking !== false : true;
+      id === 'recitation' ? data.recitation != null && onOpenAyahs != null : id === 'gaps' ? data.gaps === true && !oneTab : id === 'weak' ? data.smartTracking !== false : true;
     const open = (id: InsightsSection) => () => onOpenSection?.(id);
     const rowOf = (id: InsightsSection, last: boolean): React.ReactNode => {
       const row = { row: open(id), last };
@@ -401,21 +381,8 @@ export function InsightsView({
         case 'consistency':
           return <Consistency data={data} {...row} />;
         case 'gaps':
-          return (
-            <GapsSection
-              revised={data.revised}
-              today={data.today}
-              window={gapsSpan.window}
-              inWords={gapsSpan.inWords}
-              lastWords={gapsSpan.lastWords}
-              all={gapsSpan.all}
-              firstDay={gapsFrom}
-              knownSince={data.itemsFrom}
-              lastRevisedOn={data.lastRevisedOn}
-              pushBack={data.pushBack}
-              {...row}
-            />
-          );
+          // The one tab has no Gaps (ACT-47): what it was for is in Coverage's page.
+          return null;
         case 'weak':
           return <WeakSpots data={data} onReviseTomorrow={onReviseTomorrow} onOpenPage={onOpenPage} {...row} />;
         case 'recitation':
@@ -454,7 +421,7 @@ export function InsightsView({
     );
   }
   // A section's own page, before `has` can say it is there (Gaps, Pace), or the whole of Insights, before anything is in.
-  if (data.waiting != null && (!alone || sections.order.every((id) => FROM_ITEMS.includes(id)))) {
+  if (data.waiting != null && (!alone || sections.order.every((id) => FROM_ITEMS.includes(id) && !(id === 'coverage' && data.sun)))) {
     return (
       <View testID="activity-insights">
         <InsightsWaiting why={data.waiting} />
@@ -611,8 +578,6 @@ function Coverage({
   onOpenPage?: (page: number) => void;
 } & AsRow) {
   const { palette } = useTheme();
-  // Its own page (ACT-38, Revisely Dev): from its point, the share that came round and its trend, then the tiles in a card.
-  const alone = useSectionAlone();
   // Juz | Surah | Page (ACT-26), kept on the phone like Week | Month.
   const [view, setViewState] = useState<CoverageView>('juz');
   // The Surah view's juz the user opened or closed, over the default (those with something to act on).
@@ -665,9 +630,6 @@ function Coverage({
       {typeof text === 'number' ? formatNumber(text) : text}
     </ChromeText>
   );
-  // On the page's card (ACT-38) a juz not memorized is the track's grey: the usual ground is the card's own colour in dark.
-  const onCard = (look: ReturnType<typeof fillLook>) =>
-    alone && look.segments.length === 0 && look.ground.dim ? { ...look, ground: { ...look.ground, backgroundColor: palette.track } } : look;
   const tile = (jt: JuzTile) => {
     const label =
       jt.state === 'none'
@@ -688,7 +650,7 @@ function Coverage({
         accessibilityHint={t('activity.insights.opensJuz', { juz: jt.juz })}
         testID={`juz-tile-${jt.juz}`}
       >
-        <CoverageFill look={onCard(fillLook(jt.state, jt.counts, palette))} label={tileText(jt.juz)} style={styles.fill} contentStyle={styles.tileContent} />
+        <CoverageFill look={fillLook(jt.state, jt.counts, palette)} label={tileText(jt.juz)} style={styles.fill} contentStyle={styles.tileContent} />
         {jt.learning ? <View style={[styles.learnDot, { backgroundColor: palette.primary }]} /> : null}
       </Tap>
     );
@@ -737,7 +699,7 @@ function Coverage({
           ? { borderWidth: 1.5, borderColor: palette.secondary }
           : state === 'stale'
             ? { borderWidth: 1.5, borderColor: palette.red }
-            : { backgroundColor: alone ? palette.track : palette.heat[0], opacity: 0.6 };
+            : { backgroundColor: palette.heat[0], opacity: 0.6 };
 
   // "Not revised yet" only while a page is (ACT-25); "Not memorized" where such parts show (not in Surah).
   const anyNew = useMemo(
@@ -746,7 +708,7 @@ function Coverage({
   );
   const legend = (['week', 'month', 'new', 'stale', 'none'] as const)
     .filter((key) => (key !== 'new' || anyNew) && (key !== 'none' || view !== 'surah'))
-    .map((key) => ({ key, label: COVERAGE_LABELS[key], swatch: key === 'none' && alone ? { backgroundColor: palette.track } : coverageLook(key, palette).box }));
+    .map((key) => ({ key, label: COVERAGE_LABELS[key], swatch: coverageLook(key, palette).box }));
   const detail =
     view === 'surah'
       ? t('activity.insights.coverageDetailSurah')
@@ -767,7 +729,7 @@ function Coverage({
     );
   }
   const viewPills = (
-    <View style={alone ? styles.cardViews : styles.views}>
+    <View style={styles.views}>
       <PillTabs<CoverageView>
         options={[
           { value: 'juz', label: t('common.juz') },
@@ -907,81 +869,6 @@ function Coverage({
         </ChromeText>
       </Sheet>
     ) : null;
-  if (alone) {
-    // The share's trend against the same length of days before the range (not over All time: there is none before it).
-    const before = inCycles ? null : coverageBefore({ memorized: data.memorized, revised: data.revised, memorizations: data.memorizations, today: data.today, window: days, firstDay: data.firstDay });
-    const pctBefore = before ? coveragePercent(before.revised, before.of) : null;
-    const trend: Trend | null =
-      pctBefore == null || pctBefore === pct
-        ? null
-        : {
-            text: t('activity.insights.trendFrom', { value: formatPercentage(pctBefore) }),
-            up: pct > pctBefore,
-            good: pct > pctBefore,
-            label: t(pct > pctBefore ? 'activity.insights.trendUp' : 'activity.insights.trendDown', { value: formatPercentage(pctBefore), before: span.before ?? '' }),
-          };
-    // The juz slipping out of rotation: left longer than the plan goes round (Gaps' reading of the plan, when there is one).
-    const cycleDays = data.pushBack?.cycleDays ?? null;
-    const slipping = slippingJuz(tiles, cycleDays);
-    const slipPages = slipping.flatMap((jt) => getPagesForJuz(jt.juz).filter((p) => data.memorized.has(p)));
-    const slipWords = slipping.length > 0 ? slippingWords(slipping, cycleDays) : null;
-    return (
-      <Section title={t('activity.insights.coverage')} detail={detail} testID="insights-coverage">
-        <InsightHero
-          value={inCycles ? cyclesText : formatPercentage(pct)}
-          unit={inCycles ? t('activity.insights.cyclesUnit', { count: Number(cyclesText) }) : t('activity.insights.cameRound')}
-          trend={trend}
-          line={
-            inCycles
-              ? t('activity.insights.cyclesLine', { pages: t('activity.insights.memorizedPages', { count: count.of }), span: span.inWords })
-              : t('activity.insights.coverageLine', { n: count.revised, pages: t('activity.insights.memorizedPages', { count: count.of }), span: span.inWords })
-          }
-          onPressLine={
-            count.revised < count.of
-              ? () => {
-                  setUncoveredUsed(true);
-                  setUncoveredOpen(true);
-                }
-              : undefined
-          }
-          lineHint={t('activity.insights.showsUnrevised')}
-          testID="insights-coverage-figure"
-        />
-        <InsightCard
-          title={view === 'surah' ? t('activity.insights.byLastRevisionSurah') : view === 'page' ? t('activity.insights.byLastRevisionPage') : t('activity.insights.byLastRevisionJuz')}
-          hint={view === 'surah' ? t('activity.insights.tapASurah') : view === 'page' ? t('activity.insights.tapAPage') : t('activity.insights.tapAJuz')}
-          testID="insights-coverage-card"
-        >
-          {viewPills}
-          {grid}
-          {legendRow}
-        </InsightCard>
-        {slipWords ? (
-          <InsightAdvice
-            icon="warning-outline"
-            title={slipWords.title}
-            detail={slipWords.detail}
-            onPress={() => onOpenJuz(slipping[0].juz)}
-            hint={t('activity.insights.opensJuz', { juz: slipping[0].juz })}
-            action={
-              allFirstTomorrow(slipPages, data.firstTomorrow ?? new Set()) ? (
-                <FirstTomorrowDone testID="insights-plan-them-done" onAddToPlan={onAddToPlan ? () => onAddToPlan(slipPages) : undefined} />
-              ) : (
-                <AdviceButton
-                  title={slipping.length > 1 ? t('activity.insights.planThem') : t('activity.insights.planIt')}
-                  label={slipping.length > 1 ? t('activity.insights.planJuzTwo', { a: slipping[0].juz, b: slipping[1].juz }) : t('activity.insights.planJuz', { juz: slipping[0].juz })}
-                  onPress={() => onPlanIt(slipPages)}
-                  testID="insights-plan-them"
-                />
-              )
-            }
-            testID="insights-slipping"
-          />
-        ) : null}
-        {uncoveredSheet}
-      </Section>
-    );
-  }
   return (
     <Section
       title={t('activity.insights.coverage')}
@@ -2204,7 +2091,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1, minHeight: 32 },
   tileContent: { paddingHorizontal: 2 },
   views: { marginTop: 14 },
-  cardViews: { marginTop: 12 },
   surahs: { marginTop: 10 },
   juzHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   headTile: { width: 36, minHeight: 28 },
@@ -2240,9 +2126,6 @@ const styles = StyleSheet.create({
   gridLabel: { justifyContent: 'center' },
   gridLabelText: { fontWeight: '600', textAlign: 'center' },
   pattern: { marginTop: 10 },
-  donePill: { flexDirection: 'row', gap: 6 },
-  doneLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  doneStack: { alignItems: 'flex-end', gap: 6 },
   uncoveredRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   uncoveredMark: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   uncoveredFoot: { paddingTop: 12, paddingBottom: 8 },
