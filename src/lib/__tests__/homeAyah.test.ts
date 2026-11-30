@@ -53,8 +53,10 @@ describe('the daily ayah', () => {
   };
   it('[HOME-7] the pause marks are the printed page’s, and the other ayahs have none', () => {
     for (const a of HOME_AYAHS) {
-      const found = a.arabic.split(' ').flatMap((w, i) => [...w.matchAll(/ ([ۖ-ۜ])/g)].map((m) => [i + 1, m[1]]));
-      expect([key(a), found]).toEqual([key(a), PAGE[key(a)] ? [PAGE[key(a)]] : []]);
+      // Any pause mark, wherever it is in the word: one joined to its word, or after a plain space, isn't as printed either.
+      const found = a.arabic.split(' ').flatMap((w, i) => [...w.matchAll(/\u00a0?[\u06D6-\u06DC]/g)].map((m) => [i + 1, m[0]]));
+      const page = PAGE[key(a)];
+      expect([key(a), found]).toEqual([key(a), page ? [[page[0], NBSP + page[1]]] : []]);
     }
   });
 
