@@ -38,7 +38,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: ../subflows/audit-word.yaml
     env:
-      HEARD: %D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
       ID: search-verse-2-10
       NAME: meem-search-before-light
 - openLink:
@@ -89,7 +89,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: ../subflows/audit-word.yaml
     env:
-      HEARD: %D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
       ID: search-verse-2-10
       NAME: meem-search-after-light
 - openLink:
@@ -146,7 +146,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: ../subflows/audit-word.yaml
     env:
-      HEARD: %D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
       ID: search-verse-2-10
       NAME: meem-search-before-dark
 - openLink:
@@ -197,7 +197,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: ../subflows/audit-word.yaml
     env:
-      HEARD: %D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7
+      HEARD: "%D9%81%D9%8A%20%D9%82%D9%84%D9%88%D8%A8%D9%87%D9%85%20%D9%85%D8%B1%D8%B6%20%D9%81%D8%B2%D8%A7%D8%AF%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B1%D8%B6%D8%A7"
       ID: search-verse-2-10
       NAME: meem-search-after-dark
 - openLink:
