@@ -180,6 +180,8 @@ export default function LearnSurahScreen() {
   };
   const onAyahLayout = (y: number) => {
     if (following.current) scroll.current?.scrollTo({ y: index === 0 ? 0 : y, animated: !still });
+    // Capture-only: again once everything is laid out.
+    if (startAt > 1) setTimeout(() => scroll.current?.scrollTo({ y, animated: false }), 1200);
   };
 
   // Another ayah or step: what was playing stops, and a hidden ayah is hidden again.
