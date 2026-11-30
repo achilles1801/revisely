@@ -431,6 +431,9 @@ export const activity = {
     foot: 'What you take off stops being memorized, unless another day has it or it was memorized before.',
   },
   add: {
+    /** The Memorized sheets' two labels. */
+    whatLabel: 'WHAT',
+    minutesLabel: 'MINUTES',
     /** The day an add sheet adds to, inside a sentence ("read today"). */
     today: 'today',
     yesterday: 'yesterday',

@@ -553,6 +553,8 @@ export const activity: NonNullable<ArStrings['activity']> = {
     foot: 'ما تزيله لا يبقى محفوظًا، إلا ما كان في يوم آخر أو حُفظ من قبل.',
   },
   add: {
+    whatLabel: 'ما حفظته',
+    minutesLabel: 'الدقائق',
     today: 'اليوم',
     yesterday: 'أمس',
     add: 'إضافة',

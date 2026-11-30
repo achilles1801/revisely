@@ -19,6 +19,7 @@ import { drawnArabic } from '../../lib/recite/drawn';
 
 const THUMB = 88;
 const GAP = 10;
+const THUMB_BORDER = 1.5;
 const MAX_SCALE = 1.3;
 const NOTHING: ReadonlySet<AyahKey> = new Set();
 
@@ -82,7 +83,8 @@ export function MemorizedPreview({
   onChange: () => void;
 }) {
   const { palette } = useTheme();
-  const size = useMemo(() => fitPage(THUMB, 1000), []);
+  // Inside its border: wider than its place, the first page's outer edge was cut off.
+  const size = useMemo(() => fitPage(THUMB - 2 * THUMB_BORDER, 1000), []);
   const chosen = useMemo(() => new Set(ayahs), [ayahs]);
   const partway = !byPages && stopsPartway(ayahs);
   const wholePages = useMemo(() => ayahs.length > 0 && ayahs.length === ayahsOfPages(pages).length, [ayahs, pages]);
@@ -151,7 +153,7 @@ const styles = StyleSheet.create({
   entry: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14 },
   entryPage: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, overflow: 'hidden' },
   thumb: { width: THUMB, marginEnd: GAP, alignItems: 'center' },
-  thumbPage: { borderWidth: 1.5, borderRadius: 5, overflow: 'hidden' },
+  thumbPage: { borderWidth: THUMB_BORDER, borderRadius: 5, overflow: 'hidden' },
   thumbLabel: { marginTop: 4, fontWeight: '600' },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 5 },

@@ -2,7 +2,7 @@
 // outbox's overlay and the server's write all go through here, so the day shows what the server ends up with.
 
 import { ayahsOnPage, pageOfAyah, sortedAyahs, type AyahKey } from './ayahKeys';
-import { addAyahs, ayahsOfItem, pagesAfterDeletingItem, type AyahChange, type MemorizationItemLike } from './memorizedAyahs';
+import { addAyahs, ayahsOfItem, memorizedAyahsOnPage, pagesAfterDeletingItem, removeAyahs, type AyahChange, type MemorizationItemLike } from './memorizedAyahs';
 import type { UserPage } from '../types';
 
 /** What an entry holds. */
@@ -78,11 +78,22 @@ export function planEntryEdit(
   return { add, remove, pages: on.pages, changed: [...new Set([...off.changed, ...on.changed])].sort((a, b) => a - b) };
 }
 
-/** `pages` with those `before` holds put back as memorized as they were; the rest of a page (its rating, its revisions) stays. */
-export function pagesPutBack(pages: readonly UserPage[], before: readonly UserPage[]): UserPage[] {
+/**
+ * `pages` with an edit undone: those it changed, from `before` to `after`, are as memorized as they were. The rest of a page
+ * (its rating, its revisions) stays, and so does an ayah that has joined or left it since: only the edit's own go back.
+ */
+export function pagesPutBack(pages: readonly UserPage[], before: readonly UserPage[], after: readonly UserPage[]): UserPage[] {
   const was = new Map(before.map((p) => [p.pageNumber, p] as const));
+  const then = new Map(after.map((p) => [p.pageNumber, p] as const));
   return pages.map((p) => {
     const old = was.get(p.pageNumber);
-    return old ? { ...p, status: old.status, verses: old.verses ?? null, dateMemorized: old.dateMemorized } : p;
+    const edited = then.get(p.pageNumber);
+    if (!old || !edited) return p;
+    const [had, made, now] = [old, edited, p].map((x) => memorizedAyahsOnPage(x));
+    if (now.length === made.length && now.every((k, i) => k === made[i])) {
+      return { ...p, status: old.status, verses: old.verses ?? null, dateMemorized: old.dateMemorized };
+    }
+    const without = removeAyahs([p], made.filter((k) => !had.includes(k))).pages;
+    return addAyahs(without, had.filter((k) => !made.includes(k)), old.dateMemorized ?? edited.dateMemorized ?? '').pages[0];
   });
 }
