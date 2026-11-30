@@ -14,6 +14,9 @@ import { RecordButton, recorderTakesCapsule } from '../../components/recordings/
 import { useVoiceRecorder } from '../../hooks/useVoiceRecorder';
 import { useKeepScreenOn } from '../../hooks/useKeepScreenOn';
 import { useRevisionDay } from '../../hooks/useRevisionDay';
+import { useReadingUsual } from '../../hooks/useReadingUsual';
+import { getCurrentRevisionDay } from '../../lib/algorithm';
+import { timeWords } from '../../lib/howLong/words';
 import { useApp } from '../../context/AppContext';
 import { TimerChip } from '../../components/timer/TimerChip';
 import { ReaderFrame } from '../../components/reader/ReaderFrame';
@@ -97,6 +100,8 @@ function QuranReaderScreenBody() {
   // Hold a verse: highlight, Play (Husary), Translation. Recitation turns pages.
   // Record yourself reading; saved under today's (revision day's) reading.
   const { user, pages } = useApp();
+  // On the timer, how long they usually read (HOME-13, Revisely Dev's Testing); null everywhere else.
+  const readMinutes = useReadingUsual(user?.id, user ? getCurrentRevisionDay(user) : null);
   const { day: today } = useRevisionDay(user);
   // After ending a recording: "Recording saved · Undo · View" (View opens it in Activity).
   const [savedRecording, setSavedRecording] = useState<SavedRecording | null>(null);
@@ -362,6 +367,7 @@ function QuranReaderScreenBody() {
                       // On the memorizing page the time is held for what is marked, and the page says so (MEM-16).
                       onSaved={memorizing ? quietSaved : sittings ? onSittingSaved : undefined}
                       beforeEnd={sittings && recordingOn ? endRecordingWithTimer : undefined}
+                      usually={!memorizing && readMinutes != null ? t('howLong.aSitting', { time: timeWords(readMinutes) }) : null}
                     />
                   }
                 />

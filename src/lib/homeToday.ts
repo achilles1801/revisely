@@ -6,6 +6,7 @@
 // from what is tested. Before (Nov 27 2026), Home put these together inline, and nothing checked them over many accounts:
 // a rest day of a custom plan showed a new account's "Mark memorized pages" to someone with 14.7% memorized (HOME-9).
 
+import { withLeft } from './howLong/home';
 import { generateDailyAssignment } from './algorithm';
 import { aheadLead, nextRevisionDayPlan, type RevisionDayPlan } from './aheadPlan';
 import { leftoversFor, type Leftovers } from './carryOver';
@@ -99,6 +100,8 @@ export function homeToday(input: {
   quiet: boolean;
   /** Today's assignment, when the caller already has it (Home keeps it apart, so its prefetch runs once a day). */
   assignment?: DailyAssignment;
+  /** Minutes a page usually takes, where Home says how long is left (HOME-13, Revisely Dev); none elsewhere. */
+  aPage?: number | null;
 }): HomeToday {
   const { user, pages, logs, day, history } = input;
   const assignment = input.assignment ?? generateDailyAssignment(pages, input.quranData, user, input.date);
@@ -125,7 +128,7 @@ export function homeToday(input: {
   const leftovers = leftoversFor(user, counted, day, assignment.pages, revisable);
 
   // With pages memorized, a day with no pages is a rest day (HOME-9): never "Mark memorized pages".
-  const lines = todayLines(
+  const said = todayLines(
     snapshot.status,
     assignment.pages,
     snapshot.done,
@@ -135,6 +138,9 @@ export function homeToday(input: {
     snapshot.carriedInsights,
     { memorized: memorized.fraction > 0, next: ahead ? { lead: ahead.lead, first: ahead.plan.pages[0] } : null },
   );
+
+  const done = assignment.pages.filter((p) => snapshot.done.has(p)).length;
+  const lines = withLeft(said, { left: assignment.pages.length - done, started: done > 0, carriedIn: snapshot.carried.length > 0, aPage: input.aPage });
 
   let action: HomeAction | null;
   if (!lines.cta) action = null;

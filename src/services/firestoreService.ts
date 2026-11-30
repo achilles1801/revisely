@@ -1406,7 +1406,7 @@ export async function getRevisionItemsBefore(
 /** Every memorization item of the account, with its ayahs when added by the ayah (deleting one, ACT-7). */
 export async function getMemorizationItems(
   userId: string,
-): Promise<{ id: string; day: string; pages: number[]; verses?: number[] }[]> {
+): Promise<{ id: string; day: string; pages: number[]; verses?: number[]; minutes?: number }[]> {
   const snap = await getDocs(collection(db, 'users', userId, 'memorizations'));
   return snap.docs.map((d) => {
     const data = d.data();
@@ -1440,6 +1440,8 @@ export async function getMemorizationsBetween(
       day: data.day,
       pages: data.pages ?? [],
       ...(Array.isArray(data.verses) ? { verses: data.verses as number[] } : {}),
+      // How long it took, when that was kept (ACT-49).
+      ...(typeof data.minutes === 'number' && data.minutes > 0 ? { minutes: data.minutes as number } : {}),
     };
   });
 }

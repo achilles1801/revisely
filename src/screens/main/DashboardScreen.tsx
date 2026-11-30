@@ -50,6 +50,7 @@ import { useHomeV3 } from '../../lib/release/homeV3';
 import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
 import { homeRingEnabled } from '../../lib/release/homeRing';
 import { TodayRing } from '../../components/home/feed/TodayRing';
+import { useUsual } from '../../hooks/useUsual';
 import { useMemorizingToday } from '../../hooks/useMemorizingToday';
 import { useBreakEnds } from '../../hooks/useBreakEnds';
 import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
@@ -277,6 +278,8 @@ export default function DashboardScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [history, user, pendingChanges],
   );
+  // How long things take, said on Home (HOME-13, Revisely Dev's Testing): null everywhere else.
+  const usual = useUsual();
   // Everything the Today post says, worked out in one place (lib/homeToday): the snapshot, the next revision day,
   // the catch-up offer, the lines and what the button does. The user-matrix property test checks this same function.
   const home = useMemo(
@@ -293,10 +296,11 @@ export default function DashboardScreen() {
             now: Date.now(),
             quiet: homeV3,
             assignment,
+            aPage: usual?.revise.aPage,
           })
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [user, pages, logs, revisionDay, revisionDate, assignment, counted, homeV3],
+    [user, pages, logs, revisionDay, revisionDate, assignment, counted, homeV3, usual],
   );
   const snapshot = home?.snapshot ?? null;
   const todayStatus = { status: snapshot?.status ?? ('not_started' as const) };

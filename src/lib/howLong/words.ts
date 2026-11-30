@@ -3,7 +3,7 @@
 // what is kept is no finer (lib/howLong/times).
 
 import { formatDay, formatNumber, t } from '../../i18n';
-import { amountMid } from '../memorizing/goal';
+import { amountMid, amountWords } from '../memorizing/goal';
 import type { MemorizingGoal } from '../memorizing/goal';
 import { did, ENOUGH, goalMinutes, hoursAndMinutes, TIME_KINDS, type DayTime, type TimeKind, type Usual } from './times';
 
@@ -87,3 +87,20 @@ export function todayLine(pages: number, left: number, minutes: number, minutesL
 /** Home, beside the juz: "about 25 min left"; beside the goal: "about 25 min". */
 export const leftWords = (minutes: number): string => t('howLong.left', { time: timeShort(minutes) });
 export const aboutWords = (minutes: number): string => t('howLong.about', { time: timeShort(minutes) });
+
+/**
+ * Under the goal being chosen (HOME-13): "Half a page takes you about 25 minutes."; for a goal in minutes, how much of a page that
+ * usually is. Null until it is known.
+ */
+export function goalTakes(goal: MemorizingGoal, memorize: Usual): string | null {
+  const minutes = goalMinutes(goal, memorize);
+  if (minutes != null) return t('howLong.goalTakes', { count: goal.n > 1 ? 2 : 1, amount: amountWords(goal), time: timeWords(minutes) });
+  if (goal.kind !== 'minutes' || memorize.aPage == null) return null;
+  const share = goal.n / memorize.aPage;
+  // To a quarter of a page: what is known is no finer. Under that, how many lines of the page's fifteen.
+  if (share >= 0.2) return t('howLong.timeGives', { amount: pagesWords(Math.max(0.25, Math.round(share * 4) / 4)) });
+  return t('howLong.timeLines', { count: Math.max(1, Math.round(share * 15)) });
+}
+
+const pagesWords = (n: number): string =>
+  n === 0.25 ? t('howLong.quarterPage') : n === 0.5 ? t('howLong.halfPage') : n === 0.75 ? t('howLong.threeQuarters') : t('howLong.pages', { count: n, n: formatNumber(n) });

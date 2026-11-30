@@ -22,12 +22,13 @@ let chosen: HowLong = 'pace';
 let forTests: HowLong | undefined;
 /** Something was chosen here since the app started: what the phone kept, read late, doesn't undo it. */
 let touched = false;
+let asked = false;
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
 
 const isHowLong = (v: unknown): v is HowLong => (HOW_LONG as readonly unknown[]).includes(v);
 
-/** What the phone kept, read once as the app starts. */
+/** What the phone kept: read once, the first time it is asked for (Home asks, with its first frame). */
 export async function loadHowLong(): Promise<void> {
   try {
     const kept = await AsyncStorage.getItem(HOW_LONG_KEY);
@@ -38,7 +39,6 @@ export async function loadHowLong(): Promise<void> {
     logger.warn('Could not read how long things take', err);
   }
 }
-if (isDevVariant()) void loadHowLong();
 
 export async function setHowLong(next: HowLong): Promise<void> {
   touched = true;
@@ -55,13 +55,19 @@ export async function setHowLong(next: HowLong): Promise<void> {
 export function setHowLongForTests(next: HowLong | undefined): void {
   forTests = next;
   touched = false;
+  asked = false;
   if (next === undefined) chosen = 'pace';
   changed();
 }
 
 export function howLong(): HowLong {
   if (forTests !== undefined) return forTests;
-  return isDevVariant() ? chosen : 'pace';
+  if (!isDevVariant()) return 'pace';
+  if (!asked) {
+    asked = true;
+    void loadHowLong();
+  }
+  return chosen;
 }
 
 const subscribe = (l: () => void) => {

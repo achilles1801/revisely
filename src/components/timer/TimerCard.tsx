@@ -84,6 +84,7 @@ export function TimerCard({
   onOpenQuran,
   onSaved,
   beforeEnd,
+  usually,
 }: {
   visible: boolean;
   origin: Frame | null;
@@ -96,6 +97,8 @@ export function TimerCard({
   onSaved?: (date: string, seconds: number, ended: SittingEnded) => void;
   /** Runs before End finishes the session (TimerControls): the reader stops its recording (REC-1). */
   beforeEnd?: () => Promise<void>;
+  /** What the stopwatch says before it starts (TimerControls). */
+  usually?: string | null;
 }) {
   const { palette, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -259,6 +262,7 @@ export function TimerCard({
                 onSaved={onSaved ?? ((date, seconds) => alertSessionSaved(date, seconds))}
                 beforeEnd={beforeEnd}
                 onOpenQuran={onOpenQuran}
+                usually={usually}
               />
             </Reanimated.View>
           </Reanimated.View>
