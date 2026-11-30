@@ -2,18 +2,23 @@ import { ayahKey, ayahsBetween, ayahsOnPage, firstAyahOfPage, lastAyahOfPage } f
 import { plainText } from '../passages';
 import {
   chosenAyahs,
+  clearInSet,
   clearPage,
   firstOpenIn,
   leftOffAyah,
+  onePart,
   pageOfSurah,
   pageWord,
   pagesOfAyahs,
   pickName,
   placeName,
   reachAyah,
+  reachInSet,
   startAtAyah,
+  startInSet,
   stopsPartway,
   wholePage,
+  wholePageInSet,
 } from '../memorizedPick';
 
 const none = new Set<number>();
@@ -94,5 +99,57 @@ describe('the Memorized picker’s choice (MEM-8)', () => {
   it('[MEM-8] says when the run stops partway down its last page', () => {
     expect(stopsPartway([on[0], on[1]])).toBe(true);
     expect(stopsPartway(on)).toBe(false);
+  });
+});
+
+describe('an entry being edited (MEM-15): several parts', () => {
+  const next = ayahsOnPage(P + 1);
+  const sorted = (s: ReadonlySet<number>) => [...s].sort((a, b) => a - b);
+
+  it('[MEM-15] a tap on one of its ayahs is where that part stops; the parts after it stay', () => {
+    const entry = new Set([...on.slice(0, 5), ...next.slice(2, 4)]);
+    expect(sorted(reachInSet(entry, on[2], P, none))).toEqual([...on.slice(0, 3), ...next.slice(2, 4)]);
+    // Its last ayah: nothing after it to take off.
+    expect(sorted(reachInSet(entry, on[4], P, none))).toEqual(sorted(entry));
+  });
+
+  it('[MEM-15] a tap past a part fills to it, on the same page and on the next', () => {
+    const entry = new Set(on.slice(0, 2));
+    expect(sorted(reachInSet(entry, on[4], P, none))).toEqual(on.slice(0, 5));
+    expect(sorted(reachInSet(entry, next[1], P + 1, none))).toEqual([...on, ...next.slice(0, 2)]);
+  });
+
+  it('[MEM-15] a tap in another surah, pages on, starts a part at that page’s first ayah to go: nothing between is taken', () => {
+    const entry = new Set([1001, 1002]);
+    expect(sorted(reachInSet(entry, on[2], P, new Set([on[0]])))).toEqual([1001, 1002, on[1], on[2]]);
+  });
+
+  it('[MEM-15] a tap before every part adds one; the rest stay', () => {
+    const entry = new Set(next);
+    expect(sorted(reachInSet(entry, on[1], P, none))).toEqual([on[0], on[1], ...next]);
+  });
+
+  it('[MEM-15] a hold is where a part starts; elsewhere it starts one', () => {
+    const entry = new Set(on.slice(0, 5));
+    expect(sorted(startInSet(entry, on[3], none))).toEqual([on[3], on[4]]);
+    expect(sorted(startInSet(entry, next[0], none))).toEqual([...on.slice(0, 5), next[0]]);
+  });
+
+  it('[MEM-15] what is memorized outside the entry is never taken, and doesn’t break a part', () => {
+    const outside = new Set([on[2]]);
+    const entry = new Set([on[0], on[1], on[3], on[4]]);
+    expect(reachInSet(entry, on[2], P, outside)).toBe(entry);
+    expect(startInSet(entry, on[2], outside)).toBe(entry);
+    expect(sorted(reachInSet(entry, on[1], P, outside))).toEqual([on[0], on[1]]);
+    expect(sorted(startInSet(entry, on[3], outside))).toEqual([on[3], on[4]]);
+    expect(sorted(wholePageInSet(new Set(), P, outside))).toEqual(on.filter((k) => k !== on[2]));
+    expect(onePart(sorted(entry), outside)).toBe(true);
+    expect(onePart(sorted(entry), none)).toBe(false);
+  });
+
+  it('[MEM-15] Whole page and Clear are that page’s alone', () => {
+    const entry = new Set([...on.slice(0, 2), ...next]);
+    expect(sorted(wholePageInSet(entry, P, none))).toEqual([...on, ...next]);
+    expect(sorted(clearInSet(entry, P))).toEqual(next);
   });
 });

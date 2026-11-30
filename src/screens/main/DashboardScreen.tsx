@@ -50,6 +50,7 @@ import { useHomeV3 } from '../../lib/release/homeV3';
 import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
 import { homeRingEnabled } from '../../lib/release/homeRing';
 import { TodayRing } from '../../components/home/feed/TodayRing';
+import { useMemorizingToday } from '../../hooks/useMemorizingToday';
 import { RunningTimerChip } from '../../components/timer/RunningTimerChip';
 import { HeroGlow } from '../../components/v2/HeroGlow';
 import { HomeGround } from '../../components/home/HomeGround';
@@ -134,6 +135,9 @@ export default function DashboardScreen() {
   const homeV3 = useHomeV3();
   // Today as a ring (HOME-10, Revisely Dev): Home v3's today section, Majd's pick of the Home revision boards.
   const homeRing = homeV3 && homeRingEnabled();
+
+  // Memorizing on the ring (HOME-11, Revisely Dev): only with a goal; null, and nothing read, without one.
+  const memorizing = useMemorizingToday(revisionDay);
 
   const homePrefs = useHomePrefs();
   // Room for the tab bar (and the mini player) and for Revo's button.
@@ -718,6 +722,9 @@ export default function DashboardScreen() {
             help={<HelpButton screen="home" size={20} color={palette.secondary} maxFontSizeMultiplier={HEADER_MAX_SCALE} />}
             lines={beginnerHome?.lines ?? home.lines}
             footer={beginnerHome?.footer}
+            memorizing={memorizing}
+            onMemorize={(page) => navigation.navigate('QuranReader', { pageNumber: page })}
+            onTimeline={() => navigation.navigate('ActivitySection', { section: 'memorization' })}
           />
         ) : null}
         {homeRing && beginnerKnown && learnNext != null ? (

@@ -134,6 +134,11 @@ const NOT_THE_QURANS_WORDS: Record<string, string> = {
   'src/components/reciteLive/MarkCard.tsx': 'the mark’s card is being rebuilt without it (RECITE-37)',
   'src/theme/v2.ts': 'the style itself',
 };
+// A file that draws the Qur'an's words with AyahArabic (which uses drawnArabic) may still have the style for a surah's name: that one
+// use is named here, and any other in the file still fails.
+const A_SURAHS_NAME: Record<string, RegExp> = {
+  'src/components/verse/VerseSheet.tsx': /^ *surahArabic: \{ \.\.\.arabicFullV2\(.*$/m,
+};
 it('[WORD-2] every screen that writes the Qur’an’s words draws them through the one helper', () => {
   const root = join(__dirname, '../../..');
   const files: string[] = [];
@@ -147,8 +152,12 @@ it('[WORD-2] every screen that writes the Qur’an’s words draws them through 
   };
   walk(join(root, 'src'));
   const missing = files.flatMap((path) => {
-    const text = readFileSync(path, 'utf8');
     const ref = relative(root, path);
+    const name = A_SURAHS_NAME[ref];
+    const whole = readFileSync(path, 'utf8');
+    const text = name ? whole.replace(name, '') : whole;
+    // The exception goes when what it names does.
+    if (name) expect([ref, text !== whole, /<AyahArabic\b/.test(text)]).toEqual([ref, true, true]);
     return /\barabicFullV2\(/.test(text) && !/\bdrawnArabic\(/.test(text) && !NOT_THE_QURANS_WORDS[ref] ? [ref] : [];
   });
   expect(missing).toEqual([]);

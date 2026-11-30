@@ -3,6 +3,7 @@
 // an item reads them (ACT-7): the ayahs another item holds stay memorized.
 
 import { ayahsOfPages, sortedAyahs } from '../ayahKeys';
+import { entryAfterEdit } from '../memorizedEntry';
 import type { OutboxEntry } from './ops';
 
 export interface MemorizationItem {
@@ -38,6 +39,11 @@ export function memorizationItemsWithWaiting(
       byId.set(op.day, { id: op.day, day: op.day, pages, ...(verses ? { verses } : {}) });
     } else if (op.kind === 'memorization.delete') {
       byId.delete(op.id);
+    } else if (op.kind === 'memorization.edit') {
+      // What it took off isn't held by this entry any more: two entries edited in a row agree with each other.
+      const after = entryAfterEdit(byId.get(op.id) ?? null, op);
+      if (after) byId.set(op.id, { id: op.id, day: op.day, ...after });
+      else byId.delete(op.id);
     }
   }
   return [...byId.values()];

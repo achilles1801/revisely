@@ -377,11 +377,12 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // lib/release/memorizedInSettings is on. These lines replace, in Revisely Dev, the main guide's Home line and its
     // "Home → … of the Quran memorized ›" and "Settings → Revision → “Memorized pages”, tap the pencil first" path.
     title: 'Memorized pages',
-    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'HELP-5'],
+    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'MEM-17', 'HOME-11', 'HELP-5'],
     routes: ['Settings', 'Memorization', 'ActivitySection'],
     text: lines(
-      '- Home shows no memorized line or juz dots. Settings → “Memorized pages” (under “Revision”) opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it. A change shows “Cancel” and e.g. "Save 2 changes".',
-      '- Activity → “Memorization”: where you left off (“Pick up”), a timeline by day with its breaks, “Edit memorized pages”, and when the juz in progress is done at this pace.',
+      '- Home shows no memorized line or juz dots. Settings → “Memorized pages” opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it.',
+      '- Activity → “Memorization”: “Set a memorizing goal” (then ⋯), where you left off (“Pick up”), a timeline with breaks, “Edit memorized pages”, when the juz is done. With a goal, Home’s inner ring fills as they mark.',
+      '- Hold a day’s Memorized header → “Edit”: ayahs, minutes.',
     ),
   },
   {
@@ -433,7 +434,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Mistake detection reached the store app with 1.0.5 (its lines are in GUIDE_SECTIONS). Strict stays Revisely Dev's
     // until it has a release of its own (Majd, Nov 17 2026).
     title: 'Only in Revisely Dev',
-    covers: ['SESS-8', 'LANG-2', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-33', 'SET-5', 'ONBOARD-5'],
+    covers: ['SESS-8', 'LANG-2', 'LANG-3', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-33', 'RECITE-38', 'SET-5', 'ONBOARD-5'],
     routes: ['Settings'],
     text: lines(
       '- Settings → Testing → “Preview onboarding”: the first setup on a blank account, saving nothing.',
@@ -623,6 +624,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'ONBOARD-2': 'server: the server repairs a sign-up stopped half way; nothing to do',
   'LANG-1': 'layout: the layout follows the app’s language, not the phone’s; nothing for Revo to explain',
   'SHEET-1': 'layout: one sheet at a time, so the screen under them always takes taps again; nothing for Revo to explain',
+  'SCHED-9': 'layout: Edit schedule’s days and the sections’ rows rest where they are laid out, whatever becomes of an animation; nothing for Revo to explain',
   'SHEET-3': 'layout: the prayer sheet and Jump to fit every phone and text size; nothing for Revo to explain',
   'SHEET-2': 'layout: a sheet with the keyboard up fits under the status bar, so its Cancel and Add stay on screen; nothing for Revo to explain',
   'SET-6': 'layout: Settings’ rows at every text size, and a switch level with its icon; nothing for Revo to explain',

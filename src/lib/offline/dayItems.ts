@@ -6,6 +6,7 @@ import { readItemFor } from '../readItems';
 import { memorizedMinutesAfter } from '../activityAdd';
 import type { OutboxEntry, OutboxOp } from './ops';
 import { ayahsOfPages, pageOfAyah, sortedAyahs } from '../ayahKeys';
+import { entryAfterEdit } from '../memorizedEntry';
 
 export interface DayItems {
   revisions: {
@@ -41,6 +42,7 @@ export function touchesDay(op: OutboxOp, day: string): boolean {
     case 'revision.delete':
     case 'memorization.mark':
     case 'memorization.delete':
+    case 'memorization.edit':
       return op.day === day;
     case 'memorization.unmark':
       return op.day == null || op.day === day;
@@ -139,6 +141,17 @@ export function overlayDayItems(items: DayItems, entries: readonly OutboxEntry[]
       ];
     } else if (op.kind === 'memorization.delete' && op.day === day) {
       memorized = memorized.filter((m) => m.id !== op.id);
+    } else if (op.kind === 'memorization.edit' && op.day === day) {
+      // In its place: the entry keeps its id, so its notes stay under it (MEM-15).
+      const prev = memorized.find((m) => m.id === op.id);
+      const after = entryAfterEdit(prev ?? null, op);
+      const { verses: _old, ...rest } = prev ?? { id: op.id, day };
+      const now = after && { ...rest, ...after, ...(op.minutes !== undefined ? { minutes: op.minutes } : {}) };
+      memorized = prev
+        ? memorized.flatMap((m) => (m.id !== op.id ? [m] : now ? [now] : []))
+        : now
+          ? [...memorized, now]
+          : memorized;
     } else if (op.kind === 'memorization.unmark') {
       // As the server does it (firestoreService.removeMemorizationPages): from that day's item alone
       // when the change names one (an Undo, ACT-7), else from every item.

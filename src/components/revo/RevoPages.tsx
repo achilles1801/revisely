@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';
@@ -8,6 +8,7 @@ import { historyLine, historySections } from '../../lib/revo/history';
 import type { RevoChat, RevoMemoryItem, RevoSettings } from '../../lib/revo/types';
 import { PillButton } from '../v2/PillButton';
 import { Tap } from '../v2/Tap';
+import { Text } from '../v2/Text';
 import { Toggle } from '../v2/TopBar';
 import { RevoMark } from './RevoMark';
 import { RevoSubHeader } from './RevoParts';

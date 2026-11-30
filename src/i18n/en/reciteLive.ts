@@ -71,6 +71,8 @@ export const reciteLive = {
     amberNote: 'Amber: a wrong haraka or letter, or not clear. Tap a mark to see.',
     /** The same, if amber is ever only "Not clear" (markColours' COLOURS_FOLLOW_TIERS). */
     amberNoteUnclear: 'Amber: not heard clearly, never counted. Tap a mark to see.',
+    /** The answer about Premium didn’t come: this take has no marks (RECITE-38, Revisely Dev). */
+    unmarkedNote: 'No marks: couldn’t check Premium',
     scoreLabel: 'Score {{score}}. Show your mistakes',
     resume: 'Resume',
     pause: 'Pause',

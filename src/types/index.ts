@@ -96,6 +96,8 @@ export interface User {
    * on until it's finished. Read only for an account on the beginner path.
    */
   beginnerHome?: BeginnerHomeField | null;
+  /** Memorizing (MEM-17, lib/memorizing; Revisely Dev): the goal and what goes with it; absent, or with a null goal: no goal. */
+  memorizing?: import('../lib/memorizing/prefs').MemorizingKept;
   // Pages carried into one revision day. They go first that day and replace its
   // first `skip` scheduled pages (the ones the shift moved back). Only applies
   // while `day` is the revision day.

@@ -1,9 +1,13 @@
 name: Dev backend
 
 # Deploys the dev Firebase project (CLAUDE.md "Dev stack": Revisely Dev's backend) from develop: the
-# Firestore rules and indexes, the Storage rules and every Cloud Function, on each push to develop
-# that changes them, and by hand. Majd's standing OK for dev-only deploys (Nov 11 2026). Production
+# Firestore rules and indexes, the Storage rules and every Cloud Function, when develop has a change
+# to them that dev doesn't, and by hand. Majd's standing OK for dev-only deploys (Nov 11 2026). Production
 # (revision-buddy-3a398) is never deployed from here: its deploys stay by hand, on his word.
+#
+# Every push to develop looks (a few seconds), and what goes out is develop's head, not the push's own
+# commit: a push GitHub started no run for is caught up by the next one, whatever it changed, and a run
+# that starts late never takes dev back. .github/scripts/dev-backend.sh says how and does the rest.
 #
 # Keyless: the job's GitHub OIDC token is exchanged through Google Workload Identity Federation for a
 # deploy service account of the dev project. The pool accepts only this repository's develop branch,
@@ -17,30 +21,54 @@ name: Dev backend
 on:
   push:
     branches: [develop]
-    paths:
-      - 'functions/**'
-      - 'firestore.rules'
-      - 'firestore.indexes.json'
-      - 'storage.rules'
-      - 'firebase.json'
-      - '.github/workflows/dev-backend.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
-  id-token: write # Workload Identity Federation
-
-# One deploy at a time; a newer push waits rather than cancelling one halfway.
-concurrency:
-  group: dev-backend
-  cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy to the dev project
+  check:
+    name: Anything to deploy?
     if: ${{ vars.DEV_BACKEND == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.check.outputs.needed }}
+    steps:
+      - name: Only from develop
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/develop" ]; then
+            echo "::error::Deploys come from develop only (this is $GITHUB_REF)."
+            exit 1
+          fi
+
+      # develop's head and its history; no file's contents but the head's.
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          filter: blob:none
+
+      - id: check
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+        run: sh .github/scripts/dev-backend.sh check >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy to the dev project
+    needs: check
+    if: ${{ vars.DEV_BACKEND == 'true' && needs.check.outputs.needed == 'true' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
+    # One deploy at a time; a newer one waits rather than cancelling one halfway.
+    concurrency:
+      group: dev-backend
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation
+    outputs:
+      deployed: ${{ steps.deploy.outputs.deployed }}
     env:
       PROJECT: ${{ vars.DEV_FIREBASE_PROJECT }}
     steps:
@@ -55,7 +83,12 @@ jobs:
             exit 1
           fi
 
+      # develop's head as it is once this run's turn comes, not the push's own commit.
       - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          filter: blob:none
 
       - uses: actions/setup-node@v4
         with:
@@ -68,33 +101,28 @@ jobs:
           workload_identity_provider: ${{ vars.DEV_WIF_PROVIDER }}
           service_account: ${{ vars.DEV_DEPLOY_SA }}
 
-      # The firebase-tools the scenario suite pins (tests/scenarios/package.json).
-      #
-      # Nothing on the dev project is ever deleted from here: the functions in this source are deployed by name, and
-      # without --force (which deleted every function and index the source lacked). Until Nov 16 2026 each deploy
-      # deleted Revisely Console's functions and indexes, which live on a branch (#583) and were deployed by hand, so
-      # the console went down with every develop merge that touched functions. A function or index taken out of the
-      # source now stays on dev until it is deleted by hand (`firebase functions:delete <name> --project revisely-dev`).
-      #
-      # HOLD: functions a branch not yet in develop owns on dev (deployed by hand from it), which develop's older copies
-      # must not overwrite. Empty it in the change that brings them to develop.
       - name: firebase deploy
+        id: deploy
         env:
-          HOLD: ''
-        run: |
-          VERSION=$(node -p "require('./tests/scenarios/package.json').devDependencies['firebase-tools'] || require('./tests/scenarios/package.json').dependencies['firebase-tools']")
-          npm --prefix functions run build
-          FUNCTIONS=$(cd functions && node -e "
-            const hold = new Set((process.env.HOLD || '').split(/\s+/).filter(Boolean));
-            const m = require('./lib/index.js');
-            const names = Object.keys(m).filter((k) => m[k] && m[k].__endpoint && !hold.has(k));
-            process.stdout.write(names.map((k) => 'functions:' + k).join(','));
-          ")
-          if [ -z "$FUNCTIONS" ]; then
-            echo "::error::No functions found in functions/lib."
-            exit 1
-          fi
-          echo "Deploying ${FUNCTIONS//functions:/}; held back: ${HOLD:-none}"
-          npx -y "firebase-tools@$VERSION" deploy --only "firestore,storage,$FUNCTIONS" \
-            --project "$PROJECT" --non-interactive
-          echo "::notice title=Dev backend::Deployed $(git rev-parse --short HEAD) to $PROJECT (held back: ${HOLD:-none})."
+          FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+        run: sh .github/scripts/dev-backend.sh deploy
+
+  # Apart from the deploy, which runs npm: only this job may write to the repository, and it runs git alone.
+  record:
+    name: Keep which commit is on dev
+    needs: deploy
+    if: ${{ needs.deploy.outputs.deployed != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # refs/deploys/dev-backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          filter: blob:none
+
+      - env:
+          COMMIT: ${{ needs.deploy.outputs.deployed }}
+        run: sh .github/scripts/dev-backend.sh record "$COMMIT"

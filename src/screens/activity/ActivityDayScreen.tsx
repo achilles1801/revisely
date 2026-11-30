@@ -23,6 +23,9 @@ import { UndoToast } from '../../components/revision/UndoToast';
 import { HelpButton } from '../../components/help/HelpButton';
 import { HelpToast } from '../../components/help/HelpToast';
 import { useActivityReload } from '../../components/activity/useActivityReload';
+import { EditMemorizedSheet } from '../../components/activity/EditMemorizedSheet';
+import { useMemorizedEntryEdit } from '../../components/activity/useMemorizedEntryEdit';
+import { memorizedEntryEditEnabled } from '../../lib/release/memorizedEntryEdit';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import * as firestoreService from '../../services/firestoreService';
@@ -476,6 +479,11 @@ export default function ActivityDayScreen() {
     await queueChange({ kind: 'memorization.delete', day: item.day, id: item.id });
   };
 
+  const entryEdit = useMemorizedEntryEdit({
+    onUndoOffer: setUndoOffer,
+    onDelete: (item) => void onDeleteMemorized(item).catch((err) => logger.warn('Could not delete a memorization', err)),
+  });
+
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]}>
       {blocks ? (
@@ -565,7 +573,10 @@ export default function ActivityDayScreen() {
                 void deleteLog(log.id);
               }}
               onDeleteMemorized={onDeleteMemorized}
-              onEditMemorized={(focusPages) => navigation.navigate('Memorization', { edit: true, focusPages })}
+              // The entry itself, over the day (MEM-15); the store app's opens the memorized pages at it.
+              onEditMemorized={(item) =>
+                memorizedEntryEditEnabled() ? entryEdit.open(item) : navigation.navigate('Memorization', { edit: true, focusPages: item.pages })
+              }
               // The reader over the day, so back returns here (ACT-20).
               onOpenPage={(pageNumber) => navigation.navigate('QuranReader', { pageNumber })}
               // Opened at a block (ACT-18): scrolled to it once it is laid out.
@@ -674,6 +685,7 @@ export default function ActivityDayScreen() {
           noteCount={shownNotes.length}
         />
       )}
+      {blocks && memorizedEntryEditEnabled() ? <EditMemorizedSheet {...entryEdit.sheet} dayName={`${heading.title} · ${heading.subtitle}`} /> : null}
       {/* A note being edited; and, without the blocks (which have the +), a new one. */}
       <AddNoteSheet
         visible={editingNote != null || writingNote}

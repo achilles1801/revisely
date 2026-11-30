@@ -53,6 +53,7 @@ export const reciteLive: NonNullable<ArStrings['reciteLive']> = {
     removed: 'ليس خطأً',
     amberNote: 'الأصفر: خطأ في الحركة أو الحرف، أو غير واضح. اضغط على أي تظليل لترى التفاصيل.',
     amberNoteUnclear: 'الأصفر: لم يُسمع بوضوح، ولا يُحتسب. اضغط على أي تظليل لترى التفاصيل.',
+    unmarkedNote: 'دون تحديد الأخطاء: تعذّر التحقق من بريميوم',
     scoreLabel: 'النتيجة {{score}}. عرض أخطائك',
     resume: 'استئناف',
     pause: 'إيقاف مؤقت',

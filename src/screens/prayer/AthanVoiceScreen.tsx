@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { TopBar } from '../../components/v2/TopBar';
 import { Tap } from '../../components/v2/Tap';
+import { Text } from '../../components/v2/Text';
 import { PillButton } from '../../components/v2/PillButton';
 import { ActionSheet, type SheetAction } from '../../components/v2/ActionSheet';
 import { GroupedSection } from '../../components/plan/Grouped';

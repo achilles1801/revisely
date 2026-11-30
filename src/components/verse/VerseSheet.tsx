@@ -53,7 +53,7 @@ import { AyahRef } from '../../lib/ayahBounds';
 import { t } from '../../i18n';
 import { openWebPage } from '../../lib/openWebPage';
 import { forwardIcon, backIcon } from '../../i18n/direction';
-import { drawnArabic } from '../../lib/recite/drawn';
+import { AyahArabic } from '../home/feed/AyahArabic';
 
 interface VerseSheetProps {
   /** Verse shown; null hides the sheet. */
@@ -96,6 +96,9 @@ export function sheetMaxHeight(screenHeight: number, topInset: number, expanded:
 
 /** Header and credit text grow with Dynamic Type only this far, so the verse keeps the room. */
 const CHROME_TEXT_SCALE = 1.4;
+/** The ayah's Arabic, and as far as it grows with the text size. */
+const ARABIC = 28;
+const ARABIC_MAX = 2;
 
 const SPRING_BACK = { damping: 22, stiffness: 320, mass: 0.8 };
 
@@ -632,9 +635,7 @@ export function VerseSheet({
                       </Text>
                     </View>
                     {/* The Arabic grows to twice its size; the translation as far as the reader's setting goes. */}
-                    <Text style={styles.arabic} maxFontSizeMultiplier={2}>
-                      {drawnArabic(view.text.arabic)}
-                    </Text>
+                    <AyahArabic text={view.text.arabic} size={ARABIC} max={ARABIC_MAX} space={layoutV2.gutter} style={styles.arabic} testID="verse-arabic" />
                     <Text
                       style={[styles.translation, rtl && styles.rtlText]}
                       accessibilityLanguage={translation.languageCode}
@@ -782,12 +783,11 @@ const makeStylesV2 = (p: PaletteV2) =>
       backgroundColor: p.fill,
       marginBottom: layoutV2.gutter,
     },
-    // Every haraka whole, stacked marks too (arabicFullV2: a 54 pt line cut the first line's top and the last's bottom).
+    // Every haraka whole, stacked marks too, and a first line's pause mark (AyahArabic: a 54 pt line cut the first line's top and
+    // the last's bottom, and until Nov 30 2026 a pause mark on the first line had lost its top half).
     arabic: {
-      ...arabicFullV2(28, 2),
       color: p.text,
       textAlign: 'right',
-      writingDirection: 'rtl',
       marginBottom: layoutV2.gutter,
     },
     // Reading text: grows with Dynamic Type, uncapped.

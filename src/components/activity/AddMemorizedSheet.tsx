@@ -9,8 +9,9 @@
 
 import { formatPercent } from '../../lib/homeToday';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import { Sheet } from '../v2/Sheet';
+import { Text } from '../v2/Text';
 import { RangePickerSheet } from '../memorization/RangePickerSheet';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -334,7 +335,7 @@ export function AddMemorizedSheet({
           </View>
         )}
 
-        <FormLabel text="WHAT" />
+        <FormLabel text={t('activity.add.whatLabel')} />
         <Segmented<What>
           options={
             onThePage
@@ -417,7 +418,7 @@ export function AddMemorizedSheet({
         )}
 
         <Foot>
-        <FormLabel text="MINUTES" />
+        <FormLabel text={t('activity.add.minutesLabel')} />
         <MinutesField value={minutes} onChange={setMinutes} testID="add-memorized-minutes" />
 
         {what === 'ayahs' && shareAfter > shareNow ? (

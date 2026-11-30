@@ -13,6 +13,8 @@ import { ThreadRow } from '../../v2/ThreadRow';
 import { Tap } from '../../v2/Tap';
 import { formatNumber, t } from '../../../i18n';
 import { forwardIcon } from '../../../i18n/direction';
+import { InnerCircle, MemorizingLines, TimelineLink, TodayButtons } from '../../memorizing/HomeMemorizing';
+import type { InnerRing, MemorizingToday } from '../../../lib/memorizing/today';
 import { HEADER_MAX_SCALE } from './TodayPost';
 
 /** The ring's size and stroke (Majd's pick of the Home revision boards, direction C). */
@@ -41,24 +43,26 @@ export function ringState(lines: TodayLines, status: TodayStatus, done: Readonly
 }
 
 /** The ring itself: empty, filling, full in the done colour; dashed on a rest day and with nothing memorized. */
-function Ring({ state }: { state: RingState }) {
+function Ring({ state, inner }: { state: RingState; inner?: InnerRing }) {
   const { palette } = useTheme();
   const r = (RING_SIZE - STROKE) / 2;
   const c = 2 * Math.PI * r;
   const dashed = state.kind === 'rest' || state.kind === 'empty';
   const fraction = state.kind === 'done' ? 1 : state.kind === 'partial' ? Math.min(1, state.done / Math.max(1, state.total)) : 0;
   const mid = RING_SIZE / 2;
-  const figure = { maxFontSizeMultiplier: RING_MAX_SCALE, numberOfLines: 1 };
+  // With the inner ring (HOME-11) what is inside has less room: the count a size down, its words no larger than the usual text.
+  const figure = { maxFontSizeMultiplier: inner ? 1 : RING_MAX_SCALE, numberOfLines: 1 };
+  const small = inner ? styles.labelInside : null;
   let inside: React.ReactNode;
   if (state.kind === 'todo' || state.kind === 'partial') {
     const n = state.kind === 'todo' ? state.total : state.done;
     const label = state.kind === 'todo' ? t('home.today.ringToday', { count: state.total }) : t('home.today.ringOf', { count: state.total });
     inside = (
       <>
-        <Text style={[styles.count, typeV2.numeral, { color: palette.text }]} {...figure} testID="today-ring-count">
+        <Text style={[styles.count, inner && styles.countInside, typeV2.numeral, { color: palette.text }]} {...figure} testID="today-ring-count">
           {formatNumber(n)}
         </Text>
-        <Text style={[typeV2.meta, { color: palette.secondary }]} {...figure} testID="today-ring-label">
+        <Text style={[typeV2.meta, small, { color: palette.secondary }]} {...figure} testID="today-ring-label">
           {label}
         </Text>
       </>
@@ -67,9 +71,9 @@ function Ring({ state }: { state: RingState }) {
     inside = (
       <>
         <View testID="today-ring-check">
-          <Ionicons name="checkmark" size={44} color={palette.doneText} />
+          <Ionicons name="checkmark" size={inner ? 36 : 44} color={palette.doneText} />
         </View>
-        <Text style={[typeV2.meta, { color: palette.secondary }]} {...figure} testID="today-ring-label">
+        <Text style={[typeV2.meta, small, { color: palette.secondary }]} {...figure} testID="today-ring-label">
           {t('lib.today.pages', { count: state.pages })}
         </Text>
       </>
@@ -79,9 +83,9 @@ function Ring({ state }: { state: RingState }) {
     inside = (
       <>
         <View testID={rest ? 'today-ring-rest' : 'today-ring-start'}>
-          <Ionicons name={rest ? 'moon-outline' : 'add'} size={rest ? 32 : 40} color={rest ? palette.secondary : palette.accentText} />
+          <Ionicons name={rest ? 'moon-outline' : 'add'} size={rest || inner ? 32 : 40} color={rest ? palette.secondary : palette.accentText} />
         </View>
-        <Text style={[typeV2.meta, { color: palette.secondary }]} {...figure} testID="today-ring-label">
+        <Text style={[typeV2.meta, small, { color: palette.secondary }]} {...figure} testID="today-ring-label">
           {rest ? t('home.today.ringRest') : t('home.today.ringStart')}
         </Text>
       </>
@@ -122,6 +126,7 @@ function Ring({ state }: { state: RingState }) {
             testID="today-ring-arc"
           />
         ) : null}
+        {inner ? <InnerCircle size={RING_SIZE} state={inner} /> : null}
       </Svg>
       {inside}
     </View>
@@ -155,6 +160,9 @@ export function TodayRing({
   help,
   lines,
   footer,
+  memorizing,
+  onMemorize,
+  onTimeline,
 }: {
   name: string;
   initial: string;
@@ -182,6 +190,10 @@ export function TodayRing({
   lines: TodayLines;
   /** A beginner's quiet line, last under the ring (BEGIN-2, BEGIN-3); none on today's path. */
   footer?: React.ReactNode;
+  /** Memorizing today (HOME-11, Revisely Dev): only with a goal. Without it everything here is as it was. */
+  memorizing?: MemorizingToday | null;
+  onMemorize?: (page: number) => void;
+  onTimeline?: () => void;
 }) {
   const { palette } = useTheme();
   const grace = streakGrace ?? null;
@@ -254,7 +266,7 @@ export function TodayRing({
           {null}
         </ThreadRow>
         <View style={styles.body} testID="today-ring-body">
-          <Ring state={state} />
+          <Ring state={state} inner={memorizing?.ring} />
           {lines.empty ? (
             <View style={styles.lines} testID="today-summary">
               {words}
@@ -272,7 +284,19 @@ export function TodayRing({
               {words}
             </Tap>
           )}
-          {lines.cta ? (
+          {memorizing && onMemorize ? (
+            <>
+              <MemorizingLines memorizing={memorizing} />
+              <TodayButtons
+                memorizing={memorizing}
+                onMemorize={onMemorize}
+                revision={
+                  lines.cta ? <PillButton title={lines.cta} onPress={onPrimary} variant={lines.solid ? 'solid' : 'outline'} style={styles.ctaBeside} testID="today-cta" /> : null
+                }
+              />
+              {onTimeline ? <TimelineLink onPress={onTimeline} /> : null}
+            </>
+          ) : lines.cta ? (
             <PillButton
               title={lines.cta}
               onPress={onPrimary}
@@ -338,6 +362,10 @@ const styles = StyleSheet.create({
   centred: { alignSelf: 'center' },
   // The board's pill: centred, as wide as its words, a little taller than the post's (PillButton lg stretches).
   cta: { marginTop: 18, minHeight: 44, paddingHorizontal: 28 },
+  ctaBeside: { minHeight: 44, paddingHorizontal: 22 },
+  // The widest, "of 604 pages", inside 90 pt: measured by TodayRingMemorizing.test.
+  countInside: { fontSize: 30, lineHeight: 34 },
+  labelInside: { fontSize: 11.5, lineHeight: 15 },
   quiet: { marginTop: 14, alignSelf: 'stretch' },
   add: { fontWeight: '600' },
   separator: { height: StyleSheet.hairlineWidth },

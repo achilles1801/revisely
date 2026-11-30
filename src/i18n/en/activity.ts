@@ -376,6 +376,46 @@ export const activity = {
     show: 'Show {{month}}',
     dayMarked: '{{day}}, memorized',
     dayEmpty: '{{day}}, nothing memorized',
+    /** The memorizing goal (MEM-17). */
+    goal: {
+      set: 'Set a memorizing goal',
+      title: 'Memorizing goal',
+      amount: 'Amount',
+      time: 'Time',
+      eachDay: 'Each day',
+      on: 'On',
+      /** A day's button in the sheet, for VoiceOver: "Friday, a day off". */
+      dayOn: '{{day}}',
+      dayOff: '{{day}}, a day off',
+      menu: 'Memorizing',
+      menuTitle: 'Memorizing',
+      goal: 'Goal',
+      hide: 'Hide from Home',
+      hideDetail: 'The ring goes, this page stays',
+      show: 'Show on Home',
+      remove: 'Remove goal',
+      removed: 'Goal removed',
+      /** Once saved: "Your goal: Half a page a day, not Fridays". */
+      kept: 'Your goal: {{goal}}',
+      couldnt: 'Couldn’t save your goal. Please try again.',
+      offer: 'Memorizing most days?',
+      never: 'A day you miss is never added to the next.',
+      ayahs_one: '{{n}} ayah',
+      ayahs_other: '{{n}} ayahs',
+      halfPage: 'Half a page',
+      halfPageMid: 'half a page',
+      halfShort: '½ page',
+      pages_one: '{{n}} page',
+      pages_other: '{{n}} pages',
+      minutes_one: '{{n}} minute',
+      minutes_other: '{{n}} minutes',
+      min: '{{n}} min',
+      everyDay: '{{amount}} a day',
+      notOne: '{{amount}} a day, not {{day}}s',
+      notTwo: '{{amount}} a day, not {{first}}s or {{second}}s',
+      daysAWeek_one: '{{amount}}, {{n}} day a week',
+      daysAWeek_other: '{{amount}}, {{n}} days a week',
+    },
   },
   /** The Memorized picker (MEM-8): pages by surah and place, never by ayah number. */
   pick: {
@@ -423,7 +463,17 @@ export const activity = {
     allMemorized: 'Already memorized',
     startHere: 'Start here',
   },
+  /** A day's Memorized entry, edited (MEM-15). */
+  entry: {
+    saved: 'Memorized entry saved',
+    nothing: 'Nothing chosen',
+    nothingSub: 'Save deletes this entry',
+    foot: 'What you take off stops being memorized, unless another day has it or it was memorized before.',
+  },
   add: {
+    /** The Memorized sheets' two labels. */
+    whatLabel: 'WHAT',
+    minutesLabel: 'MINUTES',
     /** The day an add sheet adds to, inside a sentence ("read today"). */
     today: 'today',
     yesterday: 'yesterday',
