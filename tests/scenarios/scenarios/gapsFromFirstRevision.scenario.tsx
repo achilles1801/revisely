@@ -119,10 +119,9 @@ it('[ACT-31] [ACT-42] [ACT-43] the days before the first revision aren’t misse
   // Made on 1 November, first revised on the 9th: 20 days to the 28th, two of them a gap (17–18) and none missed alone.
   const phone = await account('2026-11-01', daysBut('2026-11-09', TODAY, [['2026-11-17', '2026-11-18']]));
   const app = await openActivity(phone);
-  // It read "of 28 days" and "1 gap since 1 November".
+  // It read "of 28 days".
   await app.until(() => /18/.test(text(app, 'insights-row-consistency') ?? ''), 'Consistency’s row');
   expect(text(app, 'insights-row-consistency')).toMatch(/18\s*of 20 days/);
-  expect(text(app, 'insights-row-gaps-line')).toBe('1 gap since 9 November · usually every day');
 
   await openRow(app, 'insights-row-gaps');
   for (const to of ['30', '90', 'all']) {

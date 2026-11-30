@@ -80,8 +80,14 @@ describe('the Ramadan theme on Activity', () => {
       const el = app.screen.getByTestId(id, HIDDEN);
       expect(el.props.accessibilityElementsHidden).toBe(true);
     }
-    expect(text(app, 'ramadan-row-line')).toBe('Day 12 of Ramadan');
+    // A row like the sections', its name in the theme's gold, no band and no grey line (ACT-45; Majd, Nov 29 2026).
+    expect(text(app, 'ramadan-row-name')).toBe('Ramadan');
+    expect(shows(app, 'ramadan-row-line')).toBe(false);
     expect(text(app, 'ramadan-row-figure')).toBe('2 of 12 days');
+    const { ramadanV2 } = app.mods.require<typeof import('../../../src/theme/v2')>('src/theme/v2');
+    const flat = (id: string) => Object.assign({}, ...[app.screen.getByTestId(id).props.style].flat(Infinity).filter(Boolean)) as Record<string, unknown>;
+    expect([ramadanV2(false).goldText, ramadanV2(true).goldText]).toContain(flat('ramadan-row-name').color);
+    expect(flat('ramadan-row').backgroundColor).toBeUndefined();
     expect(shows(app, 'ramadan-moons', true)).toBe(true);
     expect(shows(app, 'ramadan-moons-30', true)).toBe(true);
     // The picked day (today) has its Hijri date.
@@ -95,10 +101,10 @@ describe('the Ramadan theme on Activity', () => {
     expect(text(app, 'ramadan-page-revised')).toContain('10 pages');
     await app.close();
 
-    // The last ten nights: the row says so.
+    // The last ten nights: each odd night's star over its moon.
     phone.storage.set('@revisely_ramadan_test:v1', 'day23');
     app = await openActivity(phone);
-    await app.until(() => text(app, 'ramadan-row-line') === 'Day 23 · the last ten nights', 'the last ten nights');
+    await app.until(() => text(app, 'ramadan-row-figure') === '2 of 23 days', 'the last ten nights');
     await app.close();
   });
 
@@ -107,7 +113,7 @@ describe('the Ramadan theme on Activity', () => {
     phone.storage.set('@revisely_ramadan_test:v1', 'before');
     let app = await openActivity(phone);
     await app.until(() => shows(app, 'ramadan-row'), 'the Ramadan row');
-    expect(text(app, 'ramadan-row-line')).toBe('Build your Qur’an habit before it begins');
+    expect(shows(app, 'ramadan-row-line')).toBe(false);
     expect(text(app, 'ramadan-row-figure')).toBe('75 days');
     expect(shows(app, 'ramadan-moons', true)).toBe(false);
     expect(shows(app, 'preview-hijri')).toBe(false);

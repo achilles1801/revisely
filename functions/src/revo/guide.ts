@@ -364,11 +364,11 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
 export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     title: 'Revised elsewhere, a day’s entry and Home',
-    covers: ['ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-38', 'ACT-39', 'ACT-40', 'ACT-41', 'ACT-42', 'ACT-43', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10'],
+    covers: ['ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-38', 'ACT-39', 'ACT-40', 'ACT-41', 'ACT-42', 'ACT-43', 'ACT-45', 'ACT-46', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10'],
     routes: ['Dashboard', 'Activity'],
     text: lines(
-      '- A day’s + → “Revised elsewhere”: a search for a surah or juz, then the 30 juz. Tap a juz to choose it, hold for parts. Extras never change the schedule.',
-      '- Activity is one tab: “This week” (“Month”: the calendar), the day (tap opens it), then “Your revision”: a row per section opening its page (none if empty), “Edit sections” last. A section’s page: figure, ↑/↓ against before; Coverage’s juz slipping out of rotation, “Plan them”; Gaps’ days; Weak spots and Pace by week, the page weak most often, when they’re quickest; Consistency’s “Revising”, “Full cycles”, “Reading”: tap a week or hour. Spot tests: own line, block, search filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
+      '- A day’s + → “Revised elsewhere”: a search for a surah or juz, then the 30 juz. Tap a juz (hold: parts). Extras never change the schedule.',
+      '- Activity is one tab: “This week” (swipe: earlier weeks; “Today”; “Month”: the calendar), the picked day (tap opens it), then “Your revision”: a row per section (none if empty), “Edit sections” last. A section’s page: figure, ↑/↓; Coverage’s juz slipping out of rotation, “Plan them”; Gaps’ days, from the first revision; Weak spots and Pace by week, the page weak most often, when quickest; Consistency’s “Revising”, “Full cycles”, “Reading”: tap a week or hour. Spot tests: own line, block, filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
       '- Home: a ring of today’s pages; “Recent sessions” is in Activity, “Home background” in Appearance.',
     ),
   },
