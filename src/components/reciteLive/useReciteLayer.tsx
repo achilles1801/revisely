@@ -106,6 +106,7 @@ import { checkerWord } from '../../lib/reciteLive/markPlace';
 import { hearPhraseEnabled } from '../../lib/release/hearPhrase';
 import { getRecitation, resolveVoice } from '../../lib/recitation';
 import { useKeepCheckerWarm } from './useKeepCheckerWarm';
+import { PREMIUM_WAIT_MS, premiumFirstEnabled, UNMARKED_NOTE_MS } from '../../lib/release/premiumFirst';
 import { type LiveFailure, markGroup, needsPremium } from '../../lib/reciteLive/contract';
 import { logger } from '../../lib/logger';
 import { useRememberTake } from '../reciteMemory/useRememberTake';
@@ -448,14 +449,14 @@ export function useReciteLayer({
     wasRunning.current = takeRunning;
   }, [takeRunning]);
 
-  const startMode = useCallback(
-    (mode: ReciteMicMode, span: TakeSpan | null = null, reveal: Revealed = NOTHING_SHOWN) => {
+  const begin = useCallback(
+    (mode: ReciteMicMode, span: TakeSpan | null, reveal: Revealed, unsure = false) => {
       if (mode === 'record') {
         void recorder.start();
         return;
       }
-      // Marking mistakes without Premium opens the Premium page.
-      if (mode === 'check' && !owned) {
+      // Marking mistakes without Premium opens the Premium page (with no answer about it, the checker says: it knows).
+      if (mode === 'check' && !owned && !unsure) {
         setIntroOpen(true);
         return;
       }
@@ -469,6 +470,52 @@ export function useReciteLayer({
     },
     [recorder, owned, reciteSettings.noticeSeen, live],
   );
+  // RECITE-38: whether a take marks mistakes hangs on Premium, whose first answer comes a moment after this screen opens on
+  // a phone that has none kept. A tap before it waits for it (the mic shows it is starting), and then starts what the
+  // answer says: until Nov 30 2026 it started a take with no marks, and said nothing.
+  const [waiting, setWaiting] = useState<{ mode: LiveMode; span: TakeSpan | null; reveal: Revealed } | null>(null);
+  const [unmarked, setUnmarked] = useState(false);
+  const startMode = useCallback(
+    (mode: ReciteMicMode, span: TakeSpan | null = null, reveal: Revealed = NOTHING_SHOWN) => {
+      setUnmarked(false);
+      const asksPremium = mode === 'check' || (mode === 'recite' && reciteSettings.markMistakes);
+      if (mode !== 'record' && asksPremium && !premium.known && premiumFirstEnabled()) {
+        setWaiting({ mode, span, reveal });
+        return;
+      }
+      begin(mode, span, reveal);
+    },
+    [begin, premium.known, reciteSettings.markMistakes],
+  );
+  const beginRef = useRef(begin);
+  beginRef.current = begin;
+  const marksRef = useRef(markMistakes);
+  marksRef.current = markMistakes;
+  useEffect(() => {
+    if (!waiting) return undefined;
+    // Left before the answer: nothing starts behind another screen.
+    if (!focused) {
+      setWaiting(null);
+      return undefined;
+    }
+    if (premium.known) {
+      setWaiting(null);
+      beginRef.current(waiting.mode === 'check' || marksRef.current ? 'check' : 'recite', waiting.span, waiting.reveal);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setWaiting(null);
+      // No answer in time: a take all the same, and its bar says it has no marks. A spot test is marked or nothing.
+      if (waiting.mode === 'recite') setUnmarked(true);
+      beginRef.current(waiting.mode, waiting.span, waiting.reveal, true);
+    }, PREMIUM_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [waiting, premium.known, focused]);
+  useEffect(() => {
+    if (!unmarked) return undefined;
+    const timer = setTimeout(() => setUnmarked(false), UNMARKED_NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [unmarked]);
   // A spot test: the page hidden but for its starting verse, and a take from there to the length chosen.
   const startTest = useCallback(
     (juz: number | null) => {
@@ -494,7 +541,7 @@ export function useReciteLayer({
   }, [live]);
   // A test whose take never started (the notice closed, the microphone refused, Premium refused): it ends, so the next
   // take isn't taken for it.
-  const testStalled = test != null && live.state.status === 'idle' && live.mic !== 'starting' && noticeFor == null;
+  const testStalled = test != null && live.state.status === 'idle' && live.mic !== 'starting' && noticeFor == null && waiting == null;
   useEffect(() => {
     if (testStalled && testRef.current) endTest();
     // endTest is stable enough: only when the test stalls.
@@ -1196,7 +1243,13 @@ export function useReciteLayer({
                 }
               : null
           }
-          note={barNote ? { ...barNote, onPress: amberNote.toggle, open: amberNote.open && noteCanOpen } : null}
+          note={
+            barNote
+              ? { ...barNote, onPress: amberNote.toggle, open: amberNote.open && noteCanOpen }
+              : unmarked && barPhase === 'live'
+                ? { text: t('reciteLive.bar.unmarkedNote'), colour: v2.secondary }
+                : null
+          }
           // Not a mistake's Undo, in the words' place: never a note over the page (RECITE-25).
           undo={
             undoFor
@@ -1240,7 +1293,7 @@ export function useReciteLayer({
           />
           <ReciteMic
             mode={micMode}
-            starting={live.mic === 'starting'}
+            starting={live.mic === 'starting' || waiting != null}
             onPress={() => startMode(micMode)}
             onLongPress={() => setModeMenu(true)}
           />

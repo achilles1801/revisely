@@ -1278,6 +1278,13 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
     Opened from a summary, it opens by its word too.
   - Several marks on one word share the line. Elsewhere the card is as before: the words around it, expected and as heard.
 
+- **RECITE-38.** (Revisely Dev) A take never starts without its marks because the phone hadn't yet heard whether the account
+  has Premium. A tap on the mic before that first answer waits for it, 3 seconds at most, the mic showing that it is starting,
+  and then starts what the answer says: marked with Premium and Mark mistakes on (RECITE-32), Recite without. With no answer
+  in time it starts as Recite, and the take's bar says it has no marks and why. A spot test waits too, and with no answer asks
+  the checker, which knows. Leaving the screen first starts nothing. The answer kept on the phone from before counts: only an
+  account's first time on a phone waits at all. (Until Nov 30 2026 a tap before it started a take with no marks and said
+  nothing, as the store app still does.)
 - **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
   score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the words have its
   place (RECITE-35); with the page shown again the time is back. The amber line (RECITE-31) has that
