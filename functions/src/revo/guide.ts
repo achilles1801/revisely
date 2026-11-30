@@ -368,7 +368,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     routes: ['Dashboard', 'Activity'],
     text: lines(
       '- A day’s + → “Revised elsewhere”: a search for a surah or juz, then the 30 juz. Tap a juz (hold: parts). Extras never change the schedule.',
-      '- Activity is one tab: “This week” (swipe: earlier weeks; “Today” returns; “Month”: the calendar), the picked day (tap opens it), then “Your revision”: a row per section opening its page (none if empty), “Edit sections” last. A section’s page: figure, ↑/↓; Coverage’s juz slipping out of rotation, “Plan them”; Gaps’ days, from the first revision; Weak spots and Pace by week, the page weak most often, when they’re quickest; Consistency’s “Revising”, “Full cycles”, “Reading”: tap a week or hour. Spot tests: own line, block, filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
+      '- Activity is one tab: “This week” (swipe: earlier weeks; “Today”; “Month”: the calendar), the picked day (tap opens it), then “Your revision”: a row per section (none if empty), “Edit sections” last. A section’s page: figure, ↑/↓; Coverage’s juz slipping out of rotation, “Plan them”; Gaps’ days, from the first revision; Weak spots and Pace by week, the page weak most often, when quickest; Consistency’s “Revising”, “Full cycles”, “Reading”: tap a week or hour. Spot tests: own line, block, filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
       '- Home: a ring of today’s pages; “Recent sessions” is in Activity, “Home background” in Appearance.',
     ),
   },
