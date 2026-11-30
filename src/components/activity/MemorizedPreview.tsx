@@ -65,6 +65,7 @@ export function MemorizedPreview({
   memorized,
   name,
   byPages = false,
+  empty,
   onOpen,
   onChange,
 }: {
@@ -74,6 +75,8 @@ export function MemorizedPreview({
   name: string;
   /** A surah or juz: how much is said in pages. */
   byPages?: boolean;
+  /** What is said with nothing chosen (an entry being edited, MEM-15). */
+  empty?: string;
   /** A tap on a page: the picker, on that page. */
   onOpen: (page: number) => void;
   onChange: () => void;
@@ -86,7 +89,7 @@ export function MemorizedPreview({
   const words = useQuranWordsWhen(partway);
   const stopped = partway ? firstWordsOf(words, ayahs[ayahs.length - 1]) : null;
   const near = ayahs[0];
-  const sub = ayahs.length === 0 ? t('activity.pick.allMemorized') : byPages || wholePages ? t('activity.pick.pagesCount', { count: pages.length }) : partway ? t('activity.pick.upTo', { count: ayahs.length }) : t('activity.pick.ayahsCount', { count: ayahs.length });
+  const sub = ayahs.length === 0 ? (empty ?? t('activity.pick.allMemorized')) : byPages || wholePages ? t('activity.pick.pagesCount', { count: pages.length }) : partway ? t('activity.pick.upTo', { count: ayahs.length }) : t('activity.pick.ayahsCount', { count: ayahs.length });
 
   return (
     <View testID="add-memorized-preview">

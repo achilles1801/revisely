@@ -529,6 +529,12 @@ export const activity: NonNullable<ArStrings['activity']> = {
     allMemorized: 'محفوظ من قبل',
     startHere: 'ابدأ من هنا',
   },
+  entry: {
+    saved: 'عُدّل سجل الحفظ',
+    nothing: 'لم يُختر شيء',
+    nothingSub: 'زر «حفظ» يحذف هذا السجل',
+    foot: 'ما تزيله لا يبقى محفوظًا، إلا ما كان في يوم آخر أو حُفظ من قبل.',
+  },
   add: {
     today: 'اليوم',
     yesterday: 'أمس',

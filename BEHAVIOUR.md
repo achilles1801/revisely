@@ -1551,7 +1551,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Timed reads have no hold or swipe of their own. A block
   header (Revised, Memorized, Read) holds a menu: Edit for a timed read, Delete for each item (confirmed first).
   A Memorized entry's menu is exactly Edit and Delete (each named when the day has several entries); Edit opens
-  the memorized pages ready to edit, at that entry: its surah open and scrolled to, its pages ringed. A
+  the memorized pages ready to edit, at that entry: its surah open and scrolled to, its pages ringed (in Revisely
+  Dev, the entry itself: MEM-15). A
   recording has no swipe either: a hold opens its menu (Listen back, Delete). (Majd, Nov 8 2026.)
   VoiceOver offers the same actions as custom actions on the header (a recording's Delete, on its play button).
   The menu is the iOS-style long-press menu: a preview of the held item (its label and text) with its actions
@@ -2467,8 +2468,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     "Mark memorized pages" (HOME-9).
   - Settings' first level has Memorized pages right under Revision, with how many pages are memorized ("104 pages"). The
     Revision page no longer lists it.
-  - It opens Memorized pages, the same screen from everywhere that opens the memorized pages (Settings, Activity, a day's
-    Memorized entry, Revo, "Mark memorized pages"), ready to edit: no ✎ first. At the top, how many pages are memorized,
+  - It opens Memorized pages, the same screen from everywhere that opens the memorized pages (Settings, Activity, Revo,
+    "Mark memorized pages"), ready to edit: no ✎ first. At the top, how many pages are memorized,
     the share of the Quran ("17.2% of the Quran"), the juz dots, and how many juz and surahs. Then Show by Surahs, Juz or
     Hizb, and a row for each: its circle marks the whole surah, juz or hizb (or unmarks it), its value says All or how
     much ("12 of 20"), and the row opens it.
@@ -2477,8 +2478,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     surah and its pages. Back returns to the list, changes kept.
   - Changes are drafts. A bar with Cancel and "Save N changes" shows only once something changed. Save asks "When did you
     memorize these?" when pages were newly marked, as before (Today logs them in Activity), and a custom plan then offers
-    Review schedule. Leaving with changes not saved asks Save or Discard.
-  - From a day's Memorized entry it opens that entry's surah, its pages ringed (ACT-6).
+    Review schedule. Leaving with changes not saved asks Save or Discard. Saved, it stays on the page and says so.
+  - A day's Memorized entry isn't edited here but in its own sheet (MEM-15).
 
 - **MEM-10.** (Revisely Dev) Activity's Memorization section opens the memorized pages, and its chart goes by month or by
   day (Majd, Nov 27 2026: "i kinda like the new ui/chart for the memorized stuff its way cleaner ... not necessarily
@@ -2535,6 +2536,28 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     rewritten until the person changes something.
   - Before this, a surah ticked marked its pages whole, so An-Nas brought Al-Falaq and Al-Ikhlas with it. The switch is
     `src/lib/release/surahPicksByAyah.ts`.
+- **MEM-15.** (Revisely Dev) A day's Memorized entry is edited itself (Majd, Nov 30 2026: "editing a memorized card a)
+  doesn't do anything after i click save change (it should take me back to the journal) and b) doesn't actually update the
+  memorized entry in my journal at all"). Edit (ACT-6) opens a sheet over the day: the entry's real pages with what it holds
+  chosen, Change, and its minutes.
+  - Save changes that entry, goes back to the day, and the day shows it at once, offline too (ACT-13). The entry keeps its
+    day, its notes and its place. The other entries, that day's and any other's, don't change. Undo (the day's toast) puts
+    the entry, its minutes, the pages and a custom plan back as they were.
+  - An ayah added becomes memorized, dated the entry's day. What is memorized outside the entry is faded and can't be taken
+    (MEM-8).
+  - An ayah taken off leaves the entry. It stops being memorized as Delete has it (ACT-7): not when another entry holds it
+    (the same day's too), and not when its page was memorized before any entry that holds it. A custom plan drops pages left
+    with nothing memorized. So taking everything off and Delete leave the same pages: Save with nothing chosen asks what
+    Delete asks, and is Delete.
+  - The minutes are the entry's own: a number takes the old one's place, and none clears it.
+  - The picker is MEM-8's, for an entry that can hold several parts (a day's adds are one entry). A tap on one of its ayahs
+    is where that part stops, a hold is where it starts. A tap on another ayah fills to it from the part before, when that is
+    in the same surah or ends on that page or the one before, else from the page's first ayah to go. Other parts stay.
+    Whole page and Clear are that page's.
+  - An edit says what joins and what leaves, so what another phone added to the entry meanwhile stays, and the same edit
+    again changes nothing.
+  - Until then Edit opened Memorized pages at the entry: Save stayed there, a page added went to today's entry or to none
+    ("Before"), and the entry itself took only what was unmarked.
 
 ## Help
 
