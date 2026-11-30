@@ -9,6 +9,7 @@ import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester } from '../harness/admin';
 import { ActivityDayView, flatText, Home } from '../harness/screens';
 import { Phone, type Booted, type OpenApp, revoMomentSeen } from '../harness/phone';
+import { setServerDoc } from '../harness/serverDocs';
 
 /** Home, with the real Settings, session, Activity and day behind it (Home's stack holds them). */
 function homeAndSettings(mods: Booted): ReactElement {
@@ -316,4 +317,37 @@ it('[HELP-5] with Memorized pages off Home, its help says they are in Settings a
     }
     await app.close();
   }
+});
+
+it('[HELP-5] where there is memorizing, Home’s help points to Activity too and leads to how it works: without a goal how one is set, with one what Home shows', async () => {
+  const phone = await account(false);
+  const memorizing = (over: { hidden?: boolean }) => ({ goal: { kind: 'pages', n: 1 }, rest: [], hidden: false, pausedOn: null, past: [], ...over });
+  let uid: string | null = null;
+  const at = async (kept: ReturnType<typeof memorizing> | null, on = true) => {
+    if (uid) await setServerDoc(`users/${uid}`, { memorizing: kept });
+    const app = await phone.open((mods) => {
+      mods.require<any>('src/lib/release/memorizedInSettings').setMemorizedInSettingsForTests(true);
+      mods.require<any>('src/lib/release/memorizing').setMemorizingForTests(on);
+      return homeAndSettings(mods);
+    });
+    uid = app.uid;
+    await new Home(app).ready();
+    await app.until(() => (app.app.user?.memorizing ?? null) === null === (kept === null), 'what is kept');
+    await press(app, 'help-button-home');
+    await app.until(() => app.screen.queryByTestId('help-sheet-home') != null, 'Home’s help');
+    const home = topicIds(app);
+    const linked = app.screen.queryByTestId('help-link-memorizing') != null;
+    let how: string[] = [];
+    if (linked) {
+      await press(app, 'help-link-memorizing');
+      await app.until(() => app.screen.queryByTestId('help-sheet-memorizing') != null, 'How memorizing works');
+      how = topicIds(app);
+    }
+    await app.close();
+    return { last: home[home.length - 1], n: home.length, how };
+  };
+  expect(await at(null, false)).toEqual({ last: 'home.memorizedInSettings', n: 4, how: [] });
+  expect(await at(null)).toEqual({ last: 'home.memorizedInActivity', n: 4, how: ['memorizing.goal', 'memorizing.timeline'] });
+  expect(await at(memorizing({}))).toEqual({ last: 'home.memorizedInActivity', n: 4, how: ['memorizing.home', 'memorizing.marking', 'memorizing.timeline', 'memorizing.streak'] });
+  expect(await at(memorizing({ hidden: true }))).toEqual({ last: 'home.memorizedInActivity', n: 4, how: ['memorizing.marking', 'memorizing.timeline', 'memorizing.streak'] });
 });

@@ -35,6 +35,7 @@ export type HelpScreen =
   | 'insights'
   | 'insightsMore'
   | 'day'
+  | 'memorizing'
   | 'recite'
   | 'reciteTake'
   | 'reciteMemory'
@@ -44,7 +45,8 @@ export type HelpScreen =
  * When a topic shows: only with Smart Tracking on, only with it off, only with Recite (the one mic, in the reader and
  * sessions, on a phone and print that have it) or only without it, only where Insights has Gaps and Last revised
  * (`devApp`: gapsInsightsEnabled, everyone's from 1.0.5), or only where Activity's sections can be arranged; only where
- * Home has the memorized line, or only where it is in Settings instead (MEM-9).
+ * Home has the memorized line, or only where it is in Settings instead (MEM-9); only where there is memorizing (MEM-17),
+ * without a goal, with one, or with one that Home shows.
  */
 export type HelpWhen =
   | 'smartTracking'
@@ -58,13 +60,19 @@ export type HelpWhen =
   | 'beginner'
   | 'notBeginner'
   | 'memorizedOnHome'
-  | 'memorizedInSettings';
+  | 'memorizedInSettings'
+  | 'memorizing'
+  | 'memorizingNoGoal'
+  | 'memorizingGoal'
+  | 'memorizingOnHome';
 
 /** What decides which topics an account sees (HELP-3). */
 export interface HelpOpts {
   smartTracking: boolean;
   /** Memorized pages are off Home and in Settings (MEM-9, Revisely Dev): Home's help says so (HELP-5). */
   memorizedInSettings?: boolean;
+  /** Memorizing (MEM-17, Revisely Dev): no goal, a goal, or one hidden from Home. Absent: not for this account. */
+  memorizing?: 'none' | 'goal' | 'hidden';
   liveRecite?: boolean;
   devApp?: boolean;
   sections?: boolean;
@@ -187,6 +195,71 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         text: "What you've memorized is in Settings, under {{Memorized pages}}, by surah, juz or hizb. Change it there.",
         covers: ['MEM-9', 'HELP-5'],
         when: 'memorizedInSettings',
+      },
+      {
+        // Revisely Dev (MEM-17): with memorizing, it is in Activity too.
+        id: 'home.memorizedInActivity',
+        icon: 'leaf-outline',
+        title: 'Memorized',
+        text: "What you've memorized is in Settings, under {{Memorized pages}}, and in Activity, under {{Memorization}}. Change it in either.",
+        covers: ['MEM-9', 'MEM-14', 'HELP-5'],
+        when: 'memorizing',
+      },
+    ],
+    more: ['memorizing'],
+  },
+  // Revisely Dev (MEM-17), from Home's: what a goal is for, or what is there with one.
+  memorizing: {
+    title: 'How memorizing works',
+    linked: true,
+    topics: [
+      {
+        id: 'memorizing.goal',
+        icon: 'flag-outline',
+        title: 'A goal',
+        text:
+          '{{Set a memorizing goal}}, on Home until you close it or in Activity, under {{Memorization}}: an amount or a ' +
+          'time each day. Once set, Home has a ring for it.',
+        covers: ['MEM-17', 'HOME-12'],
+        when: 'memorizingNoGoal',
+      },
+      {
+        id: 'memorizing.home',
+        icon: 'radio-button-on-outline',
+        title: 'On Home',
+        text:
+          'The inner ring fills with what you mark today; worked on and nothing marked, it is a thin line. ' +
+          '{{Memorize}} opens your page, {{Timeline}} your days.',
+        covers: ['HOME-11'],
+        when: 'memorizingOnHome',
+      },
+      {
+        id: 'memorizing.marking',
+        icon: 'checkmark-circle-outline',
+        title: 'Marking',
+        text: 'On the page you memorize from, {{Mark}} asks how far you got, and that is memorized today. {{Nothing yet}} keeps the day as worked on.',
+        covers: ['MEM-16', 'MEM-19'],
+        when: 'memorizingGoal',
+      },
+      {
+        id: 'memorizing.timeline',
+        icon: 'git-commit-outline',
+        title: 'Timeline',
+        text:
+          'In Activity, under {{Memorization}}: where you left off, then the days you memorized, the days you only ' +
+          'worked on, in dots, and the breaks between.',
+        covers: ['MEM-14'],
+        when: 'memorizing',
+      },
+      {
+        id: 'memorizing.streak',
+        icon: 'flame-outline',
+        title: 'Days in a row',
+        text:
+          'A marked day adds one. A day worked on, a day off or a break ({{Take a break}}, under [[more]] there) keeps ' +
+          'them. One empty day waits; two end it.',
+        covers: ['MEM-18'],
+        when: 'memorizingGoal',
       },
     ],
   },
@@ -696,8 +769,12 @@ export function topicsFor(screen: HelpScreen, opts: HelpOpts): HelpTopic[] {
     if (t.when === 'sections') return opts.sections === true;
     if (t.when === 'oneTab') return opts.oneTab === true;
     if (t.when === 'twoTabs') return opts.oneTab !== true;
-    if (t.when === 'memorizedInSettings') return opts.memorizedInSettings === true;
-    if (t.when === 'memorizedOnHome') return opts.memorizedInSettings !== true;
+    if (t.when === 'memorizing') return opts.memorizing != null;
+    if (t.when === 'memorizingNoGoal') return opts.memorizing === 'none';
+    if (t.when === 'memorizingGoal') return opts.memorizing === 'goal' || opts.memorizing === 'hidden';
+    if (t.when === 'memorizingOnHome') return opts.memorizing === 'goal';
+    if (t.when === 'memorizedInSettings') return opts.memorizedInSettings === true && opts.memorizing == null;
+    if (t.when === 'memorizedOnHome') return opts.memorizedInSettings !== true && opts.memorizing == null;
     if (t.when === 'beginner') return opts.beginner === true;
     if (t.when === 'notBeginner') return opts.beginner !== true;
     return true;

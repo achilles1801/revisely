@@ -2744,7 +2744,10 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   off manually".)
 - **HELP-5.** (Revisely Dev) Home's help describes the Home it is on: where Memorized pages are off Home (MEM-9), its
   Memorized topic says they're in Settings, and nothing tells of the memorized line or its dots. (Majd, Nov 29 2026, the
-  redesign audit's small fixes: build. #1066 took the line off Home; its help still said "Tap the line".)
+  redesign audit's small fixes: build. #1066 took the line off Home; its help still said "Tap the line".) Where there is memorizing
+  (MEM-17), the topic points to Activity's Memorization too, and a row under the topics opens "How memorizing works": without a goal,
+  how one is set and the timeline; with one, Home's inner ring, Memorize and Timeline, marking, the timeline, and the days in a row
+  (nothing of the ring while it is hidden from Home).
 
 ## What's new
 

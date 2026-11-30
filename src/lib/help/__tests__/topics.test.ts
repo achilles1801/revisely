@@ -98,7 +98,11 @@ describe('the help stays short and plain', () => {
       for (const devApp of [true, false])
         for (const sections of [true, false])
           for (const oneTab of [true, false])
-            for (const beginner of [true, false]) accounts.push({ smartTracking, liveRecite, devApp, sections, oneTab, beginner });
+            for (const beginner of [true, false])
+              // Memorizing (Revisely Dev) is never a beginner's, and comes with Memorized pages off Home.
+              for (const memorizing of beginner ? [undefined] : [undefined, 'none' as const, 'goal' as const, 'hidden' as const])
+                for (const memorizedInSettings of memorizing ? [true] : [true, false])
+                  accounts.push({ smartTracking, liveRecite, devApp, sections, oneTab, beginner, memorizing, memorizedInSettings });
 
   it(`shows at most ${MAX_TOPICS} topics a sheet, for every kind of account; a screen's own sheet is never empty`, () => {
     for (const s of screens) {
@@ -137,6 +141,24 @@ describe('the help stays short and plain', () => {
     // A day's Recited block: from the day's help.
     expect(linksFor('day', { smartTracking: true, liveRecite: true })).toEqual(['reciteMemory']);
     expect(linksFor('day', { smartTracking: true, liveRecite: false })).toEqual([]);
+  });
+
+  it('[HELP-5] memorizing is told of only where it is, by whether there is a goal and Home shows it', () => {
+    const of = (memorizing?: HelpOpts['memorizing']) => ({ smartTracking: true, memorizedInSettings: true, memorizing });
+    const ids = (screen: HelpScreen, memorizing?: HelpOpts['memorizing']) => topicsFor(screen, of(memorizing)).map((t) => t.id.slice(t.id.indexOf('.') + 1));
+    expect(ids('home')).toEqual(['today', 'missed', 'streak', 'memorizedInSettings']);
+    expect(linksFor('home', of())).toEqual([]);
+    for (const memorizing of ['none', 'goal', 'hidden'] as const) {
+      expect(ids('home', memorizing)).toEqual(['today', 'missed', 'streak', 'memorizedInActivity']);
+      expect(linksFor('home', of(memorizing))).toEqual(['memorizing']);
+    }
+    expect(ids('memorizing')).toEqual([]);
+    expect(ids('memorizing', 'none')).toEqual(['goal', 'timeline']);
+    expect(ids('memorizing', 'goal')).toEqual(['home', 'marking', 'timeline', 'streak']);
+    expect(ids('memorizing', 'hidden')).toEqual(['marking', 'timeline', 'streak']);
+    // What Revo's Dev guide names too (functions/src/revo/guide).
+    const text = HELP.memorizing.topics.map((t) => t.text).join(' ');
+    for (const said of ['{{Set a memorizing goal}}', '{{Memorization}}', 'inner ring', '{{Memorize}}', '{{Timeline}}', '{{Mark}}', 'thin line', 'worked on', '{{Take a break}}']) expect(text).toContain(said);
   });
 
   it('Insights’ second sheet tells of Gaps, Last revised, Recitation and sections only where they are', () => {
