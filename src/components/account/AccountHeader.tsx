@@ -14,6 +14,7 @@ import { layoutV2, typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import { BadgeMark } from './BadgeMark';
 import { ProfilePicture } from './ProfilePicture';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 const CHROME_MAX = 1.4;
 
@@ -159,7 +160,7 @@ function Figure({ value, label, testID }: { value: string; label: string; testID
   const { palette } = useTheme();
   return (
     <View style={styles.figure} accessible accessibilityLabel={`${value} ${label}`} testID={testID}>
-      <Text style={[styles.figureValue, { color: palette.text }]} maxFontSizeMultiplier={CHROME_MAX} numberOfLines={1} adjustsFontSizeToFit>
+      <Text {...shrinkToFit([styles.figureValue, { color: palette.text }])} maxFontSizeMultiplier={CHROME_MAX} numberOfLines={1}>
         {value}
       </Text>
       <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} numberOfLines={1}>

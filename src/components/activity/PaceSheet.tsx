@@ -17,6 +17,7 @@ import { Sheet } from '../v2/Sheet';
 import { Tap } from '../v2/Tap';
 import { t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 const CHART_HEIGHT = 120;
 const dayNumber = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
@@ -84,7 +85,7 @@ export function PaceSheet({
       testID="pace-sheet"
     >
       <View style={[styles.figure, stacked && styles.figureWrap]} testID="pace-sheet-figure">
-        <ChromeText style={[styles.big, { color: palette.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+        <ChromeText {...shrinkToFit([styles.big, { color: palette.text }])} numberOfLines={1} minimumFontScale={0.6}>
           {formatPace(perPage)}
         </ChromeText>
         <ChromeText style={[typeV2.body, styles.flex, { color: palette.secondary }]}>{t('activity.pace.minAPageSpan', { span: inWords })}</ChromeText>

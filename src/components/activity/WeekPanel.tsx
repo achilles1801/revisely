@@ -29,6 +29,7 @@ import { dayFacts, type DayExtra } from './dayFacts';
 import { WorkedOutline } from './BlockMark';
 import { useWeekSwipe, weeksDrawn } from './useWeekSwipe';
 import type { CalendarData, RecitedDay } from './CalendarMonth';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 /** The panel's margin, the space between its days, and a day's disc. */
 export const PANEL_MARGIN = 12;
@@ -261,9 +262,8 @@ function Disc({ ring, isToday, worked, number }: { ring: number | null; isToday:
       {done ? <View style={[StyleSheet.absoluteFill, styles.full, { backgroundColor: palette.done }]} /> : null}
       {worked && ring == null ? <WorkedOutline /> : null}
       <ChromeText
-        style={[styles.number, { color: done ? palette.onDone : isToday ? palette.accentText : ring != null ? palette.doneText : palette.secondary, fontWeight: ring != null ? '600' : '400' }]}
+        {...shrinkToFit([styles.number, { color: done ? palette.onDone : isToday ? palette.accentText : ring != null ? palette.doneText : palette.secondary, fontWeight: ring != null ? '600' : '400' }])}
         numberOfLines={1}
-        adjustsFontSizeToFit
         minimumFontScale={0.6}
       >
         {formatNumber(number)}
@@ -380,9 +380,8 @@ function DayCard({
               <View style={styles.grow}>
                 {/* One line: it shrinks before it would be cut (an SE at its largest text). */}
                 <Text
-                  style={[styles.figure, START_TEXT, { color: palette.text }]}
+                  {...shrinkToFit([styles.figure, START_TEXT, { color: palette.text }])}
                   numberOfLines={1}
-                  adjustsFontSizeToFit
                   minimumFontScale={0.6}
                   maxFontSizeMultiplier={CHROME_MAX_SCALE}
                   testID="preview-ring-figure"

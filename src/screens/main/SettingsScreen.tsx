@@ -147,6 +147,7 @@ import { remindersWhileAwayEnabled } from '../../lib/release/remindersWhileAway'
 import { forwardIcon } from '../../i18n/direction';
 import { useBeginnerHome } from '../../hooks/useBeginnerHome';
 import { beginnerHomeField, beginnerHomeOn } from '../../lib/paths';
+import { shrinkToFit } from '../../components/v2/shrinkToFit';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'Settings'>;
 
@@ -734,7 +735,7 @@ export default function SettingsScreen() {
       <View style={{ flex: 1, minWidth: 0, marginLeft: layoutV2.markGap }}>
         {/* Long names wrap to a second line before shrinking or cutting. */}
         {localUser.name?.trim() ? (
-          <Text style={[typeV2.name, { color: theme.textPrimary }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={SETTINGS_NAME_SCALE}>
+          <Text {...shrinkToFit([typeV2.name, { color: theme.textPrimary }])} numberOfLines={2} minimumFontScale={0.8} maxFontSizeMultiplier={SETTINGS_NAME_SCALE}>
             {localUser.name.trim()}
           </Text>
         ) : null}

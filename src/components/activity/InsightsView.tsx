@@ -106,6 +106,7 @@ import {
 } from '../../lib/insightsRange';
 import { t, weekdayLetters, formatNumeral, formatPercentage, formatNumber, formatDate, formatDay } from '../../i18n';
 import { chevron, forwardIcon } from '../../i18n/direction';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 /** Consistency's weeks grid: the gap between cells, and the largest a cell gets (3 months on a wide phone). */
 const GRID_GAP = 3;
@@ -549,7 +550,7 @@ function Figure({
   const stacked = useWindowDimensions().fontScale >= STACK_AT_SCALE;
   const inner = (
     <>
-      <ChromeText style={[styles.big, { color: palette.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+      <ChromeText {...shrinkToFit([styles.big, { color: palette.text }])} numberOfLines={1} minimumFontScale={0.6}>
         {formatNumeral(value)}
       </ChromeText>
       <ChromeText style={[typeV2.body, styles.flex, { color: palette.secondary }]}>
@@ -653,7 +654,7 @@ function Coverage({
   }, [uncoveredUsed, data.memorizations, data.memorized, data.today, lastAll, days]);
   const untouched = untouchedJuz(tiles);
   const tileText = (text: string | number) => (color: string, dim: boolean) => (
-    <ChromeText style={[styles.tileText, { color, opacity: dim ? 0.7 : 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+    <ChromeText {...shrinkToFit([styles.tileText, { color, opacity: dim ? 0.7 : 1 }])} numberOfLines={1} minimumFontScale={0.6}>
       {typeof text === 'number' ? formatNumber(text) : text}
     </ChromeText>
   );
@@ -1894,9 +1895,8 @@ function MemorizationClassic({ data, onOpenDay, row, last }: { data: InsightsDat
         {months.map((m, i) => (
           <ChromeText
             key={m.month}
-            style={[typeV2.meta, styles.monthLabel, { color: m.month === picked ? palette.text : palette.secondary, fontWeight: m.month === picked ? '600' : '400' }]}
+            {...shrinkToFit([typeV2.meta, styles.monthLabel, { color: m.month === picked ? palette.text : palette.secondary, fontWeight: m.month === picked ? '600' : '400' }])}
             numberOfLines={1}
-            adjustsFontSizeToFit
             minimumFontScale={0.6}
           >
             {monthLabel(m.month, i === 0 || i === months.length - 1 || m.month === picked)}

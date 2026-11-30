@@ -6,6 +6,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';
 import { radiusV2, typeV2 } from '../../theme/v2';
 import { formatNumber, t } from '../../i18n';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 /** A press held this long starts repeating, one step per REPEAT_MS. */
 const HOLD_MS = 380;
@@ -107,9 +108,8 @@ export function AmountStepper({
         }}
       >
         <Text
-          style={[styles.number, typeV2.numeral, { color: palette.text }]}
+          {...shrinkToFit([styles.number, typeV2.numeral, { color: palette.text }])}
           numberOfLines={1}
-          adjustsFontSizeToFit
           maxFontSizeMultiplier={1.2}
           testID="amount-value"
         >

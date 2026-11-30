@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
 import { aheadLine, NBSP, todayLines, type TodayLines, type TodayStatus, type PartialPages } from '../../../lib/todayLines';
@@ -15,6 +15,7 @@ import { ProgressBar } from '../../ProgressBar';
 import { Tap } from '../../v2/Tap';
 import { t } from '../../../i18n';
 import { forwardIcon } from '../../../i18n/direction';
+import { shrinkToFit } from '../../v2/shrinkToFit';
 
 export type { TodayStatus } from '../../../lib/todayLines';
 // How much is memorized, worked out with the rest of Home's today (lib/homeToday).
@@ -140,7 +141,7 @@ export function TodayPost({
 
   // Two lines, each at most two lines tall: where today starts (ink), then how
   // much it is (grey), or how far it has got (a thin bar and "6 of 20").
-  const fit = { numberOfLines: 2, adjustsFontSizeToFit: true, minimumFontScale: 0.7, maxFontSizeMultiplier: LINES_MAX_SCALE };
+  const fit = (style: StyleProp<TextStyle>) => ({ ...shrinkToFit(style), numberOfLines: 2, minimumFontScale: 0.7, maxFontSizeMultiplier: LINES_MAX_SCALE });
   const detail = lines.detail;
   const summary = (
     <>
@@ -148,7 +149,7 @@ export function TodayPost({
         {lines.title.dot ? (
           <View style={[styles.dot, { backgroundColor: palette.done }]} accessibilityElementsHidden testID="today-done-dot" />
         ) : null}
-        <Text style={[typeV2.name, styles.shrink, { color: palette.text }]} {...fit} testID="today-title">
+        <Text {...fit([typeV2.name, styles.shrink, { color: palette.text }])} testID="today-title">
           {lines.title.text}
           {lines.title.chevron ? (
             // "Change", held to the line's last word so it never starts a line alone (HOME-3).
@@ -177,7 +178,7 @@ export function TodayPost({
           </Text>
         </View>
       ) : (
-        <Text style={[typeV2.body, { color: palette.secondary }]} {...fit} testID="today-detail">
+        <Text {...fit([typeV2.body, { color: palette.secondary }])} testID="today-detail">
           {detail.text}
         </Text>
       )}
@@ -221,7 +222,7 @@ export function TodayPost({
             {catchUp && !quietCatchUp ? (
               // The missed pages come first: one line, then the button that adds them to today.
               <View style={styles.catchUp}>
-                <Text style={[typeV2.body, { color: palette.secondary }]} {...fit} testID="today-catch-up">
+                <Text {...fit([typeV2.body, { color: palette.secondary }])} testID="today-catch-up">
                   {catchUp.title}
                 </Text>
                 <PillButton

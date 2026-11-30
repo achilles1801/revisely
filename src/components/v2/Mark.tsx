@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { arabicV2, markV2, MarkSize, typeV2 } from '../../theme/v2';
+import { shrinkToFit } from './shrinkToFit';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -46,12 +47,11 @@ export function Mark({
         <Ionicons name={icon} size={ICON_SIZE[size]} color={fg} />
       ) : label ? (
         <Text
-          style={[
+          {...shrinkToFit([
             arabic ? arabicV2(LABEL_SIZE[size] + 3, 1.2) : [typeV2.name, typeV2.numeral, { fontSize: LABEL_SIZE[size] }],
             { color: fg, lineHeight: undefined, includeFontPadding: false },
-          ]}
+          ])}
           numberOfLines={1}
-          adjustsFontSizeToFit
           minimumFontScale={0.6}
           maxFontSizeMultiplier={1.2}
         >

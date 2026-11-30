@@ -40,6 +40,7 @@ import { pushBackLine, type PushBack } from '../../lib/gapsCycle';
 import { useFirstSection, useSectionAlone } from './sectionPlace';
 import { GapsPage } from './GapsPage';
 import { GapsDaysSwitch, GapsLastRevisedLink, GapsRevision, useGapsInDays } from './GapsParts';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 export { GAPS_IN_DAYS_KEY } from './GapsParts';
 
@@ -127,7 +128,7 @@ function Gaps({ view, all, firstDay, onOpenDay, onOpenCalendar, pushBack, onOpen
   }
   const figureInner = (
     <>
-      <ChromeText style={[styles.big, { color: figure.red ? palette.red : palette.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+      <ChromeText {...shrinkToFit([styles.big, { color: figure.red ? palette.red : palette.text }])} numberOfLines={1} minimumFontScale={0.6}>
         {figure.value}
       </ChromeText>
       <ChromeText style={[typeV2.body, styles.flex, { color: palette.secondary }]}>
