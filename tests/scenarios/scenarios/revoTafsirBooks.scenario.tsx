@@ -122,8 +122,11 @@ async function account(phone: Phone): Promise<string> {
   return uid;
 }
 
-// The question asked in Revo is about An-Naml 23–35 (the page file the emulator has).
-const LOCATE = { 'revo-locate': { text: '{"about_quran":true,"ayat":[{"surah":27,"from":23,"to":35}]}' } };
+// The first question asked in Revo is about An-Naml 23–35 (the page file the emulator has); what follows it goes on from there.
+const LOCATE = {
+  'revo-locate': [{ question: 'Why did she send a gift instead of answering?', text: '{"about_quran":true,"ayat":[{"surah":27,"from":23,"to":35}]}' }],
+  'revo-locate-next': [{ question: 'What was she hoping for?', text: '{"about_quran":true,"ayat":[]}' }],
+};
 
 it('[REVO-47] [REVO-45] Settings → Revo AI → Tafsir: Ibn Kathir until chosen, any of the four or all, never none; questions then go to the chosen books only; and In the mushaf, turned off, stays off', async () => {
   const phone = new Phone('phone');

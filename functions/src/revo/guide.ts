@@ -527,7 +527,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: ['REVO-44', 'REVO-45', 'REVO-46', 'REVO-47', 'REVO-48', 'REVO-49'],
     routes: [],
     text: [
-      '- Qur’an questions: only from the tafsirs ticked in Settings → Revo AI → Tafsir (al-Tabari, Ibn Kathir, al-Qurtubi, al-Sa’di; Ibn Kathir to start), quoted under “From the tafsir” (tap: the passage). If they don’t say, another that does is offered (a tap; not counted again). No rulings. Counted.',
+      '- Qur’an questions: only from the tafsirs ticked in Settings → Revo AI → Tafsir (al-Tabari, Ibn Kathir, al-Qurtubi, al-Sa’di; Ibn Kathir to start), quoted under “From the tafsir” (tap: the passage). If they don’t say, another that does is offered (a tap; not counted again). No rulings. Counted. What they ask next stays on those ayat, or goes to another passage or to anything else they ask.',
       '- Asked from the R at a page’s foot or a held ayah’s “Ask Revo” (not in sessions); Settings → Revo AI → “In the mushaf” hides both.',
       '- From Home, while today isn’t done, the greeting offers the next page’s tafsir: “What does the tafsir say?”',
       '- Off for now? The reply says so.',

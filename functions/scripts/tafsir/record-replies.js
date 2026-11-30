@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * Records the two model replies the emulator answers Revo's tafsir requests with (functions/src/emulator.ts):
+ * Records the three model replies the emulator answers Revo's tafsir requests with (functions/src/emulator.ts):
  * `revo-tafsir` (the gift question on An-Naml 23–35, built from test-recordings/tafsir/p379.json exactly as revoAsk
- * builds it for the books everyone starts with, Ibn Kathir alone: REVO-47) and `revo-locate` (a question that isn't
- * about the Qur'an). Two real calls on Haiku 5.5, about $0.001.
+ * builds it for the books everyone starts with, Ibn Kathir alone: REVO-47), `revo-locate` (a question that isn't about the
+ * Qur'an) and `revo-locate-next` (one that isn't, in a conversation that is). Three real calls on Haiku 5.5, about $0.001.
  *
- *   ANTHROPIC_API_KEY=… node scripts/tafsir/record-replies.js      # build the functions first
+ *   ANTHROPIC_API_KEY=… node scripts/tafsir/record-replies.js                     # build the functions first
+ *   ANTHROPIC_API_KEY=… node scripts/tafsir/record-replies.js revo-locate-next    # only this one
  */
 'use strict';
 const fs = require('fs');
@@ -15,7 +16,7 @@ const { asTafsirPage } = lib('revo/tafsir/pages');
 const { selectPieces } = lib('revo/tafsir/select');
 const { buildTafsirRequest } = lib('revo/tafsir/request');
 const { parseTafsirReply } = lib('revo/tafsir/reply');
-const { buildLocateRequest } = lib('revo/tafsir/locate');
+const { buildLocateNextRequest, buildLocateRequest } = lib('revo/tafsir/locate');
 const { DEFAULT_TAFSIR_BOOKS } = lib('revo/tafsir/books');
 const { shortRequest } = lib('emulator');
 
@@ -34,7 +35,10 @@ async function record(name, request, how) {
   return body;
 }
 
-(async () => {
+const only = process.argv.slice(2);
+const wanted = (name) => only.length === 0 || only.includes(name);
+
+async function recordTafsir() {
   const page = asTafsirPage(JSON.parse(fs.readFileSync(path.join(ROOT, 'tafsir', 'p379.json'), 'utf8')), 379);
   const q = 'Why did she send a gift instead of answering?';
   const { request, documents } = buildTafsirRequest({ question: q, place: 'surah 27, ayat 23 to 35', books: selectPieces([page], { start: page.start, end: page.end }, q, true, DEFAULT_TAFSIR_BOOKS) });
@@ -47,7 +51,15 @@ async function record(name, request, how) {
   fs.mkdirSync(path.join(ROOT, 'tafsir', 'answers', 'ibnKathir'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'tafsir', 'answers', 'ibnKathir', 'p379.json'), JSON.stringify({ v: 1, page: 379, question: 'What’s happening here?', ...answer }) + '\n');
   console.log('answer:', answer.text, '\nsources:', answer.sources.map((s) => `${s.book}: ${s.quote.slice(0, 60)}`).join(' | '));
-  await record('revo-locate', buildLocateRequest('How was my week?'), 'scripts/tafsir/record-replies.js: the real API, a question that is not about the Qur’an.');
+}
+
+(async () => {
+  if (wanted('revo-tafsir')) await recordTafsir();
+  if (wanted('revo-locate')) await record('revo-locate', buildLocateRequest('How was my week?'), 'scripts/tafsir/record-replies.js: the real API, a question that is not about the Qur’an.');
+  if (wanted('revo-locate-next')) {
+    const turns = [{ question: 'Why did she send a gift instead of answering?', answer: 'She wanted to test him: whether he was a king who takes gifts, or a prophet.' }];
+    await record('revo-locate-next', buildLocateNextRequest('How was my week?', 'surah 27, ayat 23 to 35', turns), 'scripts/tafsir/record-replies.js: the real API, a question that is not about the Qur’an, next in a conversation that is.');
+  }
 })().catch((err) => {
   console.error(err.message);
   process.exit(1);

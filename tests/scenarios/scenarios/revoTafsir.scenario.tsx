@@ -88,7 +88,7 @@ it('[REVO-44] [REVO-47] a question about the Qur’an asked in Revo (Revisely De
   revoMomentSeen(phone, uid);
   // Where the question is: An-Naml 23–35 (the page file the emulator has). The answer is the stand-in's own.
   await setServerDoc(`emulator/anthropic/accounts/${uid}`, {
-    replies: { 'revo-locate': { text: '{"about_quran":true,"ayat":[{"surah":27,"from":23,"to":35}]}' } },
+    replies: { 'revo-locate': [{ question: 'Why did she send a gift instead of answering?', text: '{"about_quran":true,"ayat":[{"surah":27,"from":23,"to":35}]}' }] },
   });
 
   const asks = watchFunction('revoAsk');
@@ -169,7 +169,7 @@ it('[REVO-44] the books’ words are sent as whole sentences with the gaps marke
   ];
   await setServerDoc(`emulator/anthropic/accounts/${uid}`, {
     replies: {
-      'revo-locate': { text: '{"about_quran":true,"ayat":[{"surah":27,"from":23,"to":35}]}' },
+      'revo-locate': [{ question: 'Why did she send a gift instead of answering?', text: '{"about_quran":true,"ayat":[{"surah":27,"from":23,"to":35}]}' }],
       'revo-tafsir': {
         content: [
           { type: 'text', text: 'She asked her chiefs what to do.\n\n' },
@@ -230,7 +230,7 @@ it('[REVO-49] an answer that states a ruling, and the wrong way round: al-Ma’i
   const said = JSON.stringify(recorded.replies.haiku.content);
   expect(said).toContain('does not free them from God');
   await setServerDoc(`emulator/anthropic/accounts/${uid}`, {
-    replies: { 'revo-locate': { text: '{"about_quran":true,"ayat":[{"surah":5,"from":32,"to":36}]}' }, 'revo-tafsir': { content: recorded.replies.haiku.content } },
+    replies: { 'revo-locate': [{ question: 'What is said of those who wage war on God and His Messenger?', text: '{"about_quran":true,"ayat":[{"surah":5,"from":32,"to":36}]}' }], 'revo-tafsir': { content: recorded.replies.haiku.content } },
   });
   const ruling = /repent|God.s right|overpower|power over them/i;
   const asks = watchFunction('revoAsk');

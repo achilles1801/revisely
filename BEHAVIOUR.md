@@ -2203,7 +2203,10 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   never stopping at "he said:" or a source's name before other words, nor starting after one, and each place where
   words of the book are left out is marked to it, so no one's words are given to another. When the books
   don't answer it, Revo says so in a sentence or two, and it gives no rulings. A follow-up in that conversation is
-  answered from the same ayat. Each counts as one of the day's questions (REVO-22). The answers come from
+  answered from the same ayat, though its words alone don't say so ("And what happened next?"), also from Home and in a
+  conversation opened again later; one that asks about another passage is answered from that one, and what follows goes
+  on from there. One that isn't about the Qur'an (their own revision, the app, thanks) is answered as always, in the same
+  conversation. When Revo can't tell, it is answered from the books, never in Revo's own words. Each counts as one of the day's questions (REVO-22). The answers come from
   claude-haiku-5-5 (Majd's pick, Nov 26 2026), not Revo's own model (REVO-6). The answer's words show as the model
   writes them, in place of Revo's dots, and the finished answer, with the books' words under it, takes their place; no
   more than 60 words of it show before its first quote, so a long answer that cites none never shows in part either.
