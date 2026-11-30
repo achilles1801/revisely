@@ -9,7 +9,7 @@
 import { shiftDay } from '../journal';
 import type { QuranWords } from '../recite/quranWords';
 import { GROUP_RANK, isMistake, isUnclear, Mark, MarkGroup, MarkKind } from '../reciteLive/contract';
-import { pagesReached, PER_PAGE_FROM } from '../reciteLive/score';
+import { pagesReached, PER_PAGE_FROM, takePages } from '../reciteLive/score';
 import { CLEAR_AFTER, wordMemories, WordMemory } from '../reciteMemory/memory';
 import type { ClearRecord, MemoryRecord, TakeRecord } from '../reciteMemory/record';
 
@@ -78,12 +78,12 @@ export function meanScore(takes: readonly (Pick<TakeRecord, 'from' | 'to' | 'acc
 }
 
 /**
- * The mistakes a page in long takes (RECITE-24): the finished takes of PER_PAGE_FROM pages or more, their mistakes (as
- * the summary counts them: never Not clear or tajweed) over their pages, pooled, so a long take counts for its length.
+ * The mistakes a page in long takes (RECITE-24): the finished takes that touch PER_PAGE_FROM pages or more, their mistakes
+ * (as the summary counts them: never Not clear or tajweed) over their pages, pooled, so a long take counts for its length.
  */
 export interface PerPage {
   takes: number;
-  /** Their pages added up, each take's from its first word's page to its last's (as the summary counts them). */
+  /** Their pages added up, each take's by the share of each page it recited (`takePages`, as its summary counts them). */
   pages: number;
   mistakes: number;
 }
@@ -102,10 +102,9 @@ export function perPage(takes: readonly TakeRecord[], words: QuranWords): PerPag
   let mistakes = 0;
   for (const t of takes) {
     if (t.unfinished) continue;
-    const p = pagesReached(words, t.from, t.to);
-    if (p < PER_PAGE_FROM) continue;
+    if (pagesReached(words, t.from, t.to) < PER_PAGE_FROM) continue;
     n += 1;
-    pages += p;
+    pages += takePages(t, words);
     mistakes += takeMistakes(t);
   }
   return n > 0 ? { takes: n, pages, mistakes } : null;

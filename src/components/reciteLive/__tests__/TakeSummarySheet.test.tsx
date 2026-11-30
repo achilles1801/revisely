@@ -130,11 +130,11 @@ describe('the take summary with screen readers and the largest text', () => {
     // One sheet at a time (SHEET-1): the first goes before the next opens.
     screen.unmount();
     dims?.mockRestore();
-    // From page 379 to page 381: three pages, three mistakes.
+    // Pages 379 and 380 and a word of 381: two pages recited, three mistakes.
     const end = words.pageRange(words.pageOf(A23) + 2)[0];
     show({ to: end, marks: [wrong(A23 + 3, [27, 23]), wrong(A23 + 6, [27, 23]), wrong(A23 + 9, [27, 23])] });
-    expect(flat(screen.getByTestId('take-summary-mistakes').props.children)).toBe('3 mistakes · 1 a page');
-    expect(screen.getByLabelText('Score 96%, 3 mistakes · 1 a page')).toBeTruthy();
+    expect(flat(screen.getByTestId('take-summary-mistakes').props.children)).toBe('3 mistakes · 1.5 a page');
+    expect(screen.getByLabelText('Score 96%, 3 mistakes · 1.5 a page')).toBeTruthy();
   });
 
   it('a finding says which page of which surah it is on', () => {

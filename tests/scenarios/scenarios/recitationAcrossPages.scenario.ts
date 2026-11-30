@@ -8,6 +8,8 @@ import { pagesReached, perPageLabel } from '../../../src/lib/reciteLive/score';
 import type { TakeRecord } from '../../../src/lib/reciteMemory/record';
 import { takeLengths, takePages } from '../../../src/lib/reciteInsights/trend';
 import { pagesWords, takesLine } from '../../../src/lib/reciteInsights/trendWords';
+import { recitationForRevo } from '../../../src/lib/revo/recitation';
+import { recitationText } from '../../../functions/src/revo/recitation';
 
 const words = quranWords();
 const TODAY = '2026-11-16'; // a Monday
@@ -45,7 +47,19 @@ it('[RECITE-24] [ACT-44] a take of 1½ pages that crosses a page turn is “acro
   expect(line).toMatch(/^Longest: 1½ pages on Wednesday\. [\d.]+ mistakes? a page when you recite across 2 or more pages, [\d.]+ when you stay on one\.$/);
   expect(line).not.toMatch(/2 pages or more|recite less/);
   // Its summary says the mistakes a page too, and no number of pages for it to contradict.
-  expect(perPageLabel(3, pagesReached(words, ...ACROSS))).toBe('1.5 a page');
+  expect(perPageLabel(3, { from: ACROSS[0], to: ACROSS[1] }, words)).toMatch(/^[\d.]+ a page$/);
+});
+
+it('[RECITE-24] [ACT-44] three mistakes on 1½ pages are 2 a page everywhere: its summary, Recitation’s line and Revo', () => {
+  const across = records[0];
+  expect(takePages(across, words)).toBeCloseTo(1.5, 1);
+  expect(perPageLabel(3, across, words)).toBe('2 a page');
+  expect(plainText(takesLine(takeLengths(records, TODAY, 30, words)!, TODAY))).toMatch(/\. 2 mistakes a page when you recite across 2 or more pages, /);
+  const told = recitationForRevo(records, TODAY, words)!;
+  expect(told.perPage!.pages).toBeCloseTo(1.5, 1);
+  expect(recitationText(told as never)).toContain('In their takes across 2 or more pages (1 take, 1.5 pages recited): 2 mistakes a page.');
+  // A few words across a page turn say no figure: one slip there would read "15 a page".
+  expect(perPageLabel(1, { from: b582 - 3, to: b582 + 3 }, words)).toBeNull();
 });
 
 it('[RECITE-24] before the word data has loaded, which pages a take touches isn’t known: the line compares nothing', () => {

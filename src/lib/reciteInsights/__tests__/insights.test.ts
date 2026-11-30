@@ -15,7 +15,7 @@ import {
 } from '../insights';
 import { wordMemories } from '../../reciteMemory/memory';
 import { quranWords } from '../../recite/__fixtures__/quranWords';
-import { pagesReached, PER_PAGE_FROM } from '../../reciteLive/score';
+import { pagesReached, PER_PAGE_FROM, takePages } from '../../reciteLive/score';
 
 // Words of Al-Kahf 22–23 and Al-Baqarah 48 (the app's word numbers are only identities here).
 const KAHF22 = 21000;
@@ -236,7 +236,7 @@ describe('Recite insights: mistakes a page in long takes (RECITE-24)', () => {
   const long = (offset: number, first: number, last: number, marks: Mark[], over: Partial<TakeRecord> = {}) =>
     take(offset, marks, { from: start(first) + 3, to: end(last) - 3, ...over });
 
-  it('pools the takes that touch 2 pages or more: their mistakes over their pages, each take from its first word’s page to its last’s', () => {
+  it('pools the takes that touch 2 pages or more: their mistakes over their pages, each take’s by the share of each page recited', () => {
     const w = start(300) + 10;
     const takes = [
       // Pages 300–301: 3 mistakes.
@@ -247,7 +247,11 @@ describe('Recite insights: mistakes a page in long takes (RECITE-24)', () => {
       long(-3, 300, 300, [at(w, 'word'), at(w + 1, 'word')]),
     ];
     expect(pagesReached(words, takes[0].from, takes[0].to)).toBe(2);
-    expect(perPage(takes, words)).toEqual({ takes: 2, pages: 5, mistakes: 4 });
+    const share = takePages(takes[0], words) + takePages(takes[1], words);
+    // Three words short at each end: a little under 2 and 3 pages.
+    expect(share).toBeGreaterThan(4.8);
+    expect(share).toBeLessThan(5);
+    expect(perPage(takes, words)).toEqual({ takes: 2, pages: share, mistakes: 4 });
     expect(PER_PAGE_FROM).toBe(2);
   });
 
@@ -258,7 +262,7 @@ describe('Recite insights: mistakes a page in long takes (RECITE-24)', () => {
       long(-2, 400, 403, [at(w, 'word'), at(w + 1, 'word')], { unfinished: true }),
     ];
     expect(takeMistakes(takes[0])).toBe(1);
-    expect(perPage(takes, words)).toEqual({ takes: 1, pages: 2, mistakes: 1 });
+    expect(perPage(takes, words)).toEqual({ takes: 1, pages: takePages(takes[0], words), mistakes: 1 });
     expect(perPage([takes[1]], words)).toBeNull();
     expect(perPage([], words)).toBeNull();
   });
@@ -270,8 +274,9 @@ describe('Recite insights: mistakes a page in long takes (RECITE-24)', () => {
       long(-WINDOW_DAYS - 2, 500, 503, [at(w, 'word'), at(w + 1, 'word')]),
       long(-1, 500, 501, [], { deleted: true }),
     ];
+    const pagesOf = (i: number) => takePages(records[i] as TakeRecord, words);
     expect(recitationInsights(records, TODAY).perPage).toBeNull();
-    expect(recitationInsights(records, TODAY, WINDOW_DAYS, words).perPage).toEqual({ takes: 1, pages: 2, mistakes: 1 });
-    expect(recitationInsights(records, TODAY, 90, words).perPage).toEqual({ takes: 2, pages: 6, mistakes: 3 });
+    expect(recitationInsights(records, TODAY, WINDOW_DAYS, words).perPage).toEqual({ takes: 1, pages: pagesOf(0), mistakes: 1 });
+    expect(recitationInsights(records, TODAY, 90, words).perPage).toEqual({ takes: 2, pages: pagesOf(0) + pagesOf(1), mistakes: 3 });
   });
 });

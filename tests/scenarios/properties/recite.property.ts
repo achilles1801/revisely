@@ -2018,15 +2018,21 @@ describe('[RECITE-21] switched to hidden: mid-take everything behind the reciter
 });
 
 describe('[RECITE-24] the summary: mistakes per page for a long take, Expected and Recited for a wrong word', () => {
-  it('per page only from 2 pages, the mistakes over the pages reached to a tenth', () => {
+  it('per page only for a take that touches 2 pages and recites one or more, the mistakes over the pages recited to a tenth', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: words.count - 1 }), fc.integer({ min: 0, max: 1500 }), fc.nat(40), (a, span, mistakes) => {
         const b = Math.min(words.count - 1, a + span);
         const pages = pagesReached(words, a, b);
         expect(pages).toBe(words.pageOf(b) - words.pageOf(a) + 1);
-        const label = perPageLabel(mistakes, pages);
-        if (pages < PER_PAGE_FROM) expect(label).toBeNull();
-        else expect(label).toBe(`${Math.round((mistakes / pages) * 10) / 10} a page`);
+        const label = perPageLabel(mistakes, { from: a, to: b }, words);
+        // The share of each page recited, by its words.
+        let recited = 0;
+        for (let p = words.pageOf(a); p <= words.pageOf(b); p++) {
+          const [first, end] = words.pageRange(p);
+          recited += (Math.min(end - 1, b) - Math.max(first, a) + 1) / (end - first);
+        }
+        if (pages < PER_PAGE_FROM || recited < 1 - 1e-9) expect(label).toBeNull();
+        else if (recited > 1 + 1e-9) expect(label).toBe(`${Math.round((mistakes / recited) * 10) / 10} a page`);
       }),
     );
   });

@@ -17,7 +17,7 @@ import { markFill, shownGroup } from './markColours';
 import { expectedPhrase, findingNote, intoLine, intoMarks, markTitle, recitedLabel, recitedPhrase, spokenIntoLine } from '../../lib/reciteLive/describe';
 import { Phrase, Row } from './MarkParts';
 import type { ScoreLevel } from '../../lib/reciteLive/score';
-import { mistakesLabel, pagesReached, perPageLabel } from '../../lib/reciteLive/score';
+import { mistakesLabel, perPageLabel } from '../../lib/reciteLive/score';
 import { CheckMark } from './ReciteMic';
 import { Sparkline } from '../reciteMemory/AccuracyChart';
 import { peekedLine } from '../../lib/reciteLive/peeked';
@@ -222,7 +222,7 @@ export function TakeSummarySheet({
   // A long take (one that touches 2 pages or more) says its mistakes per page beside the count, where a % alone hides how many there
   // were (RECITE-24; Tarteel's "N /pg"; Majd, Nov 22 2026: "we should aim to keep it clean": the summary only, never the
   // bar).
-  const perPage = check && words && from != null && to != null ? perPageLabel(mistakes, pagesReached(words, from, to)) : null;
+  const perPage = check && words && from != null && to != null ? perPageLabel(mistakes, { from, to }, words) : null;
   const mistakesNote = perPage ? t('reciteLive.mistakesPerPage', { mistakes: mistakesLabel(mistakes), perPage }) : mistakesLabel(mistakes);
   const findings = [...marks.filter((m) => !isUnclear(m) && !isCorrected(m)), ...marks.filter(isCorrected), ...marks.filter(isUnclear)];
   const peekedCount = peeked.reduce((n, p) => n + p.words.length, 0);
