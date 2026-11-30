@@ -69,11 +69,11 @@ it('[WORD-3] the line drawn holds every haraka and every tail of the letters dra
 
 it('[WORD-3] the room above a pause mark holds it, on any phone', () => {
   fc.assert(
-    fc.property(phones, fc.integer({ min: 14, max: 34 }), (phone, size) => {
+    fc.property(phones, fc.integer({ min: 14, max: 34 }), caps, (phone, size, cap) => {
       on(phone);
-      const letters = phone.draw(size);
-      const room = amiriRoom(letters, phone.draw(arabicFullV2(size).lineHeight as number));
-      expect(room.above + pauseMarkRoom(size, phone.fontScale) + 0.5 / phone.density).toBeGreaterThanOrEqual(AMIRI_PAUSE_MARK_ABOVE * letters);
+      const letters = Math.min(phone.draw(size), cap ? px(size * cap, phone.density) : Infinity);
+      const room = amiriRoom(letters, phone.draw(arabicFullV2(size, cap).lineHeight as number));
+      expect(room.above + pauseMarkRoom(size, phone.fontScale, cap) + 0.5 / phone.density).toBeGreaterThanOrEqual(AMIRI_PAUSE_MARK_ABOVE * letters);
     }),
     { numRuns: runs(200) },
   );
