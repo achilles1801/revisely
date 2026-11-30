@@ -65,6 +65,7 @@ import { logger } from '../lib/logger';
 import { isDeadlineError, withTimeLimit } from '../lib/timeLimit';
 import { memorizedMinutesAfter } from '../lib/activityAdd';
 import { ayahsOfPages, pageOfAyah, sortedAyahs } from '../lib/ayahKeys';
+import { entryAfterEdit } from '../lib/memorizedEntry';
 
 // ============================================================================
 // REFERENCE HELPERS
@@ -1178,6 +1179,46 @@ export async function removeMemorizationPages(
         });
     }),
   );
+}
+
+/**
+ * A day's Memorized entry edited (MEM-15): the ayahs that join it and those that leave it, in a transaction, so what
+ * another phone added meanwhile stays. Nothing left: the item goes. Its minutes are written when they changed.
+ */
+export async function editMemorizationItem(
+  edit: { id: string; day: string; add: number[]; remove: number[]; minutes?: number | null; at: number },
+  userId: string,
+): Promise<void> {
+  const ref = doc(collection(db, 'users', userId, 'memorizations'), edit.id);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const prev = snap.exists() ? (snap.data() as { pages?: number[]; verses?: number[] }) : null;
+    const after = entryAfterEdit(prev ? { pages: prev.pages ?? [], verses: prev.verses } : null, edit);
+    if (!after) {
+      if (prev) tx.delete(ref);
+      return;
+    }
+    if (prev) {
+      tx.update(ref, {
+        pages: after.pages,
+        verses: after.verses ?? deleteField(),
+        ...(edit.minutes !== undefined ? { minutes: edit.minutes } : {}),
+      });
+      return;
+    }
+    tx.set(ref, {
+      id: edit.id,
+      uid: userId,
+      day: edit.day,
+      occurredAt: edit.at,
+      source: 'manual',
+      pages: after.pages,
+      minutes: edit.minutes ?? null,
+      updatedAt: edit.at,
+      recordings: [],
+      ...(after.verses ? { verses: after.verses } : {}),
+    });
+  });
 }
 
 /** Removes a memorization item (C4): its pages are un-marked by their own change. */

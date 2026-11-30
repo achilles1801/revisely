@@ -66,6 +66,7 @@ import { scheduledDaysFrom } from '../../lib/algorithm';
 import { allFirstTomorrow, firstTomorrowPages } from '../../lib/weakSpotActions';
 import { JOURNAL_KIND_LABELS, formatEntryTime, shiftDay } from '../../lib/journal';
 import { AddMemorizedSheet, type SittingToAdd } from './AddMemorizedSheet';
+import type { MemorizedEntry } from './EditMemorizedSheet';
 import { JuzSheet } from './JuzSheet';
 import { smartTrackingOn } from '../../lib/smartTracking';
 import { juzOfPages } from '../../lib/juzSheet';
@@ -108,8 +109,8 @@ interface Props {
   onDeleteRevised: (log: RevisionLog) => void;
   /** A memorization item of the day: deleting it un-marks its pages (the screen does that). */
   onDeleteMemorized: (item: { id: string; day: string; pages: number[]; verses?: number[] }) => void;
-  /** A memorization item's Edit: the memorized pages, opened at its pages (the screen navigates). */
-  onEditMemorized?: (pages: number[]) => void;
+  /** A memorization item's Edit (ACT-6): the screen opens the entry itself (MEM-15), or the memorized pages at its pages. */
+  onEditMemorized?: (item: MemorizedEntry) => void;
   /** A page of the strip: the reader at it, over the day (ACT-20). */
   onOpenPage?: (page: number) => void;
   /** Opened at a block (a row of Overview's picked day, ACT-18): where that block sits, once laid out. */
@@ -400,8 +401,8 @@ export function DayBlocks({
   const readItems = view.blocks[2] as { items: { id: string; pages: number[]; minutes: number | null; occurredAt?: number | null }[] };
   const readMinutes = readItems.items.reduce((n, i) => n + (i.minutes ?? 0), 0);
 
-  // Memorized: Edit and Delete, nothing else (Majd, Nov 8 2026). Edit opens the memorized pages at
-  // the entry; with several entries each pair names its own.
+  // Memorized: Edit and Delete, nothing else (Majd, Nov 8 2026). Edit opens the entry (MEM-15; the
+  // memorized pages at it, in the store app); with several entries each pair names its own.
   const oneMemorized = memorized.items.length === 1;
   const memorizedMenu = headerMenu(
     t('activity.day.memorized'),
@@ -409,7 +410,7 @@ export function DayBlocks({
       const name = oneMemorized ? '' : ` ${describePassage(i.pages, { form: 'short' })}`;
       return [
         ...(onEditMemorized
-          ? [{ key: `edit-${i.id}`, label: `Edit${name}`, icon: 'create-outline' as const, onPress: () => onEditMemorized(i.pages) }]
+          ? [{ key: `edit-${i.id}`, label: `Edit${name}`, icon: 'create-outline' as const, onPress: () => onEditMemorized({ ...i, day }) }]
           : []),
         {
           key: `delete-${i.id}`,

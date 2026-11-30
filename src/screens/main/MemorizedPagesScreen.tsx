@@ -11,6 +11,7 @@ import { TopSafeAreaView } from '../../components/SafeAreaView';
 import { TopBar } from '../../components/v2/TopBar';
 import { PillButton } from '../../components/v2/PillButton';
 import { Sheet } from '../../components/v2/Sheet';
+import { UndoToast } from '../../components/revision/UndoToast';
 import { ActionBar, useTabBarFootprint } from '../../navigation/TabBar';
 import { MemorizedGroupPage, MemorizedList, MemorizedSummary, groupTitle, type MemorizedGroup, type MemorizedMode } from '../../components/memorization/MemorizedEditor';
 import { useMemorizationToggles } from '../../components/memorization/useMemorizationToggles';
@@ -48,6 +49,7 @@ export default function MemorizedPagesScreen() {
   const [pendingSurahChanges, setPendingSurahChanges] = useState<Map<number, PageStatus>>(new Map());
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
   const leaveAfterSave = useRef(false);
 
   const pageToggles = useMemorizationToggles({
@@ -89,9 +91,11 @@ export default function MemorizedPagesScreen() {
     if (leaveAfterSave.current) {
       leaveAfterSave.current = false;
       navigation.goBack();
-    } else if (changed && hasCustomPlan) {
-      setReviewOpen(true);
+      return;
     }
+    // It stays on the page, and says so: a save was only its bar going (Majd, Nov 30 2026).
+    if (changed) setSaved(true);
+    if (changed && hasCustomPlan) setReviewOpen(true);
   };
   const onSave = () => (byAyah ? saveAyahs(ayahs.choice, afterSave) : save({ pages: pendingChanges, surahs: pendingSurahChanges }, afterSave));
 
@@ -146,6 +150,8 @@ export default function MemorizedPagesScreen() {
           <PillButton title={t('memorization.editor.saveChanges', { count: changeCount })} onPress={onSave} busy={saving} testID="memorized-save" />
         </ActionBar>
       ) : null}
+
+      <UndoToast visible={saved && changeCount === 0} message={t('memorization.editor.saved')} onDismiss={() => setSaved(false)} bottomInset={barFootprint} />
 
       {/* Leaving with changes not saved. */}
       <Sheet

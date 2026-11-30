@@ -423,6 +423,13 @@ export const activity = {
     allMemorized: 'Already memorized',
     startHere: 'Start here',
   },
+  /** A day's Memorized entry, edited (MEM-15). */
+  entry: {
+    saved: 'Memorized entry saved',
+    nothing: 'Nothing chosen',
+    nothingSub: 'Save deletes this entry',
+    foot: 'What you take off stops being memorized, unless another day has it or it was memorized before.',
+  },
   add: {
     /** The day an add sheet adds to, inside a sentence ("read today"). */
     today: 'today',
