@@ -104,8 +104,8 @@ export function WeekPanel(props: WeekPanelProps) {
         accessibilityRole="button"
         accessibilityLabel={t('common.today')}
         accessibilityHint={t('activity.oneTab.backToThisWeek')}
-        hitSlop={8}
-        style={[styles.chip, { backgroundColor: palette.accentSubtle }]}
+        hitSlop={narrow ? { top: 0, bottom: 8, left: 8, right: 8 } : 8}
+        style={[styles.chip, narrow && styles.chipOnCount, { backgroundColor: palette.accentSubtle }]}
         testID="calendar-today"
       >
         <ChromeText style={[typeV2.meta, styles.chipText, { color: palette.subtleText }]} numberOfLines={1}>
@@ -177,7 +177,7 @@ export function WeekPanel(props: WeekPanelProps) {
   );
 }
 
-/** A day: its letter, its ring and its marks, on the panel's grey when it is the one picked. */
+/** A day: its letter and its ring, on the panel's grey when it is the one picked. No marks: its card says them, and Month has them. */
 function DayColumn({
   day,
   letter,
@@ -219,11 +219,6 @@ function DayColumn({
         {letter}
       </ChromeText>
       <Disc ring={m.ring ?? (day === today ? 0 : null)} isToday={day === today} number={Number(day.slice(8))} />
-      <View style={styles.dots}>
-        <View style={[styles.dot, m.memorized && { backgroundColor: palette.primary }]} />
-        <View style={[styles.dot, m.read && { backgroundColor: palette.text }]} />
-        <View style={[styles.dot, m.note && { borderWidth: 1.2, borderColor: palette.secondary }]} />
-      </View>
     </Tap>
   );
 }
@@ -424,19 +419,20 @@ const styles = StyleSheet.create({
   month: { fontSize: 16, lineHeight: 21, fontWeight: '600' },
   monthLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   chip: { minHeight: 30, borderRadius: 15, paddingHorizontal: 12, justifyContent: 'center' },
+  // On the count's line it is taller than the line, and takes no more of it than the line has: as Today came and went the week and
+  // its card moved 12 pt under the finger (the SE's pictures, Nov 30 2026).
+  chipOnCount: { marginTop: -3, marginBottom: -9 },
   chipText: { fontWeight: '600' },
   count: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 1, paddingHorizontal: layoutV2.gutter },
   window: { overflow: 'hidden' },
   week: { flexDirection: 'row', gap: DAY_GAP, paddingTop: 8, paddingHorizontal: PANEL_MARGIN },
   beside: { position: 'absolute', top: 0, bottom: 0 },
-  day: { flex: 1, alignItems: 'center', paddingTop: 6 },
+  day: { flex: 1, alignItems: 'center', paddingTop: 6, paddingBottom: 12 },
   column: { ...StyleSheet.absoluteFillObject, borderTopLeftRadius: TAB_CORNER, borderTopRightRadius: TAB_CORNER },
   letter: { fontSize: 12, lineHeight: 15 },
   disc: { width: STRIP_DISC, height: STRIP_DISC, marginTop: 4, alignItems: 'center', justifyContent: 'center' },
   full: { borderRadius: STRIP_DISC / 2 },
   number: { fontSize: 15, lineHeight: 19, fontVariant: ['tabular-nums'] },
-  dots: { flexDirection: 'row', gap: 3, height: 12, alignItems: 'center' },
-  dot: { width: 5, height: 5, borderRadius: 2.5 },
   card: { marginHorizontal: PANEL_MARGIN, borderBottomLeftRadius: CORNER, borderBottomRightRadius: CORNER },
   open: { paddingTop: 12, paddingHorizontal: CARD_PAD, paddingBottom: 14 },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },

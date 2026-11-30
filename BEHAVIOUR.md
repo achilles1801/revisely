@@ -1548,7 +1548,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   because those are essentially the basics, the rest is just nice to know stuff"; he picked version A, then on the v2 boards,
   Nov 26 2026, "T1 and C2", after "i love the calendar but ... it's 'too much' in my face"). On top, the week and the picked
   day in one panel (ACT-45): "This week" and "Month ›", one grey line (the days revised so far of the days so far, and the
-  time read), its seven days in one line, each with the calendar's ring and marks, and the picked day under them; a tap picks
+  time read), its seven days in one line, each with the calendar's ring and no marks (the card says them, and Month has
+  them), and the picked day under them; a tap picks
   a day, and a swipe shows an earlier week (ACT-46). "Month ›" opens the full calendar on a page of its own (ACT-18:
   Week | Month, Today, ‹ ›, its totals and key), with the picked day there too, in C2's form: its ring and "N of M revised",
   where and how long under it, then the other kinds in one grey line with the calendar's own marks (pages memorized, time
@@ -1755,7 +1756,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   a swipe, back as far as the account's first week and never past this week: at either end they give a little and come back.
   Meanwhile the card lets go of the old day and dims; landing, the same weekday is picked and its card shows (a weekday still to
   come this week is today), the title is the week's ("22–28 November") with its own count, and Today, beside Month, brings back
-  this week with today picked. Nothing renders while the days move: the day changes once they are still. The swipe is the days'
+  this week with today picked; nothing moves as Today comes and goes. Nothing renders while the days move: the day changes once they are still. The swipe is the days'
   alone: the tab pager waits for it, a vertical drag scrolls the page, and anywhere else on the page a swipe still moves between
   tabs (TAB-2). Right to left, earlier weeks are to the right. With VoiceOver the week's name steps the weeks by its actions. A
   week whose items aren't in yet says nothing of its days until they are (ACT-36).
