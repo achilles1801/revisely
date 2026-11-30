@@ -152,17 +152,18 @@ export function slipLine(mark: Mark): string | null {
 /** For a tajweed note: what was heard, and the setting. */
 export function tajweedLines(mark: Mark): { main: string; sub: string | null } {
   const counts = (n: number) => t('reciteLive.describe.counts', { count: Math.round(n) });
+  const about = (n: number) => t('reciteLive.describe.countsAbout', { count: Math.round(n) });
   switch (mark.rule) {
     case 'madd_munfasil':
     case 'madd_muttasil':
     case 'madd_aared':
       return {
-        main: mark.got != null ? t('reciteLive.describe.heldAbout', { counts: counts(mark.got) }) : t('reciteLive.describe.notLengthSet'),
+        main: mark.got != null ? t('reciteLive.describe.heldAbout', { counts: about(mark.got) }) : t('reciteLive.describe.notLengthSet'),
         sub: mark.expected != null ? t('reciteLive.describe.yourSetting', { counts: counts(mark.expected) }) : null,
       };
     case 'madd_lazim':
       return {
-        main: mark.got != null ? t('reciteLive.describe.heldAbout', { counts: counts(mark.got) }) : t('reciteLive.describe.heldShort'),
+        main: mark.got != null ? t('reciteLive.describe.heldAbout', { counts: about(mark.got) }) : t('reciteLive.describe.heldShort'),
         sub: t('reciteLive.describe.holdSix'),
       };
     case 'madd_dropped':
