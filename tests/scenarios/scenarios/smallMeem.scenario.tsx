@@ -8,8 +8,10 @@ import { SearchVerseCard, hitShareText } from '../../../src/components/search/Se
 import { FirstWords } from '../../../src/components/v2/FirstWords';
 import { WordChip } from '../../../src/components/reciteLive/WordChip';
 import { Phrase } from '../../../src/components/reciteLive/MarkParts';
-import { quranWords } from '../../../src/lib/recite/__fixtures__/quranWords';
-import { firstWordsOfAyah } from '../../../src/lib/recite/quranWords';
+import { TakeDayRow } from '../../../src/components/reciteMemory/TakeRows';
+import { quranWords, wordsData } from '../../../src/lib/recite/__fixtures__/quranWords';
+import { drawnArabic } from '../../../src/lib/recite/drawn';
+import { firstWordsOfAyah, setQuranWordsForTests } from '../../../src/lib/recite/quranWords';
 import { searchText } from '../../../src/lib/search/quranSearch';
 
 jest.mock('../../../src/context/ThemeContext', () => ({
@@ -37,11 +39,16 @@ const textOf = (n: unknown): string => {
   if (typeof n === 'string' || typeof n === 'number') return String(n);
   return n && typeof n === 'object' && 'props' in n ? textOf((n as { props: { children?: unknown } }).props.children) : '';
 };
-type Json = null | string | Json[] | { children?: Json[] | null };
+type Json = null | string | Json[] | { props?: { accessibilityLabel?: unknown }; children?: Json[] | null };
 const flat = (n: Json): string => {
   if (n == null) return '';
   if (typeof n === 'string') return n;
   return (Array.isArray(n) ? n : (n.children ?? [])).map(flat).join('');
+};
+const labels = (n: Json): string => {
+  if (n == null || typeof n === 'string') return '';
+  if (Array.isArray(n)) return n.map(labels).join('\n');
+  return [String(n.props?.accessibilityLabel ?? ''), ...(n.children ?? []).map(labels)].join('\n');
 };
 const drawn = () => flat(screen.toJSON() as Json);
 /** Al-Baqarah 10: two open tanweens (a sickness, twice), and iqlab's (a painful punishment, for...). */
@@ -69,12 +76,19 @@ it('[WORD-2] so do Recite’s chips and phrases, and a page’s first words', ()
   expect([count(shown, OPEN), count(shown, IQLAB)]).toEqual([0, 3]);
 });
 
-it('[WORD-2] and the lines that name an ayah by its words', () => {
-  // Al-Baqarah 10's first four: "in their hearts is sickness".
-  const line = firstWordsOfAyah(2, 10, words)!;
-  expect(line.split(' ')).toHaveLength(4);
-  expect(count(ayah.slice(0, 4).join(' '), OPEN)).toBe(1);
-  expect(count(line, OPEN)).toBe(0);
+it('[WORD-2] a line that names an ayah by its words is drawn so, and VoiceOver and TalkBack are given it as it was', () => {
+  // Al-Baqarah 10's first four words: "in their hearts is sickness". A take that slipped into it, as Activity shows it.
+  const first = firstWordsOfAyah(2, 10, words)!;
+  expect(first).toBe(ayah.slice(0, 4).join(' '));
+  expect(count(first, OPEN)).toBe(1);
+  setQuranWordsForTests(wordsData());
+  const from = words.verseFirstWord(2, 7);
+  const mark = { id: 'm1', w: from + 1, kind: 'word', ayah: [2, 7], heard: 'x', into: { ayah: [2, 10], at: 0 } };
+  const take = { id: 't1', kind: 'take', createdAt: 0, rev: 1, day: '2026-11-25', from, to: from + 20, secs: 60, marks: [mark], passed: [] };
+  render(<TakeDayRow take={take as never} words={words} cleared={0} playable={false} onShow={() => undefined} onPlay={() => undefined} />);
+  expect(drawn()).toContain(drawnArabic(first));
+  expect(count(drawn(), OPEN)).toBe(0);
+  expect(labels(screen.toJSON() as Json)).toContain(first);
 });
 
 // Every other place that draws the Qur'an's words does it through drawnArabic. A file that uses the Qur'an's text style without
