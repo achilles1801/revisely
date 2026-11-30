@@ -22,6 +22,7 @@ import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSetting
 import { reciteLiveForAccount } from '../../lib/reciteLive/availability';
 import { gapsInsightsEnabled } from '../../lib/insightsGaps';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
+import { useHowLong } from '../../lib/release/howLong';
 import { useBeginnerHome } from '../../hooks/useBeginnerHome';
 import { useMemorizing } from '../../hooks/useMemorizing';
 import { activitySectionsEnabled } from '../../lib/activitySections';
@@ -113,6 +114,7 @@ export function HelpSheet({
   // Starting out's topic follows Home: a beginner's while it is one (BEGIN-10, BEGIN-11).
   const beginner = useBeginnerHome();
   const memorizing = useMemorizing();
+  const howLong = useHowLong();
   const { fontScale } = useWindowDimensions();
   const pending = useRef<null | 'revo' | 'hide'>(null);
   // The sheet on show: the screen's own, or one its links led to. Each opening starts at the screen's own.
@@ -128,6 +130,7 @@ export function HelpSheet({
     devApp: gapsInsightsEnabled(user),
     sections: activitySectionsEnabled(user),
     oneTab: activityOneTabEnabled(),
+    howLong,
     beginner: beginner.on,
   };
   const topics = topicsFor(shown, opts);

@@ -92,7 +92,7 @@ export type HomeStackParamList = {
   // marked (ACT-23, ACT-28).
   ActivityMonth: { calendarAt?: { month: string; gap?: { from: string; to: string; cue: string } } } | undefined;
   // One section of the one Activity tab on a page of its own (ACT-35, Revisely Dev).
-  ActivitySection: { section: InsightsSection };
+  ActivitySection: { section: InsightsSection; weeks?: boolean };
   /** The Ramadan row's own page (THEME-6). */
   ActivityRamadan: undefined;
   // date is a revision day, YYYY-MM-DD.

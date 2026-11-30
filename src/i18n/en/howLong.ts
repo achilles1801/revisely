@@ -74,4 +74,5 @@ export const howLong = {
   figuresLabel: 'How long things take you',
   ringsHint: 'Swipe up or down for each day',
   weeks: 'Every week',
+  weekHint: 'Opens how long today takes',
 } as const;
