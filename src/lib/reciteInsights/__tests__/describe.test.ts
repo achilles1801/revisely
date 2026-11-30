@@ -2,10 +2,10 @@ import { clearedLine, dayWords, intoLine, kindsLine, passageName, perPageLine, p
 import { longShortLine } from '../trendWords';
 import { NO_KINDS, type SimilarSlip, type SlippingPassage } from '../insights';
 import { plainText } from '../../passages';
-import { perPageLabel, PER_PAGE_FROM } from '../../reciteLive/score';
+import { perPageLabel, PER_PAGE_FROM, takePages } from '../../reciteLive/score';
 import { i18n } from '../../../i18n';
 import { setQuranWordsForTests } from '../../recite/quranWords';
-import { wordsData } from '../../recite/__fixtures__/quranWords';
+import { quranWords, wordsData } from '../../recite/__fixtures__/quranWords';
 
 const TODAY = '2026-11-16'; // a Monday
 
@@ -140,7 +140,11 @@ describe('Recite insights: mistakes a page in long takes, in words (RECITE-24)',
     // A mistake over many pages never reads as none.
     expect(perPageLine(p(1, 30))).toBe('Under 0.1 mistakes a page when you recite across 2 or more pages');
     // The summary's figure for the same take (lib/reciteLive/score).
-    for (const [m, n] of [[3, 2], [7, 3], [5, 4], [1, 12]]) expect(perPageLabel(m, n)).toBe(`${perPageTenths(p(m, n))} a page`);
+    const words = quranWords();
+    for (const [m, first, last] of [[3, 300, 301], [7, 300, 302], [5, 300, 303], [1, 300, 311]]) {
+      const take = { from: words.pageRange(first)[0] + 40, to: words.pageRange(last)[1] - 1 };
+      expect(perPageLabel(m, take, words)).toBe(`${perPageTenths(p(m, takePages(take, words)))} a page`);
+    }
   });
 
   it('the words say 2 pages, so they change with PER_PAGE_FROM', () => {

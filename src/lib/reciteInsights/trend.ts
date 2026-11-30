@@ -11,7 +11,7 @@
 
 import { dayNumber, shiftDay } from '../dayKeys';
 import type { QuranWords } from '../recite/quranWords';
-import { pagesReached, PER_PAGE_FROM } from '../reciteLive/score';
+import { pagesReached, PER_PAGE_FROM, takePages } from '../reciteLive/score';
 import { wordMemories } from '../reciteMemory/memory';
 import type { ClearRecord, MemoryRecord, TakeRecord } from '../reciteMemory/record';
 import { clearedOn, liveTakes, markedWords, meanScore, mistakeKindOf, slippingPassages } from './insights';
@@ -22,33 +22,14 @@ export const KINDS: readonly KindKey[] = ['words', 'hesitations', 'slips'];
 export type KindCounts = Record<KindKey, number>;
 const noKinds = (): KindCounts => ({ words: 0, hesitations: 0, slips: 0 });
 
+export { AVG_PAGE_WORDS, MIN_TAKE_PAGES, takePages } from '../reciteLive/score';
+
 /** Which of the chart's kinds a mark is, or null when it isn't a mistake. */
 export function kindKeyOf(m: Parameters<typeof mistakeKindOf>[0]): KindKey | null {
   const k = mistakeKindOf(m);
   if (k === null) return null;
   if (k === 'added') return 'hesitations';
   return k === 'harakat' || k === 'letter' ? 'slips' : 'words';
-}
-
-/** Words on an average page of the 1405 print (77,429 over 604), for a take's pages before the word data has loaded. */
-export const AVG_PAGE_WORDS = 128;
-/** The least a take counts as: a line of a page. Fewer words with a slip would read as dozens of mistakes a page. */
-export const MIN_TAKE_PAGES = 1 / 15;
-
-/** A take's pages: each page it reached, by the share of that page's words it recited; a line at least. */
-export function takePages(t: Pick<TakeRecord, 'from' | 'to'>, words: QuranWords | null): number {
-  const from = Math.min(t.from, t.to);
-  const to = Math.max(t.from, t.to);
-  let pages = 0;
-  if (!words) pages = (to - from + 1) / AVG_PAGE_WORDS;
-  else {
-    for (let p = words.pageOf(from); p <= words.pageOf(to); p++) {
-      const [a, b] = words.pageRange(p);
-      const n = Math.min(b, to + 1) - Math.max(a, from);
-      if (n > 0 && b > a) pages += n / (b - a);
-    }
-  }
-  return Math.max(MIN_TAKE_PAGES, pages);
 }
 
 /** Some takes' mistakes against their pages (finished takes only). */

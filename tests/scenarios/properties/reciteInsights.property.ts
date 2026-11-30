@@ -9,9 +9,10 @@ import { isCorrected, isMistake, isUnclear, markGroup } from '../../../src/lib/r
 import { remembers, wordMemories } from '../../../src/lib/reciteMemory/memory';
 import type { ClearRecord, MemoryRecord, TakeRecord } from '../../../src/lib/reciteMemory/record';
 import { liveTakes, recitationInsights, takeMistakes } from '../../../src/lib/reciteInsights/insights';
-import { pagesReached, perPageLabel, PER_PAGE_FROM } from '../../../src/lib/reciteLive/score';
+import { pagesReached, perPageLabel, PER_PAGE_FROM, takePages } from '../../../src/lib/reciteLive/score';
 import { recitationForRevo, takeAttachment } from '../../../src/lib/revo/recitation';
 import { kindsLine, passageName, perPageLine, perPageTenths, scoreLine, similarNote, similarTitle, slipNote } from '../../../src/lib/reciteInsights/describe';
+import { takeLengths } from '../../../src/lib/reciteInsights/trend';
 import { plainText } from '../../../src/lib/passages';
 import { recitationText } from '../../../functions/src/revo/recitation';
 import { attachedText } from '../../../functions/src/revo/attachText';
@@ -359,7 +360,7 @@ describe('Mistakes a page in long takes: Insights and Revo [RECITE-24]', () => {
       [],
     ).map((r, i) => (r.kind === 'take' && gen[i].unfinished ? { ...r, unfinished: true } : r));
 
-  it('pools the window’s finished takes that touch 2 pages or more, each from its first word’s page to its last’s, between the takes’ own rates', () => {
+  it('pools the window’s finished takes that touch 2 pages or more, each by the share of each page it recited, between the takes’ own rates', () => {
     fc.assert(
       fc.property(fc.array(longArb, { minLength: 1, maxLength: 8 }), (gen) => {
         const recs = recordsOf(gen);
@@ -372,7 +373,7 @@ describe('Mistakes a page in long takes: Insights and Revo [RECITE-24]', () => {
           expect(perPageLine(ins.perPage)).toBeNull();
           return;
         }
-        const pagesOf = (t: TakeRecord) => pagesReached(words, t.from, t.to);
+        const pagesOf = (t: TakeRecord) => takePages(t, words);
         // Never a tajweed note, a Not clear or a word corrected straight away (RECITE-33).
         const mistakesOf = (t: TakeRecord) => t.marks.filter(isMistake).length;
         expect(ins.perPage).toEqual({ takes: long.length, pages: long.reduce((n, t) => n + pagesOf(t), 0), mistakes: long.reduce((n, t) => n + mistakesOf(t), 0) });
@@ -399,14 +400,21 @@ describe('Mistakes a page in long takes: Insights and Revo [RECITE-24]', () => {
         const t = liveTakes(recs)[0];
         const pages = pagesReached(words, t.from, t.to);
         const p = recitationInsights(recs, TODAY, 30, words).perPage;
-        const summary = perPageLabel(takeMistakes(t), pages);
+        const summary = perPageLabel(takeMistakes(t), t, words);
         if (pages < PER_PAGE_FROM) {
           expect(p).toBeNull();
           expect(summary).toBeNull();
           return;
         }
-        expect(p).toEqual({ takes: 1, pages, mistakes: takeMistakes(t) });
-        expect(summary).toBe(`${perPageTenths(p!)} a page`);
+        expect(p).toEqual({ takes: 1, pages: takePages(t, words), mistakes: takeMistakes(t) });
+        // The same figure in the summary, in Recitation's line on long takes, and in what Revo is told; the summary says
+        // it once a page was recited (a few words across a page turn would read "15 a page").
+        if (takePages(t, words) >= 1) expect(summary).toBe(`${perPageTenths(p!)} a page`);
+        else expect(summary).toBeNull();
+        const lengths = takeLengths(recs, TODAY, 30, words)!;
+        expect(lengths.long!.mistakes / lengths.long!.pages).toBeCloseTo(p!.mistakes / p!.pages, 9);
+        const told = recitationForRevo(recs, TODAY, words);
+        if (told && p!.mistakes > 0 && perPageTenths(p!) > 0) expect(recitationText(told as never)).toContain(`: ${perPageTenths(p!)} mistake`);
       }),
       { numRuns: 150 },
     );

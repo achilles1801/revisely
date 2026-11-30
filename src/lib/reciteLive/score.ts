@@ -50,13 +50,43 @@ export function pagesReached(words: QuranWords, first: number, last: number): nu
   return Math.abs(words.pageOf(last) - words.pageOf(first)) + 1;
 }
 
-/** A take this many pages or longer also says its mistakes per page (RECITE-24): a % alone hides how many there were. */
+/** Words on an average page of the 1405 print (77,429 over 604), for a take's pages before the word data has loaded. */
+export const AVG_PAGE_WORDS = 128;
+/** The least a take counts as: a line of a page. Fewer words with a slip would read as dozens of mistakes a page. */
+export const MIN_TAKE_PAGES = 1 / 15;
+
+/**
+ * A take's pages as people say them: each page it reached by the share of its words it recited, a line at least. What every
+ * "mistakes a page" divides by (RECITE-24, ACT-44): a take's summary, Recitation's page and Revo.
+ */
+export function takePages(t: { from: number; to: number }, words: QuranWords | null): number {
+  const from = Math.min(t.from, t.to);
+  const to = Math.max(t.from, t.to);
+  let pages = 0;
+  if (!words) pages = (to - from + 1) / AVG_PAGE_WORDS;
+  else {
+    for (let p = words.pageOf(from); p <= words.pageOf(to); p++) {
+      const [a, b] = words.pageRange(p);
+      const n = Math.min(b, to + 1) - Math.max(a, from);
+      if (n > 0 && b > a) pages += n / (b - a);
+    }
+  }
+  return Math.max(MIN_TAKE_PAGES, pages);
+}
+
+/** A take that touches this many pages or more also says its mistakes per page (RECITE-24): a % alone hides how many there were. */
 export const PER_PAGE_FROM = 2;
 
-/** "1.5 a page" (one decimal) for a take of PER_PAGE_FROM pages or more, else null. */
-export function perPageLabel(mistakes: number, pages: number): string | null {
-  if (pages < PER_PAGE_FROM) return null;
-  return t('reciteLive.perPage', { n: formatNumber(Math.round((Math.max(0, mistakes) / pages) * 10) / 10, { maximumFractionDigits: 1 }) });
+/**
+ * "2 a page" (one decimal) for a take that touches PER_PAGE_FROM pages or more, by the pages it recited; else null. Null
+ * too under a page recited: a few words across a page turn with one slip would read "15 a page".
+ */
+export function perPageLabel(mistakes: number, take: { from: number; to: number }, words: QuranWords): string | null {
+  if (pagesReached(words, take.from, take.to) < PER_PAGE_FROM) return null;
+  const pages = takePages(take, words);
+  if (pages < 1) return null;
+  const rate = Math.max(0, mistakes) / pages;
+  return t('reciteLive.perPage', { n: formatNumber(Math.round(rate * 10) / 10, { maximumFractionDigits: 1 }) });
 }
 
 /** "No mistakes", "1 mistake", "3 mistakes". */

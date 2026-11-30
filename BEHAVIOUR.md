@@ -1130,8 +1130,10 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   release owner's plan, Nov 22 2026: Recite in a revision session stopped at 15 minutes.)
 
 - **RECITE-24.** (Revisely Dev) A take's summary: a take that touches 2 pages or more (its first word's page to its last's, so
-  one of 1½ pages that crosses a page turn) says its mistakes per page beside the count ("3 mistakes · 1.5 a page"; never in
-  the bar), where a % alone hides how many there were. Recitation's page (ACT-44) compares the range's takes that touch 2
+  one of 1½ pages that crosses a page turn) and recites a page or more says its mistakes per page beside the count ("3
+  mistakes · 2 a page"; never in the bar), where a % alone hides how many there were. Its pages are the share of each page
+  recited, here, on Recitation's page and for Revo (until Nov 30 2026 a summary and Revo counted the pages touched, so one take was
+  "1.5 a page" in its summary and 2 on Recitation's page). Recitation's page (ACT-44) compares the range's takes that touch 2
   pages or more with those that stay on one, both a page by the share of each page recited, as people say it ("1.5 mistakes a
   page when you recite across 2 or more pages, 0.8 when you stay on one"; Majd, Nov 29 2026: "reword to make it easier to
   understand"). It never says "2 pages or more" of them: beside "Longest: 1½ pages" that contradicted itself. Before the word
