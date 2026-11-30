@@ -178,14 +178,18 @@ export interface RevoRecitation {
   /** The latest take, any time. */
   last: { daysAgo: number; passage: RevoRecitedPassage; score: number; mistakes: number; unclear: number; hidden: boolean; strict: boolean } | null;
   /**
-   * The window's finished takes of REVO_PER_PAGE_FROM pages or more, their pages and mistakes (RECITE-24: the mistakes a
-   * page Insights shows). Only when there are some: a summary without long takes is as before.
+   * The window's finished takes that touch REVO_PER_PAGE_FROM pages or more, their pages (by the share of each page
+   * recited, as the take's summary and Recitation's page count them) and mistakes (RECITE-24). Only when there are some: a
+   * summary without long takes is as before.
    */
   perPage?: { takes: number; pages: number; mistakes: number };
 }
 
 /** A take this many pages or longer says its mistakes a page (the app's PER_PAGE_FROM, lib/reciteLive/score). */
 export const REVO_PER_PAGE_FROM = 2;
+
+/** The least a take counts as: a line of a page (the app's MIN_TAKE_PAGES, lib/reciteLive/score). */
+export const REVO_MIN_TAKE_PAGES = 1 / 15;
 
 /** A mark's kind, finer detail and tajweed rule, as the checker names them (recite-contract.md). */
 export const REVO_MARK_KINDS = ['word', 'skipped', 'added', 'harakat', 'letter', 'tajweed'] as const;

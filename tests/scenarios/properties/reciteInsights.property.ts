@@ -431,13 +431,20 @@ describe('Mistakes a page in long takes: Insights and Revo [RECITE-24]', () => {
         expect(r.perPage).toEqual(recitationInsights(recs, TODAY, 28, words).perPage);
         expect(text).toContain(`In their takes across 2 or more pages (`);
         const bad = [
-          { ...r.perPage, pages: r.perPage.takes * PER_PAGE_FROM - 1 },
+          // Less than a line of a page each; none.
+          { ...r.perPage, pages: r.perPage.takes / 16 },
+          { ...r.perPage, pages: 0 },
           { ...r.perPage, mistakes: r.mistakes + 1 },
           { ...r.perPage, takes: r.takes + 1, pages: (r.takes + 1) * PER_PAGE_FROM },
           { ...r.perPage, takes: 0 },
           { ...r.perPage, extra: 1 },
         ];
         for (const perPage of bad) expect(() => validateContext({ ...baseContext, recitation: { ...r, perPage } })).toThrow();
+        // By the share of each page recited: 1½ pages' takes are 1½ pages each, not 2 (RECITE-24, Nov 30 2026).
+        const shared = { ...r.perPage, pages: r.perPage.takes * 1.5 };
+        const told = validateContext({ ...baseContext, recitation: { ...r, perPage: shared } }).recitation!;
+        expect(told.perPage).toEqual(shared);
+        expect(recitationText(told)).toContain(`${shared.takes === 1 ? '1.5 pages' : `${shared.takes * 1.5} pages`} recited)`);
       }),
       { numRuns: 80 },
     );
