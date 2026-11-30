@@ -13,7 +13,8 @@ import { CAPSULE_HEIGHT } from '../reader/PlayerCapsule';
 import type { Box } from '../verse/menuPlacement';
 import type { QuranWords } from '../../lib/recite/quranWords';
 import type { Mark } from '../../lib/reciteLive/contract';
-import { cardBody, cardTitle } from '../../lib/reciteLive/markSides';
+import { markTitle } from '../../lib/reciteLive/describe';
+import { cardBody } from '../../lib/reciteLive/markSides';
 import { type CardFit, cardRoom, cardSizes, fitCard, FULL_FIT, placeCard, roomiest } from '../../lib/reciteLive/cardFit';
 import { markFill } from './markColours';
 import { MarkHead } from './MarkHead';
@@ -52,7 +53,7 @@ export function MarkLineBlock({
   const sizes = cardSizes(fit.k);
   return (
     <View style={first ? null : [styles.next, { borderTopColor: palette.separator }]} testID={`mark-card-${mark.kind}`}>
-      <MarkHead mark={mark} title={cardTitle(words, mark)} place={fit.place && first} onDismiss={onDismiss} />
+      <MarkHead mark={mark} title={markTitle(mark, words)} place={fit.place && first} onDismiss={onDismiss} />
       {first ? (
         <View style={styles.strip}>
           <PageLineStrip words={words} mark={mark} fill={fill} width={width} height={sizes.strip} zoom={sizes.zoom} />

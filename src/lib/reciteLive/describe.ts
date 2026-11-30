@@ -7,6 +7,7 @@ import { firstWordsOfAyah } from '../recite/quranWords';
 import { tajweedName } from '../reciteCheck/result';
 import type { QuranWords } from '../recite/quranWords';
 import { isCorrected, isUnclear, type Mark, type MarkInto } from './contract';
+import { titledKind } from './titledKind';
 import { t } from '../../i18n';
 
 /** A "not clear" mark's line, on its card and in the summary. */
@@ -21,12 +22,13 @@ export function correctedNote(): string {
 
 /**
  * "Wrong word", "Wrong haraka", "Madd munfasil (Beta)". A wrong haraka or letter is a mistake like a wrong word (Majd,
- * Nov 22 2026), and a tajweed note is labelled Beta wherever it shows (RECITE-2).
+ * Nov 22 2026), and a tajweed note is labelled Beta wherever it shows (RECITE-2). A vowel heard as dropped is a wrong haraka
+ * (lib/reciteLive/titledKind).
  */
-export function markTitle(mark: Mark): string {
+export function markTitle(mark: Mark, words?: QuranWords | null): string {
   if (isCorrected(mark)) return t('reciteLive.describe.corrected');
   if (isUnclear(mark)) return t('reciteLive.describe.notClear');
-  switch (mark.kind) {
+  switch (titledKind(mark, words ?? undefined)) {
     case 'word':
       return mark.detail === 'order' ? t('reciteLive.describe.outOfOrder') : t('reciteLive.describe.wrongWord');
     case 'skipped':

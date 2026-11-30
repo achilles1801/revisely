@@ -16,6 +16,7 @@ import { isCorrected, isMistake, isUnclear } from '../../lib/reciteLive/contract
 import { markFill, shownGroup } from './markColours';
 import { expectedPhrase, findingNote, intoLine, intoMarks, markTitle, recitedLabel, recitedPhrase, spokenIntoLine } from '../../lib/reciteLive/describe';
 import { Phrase, Row } from './MarkParts';
+import { titledKind } from '../../lib/reciteLive/titledKind';
 import type { ScoreLevel } from '../../lib/reciteLive/score';
 import { mistakesLabel, perPageLabel } from '../../lib/reciteLive/score';
 import { CheckMark } from './ReciteMic';
@@ -68,7 +69,8 @@ export const removedLine = (n: number) => t('reciteLive.summary.removed', { coun
  * (RECITE-33), Not clear, tajweed notes.
  */
 export function findingsLine(marks: Mark[]): string {
-  const n = (kinds: Mark['kind'][]) => marks.filter((m) => kinds.includes(m.kind) && !isUnclear(m) && !isCorrected(m)).length;
+  // Counted as they are named on the rows below (a vowel heard as dropped: a wrong haraka).
+  const n = (kinds: Mark['kind'][]) => marks.filter((m) => kinds.includes(titledKind(m)) && !isUnclear(m) && !isCorrected(m)).length;
   const parts: string[] = [];
   const wrong = n(['word']);
   const skipped = n(['skipped']);

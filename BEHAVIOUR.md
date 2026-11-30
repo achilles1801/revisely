@@ -1238,8 +1238,10 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
     alone, as the word writes it. Never a wrong letter, never one the word doesn't have (a doubling two words make by
     joining is the sign alone; a letter the word doesn't write is "Not known which"), never the same on both sides, and
     never what was heard written as a word: that is its sounds, whose joins the page doesn't write, so a join read right
-    would look like the mistake. A vowel heard as dropped (a letter's mark from the checker) is titled "Wrong haraka" on
-    the card, over "No fatha"; its kind, its count and its name elsewhere don't change.
+    would look like the mistake. A vowel heard as dropped (a letter's mark from the checker) is a wrong haraka everywhere it
+    is named: the card (over "No fatha"), the page's spoken label, the bar, the summary's rows and their count, and by kind in
+    Insights and what Revo is told (old takes' too). Not found, it stays a wrong letter. Only its name, and what is counted
+    by it: its kind, its colour, the score and what is kept on the account are the checker's.
   - A wrong word or one out of order: both words. One heard only by its sounds says "By its sound".
   - Nothing heard to show: one box says so ("Left out", "Another word", "Not known which", and before or after its word
     "Something else said"). A madd note: the counts heard and set; another note, its line.

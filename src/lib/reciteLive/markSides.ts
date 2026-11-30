@@ -5,7 +5,7 @@
 import type { QuranWords } from '../recite/quranWords';
 import { drawnArabic } from '../recite/drawn';
 import { isCorrected, isUnclear, type Mark } from './contract';
-import { correctedNote, markTitle, signNames, tajweedLines, unclearNote } from './describe';
+import { correctedNote, signNames, tajweedLines, unclearNote } from './describe';
 import { letterSides, signAlone, slipLetter, writtenAs } from './letterPlace';
 import { onNextWord } from './markPlace';
 import { t } from '../../i18n';
@@ -104,18 +104,6 @@ export function cardBody(words: QuranWords, mark: Mark): CardBody {
   }
   if (mark.kind === 'word') return mark.heard ? wordPair(words, mark, mark.heard, note) : one(heardSide(t('reciteLive.card.anotherWord')), note);
   return letterBody(words, mark, note);
-}
-
-/**
- * The card's title. A vowel heard as dropped comes from the checker as a letter's mark (with no slip, or with nothing heard for
- * its vowel), but what the card shows of it is a haraka ("No fatha"), so it is titled as one. Only here: the mark's kind, its
- * count and what the page, the bar and the summary call it are as they were.
- */
-export function cardTitle(words: QuranWords, mark: Mark): string {
-  const plain = mark.kind === 'letter' && !isUnclear(mark) && !isCorrected(mark);
-  const dropped = plain && (!mark.slip || (mark.slip.heard === '' && signNames(mark.slip.expected) != null));
-  if (dropped && slipLetter(words.uthmani(mark.w), mark.heard, mark.slip ?? null) != null) return t('reciteLive.describe.wrongHaraka');
-  return markTitle(mark);
 }
 
 /** A box as VoiceOver reads it. */

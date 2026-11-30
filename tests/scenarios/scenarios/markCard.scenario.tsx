@@ -104,6 +104,17 @@ const haraka = (first: number): Mark => ({
   heardExact: false,
 });
 
+// The same word, its meem's fatha not said: the checker sends that as a letter's mark, with no slip.
+const dropped = (first: number): Mark => ({
+  id: 'd',
+  w: first + 2,
+  ayah: [1, 1],
+  kind: 'letter',
+  sure: 'clear',
+  heard: text(0x631, 0x651, 0x64e, 0x62d, 0x645, 0x627, 0x646, 0x650),
+  heardExact: false,
+});
+
 afterEach(() => {
   mockDev = true;
 });
@@ -162,6 +173,18 @@ it('[RECITE-37] [RECITE-33] a wrong word’s card shows both words, and once cor
   await app.close();
 });
 
+it('[RECITE-37] a vowel heard as dropped has one name: a wrong haraka on the page and on its card', async () => {
+  const { app, first, tap } = await taking();
+  await say(app, { type: 'mark', mark: dropped(first) });
+  await app.until(() => app.screen.queryByTestId('live-mark-letter', hidden) != null, 'the mark on the page');
+  expect(app.screen.getByTestId('live-mark-letter', hidden).props.accessibilityLabel).toMatch(/^Wrong haraka, /);
+  await tap(first + 2);
+  expect(app.screen.getByText('Wrong haraka')).toBeTruthy();
+  expect(app.screen.queryByText('Wrong letter')).toBeNull();
+  expect(texts(app, 'mark-side-name')).toEqual(['No fatha', 'Fatha']);
+  await app.close();
+});
+
 it('[RECITE-37] the store app keeps its card: the words around it, expected and as heard', async () => {
   mockDev = false;
   const { app, first, tap } = await taking();
@@ -172,5 +195,9 @@ it('[RECITE-37] the store app keeps its card: the words around it, expected and 
   expect(app.screen.getByText('As heard')).toBeTruthy();
   expect(app.screen.queryByTestId('mark-side', hidden)).toBeNull();
   expect(app.screen.queryByTestId('mark-line', hidden)).toBeNull();
+  // And the name that goes with it, for a vowel heard as dropped.
+  await say(app, { type: 'mark', mark: dropped(first) });
+  await app.until(() => app.screen.queryByTestId('live-mark-letter', hidden) != null, 'the second mark');
+  expect(app.screen.getByTestId('live-mark-letter', hidden).props.accessibilityLabel).toMatch(/^Wrong letter, /);
   await app.close();
 });
