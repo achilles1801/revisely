@@ -9,6 +9,9 @@ import { FirstWords } from '../../../src/components/v2/FirstWords';
 import { WordChip } from '../../../src/components/reciteLive/WordChip';
 import { Phrase } from '../../../src/components/reciteLive/MarkParts';
 import { TakeDayRow } from '../../../src/components/reciteMemory/TakeRows';
+import { HomeAyah } from '../../../src/components/home/feed/HomeAyah';
+import { BeginnerAyah } from '../../../src/components/beginner/BeginnerAyah';
+import { ayahForDay, HOME_AYAHS } from '../../../src/lib/homeAyah';
 import { quranWords, wordsData } from '../../../src/lib/recite/__fixtures__/quranWords';
 import { drawnArabic } from '../../../src/lib/recite/drawn';
 import { firstWordsOfAyah, setQuranWordsForTests } from '../../../src/lib/recite/quranWords';
@@ -22,6 +25,12 @@ jest.mock('../../../src/lib/translation', () => ({
   getVerseTranslation: () => new Promise(() => undefined),
   peekVerseTranslation: () => null,
 }));
+// The beginner's Home asks for the ayah's meaning: none here, and nothing is fetched.
+jest.mock('../../../src/lib/saheeh', () => ({
+  ...jest.requireActual('../../../src/lib/saheeh'),
+  getSaheehVerse: () => new Promise(() => undefined),
+  peekSaheehVerse: () => null,
+}));
 
 const words = quranWords();
 const DAMMATAN = 'ٌ';
@@ -32,6 +41,8 @@ const LOW = 'ۭ';
 /** The pairs an open tanween is written with, none of which may be drawn; and iqlab's, which all are. */
 const OPEN = [FATHATAN + LOW, DAMMATAN + LOW, KASRATAN + HIGH];
 const IQLAB = [FATHATAN + HIGH, DAMMATAN + HIGH, KASRATAN + LOW];
+/** Both meems, to compare the rest of a line. */
+const OPEN_SIGN = new RegExp(`[${HIGH}${LOW}]`);
 const count = (text: string, pairs: string[]) => pairs.reduce((n, p) => n + text.split(p).length - 1, 0);
 
 const textOf = (n: unknown): string => {
@@ -89,6 +100,26 @@ it('[WORD-2] a line that names an ayah by its words is drawn so, and VoiceOver a
   expect(drawn()).toContain(drawnArabic(first));
   expect(count(drawn(), OPEN)).toBe(0);
   expect(labels(screen.toJSON() as Json)).toContain(first);
+});
+
+it('[WORD-2] today’s ayah on both Homes, every one of the thirty: seven words of five ayahs lose the meem, nothing else does, the pause marks included', () => {
+  const changed: string[] = [];
+  for (const { sura, ayah: n, arabic } of HOME_AYAHS) {
+    const day = [...Array(HOME_AYAHS.length).keys()]
+      .map((i) => new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10))
+      .find((d) => ayahForDay(d).arabic === arabic)!;
+    for (const Ayah of [HomeAyah, BeginnerAyah]) {
+      render(<Ayah day={day} onOpen={() => undefined} />);
+      const shown = textOf(screen.getByTestId('home-ayah-arabic'));
+      expect([sura, n, count(shown, OPEN)]).toEqual([sura, n, 0]);
+      // Word by word the list's own, apart from the sign.
+      expect(shown.split(OPEN_SIGN).join('')).toBe(arabic.split(OPEN_SIGN).join(''));
+      expect(count(shown, IQLAB)).toBe(count(arabic, IQLAB));
+      if (Ayah === HomeAyah) arabic.split(' ').forEach((w, i) => w !== shown.split(' ')[i] && changed.push(`${sura}:${n}`));
+      screen.unmount();
+    }
+  }
+  expect(changed.sort()).toEqual(['2:201', '2:201', '33:41', '33:41', '38:29', '54:17', '94:6']);
 });
 
 // Every other place that draws the Qur'an's words does it through drawnArabic. A file that uses the Qur'an's text style without
