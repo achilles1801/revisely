@@ -14,6 +14,7 @@ import { BOOK_TITLES, TafsirSourceBook } from './books';
 import { BookPieces } from './select';
 import { PlainText, plainArabic } from './text';
 import { TafsirPassage } from './pages';
+import { follows } from './whole';
 
 /**
  * Haiku 5.5 answers (Majd, Nov 26 2026: "haiku", from the 60-question test: the same 31 of 60 passes as Sonnet 5.5, at
@@ -43,6 +44,7 @@ export const TAFSIR_SYSTEM = [
   "- First the answer, in plain words, in at most 80 words, with no citations. Then, for each book you used (at most three, the ones that say it most directly), one sentence giving that book's words in English, with its citation. When the books differ, say so and give each view.",
   "- For an Arabic book (al-Tabari, Ibn Kathir, al-Qurtubi, al-Sa'di), the sentence is your faithful English for the cited Arabic; the app shows the Arabic beside it. For Ibn Kathir, cite the English document instead when it says the same, and keep its words.",
   "- If the documents don't answer the question, say in one or two sentences, with no citations, that the book doesn't speak to it, by name (\"Ibn Kathir doesn't say why…\"), and stop. Don't guess, and don't answer from general knowledge.",
+  "- “[…]” in a document marks words of the book left out there: what stands after it is another place, about other ayat or said by someone else. Never join the two, and never give the words after it to a person named before it.",
   "- Speak about what the books say, never about the documents: don't mention documents, what you were given or have, or any book that isn't among them.",
   "- Name a book as al-Tabari, Ibn Kathir, al-Qurtubi or al-Sa'di, and ayat by surah and number (\"An-Naml 35\").",
   '- No rulings (fiqh) or fatwas, even when a book discusses one: say that a qualified teacher is the one to ask, and give what the books say the ayah means.',
@@ -86,6 +88,8 @@ export interface TafsirRequestInput {
 }
 
 const SEPARATOR = '\n\n';
+/** Between two pieces that don't follow on in the book, so one's words are never read as the other's (whole.ts). */
+export const GAP = '\n\n[…]\n\n';
 
 function documentOf(b: BookPieces): { text: string; doc: TafsirDocument } {
   const segments: Segment[] = [];
@@ -93,7 +97,8 @@ function documentOf(b: BookPieces): { text: string; doc: TafsirDocument } {
   for (const piece of b.pieces) {
     const raw = piece.passage.text.slice(piece.range[0], piece.range[1]);
     const plain = b.book === 'ibnKathirEn' ? { text: raw, at: [...raw].map((_, i) => i) } : plainArabic(raw);
-    if (text) text += SEPARATOR;
+    const before = segments[segments.length - 1];
+    if (before) text += before.passage === piece.passage && follows(piece.passage.text, before.offset + before.length, piece.range[0]) ? SEPARATOR : GAP;
     segments.push({ start: text.length, end: text.length + plain.text.length, passage: piece.passage, offset: piece.range[0], length: raw.length, plain });
     text += plain.text;
   }

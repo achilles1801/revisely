@@ -387,6 +387,9 @@ export interface TafsirSource {
   after: string;
   /** Revo's English for the Arabic (or, for the English Ibn Kathir, the sentence that cites it). */
   said: string;
+  /** The book's words go on before or after the quote: "…" stands there. */
+  cutStart?: true;
+  cutEnd?: true;
 }
 
 export interface RevoChat {

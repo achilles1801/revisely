@@ -8,6 +8,7 @@ import { TafsirSourceBook } from './books';
 import { Ayah, TafsirPassage } from './pages';
 import { TafsirDocument } from './request';
 import { originalRange } from './text';
+import { endsSentence } from './whole';
 
 export const MAX_SOURCES = 3;
 /** The longest quote, as a piece's (PIECE_MAX in scripts/tafsir/build-tafsir.js): a longer citation shows its main part. */
@@ -29,6 +30,9 @@ export interface TafsirSource {
   after: string;
   /** Revo's sentence for it: its English for the Arabic, or the book's English words. */
   said: string;
+  /** The words cited go on before or after the quote (or its sentence does): the app shows "…" there. */
+  cutStart?: true;
+  cutEnd?: true;
 }
 
 export interface TafsirAnswer {
@@ -48,12 +52,14 @@ interface Block {
   citations?: Citation[] | null;
 }
 
-/** Words of one passage cited together: the passage's [start, end), and how many of the cited characters they hold. */
+/** Words of one passage cited together: the passage's [start, end), how many of the cited characters they hold, which pieces. */
 interface Stretch {
   passage: TafsirPassage;
   start: number;
   end: number;
   cited: number;
+  /** Cited words stand before it, or after it, in another place. */
+  more: [boolean, boolean];
 }
 
 /** Pieces that follow on in the book, with nothing but space (and the books' "* *") between them. */
@@ -72,14 +78,14 @@ function quoteOf(doc: TafsirDocument, start: number, end: number): Stretch | nul
       const a = Math.max(start, seg.start) - seg.start;
       const b = Math.min(end, seg.end) - seg.start;
       const [s, e] = originalRange(seg.plain, a, b, seg.length);
-      return { passage: seg.passage, start: seg.offset + s, end: seg.offset + e, cited: b - a };
+      return { passage: seg.passage, start: seg.offset + s, end: seg.offset + e, cited: b - a, more: [false, false] };
     });
   let best: Stretch | null = null;
   parts.forEach((first, i) => {
-    let run = first;
+    let run: Stretch = { ...first, more: [i > 0, i < parts.length - 1] };
     if (!best || run.cited > best.cited) best = run;
     for (let j = i + 1; j < parts.length && followsOn(run, parts[j]) && parts[j].end - first.start <= QUOTE_MAX; j++) {
-      run = { ...run, end: parts[j].end, cited: run.cited + parts[j].cited };
+      run = { ...run, end: parts[j].end, cited: run.cited + parts[j].cited, more: [i > 0, j < parts.length - 1] };
       if (run.cited > best!.cited) best = run;
     }
   });
@@ -108,6 +114,8 @@ function sourceOf(c: Citation, documents: readonly TafsirDocument[], said: strin
     before: text.slice(Math.max(0, qs - AROUND), qs),
     after: text.slice(qe, qe + AROUND),
     said: said.trim(),
+    ...(held.more[0] || !endsSentence(text, qs) ? { cutStart: true as const } : {}),
+    ...(held.more[1] || !endsSentence(text, qe) ? { cutEnd: true as const } : {}),
   };
 }
 
