@@ -4,6 +4,7 @@
 // own widths (jest/textWidth).
 import fc from 'fast-check';
 import { textWidth } from '../../../jest/textWidth';
+import { countedFrom } from '../../../src/lib/countedFrom';
 import { dayMarks, gapTiles, gapsView, MIN_GAP_DAYS, revisionDays } from '../../../src/lib/insightsGaps';
 import { tileRoom, tilesStack, TILE_MIN_SHRINK } from '../../../src/components/activity/GapsPage';
 import { runs } from './fixtures';
@@ -45,6 +46,22 @@ describe('[ACT-42] Gaps’ own page, for any history', () => {
           // A missed day not in a gap is alone, or today's.
           return m.mark === 'today' ? i === marks.length - 1 : m.mark === 'missed';
         });
+      }),
+      { numRuns: runs(200) },
+    );
+  });
+
+  it('[ACT-31] counted from the first revision: the first day drawn is the first revised, or the range’s; a day missed is never before it', () => {
+    fc.assert(
+      fc.property(history, fc.integer({ min: 0, max: 60 }), (h, before) => {
+        const { revised, window } = build(h);
+        // The account is `before` days older than its first revision, and every item was read.
+        const firstDay = day(h.age + before);
+        const from = countedFrom({ revised, read: [], itemsFrom: firstDay, today: TODAY, firstDay, logs: [], logsRead: 100, lastRevisedOn: new Map() }).revised!;
+        const view = gapsView({ revised, today: TODAY, window, firstDay: from, knownSince: firstDay })!;
+        const marks = dayMarks(view, revised, TODAY);
+        const first = revisionDays(revised, TODAY)[0];
+        return from === first && view.rangeStart >= first && marks[0].day === view.rangeStart && marks.every((m) => m.day >= first);
       }),
       { numRuns: runs(200) },
     );
