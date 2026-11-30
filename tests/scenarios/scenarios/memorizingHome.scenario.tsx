@@ -1,0 +1,315 @@
+// Memorizing on Home's ring (BEHAVIOUR.md HOME-11, Revisely Dev; Majd, Nov 30 2026: "i like the inner ring idea"): the real Home,
+// outbox and rules. What guards everyone else comes first: without a goal Home is exactly as it was.
+
+import type { ReactElement } from 'react';
+import { setNow, setZone, ZONES } from '../harness/clock';
+import { newAccount, pagesRange } from '../harness/account';
+import { markPreviewTester } from '../harness/admin';
+import { setServerDoc } from '../harness/serverDocs';
+import { ActivityDayView, Home, flatText } from '../harness/screens';
+import { plain } from '../harness/words';
+import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
+
+let mockMemorizing = true;
+let mockBeginner = false;
+jest.mock('../../../src/lib/release/memorizing', () => ({ ...jest.requireActual('../../../src/lib/release/memorizing'), memorizingEnabled: () => mockMemorizing }));
+jest.mock('../../../src/lib/release/memorizedInSettings', () => ({ ...jest.requireActual('../../../src/lib/release/memorizedInSettings'), memorizedInSettingsEnabled: () => true }));
+jest.mock('../../../src/lib/release/beginnerPath', () => ({ ...jest.requireActual('../../../src/lib/release/beginnerPath'), beginnerPathEnabled: () => mockBeginner }));
+jest.mock('../../../src/lib/release/homeV3', () => ({ ...jest.requireActual('../../../src/lib/release/homeV3'), homeV3Enabled: () => true, useHomeV3: () => true }));
+jest.mock('../../../src/lib/release/homeRing', () => ({ ...jest.requireActual('../../../src/lib/release/homeRing'), homeRingEnabled: () => true }));
+
+// 5 pages a day over pages 1-20 from Monday Nov 2 2026.
+const MONDAY = '2026-11-02';
+
+beforeEach(() => {
+  mockMemorizing = true;
+  mockBeginner = false;
+});
+
+/** Home with the real Activity, a section's page, a day and Memorized pages behind it, as Revisely Dev. */
+function devStack(mods: Booted): ReactElement {
+  const { React, require: req } = mods;
+  req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+  const { NavigationContainer } = req<any>('@react-navigation/native');
+  const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
+  const nav = req<{ navigation: { current: unknown } }>('./navRef');
+  const { ReadingTimerProvider } = req<any>('src/context/ReadingTimerContext');
+  const Stack = createNativeStackNavigator();
+  const h = React.createElement;
+  const Elsewhere = () => null;
+  return h(
+    ReadingTimerProvider,
+    null,
+    h(
+      NavigationContainer,
+      { ref: (r: unknown) => (nav.navigation.current = r) },
+      h(
+        Stack.Navigator,
+        { screenOptions: { headerShown: false, animation: 'none' } },
+        h(Stack.Screen, { name: 'Dashboard', component: req<any>('src/screens/main/DashboardScreen').default }),
+        h(Stack.Screen, { name: 'Activity', component: req<any>('src/screens/activity/ActivityScreen').default }),
+        h(Stack.Screen, { name: 'ActivitySection', component: req<any>('src/screens/activity/ActivitySectionScreen').default }),
+        h(Stack.Screen, { name: 'ActivityDay', component: req<any>('src/screens/activity/ActivityDayScreen').default }),
+        h(Stack.Screen, { name: 'Memorization', component: req<any>('src/screens/main/MemorizationScreen').default }),
+        ...['ActiveRevision', 'Settings', 'PlanEdit', 'PlanDayEdit', 'ActivityAll', 'ActivityMonth', 'Insights', 'QuranReader', 'LastRevised', 'PagesByStrength'].map((name) =>
+          h(Stack.Screen, { key: name, name, component: Elsewhere }),
+        ),
+      ),
+    ),
+  );
+}
+
+const HIDDEN = { includeHiddenElements: true } as const;
+const has = (app: OpenApp, testID: string) => app.screen.queryByTestId(testID, HIDDEN) != null;
+const text = (app: OpenApp, testID: string) => {
+  const el = app.screen.queryByTestId(testID, HIDDEN);
+  return el ? plain(flatText(el)) : null;
+};
+/** How far the inner ring is filled, 0 to 1; null with no arc. */
+function filled(app: OpenApp): number | null {
+  const arc = app.screen.queryByTestId('today-inner-arc', HIDDEN);
+  if (!arc) return null;
+  const [on, of] = String(arc.props.strokeDasharray).split(/[ ,]+/).map(Number);
+  return Math.round((on / of) * 100) / 100;
+}
+async function tap(app: OpenApp, testID: string): Promise<void> {
+  await app.until(() => has(app, testID), testID);
+  await app.act(async () => void app.mods.rtl.fireEvent.press(app.screen.getByTestId(testID)));
+  await app.idle(50);
+}
+const nav = (app: OpenApp) => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation.current;
+async function go(app: OpenApp, how: (n: any) => void): Promise<void> {
+  await app.act(async () => how(nav(app)));
+  await app.idle(50);
+}
+async function mark(app: OpenApp, page: number, day: string): Promise<void> {
+  const { queueChange } = app.mods.require<typeof import('../../../src/lib/offline/queue')>('src/lib/offline/queue');
+  await app.act(async () => void (await queueChange({ kind: 'memorization.mark', day, pages: [page], at: Date.now() })));
+  await app.idle(50);
+}
+
+const goal = (over: object = {}) => ({ goal: { kind: 'pages', n: 2 }, rest: [], hidden: false, pausedOn: null, past: [], ...over });
+
+/** An account with pages 1-20 memorized at sign-up (no day), and what else its user document has. */
+async function account(fields: Record<string, any> = {}, memorized = pagesRange(1, 20)): Promise<{ phone: Phone; uid: string }> {
+  setZone(ZONES.chicago);
+  setNow(`${MONDAY} 08:00`);
+  const phone = new Phone();
+  const app = await newAccount(phone, { memorized, user: { dailyPageCapacity: 5 } });
+  const uid = app.uid;
+  await app.untilSynced();
+  await app.close();
+  await markPreviewTester(uid);
+  if (Object.keys(fields).length > 0) await setServerDoc(`users/${uid}`, fields);
+  revoMomentSeen(phone, uid);
+  ramadanIntroSeen(phone);
+  return { phone, uid };
+}
+async function open(phone: Phone, at = `${MONDAY} 09:00`): Promise<OpenApp> {
+  setNow(at);
+  const app = await phone.open(devStack);
+  await new Home(app).ready();
+  return app;
+}
+const withRing = async (phone: Phone, at?: string) => {
+  const app = await open(phone, at);
+  await app.until(() => has(app, 'memorizing-lines'), 'memorizing on Home');
+  return app;
+};
+
+/** Home as drawn: every element, with each plain prop, its style and its words. (Functions, refs and gesture tags are made anew.) */
+function drawn(app: OpenApp): string {
+  const { StyleSheet } = app.mods.require<typeof import('react-native')>('react-native');
+  const plainProp = (v: unknown) => ['string', 'number', 'boolean'].includes(typeof v);
+  const walk = (n: any): unknown =>
+    n == null || typeof n !== 'object'
+      ? n
+      : Array.isArray(n)
+        ? n.map(walk)
+        : {
+            type: n.type,
+            props: Object.fromEntries(Object.entries(n.props ?? {}).filter(([k, v]) => k !== 'handlerTag' && k !== 'screenId' && plainProp(v)).sort(([a], [b]) => (a < b ? -1 : 1))),
+            style: JSON.stringify(StyleSheet.flatten(n.props?.style) ?? null, (_k, v) => (typeof v === 'function' || (v && typeof v === 'object' && '_listeners' in v) ? undefined : v)),
+            children: walk(n.children),
+          };
+  return JSON.stringify(walk(app.screen.toJSON()));
+}
+
+it('[HOME-11] without a goal Home is exactly as with the switch off, and nothing is kept for it; nor hidden, nor for a whole Qur’an', async () => {
+  const { phone, uid } = await account();
+  mockMemorizing = false;
+  const off = await open(phone);
+  await off.idle(300);
+  const before = drawn(off);
+  await off.close();
+
+  mockMemorizing = true;
+  const on = await open(phone);
+  await on.idle(300);
+  expect(drawn(on)).toBe(before);
+  expect(before).toContain('today-ring');
+  expect(before).not.toContain('today-inner');
+  const storage = on.mods.require<any>('@react-native-async-storage/async-storage');
+  const AsyncStorage = storage.default ?? storage;
+  expect(await AsyncStorage.getItem('@revisely_memorized_today:v1')).toBeNull();
+  await on.close();
+
+  await setServerDoc(`users/${uid}`, { memorizing: goal({ hidden: true }) });
+  const hidden = await open(phone);
+  await hidden.until(() => hidden.app.user?.memorizing?.hidden === true, 'the goal, hidden');
+  await hidden.idle(300);
+  expect(drawn(hidden)).toBe(before);
+  await hidden.close();
+
+  // A goal taken away (a null goal, what went with it kept) is no goal.
+  await setServerDoc(`users/${uid}`, { memorizing: goal({ goal: null, rest: [5], pausedOn: MONDAY, past: [{ to: '2026-10-01', rest: [5], paused: false }] }) });
+  const away = await open(phone);
+  await away.until(() => away.app.user?.memorizing?.goal === null, 'the goal, taken away');
+  await away.idle(300);
+  expect(drawn(away)).toBe(before);
+  await away.close();
+
+  // A goal, and the switch off: the store app.
+  await setServerDoc(`users/${uid}`, { memorizing: goal() });
+  mockMemorizing = false;
+  const store = await open(phone);
+  await store.until(() => store.app.user?.memorizing?.hidden === false, 'the goal');
+  await store.idle(300);
+  expect(drawn(store)).toBe(before);
+  await store.close();
+  mockMemorizing = true;
+
+  const whole = await account({ memorizing: goal() }, pagesRange(1, 604));
+  const app = await open(whole.phone);
+  await app.until(() => app.app.user?.memorizing != null, 'its goal');
+  await app.idle(300);
+  expect([has(app, 'memorizing-lines'), has(app, 'today-inner-track')]).toEqual([false, false]);
+  await app.close();
+});
+
+it('[HOME-11] it fills as they mark, at once and offline, through a restart; over the goal it says so; a deleted entry takes it back', async () => {
+  const { phone } = await account({ memorizing: goal() });
+  const app = await withRing(phone);
+  expect(has(app, 'today-inner-track')).toBe(true);
+  expect(text(app, 'memorizing-place')).toBe('Juz 1, last page');
+  expect(text(app, 'memorizing-status')).toBe('2 pages today');
+  expect(text(app, 'today-memorize')).toBe('Memorize');
+  expect(text(app, 'today-cta')).toBe('Start revision');
+
+  // Waiting on the phone (held: the emulator takes a transaction even with the network off), it is on the ring already.
+  const sync = app.mods.require<typeof import('../../../src/lib/offline/sync')>('src/lib/offline/sync');
+  sync.holdSync(app.uid);
+  await mark(app, 300, MONDAY);
+  await app.until(() => filled(app) === 0.5, 'half, not sent yet');
+  expect(app.app.pendingChanges).toBe(1);
+  expect(text(app, 'memorizing-status')).toBe('50% of today’s goal');
+  await phone.goOffline();
+  await app.close();
+
+  const again = await withRing(phone, `${MONDAY} 10:00`);
+  await again.until(() => filled(again) === 0.5, 'half, after a restart with no connection');
+  await phone.goOnline();
+  await again.untilSynced();
+  await again.idle(200);
+  expect(filled(again)).toBe(0.5);
+
+  await mark(again, 301, MONDAY);
+  await again.until(() => filled(again) === 1, 'full');
+  expect(text(again, 'memorizing-status')).toBe('2 pages today, done');
+  await mark(again, 302, MONDAY);
+  await again.until(() => text(again, 'memorizing-status') === '3 pages today, goal 2 pages', 'over, in words');
+  expect(filled(again)).toBe(1);
+  await again.untilSynced();
+
+  // Deleted from its day: the ring is empty again when Home is back.
+  const day = new ActivityDayView(again);
+  await day.open(MONDAY);
+  await day.waitMemorized();
+  await day.deleteMemorized();
+  await go(again, (n) => n.goBack());
+  await again.until(() => has(again, 'memorizing-lines') && filled(again) == null, 'empty again');
+  await again.close();
+});
+
+it('[HOME-11] the revision’s ring, lines, button and streak don’t move with it', async () => {
+  const { phone } = await account({ memorizing: goal() });
+  const app = await withRing(phone);
+  const revision = () => ['today-ring-count', 'today-ring-label', 'today-title', 'today-detail', 'today-cta', 'today-ring-header'].map((id) => text(app, id));
+  const before = revision();
+  expect(has(app, 'today-ring-arc')).toBe(false);
+  await mark(app, 300, MONDAY);
+  await mark(app, 301, MONDAY);
+  await app.until(() => filled(app) === 1, 'full');
+  expect(revision()).toEqual(before);
+  expect(has(app, 'today-ring-arc')).toBe(false);
+  await app.untilSynced();
+  expect(app.app.user?.streak ?? 0).toBe(0);
+  await app.close();
+});
+
+it('[HOME-11] a day off is dots; coming back says where they left off, and Pick up', async () => {
+  // Monday off.
+  const { phone, uid } = await account({ memorizing: goal({ rest: [1] }) });
+  const rest = await withRing(phone);
+  expect(has(rest, 'today-inner-rest')).toBe(true);
+  expect(text(rest, 'memorizing-status')).toBe('Rest day for memorizing');
+  await mark(rest, 300, MONDAY);
+  await rest.until(() => filled(rest) === 0.5, 'a mark on a day off');
+  await rest.untilSynced();
+  await rest.close();
+
+  // Page 21 marked on Wednesday 4 November; Saturday is the third day after it.
+  await setServerDoc(`users/${uid}`, { memorizing: goal() });
+  const wednesday = await withRing(phone, '2026-11-04 09:00');
+  await wednesday.act(() => wednesday.app.updatePages(wednesday.app.pages.map((p) => (p.pageNumber === 21 ? { ...p, status: 'memorized' as const, dateMemorized: new Date().toISOString() } : p)), [21]));
+  await mark(wednesday, 21, '2026-11-04');
+  await wednesday.untilSynced();
+  expect(text(wednesday, 'memorizing-place')).toBe('Juz 2, first page');
+  await wednesday.close();
+  const friday = await withRing(phone, '2026-11-06 09:00');
+  expect(text(friday, 'today-memorize')).toBe('Memorize');
+  await friday.close();
+  const back = await withRing(phone, '2026-11-07 09:00');
+  expect([text(back, 'memorizing-status'), text(back, 'today-memorize')]).toEqual(['Where you left off', 'Pick up']);
+  expect(has(back, 'memorizing-words')).toBe(true);
+  await back.close();
+});
+
+it('[HOME-11] Memorize opens their page, Timeline opens Memorization’s; hidden from ⋯ it goes, and comes back with Show on Home', async () => {
+  const { phone } = await account({ memorizing: goal() });
+  const app = await withRing(phone);
+  await tap(app, 'today-memorize');
+  expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: 21 } });
+  await go(app, (n) => n.goBack());
+  await tap(app, 'today-timeline');
+  expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'ActivitySection', params: { section: 'memorization' } });
+
+  await tap(app, 'memorizing-menu');
+  await app.act(async () => void app.mods.rtl.fireEvent.press(app.screen.getByText('Hide from Home')));
+  await app.idle(100);
+  await go(app, (n) => n.goBack());
+  await app.until(() => has(app, 'today-ring') && !has(app, 'memorizing-lines'), 'Home without it');
+  await app.untilSynced();
+  expect(app.app.user?.memorizing).toEqual(goal({ hidden: true }));
+
+  await go(app, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
+  await tap(app, 'memorizing-menu');
+  await app.act(async () => void app.mods.rtl.fireEvent.press(app.screen.getByText('Show on Home')));
+  await app.idle(100);
+  await go(app, (n) => n.goBack());
+  await app.until(() => has(app, 'memorizing-lines'), 'Home with it again');
+  await app.close();
+});
+
+it('[HOME-11] a beginner’s Home keeps Learn next, with no ring of its own for a goal kept from before', async () => {
+  const { phone } = await account({ memorizing: goal(), path: 'beginner', beginnerHome: 'on' }, pagesRange(603, 604));
+  mockBeginner = true;
+  const app = await open(phone);
+  await app.until(() => app.app.user?.memorizing != null, 'its goal');
+  await app.idle(300);
+  expect([has(app, 'memorizing-lines'), has(app, 'today-inner-track'), has(app, 'today-memorize')]).toEqual([false, false, false]);
+  await app.close();
+  mockBeginner = false;
+  const usual = await withRing(phone);
+  await usual.close();
+});

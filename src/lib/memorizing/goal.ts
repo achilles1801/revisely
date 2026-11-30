@@ -61,6 +61,11 @@ export function amountWords(goal: MemorizingGoal): string {
   return t('activity.memorizing.goal.pages', { count: goal.n, n });
 }
 
+/** The amount inside a sentence: "half a page". */
+export function amountMid(goal: MemorizingGoal): string {
+  return goal.kind === 'pages' && goal.n === 0.5 ? t('activity.memorizing.goal.halfPageMid') : amountWords(goal);
+}
+
 /** A chip's words: "½ page", "20 min". */
 export function chipWords(goal: MemorizingGoal): string {
   if (goal.kind === 'minutes') return t('activity.memorizing.goal.min', { n: formatNumber(goal.n) });

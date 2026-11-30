@@ -377,11 +377,11 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // lib/release/memorizedInSettings is on. These lines replace, in Revisely Dev, the main guide's Home line and its
     // "Home → … of the Quran memorized ›" and "Settings → Revision → “Memorized pages”, tap the pencil first" path.
     title: 'Memorized pages',
-    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'MEM-17', 'HELP-5'],
+    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'MEM-17', 'HOME-11', 'HELP-5'],
     routes: ['Settings', 'Memorization', 'ActivitySection'],
     text: lines(
-      '- Home shows no memorized line or juz dots. Settings → “Memorized pages” opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it. A change shows “Cancel” and "Save 2 changes".',
-      '- Activity → “Memorization”: “Set a memorizing goal” (then ⋯), where you left off (“Pick up”), a timeline with breaks, “Edit memorized pages”, when the juz is done.',
+      '- Home shows no memorized line or juz dots. Settings → “Memorized pages” opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it.',
+      '- Activity → “Memorization”: “Set a memorizing goal” (then ⋯), where you left off (“Pick up”), a timeline with breaks, “Edit memorized pages”, when the juz is done. With a goal, Home’s inner ring fills as they mark.',
       '- Hold a day’s Memorized header → “Edit”: ayahs, minutes.',
     ),
   },
