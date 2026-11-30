@@ -394,6 +394,17 @@ export const activity = {
       deleteTitle: 'Delete this session?',
       deleteBody: 'Its time leaves the day. Its recordings stay.',
     },
+    dayOff: '{{day}}, a day off',
+    daysOff_one: '{{n}} rest day',
+    daysOff_other: '{{n}} rest days',
+    /** The memorizing streak (MEM-18). */
+    streak: {
+      again: 'Starts again today',
+      break: 'Take a break',
+      breakDetail: 'Your place and your streak are kept',
+      longest_one: 'Longest: {{n}} day',
+      longest_other: 'Longest: {{n}} days',
+    },
     daysWorked_one: '{{n}} day worked on',
     daysWorked_other: '{{n}} days worked on',
     /** The memorizing page (MEM-16): the reader with Mark in its header. */

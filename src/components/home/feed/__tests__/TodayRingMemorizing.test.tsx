@@ -42,6 +42,10 @@ const STATES: Record<string, Partial<Parameters<typeof memorizingToday>[0]>> = {
   over: { items: [whole(578)] },
   worked: { sessions: [SESSION] },
   workedMinutes: { prefs: { ...PREFS, goal: { kind: 'minutes', n: 480 } }, sessions: [SESSION, { ...SESSION, id: 'b', timedSecs: 460 * 60 }] },
+  workedStreak: { sessions: [SESSION], streak: { days: 365, longest: 400, waiting: false } },
+  overStreak: { items: [whole(...range(1, 19))], streak: { days: 400, longest: 400, waiting: false } },
+  waits: { streak: { days: 400, longest: 400, waiting: true } },
+  onBreak: { prefs: { ...PREFS, pausedOn: MONDAY, past: [{ to: '2026-11-29', rest: [], paused: false }] }, streak: { days: 400, longest: 400, waiting: false } },
   rest: { prefs: { ...PREFS, rest: [1] } },
   back: { lastDay: '2026-11-01' },
 };
@@ -114,7 +118,7 @@ describe('[HOME-11] with a goal', () => {
     expect(ids()).toContain('today-memorize');
   });
 
-  it.each([['zero', 'today-inner-track'], ['one', 'today-inner-arc'], ['many', 'today-inner-arc'], ['rest', 'today-inner-rest'], ['worked', 'today-inner-line'], ['workedMinutes', 'today-inner-line']] as const)('%s: %s', async (state, id) => {
+  it.each([['zero', 'today-inner-track'], ['one', 'today-inner-arc'], ['many', 'today-inner-arc'], ['rest', 'today-inner-rest'], ['onBreak', 'today-inner-rest'], ['worked', 'today-inner-line'], ['workedMinutes', 'today-inner-line']] as const)('%s: %s', async (state, id) => {
     await ring({ memorizing: mem(state) });
     expect(screen.getByTestId(id, HIDDEN)).toBeTruthy();
     expect(screen.queryByTestId('today-ring-track', HIDDEN)).toBeTruthy();

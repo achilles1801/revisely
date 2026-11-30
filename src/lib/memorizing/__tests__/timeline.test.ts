@@ -5,7 +5,7 @@ import { plainText } from '../../passages';
 const item = (day: string, ...pages: number[]): TimelineItem => ({ day, pages });
 const shape = (b: TimelineBlock) =>
   b.kind === 'stretch'
-    ? `${plainText(b.label ?? 'no place')} ${b.first.slice(5)}..${b.last.slice(5)} ${b.days.map((d) => ({ marked: `${Number(d.day.slice(8))}`, worked: `(${Number(d.day.slice(8))})`, empty: '-' })[d.state]).join(' ')}`
+    ? `${plainText(b.label ?? 'no place')} ${b.first.slice(5)}..${b.last.slice(5)} ${b.days.map((d) => ({ marked: `${Number(d.day.slice(8))}`, worked: `(${Number(d.day.slice(8))})`, off: 'off', empty: '-' })[d.state]).join(' ')}`
     : b.kind === 'break'
       ? `break ${b.first.slice(5)}..${b.last.slice(5)} ${b.days}`
       : `today, last ${b.last?.slice(5) ?? 'never'}`;
@@ -101,5 +101,34 @@ describe('[MEM-14] [MEM-19] a day worked on with nothing marked', () => {
     expect(m.blocks.length).toBe(1);
     expect(m.blocks[0].kind === 'stretch' && m.blocks[0].worked).toBe(30);
     expect(m.pages).toBe(0);
+  });
+});
+
+describe('[MEM-14] [MEM-18] days off', () => {
+  // 1 November 2026 was a Sunday: Fridays and Saturdays off.
+  const off = (day: string) => [5, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay());
+  const blocks = (items: TimelineItem[], today: string, sessions: TimelineSession[] = []) => timelineMonths(items, today, sessions, off).flatMap((m) => m.blocks.map(shape));
+  it('stay in their stretch, both of them and with one other empty day, and are counted', () => {
+    const items = [item('2026-11-04', 377), item('2026-11-05', 377), item('2026-11-08', 378), item('2026-11-09', 378)];
+    expect(blocks(items, '2026-11-09')).toEqual(['An-Naml, first 2 pages 11-04..11-09 4 5 off off 8 9']);
+    expect(timelineMonths(items, '2026-11-09', [], off)[0].blocks[0]).toMatchObject({ off: 2 });
+    // Thursday empty before them.
+    expect(blocks([items[0], items[2]], '2026-11-08')).toEqual(['An-Naml, first 2 pages 11-04..11-08 4 - off off 8']);
+  });
+  it('are never the beginning or the end of a break, nor a break by themselves', () => {
+    expect(blocks([item('2026-11-04', 377), item('2026-11-16', 378)], '2026-11-16')).toEqual([
+      'An-Naml, 2nd page 11-16..11-16 16',
+      'break 11-05..11-15 11',
+      'An-Naml, 1st page 11-04..11-04 4',
+    ]);
+    // Marked Thursday; the break is Sunday to Tuesday.
+    expect(blocks([item('2026-11-05', 377), item('2026-11-11', 378)], '2026-11-11')[1]).toBe('break 11-08..11-10 3');
+    // Another surah after a weekend: no break between.
+    expect(blocks([item('2026-11-05', 376), item('2026-11-08', 377)], '2026-11-08')).toEqual(['An-Naml, 1st page 11-08..11-08 8', 'Ash-Shu\'ara, last page 11-05..11-05 5']);
+    // Off since they last memorized: today, and no break.
+    expect(blocks([item('2026-11-05', 377)], '2026-11-07')).toEqual(['today, last 11-05', 'An-Naml, 1st page 11-05..11-05 5']);
+  });
+  it('worked on or marked, a day off is what it was', () => {
+    expect(blocks([item('2026-11-05', 377), item('2026-11-07', 378)], '2026-11-07', [{ id: 'a', day: '2026-11-06', pages: [378] }])).toEqual(['An-Naml, first 2 pages 11-05..11-07 5 (6) 7']);
   });
 });

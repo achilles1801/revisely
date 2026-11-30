@@ -1,11 +1,14 @@
 // Memorization's goal (MEM-17, Revisely Dev): ⋯ in its header while there is one (Goal, Remove goal), and the sheet that sets and
 // changes it, with a line that says it was kept. Everything of it is drawn by the screen that calls this.
 
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { useApp } from '../../context/AppContext';
 import { t } from '../../i18n';
 import { useMemorizing } from '../../hooks/useMemorizing';
+import { useKeptYear } from '../../hooks/useMemorizingYear';
 import { goalWords, type MemorizingGoal, type Weekday } from '../../lib/memorizing/goal';
-import { withGoal, withoutGoal, type MemorizingKept } from '../../lib/memorizing/prefs';
+import { sinceBack, withBreak, withGoal, withoutBreak, withoutGoal, type MemorizingKept } from '../../lib/memorizing/prefs';
+import { markedDays } from '../../lib/memorizing/year';
 import { logger } from '../../lib/logger';
 import { UndoToast } from '../revision/UndoToast';
 import { ActionSheet } from '../v2/ActionSheet';
@@ -13,13 +16,19 @@ import { IconButton } from '../v2/TopBar';
 import { GoalSheet } from './GoalSheet';
 
 export function useGoalMenu(today: string, bottomInset: number) {
-  const { on, prefs, kept, save } = useMemorizing();
+  const { user } = useApp();
+  const { on, prefs, kept: asKept, save } = useMemorizing();
+  // What is changed is changed from what holds: a break that a mark has ended isn't kept as one past it (MEM-18).
+  const year = useKeptYear(user?.id, prefs != null);
+  const marked = useMemo(() => markedDays(year?.items ?? []), [year]);
+  const kept = useMemo(() => (asKept ? sinceBack(asKept, marked) : null), [asKept, marked]);
+  const onBreak = kept?.pausedOn != null;
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [said, setSaid] = useState<{ text: string; undo?: () => void } | null>(null);
   // As it is kept when Undo is tapped: what changed since (another phone, a break) isn't put back over.
   const latest = useRef(kept);
-  latest.current = kept;
+  latest.current = asKept;
   const put = (next: MemorizingKept) => {
     save(next).catch((err) => {
       logger.warn('Could not keep the memorizing goal', err);
@@ -39,7 +48,7 @@ export function useGoalMenu(today: string, bottomInset: number) {
   const remove = () => {
     if (!prefs) return;
     const { goal } = prefs;
-    save(withoutGoal(prefs))
+    save(withoutGoal(asKept ?? prefs))
       .then(() => setSaid({ text: t('activity.memorizing.goal.removed'), undo: () => latest.current && put({ ...latest.current, goal }) }))
       .catch((err) => {
         logger.warn('Could not remove the memorizing goal', err);
@@ -68,8 +77,11 @@ export function useGoalMenu(today: string, bottomInset: number) {
               icon: 'flag-outline',
               onPress: () => setSheet(true),
             },
-            ...(prefs
+            ...(prefs && kept
               ? [
+                  onBreak
+                    ? { key: 'back', label: t('home.memorizing.imBack'), icon: 'play-outline' as const, onPress: () => put(withoutBreak(kept, today)) }
+                    : { key: 'break', label: t('activity.memorizing.streak.break'), subtitle: t('activity.memorizing.streak.breakDetail'), icon: 'pause-outline' as const, onPress: () => put(withBreak(kept, today)) },
                   prefs.hidden
                     ? { key: 'show', label: t('activity.memorizing.goal.show'), icon: 'eye-outline' as const, onPress: () => hide(false) }
                     : { key: 'hide', label: t('activity.memorizing.goal.hide'), subtitle: t('activity.memorizing.goal.hideDetail'), icon: 'eye-off-outline' as const, onPress: () => hide(true) },

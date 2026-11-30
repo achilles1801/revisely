@@ -1,5 +1,6 @@
 // [MEM-14] Memorization's timeline on screen: nothing it says is cut to a line, its days are buttons, and Show goes a month down.
 import React from 'react';
+import { Dimensions } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 jest.mock('../../../context/ThemeContext', () => {
   const { paletteV2 } = require('../../../theme/v2');
@@ -8,6 +9,8 @@ jest.mock('../../../context/ThemeContext', () => {
 import { MemorizationTimeline } from '../MemorizationTimeline';
 import { placeWords } from '../../../lib/memorizing/today';
 import { plainText } from '../../../lib/passages';
+import { i18n } from '../../../i18n';
+import { allOf, find, flatStyle, lineWidth, type HostNode } from '../../../../jest/staticFit';
 
 const items = [
   { day: '2026-10-28', pages: [374] },
@@ -92,5 +95,71 @@ describe('[MEM-14] [MEM-19] days worked on', () => {
     expect(s.getByText('30 days worked on')).toBeTruthy();
     const limited = s.UNSAFE_root.findAll((n: { type: unknown; props: { numberOfLines?: number } }) => n.type === 'Text' && n.props.numberOfLines != null);
     expect(limited.map((n: { props: { children?: unknown } }) => n.props.children)).toEqual(['Pick up']);
+  });
+});
+
+describe('[MEM-18] the streak on Memorization’s page', () => {
+  const kept = { goal: { kind: 'pages' as const, n: 1 }, rest: [], hidden: false, pausedOn: null, past: [] };
+  const goal = (days: number, longest: number, waiting = false, onBreak = false) => ({ goal: { kept, streak: { days, longest, waiting }, onBreak } });
+  const lines = (s: ReturnType<typeof draw>) => {
+    const out: string[] = [];
+    const walk = (n: any) => (typeof n === 'string' ? out.push(n) : n?.children?.forEach(walk));
+    const el = s.queryByTestId('memorizing-streak');
+    return el ? (walk({ children: s.UNSAFE_root.findByProps({ testID: 'memorizing-streak' }).findAll((n: any) => n.type === 'Text').flatMap((n: any) => n.props.children) }), out.filter((x) => /\w/.test(x))) : null;
+  };
+  it('days in a row and the longest; one day; waiting; ended; on a break; nothing ever marked, or no goal: none', () => {
+    expect(lines(draw(goal(6, 10)))).toEqual(['6 days in a row', 'Longest: 10 days']);
+    expect(lines(draw(goal(1, 1)))).toEqual(['1 day']);
+    expect(lines(draw(goal(10, 10, true)))).toEqual(['10 days, waiting for today', 'Longest: 10 days']);
+    expect(lines(draw(goal(0, 10)))).toEqual(['Starts again today', 'Longest: 10 days']);
+    expect(lines(draw(goal(0, 1)))).toEqual(['Starts again today']);
+    expect(lines(draw(goal(10, 12, false, true)))).toEqual(['On a break · 10 days kept', 'Longest: 12 days']);
+    expect(lines(draw(goal(0, 12, false, true)))).toEqual(['On a break', 'Longest: 12 days']);
+    expect(lines(draw(goal(0, 0)))).toBeNull();
+    expect(lines(draw())).toBeNull();
+  });
+  it('days off are said, plain and not to open', () => {
+    const off = { kept: { ...kept, rest: [6 as const] }, streak: { days: 2, longest: 2, waiting: false }, onBreak: false };
+    // 7 November 2026 was a Saturday.
+    const s = draw({ items: [{ day: '2026-11-06', pages: [377] }, { day: '2026-11-08', pages: [378] }], goal: off, today: '2026-11-08' });
+    expect(s.getByText('1 rest day')).toBeTruthy();
+    const cell = s.getByTestId('memorizing-day-2026-11-07');
+    expect(cell.props.accessibilityLabel).toBe('7 November, a day off');
+    fireEvent.press(cell);
+    expect(s.onOpenDay).not.toHaveBeenCalled();
+  });
+});
+
+const wordsOf = (n: HostNode | string): string => (typeof n === 'string' ? n : (n.children ?? []).map(wordsOf).join(''));
+describe.each([['SE', 375], ['Pro Max', 440]] as const)('[MEM-14] [MEM-18] the timeline on an %s', (_phone, width) => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+    jest.restoreAllMocks();
+  });
+  it.each([['en', 1], ['en', 3.12], ['ar', 1], ['ar', 3.12]] as const)('in %s at ×%s: no word is wider than its line and nothing is cut, from one day to a year of everything', async (lang, scale) => {
+    await i18n.changeLanguage(lang);
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 667, scale: 3, fontScale: scale });
+    const day = (n: number) => new Date(Date.UTC(2026, 10, 30 - n)).toISOString().slice(0, 10);
+    const kept = { goal: { kind: 'pages' as const, n: 1 }, rest: [5 as const], hidden: false, pausedOn: null, past: [] };
+    const many = { kept, streak: { days: 400, longest: 400, waiting: true }, onBreak: false };
+    const worked = Array.from({ length: 60 }, (_, i) => ({ id: `${i}`, day: day(3 * i), pages: [576] }));
+    for (const props of [
+      { items: [{ day: day(0), pages: [576] }], goal: { kept, streak: { days: 1, longest: 1, waiting: false }, onBreak: false } },
+      { items: Array.from({ length: 200 }, (_, i) => ({ day: day(i + (i % 7 === 3 ? 1 : 0)), pages: [1 + (i % 604)] })), sessions: worked, goal: many },
+      { items: [], sessions: worked, goal: { ...many, onBreak: true } },
+    ]) {
+      const s = draw({ ...props, today: day(0), leftOff: 74020 });
+      const tree = s.toJSON() as unknown as HostNode;
+      // Every row of it that could be too long wraps, so a word alone on its line is the widest there is.
+      const over = allOf(tree, 'Text').flatMap((n) => {
+        const st = flatStyle(n.props.style);
+        const size = (st.fontSize ?? 14) * Math.min(scale, (n.props.maxFontSizeMultiplier as number) ?? 99);
+        return wordsOf(n).split(/\s+/).filter((w) => lineWidth(w, size, st.fontWeight) > width - 32 - 34);
+      });
+      expect(over).toEqual([]);
+      for (const id of ['memorizing-streak']) expect(flatStyle(find(tree, id)!.props.style).flexWrap).toBe('wrap');
+      expect(allOf(tree, 'Text').filter((n) => n.props.numberOfLines != null && n.props.numberOfLines !== 1)).toEqual([]);
+      s.unmount();
+    }
   });
 });

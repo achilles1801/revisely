@@ -8,7 +8,10 @@ import { useAuth } from '../context/AuthContext';
 import { getRevisionDayForUser } from '../lib/fajrBoundary';
 import { memorizedAyahs } from '../lib/memorizedAyahs';
 import { leftOffAyah } from '../lib/memorizedPick';
+import { sinceBack, withoutBreak } from '../lib/memorizing/prefs';
+import { memorizingStreak } from '../lib/memorizing/streak';
 import { memorizingToday, type MemorizingToday } from '../lib/memorizing/today';
+import { markedDays } from '../lib/memorizing/year';
 import { keepMemorizedToday, NOTHING_TODAY, useMemorizedKept, withChanges } from '../lib/memorizing/todayKept';
 import { dayChangesKey, keepTaken } from '../lib/offline/dayItems';
 import type { OutboxEntry } from '../lib/offline/ops';
@@ -17,11 +20,18 @@ import { onApplied } from '../lib/offline/sync';
 import { logger } from '../lib/logger';
 import * as firestoreService from '../services/firestoreService';
 import { useMemorizing } from './useMemorizing';
+import { useMemorizingYear } from './useMemorizingYear';
 
-export function useMemorizingToday(today: string): MemorizingToday | null {
+export interface HomeMemorizingNow {
+  now: MemorizingToday | null;
+  /** "I'm back" (MEM-18). */
+  endBreak: () => void;
+}
+
+export function useMemorizingToday(today: string): HomeMemorizingNow {
   const { user, pages, offline } = useApp();
   const { firebaseUser } = useAuth();
-  const { prefs } = useMemorizing();
+  const { prefs, save } = useMemorizing();
   const uid = user?.id ?? null;
   const active = prefs != null && !prefs.hidden;
   const kept = useMemorizedKept(uid, today);
@@ -42,6 +52,8 @@ export function useMemorizingToday(today: string): MemorizingToday | null {
       .catch((err) => logger.log('[memorizing] today was not read', err));
   }, [ready, uid, today]);
   useFocusEffect(load);
+  // The days before, for the streak and a break's end (MEM-18).
+  const year = useMemorizingYear(uid, today, active, ready);
   // From the first, so a change the server takes before today was ever read is in it (todayKept).
   useEffect(() => {
     if (active && uid && kept === null) keepMemorizedToday(uid, today, NOTHING_TODAY);
@@ -69,24 +81,41 @@ export function useMemorizingToday(today: string): MemorizingToday | null {
     };
   }, [active, uid, today, load]);
 
-  return useMemo(() => {
-    if (!active || !uid) return null;
+  const seen = useMemo(() => {
+    if (!active || !uid || !prefs) return null;
     const entries = [...(taken.current.day === today ? taken.current.entries : []), ...pendingEntries(uid)];
     const { items: memorized, sessions } = withChanges(kept ?? NOTHING_TODAY, entries, today, uid);
-    // The day they last marked anything: the newest of the pages' own dates, or today's item.
+    // Today is what is worked out here; the year has the days before it.
+    const marked = markedDays(year?.items ?? []);
+    if (memorized.some((i) => i.pages.length > 0)) marked.add(today);
+    else marked.delete(today);
+    // The day they last marked anything: the newest of those days and the pages' own dates (marked with no day's entry).
     let at = -Infinity;
     for (const p of pages)
       if (p.dateMemorized && p.status !== 'not_memorized') at = Math.max(at, Date.parse(p.dateMemorized) || -Infinity);
-    const last = memorized.length > 0 ? today : Number.isFinite(at) ? getRevisionDayForUser(user, new Date(at)) : null;
-    return memorizingToday({
-      prefs,
+    let last = Number.isFinite(at) ? getRevisionDayForUser(user, new Date(at)) : null;
+    for (const day of marked) if (day <= today && (last == null || day > last)) last = day;
+    const worked = new Set(year?.sessions.map((s) => s.day) ?? []);
+    if (sessions.length > 0) worked.add(today);
+    else worked.delete(today);
+    const held = sinceBack(prefs, marked);
+    const now = memorizingToday({
+      prefs: held,
       items: memorized,
       sessions,
+      streak: year ? memorizingStreak(marked, worked, held, today) : null,
       leftOff: leftOffAyah(pages, new Set(memorizedAyahs(pages))),
       lastDay: last,
       today,
     });
+    return { now, held };
     // `waiting` changes when a change joins or leaves the outbox.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, uid, today, kept, waiting, pages, prefs, user?.fajrBoundaryEnabled]);
+  }, [active, uid, today, kept, year, waiting, pages, prefs, user?.fajrBoundaryEnabled]);
+  const held = seen?.held;
+  const endBreak = useCallback(() => {
+    if (!held?.pausedOn) return;
+    save(withoutBreak(held, today)).catch((err) => logger.warn('Could not end the break from memorizing', err));
+  }, [held, save, today]);
+  return { now: seen?.now ?? null, endBreak };
 }

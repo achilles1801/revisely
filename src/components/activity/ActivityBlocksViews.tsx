@@ -12,8 +12,12 @@ import { computeMemorizationStats } from '../../lib/memorizationStats';
 import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { leftOffAyah } from '../../lib/memorizedPick';
 import { memorizingEnabled } from '../../lib/release/memorizing';
-import { SESSION_DAYS, useSessionsOver } from '../../hooks/useMemorizingSessions';
-import { workedDays, yearSession, type YearSession } from '../../lib/memorizing/session';
+import { workedDays, type YearSession } from '../../lib/memorizing/session';
+import { loadMemorizingYear, useItemsOver, useSessionsOver } from '../../hooks/useMemorizingYear';
+import { keptYear } from '../../lib/memorizing/yearKept';
+import { markedDays, type YearItem } from '../../lib/memorizing/year';
+import { sinceBack } from '../../lib/memorizing/prefs';
+import { memorizingStreak } from '../../lib/memorizing/streak';
 import { useMemorizing } from '../../hooks/useMemorizing';
 import { weekStart as weekStartOf } from '../../lib/activityHeatmap';
 import { StyleSheet, View as RNView } from 'react-native';
@@ -58,7 +62,7 @@ import { InsightsView } from './InsightsView';
 import { useRecitation } from '../../lib/reciteInsights/useRecitation';
 import { useActivityReload } from './useActivityReload';
 import { getAuth } from 'firebase/auth';
-import { activityKept, itemsToDraw, keepActivity, keepItems, keptItemsFrom, useActivityKept, type ItemsCopy } from '../../lib/activityKept';
+import { itemsToDraw, keepItems, keptItemsFrom, useActivityKept, type ItemsCopy } from '../../lib/activityKept';
 import { listRecordings, onRecordingsChanged } from '../../lib/recordings';
 import { sortTakeAudio } from '../../lib/reciteMemory/apart';
 import { coverageSince } from '../../lib/recency';
@@ -142,7 +146,7 @@ const STRIP_READ_DAYS = 91;
 /** How often a read that failed with nothing to draw is tried again, while connected. */
 const RETRY_MS = 5000;
 
-const NO_YEAR: { day: string; pages: number[] }[] = [];
+const NO_YEAR: YearItem[] = [];
 const NO_SESSIONS: YearSession[] = [];
 
 export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, onSetGoal, onPickUp, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
@@ -351,33 +355,22 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   }, [pager]);
 
   // Insights' twelve months of memorization (the calendar's window is 90 days).
-  const [loadedYear, setYearOfMemorizing] = useState<{ day: string; pages: number[] }[] | null>(null);
-  const yearOfMemorizing = loadedYear ?? kept?.year?.list ?? NO_YEAR;
-  // The memorizing sessions of those days (MEM-19, Revisely Dev), with the changes still waiting on this phone laid over them.
-  const [loadedSessions, setYearOfSessions] = useState<YearSession[] | null>(null);
-  const servedSessions = loadedSessions ?? kept?.year?.sessions ?? NO_SESSIONS;
-  const yearOfSessions = useSessionsOver(servedSessions, user?.id);
+  const [loadedYear, setYearOfMemorizing] = useState<{ list: YearItem[]; sessions: YearSession[] | null } | null>(null);
+  const keptOne = useMemo(() => (kept?.year ? keptYear(user?.id) : null), [kept?.year, user?.id]);
+  // In Revisely Dev with the changes still waiting on this phone laid over them (MEM-14, MEM-18), and the memorizing sessions (MEM-19).
+  const yearOfMemorizing = useItemsOver(loadedYear?.list ?? keptOne?.list ?? NO_YEAR, user?.id);
+  const yearOfSessions = useSessionsOver(loadedYear?.sessions ?? keptOne?.sessions ?? NO_SESSIONS, user?.id);
+  // The goal with a break that a mark has ended already ended, and the streak (MEM-18): with a goal alone.
+  const streakNow = useMemo(() => {
+    if (!memorizing.prefs) return null;
+    const marked = markedDays(yearOfMemorizing);
+    const now = sinceBack(memorizing.prefs, marked);
+    return { kept: now, streak: memorizingStreak(marked, new Set(yearOfSessions.map((s) => s.day)), now, today), onBreak: now.pausedOn != null };
+  }, [memorizing.prefs, yearOfMemorizing, yearOfSessions, today]);
   const loadYear = useCallback(async () => {
     if (!insightsOn) return;
-    const from = shiftDays(today, -SESSION_DAYS);
-    // Sessions that can't be read never keep the year from showing.
-    const sessions = memorizingEnabled()
-      ? firestoreService
-          .getMemorizingSessionsBetween(from, today, undefined, true)
-          .then((all) => all.map(yearSession))
-          .catch((err) => {
-            logger.warn('Could not load the year of memorizing sessions', err);
-            return null;
-          })
-      : null;
-    await Promise.all([firestoreService.getMemorizationsBetween(from, today, undefined, true), sessions])
-      .then(([list, read]) => {
-        setYearOfMemorizing(list);
-        if (read) setYearOfSessions(read);
-        const owner = getAuth().currentUser?.uid;
-        const keptSessions = read ?? activityKept(owner)?.year?.sessions;
-        if (owner) keepActivity(owner, 'year', { from, list, ...(keptSessions ? { sessions: keptSessions } : {}) });
-      })
+    await loadMemorizingYear(today)
+      .then(setYearOfMemorizing)
       .catch((err) => logger.warn('Could not load the year of memorization for Insights', err));
   }, [insightsOn, today]);
   useActivityReload(loadYear, undefined, true);
@@ -484,6 +477,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     cyclesWaiting: !waiting && missing ? why : null,
     memorizations: yearOfMemorizing,
     memorizingSessions: yearOfSessions,
+    memorizingStreak: streakNow,
     capacity: user?.dailyPageCapacity ?? 20,
     revo,
     smartTracking: smartTrackingOn(user),

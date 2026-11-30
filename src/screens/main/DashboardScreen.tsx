@@ -138,7 +138,7 @@ export default function DashboardScreen() {
   const homeRing = homeV3 && homeRingEnabled();
 
   // Memorizing on the ring (HOME-11, Revisely Dev): only with a goal; null, and nothing read, without one.
-  const memorizing = useMemorizingToday(revisionDay);
+  const { now: memorizing, endBreak } = useMemorizingToday(revisionDay);
 
   const homePrefs = useHomePrefs();
   // Room for the tab bar (and the mini player) and for Revo's button.
@@ -724,7 +724,7 @@ export default function DashboardScreen() {
             lines={beginnerHome?.lines ?? home.lines}
             footer={beginnerHome?.footer}
             memorizing={memorizing}
-            onMemorize={(page) => navigation.navigate('QuranReader', { pageNumber: page, memorizing: true })}
+            onMemorize={(page) => (memorizing?.onBreak ? endBreak() : navigation.navigate('QuranReader', { pageNumber: page, memorizing: true }))}
             onTimeline={() => navigation.navigate('ActivitySection', { section: 'memorization' })}
           />
         ) : null}
