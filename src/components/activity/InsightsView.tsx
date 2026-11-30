@@ -471,6 +471,7 @@ export function InsightsView({
           windowWords={rangeSpan(data.range ?? 30, data.today, data.firstDay).inWords}
           windowInTheLast={rangeSpan(data.range ?? 30, data.today, data.firstDay).inTheLast}
           onOpenPage={onOpenPage}
+          onContinue={onPickUp}
           onPlanIt={onPlanIt}
           onAddToPlan={onAddToPlan}
           firstTomorrow={data.firstTomorrow}

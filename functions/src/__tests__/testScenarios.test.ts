@@ -437,6 +437,30 @@ describe('every scenario', () => {
     expect(starting.takes.map((t) => t.marks.length)).toEqual([3, 1, 0, 1]);
     expect(starting.sessions.some((s) => s.date === D)).toBe(false);
 
+    // Memorizing sessions (MEM-19): one for each day something was memorized a little at a time, holding its item's ayahs, and
+    // some the day before that marked nothing. A goal in Starting alone, so Heavy and Steady open on a Home without one.
+    for (const plan of [heavy, steady, starting]) {
+      const items = new Map(plan.memorizations.map((m) => [m.day, m]));
+      const marked = plan.memorizing.filter((x) => x.ayahs.length > 0);
+      expect(marked.map((x) => x.day)).toEqual(plan.memorizations.filter((m) => m.pages.length <= 2 && m.minutes != null).map((m) => m.day));
+      for (const x of marked) {
+        expect(items.get(x.day)).toBeDefined();
+        expect(x).toMatchObject({ v: 1, timedSecs: (items.get(x.day)!.minutes ?? 0) * 60 });
+        expect(x.endedAt).toBeGreaterThanOrEqual(x.startedAt);
+      }
+      for (const x of plan.memorizing.filter((y) => y.ayahs.length === 0)) {
+        expect(items.has(x.day)).toBe(false);
+        expect(x.day < D).toBe(true);
+        expect(x.heldSecs).toBeGreaterThan(60);
+      }
+      expect(new Set(plan.memorizing.map((x) => x.id)).size).toBe(plan.memorizing.length);
+    }
+    expect(heavy.memorizing.length).toBeGreaterThan(40);
+    expect(heavy.memorizing.filter((x) => x.ayahs.length === 0).length).toBeGreaterThan(8);
+    expect(starting.memorizing.map((x) => x.day)).toEqual(['2026-10-23', '2026-10-24', '2026-10-27', '2026-11-03']);
+    expect(starting.user.memorizing).toMatchObject({ goal: { kind: 'pages', n: 0.5 }, rest: [5] });
+    expect([heavy.user.memorizing, steady.user.memorizing]).toEqual([undefined, undefined]);
+
     const offline = build('offline-queue');
     expect(offline.outbox.map((o) => o.kind)).toEqual(['session.add', 'journal.entry.add', 'reading.add']);
   });

@@ -129,6 +129,25 @@ const minutes = (secs: number): number => (secs > 0 ? Math.max(1, Math.round(sec
 /** How long it took, as it is said: the timer's time when one was started on it, else its time on screen. */
 export const minutesOf = (s: Pick<MemorizingSession, 'timedSecs' | 'heldSecs'>): number => minutes(s.timedSecs || s.heldSecs);
 
+/** A session as the year keeps it (lib/activityKept): its day, where, and how long. One kept before it had its minutes has none. */
+export interface YearSession {
+  id: string;
+  day: string;
+  pages: number[];
+  minutes?: number;
+}
+export const yearSession = (s: MemorizingSession): YearSession => ({ id: s.id, day: s.day, pages: s.pages, minutes: minutesOf(s) });
+
+/** The days worked on with nothing marked (MEM-19), each with its minutes; `marked`: the days something is. */
+export function workedDays(sessions: readonly (YearSession | MemorizingSession)[], marked: ReadonlySet<string>): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const s of sessions) {
+    if (marked.has(s.day)) continue;
+    out.set(s.day, (out.get(s.day) ?? 0) + ('heldSecs' in s ? minutesOf(s) : (s.minutes ?? 0)));
+  }
+  return out;
+}
+
 /**
  * A day's minutes for a goal in minutes: what its entry says, and the time of the sessions that isn't in it. A mark's timed minutes
  * joined the entry, so they aren't counted again; those of one undone since are in it only if it still says as much as they all gave.

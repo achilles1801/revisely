@@ -3,7 +3,7 @@
  * metrics console (adminMetrics) and functions/scripts/retention.js, so both say the same thing.
  *
  * Active on a day = revised, memorized, read, recited or logged something that day: a revision session
- * with pages or minutes, an Activity item (revisions, memorizations, reads), a recited take, or a daily
+ * with pages or minutes, an Activity item (revisions, memorizations, reads), a memorizing session, a recited take, or a daily
  * log. Days are the account's own revision days (local dates the app writes). A sign-up's moment is UTC,
  * so an account starts on its first local day the app recorded (its first session, created at
  * onboarding) when that is within a day of the UTC date; otherwise on the UTC date.

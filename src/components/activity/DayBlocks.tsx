@@ -117,6 +117,8 @@ interface Props {
   onEditMemorized?: (item: MemorizedEntry) => void;
   /** A page of the strip: the reader at it, over the day (ACT-20). */
   onOpenPage?: (page: number) => void;
+  /** With a memorizing goal: the memorizing page, for the juz sheet's Continue (MEM-16). */
+  onMemorize?: (page: number) => void;
   /** Opened at a block (a row of Overview's picked day, ACT-18): where that block sits, once laid out. */
   focusBlock?: DayBlockKind;
   onFocusBlockLayout?: (y: number) => void;
@@ -198,6 +200,7 @@ export function DayBlocks({
   onDeleteMemorized,
   onEditMemorized,
   onOpenPage,
+  onMemorize,
   focusBlock,
   onFocusBlockLayout,
   onOpenRecording,
@@ -1064,7 +1067,7 @@ export function DayBlocks({
         />
       )}
       <WindowFooter text={footerText} />
-      {juzUsed && onOpenPage ? <JuzSheet juz={juzShown} onClose={() => setJuzShown(null)} today={today} onOpenPage={onOpenPage} /> : null}
+      {juzUsed && onOpenPage ? <JuzSheet juz={juzShown} onClose={() => setJuzShown(null)} today={today} onOpenPage={onOpenPage} onContinue={onMemorize} /> : null}
       {sheetUsed ? (
       <AddMemorizedSheet
         visible={sittingToAdd != null}

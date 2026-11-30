@@ -118,22 +118,24 @@ function revisedAgainstPlan(own: Pick<Revised, 'pages' | 'assigned'>[]): { done:
  */
 export function dayMarks(
   day: string,
-  input: { revised: Revised[]; memorized: Memorized[]; read: Read[]; noteDays: Set<string> },
-): { ring: number | null; memorized: boolean; read: boolean; note: boolean } {
+  input: { revised: Revised[]; memorized: Memorized[]; read: Read[]; noteDays: Set<string>; worked?: ReadonlyMap<string, number> },
+): { ring: number | null; memorized: boolean; read: boolean; note: boolean; worked?: boolean } {
   const { done, assigned, pages } = revisedAgainstPlan(input.revised.filter((r) => r.day === day && r.countsFor === day));
   return {
     ring: assigned > 0 ? done / assigned : pages.length > 0 ? 1 : null,
     memorized: input.memorized.some((m) => m.day === day),
     read: input.read.some((r) => r.day === day),
     note: input.noteDays.has(day),
+    // Worked on with nothing marked (MEM-19): what is marked is the stronger.
+    worked: input.worked?.has(day) && !input.memorized.some((m) => m.day === day) ? true : undefined,
   };
 }
 
 /** What a calendar day previews under the grid: the blocks it holds, with their figures. */
 export function dayPreview(
   day: string,
-  input: { revised: Revised[]; memorized: Memorized[]; read: Read[]; noteDays: Set<string> },
-): { revised: { done: number; assigned: number; pages: number[]; minutes: number | null } | null; memorizedPages: number; readPages: number; readMinutes: number | null; notes: boolean } {
+  input: { revised: Revised[]; memorized: Memorized[]; read: Read[]; noteDays: Set<string>; worked?: ReadonlyMap<string, number> },
+): { workedMinutes?: number; revised: { done: number; assigned: number; pages: number[]; minutes: number | null } | null; memorizedPages: number; readPages: number; readMinutes: number | null; notes: boolean } {
   const own = input.revised.filter((r) => r.day === day && r.countsFor === day);
   const counted = revisedAgainstPlan(own);
   const minutes = own.reduce<number | null>((n, r) => (r.minutes == null ? n : (n ?? 0) + r.minutes), null);
@@ -141,6 +143,8 @@ export function dayPreview(
   const readMinutes = reads.reduce<number | null>((n, r) => (r.minutes == null ? n : (n ?? 0) + r.minutes), null);
   return {
     revised: counted.assigned > 0 || counted.pages.length > 0 ? { ...counted, minutes } : null,
+    // None: not worked on, or something is marked.
+    workedMinutes: dayMarks(day, input).worked ? (input.worked?.get(day) ?? 0) : undefined,
     memorizedPages: input.memorized.filter((m) => m.day === day).reduce((n, m) => n + m.pages.length, 0),
     readPages: reads.reduce((n, r) => n + r.pages.length, 0),
     readMinutes,

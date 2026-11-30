@@ -73,13 +73,13 @@ export default function ActivitySectionScreen() {
           onOpenCalendar={(month, gap) => navigation.navigate('ActivityMonth', { calendarAt: { month, ...(gap ? { gap } : {}) } })}
           refreshRef={refresh}
           onSetGoal={timeline ? goal.open : undefined}
-          // Pick up opens the memorizing page once there is a goal (MEM-16); before, the reader as ever.
-          onPickUp={timeline && goal.on ? (pageNumber) => navigation.navigate('QuranReader', { pageNumber, memorizing: true }) : undefined}
+          // Pick up, and a juz's Continue, open the memorizing page once there is a goal (MEM-16); before, the reader as ever.
+          onPickUp={goal.on ? (pageNumber) => navigation.navigate('QuranReader', { pageNumber, memorizing: true }) : undefined}
         />
       </ScrollView>
       {toast}
       {timeline ? goal.sheets : null}
-      {timeline && goal.on ? <MemorizedToast bottomInset={bottom} onView={(date) => navigation.navigate('ActivityDay', { date })} /> : null}
+      {goal.on ? <MemorizedToast bottomInset={bottom} onView={(date) => navigation.navigate('ActivityDay', { date })} /> : null}
     </TopSafeAreaView>
   );
 }

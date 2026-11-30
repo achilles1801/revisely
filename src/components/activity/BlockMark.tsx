@@ -32,6 +32,16 @@ export function BlockMark({ kind, size = 36 }: { kind: Exclude<BlockKind, 'revis
   );
 }
 
+/** A day worked on with nothing marked, on its number in the calendar and the week: the timeline's own outline, at its size (MEM-14). */
+export function WorkedOutline() {
+  const { palette } = useTheme();
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none" testID="calendar-worked">
+      <View style={[styles.outline, { borderColor: palette.done }]} />
+    </View>
+  );
+}
+
 /** The Worked on block's (MEM-19): the Memorized leaf in a ring, not a filled bubble, as the day is outlined in the timeline. */
 export function WorkedMark({ size = 36 }: { size?: number }) {
   const { palette } = useTheme();
@@ -84,5 +94,7 @@ export function RevisedMark({ fraction, done, size = 36 }: { fraction: number; d
 const styles = StyleSheet.create({
   bubble: { alignItems: 'center', justifyContent: 'center' },
   ring: { borderWidth: 2 },
+  // MemorizationTimeline's day.
+  outline: { width: 26, height: 26, borderRadius: 13, borderWidth: 2 },
   center: { alignItems: 'center', justifyContent: 'center' },
 });

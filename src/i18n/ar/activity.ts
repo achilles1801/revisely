@@ -385,6 +385,7 @@ export const activity: NonNullable<ArStrings['activity']> = {
     weekSubtitle: 'سبعة أيام، كلٌّ بما فيه',
     monthSubtitle: 'أيام الشهر ومجاميعه',
     cellRevised: 'رُوجع {{n}} بالمئة',
+    cellWorked: 'عملت عليه',
     cellMemorized: 'حفظ',
     cellRead: 'قراءة',
     cellNote: 'ملاحظة',
@@ -768,6 +769,8 @@ export const activity: NonNullable<ArStrings['activity']> = {
   },
   oneTab: {
     yourRevision: 'مراجعتك',
+    worked: 'عملت عليه',
+    workedTime: 'عملت عليه · {{time}}',
     othersLater: 'تظهر الأقسام الأخرى هنا حين يكون لديها ما تعرضه.',
     opensSection: 'يفتح {{section}}',
     cycles_zero: 'دورة',

@@ -143,8 +143,9 @@ export function GoalSheet({
                 style={styles.day}
                 testID={`goal-day-${d}`}
               >
-                <View style={[styles.circle, isOff ? { borderWidth: 1, borderColor: palette.outline } : { backgroundColor: palette.accentSubtle }]}>
-                  <ChromeText style={[typeV2.name, { color: isOff ? palette.secondary : palette.subtleText }]} maxFontSizeMultiplier={1.2}>
+                {/* On is solid, off outlined, as an amount chosen is and one not: a tint read as off. */}
+                <View style={[styles.circle, isOff ? { borderWidth: 1, borderColor: palette.outline } : { backgroundColor: palette.primary }]}>
+                  <ChromeText style={[typeV2.name, { color: isOff ? palette.text : palette.onPrimary }]} maxFontSizeMultiplier={1.2}>
                     {letters[d]}
                   </ChromeText>
                 </View>

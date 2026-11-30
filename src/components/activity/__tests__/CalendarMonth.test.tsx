@@ -69,3 +69,37 @@ describe('the longest gap on the calendar (ACT-28)', () => {
     expect(screen.getByTestId('calendar-gap-band-2026-10-25')).toBeTruthy();
   });
 });
+
+describe('[MEM-19] a day worked on with nothing marked, in the calendar', () => {
+  const HIDDEN = { includeHiddenElements: true };
+  const month = (data: Partial<React.ComponentProps<typeof CalendarMonth>['data']>, over: object = {}) => (
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <CalendarMonth month="2026-11" week="2026-11-01" span="month" onSpan={jest.fn()} today="2026-11-05" picked={null} data={{ ...DATA, ...data }} onStep={jest.fn()} onPick={jest.fn()} onOpen={jest.fn()} {...over} />
+    </SafeAreaProvider>
+  );
+  const marks = () => screen.queryAllByTestId('calendar-worked', HIDDEN).length;
+  const label = (day: string) => screen.getByTestId(`calendar-day-${day}`).props.accessibilityLabel as string;
+  const done = (day: string) => ({ day, countsFor: day, pages: [1], assigned: [1], minutes: null });
+  it('has the timeline’s outline on its number, is heard, and is in the key; without one nothing of it is there', () => {
+    render(month({ worked: new Map([['2026-11-02', 7]]) }));
+    expect(marks()).toBe(1);
+    expect(label('2026-11-02')).toBe('2026-11-02, worked on');
+    expect(screen.getByText('Worked on')).toBeTruthy();
+    screen.unmount();
+    render(month({}));
+    expect([marks(), screen.queryByText('Worked on')]).toEqual([0, null]);
+  });
+  it('a day with a revision’s ring keeps only that, and one with something marked its dot alone', () => {
+    render(month({ worked: new Map([['2026-11-02', 7], ['2026-11-03', 7]]), revised: [done('2026-11-02')], memorized: [{ day: '2026-11-03', pages: [1] }] } as never));
+    expect(marks()).toBe(0);
+    expect(label('2026-11-02')).toBe('2026-11-02, revised 100 percent, worked on');
+    expect(label('2026-11-03')).toBe('2026-11-03, memorized');
+  });
+  it('the picked day’s card says it with its time (the month page), and a week’s row does', () => {
+    render(month({ worked: new Map([['2026-11-02', 7]]) }, { picked: '2026-11-02', showNote: false }));
+    expect(screen.queryByTestId('preview-nothing')).toBeNull();
+    screen.unmount();
+    render(month({ worked: new Map([['2026-11-02', 7]]) }, { span: 'week' }));
+    expect(screen.getByText('Worked on · 7 min')).toBeTruthy();
+  });
+});

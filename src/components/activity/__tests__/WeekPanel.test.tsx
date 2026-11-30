@@ -473,3 +473,44 @@ describe('[ACT-46] the week swipes', () => {
     expect(names()).toEqual(['Next week']);
   });
 });
+
+describe('[MEM-19] a day worked on with nothing marked, in the week', () => {
+  const worked = (...days: [string, number][]) => new Map(days);
+  const label = (day: string) => screen.getByTestId(`calendar-day-${day}`).props.accessibilityLabel as string;
+  const marks = () => screen.queryAllByTestId('calendar-worked', HIDDEN).length;
+  it('its number has the timeline’s outline, VoiceOver hears it, and the card says it with its time', () => {
+    show({ day: '2026-11-23', data: { worked: worked(['2026-11-23', 7]) } });
+    expect(marks()).toBe(1);
+    expect(label('2026-11-23')).toBe('Monday 23 November, worked on');
+    expect(text('preview-extra-worked-text')).toBe('Worked on · 7 min');
+    expect(screen.queryByTestId('preview-nothing')).toBeNull();
+    expect(screen.getByTestId('preview-open').props.accessibilityLabel).toBe('Monday 23 November. Worked on · 7 min');
+  });
+  it('a day with a revision’s ring, part or whole, or today’s empty one, keeps only that: the card and VoiceOver say the rest', () => {
+    show({
+      day: '2026-11-23',
+      data: { revised: [revised('2026-11-23', 2, 5), revised('2026-11-24', 5, 5)], worked: worked(['2026-11-23', 7], ['2026-11-24', 12], [TODAY, 3]) },
+    });
+    expect(marks()).toBe(0);
+    expect(label('2026-11-23')).toBe('Monday 23 November, revised 40 percent, worked on');
+    expect(label(TODAY)).toBe('Wednesday 25 November, worked on');
+    expect(text('preview-extra-worked-text')).toBe('Worked on · 7 min');
+  });
+  it('something marked that day is what it says, and no mark of its own', () => {
+    show({ day: '2026-11-23', data: { memorized: [{ day: '2026-11-23', pages: [582] }], worked: worked(['2026-11-23', 7]) } });
+    expect(marks()).toBe(0);
+    expect(label('2026-11-23')).toBe('Monday 23 November, memorized');
+    expect(screen.queryByTestId('preview-extra-worked')).toBeNull();
+  });
+  it('none, one, every past day; with no time it says no time; the longest fits or says less', () => {
+    show({ data: {} });
+    expect(marks()).toBe(0);
+    screen.unmount();
+    show({ data: { worked: worked(...[22, 23, 24].map((d): [string, number] => [`2026-11-${d}`, 1439])) }, day: '2026-11-24' });
+    expect(marks()).toBe(3);
+    expect(text('preview-extra-worked-text')).toBe('Worked on · 23 h 59 min');
+    screen.unmount();
+    show({ day: '2026-11-24', data: { worked: worked(['2026-11-24', 0]) } });
+    expect(text('preview-extra-worked-text')).toBe('Worked on');
+  });
+});
