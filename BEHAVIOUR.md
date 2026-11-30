@@ -2614,6 +2614,18 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     again changes nothing.
   - Until then Edit opened Memorized pages at the entry: Save stayed there, a page added went to today's entry or to none
     ("Before"), and the entry itself took only what was unmarked.
+- **MEM-16.** (Revisely Dev) With a goal, Memorize on Home and Pick up on Memorization's page open the memorizing page: the reader
+  as it is everywhere, with its own controls (Majd, Nov 30 2026: "just make sure that page that opens up has the same controls on
+  the bottom as a normal mushaf page"), and Mark in its header. It opens with its controls showing. Opened any other way the
+  reader has no Mark, and is exactly as it was.
+  - Mark asks how far they got: the ayah they reached, chosen on the page (MEM-8), or the whole page. What isn't memorized yet
+    becomes memorized today and joins the day's Memorized entry (ACT-5), at once, offline too. Then the page is left for the screen
+    it was opened from, which says what was marked, with View and Undo; with a recording or a take on, it stays.
+  - A timer started on the page holds its time for what is marked there: the minutes join the entry, and no reading is saved.
+    Left without marking, or with the app closed on the page, the time is a timed reading, as the reader saves it: no time is lost.
+    A timer already running from the reader stays the reader's.
+  - Undo takes back exactly what the mark brought: those ayahs, the pages as they were, and a custom plan's pages (MEM-6); its time
+    becomes the timed reading it would have been. (The entry's own minutes stay when other ayahs of it do.)
 - **MEM-17.** (Revisely Dev) A memorizing goal is what puts memorizing in the app (Majd, Nov 30 2026: "i thought a goal would be a
   pre req to memorizing"); there is none until it's set, and without one Home is exactly as it was. It is an amount each day (3
   ayahs, half a page, 1 page or 2 pages) and the days it's for; the last day can't be taken off, and a day missed is never added

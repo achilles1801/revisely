@@ -22,6 +22,7 @@ import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2 } from '../../theme/v2';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
+import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
 import { useGoalMenu } from '../../components/memorizing/useGoalMenu';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { useInsightsActions } from './useInsightsActions';
@@ -72,10 +73,13 @@ export default function ActivitySectionScreen() {
           onOpenCalendar={(month, gap) => navigation.navigate('ActivityMonth', { calendarAt: { month, ...(gap ? { gap } : {}) } })}
           refreshRef={refresh}
           onSetGoal={timeline ? goal.open : undefined}
+          // Pick up opens the memorizing page once there is a goal (MEM-16); before, the reader as ever.
+          onPickUp={timeline && goal.on ? (pageNumber) => navigation.navigate('QuranReader', { pageNumber, memorizing: true }) : undefined}
         />
       </ScrollView>
       {toast}
       {timeline ? goal.sheets : null}
+      {timeline && goal.on ? <MemorizedToast bottomInset={bottom} onView={(date) => navigation.navigate('ActivityDay', { date })} /> : null}
     </TopSafeAreaView>
   );
 }

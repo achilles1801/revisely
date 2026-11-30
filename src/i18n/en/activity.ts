@@ -376,6 +376,19 @@ export const activity = {
     show: 'Show {{month}}',
     dayMarked: '{{day}}, memorized',
     dayEmpty: '{{day}}, nothing memorized',
+    /** The memorizing page (MEM-16): the reader with Mark in its header. */
+    page: {
+      mark: 'Mark',
+      howFar: 'How far did you get?',
+      reached: 'Tap the ayah I reached',
+      whole: 'The whole page',
+      already: 'Already memorized',
+      marked: 'Memorized: {{ayahs}}',
+      held_one: '{{n}} minute, kept for what you mark',
+      held_other: '{{n}} minutes, kept for what you mark',
+      markFailed: 'Couldn’t mark it',
+      undoFailed: 'Couldn’t undo it',
+    },
     /** The memorizing goal (MEM-17). */
     goal: {
       set: 'Set a memorizing goal',
