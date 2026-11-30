@@ -4,7 +4,9 @@ import { catchUpPagesOf } from './aheadCredit';
 import { formatMinutesShort } from './activityHeatmap';
 import { formatEntryTime, formatEntryTimeAsDay, isJournalNoteEmpty, JournalFilter, journalFilterRange } from './journal';
 import { describePageRuns, pageRuns } from './pageRanges';
-import { describePassage, describeSession, plainText } from './passages';
+import { describeAyahs, describePassage, describeSession, plainText } from './passages';
+import { pageOfAyah } from './ayahKeys';
+import { minutesOf, type MemorizingSession } from './memorizing/session';
 import { getSurahsForPage } from './quranData';
 import { formatClock } from './readingTimer';
 import { spotTestOutcome } from './spotTests';
@@ -16,9 +18,9 @@ import { formatDate, formatDay, t } from '../i18n';
 // searchable list behind "See all" (new design). There, in Revisely Dev, a spot
 // test is one too (RMEM-5, ACT-34).
 
-export type ActivityKind = 'revision' | 'reading' | 'recording' | 'log' | 'spotTest';
+export type ActivityKind = 'revision' | 'reading' | 'recording' | 'log' | 'spotTest' | 'memorizing';
 
-/** Every account's kinds; All activity adds Recitations and Spot tests after Revision where Recite keeps takes. */
+/** Every account's kinds; All activity adds Recitations and Spot tests after Revision where Recite keeps takes, and Memorizing (MEM-19). */
 export const ACTIVITY_KINDS: ActivityKind[] = ['revision', 'reading', 'recording', 'log'];
 
 export const ACTIVITY_KIND_LABELS: Record<ActivityKind, string> = {
@@ -36,6 +38,9 @@ export const ACTIVITY_KIND_LABELS: Record<ActivityKind, string> = {
   },
   get spotTest() {
     return t('lib.activity.kindSpotTest');
+  },
+  get memorizing() {
+    return t('lib.activity.kindMemorizing');
   },
 };
 
@@ -264,6 +269,20 @@ export function spotTestItem({ take, passage, result, pages }: SpotTestItemSourc
   }, pages);
 }
 
+/** A memorizing session (MEM-19): how long, then what it marked, or the pages it was on. */
+function memorizingItem(s: MemorizingSession): ActivityItem {
+  const pages = s.ayahs.length > 0 ? [...new Set(s.ayahs.map((k) => pageOfAyah(k)))] : s.pages;
+  const minutes = minutesOf(s);
+  return item({
+    key: `memorizing-${s.id}`,
+    kind: 'memorizing',
+    day: s.day,
+    at: s.endedAt,
+    title: minutes > 0 ? t('lib.activity.memorizingFor', { time: formatMinutesShort(minutes) }) : t('lib.activity.kindMemorizing'),
+    detail: s.ayahs.length > 0 ? describeAyahs(s.ayahs, { form: 'compact', max: 2 }) : pages.length > 0 ? passageText(pages) : '',
+  }, pages);
+}
+
 function weekdayName(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
   return formatDate(new Date(y, m - 1, d), { weekday: 'short' });
@@ -302,6 +321,7 @@ export function buildActivityItems(
     journal = [],
     recordings = [],
     spotTests = [],
+    memorizing = [],
   }: {
     logs: RevisionLog[];
     readings?: ReadingSession[];
@@ -309,6 +329,8 @@ export function buildActivityItems(
     recordings?: RecordingItemSource[];
     /** All activity's, in Revisely Dev (RMEM-5); Recent never lists them. */
     spotTests?: SpotTestItemSource[];
+    /** All activity's, in Revisely Dev (MEM-19). */
+    memorizing?: readonly MemorizingSession[];
   },
   user?: User | null,
   opts: Pick<ActivityLabelOptions, 'asDay'> = {},
@@ -325,6 +347,7 @@ export function buildActivityItems(
   }
   for (const r of recordings) if (DAY_RE.test(r.day)) out.push(recordingItem(r));
   for (const s of spotTests) if (DAY_RE.test(s.take.day)) out.push(spotTestItem(s));
+  for (const s of memorizing) if (DAY_RE.test(s.day)) out.push(memorizingItem(s));
   for (const day of journal) {
     if (!DAY_RE.test(day.date)) continue;
     for (const note of day.entries) if (!isJournalNoteEmpty(note)) out.push(logItem(day, note, user, opts.asDay));

@@ -121,8 +121,11 @@ it('[MEM-17] set from Memorization’s page: kept on the server as the rules hol
 
   await tap(app, 'memorizing-set-goal');
   await app.until(() => has(app, 'goal-sheet'), 'the sheet');
-  // Amounts only, until a session is timed.
-  expect(has(app, 'goal-kind')).toBe(false);
+  // An amount or a time: sessions are timed (MEM-19). The tab that shows is what is saved.
+  expect(has(app, 'goal-kind')).toBe(true);
+  await tap(app, 'goal-kind-time');
+  expect(has(app, 'goal-minutes-20')).toBe(true);
+  await tap(app, 'goal-kind-amount');
   await tap(app, 'goal-day-5');
   await tap(app, 'goal-save');
   await app.until(() => has(app, 'memorizing-menu'), '⋯');

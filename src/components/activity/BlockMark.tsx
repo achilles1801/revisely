@@ -32,6 +32,16 @@ export function BlockMark({ kind, size = 36 }: { kind: Exclude<BlockKind, 'revis
   );
 }
 
+/** The Worked on block's (MEM-19): the Memorized leaf in a ring, not a filled bubble, as the day is outlined in the timeline. */
+export function WorkedMark({ size = 36 }: { size?: number }) {
+  const { palette } = useTheme();
+  return (
+    <View style={[styles.bubble, styles.ring, { width: size, height: size, borderRadius: size / 2, borderColor: palette.done }]}>
+      <Ionicons name={BLOCK_ICON.memorized} size={Math.round(size * 0.5)} color={palette.text} />
+    </View>
+  );
+}
+
 /**
  * The Revised block's mark: the day's progress as a ring (3pt, primary on track, 36 across), with the
  * repeat glyph in its centre (17, text). Done: a solid done disc with a checkmark (19, onDone).
@@ -73,5 +83,6 @@ export function RevisedMark({ fraction, done, size = 36 }: { fraction: number; d
 
 const styles = StyleSheet.create({
   bubble: { alignItems: 'center', justifyContent: 'center' },
+  ring: { borderWidth: 2 },
   center: { alignItems: 'center', justifyContent: 'center' },
 });

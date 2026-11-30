@@ -338,6 +338,9 @@ export const lib = {
     kindReading: 'Reading',
     kindRecording: 'Recordings',
     kindLog: 'Daily log',
+    /** A memorizing session in All activity (MEM-19), and its filter. */
+    kindMemorizing: 'Memorizing',
+    memorizingFor: 'Memorizing, {{time}}',
     kindSpotTest: 'Spot tests',
     revisedOf_one: 'Revised {{revised}} of {{count}} page',
     revisedOf_other: 'Revised {{revised}} of {{count}} pages',

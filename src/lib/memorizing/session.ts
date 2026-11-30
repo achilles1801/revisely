@@ -96,3 +96,64 @@ export function sessionOf(
   const anything = record.ayahs.length > 0 || record.timedSecs > 0 || record.recordings.length > 0 || record.takes.length > 0 || listened != null || held.length > 0;
   return anything ? record : null;
 }
+
+/** A document as the server gave it; null when it isn't one (never drawn rather than drawn wrong). */
+export function readSession(id: string, data: Record<string, unknown>): MemorizingSession | null {
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const list = <T>(v: unknown, is: (x: unknown) => x is T): T[] => (Array.isArray(v) ? v.filter(is) : []);
+  const isNumber = (x: unknown): x is number => typeof x === 'number';
+  const isString = (x: unknown): x is string => typeof x === 'string';
+  if (typeof data.day !== 'string' || typeof data.startedAt !== 'number') return null;
+  const heard = data.listened as { secs?: unknown; reciter?: unknown } | null | undefined;
+  return {
+    v: 1,
+    id,
+    day: data.day,
+    startedAt: data.startedAt,
+    endedAt: Math.max(data.startedAt, n(data.endedAt)),
+    timedSecs: n(data.timedSecs),
+    heldSecs: n(data.heldSecs),
+    pages: list(data.pages, isNumber),
+    ayahs: list(data.ayahs, isNumber),
+    recordings: list(data.recordings, isString),
+    takes: list(data.takes, isString),
+    listened: heard && n(heard.secs) > 0 ? { secs: n(heard.secs), reciter: isString(heard.reciter) ? heard.reciter : '' } : null,
+  };
+}
+
+/** Whether the day's entry still holds any of what it marked: else it was worked on (MEM-19, never stored). */
+export const isMarked = (s: Pick<MemorizingSession, 'ayahs'>, entry: ReadonlySet<AyahKey>): boolean => s.ayahs.some((k) => entry.has(k));
+
+const minutes = (secs: number): number => (secs > 0 ? Math.max(1, Math.round(secs / 60)) : 0);
+
+/** How long it took, as it is said: the timer's time when one was started on it, else its time on screen. */
+export const minutesOf = (s: Pick<MemorizingSession, 'timedSecs' | 'heldSecs'>): number => minutes(s.timedSecs || s.heldSecs);
+
+/**
+ * A day's minutes for a goal in minutes: what its entry says, and the time of the sessions that isn't in it. A mark's timed minutes
+ * joined the entry, so they aren't counted again; those of one undone since are in it only if it still says as much as they all gave.
+ */
+export function minutesWithSessions(entryMinutes: number, sessions: readonly MemorizingSession[], entry: ReadonlySet<AyahKey>): number {
+  const joined = sessions.filter((s) => s.ayahs.length > 0 && s.timedSecs > 0);
+  const all = joined.reduce((n, s) => n + minutes(s.timedSecs), 0);
+  const inEntry = new Set(joined.filter((s) => isMarked(s, entry) || (entryMinutes > 0 && entryMinutes >= all)));
+  return entryMinutes + sessions.reduce((n, s) => n + (inEntry.has(s) ? 0 : minutesOf(s)), 0);
+}
+
+/** Sessions with these changes laid over them (ACT-13), as much of each as is kept here; `day`: that day's alone. */
+export function sessionsWith<S extends Pick<MemorizingSession, 'id' | 'day'>>(
+  sessions: readonly S[],
+  changes: readonly (SessionChange | { kind: string })[],
+  day?: string,
+): (S | MemorizingSession)[] {
+  let out: (S | MemorizingSession)[] = [...sessions];
+  for (const change of changes) {
+    const c = change as SessionChange;
+    if (c.kind === 'memorizing.delete') out = out.filter((s) => s.id !== c.id);
+    else if (c.kind === 'memorizing.put' && (day == null || c.session.day === day)) out = [...out.filter((s) => s.id !== c.session.id), c.session];
+  }
+  return out;
+}
+
+/** The outbox's changes to a session (lib/offline/ops); others are passed over. */
+export type SessionChange = { kind: 'memorizing.put'; session: MemorizingSession } | { kind: 'memorizing.delete'; id: string };

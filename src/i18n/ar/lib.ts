@@ -410,6 +410,8 @@ export const lib: NonNullable<ArStrings['lib']> = {
     kindReading: 'القراءة',
     kindRecording: 'التسجيلات',
     kindLog: 'السجل اليومي',
+    kindMemorizing: 'حفظ',
+    memorizingFor: 'حفظ، {{time}}',
     kindSpotTest: 'الاختبارات',
     revisedOf_zero: 'راجعت {{revised}} من {{count}} صفحة',
     revisedOf_one: 'راجعت {{revised}} من صفحة واحدة',

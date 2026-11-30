@@ -18,6 +18,8 @@ const KIND_ICON: Record<ActivityKind, keyof typeof Ionicons.glyphMap> = {
   log: 'create-outline',
   // Test me's own mark in Recite's menu.
   spotTest: 'shuffle',
+  // The Memorized block's own leaf (BLOCK_ICON).
+  memorizing: 'leaf-outline',
 };
 
 /** A log entry's mark is its day's (ACT-34): a note's page, a hand entry's pencil. */

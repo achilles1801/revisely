@@ -56,3 +56,41 @@ describe('[MEM-14] the timeline on screen', () => {
     expect(draw({ leftOff: null }).queryByTestId('memorizing-place')).toBeNull();
   });
 });
+
+describe('[MEM-14] [MEM-19] days worked on', () => {
+  const sessions = [
+    { id: 'a', day: '2026-11-06', pages: [377] },
+    { id: 'b', day: '2026-11-20', pages: [378] },
+  ];
+  it('is outlined, not filled, opens its day, and is said; with nothing marked beside it the stretch is its pages, with no count of pages', () => {
+    const s = draw({ sessions });
+    const cell = (day: string) => Object.assign({}, ...[s.getByTestId(`memorizing-day-${day}`).props.style].flat(9).filter(Boolean));
+    expect([cell('2026-11-06').borderWidth, cell('2026-11-06').backgroundColor]).toEqual([2, undefined]);
+    expect([cell('2026-11-07').borderWidth, cell('2026-11-07').backgroundColor != null]).toEqual([undefined, true]);
+    fireEvent.press(s.getByLabelText('6 November, worked on'));
+    expect(s.onOpenDay).toHaveBeenCalledWith('2026-11-06');
+    expect(s.getAllByText('1 day worked on')).toHaveLength(2);
+    expect(s.getByText('An-Naml, 2nd page', { normalizer: plainText })).toBeTruthy();
+    const bar = (day: string) => Object.assign({}, ...[s.getByTestId(`memorizing-bar-${day}`).props.style].flat(9).filter(Boolean));
+    expect([bar('2026-11-20').borderWidth, bar('2026-11-20').backgroundColor]).toEqual([2, undefined]);
+    expect(bar('2026-11-06').backgroundColor).toBeDefined();
+    // The last day they memorized isn't the last they worked on it.
+    expect(s.getByText('Last memorized 8 November')).toBeTruthy();
+  });
+  it('only ever worked on: today says nothing of a last day, and where is said when it is known', () => {
+    const s = draw({ items: [], sessions: [{ id: 'a', day: '2026-11-28', pages: [] }, { id: 'b', day: '2026-11-25', pages: [377] }] });
+    expect(s.getByTestId('memorizing-today')).toBeTruthy();
+    expect(s.queryByText(/^Last memorized/)).toBeNull();
+    expect(s.getByText('Worked on')).toBeTruthy();
+    expect(s.getByText('An-Naml, 1st page', { normalizer: plainText })).toBeTruthy();
+    expect(s.queryByText(/^0 pages/)).toBeNull();
+  });
+  it('a month of days worked on is cut nowhere', () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({ id: `${i}`, day: `2026-11-${String(i + 1).padStart(2, '0')}`, pages: [377 + (i % 8)] }));
+    const s = draw({ items: [], sessions: many, leftOff: 74020 });
+    expect(s.getAllByLabelText(/, worked on$/)).toHaveLength(30);
+    expect(s.getByText('30 days worked on')).toBeTruthy();
+    const limited = s.UNSAFE_root.findAll((n: { type: unknown; props: { numberOfLines?: number } }) => n.type === 'Text' && n.props.numberOfLines != null);
+    expect(limited.map((n: { props: { children?: unknown } }) => n.props.children)).toEqual(['Pick up']);
+  });
+});

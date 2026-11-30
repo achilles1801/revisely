@@ -21,6 +21,9 @@ const LINES_MAX_SCALE = 1.6;
 export const INNER_STROKE = 8;
 export const INNER_INSET = 9 + 6 + INNER_STROKE / 2;
 
+/** A day worked on with nothing marked: a line along the track's middle. */
+const LINE_STROKE = 2.6;
+
 /** The inner circle, inside the ring's own drawing. Filled in ink, the revision's in the accent: two rings, never one colour. */
 export function InnerCircle({ size, state }: { size: number; state: InnerRing }) {
   const { palette } = useTheme();
@@ -34,16 +37,16 @@ export function InnerCircle({ size, state }: { size: number; state: InnerRing })
   return (
     <>
       <Circle {...at} stroke={palette.track} strokeWidth={INNER_STROKE} testID="today-inner-track" />
-      {state.kind === 'arc' ? (
+      {state.kind === 'arc' || state.kind === 'line' ? (
         <Circle
           {...at}
           stroke={palette.text}
-          strokeWidth={INNER_STROKE}
+          strokeWidth={state.kind === 'arc' ? INNER_STROKE : LINE_STROKE}
           strokeDasharray={`${c * state.fraction} ${c}`}
           // A round end only while there is one to see.
           strokeLinecap={state.fraction < 1 ? 'round' : 'butt'}
           transform={`rotate(-90 ${mid} ${mid})`}
-          testID="today-inner-arc"
+          testID={`today-inner-${state.kind}`}
         />
       ) : null}
     </>

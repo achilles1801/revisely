@@ -23,12 +23,6 @@ export const AMOUNTS: readonly MemorizingGoal[] = [
 ];
 export const TIMES: readonly MemorizingGoal[] = [5, 10, 20, 30].map((n) => ({ kind: 'minutes', n }));
 
-/**
- * Whether a goal in minutes is offered: only once a session is timed for memorizing (MEM-19). Before, one would show 0 of 20
- * after 20 minutes that marked nothing.
- */
-export const GOALS_IN_MINUTES = false;
-
 /** What a sheet opened with no goal starts on. */
 export const FIRST_GOAL: MemorizingGoal = { kind: 'pages', n: 0.5 };
 

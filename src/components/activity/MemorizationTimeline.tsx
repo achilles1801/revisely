@@ -8,7 +8,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { formatNumber, t } from '../../i18n';
 import { durationWords, gapDate, gapDates } from '../../lib/insightsGaps';
 import { ayahsOnPage, pageOfAyah, type AyahKey } from '../../lib/ayahKeys';
-import { monthsAtFirst, timelineMonths, type TimelineBlock, type TimelineItem } from '../../lib/memorizing/timeline';
+import { monthsAtFirst, timelineMonths, type TimelineBlock, type TimelineDay, type TimelineItem, type TimelineSession } from '../../lib/memorizing/timeline';
 import { placeWords } from '../../lib/memorizing/today';
 import { firstWordsOfPage, spokenText } from '../../lib/passages';
 import { monthName } from '../../lib/insightsView';
@@ -22,16 +22,21 @@ const CELL = 26;
 const CELL_MAX_SCALE = 1.25;
 /** A break's line: longer for a longer break, up to this. */
 const BREAK_MAX = 170;
+const NO_SESSIONS: readonly TimelineSession[] = [];
+const dayLabel = { marked: 'dayMarked', worked: 'dayWorked', empty: 'dayEmpty' } as const;
 const dates = (first: string, last: string) => (first === last ? gapDate(first, 'long') : gapDates({ first, last, open: false, atLeast: false }, 'long'));
 
 export function MemorizationTimeline({
   items,
+  sessions = NO_SESSIONS,
   today,
   leftOff,
   onOpenPage,
   onOpenDay,
 }: {
   items: readonly TimelineItem[];
+  /** The memorizing sessions: the days worked on with nothing marked (MEM-19). */
+  sessions?: readonly TimelineSession[];
   today: string;
   /** The first ayah to go (lib/memorizedPick leftOffAyah); null with the whole Qur'an memorized. */
   leftOff: AyahKey | null;
@@ -41,7 +46,7 @@ export function MemorizationTimeline({
   const { palette } = useTheme();
   const { fontScale } = useWindowDimensions();
   const stacked = fontScale >= STACK_AT_SCALE;
-  const months = useMemo(() => timelineMonths(items, today), [items, today]);
+  const months = useMemo(() => timelineMonths(items, today, sessions), [items, today, sessions]);
   const [more, setMore] = useState(0);
   const shown = months.slice(0, monthsAtFirst(months) + more);
   const next = months[shown.length];
@@ -58,7 +63,7 @@ export function MemorizationTimeline({
         <View key={b.key} style={styles.block} testID="memorizing-today">
           <View style={[styles.todayMark, { borderColor: palette.accentText }]} />
           <ChromeText style={[typeV2.name, { color: palette.accentText }]}>{t('activity.memorizing.today')}</ChromeText>
-          <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.last', { day: gapDate(b.last, 'long') })}</ChromeText>
+          {b.last ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.last', { day: gapDate(b.last, 'long') })}</ChromeText> : null}
         </View>
       );
     if (b.kind === 'break')
@@ -70,25 +75,31 @@ export function MemorizationTimeline({
         </View>
       );
     const size = CELL * Math.min(fontScale, CELL_MAX_SCALE);
+    const cellStyle = (d: TimelineDay) =>
+      d.state === 'marked' ? { backgroundColor: palette.done } : d.state === 'worked' ? [styles.cellWorked, { borderColor: palette.done }] : null;
     return (
       <View key={b.key} style={styles.block} testID={`memorizing-stretch-${b.first}`}>
-        <View style={[styles.bar, { backgroundColor: palette.done }]} />
-        <ChromeText style={[typeV2.barTitle, { color: palette.text }]}>{b.label}</ChromeText>
+        <View style={[styles.bar, b.pages > 0 ? { backgroundColor: palette.done } : [styles.barWorked, { borderColor: palette.done }]]} testID={`memorizing-bar-${b.first}`} />
+        <ChromeText style={[typeV2.barTitle, { color: palette.text }]}>{b.label ?? t('activity.memorizing.workedOn')}</ChromeText>
         <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{dates(b.first, b.last)}</ChromeText>
-        <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.pages', { count: b.pages, n: formatNumber(b.pages) })}</ChromeText>
+        {b.pages > 0 ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.pages', { count: b.pages, n: formatNumber(b.pages) })}</ChromeText> : null}
+        {b.worked > 0 ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.daysWorked', { count: b.worked, n: formatNumber(b.worked) })}</ChromeText> : null}
         <View style={styles.cells}>
           {b.days.map((d) => (
             <Tap
               key={d.day}
               onPress={() => onOpenDay?.(d.day)}
-              disabled={!d.marked || !onOpenDay}
+              disabled={d.state === 'empty' || !onOpenDay}
               hitSlop={{ top: 9, bottom: 9, left: 2, right: 2 }}
-              accessibilityRole={d.marked ? 'button' : undefined}
-              accessibilityLabel={d.marked ? t('activity.memorizing.dayMarked', { day: gapDate(d.day, 'long') }) : t('activity.memorizing.dayEmpty', { day: gapDate(d.day, 'long') })}
-              style={[styles.cell, { width: size, height: size, borderRadius: size / 2 }, d.marked && { backgroundColor: palette.done }]}
+              accessibilityRole={d.state === 'empty' ? undefined : 'button'}
+              accessibilityLabel={t(`activity.memorizing.${dayLabel[d.state]}`, { day: gapDate(d.day, 'long') })}
+              style={[styles.cell, { width: size, height: size, borderRadius: size / 2 }, cellStyle(d)]}
               testID={`memorizing-day-${d.day}`}
             >
-              <ChromeText style={[typeV2.meta, d.marked && styles.markedNumber, { color: d.marked ? palette.onDone : palette.secondary }]} maxFontSizeMultiplier={CELL_MAX_SCALE}>
+              <ChromeText
+                style={[typeV2.meta, d.state !== 'empty' && styles.markedNumber, { color: d.state === 'marked' ? palette.onDone : d.state === 'worked' ? palette.text : palette.secondary }]}
+                maxFontSizeMultiplier={CELL_MAX_SCALE}
+              >
                 {formatNumber(Number(d.day.slice(8)))}
               </ChromeText>
             </Tap>
@@ -140,10 +151,12 @@ const styles = StyleSheet.create({
   block: { paddingVertical: 8, paddingStart: 34, gap: 1 },
   breakBlock: { justifyContent: 'center' },
   bar: { position: 'absolute', start: 8, top: 10, bottom: 8, width: 10, borderRadius: 5 },
+  barWorked: { borderWidth: 2 },
   breakRail: { position: 'absolute', start: 12, top: 2, bottom: 2, width: 0, borderStartWidth: 2, borderStyle: 'dotted' },
   todayMark: { position: 'absolute', start: 6, top: 11, width: 14, height: 14, borderRadius: 7, borderWidth: 2 },
   cells: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 8 },
   cell: { alignItems: 'center', justifyContent: 'center' },
+  cellWorked: { borderWidth: 2 },
   markedNumber: { fontWeight: '600' },
   show: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 44 },
 });

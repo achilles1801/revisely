@@ -25,12 +25,12 @@ const SIZES = { largest: 3.12, usual: 1 } as const;
 const onSave = jest.fn<void, [MemorizingGoal, Weekday[]]>();
 const onClose = jest.fn();
 
-async function open(phone: keyof typeof PHONES, fontScale: number, goal: MemorizingGoal | null = null, rest: Weekday[] = [], minutes?: boolean) {
+async function open(phone: keyof typeof PHONES, fontScale: number, goal: MemorizingGoal | null = null, rest: Weekday[] = []) {
   jest.spyOn(Dimensions, 'get').mockReturnValue({ ...PHONES[phone], scale: 3, fontScale });
   const ui = (visible: boolean) => (
     <DesignProvider initial={{}}>
       <ThemeProvider>
-        <GoalSheet visible={visible} onClose={onClose} goal={goal} rest={rest} onSave={onSave} minutes={minutes} />
+        <GoalSheet visible={visible} onClose={onClose} goal={goal} rest={rest} onSave={onSave} />
       </ThemeProvider>
     </DesignProvider>
   );
@@ -80,7 +80,7 @@ describe('[MEM-17] the goal sheet', () => {
   });
 
   it('going to Time and back keeps the amount; Save saves the tab that shows', async () => {
-    await open('SE', 1, null, [], true);
+    await open('SE', 1);
     await press('goal-pages-2');
     await press('goal-kind-time');
     expect(checked('goal-minutes-20')).toBe(true);
@@ -92,13 +92,13 @@ describe('[MEM-17] the goal sheet', () => {
     expect(onSave.mock.calls).toEqual([[{ kind: 'minutes', n: 30 }, []]]);
   });
 
-  it('offers amounts only until a session is timed; a goal in minutes kept is shown all the same', async () => {
+  it('offers amounts and times; a goal in minutes opens on Time', async () => {
     await open('SE', 1);
-    expect(screen.queryByTestId('goal-kind')).toBeNull();
+    expect(screen.getByTestId('goal-kind')).toBeTruthy();
+    expect(checked('goal-pages-0.5')).toBe(true);
     screen.unmount();
     await open('SE', 1, { kind: 'minutes', n: 20 });
     expect(checked('goal-minutes-20')).toBe(true);
-    expect(screen.getByTestId('goal-kind')).toBeTruthy();
   });
 
   it('the last day left can’t be taken off', async () => {
