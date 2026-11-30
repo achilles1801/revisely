@@ -26,8 +26,9 @@ on:
         type: boolean
         default: false
   pull_request:
+    # The report's own code only. It was all of scripts/e2e, so every PR that moved a flow or its minutes ran it.
     paths:
-      - scripts/e2e/**
+      - scripts/e2e/flakes.js
       - scripts/ci/**
       - .github/workflows/e2e-flakes.yml
 
@@ -57,9 +58,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           MENTION: '@${{ github.repository_owner }}'
-          # A PR's run only shows the report works: one day. Seven days of runs read through the API
-          # took past the job's 15 minutes, or met a 502, on #492's and #495's runs (Nov 9 2026).
-          DAYS: ${{ github.event_name == 'pull_request' && '1' || inputs.days || '7' }}
+          # A PR's run only shows the report works: an hour. It reads an artifact a job, and the next step a
+          # call a run: one day was about 1,400 calls (500 jobs, 905 runs), and three PRs' runs on Nov 30 2026
+          # spent the Actions token's allowance, which every workflow shares. Seven days took past the job's
+          # 15 minutes, or met a 502, on #492's and #495's runs (Nov 9 2026).
+          DAYS: ${{ github.event_name == 'pull_request' && '0.04' || inputs.days || '7' }}
           DRY: ${{ (github.event_name == 'pull_request' || inputs.dry_run) && '--dry-run' || '' }}
         run: node scripts/e2e/flakes.js $DRY
 
@@ -70,7 +73,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          DAYS: ${{ github.event_name == 'pull_request' && '1' || inputs.days || '7' }}
+          DAYS: ${{ github.event_name == 'pull_request' && '0.04' || inputs.days || '7' }}
           # Not `cond && '' || '--comment'`: '' is false in an expression, so that always gave --comment
           # and a PR's run would post on the weekly issue.
           COMMENT: ${{ !(github.event_name == 'pull_request' || inputs.dry_run) && '--comment' || '' }}

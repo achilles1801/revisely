@@ -113,11 +113,9 @@ jobs:
           STACK_BASE_SHA: ${{ github.event.pull_request.stack.base.sha }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [ -n "$STACK_BASE_SHA" ]; then
-            files=$(gh api "repos/$REPO/compare/$STACK_BASE_SHA...$HEAD_SHA" --jq '.files[] | .filename, (.previous_filename // empty)')
-          else
-            files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')
-          fi
+          # From the API, or from git when it refuses (Nov 30 2026: every PR failed here for an hour); with
+          # neither, as if the PR changed every file: everything runs.
+          files=$(bash .github/scripts/changed-files.sh pr) || files=$(git ls-files)
           # The E2E job lists as they are on the base: a change to them runs the flows whose job changed
           # (affected-flows.js), or, with nothing to compare, every flow.
           before=""
