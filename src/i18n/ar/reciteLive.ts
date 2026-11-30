@@ -35,7 +35,8 @@ export const reciteLive: NonNullable<ArStrings['reciteLive']> = {
     undoLabel: '{{text}}. تراجع',
     slow: 'الاتصال بطيء: الفحص متأخر عن تلاوتك',
     slowShort: 'الاتصال بطيء',
-    removed: 'أُزيل',
+    // Not «أُزيل»: that is a remembered mistake cleared from the page (cleared_*). The card's own word for it instead.
+    removed: 'ليس خطأً',
     amberNote: 'الأصفر: خطأ في الحركة أو الحرف، أو غير واضح. اضغط على أي تظليل لترى التفاصيل.',
     amberNoteUnclear: 'الأصفر: لم يُسمع بوضوح، ولا يُحتسب. اضغط على أي تظليل لترى التفاصيل.',
     scoreLabel: 'النتيجة {{score}}. عرض أخطائك',

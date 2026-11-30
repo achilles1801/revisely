@@ -347,6 +347,13 @@ describe('[RECITE-34] [RECITE-31] at the largest text', () => {
     }
   });
 
+  it('in Arabic it is the card’s own "Not a mistake", never the word for a mistake cleared from the page', () => {
+    const { reciteLive: ar } = jest.requireActual('../../../i18n/ar/reciteLive');
+    expect(ar.bar.removed).toBe(ar.card.notMistake);
+    expect(JSON.stringify(ar)).toContain('أُزيل واحد');
+    expect(ar.bar.removed).not.toContain('أُزيل');
+  });
+
   it('a slow connection: "Slow connection", smaller down to 11 pt, then nothing, never cut; VoiceOver the whole sentence', () => {
     // 100 pt at 13 pt; at 11 pt 84.6: 100 and 90 hold it, 80 doesn't.
     for (const [middle, size] of [[100, 13], [90, 11.5], [80, null], [34, null]] as const) {
