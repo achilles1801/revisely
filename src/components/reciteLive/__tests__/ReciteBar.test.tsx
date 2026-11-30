@@ -395,6 +395,14 @@ describe('[RECITE-34] [RECITE-31] at the largest text', () => {
     // 70 + the time's 31 and the gap's 10 is more than 104.5.
     expect(clockShown()).toBe(false);
     view.unmount();
+    // Not measured yet, the short one counts as the whole: the time is away, and back only if both fit.
+    view = render(bar({ phase: 'done', result }));
+    laidOut(120, 31);
+    layout('recite-measure', 126);
+    expect(clockShown()).toBe(false);
+    layout('recite-measure-result-short', 70);
+    expect(clockShown()).toBe(true);
+    view.unmount();
     // No pill says the score: the result as it was.
     view = show({ score: null }, 104.5);
     expect(screen.getByText(/98\.5% · 2 mistakes/)).toBeTruthy();

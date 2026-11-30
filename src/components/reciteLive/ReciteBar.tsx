@@ -363,7 +363,8 @@ export function ReciteBar({
   const resultShort = phase === 'done' && result?.short && score ? `${result.short}\u00a0${chevron()}` : null;
   const shortResult = resultText != null && resultShort != null && room.middle > 0 && drawn.text === resultText && drawn.width > room.middle;
   const resultDrawn = shortResult ? resultShort : resultText;
-  const resultWidth = shortResult ? widths[`result|${resultShort}`] ?? 0 : drawn.text === resultText ? drawn.width : 0;
+  // Until the short one is measured it counts as the whole: the time never lies over it, not for a frame.
+  const resultWidth = shortResult ? widths[`result|${resultShort}`] ?? drawn.width : drawn.text === resultText ? drawn.width : 0;
   const aside =
     resultText != null
       ? room.middle > 0 && room.time > 0 && resultWidth > 0 && room.middle - room.time - MIDDLE_GAP < resultWidth
