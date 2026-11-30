@@ -9,10 +9,13 @@ import { runs } from './fixtures';
 
 const MARK = /[ۖ-ۜ]/;
 const waqf = JSON.parse(readFileSync(join(__dirname, '../../../src/data/quranWaqf.json'), 'utf8')) as { kinds: string; stops: number[] };
-const marks = new Map<number, string>();
-for (let i = 0; i + 1 < waqf.stops.length; i += 2) marks.set(waqf.stops[i], waqf.kinds[waqf.stops[i + 1]]);
+const marks = new Map<number, string[]>();
+for (let i = 0; i + 1 < waqf.stops.length; i += 2) marks.set(waqf.stops[i], [...(marks.get(waqf.stops[i]) ?? []), waqf.kinds[waqf.stops[i + 1]]]);
 
-/** The whole Qur'an, ayah by ayah, as the edition writes it: ordinary spaces only, a mark after its word's. */
+/**
+ * The whole Qur'an, ayah by ayah, as the edition writes it: ordinary spaces only, a mark after its word's, 36:52's two one after
+ * the other, and 18:1's after its word, where the app's has it in the word.
+ */
 const edition: string[] = [];
 let w = 0;
 for (const verse of wordsData().uthmani) {
@@ -20,8 +23,9 @@ for (const verse of wordsData().uthmani) {
     verse
       .split(' ')
       .map((word) => {
-        const mark = marks.get(w++);
-        return word.replace(/\u00a0/g, ' ') + (mark ? ` ${mark}` : '');
+        const its = marks.get(w++) ?? [];
+        const bare = its.reduce((t, mark) => (t.endsWith(mark) ? t.slice(0, -1) : t), word.replace(/\u00a0/g, ' '));
+        return [bare, ...its].join(' ');
       })
       .join(' '),
   );
@@ -33,12 +37,13 @@ it('[WORD-3] no pause mark of the Qur’an can begin a line, and the text is oth
   for (const text of edition) {
     const shown = heldMarks(text);
     expect(shown).not.toMatch(/ [ۖ-ۜ]/);
-    expect(shown.replace(/\u00a0/g, ' ')).toBe(text);
-    held += shown.split('\u00a0').length - 1;
+    // 36:52's second mark has a second space to stand clear of the first.
+    expect(shown.replace(/\u00a0+/g, ' ')).toBe(text);
+    held += (shown.match(/\u00a0+[ۖ-ۜ]/g) ?? []).length;
     // Held once is held: Home's and Learn's texts come with their marks held already.
     expect(heldMarks(shown)).toBe(shown);
   }
-  expect(held).toBe(marks.size);
+  expect(held).toBe(waqf.stops.length / 2);
 });
 
 it('[WORD-3] a mark is held to the word before it, and only a mark is, whatever is around it', () => {
