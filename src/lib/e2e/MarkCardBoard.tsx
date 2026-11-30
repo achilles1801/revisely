@@ -16,7 +16,7 @@ import { markFirm } from '../../components/reciteLive/markColours';
 import { BOUNDS_WIDTH, PAGE_IMAGE_ASPECT } from '../ayahBounds';
 import { getCachedPageUri } from '../pageCache';
 import { pageImageProps } from '../quranImages';
-import { useQuranWordsWhen } from '../recite/quranWords';
+import { useQuranWordsWhen } from '../../components/reciteMemory/TakeRows';
 import { markHighlight, wordBox } from '../reciteLive/geometry';
 import { shaped } from '../reciteLive/letterPlace';
 import { e2eMarkCardBoard, onMarkCardBoardChange } from './markCard';
