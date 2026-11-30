@@ -2,14 +2,16 @@
  * Revo's answer from the tafsir, from the model's cited reply: the answer (its whole text) and up to three
  * sources, each the book's own words (its text from the place the citation points to, harakat and all), a stretch of
  * the passage either side for the passage view, and Revo's sentence for it. A citation can only point into the
- * documents sent (the API guarantees it), and here it is mapped back through the piece it falls in.
+ * documents sent (the API guarantees it), and here it is mapped back through the pieces it covers.
  */
 import { TafsirSourceBook } from './books';
-import { Ayah } from './pages';
+import { Ayah, TafsirPassage } from './pages';
 import { TafsirDocument } from './request';
 import { originalRange } from './text';
 
 export const MAX_SOURCES = 3;
+/** The longest quote, as a piece's (PIECE_MAX in scripts/tafsir/build-tafsir.js): a longer citation shows its main part. */
+export const QUOTE_MAX = 700;
 /** Characters of the passage kept either side of a quote, for the passage view. */
 export const AROUND = 600;
 /** An answer with no citation is shown only when it is this short: it can only say the books don't answer it. */
@@ -46,29 +48,62 @@ interface Block {
   citations?: Citation[] | null;
 }
 
+/** Words of one passage cited together: the passage's [start, end), and how many of the cited characters they hold. */
+interface Stretch {
+  passage: TafsirPassage;
+  start: number;
+  end: number;
+  cited: number;
+}
+
+/** Pieces that follow on in the book, with nothing but space (and the books' "* *") between them. */
+const followsOn = (a: Stretch, b: Stretch) => a.passage === b.passage && a.end <= b.start && /^[\s*]*$/.test(a.passage.text.slice(a.end, b.start));
+
+/**
+ * The words a citation is shown by: whole, or the part of it that holds the most of it when it is longer than a quote
+ * (QUOTE_MAX) or in more than one place. The API cites whole sentences of the document, and a piece often ends
+ * mid-sentence ("أي:"), so a citation can start with the last words of one piece and hold the next, which may be another
+ * passage's. Until Nov 29 2026 the first piece's part was shown: often a word or two of another sentence or ayah.
+ */
+function quoteOf(doc: TafsirDocument, start: number, end: number): Stretch | null {
+  const parts: Stretch[] = doc.segments
+    .filter((seg) => start < seg.end && end > seg.start)
+    .map((seg) => {
+      const a = Math.max(start, seg.start) - seg.start;
+      const b = Math.min(end, seg.end) - seg.start;
+      const [s, e] = originalRange(seg.plain, a, b, seg.length);
+      return { passage: seg.passage, start: seg.offset + s, end: seg.offset + e, cited: b - a };
+    });
+  let best: Stretch | null = null;
+  parts.forEach((first, i) => {
+    let run = first;
+    if (!best || run.cited > best.cited) best = run;
+    for (let j = i + 1; j < parts.length && followsOn(run, parts[j]) && parts[j].end - first.start <= QUOTE_MAX; j++) {
+      run = { ...run, end: parts[j].end, cited: run.cited + parts[j].cited };
+      if (run.cited > best!.cited) best = run;
+    }
+  });
+  return best;
+}
+
 function sourceOf(c: Citation, documents: readonly TafsirDocument[], said: string): TafsirSource | null {
   if (c.type !== 'char_location' || typeof c.document_index !== 'number') return null;
   const doc = documents[c.document_index];
   const start = c.start_char_index ?? -1;
   const end = c.end_char_index ?? -1;
   if (!doc || start < 0 || end <= start) return null;
-  const seg = doc.segments.find((s) => start < s.end && end > s.start);
-  if (!seg) return null;
-  // A citation across pieces keeps the part in the first one.
-  const a = Math.max(start, seg.start) - seg.start;
-  const b = Math.min(end, seg.end) - seg.start;
-  const [s, e] = originalRange(seg.plain, a, b, seg.length);
-  const text = seg.passage.text;
-  let qs = seg.offset + s;
-  let qe = seg.offset + e;
+  const held = quoteOf(doc, start, end);
+  if (!held) return null;
+  const text = held.passage.text;
+  let { start: qs, end: qe } = held;
   while (qs < qe && /\s/.test(text[qs])) qs++;
   while (qe > qs && /\s/.test(text[qe - 1])) qe--;
   const quote = text.slice(qs, qe);
   if (!quote) return null;
   return {
     book: doc.book,
-    from: seg.passage.from,
-    to: seg.passage.to,
+    from: held.passage.from,
+    to: held.passage.to,
     quote,
     before: text.slice(Math.max(0, qs - AROUND), qs),
     after: text.slice(qe, qe + AROUND),

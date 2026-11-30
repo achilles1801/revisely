@@ -2183,7 +2183,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   about the Qur'an is answered as before. The answer comes first, then "From the tafsir": up to three books, one quote
   each, as the book has it (the Arabic with Revo's English for it, labelled "Revo's translation", or Ibn Kathir's own
   English words), with the ayat its passage is about; a tap shows the passage around the words, them in the page's
-  grey highlight. Every quote is the books' own text: a long answer that cites none is never shown. When the books
+  grey highlight. The quote is the words the answer cited: all of them, or the part that holds the most of them when
+  they are too long for a quote or lie in two passages. Every quote is the books' own text: a long answer that cites
+  none is never shown. When the books
   don't answer it, Revo says so in a sentence or two, and it gives no rulings. A follow-up in that conversation is
   answered from the same ayat. Each counts as one of the day's questions (REVO-22). The answers come from
   claude-haiku-5-5 (Majd's pick, Nov 26 2026), not Revo's own model (REVO-6). The answer's words show as the model

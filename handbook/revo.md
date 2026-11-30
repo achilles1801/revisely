@@ -151,7 +151,8 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
   - **The request** (`request.ts`): its own small system prompt, the books as documents with Anthropic's Citations on
     (each quote comes back as exact words and their place, guaranteed real; quoted words cost no output tokens), no
     structured output (Citations can't be combined with it), the rules and al-Sa'di cached. `reply.ts` maps each
-    citation back to the book's own text, harakat and all; an answer with no source is shown only when short (the
+    citation back to the book's own text, harakat and all (one that crosses pieces: their words joined, or the part that
+    holds the most of it, at most `QUOTE_MAX`); an answer with no source is shown only when short (the
     books don't say). A question asked elsewhere in Revo first goes to Haiku 5.5 (`locate.ts`) for its ayat. The answer
     is Haiku 5.5's too (`TAFSIR_MODEL`; Majd, Nov 26 2026: "haiku", from the 60-question test: the same passes as Sonnet
     5.5 at about a twentieth of the cost), thinking off (Haiku refuses `between_tools`). The answers written ahead stay
