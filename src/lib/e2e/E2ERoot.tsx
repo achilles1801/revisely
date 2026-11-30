@@ -19,6 +19,8 @@ import NetInfo from '@react-native-community/netinfo';
 import { paletteV2 } from '../../theme/v2';
 import { onOutboxChange, outboxText } from './outboxStatus';
 import { e2eTakeStatsLine, onE2ETakeStats } from './reciteLive';
+import { auditAt, nextAuditStep, onAudit } from './audit';
+import { Pressable } from 'react-native';
 import { languageStatus } from './language';
 import { e2eActivityRowsOn, onActivityRowsChange } from './activityRows';
 
@@ -82,6 +84,15 @@ function Status() {
         {text}
       </Text>
     </View>
+  );
+}
+
+/** The audit's walk: one tap, one step. At the foot's end corner, invisible. */
+function AuditNext() {
+  const [at, setAt] = useState(auditAt);
+  useEffect(() => onAudit(() => setAt(auditAt())), []);
+  return (
+    <Pressable testID="audit-next" accessible accessibilityLabel={`audit ${at}`} onPress={nextAuditStep} style={{ position: 'absolute', right: 0, bottom: 42, width: 24, height: 24 }} />
   );
 }
 
@@ -196,6 +207,7 @@ export function withE2E<P extends object>(App: React.ComponentType<P>): React.Co
         {ready ? <VerseOverlay /> : null}
         {ready ? <RowsOverlay /> : null}
         <Status />
+        <AuditNext />
       </View>
     );
   };

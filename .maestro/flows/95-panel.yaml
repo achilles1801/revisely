@@ -1,0 +1,161 @@
+# Throwaway: the Activity page (ACT-45, ACT-46), against the hierarchy mocks one-*.png.
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-29T16:41
+      BOUNDARY: midnight
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-panel.js
+    env:
+      CASE: main
+      ACCENT: crimson
+- runFlow: ../subflows/relaunch.yaml
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: dark
+      RAMADAN: "on"
+      NAME: dark
+      FULL: "yes"
+      BACK: RIGHT
+# Past this week: it stays, and so does the tab; a day to come; the tap on a column.
+- swipe:
+    from:
+      id: week-window
+    direction: LEFT
+    duration: 300
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: calendar-strip
+- takeScreenshot: "panel-dark-7-stays"
+- tapOn:
+    id: calendar-day-2026-12-02
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: "panel-dark-8-to-come"
+- swipe:
+    from:
+      id: week-window
+    direction: RIGHT
+    duration: 350
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: calendar-day-2026-11-25
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: "panel-dark-9-column"
+# The rest of the page still moves between tabs.
+- swipe:
+    start: "80%,70%"
+    end: "15%,70%"
+    duration: 300
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "panel-dark-10-read"
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: light
+      RAMADAN: "on"
+      NAME: light
+      FULL: "yes"
+      BACK: RIGHT
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: dark
+      RAMADAN: "off"
+      NAME: off
+      FULL: "yes"
+      BACK: RIGHT
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-panel.js
+    env:
+      CASE: accent
+      ACCENT: jade
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: light
+      RAMADAN: "on"
+      NAME: jade-light
+      FULL: "no"
+      BACK: RIGHT
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-panel.js
+    env:
+      CASE: accent
+      ACCENT: indigo
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: dark
+      RAMADAN: "on"
+      NAME: indigo
+      FULL: "no"
+      BACK: RIGHT
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-panel.js
+    env:
+      CASE: accent
+      ACCENT: crimson
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-panel.js
+    env:
+      CASE: none
+      ACCENT: crimson
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: dark
+      RAMADAN: "on"
+      NAME: nothing-yet
+      FULL: "no"
+      BACK: RIGHT
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-panel.js
+    env:
+      CASE: many
+      ACCENT: crimson
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: dark
+      RAMADAN: "on"
+      NAME: many
+      FULL: "yes"
+      BACK: RIGHT
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: dark
+      RAMADAN: "on"
+      NAME: ar
+      FULL: "yes"
+      BACK: LEFT
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: light
+      RAMADAN: "off"
+      NAME: ar-light
+      FULL: "yes"
+      BACK: LEFT

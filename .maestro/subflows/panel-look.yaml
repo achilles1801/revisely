@@ -1,0 +1,92 @@
+# Throwaway: Revisely Dev's Activity page as chosen, and its pictures.
+#   env CHOICE light|dark, RAMADAN on|off, NAME, FULL yes|no, BACK RIGHT|LEFT (the swipe that shows last week)
+appId: com.revisionbuddy.app
+---
+- openLink:
+    link: revisely://e2e/audit?dev=1&ramadan=${RAMADAN}&rtest=day23&step=0
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/theme?choice=${CHOICE}
+    optional: true
+- runFlow: open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow: relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- openLink:
+    link: revisely://e2e/insights-pages?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?tab=ActivityTab
+    optional: true
+- runFlow: open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: calendar-strip
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: preview-date
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: "panel-${NAME}-1-first"
+- runFlow:
+    when:
+      true: ${FULL == 'yes'}
+    commands:
+      - runFlow:
+          when:
+            true: ${BACK == 'RIGHT'}
+          commands:
+            - swipe:
+                from:
+                  id: week-window
+                direction: RIGHT
+                duration: 350
+      - runFlow:
+          when:
+            true: ${BACK == 'LEFT'}
+          commands:
+            - swipe:
+                from:
+                  id: week-window
+                direction: LEFT
+                duration: 350
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: "panel-${NAME}-5-landed"
+      - tapOn:
+          id: calendar-today
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: "panel-${NAME}-6-today"
+      - swipe:
+          start: "50%,78%"
+          end: "50%,30%"
+          duration: 600
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: "panel-${NAME}-2-foot"
+      - swipe:
+          start: "50%,78%"
+          end: "50%,30%"
+          duration: 600
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: "panel-${NAME}-3-end"
+      - repeat:
+          times: 3
+          commands:
+            - swipe:
+                start: "50%,40%"
+                end: "50%,85%"
+                duration: 400
