@@ -12,7 +12,7 @@ import {
   REVO_MARK_KINDS,
   REVO_MISTAKE_KINDS,
   REVO_PASSAGE_KEYS,
-  REVO_PER_PAGE_FROM,
+  REVO_MIN_TAKE_PAGES,
   REVO_RECITATION_LIST,
   REVO_RECITATION_WEEKS,
   REVO_TAJWEED_RULES,
@@ -476,7 +476,8 @@ export function validateRecitation(v: unknown, path: string): RevoRecitation {
           const long = int(o.takes, 1, takes, `${p}.takes`);
           return {
             takes: long,
-            pages: int(o.pages, long * REVO_PER_PAGE_FROM, MAX_COUNT, `${p}.pages`),
+            // By the share of each page recited, a line a take at least; a phone from before Nov 30 2026 sends the pages touched.
+            pages: num(o.pages, long * REVO_MIN_TAKE_PAGES - 1e-6, MAX_COUNT, `${p}.pages`),
             mistakes: int(o.mistakes, 0, mistakes, `${p}.mistakes`),
           };
         })();
