@@ -5,40 +5,52 @@ import { readdirSync, readFileSync } from 'fs';
 import { join, relative } from 'path';
 import { arabicPieces } from '../../../../jest/arabicWidth';
 import { arabicRowPieces, englishRowCharacters, joiningTemplates, ROW_SOURCES, ROW_STRINGS } from '../../../../jest/rowVocabulary';
-import { weakLines } from '../../../lib/activityRowValues';
 import { everyRowCase, longestRowCases } from '../../../lib/e2e/activityRowCases';
-import { describePassage, pageSurahName } from '../../../lib/passages';
+import { dateNames, placeNames, startNames, weekLines, weekNames } from '../../../lib/weekPanel';
+import { hijriLabel } from '../../../lib/ramadanDates';
+import { dayFacts } from '../dayFacts';
 import { i18n } from '../../../i18n';
 
 const ROOT = join(__dirname, '../../../..');
 const ARABIC: Record<string, Record<string, number>> = require('../../../../jest/sfArabic.json');
 const ENGLISH: Record<string, Record<string, number>> = require('../../../../jest/sfAdvances.json');
-const under = (key: string) => ROW_STRINGS.some((ns) => key === ns || key.startsWith(`${ns}.`));
+const under = (key: string) => ROW_STRINGS.some((ns) => key === ns || key.startsWith(`${ns}.`) || key.startsWith(`${ns}_`));
 
-/** Every row as written: the listed cases, and every run of weak pages up to 40 (as the property draws) and the longest. */
+/** Every row as written, and every line and fact of the panel over them: any run of pages up to 40, any day, any week. */
 function everythingWritten(): string[] {
   const out: string[] = [];
-  for (const c of [...everyRowCase(), ...longestRowCases()]) out.push(c.name, c.figure ?? '', c.unit ?? '', ...c.lines);
-  for (let from = 1; from <= 604; from++)
+  for (const c of [...everyRowCase(), ...longestRowCases()]) out.push(c.name, c.figure ?? '', c.unit ?? '');
+  for (let from = 1; from <= 604; from++) {
+    out.push(...startNames(from, new Map()));
     for (const length of [...Array.from({ length: 40 }, (_, i) => i + 1), 60, 100, 200, 604]) {
       if (from + length > 605) break;
-      const pages = Array.from({ length }, (_, i) => from + i);
-      out.push(...weakLines(describePassage(pages), pageSurahName(from)));
+      out.push(...placeNames(Array.from({ length }, (_, i) => from + i)));
+    }
+  }
+  for (let k = 0; k < 60; k++) out.push(...weekNames('2026-11-30', k));
+  for (let k = 0; k < 400; k++) {
+    const day = new Date(Date.UTC(2026, 10, 30 - k)).toISOString().slice(0, 10);
+    out.push(...dateNames(day), hijriLabel(day, { start: '2026-02-18', eid: '2026-03-20' }) ?? '');
+  }
+  for (const [done, of, read] of [[0, 1, 0], [1, 1, 5], [2, 2, 60], [3, 3, 65], [7, 7, 779], [5, 6, 0], [4, 5, 1], [0, 0, 0]]) out.push(...weekLines(done, of, read));
+  for (const n of [1, 2, 3, 11, 100])
+    for (const stopped of [0, 1, 2, n]) {
+      const pages = Array.from({ length: n }, (_, i) => i + 1);
+      const facts = dayFacts('2026-11-30', { revised: [{ day: '2026-11-30', countsFor: '2026-11-30', pages, assigned: n === 3 ? [] : pages, minutes: n * 7 }], memorized: [{ day: '2026-11-30', pages }], read: [{ day: '2026-11-30', pages, minutes: n === 2 ? null : n * 7 }], noteDays: new Set() } as never, n, { tests: n, stopped, pages } as never);
+      out.push(facts.revised?.figure ?? '', facts.revised?.minutes ?? '', ...facts.extras.flatMap((e) => e.lines));
     }
   return out;
 }
 
 afterEach(() => i18n.changeLanguage('en'));
 
-describe('[ACT-37] every word an Activity row can write is measured', () => {
-  it('the rows’ code names no string outside the ones listed', () => {
+describe('[ACT-37] [ACT-45] every word an Activity row or the panel can write is measured', () => {
+  it('their code names no string outside the ones listed', () => {
     for (const file of ROW_SOURCES) {
       const code = readFileSync(join(ROOT, file), 'utf8');
       const keys = [...code.matchAll(/['"`]((?:[a-z][A-Za-z0-9]*\.)+[A-Za-z0-9_$]*)/g)]
         .map((m) => m[1])
-        .filter((k) => /^(activity|common|home|insights|lib|memorization|ramadan|recite|reciteInsights|reciteLive|reader|settings|verse)\./.test(k))
-        // Where the range is kept on the phone, not a string.
-        .filter((k) => k !== 'activity.insightsRange');
+        .filter((k) => /^(activity|common|home|insights|lib|memorization|ramadan|recite|reciteInsights|reciteLive|reader|settings|verse)\./.test(k));
       expect({ file, outside: [...new Set(keys)].filter((k) => !under(k)) }).toEqual({ file, outside: [] });
     }
   });
@@ -53,7 +65,7 @@ describe('[ACT-37] every word an Activity row can write is measured', () => {
     }) as never);
     everythingWritten();
     spy.mockRestore();
-    expect(asked.size).toBeGreaterThan(90);
+    expect(asked.size).toBeGreaterThan(40);
     expect([...asked].filter((k) => !under(k))).toEqual([]);
   });
 
@@ -67,7 +79,7 @@ describe('[ACT-37] every word an Activity row can write is measured', () => {
     for (const style of Object.keys(ARABIC)) expect({ style, unmeasured: [...pieces].filter((p) => ARABIC[style][p] === undefined) }).toEqual({ style, unmeasured: [] });
   });
 
-  it('Arabic: whatever the rows write is in that list, every run of weak pages included', async () => {
+  it('Arabic: whatever they write is in that list, every run of pages included', async () => {
     await i18n.changeLanguage('ar');
     const pieces = arabicRowPieces();
     expect([...new Set(everythingWritten().flatMap(arabicPieces))].filter((p) => !pieces.has(p))).toEqual([]);

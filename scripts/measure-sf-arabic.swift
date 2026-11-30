@@ -8,9 +8,14 @@ import CoreText
 import Foundation
 
 let styles: [(name: String, size: CGFloat, weight: NSFont.Weight)] = [
-  ("meta@13", 13, .regular),     // typeV2.meta
-  ("figure@20", 20, .bold),      // a row's figure
-  ("title@17", 17, .semibold),   // a row's title
+  ("meta@13", 13, .regular),     // typeV2.meta (a row's words, the panel's quiet facts)
+  ("body@15", 15, .regular),     // typeV2.body (the panel's place)
+  ("row@15", 15, .medium),       // a row's name
+  ("gold@16", 16, .semibold),    // the Ramadan row's name
+  ("figure@16", 16, .bold),      // a row's figure
+  ("figure@17", 17, .bold),      // the Ramadan row's
+  ("figure@20", 20, .bold),      // the week's name
+  ("title@17", 17, .semibold),   // the panel's date
 ]
 let runs = try JSONSerialization.jsonObject(with: FileHandle.standardInput.readDataToEndOfFile()) as! [String]
 var out: [String: [String: Double]] = [:]

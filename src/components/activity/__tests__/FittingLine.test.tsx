@@ -1,10 +1,9 @@
-// An Activity row's grey line (BEHAVIOUR.md ACT-37): one line, always. The phone measures the room and each phrase, and the
-// longest whole phrase that fits shows; until it knows, the line keeps its place unseen.
+// A line of the Activity page's panel (BEHAVIOUR.md ACT-45): one line, always. The phone measures the room and each phrase, and
+// the longest whole phrase that fits shows; until it knows, the line keeps its place unseen.
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { FittingLine } from '../FittingLine';
-import { SectionRow } from '../SectionRow';
 import { paletteV2 } from '../../../theme/v2';
 
 const mockPalette = paletteV2(false, 'indigo');
@@ -29,7 +28,7 @@ it.each([
   [138, LINES[1]],
   [137, LINES[2]],
   [42, LINES[2]],
-])('[ACT-37] in %i pt: the longest phrase that fits, on one line', async (width, said) => {
+])('[ACT-45] in %i pt: the longest phrase that fits, on one line', async (width, said) => {
   render(<FittingLine lines={LINES} color="#000" testID="line" />);
   await room(width);
   await measured();
@@ -38,7 +37,7 @@ it.each([
   expect(opacity()).toBeUndefined();
 });
 
-it('[ACT-37] until the phone has measured, the line keeps its place and shows nothing that may not stay', async () => {
+it('[ACT-45] until the phone has measured, the line keeps its place and shows nothing that may not stay', async () => {
   render(<FittingLine lines={LINES} color="#000" testID="line" />);
   expect(opacity()).toBe(0);
   await room(200);
@@ -48,7 +47,7 @@ it('[ACT-37] until the phone has measured, the line keeps its place and shows no
   expect(line()).toHaveTextContent(LINES[1]);
 });
 
-it('[ACT-37] it follows: a larger text, a wider figure beside it, another range', async () => {
+it('[ACT-45] it follows: a larger text, a wider figure beside it, another range', async () => {
   const view = render(<FittingLine lines={LINES} color="#000" testID="line" />);
   await room(260);
   await measured();
@@ -67,18 +66,24 @@ it('[ACT-37] it follows: a larger text, a wider figure beside it, another range'
   expect(line()).toHaveTextContent('1 gap in 30 days · usually every day');
 });
 
-it('[ACT-37] one phrase needs no measuring, and VoiceOver hears the whole line whatever shows', async () => {
-  render(<SectionRow title="Gaps" lines={LINES} figure="Today" unit="revised" onPress={jest.fn()} testID="row" />);
-  await act(async () => fireEvent(screen.getByTestId('row-line-room'), 'layout', layout(50)));
-  await act(async () => {
-    for (const p of screen.getAllByTestId('row-line-phrase', hidden)) fireEvent(p, 'layout', layout((p.props.children as string).length * 6));
-  });
-  expect(screen.getByTestId('row-line')).toHaveTextContent('No gaps');
-  expect(screen.getByTestId('row').props.accessibilityLabel).toBe('Gaps, Today revised, No gaps since 31 August · usually every day');
-  // The measured phrases are nothing to anyone: not seen, not heard, not touched.
-  expect(screen.queryByTestId('row-line-phrase')).toBeNull();
+it('[ACT-45] one phrase needs no measuring, and the measured phrases are nothing to anyone: not seen, not heard, not touched', async () => {
+  render(<FittingLine lines={LINES} color="#000" testID="line" />);
+  expect(screen.queryByTestId('line-phrase')).toBeNull();
+  expect(screen.getAllByTestId('line-phrase', hidden)).toHaveLength(LINES.length);
   screen.unmount();
   render(<FittingLine lines={['No gaps yet']} color="#000" testID="line" />);
   expect(opacity()).toBeUndefined();
   expect(screen.queryByTestId('line-phrase', hidden)).toBeNull();
+});
+
+it('[ACT-45] with the room given (a fact among others, as wide as its words), it picks by that, not by its own width', async () => {
+  const view = render(<FittingLine lines={LINES} color="#000" room={200} testID="line" />);
+  await room(1000);
+  await measured();
+  expect(line()).toHaveTextContent(LINES[1]);
+  view.rerender(<FittingLine lines={LINES} color="#000" room={300} testID="line" />);
+  expect(line()).toHaveTextContent(LINES[0]);
+  // Not known yet (the Hijri date beside it isn't laid out): its place, unseen.
+  view.rerender(<FittingLine lines={LINES} color="#000" room={null} testID="line" />);
+  expect(opacity()).toBe(0);
 });
