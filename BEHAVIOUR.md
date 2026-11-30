@@ -1154,18 +1154,28 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   what is remembered and what is kept are as if it weren't there; Help and the guide Revo has there don't mention it.
 
 - **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
-  score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the word said last shows,
-  whole, drawn smaller if it takes that; with the page shown again the time is back. The amber line (RECITE-31) has that
-  place too, and no word of it is broken in two there. Words too long for their place are cut at their end, with "…",
-  never at their start (Android, before). Nothing in the bar is drawn over anything else: a finished take's result has the
+  score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the words have its
+  place (RECITE-35); with the page shown again the time is back. The amber line (RECITE-31) has that
+  place too, and no word of it is broken in two there. Nothing in the bar is drawn over anything else: a finished take's result has the
   time's place too when both don't fit, and Undo is the button alone unless "Removed" fits beside it whole (VoiceOver
   says "Marked not a mistake" either way: a cut text is worse than none). "Slow connection" is drawn down to 11 pt and, where
   that doesn't fit, not at all, the time keeping its place. A finished take's result that doesn't fit beside the score's
   pill is its mistakes alone ("2 mistakes"). Where the amber line's first words, or the status ("Paused", in Arabic
   too), don't fit beside the time, whole, the time steps aside for them too (a Pro Max at the largest text), and a label
-  that fits nowhere else (Undo alone, "Paused") is drawn smaller rather than cut. Where a word fits today (a Pro Max, a Pixel) nothing changes: the time
-  and the last two words. VoiceOver reads the time and both words either way. (Majd, Nov 14 2026: the words "inside the
+  that fits nowhere else (Undo alone, "Paused") is drawn smaller, down to 9 pt (on a 360 pt phone at the largest text
+  Arabic's "Paused" is still cut). Where a word fits (a Pro Max, a Pixel)
+  the time stays. VoiceOver reads the time and both words either way. (Majd, Nov 14 2026: the words "inside the
   bar"; before Nov 29 2026 an SE showed a stray dot of them.)
+
+- **RECITE-35.** The bar shows both of the last two words when both fit beside the time, else only the newest, whole, made
+  smaller only if it must be but never under 11 pt beside the time (with less than 46 pt there the time is aside, whatever
+  the words), the time staying (Majd, Nov 29 2026: "if both fit then both should be shown"). On every phone,
+  the page hidden or shown, with a score and before one, in English and Arabic. Before, it drew the older word first and
+  cut off the one just said (both fit in 58 of 100 pairs on a Pro Max with the page hidden, 16 on a Pixel 6), and Android
+  cut the first letters too. It is calm: the time, the score and the buttons never move as words come; a word is drawn once
+  it has been measured (a frame or two, the words before it staying meanwhile), so it is never drawn one way and then
+  another; and while it is the newest, what it shows with doesn't come and go with the score's or the clock's digits. The
+  page hidden or shown lays the line out anew. VoiceOver reads both words either way.
 
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 

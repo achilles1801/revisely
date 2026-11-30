@@ -1,26 +1,16 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, I18nManager, LayoutChangeEvent, StyleSheet, Text, TextStyle, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, LayoutChangeEvent, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { TakeClock, useTakeSeconds } from '../../lib/reciteLive/takeClock';
-import { arabicFullV2, typeV2 } from '../../theme/v2';
+import { typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import type { BarWord } from '../../lib/reciteLive/view';
 import type { ScoreLevel } from '../../lib/reciteLive/score';
 import { CAPSULE_HEIGHT } from '../reader/PlayerCapsule';
 import { t } from '../../i18n';
 import { chevron } from '../../i18n/direction';
-import { toneFill } from './markColours';
-
-/** The capsule's height inside its hairline border (at most half a point each side, on any screen). */
-export const BAR_ROOM = CAPSULE_HEIGHT - 1;
-/**
- * The words heard, every haraka whole (arabicFullV2): a 51 pt line inside the 52 pt capsule's border, which clips what
- * overflows it. So they grow with the text size only as far as the capsule holds them (at 20 pt, not at all), as the
- * bar itself doesn't grow; VoiceOver and TalkBack read them in full.
- */
-export const BAR_WORDS = arabicFullV2(20);
-export const BAR_WORDS_MAX_SCALE = Math.max(1, BAR_ROOM / (BAR_WORDS.lineHeight as number));
+import { BarWords, Measure } from './BarWords';
 
 /**
  * The one limit the bar's texts grow to. React Native keeps one measurement for the same words and style whatever their
@@ -40,9 +30,10 @@ const NOTE_TIGHT = 11;
  * The least room a word can be read in beside the time (RECITE-34): three in four of the Qur'an's words are no wider in
  * BAR_WORDS (Amiri 20: half are under 30 pt, the widest is 83). With less, the time steps aside for the word. With the
  * page hidden and a score, an SE has 3 pt beside the time, a Pro 31 (36 at "100%", 5 pt narrower than "98.5%"), a Pixel 6
- * 51 (43 past ten minutes) and a Pro Max 69: each on one side of it, whatever the score.
+ * 51 (43 past ten minutes) and a Pro Max 69: each on one side of it, whatever the score. With 46 the widest word of the
+ * Qur'an (83 pt at 20) is 11 pt beside the time, the least; with 40, 40 of its 77,429 words were smaller (RECITE-35).
  */
-export const WORD_ROOM = 40;
+export const WORD_ROOM = 46;
 
 /** The size a label is drawn at to be whole in `room`: its own, or as much smaller as it takes (never under `min`). */
 export function fitSize(room: number, width: number, full: number, min: number): number {
@@ -80,38 +71,6 @@ export function noteFitsBeside(middle: number, time: number, need: number): bool
 /** The time steps aside: beside it there's no room for a word. Unmeasured (0), it stays. */
 export function clockAside(middle: number, time: number): boolean {
   return middle > 0 && time > 0 && middle - time - MIDDLE_GAP < WORD_ROOM;
-}
-
-/** The smallest a word is drawn where it is the only thing in the words' place: the widest (83 pt) on an SE's 49. */
-const WORD_MIN_SIZE = 11;
-
-/**
- * The size a word is drawn at to be read whole in `room`: the bar's, or as much smaller as it takes. Worked out from the
- * word's own width, never React Native's adjustsFontSizeToFit: on Android that draws Amiri's words at their smallest, room
- * or no room (E2E run 46315044263).
- */
-export function wordSize(room: number, width: number): number {
-  const full = BAR_WORDS.fontSize as number;
-  if (room <= 0 || width <= 0 || width <= room) return full;
-  return Math.max(WORD_MIN_SIZE, Math.floor(2 * full * (room / width)) / 2);
-}
-
-/** A text alone, off the screen, with all the room it wants: how wide the phone draws it. */
-function Measure({ text, style, maxScale, onWidth, testID = 'recite-measure' }: { text: string; style: TextStyle; maxScale: number; onWidth: (text: string, width: number) => void; testID?: string }) {
-  return (
-    <View style={styles.measure} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Text
-        key={text}
-        style={[style, styles.measured]}
-        numberOfLines={1}
-        maxFontSizeMultiplier={maxScale}
-        onLayout={(e) => onWidth(text, e.nativeEvent.layout.width)}
-        testID={testID}
-      >
-        {text}
-      </Text>
-    </View>
-  );
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -381,11 +340,6 @@ export function ReciteBar({
       : slowNone
         ? room.time > room.middle + 1 // A point over isn't seen: there are 6 to each side.
         : clockAside(room.middle, room.time) || noteTooWide || statusTooWide;
-  // There, one word fits: the one said last, smaller if it takes that to be whole. In two words' place the first would
-  // show and the newest be cut off.
-  const drawnWords = aside ? shownWords.slice(-1) : shownWords;
-  const alone = aside ? drawnWords[0]?.text : undefined;
-  const size = alone && drawn.text === alone ? wordSize(room.middle - 1, drawn.width) : (BAR_WORDS.fontSize as number);
   // Undo, where it has no room for what it undoes as well: the button alone, a little tighter. Its label says it all.
   const undoLabel = t('common.undo');
   const undoWord = t('reciteLive.bar.removed');
@@ -414,7 +368,7 @@ export function ReciteBar({
       ) : null}
       {/* Not a live region: its clock changes every second, and TalkBack would speak each one over the recitation, where
           the microphone hears it. VoiceOver reads it when focused; the summary is spoken once when it shows. */}
-      <View style={[styles.middle, noteNow?.onPress && styles.tall]} onLayout={measure('middle')} accessible={!(phase === 'done' && result) && !undo && !noteNow?.onPress} accessibilityLabel={`${clock(secs)}${recording && phase === 'live' && !paused ? ', recording' : ''}. ${paused || slowNow ? shownStatus : noteNow ? noteNow.text : spoken || status}`} testID="recite-middle">
+      <View style={[styles.middle, phase !== 'done' && styles.still, noteNow?.onPress && styles.tall]} onLayout={measure('middle')} accessible={!(phase === 'done' && result) && !undo && !noteNow?.onPress} accessibilityLabel={`${clock(secs)}${recording && phase === 'live' && !paused ? ', recording' : ''}. ${paused || slowNow ? shownStatus : noteNow ? noteNow.text : spoken || status}`} testID="recite-middle">
         {undo ? (
           <View style={styles.undo} accessibilityLiveRegion="polite" testID="recite-undo-note">
             {/* How wide the first word of what it undoes and the button are, drawn: whether they fit together. */}
@@ -472,30 +426,7 @@ export function ReciteBar({
             </Tap>
           </>
         ) : shownWords.length ? (
-          <>
-            {alone ? <Measure text={alone} style={BAR_WORDS} maxScale={BAR_WORDS_MAX_SCALE} onWidth={onDrawn} /> : null}
-            <Text
-              style={[size < (BAR_WORDS.fontSize as number) ? arabicFullV2(size) : BAR_WORDS, styles.words]}
-              numberOfLines={1}
-              maxFontSizeMultiplier={BAR_WORDS_MAX_SCALE}
-              testID="recite-words"
-            >
-              {drawnWords.map((w, i) => (
-                <Text
-                  key={w.w}
-                  // A mistake is a highlight behind the word, as on the page; blue is only the word being said.
-                  style={{
-                    color: w.tone === 'current' ? palette.followInk : palette.text,
-                    backgroundColor: toneFill(palette, w.tone),
-                  }}
-                  testID={`recite-word-${w.tone}`}
-                >
-                  {i > 0 ? ' ' : ''}
-                  {w.text}
-                </Text>
-              ))}
-            </Text>
-          </>
+          <BarWords words={shownWords} room={room.middle > 0 && room.time > 0 ? Math.max(0, room.middle - (aside ? 0 : room.time + MIDDLE_GAP)) : 0} />
         ) : (
           <>
             <Measure text={drawnStatus} style={typeV2.meta} maxScale={1.2} onWidth={drawnWidth('statusWide')} testID="recite-measure-status-wide" />
@@ -557,6 +488,8 @@ const styles = StyleSheet.create({
   pill: { height: 30, paddingHorizontal: 11, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   pillText: { fontSize: 14, fontWeight: '600' },
   middle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: MIDDLE_GAP },
+  // While words come the time keeps its place by the score, whatever is beside it.
+  still: { justifyContent: 'flex-start' },
   // As tall as the bar.
   tall: { alignSelf: 'stretch' },
   undo: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
@@ -574,11 +507,6 @@ const styles = StyleSheet.create({
   time: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 0 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
   timeText: { fontSize: 14, fontWeight: '600' },
-  // Right aligned in every language (React Native swaps left and right in RTL): Arabic words too long for their place are
-  // cut at their end, with "…". Android drew them from the left, so their first letters were cut too, with nothing to say so.
-  words: { writingDirection: 'rtl', flexShrink: 1, textAlign: I18nManager.isRTL ? 'left' : 'right' },
-  measure: { position: 'absolute', top: 0, start: 0, width: 1000, opacity: 0 },
-  measured: { alignSelf: 'flex-start' },
   stop: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   square: { width: 13, height: 13, borderRadius: 3.5 },
 });

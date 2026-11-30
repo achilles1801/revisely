@@ -3,7 +3,8 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { clockAside, fitSize, noteFitsBeside, ReciteBar, undoStandsAlone, WORD_ROOM, wordSize } from '../ReciteBar';
+import { clockAside, fitSize, noteFitsBeside, ReciteBar, undoStandsAlone, WORD_ROOM } from '../ReciteBar';
+import { forgetBarWidthsForTests } from '../BarWords';
 import { textWidth } from '../../../../jest/textWidth';
 
 let mockIsDark = false;
@@ -17,6 +18,7 @@ jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock
 /** How far the bar's texts grow here (Jest's text size is twice the usual, past the limit). */
 const G = 1.2;
 const all = { includeHiddenElements: true };
+beforeEach(() => forgetBarWidthsForTests());
 const NOTE = 'Amber: a wrong haraka or letter, or not clear. Tap a mark to see.';
 const WORDS = [
   { w: 1, text: 'يَسْجُدُونَ', tone: 'said' as const },
@@ -60,20 +62,26 @@ describe('[RECITE-34] the clock and the words', () => {
     ['a Pro', 84, 43, true],
     ['a Pro, at 100%', 89, 43, true],
     ['a Pixel 6', 100, 39.5, false],
-    ['a Pixel 6, ten minutes in', 100, 47.5, false],
+    ['a Pixel 6, ten minutes in', 100, 47.5, true],
     ['a Pro Max', 122, 43, false],
     ['a Pro Max at the largest text', 114, 49, false],
-    ['a Pro Max at the largest text, ten minutes in', 114, 59, false],
+    ['a Pro Max at the largest text, ten minutes in', 114, 59, true],
   ])('page hidden on %s (%d pt, the clock %d)', (_, middle, time, aside) => {
     render(bar());
     laidOut(middle, time);
     expect(clockShown()).toBe(!aside);
-    // Where it steps aside one word shows, the one said last; elsewhere nothing changes.
-    expect(said()).toEqual(aside ? ['current'] : ['current', 'said']);
+    // The words have its place, and what shows of them is RECITE-35's (BarWords).
+    expect(screen.getByTestId('recite-words-place', all)).toBeTruthy();
   });
 
   it('the page shown, an SE and a 360 pt phone keep the clock and both words, at the largest text too', () => {
     for (const [middle, time] of [[132, 43.5], [117, 43.5], [124, 49], [109, 49]]) expect(clockAside(middle, time)).toBe(false);
+  });
+
+  it('no word of the Qur’an is under 11 pt beside the time, and the time doesn’t come and go with the words', () => {
+    // The widest is 83 pt at 20 (CoreText, Amiri). One room decides, whatever the words are.
+    expect((20 * WORD_ROOM) / 83).toBeGreaterThanOrEqual(11);
+    expect(clockAside(100, 100 - 10 - WORD_ROOM)).toBe(false);
   });
 
   it('a wider clock is measured: 100 minutes', () => {
@@ -114,47 +122,21 @@ describe('[RECITE-34] the clock and the words', () => {
 
   // The widths CoreText gives at the bar's size (scripts, Nov 29 2026): half of the words are under 30 pt, 97% under 56, the
   // widest 83.
-  it('a word as wide as it is drawn keeps its size; a wider one is smaller, whole, never under 11', () => {
-    expect(wordSize(55.5, 30)).toBe(20);
-    expect(wordSize(55.5, 55.5)).toBe(20);
-    for (const room of [48, 55.5, 83]) for (const width of [49, 57, 70, 82.92]) {
-      const size = wordSize(room, width);
-      expect((width * size) / 20).toBeLessThanOrEqual(Math.max(room, width * (11 / 20)));
-      expect(size).toBeGreaterThanOrEqual(11);
+  // The time never moves with the words: they have all the room beside it, and it keeps its place by the score.
+  it('[RECITE-35] while words come the time keeps its place, whatever they are', () => {
+    const view = render(bar({ words: [] }));
+    const middle = () => StyleSheet.flatten(screen.getByTestId('recite-middle', all).props.style).justifyContent;
+    expect(middle()).toBe('flex-start');
+    for (const words of [WORDS.slice(0, 1), WORDS, [{ w: 3, text: 'وَٱلْمُسْتَضْعَفِينَ', tone: 'wrong' as const }]]) {
+      view.rerender(bar({ words }));
+      expect(middle()).toBe('flex-start');
+      expect(StyleSheet.flatten(screen.getByTestId('recite-words-place', all).props.style)).toMatchObject({ flex: 1, minWidth: 0 });
     }
-    expect(wordSize(55.5, 82.92)).toBe(13);
-    expect(wordSize(48.5, 82.92)).toBe(11.5);
-  });
-
-  it('on an SE the widest word is drawn smaller, on a line that holds its harakat, and not by adjustsFontSizeToFit', () => {
-    render(bar({ words: [WORDS[0], { w: 3, text: 'وَٱلْمُسْتَضْعَفِينَ', tone: 'current' }] }));
-    laidOut(56.5, 43.5);
-    expect(screen.getByTestId('recite-measure', all).props.children).toBe('وَٱلْمُسْتَضْعَفِينَ');
-    expect(wordStyle().fontSize).toBe(20);
-    measure(82.92);
-    expect(wordStyle().fontSize).toBe(13);
-    expect(wordStyle().lineHeight as number).toBeGreaterThanOrEqual(13 * 2.43);
-    expect(screen.getByTestId('recite-words', all).props.adjustsFontSizeToFit).toBeFalsy();
-  });
-
-  it('the next word is at full size again until it’s measured, and two words are never made smaller', () => {
-    const view = render(bar());
-    laidOut(56.5, 43.5);
-    measure(90);
-    expect(wordStyle().fontSize as number).toBeLessThan(20);
-    view.rerender(bar({ words: [{ w: 3, text: 'مِنْ', tone: 'current' }] }));
-    expect(wordStyle().fontSize).toBe(20);
-    laidOut(132, 43.5);
-    view.rerender(bar({ hidden: false }));
-    expect(screen.queryByTestId('recite-measure', all)).toBeNull();
-    expect(wordStyle().fontSize).toBe(20);
-  });
-
-  // Android drew words too long for their place from the left: their first letters were cut, with nothing to say so.
-  it('the words are right aligned, so what doesn’t fit is cut at its end, with the ellipsis', () => {
-    render(bar());
-    expect(wordStyle()).toMatchObject({ textAlign: 'right', writingDirection: 'rtl' });
-    expect(screen.getByTestId('recite-words', all).props.numberOfLines).toBe(1);
+    view.rerender(bar({ words: WORDS, phase: 'checking' }));
+    expect(middle()).toBe('flex-start');
+    // A finished take's bar is as it was.
+    view.rerender(bar({ words: WORDS, phase: 'done' }));
+    expect(middle()).toBe('center');
   });
 
   const result = (text = '98.5% · 2 mistakes') => ({ text, onPress: jest.fn() });
