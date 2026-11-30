@@ -15,6 +15,7 @@ import { arabicFullV2, typeV2 } from '../../theme/v2';
 import { t } from '../../i18n';
 import { MemorizedPageArt } from './MemorizedPageArt';
 import { firstWordsOf } from './MemorizedPagePicker';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 const THUMB = 88;
 const GAP = 10;
@@ -127,7 +128,7 @@ export function MemorizedPreview({
             </Text>
             {stopped ? (
               <Text style={[arabicFullV2(15), styles.words, { color: palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>
-                {`«${stopped}»`}
+                {`«${drawnArabic(stopped)}»`}
               </Text>
             ) : null}
           </View>

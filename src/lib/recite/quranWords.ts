@@ -15,6 +15,7 @@
 // page's words are one contiguous range.
 
 import { looseWord, normalizeWord } from './arabic';
+import { drawnArabic } from './drawn';
 import { setHiddenInk, type HiddenInkData } from './hiddenInk';
 import { getSurahDisplay } from '../quranData';
 import type { Rect } from '../ayahBounds';
@@ -245,7 +246,7 @@ export function firstWordsOfAyah(sura: number, ayah: number, data: QuranWords | 
   const [start, end] = data.verseRange(sura, ayah);
   const words: string[] = [];
   for (let w = start; w < Math.min(end, start + 4); w++) words.push(data.uthmani(w));
-  return words.length > 0 ? words.join(' ') : null;
+  return words.length > 0 ? drawnArabic(words.join(' ')) : null;
 }
 
 export function getQuranWords(): QuranWords | null {

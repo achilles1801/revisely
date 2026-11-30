@@ -28,6 +28,7 @@ import type { Mark, MarkKind } from '../../lib/reciteLive/contract';
 import DEMO_TAKE from '../../data/whatsNewTake.json';
 import { forwardIcon } from '../../i18n/direction';
 import { t } from '../../i18n';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 /**
  * The words the pictures show: the screens' own (AddToDaySheet's for today, the take summary's button), in the app's
@@ -316,7 +317,7 @@ export function TakeLines({
               {line.map(({ w, text }) => (
                 <View key={w} style={[styles.takeWord, fill(w)]}>
                   <Text style={[arabicFullV2(19), { color: palette.text }]} maxFontSizeMultiplier={1}>
-                    {text}
+                    {drawnArabic(text)}
                   </Text>
                 </View>
               ))}
