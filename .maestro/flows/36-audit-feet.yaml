@@ -30,35 +30,13 @@ appId: com.revisionbuddy.app
     file: ../subflows/audit-feet.yaml
     env:
       THEME: light
-- extendedWaitUntil:
-    visible:
-      id: revo-button
-    timeout: 15000
 - runFlow:
-    file: ../subflows/tap-to-open.yaml
-    env:
-      ID: revo-button
-      OPENS: "whats-new-moment-skip|whats-new-revo-moment|revo-optin"
-- runFlow: ../subflows/revo-moment-skip.yaml
-- extendedWaitUntil:
-    visible:
-      id: revo-turn-on
-    timeout: 40000
-- waitForAnimationToEnd:
-    timeout: 2500
-- takeScreenshot: feet-optin-light
-- tapOn:
-    id: revo-turn-on
-- extendedWaitUntil:
-    visible:
-      id: revo-greeting
-    timeout: 40000
-- takeScreenshot: feet-revo-on-light
-- runFlow: ../subflows/revo-close.yaml
-- runFlow:
-    file: ../subflows/audit-memory.yaml
+    file: ../subflows/audit-optin.yaml
     env:
       THEME: light
+- tapOn:
+    id: revo-not-now
+    optional: true
 - runFlow:
     file: ../subflows/audit-dev.yaml
     env:
@@ -70,6 +48,28 @@ appId: com.revisionbuddy.app
     env:
       THEME: dark
 - runFlow:
+    file: ../subflows/audit-optin.yaml
+    env:
+      THEME: dark
+- tapOn:
+    id: revo-turn-on
+- extendedWaitUntil:
+    visible:
+      id: revo-greeting
+    timeout: 60000
+- takeScreenshot: feet-revo-on-dark
+- runFlow: ../subflows/revo-close.yaml
+- runFlow:
     file: ../subflows/audit-memory.yaml
     env:
       THEME: dark
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "101"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/audit-memory.yaml
+    env:
+      THEME: light

@@ -106,6 +106,12 @@ appId: com.revisionbuddy.app
     timeout: 2500
 - takeScreenshot: "f-pages-${THEME}"
 - tapOn:
+    point: "50%,30%"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "f-controls-${THEME}"
+- tapOn:
     id: "session-pages"
     optional: true
     retryTapIfNoChange: false

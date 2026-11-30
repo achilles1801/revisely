@@ -101,5 +101,6 @@ export const AUDIT_STEPS: AuditStep[] = [
   {"name": "f-menu", "tab": "Home", "screen": "Settings", "params": {"page": "appearance"}},
   {"name": "f-pages", "tab": "Home", "screen": "ActiveRevision", "params": {}},
   {"name": "f-end", "tab": "Home"},
+  {"name": "r-optin", "tab": "Home", "screen": "Settings", "params": {"page": "revo"}},
   {"name": "m-revo", "tab": "Home", "screen": "Settings", "params": {"page": "revo"}},
 ];

@@ -4,7 +4,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: audit-next.yaml
     env:
-      N: "101"
+      N: "102"
 - waitForAnimationToEnd:
     timeout: 2500
 - takeScreenshot: "m-revo-${THEME}"

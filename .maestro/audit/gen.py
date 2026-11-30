@@ -129,13 +129,16 @@ FEET = [
   go('f-alert', 'Home', acts=[W('next-prayer-line', None, 'prayer-sheet'), W('prayer-row-dhuhr-sound', 'feet-alert', 'prayer-alert-sheet')]),
   go('f-help', 'Home', acts=[W('help-button-home', 'feet-help', 'help-topic-home.today')]),
   go('f-menu', **SET('appearance'), acts=[W('settings-home-background', 'feet-menu', 'home-background-sheet')]),
-  go('f-pages', 'Home', 'ActiveRevision', {}, [W('session-pages', 'feet-pages', 'session-pages-sheet')]),
+  go('f-pages', 'Home', 'ActiveRevision', {}, [PT('50%,30%', 'f-controls'), W('session-pages', 'feet-pages', 'session-pages-sheet')]),
   go('f-end', 'Home'),
+]
+OPTIN = [
+  go('r-optin', **SET('revo'), acts=[W('revo-settings-switch', 'feet-optin', 'revo-turn-on')]),
 ]
 MEMORY = [
   go('m-revo', **SET('revo'), acts=[TX('Memory.*', 'feet-revo-memory')]),
 ]
-LISTS = [('home', HOME), ('more', MORE), ('beginner', BEGINNER), ('extra', EXTRA), ('built', BUILT), ('feet', FEET), ('memory', MEMORY)]
+LISTS = [('home', HOME), ('more', MORE), ('beginner', BEGINNER), ('extra', EXTRA), ('built', BUILT), ('feet', FEET), ('optin', OPTIN), ('memory', MEMORY)]
 steps, starts = [], {}
 for key, lst in LISTS:
     starts[key] = len(steps)
