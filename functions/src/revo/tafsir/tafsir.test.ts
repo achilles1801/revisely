@@ -3,7 +3,7 @@ import { join } from 'path';
 import { AYAH_COUNTS, isAyah, PAGE_STARTS, pageOfKey, pagesOfSpan } from './ayat';
 import { buildLocateRequest, parseLocate } from './locate';
 import { asTafsirPage, cachedLoader, TafsirPage, TafsirPassage } from './pages';
-import { parseTafsirReply, UNCITED_MAX_WORDS } from './reply';
+import { parseTafsirReply, QUOTE_MAX, UNCITED_MAX_WORDS } from './reply';
 import { buildTafsirRequest } from './request';
 import { bm25, passagesFor, PER_BOOK, selectPieces, words } from './select';
 import { originalRange, plainArabic } from './text';
@@ -144,6 +144,45 @@ describe('the request', () => {
     expect(answer.sources[1].quote).toBe('هَذَا مِنْ');
     expect(answer.sources[1].after.startsWith(' حُسْنِ')).toBe(true);
     expect(answer.sources[2].quote).toBe('I will send him a gift befitti');
+  });
+
+  // [REVO-44] Nov 29 2026: the API cites whole sentences of the document, and a piece often ends mid-sentence, so a
+  // citation starts with one piece's last words and holds the next. The first piece's part was shown: in 26% of 2,405
+  // answers the quote was mostly not what was cited, and its ayah could be another.
+  it('quotes what was cited when it crosses pieces: their joined words in one place, the main part of two, never a longer quote than a piece', () => {
+    const sentence = (from: number, words: number) => Array.from({ length: words }, (_, i) => `كلمة${from + i}`).join(' ');
+    const first = passage('tabari', [27, 23], [27, 26], `${sentence(1, 30)} أي:`);
+    const second = passage('tabari', [27, 35], [27, 37], `${sentence(100, 20)} أي:|${sentence(200, 25)}.|${sentence(300, 70)}.`);
+    const built = buildTafsirRequest({ question: 'q', place: 'x', books: [{ book: 'tabari', pieces: [{ passage: first, index: 0, range: first.pieces[0] }, ...second.pieces.map((range, index) => ({ passage: second, index, range }))] }] });
+    const doc = (built.request.messages[0].content as { source?: { data: string } }[])[0].source!.data;
+    const quoted = (start: number, end: number) => {
+      const cite = { type: 'char_location', document_index: 0, start_char_index: start, end_char_index: end };
+      return parseTafsirReply([{ type: 'text', text: 'It says so.', citations: [cite] }], built.documents)!.sources[0];
+    };
+    const at = (w: string) => doc.indexOf(w);
+    const endOf = (w: string) => at(w) + w.length;
+
+    // In one piece: exactly the words cited.
+    const one = quoted(at('كلمة200'), endOf('كلمة210'));
+    expect(one.quote).toBe(sentence(200, 11));
+    expect(one.from).toEqual([27, 35]);
+    // One passage's last words, then another passage's sentence: the sentence, and its own ayat.
+    const crossing = quoted(at('أي:'), endOf('كلمة119'));
+    expect(crossing.quote).toBe(sentence(100, 20));
+    expect([crossing.from, crossing.to]).toEqual([[27, 35], [27, 37]]);
+    expect(crossing.before).toBe('');
+    expect(crossing.after.startsWith(' أي:')).toBe(true);
+    // Two pieces that follow on in the book: the words of both.
+    const joined = quoted(at('كلمة110'), endOf('كلمة224'));
+    expect(joined.quote).toBe(`${sentence(110, 10)} أي: ${sentence(200, 25)}`);
+    // Longer than a quote: the part that holds the most of it.
+    const long = quoted(at('كلمة100'), endOf('كلمة369'));
+    expect(long.quote).toBe(sentence(300, 70));
+    expect(long.quote.length).toBeLessThanOrEqual(QUOTE_MAX);
+    // Cited the other way round, mostly in the first place: the first.
+    const start = quoted(at('كلمة5'), endOf('كلمة101'));
+    expect(start.quote.startsWith('كلمة5 ')).toBe(true);
+    expect(start.from).toEqual([27, 23]);
   });
 
   it('shows a short answer with no source (the books don\'t say), never a long one', () => {

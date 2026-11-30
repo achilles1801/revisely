@@ -98,16 +98,16 @@ it('[REVO-44] [REVO-47] a question about the Qur’an asked in Revo (Revisely De
 
     // The answer first (the recorded reply, functions/test-recordings/anthropic/revo-tafsir.json, from Ibn Kathir alone),
     // then the book's own words: its Arabic (as the book has it) with Revo's English, labelled, and its own English words.
-    expect(app.screen.getByText(/She sent the gift because she preferred a truce to war/)).toBeTruthy();
+    expect(app.screen.getByText(/reasoning is that she did not want to fight/)).toBeTruthy();
     expect(app.screen.getByText('From the tafsir')).toBeTruthy();
     expect(app.screen.getByTestId('revo-tafsir-source-ibnKathir')).toBeTruthy();
     expect(app.screen.getByTestId('revo-tafsir-source-ibnKathirEn')).toBeTruthy();
     expect(app.screen.queryByTestId('revo-tafsir-source-saadi')).toBeNull();
-    expect(app.mods.rtl.within(app.screen.getByTestId('revo-tafsir-source-ibnKathirEn')).getByText(/She understood how gift-giving has a good effect on people/)).toBeTruthy();
+    expect(app.mods.rtl.within(app.screen.getByTestId('revo-tafsir-source-ibnKathirEn')).getByText(/She said to her people, if he accepts the gift, he is a king/)).toBeTruthy();
     expect(app.screen.getAllByText(/Revo’s translation/).length).toBe(1);
     // Ibn Kathir's Arabic keeps the book's harakat.
     const arabic = app.mods.rtl.within(app.screen.getByTestId('revo-tafsir-source-ibnKathir')).queryAllByText(/.+/).map((e: { props: { children: unknown } }) => String(e.props.children));
-    expect(arabic.some((text: string) => text.replace(/[\u064B-\u0652]/g, '').startsWith('ثم عدلت إلى المهادنة') && /[\u064B-\u0652]/.test(text))).toBe(true);
+    expect(arabic.some((text: string) => text.replace(/[\u064B-\u0652]/g, '').replace(/^… /, '').startsWith('ثم عدلت إلى المهادنة') && /[\u064B-\u0652]/.test(text))).toBe(true);
     // Nothing to offer: the book answered.
     expect(app.screen.queryByTestId('revo-tafsir-offer')).toBeNull();
 
@@ -139,6 +139,69 @@ it('[REVO-44] [REVO-47] a question about the Qur’an asked in Revo (Revisely De
     expect(pieces.map((p) => p.text).join('').trim()).toBe(kept);
   } finally {
     asks.restore();
+    await app.close();
+  }
+});
+
+it('[REVO-44] the books’ words are sent as whole sentences with the gaps marked, and the quote under an answer is the words it cited, with their own ayat, also when the citation starts with the last words of the passage before', async () => {
+  setZone(ZONES.amman);
+  setNow('2026-11-26 10:00');
+  const phone = new Phone('phone');
+  let app = await newAccount(phone, { memorized: pagesRange(1, 20), user: { dailyPageCapacity: 5 } });
+  const uid = app.uid;
+  await app.untilSynced();
+  await app.close();
+  await markPreviewTester(uid);
+  await setServerDoc(`coachSettings/${uid}`, { revoOn: true });
+  revoMomentSeen(phone, uid);
+  // The first citation starts with the end of Ibn Kathir's passage on 22–26 and, past the gap marked after it, holds his
+  // words on 32–35; the second stays inside one piece of the English.
+  const across: [number, number] = [317, 498];
+  const inside: [number, number] = [453, 681];
+  const cite = (doc: number, title: string, [start, end]: [number, number]) => [
+    { type: 'char_location', cited_text: '', document_index: doc, document_title: title, start_char_index: start, end_char_index: end },
+  ];
+  await setServerDoc(`emulator/anthropic/accounts/${uid}`, {
+    replies: {
+      'revo-locate': { text: '{"about_quran":true,"ayat":[{"surah":27,"from":23,"to":35}]}' },
+      'revo-tafsir': {
+        content: [
+          { type: 'text', text: 'She asked her chiefs what to do.\n\n' },
+          { type: 'text', text: 'Ibn Kathir says she read them the letter and asked for their advice.', citations: cite(0, 'Tafsir Ibn Kathir', across) },
+          { type: 'text', text: ' The English says she understood how a gift works on people.', citations: cite(1, 'Tafsir Ibn Kathir (English, abridged)', inside) },
+        ],
+      },
+    },
+  });
+  try {
+    app = await phone.open(revoStack);
+    await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
+    await new Home(app).ready();
+    await tap(app, 'revo-button');
+    await app.until(() => app.screen.queryByTestId('revo-input') != null, 'the chat');
+    await ask(app, 'Why did she send a gift instead of answering?');
+    await app.until(() => app.screen.queryByTestId('revo-tafsir-sources') != null, 'the answer from the tafsir');
+
+    // The documents really sent: the places above are where the test says they are.
+    const requests = await modelRequests(uid);
+    const docs = (requests[1].messages[0].content as { type: string; source?: { data: string } }[]).filter((b) => b.type === 'document').map((b) => b.source!.data);
+    expect(docs[0].slice(...across)).toMatch(/^.{0,25}\.\n\n\[…\]\n\nلما قرأت عليهم كتاب سليمان استشارتهم[\s\S]*وتشيرون\.$/);
+    // Whole sentences: nothing sent stops at "he said:" before other words (the first passage did, at "كما قال تعالى:").
+    expect(docs.join('\n\n[…]\n\n').split('[…]').map((x) => x.trim()).filter((x) => /:$/.test(x))).toEqual([]);
+    expect(docs[1].slice(...inside)).toMatch(/^She understood how gift-giving/);
+
+    const { within } = app.mods.rtl;
+    // As read: no harakat, and no marks for direction or for keeping words on one line.
+    const shown = (book: string) =>
+      within(app.screen.getByTestId(`revo-tafsir-source-${book}`))
+        .queryAllByText(/.+/)
+        .map((e: { props: { children: unknown } }) => String(e.props.children).replace(/[\u064B-\u0652\u0670\u200E\u200F\u2060\u2066-\u2069]/g, '').replace(/[\u00A0\u202F]/g, ' ').replace(/\u2011/g, '-'));
+    const arabic = shown('ibnKathir');
+    expect(arabic.some((text: string) => text.startsWith('… لما قرأت عليهم كتاب سليمان') && text.endsWith('وتشيرون.'))).toBe(true);
+    expect(arabic.some((text: string) => /فصلت/.test(text))).toBe(false);
+    expect(arabic).toContain('An-Naml 32–35');
+    expect(shown('ibnKathirEn').some((text: string) => text.startsWith('“She understood how gift-giving has a good effect on people'))).toBe(true);
+  } finally {
     await app.close();
   }
 });

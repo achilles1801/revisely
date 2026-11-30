@@ -148,10 +148,16 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
     passages whole, then up to 6 pieces from each of the other three, focused by keyword search (BM25) over Ibn Kathir's
     English. Measured with count_tokens on seven pages: 8,500–11,000 tokens a question, against 27,000–29,000 for a
     whole page (Arabic is ~1.3 characters a token; the model gets it without harakat, ~20% fewer).
+  - **Whole sentences** (`whole.ts`, Nov 30 2026): the copy's pieces are cut at full stops, colons and line ends, so one
+    could stop at "Ibn Abbas said:" and be followed by another place's words. Each is moved to the ends of its sentences,
+    and `[…]` stands wherever words of the book are left out. `scripts/tafsir/pieces-report.js` counts it over the local copy
+    (604 pages a book): none stops at or starts after a colon beside other words, and every gap is marked. "here" and
+    "happening" in a question no longer choose the ayat (they kept a third of the page from being sent).
   - **The request** (`request.ts`): its own small system prompt, the books as documents with Anthropic's Citations on
     (each quote comes back as exact words and their place, guaranteed real; quoted words cost no output tokens), no
     structured output (Citations can't be combined with it), the rules and al-Sa'di cached. `reply.ts` maps each
-    citation back to the book's own text, harakat and all; an answer with no source is shown only when short (the
+    citation back to the book's own text, harakat and all (one that crosses pieces: their words joined, or the part that
+    holds the most of it, at most `QUOTE_MAX`, with "…" where the book's words go on); an answer with no source is shown only when short (the
     books don't say). A question asked elsewhere in Revo first goes to Haiku 5.5 (`locate.ts`) for its ayat. The answer
     is Haiku 5.5's too (`TAFSIR_MODEL`; Majd, Nov 26 2026: "haiku", from the 60-question test: the same passes as Sonnet
     5.5 at about a twentieth of the cost), thinking off (Haiku refuses `between_tools`). The answers written ahead stay
