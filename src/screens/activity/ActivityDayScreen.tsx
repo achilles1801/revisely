@@ -20,6 +20,8 @@ import { setRevoDayExtras } from '../../lib/revo/place';
 import { ReadingPagesSheet } from '../../components/activity/ReadingPagesSheet';
 import { DayBlocks, activityBlocksEnabled, type UndoOffer } from '../../components/activity/DayBlocks';
 import { UndoToast } from '../../components/revision/UndoToast';
+import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
+import { useMemorizing } from '../../hooks/useMemorizing';
 import { HelpButton } from '../../components/help/HelpButton';
 import { HelpToast } from '../../components/help/HelpToast';
 import { useActivityReload } from '../../components/activity/useActivityReload';
@@ -156,6 +158,7 @@ export default function ActivityDayScreen() {
   const { theme, palette } = useTheme();
   // Room for the tab bar (and the mini player) and for Revo's button.
   const tabFootprint = useTabBarFootprint() + useRevoFootprint();
+  const memorizing = useMemorizing();
   // An add the day's blocks offer to undo (MEM-3), shown on the screen, above the tab bar and Revo.
   const [undoOffer, setUndoOffer] = useState<UndoOffer | null>(null);
   const { day: today, date: revisionDate } = useRevisionDay(user);
@@ -579,6 +582,7 @@ export default function ActivityDayScreen() {
               }
               // The reader over the day, so back returns here (ACT-20).
               onOpenPage={(pageNumber) => navigation.navigate('QuranReader', { pageNumber })}
+              onMemorize={memorizing.prefs ? (pageNumber) => navigation.navigate('QuranReader', { pageNumber, memorizing: true }) : undefined}
               // Opened at a block (ACT-18): scrolled to it once it is laid out.
               focusBlock={focusBlock}
               onFocusBlockLayout={(y) => scrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.md), animated: true })}
@@ -654,6 +658,7 @@ export default function ActivityDayScreen() {
         onDismiss={() => setUndoOffer(null)}
         bottomInset={tabFootprint}
       />
+      {memorizing.prefs ? <MemorizedToast bottomInset={tabFootprint} onView={(on) => (on === date ? undefined : navigation.navigate('ActivityDay', { date: on }))} /> : null}
       <HelpToast screen="day" bottomInset={tabFootprint} />
       <ActionSheet
         visible={timedMenu != null}

@@ -735,6 +735,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   - Memorize ("Pick up", coming back) is an outline beside the revision's button, under it where the two don't fit, and opens
     that page. Timeline opens Memorization's page. The rings are a picture: VoiceOver reads the lines.
   - ⋯ on Memorization's page has Hide from Home, and Show on Home once hidden; the goal is kept.
+  - Where it is all more than the screen holds (an SE at large text), today's ayah comes after it, a scroll away, as after any of
+    Home's posts (HOME-7).
   - The revision streak, the widget and the reminders don't move with any of it.
 
 ## Sheets and updates
@@ -2628,7 +2630,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     again changes nothing.
   - Until then Edit opened Memorized pages at the entry: Save stayed there, a page added went to today's entry or to none
     ("Before"), and the entry itself took only what was unmarked.
-- **MEM-16.** (Revisely Dev) With a goal, Memorize on Home and Pick up on Memorization's page open the memorizing page: the reader
+- **MEM-16.** (Revisely Dev) With a goal, Memorize on Home, Pick up on Memorization's page and a juz's Continue (MEM-7, on a
+  section's page and a day) open the memorizing page: the reader
   as it is everywhere, with its own controls (Majd, Nov 30 2026: "just make sure that page that opens up has the same controls on
   the bottom as a normal mushaf page"), and Mark in its header. It opens with its controls showing. Opened any other way the
   reader has no Mark, and is exactly as it was.
@@ -2648,11 +2651,15 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     any timing, recording, take or listening. Less than that is nothing, and nothing is written.
   - Twice in a day are two. The app closed on the page, it is ended at the next start, where it was last seen.
   - It belongs to the account that opened the page, whoever is signed in by the time it ends, and waits for the server offline.
+  - Worked on with nothing marked, its day says so wherever days are shown: on Home (HOME-11), in the timeline (MEM-14), on the day
+    (a Worked on block, with Delete), in All activity, and in the week and the calendar (Majd: "that should still count and show"),
+    where its number has the timeline's outline, unless the day has a mark of its own (a revision's ring, something marked): the
+    revision's marks are as they are without it. The day's card says "Worked on · 7 min". VoiceOver reads "Friday 30 October, worked on".
   - A session says how, never what is memorized: that stays in the pages and the day's entry. Whether it marked or was worked on
     is read from the entry each time, so an Undo, an edit (MEM-15) or a delete (ACT-7) needs nothing written to it.
 - **MEM-17.** (Revisely Dev) A memorizing goal is what puts memorizing in the app (Majd, Nov 30 2026: "i thought a goal would be a
   pre req to memorizing"); there is none until it's set, and without one Home is exactly as it was. It is an amount each day (3
-  ayahs, half a page, 1 page or 2 pages) and the days it's for; the last day can't be taken off, and a day missed is never added
+  ayahs, half a page, 1 page or 2 pages) and the days it's for, a day on solid and one off outlined, as the amounts; the last day can't be taken off, and a day missed is never added
   to the next. Or it is a time (5, 10, 20 or 30 minutes): the timer's, or where no timer was started, the memorizing page's own
   time on screen (MEM-19).
   - The way in is "Set a memorizing goal" at the top of Memorization's page, there while there is no goal. Activity's Memorization

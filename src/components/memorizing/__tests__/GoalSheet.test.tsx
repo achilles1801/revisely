@@ -16,7 +16,17 @@ import { ThemeProvider } from '../../../context/ThemeContext';
 import { i18n } from '../../../i18n';
 import { allOf, find, flatStyle, heightOf, lineWidth, tooWide, type HostNode } from '../../../../jest/staticFit';
 import { GoalSheet } from '../GoalSheet';
+import { ACCENTS, paletteV2 } from '../../../theme/v2';
 import type { MemorizingGoal, Weekday } from '../../../lib/memorizing/goal';
+
+const lum = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
 
 const PHONES = { SE: { width: 375, height: 667 }, 'Pro Max': { width: 440, height: 956 } } as const;
 /** The largest accessibility text size, and the default. */
@@ -99,6 +109,27 @@ describe('[MEM-17] the goal sheet', () => {
     screen.unmount();
     await open('SE', 1, { kind: 'minutes', n: 20 });
     expect(checked('goal-minutes-20')).toBe(true);
+  });
+
+  it('a day on is solid, as the amount chosen is; a day off is outlined, as an amount not chosen', async () => {
+    await open('SE', 1, null, [5]);
+    const circle = (d: number) => flatStyle((screen.getByTestId(`goal-day-${d}`) as any).findAll((n: any) => n.type === 'View' && flatStyle(n.props.style).borderRadius === 19)[0].props.style);
+    const letter = (d: number) => flatStyle((screen.getByTestId(`goal-day-${d}`) as any).findAll((n: any) => n.type === 'Text')[0].props.style).color;
+    const chip = (id: string) => flatStyle(screen.getByTestId(id).props.style);
+    expect([circle(4).backgroundColor, circle(4).borderWidth]).toEqual([chip('goal-pages-0.5').backgroundColor, undefined]);
+    expect([circle(5).backgroundColor, circle(5).borderColor]).toEqual([undefined, chip('goal-pages-1').borderColor]);
+    expect(letter(4)).not.toBe(letter(5));
+    await press('goal-day-5');
+    expect(circle(5).backgroundColor).toBe(circle(4).backgroundColor);
+  });
+
+  it.each(ACCENTS.flatMap((a) => [[a, false], [a, true]] as const))('%s (dark: %s): a day on stands out from the sheet at 3:1, and the letters of days on and off read at 4.5:1', (accent, dark) => {
+    const p = paletteV2(dark, accent);
+    expect(contrast(p.primary, p.sheet)).toBeGreaterThanOrEqual(3);
+    expect(contrast(p.onPrimary, p.primary)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(p.text, p.sheet)).toBeGreaterThanOrEqual(4.5);
+    // On against off: the fill against what an outlined day shows, the sheet itself.
+    expect(contrast(p.primary, p.sheet)).toBeGreaterThan(2 * contrast(p.accentSubtle, p.sheet));
   });
 
   it('the last day left can’t be taken off', async () => {

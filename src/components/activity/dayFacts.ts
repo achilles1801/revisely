@@ -7,9 +7,9 @@ import { spotTestsTail, type SpotTestsDay } from '../../lib/spotTests';
 import type { Ladder } from '../../lib/fittingLine';
 import { t } from '../../i18n';
 
-/** One of the other kinds, as the calendar marks it: memorized and read a dot, recited a mic, a spot test its icon. */
+/** One of the other kinds, as the calendar marks it: memorized and read a dot, worked on an outlined one, recited a mic, a spot test its icon. */
 export interface DayExtra {
-  key: 'memorized' | 'read' | 'recited' | 'spot';
+  key: 'memorized' | 'worked' | 'read' | 'recited' | 'spot';
   text: string;
   /** Its words, the longest first, where the whole of it may not fit (a zoomed SE at its largest text). */
   lines: Ladder;
@@ -26,9 +26,17 @@ export interface DayFactsInput {
   memorized: Memorized[];
   read: Read[];
   noteDays: Set<string>;
+  /** Days worked on with nothing marked, with their minutes (MEM-19). */
+  worked?: ReadonlyMap<string, number>;
 }
 
 export const minutesText = (n: number | null | undefined) => (n != null && n > 0 ? formatMinutesLong(n) : undefined);
+
+/** "Worked on · 7 min", and "Worked on" where that doesn't fit, or with no time to say. */
+export function workedLines(minutes: number): [string, ...string[]] {
+  const time = minutesText(minutes);
+  return time ? [t('activity.oneTab.workedTime', { time }), t('activity.oneTab.worked')] : [t('activity.oneTab.worked')];
+}
 
 export function dayFacts(day: string, data: DayFactsInput, takes: number, tests: SpotTestsDay | undefined): DayFacts {
   const preview = dayPreview(day, data);
@@ -37,6 +45,7 @@ export function dayFacts(day: string, data: DayFactsInput, takes: number, tests:
   const extras: DayExtra[] = [];
   const add = (key: DayExtra['key'], ...lines: string[]) => extras.push({ key, text: lines[0], lines });
   if (preview.memorizedPages > 0) add('memorized', t('activity.oneTab.memorizedPages', { count: preview.memorizedPages }), t('activity.calendar.summaryMemorized', { n: preview.memorizedPages }));
+  if (preview.workedMinutes != null) add('worked', ...workedLines(preview.workedMinutes));
   if (preview.readPages > 0) {
     const time = minutesText(preview.readMinutes) ?? t('common.pages', { count: preview.readPages });
     add('read', t('activity.oneTab.readTime', { time }), time);

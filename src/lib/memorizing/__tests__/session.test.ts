@@ -1,4 +1,4 @@
-import { listenedTo, pauseDraft, resumeDraft, seePage, sessionOf, startDraft, type SessionDraft } from '../session';
+import { listenedTo, pauseDraft, resumeDraft, seePage, sessionOf, startDraft, workedDays, yearSession, type MemorizingSession, type SessionDraft } from '../session';
 
 const T = 1_800_000_000_000;
 const MIN = 60_000;
@@ -47,5 +47,18 @@ describe('[MEM-19] the record is always one the rules take', () => {
     expect([r.endedAt >= r.startedAt, r.timedSecs, r.heldSecs, r.ayahs.length, r.recordings.length, r.takes, r.listened]).toEqual([true, 86_400, 0, 2000, 50, ['a', 'b'], { secs: 90, reciter: 'x'.repeat(60) }]);
     expect(r.ayahs).toEqual([...r.ayahs].sort((x, y) => x - y));
     for (const n of [r.startedAt, r.endedAt, r.timedSecs, r.heldSecs, r.listened!.secs]) expect(Number.isInteger(n)).toBe(true);
+  });
+});
+
+describe('[MEM-19] the days worked on', () => {
+  const base = { v: 1 as const, startedAt: 1, endedAt: 2, pages: [378], ayahs: [], recordings: [], takes: [], listened: null };
+  const whole = (id: string, day: string, timedSecs: number, heldSecs: number): MemorizingSession => ({ ...base, id, day, timedSecs, heldSecs });
+  it('each with its minutes, the timer’s or the page’s, two of a day together; a day with something marked isn’t one', () => {
+    const days = workedDays([whole('a', '2026-11-02', 420, 900), whole('b', '2026-11-02', 0, 300), yearSession(whole('c', '2026-11-03', 0, 600)), whole('d', '2026-11-04', 60, 60)], new Set(['2026-11-04']));
+    expect([...days]).toEqual([['2026-11-02', 12], ['2026-11-03', 10]]);
+  });
+  it('kept before it had its minutes, or with no time at all, it is still a day', () => {
+    expect([...workedDays([{ id: 'a', day: '2026-11-02', pages: [] }, whole('b', '2026-11-03', 0, 0)], new Set())]).toEqual([['2026-11-02', 0], ['2026-11-03', 0]]);
+    expect(workedDays([], new Set()).size).toBe(0);
   });
 });

@@ -444,6 +444,22 @@ export interface SeedRevoMemory {
   at: number;
 }
 
+/** A memorizing session as the phone writes it (src/lib/memorizing/session); worked on when the day's item holds none of its ayahs. */
+export interface SeedMemorizing {
+  v: 1;
+  id: string;
+  day: string;
+  startedAt: number;
+  endedAt: number;
+  timedSecs: number;
+  heldSecs: number;
+  pages: number[];
+  ayahs: number[];
+  recordings: string[];
+  takes: string[];
+  listened: { secs: number; reciter: string } | null;
+}
+
 export interface SeedPlan {
   scenario: ScenarioId;
   /** The revision day the scenario is built around. */
@@ -454,6 +470,8 @@ export interface SeedPlan {
   sessions: SeedSession[];
   revisions: RevisionItem[];
   memorizations: MemorizationItem[];
+  /** Memorizing sessions (MEM-19, Revisely Dev): users/<uid>/memorizing. */
+  memorizing: SeedMemorizing[];
   reads: ReadItem[];
   readingSessions: SeedReading[];
   notes: SeedNote[];
@@ -581,6 +599,7 @@ class Builder {
   readonly notes: SeedNote[] = [];
   readonly recordings: SeedRecording[] = [];
   readonly takes: SeedTake[] = [];
+  readonly memorizing: SeedMemorizing[] = [];
   readonly clears: SeedClear[] = [];
   readonly revoChats: SeedRevoChat[] = [];
   readonly revoMemory: SeedRevoMemory[] = [];
@@ -677,6 +696,35 @@ class Builder {
       if (!item.pages.includes(page)) item.pages.push(page);
       item.verses.push(...verses);
     } else this.memorizedOn.set(day, { at, pages: [page], verses: [...verses], minutes });
+  }
+
+  /**
+   * A session for each day something was memorized a little at a time, with its time (half of them with the reciter), and now and
+   * then one the day before that marked nothing (MEM-19). From the items alone, so nothing else of the scenario moves with it.
+   */
+  memorizingSessions(): void {
+    const days = [...this.memorizedOn.entries()].filter(([, m]) => m.pages.length <= 2 && m.minutes != null).sort(([a], [b]) => a.localeCompare(b));
+    days.forEach(([day, m], i) => {
+      const secs = (m.minutes ?? 20) * 60;
+      const pages = [...m.pages].sort((a, b) => a - b);
+      const ayahs = m.verses.length > 0 ? [...new Set(m.verses)] : pages.flatMap((p) => ayahKeysStartingOn(p));
+      const of = { v: 1 as const, pages, recordings: [], takes: [] };
+      this.memorizing.push({
+        ...of,
+        id: `memorizing-${day}`,
+        day,
+        startedAt: m.at - secs * 1000,
+        endedAt: m.at,
+        timedSecs: secs,
+        heldSecs: secs + 40,
+        ayahs: ayahs.sort((a, b) => a - b),
+        listened: i % 2 === 0 ? { secs: 240, reciter: 'husary:murattal' } : null,
+      });
+      const before = addDays(day, -1);
+      if (i % 3 !== 0 || this.memorizedOn.has(before) || before >= this.today) return;
+      const at = this.at(before, 21, 10);
+      this.memorizing.push({ ...of, id: `memorizing-${before}`, day: this.dayOf(at), startedAt: at, endedAt: at + 8 * 60_000, timedSecs: 0, heldSecs: 8 * 60, ayahs: [], listened: null });
+    });
   }
 
   /** The memorized pages as of `day` (all of them without a day). */
@@ -912,6 +960,7 @@ class Builder {
       sessions,
       revisions: sessions.flatMap((s) => revisionItemsFor(s, this.uid)),
       memorizations,
+      memorizing: [...this.memorizing].sort((a, b) => a.startedAt - b.startedAt),
       reads: this.readingSessions.map((r) => readItemFor(r, this.uid)),
       readingSessions: this.readingSessions,
       notes: this.notes,
@@ -1234,6 +1283,7 @@ function buildHeavy(b: Builder): void {
   range(293, 300).forEach((p, i) => learn(p, b.at(day(-92 + i * 10), 21, 15), b.int(30, 45)));
   b.memorizeAyahs(301, ayahKeysStartingOn(301).slice(0, 3), b.at(day(-6), 21, 10), 35);
   b.memorizeAyahs(50, ayahKeysStartingOn(50).slice(0, 5), b.at(day(-3), 5, 45), 30);
+  b.memorizingSessions();
 
   b.usePlan({ mode: 'juz', perDay: 1, anchorDay: day(-HISTORY) });
   Object.assign(b.user, { smartTrackingEnabled: true, hasSeenSmartTrackingPreview: true });
@@ -1366,6 +1416,7 @@ function buildSteady(b: Builder): void {
   const day = (k: number) => addDays(b.today, k);
   b.memorize(range(502, 604), b.at(day(-120), 20));
   b.memorizeAyahs(501, ayahKeysStartingOn(501).slice(-4), b.at(day(-60), 21), 25);
+  b.memorizingSessions();
   b.usePlan({ mode: 'pages', perDay: 10, anchorDay: day(-42) });
   const missed = new Set([-31, -30, -22, -14]);
   for (let k = -42; k <= -2; k++) {
@@ -1407,6 +1458,9 @@ function buildStarting(b: Builder): void {
   b.memorizeAyahs(562, ayahKeysStartingOn(562).slice(0, 5), b.at(day(-12), 6, 10), 30);
   b.memorize([562], b.at(day(-9), 6, 20), 35);
   b.memorizeAyahs(563, ayahKeysStartingOn(563).slice(0, 4), b.at(day(-2), 6, 15), 30);
+  // Memorizing, kept up (Revisely Dev): its sessions, and a goal (MEM-17), the one scenario with one.
+  b.memorizingSessions();
+  Object.assign(b.user, { memorizing: { goal: { kind: 'pages', n: 0.5 }, rest: [5], hidden: false, pausedOn: null, past: [] } });
   for (const k of [-12, -9, -2]) b.reading(b.at(day(k), 5, 45), b.int(20, 30), k === -2 ? [563] : [562]);
   b.reading(b.at(day(-6), 7, 10), 12, range(582, 584));
   b.note(b.at(day(-12), 6, 50), 'memorization', 'Started Al-Mulk: the first five ayat.', 30);
@@ -1498,6 +1552,7 @@ export function scenarioDocuments(
   }
   for (const item of plan.revisions) out.push({ path: `revisions/${item.id}`, data: { ...item } });
   for (const item of plan.memorizations) out.push({ path: `memorizations/${item.id}`, data: { ...item } });
+  for (const { id, ...session } of plan.memorizing) out.push({ path: `memorizing/${id}`, data: { ...session, updatedAt: now } });
   for (const item of plan.reads) out.push({ path: `reads/${item.id}`, data: { ...item } });
   for (const r of plan.readingSessions) {
     const { id, ...data } = r;

@@ -90,6 +90,7 @@ export function JuzSheet({
   windowWords,
   windowInTheLast,
   onOpenPage,
+  onContinue,
   onPlanIt,
   onAddToPlan,
   firstTomorrow,
@@ -107,6 +108,8 @@ export function JuzSheet({
   windowInTheLast?: string;
   /** The reader at a page (pushed over the screen, so back returns: ACT-20). */
   onOpenPage: (page: number) => void;
+  /** With a memorizing goal: where Continue goes instead, the memorizing page (MEM-16). */
+  onContinue?: (page: number) => void;
   /** A stale juz: put its memorized pages first tomorrow (the untouched row's Plan it). */
   onPlanIt?: (pages: number[]) => void;
   /** A custom plan: "Add to plan" beside "First tomorrow", once Plan it is done (ACT-24). */
@@ -358,7 +361,7 @@ export function JuzSheet({
                 size="sm"
                 onPress={() => {
                   const at = model.continueAt!.page;
-                  closeThen(() => onOpenPage(at));
+                  closeThen(() => (onContinue ?? onOpenPage)(at));
                 }}
                 style={styles.footButton}
                 testID="juz-sheet-continue"

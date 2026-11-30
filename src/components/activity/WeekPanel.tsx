@@ -26,6 +26,7 @@ import { CHROME_MAX_SCALE, ChromeText } from './ChromeText';
 import { FittingLine } from './FittingLine';
 import { ProgressRing } from './DayParts';
 import { dayFacts, type DayExtra } from './dayFacts';
+import { WorkedOutline } from './BlockMark';
 import { useWeekSwipe, weeksDrawn } from './useWeekSwipe';
 import type { CalendarData, RecitedDay } from './CalendarMonth';
 
@@ -206,6 +207,7 @@ function DayColumn({
         formatDayLong(day),
         m.ring != null ? t('activity.calendar.cellRevised', { n: Math.round(m.ring * 100) }) : null,
         m.memorized ? t('activity.calendar.cellMemorized') : null,
+        m.worked ? t('activity.calendar.cellWorked') : null,
         m.read ? t('activity.calendar.cellRead') : null,
         m.note ? t('activity.calendar.cellNote') : null,
       ]
@@ -218,7 +220,7 @@ function DayColumn({
       <ChromeText style={[styles.letter, { color: palette.secondary }]} numberOfLines={1}>
         {letter}
       </ChromeText>
-      <Disc ring={m.ring ?? (day === today ? 0 : null)} isToday={day === today} number={Number(day.slice(8))} />
+      <Disc ring={m.ring ?? (day === today ? 0 : null)} isToday={day === today} worked={m.worked} number={Number(day.slice(8))} />
     </Tap>
   );
 }
@@ -229,8 +231,8 @@ function Column({ away, color }: { away: SharedValue<number>; color: string }) {
   return <Animated.View pointerEvents="none" style={[styles.column, { backgroundColor: color }, fade]} testID="calendar-column" />;
 }
 
-/** A day's disc: filled once done, its ring for a part, today's empty ring before anything; the number in it. */
-function Disc({ ring, isToday, number }: { ring: number | null; isToday: boolean; number: number }) {
+/** A day's disc: filled once done, its ring for a part, today's empty ring before anything, worked on with none of them the timeline's outline; the number in it. */
+function Disc({ ring, isToday, worked, number }: { ring: number | null; isToday: boolean; worked?: boolean; number: number }) {
   const { palette } = useTheme();
   const stroke = 2.5;
   const r = (STRIP_DISC - stroke) / 2;
@@ -257,6 +259,7 @@ function Disc({ ring, isToday, number }: { ring: number | null; isToday: boolean
         </Svg>
       ) : null}
       {done ? <View style={[StyleSheet.absoluteFill, styles.full, { backgroundColor: palette.done }]} /> : null}
+      {worked && ring == null ? <WorkedOutline /> : null}
       <ChromeText
         style={[styles.number, { color: done ? palette.onDone : isToday ? palette.accentText : ring != null ? palette.doneText : palette.secondary, fontWeight: ring != null ? '600' : '400' }]}
         numberOfLines={1}
@@ -332,7 +335,9 @@ function DayCard({
     </View>
   );
   const extraMark = (key: DayExtra['key']) =>
-    key === 'memorized' || key === 'read' ? (
+    key === 'worked' ? (
+      <View style={[styles.markDot, styles.markWorked, { borderColor: palette.primary }]} />
+    ) : key === 'memorized' || key === 'read' ? (
       <View style={[styles.markDot, { backgroundColor: key === 'memorized' ? palette.primary : palette.text }]} />
     ) : (
       <Ionicons name={key === 'recited' ? 'mic-outline' : 'shuffle'} size={15} color={palette.secondary} />
@@ -446,4 +451,5 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', alignItems: 'center', gap: FACT_GAP },
   factMark: { width: FACT_MARK, alignItems: 'center' },
   markDot: { width: 6, height: 6, borderRadius: 3 },
+  markWorked: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5 },
 });

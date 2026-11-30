@@ -13,6 +13,7 @@ import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { leftOffAyah } from '../../lib/memorizedPick';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { SESSION_DAYS, useSessionsOver } from '../../hooks/useMemorizingSessions';
+import { workedDays, yearSession, type YearSession } from '../../lib/memorizing/session';
 import { useMemorizing } from '../../hooks/useMemorizing';
 import { weekStart as weekStartOf } from '../../lib/activityHeatmap';
 import { StyleSheet, View as RNView } from 'react-native';
@@ -142,7 +143,7 @@ const STRIP_READ_DAYS = 91;
 const RETRY_MS = 5000;
 
 const NO_YEAR: { day: string; pages: number[] }[] = [];
-const NO_SESSIONS: { id: string; day: string; pages: number[] }[] = [];
+const NO_SESSIONS: YearSession[] = [];
 
 export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, onSetGoal, onPickUp, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
   const { pages, logs, user, offline } = useApp();
@@ -353,7 +354,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const [loadedYear, setYearOfMemorizing] = useState<{ day: string; pages: number[] }[] | null>(null);
   const yearOfMemorizing = loadedYear ?? kept?.year?.list ?? NO_YEAR;
   // The memorizing sessions of those days (MEM-19, Revisely Dev), with the changes still waiting on this phone laid over them.
-  const [loadedSessions, setYearOfSessions] = useState<{ id: string; day: string; pages: number[] }[] | null>(null);
+  const [loadedSessions, setYearOfSessions] = useState<YearSession[] | null>(null);
   const servedSessions = loadedSessions ?? kept?.year?.sessions ?? NO_SESSIONS;
   const yearOfSessions = useSessionsOver(servedSessions, user?.id);
   const loadYear = useCallback(async () => {
@@ -363,7 +364,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     const sessions = memorizingEnabled()
       ? firestoreService
           .getMemorizingSessionsBetween(from, today, undefined, true)
-          .then((all) => all.map(({ id, day, pages: on }) => ({ id, day, pages: on })))
+          .then((all) => all.map(yearSession))
           .catch((err) => {
             logger.warn('Could not load the year of memorizing sessions', err);
             return null;
@@ -454,6 +455,11 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
 
   const revised: Revised[] = useMemo(() => (shownData?.revisions ?? []).map((r) => ({ day: r.day, countsFor: r.countsFor, pages: r.pages, assigned: r.assigned, minutes: r.minutes })), [shownData]);
   const memorized: Memorized[] = useMemo(() => (shownData?.memorized ?? []).map((m) => ({ day: m.day, pages: m.pages })), [shownData]);
+  // Days worked on with nothing marked (MEM-19, Revisely Dev), for the calendar, the week and the day's card.
+  const worked = useMemo(
+    () => (yearOfSessions.length > 0 ? workedDays(yearOfSessions, new Set([...memorized, ...yearOfMemorizing].filter((m) => m.pages.length > 0).map((m) => m.day))) : undefined),
+    [yearOfSessions, memorized, yearOfMemorizing],
+  );
   const read: Read[] = useMemo(() => (shownData?.reads ?? []).map((r) => ({ day: r.day, pages: r.pages, minutes: r.minutes })), [shownData]);
 
   // The day Gaps and Consistency count from: the first revision (ACT-31).
@@ -557,7 +563,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         onPick={setPicked}
         onOpen={onOpenDay}
         onMonth={onOpenMonth}
-        data={{ revised, memorized, read, noteDays, waiting: calendarWaiting }}
+        data={{ revised, memorized, read, noteDays, worked, waiting: calendarWaiting }}
         countedFrom={counted.revised ?? firstDay}
         start={startToday}
         recited={recited}
@@ -577,7 +583,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         onToday={showsToday(span, { month, week }, today) ? undefined : toToday}
         today={today}
         picked={picked}
-        data={{ revised, memorized, read, noteDays, waiting: calendarWaiting }}
+        data={{ revised, memorized, read, noteDays, worked, waiting: calendarWaiting }}
         onStep={(delta) => stepRef.current(delta)}
         onPick={setPicked}
         onOpen={onOpenDay}

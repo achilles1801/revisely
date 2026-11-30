@@ -75,7 +75,9 @@ export function DayEntry({
       .filter(Boolean)
       .join('. ');
     const mark = (key: DayExtra['key']) =>
-      key === 'memorized' || key === 'read' ? (
+      key === 'worked' ? (
+        <View style={[styles.markDot, styles.markWorked, { borderColor: palette.primary }]} />
+      ) : key === 'memorized' || key === 'read' ? (
         <View style={[styles.markDot, { backgroundColor: key === 'memorized' ? palette.primary : palette.text }]} />
       ) : (
         <Ionicons name={key === 'recited' ? 'mic-outline' : 'shuffle'} size={14} color={palette.secondary} />
@@ -223,5 +225,6 @@ const styles = StyleSheet.create({
   extrasUnderRing: { paddingStart: 58 },
   extra: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   markDot: { width: 6, height: 6, borderRadius: 3 },
+  markWorked: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5 },
   addNote: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 16 },
 });

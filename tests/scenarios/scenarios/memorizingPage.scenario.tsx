@@ -424,3 +424,49 @@ it('[HOME-11] [MEM-17] a goal in minutes fills with the time on the page, marked
   expect(text(again, 'memorizing-status')).toBe('13 of 20 minutes today');
   await again.close();
 });
+
+it('[MEM-16] a juz’s Continue, on Coverage’s page, opens the memorizing page with a goal; left, the page it was opened from says what was kept', async () => {
+  const { phone, uid } = await account();
+  await setServerDoc(`users/${uid}/pages/22`, { pageNumber: 22, status: 'in_progress', verses: ayahsOnPage(22).slice(0, 2), weaknessRating: 3, totalRevisionCount: 0, skipCount: 0, dateMemorized: null, lastRevisedDate: null, nextRevisionDate: null });
+  setNow(`${MONDAY} 09:00`);
+  const app = await phone.open(devStack);
+  await new Home(app).ready();
+  await goTo(app, 'ActivitySection', { section: 'coverage' });
+  await tap(app, 'juz-tile-2');
+  await tap(app, 'juz-sheet-continue');
+  await app.until(() => has(app, 'memorizing-mark'), 'the memorizing page');
+  await time(app, 3);
+  await tap(app, 'reader-back');
+  await app.until(() => route(app) === 'ActivitySection', 'back on Coverage');
+  await app.until(() => app.screen.queryAllByText('Kept as worked on, 3 minutes').length > 0, 'it says so');
+  await app.untilSynced();
+  expect((await sessions(uid)).map((x) => [x.timedSecs, x.ayahs])).toEqual([[180, []]]);
+  await app.close();
+});
+
+it('[MEM-19] the week, the calendar and the day’s card say a day worked on, with nothing of the revision’s moved; marked, it is that', async () => {
+  const { phone, uid } = await account();
+  const app = await memorizingPage(phone);
+  const sync = app.mods.require<typeof import('../../../src/lib/offline/sync')>('src/lib/offline/sync');
+  const cell = () => app.screen.getByTestId(`calendar-day-${MONDAY}`, { includeHiddenElements: true }).props.accessibilityLabel as string;
+  sync.holdSync(uid);
+  await time(app, 7);
+  await tap(app, 'reader-back');
+  await app.until(() => text(app, 'memorizing-status') === 'Worked on today, nothing marked yet', 'worked on, not sent yet');
+  await goTo(app, 'Activity');
+  await app.until(() => has(app, `calendar-day-${MONDAY}`), 'the calendar');
+  await app.until(() => /worked on$/.test(cell()), 'today says it');
+  expect(cell()).not.toMatch(/revised/);
+  await home(app);
+  await tap(app, 'today-memorize');
+  await tap(app, 'memorizing-mark');
+  await press(app, 'The whole page');
+  await app.until(() => text(app, 'memorizing-status') === '50% of today’s goal', 'marked');
+  sync.releaseSync(uid);
+  await app.untilSynced();
+  await goTo(app, 'Activity');
+  await app.until(() => /memorized$/.test(cell()), 'today says what was marked');
+  expect(cell()).not.toMatch(/worked on/);
+  await app.close();
+});
+

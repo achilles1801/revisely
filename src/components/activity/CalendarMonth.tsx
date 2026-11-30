@@ -23,7 +23,8 @@ import { dayMarks, dayPreview } from '../../lib/activityInsights';
 import { useJournalDesign } from '../../lib/release/journalDesign';
 import { useRamadanHijri } from '../ramadan/useRamadanHijri';
 import { DayEntry, type DayEntryLine, type DayEntryRing } from './DayEntry';
-import { dayFacts, minutesText } from './dayFacts';
+import { dayFacts, minutesText, workedLines } from './dayFacts';
+import { WorkedOutline } from './BlockMark';
 import { spotTestsTail, type SpotTestsDay } from '../../lib/spotTests';
 import { formatDayLong, formatMinutesLong } from '../../lib/activityFormat';
 import { describePassage, fewPlaces } from '../../lib/passages';
@@ -83,6 +84,8 @@ export interface CalendarData {
   memorized: Memorized[];
   read: Read[];
   noteDays: Set<string>;
+  /** Days worked on with nothing marked, with their minutes (MEM-19, Revisely Dev). */
+  worked?: ReadonlyMap<string, number>;
   /** The items of the days shown aren't in yet (ACT-36): no total, count or "nothing" is said of them. */
   waiting?: boolean;
 }
@@ -228,6 +231,7 @@ export function CalendarMonth({
       mics: recs?.revision,
     });
   }
+  if (preview.workedMinutes != null) entryLines.push({ key: 'worked', label: t('activity.oneTab.worked'), value: minutesText(preview.workedMinutes) ?? t('activity.memorizing.session.one') });
   if (preview.memorizedPages > 0) entryLines.push({ key: 'memorized', label: t('activity.day.memorized'), value: fewPlaces(pagesOf(data.memorized)) });
   if (preview.readPages > 0) {
     entryLines.push({ key: 'read', label: t('activity.day.read'), value: fewPlaces(pagesOf(data.read)), tail: minutesText(preview.readMinutes), mics: recs?.reading });
@@ -313,6 +317,11 @@ export function CalendarMonth({
       <LegendItem label={t('activity.day.memorized')}>
         <View style={[styles.legendDot, { backgroundColor: palette.primary }]} />
       </LegendItem>
+      {data.worked && data.worked.size > 0 ? (
+        <LegendItem label={t('activity.oneTab.worked')}>
+          <View style={[styles.legendWorked, { borderColor: palette.done }]} />
+        </LegendItem>
+      ) : null}
       <LegendItem label={t('activity.day.read')}>
         <View style={[styles.legendDot, { backgroundColor: palette.text }]} />
       </LegendItem>
@@ -608,6 +617,7 @@ function DayCell({
         String(day),
         m.ring != null ? t('activity.calendar.cellRevised', { n: Math.round(m.ring * 100) }) : null,
         m.memorized ? t('activity.calendar.cellMemorized') : null,
+        m.worked ? t('activity.calendar.cellWorked') : null,
         m.read ? t('activity.calendar.cellRead') : null,
         m.note ? t('activity.calendar.cellNote') : null,
       ]
@@ -616,7 +626,7 @@ function DayCell({
       style={[styles.cell, isPicked && { backgroundColor: palette.bubble, borderRadius: 12 }]}
       testID={`calendar-day-${day}`}
     >
-      <DayDisc ring={m.ring} isToday={day === today} isFuture={day > today} number={Number(day.slice(8))} />
+      <DayDisc ring={m.ring} worked={m.worked} isToday={day === today} isFuture={day > today} number={Number(day.slice(8))} />
       <View style={styles.dots}>
         <View style={[styles.slot, m.memorized && { backgroundColor: palette.primary, borderRadius: 2.5 }]} />
         <View style={[styles.slot, m.read && { backgroundColor: palette.text, borderRadius: 2.5 }]} />
@@ -637,6 +647,7 @@ function WeekSummary({ day, data, onOpen }: { day: string; data: CalendarData; o
         : t('activity.calendar.summaryRevisedPages', { count: p.revised.pages.length })
       : null,
     p.memorizedPages > 0 ? t('activity.calendar.summaryMemorized', { n: p.memorizedPages }) : null,
+    p.workedMinutes != null ? workedLines(p.workedMinutes)[0] : null,
     p.readPages > 0 ? t('activity.calendar.summaryRead', { count: p.readPages }) : null,
     p.notes ? t('activity.calendar.note') : null,
   ].filter(Boolean);
@@ -671,7 +682,7 @@ function Total({ icon, label, value, twoByTwo }: { icon: React.ComponentProps<ty
 }
 
 /** A day's disc: the ring (34) for part done, a solid primary disc for all done, and the number in it. */
-function DayDisc({ ring, isToday, isFuture, number }: { ring: number | null; isToday: boolean; isFuture: boolean; number: number }) {
+function DayDisc({ ring, worked, isToday, isFuture, number }: { ring: number | null; worked?: boolean; isToday: boolean; isFuture: boolean; number: number }) {
   const { palette } = useTheme();
   const size = 34;
   const stroke = 2.5;
@@ -698,6 +709,7 @@ function DayDisc({ ring, isToday, isFuture, number }: { ring: number | null; isT
         </Svg>
       ) : null}
       {done ? <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, backgroundColor: palette.primary }]} /> : null}
+      {worked && ring == null ? <WorkedOutline /> : null}
       {/* Inside the 34pt disc: it stops at 1.4× and shrinks rather than clip. */}
       <Text
         style={[styles.number, { color: numberColor, fontWeight: done || ring != null ? '600' : '400', opacity: isFuture && !done && ring == null ? 0.5 : 1 }]}
@@ -756,6 +768,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendMark: { width: 12, height: 12, alignItems: 'center', justifyContent: 'center' },
   legendDot: { width: 6, height: 6, borderRadius: 3 },
+  legendWorked: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
   legendRule: { height: StyleSheet.hairlineWidth, marginTop: 10 },
   // Under the picked day when a section follows it (ACT-29).
   ruleAfter: { marginTop: 6 },

@@ -298,6 +298,7 @@ export const activity = {
     /** A day of the calendar, for VoiceOver: "12, revised 80 percent, memorized, note". */
     cellRevised: 'revised {{n}} percent',
     cellMemorized: 'memorized',
+    cellWorked: 'worked on',
     cellRead: 'read',
     cellNote: 'note',
     summaryRevised: 'Revised {{done}} of {{assigned}}',
@@ -628,6 +629,9 @@ export const activity = {
   /** The one Activity tab (ACT-35, Revisely Dev): the sections' list under the calendar and the day. */
   oneTab: {
     yourRevision: 'Your revision',
+    /** The day's card: worked on with nothing marked (MEM-19), and its time. */
+    worked: 'Worked on',
+    workedTime: 'Worked on · {{time}}',
     /** Under the rows when a section has nothing to say yet (Gaps, Weak spots, Recitation, Memorization, Pace). */
     othersLater: 'The other sections show here once they have something to say.',
     /** VoiceOver, on a row: "Opens Coverage". */
