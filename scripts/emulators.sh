@@ -190,12 +190,20 @@ echo "emulators: $ONLY on firestore $FIRESTORE, auth $AUTH, storage $STORAGE, fu
 # limits judge.
 export FUNCTIONS_DISCOVERY_TIMEOUT=${FUNCTIONS_DISCOVERY_TIMEOUT:-120}
 
+# The emulators' temporary files go in this run's folder, not the computer's. The Storage emulator keeps its files in
+# $TMPDIR/firebase/storage/blobs whatever its ports, and empties it when it stops: one session's run ending crashed
+# another's, which left Firestore on its ports for the next run to wait on (Nov 30 2026). Not the command's own: Jest's
+# cache is there, and a folder of its own would be a cold one every run. Short enough for the functions emulator's
+# sockets, which refuse a path over 103 characters (EINVAL): mktemp's is (on a Mac it doesn't look at TMPDIR).
+BACK="unset TMPDIR"
+[ -z "${TMPDIR:-}" ] || BACK="export TMPDIR=$(printf '%q' "$TMPDIR")"
+
 cd "$WORK"
 if [ "$MODE" = exec ]; then
-  "$FIREBASE" emulators:exec --config "$CONFIG" --only "$ONLY" --project "$PROJECT" \
-    "cd $(printf '%q' "$CALLER") && $COMMAND" &
+  TMPDIR="$WORK" "$FIREBASE" emulators:exec --config "$CONFIG" --only "$ONLY" --project "$PROJECT" \
+    "$BACK; cd $(printf '%q' "$CALLER") && $COMMAND" &
 else
-  "$FIREBASE" emulators:start --config "$CONFIG" --only "$ONLY" --project "$PROJECT" &
+  TMPDIR="$WORK" "$FIREBASE" emulators:start --config "$CONFIG" --only "$ONLY" --project "$PROJECT" &
 fi
 CHILD=$!
 set +e
