@@ -3,7 +3,8 @@
  * Records the three model replies the emulator answers Revo's tafsir requests with (functions/src/emulator.ts):
  * `revo-tafsir` (the gift question on An-Naml 23–35, built from test-recordings/tafsir/p379.json exactly as revoAsk
  * builds it for the books everyone starts with, Ibn Kathir alone: REVO-47), `revo-locate` (a question that isn't about the
- * Qur'an) and `revo-locate-next` (one that isn't, in a conversation that is). Three real calls on Haiku 5.5, about $0.001.
+ * Qur'an) and `revo-locate-next` (one that isn't, in a conversation that is). `revo-tafsir` is a call on Sonnet 5.5,
+ * about $0.015; the other two on Haiku 5.5, a hundredth of a cent each.
  *
  *   ANTHROPIC_API_KEY=… node scripts/tafsir/record-replies.js                     # build the functions first
  *   ANTHROPIC_API_KEY=… node scripts/tafsir/record-replies.js revo-locate-next    # only this one
