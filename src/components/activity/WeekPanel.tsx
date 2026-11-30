@@ -81,6 +81,11 @@ export function WeekPanel(props: WeekPanelProps) {
   const { width, fontScale } = useWindowDimensions();
   const narrow = panelNarrow(width, fontScale);
   const { pan, position, away, dir } = useWeekSwipe({ back, most, width, onLand: onBack });
+  // The row holds every week it draws, from the earliest: a week outside its box is off screen to Android, and TalkBack had none
+  // of the days of a week swiped to. Each week's place on the screen is its own whatever the row holds, so landing moves nothing.
+  const drawn = weeksDrawn(back, most);
+  const first = drawn[0];
+  const rowBox = { width: drawn.length * width, marginStart: -first * width };
   const row = useAnimatedStyle(() => ({ transform: [{ translateX: -dir * position.value * width }] }));
   const week = weekBack(today, back);
   const counted = countedDays(week, today, countedFrom);
@@ -143,15 +148,15 @@ export function WeekPanel(props: WeekPanelProps) {
       <GestureDetector gesture={pan}>
         {/* The weeks, side by side: each a screen's width, its place by its weeks back, so landing moves nothing. */}
         <View style={styles.window} testID="week-window">
-          <Animated.View style={row}>
-            {weeksDrawn(back, most).map((b) => {
+          <Animated.View style={[rowBox, row]} testID="week-row">
+            {drawn.map((b) => {
               const days = weekBack(today, b);
               const shown = b === back;
               return (
                 // Each keeps its view as it becomes the one shown: the one shown stands in the layout (the strip is its height).
                 <View
                   key={days[0]}
-                  style={[{ width }, shown ? { marginStart: -b * width } : [styles.beside, { start: -b * width }]]}
+                  style={[{ width }, shown ? { marginStart: (first - b) * width } : [styles.beside, { start: (first - b) * width }]]}
                   accessibilityElementsHidden={!shown}
                   importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
                   testID={shown ? 'calendar-week-shown' : `calendar-week-beside-${days[0]}`}

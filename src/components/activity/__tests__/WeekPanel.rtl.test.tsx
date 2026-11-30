@@ -66,9 +66,12 @@ it('[ACT-46] right to left, a swipe left shows last week and a swipe right stays
 it('[ACT-46] right to left, a week stands by its start, so last week is at the right', () => {
   show(1, '2026-11-18');
   const beside = (day: string) => StyleSheet.flatten(screen.getByTestId(`calendar-week-beside-${day}`, { includeHiddenElements: true }).props.style) as { start: number };
-  expect(beside('2026-11-22').start).toBeGreaterThanOrEqual(0);
-  expect(beside('2026-11-08').start).toBeLessThan(0);
-  expect((StyleSheet.flatten(screen.getByTestId('calendar-week-shown').props.style) as { marginStart: number }).marginStart).toBeLessThan(0);
+  // A week's place on the screen is the row's and its own in it (WeekPanel.test: the row holds every week it draws).
+  const row = StyleSheet.flatten(screen.getByTestId('week-row').props.style) as { marginStart: number };
+  expect(row.marginStart + beside('2026-11-22').start).toBeGreaterThanOrEqual(0);
+  expect(row.marginStart + beside('2026-11-08').start).toBeLessThan(0);
+  const shown = StyleSheet.flatten(screen.getByTestId('calendar-week-shown').props.style) as { marginStart: number };
+  expect(row.marginStart + shown.marginStart).toBeLessThan(0);
 });
 
 it('[ACT-46] [TAB-2] the tab pager waits for the days’ swipe', () => {
