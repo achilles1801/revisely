@@ -10,20 +10,41 @@ appId: com.revisionbuddy.app
         text: ".* cfg ${CHOICE}-${RAMADAN}.*"
     times: 4
     commands:
+      # The app reads 600 pages at a first launch and takes no link meanwhile: it is given time before it and after.
+      - extendedWaitUntil:
+          visible:
+            id: today-post
+          timeout: 30000
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: e2e-a-pause
+          timeout: 5000
+          optional: true
       - openLink:
           link: revisely://e2e/audit?dev=1&ramadan=${RAMADAN}&rtest=day23&step=0&theme=${CHOICE}&cfg=${CHOICE}-${RAMADAN}
           optional: true
       - runFlow: open-link-prompt.yaml
-      - waitForAnimationToEnd:
-          timeout: 2500
+      - extendedWaitUntil:
+          visible:
+            id: e2e-a-pause
+          timeout: 8000
+          optional: true
       - runFlow: relaunch.yaml
 - assertVisible:
     id: e2e-status
     text: ".* cfg ${CHOICE}-${RAMADAN}.*"
 # A relaunch either way: a seed written since the last one is read from the server.
 - runFlow: relaunch.yaml
-- waitForAnimationToEnd:
-    timeout: 4000
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: e2e-a-pause
+    timeout: 5000
+    optional: true
 - openLink:
     link: revisely://e2e/insights-pages?on=1
     optional: true
@@ -32,8 +53,11 @@ appId: com.revisionbuddy.app
     link: revisely://e2e/recite-live?on=1
     optional: true
 - runFlow: open-link-prompt.yaml
-- waitForAnimationToEnd:
-    timeout: 2000
+- extendedWaitUntil:
+    visible:
+      id: e2e-a-pause
+    timeout: 5000
+    optional: true
 # The tab itself, not a reset of the navigation: Revo's button follows the route (run 46346303747 had no button).
 - repeat:
     while:
