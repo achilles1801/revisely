@@ -717,6 +717,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   holds; Revo's opt-in's foot as well. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
   an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet and
   Done was a seventh of the screen.)
+  A prayer's reminder sheet scrolls above Done, to Silent and the athan's voice. A session's Pages sheet has its count on
+  a line over Mark all revised above 1.35 times the usual text, both stopping at 1.4. (Nov 29 2026: at the largest text
+  Silent lay under Done, and "0 of 10 revised" broke inside a word.)
 - **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
   amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
   revised. The text there stops growing at
