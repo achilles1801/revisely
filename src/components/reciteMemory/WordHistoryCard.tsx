@@ -75,6 +75,7 @@ export function WordHistoryCard({
   onPlay,
   onClear,
   onHear,
+  hearVoice,
   onSimilar,
   hasSimilar,
   onSeeAll,
@@ -90,6 +91,8 @@ export function WordHistoryCard({
   onPlay: (a: Attempt) => void;
   onClear: (memory: WordMemory) => void;
   onHear: (memory: WordMemory) => void;
+  /** Whose voice Hear it plays, when it isn't the account's (RECITE-36). */
+  hearVoice?: string;
   onSimilar: (memory: WordMemory) => void;
   hasSimilar: boolean;
   /** Every take of the passage: its progress sheet. */
@@ -193,7 +196,7 @@ export function WordHistoryCard({
           </Text>
         </View>
         <View style={styles.actions}>
-          <SmallPill icon="volume-high-outline" label={t('reciteLive.card.hear')} onPress={() => onHear(memory)} testID="past-card-hear" />
+          <SmallPill icon="volume-high-outline" label={hearVoice ? t('reciteLive.card.hearVoice', { voice: hearVoice }) : t('reciteLive.card.hear')} onPress={() => onHear(memory)} testID="past-card-hear" />
           {hasSimilar ? <SmallPill icon="git-compare-outline" label={t('reciteLive.card.similar')} onPress={() => onSimilar(memory)} testID="past-card-similar" /> : null}
         </View>
       </View>

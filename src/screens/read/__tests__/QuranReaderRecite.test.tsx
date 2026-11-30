@@ -1540,6 +1540,61 @@ describe('Check: a mark’s card, the summary, and Check’s page', () => {
   describe('Your recitation (Majd, Nov 15 2026: Tarteel plays what you said and the reference)', () => {
     const closeCard = () => act(async () => fireEvent(screen.getByTestId('mark-card-backdrop'), 'responderGrant'));
 
+    it('[RECITE-36] Hear it plays the phrase Your recitation plays: Al-Husary’s file from where it starts; closing the card stops it', async () => {
+      const { setWordTimesForTests } = jest.requireActual('../../../lib/reciteLive/wordTimes');
+      const { endsPhrase, phraseWords } = jest.requireActual('../../../lib/reciteLive/phrase');
+      const { hearPart } = jest.requireActual('../../../lib/reciteLive/wordTimes');
+      // An ayah of the page with a pause mark inside, long enough not to play whole. Its last phrase here is two words, so
+      // Hear it has one more of the ayah before them (RECITE-36: three at least).
+      const ayah = [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35].find((a) => {
+        const [a0, a1] = words.verseRange(27, a);
+        return a0 >= words.pageRange(379)[0] && a1 <= words.pageRange(379)[1] && phraseWords(words, a1 - 1)[0] > a0;
+      })!;
+      expect(ayah).toBeDefined();
+      const [a0, a1] = words.verseRange(27, ayah);
+      const [first] = phraseWords(words, a1 - 1);
+      // Every word half a second, and a second's stop after each pause mark.
+      const bytes: number[] = [];
+      for (let w = a0; w < a1; w++) {
+        const stop = w > a0 && endsPhrase(w - 1) ? 50 : 0;
+        bytes.push(stop, 25);
+      }
+      const lines: string[] = Array(6236).fill('');
+      lines[words.verseIndex(27, ayah)] = bytes.map((b: number) => b.toString(16).padStart(2, '0')).join('');
+      setWordTimesForTests(lines.join('\n'));
+      const { createAudioPlayer } = jest.requireMock('expo-audio');
+      const p = { isLoaded: true, currentTime: 0, play: jest.fn(), pause: jest.fn(), remove: jest.fn(), addListener: jest.fn(() => ({ remove: jest.fn() })), seekTo: jest.fn(async (t: number) => void (p.currentTime = t)) };
+      try {
+        await startTake('check');
+        await event({ type: 'mark', mark: { id: 'p', w: first + 1, ayah: [27, ayah], kind: 'word', sure: 'clear', heard: 'كَذَا', heardExact: false } });
+        await flush();
+        await tapWord(first + 1);
+        createAudioPlayer.mockImplementationOnce(() => p);
+        await act(async () => fireEvent.press(screen.getByTestId('mark-card-hear')));
+        await settle(() => expect(p.play).toHaveBeenCalled());
+        expect(createAudioPlayer.mock.calls.at(-1)[0].uri).toMatch(new RegExp(`Husary_64kbps/027${String(ayah).padStart(3, '0')}\\.mp3$`));
+        // What the card plays is what the rule says for these words, a fade's length (0.1 s) before it, and not the whole ayah.
+        const part = hearPart(words, 'husary:murattal', first, a1 - 1, first + 1);
+        expect(part.from).toBeGreaterThan(0);
+        expect(p.seekTo.mock.calls[0][0]).toBeCloseTo(part.from! - 0.1, 2);
+        // The account's own voice here: nothing to name.
+        expect(screen.getByTestId('mark-card-hear').props.accessibilityLabel).toBe('Hear it');
+        await closeCard();
+        expect(p.remove).toHaveBeenCalled();
+        // Another voice on the account: the button says whose it plays, on the live card (the past one: reciteMemoryPage's scenario).
+        const voice = jest.spyOn(jest.requireActual('../../../lib/recitation').getRecitation(), 'getVoice').mockReturnValue('alafasy:murattal');
+        try {
+          await tapWord(first + 1);
+          expect(screen.getByTestId('mark-card-hear').props.accessibilityLabel).toBe('Hear it · Al-Husary');
+          await closeCard();
+        } finally {
+          voice.mockRestore();
+        }
+      } finally {
+        setWordTimesForTests(null);
+      }
+    });
+
     it('the card plays your own voice at the mark, a little before and after; a take still listening pauses first', async () => {
       await startTake('check');
       await event({

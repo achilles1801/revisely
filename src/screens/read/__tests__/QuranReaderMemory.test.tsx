@@ -300,6 +300,7 @@ jest.mock('../../../lib/reciteMemory/takeAudio', () => ({
   useTakeRecordings: () => new Set(['rec-old']),
   useTakeRecording: (id?: string) => (id === 'rec-old' && mockTakeAudio.recordingOnPhone ? mockTakeRecording : null),
   clipOfTake: jest.fn(async () => new Int16Array(16000)),
+  partOfTake: jest.fn(async () => new Int16Array(16000)),
 }));
 
 const NOW = Date.now();
@@ -361,6 +362,44 @@ describe("Recite's memory on the page", () => {
     fireEvent.press(screen.getByTestId('past-try-play'));
     await flush();
     expect(jest.requireMock('../../../lib/reciteMemory/takeAudio').clipOfTake).toHaveBeenCalledWith('rec-old', 3);
+  });
+
+  it('[RECITE-36] Hear it on an old take’s word is 20 seconds of his voice at most; on one whose take kept its words, all of them', async () => {
+    const times = jest.requireActual('../../../lib/reciteLive/wordTimes');
+    const hear = jest.spyOn(times, 'hearPart');
+    const old = pastTake();
+    const said = { t: [2.1, 7.4] as [number, number], w: [A23, UTIYAT + 3] as [number, number] };
+    try {
+      for (const [mark, limit] of [[old.marks[0], times.OLD_TAKE_SECONDS], [{ ...old.marks[0], said }, undefined]] as const) {
+        hear.mockClear();
+        mockMemory.records = [pastTake({ marks: [mark] })];
+        const view = await open();
+        await tapWord(UTIYAT);
+        fireEvent.press(screen.getByTestId('past-card-hear'));
+        await flush();
+        expect(hear).toHaveBeenCalled();
+        // words, voice, first, last, the mistake, the limit.
+        for (const call of hear.mock.calls) expect(call[5]).toBe(limit);
+        (view ?? screen).unmount();
+      }
+    } finally {
+      hear.mockRestore();
+    }
+  });
+
+  it('[RECITE-36] ▶ on a try whose take kept its phrase plays that phrase; an older take plays around the word, as it did', async () => {
+    const audio = jest.requireMock('../../../lib/reciteMemory/takeAudio');
+    const said = { t: [2.1, 7.4] as [number, number], w: [A23, UTIYAT + 3] as [number, number] };
+    const old = pastTake();
+    mockMemory.records = [pastTake({ marks: [{ ...old.marks[0], said }] })];
+    audio.clipOfTake.mockClear();
+    audio.partOfTake.mockClear();
+    await open();
+    await tapWord(UTIYAT);
+    fireEvent.press(screen.getByTestId('past-try-play'));
+    await flush();
+    expect(audio.partOfTake).toHaveBeenCalledWith('rec-old', [2.1, 7.4]);
+    expect(audio.clipOfTake).not.toHaveBeenCalled();
   });
 
   it('Clear now keeps a clear record and takes the mark off, with Undo', async () => {

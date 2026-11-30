@@ -44,6 +44,11 @@ export interface Mark {
    * (revisely-internal #96), or with it from the start (a wrong word said before going back). Absent: as before.
    */
   corrected?: true;
+  /**
+   * A kept take's only (RECITE-36), never the checker's: the part of the take "Your recitation" played at this mark, in
+   * seconds, and the first and last word said in it. Absent: a live take, or one kept before Nov 2026's end.
+   */
+  said?: { t: [number, number]; w: [number, number] };
 }
 
 /**

@@ -172,6 +172,11 @@ export class QuranWords {
   }
 
   /** The words of a verse: [first, end). */
+  /** The ayah's place in the mushaf, from 0. */
+  verseIndex(sura: number, ayah: number): number {
+    return this.suraVerse[sura] + ayah - 1;
+  }
+
   verseRange(sura: number, ayah: number): [number, number] {
     const v = this.suraVerse[sura] + ayah - 1;
     return [this.verseStart[v], this.verseStart[v + 1]];

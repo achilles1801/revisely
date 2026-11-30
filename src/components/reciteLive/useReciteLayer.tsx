@@ -97,6 +97,11 @@ import { similarPhrases } from '../../lib/reciteLive/similar';
 import type { Mark } from '../../lib/reciteLive/contract';
 import type { Box } from '../verse/menuPlacement';
 import { playClip, playReference, stopHearing } from '../../lib/reciteLive/hearAudio';
+import { endsWhereHeard, hearPart, hearSpan, OLD_TAKE_SECONDS, TIMED_VOICE, type HearPart } from '../../lib/reciteLive/wordTimes';
+import { loadHusaryTimes } from '../../lib/reciteLive/wordTimesAsset';
+import { checkerWord } from '../../lib/reciteLive/markPlace';
+import { hearPhraseEnabled } from '../../lib/release/hearPhrase';
+import { getRecitation, resolveVoice } from '../../lib/recitation';
 import { useKeepCheckerWarm } from './useKeepCheckerWarm';
 import { type LiveFailure, markGroup, needsPremium } from '../../lib/reciteLive/contract';
 import { logger } from '../../lib/logger';
@@ -107,7 +112,7 @@ import { comparableTakes, passageTakes, progressLine } from '../../lib/reciteMem
 import { historyRows, passageHistory } from '../../lib/reciteMemory/history';
 import { PassageProgressSheet } from '../reciteMemory/PassageProgressSheet';
 import { memoryId, takeOfWord, type ClearRecord } from '../../lib/reciteMemory/record';
-import { clipOfTake, useTakeRecordings } from '../../lib/reciteMemory/takeAudio';
+import { clipOfTake, partOfTake, useTakeRecordings } from '../../lib/reciteMemory/takeAudio';
 import { markOf, PAST_OPACITY, RememberedTargets, RememberedUnderlay } from '../reciteMemory/RememberedLayers';
 import { anyAmber, COLOURS_FOLLOW_TIERS, markFill, markFirm } from './markColours';
 import { openRevo } from '../../lib/revo/open';
@@ -572,6 +577,22 @@ export function useReciteLayer({
     setReciteCheckSettings(user.id, { amberExplained: true });
     showAmberNote(live.state.take ?? '');
   }, [amberDue, user?.id, live.state.take, showAmberNote]);
+  // Hear it plays the words Your recitation plays (RECITE-36): the take's own clip says which, else the phrase does.
+  const heardPhrase = hearPhraseEnabled();
+  useEffect(() => {
+    if (liveOn && heardPhrase) loadHusaryTimes();
+  }, [liveOn, heardPhrase]);
+  const hearOf = (m: Mark, said: [number, number] | null): HearPart | undefined => {
+    if (!heardPhrase || !qw) return undefined;
+    const [first, last] = said ?? hearSpan(qw, checkerWord(m), endsWhereHeard(qw));
+    // A take's own words are played whatever their length; an old take's, 20 s of his voice at most (RECITE-36).
+    return hearPart(qw, getRecitation().getVoice(), first, last, checkerWord(m), said ? undefined : OLD_TAKE_SECONDS);
+  };
+  const hearVoiceOf = (part: HearPart | undefined) => (part?.other ? resolveVoice(TIMED_VOICE).reciter.short : undefined);
+  const saidNow = (m: Mark): [number, number] | null => {
+    const clip = live.phraseFor(m);
+    return clip ? [clip.first, clip.last] : null;
+  };
   const cardMarks = useMemo<Mark[]>(
     () => (cardAt ? Object.values(live.state.marks).filter((m) => m.w === cardAt.w) : []),
     [cardAt, live.state.marks],
@@ -1268,8 +1289,9 @@ export function useReciteLayer({
             // so it isn't ended and its microphone doesn't hear the reciter (Majd, Nov 15 2026).
             onHear={async (m) => {
               if (live.state.status === 'listening' && live.mic === 'on') await live.pause();
-              void playReference({ sura: m.ayah[0], ayah: m.ayah[1] });
+              void playReference({ sura: m.ayah[0], ayah: m.ayah[1] }, hearOf(m, saidNow(m)));
             }}
+            hearVoice={cardMarks[0] ? hearVoiceOf(hearOf(cardMarks[0], saidNow(cardMarks[0]))) : undefined}
             // The reciter's own voice at the mark, from the take kept on the phone (Majd: Tarteel plays both).
             onYours={
               cardMarks[0] && live.hasClip(cardMarks[0])
@@ -1298,12 +1320,15 @@ export function useReciteLayer({
             canPlay={(a) => a.t != null && a.take.recordingId != null && takeRecordings.has(a.take.recordingId)}
             onPlay={(a) => {
               if (a.t == null || !a.take.recordingId) return;
-              void clipOfTake(a.take.recordingId, a.t).then((pcm) => (pcm ? playClip(pcm) : undefined));
+              // The phrase its own take played (RECITE-36); a take kept before it was: around the word, as then.
+              const said = heardPhrase ? a.mark?.said : undefined;
+              void (said ? partOfTake(a.take.recordingId, said.t) : clipOfTake(a.take.recordingId, a.t)).then((pcm) => (pcm ? playClip(pcm) : undefined));
             }}
             onClear={clearPast}
             onHear={(m) => {
-              if (m.lastMark) void playReference({ sura: m.lastMark.ayah[0], ayah: m.lastMark.ayah[1] });
+              if (m.lastMark) void playReference({ sura: m.lastMark.ayah[0], ayah: m.lastMark.ayah[1] }, hearOf(m.lastMark, m.lastMark.said?.w ?? null));
             }}
+            hearVoice={pastMemory?.lastMark ? hearVoiceOf(hearOf(pastMemory.lastMark, pastMemory.lastMark.said?.w ?? null)) : undefined}
             onSimilar={(m) => {
               setPastAt(null);
               setSimilarFor(m.w);
@@ -1323,11 +1348,13 @@ export function useReciteLayer({
             words={qw}
             anchor={shownCardAt?.anchor ?? null}
             onDismiss={dismissShown}
-            onHear={(m) => void playReference({ sura: m.ayah[0], ayah: m.ayah[1] })}
+            onHear={(m) => void playReference({ sura: m.ayah[0], ayah: m.ayah[1] }, hearOf(m, m.said?.w ?? null))}
+            hearVoice={shownCardMarks[0] ? hearVoiceOf(hearOf(shownCardMarks[0], shownCardMarks[0].said?.w ?? null)) : undefined}
             onYours={
               shownCardMarks[0]?.t && shownTake?.recordingId && takeRecordings.has(shownTake.recordingId)
                 ? (m) => {
-                    if (m.t && shownTake?.recordingId) void clipOfTake(shownTake.recordingId, m.t[0]).then((pcm) => (pcm ? playClip(pcm) : undefined));
+                    const said = heardPhrase ? m.said : undefined;
+                    if (m.t && shownTake?.recordingId) void (said ? partOfTake(shownTake.recordingId, said.t) : clipOfTake(shownTake.recordingId, m.t[0])).then((pcm) => (pcm ? playClip(pcm) : undefined));
                   }
                 : undefined
             }

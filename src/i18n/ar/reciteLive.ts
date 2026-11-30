@@ -17,6 +17,7 @@ export const reciteLive: NonNullable<ArStrings['reciteLive']> = {
     notMistake: 'ليس خطأً',
     expected: 'المتوقَّع',
     hear: 'الاستماع',
+    hearVoice: 'الاستماع · {{voice}}',
     yours: 'تلاوتك',
     similar: 'عبارات متشابهة',
   },
