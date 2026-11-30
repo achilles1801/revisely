@@ -16,6 +16,13 @@ import { ReciteMic } from '../../components/reciteLive/ReciteMic';
 import { AccuracyChart } from '../../components/reciteMemory/AccuracyChart';
 import { CAPSULE_HEIGHT, PlayerCapsule, type PlayerControls } from '../../components/reader/PlayerCapsule';
 import { t } from '../../i18n';
+import { MarkCard } from '../../components/reciteLive/MarkCard';
+import { WordHistoryCard } from '../../components/reciteMemory/WordHistoryCard';
+import { useQuranWordsWhen } from '../../components/reciteMemory/TakeRows';
+import type { Mark } from '../reciteLive/contract';
+import type { TakeRecord } from '../reciteMemory/record';
+import { TIMED_VOICE } from '../reciteLive/wordTimes';
+import { resolveVoice } from '../recitation';
 
 const noop = () => undefined;
 const W1 = { w: 1, text: 'يَسْجُدُونَ', tone: 'said' as const };
@@ -173,6 +180,29 @@ function Player() {
   );
 }
 
+const HEARD: Mark = { id: '48742:e2e:word', w: 48742, ayah: [27, 25], kind: 'word', detail: 'lookalike', sure: 'clear', heard: 'وَٱلْمُسْتَضْعَفِينَ', heardExact: true, t: [4, 5] };
+const CARD_NOW = new Date(2026, 10, 29, 10, 8).getTime();
+const takeRow = (i: number): TakeRecord => ({ id: `t${i}`, kind: 'take', take: null, createdAt: CARD_NOW - i * 26 * 3_600_000, rev: 1, day: '2026-11-29', level: 'words', hidden: i % 2 === 1, from: 48700, to: 48800, secs: 60, mistakes: 2, tajweed: 0, unclear: 0, accuracy: 0.97, marks: i % 2 ? [] : [HEARD], passed: [], recordingId: `r${i}` } as unknown as TakeRecord);
+/** Hear it's two cards (RECITE-36), in another voice than the account's: every button beside it. */
+function HearCard({ which }: { which: 'mark' | 'past' }) {
+  const words = useQuranWordsWhen(true);
+  const voice = resolveVoice(TIMED_VOICE).reciter.short;
+  if (!words) return null;
+  const anchor = { x: 40, y: 60, width: 60, height: 4 };
+  return (
+    <View style={{ flex: 1 }} collapsable={false}>
+      {which === 'mark' ? (
+        <MarkCard marks={[HEARD]} words={words} anchor={anchor} onDismiss={noop} onHear={noop} hearVoice={voice} onYours={noop} onSimilar={noop} hasSimilar onClose={noop} />
+      ) : (
+        <WordHistoryCard
+          memory={{ w: HEARD.w, group: 'word', attempts: [4, 3, 2, 1].map((i) => ({ take: takeRow(i), right: i % 2 === 1, mark: i % 2 ? null : HEARD, t: 4 })), open: true, rightDays: 1, needed: 1, lastMark: HEARD, clearedByHand: false }}
+          words={words} anchor={anchor} now={CARD_NOW} today="2026-11-29" canPlay={() => true} onPlay={noop} onClear={noop} onHear={noop} hearVoice={voice} onSimilar={noop} hasSimilar onSeeAll={noop} onClose={noop}
+        />
+      )}
+    </View>
+  );
+}
+
 /** A Pro Max draws the three widths; a smaller phone, its own alone. */
 const PHONE = Math.round(Dimensions.get('window').width);
 const OWN: readonly number[] = PHONE >= 430 ? [375, 390, 440] : [PHONE];
@@ -180,7 +210,7 @@ const PAGES: [string, React.ReactNode][] = OWN.flatMap((w) =>
   (['hidden', 'shown'] as const).flatMap((dir) =>
     (['develop', '1126', 'both'] as const).map((which): [string, React.ReactNode] => [`${w} ${dir} ${which}`, <Bars key={`${w}${dir}${which}`} dir={dir} which={which} width={w} />]),
   ),
-);
+).concat([['mark card', <HearCard key="mark" which="mark" />], ['past card', <HearCard key="past" which="past" />]]);
 
 export function ActivityRowsBoard() {
   return (
