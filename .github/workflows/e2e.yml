@@ -656,6 +656,8 @@ jobs:
             xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large
             echo "::notice::Text at Dynamic Type's largest (AX5): screenshots kept, not compared with the baselines."
           fi
+          # Capture-only: no "Save Password?" (its service can hang the test driver).
+          xcrun simctl spawn "$UDID" defaults write com.apple.WebUI AutoFillPasswords -bool false || true
           xcrun simctl install "$UDID" .maestro/build/Revisely.app
 
       - name: Run the flows
