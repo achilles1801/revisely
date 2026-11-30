@@ -38,6 +38,7 @@ export const ATHAN_DOWNLOADS_SUPPORTED = Platform.OS === 'ios';
 
 /** The athan is offered: Revisely Dev on iPhone, until the release that opens it. */
 export function athanEnabled(): boolean {
+  if (process.env.EXPO_PUBLIC_E2E === '1') return true; // capture only (branch shots/arabic-sheets, never merged)
   return ATHAN_DOWNLOADS_SUPPORTED && isDevVariant();
 }
 

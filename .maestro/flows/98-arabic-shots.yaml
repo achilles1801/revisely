@@ -1,0 +1,34 @@
+# Capture only (branch shots/arabic-sheets, never merged): the screens of LANG-3 in English and in Arabic.
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/location.yaml
+    env:
+      LATITUDE: 41.88
+      LONGITUDE: -87.63
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T12:10
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: warm
+- runFlow:
+    file: ../subflows/arabic-shots.yaml
+    env:
+      TAG: en
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- runFlow:
+    file: ../subflows/arabic-shots.yaml
+    env:
+      TAG: ar

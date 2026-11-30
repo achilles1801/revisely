@@ -1,0 +1,291 @@
+# Capture only (branch shots/arabic-sheets, never merged). env TAG.
+appId: com.revisionbuddy.app
+---
+- extendedWaitUntil:
+    visible:
+      id: next-prayer-line
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: next-prayer-line
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: prayer-sheet
+    timeout: 15000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "1-prayer-${TAG}"
+- tapOn:
+    id: prayer-row-dhuhr-sound
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: prayer-alert-sheet
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: prayer-sound-athan
+    optional: true
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "2-alert-${TAG}"
+- scrollUntilVisible:
+    element:
+      id: prayer-athan-voice
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "3-alert-end-${TAG}"
+- tapOn:
+    id: prayer-athan-voice
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: athan-voice-screen
+    timeout: 15000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 6000
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "4-voices-${TAG}"
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: open-settings
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: open-settings
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: back
+    timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-page-prayer
+    direction: DOWN
+    timeout: 30000
+    optional: true
+- tapOn:
+    id: settings-page-prayer
+    optional: true
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 2500
+- tapOn:
+    text: "Prayer notifications|Notifications|الإشعارات|إشعارات الصلاة"
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: prayer-notifications-screen|prayer-notifications
+    timeout: 8000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "5-notifications-${TAG}"
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: open-settings
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: open-settings
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: back
+    timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-page-prayer
+    direction: DOWN
+    timeout: 30000
+    optional: true
+- tapOn:
+    id: settings-page-prayer
+    optional: true
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 2500
+- tapOn:
+    text: "Calculation|الحساب"
+    optional: true
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 4000
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "6-calculation-${TAG}"
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: open-settings
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: open-settings
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: back
+    timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-page-revision
+    direction: DOWN
+    timeout: 30000
+    optional: true
+- tapOn:
+    id: settings-page-revision
+    optional: true
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 2500
+- scrollUntilVisible:
+    element:
+      id: settings-schedule
+    direction: DOWN
+    timeout: 30000
+    optional: true
+- tapOn:
+    id: settings-schedule
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: plan-edit
+    timeout: 15000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "7-schedule-${TAG}"
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "8-schedule-end-${TAG}"
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-cta
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: today-cta
+    optional: true
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- longPressOn:
+    point: "50%,45%"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- tapOn:
+    text: "Audio Options.*|Audio options.*|خيارات الصوت.*"
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: audio-options
+    timeout: 8000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "9-audio-${TAG}"
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: revo-button
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: revo-button
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: "whats-new-moment-skip|whats-new-revo-moment|revo-optin|revo-memory"
+    timeout: 40000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: revo-memory
+    commands:
+      - runFlow: revo-moment-skip.yaml
+      - extendedWaitUntil:
+          visible:
+            id: revo-turn-on
+          timeout: 40000
+          optional: true
+      - takeScreenshot: "10-optin-${TAG}"
+      - tapOn:
+          id: revo-turn-on
+          optional: true
+          retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: revo-memory
+    timeout: 60000
+    optional: true
+- tapOn:
+    id: revo-memory
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: revo-memory-switch
+    timeout: 15000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "11-memory-${TAG}"
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: revo-button
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: revo-button
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: revo-history
+    timeout: 40000
+    optional: true
+- tapOn:
+    id: revo-history
+    optional: true
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: revo-history-search
+    timeout: 15000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "12-history-${TAG}"
+- runFlow: relaunch.yaml
