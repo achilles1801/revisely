@@ -22,17 +22,12 @@ const fs = require('fs');
 const path = require('path');
 const lib = (m) => require(path.join(__dirname, '..', '..', 'lib', 'revo', 'tafsir', m));
 const { asTafsirPage } = lib('pages');
-const { selectPieces } = lib('select');
-const { buildTafsirRequest } = lib('request');
 const { parseTafsirReply } = lib('reply');
-const { lastAyahOfPage } = lib('ahead');
-const { placeOf, spanOf } = lib('scope');
+const { AHEAD_QUESTION: QUESTION, aheadRequestOf } = lib('ahead');
 const { isTafsirBook } = lib('books');
 const { PRICES } = require(path.join(__dirname, '..', '..', 'lib', 'coach', 'pricing'));
 
 const API = 'https://api.anthropic.com/v1/messages/batches';
-/** The mushaf's first starter (src/i18n/en/revo.ts revo.tafsir.startPage1), word for word. */
-const QUESTION = 'What’s happening here?';
 const arg = (n, f) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : f);
 /** One book alone (REVO-47), or all four. */
 const BOOK = arg('--book', null);
@@ -41,12 +36,7 @@ const headers = () => ({ 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-
 
 function built(dir, page) {
   const file = asTafsirPage(JSON.parse(fs.readFileSync(path.join(dir, `p${page}.json`), 'utf8')), page);
-  // The page's first to its last ayah, in the app's own words for it (revoAsk). Before Nov 29 2026 the 55 pages that end
-  // a surah said "to surah 2, ayah 0" here, and some answers then said the page ran into the next surah.
-  const last = lastAyahOfPage(page);
-  const quran = { from: [Math.floor(file.start / 1000), file.start % 1000], to: [Math.floor(last / 1000), last % 1000] };
-  const books = selectPieces([file], spanOf(quran), QUESTION, true, ...(BOOK ? [[BOOK]] : []));
-  return buildTafsirRequest({ question: QUESTION, place: placeOf(quran), books });
+  return aheadRequestOf(file, BOOK ? [BOOK] : undefined);
 }
 
 /** Whether an answer talks about what Revo was given, or opens with the question, rather than what the books say. */

@@ -238,6 +238,29 @@ describe('answers written ahead', () => {
     expect(lastAyahOfPage(1)).toBe(1007);
     expect(aheadPageOf({ from: [112, 1], to: [114, 6] })).toBe(604);
   });
+
+  // [REVO-47] Nov 29 2026: the batch script told the model "to surah 2, ayah 0" on the 55 pages that end a surah.
+  it('are asked for with the page’s own range, also where it ends a surah', () => {
+    const { AHEAD_QUESTION, aheadPageOf, aheadRequestOf, aheadScopeOf } = require('./ahead');
+    const told = (page: number) => {
+      const start = PAGE_STARTS[page - 1];
+      const file: TafsirPage = { v: 1, page, start, end: start + 1, passages: [passage('saadi', [Math.floor(start / 1000), start % 1000], [Math.floor(start / 1000), start % 1000], 'سعدي أ')] };
+      const content = aheadRequestOf(file, ['saadi']).request.messages[0].content as { type: string; text?: string; context?: string }[];
+      expect(content.filter((b) => b.type === 'document')).toHaveLength(1);
+      const question = content[content.length - 1].text as string;
+      expect(content[0].context).toBe(question.split('\n')[0].replace('They are asking about ', 'On ').replace(/\.$/, ''));
+      expect(question.endsWith(AHEAD_QUESTION)).toBe(true);
+      return question.split('\n')[0];
+    };
+    expect(told(1)).toBe('They are asking about surah 1, ayat 1 to 7.');
+    expect(told(379)).toBe('They are asking about surah 27, ayat 23 to 35.');
+    expect(told(602)).toBe('They are asking about surah 106 ayah 1 to surah 108 ayah 3.');
+    expect(told(604)).toBe('They are asking about surah 112 ayah 1 to surah 114 ayah 6.');
+    for (let page = 1; page <= 604; page++) {
+      expect(aheadPageOf(aheadScopeOf(page))).toBe(page);
+      expect(told(page)).not.toMatch(/\b0\b/);
+    }
+  });
 });
 
 describe('the books chosen (REVO-47)', () => {
