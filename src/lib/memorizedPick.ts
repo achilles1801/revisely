@@ -131,6 +131,57 @@ export function chosenAyahs(pick: AyahPick | null, memorized: ReadonlySet<AyahKe
   return open.filter((k) => held.has(pageOfAyah(k)));
 }
 
+// An entry being edited (MEM-15) can hold several parts, so its choice is a set of ayahs. The same touches as a run's: a tap
+// is the ayah they reached, a hold is where they started, Whole page and Clear are that page's.
+
+/** Where the part an ayah is in ends (`to` 1) or begins (`to` -1): what is memorized outside the entry doesn't break it. */
+function partEdge(set: ReadonlySet<AyahKey>, key: AyahKey, memorized: ReadonlySet<AyahKey>, to: 1 | -1): AyahKey[] {
+  const out: AyahKey[] = [];
+  const step = to === 1 ? nextAyah : previousAyah;
+  for (let k = step(key); k != null && (set.has(k) || memorized.has(k)); k = step(k)) if (set.has(k)) out.push(k);
+  return out;
+}
+
+const without = (set: ReadonlySet<AyahKey>, keys: readonly AyahKey[]): Set<AyahKey> => {
+  const next = new Set(set);
+  for (const k of keys) next.delete(k);
+  return next;
+};
+
+/**
+ * A tap on an ayah of an entry: its part ends there. One that isn't in it joins, filled from the part before when that is in
+ * the same surah or ends on this page or the one before it; else from the page's first ayah to go. Other parts stay.
+ */
+export function reachInSet(set: ReadonlySet<AyahKey>, key: AyahKey, page: number, memorized: ReadonlySet<AyahKey>): ReadonlySet<AyahKey> {
+  if (memorized.has(key)) return set;
+  if (set.has(key)) return without(set, partEdge(set, key, memorized, 1));
+  let before: AyahKey | null = null;
+  for (const k of set) if (k < key && (before == null || k > before)) before = k;
+  const goesOn = before != null && (suraOf(before) === suraOf(key) || pageOfAyah(before) >= page - 1);
+  const from = goesOn ? before! : Math.min(firstOpenOnPage(page, memorized) ?? key, key);
+  return new Set([...set, ...ayahsBetween(from, key).filter((k) => !memorized.has(k))]);
+}
+
+/** A hold on an ayah of an entry: its part starts there. One that isn't in it starts a part. */
+export function startInSet(set: ReadonlySet<AyahKey>, key: AyahKey, memorized: ReadonlySet<AyahKey>): ReadonlySet<AyahKey> {
+  if (memorized.has(key)) return set;
+  return set.has(key) ? without(set, partEdge(set, key, memorized, -1)) : new Set([...set, key]);
+}
+
+/** Whole page: everything still to go on the page joins. */
+export function wholePageInSet(set: ReadonlySet<AyahKey>, page: number, memorized: ReadonlySet<AyahKey>): ReadonlySet<AyahKey> {
+  return new Set([...set, ...ayahsOnPage(page).filter((k) => !memorized.has(k))]);
+}
+
+/** Clear: the page's ayahs leave. */
+export const clearInSet = (set: ReadonlySet<AyahKey>, page: number): ReadonlySet<AyahKey> => without(set, ayahsOnPage(page));
+
+/** Whether ayahs are one part, with nothing missing between them but what is memorized outside the entry. */
+export function onePart(ayahs: readonly AyahKey[], memorized: ReadonlySet<AyahKey>): boolean {
+  const set = new Set(ayahs);
+  return ayahs.length < 2 || partEdge(set, Math.min(...ayahs), memorized, 1).length === ayahs.length - 1;
+}
+
 /** The pages those ayahs are on, in order. */
 export function pagesOfAyahs(ayahs: readonly AyahKey[]): number[] {
   return [...new Set(ayahs.map((k) => pageOfAyah(k)))].sort((a, b) => a - b);

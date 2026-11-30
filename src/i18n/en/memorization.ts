@@ -48,6 +48,8 @@ export const memorization = {
     pageCell: '{{name}}, {{state}}',
     saveChanges_one: 'Save {{count}} change',
     saveChanges_other: 'Save {{count}} changes',
+    /** Once saved, the screen staying open (MEM-9). */
+    saved: 'Memorized pages saved',
   },
   /** screens/main/MemorizationScreen: the memorized pages, and editing them. */
   screen: {

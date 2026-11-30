@@ -10,6 +10,22 @@ appId: com.revisionbuddy.app
     file: shot.yaml
     env:
       NAME: 29-learn-home-${THEME}
+# Its ayah with the meaning and what QuranEnc asks to be named (BEGIN-4), at the foot of Home.
+- scrollUntilVisible:
+    element:
+      id: home-ayah-credit
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 29-learn-home-meaning-${THEME}
+- tapOn:
+    id: tab-Home
+- waitForAnimationToEnd:
+    timeout: 5000
 # Settings → Revision: its row is the first level's second, on screen on an SE at the largest text too.
 - runFlow:
     file: tap-to-open.yaml
