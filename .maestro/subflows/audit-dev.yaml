@@ -1,0 +1,18 @@
+# Revisely Dev's look from here (branch audit/redesign only), the theme and the Ramadan choice, at the walk's step STEP,
+# from a relaunch.
+#   env STEP, CHOICE (light or dark), RAMADAN (on or off)
+appId: com.revisionbuddy.app
+---
+- openLink:
+    link: revisely://e2e/audit?dev=1&ramadan=${RAMADAN}&step=${STEP}
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/theme?choice=${CHOICE}
+    optional: true
+- runFlow: open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow: relaunch.yaml
+- waitForAnimationToEnd:
+    timeout: 5000

@@ -1,0 +1,334 @@
+# The small meem, today's drawing and the new one (WORD-2; branch audit/redesign-built only, never merged).
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-14T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/warm-premium.js
+- runScript:
+    file: ../scripts/server-memorized.js
+    env:
+      PAGES: '334,335,379'
+- runScript:
+    file: ../scripts/server-plan.js
+    env:
+      DAYS: '334,335'
+      START: '2026-11-14'
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=379
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: reader-background
+    timeout: 20000
+    optional: true
+- runFlow: ../subflows/reader-controls.yaml
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mode-menu
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: recite-mistakes
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 400
+- extendedWaitUntil:
+    visible:
+      id: check-intro
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: check-intro-get
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 400
+- extendedWaitUntil:
+    visible: "Turn on"
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: "Turn on"
+    optional: true
+- extendedWaitUntil:
+    notVisible:
+      id: check-intro
+    timeout: 30000
+    optional: true
+- tapOn:
+    id: recite-notice-agree
+    optional: true
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mode-menu
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: recite-mode-recite
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: recite-notice-agree
+    timeout: 5000
+    optional: true
+- tapOn:
+    id: recite-notice-agree
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 10000
+    optional: true
+- takeScreenshot: meem-bar-setup
+- tapOn:
+    id: recite-stop
+    optional: true
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- openLink:
+    link: revisely://e2e/audit?meem=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=379
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: reader-background
+    timeout: 20000
+    optional: true
+- runFlow: ../subflows/reader-controls.yaml
+- tapOn:
+    id: recite-mic
+    waitToSettleTimeoutMs: 200
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 15000
+    optional: true
+- takeScreenshot: meem-bar-before-light-01
+- takeScreenshot: meem-bar-before-light-02
+- takeScreenshot: meem-bar-before-light-03
+- takeScreenshot: meem-bar-before-light-04
+- takeScreenshot: meem-bar-before-light-05
+- takeScreenshot: meem-bar-before-light-06
+- takeScreenshot: meem-bar-before-light-07
+- takeScreenshot: meem-bar-before-light-08
+- takeScreenshot: meem-bar-before-light-09
+- takeScreenshot: meem-bar-before-light-10
+- takeScreenshot: meem-bar-before-light-11
+- takeScreenshot: meem-bar-before-light-12
+- tapOn:
+    id: recite-stop
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 400
+- waitForAnimationToEnd:
+    timeout: 4000
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-summary-before-light
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?meem=0
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=379
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: reader-background
+    timeout: 20000
+    optional: true
+- runFlow: ../subflows/reader-controls.yaml
+- tapOn:
+    id: recite-mic
+    waitToSettleTimeoutMs: 200
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 15000
+    optional: true
+- takeScreenshot: meem-bar-after-light-01
+- takeScreenshot: meem-bar-after-light-02
+- takeScreenshot: meem-bar-after-light-03
+- takeScreenshot: meem-bar-after-light-04
+- takeScreenshot: meem-bar-after-light-05
+- takeScreenshot: meem-bar-after-light-06
+- takeScreenshot: meem-bar-after-light-07
+- takeScreenshot: meem-bar-after-light-08
+- takeScreenshot: meem-bar-after-light-09
+- takeScreenshot: meem-bar-after-light-10
+- takeScreenshot: meem-bar-after-light-11
+- takeScreenshot: meem-bar-after-light-12
+- tapOn:
+    id: recite-stop
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 400
+- waitForAnimationToEnd:
+    timeout: 4000
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-summary-after-light
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: dark
+      RAMADAN: "off"
+- openLink:
+    link: revisely://e2e/audit?meem=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=379
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: reader-background
+    timeout: 20000
+    optional: true
+- runFlow: ../subflows/reader-controls.yaml
+- tapOn:
+    id: recite-mic
+    waitToSettleTimeoutMs: 200
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 15000
+    optional: true
+- takeScreenshot: meem-bar-before-dark-01
+- takeScreenshot: meem-bar-before-dark-02
+- takeScreenshot: meem-bar-before-dark-03
+- takeScreenshot: meem-bar-before-dark-04
+- takeScreenshot: meem-bar-before-dark-05
+- takeScreenshot: meem-bar-before-dark-06
+- takeScreenshot: meem-bar-before-dark-07
+- takeScreenshot: meem-bar-before-dark-08
+- takeScreenshot: meem-bar-before-dark-09
+- takeScreenshot: meem-bar-before-dark-10
+- takeScreenshot: meem-bar-before-dark-11
+- takeScreenshot: meem-bar-before-dark-12
+- tapOn:
+    id: recite-stop
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 400
+- waitForAnimationToEnd:
+    timeout: 4000
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-summary-before-dark
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/audit?meem=0
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=379
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: reader-background
+    timeout: 20000
+    optional: true
+- runFlow: ../subflows/reader-controls.yaml
+- tapOn:
+    id: recite-mic
+    waitToSettleTimeoutMs: 200
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 15000
+    optional: true
+- takeScreenshot: meem-bar-after-dark-01
+- takeScreenshot: meem-bar-after-dark-02
+- takeScreenshot: meem-bar-after-dark-03
+- takeScreenshot: meem-bar-after-dark-04
+- takeScreenshot: meem-bar-after-dark-05
+- takeScreenshot: meem-bar-after-dark-06
+- takeScreenshot: meem-bar-after-dark-07
+- takeScreenshot: meem-bar-after-dark-08
+- takeScreenshot: meem-bar-after-dark-09
+- takeScreenshot: meem-bar-after-dark-10
+- takeScreenshot: meem-bar-after-dark-11
+- takeScreenshot: meem-bar-after-dark-12
+- tapOn:
+    id: recite-stop
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 400
+- waitForAnimationToEnd:
+    timeout: 4000
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: meem-summary-after-dark
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
