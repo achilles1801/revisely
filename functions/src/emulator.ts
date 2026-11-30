@@ -19,7 +19,7 @@
   *   off at max_tokens, a chart on a page the model wasn't given), or its `content` (text blocks with citations) an
   *   answer from the tafsir; `replies.<kind>` (`revo-ask`, `revo-tafsir`, …) does the same for one kind of request
   *   only, and `replies['revo-tafsir:<book>']` for an answer from the tafsir whose first document is that book's; its `refuseSchemaWith` (a string) answers a request whose reply schema contains it with the API's 400 for a
-  *   schema too complex to compile (Revisely Dev's draft, Nov 26 2026). Per account, so tests running side
+  *   schema whose compiled grammar is too large (as Revisely Dev's with the draft was, Nov 26 2026). Per account, so tests running side
   *   by side on one emulator don't change each other's answers. A reply schema is answered as the real API
   *   answered it (test-recordings/anthropic/compiled-schemas.json, made by scripts/check-revo-schemas.js): a schema
   *   it refused gets its 400, and one never checked is a malformed request.
@@ -260,9 +260,12 @@ export function recordedAnthropic(db: Firestore, uid: string | undefined): Fetch
       return respond({ status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: schema.error ?? 'The compiled grammar is too large.' } } });
     }
     if (typeof refuseSchemaWith === 'string' && request?.output_config && JSON.stringify(request.output_config).includes(refuseSchemaWith)) {
-      // As the API answered every question from Revisely Dev on Nov 26 2026, before the model ran (so nothing billed): a
-      // reply schema whose grammar was too big to compile.
-      return respond({ status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: 'Schema is too complex for compilation.' } } });
+      // As the API refuses a reply schema whose compiled grammar is too large: a 400 before the model ran, so nothing
+      // billed. These are the words revisely-dev's log has for the second schema Dev tried with the draft (every field
+      // required: six refusals, Nov 26 2026, 08:09 to 08:53Z), and check-revo-schemas.js's answer for it. Of the first
+      // schema's four refusals (07:10 to 07:28Z) the log has only the 400.
+      const message = 'The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.';
+      return respond({ status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message } } });
     }
     if (mode === 'network') throw new TypeError('fetch failed');
     if (mode === 'overloaded') return respond(recording('error-529'));
