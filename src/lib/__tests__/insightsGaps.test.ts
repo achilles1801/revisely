@@ -234,7 +234,7 @@ describe('words', () => {
     expect(gapDates(g('2026-10-29', '2026-11-05'), 'long')).toBe('29 October – 5 November');
   });
 
-  it('[ACT-42] in Arabic a gap’s dates are in one kind of digits, whichever months they span', async () => {
+  it('in Arabic a gap’s dates are in one kind of digits, whichever months they span', async () => {
     const g = (first: string, last: string, over = {}) => ({ first, last, open: false, atLeast: false, ...over });
     await i18n.changeLanguage('ar');
     try {

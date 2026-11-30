@@ -16,7 +16,6 @@ import { textWidth } from '../../../../jest/textWidth';
 import {
   consistencyRow,
   FIGURE_GAP,
-  gapsRow,
   pagesRow,
   RAMADAN_CRESCENT,
   RAMADAN_FIGURE,
@@ -25,6 +24,7 @@ import {
   ROW_GAP,
   rowInside,
   rowStacks,
+  awayRow,
 } from '../../../lib/activityRowValues';
 import { everyRowCase, figureStyle, longestRowCases, nameStyle, rowCuts, rowFit, type RowCase, type RowName, type RowStyle } from '../../../lib/e2e/activityRowCases';
 import { i18n } from '../../../i18n';
@@ -230,15 +230,15 @@ const measuring = process.env.MEASURE_ARABIC === '1';
 (measuring ? describe.skip : describe)('[ACT-37] the words', () => {
   it('in Arabic two of something is its one word, never the digit and the word («٢ أسبوعان»)', async () => {
     await inLanguage('ar', () => {
-      expect(gapsRow(2)).toMatchObject({ figure: 'يومان', unit: 'دون مراجعة' });
-      expect(gapsRow(14)).toMatchObject({ figure: 'أسبوعان', unit: 'دون مراجعة' });
-      expect(gapsRow(61)).toMatchObject({ figure: 'شهران', unit: 'دون مراجعة' });
-      expect(gapsRow(730)).toMatchObject({ figure: 'سنتان', unit: 'دون مراجعة' });
+      expect(awayRow(2)).toMatchObject({ figure: 'يومان', unit: 'دون مراجعة' });
+      expect(awayRow(14)).toMatchObject({ figure: 'أسبوعان', unit: 'دون مراجعة' });
+      expect(awayRow(61)).toMatchObject({ figure: 'شهران', unit: 'دون مراجعة' });
+      expect(awayRow(730)).toMatchObject({ figure: 'سنتان', unit: 'دون مراجعة' });
       expect(pagesRow(2)).toEqual({ figure: 'صفحتان', unit: null });
       const month = { phase: { kind: 'before', daysTo: 2 }, stats: { revisedDays: [], covered: 0 }, dates: { start: '2027-02-08', eid: '2027-03-10' } };
       expect(ramadanRowValue(month as never)).toMatchObject({ figure: 'يومان', unit: null });
     });
-    expect(gapsRow(2)).toMatchObject({ figure: '2', unit: 'days away' });
+    expect(awayRow(2)).toMatchObject({ figure: '2', unit: 'days away' });
     expect(pagesRow(2)).toEqual({ figure: '2', unit: 'pages' });
   });
 

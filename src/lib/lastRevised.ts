@@ -15,8 +15,11 @@ import { t } from '../i18n';
 import { describePassage } from './passages';
 import { getAllSurahs, getPagesForHizb, getPagesForJuz } from './quranData';
 import { surahName } from './passages';
-import { COVERAGE_STALE_DAYS, daysSince } from './recency';
+import { COVERAGE_STALE_DAYS, coverageSince, daysSince, lastRevisedDay } from './recency';
 import { gapDate } from './insightsGaps';
+import { journalFirstDay } from './journal';
+import { revisablePages } from './memorizedAyahs';
+import type { User, UserPage } from '../types';
 
 export type LastRevisedView = 'surah' | 'juz' | 'hizb' | 'page';
 export const LAST_REVISED_VIEWS: LastRevisedView[] = ['surah', 'juz', 'hizb', 'page'];
@@ -102,6 +105,20 @@ export interface LastRevisedInput {
   /** A never-revised page's first day on record (lib/recency coverageSince). */
   since: (page: number) => string | null;
   today: string;
+}
+
+/** An account's pages as the rows read them: Last revised, the sun and what the words say of it all start here (ACT-30, ACT-47). */
+export function lastRevisedInput(user: User | null, pages: readonly UserPage[], today: string): LastRevisedInput {
+  const memorized = revisablePages([...pages]);
+  const firstDay = journalFirstDay(user, []);
+  const last = new Map(memorized.filter((p) => p.lastRevisedDate).map((p) => [p.pageNumber, lastRevisedDay(user, p.lastRevisedDate as string)]));
+  const since = new Map(memorized.map((p) => [p.pageNumber, coverageSince(p.dateMemorized, firstDay)]));
+  return {
+    memorized: memorized.map((p) => p.pageNumber),
+    last: (p) => last.get(p) ?? null,
+    since: (p) => since.get(p) ?? null,
+    today,
+  };
 }
 
 export function pageRecency(page: number, input: Pick<LastRevisedInput, 'last' | 'since' | 'today'>): PageRecency {

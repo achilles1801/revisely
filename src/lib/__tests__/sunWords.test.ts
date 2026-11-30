@@ -1,6 +1,7 @@
 // The sun's words: the boards' own (gaps-nov30-4/img), the cases they don't show, English and Arabic.
 import { i18n } from '../../i18n/instance';
 import { textWidth } from '../../../jest/textWidth';
+import { sunRow } from '../activityRowValues';
 import { shiftDay } from '../dayKeys';
 import { plainText, NBSP } from '../passages';
 import { roundsWords, sunLabel, sunRounds, sunWords, surahValue, surahWords } from '../sunWords';
@@ -8,19 +9,19 @@ import { sunBox, sunMiddle, sunRadii, type SunSays, type SunSurah } from '../sun
 
 const TODAY = '2026-11-29';
 const on = (k: number) => shiftDay(TODAY, k);
-const s = (surah: number, days: number | null, next: string | null = on(11)): SunSurah => ({ surah, days, next });
+const s = (surah: number, days: number | null, next: string | null = on(11), state: SunSurah['state'] = days == null ? 'never' : 'dated'): SunSurah => ({ surah, days, state, next });
 const opts = { today: TODAY, perDay: 20, firstRoundUntil: null as string | null, todayLeft: true };
 const said = (says: SunSays, o: Partial<typeof opts> = {}) => {
   const w = sunWords(says, { ...opts, ...o });
   return [plainText(w.title), ...w.lines.map(plainText), ...(w.action ? [`[${w.action.label}]`] : [])];
 };
-const late = (surahs: SunSurah[], o: Partial<Extract<SunSays, { kind: 'late' }>> = {}): SunSays => ({ kind: 'late', surahs, late: [1, 2, 3], by: on(21), outside: 0, ...o });
-const away = (o: Partial<Extract<SunSays, { kind: 'away' }>> = {}): SunSays => ({ kind: 'away', days: 36, late: Array.from({ length: 433 }, (_, i) => i + 1), of: 453, by: on(23), outside: 0, ...o });
+const late = (surahs: SunSurah[], o: Partial<Extract<SunSays, { kind: 'late' }>> = {}): SunSays => ({ kind: 'late', surahs, late: [1, 2, 3], by: on(21), outside: [], ...o });
+const away = (o: Partial<Extract<SunSays, { kind: 'away' }>> = {}): SunSays => ({ kind: 'away', days: 36, late: Array.from({ length: 433 }, (_, i) => i + 1), of: 453, surahs: [s(2, 36), s(3, 36)], by: on(23), outside: [], ...o });
 
 describe('as the boards have it', () => {
   it('nothing late', () => {
-    expect(said({ kind: 'onTime', longest: s(43, 24, TODAY) })).toEqual(['Nothing is late', 'Az-Zukhruf has waited longest, 24 days.', 'It comes round today.']);
-    expect(said({ kind: 'onTime', longest: s(87, 1, on(1)) })).toEqual(['Nothing is late', "Al-A'la has waited longest, 1 day.", 'It comes round tomorrow.']);
+    expect(said({ kind: 'onTime', plan: true, longest: s(43, 24, TODAY) })).toEqual(['Nothing is late', 'Az-Zukhruf has waited longest, 24 days.', 'It comes round today.']);
+    expect(said({ kind: 'onTime', plan: true, longest: s(87, 1, on(1)) })).toEqual(['Nothing is late', "Al-A'la has waited longest, 1 day.", 'It comes round tomorrow.']);
   });
 
   it('three late', () => {
@@ -61,37 +62,57 @@ describe('as the boards have it', () => {
 describe('the cases the boards don’t show', () => {
   it('one surah late, and never revised', () => {
     expect(said(late([s(12, 37)]))).toEqual(['Yusuf is late', 'Revised 37 days ago.', 'It comes round by 20 December.', '[Revise it first tomorrow]']);
-    expect(said(late([s(12, null)], { by: on(1) }))).toEqual(['Yusuf is late', 'Not revised yet.', 'It comes round by tomorrow.', '[Revise it first tomorrow]']);
+    expect(said(late([s(12, null)], { by: on(1) }))).toEqual(['Yusuf is late', 'Never revised.', 'It comes round by tomorrow.', '[Revise it first tomorrow]']);
     expect(said(late([s(12, 37)], { by: TODAY }))[2]).toBe('It comes round today.');
   });
 
-  it('more than four: four named, the rest counted; a surah never revised says so', () => {
+  it('never revised is said as Last revised says it: a short plan makes a page late inside its 30 days', () => {
+    expect(said(late([s(12, null, on(1), 'notYet'), s(2, null), s(3, 9)]))[1]).toBe("Yusuf not revised yet, Al-Baqarah never revised, Ali 'Imran 9 days.");
+    expect(surahWords(12, s(12, null, on(1), 'notYet'), TODAY).lines[0]).toBe('Not revised yet.');
+    expect(surahWords(12, s(12, null), TODAY).lines[0]).toBe('Never revised.');
+  });
+
+  it('more than four: four named, the rest counted', () => {
     const surahs = [s(2, null), s(12, 37), s(21, 32), s(36, 27), s(18, 26), s(19, 25)];
-    expect(said(late(surahs))[1]).toBe('Al-Baqarah not revised yet, Yusuf 37 days, Al-Anbiya 32 days, Ya-Sin 27 days and 2 more.');
-    expect(said(late(surahs.slice(0, 5)))[1]).toBe('Al-Baqarah not revised yet, Yusuf 37 days, Al-Anbiya 32 days, Ya-Sin 27 days and 1 more.');
+    expect(said(late(surahs))[1]).toBe('Al-Baqarah never revised, Yusuf 37 days, Al-Anbiya 32 days, Ya-Sin 27 days and 2 more.');
+    expect(said(late(surahs.slice(0, 5)))[1]).toBe('Al-Baqarah never revised, Yusuf 37 days, Al-Anbiya 32 days, Ya-Sin 27 days and 1 more.');
   });
 
-  it('more late pages than two days of the plan: no button that would make tomorrow enormous, but one surah always has it', () => {
+  it('the button puts two days’ worth of pages first at most, or 20 where that is more; one surah is no exception', () => {
     const pages = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
-    expect(sunWords(late([s(12, 37), s(21, 32)], { late: pages(40) }), opts).action).toMatchObject({ kind: 'first', pages: pages(40) });
-    expect(sunWords(late([s(12, 37), s(21, 32)], { late: pages(41) }), opts).action).toBeNull();
-    expect(sunWords(late([s(2, 37)], { late: pages(48) }), opts).action).toMatchObject({ kind: 'first' });
+    const action = (n: number, perDay: number, surahs = [s(12, 37), s(21, 32)]) => sunWords(late(surahs, { late: pages(n) }), { ...opts, perDay }).action;
+    expect(action(40, 20)).toMatchObject({ kind: 'first', pages: pages(40) });
+    expect(action(41, 20)).toBeNull();
+    expect(action(20, 2)).toMatchObject({ kind: 'first' });
+    expect(action(21, 2)).toBeNull();
+    // Al-Baqarah at five pages a day would put 48 pages on tomorrow.
+    expect(action(48, 5, [s(2, 37)])).toBeNull();
   });
 
-  it('pages the plan doesn’t hold are said to be out of it, and nothing says they come round', () => {
-    const two = [s(12, 37), s(21, 32)];
-    expect(said(late(two, { outside: 1 }))[2]).toBe('1 page isn’t in your plan. The rest come round by 20 December.');
-    expect(said(late(two, { outside: 3, by: null }))[2]).toBe('They aren’t in your plan.');
-    expect(said(late([s(12, 37, null)], { outside: 3, by: null }))[2]).toBe('It isn’t in your plan.');
-    expect(said(away({ outside: 433, by: null }))[1]).toBe('They aren’t in your plan.');
-    expect(said({ kind: 'onTime', longest: s(12, 24, null) })[2]).toBe('It isn’t in your plan.');
+  it('late surahs the plan doesn’t hold come first, counted as surahs, and nothing says they come round', () => {
+    const [yusuf, anbiya, luqman] = [s(12, 37), s(21, 32), s(31, 30)];
+    expect(said(late([yusuf, anbiya, luqman], { outside: [luqman] }))[2]).toBe('Luqman isn’t in your plan. The others come round by 20 December.');
+    expect(said(late([yusuf, luqman], { outside: [luqman] }))[2]).toBe('Luqman isn’t in your plan. The other comes round by 20 December.');
+    expect(said(late([yusuf, anbiya, luqman], { outside: [anbiya, luqman], by: on(1) }))[2]).toBe('2 of them aren’t in your plan. The other comes round by tomorrow.');
+    expect(said(late([yusuf, anbiya], { outside: [yusuf, anbiya], by: null }))[2]).toBe('They aren’t in your plan.');
+    expect(said(late([s(12, 37, null)], { outside: [yusuf], by: null }))[2]).toBe('It isn’t in your plan.');
+    expect(said(away({ outside: [s(2, 36)] }))[1]).toBe('Al-Baqarah isn’t in your plan. The other comes round by 22 December.');
+    expect(said(away({ outside: [s(2, 36), s(3, 36)], by: null }))[1]).toBe('They aren’t in your plan.');
+    expect(said({ kind: 'onTime', plan: true, longest: s(12, 24, null) })[2]).toBe('It isn’t in your plan.');
     expect(said({ kind: 'first', done: 1, of: 43, ends: null })[1]).toBe('They aren’t in your plan.');
   });
 
-  it('over half late with today’s pages done, or nothing ever revised: never “0 days since you revised”', () => {
-    expect(said(away({ days: 0 }), { todayLeft: false })).toEqual(['433 of 453 pages are late', 'Your plan brings everything round by 22 December.']);
+  it('with no plan nothing can be called on time: its title says so, then the longest wait, and no more', () => {
+    expect(said({ kind: 'onTime', plan: false, longest: s(43, 24, null) })).toEqual(['Nothing is in your plan', 'Az-Zukhruf has waited longest, 24 days.']);
+    expect(said({ kind: 'onTime', plan: false, longest: s(43, 0, null) })).toEqual(['Nothing is in your plan', 'You revised all of it today.']);
+  });
+
+  it('over half late and something revised today or yesterday: what is back, not what is late; nothing ever revised', () => {
+    expect(said(away({ days: 0 }), { todayLeft: false })).toEqual(['20 of 453 pages are back', 'Your plan brings everything round by 22 December.']);
+    expect(said(away({ days: 1 }))[0]).toBe('20 of 453 pages are back');
+    expect(said(away({ days: 2 }))[0]).toBe('2 days since you revised');
+    expect(said(away({ days: 0, of: 453, late: Array.from({ length: 452 }, (_, i) => i + 1) }))[0]).toBe('1 of 453 pages is back');
     expect(said(away({ days: null }))[0]).toBe('Not revised yet');
-    expect(said(away({ days: 1 }))[0]).toBe('1 day since you revised');
   });
 
   it('months in, what was added later: the first round isn’t the account’s', () => {
@@ -100,8 +121,8 @@ describe('the cases the boards don’t show', () => {
   });
 
   it('all of it revised today, part of it not revised yet, nothing memorized', () => {
-    expect(said({ kind: 'onTime', longest: s(1, 0) })).toEqual(['Nothing is late', 'You revised all of it today.']);
-    expect(said({ kind: 'onTime', longest: s(2, null, on(1)) })).toEqual(['Nothing is late', 'Al-Baqarah isn’t all revised yet.', 'It comes round tomorrow.']);
+    expect(said({ kind: 'onTime', plan: true, longest: s(1, 0) })).toEqual(['Nothing is late', 'You revised all of it today.']);
+    expect(said({ kind: 'onTime', plan: true, longest: s(2, null, on(1)) })).toEqual(['Nothing is late', 'Al-Baqarah isn’t all revised yet.', 'It comes round tomorrow.']);
     expect(said({ kind: 'empty' })).toEqual(['Nothing memorized yet', 'What you memorize shows here, a ray a page.']);
     expect(surahWords(2, null, TODAY).lines).toEqual(['Not memorized.']);
   });
@@ -110,13 +131,38 @@ describe('the cases the boards don’t show', () => {
     expect(sunWords(late([s(12, 37), s(3, 32)]), opts).lines[0]).toBe(`Yusuf${NBSP}37${NBSP}days, Ali${NBSP}'Imran${NBSP}32${NBSP}days.`);
   });
 
+  it('but a long one only holds its days: whole, it is wider than a small phone’s line at large text', () => {
+    expect(sunWords(late([s(74, 365), s(12, 37)]), opts).lines[0]).toBe(`Al‑Muddaththir 365${NBSP}days, Yusuf${NBSP}37${NBSP}days.`);
+    expect(sunWords(late([s(63, null), s(12, 37)]), opts).lines[0]).toBe(`Al‑Munafiqun never revised, Yusuf${NBSP}37${NBSP}days.`);
+  });
+
   it('VoiceOver', () => {
     expect(sunLabel(3.5)).toBe('Your Qur’an, 3.5 times round');
     expect(sunLabel(0.28)).toBe('Your Qur’an, 28% of the first round');
     expect(sunLabel(null)).toBe('Your Qur’an');
     expect(surahValue(s(12, 37), true)).toBe('Yusuf, 37 days, late');
-    expect(surahValue(s(12, null), true)).toBe('Yusuf, not revised yet, late');
+    expect(surahValue(s(12, null), true)).toBe('Yusuf, Never revised, late');
+    expect(surahValue(s(12, null, null, 'notYet'), true)).toBe('Yusuf, Not revised yet, late');
     expect(surahValue(s(18, 0), false)).toBe('Al-Kahf, Revised today.');
+  });
+});
+
+describe('Coverage’s row says the title in short', () => {
+  const row = (says: SunSays) => {
+    const r = sunRow(says);
+    return r ? `${r.figure} ${r.unit}` : null;
+  };
+  it('in every state, and its name alone where there is nothing to say', () => {
+    expect(row(late([s(12, 37), s(21, 32), s(36, 27)], { late: Array.from({ length: 25 }, (_, i) => i + 1) }))).toBe('3 surahs late');
+    expect(row(late([s(12, 37)]))).toBe('1 surah late');
+    expect(row({ kind: 'onTime', plan: true, longest: s(43, 24) })).toBe('None late');
+    expect(row(away())).toBe('5 weeks away');
+    expect(row(away({ days: 9 }))).toBe('9 days away');
+    for (const days of [0, 1]) expect(row(away({ days }))).toBe('20 back');
+    expect(row({ kind: 'first', done: 12, of: 43, ends: on(8) })).toBe('12 of 43 pages');
+    expect([row(away({ days: null })), row({ kind: 'onTime', plan: false, longest: s(43, 24, null) }), row({ kind: 'empty' })]).toEqual([null, null, null]);
+    // Never red: it says how it stands, it doesn't scold.
+    expect(sunRow(away({ days: 9 }))!.red).toBeUndefined();
   });
 });
 
@@ -124,7 +170,7 @@ describe('in Arabic', () => {
   beforeAll(async () => void (await i18n.changeLanguage('ar')));
   afterAll(async () => void (await i18n.changeLanguage('en')));
   it('as the boards have it', () => {
-    expect(said({ kind: 'onTime', longest: s(43, 24, TODAY) })).toEqual(['لا شيء متأخر', 'الزخرف الأطول انتظارًا، ٢٤ يومًا.', 'يحين دورها اليوم.']);
+    expect(said({ kind: 'onTime', plan: true, longest: s(43, 24, TODAY) })).toEqual(['لا شيء متأخر', 'الزخرف الأطول انتظارًا، ٢٤ يومًا.', 'يحين دورها اليوم.']);
     expect(said(late([s(12, 37), s(21, 32), s(36, 27)]))).toEqual([
       '٣ سور متأخرة',
       'يوسف ٣٧ يومًا، الأنبياء ٣٢ يومًا، يس ٢٧ يومًا.',

@@ -33,10 +33,9 @@ import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { layoutV2, markV2, typeV2 } from '../../theme/v2';
 import { t } from '../../i18n';
 import { revisablePages } from '../../lib/memorizedAyahs';
-import { coverageSince, lastRevisedDay } from '../../lib/recency';
-import { journalFirstDay } from '../../lib/journal';
 import { partOfSurah, describePassage, pagesNote, spokenText } from '../../lib/passages';
 import {
+  lastRevisedInput,
   lastRevisedPrefsKey,
   lastRevisedRows,
   OLD_LAST_REVISED_VIEW_KEY,
@@ -95,8 +94,9 @@ export default function LastRevisedScreen() {
   const uid = user?.id ?? null;
   // What the user picked, kept on the phone for the account; until then the unit that suits them, recent first.
   const [prefs, setPrefs] = useState<LastRevisedPrefs>({});
-  // Gaps' full revision line asks for longest waiting first, for this visit.
+  // Gaps' full revision line asks for longest waiting first, for this visit; Coverage's list button for that, by surah (ACT-47).
   const [sortThisVisit, setSortThisVisit] = useState<LastRevisedSort | undefined>(route.params?.sort);
+  const [viewThisVisit, setViewThisVisit] = useState<LastRevisedView | undefined>(route.params?.view);
   const [filter, setFilter] = useState<LastRevisedFilter>('all');
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [menu, setMenu] = useState<'unit' | 'sort' | 'filter' | null>(null);
@@ -117,20 +117,10 @@ export default function LastRevisedScreen() {
     () => suggestedView({ memorized: memorized.map((p) => p.pageNumber), juzPlan: user?.scheduleMode === 'juz' }),
     [memorized, user?.scheduleMode],
   );
-  const view = prefs.view ?? suggested;
+  const view = viewThisVisit ?? prefs.view ?? suggested;
   const sort = sortThisVisit ?? prefs.sort ?? 'recent';
 
-  const input = useMemo(() => {
-    const firstDay = journalFirstDay(user, []);
-    const last = new Map(memorized.filter((p) => p.lastRevisedDate).map((p) => [p.pageNumber, lastRevisedDay(user, p.lastRevisedDate as string)]));
-    const since = new Map(memorized.map((p) => [p.pageNumber, coverageSince(p.dateMemorized, firstDay)]));
-    return {
-      memorized: memorized.map((p) => p.pageNumber),
-      last: (p: number) => last.get(p) ?? null,
-      since: (p: number) => since.get(p) ?? null,
-      today,
-    };
-  }, [memorized, user, today]);
+  const input = useMemo(() => lastRevisedInput(user, pages, today), [user, pages, today]);
   const rows = useMemo(() => lastRevisedRows(view, input, { sort, filter }), [view, input, sort, filter]);
   const allCount = useMemo(() => (filter === 'all' ? rows.length : lastRevisedRows(view, input).length), [filter, rows, view, input]);
 
@@ -285,6 +275,7 @@ export default function LastRevisedScreen() {
           selected: v === view,
           onPress: () => {
             setOpen(new Set());
+            setViewThisVisit(undefined);
             keep({ ...prefs, view: v });
           },
         }))}

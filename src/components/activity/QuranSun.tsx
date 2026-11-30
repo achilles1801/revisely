@@ -18,7 +18,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';
 import { useReduceMotion } from '../../design/motion';
 import { coverPath, GLOW_EDGES, GLOW_FILL, GLOW_FULL, GLOW_REACH, sunDrawing, sunLit, type SunDrawing } from '../../lib/sunDrawing';
-import { roundPath, sunMiddle, sunRadii, sunTouch, surahArcs, type SunFrame, type SunPage } from '../../lib/sunView';
+import { fingerStretches, roundPath, stretchAt, sunMiddle, sunRadii, sunTouch, type SunFrame, type SunPage } from '../../lib/sunView';
 import type { SunRounds } from '../../lib/sunWords';
 import { sunV2, type SunTokens } from '../../theme/v2';
 
@@ -100,7 +100,9 @@ export function QuranSun({
   /** The finger itself was lifted (a scroll that took the touch lifts nothing). */
   const lifted = useSharedValue(false);
   const { down, moved, up } = useFinger(onRest, haptics.selection, touched);
-  const ends = useMemo(() => surahArcs(drawing.layout).map((a) => a.to), [drawing.layout]);
+  const stretches = useMemo(() => fingerStretches(pages, drawing.layout), [pages, drawing.layout]);
+  const ends = useMemo(() => stretches.map((s) => s.to), [stretches]);
+  const surahs = useMemo(() => stretches.map((s) => s.surah), [stretches]);
   const hasMiddle = rounds != null;
   const gesture = useMemo(() => {
     const { inner, outer } = frame;
@@ -109,14 +111,7 @@ export function QuranSun({
       const { turn, radius } = sunTouch({ size, mirrored }, x, y);
       if (radius < inner - 4) return hasMiddle ? MIDDLE : NONE;
       if (!held && radius > outer + 24) return NONE;
-      let lo = 0;
-      let hi = ends.length - 1;
-      while (lo < hi) {
-        const mid = (lo + hi) >> 1;
-        if (ends[mid] < turn) lo = mid + 1;
-        else hi = mid;
-      }
-      return lo + 1;
+      return surahs[stretchAt(ends, turn)];
     };
     const light = (n: number) => {
       'worklet';
@@ -169,7 +164,7 @@ export function QuranSun({
         runOnJS(up)(tap);
       })
       .withTestId(`${testID}-finger`);
-  }, [frame, size, mirrored, ends, hasMiddle, down, moved, up, touched, started, ours, lifted, testID]);
+  }, [frame, size, mirrored, ends, surahs, hasMiddle, down, moved, up, touched, started, ours, lifted, testID]);
 
   const fade = reduceMotion ? 0 : 120;
   const raysStyle = useAnimatedStyle(() => ({ opacity: withTiming(touched.value === NONE ? 1 : 0.25, { duration: fade }) }));

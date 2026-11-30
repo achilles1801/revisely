@@ -96,7 +96,8 @@ it('[ACT-36] with nothing read yet and nothing kept, Activity’s rows have thei
   await app.until(() => has(app, 'insights-row-consistency'), 'the rows');
   await app.idle(2000);
   // "0%", "0 of 1 day" and "0 pages" were here until the server answered.
-  for (const id of ['insights-row-coverage', 'insights-row-consistency']) expect(text(app, id)).not.toMatch(/\d/);
+  // Coverage's says what its page's title does, from the account's pages alone: it needs no items (ACT-47).
+  for (const id of ['insights-row-consistency']) expect(text(app, id)).not.toMatch(/\d/);
   await tap(app, 'insights-row-consistency');
   await app.until(() => has(app, 'activity-section'), 'Consistency’s page');
   await app.idle(2000);

@@ -3,9 +3,10 @@
 // figure's words are whole and one line each, on a zoomed SE, an SE and wider, at any text size, in English and Arabic, measured
 // with the system font's own widths (jest/textWidth, jest/arabicWidth).
 import fc from 'fast-check';
+import type { SunSays } from '../../../src/lib/sunView';
 import { arabicWidth } from '../../../jest/arabicWidth';
 import { textWidth } from '../../../jest/textWidth';
-import { consistencyRow, coverageRow, gapsRow, pagesRow, paceRow, recitationRow, ROW_MAX_SCALE, type RowValue } from '../../../src/lib/activityRowValues';
+import { consistencyRow, pagesRow, paceRow, recitationRow, ROW_MAX_SCALE, sunRow, type RowValue } from '../../../src/lib/activityRowValues';
 import { rowCuts, rowFit, type RowCase, type RowName } from '../../../src/lib/e2e/activityRowCases';
 import { formatNumeral, i18n, t } from '../../../src/i18n';
 import { ramadanRowValue } from '../../../src/components/ramadan/RamadanRow';
@@ -17,13 +18,17 @@ type Value = Pick<RowValue, 'figure' | 'unit'>;
 const ROWS: Record<RowName, { name: () => string; value: fc.Arbitrary<() => Value> }> = {
   coverage: {
     name: () => t('activity.insights.coverage'),
-    value: fc.oneof(fc.integer({ min: 0, max: 100 }).map((pct) => () => coverageRow(pct, null)), fc.integer({ min: 10, max: 999 }).map((c) => () => coverageRow(0, (c / 10).toFixed(1)))),
+    value: fc.oneof(
+      fc.integer({ min: 1, max: 114 }).map((n): SunSays => ({ kind: 'late', surahs: Array.from({ length: n }, (_, i) => ({ surah: i + 1, days: 1, state: 'dated', next: null })), late: [], by: null, outside: [] })),
+      fc.record({ days: fc.integer({ min: 0, max: 3650 }), of: fc.integer({ min: 1, max: 604 }) }).map(({ days, of }): SunSays => ({ kind: 'away', days, of, surahs: [], late: Array.from({ length: Math.ceil((of + 1) / 2) }, (_, i) => i + 1), by: null, outside: [] })),
+      fc.record({ of: fc.integer({ min: 1, max: 604 }), share: fc.double({ min: 0, max: 0.8, noNaN: true }) }).map(({ of, share }): SunSays => ({ kind: 'first', of, done: Math.floor(of * share), ends: null })),
+      fc.constant<SunSays>({ kind: 'onTime', plan: true, longest: { surah: 2, days: 1, state: 'dated', next: null } }),
+    ).map((says) => () => sunRow(says)!),
   },
   consistency: {
     name: () => t('activity.insights.consistency'),
     value: fc.record({ of: fc.integer({ min: 1, max: 3650 }), share: fc.double({ min: 0, max: 1, noNaN: true }) }).map(({ of, share }) => () => consistencyRow(Math.round(of * share), of)),
   },
-  gaps: { name: () => t('insights.gaps.title'), value: fc.integer({ min: 0, max: 3650 }).map((days) => () => gapsRow(days)) },
   weak: { name: () => t('activity.insights.weakSpots'), value: fc.integer({ min: 0, max: 604 }).map((n) => () => pagesRow(n)) },
   recitation: {
     name: () => t('activity.recitation.title'),

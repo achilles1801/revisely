@@ -44,7 +44,7 @@ jest.mock('../../../design/haptics', () => ({ ...jest.requireActual('../../../de
 
 import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { HOLD_MS, OPEN_AFTER_MS, OPEN_MS, QuranSun, REST_MS, TAP_STAYS_MS, type SunTarget } from '../QuranSun';
-import { sunLayout, sunPages, sunPoint, sunRadii, surahArcs, roundDays, type SunPage } from '../../../lib/sunView';
+import { sunLayout, sunPages, sunPoint, sunRadii, fingerStretches, roundDays, type SunPage } from '../../../lib/sunView';
 import { sunRounds } from '../../../lib/sunWords';
 import { shiftDay } from '../../../lib/dayKeys';
 
@@ -85,7 +85,9 @@ const one = (id: string) => screen.queryByTestId(id, { includeHiddenElements: tr
 function place(surah: number | 'middle', pages = usual, mirrored = false) {
   const { inner, outer } = sunRadii(SIZE);
   if (surah === 'middle') return { x: SIZE / 2 + 3, y: SIZE / 2 };
-  const { from, to } = surahArcs(sunLayout(pages))[surah - 1];
+  const all = fingerStretches(pages, sunLayout(pages));
+  const i = all.findIndex((x) => x.surah === surah);
+  const [from, to] = [i > 0 ? all[i - 1].to : 0, all[i].to];
   return sunPoint({ size: SIZE, mirrored }, (inner + outer) / 2, (from + to) / 2);
 }
 type Handlers = Record<'onTouchesDown' | 'onTouchesMove' | 'onTouchesUp' | 'onTouchesCancelled' | 'onFinalize', (e: unknown, s: unknown) => void>;

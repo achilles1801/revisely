@@ -6,11 +6,10 @@
 import { formatNumeral, t } from '../../i18n';
 import { ramadanRowValue } from '../../components/ramadan/RamadanRow';
 import type { RamadanMonth } from '../../components/ramadan/useRamadanMonth';
+import type { SunSays } from '../sunView';
 import {
   consistencyRow,
-  coverageRow,
   FIGURE_GAP,
-  gapsRow,
   NAME_MIN_SCALE,
   nameRoom,
   pagesRow,
@@ -19,10 +18,11 @@ import {
   recitationRow,
   rowInside,
   rowStacks,
+  sunRow,
   type RowValue,
 } from '../activityRowValues';
 
-export type RowName = 'coverage' | 'consistency' | 'gaps' | 'weak' | 'recitation' | 'memorization' | 'pace' | 'ramadan';
+export type RowName = 'coverage' | 'consistency' | 'weak' | 'recitation' | 'memorization' | 'pace' | 'ramadan';
 
 export interface RowCase {
   row: RowName;
@@ -91,7 +91,6 @@ const ramadanCase = (m: RamadanMonth): RowCase => {
 const NAMES = {
   coverage: () => t('activity.insights.coverage'),
   consistency: () => t('activity.insights.consistency'),
-  gaps: () => t('insights.gaps.title'),
   weak: () => t('activity.insights.weakSpots'),
   recitation: () => t('activity.recitation.title'),
   memorization: () => t('activity.insights.memorization'),
@@ -106,13 +105,20 @@ const at = (row: keyof typeof NAMES, value: RowValue | null, unit?: string): Row
   red: value?.red,
 });
 
+/** Coverage's row, every kind of title its page has (ACT-47), over the counts that change its length. */
+const SUN: SunSays[] = [
+  { kind: 'empty' },
+  ...[1, 2, 3, 10, 11, 88, 100, 114].map((n): SunSays => ({ kind: 'late', surahs: Array.from({ length: n }, (_, i) => ({ surah: i + 1, days: 1, state: 'dated', next: null })), late: [], by: null, outside: [] })),
+  ...[null, 0, 2, 3, 10, 11, 13, 14, 21, 41, 42, 61, 100, 304, 340, 364, 365, 730, 1100, 3650].map((days): SunSays => ({ kind: 'away', days, surahs: [], late: Array.from({ length: 604 - 288 }, (_, i) => i + 1), of: 604, by: null, outside: [] })),
+  ...[1, 2, 3, 11, 43, 100, 604].flatMap((of) => [0, 1, 2, Math.floor(of * 0.8)].map((done): SunSays => ({ kind: 'first', done: Math.min(done, of), of, ends: null }))),
+  ...[true, false].map((plan): SunSays => ({ kind: 'onTime', plan, longest: { surah: 2, days: 1, state: 'dated', next: null } })),
+];
+
 /** Everything the rows can show, over the values that change their length. */
 export function everyRowCase(): RowCase[] {
   const out: RowCase[] = [];
-  for (let pct = 0; pct <= 100; pct++) out.push(at('coverage', coverageRow(pct, null)));
-  for (const c of ['1', '2', '3', '11', '28.8', '88.8', '99.9']) out.push(at('coverage', coverageRow(0, c)));
+  for (const says of SUN) out.push(at('coverage', sunRow(says)));
   for (const of of [1, 2, 3, 7, 11, 30, 90, 365, 1826, 1888]) for (const done of new Set([0, 1, 2, of])) out.push(at('consistency', consistencyRow(done, of)));
-  for (const days of [0, 1, 2, 3, 10, 11, 13, 14, 21, 41, 42, 61, 100, 304, 340, 364, 365, 730, 1100, 3650]) out.push(at('gaps', gapsRow(days)));
   for (const n of [0, 1, 2, 3, 11, 88, 100, 403, 604]) out.push(at('weak', pagesRow(n)));
   for (const score of [0, 0.888, 0.988, 1]) out.push(at('recitation', recitationRow(score)));
   out.push(at('recitation', null, t('reciteInsights.noTakesShort')));
@@ -127,18 +133,10 @@ export function everyRowCase(): RowCase[] {
 /** The few the board draws, the longest of each part among them (rowValuesFit.test checks that), and Majd's own rows. */
 export function longestRowCases(): RowCase[] {
   return [
-    at('coverage', coverageRow(100, null)),
-    at('coverage', coverageRow(0, '88.8')),
-    at('coverage', coverageRow(0, '3')),
+    // "114 surahs late", "None late", the longest away, back, and the first time round.
+    ...SUN.filter((x) => (x.kind === 'late' && [2, 11, 114].includes(x.surahs.length)) || (x.kind === 'away' && [0, 2, 13, 14, 41, 340, 1100].includes(x.days ?? -1)) || (x.kind === 'first' && x.of === 604 && x.done === 483) || (x.kind === 'onTime' && x.plan)).map((x) => at('coverage', sunRow(x))),
     at('consistency', consistencyRow(1888, 1888)),
     at('consistency', consistencyRow(2, 2)),
-    at('gaps', gapsRow(0)),
-    at('gaps', gapsRow(2)),
-    at('gaps', gapsRow(13)),
-    at('gaps', gapsRow(14)),
-    at('gaps', gapsRow(41)),
-    at('gaps', gapsRow(340)),
-    at('gaps', gapsRow(1100)),
     at('weak', pagesRow(604)),
     at('weak', pagesRow(2)),
     at('recitation', recitationRow(1)),
@@ -152,9 +150,7 @@ export function longestRowCases(): RowCase[] {
     at('pace', paceRow(888)),
     at('pace', paceRow(0.8)),
     // Majd's own rows over All time (Nov 29 2026).
-    at('coverage', coverageRow(0, '3.5')),
     at('consistency', consistencyRow(85, 91)),
-    at('gaps', gapsRow(0)),
     at('weak', pagesRow(14)),
     at('recitation', recitationRow(0.99)),
     at('memorization', pagesRow(451.6)),

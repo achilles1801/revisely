@@ -170,44 +170,41 @@ export function surahsOn(page: number): number[] {
   return onPage[page] ?? [];
 }
 
-/**
- * The surah at a place in the circle: a page two surahs share is half the one's and half the other's, so each of the 114 can
- * be reached. `turn` is 0 … 1 from the top, in the order the pages go round.
- */
-export function surahAt(layout: Pick<SunLayout, 'arcs'>, turn: number): number | null {
-  const page = pageAt(layout.arcs, turn);
-  if (page == null) return null;
-  const here = surahsOn(page);
-  if (here.length === 0) return null;
-  const { from, to } = layout.arcs[page - 1];
-  const inside = to > from ? (turn - from) / (to - from) : 0;
-  return here[Math.max(0, Math.min(here.length - 1, Math.floor(inside * here.length)))];
+/** A stretch of the circle that is one surah's under a finger: from the end of the one before it. */
+export interface Stretch {
+  to: number;
+  surah: number;
 }
 
-/** The page at a place in the circle; in the gap before a day's pages, the page after it. */
-export function pageAt(arcs: readonly Arc[], turn: number): number | null {
-  if (!(turn >= 0 && turn <= 1) || arcs.length === 0) return null;
+/**
+ * What a finger finds, all round the circle: a page two surahs share is half the one's and half the other's, so each of the 114
+ * can be reached; a late page is whoever it is put down to (lateNames).
+ */
+export function fingerStretches(pages: readonly SunPage[], layout: Pick<SunLayout, 'arcs'>): Stretch[] {
+  const late = lateNames(pages);
+  const out: Stretch[] = [];
+  layout.arcs.forEach(({ from, to }, i) => {
+    const here = late.get(i + 1) ?? surahsOn(i + 1);
+    here.forEach((surah, k) => {
+      const end = from + ((to - from) * (k + 1)) / here.length;
+      if (out.length > 0 && out[out.length - 1].surah === surah) out[out.length - 1].to = end;
+      else out.push({ to: end, surah });
+    });
+  });
+  return out;
+}
+
+/** The stretch at a place in the circle (0 … 1 from the top, the way the pages go): its index. */
+export function stretchAt(ends: readonly number[], turn: number): number {
+  'worklet';
   let lo = 0;
-  let hi = arcs.length - 1;
+  let hi = ends.length - 1;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (arcs[mid].to < turn) lo = mid + 1;
+    if (ends[mid] < turn) lo = mid + 1;
     else hi = mid;
   }
-  return lo + 1;
-}
-
-/** Where each surah begins and ends in the circle, for what has to be found without a page (114 of them, surah 1 first). */
-export function surahArcs(layout: Pick<SunLayout, 'arcs'>): Arc[] {
-  return getAllSurahs().map((s) => {
-    const part = (page: number, end: boolean) => {
-      const here = surahsOn(page);
-      const i = here.indexOf(s.number);
-      const { from, to } = layout.arcs[page - 1];
-      return from + ((to - from) * (end ? i + 1 : i)) / here.length;
-    };
-    return { from: part(s.startPage, false), to: part(s.endPage, true) };
-  });
+  return lo;
 }
 
 // ── What the page says ───────────────────────────────────────────────────
@@ -217,6 +214,8 @@ export interface SunSurah {
   surah: number;
   /** Days since its least recently revised page; null when that page was never revised. */
   days: number | null;
+  /** That page as Last revised has it: 'notYet' ("Not revised yet") for its first 30 days, then 'never' ("Never revised"). */
+  state: PageRecency['state'];
   /** The day that page comes round; null when the plan doesn't hold it. */
   next: string | null;
 }
@@ -224,13 +223,16 @@ export interface SunSurah {
 export type SunSays =
   /** Nothing memorized. */
   | { kind: 'empty' }
-  /** Over half is late. `days`: since anything was revised, null when nothing ever was. */
-  | { kind: 'away'; days: number | null; late: number[]; of: number; by: string | null; outside: number }
-  | { kind: 'late'; surahs: SunSurah[]; late: number[]; by: string | null; outside: number }
+  /** Over half is late. `days`: since anything was revised, null when nothing ever was. `outside`: the surahs late in no plan. */
+  | { kind: 'away'; days: number | null; surahs: SunSurah[]; late: number[]; of: number; by: string | null; outside: SunSurah[] }
+  | { kind: 'late'; surahs: SunSurah[]; late: number[]; by: string | null; outside: SunSurah[] }
   /** The first time round: over a fifth isn't revised yet. `ends`: the last day one of those comes round. */
   | { kind: 'first'; done: number; of: number; ends: string | null }
-  /** Nothing is late. `longest`: the surah that has waited longest by a date; with none, the first one not all revised yet. */
-  | { kind: 'onTime'; longest: SunSurah };
+  /**
+   * Nothing is late; with no `plan`, nobody can say what is. `longest`: the surah that has waited longest by a date; with none,
+   * the first one not all revised yet.
+   */
+  | { kind: 'onTime'; plan: boolean; longest: SunSurah };
 
 const latest = (days: (string | null)[]): string | null => days.reduce<string | null>((a, d) => (d != null && (a == null || d > a) ? d : a), null);
 const earliest = (days: (string | null)[]): string | null => days.reduce<string | null>((a, d) => (d != null && (a == null || d < a) ? d : a), null);
@@ -241,26 +243,34 @@ export function sunSurah(surah: number, rows: readonly LastRevisedRow[], pages: 
   if (!row) return null;
   // When the part of it that dates it comes round: the rest of a long surah may be days before or after.
   const next = earliest(row.pages.filter((p) => p.wait === row.oldest.wait).map((p) => pages.get(p.page)?.next ?? null));
-  return { surah, days: row.oldest.state === 'dated' ? row.oldest.wait : null, next };
+  return { surah, days: row.oldest.state === 'dated' ? row.oldest.wait : null, state: row.oldest.state, next };
 }
 
 /**
- * The surahs that are late, longest wait first. Late by a page of its own, or by one it shares when it has no memorized page
- * of its own: a page skipped where two surahs meet isn't two surahs late. When that names nobody for a late page, the surah
- * the app names that page by is.
+ * Who a late page is put down to: the surahs on it that are late by a page of their own, or have no memorized page of their own
+ * (a page skipped where two surahs meet isn't two surahs late); when that is nobody, the surah the app names the page by. One
+ * function for the sentence and for a finger on a slice, so the two never name different surahs.
  */
-export function lateSurahs(pages: readonly SunPage[], rows: readonly LastRevisedRow[]): SunSurah[] {
-  const byPage = new Map(pages.map((p) => [p.page, p]));
+export function lateNames(pages: readonly SunPage[]): ReadonlyMap<number, readonly number[]> {
   const hasOwn = new Set<number>();
   for (const { page } of pages) if (surahsOn(page).length === 1) hasOwn.add(surahsOn(page)[0]);
-  const named = new Set<number>();
   const late = pages.filter((p) => p.late);
+  const named = new Set<number>();
   for (const { page } of late) for (const s of surahsOn(page)) if (surahsOn(page).length === 1 || !hasOwn.has(s)) named.add(s);
+  const out = new Map<number, readonly number[]>();
   for (const { page } of late) {
     const here = surahsOn(page);
-    if (here.some((s) => named.has(s))) continue;
-    named.add(here.includes(pageSurah(page)) ? pageSurah(page) : here[0]);
+    const mine = here.filter((s) => named.has(s));
+    out.set(page, mine.length > 0 ? mine : [here.includes(pageSurah(page)) ? pageSurah(page) : here[0]]);
   }
+  return out;
+}
+
+/** The surahs that are late, longest wait first; `only`: of these late pages. */
+export function lateSurahs(pages: readonly SunPage[], rows: readonly LastRevisedRow[], only: (p: SunPage) => boolean = () => true): SunSurah[] {
+  const byPage = new Map(pages.map((p) => [p.page, p]));
+  const named = new Set<number>();
+  for (const [page, surahs] of lateNames(pages)) if (only(byPage.get(page)!)) for (const s of surahs) named.add(s);
   const out = [...named].map((s) => sunSurah(s, rows, byPage)).filter((s): s is SunSurah => s != null);
   // Never revised waits longest; equals keep the mushaf's order.
   const wait = (s: SunSurah) => s.days ?? Infinity;
@@ -284,18 +294,18 @@ export function sunSays(input: SunInput, pages: readonly SunPage[] = sunPages(in
   const late = pages.filter((p) => p.late);
   const rows = lastRevisedRows('surah', input);
   if (late.length > 0) {
-    const what = { late: late.map((p) => p.page), by: latest(late.map((p) => p.next)), outside: late.filter((p) => p.next == null).length };
+    const what = { surahs: lateSurahs(pages, rows), late: late.map((p) => p.page), by: latest(late.map((p) => p.next)), outside: lateSurahs(pages, rows, (p) => p.next == null) };
     if (late.length > pages.length * 0.5) {
       const dated = pages.filter((p) => p.state === 'dated').map((p) => p.wait);
       return { kind: 'away', days: dated.length > 0 ? Math.min(...dated) : null, of: pages.length, ...what };
     }
-    return { kind: 'late', surahs: lateSurahs(pages, rows), ...what };
+    return { kind: 'late', ...what };
   }
   const fresh = pages.filter((p) => p.state !== 'dated');
   if (fresh.length > pages.length * FIRST_ROUND_FROM) {
     return { kind: 'first', done: pages.length - fresh.length, of: pages.length, ends: latest(fresh.map((p) => p.next)) };
   }
-  return { kind: 'onTime', longest: longestWait(pages, rows) };
+  return { kind: 'onTime', plan: input.cycleDays != null, longest: longestWait(pages, rows) };
 }
 
 // ── Drawn ────────────────────────────────────────────────────────────────

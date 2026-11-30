@@ -4,10 +4,12 @@
 // (since when, after how long a gap) is the section's own page.
 // src/components/activity/__tests__/rowValuesFit.test.tsx measures them in English and Arabic, and flow 27 draws them.
 
-import { formatPercentage, t } from '../i18n';
+import { t } from '../i18n';
 import { formatAccuracy } from './reciteLive/score';
 import { formatPace } from './insightsView';
-import { NATURAL_FROM_DAYS, RED_FROM_DAYS } from './insightsGaps';
+import { NATURAL_FROM_DAYS } from './insightsGaps';
+import type { SunSays } from './sunView';
+import { isBack } from './sunWords';
 
 export interface RowValue {
   /** The number or word in bold ("91%", "7", "Today"). */
@@ -22,13 +24,30 @@ export interface RowValue {
  * A count as a row's figure: its digits, but two in a language with a word for it («أسبوعان», «صفحتان»): the word alone,
  * never the digit and the word («٢ أسبوعان»; the Arabic glossary: 0, 1 and 2 are words).
  */
-export function countFigure(n: number, of: 'days' | 'weeks' | 'months' | 'years' | 'pages'): string {
+export function countFigure(n: number, of: 'days' | 'weeks' | 'months' | 'years' | 'pages' | 'surahs'): string {
   return n === 2 ? t(`activity.oneTab.two.${of}`) : String(n);
 }
 
-/** Coverage: the share of what's memorized revised in the range ("91%"), or at All time the cycles ("3.1 cycles"). */
-export function coverageRow(pct: number, cycles: string | null): RowValue {
-  return cycles ? { figure: cycles, unit: t('activity.oneTab.cycles', { count: Number(cycles) }) } : { figure: formatPercentage(pct), unit: null };
+/**
+ * Coverage: what its page's title says, in short, so the number tapped is the number the page opens on (ACT-47): "3" "surahs
+ * late", "None" "late", "5" "weeks away", back after it "20" "back", the first time round "12" "of 43 pages". Null, the name
+ * alone, with nothing revised, nothing in the plan or nothing memorized. From the account's pages alone: no range, no items.
+ */
+export function sunRow(says: SunSays): RowValue | null {
+  switch (says.kind) {
+    case 'late':
+      return { figure: countFigure(says.surahs.length, 'surahs'), unit: t('activity.oneTab.surahsLate', { count: says.surahs.length }) };
+    case 'away':
+      if (says.days == null) return null;
+      if (isBack(says.days)) return { figure: String(says.of - says.late.length), unit: t('activity.oneTab.back') };
+      return awayRow(says.days);
+    case 'first':
+      return { figure: String(says.done), unit: t('activity.oneTab.ofPages', { count: says.of }) };
+    case 'onTime':
+      return says.plan ? { figure: t('activity.oneTab.none'), unit: t('activity.oneTab.late') } : null;
+    case 'empty':
+      return null;
+  }
 }
 
 /** Consistency: the days revised or read of the days counted ("7" "of 7 days"); since when is on its page. */
@@ -36,15 +55,9 @@ export function consistencyRow(done: number, of: number): RowValue {
   return { figure: String(done), unit: t('activity.oneTab.ofDays', { count: of }) };
 }
 
-/**
- * Gaps: revised today ("Today" "revised"), else how long since the last revision, in whole days under 2 weeks, then
- * weeks, months or years ("6" "days away", "3" "weeks away"); red from 3 days and under 2 weeks, as the section's own
- * figure is.
- */
-export function gapsRow(sinceLast: number): RowValue {
-  if (sinceLast <= 0) return { figure: t('insights.gaps.today'), unit: t('activity.oneTab.revisedToday') };
-  const red = sinceLast >= RED_FROM_DAYS && sinceLast < NATURAL_FROM_DAYS;
-  if (sinceLast < NATURAL_FROM_DAYS) return { figure: countFigure(sinceLast, 'days'), unit: t('activity.oneTab.daysAway', { count: sinceLast }), red };
+/** How long since the last revision, in whole days under 2 weeks, then weeks, months or years ("6" "days away", "3" "weeks away"). */
+export function awayRow(sinceLast: number): RowValue {
+  if (sinceLast < NATURAL_FROM_DAYS) return { figure: countFigure(sinceLast, 'days'), unit: t('activity.oneTab.daysAway', { count: sinceLast }) };
   if (sinceLast < 42) {
     const weeks = Math.floor(sinceLast / 7);
     return { figure: countFigure(weeks, 'weeks'), unit: t('activity.oneTab.weeksAway', { count: weeks }) };

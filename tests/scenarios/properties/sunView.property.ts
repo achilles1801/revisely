@@ -8,11 +8,12 @@ import { getAllSurahs } from '../../../src/lib/quranData';
 import { shiftDay } from '../../../src/lib/dayKeys';
 import {
   dayRuns,
+  fingerStretches,
   ghostPath,
+  lateNames,
   lateRuns,
   lineRays,
   MOST_SLICES,
-  pageAt,
   rayPath,
   REST_TURN,
   roundDays,
@@ -22,6 +23,7 @@ import {
   sliceArc,
   slicePath,
   slices,
+  stretchAt,
   SUN_PAGES,
   sunLayout,
   sunPages,
@@ -30,8 +32,6 @@ import {
   sunRays,
   sunSays,
   sunTouch,
-  surahArcs,
-  surahAt,
   surahsOn,
   todayPage,
   type SunFrame,
@@ -81,7 +81,7 @@ const check = (n: number, body: (input: SunInput, c: Case) => void) => fc.assert
 const FRAME: SunFrame = { size: 440, outer: 178.2, inner: 74.844, mirrored: false };
 const TINY = 1e-9;
 
-describe('the sun’s circle', () => {
+describe('[ACT-47] the sun’s circle', () => {
   it('every page has its place, in the mushaf’s order, none over another, and all of them are the circle', () => {
     check(300, (input) => {
       const { arcs } = sunLayout(sunPages(input));
@@ -117,7 +117,7 @@ describe('the sun’s circle', () => {
   });
 });
 
-describe('the sun’s rays', () => {
+describe('[ACT-47] the sun’s rays', () => {
   it('a memorized page that was revised and isn’t late has one, and no other page has', () => {
     check(300, (input) => {
       const pages = sunPages(input);
@@ -189,7 +189,7 @@ describe('the sun’s rays', () => {
   });
 });
 
-describe('late', () => {
+describe('[ACT-47] late', () => {
   it('is drawn as slices only when it is a few parts and under half; they are then every late page', () => {
     check(300, (input) => {
       const pages = sunPages(input);
@@ -234,7 +234,7 @@ describe('late', () => {
   });
 });
 
-describe('what the page says', () => {
+describe('[ACT-47] [ACT-30] what the page says', () => {
   it('is one of five things, and half decides: late over half, some late, the first round, nothing late, nothing memorized', () => {
     check(400, (input) => {
       const pages = sunPages(input);
@@ -273,15 +273,20 @@ describe('what the page says', () => {
       }
       if (says.kind === 'away' || says.kind === 'late') {
         const nexts = says.late.map((p) => input.comesRound?.get(p) ?? null);
-        expect(says.outside).toBe(nexts.filter((d) => d == null).length);
-        expect(says.by == null).toBe(says.outside === says.late.length);
+        // The surahs outside the plan are among those late, each with a late page the plan doesn't hold.
+        const lateOnes = new Set(says.surahs.map((x) => x.surah));
+        for (const { surah } of says.outside) {
+          expect(lateOnes.has(surah)).toBe(true);
+          expect(says.late.some((p) => surahsOn(p).includes(surah) && !input.comesRound?.has(p))).toBe(true);
+        }
+        expect(says.by == null).toBe(nexts.every((d) => d == null));
         if (says.by) for (const d of nexts) if (d) expect(d <= says.by).toBe(true);
       }
     });
   });
 });
 
-describe('today’s place', () => {
+describe('[ACT-47] today’s place', () => {
   it('is past the latest day’s last page; none when nothing was revised or all of it is late', () => {
     check(300, (input) => {
       const pages = sunPages(input);
@@ -297,28 +302,44 @@ describe('today’s place', () => {
   });
 });
 
-describe('under a finger', () => {
-  it('any place in a page’s part of the circle is that page, and one of its surahs; every one of the 114 can be reached', () => {
+describe('[ACT-48] under a finger', () => {
+  it('any place in a page’s part of the circle is one of its surahs; every one of the 114 can be reached, but for one late only where another is named', () => {
     check(60, (input) => {
-      const layout = sunLayout(sunPages(input));
+      const pages = sunPages(input);
+      const layout = sunLayout(pages);
+      const stretches = fingerStretches(pages, layout);
+      const ends = stretches.map((x) => x.to);
+      expect(ends).toEqual([...ends].sort((a, b) => a - b));
+      const at = (turn: number) => stretches[stretchAt(ends, turn)].surah;
       const lost: number[] = [];
       for (let p = 1; p <= SUN_PAGES; p++) {
         const { from, to } = layout.arcs[p - 1];
-        for (const k of [0.02, 0.5, 0.98]) {
-          const turn = from + (to - from) * k;
-          if (pageAt(layout.arcs, turn) !== p || !surahsOn(p).includes(surahAt(layout, turn)!)) lost.push(p);
-        }
+        for (const k of [0.02, 0.5, 0.98]) if (!surahsOn(p).includes(at(from + (to - from) * k))) lost.push(p);
       }
       expect(lost).toEqual([]);
-      const found = new Set<number>();
-      surahArcs(layout).forEach(({ from, to }, i) => {
-        expect(to).toBeGreaterThan(from);
-        const s = surahAt(layout, (from + to) / 2);
-        // The middle of a surah is in it: alone there, or (two ends meeting on one page) beside it.
-        expect(s).toBe(i + 1);
-        found.add(s!);
+      const found = new Set(stretches.map((x) => x.surah));
+      const names = lateNames(pages);
+      for (const s of getAllSurahs()) {
+        const everyPageAnothers = Array.from({ length: s.endPage - s.startPage + 1 }, (_, i) => s.startPage + i).every((p) => names.has(p) && !names.get(p)!.includes(s.number));
+        expect(found.has(s.number)).toBe(!everyPageAnothers);
+      }
+    });
+  });
+
+  it('on a slice it finds only whom the sentence names, so the two never disagree', () => {
+    check(200, (input) => {
+      const pages = sunPages(input);
+      const says = sunSays(input, pages);
+      if (says.kind !== 'late') return;
+      const layout = sunLayout(pages);
+      const stretches = fingerStretches(pages, layout);
+      const ends = stretches.map((x) => x.to);
+      const named = new Set(says.surahs.map((x) => x.surah));
+      const wrong = says.late.filter((p) => {
+        const { from, to } = layout.arcs[p - 1];
+        return [0.05, 0.5, 0.95].some((k) => !named.has(stretches[stretchAt(ends, from + (to - from) * k)].surah));
       });
-      expect(found.size).toBe(getAllSurahs().length);
+      expect(wrong).toEqual([]);
     });
   });
 
@@ -336,7 +357,7 @@ describe('under a finger', () => {
   });
 });
 
-describe('in Arabic', () => {
+describe('[ACT-47] in Arabic', () => {
   /** Which way each arc of a path goes (1 clockwise). */
   const ways = (d: string) => [...d.matchAll(/A\S+ \S+ 0 [01] ([01])/g)].map((m) => m[1]);
   /** A path's points, the circles' sizes and flags aside. */
@@ -367,7 +388,7 @@ describe('in Arabic', () => {
   });
 });
 
-describe('its sizes', () => {
+describe('[ACT-47] its sizes', () => {
   it('the longest ray, its touched end and today’s dot with its light are in the box at every width', () => {
     fc.assert(
       fc.property(fc.integer({ min: 236, max: 470 }), (box) => {
