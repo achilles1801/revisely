@@ -161,7 +161,7 @@ service cloud.firestore {
         // absent or null: on until the path is finished.
         'beginnerHome',
         // Memorizing (MEM-17, src/lib/memorizing; Revisely Dev): the goal, the days off, a break, hidden from Home; absent or
-        // null: no goal, and nothing of memorizing on Home.
+        // null, or with a null goal: no goal, and nothing of memorizing on Home.
         'memorizing',
         // Stat fields — currently client-written; will move server-side later.
         'streak', 'totalMemorizedPages', 'totalLearningPages',
@@ -591,17 +591,22 @@ service cloud.firestore {
       }
     }
 
-    // The memorizing goal and what goes with it, written whole. A goal is what puts memorizing on Home, so there is none without one.
+    // The memorizing goal and what goes with it, written whole. A goal is what puts memorizing on Home; a null one is no goal at all,
+    // and keeps what went with it (days off, a break, what held before) for a goal set again.
+    // `rest` and `pausedOn` are what holds now. `past` is what held before, oldest first: { to, rest, paused }, each up to and with its
+    // day `to`, so a break that ended and days off since changed never turn into missed days. Rules can't look inside a list: the
+    // app writes each entry, keeps at most 60 (the oldest goes), and reads none it doesn't know (src/lib/memorizing/prefs).
     function isValidMemorizingPrefs(m) {
       return m is map &&
-             m.keys().hasOnly(['goal', 'rest', 'hidden', 'pausedOn']) &&
-             m.keys().hasAll(['goal', 'rest', 'hidden', 'pausedOn']) &&
-             isValidMemorizingGoal(m.goal) &&
+             m.keys().hasOnly(['goal', 'rest', 'hidden', 'pausedOn', 'past']) &&
+             m.keys().hasAll(['goal', 'rest', 'hidden', 'pausedOn', 'past']) &&
+             (m.goal == null || isValidMemorizingGoal(m.goal)) &&
              // The days off, Sunday 0: each once, never all seven.
              m.rest is list && m.rest.size() <= 6 &&
              m.rest.toSet().size() == m.rest.size() && [0, 1, 2, 3, 4, 5, 6].toSet().hasAll(m.rest.toSet()) &&
              m.hidden is bool &&
-             (m.pausedOn == null || isValidDateString(m.pausedOn));
+             (m.pausedOn == null || isValidDateString(m.pausedOn)) &&
+             m.past is list && m.past.size() <= 60;
     }
 
     function isValidMemorizingGoal(g) {
