@@ -1,0 +1,65 @@
+# Throwaway: Gaps' page (ACT-42), every part of it, light, dark and in Arabic.
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T20:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/app-sent.yaml
+- runScript: ../scripts/seed-gaps.js
+- runFlow: ../subflows/relaunch.yaml
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "0"
+      CHOICE: light
+      RAMADAN: "off"
+- openLink:
+    link: revisely://e2e/insights-pages?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/gaps-walk.yaml
+    env:
+      THEME: light
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "0"
+      CHOICE: dark
+      RAMADAN: "off"
+- openLink:
+    link: revisely://e2e/insights-pages?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/gaps-walk.yaml
+    env:
+      THEME: dark
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "0"
+      CHOICE: light
+      RAMADAN: "off"
+- openLink:
+    link: revisely://e2e/insights-pages?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/gaps-walk.yaml
+    env:
+      THEME: ar

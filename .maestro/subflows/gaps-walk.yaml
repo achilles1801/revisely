@@ -1,0 +1,149 @@
+# Throwaway.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: audit-next.yaml
+    env:
+      N: "1"
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: section-range
+    direction: UP
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: section-range
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      id: sheet-action-range-90
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: sheet-action-range-90
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: "gaps-90-0-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "gaps-90-1-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "gaps-90-2-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "gaps-90-3-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "gaps-90-4-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "gaps-90-5-${THEME}"
+- tapOn:
+    id: "insights-gaps-day-2026-09-19"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: "gaps-90-tap-${THEME}"
+- repeat:
+    times: 6
+    commands:
+      - swipe:
+          start: "50%,30%"
+          end: "50%,75%"
+          duration: 400
+- scrollUntilVisible:
+    element:
+      id: section-range
+    direction: UP
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: section-range
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      id: sheet-action-range-all
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: sheet-action-range-all
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: "gaps-all-0-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "gaps-all-1-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "gaps-all-2-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "gaps-all-3-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "gaps-all-4-${THEME}"
+- swipe:
+    start: "50%,72%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: "gaps-all-5-${THEME}"
+- tapOn:
+    id: "insights-gaps-day-2026-09-19"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: "gaps-all-tap-${THEME}"
+- repeat:
+    times: 6
+    commands:
+      - swipe:
+          start: "50%,30%"
+          end: "50%,75%"
+          duration: 400
