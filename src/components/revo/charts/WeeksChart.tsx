@@ -9,7 +9,7 @@ import type { RevoDayFacts } from '../../../lib/revo/types';
 import { Tap } from '../../v2/Tap';
 import { CHART_TEXT_MAX, ChartFrame, ChartPlot } from './ChartFrame';
 import { ChartButtons, DetailTitle, Legend } from './ChartParts';
-import { t, formatDate } from '../../../i18n';
+import { between, t, formatDate } from '../../../i18n';
 
 /** The month column on the left. */
 const LABEL_W = 34;
@@ -120,7 +120,7 @@ export function WeeksChart({
       </View>
       <ChartPlot
         testID={`${testID}-plot`}
-        label={`${title}. ${weeksHint(rows).split(' · ')[0]}`}
+        label={`${title}. ${weeksHint(rows).split(between())[0]}`}
         value={readout ? spokenText(`${readout.title}, ${readout.line}`) : t('revo.chart.pickDay')}
         onStep={stepTo}
         onActivate={() => setPicked(null)}

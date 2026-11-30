@@ -74,7 +74,7 @@ import { maybeAskForRating, openRatingPage, rateAskEnabled, stopRatingAsks } fro
 import { streakDetailFromLogs } from '../../lib/streak';
 import { pagesToUnrevise, removeRevisedPages, removeRoundPages } from '../../lib/revisionSession';
 import { dismissPresentedRevisionReminders } from '../../lib/reminders/sync';
-import { t, formatNumber } from '../../i18n';
+import { between, t, formatNumber } from '../../i18n';
 import { backIcon } from '../../i18n/direction';
 import { RamadanQuiet } from '../../components/ramadan/quiet';
 
@@ -965,7 +965,9 @@ function ActiveRevisionScreenBody() {
               maxFontSizeMultiplier={1.3}
               testID="session-quiet-count"
             >
-              {t('common.juzN', { n: currentJuz })} · {formatNumber(viewDone)}/{formatNumber(totalPages)}
+              {t('common.juzN', { n: currentJuz })}
+              {between()}
+              {formatNumber(viewDone)}/{formatNumber(totalPages)}
             </Text>
             {fromInsights ? (
               <Text
@@ -1003,9 +1005,11 @@ function ActiveRevisionScreenBody() {
               >
                 {aheadView
                   ? t('revision.session.revisingAhead', { day: aheadDayLabel(sessionDay ?? viewDay, viewDay) })
-                  : t('revision.session.revising', { scope: scopeLabel })}{' '}
+                  : t('revision.session.revising', { scope: scopeLabel })}
+                {between().startsWith(' ') ? ' ' : ''}
                 <Text style={{ color: palette.textSecondary, fontWeight: '400' }}>
-                  · {formatNumber(viewDone)}/{formatNumber(totalPages)}
+                  {between().trimStart()}
+                  {formatNumber(viewDone)}/{formatNumber(totalPages)}
                 </Text>
               </Text>
               <Text
@@ -1055,7 +1059,7 @@ function ActiveRevisionScreenBody() {
             {isCurrentRevised ? (
               <>
                 <Text style={[styles.pageNum, { color: palette.textSecondary }]} maxFontSizeMultiplier={1.3}>
-                  ·
+                  {between().trim()}
                 </Text>
                 <Ionicons name="checkmark" size={13} color={colors.good} />
                 <Text style={[styles.pageRevised, { color: colors.good }]} maxFontSizeMultiplier={1.3} testID="session-page-revised">

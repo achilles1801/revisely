@@ -34,7 +34,7 @@ import { typeV2 } from '../../theme/v2';
 import { RecitedMark } from '../reciteMemory/TakeRows';
 import { BlockMark, RevisedMark } from './BlockMark';
 import type { Memorized, Read, Revised } from '../../lib/activityInsights';
-import { formatDate, t, weekdayLetters, formatNumber } from '../../i18n';
+import { between, formatDate, t, weekdayLetters, formatNumber } from '../../i18n';
 import { DEFAULT_SECTIONS, sectionsToShow, type OverviewSection, type TabLayout } from '../../lib/activitySections';
 import { forwardIcon, backIcon } from '../../i18n/direction';
 import { shrinkToFit } from '../v2/shrinkToFit';
@@ -197,12 +197,12 @@ export function CalendarMonth({
   const recs = recordings?.get(shownDay);
   const previewRows: { key: string; kind: PreviewBlock; label: string; value: string; mics?: number }[] = [];
   if (preview.revised) {
-    const minutes = preview.revised.minutes != null && preview.revised.minutes > 0 ? ` · ${formatMinutesLong(preview.revised.minutes)}` : '';
+    const minutes = preview.revised.minutes != null && preview.revised.minutes > 0 ? `${between()}${formatMinutesLong(preview.revised.minutes)}` : '';
     // Against the day's plan; a day with no plan (pages logged by hand) says what was revised (ACT-32).
     const figure =
       preview.revised.assigned > 0
         ? t('common.nOfTotal', { n: preview.revised.done, total: preview.revised.assigned })
-        : `${describeSurahRuns(pageRuns(preview.revised.pages))} · ${t('common.pages', { count: preview.revised.pages.length })}`;
+        : `${describeSurahRuns(pageRuns(preview.revised.pages))}${between()}${t('common.pages', { count: preview.revised.pages.length })}`;
     previewRows.push({ key: 'revised', kind: 'revised', label: t('activity.day.revised'), value: `${figure}${minutes}`, mics: recs?.revision });
   }
   // What was memorized and read, by surah (Majd, Nov 7 2026: surahs and juz first, pages almost never).
@@ -211,14 +211,14 @@ export function CalendarMonth({
     previewRows.push({ key: 'memorized', kind: 'memorized', label: t('activity.day.memorized'), value: describePassage(pagesOf(data.memorized), { form: 'short' }) });
   }
   if (preview.readPages > 0) {
-    const minutes = preview.readMinutes != null && preview.readMinutes > 0 ? ` · ${formatMinutesLong(preview.readMinutes)}` : '';
+    const minutes = preview.readMinutes != null && preview.readMinutes > 0 ? `${between()}${formatMinutesLong(preview.readMinutes)}` : '';
     previewRows.push({ key: 'read', kind: 'read', label: t('activity.day.read'), value: `${describePassage(pagesOf(data.read), { form: 'short' })}${minutes}`, mics: recs?.reading });
   }
   // The day's takes, where the day is looked at (Majd, Nov 20 2026): its passages and how many (RMEM-5).
   const takes = recited?.get(shownDay);
   if (takes && takes.takes > 0) {
     const count = t('activity.day.takes', { count: takes.takes });
-    previewRows.push({ key: 'recited', kind: 'recited', label: t('activity.day.recited'), value: takes.pages.length > 0 ? `${describePassage(takes.pages, { form: 'short' })} · ${count}` : count });
+    previewRows.push({ key: 'recited', kind: 'recited', label: t('activity.day.recited'), value: takes.pages.length > 0 ? `${describePassage(takes.pages, { form: 'short' })}${between()}${count}` : count });
   }
   // The same day as one entry's lines (ACT-34): a few words and how much, never a list of places.
   const entryLines: DayEntryLine[] = [];
@@ -229,7 +229,7 @@ export function CalendarMonth({
       key: 'revised',
       label: t('activity.day.revised'),
       value: planned ? t('common.nOfTotal', { n: preview.revised.done, total: preview.revised.assigned }) : fewPlaces(preview.revised.pages),
-      tail: [count, minutesText(preview.revised.minutes)].filter(Boolean).join(' · ') || undefined,
+      tail: [count, minutesText(preview.revised.minutes)].filter(Boolean).join(between()) || undefined,
       mics: recs?.revision,
     });
   }
@@ -254,7 +254,7 @@ export function CalendarMonth({
     ? {
         share: facts.revised.share,
         figure: facts.revised.figure,
-        detail: [fewPlaces(facts.revised.pages), facts.revised.minutes].filter(Boolean).join(' · ') || undefined,
+        detail: [fewPlaces(facts.revised.pages), facts.revised.minutes].filter(Boolean).join(between()) || undefined,
       }
     : null;
 
@@ -663,7 +663,7 @@ function WeekSummary({ day, data, onOpen }: { day: string; data: CalendarData; o
         {formatDate(new Date(`${day}T00:00:00`), { weekday: 'short', day: 'numeric' })}
       </Text>
       <Text style={[typeV2.body, { color: palette.secondary, flex: 1 }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>
-        {parts.length > 0 ? parts.join(' · ') : data.waiting ? '' : t('activity.calendar.nothingLogged')}
+        {parts.length > 0 ? parts.join(between()) : data.waiting ? '' : t('activity.calendar.nothingLogged')}
       </Text>
     </Tap>
   );

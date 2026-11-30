@@ -11,7 +11,7 @@ import { spacing } from '../../theme/spacing';
 import { currentRelease, diagnosticLines, ReleaseInfo } from '../../lib/releaseInfo';
 import { sendTestError, triggerTestNativeCrash } from '../../lib/sentry';
 import { applyUpdate, checkForUpdateNow, useUpdateOffer } from '../../lib/updates/ota';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 
 export { checkForUpdateNow };
 
@@ -28,7 +28,7 @@ export function appInfoSummary(r: ReleaseInfo): string {
   const js = r.isEmbeddedLaunch
     ? t('settings.appInfo.builtIn')
     : t('settings.appInfo.update', { id: r.updateShort ?? (r.updateId ?? '').slice(0, 8) });
-  return [r.versionLabel, r.channel ?? undefined, js].filter(Boolean).join(' · ');
+  return [r.versionLabel, r.channel ?? undefined, js].filter(Boolean).join(between());
 }
 
 /** Test actions check that TestFlight (preview) builds report to Sentry. Not on

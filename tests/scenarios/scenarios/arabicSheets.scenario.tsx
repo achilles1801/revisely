@@ -1,4 +1,4 @@
-// Arabic's screens as they lay out, right to left (BEHAVIOUR.md LANG-3). On an iPhone the rows of the prayer alert's sheet, Athan
+// Arabic's screens as they lay out, right to left (BEHAVIOUR.md LANG-3), and what stands between their words (LANG-4). On an iPhone the rows of the prayer alert's sheet, Athan
 // voice and Revo's Memory were mirrored and their words stood at the left; the athan's choices were in English, the Hijri date had
 // English digits, and Revo's glow stopped in a hard edge on a Pro Max (the pictures of Nov 30 2026).
 import React from 'react';
@@ -30,8 +30,13 @@ import { ATHAN_BASE_URL } from '../../../src/lib/athan/catalog';
 import { InfoLine, MinutesField } from '../../../src/components/activity/AddSheetParts';
 import { MemorizedPreview } from '../../../src/components/activity/MemorizedPreview';
 import { ayahsOnPage } from '../../../src/lib/ayahKeys';
+import { describeAyahs, describePassage } from '../../../src/lib/passages';
 import { hijriDate } from '../../../src/lib/prayer/times';
 import { setPrayerAlert } from '../../../src/lib/prayer/prefs';
+import { memorizingToday } from '../../../src/lib/memorizing/today';
+import { todayLines } from '../../../src/lib/todayLines';
+import { weekLines } from '../../../src/lib/weekPanel';
+import { workedLines } from '../../../src/components/activity/dayFacts';
 
 const CATALOG = {
   version: 1,
@@ -164,4 +169,34 @@ it('[LANG-3] the minutes in Arabic: Arabic’s digits at the right, the unit at 
   field.rerender(<MinutesField value="1440" onChange={onChange} testID="minutes" />);
   expect(input().props.value).toBe('1440');
   field.unmount();
+});
+
+it('[LANG-4] in Arabic no dot stands beside a number, which reads as a zero there: Home, a day, the week, a place; in English they are as they were', async () => {
+  const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const today = todayLines('not_started', range(562, 581), new Set<number>(), 0, 0, undefined, 0);
+  const said = () => {
+    const prefs = { goal: { kind: 'pages' as const, n: 2 }, rest: [], hidden: false, pausedOn: null, past: [] };
+    const now = memorizingToday({ prefs, items: [{ day: '2026-11-30', pages: [578] }], sessions: [], streak: { days: 4, longest: 4, waiting: false }, leftOff: ayahsOnPage(50)[5], lastDay: '2026-11-30', today: '2026-11-30' })!;
+    const lines = todayLines('not_started', range(562, 581), new Set<number>(), 0, 0, undefined, 0);
+    return [
+      now.status,
+      now.place,
+      lines.brief ?? '',
+      ...[...workedLines(8)],
+      ...weekLines(5, 7, 65),
+      describePassage(range(562, 565), { juz: true }),
+      describeAyahs(ayahsOnPage(50).slice(0, 5)),
+    ].map((x) => x.replace(/\u00a0/g, ' '));
+  };
+  const arabic = said();
+  expect(arabic.filter((x) => /·\s*[٠-٩]|[٠-٩٪]\s*·/.test(x))).toEqual([]);
+  expect(arabic.join(' ')).toMatch(/[٠-٩]/);
+  expect(arabic).toContain('عملت عليه، ٨ د');
+  expect(today.empty).toBeFalsy();
+
+  await i18n.changeLanguage('en');
+  const english = said();
+  expect(english).toContain('Worked on · 8 min');
+  expect(english.some((x) => /50% of today’s goal · 4 days in a row/.test(x))).toBe(true);
+  expect(english.some((x) => /^5 of 7 days revised · 1 h 5 min read$/.test(x))).toBe(true);
 });

@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { between, t } from '../i18n';
 // The parts of Activity's day view that are figures, not layout (mock d1, C4 parity):
 // the page strip's cells, the strength counts and the window footer's text.
 // Strength mapping is an assumption until Majd decides (NOTE open point, "weak / okay /
@@ -48,5 +48,5 @@ export function stripSummary(cells: StripCell[]): string {
     n('not-reached') > 0 ? t('lib.activity.notReached', { count: n('not-reached') }) : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(between());
 }

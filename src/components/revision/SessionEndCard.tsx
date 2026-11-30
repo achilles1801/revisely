@@ -10,7 +10,7 @@ import { PillButton } from '../v2/PillButton';
 import { NewBadgeRow } from '../account/NewBadgeRow';
 import type { Milestone } from '../../lib/badges';
 import { Tap } from '../v2/Tap';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { chevron } from '../../i18n/direction';
 import { Crescent } from '../ramadan/art';
 import { EndCardDecor } from '../ramadan/EndCardDecor';
@@ -147,7 +147,7 @@ export function SessionEndCard({
           <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
             {[next.cycle ? t('revision.end.nextCycle') : t('revision.end.next', { day: next.label }), next.what, t('common.pages', { count: next.pages })]
               .filter(Boolean)
-              .join(' · ')}
+              .join(between())}
           </Text>
           <PillButton title={t('revision.end.keepGoing')} onPress={onKeepGoing} testID="session-end-keep-going" />
         </View>

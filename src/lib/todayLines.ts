@@ -21,7 +21,7 @@ import type { PageRun } from './pageRanges';
 import type { Leftovers } from './carryOver';
 import { describePagesToRevise, firstWordsOfPlace, NBHY, NBSP, placeOfPageToRevise, spokenText, surahNameIn, type PartialPages } from './passages';
 import { suraOf } from './ayahKeys';
-import { t } from '../i18n';
+import { between, t } from '../i18n';
 
 export type { PartialPages };
 const NONE: PartialPages = new Map();
@@ -213,7 +213,7 @@ export function todayLines(
         ? surahSpan(runs[0], partial)
         : to(firstSurah(runs[0].first, partial), lastSurah(runs[runs.length - 1].last, partial));
     const juz = runs.length === 1 ? juzSpan(ordered) : null;
-    const detail = [span, juz].filter(Boolean).join(' · ');
+    const detail = [span, juz].filter(Boolean).join(between());
     return {
       title: { text: title, dot: true, chevron: false },
       detail: { kind: 'text', text: detail },
@@ -266,8 +266,8 @@ export function todayLines(
   } else {
     const end = lastSurah(ordered[total - 1], partial);
     const rest = [end !== firstSurah(start, partial) ? t('lib.today.toEnd', { end }) : null, juzSpan(ordered)].filter(Boolean);
-    detail = [pages(total), ...rest].join(' · ');
-    brief = rest.join(' · ');
+    detail = [pages(total), ...rest].join(between());
+    brief = rest.join(between());
   }
   return {
     title: { text: title, dot: false, chevron: true },

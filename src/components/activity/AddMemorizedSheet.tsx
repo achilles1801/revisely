@@ -32,7 +32,7 @@ import { typeV2 } from '../../theme/v2';
 import type { UserPage } from '../../types';
 import { BlockMark } from './BlockMark';
 import { FormLabel, InfoLine, DismissArea, MinutesField, Segmented, Suggestion, dayWords } from './AddSheetParts';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 
 // Revisely Dev chooses on the real page ('page', MEM-8), with Surah and Juz beside it.
 type What = 'ayahs' | 'pages' | 'page' | 'surah' | 'juz';
@@ -169,7 +169,7 @@ export function AddMemorizedSheet({
   const suggestionText = [
     describePassage(suggestion, { form: 'ayahsCompact' }),
     t('activity.add.readOn', { when: readAt != null && Number.isFinite(readAt) ? partOfDay(readAt, dayName === 'today') : dayWords(dayName) }),
-  ].join(' · ');
+  ].join(between());
 
   const pageRange = useMemo(() => Array.from({ length: Math.max(0, toPage - fromPage + 1) }, (_, i) => fromPage + i), [fromPage, toPage]);
   const pageNumbers = usedReading ?? pageRange;
@@ -393,7 +393,7 @@ export function AddMemorizedSheet({
               testIDs={{ from: 'add-memorized-from-ayah', to: 'add-memorized-to-ayah' }}
             />
             <Text style={[typeV2.meta, styles.under, { color: palette.secondary }]} testID="add-memorized-ayahs">
-              {`${describeAyahs(ayahs, { form: 'ayahsCompact' })} · ${ayahs.length} ${ayahs.length === 1 ? 'ayah' : 'ayahs'}`}
+              {`${describeAyahs(ayahs, { form: 'ayahsCompact' })}${between()}${ayahs.length} ${ayahs.length === 1 ? 'ayah' : 'ayahs'}`}
             </Text>
           </View>
         ) : (
@@ -414,7 +414,7 @@ export function AddMemorizedSheet({
               testIDs={{ from: 'add-memorized-from', to: 'add-memorized-to' }}
             />
             <Text style={[typeV2.meta, styles.under, { color: palette.secondary }]} testID="add-memorized-pages">
-              {`${describePassage(pageNumbers, { form: 'ayahsCompact' })} · ${pageNumbers.length} ${pageNumbers.length === 1 ? 'page' : 'pages'}`}
+              {`${describePassage(pageNumbers, { form: 'ayahsCompact' })}${between()}${pageNumbers.length} ${pageNumbers.length === 1 ? 'page' : 'pages'}`}
             </Text>
           </View>
         )}

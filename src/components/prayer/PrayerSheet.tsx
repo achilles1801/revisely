@@ -15,7 +15,7 @@ import { usePrayerTimes, PrayerTimesNow } from './usePrayerTimes';
 import { usePrayerLocation } from './usePrayerLocation';
 import { usePrayerNotifyPermission } from './usePrayerNotifyPermission';
 import { alertSummary, PrayerAlertSheet } from './PrayerAlertSheet';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 
 export type PrayerTab = 'times' | 'qibla';
@@ -135,7 +135,7 @@ export function TimesBody({
           </Text>
         ) : null}
         <Text style={[typeV2.meta, styles.centred, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
-          {hijri ? `${gregorianDate(now)} · ${hijri}` : gregorianDate(now)}
+          {hijri ? `${gregorianDate(now)}${between()}${hijri}` : gregorianDate(now)}
         </Text>
         {placeLabel ? (
           <View style={styles.place}>
@@ -154,7 +154,7 @@ export function TimesBody({
           const alert = name === 'sunrise' ? null : prefs.alerts[name as PrayerName];
           const when = isNext ? nextIn : name === current ? t('prayer.sheet.now') : null;
           // A prayer that notifies says how ("Standard tone", "Athan · 10 min before").
-          const sub = [when, alert?.on ? alertSummary(alert) : null].filter(Boolean).join(' · ') || null;
+          const sub = [when, alert?.on ? alertSummary(alert) : null].filter(Boolean).join(between()) || null;
           return (
             <TimeRow
               key={name}
@@ -185,7 +185,9 @@ export function TimesBody({
             numberOfLines={largeText ? undefined : 1}
             maxFontSizeMultiplier={1.4}
           >
-            {methodLabel(settings.method, true)} · {settings.madhab === 'hanafi' ? t('prayer.sheet.hanafi') : t('prayer.sheet.standard')}
+            {methodLabel(settings.method, true)}
+            {between()}
+            {settings.madhab === 'hanafi' ? t('prayer.sheet.hanafi') : t('prayer.sheet.standard')}
           </Text>
         </View>
         <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />

@@ -11,7 +11,7 @@ import { getSurahsForPage } from './quranData';
 import { formatClock } from './readingTimer';
 import { spotTestOutcome } from './spotTests';
 import type { SpotTestRecord } from './reciteMemory/record';
-import { formatDate, formatDay, t } from '../i18n';
+import { between, formatDate, formatDay, t } from '../i18n';
 
 // Activity as single things done (a revision session, a timed reading, a
 // recording, a day's log), newest first: Recent on Activity and Home, and the
@@ -116,7 +116,7 @@ function dateWords(day: string): string {
 
 /** Lowercase words, separators ("·", "–", "-", ",") as spaces: "Al-Kahf" → "al kahf". */
 function words(text: string): string {
-  return text.toLowerCase().replace(/[·–—\-,:()]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return text.toLowerCase().replace(/[·،–—\-,:()]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /** Every surah on the pages, not only the first and last the detail names. */
@@ -189,7 +189,7 @@ export function revisionItem(log: RevisionLog, opts: ActivityLabelOptions = {}):
     // What was revised, by surah or juz (SESS-5), then the time.
     detail: [describeSession(pages, { form: 'short', max: 2, juzPlan: opts.juzPlan, revised: ownRevised(log) }), minutes]
       .filter(Boolean)
-      .join(' · '),
+      .join(between()),
     done: total > 0 && revised >= total,
     log,
   }, pages);
@@ -218,7 +218,7 @@ function recordingItem(r: RecordingItemSource): ActivityItem {
     title: t('lib.activity.recorded', { time: formatClock(r.durationMs) }),
     detail: [passageText(pages), r.kind === 'revision' ? t('lib.activity.duringRevision') : t('lib.activity.whileReading')]
       .filter(Boolean)
-      .join(' · '),
+      .join(between()),
     recordingId: r.id,
   }, pages);
 }
@@ -235,7 +235,7 @@ function logItem(day: JournalEntry, note: JournalNote, user?: User | null, asDay
       day: day.date,
       at: note.at,
       title: ENTRY_NAME[note.kind](),
-      detail: parts.filter(Boolean).join(' · '),
+      detail: parts.filter(Boolean).join(between()),
       entry: note.kind,
     });
   }
@@ -252,7 +252,7 @@ function logItem(day: JournalEntry, note: JournalNote, user?: User | null, asDay
     day: day.date,
     at: note.at,
     title: t('lib.activity.dailyLog'),
-    detail: parts.join(' · '),
+    detail: parts.join(between()),
   });
 }
 
@@ -264,7 +264,7 @@ export function spotTestItem({ take, passage, result, pages }: SpotTestItemSourc
     day: take.day,
     at: take.createdAt,
     title: t('lib.activity.spotTest', { outcome: spotTestOutcome(take.spotTest) }),
-    detail: [passage, result].filter(Boolean).join(' · '),
+    detail: [passage, result].filter(Boolean).join(between()),
     take: { id: take.id, page: pages[0] ?? 1 },
   }, pages);
 }

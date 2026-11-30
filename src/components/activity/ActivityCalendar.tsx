@@ -21,7 +21,7 @@ import { shiftDay } from '../../lib/journal';
 import { typeV2 } from '../../theme/v2';
 import { PillTabs } from '../v2/PillTabs';
 import { Tap } from '../v2/Tap';
-import { t, weekdayLetters, formatNumber } from '../../i18n';
+import { between, t, weekdayLetters, formatNumber } from '../../i18n';
 import { forwardIcon, backIcon } from '../../i18n/direction';
 
 export type CalendarRange = 'month' | 'week';
@@ -274,7 +274,7 @@ function WeekRow({
   const facts = dayFacts(day);
   const future = date > today;
   const name = date === today ? t('common.today') : heatDayLabel(date, today);
-  const detail = future ? '' : facts.length > 0 ? facts.join(' · ') : date === today ? t('activity.heat.nothingYet') : t('activity.heat.noActivity');
+  const detail = future ? '' : facts.length > 0 ? facts.join(between()) : date === today ? t('activity.heat.nothingYet') : t('activity.heat.noActivity');
   const body = (
     <>
       <View style={[styles.swatch, { backgroundColor: future ? palette.fill : palette.heat[level] }]}>
@@ -346,7 +346,7 @@ function DayLine({
   const text = (
     <Text style={[typeV2.body, styles.lineText, { color: palette.secondary }]} numberOfLines={2}>
       <Text style={[typeV2.name, { color: palette.text }]}>{label}</Text>
-      {` · ${facts.length > 0 ? facts.join(' · ') : date === today ? t('activity.heat.nothingYet') : t('activity.heat.noActivity')}`}
+      {`${between()}${facts.length > 0 ? facts.join(between()) : date === today ? t('activity.heat.nothingYet') : t('activity.heat.noActivity')}`}
     </Text>
   );
   const translateY = fade.interpolate({ inputRange: [0, 1], outputRange: [4, 0] });

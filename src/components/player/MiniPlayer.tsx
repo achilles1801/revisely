@@ -7,7 +7,7 @@ import { useMiniPlayer } from '../../lib/nowPlaying';
 import { getRecitation, resolveVoice, shortVoiceLabel, verseTitle } from '../../lib/recitation';
 import type { VerseKey } from '../../lib/verses';
 import { layoutV2, radiusV2, typeV2 } from '../../theme/v2';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 
 export const MINI_PLAYER_HEIGHT = 52;
@@ -80,7 +80,7 @@ export function MiniPlayer({ bottom, onOpen, revealing = false }: { bottom: numb
         >
           <Text style={[typeV2.body, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
             {title}
-            <Text style={{ color: failed ? palette.red : palette.secondary }}>{`  ·  ${detail}`}</Text>
+            <Text style={{ color: failed ? palette.red : palette.secondary }}>{`${between('wide')}${detail}`}</Text>
           </Text>
         </Pressable>
         <Pressable

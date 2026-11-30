@@ -16,7 +16,7 @@ import {
   useDownloadsTick,
 } from '../../lib/translationDownloads';
 import { moveFavorite, toggleFavorite, useFavorites } from '../../lib/translationFavorites';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 
 /** Names and lines grow with Dynamic Type only this far (chrome). */
 const CHROME_TEXT_SCALE = 1.4;
@@ -135,7 +135,7 @@ export function TranslationPicker({ translations, chosenId, onChoose, accountId 
             accessibilityRole="header"
             testID={`translation-section-${section.key}`}
           >
-            {section.native ? `${section.title} · ${isolate(section.native)}` : section.title}
+            {section.native ? `${section.title}${between()}${isolate(section.native)}` : section.title}
           </Text>
         )}
         renderItem={({ item, section }) => {
@@ -161,7 +161,7 @@ export function TranslationPicker({ translations, chosenId, onChoose, accountId 
               <View style={styles.text}>
                 {SAYS_LANGUAGE.has(section.key) ? (
                   <Text style={[typeV2.meta, { color: palette.accentText }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
-                    {lang.native !== lang.name ? `${lang.name} · ${isolate(lang.native)}` : lang.name}
+                    {lang.native !== lang.name ? `${lang.name}${between()}${isolate(lang.native)}` : lang.name}
                   </Text>
                 ) : null}
                 <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
@@ -173,7 +173,7 @@ export function TranslationPicker({ translations, chosenId, onChoose, accountId 
                 </Text>
                 <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
                   <Text style={{ color: palette.link }}>{item.credit.linkLabel}</Text>
-                  {line ? ' · ' : ''}
+                  {line ? between() : ''}
                   {line ? (
                     <Text
                       style={status?.phase === 'failed' ? { color: palette.red } : undefined}

@@ -17,7 +17,7 @@ import { similarSlips } from '../../lib/reciteInsights/insights';
 import { intoLine } from '../../lib/reciteInsights/describe';
 import { plainText } from '../../lib/passages';
 import { formatMinutesLong } from '../../lib/activityFormat';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 import { drawnArabic } from '../../lib/recite/drawn';
 
@@ -93,7 +93,7 @@ export function takeLine(take: TakeRecord, cleared: number): string {
     take.hidden ? t('reciteMemory.rows.pageHidden') : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(between());
 }
 
 /** How a take went, in its line: its mistakes, "unfinished" after them when it has no final answer, or "not checked". */
@@ -116,7 +116,7 @@ export function dayTakeLine(take: TakeRecord, cleared: number): string {
     take.hidden ? t('reciteMemory.rows.pageHidden') : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(between());
 }
 
 /**
@@ -307,7 +307,7 @@ export function TakeListRow({
   const { palette } = useTheme();
   const colour = useScoreColour();
   const passage = words ? passageOf(words, take.from, take.to) : t('reciteMemory.recited.title');
-  const when = [takeWhen(take.createdAt, now), take.hidden ? t('reciteMemory.rows.pageHidden') : null].filter(Boolean).join(' · ');
+  const when = [takeWhen(take.createdAt, now), take.hidden ? t('reciteMemory.rows.pageHidden') : null].filter(Boolean).join(between());
   return (
     <Tap
       onPress={onPress}

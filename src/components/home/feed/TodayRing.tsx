@@ -11,7 +11,7 @@ import { Mark } from '../../v2/Mark';
 import { PillButton } from '../../v2/PillButton';
 import { ThreadRow } from '../../v2/ThreadRow';
 import { Tap } from '../../v2/Tap';
-import { formatNumber, t } from '../../../i18n';
+import { between, formatNumber, t } from '../../../i18n';
 import { forwardIcon } from '../../../i18n/direction';
 import { InnerCircle, MemorizingLines, TimelineLink, TodayButtons } from '../../memorizing/HomeMemorizing';
 import type { InnerRing, MemorizingToday } from '../../../lib/memorizing/today';
@@ -223,7 +223,7 @@ export function TodayRing({
           {change ? (
             // "Change" ends the line, held to its last word so it never starts a line alone (HOME-3).
             <>
-              {lines.brief ? `${NBSP}·${NBSP}` : ''}
+              {lines.brief ? between('held') : ''}
               <Text style={{ color: palette.accentText }} testID="today-change">
                 {t('home.today.change')}
               </Text>

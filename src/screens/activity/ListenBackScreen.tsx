@@ -22,7 +22,7 @@ import { logger } from '../../lib/logger';
 import { getReadPalette } from '../../theme/readPalette';
 import { spacing } from '../../theme/spacing';
 import { typeV2 } from '../../theme/v2';
-import { dateLocale, t } from '../../i18n';
+import { between, dateLocale, t } from '../../i18n';
 import { backIcon } from '../../i18n/direction';
 
 const FOOTER_HEIGHT = CAPSULE_HEIGHT + spacing.sm;
@@ -163,8 +163,10 @@ export default function ListenBackScreen() {
             maxFontSizeMultiplier={1.3}
             testID="listen-back-page"
           >
-            {kindLabel(rec.kind)} · {when}
-            {page != null ? ` · p. ${page}` : ''}
+            {kindLabel(rec.kind)}
+            {between()}
+            {when}
+            {page != null ? `${between()}p. ${page}` : ''}
           </Text>
         ) : null}
       </View>

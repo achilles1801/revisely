@@ -9,13 +9,13 @@ import { firstAyahOfPage, suraOf } from '../../lib/ayahKeys';
 import { surahName } from '../../lib/passages';
 import { WheelItem, WheelPicker } from '../v2/WheelPicker';
 import { RangeFields, type RangeWheelProps } from './RangeFields';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 
 /** The surah a page starts in, as the app names it everywhere ("Al-Mujadila", held together). */
 const surahOfPage = (page: number) => surahName(suraOf(firstAyahOfPage(page)));
 
 /** A row of the wheel: "542 · Al-Mujadila". */
-export const pageWheelLabel = (page: number) => `${page} · ${surahOfPage(page)}`;
+export const pageWheelLabel = (page: number) => `${page}${between()}${surahOfPage(page)}`;
 
 /** What From and To say: "Page 542 · Al-Mujadila". */
 export const pageLabel = (page: number) => t('common.pageN', { n: pageWheelLabel(page) });

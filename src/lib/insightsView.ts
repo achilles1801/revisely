@@ -8,7 +8,7 @@ import { describePassage, pagesNote, surahNameIn } from './passages';
 import { PACE_MIN_ITEMS } from './activityInsights';
 import { memorizedByMonth, memorizedItemShare, shareTenths, type MemorizationItemLike } from './memorizedAyahs';
 import { coverageRecency, type CoverageRecency } from './recency';
-import { formatDate, t, weekdayLetters, formatNumeral, formatPercentage } from '../i18n';
+import { between, formatDate, t, weekdayLetters, formatNumeral, formatPercentage } from '../i18n';
 
 const dayNumber = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
 const daysBetween = (from: string, to: string) => dayNumber(to) - dayNumber(from);
@@ -303,7 +303,7 @@ export function weakSpotRows(input: {
       weakNow,
       ratedWeak,
       skipped,
-      reason: parts.slice(0, 2).join(' · '),
+      reason: parts.slice(0, 2).join(between()),
     });
     run = [];
   };

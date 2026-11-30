@@ -21,7 +21,7 @@ import { Sheet } from '../v2/Sheet';
 import { RowText, ThreadRow } from '../v2/ThreadRow';
 import { Tap } from '../v2/Tap';
 import { countStrengths, StrengthBucket, strengthTone } from './strength';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { FirstWords } from '../v2/FirstWords';
 
 export { countStrengths, strengthBucket, strengthTone } from './strength';
@@ -221,7 +221,7 @@ export function PagePreviewSheet({ pageNumber, onClose }: { pageNumber: number |
       visible={pageNumber != null}
       onClose={onClose}
       title={shown != null ? t('common.pageN', { n: shown }) : undefined}
-      message={surah ? `${surah.name} · ${surah.nameArabic}` : undefined}
+      message={surah ? `${surah.name}${between()}${surah.nameArabic}` : undefined}
       right={{ label: t('common.done'), onPress: onClose, strong: true, testID: 'preview-done' }}
       scroll
       onShow={() => setLoading(true)}

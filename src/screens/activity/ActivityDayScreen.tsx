@@ -75,7 +75,7 @@ import { customPlanAfterUnmemorizing } from '../../lib/memorizationChanges';
 import { MemorizationItem, memorizationItemsWithWaiting } from '../../lib/offline/memorizationItems';
 import { describePassage } from '../../lib/passages';
 import { shiftDay } from '../../lib/journal';
-import { formatDate, formatTime, t, weekdayName } from '../../i18n';
+import { between, formatDate, formatTime, t, weekdayName } from '../../i18n';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'ActivityDay'>;
 type ScreenRoute = RouteProp<HomeStackParamList, 'ActivityDay'>;
@@ -394,9 +394,9 @@ export default function ActivityDayScreen() {
         meta: log.durationMinutes != null ? formatMinutes(log.durationMinutes) : undefined,
         body: (
           <RowText secondary numberOfLines={2}>
-            {`${describePageRuns(runs)} · ${describeRevised(ownRevised(log), { juzPlan })}${
-              log.pagesSkipped.length > 0 ? ` · ${t('activity.dayScreen.skipped', { n: log.pagesSkipped.length })}` : ''
-            }${ahead ? ` · ${ahead}` : ''}`}
+            {`${describePageRuns(runs)}${between()}${describeRevised(ownRevised(log), { juzPlan })}${
+              log.pagesSkipped.length > 0 ? `${between()}${t('activity.dayScreen.skipped', { n: log.pagesSkipped.length })}` : ''
+            }${ahead ? `${between()}${ahead}` : ''}`}
           </RowText>
         ),
         onPress: () => setEditingLog(log),
@@ -435,7 +435,7 @@ export default function ActivityDayScreen() {
             key: `journal-${n.id}`,
             mark: <Mark size="reply" icon={JOURNAL_KIND_ICONS[n.kind]} />,
             name: JOURNAL_KIND_LABELS[n.kind],
-            meta: n.minutes != null ? `${time} · ${formatMinutes(n.minutes)}` : time,
+            meta: n.minutes != null ? `${time}${between()}${formatMinutes(n.minutes)}` : time,
             body: text ? <RowText numberOfLines={4}>{text}</RowText> : undefined,
             onPress: () => setEditingNote(n),
             a11y: t('activity.dayScreen.logA11y', { kind: JOURNAL_KIND_LABELS[n.kind], time }),
@@ -552,7 +552,7 @@ export default function ActivityDayScreen() {
               separator={false}
               testID="day-post"
             >
-              <RowText secondary>{parts.length > 0 ? parts.join(' · ') : t('activity.dayScreen.nothingLoggedYet')}</RowText>
+              <RowText secondary>{parts.length > 0 ? parts.join(between()) : t('activity.dayScreen.nothingLoggedYet')}</RowText>
             </ThreadRow>
           )}
           {blocks && (
@@ -690,7 +690,7 @@ export default function ActivityDayScreen() {
           noteCount={shownNotes.length}
         />
       )}
-      {blocks && memorizedEntryEditEnabled() ? <EditMemorizedSheet {...entryEdit.sheet} dayName={`${heading.title} · ${heading.subtitle}`} /> : null}
+      {blocks && memorizedEntryEditEnabled() ? <EditMemorizedSheet {...entryEdit.sheet} dayName={`${heading.title}${between()}${heading.subtitle}`} /> : null}
       {/* A note being edited; and, without the blocks (which have the +), a new one. */}
       <AddNoteSheet
         visible={editingNote != null || writingNote}

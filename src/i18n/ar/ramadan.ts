@@ -55,7 +55,7 @@ export const ramadan: NonNullable<ArStrings['ramadan']> = {
     ayahCite: 'البقرة، الآية ١٨٥',
     ofDays: '{{done}} من {{days}}',
     daysRevised: 'أيام راجعتَ فيها',
-    sub: 'اليوم {{day}} · {{date}}',
+    sub: 'اليوم {{day}}، {{date}}',
     lastTen: 'العشر الأواخر',
     khatmah: 'الختمة',
     khatmahUnit: 'من ٦٠٤ صفحات',

@@ -50,7 +50,7 @@ import { resolveVoice, voiceLabel } from '../../lib/recitation';
 import { ReciterList } from './ReciterList';
 import { TranslationPicker } from './TranslationPicker';
 import { AyahRef } from '../../lib/ayahBounds';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { openWebPage } from '../../lib/openWebPage';
 import { forwardIcon, backIcon } from '../../i18n/direction';
 import { AyahArabic } from '../home/feed/AyahArabic';
@@ -539,7 +539,7 @@ export function VerseSheet({
                             </Text>
                             {/* Credited as in the sheet: the source's site. */}
                             <Text style={styles.creditText} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
-                              {available ? `${option.language} · ` : `${t('verse.sheet.notAvailable')} · `}
+                              {available ? `${option.language}${between()}` : `${t('verse.sheet.notAvailable')}${between()}`}
                               <Text style={styles.creditLink}>{option.credit.linkLabel}</Text>
                             </Text>
                           </View>
@@ -669,7 +669,7 @@ export function VerseSheet({
                     {/* The Arabic's source, as Tanzil's terms ask; the translation's credit is pinned below. */}
                     <View style={styles.arabicCredit} testID="arabic-credit">
                       <Text style={styles.creditText} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
-                        {`${ARABIC_CREDIT.text} · `}
+                        {`${ARABIC_CREDIT.text}${between()}`}
                       </Text>
                       <Text
                         style={styles.creditLink}

@@ -7,7 +7,7 @@
 import type { PrayerAlert, PrayerName, PrayerSound } from './prefs';
 import { PRAYERS } from './prefs';
 import { DayTimes, formatTime, TIME_LABELS } from './times';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 
 /** Every prayer notification's identifier starts with this; nothing else's does. */
 export const PRAYER_ID_PREFIX = 'prayer-';
@@ -94,7 +94,7 @@ export function planPrayerNotifications({
             id: prayerNotificationId(day.day, prayer, true),
             at: early,
             title: t('prayer.notifications.soonTitle', { name, count: alert.before }),
-            body: place ? `${time} · ${place}` : time,
+            body: place ? `${time}${between()}${place}` : time,
             // The athan is for the time itself; its reminder has the standard tone.
             sound: alert.sound === 'athan' ? 'standard' : alert.sound,
             kind: 'before',

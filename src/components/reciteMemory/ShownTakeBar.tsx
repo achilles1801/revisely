@@ -12,7 +12,7 @@ import { takeWhen } from '../../lib/reciteMemory/describe';
 import { useTakeRecording } from '../../lib/reciteMemory/takeAudio';
 import { useRecordingPlayback } from '../../hooks/useRecordingPlayback';
 import type { RecordingMeta } from '../../lib/recordings';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 
 const PLAY = 36;
@@ -72,8 +72,8 @@ export function ShownTakeBar({
   const when = takeWhen(take.createdAt, now, true);
   // Short on the card, which has one line for it; in full for VoiceOver.
   const how = [formatAccuracy(take.accuracy), mistakesLabel(take.mistakes)];
-  const line = [...how, take.hidden ? t('reciteMemory.rows.pageHidden') : null].filter(Boolean).join(' · '); // i18n-ignore (the rows' separator)
-  const spokenLine = [...how, take.hidden ? t('reciteMemory.shown.hidden') : null].filter(Boolean).join(' · '); // i18n-ignore (the rows' separator)
+  const line = [...how, take.hidden ? t('reciteMemory.rows.pageHidden') : null].filter(Boolean).join(between()); // i18n-ignore (the rows' separator)
+  const spokenLine = [...how, take.hidden ? t('reciteMemory.shown.hidden') : null].filter(Boolean).join(between()); // i18n-ignore (the rows' separator)
   const words = (
     <>
       <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={TEXT_MAX} numberOfLines={1} testID="shown-take-title">

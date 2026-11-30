@@ -2,7 +2,7 @@
 // into the day"): the weeks it pages through, the day a swipe lands on, and its lines, each the longest of whole phrases that
 // fits (lib/fittingLine). Pure. Days are YYYY-MM-DD revision days; a week starts on Sunday, as the calendar's does.
 
-import { dayMonth, t } from '../i18n';
+import { between, dayMonth, t } from '../i18n';
 import { weekStart } from './activityHeatmap';
 import { weekDays } from './activityCalendar';
 import { formatDayLong, formatMinutesLong } from './activityFormat';
@@ -56,7 +56,7 @@ export function dateNames(day: string): Ladder {
 /** The week's grey line: "5 of 7 days revised · 1 h 5 min read", then without the reading. */
 export function weekLines(done: number, of: number, readMinutes: number): Ladder {
   const revised = t('activity.oneTab.weekRevised', { done, count: of });
-  return ladder(readMinutes > 0 ? `${revised} · ${t('activity.oneTab.weekRead', { time: formatMinutesLong(readMinutes) })}` : null, revised);
+  return ladder(readMinutes > 0 ? `${revised}${between()}${t('activity.oneTab.weekRead', { time: formatMinutesLong(readMinutes) })}` : null, revised);
 }
 
 /** Where the day's pages are: "Al-Mutaffifin to Al-Inshiqaq", "Juz 30", "9 pages". */

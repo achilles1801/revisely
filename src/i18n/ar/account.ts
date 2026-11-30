@@ -40,7 +40,7 @@ export const account = {
     next_many: 'بقيت {{n}} صفحة على {{badge}}',
     next_other: 'بقيت {{n}} صفحة على {{badge}}',
     all: 'نلت كل الشارات',
-    newBadge: 'شارة جديدة · {{badge}}',
+    newBadge: 'شارة جديدة، {{badge}}',
     label: 'روجعت {{revised}} من {{next}} صفحة. الشارات',
   },
   badges: {
@@ -68,7 +68,7 @@ export const account = {
     toGo_few: 'بقيت {{n}} صفحات',
     toGo_many: 'بقيت {{n}} صفحة',
     toGo_other: 'بقيت {{n}} صفحة',
-    newRow: 'شارة جديدة · {{badge}}',
+    newRow: 'شارة جديدة، {{badge}}',
     newRowSub_zero: 'لم تراجع صفحات',
     newRowSub_one: 'روجعت صفحة واحدة',
     newRowSub_two: 'روجعت صفحتان',

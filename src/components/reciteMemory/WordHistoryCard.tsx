@@ -18,7 +18,7 @@ import { MarkLineCard } from '../reciteLive/MarkLineCard';
 import { Phrase, Row, SmallPill } from '../reciteLive/MarkParts';
 import { WordChip } from '../reciteLive/WordChip';
 import { historyWords, WordHistoryBox } from './WordHistoryBox';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { chevron } from '../../i18n/direction';
 
 const CARD_MARGIN = 12;
@@ -135,7 +135,7 @@ export function WordHistoryCard({
         marks={[mark]}
         words={words}
         anchor={anchor as Box}
-        place={() => (when ? `${place} · ${when}` : place)}
+        place={() => (when ? `${place}${between()}${when}` : place)}
         button={() => (memory.open ? { label: t('reciteMemory.card.clearNow'), onPress: () => onClear(memory), testID: 'past-card-clear' } : null)}
         onClose={onClose}
         clearOf={CLEAR_OF_CONTROLS}
@@ -191,14 +191,14 @@ export function WordHistoryCard({
               </Text>
             </View>
             <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.3} testID="past-card-place">
-              {`${markPlace({ ...mark, sure: 'clear' })} · ${wrongCount(memory)}`}
+              {`${markPlace({ ...mark, sure: 'clear' })}${between()}${wrongCount(memory)}`}
             </Text>
           </View>
           {memory.open ? <SmallPill label={t('reciteMemory.card.clearNow')} onPress={() => onClear(memory)} testID="past-card-clear" /> : null}
         </View>
         {mark.kind === 'tajweed' ? (
           <Text style={[typeV2.body, styles.tajweed, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
-            {[tajweedLines(mark).main, tajweedLines(mark).sub].filter(Boolean).join(' · ')}
+            {[tajweedLines(mark).main, tajweedLines(mark).sub].filter(Boolean).join(between())}
           </Text>
         ) : (
           <Row label={t('reciteLive.card.expected')} first>

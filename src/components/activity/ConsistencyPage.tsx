@@ -48,7 +48,7 @@ import {
   type Trend,
   type WeekBar,
 } from '../../lib/consistencyView';
-import { formatNumber, t } from '../../i18n';
+import { between, formatNumber, t } from '../../i18n';
 import { shiftDay } from '../../lib/dayKeys';
 
 /**
@@ -126,7 +126,7 @@ function Revising({ data, chartSpan }: { data: InsightsData; chartSpan: ChartSpa
   const figure = daysAgainstBefore(days, data.today, span.window, span.all, firstDay, data.itemsFrom);
   const trend = trendOf(figure.done, figure.before);
   const most = mostWeeks(wholeWeekCounts(days, data.today, span.window, firstDay));
-  const line = [most ? mostWeeksWords(most) : null, sinceOrAgainst(range, firstDay, figure.sinceStart, trend != null)].filter(Boolean).join(' · ');
+  const line = [most ? mostWeeksWords(most) : null, sinceOrAgainst(range, firstDay, figure.sinceStart, trend != null)].filter(Boolean).join(between());
   const weeks = useMemo(() => weekBars(data.revised, data.today, SPAN_WEEKS[chartSpan], firstDay), [data.revised, data.today, chartSpan, firstDay]);
 
   // When you revise: the minutes by hour in the range, once timed revisions fall on 3 days (ACT-31).
@@ -286,8 +286,8 @@ function Cycles({ data }: { data: InsightsData }) {
             const name = c.to == null ? t('activity.consistency.thisCycle') : t('activity.consistency.cycleDates', { from: shortDay(c.from), to: shortDay(c.to) });
             const detail =
               c.to == null
-                ? [t('activity.consistency.cycleDays', { count: c.days }), t('activity.consistency.pagesOf', { covered: c.covered, count: c.of })].join(' · ')
-                : [t('activity.consistency.cycleDays', { count: c.days }), late > 0 ? t('activity.consistency.late', { count: late }) : t('activity.consistency.onTime')].join(' · ');
+                ? [t('activity.consistency.cycleDays', { count: c.days }), t('activity.consistency.pagesOf', { covered: c.covered, count: c.of })].join(between())
+                : [t('activity.consistency.cycleDays', { count: c.days }), late > 0 ? t('activity.consistency.late', { count: late }) : t('activity.consistency.onTime')].join(between());
             const onPlan = Math.min(c.days, planDays) / scale;
             const over = late / scale;
             return (
@@ -333,7 +333,7 @@ function Reading({ data, chartSpan }: { data: InsightsData; chartSpan: ChartSpan
   const run = busiestRun(hours);
   const time = total > 0 ? (run ? t('activity.consistency.readLine', { time: minutesWords(total), hours: run }) : minutesWords(total)) : null;
   const since = figure.sinceStart ?? (range === 'all' ? (firstDay ?? null) : null);
-  const line = [time, since ? t('activity.consistency.since', { day: dayAndMonth(since.slice(0, 10)) }) : null].filter(Boolean).join(' · ');
+  const line = [time, since ? t('activity.consistency.since', { day: dayAndMonth(since.slice(0, 10)) }) : null].filter(Boolean).join(between());
   const weeks = useMemo(() => weekBars(data.read, data.today, SPAN_WEEKS[chartSpan], firstDay), [data.read, data.today, chartSpan, firstDay]);
   return (
     <>

@@ -11,7 +11,7 @@ import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';
 import { useReduceMotion } from '../../design/motion';
-import { currentLanguage, t } from '../../i18n';
+import { between, currentLanguage, t } from '../../i18n';
 import { backIcon, forwardIcon } from '../../i18n/direction';
 import { ayahCount } from '../../lib/ayahKeys';
 import {
@@ -235,7 +235,7 @@ export default function LearnSurahScreen() {
   const voice = resolveVoice(LEARN_VOICE);
   const voiceLine = (
     <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} testID="learn-voice">
-      {t('beginner.learn.voice', { voice: `${voice.reciter.short} · ${STYLE_INFO[voice.style].label}` })}
+      {t('beginner.learn.voice', { voice: `${voice.reciter.short}${between()}${STYLE_INFO[voice.style].label}` })}
     </Text>
   );
   // Alone (Without looking), between right-to-left marks: with no word beside it, its brackets would face outwards.
@@ -267,7 +267,7 @@ export default function LearnSurahScreen() {
       >
         <Text style={[typeV2.meta, styles.center, styles.hint, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} testID="learn-hint">
           {t('beginner.learn.ayahOf', { n: index + 1, total })}
-          {' · '}
+          {between()}
           {hint}
         </Text>
 
@@ -395,7 +395,7 @@ function MeaningCredit({ meaning }: { meaning: Meaning }) {
   return (
     <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} testID="learn-credit">
       {meaningCredit(meaning)}
-      {' · '}
+      {between()}
       <Text
         style={{ color: palette.link }}
         onPress={() => void openWebPage(source.url)}
@@ -486,7 +486,7 @@ function Learned({ sura, homeWas, onDone, onNext }: { sura: number; homeWas: boo
               </Text>
               <Text style={[typeV2.barTitle, { color: palette.text }]} maxFontSizeMultiplier={1.6} testID="learn-learned-next-name">
                 {surahNameIn(next)}
-                {' · '}
+                {between()}
                 {t('beginner.surahs.ayahs', { count: ayahCount(next) })}
               </Text>
             </View>

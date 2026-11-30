@@ -13,7 +13,7 @@ import type { RevoDayFacts } from '../../lib/revo/types';
 import { typeV2 } from '../../theme/v2';
 import { BlockMark, RevisedMark } from '../activity/BlockMark';
 import { Tap } from '../v2/Tap';
-import { t, dayMonth, weekdayLetters, formatNumber } from '../../i18n';
+import { between, t, dayMonth, weekdayLetters, formatNumber } from '../../i18n';
 import { forwardIcon, backIcon } from '../../i18n/direction';
 
 const DISC = 34;
@@ -78,7 +78,7 @@ export function RevoMonth({
       r.moderate ? t('revo.month.moderate', { n: r.moderate }) : '',
       r.strong ? t('revo.month.strong', { n: r.strong }) : '',
     ].filter(Boolean);
-    if (rated.length) rows.push({ key: 'ratings', mark: <IconDot icon="pulse-outline" />, label: t('revo.month.ratings'), value: rated.join(' · ') });
+    if (rated.length) rows.push({ key: 'ratings', mark: <IconDot icon="pulse-outline" />, label: t('revo.month.ratings'), value: rated.join(between()) });
     if (f.memorized.pages > 0) rows.push({ key: 'memorized', mark: <BlockMark kind="memorized" size={26} />, label: t('revo.month.memorized'), value: t('revo.month.memorizedPages', { count: f.memorized.pages }) });
     if (f.readMinutes) rows.push({ key: 'read', mark: <BlockMark kind="read" size={26} />, label: t('revo.month.read'), value: t('revo.month.minutes', { n: f.readMinutes }) });
     if (f.notes?.length) rows.push({ key: 'notes', mark: <BlockMark kind="notes" size={26} />, label: t('revo.month.notes'), value: t('revo.month.notesSent', { n: f.notes.length }) });

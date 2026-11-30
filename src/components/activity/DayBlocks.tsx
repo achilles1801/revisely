@@ -76,7 +76,7 @@ import { smartTrackingOn } from '../../lib/smartTracking';
 import { juzOfPages } from '../../lib/juzSheet';
 import { PillButton } from '../v2/PillButton';
 import type { UserPage } from '../../types';
-import { formatDate, formatTime, t, formatNumber } from '../../i18n';
+import { between, formatDate, formatTime, t, formatNumber } from '../../i18n';
 import { chevron } from '../../i18n/direction';
 
 const EMPTY_DAY: DayItems = { revisions: [], memorized: [], reads: [], doneAhead: [] };
@@ -171,7 +171,7 @@ const pagesWord = (n: number) => t('common.pages', { count: n });
 const surahsOf = (pages: number[]) => (pages.length > 0 ? describeSurahRuns(pageRuns(pages)) : null);
 /** The sub-line of a block: its parts joined with " · ". */
 const subline = (parts: (string | null | undefined)[]) => {
-  const text = parts.filter((p): p is string => !!p).join(' · ');
+  const text = parts.filter((p): p is string => !!p).join(between());
   return text || undefined;
 };
 
@@ -554,7 +554,7 @@ export function DayBlocks({
       n,
       <ItemLine
         icon="create-outline"
-        right={[timeOf(n.at), n.minutes != null && n.minutes > 0 ? formatMinutesLong(n.minutes) : null].filter(Boolean).join(' · ')}
+        right={[timeOf(n.at), n.minutes != null && n.minutes > 0 ? formatMinutesLong(n.minutes) : null].filter(Boolean).join(between())}
       >
         <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]}>{n.text.trim()}</Text>
       </ItemLine>,

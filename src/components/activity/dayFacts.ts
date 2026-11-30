@@ -5,7 +5,7 @@ import { formatMinutesLong } from '../../lib/activityFormat';
 import { dayPreview, type Memorized, type Read, type Revised } from '../../lib/activityInsights';
 import { spotTestsTail, type SpotTestsDay } from '../../lib/spotTests';
 import type { Ladder } from '../../lib/fittingLine';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 
 /** One of the other kinds, as the calendar marks it: memorized and read a dot, worked on an outlined one, recited a mic, a spot test its icon. */
 export interface DayExtra {
@@ -51,7 +51,7 @@ export function dayFacts(day: string, data: DayFactsInput, takes: number, tests:
     add('read', t('activity.oneTab.readTime', { time }), time);
   }
   if (takes > 0) add('recited', t('activity.day.takes', { count: takes }));
-  if (tests && tests.tests > 0) add('spot', `${t('activity.day.spotTest')} · ${spotTestsTail(tests)}`, t('activity.day.spotTest'));
+  if (tests && tests.tests > 0) add('spot', `${t('activity.day.spotTest')}${between()}${spotTestsTail(tests)}`, t('activity.day.spotTest'));
   return {
     revised: r
       ? {
