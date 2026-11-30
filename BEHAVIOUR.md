@@ -139,7 +139,8 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
     button's words fit beside the player, so on an SE it takes no more than the button did by itself, else the player's
     row over the button. The reciter's line then ends the surah.
   - The steps stay at the top, over the surah, at every text size: at larger text closer together, so that on an SE they
-    are still one line. (They scrolled with the surah there first, and getting back to them took five screens.)
+    are still one line. (They scrolled with the surah there first, and getting back to them took five screens.) Once the
+    surah is scrolled under them they have a line under them, as the foot has over it.
   - "Listen" plays the ayah three times at 0.75× in Al-Husary's Mu'allim recitation, "Repeat" the same with a pause as long
     as it after each play, and "Without looking" hides the ayahs, not their numbers, until "Show the ayah". Another ayah or
     step stops what was playing, and leaving gives the player back as it was (the reader's Audio Options and reciter).

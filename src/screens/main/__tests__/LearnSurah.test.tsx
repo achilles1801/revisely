@@ -309,6 +309,27 @@ describe('[BEGIN-7] the player is at the foot with “I can recite it”, never 
     }
   });
 
+  it('a line under the steps once the surah is scrolled under them, none at rest, and nothing moves for it', async () => {
+    for (const [, size, scale] of CASES) {
+      at(...size, scale);
+      await open();
+      const bar = () => StyleSheet.flatten(screen.getByTestId('learn-steps-bar').props.style);
+      const scrolledTo = (y: number) => fireEvent.scroll(screen.getByTestId('learn-surah'), { nativeEvent: { contentOffset: { x: 0, y } } });
+      const rest = bar();
+      expect([rest.borderBottomWidth, rest.borderBottomColor]).toEqual([StyleSheet.hairlineWidth, 'transparent']);
+      // Pulled down, or only the space above the hint under them: still none.
+      for (const y of [-40, 0, 4]) {
+        scrolledTo(y);
+        expect(bar().borderBottomColor).toBe('transparent');
+      }
+      scrolledTo(120);
+      expect(bar()).toEqual({ ...rest, borderBottomColor: mockPalette.separator });
+      scrolledTo(0);
+      expect(bar()).toEqual(rest);
+      screen.unmount();
+    }
+  });
+
   it('at the largest text the steps are one line on an SE, their words whole', async () => {
     at(...SE, AX5);
     await open();
