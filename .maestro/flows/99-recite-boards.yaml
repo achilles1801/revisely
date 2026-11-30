@@ -1,0 +1,29 @@
+# Throwaway: every row, develop | #1126 | both, English light and Arabic dark.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/launch.yaml
+    env:
+      CLOCK: 2026-11-29T10:08
+- runFlow:
+    file: ../subflows/recite-boards.yaml
+    env:
+      LANG: en
+      THEME: light
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- extendedWaitUntil:
+    visible:
+      id: auth
+    timeout: 30000
+- runFlow:
+    file: ../subflows/recite-boards.yaml
+    env:
+      LANG: ar
+      THEME: dark

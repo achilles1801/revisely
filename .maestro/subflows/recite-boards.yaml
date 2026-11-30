@@ -1,0 +1,45 @@
+# Throwaway: every page of the board, a shot each, in LANG and THEME.
+appId: com.revisionbuddy.app
+---
+- repeat:
+    while:
+      notVisible:
+        id: activity-rows-board
+    times: 5
+    commands:
+      - openLink:
+          link: revisely://e2e/activity-rows?on=1
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: activity-rows-board
+          timeout: 5000
+          optional: true
+- evalScript: ${output.rowsPage = 1}
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 99-${LANG}-${THEME}-${output.rowsPage}
+- repeat:
+    while:
+      visible:
+        id: activity-rows-next
+    times: 20
+    commands:
+      - evalScript: ${output.rowsPage = output.rowsPage + 1}
+      - tapOn:
+          id: activity-rows-next
+      - extendedWaitUntil:
+          visible:
+            id: activity-rows-page
+            text: "rows ${output.rowsPage} of .*"
+          timeout: 10000
+      - runFlow:
+          file: shot.yaml
+          env:
+            NAME: 99-${LANG}-${THEME}-${output.rowsPage}
+- openLink:
+    link: revisely://e2e/activity-rows?on=0
+    optional: true
+- runFlow: open-link-prompt.yaml
