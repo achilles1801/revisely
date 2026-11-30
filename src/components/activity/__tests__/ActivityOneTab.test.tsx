@@ -239,7 +239,8 @@ describe('[ACT-36] until the items are in, nothing is said of them', () => {
     for (const id of ['insights-row-coverage', 'insights-row-consistency']) expect(words(id)).toBe(0);
     expect(screen.queryByTestId('insights-rows-later')).toBeNull();
     expect(screen.getByTestId('calendar-week-line')).toHaveTextContent('');
-    expect(screen.getByTestId('preview-nothing')).toHaveTextContent('');
+    expect(screen.queryByTestId('preview-nothing')).toBeNull();
+    expect(screen.getByTestId('preview-waiting')).toBeTruthy();
     // A row still opens its page.
     fireEvent.press(row);
     expect(p.onOpenSection).toHaveBeenCalledWith('coverage');

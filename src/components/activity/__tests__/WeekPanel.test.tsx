@@ -202,10 +202,20 @@ describe('[ACT-45] the week opens into the day', () => {
   });
 
   it('[ACT-36] until the days’ items are in it says nothing of them: no count, no "nothing", no "0 of 20"', () => {
-    show({ start: { total: 20, lines: ['Starts at Ash-Shuraa'] }, data: { waiting: true } });
+    // Its takes are known before its items: alone they would read as all of the day (the first Android pictures, Nov 30 2026).
+    show({ start: { total: 20, lines: ['Starts at Ash-Shuraa'] }, data: { waiting: true }, recited: new Map([[TODAY, { takes: 2 } as never]]) });
     expect(text('calendar-week-line')).toBe(' ');
-    expect(text('preview-nothing')).toBe(' ');
+    expect(screen.queryByTestId('preview-nothing')).toBeNull();
+    expect(screen.queryByTestId('preview-extras')).toBeNull();
     expect(screen.queryByTestId('preview-ring')).toBeNull();
+    // The room the ring takes is kept, so the card doesn't grow and push the sections down as the items come in.
+    const waiting = StyleSheet.flatten(screen.getByTestId('preview-waiting').props.style);
+    screen.unmount();
+    show({ data: { revised: [revised(TODAY, 9, 20, 15)] } });
+    const ring = StyleSheet.flatten(screen.getByTestId('preview-ring').props.style);
+    expect([waiting.minHeight, waiting.marginTop]).toEqual([ring.minHeight, ring.marginTop]);
+    screen.unmount();
+    show({ start: { total: 20, lines: ['Starts at Ash-Shuraa'] }, data: { waiting: true } });
     expect(screen.getByTestId('preview-open').props.accessibilityLabel).toBe('Wednesday 25 November');
   });
 
