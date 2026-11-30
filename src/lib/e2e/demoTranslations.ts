@@ -65,6 +65,13 @@ export function installDemoTranslations(): void {
       meemFile.create();
       meemFile.write(JSON.stringify(meem.arabic));
     }
+    for (const long of require('./fixtures/longPages.json') as { page: number; arabic: Fixtures['arabic'] }[]) {
+      const f = new File(cache, `${long.page}.json`);
+      if (!f.exists) {
+        f.create();
+        f.write(JSON.stringify(long.arabic));
+      }
+    }
     const dir2 = new Directory(Paths.document, 'translations', 'english_saheeh');
     const file2 = new File(dir2, '002-1.1.2.json');
     if (!file2.exists) {

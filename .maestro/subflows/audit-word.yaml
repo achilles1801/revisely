@@ -75,6 +75,16 @@ appId: com.revisionbuddy.app
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: ${NAME}
+- repeat:
+    times: 6
+    commands:
+      - swipe:
+          start: 50%, 60%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${NAME}-end
 - tapOn:
     id: search-back
     optional: true

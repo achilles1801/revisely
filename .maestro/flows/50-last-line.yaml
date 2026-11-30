@@ -1,0 +1,801 @@
+# A long ayah's last line at three text sizes, before and after (branch shots/ios-last-line only, never merged).
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-07T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-memorized.js
+    env:
+      PAGES: '334,335,379'
+- runScript:
+    file: ../scripts/server-plan.js
+    env:
+      DAYS: '334,335'
+      START: '2026-11-07'
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: 'extra-extra-extra-large'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 6000
+    optional: true
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: "revisely://e2e/audit?oldlines=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1200
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-07T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-home-2-153-before-135-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-home-2-153-before-135-2
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-26T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-home-2-201-before-135-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-home-2-201-before-135-2
+- openLink:
+    link: "revisely://e2e/verse?ref=2:282"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-verse-2-282-before-135-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-verse-2-282-before-135-2
+- openLink:
+    link: "revisely://e2e/verse?close=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: "revisely://e2e/verse?ref=2:102"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-verse-2-102-before-135-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-verse-2-102-before-135-2
+- openLink:
+    link: "revisely://e2e/verse?close=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%8A%D8%A7%20%D8%A3%D9%8A%D9%87%D8%A7%20%D8%A7%D9%84%D8%B0%D9%8A%D9%86%20%D8%A2%D9%85%D9%86%D9%88%D8%A7%20%D8%A5%D8%B0%D8%A7%20%D8%AA%D8%AF%D8%A7%D9%8A%D9%86%D8%AA%D9%85%20%D8%A8%D8%AF%D9%8A%D9%86"
+      ID: search-verse-2-282
+      NAME: last-search-before-135-0
+- openLink:
+    link: "revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A98%7D"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-learn-98-before-135-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-learn-98-before-135-2
+- openLink:
+    link: "revisely://e2e/audit?tab=Home"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: "revisely://e2e/audit?oldlines=0"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1200
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-07T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-home-2-153-after-135-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-home-2-153-after-135-2
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-26T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-home-2-201-after-135-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-home-2-201-after-135-2
+- openLink:
+    link: "revisely://e2e/verse?ref=2:282"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-verse-2-282-after-135-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-verse-2-282-after-135-2
+- openLink:
+    link: "revisely://e2e/verse?close=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: "revisely://e2e/verse?ref=2:102"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-verse-2-102-after-135-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-verse-2-102-after-135-2
+- openLink:
+    link: "revisely://e2e/verse?close=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%8A%D8%A7%20%D8%A3%D9%8A%D9%87%D8%A7%20%D8%A7%D9%84%D8%B0%D9%8A%D9%86%20%D8%A2%D9%85%D9%86%D9%88%D8%A7%20%D8%A5%D8%B0%D8%A7%20%D8%AA%D8%AF%D8%A7%D9%8A%D9%86%D8%AA%D9%85%20%D8%A8%D8%AF%D9%8A%D9%86"
+      ID: search-verse-2-282
+      NAME: last-search-after-135-0
+- openLink:
+    link: "revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A98%7D"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-learn-98-after-135-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-learn-98-after-135-2
+- openLink:
+    link: "revisely://e2e/audit?tab=Home"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: 'accessibility-medium'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 6000
+    optional: true
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: "revisely://e2e/audit?oldlines=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1200
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-07T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-home-2-153-before-179-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-home-2-153-before-179-2
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-26T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-home-2-201-before-179-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-home-2-201-before-179-2
+- openLink:
+    link: "revisely://e2e/verse?ref=2:282"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-verse-2-282-before-179-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-verse-2-282-before-179-2
+- openLink:
+    link: "revisely://e2e/verse?close=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: "revisely://e2e/verse?ref=2:102"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-verse-2-102-before-179-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-verse-2-102-before-179-2
+- openLink:
+    link: "revisely://e2e/verse?close=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%8A%D8%A7%20%D8%A3%D9%8A%D9%87%D8%A7%20%D8%A7%D9%84%D8%B0%D9%8A%D9%86%20%D8%A2%D9%85%D9%86%D9%88%D8%A7%20%D8%A5%D8%B0%D8%A7%20%D8%AA%D8%AF%D8%A7%D9%8A%D9%86%D8%AA%D9%85%20%D8%A8%D8%AF%D9%8A%D9%86"
+      ID: search-verse-2-282
+      NAME: last-search-before-179-0
+- openLink:
+    link: "revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A98%7D"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-learn-98-before-179-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-learn-98-before-179-2
+- openLink:
+    link: "revisely://e2e/audit?tab=Home"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: "revisely://e2e/audit?oldlines=0"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1200
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-07T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-home-2-153-after-179-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-home-2-153-after-179-2
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-26T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-home-2-201-after-179-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-home-2-201-after-179-2
+- openLink:
+    link: "revisely://e2e/verse?ref=2:282"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-verse-2-282-after-179-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-verse-2-282-after-179-2
+- openLink:
+    link: "revisely://e2e/verse?close=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: "revisely://e2e/verse?ref=2:102"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-verse-2-102-after-179-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-verse-2-102-after-179-2
+- openLink:
+    link: "revisely://e2e/verse?close=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%8A%D8%A7%20%D8%A3%D9%8A%D9%87%D8%A7%20%D8%A7%D9%84%D8%B0%D9%8A%D9%86%20%D8%A2%D9%85%D9%86%D9%88%D8%A7%20%D8%A5%D8%B0%D8%A7%20%D8%AA%D8%AF%D8%A7%D9%8A%D9%86%D8%AA%D9%85%20%D8%A8%D8%AF%D9%8A%D9%86"
+      ID: search-verse-2-282
+      NAME: last-search-after-179-0
+- openLink:
+    link: "revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A98%7D"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-learn-98-after-179-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-learn-98-after-179-2
+- openLink:
+    link: "revisely://e2e/audit?tab=Home"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runScript:
+    file: ../scripts/set-scale.js
+    env:
+      SCALE: 'accessibility-extra-extra-extra-large'
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 6000
+    optional: true
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: "revisely://e2e/audit?oldlines=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1200
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-07T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-home-2-153-before-357-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-home-2-153-before-357-2
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-26T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-home-2-201-before-357-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-home-2-201-before-357-2
+- openLink:
+    link: "revisely://e2e/verse?ref=2:282"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-verse-2-282-before-357-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-verse-2-282-before-357-2
+- openLink:
+    link: "revisely://e2e/verse?close=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: "revisely://e2e/verse?ref=2:102"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-verse-2-102-before-357-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-verse-2-102-before-357-2
+- openLink:
+    link: "revisely://e2e/verse?close=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%8A%D8%A7%20%D8%A3%D9%8A%D9%87%D8%A7%20%D8%A7%D9%84%D8%B0%D9%8A%D9%86%20%D8%A2%D9%85%D9%86%D9%88%D8%A7%20%D8%A5%D8%B0%D8%A7%20%D8%AA%D8%AF%D8%A7%D9%8A%D9%86%D8%AA%D9%85%20%D8%A8%D8%AF%D9%8A%D9%86"
+      ID: search-verse-2-282
+      NAME: last-search-before-357-0
+- openLink:
+    link: "revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A98%7D"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-learn-98-before-357-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-learn-98-before-357-2
+- openLink:
+    link: "revisely://e2e/audit?tab=Home"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: "revisely://e2e/audit?oldlines=0"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1200
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-07T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-home-2-153-after-357-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-home-2-153-after-357-2
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-26T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-home-2-201-after-357-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-home-2-201-after-357-2
+- openLink:
+    link: "revisely://e2e/verse?ref=2:282"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-verse-2-282-after-357-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-verse-2-282-after-357-2
+- openLink:
+    link: "revisely://e2e/verse?close=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: "revisely://e2e/verse?ref=2:102"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: verse-translation
+    timeout: 12000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-verse-2-102-after-357-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-verse-2-102-after-357-2
+- openLink:
+    link: "revisely://e2e/verse?close=1"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/audit-word.yaml
+    env:
+      HEARD: "%D9%8A%D8%A7%20%D8%A3%D9%8A%D9%87%D8%A7%20%D8%A7%D9%84%D8%B0%D9%8A%D9%86%20%D8%A2%D9%85%D9%86%D9%88%D8%A7%20%D8%A5%D8%B0%D8%A7%20%D8%AA%D8%AF%D8%A7%D9%8A%D9%86%D8%AA%D9%85%20%D8%A8%D8%AF%D9%8A%D9%86"
+      ID: search-verse-2-282
+      NAME: last-search-after-357-0
+- openLink:
+    link: "revisely://e2e/audit?tab=Home&screen=LearnSurah&params=%7B%22sura%22%3A98%7D"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: last-learn-98-after-357-1
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: last-learn-98-after-357-2
+- openLink:
+    link: "revisely://e2e/audit?tab=Home"
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml

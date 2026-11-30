@@ -679,7 +679,9 @@ jobs:
           # a flow that leans on another having run before it fails there, not on a release day.
           E2E_SHUFFLE: ${{ github.event_name == 'schedule' && github.run_id || inputs.shuffle || '' }}
         # $FLOWS is a glob, expanded here.
-        run: bash .maestro/run.sh ios $FLOWS
+        run: |
+          (nohup bash .maestro/scripts/ios-size-watch.sh > .maestro/build/size.log 2>&1 &)
+          bash .maestro/run.sh ios $FLOWS
 
       # Which of the simulator's processes wrote its log in the last 10 minutes: a daemon
       # looping as apsd did (above) shows here, on a passing run too.

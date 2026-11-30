@@ -9,4 +9,4 @@ import { PixelRatio, Platform } from 'react-native';
  * line then doesn't fit by that pixel, and iOS draws what it held over the line before: on Home at the largest text 2:201
  * had no "al-akhirati hasanah" (found Nov 30 2026).
  */
-export const losesAPixel = (): boolean => Platform.OS === 'ios' && PixelRatio.get() >= 3 && Math.abs(PixelRatio.getFontScale() - 1) > 0.001;
+export const losesAPixel = (): boolean => !(globalThis as { __OLD_LINES__?: boolean }).__OLD_LINES__ && Platform.OS === 'ios' && PixelRatio.get() >= 3 && Math.abs(PixelRatio.getFontScale() - 1) > 0.001;
