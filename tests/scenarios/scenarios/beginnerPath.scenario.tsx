@@ -11,7 +11,7 @@ import { getServerDoc, listServerDocs } from '../harness/serverDocs';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { holdFrom, installQuranEnc, releaseHeld, resetQuranEnc, serveWhole } from '../harness/quranenc';
+import { holdFrom, installQuranEnc, publishVersion, quranEnc, releaseHeld, resetQuranEnc, serveWhole } from '../harness/quranenc';
 import { setPhoneFolder } from '../harness/fileSystem';
 import { Home, Onboarding, flatText, onboardingFlow } from '../harness/screens';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
@@ -197,6 +197,14 @@ async function openHome(phone: Phone): Promise<OpenApp> {
   const app = await phone.open(devHome);
   await new Home(app).ready();
   return app;
+}
+
+/** Saheeh International's surah read and kept on this phone, as the reader and Learn do. */
+async function keepSaheeh(app: OpenApp, sura: number, ayah: number): Promise<void> {
+  const { getSaheehVerse } = app.mods.require<typeof import('../../../src/lib/saheeh')>('src/lib/saheeh');
+  await app.act(async () => {
+    await getSaheehVerse(sura, ayah);
+  });
 }
 
 /** Today's path's Home, as every account set up before the beginner path sees it. */
@@ -446,15 +454,46 @@ describe('the beginner path (Revisely Dev)', () => {
     await app.close();
   });
 
-  it('[BEGIN-4] a beginner’s ayah keeps Saheeh International’s English under the Arabic', async () => {
+  it('[BEGIN-4] a beginner’s Home asks QuranEnc for nothing: without the surah on the phone, the Arabic and where it is', async () => {
     serveWhole('english_saheeh');
     const phone = await account([1], true);
+    quranEnc.requests.length = 0;
     const app = await openHome(phone);
+    await app.until(() => has(app, 'home-ayah-reference'), 'today’s ayah');
+    await app.idle(400);
+    expect(quranEnc.requests).toEqual([]);
+    expect([has(app, 'home-ayah-translation'), has(app, 'home-ayah-credit')]).toEqual([false, false]);
     const { ayahForDay } = app.mods.require<typeof import('../../../src/lib/homeAyah')>('src/lib/homeAyah');
     const { sura, ayah } = ayahForDay(DAY);
+    expect(text(app, 'home-ayah-reference')).toMatch(new RegExp(`${sura}:${ayah}$`));
+    // Read elsewhere while Home is open (the reader, Learn): there at once.
+    await keepSaheeh(app, sura, ayah);
     await app.until(() => has(app, 'home-ayah-translation'), 'its English');
     expect(text(app, 'home-ayah-translation')).toBe(`english_saheeh ${sura}:${ayah}`);
-    expect(text(app, 'home-ayah-reference')).toMatch(new RegExp(`${sura}:${ayah} · Saheeh International$`));
+    await app.close();
+  });
+
+  it('[BEGIN-4] [TRANS-2] with the surah on the phone, its English and what QuranEnc’s terms ask, still asking for nothing, days later and with a newer version out', async () => {
+    serveWhole('english_saheeh');
+    const phone = await account([1], true);
+    let app = await openHome(phone);
+    const { ayahForDay } = app.mods.require<typeof import('../../../src/lib/homeAyah')>('src/lib/homeAyah');
+    // Wednesday's ayah, kept today.
+    const later = '2026-11-25';
+    const { sura, ayah } = ayahForDay(later);
+    await keepSaheeh(app, sura, ayah);
+    await app.close();
+    publishVersion('english_saheeh', '9.0.0');
+    quranEnc.requests.length = 0;
+    setNow(`${later} 10:00`);
+    app = await phone.open(devHome);
+    await new Home(app).ready();
+    await app.until(() => has(app, 'home-ayah-translation'), 'its English');
+    await app.idle(400);
+    expect(text(app, 'home-ayah-translation')).toBe(`english_saheeh ${sura}:${ayah}`);
+    expect(text(app, 'home-ayah-reference')).toMatch(new RegExp(`${sura}:${ayah}$`));
+    expect(text(app, 'home-ayah-credit')).toBe('Saheeh International, issued by Noor International Center · v1.1.2 · QuranEnc.com');
+    expect(quranEnc.requests).toEqual([]);
     await app.close();
   });
 
@@ -518,18 +557,31 @@ describe('the beginner path (Revisely Dev)', () => {
     await app.until(() => has(app, 'learn-meaning'), 'its meaning');
     // QuranEnc's own Saheeh International (recorded, harness/quranenc).
     expect(app.screen.getByTestId('learn-meaning').props.accessibilityLabel).toBe('Say, "I seek refuge in the Lord of mankind,');
-    expect(text(app, 'learn-credit')).toBe('Saheeh International');
+    expect(text(app, 'learn-credit')).toBe('Saheeh International, issued by Noor International Center · v1.1.2 · QuranEnc.com');
     expect(text(app, 'learn-voice')).toMatch(/Mu'allim, slowly, three times each$/);
-    // The rest of the surah below, a tap going to it.
+    // The whole surah in order, every ayah numbered; a tap chooses one where it stands.
+    const order = () => app.screen.getAllByTestId(/^learn-ayah(-\d+)?$/).map((el) => el.props.testID as string);
+    expect(order()).toEqual(['learn-ayah', 'learn-ayah-2', 'learn-ayah-3', 'learn-ayah-4', 'learn-ayah-5', 'learn-ayah-6']);
+    expect(text(app, 'learn-arabic')).toMatch(/\ufd3f١\ufd3e$/);
+    for (const [n, digit] of [[2, '٢'], [3, '٣'], [4, '٤'], [5, '٥'], [6, '٦']] as const) expect(text(app, `learn-ayah-${n}`)).toContain(`\ufd3f${digit}\ufd3e`);
+    // The player at the foot with "I can recite it", never inside the surah.
+    const { within } = app.mods.rtl;
+    for (const id of ['learn-previous', 'learn-play', 'learn-next-ayah', 'learn-recite']) {
+      expect([id, within(app.screen.getByTestId('learn-foot')).queryByTestId(id) != null]).toEqual([id, true]);
+      expect([id, within(app.screen.getByTestId('learn-surah')).queryByTestId(id) != null]).toEqual([id, false]);
+    }
     await tap(app, 'learn-ayah-3');
     expect(text(app, 'learn-hint')).toBe('Ayah 3 of 6 · Hear it three times, slowly.');
+    expect(order()).toEqual(['learn-ayah-1', 'learn-ayah-2', 'learn-ayah', 'learn-ayah-4', 'learn-ayah-5', 'learn-ayah-6']);
     await tap(app, 'learn-next-ayah');
     expect(text(app, 'learn-hint')).toMatch(/^Ayah 4 of 6/);
     await tap(app, 'learn-step-repeat');
     expect(text(app, 'learn-hint')).toBe('Ayah 4 of 6 · Say it after the reciter: a pause follows each time.');
-    // Without looking: hidden until shown.
+    // Without looking: the ayahs hidden until shown, their numbers not.
     await tap(app, 'learn-step-recall');
     expect(has(app, 'learn-arabic')).toBe(false);
+    expect(text(app, 'learn-ayah-6')).toContain('\ufd3f٦\ufd3e');
+    expect(text(app, 'learn-ayah-6')).not.toMatch(/[ء-ي]/);
     await tap(app, 'learn-show');
     expect(has(app, 'learn-arabic')).toBe(true);
 
@@ -719,7 +771,7 @@ describe('a beginner’s Home switches off by itself, and Learn new surahs turns
     expect(learnSurahs(app)).toEqual({
       shown: true,
       on: false,
-      line: 'You’ve learned every surah on the path. Turned on, Home also shows how long today takes and the meaning of today’s ayah.',
+      line: 'You’ve learned every surah on the path. Turned on, Home also shows how long today takes, and the meaning of today’s ayah when it’s on this phone.',
     });
     // Nothing was written: the switch is the path's own.
     expect((await getServerDoc(`users/${app.uid}`))?.beginnerHome).toBeUndefined();
@@ -898,6 +950,8 @@ describe('a beginner’s Home switches off by itself, and Learn new surahs turns
     const app = await openHome(phone);
     await app.until(() => has(app, 'learn-next'), 'Learn next');
     expect(has(app, 'beginner-add')).toBe(true);
+    const today = app.mods.require<typeof import('../../../src/lib/homeAyah')>('src/lib/homeAyah').ayahForDay(DAY);
+    await keepSaheeh(app, today.sura, today.ayah);
     const before = await untouched(app);
 
     await revisionSettings(app);

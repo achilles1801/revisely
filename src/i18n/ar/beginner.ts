@@ -86,7 +86,6 @@ export const beginner: NonNullable<ArStrings['beginner']> = {
     previous: 'الآية السابقة',
     nextAyah: 'الآية التالية',
     voice: '{{voice}}، على مهل، ثلاث مرات لكل آية',
-    credit: 'صحيح إنترناشونال',
     meaningLoading: 'جارٍ تحميل معناها…',
     meaningOffline: 'يظهر معناها عند الاتصال بالإنترنت.',
     recite: 'أستطيع تلاوتها',
@@ -115,6 +114,6 @@ export const beginner: NonNullable<ArStrings['beginner']> = {
     saveFailed: 'تعذّر التغيير',
   },
   ayah: {
-    withSaheeh: '{{place}} · صحيح إنترناشونال',
+    credit: '{{credit}} · {{source}}',
   },
 };

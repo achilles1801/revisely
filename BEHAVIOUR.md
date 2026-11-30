@@ -109,9 +109,13 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   memorized page by its ayahs' share, the first two pages as half pages), none once today is done or on a rest day. Under
   it, "Learned another surah? Add it" opens Your surahs.
 - **BEGIN-4.** (Revisely Dev) Today's ayah on a beginner's Home (HOME-7) keeps its meaning: Saheeh International's
-  English under the Arabic, in English, once that surah is on the phone, exactly as given (TRANS-1: a footnote's number
-  raised and the footnote under it), then "Al-Qamar 54:17 · Saheeh International". Everyone else's stays the one quiet
-  line. (Before: an ayah with a footnote showed the Arabic alone.)
+  English under the Arabic, in English, when that surah is already on the phone (the offline mushaf, the reader, Learn),
+  exactly as given (TRANS-1: a footnote's number raised and the footnote under it), then "Al-Qamar 54:17" and what QuranEnc's
+  terms ask to be named: "Saheeh International, issued by Noor International Center · v1.1.2 · QuranEnc.com" (TRANS-2). Home
+  asks QuranEnc for nothing, neither the surah nor a newer version of it: without it, it is the Arabic and where it is, and
+  the meaning shows as soon as the surah is there. Everyone else's stays the one quiet line. (Before: an ayah with a
+  footnote showed the Arabic alone; and until Nov 29 2026 opening Home downloaded the surah and named Saheeh International
+  alone.)
 - **BEGIN-5.** (Revisely Dev) Your surahs lists the beginner path's surahs, those already memorized ticked and fixed.
   Ticking others shows "Save N surahs", which asks "When did you memorize these?": Today memorizes them by the ayah and
   logs them on today (the day's Memorized block), Before memorizes them without a log. They come into the revision
@@ -120,16 +124,27 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   next surah on the path not yet memorized (Al-Fatihah, then An-Nas back to An-Naba), "Learn next · 3 ayahs", how far
   along the path ("7 of 38 learned") and "Learn", which opens Learn on it, as does the row. With all 38 memorized it
   goes, and so does the rest of the beginner's Home (BEGIN-10). An account on today's path never has it.
-- **BEGIN-7.** (Revisely Dev) Learn shows a surah one ayah at a time ("Ayah 1 of 3"): the Arabic in the mushaf's script
-  (the app's own text, on the phone), its meaning under it (Saheeh International, in English), the rest of the surah
-  quieter below, a tap on one going to it. Every ayah has its meaning, exactly as given (TRANS-1: a footnote's number
-  raised, the footnote under it); while it loads the ayah says "Loading its meaning…", and offline before its surah is on
-  the phone "Its meaning shows once you're online", never nothing. (Before: an ayah whose meaning has a footnote showed
-  none: Al-Fatihah's first, second and fourth, and 161 of the path's 571; Majd, Nov 28 2026: "there's no translation for
-  some of these verses".) "Listen" plays the ayah three times at 0.75× in Al-Husary's Mu'allim
-  recitation, "Repeat" the same with a pause as long as it after each play, and "Without looking" hides the ayahs until
-  "Show the ayah". Another ayah or step stops what was playing, and leaving gives the player back as it was (the reader's
-  Audio Options and reciter).
+- **BEGIN-7.** (Revisely Dev) Learn shows a whole surah, one ayah of it chosen ("Ayah 1 of 3"): its ayahs in order, each
+  with its number (﴿١﴾), in the mushaf's script (the app's own text, on the phone), its meaning under it (Saheeh
+  International, in English); what QuranEnc asks to be named (TRANS-2) is once, below the last ayah, while a meaning is on
+  screen; the chosen one large and highlighted, the others quieter, a tap on one choosing it. Choosing
+  another brings it to the top, until they scroll themselves. Every ayah has its meaning, exactly as given (TRANS-1: a
+  footnote's number raised, the footnote under it); while it loads the ayah says "Loading its meaning…", and offline before
+  its surah is on the phone "Its meaning shows once you're online", never nothing. (Before: an ayah whose meaning has a
+  footnote showed none: Al-Fatihah's first, second and fourth, and 161 of the path's 571; Majd, Nov 28 2026: "there's no
+  translation for some of these verses".)
+  - The player (previous, play, next) is at the foot with "I can recite it", never inside the surah and never scrolled
+    away (Majd, Nov 29 2026, of board 8: "Build it"), the reciter's line between them ("Al-Husary · Mu'allim, slowly,
+    three times each").
+  - Where there's less room (an SE, or larger text) the foot is the player and the button alone: in one row while the
+    button's words fit beside the player, so on an SE it takes no more than the button did by itself, else the player's
+    row over the button. The reciter's line then ends the surah.
+  - The steps stay at the top, over the surah, at every text size: at larger text closer together, so that on an SE they
+    are still one line. (They scrolled with the surah there first, and getting back to them took five screens.) Once the
+    surah is scrolled under them they have a line under them, as the foot has over it.
+  - "Listen" plays the ayah three times at 0.75× in Al-Husary's Mu'allim recitation, "Repeat" the same with a pause as long
+    as it after each play, and "Without looking" hides the ayahs, not their numbers, until "Show the ayah". Another ayah or
+    step stops what was playing, and leaving gives the player back as it was (the reader's Audio Options and reciter).
 - **BEGIN-8.** (Revisely Dev) "I can recite it" memorizes the surah by the ayah (MEM-1) and logs it on today, then
   Learned: "Al-Kawthar is memorized", how many surahs they know, how far along the path, and the next surah on it, which
   opens Learn on that one; with the path done, "That's every surah on the path. Home now shows just your revision. To
@@ -156,7 +171,8 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
 - **BEGIN-11.** (Revisely Dev) Settings → Revision starts with "Learn new surahs", for accounts that started on the
   beginner path and for no one else (Majd: "only beginners should see the settings switch"). Its line says what it does:
   "Home suggests the next short surah to learn, with each ayah's meaning."; with the path done, "You've learned every
-  surah on the path. Turned on, Home also shows how long today takes and the meaning of today's ayah."; while off with
+  surah on the path. Turned on, Home also shows how long today takes, and the meaning of today's ayah when it's on this
+  phone."; while off with
   BEGIN-10's amount memorized outside the path, "You already know as much as all the short surahs together. Turned on,
   Home suggests the next one to learn, with each ayah's meaning." The Arabic lines leave the meaning out, as Home and
   Learn show one in English only (BEGIN-4). It is one of Settings' rows (SET-6), and the whole of it shows on an SE at the largest text.

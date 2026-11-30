@@ -6,6 +6,9 @@
 // scripts/e2e/record-translations.js): the verse sheet then reads them as it would after reading
 // them online. Versions are the catalogue's, so nothing is fetched again.
 //
+// And Ash-Sharh in Saheeh International (fixtures/saheeh94.json, as recorded in tests/scenarios/fixtures/quranenc): on a
+// day whose ayah on Home is from it (Nov 12 2026: 94:6), a beginner's Home shows its meaning (BEGIN-4).
+//
 // A flow can't hold a verse in the reader there (the page images are blocked too), so a link opens
 // the real verse sheet over whatever shows (E2ERoot), as a tester, on a verse and a translation:
 //
@@ -24,19 +27,28 @@ interface Fixtures {
   suras: Record<string, { version: string; verses: [string, string][] }>;
 }
 
+/** A sura as the app keeps it on the phone (lib/quranenc). */
+interface Kept {
+  key: string;
+  version: string;
+  sura: number;
+  verses: [string, string][];
+}
+
 /** Writes the recorded suras and page, unless they are there already. Never fails. */
 export function installDemoTranslations(): void {
   try {
     const { Directory, File, Paths } = files();
     const fx = require('./fixtures/translations.json') as Fixtures;
-    for (const [key, s] of Object.entries(fx.suras)) {
+    const sharh = require('./fixtures/saheeh94.json') as Kept;
+    const kept: Kept[] = [...Object.entries(fx.suras).map(([key, s]) => ({ key, version: s.version, sura: fx.sura, verses: s.verses })), sharh];
+    for (const { key, version, sura, verses } of kept) {
       const dir = new Directory(Paths.document, 'translations', key);
       if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-      const name = `${String(fx.sura).padStart(3, '0')}-${s.version}.json`;
-      const file = new File(dir, name);
+      const file = new File(dir, `${String(sura).padStart(3, '0')}-${version}.json`);
       if (file.exists) continue;
       file.create();
-      file.write(JSON.stringify({ key, version: s.version, sura: fx.sura, verses: s.verses }));
+      file.write(JSON.stringify({ key, version, sura, verses }));
     }
     // lib/translation's cache of a page of Arabic, read before.
     const cache = new Directory(Paths.cache, 'translation', 'quran-uthmani');
