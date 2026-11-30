@@ -8,6 +8,7 @@ import { coach } from './coach';
 import { common } from './common';
 import { help } from './help';
 import { home } from './home';
+import { howLong } from './howLong';
 import { insights } from './insights';
 import { insightsTab } from './insightsTab';
 import { journal } from './journal';
@@ -54,6 +55,7 @@ export const ar: ArStrings = {
   common,
   help,
   home,
+  howLong,
   insights,
   insightsTab,
   journal,
