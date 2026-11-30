@@ -1228,8 +1228,8 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   they are taken out, as Not clear is (RECITE-3); a mark without `corrected` is as before. Outside Revisely Dev (the store
   app and its testers) `corrected` is dropped wherever it comes in, from a checker or a kept take, so marks, colours, counts,
   what is remembered and what is kept are as if it weren't there; Help and the guide Revo has there don't mention it.
-- **RECITE-37.** (Revisely Dev, on iPhone; Android keeps the card with two rows for now) A mark's card shows the line its
-  word is on from the page itself, enlarged (Majd, Nov 29 2026: "the words r so compressed i can't even tell what the mistake is"; board B of the mocks, "Your page's own word,
+- **RECITE-37.** (Revisely Dev) A mark's card shows the line its word is on from the page itself, enlarged (Majd, Nov 29
+  2026: "the words r so compressed i can't even tell what the mistake is"; board B of the mocks, "Your page's own word,
   enlarged: Chosen"): the print they memorized from, the word's wash behind its ink as on the page, the line's ends fading
   out, and no ink of the lines above or below. Under it, two boxes: "Heard", on the mark's colour, and "Should be", on grey.
   - A wrong haraka, letter or shadda: the one letter it is on with its own signs, as heard and as it should be, in the
@@ -1238,8 +1238,10 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
     alone, as the word writes it. Never a wrong letter, never one the word doesn't have (a doubling two words make by
     joining is the sign alone; a letter the word doesn't write is "Not known which"), never the same on both sides, and
     never what was heard written as a word: that is its sounds, whose joins the page doesn't write, so a join read right
-    would look like the mistake. A vowel heard as dropped (a letter's mark from the checker) is titled "Wrong haraka" on
-    the card, over "No fatha"; its kind, its count and its name elsewhere don't change.
+    would look like the mistake. A vowel heard as dropped (a letter's mark from the checker) is a wrong haraka everywhere it
+    is named: the card (over "No fatha"), the page's spoken label, the bar, the summary's rows and their count, and by kind in
+    Insights and what Revo is told (old takes' too). Not found, it stays a wrong letter. Only its name, and what is counted
+    by it: its kind, its colour, the score and what is kept on the account are the checker's.
   - A wrong word or one out of order: both words. One heard only by its sounds says "By its sound".
   - Nothing heard to show: one box says so ("Left out", "Another word", "Not known which", and before or after its word
     "Something else said"). A madd note: the counts heard and set; another note, its line.
@@ -1359,6 +1361,17 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   - Hear it and Similar phrases.
 
   Clear now takes the mark off at once, with Undo.
+
+  In Revisely Dev it is a mark's card (RECITE-37), the same one a take's mark opens, about the word's latest mistake (Majd, Nov
+  30 2026, of two highlighted words that opened two different cards: "why is that? is this something different or expected?"):
+  - the page's own line enlarged, "Heard" and "Should be", and its fallbacks where the kind or the letter isn't known;
+    beside its title Clear now, and by its place the day of that mistake;
+  - under them one box: two bars (a right day each, filled as they come), one short line that says what clears it ("Right on
+    1 more day clears it"), how often it went wrong, and a touch on it opens every take (See all);
+  - Hear it, Similar phrases, and Your recitation when that mistake's own take is on the phone. Each take's audio is played
+    from See all.
+
+  It goes where a mark's card goes: never on its word, and on a small phone smaller, then scrolling inside.
 - **RMEM-4.** A take's summary names the words it cleared from the page (said right on a second day).
   Once its passage has two takes or more, the summary also shows the passage's trend, with a small line:
   "Up from 95.1% on Mon 2 Nov · 6 takes". The trend opens the passage's progress, which shows:

@@ -72,10 +72,16 @@ it('[RMEM-3] [RMEM-4] a word missed before stays marked on the page; its card sh
   const box = app.mods.require('src/lib/reciteLive/geometry').wordBox(words, W);
   await app.act(() => tapPoint((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2));
   await app.until(() => app.screen.queryByTestId('past-card') != null, 'the word’s card');
-  expect(plain(app.screen.getByTestId('past-card-place').props.children)).toBe('Yusuf, 12th page · wrong in 1 of 2 takes');
-  expect(app.screen.getAllByTestId('past-try-right')).toHaveLength(1);
-  expect(app.screen.getAllByTestId('past-try-wrong')).toHaveLength(1);
-  expect(app.screen.getByText('Right today. 1 more right take, on another day, clears it.')).toBeTruthy();
+  // A mark's card about Friday's mistake: the day by its place, what was heard and what it should be; then its history.
+  const hidden = { includeHiddenElements: true };
+  const texts = (id: string) => app.screen.getAllByTestId(id, hidden).map((n: { props: { children: unknown } }) => plain(String(n.props.children)));
+  expect(texts('mark-card-place')).toEqual(['Yusuf, 12th page · Fri 13 Nov']);
+  expect(texts('mark-side-label')).toEqual(['Heard', 'Should be']);
+  expect(texts('mark-side-word')[1]).toBe(words.uthmani(W));
+  expect(app.screen.queryByTestId('mark-line', hidden) ?? app.screen.queryByTestId('mark-line-words', hidden)).toBeTruthy();
+  expect([texts('past-card-often'), texts('past-card-clears')]).toEqual([['Wrong in 1 of 2 takes'], ['Right today. 1 more day clears it']]);
+  expect(app.screen.getAllByTestId('past-card-day-done', hidden)).toHaveLength(1);
+  expect(app.screen.queryByText('Your takes')).toBeNull();
   // No recording of these takes on this phone: nothing to play.
   expect(app.screen.queryByTestId('past-try-play')).toBeNull();
 

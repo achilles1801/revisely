@@ -10,6 +10,7 @@ import { shiftDay } from '../journal';
 import type { QuranWords } from '../recite/quranWords';
 import { GROUP_RANK, isMistake, isUnclear, Mark, MarkGroup, MarkKind } from '../reciteLive/contract';
 import { pagesReached, PER_PAGE_FROM, takePages } from '../reciteLive/score';
+import { titledKind } from '../reciteLive/titledKind';
 import { CLEAR_AFTER, wordMemories, WordMemory } from '../reciteMemory/memory';
 import type { ClearRecord, MemoryRecord, TakeRecord } from '../reciteMemory/record';
 
@@ -331,15 +332,18 @@ export function similarSlips(takes: readonly TakeRecord[]): SimilarSlip[] {
   );
 }
 
-/** Mistakes by kind, Not clear and tajweed notes in some takes, from their marks. */
-export function countMarks(takes: readonly TakeRecord[]): { kinds: MistakeKinds; mistakes: number; unclear: number; tajweed: number } {
+/**
+ * Mistakes by kind, Not clear and tajweed notes in some takes, from their marks. Counted as each is named (a vowel heard as
+ * dropped with the wrong harakat, old takes' too: their marks keep what was heard); what is kept doesn't change.
+ */
+export function countMarks(takes: readonly TakeRecord[], words?: QuranWords | null): { kinds: MistakeKinds; mistakes: number; unclear: number; tajweed: number } {
   const kinds: MistakeKinds = { ...NO_KINDS };
   let unclear = 0;
   let tajweed = 0;
   for (const t of takes) {
     for (const m of t.marks) {
       const kind = mistakeKindOf(m);
-      if (kind) kinds[kind] += 1;
+      if (kind) kinds[kind === 'letter' && titledKind(m, words ?? undefined) === 'harakat' ? 'harakat' : kind] += 1;
       else if (isUnclear(m)) unclear += 1;
       else if (m.kind === 'tajweed' && t.level === 'strict') tajweed += 1;
     }
@@ -365,7 +369,7 @@ export function recitationInsights(
   const earlier = takes.filter((t) => t.day >= before && t.day < from);
   const memories = wordMemories(records);
   const clears = records.filter((r): r is ClearRecord => r.kind === 'clear' && !r.deleted);
-  const counted = countMarks(these);
+  const counted = countMarks(these, words);
   const cleared: ClearedWord[] = [];
   const clearedWords = new Set<number>();
   let stillMarkedTajweed = 0;
