@@ -73,6 +73,8 @@ export const home: NonNullable<ArStrings['home']> = {
     streakKept_many: '{{n}} يومًا محفوظًا لك',
     streakKept_other: '{{n}} يوم محفوظ لك',
     spoken: 'الحفظ: {{place}}. {{status}}',
+    dismiss: 'إزالة «حدّد هدفًا للحفظ» من الرئيسية',
+    dismissed: 'يمكنك تحديده من «النشاط»، في «الحفظ»',
   },
   jump: {
     title: 'الانتقال إلى',

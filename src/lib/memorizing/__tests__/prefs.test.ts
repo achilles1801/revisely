@@ -1,4 +1,4 @@
-import { beginsTomorrow, hasGoal, heldOn, memorizingApplies, PAST_MAX, readMemorizing, sinceBack, withBreak, withGoal, withoutBreak, withoutGoal, type MemorizingPrefs } from '../prefs';
+import { beginsTomorrow, DISMISSED, hasGoal, heldOn, memorizingApplies, offeredOnHome, PAST_MAX, readMemorizing, sinceBack, withBreak, withGoal, withoutBreak, withoutGoal, type MemorizingPrefs } from '../prefs';
 import { nextIsoDay } from '../../streak';
 import type { Weekday } from '../goal';
 
@@ -43,6 +43,22 @@ describe('[MEM-17] what is kept', () => {
     expect(memorizingApplies({ beginnerHome: false, memorizedPages: 603 })).toBe(true);
     expect(memorizingApplies({ beginnerHome: false, memorizedPages: 604 })).toBe(false);
     expect(memorizingApplies({ beginnerHome: true, memorizedPages: 10 })).toBe(false);
+  });
+});
+
+describe('[HOME-12] Home’s line', () => {
+  it('is there only while nothing was ever kept', () => {
+    expect(offeredOnHome(null)).toBe(true);
+    for (const kept of [KEPT, withoutGoal(KEPT), DISMISSED]) expect(offeredOnHome(kept)).toBe(false);
+    expect(readMemorizing(DISMISSED)).toEqual(DISMISSED);
+    expect(hasGoal(DISMISSED)).toBe(false);
+  });
+  it('dismissed, a goal set later is kept as a first one is, and shows on Home', () => {
+    expect(withGoal(DISMISSED, HALF, [5], '2026-11-30')).toEqual(withGoal(null, HALF, [5], '2026-11-30'));
+    // A goal that was taken away goes on from what went with it, as before.
+    const away = withoutGoal({ ...KEPT, pausedOn: null });
+    expect(withGoal(away, HALF, [5, 6], '2026-11-30').past).toEqual([...KEPT.past, { to: '2026-11-29', rest: [5], paused: false }]);
+    expect(withGoal(withoutGoal({ ...DISMISSED, goal: HALF, hidden: false }), HALF, [5], '2026-11-30').past).toEqual([{ to: '2026-11-29', rest: [], paused: false }]);
   });
 });
 

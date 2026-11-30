@@ -21,7 +21,7 @@ export interface MemorizingKept {
   goal: MemorizingGoal | null;
   /** The weekdays off now, Sunday 0. */
   rest: Weekday[];
-  /** Off Home, the goal kept. */
+  /** Off Home, the goal kept; with no goal, the line that sets one is off Home (HOME-12). */
   hidden: boolean;
   /** The revision day the break they're on began; null: none. */
   pausedOn: string | null;
@@ -33,6 +33,16 @@ export interface MemorizingKept {
 export type MemorizingPrefs = MemorizingKept & { goal: MemorizingGoal };
 
 export const hasGoal = (kept: MemorizingKept | null | undefined): kept is MemorizingPrefs => kept?.goal != null;
+
+/**
+ * Home's "Set a memorizing goal" dismissed (HOME-12): nothing kept but that. A goal removed while hidden, with no days off and
+ * nothing before, is kept the same; either way they don't want it on Home.
+ */
+export const DISMISSED: MemorizingKept = { goal: null, rest: [], hidden: true, pausedOn: null, past: [] };
+export const isDismissed = (kept: MemorizingKept): boolean => !hasGoal(kept) && kept.hidden && kept.rest.length === 0 && kept.pausedOn == null && kept.past.length === 0;
+
+/** Home has its line (HOME-12) while nothing was ever kept: no goal set, and not dismissed. */
+export const offeredOnHome = (kept: MemorizingKept | null): boolean => kept == null;
 
 /** As many as the rules take: at the next one the oldest goes, and its days are read with the oldest left. */
 export const PAST_MAX = 60;
@@ -93,7 +103,7 @@ function pastUntil(prefs: MemorizingKept, today: string): Held[] {
  * taken away, shows on Home, and ends the break they were on when it was.
  */
 export function withGoal(kept: MemorizingKept | null, goal: MemorizingGoal, rest: readonly Weekday[], today: string): MemorizingPrefs {
-  if (!kept) return { goal, rest: [...rest], hidden: false, pausedOn: null, past: [] };
+  if (!kept || isDismissed(kept)) return { goal, rest: [...rest], hidden: false, pausedOn: null, past: [] };
   const from = hasGoal(kept) ? kept : withoutBreak(kept, today);
   return { ...from, goal, rest: [...rest], hidden: hasGoal(kept) && kept.hidden, past: sameDays(kept.rest, rest) ? from.past : pastUntil(from, today) };
 }
