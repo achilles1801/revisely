@@ -474,3 +474,41 @@ describe('VerseSheet: moving between verses', () => {
     expect(getVerseText).not.toHaveBeenCalled();
   });
 });
+
+// The Play listing's own picture of the sheet (found Nov 30 2026): 67:3 with no pause mark on its first line, its small alifs cut flat.
+describe('[WORD-3] a pause mark on the ayah’s first line', () => {
+  const { AMIRI_PAUSE_MARK_ABOVE, amiriRoom, layoutV2 } = require('../../../theme/v2');
+  const { getVerseText } = require('../../../lib/translation') as { getVerseText: jest.Mock };
+  // The Arabic edition's own way: a mark after a space. Escapes: combining marks side by side get reordered.
+  const MARKED = 'سبع طباقاً ۖ ما ترى ۚ من';
+  const PLAIN = 'سبع طباقاً ما ترى من';
+  const sheet = async (arabic: string, fontScale: number) => {
+    getVerseText.mockResolvedValueOnce({ sura: 67, ayah: 3, surahName: 'Al-Mulk', arabic, translation: 'x', translationName: 'Saheeh International' });
+    const window = Dimensions.get('window');
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ ...window, fontScale });
+    render(wrap(<VerseSheet {...props({ page: 562, sura: 67, ayah: 3 })} />));
+    const el = await screen.findByText(arabic, {}, { timeout: 10_000 });
+    return { el, s: StyleSheet.flatten(el.props.style) as Record<string, number> };
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([0.8, 1, 1.35, 2, 3.571])('text ×%s: it is whole, over the chip’s foot at most', async (fontScale) => {
+    const { el, s } = await sheet(MARKED, fontScale);
+    const grown = Math.min(fontScale, el.props.maxFontSizeMultiplier);
+    expect(el.props.maxFontSizeMultiplier).toBe(2);
+    const above = amiriRoom(s.fontSize * grown, s.lineHeight * grown).above;
+    const ink = AMIRI_PAUSE_MARK_ABOVE * s.fontSize * grown;
+    // The line alone has never held it: without the room above, its top was cut (half of it at the normal size).
+    expect(above).toBeLessThan(ink);
+    expect(above + (s.paddingTop ?? 0)).toBeGreaterThanOrEqual(ink);
+    // The room is above the ayah, not in it: it moves up into the space under the chip, and down only by what doesn't fit there.
+    expect(-(s.marginTop ?? 0)).toBe(Math.min(s.paddingTop, layoutV2.gutter));
+    expect(s.paddingTop).toBeLessThanOrEqual(2 * layoutV2.gutter);
+  });
+
+  it('an ayah with none is as it was', async () => {
+    const { s } = await sheet(PLAIN, 1);
+    expect([s.paddingTop, s.marginTop].map((x) => x || 0)).toEqual([0, 0]);
+    expect(s.textAlign).toBe('right');
+  });
+});

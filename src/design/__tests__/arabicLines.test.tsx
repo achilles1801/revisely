@@ -187,11 +187,10 @@ describe('the app’s Arabic', () => {
     /** The style made apart from its Text, with the cap that Text has. */
     const APART: Record<string, string> = {
       'src/components/verse/VerseSheet.tsx|arabicFullV2(15, CHROME_TEXT_SCALE)': 'styles.surahArabic',
-      'src/components/verse/VerseSheet.tsx|arabicFullV2(28, 2)': 'styles.arabic',
       'src/components/revo/TafsirSources.tsx|arabicForV2(source.quote, 17)': 'Passage: no cap',
       'src/components/reciteLive/MarkSides.tsx|arabicFullV2(size, 1)': 'amiriIn: a Text that does not scale',
       'src/components/reciteLive/BarWords.tsx|arabicFullV2(size, BAR_WORDS_MAX_SCALE)': 'barWords',
-      'src/components/home/feed/AyahArabic.tsx|arabicFullV2(size)': 'the room above, as the Text under it: no cap',
+      'src/components/home/feed/AyahArabic.tsx|arabicFullV2(size, max)': 'the room above, with the cap of the Text under it',
     };
     let seen = 0;
     const found = SOURCES.flatMap((f) => {
