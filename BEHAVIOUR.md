@@ -1938,17 +1938,6 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   alone: the tab pager waits for it, a vertical drag scrolls the page, and anywhere else on the page a swipe still moves between
   tabs (TAB-2). Right to left, earlier weeks are to the right. With VoiceOver the week's name steps the weeks by its actions. A
   week whose items aren't in yet says nothing of its days until they are (ACT-36).
-- **ACT-49.** (Revisely Dev) How long things take (Majd, Nov 30 2026: "it should be easy to open the page and figure out how long
-  they typically spend on x"): revising a page, reading one, and memorizing one or the goal's amount (MEM-17).
-  - Every minute said, drawn or counted for it comes in through one function (`lib/howLong/times` minutesOf): what the app kept, and
-    nothing where it kept none. It looks at three months, from the first day that counts (ACT-31).
-  - What is kept: revising, one number a day; reading, a timed sitting's; memorizing, a session's (MEM-19) or its day's entry's, the
-    larger of the two, since a timed session's minutes join the entry. No page has a time of its own, so each time is "about", to 1
-    minute under 10 and to 5 from there, and nothing praises being quick.
-  - A page's time is the middle one of the days revised (or of the sittings read), so a day left open for hours moves nothing; of the
-    pages the minutes went into: the day's own and those revised ahead that day, never those logged by hand. A sitting on one page
-    is going over it, and says nothing of reading. Memorizing is all the time, the days with nothing marked too, over the pages marked.
-  - It is said once there is enough: ten days revised, five sittings, three days memorized. Before, it says what is missing.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency
   stands in where it reads well: when a part was last revised and how often. With Smart Tracking on,

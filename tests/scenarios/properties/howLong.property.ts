@@ -1,4 +1,4 @@
-// How long things take (BEHAVIOUR.md ACT-49): whatever an account did and whatever the app kept of it, a minute is counted once and
+// How long things take (off for now; its rules come with the pages, ACT-49 to ACT-52): whatever an account did and whatever the app kept of it, a minute is counted once and
 // never made up, nothing before the first day or after today is in it, one day left open for hours moves nothing, the words never
 // say a page takes no time, and the drawings never pass their clock and have a ring (or a groove) for every day there is.
 import fc from 'fast-check';
@@ -24,7 +24,7 @@ const sources: fc.Arbitrary<TimeSources> = fc.record({
 });
 const from = fc.option(fc.integer({ min: 0, max: 200 }).map((k) => shiftDay(TODAY, -k)), { nil: null });
 
-describe('[ACT-49] how long things take', () => {
+describe('how long things take', () => {
   it('a day for each day since the first, three months at most, today first; every minute is a kept one, counted once', () => {
     fc.assert(
       fc.property(sources, from, (s, f) => {
