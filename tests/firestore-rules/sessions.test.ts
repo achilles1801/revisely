@@ -139,6 +139,21 @@ describe('users/{userId}/sessions/{sessionId}', () => {
       await assertSucceeds(updateDoc(ref, mutable(full({ ahead: {} }))));
     });
 
+    it('[SESS-10] a stretch of time: minutes and the pages they went into, alone; none of either is fine', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const ref = doc(alice, `users/${ALICE}/sessions/2026-11-02`);
+      await assertSucceeds(setDoc(ref, full({ durationMinutes: null })));
+      await assertSucceeds(updateDoc(ref, { durationMinutes: 4, timedPages: [1, 2], updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(ref, { durationMinutes: null, timedPages: [1, 2, 3], updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(ref, mutable(full({ durationMinutes: 9 }))));
+      for (const bad of [{ 1: true }, 'all', 3, null, Array.from({ length: 605 }, (_, i) => i)]) {
+        await assertFails(updateDoc(ref, { durationMinutes: 5, timedPages: bad, updatedAt: serverTimestamp() }));
+      }
+      await assertFails(updateDoc(ref, { durationMinutes: 0, timedPages: [1], updatedAt: serverTimestamp() }));
+      const bob = env.authenticatedContext('bob').firestore();
+      await assertFails(updateDoc(doc(bob, `users/${ALICE}/sessions/2026-11-02`), { durationMinutes: 5, timedPages: [1], updatedAt: serverTimestamp() }));
+    });
+
     it('rejects ahead credit that is not a map', async () => {
       const alice = env.authenticatedContext(ALICE).firestore();
       const ref = doc(alice, `users/${ALICE}/sessions/2026-11-02`);

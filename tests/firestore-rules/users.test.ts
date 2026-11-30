@@ -286,6 +286,17 @@ describe('users/{userId}', () => {
       await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { beginnerHome: { on: true } } as any));
     });
 
+    it('[SET-9] owner can turn counting time on and off; anything but that is rejected', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { countTime: true }));
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { countTime: false, smartTrackingEnabled: true }));
+      for (const bad of ['on', 1, null, { on: true }, [true]]) {
+        await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { countTime: bad } as any));
+      }
+      const bob = env.authenticatedContext(BOB).firestore();
+      await assertFails(updateDoc(doc(bob, `users/${ALICE}`), { countTime: true }));
+    });
+
     describe('memorizing: the goal, the days off, a break, hidden', () => {
       const prefs = (over: Record<string, unknown> = {}) => ({ goal: { kind: 'pages', n: 0.5 }, rest: [5], hidden: false, pausedOn: null, past: [], ...over });
       const stretch = (i: number) => ({ to: `2026-${String(1 + (i % 12)).padStart(2, '0')}-01`, rest: [5, 6], paused: i % 2 === 1 });

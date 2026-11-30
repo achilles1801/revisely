@@ -163,6 +163,8 @@ service cloud.firestore {
         // Memorizing (MEM-17, src/lib/memorizing; Revisely Dev): the goal, the days off, a break, hidden from Home; absent or
         // null, or with a null goal: no goal, and nothing of memorizing on Home.
         'memorizing',
+        // Time is counted by itself, revising and memorizing (SET-9, src/lib/release/countTime; Revisely Dev); absent: off.
+        'countTime',
         // Stat fields — currently client-written; will move server-side later.
         'streak', 'totalMemorizedPages', 'totalLearningPages',
         'totalSessionsCompleted', 'totalPagesRevisedAllTime', 'lastRevisionDate',
@@ -193,6 +195,8 @@ service cloud.firestore {
         'assignedPages', 'totalAssignedPages',
         // Pages revised ahead, credited to later days (lib/aheadCredit).
         'ahead',
+        // The pages durationMinutes went into (SESS-10, src/lib/time).
+        'timedPages',
         'updatedAt'
       ];
     }
@@ -300,6 +304,7 @@ service cloud.firestore {
                         incomingData().beginnerHome in ['on', 'off', 'switched']) &&
                        (!hasField('memorizing') || incomingData().memorizing == null ||
                         isValidMemorizingPrefs(incomingData().memorizing)) &&
+                       (!hasField('countTime') || incomingData().countTime is bool) &&
                        (!hasField('whatsNewSeen') ||
                         (incomingData().whatsNewSeen is string &&
                          incomingData().whatsNewSeen.matches('^[a-z0-9.-]{1,20}$'))) &&
@@ -435,6 +440,10 @@ service cloud.firestore {
                            incomingData().state in ['IN_PROGRESS', 'COMPLETED']) ||
                           (currentData().state == 'COMPLETED' &&
                            incomingData().state == 'COMPLETED')) &&
+                         // The pages the minutes went into (SESS-10)
+                         (!hasField('timedPages') ||
+                          (incomingData().timedPages is list &&
+                           incomingData().timedPages.size() <= 604)) &&
                          // Duration must be positive if set
                          (!hasField('durationMinutes') ||
                           incomingData().durationMinutes == null ||
@@ -772,13 +781,14 @@ service cloud.firestore {
       let data = incomingData();
       return isValidActivityItem(itemId, userId,
                ['id', 'uid', 'day', 'occurredAt', 'countsFor', 'source', 'pages', 'skipped',
-                'ratings', 'assigned', 'minutes', 'recordings', 'createdAt', 'updatedAt'],
+                'ratings', 'assigned', 'minutes', 'timedPages', 'recordings', 'createdAt', 'updatedAt'],
                ['id', 'uid', 'day', 'occurredAt', 'countsFor', 'source', 'pages', 'skipped',
                 'assigned', 'minutes']) &&
              isValidDateString(data.countsFor) &&
              data.source in ['session', 'manual'] &&
              data.skipped is list && data.skipped.size() <= 604 &&
              data.assigned is list && data.assigned.size() <= 604 &&
+             (!('timedPages' in data) || (data.timedPages is list && data.timedPages.size() <= 604)) &&
              (!('ratings' in data) || data.ratings == null || data.ratings is map);
     }
 
