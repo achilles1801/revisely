@@ -1,4 +1,4 @@
-// E2E builds only: the board of a mark's card (./MarkCardBoard, flow 30), shown over the app while this is on.
+// E2E builds only: the board of a mark's card (./MarkCardBoard, flow 31), shown over the app while this is on.
 //
 //   revisely://e2e/mark-card?on=cards     every kind of mark, its card by its word on page 379
 //   revisely://e2e/mark-card?on=past      a word still marked from earlier takes: the same card, with its history (RMEM-3)

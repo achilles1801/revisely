@@ -293,8 +293,9 @@ appId: com.revisionbuddy.app
       id: past-card
     timeout: 5000
 - assertVisible:
-    id: past-try-wrong
-- assertVisible: "2 more right takes, on 2 different days, clear it."
+    id: past-card-see-all
+- assertVisible:
+    id: past-card-clear
 - runFlow:
     file: ../subflows/shot.yaml
     env:

@@ -1,4 +1,4 @@
-// E2E builds only: the cards flow 30 draws (./MarkCardBoard): every kind of mark (RECITE-37), with and without what was heard,
+// E2E builds only: the cards flow 31 draws (./MarkCardBoard): every kind of mark (RECITE-37), with and without what was heard,
 // on words of every part of page 379 (An-Naml 23–35), the widest word of the Qur'an among what was heard.
 
 import type { Mark } from '../reciteLive/contract';
