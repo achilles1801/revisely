@@ -53,7 +53,7 @@ function Bars({ dir, which, width }: { dir: 'shown' | 'hidden'; which: Which; wi
     ['done', <ReciteBar_ key="g" {...base} hidden={hidden} score={score} seconds={44} words={[W1]} phase="done" result={{ text: `${formatAccuracy(0.985)} · ${mistakesLabel(2)}`, short: mistakesLabel(2), onPress: noop } as never} />],
   ];
   return (
-    <View style={{ paddingHorizontal: spacing.sm, gap: 3, width }}>
+    <View style={{ paddingHorizontal: spacing.sm, gap: PHONE < 390 ? 0 : 3, width }}>
       {rows.map(([name, bar]) => (
         <View key={name}>
           <Text allowFontScaling={false} style={[styles.name, { color: palette.secondary }]}>{`${which} ${width ?? ''} ${dir}${width === PHONE ? '' : ` (drawn on a ${PHONE})`}: ${name}`}</Text>
@@ -195,7 +195,7 @@ function HearCard({ which }: { which: 'mark' | 'past' }) {
         <MarkCard marks={[HEARD]} words={words} anchor={anchor} onDismiss={noop} onHear={noop} hearVoice={voice} onYours={noop} onSimilar={noop} hasSimilar onClose={noop} />
       ) : (
         <WordHistoryCard
-          memory={{ w: HEARD.w, group: 'word', attempts: [4, 3, 2, 1].map((i) => ({ take: takeRow(i), right: i % 2 === 1, mark: i % 2 ? null : HEARD, t: 4 })), open: true, rightDays: 1, needed: 1, lastMark: HEARD, clearedByHand: false }}
+          memory={{ w: HEARD.w, group: 'word', attempts: [1].map((i) => ({ take: takeRow(i), right: i % 2 === 1, mark: i % 2 ? null : HEARD, t: 4 })), open: true, rightDays: 1, needed: 1, lastMark: HEARD, clearedByHand: false }}
           words={words} anchor={anchor} now={CARD_NOW} today="2026-11-29" canPlay={() => true} onPlay={noop} onClear={noop} onHear={noop} hearVoice={voice} onSimilar={noop} hasSimilar onSeeAll={noop} onClose={noop}
         />
       )}
@@ -223,10 +223,11 @@ export function ActivityRowsBoard() {
 function Board() {
   const { palette } = useTheme();
   const [at, setAt] = useState(0);
+  useQuranWordsWhen(true); // loaded before the cards' pages
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: palette.bg }]} testID="activity-rows-board">
       {PAGES[at][0] === 'popup' ? PAGES[at][1] : null}
-      <View style={styles.head}>
+      <View style={[styles.head, PHONE < 390 && { paddingTop: 22 }]}>
         <Text style={[typeV2.meta, { color: palette.secondary }]} allowFontScaling={false} testID="activity-rows-page">
           {`rows ${at + 1} of ${PAGES.length}`}
         </Text>
