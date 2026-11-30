@@ -5,8 +5,9 @@ import { t } from '../../../i18n';
 import { ayahForDay } from '../../../lib/homeAyah';
 import { surahNameIn } from '../../../lib/passages';
 import { pageOfVerse } from '../../../lib/verses';
-import { arabicFullV2, typeV2 } from '../../../theme/v2';
+import { typeV2 } from '../../../theme/v2';
 import { Tap } from '../../v2/Tap';
+import { AyahArabic } from './AyahArabic';
 
 /** The Arabic's size: small, a quiet line under Home's posts. It grows with Dynamic Type, as reading text does. */
 const ARABIC_SIZE = 16;
@@ -39,13 +40,7 @@ export function HomeAyah({
       style={styles.wrap}
       testID="home-ayah"
     >
-      <Text
-        style={[arabicFullV2(ARABIC_SIZE), styles.center, styles.arabic, { color: palette.text, writingDirection: 'rtl' }]}
-        accessibilityLanguage="ar"
-        testID="home-ayah-arabic"
-      >
-        {arabic}
-      </Text>
+      <AyahArabic text={arabic} size={ARABIC_SIZE} style={[styles.center, styles.arabic, { color: palette.text }]} testID="home-ayah-arabic" />
       <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} testID="home-ayah-reference">
         {place}
       </Text>
