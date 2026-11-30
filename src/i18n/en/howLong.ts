@@ -54,6 +54,17 @@ export const howLong = {
   left: 'about {{time}} left',
   about: 'about {{time}}',
   shortMinutes: '{{minutes}} min',
+  /** Under the goal being chosen: "Half a page takes you about 25 minutes."; for one in minutes, what it usually comes to. */
+  goalTakes_one: '{{amount}} takes you about {{time}}.',
+  goalTakes_other: '{{amount}} take you about {{time}}.',
+  timeGives: 'Usually about {{amount}}.',
+  timeLines_one: 'Usually about {{count}} line.',
+  timeLines_other: 'Usually about {{count}} lines.',
+  quarterPage: 'a quarter of a page',
+  halfPage: 'half a page',
+  threeQuarters: 'three quarters of a page',
+  pages_one: '{{n}} page',
+  pages_other: '{{n}} pages',
   /** The clock's words: "1 hour" at its top. */
   clockHours_one: '{{count}} hour',
   clockHours_other: '{{count}} hours',

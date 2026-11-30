@@ -6,6 +6,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { getRevisionDayForUser } from '../lib/fajrBoundary';
+import { goalMinutes } from '../lib/howLong/times';
 import { memorizedAyahs } from '../lib/memorizedAyahs';
 import { leftOffAyah } from '../lib/memorizedPick';
 import { withoutBreak } from '../lib/memorizing/prefs';
@@ -21,6 +22,7 @@ import * as firestoreService from '../services/firestoreService';
 import { useMemorizing } from './useMemorizing';
 import { useMemorizingStreak } from './useMemorizingStreak';
 import { useMemorizingYear } from './useMemorizingYear';
+import { useUsual } from './useUsual';
 
 const NO_DAYS: ReadonlySet<string> = new Set();
 
@@ -107,6 +109,8 @@ export function useMemorizingToday(today: string): HomeMemorizingNow {
     from: year?.from ?? null,
     ready,
   });
+  // What the goal takes, where Home says so (HOME-13).
+  const usual = useUsual();
   const now = useMemo(() => {
     if (!seen || !streak) return null;
     const { memorized, sessions, marked } = seen;
@@ -128,9 +132,10 @@ export function useMemorizingToday(today: string): HomeMemorizingNow {
       }),
       lastDay: last,
       today,
+      takes: usual && streak.held ? goalMinutes(streak.held.goal, usual.memorize) : null,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seen, streak, today, pages, year, user?.fajrBoundaryEnabled]);
+  }, [seen, streak, today, pages, year, usual, user?.fajrBoundaryEnabled]);
   const held = streak?.held;
   const endBreak = useCallback(() => {
     if (!held?.pausedOn) return;

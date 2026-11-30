@@ -18,11 +18,15 @@ describe('[ACT-50] which of the four is on', () => {
     await setHowLong('rings');
     expect(howLong()).toBe('rings');
     expect(await AsyncStorage.getItem(HOW_LONG_KEY)).toBe('rings');
+    // The next start: asked for, it reads what the phone kept, once.
     setHowLongForTests(undefined);
-    expect(howLong()).toBe('pace');
     await AsyncStorage.setItem(HOW_LONG_KEY, 'hour');
-    await loadHowLong();
+    expect(howLong()).toBe('pace');
+    await new Promise((r) => setTimeout(r, 0));
     expect(howLong()).toBe('hour');
+const reads = (AsyncStorage.getItem as jest.Mock).mock.calls.length;
+    howLong();
+    expect((AsyncStorage.getItem as jest.Mock).mock.calls).toHaveLength(reads);
   });
   it('the store app has today’s Pace, whatever the phone kept', async () => {
     for (const each of HOW_LONG) {

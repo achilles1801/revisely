@@ -61,6 +61,8 @@ interface TimerControlsProps {
   onOpenQuran?: () => void;
   /** True while the controls are on screen, so the clock only ticks then. */
   visible?: boolean;
+  /** Before the stopwatch starts, in place of what it does: how long they usually read (HOME-13, Revisely Dev). */
+  usually?: string | null;
 }
 
 /**
@@ -203,7 +205,7 @@ function useTimerControls({ onClose, onSaved, beforeEnd, visible = true }: Timer
  * one row of controls.
  */
 export function TimerControls(props: TimerControlsProps) {
-  const { onOpenQuran } = props;
+  const { onOpenQuran, usually } = props;
   const { palette } = useTheme();
   const {
     timer,
@@ -248,7 +250,7 @@ export function TimerControls(props: TimerControlsProps) {
             ? t('timer.caption.opened', { what: describePassage(timer.pagesVisited, { form: 'short', max: 2 }) })
             : t('timer.caption.savedWhenEnded')
     : kind === 'stopwatch'
-      ? t('timer.caption.runsUntilEnded')
+      ? (usually ?? t('timer.caption.runsUntilEnded'))
       : editing
         ? entryError
           ? t('timer.caption.range', { min: MIN_TYPED, max: MAX_TYPED })
