@@ -633,6 +633,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'WORD-1': 'layout: the words the app writes are spelled as the page, checked against a second text; nothing for Revo to explain',
   'WORD-2': 'layout: an open tanween is drawn without the small meem its text has, as on the page; nothing for Revo to explain',
   'WORD-3': 'layout: no Arabic is cut or lost at any text size; nothing for Revo to explain',
+  'WORD-4': 'layout: a search’s card, its Copy and its Share have the mushaf’s pause marks; nothing for Revo to explain',
   'TAB-1': 'layout: a sideways swipe never presses the row under the finger; nothing for Revo to explain',
   'READ-3': 'layout: the player’s Play and the mic are one colour; nothing to do',
   'TAB-3': 'layout: coming back from a pushed screen moves nothing on the screen beneath, and the tab bar and Revo’s button are there at once; nothing for Revo to explain',

@@ -37,6 +37,16 @@ export function pauseMarkRoom(size: number, scale: number, max?: number): number
  */
 export const heldMarks = (text: string): string => text.replace(/ +(?=[\u06D6-\u06DC])/g, '\u00a0');
 
+/**
+ * The room an ayah's own Text has for the ink past its lines (WORD-3): above the first when the text has a pause mark, at most
+ * `space` of it over what is above, and at both sides.
+ */
+export function ayahRoom(text: string, size: number, scale: number, max?: number, space = Infinity): StyleProp<TextStyle> {
+  const room = hasPauseMark(text) ? pauseMarkRoom(size, scale, max) : 0;
+  const side = sideRoom(size, scale, max);
+  return [{ paddingTop: room, marginTop: -Math.min(room, space) }, side > 0 && { paddingHorizontal: side, marginHorizontal: -side }];
+}
+
 /** Whether a pause mark (waqf sign) is in the text. */
 const hasPauseMark = (text: string): boolean => /[\u06D6-\u06DC]/.test(text);
 
@@ -68,16 +78,13 @@ export function AyahArabic({
   children?: React.ReactNode;
 }) {
   const { fontScale } = useWindowDimensions();
-  const room = hasPauseMark(text) ? pauseMarkRoom(size, fontScale, max) : 0;
-  const side = sideRoom(size, fontScale, max);
   return (
     <Text
       style={[
         arabicFullV2(size, max),
         styles.text,
         style,
-        { paddingTop: room, marginTop: -Math.min(room, space) },
-        side > 0 && { paddingHorizontal: side, marginHorizontal: -side },
+        ayahRoom(text, size, fontScale, max, space),
       ]}
       maxFontSizeMultiplier={max}
       accessibilityLanguage="ar"

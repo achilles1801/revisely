@@ -17,7 +17,8 @@ import { saheehFootnotes, saheehSegments } from '../../lib/saheeh';
 import { openWebPage } from '../../lib/openWebPage';
 import { between, t } from '../../i18n';
 import { drawnArabic } from '../../lib/recite/drawn';
-import { sideRoom } from '../home/feed/AyahArabic';
+import { markedWord } from '../../lib/recite/markedWord';
+import { ayahRoom } from '../home/feed/AyahArabic';
 
 /** A match runs over at most this many ayat in its card (as the reader highlights). */
 const MAX_CARD_AYAHS = 12;
@@ -37,16 +38,19 @@ export function hitTitle(hit: VerseHit): string {
   return ayahs.length > 1 ? describeAyahs(ayahs, { form: 'ayahs', wholeJuz: false }) : t('read.search.cardTitle', { surah: surahName(hit.sura), ayah: hit.ayah });
 }
 
+/** An ayah's words, first to last. */
+const ayahWords = (words: QuranWords, key: number): number[] => {
+  const [from, to] = words.verseRange(suraOf(key), ayahOf(key));
+  return Array.from({ length: to - from }, (_, k) => from + k);
+};
+
 /**
- * What Copy and Share give: the ayat as the card shows them (the word data on the phone, so it works offline), each
- * ending in its number, right to left, then where they are.
+ * What Copy and Share give: the ayat as the card shows them (the word data on the phone, so it works offline), each with its
+ * pause marks, as the reader's Copy gives them, and ending in its number, right to left, then where they are.
  */
 export function hitShareText(words: QuranWords, hit: VerseHit): string {
   const ayahs = hitAyahs(hit);
-  const arabicOf = (key: number) => {
-    const [from, to] = words.verseRange(suraOf(key), ayahOf(key));
-    return Array.from({ length: to - from }, (_, k) => words.uthmani(from + k)).join(' ');
-  };
+  const arabicOf = (key: number) => ayahWords(words, key).map((w) => markedWord(words, w, ' ')).join(' ');
   if (ayahs.length === 1) return formatVerseForSharing(arabicOf(ayahs[0]), hit.sura, hit.ayah);
   const text = ayahs.map((k) => `${arabicOf(k)}${verseEndMark(ayahOf(k))}`).join(' ');
   return `${RLE}${text}${PDF}\n\n${plainText(hitTitle(hit))}`;
@@ -87,6 +91,8 @@ function useTranslations(ayahs: number[], translationId: string | null | undefin
 const ARABIC = 26;
 /** As far as it grows with the text size. */
 const ARABIC_MAX = 2;
+/** Between the card's parts: the first line's pause mark may reach this far up. */
+const GAP = 10;
 
 /**
  * A verse a search found: where it is (surah and ayah, the page as a quiet detail), the ayat large with the words found
@@ -115,9 +121,17 @@ export function SearchVerseCard({
 }) {
   const { palette } = useTheme();
   const { fontScale } = useWindowDimensions();
-  // Room at its lines' ends, as an ayah's own Text has (WORD-3).
-  const side = sideRoom(ARABIC, fontScale, ARABIC_MAX);
   const ayahs = useMemo(() => hitAyahs(hit), [hit]);
+  // Each ayah's words as they are drawn, with their pause marks (WORD-4), and as they are said: a mark is for the eye.
+  const lines = useMemo(
+    () => ayahs.map((key) => ({ key, words: ayahWords(words, key).map((w) => ({ w, text: drawnArabic(markedWord(words, w)) })) })),
+    [ayahs, words],
+  );
+  const spoken = useMemo(
+    () => ayahs.map((key) => [...ayahWords(words, key).map((w) => drawnArabic(words.uthmani(w))), verseEndMark(ayahOf(key))].join(' ')).join(' '),
+    [ayahs, words],
+  );
+  const drawn = lines.map((l) => l.words.map((x) => x.text).join(' ')).join(' ');
   const title = hitTitle(hit);
   const page = pageOfVerse(hit);
   const translations = useTranslations(ayahs, translationId, load);
@@ -133,25 +147,23 @@ export function SearchVerseCard({
         <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX}>{t('common.pageShort', { n: page })}</Text>
       </Tap>
       <Text
-        style={[arabicFullV2(ARABIC, ARABIC_MAX), styles.arabic, side > 0 && { paddingHorizontal: side, marginHorizontal: -side }]}
+        style={[arabicFullV2(ARABIC, ARABIC_MAX), styles.arabic, ayahRoom(drawn, ARABIC, fontScale, ARABIC_MAX, GAP)]}
         accessibilityLanguage="ar"
+        accessibilityLabel={spoken}
         maxFontSizeMultiplier={ARABIC_MAX}
         testID="search-verse-arabic"
       >
-        {ayahs.map((key, n) => {
-          const [from, to] = words.verseRange(suraOf(key), ayahOf(key));
-          return (
-            <React.Fragment key={key}>
-              {Array.from({ length: to - from }, (_, k) => from + k).map((i, k) => (
-                <Text key={i} style={{ color: matched.has(i) ? palette.text : palette.secondary }}>
-                  {n > 0 || k > 0 ? ' ' : ''}
-                  {drawnArabic(words.uthmani(i))}
-                </Text>
-              ))}
-              <Text style={{ color: palette.secondary }}>{` ${verseEndMark(ayahOf(key))}`}</Text>
-            </React.Fragment>
-          );
-        })}
+        {lines.map(({ key, words: ws }, n) => (
+          <React.Fragment key={key}>
+            {ws.map(({ w, text }, k) => (
+              <Text key={w} style={{ color: matched.has(w) ? palette.text : palette.secondary }}>
+                {n > 0 || k > 0 ? ' ' : ''}
+                {text}
+              </Text>
+            ))}
+            <Text style={{ color: palette.secondary }}>{` ${verseEndMark(ayahOf(key))}`}</Text>
+          </React.Fragment>
+        ))}
       </Text>
       {shown.length > 0 && tr ? (
         <View style={styles.translation} testID="search-verse-translation">
@@ -220,7 +232,7 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 10,
     borderBottomWidth: layoutV2.hairline,
-    gap: 10,
+    gap: GAP,
   },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   title: { flex: 1, minWidth: 0 },

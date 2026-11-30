@@ -2865,6 +2865,13 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   out a pixel too short for its last line, whose words were then drawn over the line before or not at all; and on Android 14
   and later, from one notch above the normal size, the tops of the harakat on an ayah's first line were cut.)
 
+- **WORD-4.** A search's card shows the pause marks the mushaf prints, where it prints them, as today's ayah, Learn and the
+  verse sheet do: the same list, each held to its word, so a line never begins with one, in its word's ink (a found word's
+  mark is found with it), and room above the first line for one there (WORD-3). What its Copy and Share give has them too, as
+  the reader's Copy and Share do. VoiceOver and TalkBack say the words alone, as before. 36:52 has two on one word, and
+  18:1's last word has its sign in it and is not given a second. (Until Nov 30 2026 the card, its Copy and its Share had
+  none: 2:2 read without the marks after its fourth and fifth words.)
+
 ## Language and layout
 
 - **LANG-1.** The app lays out the way its language reads, not the phone's: while it shows English it

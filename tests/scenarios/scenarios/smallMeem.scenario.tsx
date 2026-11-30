@@ -72,7 +72,8 @@ it('[WORD-2] a search’s card draws no small meem the page doesn’t have, keep
   render(<SearchVerseCard hit={hit} matched={new Set()} words={words} load={false} onOpen={() => undefined} onShare={() => undefined} onCopy={() => undefined} />);
   const shown = textOf(screen.getByTestId('search-verse-arabic'));
   expect([count(shown, OPEN), count(shown, IQLAB)]).toEqual([0, 1]);
-  expect(hitShareText(words, hit)).toContain(ayah.join(' '));
+  // Its pause marks aside (WORD-4), the text is the words as they are.
+  expect(hitShareText(words, hit).replace(/ [\u06D6-\u06DC]/g, '')).toContain(ayah.join(' '));
 });
 
 it('[WORD-2] so do Recite’s chips and phrases, and a page’s first words', () => {
