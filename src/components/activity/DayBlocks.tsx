@@ -16,6 +16,7 @@ import { PageStrip, StrengthCounts, StripSummary, WindowFooter } from './DayPart
 import { DayBlock, ItemLine, PageChip } from './DayBlockFrame';
 import { BlockMark, RevisedMark } from './BlockMark';
 import { creditLine, dayTitle, formatMinutesLong, windowFooter } from '../../lib/activityFormat';
+import { useGoalOffer } from '../memorizing/useGoalOffer';
 import { describePassage, pageNameOfAyah } from '../../lib/passages';
 import { RecordingsList } from '../recordings/RecordingsList';
 import { RecitedMark, TakeDayRow, dayTakeLine, useQuranWordsWhen, type TakeMenuAction } from '../reciteMemory/TakeRows';
@@ -393,6 +394,8 @@ export function DayBlocks({
     () => (items ? buildDayView(day, { ...items, notes: [] }, memorizedSet) : null),
     [items, day, memorizedSet],
   );
+  // A memorizing goal's one offer (MEM-17): under today's Memorized entry.
+  const goalOffer = useGoalOffer(user?.id, today, day === today && (items?.memorized.length ?? 0) > 0);
   if (!view) return null;
 
   const [revisedRaw, memorized] = view.blocks as [RevisedBlock, { items: { id: string; pages: number[]; minutes?: number | null; verses?: number[] }[] }];
@@ -651,6 +654,23 @@ export function DayBlocks({
                 </Tap>
               ))}
             </View>
+          </ItemLine>,
+        ]
+      : []),
+    ...(goalOffer
+      ? [
+          <ItemLine key="goal" icon="flag-outline">
+            <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]} testID="activity-goal-offer">
+              {goalOffer.text}
+            </Text>
+            {goalOffer.link ? (
+              <View style={styles.links}>
+                <Tap onPress={goalOffer.link.onPress} accessibilityRole="button" hitSlop={12} testID="activity-goal-offer-set">
+                  <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, styles.link, { color: palette.link }]}>{`${goalOffer.link.label} ${chevron()}`}</Text>
+                </Tap>
+              </View>
+            ) : null}
+            {goalOffer.sheet}
           </ItemLine>,
         ]
       : []),
