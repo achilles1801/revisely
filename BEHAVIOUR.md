@@ -662,8 +662,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **HOME-7.** (Revisely Dev) "Glow and an ayah" shows one ayah at the foot of Home: one a day from a short list chosen
   for people who revise (the Qur'an and its remembrance, patience, ease, du'a; whole ayahs, none cut), in order, the
   same all day (the revision day) and the next the day after. It is one quiet line (Majd, Nov 27 2026: "one quiet line",
-  once Home's ring left no room for more on an iPhone SE): the Arabic in the mushaf's script, small, then where it is,
-  "Al-Qamar 54:17", with no translation. It sits under the posts, pushed to the foot of the screen when there is room
+  once Home's ring left no room for more on an iPhone SE): the Arabic in the mushaf's script, small, with the pause marks
+  the mushaf prints inside the ayah (Nov 30 2026: six of the thirty had theirs missing, 2:45, 2:153, 3:8, 13:28, 29:69
+  and 50:16), a mark never starting a line apart from its word, then where it is, "Al-Qamar 54:17", with no translation. It sits under the posts, pushed to the foot of the screen when there is room
   and after them when there isn't, so it never covers them, at any text size, in either direction. A tap opens its page
   in the reader over Home with the ayah highlighted (holding it there gives its meaning), and back, the swipe or the
   button, comes back to Home (Majd, Nov 26 2026: "clicking on the verse of the day on the homepage takes me to the page
