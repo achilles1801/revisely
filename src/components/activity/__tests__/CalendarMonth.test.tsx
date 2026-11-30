@@ -89,9 +89,19 @@ describe('[MEM-19] a day worked on with nothing marked, in the calendar', () => 
     render(month({}));
     expect([marks(), screen.queryByText('Worked on')]).toEqual([0, null]);
   });
-  it('a day with a revision’s ring keeps only that, and one with something marked its dot alone', () => {
+  it('a day with a revision’s ring keeps it, a small ring of dots under it; one with something marked has its dot alone', () => {
+    const dots = () => screen.queryAllByTestId('calendar-worked-dot', HIDDEN).length;
     render(month({ worked: new Map([['2026-11-02', 7], ['2026-11-03', 7]]), revised: [done('2026-11-02')], memorized: [{ day: '2026-11-03', pages: [1] }] } as never));
-    expect(marks()).toBe(0);
+    expect([marks(), dots()]).toEqual([0, 1]);
+    screen.unmount();
+    // With the outline on its number there is no second mark, and with nothing worked on none at all.
+    render(month({ worked: new Map([['2026-11-02', 7]]) }));
+    expect([marks(), dots()]).toEqual([1, 0]);
+    screen.unmount();
+    render(month({ revised: [done('2026-11-02')] } as never));
+    expect([marks(), dots()]).toEqual([0, 0]);
+    screen.unmount();
+    render(month({ worked: new Map([['2026-11-02', 7], ['2026-11-03', 7]]), revised: [done('2026-11-02')], memorized: [{ day: '2026-11-03', pages: [1] }] } as never));
     expect(label('2026-11-02')).toBe('2026-11-02, revised 100 percent, worked on');
     expect(label('2026-11-03')).toBe('2026-11-03, memorized');
   });

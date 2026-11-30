@@ -628,7 +628,13 @@ function DayCell({
     >
       <DayDisc ring={m.ring} worked={m.worked} isToday={day === today} isFuture={day > today} number={Number(day.slice(8))} />
       <View style={styles.dots}>
-        <View style={[styles.slot, m.memorized && { backgroundColor: palette.primary, borderRadius: 2.5 }]} />
+        <View style={[styles.slot, m.memorized && { backgroundColor: palette.primary, borderRadius: 2.5 }]}>
+          {m.worked && m.ring != null ? (
+            <View style={styles.workedDot} testID="calendar-worked-dot">
+              <DottedRing size={WORKED_DOT} width={1.4} color={palette.done} />
+            </View>
+          ) : null}
+        </View>
         <View style={[styles.slot, m.read && { backgroundColor: palette.text, borderRadius: 2.5 }]} />
         <View style={[styles.slot, m.note && styles.noteRing, m.note && { borderColor: palette.secondary }]} />
       </View>
@@ -680,6 +686,9 @@ function Total({ icon, label, value, twoByTwo }: { icon: React.ComponentProps<ty
     </View>
   );
 }
+
+/** A revised day worked on with nothing marked (MEM-19): its ring of dots, in the Memorized dot's place. */
+const WORKED_DOT = 9;
 
 /** A day's disc: the ring (34) for part done, a solid primary disc for all done, and the number in it. */
 function DayDisc({ ring, worked, isToday, isFuture, number }: { ring: number | null; worked?: boolean; isToday: boolean; isFuture: boolean; number: number }) {
@@ -762,6 +771,8 @@ const styles = StyleSheet.create({
   number: { fontSize: 14, lineHeight: 18, fontVariant: ['tabular-nums'] },
   dots: { flexDirection: 'row', gap: 3, marginTop: 4, height: 5, alignItems: 'center' },
   slot: { width: 5, height: 5 },
+  // A ring of dots needs more than a dot's 5 pt: it stands out of its slot evenly, clear of the next one and of the disc.
+  workedDot: { position: 'absolute', top: (5 - WORKED_DOT) / 2, left: (5 - WORKED_DOT) / 2 },
   noteRing: { width: 5, height: 5, borderRadius: 2.5, borderWidth: 1.2, backgroundColor: 'transparent' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingHorizontal: 16, paddingTop: 4, alignItems: 'center' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },

@@ -17,7 +17,7 @@ import {
   previousAyah,
   suraOf,
 } from './ayahKeys';
-import { memorizedAyahsOnPage, type PageMemorization } from './memorizedAyahs';
+import { ayahsOfItem, memorizedAyahsOnPage, type PageMemorization } from './memorizedAyahs';
 import { getSurah } from './quranData';
 import { surahName } from './passages';
 import { isDevVariant } from './variant';
@@ -52,28 +52,52 @@ export function firstOpenIn(pages: readonly number[], memorized: ReadonlySet<Aya
   return null;
 }
 
+/** The Memorized entries known here (their days' items), and the revision day a date falls on. */
+export interface LatestEntries {
+  items: readonly { day: string; pages: readonly number[]; verses?: readonly number[] | null }[];
+  dayOf: (iso: string) => string;
+}
+
 /**
  * Where they left off: the first ayah to go after their latest Memorized entry (of pages marked the same moment, the
  * last), going round to the Quran's start. With no dated entry, the first ayah to go. Null when all of it is memorized.
+ *
+ * The latest is the newest entry itself where entries are known, or pages dated after it (marked in Memorized pages, with no
+ * entry). A page's own date alone isn't enough: it stays the day its first ayah was marked, so going on with a page begun
+ * before another one read as having left off at the other.
  */
 export function leftOffAyah(
   entries: readonly (PageMemorization & { dateMemorized?: string | null })[],
   memorized: ReadonlySet<AyahKey>,
+  known?: LatestEntries,
 ): AyahKey | null {
+  const dated = (e: { dateMemorized?: string | null }) => (e.dateMemorized ? Date.parse(e.dateMemorized) : NaN);
   let latest: (typeof entries)[number] | null = null;
   let at = -Infinity;
   for (const e of entries) {
-    const when = e.dateMemorized ? Date.parse(e.dateMemorized) : NaN;
+    const when = dated(e);
     if (Number.isNaN(when) || memorizedAyahsOnPage(e).length === 0) continue;
     if (when > at || (when === at && latest != null && e.pageNumber > latest.pageNumber)) {
       latest = e;
       at = when;
     }
   }
+  let after: AyahKey | null = null;
   if (latest) {
     const done = memorizedAyahsOnPage(latest);
-    for (let k = nextAyah(done[done.length - 1]); k != null; k = nextAyah(k)) if (!memorized.has(k)) return k;
+    after = done[done.length - 1];
   }
+  const newest = (known?.items ?? [])
+    .map((i) => ({ day: i.day, ayahs: ayahsOfItem({ pages: [...i.pages], verses: i.verses }).filter((k) => memorized.has(k)) }))
+    .filter((i) => i.ayahs.length > 0)
+    .reduce<{ day: string; ayahs: AyahKey[] } | null>((a, b) => (a == null || b.day >= a.day ? b : a), null);
+  if (known && newest && (latest?.dateMemorized == null || newest.day >= known.dayOf(latest.dateMemorized))) {
+    // Of the entry's pages the one dated last, and of those the last in the Quran.
+    const when = new Map(entries.map((e) => [e.pageNumber, dated(e)]));
+    const timeOf = (k: AyahKey) => when.get(pageOfAyah(k)) || -Infinity;
+    after = newest.ayahs.reduce((a, b) => (timeOf(b) >= timeOf(a) ? b : a));
+  }
+  if (after != null) for (let k = nextAyah(after); k != null; k = nextAyah(k)) if (!memorized.has(k)) return k;
   for (let k: AyahKey | null = FIRST_AYAH; k != null; k = nextAyah(k)) if (!memorized.has(k)) return k;
   return null;
 }

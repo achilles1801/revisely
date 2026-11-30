@@ -121,12 +121,15 @@ export function useMemorizingToday(today: string): HomeMemorizingNow {
       items: memorized,
       sessions,
       streak: streak.streak,
-      leftOff: leftOffAyah(pages, new Set(memorizedAyahs(pages))),
+      leftOff: leftOffAyah(pages, new Set(memorizedAyahs(pages)), {
+        items: [...(year?.items ?? []).filter((i) => i.day !== today), ...memorized],
+        dayOf: (iso) => getRevisionDayForUser(user, new Date(iso)),
+      }),
       lastDay: last,
       today,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seen, streak, today, pages, user?.fajrBoundaryEnabled]);
+  }, [seen, streak, today, pages, year, user?.fajrBoundaryEnabled]);
   const held = streak?.held;
   const endBreak = useCallback(() => {
     if (!held?.pausedOn) return;

@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 import { useApp } from '../../context/AppContext';
 import { useReadingTimer } from '../../context/ReadingTimerContext';
+import { useLatestEntries } from '../../hooks/useLatestEntries';
 import { formatNumber, t } from '../../i18n';
 import { ayahsOnPage } from '../../lib/ayahKeys';
 import { logger } from '../../lib/logger';
@@ -143,6 +144,7 @@ export function useMemorizingPage({
   }, [on, listening, reciter]);
 
   const memorized = useMemo(() => new Set(on ? memorizedAyahs(pages) : []), [on, pages]);
+  const latest = useLatestEntries();
   const open = useMemo(() => (on ? ayahsOnPage(page).filter((k) => !memorized.has(k)) : []), [on, page, memorized]);
   const marking = useRef(false);
   const mark = async (ayahs: readonly number[]) => {
@@ -208,7 +210,7 @@ export function useMemorizingPage({
           pick={null}
           openPage={page}
           memorized={memorized}
-          leftOff={leftOffAyah(pages, memorized)}
+          leftOff={leftOffAyah(pages, memorized, latest)}
           held={null}
           only={null}
         />
