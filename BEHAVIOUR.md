@@ -2717,6 +2717,12 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   page is never mirrored: its image, verse highlights, a hidden page's covers and Recite's marks stay on their words,
   and a swipe credits the page it left (SESS-1). A held verse's menu opens beside the verse. (Until Nov 21 2026 the
   pager was pinned left to right while React Native's list measured from the right, and the page came out black.)
+- **LANG-3.** (Revisely Dev) In Arabic a screen's words start at the right, as its rows do, unless they are centred: the
+  prayer alert's sheet, Athan voice, Prayer notifications, Calculation, the schedule's editor and Revo's Memory, History and
+  first page. The prayer sheet's Hijri date has Arabic's digits, and the athan's choices its words. Revo's glow is at the
+  right, the mirror of English's, and fades to nothing at both its sides on every phone, as Home's does. English is as it
+  was. (Until Nov 30 2026 those rows were mirrored with their words at the left, and on a phone wider than 420 points the
+  glow stopped in a hard edge.)
 
 ## The Ramadan theme (Revisely Dev)
 

@@ -14,7 +14,8 @@ import {
 } from 'adhan';
 import type { Place, PrayerName, PrayerPrefs, TimeName } from './prefs';
 import { PRAYERS } from './prefs';
-import { dayMonth, formatTime as localeTime, t } from '../../i18n';
+import { dayMonth, formatTime as localeTime, i18n, t } from '../../i18n';
+import { localDigits } from '../../i18n/digits';
 
 /** The methods offered (adhan's factory names). */
 export const CALCULATION_METHODS = [
@@ -431,7 +432,7 @@ export function hijriDate(date: Date): string | null {
     const month = get('month');
     const year = parseInt(parts.find((p) => (p.type as string) === 'year' || (p.type as string) === 'relatedYear')?.value ?? '', 10);
     if (!day || !month || !year || month < 1 || month > 12) return null;
-    return `${day} ${t(`prayer.hijri.${HIJRI_MONTHS[month - 1]}`)} ${year}`;
+    return localDigits(`${day} ${t(`prayer.hijri.${HIJRI_MONTHS[month - 1]}`)} ${year}`, i18n.language);
   } catch {
     return null;
   }

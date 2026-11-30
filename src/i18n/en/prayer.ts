@@ -131,6 +131,8 @@ export const prayer = {
     voices: 'Voices',
     footer: 'A notification plays the first 30 seconds.',
     downloading: 'Downloading {{percent}}%',
+    /** A voice's size: "338 KB" (from 1 MB, common.megabytes). */
+    kilobytes: '{{n}} KB',
     stopLabel: 'Stop {{name}}',
     listenLabel: 'Listen to {{name}}',
     moreLabel: 'More about {{name}}',

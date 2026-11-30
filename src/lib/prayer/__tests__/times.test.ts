@@ -9,6 +9,7 @@ import {
   nextPrayer,
 } from '../times';
 import { HighLatitudeRule, Coordinates } from 'adhan';
+import { i18n } from '../../../i18n';
 
 const ZERO = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
 const settings = (over: Partial<CalcSettings> = {}): CalcSettings => ({
@@ -119,6 +120,16 @@ describe('prayer times', () => {
 
   it('Hijri date (Umm al-Qura)', () => {
     // 28 October 2026 is 17 Jumada al-Ula 1448.
+    expect(hijriDate(oct28)).toBe('17 Jumada al-Ula 1448');
+  });
+
+  it('[LANG-3] Hijri date in Arabic: Arabic digits, the year without a separator', async () => {
+    await i18n.changeLanguage('ar');
+    try {
+      expect(hijriDate(oct28)).toBe('١٧ جمادى الأولى ١٤٤٨');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
     expect(hijriDate(oct28)).toBe('17 Jumada al-Ula 1448');
   });
 

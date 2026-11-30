@@ -1,0 +1,105 @@
+// Right to left, a screen's words start at the right, as its rows do (BEHAVIOUR.md LANG-1). React Native turns 'left' to right
+// there; a Text told nothing stayed at the left on an iPhone, so the prayer alert's sheet and Revo's Memory had their rows
+// mirrored and their words at the wrong end (Nov 30 2026).
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+
+jest.mock('react-native/Libraries/ReactNative/I18nManager', () => {
+  const actual = jest.requireActual('react-native/Libraries/ReactNative/I18nManager').default;
+  return { __esModule: true, default: { ...actual, isRTL: true, getConstants: () => ({ ...actual.getConstants(), isRTL: true }) } };
+});
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+jest.mock('../../../lib/firebase', () => ({ auth: { currentUser: null }, db: {} }));
+jest.mock('../../../lib/athan', () => ({ athanEnabled: () => true }));
+jest.mock('../../prayer/useChosenAthanVoice', () => ({ useChosenAthanVoice: () => null }));
+const mockPalette = require('../../../theme/v2').paletteV2(false, 'indigo');
+jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: false }) }));
+
+import { Text } from '../Text';
+import { SectionFooter, SectionHeader, GroupedRow } from '../../plan/Grouped';
+import { PrayerAlertSheet } from '../../prayer/PrayerAlertSheet';
+import { RevoHistory, RevoMemory, RevoOptIn } from '../../revo/RevoPages';
+import { __setRevoBackendForTests } from '../../../lib/revo/backend';
+import { createMemoryRevoBackend } from '../../../lib/revo/memoryBackend';
+
+const hidden = { includeHiddenElements: true };
+type Node = ReturnType<typeof screen.getByTestId>;
+/** Every line of text drawn (a Text inside another is a part of its line), with where it is told to start. */
+function lines(): { text: string; align: unknown }[] {
+  const words = (n: Node | string): string => (typeof n === 'string' ? n : n.children.map(words).join(''));
+  const isText = (n: Node | null): boolean => n != null && (n.type as unknown) === 'Text';
+  return screen.UNSAFE_root
+    .findAll((n) => isText(n))
+    .filter((n) => {
+      for (let p = n.parent; p; p = p.parent) if (isText(p)) return false;
+      return true;
+    })
+    .map((n) => ({ text: words(n), align: (StyleSheet.flatten(n.props.style) as { textAlign?: string } | undefined)?.textAlign }));
+}
+const start = (...texts: string[]) => {
+  const all = lines();
+  for (const text of texts) expect(all.filter((l) => l.text === text)).toEqual(all.filter((l) => l.text === text).map((l) => ({ ...l, align: 'left' })));
+  for (const text of texts) expect(all.map((l) => l.text)).toContain(text);
+};
+
+it('[LANG-1] a Text starts where the line does; its own style still decides; a word in a sentence is the sentence’s', () => {
+  render(
+    <View>
+      <Text testID="plain" style={{ fontSize: 15 }} numberOfLines={2}>
+        plain
+      </Text>
+      <Text testID="none">none</Text>
+      <Text testID="centred" style={[{ fontSize: 15 }, { textAlign: 'center' }]}>
+        a <Text testID="word" style={{ color: 'red' }}>word</Text>
+      </Text>
+      <Text testID="end" style={{ textAlign: 'right' }}>
+        end
+      </Text>
+    </View>,
+  );
+  const of = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style) as Record<string, unknown>;
+  expect(of('plain')).toEqual({ textAlign: 'left', fontSize: 15 });
+  expect(screen.getByTestId('plain').props.numberOfLines).toBe(2);
+  expect(of('none')).toEqual({ textAlign: 'left' });
+  expect(of('centred').textAlign).toBe('center');
+  expect(of('word')).toEqual({ color: 'red' });
+  expect(of('end').textAlign).toBe('right');
+});
+
+it('[LANG-1] the prayer alert’s sheet: its headings, the sounds and their lines, the voice', () => {
+  render(<PrayerAlertSheet prayer="dhuhr" onClose={() => undefined} onVoice={() => undefined} />);
+  start('Reminder before', 'Sound', 'Standard tone', 'Athan', 'At the prayer’s time. A reminder before it has the standard tone', 'Silent', 'A banner only');
+});
+
+it('[LANG-1] Revo’s Memory, History and first page', async () => {
+  __setRevoBackendForTests(createMemoryRevoBackend({}));
+  const settings = { revoOn: true, memoryOn: true, mushafOn: true } as never;
+  render(<RevoMemory uid="u" settings={settings} today="2026-11-30" onBack={() => undefined} />);
+  await act(async () => undefined);
+  const memory = lines().filter((l) => l.align !== 'center');
+  expect(memory.filter((l) => l.align !== 'left' && !['Memory'].includes(l.text))).toEqual([]);
+  expect(memory.filter((l) => l.align === 'left').length).toBeGreaterThanOrEqual(3);
+  screen.unmount();
+  render(<RevoHistory uid="u" onBack={() => undefined} onOpen={() => undefined} onNew={() => undefined} />);
+  await act(async () => undefined);
+  expect(lines().filter((l) => l.align === 'left').length).toBeGreaterThanOrEqual(1);
+  screen.unmount();
+  render(<RevoOptIn onTurnOn={() => undefined} onNotNow={() => undefined} busy={false} error={null} />);
+  // What is sent, to whom: at the start. The title, the sentence under it and the small print: centred, as they were.
+  expect(lines().filter((l) => l.align === 'left').length).toBeGreaterThanOrEqual(8);
+  expect(lines().filter((l) => l.align === 'center').length).toBeGreaterThanOrEqual(2);
+});
+
+it('[LANG-1] a grouped list’s title, rows and footer (Athan voice, Calculation, the schedule’s editor, Audio Options)', () => {
+  render(
+    <View>
+      <SectionHeader title="Voices" />
+      <GroupedRow title="Name" subtitle="Its line" value="Value" />
+      <SectionFooter>A notification plays the first 30 seconds.</SectionFooter>
+    </View>,
+  );
+  start('Voices', 'Name', 'Its line', 'A notification plays the first 30 seconds.');
+  expect(screen.queryAllByText(/./, hidden).length).toBeGreaterThan(3);
+});
