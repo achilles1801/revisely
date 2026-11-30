@@ -156,7 +156,8 @@ export function MarkLineCard({
             }}
             testID="mark-card-scroll"
           >
-            <View onLayout={onInside} testID="mark-card-inside">
+            {/* Laid out anew for other marks: their height may be the same, and a view whose size stays says nothing. */}
+            <View key={what} onLayout={onInside} testID="mark-card-inside">
               {marks.map((m, i) => (
                 <MarkLineBlock key={m.id} mark={m} words={words} fit={fit} width={inside} first={i === 0} onDismiss={onDismiss} />
               ))}

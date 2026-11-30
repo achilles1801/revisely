@@ -268,6 +268,31 @@ describe('[RECITE-37] its place on the screen', () => {
     expect(calls.dismiss).toHaveBeenCalledWith('b');
   });
 
+  it('another mark on the word while the card is open is laid out anew, and shows', () => {
+    show([haraka]);
+    tall(250);
+    const before = screen.getByTestId('mark-card-inside');
+    expect(card().opacity).toBe(1);
+    screen.rerender(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 440, height: 956 }, insets: { top: 62, left: 0, right: 0, bottom: 34 } }}>
+        <MarkCard
+          marks={[{ ...haraka, id: 'z' }]}
+          words={words}
+          anchor={{ x: 120, y: 520, width: 70, height: 40 }}
+          onDismiss={calls.dismiss}
+          onHear={calls.hear}
+          onYours={() => undefined}
+          onSimilar={calls.similar}
+          hasSimilar={false}
+          onClose={calls.close}
+        />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId('mark-card-inside')).not.toBe(before);
+    tall(250);
+    expect(card().opacity).toBe(1);
+  });
+
   it('a touch outside closes it; its buttons are the card’s own', () => {
     show([haraka], { similar: true });
     fireEvent(screen.getByTestId('mark-card-backdrop'), 'responderGrant');
