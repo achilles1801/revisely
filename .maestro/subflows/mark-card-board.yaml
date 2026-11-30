@@ -23,6 +23,10 @@ appId: com.revisionbuddy.app
           optional: true
 - evalScript: ${output.markCardPage = 1}
 - runFlow:
+    file: mark-card-shown.yaml
+    env:
+      BOARD: ${BOARD}
+- runFlow:
     file: shot.yaml
     env:
       NAME: 30-${BOARD}-${NAME}-${output.markCardPage}
@@ -40,6 +44,10 @@ appId: com.revisionbuddy.app
             id: mark-card-board-page
             text: "${BOARD == 'cards' ? 'card' : 'letters'} ${output.markCardPage} of .*"
           timeout: 10000
+      - runFlow:
+          file: mark-card-shown.yaml
+          env:
+            BOARD: ${BOARD}
       - runFlow:
           file: shot.yaml
           env:

@@ -69,7 +69,8 @@ function letterBody(words: QuranWords, mark: Mark, note: string | null): CardBod
       note,
     };
   }
-  if (mark.heard) return wordPair(words, mark, mark.heard, note);
+  // Never what was heard as a word: it is the sounds, with every join the page doesn't write (a tanween as a noon, an ikhfa as
+  // a doubled one), and a join read right would look like the mistake.
   return one(heardSide(t('reciteLive.card.notKnown')), note);
 }
 

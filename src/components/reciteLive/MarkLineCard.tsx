@@ -2,7 +2,7 @@
 // mistake is", then board B of the mocks page, "Your page's own word, enlarged: Chosen"): the line its word is on, enlarged
 // from the page, and under it what was heard and what it should be. It never covers its word (lib/reciteLive/cardFit).
 
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -92,7 +92,7 @@ export function MarkLineCard({
   const bodies = useMemo(() => marks.map((m) => cardBody(words, m)), [marks, words]);
   const { ready, measure } = useWordWidths(bodies.flatMap(wordsOf));
   // What is in the card, at its fullest: its height decides how large it is drawn.
-  const what = `${marks.map((m) => `${m.id}${m.corrected ? 'c' : ''}`).join()}|${frame?.width ?? 0}|${fontScale}`;
+  const what = `${marks.map((m) => `${m.id}${m.corrected ? 'c' : ''}`).join()}|${frame?.width ?? 0}|${fontScale}|${ready}`;
   const [full, setFull] = useState<{ of: string; height: number } | null>(null);
   const [drawn, setDrawn] = useState<{ of: string; height: number } | null>(null);
   const room = frame ? cardRoom(anchor, frame, { top: insets.top, bottom: insets.bottom + spacing.sm + CAPSULE_HEIGHT }) : null;
@@ -103,20 +103,31 @@ export function MarkLineCard({
   const whole = fit.k === 1 && fit.place;
   const at = `${what}|${fit.k}|${fit.place}`;
   const height = known == null ? null : whole ? known : drawn?.of === at ? drawn.height : null;
-  const placed = height != null && room ? placeCard(height + CHROME, room) : null;
+  const placed = ready && height != null && room ? placeCard(height + CHROME, room) : null;
   const scrolls = placed != null && height != null && placed.height < height + CHROME - 0.5;
   const inside = Math.round((frame?.width ?? windowWidth) - 2 * CARD_MARGIN - 2 * layoutV2.gutter - 2 * StyleSheet.hairlineWidth);
-  const onInside = (e: LayoutChangeEvent) => {
-    const h = e.nativeEvent.layout.height;
+  const onFrame = (w: number, h: number) => {
+    if (w > 0 && h > 0) setFrame((f) => (f?.width === w && f.height === h ? f : { width: w, height: h }));
+  };
+  const onInside = (h: number) => {
     if (h <= 0) return;
     if (whole) setFull((f) => (f?.of === what && Math.abs(f.height - h) < 0.5 ? f : { of: what, height: h }));
     else setDrawn((d) => (d?.of === at && Math.abs(d.height - h) < 0.5 ? d : { of: at, height: h }));
   };
+  // Asked for after each commit, not only told (onLayout): nothing is said when a size stays the same, and on Android every
+  // card drawn before its screen's size was known stayed hidden, its height never told (E2E, Nov 30 2026).
+  const layer = useRef<View>(null);
+  const inner = useRef<View>(null);
+  useLayoutEffect(() => {
+    layer.current?.measure((_x, _y, w, h) => onFrame(w, h));
+    inner.current?.measure((_x, _y, _w, h) => onInside(h));
+  });
   return (
     <View
+      ref={layer}
       style={StyleSheet.absoluteFill}
       pointerEvents="box-none"
-      onLayout={(e: LayoutChangeEvent) => setFrame({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+      onLayout={(e: LayoutChangeEvent) => onFrame(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}
       accessibilityViewIsModal
       onAccessibilityEscape={onClose}
       testID="mark-card-layer"
@@ -129,46 +140,43 @@ export function MarkLineCard({
         testID="mark-card-backdrop"
       />
       {measure}
-      {ready ? (
-        <View
-          style={[
-            styles.card,
-            {
-              top: placed?.top ?? 0,
-              opacity: placed == null ? 0 : 1,
-              backgroundColor: palette.sheet,
-              borderColor: palette.outline,
-              shadowColor: palette.shadow,
-              shadowOpacity: isDark ? 0 : 0.14,
-            },
-          ]}
-          testID="mark-card"
+      <View
+        style={[
+          styles.card,
+          {
+            top: placed?.top ?? 0,
+            opacity: placed == null ? 0 : 1,
+            backgroundColor: palette.sheet,
+            borderColor: palette.outline,
+            shadowColor: palette.shadow,
+            shadowOpacity: isDark ? 0 : 0.14,
+          },
+        ]}
+        testID="mark-card"
+      >
+        <ScrollView
+          style={[styles.scroll, placed ? { maxHeight: placed.height - CHROME } : null]}
+          scrollEnabled={scrolls}
+          bounces={false}
+          showsVerticalScrollIndicator={scrolls}
+          scrollEventThrottle={32}
+          onScroll={(e) => {
+            const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+            setEnd(contentOffset.y + layoutMeasurement.height >= contentSize.height - 1);
+          }}
+          testID="mark-card-scroll"
         >
-          <ScrollView
-            style={[styles.scroll, placed ? { maxHeight: placed.height - CHROME } : null]}
-            scrollEnabled={scrolls}
-            bounces={false}
-            showsVerticalScrollIndicator={scrolls}
-            scrollEventThrottle={32}
-            onScroll={(e) => {
-              const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-              setEnd(contentOffset.y + layoutMeasurement.height >= contentSize.height - 1);
-            }}
-            testID="mark-card-scroll"
-          >
-            {/* Laid out anew for other marks: their height may be the same, and a view whose size stays says nothing. */}
-            <View key={what} onLayout={onInside} testID="mark-card-inside">
-              {marks.map((m, i) => (
-                <MarkLineBlock key={m.id} mark={m} words={words} fit={fit} width={inside} first={i === 0} onDismiss={onDismiss} />
-              ))}
-              {actions}
-            </View>
-          </ScrollView>
-          {scrolls && !end ? (
-            <LinearGradient colors={[`${palette.sheet}00`, palette.sheet]} style={styles.fade} pointerEvents="none" testID="mark-card-fade" />
-          ) : null}
-        </View>
-      ) : null}
+          <View ref={inner} onLayout={(e) => onInside(e.nativeEvent.layout.height)} collapsable={false} testID="mark-card-inside">
+            {marks.map((m, i) => (
+              <MarkLineBlock key={m.id} mark={m} words={words} fit={fit} width={inside} first={i === 0} onDismiss={onDismiss} />
+            ))}
+            {actions}
+          </View>
+        </ScrollView>
+        {scrolls && !end ? (
+          <LinearGradient colors={[`${palette.sheet}00`, palette.sheet]} style={styles.fade} pointerEvents="none" testID="mark-card-fade" />
+        ) : null}
+      </View>
     </View>
   );
 }

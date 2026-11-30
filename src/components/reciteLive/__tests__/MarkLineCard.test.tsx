@@ -31,6 +31,8 @@ jest.mock('../../../lib/pageCache', () => ({
   cachePage: async () => mockUri.later,
 }));
 
+const native = require('react-native/jest/MockNativeMethods');
+const methods = native.default ?? native;
 const words = require('../../../lib/recite/__fixtures__/quranWords').quranWords();
 const text = (...points: number[]) => String.fromCodePoint(...points);
 let W = words.verseFirstWord(18, 33) as number;
@@ -79,6 +81,7 @@ beforeEach(() => {
 afterEach(() => {
   jest.useRealTimers();
   dims?.mockRestore();
+  methods.measure.mockReset();
   setMarkCardLineForTests(undefined);
 });
 
@@ -193,19 +196,25 @@ describe('[RECITE-37] a word’s size', () => {
     }
   });
 
-  it('waits to be measured, and is drawn anyway if it never is', () => {
+  it('waits to be measured before it shows, and is drawn anyway if it never is', () => {
+    const opacity = () => style('mark-card').opacity;
     show([wrong]);
-    expect(screen.queryByTestId('mark-card')).toBeNull();
-    const [first, second] = screen.getAllByTestId('mark-word-measure', { includeHiddenElements: true });
-    fireEvent(first, 'layout', { nativeEvent: { layout: { width: 80, height: 100 } } });
-    fireEvent(second, 'layout', { nativeEvent: { layout: { width: 120, height: 100 } } });
-    expect(screen.getByTestId('mark-card')).toBeTruthy();
+    tall(250);
+    expect(opacity()).toBe(0);
+    for (const [i, width] of [80, 120].entries()) {
+      fireEvent(screen.getAllByTestId('mark-word-measure', { includeHiddenElements: true })[0], 'layout', { nativeEvent: { layout: { width, height: 100 } } });
+      expect(screen.queryAllByTestId('mark-word-measure', { includeHiddenElements: true })).toHaveLength(1 - i);
+    }
+    tall(250);
+    expect(opacity()).toBe(1);
     screen.unmount();
     forgetWordWidthsForTests();
     show([wrong]);
-    expect(screen.queryByTestId('mark-card')).toBeNull();
+    tall(250);
+    expect(opacity()).toBe(0);
     act(() => void jest.advanceTimersByTime(200));
-    expect(screen.getByTestId('mark-card')).toBeTruthy();
+    tall(250);
+    expect(opacity()).toBe(1);
   });
 });
 
@@ -268,17 +277,17 @@ describe('[RECITE-37] its place on the screen', () => {
     expect(calls.dismiss).toHaveBeenCalledWith('b');
   });
 
-  it('another mark on the word while the card is open is laid out anew, and shows', () => {
-    show([haraka]);
-    tall(250);
-    const before = screen.getByTestId('mark-card-inside');
-    expect(card().opacity).toBe(1);
-    screen.rerender(
-      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 440, height: 956 }, insets: { top: 62, left: 0, right: 0, bottom: 34 } }}>
+  it('shows with no layout event at all: it asks for its sizes after each commit', () => {
+    // What Android did (E2E, Nov 30 2026): a card drawn before its screen's size was known was never told its own, and stayed
+    // hidden. And what any phone does when a size stays the same: nothing is said.
+    const sizes = { height: 250 };
+    methods.measure.mockImplementation((cb: (x: number, y: number, w: number, h: number, px: number, py: number) => void) => cb(0, 0, 440, sizes.height, 0, 0));
+    const draw = (marks: Mark[]) => (
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 440, height: 956 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
         <MarkCard
-          marks={[{ ...haraka, id: 'z' }]}
+          marks={marks}
           words={words}
-          anchor={{ x: 120, y: 520, width: 70, height: 40 }}
+          anchor={{ x: 120, y: 20, width: 70, height: 40 }}
           onDismiss={calls.dismiss}
           onHear={calls.hear}
           onYours={() => undefined}
@@ -286,11 +295,22 @@ describe('[RECITE-37] its place on the screen', () => {
           hasSimilar={false}
           onClose={calls.close}
         />
-      </SafeAreaProvider>,
+      </SafeAreaProvider>
     );
-    expect(screen.getByTestId('mark-card-inside')).not.toBe(before);
-    tall(250);
+    const { rerender } = render(draw([haraka]));
     expect(card().opacity).toBe(1);
+    // Another mark on the word while it is open, as tall; then a word, measured the same way.
+    rerender(draw([{ ...haraka, id: 'z' }]));
+    expect(card().opacity).toBe(1);
+    rerender(draw([wrong]));
+    expect(card().opacity).toBe(1);
+    expect(screen.queryByTestId('mark-word-measure', { includeHiddenElements: true })).toBeNull();
+    // A card made smaller to fit, whose height then doesn't change.
+    screen.unmount();
+    sizes.height = 400;
+    render(draw([haraka]));
+    expect(card().opacity).toBe(1);
+    expect(screen.queryByTestId('mark-card-place')).toBeNull();
   });
 
   it('a touch outside closes it; its buttons are the card’s own', () => {

@@ -4,7 +4,7 @@
 
 import React, { useState, useSyncExternalStore } from 'react';
 import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import { getReadPalette } from '../../theme/readPalette';
 import { typeV2 } from '../../theme/v2';
@@ -63,22 +63,25 @@ function Cards() {
   const box = wordBox(words, c.marks[0].w);
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: read.pageBg }]}>
-      <View style={[styles.page, { left, top, width: pageWidth, height: pageWidth / PAGE_IMAGE_ASPECT }]}>
-        <Wash box={markHighlight(words, c.marks[0])} scale={scale} colour={markFirm(palette, c.marks[0])} />
-        <Image source={{ uri }} {...pageImageProps()} fadeDuration={0} style={[StyleSheet.absoluteFill, { width: pageWidth, height: pageWidth / PAGE_IMAGE_ASPECT }, read.pageTint != null && { tintColor: read.pageTint, opacity: 0.92 }]} />
+      {/* The card hides what is beside it from a screen reader, and so from iOS's flows: Next is not beside it. */}
+      <View style={StyleSheet.absoluteFill} collapsable={false}>
+        <View style={[styles.page, { left, top, width: pageWidth, height: pageWidth / PAGE_IMAGE_ASPECT }]}>
+          <Wash box={markHighlight(words, c.marks[0])} scale={scale} colour={markFirm(palette, c.marks[0])} />
+          <Image source={{ uri }} {...pageImageProps()} fadeDuration={0} style={[StyleSheet.absoluteFill, { width: pageWidth, height: pageWidth / PAGE_IMAGE_ASPECT }, read.pageTint != null && { tintColor: read.pageTint, opacity: 0.92 }]} />
+        </View>
+        <MarkCard
+          key={n}
+          marks={c.marks}
+          words={words}
+          anchor={{ x: left + box.x0 * scale, y: top + box.y0 * scale, width: (box.x1 - box.x0) * scale, height: (box.y1 - box.y0) * scale }}
+          onDismiss={none}
+          onHear={none}
+          onYours={none}
+          onSimilar={none}
+          hasSimilar={c.similar === true}
+          onClose={none}
+        />
       </View>
-      <MarkCard
-        key={n}
-        marks={c.marks}
-        words={words}
-        anchor={{ x: left + box.x0 * scale, y: top + box.y0 * scale, width: (box.x1 - box.x0) * scale, height: (box.y1 - box.y0) * scale }}
-        onDismiss={none}
-        onHear={none}
-        onYours={none}
-        onSimilar={none}
-        hasSimilar={c.similar === true}
-        onClose={none}
-      />
       <Foot text={`card ${n + 1} of ${MARK_CARD_CASES.length} · ${c.name}`} onNext={n + 1 < MARK_CARD_CASES.length ? () => setN(n + 1) : undefined} />
     </View>
   );
@@ -124,7 +127,8 @@ export function MarkCardBoard() {
   const shown = useSyncExternalStore(onMarkCardBoardChange, e2eMarkCardBoard);
   if (!shown) return null;
   return (
-    <SafeAreaProvider>
+    // Over the whole window (as E2ERoot's verse sheet): with no size of its own it shared the screen with the app.
+    <SafeAreaProvider initialMetrics={initialWindowMetrics} style={StyleSheet.absoluteFill}>
       <View style={StyleSheet.absoluteFill} testID="mark-card-board">
         {shown === 'cards' ? <Cards /> : <Letters />}
       </View>

@@ -81,9 +81,12 @@ describe('[RECITE-37] a wrong haraka, letter or shadda', () => {
     expect(said(cardBody(words, mark({ slip: { expected: '', heard: text(0x651) } })))).toMatchObject({ heard: ['Heard', 'Shadda', '25cc 651'], should: ['Should be', 'Nothing', null] });
   });
 
-  it('a checker that says nothing but that it is wrong: what was heard by its sounds, or that it isn’t known', () => {
-    expect(said(cardBody(words, mark({ kind: 'letter', heard: text(0x643, 0x64e, 0x630, 0x627), heardExact: false })))).toMatchObject({ heard: ['By its sound', null, '643 64e 630 627'] });
-    expect(said(cardBody(words, mark({ kind: 'letter' })))).toEqual({ one: ['Heard', 'Not known which', null], sub: null, empty: true, note: null });
+  it('a checker that says nothing but that it is wrong: that it isn’t known, never its sounds written as a word', () => {
+    const unknown = { one: ['Heard', 'Not known which', null], sub: null, empty: true, note: null };
+    for (const kind of ['letter', 'harakat'] as const) {
+      expect(said(cardBody(words, mark({ kind, heard: text(0x643, 0x64e, 0x630, 0x627), heardExact: false })))).toEqual(unknown);
+      expect(said(cardBody(words, mark({ kind })))).toEqual(unknown);
+    }
   });
 });
 

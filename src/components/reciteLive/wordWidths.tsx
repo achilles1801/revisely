@@ -2,7 +2,7 @@
 // A table of the letters' widths can't say: Amiri changes a letter's shape by its neighbours, up to half the size either way
 // (measured with HarfBuzz on the Qur'an's 19,490 different words). So each is drawn alone, off the screen, once.
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { arabicFullV2 } from '../../theme/v2';
 import { drawnArabic } from '../../lib/recite/drawn';
@@ -38,6 +38,26 @@ export function wordSizeIn(text: string, room: number, largest: number): number 
   return Math.max(8, Math.min(largest, Math.floor((2 * room) / share) / 2));
 }
 
+/** A word drawn alone, off the screen: how wide it is, asked for once drawn (MarkLineCard says why) and told. */
+function Alone({ text, onWidth }: { text: string; onWidth: (width: number) => void }) {
+  const ref = useRef<Text>(null);
+  useLayoutEffect(() => {
+    ref.current?.measure((_x, _y, width) => onWidth(width));
+  });
+  return (
+    <Text
+      ref={ref}
+      style={[arabicFullV2(MEASURE_AT), styles.alone]}
+      numberOfLines={1}
+      allowFontScaling={false}
+      onLayout={(e) => onWidth(e.nativeEvent.layout.width)}
+      testID="mark-word-measure"
+    >
+      {drawnArabic(text)}
+    </Text>
+  );
+}
+
 /** Whether every word's width is known (or they have waited long enough), and what to draw meanwhile. */
 export function useWordWidths(words: readonly string[]): { ready: boolean; measure: React.ReactNode } {
   const [, again] = useState(0);
@@ -49,25 +69,16 @@ export function useWordWidths(words: readonly string[]): { ready: boolean; measu
     const id = setTimeout(() => setLate(asking), MEASURE_WAIT_MS);
     return () => clearTimeout(id);
   }, [asking]);
+  const known = (text: string, width: number) => {
+    if (width <= 0 || shares.has(text)) return;
+    if (shares.size >= MAX_SHARES) shares.clear();
+    shares.set(text, width / MEASURE_AT);
+    again((n) => n + 1);
+  };
   const measure = ask.length ? (
     <View style={styles.away} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {ask.map((text) => (
-        <Text
-          key={text}
-          style={[arabicFullV2(MEASURE_AT), styles.alone]}
-          numberOfLines={1}
-          allowFontScaling={false}
-          onLayout={(e) => {
-            const { width } = e.nativeEvent.layout;
-            if (width <= 0) return;
-            if (shares.size >= MAX_SHARES) shares.clear();
-            shares.set(text, width / MEASURE_AT);
-            again((n) => n + 1);
-          }}
-          testID="mark-word-measure"
-        >
-          {drawnArabic(text)}
-        </Text>
+        <Alone key={text} text={text} onWidth={(width) => known(text, width)} />
       ))}
     </View>
   ) : null;
