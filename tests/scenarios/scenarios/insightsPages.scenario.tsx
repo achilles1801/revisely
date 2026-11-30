@@ -100,11 +100,12 @@ it('[ACT-38] [ACT-37] Coverage’s page starts from its point: the share that ca
 
   setNow(`${TODAY} 09:00`);
   const app = await openSection(phone, 'insights-row-coverage', async (list) => {
-    // The rows' lines, in words few enough for one line (board 6): they ended on "ago" and "day" alone on a second one.
-    await list.until(() => /untouched/.test(text(list, 'insights-row-coverage-line') ?? ''), 'Coverage’s line');
-    expect(text(list, 'insights-row-coverage-line')).toBe('Juz 27 untouched the longest, 47 days');
-    await list.until(() => /usually/.test(text(list, 'insights-row-gaps-line') ?? ''), 'Gaps’ line');
-    expect(text(list, 'insights-row-gaps-line')).toBe('2 gaps in 30 days · usually every day');
+    // The rows on one line each, with no grey line under the name (ACT-45): what it said is on the page.
+    await list.until(() => /52%/.test(text(list, 'insights-row-coverage') ?? ''), 'Coverage’s row');
+    expect(label(list, 'insights-row-coverage')).toBe('Coverage, 52%');
+    await list.until(() => /days/.test(text(list, 'insights-row-gaps') ?? ''), 'Gaps’ row');
+    expect(label(list, 'insights-row-gaps')).toBe('Gaps, 3 days away');
+    for (const row of ['coverage', 'gaps']) expect(shows(list, `insights-row-${row}-line`)).toBe(false);
   });
 
   // The point first: the share that came round in 30 days, up from the 30 days before.
@@ -324,9 +325,9 @@ it('[ACT-39] Weak spots’ row on the list says the page’s own figure, the pag
     nav.current.navigate('Activity');
   });
   await app.until(() => shows(app, 'insights-row-weak'), 'Weak spots’ row');
-  // Once the revisions have loaded, p. 600 (skipped twice) leads the row's line, ahead of An-Naba's weak page.
-  await app.until(() => /^Weak spots, \d+ pages?, (?!An-Naba)/.test(label(app, 'insights-row-weak') ?? ''), 'the skipped page first on the row’s line');
-  expect(label(app, 'insights-row-weak')).toMatch(/^Weak spots, 2 pages, /);
+  // Once the revisions have loaded (Coverage says them), the two pages weak now; p. 600, skipped twice, isn't one of them.
+  await app.until(() => shows(app, 'insights-row-coverage-figure'), 'the revisions');
+  expect(label(app, 'insights-row-weak')).toBe('Weak spots, 2 pages');
   await tap(app, 'insights-row-weak');
   await app.until(() => /^2 weak pages/.test(label(app, 'insights-weak-figure') ?? ''), 'the page’s two weak pages');
   await app.close();

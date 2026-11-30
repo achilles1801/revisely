@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { typeV2 } from '../../theme/v2';
 import { SectionRow } from './SectionRow';
-import { recitationLines, recitationRow } from '../../lib/activityRowValues';
+import { recitationRow } from '../../lib/activityRowValues';
 import { ChromeText, STACK_AT_SCALE } from './ChromeText';
 import { Tap } from '../v2/Tap';
 import { openRevo } from '../../lib/revo/open';
@@ -114,8 +114,9 @@ export function RecitationInsights(props: RecitationInsightsProps) {
     return (
       <SectionRow
         title={t('activity.recitation.title')}
-        lines={recitationLines(ins, inWords)}
         figure={recitationRow(ins.score)?.figure ?? null}
+        // A range with no take has no score: it says so.
+        unit={ins.takes === 0 ? t('reciteInsights.noTakesShort') : null}
         onPress={row}
         separator={!last}
         testID="insights-row-recitation"

@@ -236,7 +236,6 @@ export const lib: NonNullable<ArStrings['lib']> = {
     threeQuarters: 'ثلاثة أرباع القرآن',
     percentQuran: '{{percent}}٪ من القرآن',
     underOneQuran: 'أقل من ١٪ من القرآن',
-    underOne: 'أقل من ١٪',
     reviseFirst: 'راجع {{what}} أولًا غدًا',
     reviseTheseFirst: 'راجع مواضع الضعف هذه أولًا غدًا',
     juz: 'الجزء {{n}}',

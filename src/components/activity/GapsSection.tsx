@@ -29,7 +29,6 @@ import {
   gapsHaveNatural,
   gapsNewestFirst,
   gapSpoken,
-  gapsRowLines,
   gapsSummary,
   gapsView,
   GAPS_SHOWN,
@@ -117,7 +116,6 @@ function Gaps({ view, all, firstDay, onOpenDay, onOpenCalendar, pushBack, onOpen
     return (
       <SectionRow
         title={t('insights.gaps.title')}
-        lines={gapsRowLines(view, inWords, inDays)}
         figure={gapsRow(view.sinceLast).figure}
         unit={gapsRow(view.sinceLast).unit}
         red={gapsRow(view.sinceLast).red}
