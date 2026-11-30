@@ -130,8 +130,13 @@ export function RevoMemory({ uid, settings, today, onBack }: { uid: string; sett
       <ScrollView contentContainerStyle={styles.listPad}>
         <View style={[styles.switchCard, { backgroundColor: palette.bubble }]}>
           <View style={styles.rowText}>
-            <Text style={[styles.switchTitle, { color: palette.text }]}>{t('revo.memoryPage.letRemember')}</Text>
-            <Text style={[styles.rowLine, { color: palette.secondary }]}>{t('revo.memoryPage.letRememberSub')}</Text>
+            {/* As Settings' rows (SET-6): its name stops at 1.6 and its line at 1.4, so no word breaks beside the switch. */}
+            <Text style={[styles.switchTitle, { color: palette.text }]} maxFontSizeMultiplier={1.6}>
+              {t('revo.memoryPage.letRemember')}
+            </Text>
+            <Text style={[styles.rowLine, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
+              {t('revo.memoryPage.letRememberSub')}
+            </Text>
           </View>
           <Toggle
             value={memoryOn}
