@@ -360,7 +360,7 @@ export function TakeSummarySheet({
               >
                 <Ionicons name={m.into.ending ? 'return-down-back-outline' : 'git-compare-outline'} size={20} color={palette.secondary} />
                 <Text style={[typeV2.body, styles.rowText, { color: palette.text }]} maxFontSizeMultiplier={CHROME_MAX}>
-                  {intoLine(m)}
+                  {drawnArabic(intoLine(m))}
                 </Text>
                 <Ionicons name="chevron-forward" size={16} color={palette.secondary} />
               </Tap>

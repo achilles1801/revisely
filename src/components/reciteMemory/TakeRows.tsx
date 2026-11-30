@@ -19,6 +19,7 @@ import { plainText } from '../../lib/passages';
 import { formatMinutesLong } from '../../lib/activityFormat';
 import { t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 /** At most this many similar-ayah lines under a take; the rest are on the page (Show on the page). */
 const INTO_LINES = 2;
@@ -187,7 +188,7 @@ export function TakeDayRow({
         </Text>
         {into.map((text, i) => (
           <Text key={i} style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="activity-take-into">
-            {text}
+            {drawnArabic(text)}
           </Text>
         ))}
       </View>
@@ -271,7 +272,7 @@ export function TakeSheetRow({
         </Text>
         {into.map((text, i) => (
           <Text key={i} style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="activity-take-into">
-            {text}
+            {drawnArabic(text)}
           </Text>
         ))}
       </View>
