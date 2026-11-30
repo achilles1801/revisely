@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Records one real streamed answer from the tafsir (`stream: true`): the request revoAsk builds for the gift question on
- * An-Naml 23–35 (as record-replies.js), its server-sent events kept exactly as the API sent them in
+ * An-Naml 23–35 (as record-replies.js, from Ibn Kathir alone), its server-sent events kept exactly as the API sent them in
  * test-recordings/anthropic/revo-tafsir.stream.txt. coach/stream.test.ts reads them, so the stream reader is tested on
- * what the API really sends. One call on Haiku 5.5, about $0.002.
+ * what the API really sends. One call on Sonnet 5.5, about $0.013.
  *
  *   ANTHROPIC_API_KEY=… node scripts/tafsir/record-stream.js      # build the functions first
  */
@@ -14,13 +14,14 @@ const lib = (m) => require(path.join(__dirname, '..', '..', 'lib', m));
 const { asTafsirPage } = lib('revo/tafsir/pages');
 const { selectPieces } = lib('revo/tafsir/select');
 const { buildTafsirRequest } = lib('revo/tafsir/request');
+const { DEFAULT_TAFSIR_BOOKS } = lib('revo/tafsir/books');
 
 const ROOT = path.join(__dirname, '..', '..', 'test-recordings');
 
 (async () => {
   const page = asTafsirPage(JSON.parse(fs.readFileSync(path.join(ROOT, 'tafsir', 'p379.json'), 'utf8')), 379);
   const q = 'Why did she send a gift instead of answering?';
-  const { request } = buildTafsirRequest({ question: q, place: 'surah 27, ayat 23 to 35', books: selectPieces([page], { start: page.start, end: page.end }, q, true) });
+  const { request } = buildTafsirRequest({ question: q, place: 'surah 27, ayat 23 to 35', books: selectPieces([page], { start: page.start, end: page.end }, q, true, DEFAULT_TAFSIR_BOOKS) });
   const started = Date.now();
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',

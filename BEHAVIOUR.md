@@ -2223,7 +2223,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   conversation opened again later; one that asks about another passage is answered from that one, and what follows goes
   on from there. One that isn't about the Qur'an (their own revision, the app, thanks) is answered as always, in the same
   conversation. When Revo can't tell, it is answered from the books, never in Revo's own words. Each counts as one of the day's questions (REVO-22). The answers come from
-  claude-haiku-5-5 (Majd's pick, Nov 26 2026), not Revo's own model (REVO-6). The answer's words show as the model
+  claude-sonnet-5-5 (Majd, Nov 30 2026: "sonnet is fine"; claude-haiku-5-5 from Nov 26 until then), Revo's own model
+  (REVO-6); the step that finds the ayat is claude-haiku-5-5's. The answer's words show as the model
   writes them, in place of Revo's dots, and the finished answer, with the books' words under it, takes their place; no
   more than 60 words of it show before its first quote, so a long answer that cites none never shows in part either.
 

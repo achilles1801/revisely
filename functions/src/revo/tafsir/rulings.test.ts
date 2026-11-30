@@ -128,6 +128,10 @@ describe('the sentences that state a ruling', () => {
     'Iblis told them their Lord had forbidden them the tree only so that they not become angels.',
     'They inherit the Garden, and live in it forever.',
     'He says the hoopoe found a people who bow to the sun.',
+    'She told her people that if he accepts the gift he is a king and they should fight him, and if not he is a Prophet.',
+    'Ibn Kathir explains her plan: she turned to truce, hoping he would accept it and leave off fighting them.',
+    'Talut told them that whoever drank from the river could not march with him.',
+    'Nuh was told to carry in the ark a pair of every kind, and that the wrongdoers would be drowned.',
     'إن الله غفور رحيم بعباده المؤمنين.',
     'وقصدوا المسجد الحرام آمنين.',
   ])('[REVO-49] not: %s', (s) => expect(statesRuling(s)).toBe(false));

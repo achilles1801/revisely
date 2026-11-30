@@ -159,8 +159,13 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
     citation back to the book's own text, harakat and all (one that crosses pieces: their words joined, or the part that
     holds the most of it, at most `QUOTE_MAX`, with "…" where the book's words go on); an answer with no source is shown only when short (the
     books don't say). A question asked elsewhere in Revo first goes to Haiku 5.5 (`locate.ts`) for its ayat. The answer
-    is Haiku 5.5's too (`TAFSIR_MODEL`; Majd, Nov 26 2026: "haiku", from the 60-question test: the same passes as Sonnet
-    5.5 at about a twentieth of the cost), thinking off (Haiku refuses `between_tools`).
+    is Sonnet 5.5's (`TAFSIR_MODEL`; Majd, Nov 30 2026: "sonnet is fine"), thinking off (`between_tools`). Forty whole pages,
+    ten a book, the same request to both models, read against the passages by one reader (a Claude session, no scholar, the
+    answers unlabelled): **wrong on 8 with Haiku 5.5, on none with Sonnet** (0 of 40 still allows up to about 7%); leaves out much
+    20 and 2; talks about itself 14 and 3; states a ruling 6 and 4 (REVO-49 is for that). $0.0153 an answer against $0.0009:
+    the $150 a month covers about 9,800 answers if nothing else of Revo's draws on it. Haiku answered from Nov 26 (Majd:
+    "haiku", from 60 typed questions marked by a model, where the two came out equal); its answers stay in their conversations
+    as they were. `~/Documents/revisely-revo-mocks/tafsir/redo-check-nov30.md` has every table.
   - **Answers written ahead are not served** (`READY_ANSWERS` in `tafsir/ahead.ts`, off since Nov 30 2026; Majd: "ur pick is
     fine", to dropping them): Revo answers live everywhere, and the mushaf's first starter counts as a question. The 604
     all-four answers stay in dev Storage (`tafsir/answers/v1/`), the per-book ones only on Majd's Mac. Why, with numbers:
