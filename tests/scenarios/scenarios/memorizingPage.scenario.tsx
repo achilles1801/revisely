@@ -225,14 +225,25 @@ it('[MEM-19] left without marking, it is kept as worked on, with Undo; closed on
   await third.close();
 });
 
-it('[MEM-19] opened and left at once is nothing', async () => {
+it('[MEM-19] left under a minute it is nothing, and nothing is said; after a minute on a page it is kept, and Home says so', async () => {
   const { phone, uid } = await account();
   const app = await memorizingPage(phone);
+  // 40 seconds on the page: under a minute, nothing is kept and nothing is said.
+  setNow(`${MONDAY} 09:00:40`);
   await tap(app, 'reader-back');
   await app.until(() => route(app) === 'Dashboard', 'Home');
   await app.idle(200);
   await app.untilSynced();
+  expect(app.screen.queryByText(/^Kept as worked on/)).toBeNull();
   expect([await sessions(uid), await readings(uid)]).toEqual([[], []]);
+  // Two minutes: it is, and Home says so.
+  await tap(app, 'today-memorize');
+  await app.until(() => has(app, 'memorizing-mark'), 'the page again');
+  setNow(`${MONDAY} 09:03`);
+  await tap(app, 'reader-back');
+  await app.until(() => app.screen.queryByText(/^Kept as worked on/) != null, 'the note');
+  await app.untilSynced();
+  expect(await sessions(uid)).toEqual([expect.objectContaining({ pages: [21], timedSecs: 0, ayahs: [] })]);
   await app.close();
 });
 

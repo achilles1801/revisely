@@ -82,13 +82,22 @@ export function useMemorizingPage({
     draft.current = next;
     if (next && uid) void keepDraft(uid, next);
   };
+  // What is playing now, and since when: counted when it stops, and when the session ends while it still plays.
+  const playing = useRef<{ from: number; reciter: string | null } | null>(null);
+  const heard = (d: SessionDraft): SessionDraft => {
+    const p = playing.current;
+    if (!p) return d;
+    const now = Date.now();
+    playing.current = { ...p, from: now };
+    return listenedTo(d, now - p.from, p.reciter, now);
+  };
   const changeRef = useRef(change);
   changeRef.current = change;
   useEffect(() => {
     if (!on || !uid || !day) return;
     changeRef.current(startDraft(autoId(), day, pageNow.current, Date.now()));
     return () => {
-      const left = draft.current;
+      const left = draft.current && heard(draft.current);
       draft.current = null;
       if (!left) return;
       // Left without marking: worked on, when there was anything to it.
@@ -126,9 +135,10 @@ export function useMemorizingPage({
   // Listening: while the recitation this page started plays.
   useEffect(() => {
     if (!on || !listening) return;
-    const from = Date.now();
+    playing.current = { from: Date.now(), reciter };
     return () => {
-      if (draft.current) changeRef.current(listenedTo(draft.current, Date.now() - from, reciter, Date.now()));
+      if (draft.current) changeRef.current(heard(draft.current));
+      playing.current = null;
     };
   }, [on, listening, reciter]);
 
@@ -149,7 +159,7 @@ export function useMemorizingPage({
         updatePages,
         saveUser,
         end: async (marked, timed) => {
-          const d = draft.current;
+          const d = draft.current && heard(draft.current);
           draft.current = null;
           if (d) await endSession(uid, d, marked, Date.now(), timed);
           // Still here (a recording or a take is on): what comes next is a session of its own.
