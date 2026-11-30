@@ -720,7 +720,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   beside the picture, with its button under them.)
 - **HOME-11.** (Revisely Dev) With a memorizing goal (MEM-17), Home's ring has an inner ring for memorizing today (Majd, Nov 30
   2026: "i like the inner ring idea", and of the boards "i like this design"). Without a goal, hidden from Home, for a beginner's
-  Home or with all 604 pages memorized, Home is exactly as HOME-10 has it, and nothing of memorizing is read for it.
+  Home or with all 604 pages memorized, Home is exactly as HOME-10 has it but for HOME-12's line, and nothing of memorizing is read
+  for it.
   - The outer ring, its lines and its button are the revision's, unchanged, and neither ring moves the other. The inner ring
     fills with what is marked today toward the goal: ayahs, pages by their share (MEM-2), or minutes (those given with the marks and
     those of the sessions that aren't in them, each once). A goal in pages is reached within a line of it, since an ayah's end
@@ -738,6 +739,16 @@ current basic sounds". October 2026's version was removed for the voices it offe
   - Where it is all more than the screen holds (an SE at large text), today's ayah comes after it, a scroll away, as after any of
     Home's posts (HOME-7).
   - The revision streak, the widget and the reminders don't move with any of it.
+- **HOME-12.** (Revisely Dev) An account that has never had a memorizing goal (MEM-17) has a quiet line last under Home's ring:
+  "Set a memorizing goal", with a × beside it. (Majd, Nov 30 2026, looking for memorizing in Dev: "i don't see any of the new
+  memorization flow".)
+  - A tap on its words opens the goal's sheet over Home. Once saved the line is gone, Home says the goal, and the inner ring is
+    there (HOME-11). It doesn't come back if the goal is taken away.
+  - × takes it off Home for good, on every phone the account is on, at once and offline too; a bar then says where a goal is set,
+    with Undo, which puts the line back only while nothing else was kept meanwhile (a goal set on another phone stays). Home is then
+    exactly as HOME-10 has it. Dismissed, the offer on a day (MEM-17) isn't made either; a goal can still be set from Memorization's
+    page, and shows on Home.
+  - A beginner's Home and an account with all 604 pages memorized never have it.
 
 ## Sheets and updates
 
@@ -2693,10 +2704,11 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   ayahs, half a page, 1 page or 2 pages) and the days it's for, a day on solid and one off outlined, as the amounts; the last day can't be taken off, and a day missed is never added
   to the next. Or it is a time (5, 10, 20 or 30 minutes): the timer's, or where no timer was started, the memorizing page's own
   time on screen (MEM-19).
-  - The way in is "Set a memorizing goal" at the top of Memorization's page, there while there is no goal. Activity's Memorization
+  - The way in is "Set a memorizing goal" at the top of Memorization's page, there while there is no goal, and Home's line until
+    one was set or it is dismissed (HOME-12). Activity's Memorization
     row is always there for it; with nothing memorized, "Set a memorizing goal" is the row's own words.
   - It is offered once, quietly: a line under today's Memorized entry the first time there is one, with the same link. It is
-    shown that one time for an account on a phone, whatever became of it.
+    shown that one time for an account on a phone, whatever became of it. Not for one that took the line off Home (HOME-12).
   - With a goal, ⋯ is in the page's header, in the range's place: Goal, with the goal in words ("Half a page a day, not
     Fridays"), and Remove goal, which takes it away at once, with Undo. Without one everything is as before there was one, and the days
     off and what held before are kept for a goal set again, which shows on Home.

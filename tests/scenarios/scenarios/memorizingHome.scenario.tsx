@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester } from '../harness/admin';
-import { setServerDoc } from '../harness/serverDocs';
+import { getServerDoc, setServerDoc } from '../harness/serverDocs';
 import { ActivityDayView, Home, flatText } from '../harness/screens';
 import { plain } from '../harness/words';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
@@ -90,6 +90,9 @@ async function mark(app: OpenApp, page: number, day: string): Promise<void> {
 
 const goal = (over: object = {}) => ({ goal: { kind: 'pages', n: 2 }, rest: [], hidden: false, pausedOn: null, past: [], ...over });
 
+/** Home's "Set a memorizing goal" dismissed (HOME-12). */
+const DISMISSED = { goal: null, rest: [], hidden: true, pausedOn: null, past: [] };
+
 /** An account with pages 1-20 memorized at sign-up (no day), and what else its user document has. */
 async function account(fields: Record<string, any> = {}, memorized = pagesRange(1, 20)): Promise<{ phone: Phone; uid: string }> {
   setZone(ZONES.chicago);
@@ -135,8 +138,8 @@ function drawn(app: OpenApp): string {
   return JSON.stringify(walk(app.screen.toJSON()));
 }
 
-it('[HOME-11] without a goal Home is exactly as with the switch off, and nothing is kept for it; nor hidden, nor for a whole Qur’an', async () => {
-  const { phone, uid } = await account();
+it('[HOME-11] without a goal, its line dismissed, Home is exactly as with the switch off, and nothing is kept for it; nor hidden, nor for a whole Qur’an', async () => {
+  const { phone, uid } = await account({ memorizing: DISMISSED });
   mockMemorizing = false;
   const off = await open(phone);
   await off.idle(300);
@@ -146,6 +149,7 @@ it('[HOME-11] without a goal Home is exactly as with the switch off, and nothing
   mockMemorizing = true;
   const on = await open(phone);
   await on.idle(300);
+  expect(on.app.user?.memorizing).toEqual(DISMISSED);
   expect(drawn(on)).toBe(before);
   expect(before).toContain('today-ring');
   expect(before).not.toContain('today-inner');
@@ -312,4 +316,159 @@ it('[HOME-11] a beginner’s Home keeps Learn next, with no ring of its own for 
   mockBeginner = false;
   const usual = await withRing(phone);
   await usual.close();
+});
+
+const onServer = async (uid: string) => (await getServerDoc(`users/${uid}`))?.memorizing;
+const press = (app: OpenApp, words: string) => app.act(async () => void app.mods.rtl.fireEvent.press(app.screen.getByText(words)));
+async function keptToday(app: OpenApp): Promise<string | null> {
+  const storage = app.mods.require<any>('@react-native-async-storage/async-storage');
+  return (storage.default ?? storage).getItem('@revisely_memorized_today:v1');
+}
+
+it('[HOME-12] someone who has heard of none of it: the line under the ring opens the sheet, and saving shows the inner ring; it never comes back', async () => {
+  const { phone, uid } = await account();
+  const app = await open(phone);
+  await app.until(() => has(app, 'home-set-goal-line'), 'the line');
+  expect(text(app, 'home-set-goal')).toBe('Set a memorizing goal');
+  // It is only words: no inner ring, and nothing of memorizing is read for it.
+  expect([has(app, 'today-inner-track'), has(app, 'memorizing-lines'), has(app, 'today-memorize')]).toEqual([false, false, false]);
+  expect(await keptToday(app)).toBeNull();
+  const revision = () => ['today-ring-count', 'today-title', 'today-detail', 'today-cta'].map((id) => text(app, id));
+  const before = revision();
+
+  await tap(app, 'home-set-goal');
+  await app.until(() => has(app, 'goal-sheet'), 'the sheet, over Home');
+  await tap(app, 'goal-pages-1');
+  await tap(app, 'goal-save');
+  await app.until(() => has(app, 'today-inner-track') && has(app, 'memorizing-lines'), 'the inner ring');
+  expect(has(app, 'home-set-goal-line')).toBe(false);
+  expect(app.screen.queryByText('Your goal: 1 page a day')).toBeTruthy();
+  expect(text(app, 'memorizing-status')).toBe('1 page today');
+  expect(revision()).toEqual(before);
+  await app.untilSynced();
+  expect(await onServer(uid)).toEqual(goal({ goal: { kind: 'pages', n: 1 } }));
+  await app.close();
+
+  // The goal taken away: no line asks again.
+  await setServerDoc(`users/${uid}`, { memorizing: goal({ goal: null }) });
+  const away = await open(phone);
+  await away.until(() => away.app.user?.memorizing?.goal === null, 'the goal, taken away');
+  await away.idle(200);
+  expect([has(away, 'home-set-goal-line'), has(away, 'memorizing-lines')]).toEqual([false, false]);
+  await away.close();
+});
+
+it('[HOME-12] closed without saving, the line stays as it was', async () => {
+  const { phone, uid } = await account();
+  const app = await open(phone);
+  await app.until(() => has(app, 'home-set-goal-line'), 'the line');
+  const before = drawn(app);
+  await tap(app, 'home-set-goal');
+  await app.until(() => has(app, 'goal-sheet'), 'the sheet');
+  await app.act(async () => void app.mods.rtl.fireEvent.press(app.screen.getByTestId('backdrop', HIDDEN)));
+  await app.until(() => !has(app, 'goal-sheet') && drawn(app) === before, 'Home as it was');
+  await app.untilSynced();
+  expect(await onServer(uid)).toBeUndefined();
+  await app.close();
+});
+
+it('[HOME-12] × takes it off for good, offline too and through a restart: Home is then as with the switch off, and no day offers a goal; Undo puts it back', async () => {
+  const { phone, uid } = await account();
+  mockMemorizing = false;
+  const off = await open(phone);
+  await off.idle(300);
+  const before = drawn(off);
+  expect(has(off, 'home-set-goal-line')).toBe(false);
+  await off.close();
+  mockMemorizing = true;
+
+  const app = await open(phone);
+  await app.until(() => has(app, 'home-set-goal-line'), 'the line');
+  await tap(app, 'home-set-goal-dismiss');
+  await app.until(() => !has(app, 'home-set-goal-line'), 'gone');
+  expect(app.screen.queryByText('You can set one in Activity, under Memorization')).toBeTruthy();
+  await app.untilSynced();
+  expect(await onServer(uid)).toEqual(DISMISSED);
+  await press(app, 'Undo');
+  await app.until(() => has(app, 'home-set-goal-line'), 'back');
+  await app.untilSynced();
+  expect(await onServer(uid)).toBeNull();
+
+  await phone.goOffline();
+  await tap(app, 'home-set-goal-dismiss');
+  await app.until(() => !has(app, 'home-set-goal-line'), 'gone, offline');
+  await app.close();
+  const again = await open(phone);
+  await again.idle(300);
+  expect(has(again, 'home-set-goal-line')).toBe(false);
+  await phone.goOnline();
+  await again.untilSynced();
+  expect(await onServer(uid)).toEqual(DISMISSED);
+  await again.close();
+
+  // Connected, with nothing left to send or say: Home to the last element as it was before there was a line.
+  const last = await open(phone);
+  await last.idle(300);
+  expect(drawn(last)).toBe(before);
+  expect(await keptToday(last)).toBeNull();
+
+  // The day's one offer (MEM-17) isn't made to someone who said no.
+  await mark(last, 300, MONDAY);
+  await last.untilSynced();
+  await go(last, (n) => n.navigate('ActivityDay', { date: MONDAY }));
+  await last.until(() => has(last, 'activity-block-memorized'), 'the Memorized block');
+  await last.idle(300);
+  expect(has(last, 'activity-goal-offer')).toBe(false);
+  await go(last, (n) => n.goBack());
+
+  // Still theirs to set, from Memorization's page: it shows on Home.
+  await go(last, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
+  await tap(last, 'memorizing-set-goal');
+  await tap(last, 'goal-day-5');
+  await tap(last, 'goal-save');
+  await last.until(() => has(last, 'memorizing-menu'), 'the goal');
+  await go(last, (n) => n.goBack());
+  await last.until(() => has(last, 'memorizing-lines'), 'on Home');
+  await last.untilSynced();
+  // As a first goal is kept: what came before has no days off of its own.
+  expect(await onServer(uid)).toEqual(goal({ goal: { kind: 'pages', n: 0.5 }, rest: [5] }));
+  await last.close();
+});
+
+it('[HOME-12] a goal set on another phone between × and Undo stays', async () => {
+  const { phone, uid } = await account();
+  const app = await open(phone);
+  await tap(app, 'home-set-goal-dismiss');
+  await app.until(() => app.screen.queryByText('Undo') != null, 'Undo');
+  await app.untilSynced();
+  await setServerDoc(`users/${uid}`, { memorizing: goal() });
+  await app.until(() => has(app, 'memorizing-lines'), 'the other phone’s goal');
+  await press(app, 'Undo');
+  await app.idle(200);
+  await app.untilSynced();
+  expect(await onServer(uid)).toEqual(goal());
+  expect([has(app, 'memorizing-lines'), has(app, 'home-set-goal-line')]).toEqual([true, false]);
+  await app.close();
+});
+
+it('[HOME-12] never for a beginner’s Home, the whole Qur’an or the store app; with nothing memorized it is there', async () => {
+  const shown = async (phone: Phone) => {
+    const app = await open(phone);
+    await app.idle(300);
+    const there = has(app, 'home-set-goal-line');
+    await app.close();
+    return there;
+  };
+  mockBeginner = true;
+  const beginner = await account({ path: 'beginner', beginnerHome: 'on' }, pagesRange(603, 604));
+  expect(await shown(beginner.phone)).toBe(false);
+  await setServerDoc(`users/${beginner.uid}`, { beginnerHome: 'off' });
+  expect(await shown(beginner.phone)).toBe(true);
+  mockBeginner = false;
+  const whole = await account({}, pagesRange(1, 604));
+  expect(await shown(whole.phone)).toBe(false);
+  const starting = await account({}, []);
+  expect(await shown(starting.phone)).toBe(true);
+  mockMemorizing = false;
+  expect(await shown(starting.phone)).toBe(false);
 });

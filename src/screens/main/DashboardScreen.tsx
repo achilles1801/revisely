@@ -53,6 +53,7 @@ import { TodayRing } from '../../components/home/feed/TodayRing';
 import { useMemorizingToday } from '../../hooks/useMemorizingToday';
 import { useBreakEnds } from '../../hooks/useBreakEnds';
 import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
+import { useHomeGoal } from '../../components/memorizing/useHomeGoal';
 import { RunningTimerChip } from '../../components/timer/RunningTimerChip';
 import { HeroGlow } from '../../components/v2/HeroGlow';
 import { HomeGround } from '../../components/home/HomeGround';
@@ -146,6 +147,8 @@ export default function DashboardScreen() {
   // Room for the tab bar (and the mini player) and for Revo's button.
   const tabBar = useTabBarFootprint();
   const tabFootprint = tabBar + useRevoFootprint();
+  // "Set a memorizing goal" under the ring (HOME-12, Revisely Dev), for an account that never had one.
+  const homeGoal = useHomeGoal(revisionDay, tabFootprint);
   // Home's ground with Home v3 (HOME-6): Glow, Two glows, or Glow and an ayah (the default), kept on this phone.
   const background = useHomeBackground();
   const [carrying, setCarrying] = useState(false);
@@ -725,6 +728,7 @@ export default function DashboardScreen() {
             help={<HelpButton screen="home" size={20} color={palette.secondary} maxFontSizeMultiplier={HEADER_MAX_SCALE} />}
             lines={beginnerHome?.lines ?? home.lines}
             footer={beginnerHome?.footer}
+            goalLine={homeGoal.line}
             memorizing={memorizing}
             onMemorize={(page) => (memorizing?.onBreak ? endBreak() : navigation.navigate('QuranReader', { pageNumber: page, memorizing: true }))}
             onTimeline={() => navigation.navigate('ActivitySection', { section: 'memorization' })}
@@ -825,6 +829,7 @@ export default function DashboardScreen() {
         revisionDate={revisionDate}
         onJump={handleJump}
       />
+      {homeGoal.extras}
       {memorizing ? <MemorizedToast bottomInset={tabFootprint} onView={(date) => navigation.navigate('ActivityDay', { date })} /> : null}
       <HelpToast screen="home" bottomInset={tabFootprint} />
       <UndoToast

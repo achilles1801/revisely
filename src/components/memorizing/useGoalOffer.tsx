@@ -17,7 +17,8 @@ export function useGoalOffer(uid: string | undefined, today: string, due: boolea
   const [sheet, setSheet] = useState(false);
   const [kept, setKept] = useState<string | null>(null);
   const asked = useRef(false);
-  const ready = uid != null && on && due && !prefs;
+  // Not for one who took the line off Home (HOME-12).
+  const ready = uid != null && on && due && !prefs && !was?.hidden;
   useEffect(() => {
     if (!ready || asked.current || !uid) return;
     asked.current = true;

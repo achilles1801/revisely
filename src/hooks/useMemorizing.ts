@@ -14,8 +14,8 @@ export interface Memorizing {
   prefs: MemorizingPrefs | null;
   /** What is kept, a goal or none: what a goal set again goes on from. */
   kept: MemorizingKept | null;
-  /** Keeps it, at once on the phone. A change of its own, so a refusal loses nothing else. */
-  save: (kept: MemorizingKept) => Promise<void>;
+  /** Keeps it, at once on the phone; null: nothing. A change of its own, so a refusal loses nothing else. */
+  save: (kept: MemorizingKept | null) => Promise<void>;
 }
 
 export function useMemorizing(): Memorizing {
@@ -27,7 +27,7 @@ export function useMemorizing(): Memorizing {
     [enabled, pages],
   );
   const on = enabled && user != null && memorizingApplies({ beginnerHome: beginner.on, memorizedPages });
-  const save = useCallback(async (next: MemorizingKept) => {
+  const save = useCallback(async (next: MemorizingKept | null) => {
     await queueChange({ kind: 'user', fields: { memorizing: next } });
   }, []);
   const kept = on ? (user?.memorizing ?? null) : null;

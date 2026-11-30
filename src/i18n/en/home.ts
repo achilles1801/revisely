@@ -55,6 +55,9 @@ export const home = {
     streakKept_one: '{{n}} day kept',
     streakKept_other: '{{n}} days kept',
     spoken: 'Memorizing: {{place}}. {{status}}',
+    /** × beside "Set a memorizing goal" (HOME-12), for VoiceOver, and what it says once tapped. */
+    dismiss: 'Take “Set a memorizing goal” off Home',
+    dismissed: 'You can set one in Activity, under Memorization',
   },
   jump: {
     title: 'Jump to',
