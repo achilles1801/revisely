@@ -541,7 +541,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **AUTH-3.** (Revisely Dev) Signed out, the app opens on sign-in's welcome (Majd's direction B, Nov 27 2026): the
   basmala, "Revisely" and the app's line ("Even one verse counts."), then three buttons of one size at the foot:
   Continue with Apple (only where the phone offers Sign in with Apple), Continue with Google and Continue with email, and
-  "By continuing you agree to the Terms", whose Terms opens them. AUTH-2's line shows under the app's line. An Apple or
+  "By continuing you agree to the Terms", whose Terms opens them. The buttons keep Apple's and Google's published rules
+  (Nov 29 2026): Apple's is drawn as tall as the others, and Google's "G" is at least 20 points, 12 from the words, and
+  always in its colours, while a sign-in is going on too; the pills stay one height, on a 320-point phone at the largest
+  text in Arabic as well. AUTH-2's line shows under the app's line. An Apple or
   Google sign-in that fails says why above the buttons and leaves the welcome as it was; one cancelled says nothing.
   The welcome and the email page are static (Majd, Nov 28 2026: "the sign in shouldn't be scrollable it should be
   static"): neither scrolls, at any text size, because each text grows only so far with the phone's. That everything then
