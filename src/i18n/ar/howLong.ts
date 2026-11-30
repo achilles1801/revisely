@@ -103,4 +103,5 @@ export const howLong: NonNullable<ArStrings['howLong']> = {
   figuresLabel: 'كم يستغرق منك',
   ringsHint: 'اسحب لأعلى أو لأسفل للتنقل بين الأيام',
   weeks: 'كل أسبوع',
+  weekHint: 'يفتح كم يستغرق اليوم',
 };

@@ -75,6 +75,10 @@ import {
   type SurahCoverage,
 } from '../../lib/coverageViews';
 import { PaceSheet } from './PaceSheet';
+import { HourPage, RingsPage, type TodayWork } from '../howLong/HowLongPage';
+import type { HowLong } from '../../lib/release/howLong';
+import type { TimeSources } from '../../lib/howLong/times';
+import type { MemorizingGoal } from '../../lib/memorizing/goal';
 import { SunPage } from './SunPage';
 import type { SunData } from '../../lib/sunData';
 import { InsightAdvice, InsightCard, InsightHero, type Trend } from './InsightPageParts';
@@ -117,6 +121,17 @@ const GRID_GAP = 3;
 const GRID_CELL_MAX = 18;
 /** Its rows' weekday initials (Sunday first, as weeksGrid) and their column's width. */
 const GRID_LABEL_W = 12;
+
+/** How long things take (ACT-49 to ACT-52, Revisely Dev). */
+export interface HowLongData {
+  mode: HowLong;
+  sources: TimeSources;
+  from: string | null;
+  goal: MemorizingGoal | null;
+  work: TodayWork;
+  /** Consistency as it is, behind the rings' list button. */
+  weeks?: boolean;
+}
 
 export interface InsightsData {
   today: string;
@@ -174,6 +189,8 @@ export interface InsightsData {
   activeFrom?: string | null;
   /** The full revision against the plan (Gaps, ACT-28; lib/gapsCycle). */
   pushBack?: PushBack | null;
+  /** How long things take, as Revisely Dev's Testing has it (ACT-50), and what its pages draw from; absent: Pace, as it is. */
+  howLong?: HowLongData;
   /** Coverage's own page, the sun (ACT-47, the one Activity tab): the account's pages and its plan. */
   sun?: SunData | null;
   /** The takes with Mark mistakes (Revisely Dev, an account that recites): the Recitation section (RINS-2). */
@@ -280,13 +297,17 @@ export function InsightsView({
       gapsView({ revised: data.revised, today: data.today, window: gapsSpan.window, firstDay: gapsFrom, knownSince: data.itemsFrom, lastRevisedOn: data.lastRevisedOn }) != null,
     [data.gaps, oneTab, data.revised, data.today, gapsSpan.window, gapsFrom, data.itemsFrom, data.lastRevisedOn],
   );
+  // How long things take (ACT-50): Pace as it is, or in its place the rings, the hour, or nothing here at all.
+  const times = data.howLong?.mode ?? 'pace';
   const has = (id: InsightsSection) =>
     id === 'weak'
       ? data.smartTracking !== false || onTurnOnSmartTracking != null
       : id === 'recitation'
         ? data.recitation != null && onOpenAyahs != null
         : id === 'pace'
-          ? hasPace
+          ? times === 'pace'
+            ? hasPace
+            : alone && times === 'hour'
           : id === 'gaps'
             ? hasGaps
             : true;
@@ -298,6 +319,8 @@ export function InsightsView({
       return <SunPage sun={data.sun} revised={data.waiting == null ? data.revised : null} firstTomorrow={data.firstTomorrow} onReviseTomorrow={onReviseTomorrow} onAddToPlan={onAddToPlan} onStartToday={onStartToday} />;
     }
     if (alone && waits(id)) return <InsightsWaiting why={data.waiting} />;
+    if (alone && data.howLong && !data.howLong.weeks && id === 'consistency' && times === 'rings') return <RingsPage {...data.howLong} today={data.today} />;
+    if (alone && data.howLong && id === 'pace' && times === 'hour') return <HourPage {...data.howLong} today={data.today} />;
     switch (id) {
       case 'coverage':
         return <Coverage data={data} onPlanIt={onPlanIt} onAddToPlan={onAddToPlan} onOpenJuz={openJuz} onOpenPage={onOpenPage} />;
@@ -370,7 +393,7 @@ export function InsightsView({
     // The sections this account can have at all (Recitation once it recites, Gaps where open, Weak spots with Smart Tracking):
     // one of them without a row is still to come, and a grey line says so.
     const could = (id: InsightsSection) =>
-      id === 'recitation' ? data.recitation != null && onOpenAyahs != null : id === 'gaps' ? data.gaps === true && !oneTab : id === 'weak' ? data.smartTracking !== false : true;
+      id === 'recitation' ? data.recitation != null && onOpenAyahs != null : id === 'gaps' ? data.gaps === true && !oneTab : id === 'pace' ? times === 'pace' : id === 'weak' ? data.smartTracking !== false : true;
     const open = (id: InsightsSection) => () => onOpenSection?.(id);
     const rowOf = (id: InsightsSection, last: boolean): React.ReactNode => {
       const row = { row: open(id), last };

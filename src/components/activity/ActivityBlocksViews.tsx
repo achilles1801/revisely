@@ -13,6 +13,10 @@ import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { getRevisionDayForUser } from '../../lib/fajrBoundary';
 import { leftOffAyah } from '../../lib/memorizedPick';
 import { memorizingEnabled } from '../../lib/release/memorizing';
+import { useHowLong } from '../../lib/release/howLong';
+import { withSessions } from '../../lib/howLong/sources';
+import { dayTimes, TIME_KINDS } from '../../lib/howLong/times';
+import { doneToday } from '../../lib/memorizing/today';
 import { workedDays, type YearSession } from '../../lib/memorizing/session';
 import { loadMemorizingYear, SESSION_DAYS, useItemsOver, useSessionsOver } from '../../hooks/useMemorizingYear';
 import { useMemorizingStreak } from '../../hooks/useMemorizingStreak';
@@ -131,6 +135,8 @@ interface Props {
   section?: InsightsSection;
   /** The one tab's rows (ACT-35): a section's page. */
   onOpenSection?: (id: InsightsSection) => void;
+  /** Consistency's own page as it is, behind the rings' list button (ACT-51). */
+  weeks?: boolean;
   /** A section's page: Consistency's figure or a gap opens the tab's calendar, there (ACT-23, ACT-28). */
   onOpenCalendar?: (month: string, gap?: Omit<CalendarGap, 'key'>) => void;
   /** The month page, sent there by a section's page: that month, the gap marked. */
@@ -153,7 +159,7 @@ const RETRY_MS = 5000;
 const NO_YEAR: YearItem[] = [];
 const NO_SESSIONS: YearSession[] = [];
 
-export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, onSetGoal, onPickUp, onStartToday, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
+export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, onSetGoal, onPickUp, onStartToday, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage, weeks = false }: Props) {
   const { pages, logs, user, offline } = useApp();
   const { juzFractions: memorizedJuz, share: memorizedShare } = useMemo(() => computeMemorizationStats(pages), [pages]);
   const memorizing = useMemorizing();
@@ -213,7 +219,11 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   // Insights' range (ACT-22): one for the whole of Activity, kept on the phone like Week | Month (every chip shows it).
   // Coverage's own page has none (ACT-47): its times round are since the account's first day.
   const [pickedRange] = useInsightsRange();
-  const range = section === 'coverage' ? 'all' : pickedRange;
+  // How long things take (ACT-50), on the one tab only: its pages look at three months whatever the range.
+  const chosenTimes = useHowLong();
+  const times = activityOneTabEnabled() ? chosenTimes : 'pace';
+  const timePage = (section === 'consistency' && times === 'rings' && !weeks) || (section === 'pace' && times === 'hour');
+  const range = section === 'coverage' ? 'all' : timePage ? 90 : pickedRange;
   // The sections read in full: Insights on show, or always on the one tab (its rows) and a section's page.
   const insightsOn = view === 'insights' || oneTab || section != null;
   const [loaded, setLoaded] = useState<ItemsCopy | null>(null);
@@ -487,6 +497,25 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     [items, itemsFrom, today, firstDay, logs, lastRevisedOn],
   );
 
+  // How long things take (ACT-49): from the items, with the sessions this phone holds laid over them, and the year of memorizing.
+  const timeSources = useMemo(
+    () => ({ revised: withSessions(items?.data.revisions ?? [], logs), read: items?.data.reads ?? [], memorized: yearOfMemorizing, sessions: yearOfSessions }),
+    [items, logs, yearOfMemorizing, yearOfSessions],
+  );
+  const goal = memorizing.prefs?.goal ?? null;
+  const todaysWork = useMemo(() => {
+    if (!timePage || !user) return { pages: 0, done: 0, goalDone: 0 };
+    const [y, m, d] = today.split('-').map(Number);
+    const assignment = generateDailyAssignment(pages, getQuranData(), user, new Date(y, m - 1, d)).pages;
+    const progress = dayProgress({ user, pages, logs, day: today, assignment, history: null });
+    const marked = goal && goal.kind !== 'minutes' ? doneToday(yearOfMemorizing.filter((i) => i.day === today), goal.kind) / goal.n : 0;
+    return { pages: progress.pages.length, done: progress.pages.filter((p) => progress.done.has(p)).length, goalDone: marked };
+  }, [timePage, user, today, pages, logs, goal, yearOfMemorizing]);
+  const timed = times === 'pace' ? undefined : { mode: times, sources: timeSources, from: counted.revised ?? firstDay, goal, work: todaysWork, weeks };
+  // The week's minutes, beside its days (ACT-52).
+  const weekDaysTimes = useMemo(() => (times === 'hour' ? new Map(dayTimes(timeSources, today, null).map((d) => [d.day, TIME_KINDS.reduce((n, k) => n + d[k].minutes, 0)])) : null), [times, timeSources, today]);
+  const minutesOn = weekDaysTimes ? (days: readonly string[]) => days.reduce((n, d) => n + (weekDaysTimes.get(d) ?? 0), 0) : undefined;
+
   // What every section reads (ACT-22), for Insights, the one tab's rows and a section's page alike.
   const insightsData = {
     today,
@@ -517,6 +546,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     gaps: gapsOn && !waiting,
     pushBack: fullRevision,
     sun,
+    howLong: timed,
     itemsFrom,
     revisedFrom: counted.revised,
     activeFrom: counted.active,
@@ -547,7 +577,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   };
   // Recitation only for an account that recites, Gaps where it is open (on the one tab it is in Coverage's page, ACT-47); Weak
   // spots with Smart Tracking off is its invite.
-  const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn && !oneTab : true);
+  const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn && !oneTab : id === 'pace' ? times === 'pace' : true);
   // The one tab's panel (ACT-45, ACT-46): the week, and the picked day's card under it. The weeks go back to the account's first.
   const firstOnRecord = useMemo(
     () => journalFirstDay(user, [...logs.map((l) => ({ date: l.date })), ...[...revised, ...memorized, ...read].map((i) => ({ date: i.day }))]),
@@ -591,6 +621,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         start={startToday}
         recited={recited}
         spotTests={spotTests}
+        minutesOn={minutesOn}
+        onTime={minutesOn && onOpenSection ? () => onOpenSection('pace') : undefined}
       />
     </RNView>
   );

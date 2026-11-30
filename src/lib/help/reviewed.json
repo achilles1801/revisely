@@ -177,6 +177,10 @@
   "insights.consistencyPage": {
     "ACT-43": "b936334664939575"
   },
+  "insights.rings": {
+    "ACT-49": "9ae0209091352a8e",
+    "ACT-51": "3fb24dce897ae689"
+  },
   "insights.weak": {
     "ACT-12": "7646aee12139e593",
     "ACT-8": "17530ba6416770ba",
@@ -186,6 +190,10 @@
   "insights.pace": {
     "ACT-4": "13afb4b9dc7ae0d8",
     "ACT-23": "43460228c488f899"
+  },
+  "insights.hour": {
+    "ACT-49": "9ae0209091352a8e",
+    "ACT-52": "08f89220e5545e2e"
   },
   "insightsMore.gaps": {
     "ACT-28": "ffca6ae362230774"

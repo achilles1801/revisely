@@ -57,6 +57,10 @@ export type HelpWhen =
   | 'sections'
   | 'oneTab'
   | 'twoTabs'
+  | 'consistencyPage'
+  | 'paceShown'
+  | 'rings'
+  | 'hour'
   | 'beginner'
   | 'notBeginner'
   | 'memorizedOnHome'
@@ -78,6 +82,8 @@ export interface HelpOpts {
   sections?: boolean;
   /** Activity as one tab (ACT-35): its sections' own pages, Consistency's as ACT-43 draws it. */
   oneTab?: boolean;
+  /** How long things take, as Revisely Dev's Testing has it (ACT-50); absent: Pace, as it is. */
+  howLong?: 'pace' | 'rings' | 'hour' | 'home';
   /** On the beginner path (PATH-1, Revisely Dev): Home tells how they start in place of missed days. */
   beginner?: boolean;
 }
@@ -650,7 +656,16 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         title: 'Consistency',
         text: 'How steady you are: the days you revised, week by week, against the days before. Switch to Full cycles or Reading. Tap a week or an hour to see it.',
         covers: ['ACT-43'],
-        when: 'oneTab',
+        when: 'consistencyPage',
+      },
+      {
+        // Consistency and Pace as one page, as Revisely Dev's Testing can have it (ACT-51).
+        id: 'insights.rings',
+        icon: 'ellipse-outline',
+        title: 'Consistency',
+        text: 'How long things take you, then your days: a ring each, as long as you spent, and a gap where you missed one. Drag across for a day; the list button has every week.',
+        covers: ['ACT-49', 'ACT-51'],
+        when: 'rings',
       },
       {
         id: 'insights.weak',
@@ -666,6 +681,16 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         title: 'Pace',
         text: 'Minutes a page, once ten revisions or readings were timed. Tap the count under it to see each one.',
         covers: ['ACT-4', 'ACT-23'],
+        when: 'paceShown',
+      },
+      {
+        // In Pace's place, as Revisely Dev's Testing can have it (ACT-52).
+        id: 'insights.hour',
+        icon: 'speedometer-outline',
+        title: 'How long today takes',
+        text: 'The line under {{This week}} opens it: how long things take you, then today’s pages round a clock, each as wide as a page usually takes.',
+        covers: ['ACT-49', 'ACT-52'],
+        when: 'hour',
       },
     ],
     more: ['insightsMore'],
@@ -789,6 +814,9 @@ export function topicsFor(screen: HelpScreen, opts: HelpOpts): HelpTopic[] {
     if (t.when === 'sections') return opts.sections === true;
     if (t.when === 'oneTab') return opts.oneTab === true;
     if (t.when === 'twoTabs') return opts.oneTab !== true;
+    if (t.when === 'consistencyPage') return opts.oneTab === true && opts.howLong !== 'rings';
+    if (t.when === 'paceShown') return (opts.howLong ?? 'pace') === 'pace';
+    if (t.when === 'rings' || t.when === 'hour') return opts.oneTab === true && opts.howLong === t.when;
     if (t.when === 'memorizing') return opts.memorizing != null;
     if (t.when === 'memorizingNoGoal') return opts.memorizing === 'none';
     if (t.when === 'memorizingGoal') return opts.memorizing === 'goal' || opts.memorizing === 'hidden';
