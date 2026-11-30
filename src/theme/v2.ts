@@ -11,6 +11,7 @@
 // accent, …) that many screens read through useTheme().theme.
 
 import { TextStyle } from 'react-native';
+import { losesAPixel } from '../lib/textScale';
 
 /**
  * The new design's accent (Settings → Appearance → Accent, kept with the
@@ -677,13 +678,25 @@ export const ARABIC_FULL_LINE = lineFor(AMIRI_INK);
 export const ARABIC_NAME_LINE = lineFor(AMIRI_NAME_INK);
 
 /**
+ * A tenth of a point under the text, given back: with it a text's height is never a whole number of pixels, so it is rounded
+ * up and the last line always fits (losesAPixel).
+ */
+const ROUNDED_UP: TextStyle = { paddingBottom: 0.1, marginBottom: -0.1 };
+const amiri = (size: number, lineHeight: number): TextStyle => ({
+  fontFamily: fontsV2.arabic,
+  fontSize: size,
+  lineHeight,
+  ...(losesAPixel() ? ROUNDED_UP : null),
+});
+
+/**
  * Unvoweled Arabic in Amiri (a surah's name, the salam, a prayer's name): a little larger than the Latin beside it,
  * on a line that holds every letter and hamza (ARABIC_NAME_LINE). Until Nov 22 2026 it was 1.6×, shorter than the
  * font's own line: iOS cut the line's top (a hamza over an alif) and Android its bottom (a meem's tail). Anything with
  * harakat uses arabicFullV2.
  */
 export function arabicV2(size: number): TextStyle {
-  return { fontFamily: fontsV2.arabic, fontSize: size, lineHeight: Math.ceil(size * ARABIC_NAME_LINE) };
+  return amiri(size, Math.ceil(size * ARABIC_NAME_LINE));
 }
 
 /**
@@ -693,7 +706,7 @@ export function arabicV2(size: number): TextStyle {
  * size, as the font does. Use it for Qur'an words, phrases and anything with harakat.
  */
 export function arabicFullV2(size: number): TextStyle {
-  return { fontFamily: fontsV2.arabic, fontSize: size, lineHeight: Math.ceil(size * ARABIC_FULL_LINE) };
+  return amiri(size, Math.ceil(size * ARABIC_FULL_LINE));
 }
 
 /** Harakat, tanween, the dagger alif and the Qur'an's small signs. */
