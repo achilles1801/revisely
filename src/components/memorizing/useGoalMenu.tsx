@@ -29,7 +29,7 @@ export function useGoalMenu(today: string, bottomInset: number) {
 
   const keep = (goal: MemorizingGoal, rest: Weekday[]) => {
     save(withGoal(kept, goal, rest, today))
-      .then(() => setSaid({ text: t('activity.memorizing.goal.kept', { goal: goalWords(goal, rest) }) }))
+      .then(() => setSaid({ text: t('activity.memorizing.goal.kept', { goal: goalWords(goal, rest, true) }) }))
       .catch((err) => {
         logger.warn('Could not keep the memorizing goal', err);
         setSaid({ text: t('activity.memorizing.goal.couldnt') });

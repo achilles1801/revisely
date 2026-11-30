@@ -101,13 +101,13 @@ export function TimelineLink({ onPress }: { onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  lines: { alignItems: 'center', alignSelf: 'stretch', marginTop: 14, gap: 1 },
+  lines: { alignItems: 'center', alignSelf: 'stretch', marginTop: 10, gap: 1 },
   place: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   glyph: { width: 12, height: 12, borderRadius: 6, borderWidth: 3.5 },
   center: { textAlign: 'center' },
   shrink: { flexShrink: 1 },
   centred: { alignSelf: 'center' },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 16, alignSelf: 'stretch' },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 12, alignSelf: 'stretch' },
   memorize: { minHeight: 44, paddingHorizontal: 22 },
-  timeline: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, marginTop: 2 },
+  timeline: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
 });

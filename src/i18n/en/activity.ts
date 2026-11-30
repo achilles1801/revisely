@@ -408,7 +408,7 @@ export const activity = {
       show: 'Show on Home',
       remove: 'Remove goal',
       removed: 'Goal removed',
-      /** Once saved: "Your goal: Half a page a day, not Fridays". */
+      /** Once saved: "Your goal: half a page a day, not Fridays". */
       kept: 'Your goal: {{goal}}',
       couldnt: 'Couldn’t save your goal. Please try again.',
       offer: 'Memorizing most days?',

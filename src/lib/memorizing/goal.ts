@@ -76,9 +76,9 @@ export function chipWords(goal: MemorizingGoal): string {
 // 1 November 2026 was a Sunday.
 export const weekdayWord = (day: Weekday): string => weekdayName(new Date(Date.UTC(2026, 10, 1 + day)), 'long', 'UTC');
 
-/** "Half a page a day", "Half a page a day, not Fridays", "Half a page, 3 days a week" from three days off on. */
-export function goalWords(goal: MemorizingGoal, rest: readonly Weekday[]): string {
-  const amount = amountWords(goal);
+/** "Half a page a day", "Half a page a day, not Fridays", "Half a page, 3 days a week" from three days off on; `mid`: in a sentence. */
+export function goalWords(goal: MemorizingGoal, rest: readonly Weekday[], mid = false): string {
+  const amount = mid ? amountMid(goal) : amountWords(goal);
   if (rest.length === 0) return t('activity.memorizing.goal.everyDay', { amount });
   if (rest.length === 1) return t('activity.memorizing.goal.notOne', { amount, day: weekdayWord(rest[0]) });
   if (rest.length === 2) return t('activity.memorizing.goal.notTwo', { amount, first: weekdayWord(rest[0]), second: weekdayWord(rest[1]) });

@@ -31,7 +31,7 @@ export function useGoalOffer(uid: string | undefined, today: string, due: boolea
   }, [ready, uid]);
   if (!shown || (prefs && !kept)) return null;
   const keep = (goal: MemorizingGoal, rest: Weekday[]) => {
-    setKept(goalWords(goal, rest));
+    setKept(goalWords(goal, rest, true));
     save(withGoal(was, goal, rest, today)).catch((err) => {
       logger.warn('Could not keep the memorizing goal', err);
       setKept(null);

@@ -265,7 +265,7 @@ export function TodayRing({
         >
           {null}
         </ThreadRow>
-        <View style={styles.body} testID="today-ring-body">
+        <View style={[styles.body, memorizing && onTimeline ? styles.bodyWithTimeline : null]} testID="today-ring-body">
           <Ring state={state} inner={memorizing?.ring} />
           {lines.empty ? (
             <View style={styles.lines} testID="today-summary">
@@ -354,6 +354,8 @@ export function TodayRing({
 const styles = StyleSheet.create({
   figure: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   body: { alignItems: 'center', paddingHorizontal: 24, paddingBottom: 20 },
+  // Timeline's row has its own room under it (44 pt to tap): on an SE today's ayah then fits whole over the tab bar.
+  bodyWithTimeline: { paddingBottom: 0 },
   ring: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center' },
   count: { fontSize: 36, lineHeight: 42, fontWeight: '700', letterSpacing: -1 },
   lines: { alignItems: 'center', marginTop: 14, alignSelf: 'stretch' },
