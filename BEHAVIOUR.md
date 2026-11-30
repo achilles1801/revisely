@@ -677,6 +677,15 @@ current basic sounds". October 2026's version was removed for the voices it offe
   as on board A3. Jump to's note stops growing at 1.4 times the usual text, and its list gives way, so the tabs, some of
   the list and the button always show. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
   an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet.)
+- **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
+  amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
+  revised. The text there stops growing at
+  1.4 times, as headers and menu rows do. A value goes under its name where both don't fit; above 1.35 times the usual text (as
+  Settings' rows, SET-6) a row's value is a grey line under its name, an entry's time is under its words, and a name, a day's
+  sub-line and a schedule day's line wrap rather than being cut. A control (− +) stays beside its name, which wraps; pills
+  are then as wide as their words, on the lines they need; and All activity's search keeps its words in its field. A note in
+  All activity is still an excerpt: one line, three at large text. (Majd's pick of the redesign audit's board 16, Nov 29 2026: an SE at
+  the largest text said "Rec… Al-H…", "D… 20 pa…" and "R… 18 of 20".)
 - **UPD-1.** "A new update is ready" opens by itself once an update has downloaded, on a tab's main
   screen, 1.2 s after nothing is going on: never during a session, a recording, a recitation or a
   timer, nor while another sheet is open (it waits until that one has gone, then the delay again).

@@ -209,6 +209,7 @@ export function AudioOptionsSheet({
         <View style={styles.block}>
           <GroupedRow title={t('verse.audio.playUpTo')} style={styles.flatRow} />
           <PillTabs
+            wraps
             options={PLAY_UP_TO.map((u) => ({ value: u, label: PLAY_UP_TO_LABELS[u] }))}
             value={options.playUpTo}
             onChange={changeUpTo}
@@ -245,6 +246,7 @@ export function AudioOptionsSheet({
         <View style={styles.block}>
           <GroupedRow title={t('verse.audio.pause')} style={styles.flatRow} />
           <PillTabs
+            wraps
             options={PAUSES.map((p) => ({ value: String(p), label: pauseLabel(p) }))}
             value={String(options.pauseFactor)}
             onChange={(p) => onChangeOptions({ pauseFactor: Number(p) })}

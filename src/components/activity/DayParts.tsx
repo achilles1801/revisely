@@ -8,6 +8,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { typeV2 } from '../../theme/v2';
+import { useLargeText } from '../v2/NameValue';
 import { Tap } from '../v2/Tap';
 import { describePassage, pageRunEnds, spokenText } from '../../lib/passages';
 import type { StripCell, Strength } from '../../lib/activityDayParts';
@@ -123,6 +124,7 @@ export function StripSummary({ text }: { text: string }) {
 /** "● 2 weak  ● 4 moderate  ● 12 strong" in the status colours; a count of 0 is not shown. */
 export function StrengthCounts({ counts }: { counts: Record<Strength, number> }) {
   const { palette } = useTheme();
+  const large = useLargeText();
   const items: { key: Strength; color: string; label: string }[] = [
     { key: 'weak', color: palette.red, label: t('activity.juz.count.weak') },
     { key: 'moderate', color: palette.secondary, label: t('activity.juz.count.moderate') },
@@ -131,12 +133,16 @@ export function StrengthCounts({ counts }: { counts: Record<Strength, number> })
   const shown = items.filter((i) => counts[i.key] > 0);
   if (shown.length === 0) return null;
   return (
-    <View style={styles.counts} testID="activity-strength">
+    <View style={[styles.counts, large && styles.countsLarge]} testID="activity-strength">
       {shown.map((i) => (
         <View key={i.key} style={styles.count}>
           <View style={[styles.countDot, { backgroundColor: i.color }]} />
-          <Text style={[typeV2.meta, styles.tabular, { color: palette.text, fontWeight: '600' }]}>{formatNumber(counts[i.key])}</Text>
-          <Text style={[typeV2.meta, { color: palette.secondary }]}>{i.label}</Text>
+          <Text style={[typeV2.meta, styles.tabular, { color: palette.text, fontWeight: '600' }]} maxFontSizeMultiplier={1.4}>
+            {formatNumber(counts[i.key])}
+          </Text>
+          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
+            {i.label}
+          </Text>
         </View>
       ))}
     </View>
@@ -168,7 +174,9 @@ const styles = StyleSheet.create({
   endRight: { textAlign: 'right' },
   summary: { marginTop: 10 },
   tabular: { fontVariant: ['tabular-nums'] },
-  counts: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 10 },
+  counts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6, marginTop: 10 },
+  // Large text (TEXT-1): closer, so the three stay on one line on an SE.
+  countsLarge: { columnGap: 8 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   countDot: { width: 7, height: 7, borderRadius: 3.5, marginRight: 2 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14 },
