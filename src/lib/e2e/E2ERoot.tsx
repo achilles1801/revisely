@@ -21,6 +21,7 @@ import { onOutboxChange, outboxText } from './outboxStatus';
 import { e2eTakeStatsLine, onE2ETakeStats } from './reciteLive';
 import { languageStatus } from './language';
 import { e2eActivityRowsOn, onActivityRowsChange } from './activityRows';
+import { e2eSunBoardOn, onSunBoardChange } from './sunBoardLink';
 import { e2eMarkCardBoard, onMarkCardBoardChange } from './markCard';
 
 function zoneName(): string {
@@ -158,6 +159,31 @@ function RowsOverlay() {
   );
 }
 
+/** Throwaway: the sun's board. */
+function SunOverlay() {
+  const [shown, setShown] = useState(e2eSunBoardOn);
+  useEffect(() => onSunBoardChange(() => setShown(e2eSunBoardOn())), []);
+  if (!shown) return null;
+  /* eslint-disable @typescript-eslint/no-var-requires */
+  const { SunBoard } = require('./SunBoard') as typeof import('./SunBoard');
+  const { ThemeProvider } = require('../../context/ThemeContext') as typeof import('../../context/ThemeContext');
+  const { DesignProvider } = require('../../design/DesignContext') as typeof import('../../design/DesignContext');
+  const { SafeAreaProvider, initialWindowMetrics } = require('react-native-safe-area-context') as typeof import('react-native-safe-area-context');
+  const { GestureHandlerRootView } = require('react-native-gesture-handler') as typeof import('react-native-gesture-handler');
+  /* eslint-enable @typescript-eslint/no-var-requires */
+  return (
+    <GestureHandlerRootView style={StyleSheet.absoluteFill}>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics} style={StyleSheet.absoluteFill}>
+        <DesignProvider>
+          <ThemeProvider>
+            <SunBoard />
+          </ThemeProvider>
+        </DesignProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
 /** A mark's card, every kind of it (./MarkCardBoard), over the app, while a link asks for it (flow 31). */
 function MarkCardOverlay() {
   const [shown, setShown] = useState(e2eMarkCardBoard);
@@ -214,6 +240,7 @@ export function withE2E<P extends object>(App: React.ComponentType<P>): React.Co
       <View ref={root} style={styles.root} onLayout={onLayout} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}>
         {ready ? <App {...props} /> : null}
         {ready ? <VerseOverlay /> : null}
+        {ready ? <SunOverlay /> : null}
         {ready ? <RowsOverlay /> : null}
         {ready ? <MarkCardOverlay /> : null}
         <Status />

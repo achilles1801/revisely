@@ -1,0 +1,45 @@
+# Throwaway: every shot of the sun's board.   env LANG
+appId: com.revisionbuddy.app
+---
+- repeat:
+    while:
+      notVisible:
+        id: sun-board
+    times: 5
+    commands:
+      - openLink:
+          link: revisely://e2e/sun-board?on=1
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: sun-board
+          timeout: 5000
+          optional: true
+- evalScript: ${output.sunShot = 1}
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: "sun-${LANG}-1"
+- repeat:
+    while:
+      visible:
+        id: sun-board-next
+    times: 40
+    commands:
+      - evalScript: ${output.sunShot = output.sunShot + 1}
+      - tapOn:
+          id: sun-board-next
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: "sun-${LANG}-${output.sunShot}"
+      - runFlow:
+          when:
+            visible: "55-slice"
+          commands:
+            - tapOn:
+                point: "75%,39%"
+                retryTapIfNoChange: false
+            - waitForAnimationToEnd:
+                timeout: 1200
+            - takeScreenshot: "sun-touch-slice"

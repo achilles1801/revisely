@@ -134,7 +134,7 @@ env:
   E2E_FIRESTORE_URL: http://127.0.0.1:8080
   # One rerun of a failed flow; a pass on a rerun is reported as a warning, and
   # the job keeps its results (screenshots, logs) as for a failure.
-  E2E_RETRIES: '1'
+  E2E_RETRIES: '0'
   # A run by hand with `debug`: Firestore's debug log goes into the app's log
   # (src/lib/e2e/firebase.ts), which run.sh keeps for each failed attempt.
   EXPO_PUBLIC_E2E_FIRESTORE_DEBUG: ${{ inputs.debug && '1' || '' }}

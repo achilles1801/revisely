@@ -24,7 +24,7 @@ export const THEME_KEY = '@revisely_theme_v2';
 // The classic design's Light / Dark: people who chose one keep it.
 const CLASSIC_THEME_KEY = '@revision_buddy_theme';
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+export const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 /**
  * Whether the binary reports the system appearance. app.config's
