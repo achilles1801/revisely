@@ -4,6 +4,7 @@ import { sseOf } from '../emulator';
 import { tafsirStream } from '../revo/tafsir/stream';
 import { UNCITED_MAX_WORDS, parseTafsirReply } from '../revo/tafsir/reply';
 import { asTafsirPage } from '../revo/tafsir/pages';
+import { DEFAULT_TAFSIR_BOOKS } from '../revo/tafsir/books';
 import { selectPieces } from '../revo/tafsir/select';
 import { buildTafsirRequest } from '../revo/tafsir/request';
 import { CoachCallError, callCoach } from './call';
@@ -67,15 +68,15 @@ describe('the real stream of an answer from the tafsir', () => {
   const real = readFileSync(join(__dirname, '..', '..', 'test-recordings', 'anthropic', 'revo-tafsir.stream.txt'), 'utf8');
   const page = asTafsirPage(JSON.parse(readFileSync(join(__dirname, '..', '..', 'test-recordings', 'tafsir', 'p379.json'), 'utf8')), 379);
   const q = 'Why did she send a gift instead of answering?';
-  const { documents } = buildTafsirRequest({ question: q, place: 'surah 27, ayat 23 to 35', books: selectPieces([page], { start: page.start, end: page.end }, q, true) });
+  const { documents } = buildTafsirRequest({ question: q, place: 'surah 27, ayat 23 to 35', books: selectPieces([page], { start: page.start, end: page.end }, q, true, DEFAULT_TAFSIR_BOOKS) });
 
   it('reads into an answer with the books’ words, its text passed on in order, its usage whole', async () => {
     const texts: string[] = [];
     let citations = 0;
     const got = await readMessageStream(bodyOf(real, [97]), { onText: (t) => texts.push(t), onCitation: () => citations++ });
     expect(got.stopReason).toBe('end_turn');
-    expect(got.usage).toMatchObject({ input_tokens: 4194, cache_creation_input_tokens: 3644, output_tokens: 547 });
-    expect(citations).toBe(5);
+    expect(got.usage).toMatchObject({ input_tokens: 2237, cache_read_input_tokens: 1651, output_tokens: 353 });
+    expect(citations).toBe(3);
     const answer = parseTafsirReply(got.content, documents);
     expect(answer?.sources.length).toBeGreaterThan(0);
     expect(texts.join('')).toBe(got.content.map((b) => String(b.text ?? '')).join(''));

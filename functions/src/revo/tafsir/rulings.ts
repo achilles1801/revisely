@@ -41,7 +41,7 @@ const LAW_EN = new RegExp(
       'ablutions?', 'wudu[’\']?', 'ghusl', 'tayammum', 'ritual(?:ly)? (?:purity|impurity|impure|pure|bath)', 'impurity', 'nisab', 'recipients of (?:zakat|alms|charity)', 'shorten(?:ed|ing|s)? (?:the |their )?prayers?', 'combin(?:ed|ing|e) (?:the )?prayers?',
       'prayer of fear', 'ihram', 'tamattu[’\']?', 'qiran', 'ifrad', 'udhiyah?', 'hady', 'make up (?:the )?(?:days|fasts?)', 'break(?:s|ing)? (?:the|his|her|their) fast', 'carrion', 'pork', 'intoxicants?', 'gambling', 'game animals?', 'hunted game', 'hunting',
       // Oaths, witnesses, war and bondage.
-      'testimony (?:is|must|should|may)', 'witness(?:es)? (?:are|is|must|should) (?:required|needed)', 'oaths? (?:must|should)', 'break(?:s|ing)? (?:an|his|her|their|your) oaths?', 'free(?:ing|s)? a (?:believing )?slave', 'manumi\\w*', 'mukatab\\w*', 'apostat\\w*', 'truce', 'captives? (?:may|must|should|can)', 'ransom(?:ing|ed)? (?:them|captives?|prisoners?)',
+      'testimony (?:is|must|should|may)', 'witness(?:es)? (?:are|is|must|should) (?:required|needed)', 'oaths? (?:must|should)', 'break(?:s|ing)? (?:an|his|her|their|your) oaths?', 'free(?:ing|s)? a (?:believing )?slave', 'manumi\\w*', 'mukatab\\w*', 'apostat\\w*', 'truces? (?:is|are|may|must|should|can)', 'captives? (?:may|must|should|can)', 'ransom(?:ing|ed)? (?:them|captives?|prisoners?)',
     ].join('|') +
     ')\\b',
   'i',
@@ -87,8 +87,11 @@ const NOT_LAW_EN: readonly RegExp[] = [
   /\bforb(?:id|ids|ade|idden|idding)\b[^.,;]{0,20}\b(?:host\w*|entertain\w*|the people of the worlds|anyone among|wet-nurse|breast)\b/gi,
   /\bGod forbid\b|\ballowed respite\b|\b(?:forbid|forbids|forbade|forbidden|prohibit\w*)\b(?=[^.,;]{0,12}\b(?:good|lawful|provision))/gi,
 ];
-/** Told of a people's threat, not of what is done in law: Pharaoh and his magicians, a town and its messengers. */
-const STORY_EN = /\b(?:Pharaoh|Fir[’']?awn|magicians?|sorcerers?|threaten\w*|the dream|Haman|she-camel|Thamud|the calf|Samiri|Iblis|Adam|the tree|Lut|Lot|Shu[’']?ayb|Yusuf|wet-nurse)\b/i;
+/**
+ * Told of a people, not of what is done in law: Pharaoh and his magicians, a town and its messengers, Sulayman and the
+ * queen (her "they should fight him" and her truce; Nov 30 2026). Names that don't come up when the books speak of law.
+ */
+const STORY_EN = /\b(?:Pharaoh|Fir[’']?awn|magicians?|sorcerers?|threaten\w*|the dream|Haman|she-camel|Thamud|the calf|Samiri|Iblis|Adam|the tree|Lut|Lot|Shu[’']?ayb|Yusuf|wet-nurse|Sulayman|Solomon|the queen|Bilqis|her people|Talut|Saul|Jalut|Goliath|Nuh|Noah|Yunus|Jonah|Qarun|Dhul?[- ]Qarnayn|the cave)\b/i;
 /** Who may speak for another on the Last Day, or speak at all then. */
 const THAT_DAY_EN = /\b(?:interce\w*|the Day of (?:Judg|Resurrection|Recompense)|that Day|Hell(?:fire)?|the Fire|Paradise|the Hereafter)\b/i;
 const ONLY_PERMIT_EN = /^(?:permit(?:s|ted|ting)?|allow(?:s|ed|ing)?|forbid(?:s|den|ding)?|forbade|prohibit(?:s|ed|ing)?|retaliat\w*|is due|are due|became due|becomes due|owe[sd]?|consensus|verdicts?|excused|wine|slaughtered|debts?)$/i;
@@ -100,7 +103,7 @@ const TOLD_EN = new RegExp(
       'must', 'should', 'may(?! Allah| God| peace)', 'may not', 'cannot', 'can(?:not)? be', 'has to', 'have to', 'had to', 'need not', 'needs? to', 'is to', 'are to', 'is not to', 'are not to', 'not to',
       'command(?:s|ed|ing)?', 'order(?:s|ed|ing)?', 'enjoin\\w*', 'instruct\\w*', 'told to', 'tells? (?:them|you|the believers|believers|men|women|him|people) (?:not )?to', 'right(?:s)? (?:to|over|of)', 'entitled', 'condition(?:s)?', 'unless', 'except(?:ion|ions)?', 'applies', 'punish(?:ed|able|ment for)',
       'punishments?', 'crucif\\w*', 'exiled?', 'stoned', 'stoning', 'executed', 'killed (?:for|as)', 'retribution', 'free(?:s|d|ing)? (?:a|the) slave', 'pay(?:s|ing)?', 'repay\\w*', 'ransom', 'fast(?:s|ing)?', 'zakat', 'charity', 'marry|marries|married|marriage|marital', 'wives|wife|husband|spouses?', 'approach',
-      'treat(?:y|ies)', 'covenants?', 'strike', 'fight(?:s|ing)?', 'captives?', 'orphans?', 'guardians?', 'witness(?:es)?', 'oaths?', 'slaves?', 'inherit\\w*', 'heirs?', 'wealth', 'property', 'qibla\\w*', 'hajj|umrah|pilgrim\\w*', 'sacrific\\w*', 'slaughter\\w*', 'eat(?:ing|en)?', 'food', 'meat', 'scholars?',
+      'treat(?:y|ies)', 'truces?', 'covenants?', 'strike', 'fight(?:s|ing)?', 'captives?', 'orphans?', 'guardians?', 'witness(?:es)?', 'oaths?', 'slaves?', 'inherit\\w*', 'heirs?', 'wealth', 'property', 'qibla\\w*', 'hajj|umrah|pilgrim\\w*', 'sacrific\\w*', 'slaughter\\w*', 'eat(?:ing|en)?', 'food', 'meat', 'scholars?',
     ].join('|') +
     ')\\b',
   'i',

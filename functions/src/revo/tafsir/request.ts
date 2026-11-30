@@ -9,7 +9,7 @@
  * reads the rules and al-Sa'di from the cache.
  */
 import type { BlocksRequest } from '../../coach/call';
-import { COACH_MODEL } from '../../coach/pricing';
+import { REVO_MODEL } from '../../coach/pricing';
 import { BOOK_TITLES, TafsirSourceBook } from './books';
 import { BookPieces } from './select';
 import { PlainText, plainArabic } from './text';
@@ -17,11 +17,12 @@ import { TafsirPassage } from './pages';
 import { follows } from './whole';
 
 /**
- * Haiku 5.5 answers (Majd, Nov 26 2026: "haiku", from the 60-question test: the same 31 of 60 passes as Sonnet 5.5, at
- * $0.0009 an answer against $0.0164, 2.6 s against 4.2 s; scripts/tafsir/eval.js). Haiku 5.5 refuses `between_tools`,
- * so thinking is off; the request is otherwise the one the test measured.
+ * Sonnet 5.5 answers (Majd, Nov 30 2026: "sonnet is fine"). Forty whole pages, ten a book, the same request to both, read
+ * against their passages: Haiku 5.5 was wrong on 8, Sonnet on none (one reader, not a scholar; handbook/revo.md). It costs
+ * $0.0153 an answer against $0.0009. Haiku answered from Nov 26 (Majd: "haiku"), from 60 typed questions marked by a model,
+ * where the two came out equal (scripts/tafsir/eval.js).
  */
-export const TAFSIR_MODEL = COACH_MODEL;
+export const TAFSIR_MODEL = REVO_MODEL;
 
 /**
  * Room for the answer (about 80 words) and up to three sentences, one per book; the quoted words cost nothing. The
@@ -133,7 +134,8 @@ export function buildTafsirRequest(input: TafsirRequestInput): { request: Blocks
     request: {
       model: TAFSIR_MODEL,
       max_tokens: TAFSIR_MAX_TOKENS,
-      thinking: { type: 'disabled' },
+      // Sonnet 5.5's lowest thinking setting, as the test was run: its `disabled` is a 400.
+      thinking: { type: 'between_tools' },
       output_config: { effort: 'low' },
       system: [{ type: 'text', text: TAFSIR_SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: blocks }],
