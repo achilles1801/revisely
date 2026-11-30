@@ -147,7 +147,11 @@ export function overlayDayItems(items: DayItems, entries: readonly OutboxEntry[]
       const after = entryAfterEdit(prev ?? null, op);
       const { verses: _old, ...rest } = prev ?? { id: op.id, day };
       const now = after && { ...rest, ...after, ...(op.minutes !== undefined ? { minutes: op.minutes } : {}) };
-      memorized = prev ? memorized.flatMap((m) => (m.id !== op.id ? [m] : now ? [now] : [])) : now ? [...memorized, now] : memorized;
+      memorized = prev
+        ? memorized.flatMap((m) => (m.id !== op.id ? [m] : now ? [now] : []))
+        : now
+          ? [...memorized, now]
+          : memorized;
     } else if (op.kind === 'memorization.unmark') {
       // As the server does it (firestoreService.removeMemorizationPages): from that day's item alone
       // when the change names one (an Undo, ACT-7), else from every item.
