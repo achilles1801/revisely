@@ -2481,6 +2481,16 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   (31:6), a similar ayah"), where the reference stays as a quiet detail. (Majd, Nov 23 2026: "third page of maryam and also ...
   the first few words of that page".)
 
+## The Qur'an's words
+
+- **WORD-1.** Every word of the Qur'an the app writes itself (a search's card and what its Copy and Share give, Recite's bar,
+  cards and summaries, a page's first words, the ayahs chosen from) is spelled as the printed page has it, letter for letter
+  and mark for mark. All 77,429 were compared with a second text, Tanzil's, and stay so: a test fails on any that isn't its
+  own. What may differ is only what the two write differently for the same word: two words the mushaf draws as one (2:181, 8:6,
+  13:37, 37:130) and the saktah's sign in 18:1. (Majd, Nov 30 2026: "Correct three misspelled words: Build it". Until then
+  5:52's word had a space inside it, 11:13's the everyday spelling, and 80:25's no hamza. The mushaf's pages are images and
+  were right.)
+
 ## Language and layout
 
 - **LANG-1.** The app lays out the way its language reads, not the phone's: while it shows English it

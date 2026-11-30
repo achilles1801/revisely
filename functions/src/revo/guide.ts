@@ -626,6 +626,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'SET-6': 'layout: Settings’ rows at every text size, and a switch level with its icon; nothing for Revo to explain',
   'SET-8': 'layout: Mushaf and Recite’s rows, icons and pills; what they do is in Recite’s section',
   'TEXT-1': 'layout: at large text a value goes under its name and neither is cut (Audio Options, Edit schedule, Calculation, a day, All activity, Last revised); nothing for Revo to explain',
+  'WORD-1': 'layout: the words the app writes are spelled as the page, checked against a second text; nothing for Revo to explain',
   'TAB-1': 'layout: a sideways swipe never presses the row under the finger; nothing for Revo to explain',
   'READ-3': 'layout: the player’s Play and the mic are one colour; nothing to do',
   'TAB-3': 'layout: coming back from a pushed screen moves nothing on the screen beneath, and the tab bar and Revo’s button are there at once; nothing for Revo to explain',
