@@ -1,8 +1,8 @@
-import type { JournalEntry, JournalNote, ReadingSession, RevisionLog, User } from '../types';
+import type { JournalEntry, JournalKind, JournalNote, ReadingSession, RevisionLog, User } from '../types';
 import { isRevisionActivity, normalizeReadingSession } from './activity';
 import { catchUpPagesOf } from './aheadCredit';
 import { formatMinutesShort } from './activityHeatmap';
-import { formatEntryTime, isJournalNoteEmpty, JournalFilter, journalFilterRange } from './journal';
+import { formatEntryTime, formatEntryTimeAsDay, isJournalNoteEmpty, JournalFilter, journalFilterRange } from './journal';
 import { describePageRuns, pageRuns } from './pageRanges';
 import { describePassage, describeSession, plainText } from './passages';
 import { getSurahsForPage } from './quranData';
@@ -39,6 +39,10 @@ export const ACTIVITY_KIND_LABELS: Record<ActivityKind, string> = {
   },
 };
 
+/** A kind's word on All activity's filter: with the journal's new look the daily log's is the day's own, "Notes" (ACT-34). */
+export const activityKindLabel = (kind: ActivityKind, asDay: boolean): string =>
+  asDay && kind === 'log' ? t('activity.day.notes') : ACTIVITY_KIND_LABELS[kind];
+
 /**
  * What a spot test's item needs: the take (one with `spotTest`), and what the screen names from the word data, its ayat
  * ("Ar-Ra'd 1–4"), how it went ("1 mistake") and its pages.
@@ -73,6 +77,8 @@ export interface ActivityItem {
   detail: string;
   /** A revision session with every page revised. */
   done?: boolean;
+  /** What a log entry is, named and drawn as its day does (ACT-34); none without the journal's new look. */
+  entry?: JournalKind;
   log?: RevisionLog;
   recordingId?: string;
   /** A spot test's take and the page it starts on: it opens there, with its marks, as a take does. */
@@ -118,7 +124,14 @@ function surahNames(pages: number[]): string {
 function item(base: Omit<ActivityItem, 'search'>, pages: number[] = []): ActivityItem {
   // The page numbers and ayahs aren't shown, but a search for "pages 503" or "baqarah 142" still finds them.
   const hidden = pages.length > 0 ? [describePageRuns(pageRuns(pages)), plainText(describePassage(pages))] : [];
-  const text = [base.title, plainText(base.detail), surahNames(pages), ...hidden, ACTIVITY_KIND_LABELS[base.kind], dateWords(base.day)];
+  const text = [
+    base.title,
+    plainText(base.detail),
+    surahNames(pages),
+    ...hidden,
+    activityKindLabel(base.kind, base.entry != null),
+    dateWords(base.day),
+  ];
   return { ...base, search: ` ${words(text.join(' '))}` };
 }
 
@@ -145,7 +158,16 @@ export function ownRevised(log: RevisionLog): number[] {
 /** How items name what was revised: `juzPlan` is the account's plan (scheduleMode 'juz'). */
 export interface ActivityLabelOptions {
   juzPlan?: boolean;
+  /** A log entry as its day names it: "Note", "Revised elsewhere", "Memorized", "9:40 PM" (the journal's new look, ACT-34). */
+  asDay?: boolean;
 }
+
+/** A log entry's name, as on the day: a note, or what was revised or memorized away from the app. */
+const ENTRY_NAME: Record<JournalKind, () => string> = {
+  note: () => t('lib.journal.note'),
+  revision: () => t('activity.elsewhere.title'),
+  memorization: () => t('activity.day.memorized'),
+};
 
 export function revisionItem(log: RevisionLog, opts: ActivityLabelOptions = {}): ActivityItem {
   const pages = sessionPages(log);
@@ -197,8 +219,21 @@ function recordingItem(r: RecordingItemSource): ActivityItem {
 }
 
 /** One note of a day's log: its time, what it says, its minutes. */
-function logItem(day: JournalEntry, note: JournalNote, user?: User | null): ActivityItem {
+function logItem(day: JournalEntry, note: JournalNote, user?: User | null, asDay = false): ActivityItem {
   const text = note.text.trim();
+  if (asDay) {
+    // The name says what it is, so the words are the person's own (no "Revised …" before them).
+    const parts = [formatEntryTimeAsDay(note.at, day.date, user), text || null, note.minutes ? formatMinutesShort(note.minutes) : null];
+    return item({
+      key: `log-${day.date}-${note.id}`,
+      kind: 'log',
+      day: day.date,
+      at: note.at,
+      title: ENTRY_NAME[note.kind](),
+      detail: parts.filter(Boolean).join(' · '),
+      entry: note.kind,
+    });
+  }
   const said =
     note.kind === 'memorization' ? t('lib.activity.logMemorized', { text }) : note.kind === 'revision' ? t('lib.activity.logRevised', { text }) : text;
   const parts = [
@@ -276,6 +311,7 @@ export function buildActivityItems(
     spotTests?: SpotTestItemSource[];
   },
   user?: User | null,
+  opts: Pick<ActivityLabelOptions, 'asDay'> = {},
 ): ActivityItem[] {
   const out: ActivityItem[] = [];
   const labels: ActivityLabelOptions = { juzPlan: user?.scheduleMode === 'juz' };
@@ -291,7 +327,7 @@ export function buildActivityItems(
   for (const s of spotTests) if (DAY_RE.test(s.take.day)) out.push(spotTestItem(s));
   for (const day of journal) {
     if (!DAY_RE.test(day.date)) continue;
-    for (const note of day.entries) if (!isJournalNoteEmpty(note)) out.push(logItem(day, note, user));
+    for (const note of day.entries) if (!isJournalNoteEmpty(note)) out.push(logItem(day, note, user, opts.asDay));
   }
   return out.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : b.at - a.at));
 }

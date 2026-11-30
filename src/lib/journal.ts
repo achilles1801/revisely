@@ -155,8 +155,16 @@ export function journalTotalMinutes(entry: JournalEntry): number | null {
  * "9:05 am Wed". Without the account, the calendar day decides.
  */
 export function formatEntryTime(at: number, day: string, user?: User | null): string {
+  return entryTime(formatTime(new Date(at), undefined, 'en-US').toLowerCase(), at, day, user);
+}
+
+/** `formatEntryTime` as the day's page writes a time, "9:40 PM" (All activity, ACT-34). */
+export function formatEntryTimeAsDay(at: number, day: string, user?: User | null): string {
+  return entryTime(formatTime(new Date(at)), at, day, user);
+}
+
+function entryTime(clock: string, at: number, day: string, user?: User | null): string {
   const d = new Date(at);
-  const clock = formatTime(d, undefined, 'en-US').toLowerCase();
   const writtenOn = user !== undefined ? revisionDayOf(at, user) : toDay(d);
   if (writtenOn === day) return clock;
   return `${clock} ${weekdayName(d, 'short')}`;

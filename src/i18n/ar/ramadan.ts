@@ -54,6 +54,10 @@ export const ramadan: NonNullable<ArStrings['ramadan']> = {
     ofDays_other: 'من {{count}} يوم',
     eidLine: 'رمضانك: {{done}} من {{length}} يومًا',
     eidLineKhatmah: 'رمضانك: {{done}} من {{length}} يومًا · ختمة',
+    beforeShort: 'ابنِ عادتك مع القرآن',
+    beforeShortest: 'ابنِ عادتك',
+    dayShort: 'اليوم {{day}}',
+    eidShort: '{{done}} من {{length}} يومًا',
     opens: 'يفتح رمضان',
   },
   page: {

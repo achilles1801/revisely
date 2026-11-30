@@ -1463,7 +1463,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   is, and its preview below (Majd, Nov 8 2026). The picked day's whole preview opens
   that day: its date and Open at the top, each of its rows (Revised, Memorized, Read, Notes) scrolled to
   that block. In Revisely Dev it is ACT-34's one entry. (Majd, Nov 8 2026: Week and Month as a second row of pills was "a whole tab just to show
-  weeks instead of month"; Open alone was easy to miss.)
+  weeks instead of month"; Open alone was easy to miss.) The month's four totals are one size (an SE drew "Memorized" smaller
+  than the other three): each column is as wide as its own words, and they go two by two where four don't fit. One page memorized
+  is "+1 page". (The redesign audit's small fixes, Nov 29 2026.)
 - **ACT-32.** A day's Revised figure in the calendar counts only that day's plan: "3 of 5" is how many of its 5 planned
   pages were revised, and pages revised beyond the plan never take it past 5 or fill the day's ring. A day with no plan
   (pages logged by hand with no session) never says "2 of 0": it names what was revised and how much ("Al-Baqarah · 2
@@ -1482,6 +1484,10 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Note sheet; a day with nothing says so. The calendar and the rest of Overview don't change. A spot test is its own kind
   of entry, apart from Recited (Majd, Nov 23 2026: "its own thing like recited or memorized"): its own line here and its own
   block in the day, each saying Finished or Stopped early. No line ever shrinks or lists its places: a few words and how much.
+  All activity names an entry of the day's notes as the day does, never "Daily log" (Majd's pick of the redesign audit's board 7,
+  Nov 29 2026): a note is "Note", with the day's mark for one; what was revised away from the app is "Revised elsewhere" and
+  what was memorized "Memorized", with the day's pencil and the person's own words alone; times are the day's ("9:40 PM", not
+  "9:40 pm"); and the filter that lists them says "Notes". The search finds them by their words, as before, and by those names.
 - **ACT-35.** (Revisely Dev) Activity is one tab, with no Overview | Insights switch (Majd, Nov 25 2026: "the most important
   things that should be shown as default that isn't overstimulating is the calendar view as well as today's journal card
   because those are essentially the basics, the rest is just nice to know stuff"; he picked version A, then on the v2 boards,
@@ -1501,7 +1507,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   to say yet has no row: Gaps until a gap can be measured, Weak spots until a page is rated weak (none without Smart
   Tracking), Recitation until a take, Memorization until a page was memorized in the last twelve months, Pace until ten timed
   items. While one the account can have is missing, a grey line says the others show once they have something to say. Edit
-  sections is the list's last row (Insights' sections; the week and the day stay). A gap opens the full calendar's page
+  sections is the list's last row (Insights' sections; the week and the day stay). The page shows no scroll bar (Majd, Nov 29
+  2026: "having a dedicated visual scroll bar seems useless and bad ui since the list cant even get that long"); it scrolls, pulls
+  to refresh and goes to its top as before. A gap opens the full calendar's page
   there (Consistency's page has its weeks instead, ACT-43). Revo's button is on a section's page too, opening as Insights' (Weak spots' as its Ask).
 - **ACT-36.** After a cold start, Activity (and Insights in it) is filled the moment it shows, with no spinner and no
   outlines: it draws from what the phone kept from its last reads for the account (the timed readings, the daily log, the
@@ -1521,8 +1529,20 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   ever clips"). The figure and its words are one line each, side by side, within half the row on a 320 pt screen, whatever the
   numbers; above the usual text size (from 1.05 times it) the words go under the figure, each still one line, up to the largest
   text the row allows. The name is on one line on an SE and wider at any text size; on a 320 pt screen it may wrap between its
-  words. The grey line wraps into the lines it needs (until Nov 29 2026 both were cut: at two lines, and at one). So the words
-  are short and the rest is the grey line's or the section's page: Consistency "7" "of 7 days" (since when is on its page;
+  words. The line under the name is one line, always: every row's (the Ramadan row's too), in every range, beside any figure, in
+  English and Arabic, at every width and text size (Majd, Nov 29 2026, of "No gaps since 31 August · you usually revise / every
+  day" and "+16.6 since 31 August · three quarters of the / Quran": "theres sentences that get cut off to the new line like gaps
+  and memorization, please make sure this can never happen ... just make sure the text there doesnt exceed that limit and mess up
+  the formatting"). Never an "…", never half a sentence: each is a ladder of whole phrases, and the row shows the longest that
+  fits, by the width the phone draws it; the last fits the narrowest phone at the largest text. Coverage: "Juz 4 untouched the
+  longest, 41 days", "Juz 4 untouched 41 days", "Juz 4, 41 days" ("Juz 4 not revised yet", "Juz 4, never"), or "451 of 451
+  memorized pages since 31 August", "451 of 451 memorized pages", "451 of 451 pages". Consistency: "Mostly 5–7 AM, then 9–10 PM",
+  "Mostly 5–7 AM", "5–7 AM". Gaps: "1 gap in 30 days · usually every day", "1 gap in 30 days", "1 gap". Weak spots: "Al-Hashr,
+  last page first", "Al-Hashr, last page", "Al-Hashr". Recitation: "14 takes · up from 97.2%", "14 takes". Memorization: "+16.6
+  since 31 August · three quarters of the Quran", "+16.6 since 31 August", "+16.6" (with none added, "three quarters of the Quran",
+  "75% of the Quran", "75%"). Pace: "Down from 2.1 the month before", "Down from 2.1". The first phrases are Majd's pick of the
+  redesign audit's board 6 (Nov 29 2026; before, "Last revised 41 days ago" and "you usually revise every day"). VoiceOver hears
+  the first. So the words are short and the rest is the grey line's or the section's page: Consistency "7" "of 7 days" (since when is on its page;
   before, "of the last 7 days · 8 of 9 since 19 November"), Gaps "Today" "revised" or "6" "days away", in whole weeks, months
   or years from 2 weeks (before, "you revised, after a 12-day gap" and "Over 3 weeks" "since your last revision, on 24 Oct").
   In Arabic two of something is its one word («أسبوعان», «صفحتان»), never the digit and the word, and every number is in

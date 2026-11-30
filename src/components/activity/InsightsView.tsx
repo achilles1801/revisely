@@ -39,7 +39,7 @@ import {
 import { getPagesForJuz } from '../../lib/quranData';
 import { allFirstTomorrow } from '../../lib/weakSpotActions';
 import { openRevo } from '../../lib/revo/open';
-import { describePassage, firstWordsOfPage, spokenText } from '../../lib/passages';
+import { describePassage, firstWordsOfPage, pageSurahName, spokenText } from '../../lib/passages';
 import { FirstWords } from '../v2/FirstWords';
 import { JuzSheet } from './JuzSheet';
 import { Sheet } from '../v2/Sheet';
@@ -82,7 +82,7 @@ import { InsightsWaiting } from './InsightsWaiting';
 import { ChartPills, LABELS_ALL_UP_TO, MEM_CHART, TapChart } from './TapChart';
 import { ConsistencyPage } from './ConsistencyPage';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
-import { consistencyRow, coverageLine, coverageRow, memorizationLine, pagesRow, paceLine, paceRow, weakLine } from '../../lib/activityRowValues';
+import { consistencyLines, consistencyRow, coverageLines, coverageRow, memorizationLines, pagesRow, paceLines, paceRow, weakLines } from '../../lib/activityRowValues';
 import { DEFAULT_SECTIONS, sectionsToShow, type InsightsSection, type TabLayout, SECTION_LABELS } from '../../lib/activitySections';
 import { stillMarkedWords } from '../../lib/reciteInsights/insights';
 import type { Recitation } from '../../lib/reciteInsights/useRecitation';
@@ -720,11 +720,11 @@ function Coverage({
 
   if (row) {
     // What stands out: the juz left longest, else how much of what's memorized came round in the range.
-    const line = coverageLine(untouched?.first ?? null, count.revised, count.of, span.inWords);
+    const lines = coverageLines(untouched?.first ?? null, count.revised, count.of, span.inWords);
     return (
       <SectionRow
         title={t('activity.insights.coverage')}
-        line={line}
+        lines={lines}
         figure={coverageRow(pct, inCycles ? cyclesText : null).figure}
         unit={coverageRow(pct, inCycles ? cyclesText : null).unit}
         onPress={row}
@@ -1149,12 +1149,12 @@ function Consistency({
     // The one tab's row (ACT-43): the days revised, and when they revise from the revisions' hours.
     const shown = v2 ? activeDays(revisedDays, data.today, span.window, data.firstDay) : inRange;
     const revisedHours = v2 ? minutesByHour(data.revised, data.today, span.window) : hours;
-    const when = v2 ? (timedDays(data.revised, data.today, span.window) >= HOURS_FROM_DAYS ? busiestHours(revisedHours) : null) : busiest && hoursShown ? busiest : null;
+    const timed = v2 ? timedDays(data.revised, data.today, span.window) >= HOURS_FROM_DAYS : busiest != null && hoursShown;
     return (
       <SectionRow
         title={t('activity.insights.consistency')}
         // When they revise, once three days have times; otherwise the figure says it all.
-        line={when}
+        lines={timed ? consistencyLines(revisedHours) : null}
         figure={consistencyRow(shown.done, shown.of).figure}
         unit={consistencyRow(shown.done, shown.of).unit}
         onPress={row}
@@ -1385,7 +1385,7 @@ function WeakSpots({
     return (
       <SectionRow
         title={t('activity.insights.weakSpots')}
-        line={rows.length > 0 ? weakLine(rows[0].label) : null}
+        lines={rows.length > 0 ? weakLines(rows[0].label, pageSurahName(rows[0].pages[0])) : null}
         figure={pagesRow(weakNow).figure}
         unit={pagesRow(weakNow).unit}
         onPress={row}
@@ -1805,7 +1805,7 @@ function MemorizationClassic({ data, onOpenDay, row, last }: { data: InsightsDat
     return (
       <SectionRow
         title={t('activity.insights.memorization')}
-        line={memorizationLine(added, span.inWords, share)}
+        lines={memorizationLines(added, span.inWords, inAll)}
         figure={pagesRow(inAll).figure}
         unit={pagesRow(inAll).unit}
         onPress={row}
@@ -1969,7 +1969,7 @@ function Pace({ data, onOpenDay, row, last }: { data: InsightsData; onOpenDay?: 
     return (
       <SectionRow
         title={t('activity.insights.pace')}
-        line={paceLine(p.perPage, p.before, span)}
+        lines={paceLines(p.perPage, p.before, span)}
         figure={paceRow(p.perPage).figure}
         unit={paceRow(p.perPage).unit}
         onPress={row}

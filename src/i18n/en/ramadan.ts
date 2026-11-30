@@ -53,6 +53,11 @@ export const ramadan = {
     ofDays_other: 'of {{count}} days',
     eidLine: 'Your Ramadan: {{done}} of {{length}} days',
     eidLineKhatmah: 'Your Ramadan: {{done}} of {{length}} days · a khatmah',
+    /** The grey line in fewer words, where it doesn't fit its one line (ACT-37). */
+    beforeShort: 'Build your Qur’an habit',
+    beforeShortest: 'Build your habit',
+    dayShort: 'Day {{day}}',
+    eidShort: '{{done}} of {{length}} days',
     opens: 'Opens Ramadan',
   },
   /** The Ramadan row's own page (THEME-6). */

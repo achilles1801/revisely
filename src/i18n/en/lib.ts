@@ -205,6 +205,7 @@ export const lib = {
     threeQuarters: 'three quarters of the Quran',
     percentQuran: '{{percent}}% of the Quran',
     underOneQuran: 'under 1% of the Quran',
+    underOne: 'under 1%',
     reviseFirst: 'Revise {{what}} first tomorrow',
     reviseTheseFirst: 'Revise these weak spots first tomorrow',
     juz: 'Juz {{n}}',

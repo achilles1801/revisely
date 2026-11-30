@@ -272,7 +272,7 @@ export const activity = {
     previewRowRecordings_other: '{{label}}, {{value}}, {{count}} recordings',
     opensDayAt: 'Opens the day at {{label}}',
     /** The month's totals. */
-    plusPages_one: '+{{count}} pages',
+    plusPages_one: '+{{count}} page',
     plusPages_other: '+{{count}} pages',
     zeroMin: '0 min',
     note: 'Note',
@@ -531,6 +531,21 @@ export const activity = {
     opensSection: 'Opens {{section}}',
     /** Weak spots' row: "Al-Hashr, last page first". */
     weakFirst: '{{label}} first',
+    /** Coverage's row, one line (ACT-37): "Juz 4 untouched the longest, 41 days"; a juz never revised in the days on record. */
+    untouched_one: 'Juz {{juz}} untouched the longest, {{count}} day',
+    untouched_other: 'Juz {{juz}} untouched the longest, {{count}} days',
+    untouchedNever: 'Juz {{juz}} not revised yet',
+    untouchedNeverShort: 'Juz {{juz}}, never',
+    /** A row's line in fewer words, where the whole of it doesn't fit its one line (ACT-37). */
+    untouchedShort_one: 'Juz {{juz}} untouched {{count}} day',
+    untouchedShort_other: 'Juz {{juz}} untouched {{count}} days',
+    ofPages_one: '{{n}} of {{count}} page',
+    ofPages_other: '{{n}} of {{count}} pages',
+    paceDown: 'Down from {{pace}}',
+    paceUp: 'Up from {{pace}}',
+    paceSame: 'The same as before',
+    paceSameShort: 'The same',
+    paceRevising: 'Revising',
     /** After Coverage's figure at All time: "3.1 cycles". */
     cycles_one: 'cycle',
     cycles_other: 'cycles',

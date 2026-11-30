@@ -19,6 +19,9 @@ const KIND_ICON: Record<ActivityKind, keyof typeof Ionicons.glyphMap> = {
   spotTest: 'shuffle',
 };
 
+/** A log entry's mark is its day's (ACT-34): a note's page, a hand entry's pencil. */
+const iconOf = (item: ActivityItem) => (item.entry === 'note' ? 'document-text-outline' : KIND_ICON[item.kind]);
+
 /**
  * One thing done, in two lines: what happened and when, then the specifics.
  * A revision session with every page revised wears the jade check.
@@ -40,7 +43,7 @@ export function ActivityItemRow({
   const when = dayAgo(item.day, today);
   return (
     <ThreadRow
-      mark={item.done ? <Mark done /> : <Mark icon={KIND_ICON[item.kind]} />}
+      mark={item.done ? <Mark done /> : <Mark icon={iconOf(item)} />}
       name={item.title}
       meta={when}
       onPress={onPress}
