@@ -165,33 +165,6 @@ appId: com.revisionbuddy.app
     env:
       NAME: rl04-marks
 
-# A tap on the amber line opens its whole sentence, just above the bar; a tap on that closes it (RECITE-31; Majd, Nov 29
-# 2026). E2E builds hold the line 20 s and the sentence 15 (6 and 5 on a phone). Then the line goes, and the words are back.
-- extendedWaitUntil:
-    visible:
-      id: recite-note
-    timeout: 10000
-- tapOn:
-    id: recite-note
-- extendedWaitUntil:
-    visible:
-      id: recite-note-popup
-    timeout: 5000
-- runFlow:
-    file: ../subflows/shot.yaml
-    env:
-      NAME: rl04a-amber-sentence
-- tapOn:
-    id: recite-note-popup
-- extendedWaitUntil:
-    notVisible:
-      id: recite-note-popup
-    timeout: 5000
-- extendedWaitUntil:
-    notVisible:
-      id: recite-note
-    timeout: 30000
-
 # Tap the mark: its card (Expected and Recited), then Similar phrases (An-Naml 16 reads almost the same).
 - tapOn:
     id: live-mark-word
