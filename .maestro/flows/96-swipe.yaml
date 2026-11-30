@@ -1,0 +1,55 @@
+# Throwaway: what the week's swipe does, with the gesture's own log (useWeekSwipe on this branch).
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-29T16:41
+      BOUNDARY: midnight
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-panel.js
+    env:
+      CASE: main
+      ACCENT: crimson
+- runFlow: ../subflows/relaunch.yaml
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: dark
+      RAMADAN: "on"
+      NAME: sw
+      FULL: "no"
+      BACK: RIGHT
+# 1: from the strip, direction, a fling. 2: slow and long by points. 3: a fling by points. 4: from the middle column.
+- swipe:
+    from:
+      id: week-window
+    direction: RIGHT
+    duration: 140
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: swipe-1-direction
+- swipe:
+    start: "20%,21%"
+    end: "90%,21%"
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: swipe-2-slow-long
+- swipe:
+    start: "20%,21%"
+    end: "90%,21%"
+    duration: 200
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: swipe-3-fling
+- swipe:
+    start: "50%,21%"
+    end: "95%,21%"
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: swipe-4-half

@@ -67,17 +67,28 @@ export function useWeekSwipe({ back, most, width, onLand }: { back: number; most
   const latest = useRef({ back, onLand });
   latest.current = { back, onLand };
   const land = useCallback((page: number) => {
+    console.log(`[e2e] week-swipe land ${page} from back ${latest.current.back}`);
     if (page !== placeOf(latest.current.back)) latest.current.onLand(0 - page);
   }, []);
 
+  const say = useCallback((what: string) => console.log(`[e2e] week-swipe ${what}`), []);
+  useEffect(() => say(`drawn back ${back} most ${most} width ${width}`), [say, back, most, width]);
   const pager = usePagerGesture();
+  useEffect(() => say(`pager ${pager ? 'yes' : 'none'} tag ${(pager as unknown as { handlerTag?: number } | null)?.handlerTag}`), [say, pager]);
   const pan = useMemo(() => {
     const g = Gesture.Pan()
       .activeOffsetX([-12, 12])
       .failOffsetY([-10, 10])
+      .onBegin((e) => {
+        runOnJS(say)(`begin x ${Math.round(e.x)} y ${Math.round(e.y)}`);
+      })
       .onStart(() => {
         cancelAnimation(position);
         start.value = position.value;
+        runOnJS(say)(`start position ${position.value} lo ${lo.value} width ${pageWidth.value}`);
+      })
+      .onFinalize((e, ok) => {
+        runOnJS(say)(`finalize ok ${ok} state ${e.state} tx ${Math.round(e.translationX)} ty ${Math.round(e.translationY)}`);
       })
       .onUpdate((e) => {
         position.value = pagerAt(start.value - (DIR * e.translationX) / pageWidth.value, lo.value, 0);
@@ -88,7 +99,9 @@ export function useWeekSwipe({ back, most, width, onLand }: { back: number; most
         const released = pagerAt(start.value - (DIR * e.translationX) / pageWidth.value, lo.value, 0);
         const page = snapPage(start.value, released, velocity, FLING_VELOCITY / pageWidth.value, lo.value, 0);
         target.value = page;
+        runOnJS(say)(`end tx ${Math.round(e.translationX)} vx ${Math.round(e.velocityX)} released ${released} page ${page}`);
         position.value = withSpring(page, { ...SPRING, velocity }, (finished) => {
+          runOnJS(say)(`settled ${finished} page ${page} position ${position.value}`);
           if (finished) runOnJS(land)(page);
         });
       })
