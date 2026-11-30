@@ -63,6 +63,15 @@ export function attemptWhat(a: Attempt): { right: boolean; text: string; heard: 
   }
 }
 
+/** The clear rule as its card's bars show it: what is still to come ("Right on 1 more day clears it"). */
+export function clearShort(memory: WordMemory, today: string | null): string {
+  if (!memory.open) return memory.clearedByHand ? t('reciteMemory.clearedByYou') : t('reciteMemory.clearedTwoDays');
+  const strict = memory.group === 'tajweed';
+  const last = memory.attempts[memory.attempts.length - 1];
+  if (memory.needed < CLEAR_AFTER && last?.right && last.take.day === today) return t(strict ? 'reciteMemory.clearsTodayStrict' : 'reciteMemory.clearsToday');
+  return t(strict ? 'reciteMemory.clearsStrict' : 'reciteMemory.clears', { count: memory.needed });
+}
+
 /** The clear rule as it stands for this word (CLEAR_AFTER right takes on as many days). */
 export function clearLine(memory: WordMemory, today: string | null): string {
   if (!memory.open) return memory.clearedByHand ? t('reciteMemory.clearedByYou') : t('reciteMemory.clearedTwoDays');

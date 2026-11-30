@@ -1361,6 +1361,17 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   - Hear it and Similar phrases.
 
   Clear now takes the mark off at once, with Undo.
+
+  In Revisely Dev it is a mark's card (RECITE-37), the same one a take's mark opens, about the word's latest mistake (Majd, Nov
+  30 2026, of two highlighted words that opened two different cards: "why is that? is this something different or expected?"):
+  - the page's own line enlarged, "Heard" and "Should be", and its fallbacks where the kind or the letter isn't known;
+    beside its title Clear now, and by its place the day of that mistake;
+  - under them one box: two bars (a right day each, filled as they come), one short line that says what clears it ("Right on
+    1 more day clears it"), how often it went wrong, and a touch on it opens every take (See all);
+  - Hear it, Similar phrases, and Your recitation when that mistake's own take is on the phone. Each take's audio is played
+    from See all.
+
+  It goes where a mark's card goes: never on its word, and on a small phone smaller, then scrolling inside.
 - **RMEM-4.** A take's summary names the words it cleared from the page (said right on a second day).
   Once its passage has two takes or more, the summary also shows the passage's trend, with a small line:
   "Up from 95.1% on Mon 2 Nov · 6 takes". The trend opens the passage's progress, which shows:

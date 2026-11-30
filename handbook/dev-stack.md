@@ -283,6 +283,10 @@ until its part is set up.
     memory, `clipOfTake`) still plays a moment around one time: its record keeps no time for every word.
   - **A mark's card** (RECITE-37; Majd, Nov 29 2026, board B of the mocks; `MarkLineCard`, gate `lib/release/markCardLine`): the
     page's own line enlarged, then what was heard and what it should be. The store app keeps the card with two rows of words.
+    - **A past mistake's card is the same one** (RMEM-3, `reciteMemory/WordHistoryCard`): `MarkLineCard` with Clear now for its
+      button, the mistake's day by its place, and its history in one box (`WordHistoryBox`). A highlighted word never opens a
+      second design (Majd, Nov 30 2026: "why is that? is this something different or expected?"): change the card in
+      `MarkLineBlock`, and both follow.
     - **Which letter** (`lib/reciteLive/letterPlace`): the checker says a slip and spells what it heard, never where it is, so
       the phone lines the two spellings up and takes the letter only when one fits. On every slip the judge can offer, all
       6,236 ayat (675,717): harakat 99.7%, letters 99.3%, shadda 90.1%, a vowel dropped 100% found, none wrong. If the checker

@@ -28,6 +28,13 @@ export const reciteMemory = {
   rightOnce: 'Right once. 1 more right take, on another day, clears it.',
   rightTodayStrict: 'Right today. 1 more right take with Strict on, on another day, clears it.',
   rightOnceStrict: 'Right once. 1 more right take with Strict on, on another day, clears it.',
+  /** The same on a word's card, beside its two bars (Revisely Dev): a right take on that many days. */
+  clears_one: 'Right on {{count}} more day clears it',
+  clears_other: 'Right on {{count}} days clears it',
+  clearsToday: 'Right today. 1 more day clears it',
+  clearsStrict_one: 'Right on {{count}} more day with Strict on clears it',
+  clearsStrict_other: 'Right on {{count}} days with Strict on clears it',
+  clearsTodayStrict: 'Right today. 1 more day with Strict on clears it',
   /** The progress line: "Up from 95.1% on Mon 2 Nov · 6 takes". */
   earlierToday: 'earlier today',
   yesterday: 'yesterday',

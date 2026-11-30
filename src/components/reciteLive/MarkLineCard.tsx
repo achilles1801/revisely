@@ -13,11 +13,11 @@ import { CAPSULE_HEIGHT } from '../reader/PlayerCapsule';
 import type { Box } from '../verse/menuPlacement';
 import type { QuranWords } from '../../lib/recite/quranWords';
 import type { Mark } from '../../lib/reciteLive/contract';
-import { markTitle } from '../../lib/reciteLive/describe';
+import { markPlace, markTitle } from '../../lib/reciteLive/describe';
 import { cardBody } from '../../lib/reciteLive/markSides';
 import { type CardFit, cardRoom, cardSizes, fitCard, FULL_FIT, placeCard, roomiest } from '../../lib/reciteLive/cardFit';
 import { markFill } from './markColours';
-import { MarkHead } from './MarkHead';
+import { MarkHead, type HeadButton } from './MarkHead';
 import { MarkSides, wordsOf } from './MarkSides';
 import { PageLineStrip } from './PageLineStrip';
 import { useWordWidths } from './wordWidths';
@@ -30,14 +30,18 @@ const CHROME = 2 * PAD_Y + 2 * StyleSheet.hairlineWidth;
 /** The fade at the foot of a card that scrolls. */
 const FADE = 34;
 
-/** One mark's part of the card: its head, the line (the first mark's: they are all on one word), the boxes, a line. */
+/**
+ * One mark's part of the card: its head, the line (the first mark's: they are all on one word), the boxes, a line. A take's
+ * mark and a past one (reciteMemory/WordHistoryCard) are drawn by it alike.
+ */
 export function MarkLineBlock({
   mark,
   words,
   fit,
   width,
   first,
-  onDismiss,
+  place,
+  button,
 }: {
   mark: Mark;
   words: QuranWords;
@@ -45,7 +49,9 @@ export function MarkLineBlock({
   /** The card's inside. */
   width: number;
   first: boolean;
-  onDismiss: (id: string) => void;
+  /** Its place's line. */
+  place: string;
+  button: HeadButton | null;
 }) {
   const { palette } = useTheme();
   const fill = markFill(palette, mark);
@@ -53,7 +59,7 @@ export function MarkLineBlock({
   const sizes = cardSizes(fit.k);
   return (
     <View style={first ? null : [styles.next, { borderTopColor: palette.separator }]} testID={`mark-card-${mark.kind}`}>
-      <MarkHead mark={mark} title={markTitle(mark, words)} place={fit.place && first} onDismiss={onDismiss} />
+      <MarkHead mark={mark} title={markTitle(mark, words)} place={fit.place && first ? place : null} button={button} />
       {first ? (
         <View style={styles.strip}>
           <PageLineStrip words={words} mark={mark} fill={fill} width={width} height={sizes.strip} zoom={sizes.zoom} />
@@ -73,18 +79,32 @@ export function MarkLineCard({
   marks,
   words,
   anchor,
-  onDismiss,
+  button,
+  place = markPlace,
   onClose,
+  below = null,
   actions,
+  version = '',
+  clearOf = 0,
+  id = 'mark-card',
 }: {
   marks: Mark[];
   words: QuranWords;
   /** The word's box on screen (window coordinates). */
   anchor: Box;
-  onDismiss: (id: string) => void;
+  /** The button beside each mark's title. */
+  button: (mark: Mark) => HeadButton | null;
+  place?: (mark: Mark) => string;
   onClose: () => void;
+  /** What goes under the marks, over the buttons (a past mark's history). */
+  below?: React.ReactNode;
   /** Hear it, Your recitation, Similar phrases. */
   actions: React.ReactNode;
+  /** What changes the height of `below`. */
+  version?: string;
+  /** Points more to stay off at the screen's foot where the card fits without them (outside a take: the page's slider). */
+  clearOf?: number;
+  id?: 'mark-card' | 'past-card';
 }) {
   const { palette, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -94,12 +114,15 @@ export function MarkLineCard({
   const bodies = useMemo(() => marks.map((m) => cardBody(words, m)), [marks, words]);
   const { ready, measure } = useWordWidths(bodies.flatMap(wordsOf));
   // What is in the card, at its fullest: its height decides how large it is drawn.
-  const what = `${marks.map((m) => `${m.id}${m.corrected ? 'c' : ''}`).join()}|${frame?.width ?? 0}|${fontScale}|${ready}`;
+  const what = `${marks.map((m) => `${m.id}${m.corrected ? 'c' : ''}`).join()}|${frame?.width ?? 0}|${fontScale}|${ready}|${version}`;
   const [full, setFull] = useState<{ of: string; height: number } | null>(null);
   const [drawn, setDrawn] = useState<{ of: string; height: number } | null>(null);
-  const room = frame ? cardRoom(anchor, frame, { top: insets.top, bottom: insets.bottom + spacing.sm + CAPSULE_HEIGHT }) : null;
   const boxes = bodies.some((b) => b.kind === 'pair' && b.heard.arabic != null);
   const known = full?.of === what ? full.height : null;
+  const foot = insets.bottom + spacing.sm + CAPSULE_HEIGHT;
+  const roomOver = (bottom: number) => (frame ? cardRoom(anchor, frame, { top: insets.top, bottom }) : null);
+  const clear = roomOver(foot + clearOf);
+  const room = clear && (known == null || known + CHROME <= roomiest(clear)) ? clear : roomOver(foot);
   const fit =
     known != null && room ? fitCard(known + CHROME, roomiest(room), Math.ceil((typeV2.meta.lineHeight as number) * Math.min(Math.max(fontScale, 1), 1.3)), boxes) : FULL_FIT;
   const whole = fit.k === 1 && fit.place;
@@ -132,7 +155,7 @@ export function MarkLineCard({
       onLayout={(e: LayoutChangeEvent) => onFrame(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}
       accessibilityViewIsModal
       onAccessibilityEscape={onClose}
-      testID="mark-card-layer"
+      testID={`${id}-layer`}
     >
       <View
         style={StyleSheet.absoluteFill}
@@ -154,7 +177,7 @@ export function MarkLineCard({
             shadowOpacity: isDark ? 0 : 0.14,
           },
         ]}
-        testID="mark-card"
+        testID={id}
       >
         <ScrollView
           style={[styles.scroll, placed ? { maxHeight: placed.height - CHROME } : null]}
@@ -170,8 +193,9 @@ export function MarkLineCard({
         >
           <View ref={inner} onLayout={(e) => onInside(e.nativeEvent.layout.height)} collapsable={false} testID="mark-card-inside">
             {marks.map((m, i) => (
-              <MarkLineBlock key={m.id} mark={m} words={words} fit={fit} width={inside} first={i === 0} onDismiss={onDismiss} />
+              <MarkLineBlock key={m.id} mark={m} words={words} fit={fit} width={inside} first={i === 0} place={place(m)} button={button(m)} />
             ))}
+            {below}
             {actions}
           </View>
         </ScrollView>
