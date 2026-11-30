@@ -11,9 +11,18 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 const mockReanimated = { frozen: true };
 jest.mock('react-native-reanimated', () => {
   const mock = require('react-native-reanimated/mock');
-  const { useRef } = require('react');
+  const { useEffect, useRef } = require('react');
   return {
     ...mock,
+    // Runs, as on the UI thread, after what it reads may have changed (the mock's own does nothing).
+    useAnimatedReaction: (prepare: () => unknown, react: (now: unknown, before: unknown) => void) => {
+      const before = useRef(null);
+      useEffect(() => {
+        const now = prepare();
+        react(now, before.current);
+        before.current = now;
+      });
+    },
     useSharedValue: (init: unknown) => {
       const ref = useRef(null);
       if (!ref.current) {
@@ -44,6 +53,7 @@ jest.mock('../../../src/design/haptics', () => ({ useHaptics: () => ({ impact: (
 
 import { ReorderableDayList, type ScrollLink } from '../../../src/components/plan/ReorderableDayList';
 import { ReorderableRows } from '../../../src/components/v2/ReorderableRows';
+import { moveDay, removeDay } from '../../../src/lib/planBuilder';
 
 const scroll = { ref: { current: null }, offset: { value: 0 }, contentHeight: { value: 2000 } } as unknown as ScrollLink;
 const today = new Date(2026, 10, 3);
@@ -118,16 +128,80 @@ it('[SCHED-9] days folded away: it may shrink with the rows still gliding, and t
   expect(tall()).toBe(154);
 });
 
-it('[SCHED-9] with Reanimated drawing, a day moved is where it was dropped, and measured again it stays there', async () => {
+/** Frames: what was set is drawn. */
+const frames = async (again: () => void, n = 4) => {
+  for (let k = 0; k < n; k++) await act(async () => again());
+};
+
+it('[SCHED-9] with Reanimated drawing, days moved and deleted are on their dates, and measured again they stay there', async () => {
   mockReanimated.frozen = false;
-  const view = render(<Days />);
+  let days = DAYS;
+  const el = () => (
+    <ReorderableDayList
+      days={days}
+      today={today}
+      scroll={scroll}
+      onPressDay={() => undefined}
+      onMove={(from, to) => (days = moveDay(days, from, to))}
+      onDelete={(i) => (days = removeDay(days, i))}
+    />
+  );
+  const view = render(el());
+  const draw = () => frames(() => view.rerender(el()));
   for (const row of [0, 1, 2]) await measure(row, 57);
-  // The second day before the first (as the parent does after a drop, or VoiceOver's Move up).
-  view.rerender(<Days days={[DAYS[1], DAYS[0], DAYS[2]]} />);
-  await act(async () => {});
-  view.rerender(<Days days={[DAYS[1], DAYS[0], DAYS[2]]} />);
-  const byTitle = [0, 1, 2].map((i) => [screen.getByTestId(`day-title-${i}`).props.children, drawnAt(`day-row-${i}`)]);
-  expect(byTitle.map(([, y]) => y)).toEqual([0, 77, 154]);
+  await draw();
+  const titles = () => days.map((_, i) => String(screen.getByTestId(`day-title-${i}`).props.children));
+  const places = () => days.map((_, i) => drawnAt(`day-row-${i}`));
+  const [a, b, c] = titles();
+  const says = (i: number, actionName: string) =>
+    act(async () => fireEvent(screen.getByTestId(`day-item-${i}`), 'accessibilityAction', { nativeEvent: { actionName } }));
+
+  await says(0, 'moveDown');
+  await draw();
+  expect(titles()).toEqual([b, a, c]);
+  expect(places()).toEqual([0, 77, 154]);
+  // Reanimated alone moved them: React's part stays, or the two would meet a frame apart, and a drop would flash.
+  expect([flat('day-row-0').top, flat('day-row-1').top]).toEqual([77, 0]);
+  await says(2, 'moveUp');
+  await draw();
+  expect(titles()).toEqual([b, c, a]);
+  expect(places()).toEqual([0, 77, 154]);
+  // Measured again where they are now: every row, wherever it began.
+  for (const row of [0, 1, 2]) await measure(row, 96);
+  await draw();
+  expect(places()).toEqual([0, 116, 232]);
+  await says(0, 'delete');
+  await draw();
+  expect(titles()).toEqual([c, a]);
+  expect(places()).toEqual([0, 116]);
+});
+
+it('[SCHED-9] the sections’ rows moved: where they were put', async () => {
+  mockReanimated.frozen = false;
+  let order = ['a', 'b', 'c'];
+  const el = () => (
+    <ReorderableRows
+      rows={order.map((k) => ({ k }))}
+      keyOf={(r) => r.k}
+      renderRow={(r) => <Text testID={`row-text-${r.k}`}>{r.k}</Text>}
+      accessibility={(r) => ({ label: r.k })}
+      scroll={scroll}
+      onMove={(from, to) => {
+        const next = [...order];
+        next.splice(to, 0, ...next.splice(from, 1));
+        order = next;
+      }}
+      testID="rows"
+    />
+  );
+  const view = render(el());
+  const draw = () => frames(() => view.rerender(el()));
+  await draw();
+  const h = flat('rows-row-a').height as number;
+  await act(async () => fireEvent(screen.getByTestId('rows-item-a'), 'accessibilityAction', { nativeEvent: { actionName: 'moveDown' } }));
+  await draw();
+  expect(order).toEqual(['b', 'a', 'c']);
+  expect(['a', 'b', 'c'].map((k) => drawnAt(`rows-row-${k}`))).toEqual([h, 0, 2 * h]);
 });
 
 it('[SCHED-9] the sections’ rows (Arrange sections) rest the same way', async () => {
