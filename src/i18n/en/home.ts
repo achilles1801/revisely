@@ -43,6 +43,17 @@ export const home = {
     ayahsOf_other: '{{done}} of {{n}} ayahs today',
     minutesOf_one: '{{done}} of {{n}} minute today',
     minutesOf_other: '{{done}} of {{n}} minutes today',
+    /** On a break (MEM-18), and the button that ends it. */
+    onBreak: 'On a break',
+    imBack: 'I’m back',
+    /** The streak after today's words: "Half a page today · 8 days in a row". */
+    withStreak: '{{said}} · {{streak}}',
+    inARow_one: '{{n}} day',
+    inARow_other: '{{n}} days in a row',
+    streakWaits_one: '{{n}} day, waiting for today',
+    streakWaits_other: '{{n}} days, waiting for today',
+    streakKept_one: '{{n}} day kept',
+    streakKept_other: '{{n}} days kept',
     spoken: 'Memorizing: {{place}}. {{status}}',
   },
   jump: {

@@ -260,7 +260,7 @@ function Disc({ ring, isToday, worked, number }: { ring: number | null; isToday:
         </Svg>
       ) : null}
       {done ? <View style={[StyleSheet.absoluteFill, styles.full, { backgroundColor: palette.done }]} /> : null}
-      {worked && ring == null ? <WorkedOutline /> : null}
+      {worked && ring == null ? <WorkedOutline disc={STRIP_DISC} /> : null}
       <ChromeText
         {...shrinkToFit([styles.number, { color: done ? palette.onDone : isToday ? palette.accentText : ring != null ? palette.doneText : palette.secondary, fontWeight: ring != null ? '600' : '400' }])}
         numberOfLines={1}

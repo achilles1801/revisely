@@ -33,9 +33,9 @@ describe('[MEM-19] what a session’s row says', () => {
   it('what was done in it: nothing, one, a few; only what is still here counts', () => {
     expect(sessionDid(session(), { recordings: 0, takes: 0 })).toBe('');
     expect(sessionDid(session({ recordings: ['a', 'b'] }), { recordings: 1, takes: 0 })).toBe('1 recording');
-    expect(sessionDid(session({ listened: { secs: 360, reciter: 'alafasy:murattal' } }), { recordings: 2, takes: 1 })).toBe('Listened to Alafasy, 6 min · 2 recordings · 1 take');
+    expect(plainText(sessionDid(session({ listened: { secs: 360, reciter: 'alafasy:murattal' } }), { recordings: 2, takes: 1 }))).toBe('Listened to Alafasy, 6 min · 2 recordings · 1 take');
     // Never chosen: the one who plays by default. A reciter no longer there falls back to one who is.
-    expect(sessionDid(session({ listened: { secs: 5, reciter: '' } }), { recordings: 0, takes: 0 })).toMatch(/^Listened to Al-Husary .*, 1 min$/);
+    expect(plainText(sessionDid(session({ listened: { secs: 5, reciter: '' } }), { recordings: 0, takes: 0 }))).toMatch(/^Listened to Al-Husary .*, 1 min$/);
     expect(sessionDid(session({ listened: { secs: 5, reciter: 'nobody:x' } }), { recordings: 0, takes: 0 })).toMatch(/^Listened to Al-Husary/);
   });
   it('in Arabic, each number in its form', async () => {

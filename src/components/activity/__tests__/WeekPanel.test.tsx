@@ -486,6 +486,14 @@ describe('[MEM-19] a day worked on with nothing marked, in the week', () => {
     expect(screen.queryByTestId('preview-nothing')).toBeNull();
     expect(screen.getByTestId('preview-open').props.accessibilityLabel).toBe('Monday 23 November. Worked on · 7 min');
   });
+  it('is the timeline’s size, and grows with its number, never past the disc', () => {
+    for (const [scale, size] of [[1, 26], [1.2, 31.2], [2, 36], [3.12, 36]] as const) {
+      at(375, scale);
+      show({ day: '2026-11-23', data: { worked: worked(['2026-11-23', 7]) } });
+      expect([scale, style('calendar-worked-ring').width]).toEqual([scale, size]);
+      screen.unmount();
+    }
+  });
   it('a day with a revision’s ring, part or whole, or today’s empty one, keeps only that: the card and VoiceOver say the rest', () => {
     show({
       day: '2026-11-23',

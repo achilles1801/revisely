@@ -53,6 +53,8 @@ import { shareTenths } from '../../lib/memorizedAyahs';
 import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { MemorizationTimeline } from './MemorizationTimeline';
+import type { MemorizingKept } from '../../lib/memorizing/prefs';
+import type { MemorizingStreak } from '../../lib/memorizing/streak';
 import { SetGoalRow } from '../memorizing/SetGoalRow';
 import { coverageRecency } from '../../lib/recency';
 import {
@@ -127,6 +129,8 @@ export interface InsightsData {
   memorizations: { day: string; pages: number[]; verses?: readonly number[] | null }[];
   /** Twelve months of memorizing sessions (MEM-19, Revisely Dev): the timeline's days worked on. */
   memorizingSessions?: readonly { id: string; day: string; pages: readonly number[] }[];
+  /** With a memorizing goal: its streak, whether they're on a break, and the days off and breaks as they held (MEM-18, Revisely Dev). */
+  memorizingStreak?: { kept: MemorizingKept; streak: MemorizingStreak; onBreak: boolean } | null;
   /** How many pages are memorized, a partly memorized page by its share (MEM-2), for Memorization's figure (MEM-10). */
   memorizedShare?: number;
   /** The first ayah to go after the latest memorized (MEM-14, Revisely Dev): where Pick up opens. */
@@ -1695,7 +1699,7 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized, onOpenPage, on
       {timeline && onSetGoal && data.memorizingGoal?.offered && !data.memorizingGoal.set ? <SetGoalRow onPress={onSetGoal} /> : null}
       {/* Memorizing, kept up (MEM-14): the place and the timeline come first, and stand for the chart. */}
       {timeline && onOpenPage ? (
-        <MemorizationTimeline items={data.memorizations} sessions={data.memorizingSessions} today={data.today} leftOff={data.leftOff ?? null} onOpenPage={onOpenPage} onOpenDay={onOpenDay} />
+        <MemorizationTimeline items={data.memorizations} sessions={data.memorizingSessions} goal={data.memorizingStreak} today={data.today} leftOff={data.leftOff ?? null} onOpenPage={onOpenPage} onOpenDay={onOpenDay} />
       ) : null}
       {picked ? (
         <Figure

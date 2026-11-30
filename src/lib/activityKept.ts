@@ -19,7 +19,7 @@ export interface ActivityKept {
   /** The items for the days from `from` to `to`. */
   items?: { from: string; to: string; data: ActivityItemsData };
   /** Insights' year of memorization, and of memorizing sessions (MEM-19; what the timeline needs of each). */
-  year?: { from: string; list: { day: string; pages: number[] }[]; sessions?: YearSession[] };
+  year?: { from: string; to?: string; list: { id?: string; day: string; pages: number[]; verses?: number[] }[]; sessions?: YearSession[] };
 }
 type Part = keyof ActivityKept;
 const PARTS: Part[] = ['readings', 'journal', 'items', 'year'];

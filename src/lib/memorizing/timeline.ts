@@ -18,18 +18,18 @@ export interface TimelineSession {
   pages: readonly number[];
 }
 
-/** A day inside a stretch: something marked, worked on with nothing marked, or the one empty day a stretch may hold. */
+/** A day inside a stretch: something marked, worked on with nothing marked, a day off, or the one other empty day a stretch may hold. */
 export interface TimelineDay {
   day: string;
-  state: 'marked' | 'worked' | 'empty';
+  state: 'marked' | 'worked' | 'off' | 'empty';
 }
 
 export type TimelineBlock =
   /** `last`: the day they last marked anything; null when they have only ever worked on it. */
   | { kind: 'today'; key: string; last: string | null }
   | { kind: 'break'; key: string; first: string; last: string; days: number }
-  /** `label`: null when nothing says where (a session with no page held a minute). `worked`: its days worked on. */
-  | { kind: 'stretch'; key: string; first: string; last: string; days: TimelineDay[]; label: string | null; pages: number; worked: number };
+  /** `label`: null when nothing says where (a session with no page held a minute). `worked`, `off`: its days worked on, and its days off. */
+  | { kind: 'stretch'; key: string; first: string; last: string; days: TimelineDay[]; label: string | null; pages: number; worked: number; off: number };
 
 export interface TimelineMonth {
   /** 'YYYY-MM'. */
@@ -80,9 +80,15 @@ function activeDays(items: readonly TimelineItem[], sessions: readonly TimelineS
  * The timeline, newest month first. A stretch is days in a row in one surah (the surah the day began in), in one month; one empty
  * day between two days of the same surah stays inside it, unmarked. A day worked on belongs to the stretch after it (they were on
  * their way to it), or before it with none. Any other run of empty days is a break, in the newest month it reaches, whole: its
- * dates aren't cut at a month's edge. A month that is all break has no heading of its own.
+ * dates aren't cut at a month's edge. A month that is all break has no heading of its own. Days off (`isOff`, MEM-18) stay in their
+ * stretch however many they are, and a break neither begins nor ends on one.
  */
-export function timelineMonths(items: readonly TimelineItem[], today: string, sessions: readonly TimelineSession[] = []): TimelineMonth[] {
+export function timelineMonths(
+  items: readonly TimelineItem[],
+  today: string,
+  sessions: readonly TimelineSession[] = [],
+  isOff: (day: string) => boolean = () => false,
+): TimelineMonth[] {
   const active = activeDays(items, sessions, today);
   if (active.length === 0) return [];
   const months = new Map<string, TimelineMonth>();
@@ -92,8 +98,19 @@ export function timelineMonths(items: readonly TimelineItem[], today: string, se
     if (!m) months.set(month, (m = { month, pages: 0, blocks: [] }));
     return m;
   };
-  const addBreak = (first: string, last: string) =>
-    monthOf(last).blocks.push({ kind: 'break', key: `break-${first}`, first, last, days: daysBetween(first, last) + 1 });
+  const addBreak = (from: string, to: string) => {
+    let first = from;
+    let last = to;
+    while (first <= last && isOff(first)) first = nextIsoDay(first);
+    while (last >= first && isOff(last)) last = previousIsoDay(last);
+    if (first <= last) monthOf(last).blocks.push({ kind: 'break', key: `break-${first}`, first, last, days: daysBetween(first, last) + 1 });
+  };
+  /** The days with nothing between two, those off aside. */
+  const missedBetween = (from: string, to: string) => {
+    let n = 0;
+    for (let day = nextIsoDay(from); day < to && n < 2; day = nextIsoDay(day)) if (!isOff(day)) n += 1;
+    return n;
+  };
 
   const newest = active[active.length - 1];
   if (newest.day !== today) {
@@ -108,7 +125,7 @@ export function timelineMonths(items: readonly TimelineItem[], today: string, se
     let surah = surahOf(active[i]);
     const month = active[i].day.slice(0, 7);
     let j = i - 1;
-    while (j >= 0 && daysBetween(active[j].day, run[0].day) <= 2 && active[j].day.slice(0, 7) === month) {
+    while (j >= 0 && missedBetween(active[j].day, run[0].day) < 2 && active[j].day.slice(0, 7) === month) {
       const of = surahOf(active[j]);
       if (of != null && surah != null && of !== surah) break;
       surah ??= of;
@@ -117,7 +134,7 @@ export function timelineMonths(items: readonly TimelineItem[], today: string, se
     }
     const days: TimelineDay[] = [];
     const held = new Map(run.map((d) => [d.day, d.ayahs.length > 0 ? ('marked' as const) : ('worked' as const)]));
-    for (let day = run[0].day; day <= run[run.length - 1].day; day = nextIsoDay(day)) days.push({ day, state: held.get(day) ?? 'empty' });
+    for (let day = run[0].day; day <= run[run.length - 1].day; day = nextIsoDay(day)) days.push({ day, state: held.get(day) ?? (isOff(day) ? 'off' : 'empty') });
     const pages = run.reduce((n, d) => n + d.share, 0);
     const ayahs = new Set(run.flatMap((d) => d.ayahs));
     const on = [...new Set(run.flatMap((d) => d.pages))].sort((a, b) => a - b);
@@ -131,6 +148,7 @@ export function timelineMonths(items: readonly TimelineItem[], today: string, se
       label: ayahs.size > 0 ? describeAyahs(ayahs, { max: 2 }) : on.length > 0 ? describePassage(on) : null,
       pages: shareTenths(pages),
       worked: days.filter((d) => d.state === 'worked').length,
+      off: days.filter((d) => d.state === 'off').length,
     });
     m.pages += pages;
     if (j >= 0 && daysBetween(active[j].day, run[0].day) > 1) addBreak(nextIsoDay(active[j].day), previousIsoDay(run[0].day));

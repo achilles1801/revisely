@@ -2,7 +2,7 @@
 // picked-day preview. Revised is the progress ring (RevisedMark); the other blocks are a bubble circle.
 
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
@@ -32,12 +32,21 @@ export function BlockMark({ kind, size = 36 }: { kind: Exclude<BlockKind, 'revis
   );
 }
 
-/** A day worked on with nothing marked, on its number in the calendar and the week: the timeline's own outline, at its size (MEM-14). */
-export function WorkedOutline() {
+/** The timeline's day (MemorizationTimeline), and how far a calendar's number grows with the text. */
+const OUTLINE = 26;
+const OUTLINE_MAX_SCALE = 1.4;
+
+/**
+ * A day worked on with nothing marked, on its number in the calendar and the week: the timeline's own outline, at its size (MEM-14),
+ * growing with the number to the disc's (it crossed a number at the largest text).
+ */
+export function WorkedOutline({ disc }: { disc: number }) {
   const { palette } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const size = Math.min(disc, OUTLINE * Math.max(1, Math.min(fontScale, OUTLINE_MAX_SCALE)));
   return (
     <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none" testID="calendar-worked">
-      <View style={[styles.outline, { borderColor: palette.done }]} />
+      <View style={[styles.outline, { width: size, height: size, borderRadius: size / 2, borderColor: palette.done }]} testID="calendar-worked-ring" />
     </View>
   );
 }
@@ -94,7 +103,6 @@ export function RevisedMark({ fraction, done, size = 36 }: { fraction: number; d
 const styles = StyleSheet.create({
   bubble: { alignItems: 'center', justifyContent: 'center' },
   ring: { borderWidth: 2 },
-  // MemorizationTimeline's day.
-  outline: { width: 26, height: 26, borderRadius: 13, borderWidth: 2 },
+  outline: { borderWidth: 2 },
   center: { alignItems: 'center', justifyContent: 'center' },
 });

@@ -1425,7 +1425,7 @@ export async function getMemorizationsBetween(
   to: string,
   userId?: string,
   fromServer = false,
-): Promise<{ day: string; pages: number[]; verses?: number[] }[]> {
+): Promise<{ id: string; day: string; pages: number[]; verses?: number[] }[]> {
   const uid = userId || getCurrentUserId();
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
@@ -1436,6 +1436,28 @@ export async function getMemorizationsBetween(
   return snap.docs.map((d) => {
     const data = d.data();
     return {
+      id: d.id,
+      day: data.day,
+      pages: data.pages ?? [],
+      ...(Array.isArray(data.verses) ? { verses: data.verses as number[] } : {}),
+    };
+  });
+}
+
+/** The memorization items before a day, newest first, at most `most` of them (MEM-14, MEM-18). */
+export async function getMemorizationsBefore(
+  day: string,
+  most: number,
+  userId?: string,
+): Promise<{ id: string; day: string; pages: number[]; verses?: number[] }[]> {
+  const uid = userId || getCurrentUserId();
+  const snap = await getDocsFromServer(
+    query(collection(db, 'users', uid, 'memorizations'), where('day', '<', day), orderBy('day', 'desc'), limit(most)),
+  );
+  return snap.docs.map((d) => {
+    const data = d.data();
+    return {
+      id: d.id,
       day: data.day,
       pages: data.pages ?? [],
       ...(Array.isArray(data.verses) ? { verses: data.verses as number[] } : {}),

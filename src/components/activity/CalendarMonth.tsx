@@ -708,7 +708,7 @@ function DayDisc({ ring, worked, isToday, isFuture, number }: { ring: number | n
         </Svg>
       ) : null}
       {done ? <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, backgroundColor: palette.primary }]} /> : null}
-      {worked && ring == null ? <WorkedOutline /> : null}
+      {worked && ring == null ? <WorkedOutline disc={size} /> : null}
       {/* Inside the 34pt disc: it stops at 1.4× and shrinks rather than clip. */}
       <Text
         {...shrinkToFit([styles.number, { color: numberColor, fontWeight: done || ring != null ? '600' : '400', opacity: isFuture && !done && ring == null ? 0.5 : 1 }])}

@@ -182,6 +182,51 @@ describe('[HOME-11] coming back', () => {
   });
 });
 
+describe('[MEM-18] the streak on Home', () => {
+  const streak = (days: number, waiting = false) => ({ days, longest: days, waiting });
+  it('after today’s words, from two days; one, or none, says nothing', () => {
+    expect(said({ streak: null })).toBe('Half a page today');
+    expect(said({ streak: streak(0) })).toBe('Half a page today');
+    expect(said({ streak: streak(1) })).toBe('Half a page today');
+    expect(said({ streak: streak(2) })).toBe('Half a page today · 2 days in a row');
+    expect(said({ streak: streak(400), items: [whole(378)] })).toBe('1 page today, goal half a page · 400 days in a row');
+    expect(said({ streak: streak(8), sessions: [session(4)] })).toBe('Worked on today, nothing marked yet · 8 days in a row');
+    expect(said({ streak: streak(8), prefs: prefs({ rest: [1] }) })).toBe('Rest day for memorizing · 8 days in a row');
+  });
+  it('is never broken inside: at large text a line breaks before it', () => {
+    const whole_ = home({ streak: streak(11), items: [whole(378)] })!.status.split(' · ');
+    expect(whole_[1]).toBe('11\u00a0days\u00a0in\u00a0a\u00a0row');
+    expect(home({ streak: streak(10, true) })!.status.split(' · ')[1]).not.toMatch(/ /);
+  });
+  it('waiting for today, from one day', () => {
+    expect(said({ streak: streak(10, true) })).toBe('Half a page today · 10 days, waiting for today');
+    expect(said({ streak: streak(1, true) })).toBe('Half a page today · 1 day, waiting for today');
+  });
+  it('coming back it says nothing of it', () => {
+    expect(said({ streak: streak(10, true), lastDay: '2026-11-01' })).toBe('Where you left off');
+  });
+  it('on a break: dots, the days kept, and the button that ends it; whatever the day is', () => {
+    const on = prefs({ pausedOn: '2026-11-20', past: [{ to: '2026-11-19', rest: [], paused: false }] });
+    const b = home({ prefs: on, streak: streak(10), lastDay: '2026-11-19' })!;
+    expect([b.ring, plainText(b.status), b.button, b.onBreak, b.words]).toEqual([{ kind: 'rest' }, 'On a break · 10 days kept', 'I’m back', true, null]);
+    expect(said({ prefs: on })).toBe('On a break');
+    expect(said({ prefs: on, streak: streak(1) })).toBe('On a break · 1 day kept');
+    // Taken on a day already marked: on from now, with what was marked still in the ring.
+    const marked = home({ prefs: on, items: [whole(378)], streak: streak(10) })!;
+    expect([marked.ring, plainText(marked.status), marked.button]).toEqual([{ kind: 'arc', fraction: 1 }, 'On a break · 10 days kept', 'I’m back']);
+    // Worked on during it, it says so, and the break goes on.
+    const worked = home({ prefs: on, streak: streak(10), sessions: [session(4)] })!;
+    expect([worked.ring, plainText(worked.status), worked.button]).toEqual([{ kind: 'line', fraction: 1 }, 'Worked on today, nothing marked yet · 10 days kept', 'I’m back']);
+    expect(home({ prefs: prefs() })!.onBreak).toBe(false);
+  });
+  it('in Arabic, each number in its form', async () => {
+    await i18n.changeLanguage('ar');
+    const ends = (days: number, waiting = false) => said({ streak: streak(days, waiting) }).split(' · ')[1];
+    expect([ends(2), ends(3), ends(11)]).toEqual(['يومان متتاليان', '٣ أيام متتالية', '١١ يومًا متتاليًا']);
+    expect([ends(1, true), ends(2, true)]).toEqual(['يوم واحد، بانتظار اليوم', 'يومان، بانتظار اليوم']);
+  });
+});
+
 it('[HOME-11] VoiceOver hears the place and the status in one', () => {
   expect(plainText(home()!.spoken)).toBe('Memorizing: An-Naml, 2nd page. Half a page today');
 });
