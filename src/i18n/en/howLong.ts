@@ -44,12 +44,12 @@ export const howLong = {
   todayNothing: 'Nothing to revise today.',
   todayGoal: 'Today’s goal takes about {{time}}.',
   aSitting: 'You usually read for about {{time}}.',
-  /** In the hour's middle: "20" over "pages today". */
-  pagesToday_one: 'page today',
-  pagesToday_other: 'pages today',
-  aSittingPages_one: 'page at a time',
-  aSittingPages_other: 'pages at a time',
-  ofGoal: 'your goal',
+  aPage: 'A page takes about {{time}}.',
+  /** In the hour's middle, under the time: "40 min" over "today". */
+  midToday: 'today',
+  midGoal: 'your goal',
+  midSitting: 'at a time',
+  midPage: 'a page',
   /** On Home (HOME-13): beside the juz, and beside the memorizing goal. */
   left: 'about {{time}} left',
   about: 'about {{time}}',
@@ -58,7 +58,9 @@ export const howLong = {
   clockHours_one: '{{count}} hour',
   clockHours_other: '{{count}} hours',
   /** VoiceOver: the rings as one adjustable, a day at a time; the list's button. */
-  ringsLabel: 'Your days',
+  ringsLabel: 'Your days, {{days}}',
+  hourLabel: 'A clock: {{time}}',
+  figuresLabel: 'How long things take you',
   ringsHint: 'Swipe up or down for each day',
   weeks: 'Every week',
 } as const;

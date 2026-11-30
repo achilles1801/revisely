@@ -201,6 +201,9 @@ describe('[ACT-52] the hour', () => {
     const half = hourDrawing({ pages: 0.5, done: 0, aPage: 50 }, 440)!;
     expect([half.petals, half.minutes]).toEqual([1, 25]);
     expect(half.todo.match(/Z/g)).toHaveLength(8);
+    const some = hourDrawing({ pages: 0.5, done: 0.25, aPage: 50 }, 440)!;
+    expect([some.done.match(/Z/g)?.length, some.todo.match(/Z/g)?.length]).toEqual([4, 4]);
+    expect(hourDrawing({ pages: 0.5, done: 0.5, aPage: 50 }, 440)!.todo).toBe('');
   });
   it('two hours when it is longer as it is said, and no drawing past three', () => {
     expect([58, 61, 63, 121, 124].map(hoursFor)).toEqual([1, 1, 2, 2, 3]);

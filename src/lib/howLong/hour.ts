@@ -15,7 +15,7 @@ const TAU = 2 * Math.PI;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export interface HourInput {
-  /** Pages to do today (or of a usual sitting), half a page as 0.5, and how many of them are done. */
+  /** Pages to do today (or of a usual sitting), half a page as 0.5, and how many of them are done (a part of one: its lines). */
   pages: number;
   done: number;
   aPage: number;
@@ -60,7 +60,7 @@ export function hourDrawing({ pages, done, aPage }: HourInput, size: number): Ho
       const b = Math.min(around - 0.01, from + gap / 2 + step * (i + 0.9));
       if (b <= a) continue;
       const large = b - a > around / 2 ? 1 : 0;
-      out[p + 1 <= done + 1e-9 ? 'done' : 'todo'] += `M${at(inner, a)}L${at(outer, a)}A${r2(outer)} ${r2(outer)} 0 ${large} 1 ${at(outer, b)}L${at(inner, b)}A${r2(inner)} ${r2(inner)} 0 ${large} 0 ${at(inner, a)}Z`;
+      out[p + (share * (i + 1)) / lines <= done + 1e-9 ? 'done' : 'todo'] += `M${at(inner, a)}L${at(outer, a)}A${r2(outer)} ${r2(outer)} 0 ${large} 1 ${at(outer, b)}L${at(inner, b)}A${r2(inner)} ${r2(inner)} 0 ${large} 0 ${at(inner, a)}Z`;
     }
   }
   return { size, hours, ...out, petals, minutes, left: Math.max(0, pages - done) * aPage, inner };
