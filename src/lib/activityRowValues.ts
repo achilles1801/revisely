@@ -6,9 +6,32 @@
 
 import { formatNumber, formatPercentage, t } from '../i18n';
 import { formatAccuracy } from './reciteLive/score';
-import { formatPace } from './insightsView';
+import { busiestHoursLadder, formatPace, quranPercents, quranShare } from './insightsView';
+import { scoreLine } from './reciteInsights/describe';
+import type { RecitationInsights } from './reciteInsights/insights';
 import type { RangeSpan } from './insightsRange';
 import { NATURAL_FROM_DAYS, RED_FROM_DAYS } from './insightsGaps';
+
+/** A row's grey line as whole phrases, the longest first (ACT-37). */
+export type Ladder = readonly string[];
+/** The phrases in their order, each once; one longer than the one before it says no less, so it is left out ("50% of the Quran" after "half the Quran"). */
+const ladder = (...phrases: (string | null)[]): Ladder =>
+  phrases.reduce<string[]>((out, p) => (p && !out.includes(p) && (out.length === 0 || p.length <= out[out.length - 1].length) ? [...out, p] : out), []);
+
+/**
+ * The longest of a line's phrases that fits `room` on one line, else its last (which fits everywhere: rowValuesFit.test). Null
+ * until the room and the widths it needs are known. `width` is a phrase's width as the phone draws it.
+ */
+export function fittingLine(lines: Ladder, room: number | null, width: (line: string) => number | undefined): string | null {
+  if (lines.length < 2) return lines[0] ?? null;
+  if (room === null) return null;
+  for (const line of lines) {
+    const w = width(line);
+    if (w === undefined) return null;
+    if (w <= room) return line;
+  }
+  return lines[lines.length - 1];
+}
 
 export interface RowValue {
   /** The number or word in bold ("91%", "7", "Today"). */
@@ -76,35 +99,71 @@ export function recitationRow(score: number | null): RowValue | null {
 }
 
 // ── The grey lines ──────────────────────────────────────────────────────────
-// Gaps' is lib/insightsGaps `gapsSummary`, Consistency's lib/insightsView `busiestHours`, Recitation's
-// lib/reciteInsights/describe `scoreLine`.
+// Each is one line, always (ACT-37; Majd, Nov 29 2026: "theres sentences that get cut off to the new line like gaps and
+// memorization, please make sure this can never happen"). So each is a ladder of whole phrases, the longest first: the row shows
+// the first that fits its room (`fittingLine`, by the width the phone draws), and the last fits the narrowest phone at the
+// largest text. Never an "…", never half a sentence. VoiceOver hears the first.
+// Gaps' is lib/insightsGaps `gapsRowLines`, the Ramadan row's components/ramadan/RamadanRow `ramadanRowValue`.
 
-/** Coverage: the juz left longest and when it was last revised, else how much of what's memorized came round. */
-export function coverageLine(left: { juz: number; daysSince: number | null } | null, revised: number, of: number, inWords: string): string {
-  return left
-    ? [
-        t('activity.insights.untouchedLongest', { juz: left.juz }),
-        left.daysSince == null ? t('activity.insights.neverRevised') : t('activity.insights.lastRevisedAgo', { count: left.daysSince }),
-      ].join(' · ')
-    : t('activity.insights.revisedOfMemorized', { n: revised, pages: t('activity.insights.memorizedPages', { count: of }), span: inWords });
+/**
+ * Coverage: the juz left longest and for how long ("Juz 4 untouched the longest, 41 days"), one never revised ("Juz 4 not
+ * revised yet"), else how much of what's memorized came round.
+ */
+export function coverageLines(left: { juz: number; daysSince: number | null } | null, revised: number, of: number, inWords: string): Ladder {
+  if (left)
+    return left.daysSince == null
+      ? ladder(t('activity.oneTab.untouchedNever', { juz: left.juz }), t('activity.oneTab.untouchedNeverShort', { juz: left.juz }))
+      : ladder(
+          t('activity.oneTab.untouched', { juz: left.juz, count: left.daysSince }),
+          t('activity.oneTab.untouchedShort', { juz: left.juz, count: left.daysSince }),
+          t('activity.insights.nextDays', { juz: left.juz, count: left.daysSince }),
+        );
+  const pages = t('activity.insights.memorizedPages', { count: of });
+  return ladder(
+    t('activity.insights.revisedOfMemorized', { n: revised, pages, span: inWords }),
+    t('activity.insights.ofMemorized', { n: revised, pages }),
+    t('activity.oneTab.ofPages', { n: revised, count: of }),
+  );
 }
 
-/** Weak spots: the first ("Al-Hashr, last page first"). */
-export const weakLine = (label: string): string => t('activity.oneTab.weakFirst', { label });
+/** Weak spots: the first ("Al-Hashr, last page first"), its place alone, its surah alone. */
+export const weakLines = (label: string, surah: string): Ladder => ladder(t('activity.oneTab.weakFirst', { label }), label, surah);
 
 /** Memorization: the pages added in the range and the share of the Quran ("+9 in 30 days · half the Quran"). */
-export function memorizationLine(added: number, inWords: string, share: string | null): string | null {
-  return [added > 0 ? `+${formatNumber(added)} ${inWords}` : null, share].filter(Boolean).join(' · ') || null;
+export function memorizationLines(added: number, inWords: string, pages: number): Ladder {
+  const share = quranShare(pages);
+  if (added > 0) {
+    const more = `+${formatNumber(added)}`;
+    return ladder(share ? `${more} ${inWords} · ${share}` : null, `${more} ${inWords}`, more);
+  }
+  // Nothing added in the range: the share alone, in words, then as a percentage.
+  return ladder(share, ...quranPercents(pages));
+}
+
+/** Consistency: when they revise ("Mostly 5–7 AM, then 9–10 PM"), the first of the two, its hours alone; none without hours. */
+export function consistencyLines(hours: number[]): Ladder {
+  return ladder(...busiestHoursLadder(hours));
+}
+
+/** Recitation: the takes and how the score moved ("14 takes · up from 97.2%"), the takes alone. */
+export function recitationLines(ins: Pick<RecitationInsights, 'takes' | 'score' | 'earlierScore'>, inWords: string): Ladder {
+  return ladder(scoreLine(ins, inWords, true), ins.takes === 0 ? t('reciteInsights.noTakesShort') : scoreLine(ins, inWords, false));
 }
 
 /**
  * Pace: against the same length before ("Down from 2.1 the month before"), "The same as the month before" when the two
  * read the same, as its page says no trend then (ACT-40); with nothing before, its span.
  */
-export function paceLine(perPage: number, earlier: number | null, span: Pick<RangeSpan, 'before' | 'lastWords'>): string {
-  if (earlier == null || !span.before) return t('activity.oneTab.paceSpan', { span: span.lastWords });
-  if (formatPace(earlier) === formatPace(perPage)) return t('activity.insights.sameAs', { before: span.before });
-  return t(perPage < earlier ? 'activity.insights.downFrom' : 'activity.insights.upFrom', { pace: formatPace(earlier), before: span.before });
+export function paceLines(perPage: number, earlier: number | null, span: Pick<RangeSpan, 'before' | 'lastWords'>): Ladder {
+  if (earlier == null || !span.before) return ladder(t('activity.oneTab.paceSpan', { span: span.lastWords }), t('activity.oneTab.paceRevising'));
+  if (formatPace(earlier) === formatPace(perPage))
+    return ladder(t('activity.insights.sameAs', { before: span.before }), t('activity.oneTab.paceSame'), t('activity.oneTab.paceSameShort'));
+  const down = perPage < earlier;
+  const pace = formatPace(earlier);
+  return ladder(
+    t(down ? 'activity.insights.downFrom' : 'activity.insights.upFrom', { pace, before: span.before }),
+    t(down ? 'activity.oneTab.paceDown' : 'activity.oneTab.paceUp', { pace }),
+  );
 }
 
 // ── The room ────────────────────────────────────────────────────────────────

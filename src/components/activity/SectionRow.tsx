@@ -2,7 +2,7 @@
 // The whole row is one button that opens the section on a page of its own. The figure and its words never wrap and never
 // push the name aside (ACT-37): each is one line, side by side, or the words under the figure above the usual text size
 // (ROW_STACK_AT); their values come from lib/activityRowValues, short enough for an SE-wide screen at the largest text. The
-// name and the grey line are never cut either: they wrap between words into the lines they need.
+// grey line is one line, always: the longest of its phrases that fits (FittingLine). The name is never cut: it wraps.
 
 import React from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -13,12 +13,13 @@ import { forwardIcon } from '../../i18n/direction';
 import { spokenText } from '../../lib/passages';
 import { Tap } from '../v2/Tap';
 import { ChromeText } from './ChromeText';
-import { FIGURE_GAP, FIGURE_MOST, ROW_GAP, ROW_STACK_AT } from '../../lib/activityRowValues';
+import { FittingLine } from './FittingLine';
+import { FIGURE_GAP, FIGURE_MOST, ROW_GAP, ROW_STACK_AT, type Ladder } from '../../lib/activityRowValues';
 import { formatNumeral, t } from '../../i18n';
 
 export function SectionRow({
   title,
-  line,
+  lines,
   figure,
   unit,
   red,
@@ -27,8 +28,8 @@ export function SectionRow({
   testID,
 }: {
   title: string;
-  /** One grey line under the name: what stands out ("Juz 4, untouched the longest"); none leaves the name alone. */
-  line?: string | null;
+  /** The one grey line under the name, as whole phrases, the longest first (ACT-37); none leaves the name alone. */
+  lines?: Ladder | null;
   /** The figure at the end ("87%", "27"), and its words after it ("of the last 30 days"). */
   figure?: string | null;
   unit?: string | null;
@@ -41,7 +42,7 @@ export function SectionRow({
 }) {
   const { palette } = useTheme();
   const stacked = useWindowDimensions().fontScale >= ROW_STACK_AT;
-  const spoken = [title, figure ? [figure, unit].filter(Boolean).join(' ') : null, line].filter(Boolean).map((s) => spokenText(s as string)).join(', ');
+  const spoken = [title, figure ? [figure, unit].filter(Boolean).join(' ') : null, lines?.[0]].filter(Boolean).map((s) => spokenText(s as string)).join(', ');
   return (
     <Tap
       onPress={onPress}
@@ -55,11 +56,7 @@ export function SectionRow({
         <ChromeText style={[styles.title, { color: palette.text }]} testID={testID ? `${testID}-name` : undefined}>
           {title}
         </ChromeText>
-        {line ? (
-          <ChromeText style={[typeV2.meta, { color: palette.secondary }]} testID={testID ? `${testID}-line` : undefined}>
-            {line}
-          </ChromeText>
-        ) : null}
+        {lines && lines.length > 0 ? <FittingLine lines={lines} color={palette.secondary} testID={testID ? `${testID}-line` : undefined} /> : null}
       </View>
       {figure ? (
         <View style={[styles.figure, stacked && styles.figureStacked]} testID={testID ? `${testID}-figure` : undefined}>
