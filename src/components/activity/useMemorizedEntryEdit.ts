@@ -98,7 +98,7 @@ export function useMemorizedEntryEdit({
       text: t('activity.entry.saved'),
       undo: () => {
         void (async () => {
-          if (plan.changed.length > 0) await updatePages(pagesPutBack(now.current.pages, before), plan.changed);
+          if (plan.changed.length > 0) await updatePages(pagesPutBack(now.current.pages, before, plan.pages), plan.changed);
           // The plan as it was, unless it has changed since.
           const planNow = now.current.user?.customPlan;
           if (planAfter && now.current.user && JSON.stringify(planNow) === JSON.stringify(planAfter)) {

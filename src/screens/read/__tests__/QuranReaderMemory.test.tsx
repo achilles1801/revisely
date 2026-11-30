@@ -343,7 +343,7 @@ describe("Recite's memory on the page", () => {
     mockMemory.remembered = [];
   });
 
-  it('a word missed before is marked, lighter, outside a take; its card lists the take with ▶ and the clear rule', async () => {
+  it('a word missed before is marked, lighter, outside a take; its card is a mark’s card, with its history and your voice', async () => {
     await open();
     const hl = screen.getByTestId('past-highlight-word');
     expect(flatStyle(hl)).toMatchObject({ backgroundColor: paletteV2(false, 'indigo').markWord, opacity: 0.48 });
@@ -352,13 +352,13 @@ describe("Recite's memory on the page", () => {
     expect(screen.getByTestId('past-card')).toBeTruthy();
     // The card is modal for VoiceOver, so the page behind it counts as hidden.
     expect(screen.getByTestId('past-highlight-word-picked', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getAllByTestId('past-try-wrong')).toHaveLength(1);
-    // What was said, on the mark's highlight (WordChip: a line that holds every haraka, so none is cut off).
-    const heard = screen.getByTestId('past-try-heard');
-    expect(flatStyle(heard).backgroundColor).toBe(flatStyle(screen.getByTestId('past-card-swatch-word')).backgroundColor);
-    expect(harakatClip(screen.getByText('وَأُوهِيَتْ').props.style)).toBeNull();
-    expect(screen.getByText('2 more right takes, on 2 different days, clear it.')).toBeTruthy();
-    // ▶ plays your voice there, cut from that take's recording on the phone.
+    // What was said beside what it should be, in the boxes a take's mark has (RECITE-37).
+    const [said, should] = screen.getAllByTestId('mark-side-word');
+    expect([said, should].map((n) => n.props.children)).toEqual(['وَأُوهِيَتْ', words.uthmani(UTIYAT)]);
+    expect(harakatClip(said.props.style)).toBeNull();
+    expect(screen.getByTestId('past-card-often').props.children).toBe('Wrong in your 1 take');
+    expect(screen.getByTestId('past-card-clears').props.children).toBe('Right on 2 days clears it');
+    // Your recitation plays your voice there, cut from that take's recording on the phone.
     fireEvent.press(screen.getByTestId('past-try-play'));
     await flush();
     expect(jest.requireMock('../../../lib/reciteMemory/takeAudio').clipOfTake).toHaveBeenCalledWith('rec-old', 3);

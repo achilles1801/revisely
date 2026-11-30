@@ -123,6 +123,22 @@ describe('[RECITE-37] the card', () => {
     expect(strip.direction).toBe('ltr');
   });
 
+  it('fades at each end by itself: one fade across, clear in its middle, took Android’s emulator down in Arabic', () => {
+    show([haraka]);
+    const fades = screen.getAllByTestId('mark-line-fade');
+    expect(fades.map((f) => [f.props.colors.length, StyleSheet.flatten(f.props.style).width])).toEqual([
+      [2, '16%'],
+      [2, '16%'],
+    ]);
+    const ends = fades.map((f) => StyleSheet.flatten(f.props.style));
+    expect([ends[0].left, ends[1].right]).toEqual([0, 0]);
+    // The page's colour at the strip's own end, nothing of it inward.
+    expect(fades.map((f) => f.props.colors.map((c: string) => c.length))).toEqual([
+      [7, 9],
+      [9, 7],
+    ]);
+  });
+
   it('without the page’s image, its words are in the app’s Arabic', async () => {
     mockUri.now = null;
     show([haraka]);

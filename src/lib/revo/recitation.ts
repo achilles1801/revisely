@@ -11,6 +11,7 @@ import type { QuranWords } from '../recite/quranWords';
 import { isCorrected, isUnclear, Mark } from '../reciteLive/contract';
 import { clearedBy } from '../reciteMemory/memory';
 import type { MemoryRecord, TakeRecord } from '../reciteMemory/record';
+import { titledKind } from '../reciteLive/titledKind';
 import { liveTakes, mistakeKindOf, recitationInsights, WINDOW_DAYS, wordsOf } from '../reciteInsights/insights';
 import { dayLabel } from './attachments';
 import type { RevoAttachment, RevoRecitation, RevoRecitedAyah, RevoRecitedPassage, RevoTakeFacts, RevoTakeMark } from './types';
@@ -130,7 +131,8 @@ export function recitationForRevo(records: readonly MemoryRecord[], today: strin
 function takeMark(m: Mark, words: QuranWords): RevoTakeMark | null {
   const where = ayahWords(m.ayah[0], m.ayah[1]);
   if (!where) return null;
-  const out: RevoTakeMark = { sura: where.sura, ayah: where.ayah, name: where.name, kind: m.kind, unclear: isUnclear(m) };
+  // Named as the app names it (a vowel heard as dropped: a wrong haraka), so Revo says it the same.
+  const out: RevoTakeMark = { sura: where.sura, ayah: where.ayah, name: where.name, kind: titledKind(m, words), unclear: isUnclear(m) };
   if (m.detail) out.detail = m.detail;
   // An extra word's `w` is the word before it: nothing was expected there.
   if (m.kind !== 'added') {

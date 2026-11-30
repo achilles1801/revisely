@@ -102,13 +102,6 @@ describe('a mark’s card with the page’s own line: one switch (RECITE-37)', (
     jest.spyOn(variant, 'isDevVariant').mockReturnValue(true);
     expect(markCardLineEnabled()).toBe(true);
   });
-
-  it('[RECITE-37] not on Android yet, whoever it is', () => {
-    const { Platform } = require('react-native') as typeof import('react-native');
-    jest.spyOn(variant, 'isDevVariant').mockReturnValue(true);
-    jest.replaceProperty(Platform, 'OS', 'android');
-    expect(markCardLineEnabled()).toBe(false);
-  });
 });
 
 describe('Home, version 3: one switch (HOME-4, HOME-5)', () => {

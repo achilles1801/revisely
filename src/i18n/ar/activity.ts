@@ -462,6 +462,23 @@ export const activity: NonNullable<ArStrings['activity']> = {
     openInReader: 'فتح في المصحف',
   },
   /** The Memorized picker (MEM-8). */
+  memorizing: {
+    leftOff: 'حيث توقفت',
+    pickUp: 'متابعة',
+    pickUpLabel: 'متابعة من {{place}}',
+    today: 'اليوم',
+    last: 'آخر حفظ: {{day}}',
+    none: 'بلا حفظ: {{time}}',
+    pages_zero: 'لا صفحات',
+    pages_one: 'صفحة واحدة',
+    pages_two: 'صفحتان',
+    pages_few: '{{n}} صفحات',
+    pages_many: '{{n}} صفحة',
+    pages_other: '{{n}} صفحة',
+    show: 'عرض {{month}}',
+    dayMarked: '{{day}}، محفوظ',
+    dayEmpty: '{{day}}، بلا حفظ',
+  },
   pick: {
     onThePage: 'على الصفحة',
     choose: 'اختر من الصفحة',
@@ -536,6 +553,8 @@ export const activity: NonNullable<ArStrings['activity']> = {
     foot: 'ما تزيله لا يبقى محفوظًا، إلا ما كان في يوم آخر أو حُفظ من قبل.',
   },
   add: {
+    whatLabel: 'ما حفظته',
+    minutesLabel: 'الدقائق',
     today: 'اليوم',
     yesterday: 'أمس',
     add: 'إضافة',

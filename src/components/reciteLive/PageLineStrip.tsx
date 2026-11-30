@@ -21,6 +21,7 @@ import { Wash } from './Wash';
 
 /** How much of the strip fades at each end. */
 const FADE = 0.16;
+const ENDS = { start: { x: 0, y: 0.5 }, end: { x: 1, y: 0.5 } };
 
 /** A colour (#RRGGBB) seen through to nothing: a gradient to 'transparent' goes by black on iOS. */
 const clear = (hex: string) => `${hex}00`;
@@ -106,14 +107,10 @@ export function PageLineStrip({
           </View>
         ))}
       </View>
-      <LinearGradient
-        style={StyleSheet.absoluteFill}
-        colors={[read.pageBg, clear(read.pageBg), clear(read.pageBg), read.pageBg]}
-        locations={[0, FADE, 1 - FADE, 1]}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        pointerEvents="none"
-      />
+      {/* A fade at each end, never one across with its middle clear: drawn under the strip's rounded corners in a
+          right-to-left layout, that one took Android's emulator down (its renderer, on the host; handbook/dev-stack.md). */}
+      <LinearGradient style={[styles.fade, { left: 0 }]} colors={[read.pageBg, clear(read.pageBg)]} start={ENDS.start} end={ENDS.end} pointerEvents="none" testID="mark-line-fade" />
+      <LinearGradient style={[styles.fade, { right: 0 }]} colors={[clear(read.pageBg), read.pageBg]} start={ENDS.start} end={ENDS.end} pointerEvents="none" testID="mark-line-fade" />
     </View>
   );
 }
@@ -124,4 +121,5 @@ const styles = StyleSheet.create({
   words: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 4 },
   abs: { position: 'absolute' },
   cover: { position: 'absolute', overflow: 'hidden' },
+  fade: { position: 'absolute', top: 0, bottom: 0, width: `${FADE * 100}%` },
 });
