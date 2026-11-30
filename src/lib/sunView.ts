@@ -229,8 +229,8 @@ export type SunSays =
   | { kind: 'late'; surahs: SunSurah[]; late: number[]; by: string | null; outside: number }
   /** The first time round: over a fifth isn't revised yet. `ends`: the last day one of those comes round. */
   | { kind: 'first'; done: number; of: number; ends: string | null }
-  /** Nothing is late. `longest`: the surah that has waited longest, null when none was revised. */
-  | { kind: 'onTime'; longest: SunSurah | null };
+  /** Nothing is late. `longest`: the surah that has waited longest by a date; with none, the first one not all revised yet. */
+  | { kind: 'onTime'; longest: SunSurah };
 
 const latest = (days: (string | null)[]): string | null => days.reduce<string | null>((a, d) => (d != null && (a == null || d > a) ? d : a), null);
 const earliest = (days: (string | null)[]): string | null => days.reduce<string | null>((a, d) => (d != null && (a == null || d < a) ? d : a), null);
@@ -268,14 +268,15 @@ export function lateSurahs(pages: readonly SunPage[], rows: readonly LastRevised
 }
 
 /** The surah that has waited longest by a date; of equals, the one the first such page is (the last on it: it goes on from there). */
-function longestWait(pages: readonly SunPage[], rows: readonly LastRevisedRow[]): SunSurah | null {
+function longestWait(pages: readonly SunPage[], rows: readonly LastRevisedRow[]): SunSurah {
   const dated = rows.filter((r) => r.oldest.state === 'dated');
-  if (dated.length === 0) return null;
+  const byPage = new Map(pages.map((p) => [p.page, p]));
+  if (dated.length === 0) return sunSurah(rows[0].number, rows, byPage)!;
   const days = Math.max(...dated.map((r) => r.oldest.wait));
   const tied = dated.filter((r) => r.oldest.wait === days).map((r) => r.number);
   const first = pages.find((p) => p.state === 'dated' && p.wait === days && surahsOn(p.page).some((s) => tied.includes(s)));
   const on = first ? surahsOn(first.page).filter((s) => tied.includes(s)) : tied;
-  return sunSurah(on[on.length - 1], rows, new Map(pages.map((p) => [p.page, p])));
+  return sunSurah(on[on.length - 1], rows, byPage)!;
 }
 
 export function sunSays(input: SunInput, pages: readonly SunPage[] = sunPages(input)): SunSays {
@@ -299,9 +300,18 @@ export function sunSays(input: SunInput, pages: readonly SunPage[] = sunPages(in
 
 // ── Drawn ────────────────────────────────────────────────────────────────
 
-/** The sun's sizes in a square box. Under 400 pt wide the sun fills a little more of it. */
-export function sunRadii(box: number, screenWidth: number): { outer: number; inner: number } {
-  const outer = box * (screenWidth >= 400 ? 0.405 : 0.42);
+/**
+ * The box's side: as wide as the screen (470 at most), or what the words and the button under it leave of the height (236 at
+ * least, which fits an SE). `height`: between the bar at the top and the tab bar.
+ */
+export function sunBox({ width, height, fontScale, action }: { width: number; height: number; fontScale: number; action: boolean }): number {
+  const words = (138 + (action ? 94 : 0)) * Math.min(Math.max(1, fontScale), 1.2);
+  return Math.floor(Math.min(width, 470, Math.max(236, height - words)));
+}
+
+/** The sun's sizes in a square box. Under 400 pt the sun fills a little more of it. */
+export function sunRadii(box: number): { outer: number; inner: number } {
+  const outer = box * (box >= 400 ? 0.405 : 0.42);
   return { outer, inner: outer * 0.42 };
 }
 
@@ -420,4 +430,30 @@ export const sliceArc = (layout: Pick<SunLayout, 'arcs'>, run: readonly number[]
 export function dotPath(frame: SunFrame, radius: number, turn: number, r: number): string {
   const { x, y } = sunPoint(frame, radius, turn);
   return `M${n2(x - r)} ${n2(y)}a${n2(r)} ${n2(r)} 0 1 0 ${n2(2 * r)} 0a${n2(r)} ${n2(r)} 0 1 0 ${n2(-2 * r)} 0Z`;
+}
+
+/** A phrase under the number, and its width over its type size. */
+export interface MiddleUnit {
+  text: string;
+  em: number;
+}
+
+/**
+ * The number in the middle and its words: the number fills it, the words are the longest phrase that fits under it inside the
+ * rim. `baseline`s are from the middle down.
+ */
+export function sunMiddle(
+  inner: number,
+  text: string,
+  units: readonly MiddleUnit[],
+  { first, fontScale }: { first: boolean; fontScale: number },
+): { size: number; baseline: number; unit: { text: string; size: number; baseline: number } | null } {
+  const size = Math.min(inner * 0.62, (inner * 1.725) / Math.max(1, text.length));
+  const baseline = size * 0.16;
+  const unitSize = first ? Math.max(10.5, Math.min(12.5, inner * 0.165)) : Math.max(11.5, Math.min(15, inner * 0.19)) * Math.min(Math.max(1, fontScale), 1.15);
+  const under = baseline + unitSize * 1.5;
+  const rim = inner - 9;
+  const room = under < rim ? 2 * Math.sqrt(rim * rim - under * under) : 0;
+  const unit = units.find((u) => u.em * unitSize <= room);
+  return { size, baseline, unit: unit ? { text: unit.text, size: unitSize, baseline: under } : null };
 }

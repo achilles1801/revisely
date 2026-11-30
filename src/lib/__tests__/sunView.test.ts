@@ -98,9 +98,9 @@ describe('what the page says', () => {
 
 describe('its sizes', () => {
   it('as drawn: 0.405 of the box, 0.42 under 400 pt, the middle 0.42 of that', () => {
-    expect(sunRadii(440, 440).outer).toBeCloseTo(178.2);
-    expect(sunRadii(440, 440).inner).toBeCloseTo(74.844);
-    expect(sunRadii(236, 375).outer).toBeCloseTo(99.12);
+    expect(sunRadii(440).outer).toBeCloseTo(178.2);
+    expect(sunRadii(440).inner).toBeCloseTo(74.844);
+    expect(sunRadii(236).outer).toBeCloseTo(99.12);
   });
 
   it('a slice through nearly half the circle goes round the number, not over it', () => {

@@ -253,13 +253,13 @@ describe('what the page says', () => {
       if (says.kind !== 'onTime') return;
       const rows = lastRevisedRows('surah', input).filter((r) => r.oldest.state === 'dated');
       if (rows.length === 0) {
-        expect(says.longest).toBeNull();
+        expect(says.longest.days).toBeNull();
         return;
       }
-      expect(says.longest!.days).toBe(Math.max(...rows.map((r) => r.oldest.wait)));
-      const row = rows.find((r) => r.number === says.longest!.surah)!;
+      expect(says.longest.days).toBe(Math.max(...rows.map((r) => r.oldest.wait)));
+      const row = rows.find((r) => r.number === says.longest.surah)!;
       const nexts = row.pages.filter((p) => p.wait === row.oldest.wait).map((p) => input.comesRound?.get(p.page) ?? null);
-      expect(nexts).toContain(says.longest!.next);
+      expect(nexts).toContain(says.longest.next);
     });
   });
 
@@ -370,8 +370,8 @@ describe('in Arabic', () => {
 describe('its sizes', () => {
   it('the longest ray, its touched end and today’s dot with its light are in the box at every width', () => {
     fc.assert(
-      fc.property(fc.integer({ min: 236, max: 470 }), fc.integer({ min: 320, max: 700 }), (box, width) => {
-        const { outer, inner } = sunRadii(box, width);
+      fc.property(fc.integer({ min: 236, max: 470 }), (box) => {
+        const { outer, inner } = sunRadii(box);
         expect(inner).toBeLessThan(outer);
         expect(outer + 11 + 3.8).toBeLessThanOrEqual(box / 2);
         expect(outer + 8).toBeLessThanOrEqual(box / 2);

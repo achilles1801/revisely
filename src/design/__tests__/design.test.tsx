@@ -50,6 +50,7 @@ import {
   paletteLight,
   paletteV2,
   ramadanV2,
+  sunV2,
   v2ThemeColors,
 } from '../../theme/v2';
 import { DOT } from '../../components/v2/JuzDots';
@@ -541,6 +542,41 @@ describe('v2 palette (white and black grounds, no accent tint)', () => {
     expect([indigo.primary, indigo.done, indigo.link]).toEqual(['#624BD5', '#624BD5', '#9789DA']);
     expect(indigo.hero?.[0].color).toBe('#2E0EC6');
     expect(paletteV2(false, 'indigo').heat.slice(1, 4)).toEqual(['#9789DA', '#624BD5', '#2E0EC6']);
+  });
+});
+
+describe('the sun (ACT-47)', () => {
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const f = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  it.each(ACCENTS.flatMap((a) => [true, false].map((dark) => [a, dark] as const)))(
+    '%s, dark %s: its words read, the round in hand and the bead are seen, and a ray goes one way from the rim to its tip',
+    (accent, dark) => {
+      const p = paletteV2(dark, accent);
+      const sun = sunV2(dark, accent);
+      expect(contrast(p.text, sun.core)).toBeGreaterThanOrEqual(7);
+      expect(contrast(sun.words, sun.core)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(sun.hot, sun.core)).toBeGreaterThanOrEqual(3);
+      expect(contrast(sun.hot, sun.rim)).toBeGreaterThanOrEqual(3);
+      expect(contrast(sun.bead, p.bg)).toBeGreaterThanOrEqual(3);
+      expect(contrast(sun.fresh, p.bg)).toBeGreaterThanOrEqual(3);
+      const steps = [sun.in, sun.mid, sun.hot, sun.tip].map((c) => contrast(c, p.bg));
+      expect(steps).toEqual([...steps].sort((x, y) => x - y));
+      // From half way out it reads on the ground; light's inner colour is seen too (a short ray is that colour alone).
+      expect(steps[2]).toBeGreaterThanOrEqual(4.5);
+      expect(steps[1]).toBeGreaterThanOrEqual(2.9);
+      if (!dark) expect(steps[0]).toBeGreaterThanOrEqual(1.7);
+    },
+  );
+
+  it('an accent it doesn’t know takes the default’s', () => {
+    expect(sunV2(true, 'x' as AccentName)).toEqual(sunV2(true, DEFAULT_ACCENT));
   });
 });
 
