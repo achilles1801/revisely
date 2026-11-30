@@ -559,16 +559,29 @@ describe('the beginner path (Revisely Dev)', () => {
     expect(app.screen.getByTestId('learn-meaning').props.accessibilityLabel).toBe('Say, "I seek refuge in the Lord of mankind,');
     expect(text(app, 'learn-credit')).toBe('Saheeh International, issued by Noor International Center · v1.1.2 · QuranEnc.com');
     expect(text(app, 'learn-voice')).toMatch(/Mu'allim, slowly, three times each$/);
-    // The rest of the surah below, a tap going to it.
+    // The whole surah in order, every ayah numbered; a tap chooses one where it stands.
+    const order = () => app.screen.getAllByTestId(/^learn-ayah(-\d+)?$/).map((el) => el.props.testID as string);
+    expect(order()).toEqual(['learn-ayah', 'learn-ayah-2', 'learn-ayah-3', 'learn-ayah-4', 'learn-ayah-5', 'learn-ayah-6']);
+    expect(text(app, 'learn-arabic')).toMatch(/\ufd3f١\ufd3e$/);
+    for (const [n, digit] of [[2, '٢'], [3, '٣'], [4, '٤'], [5, '٥'], [6, '٦']] as const) expect(text(app, `learn-ayah-${n}`)).toContain(`\ufd3f${digit}\ufd3e`);
+    // The player at the foot with "I can recite it", never inside the surah.
+    const { within } = app.mods.rtl;
+    for (const id of ['learn-previous', 'learn-play', 'learn-next-ayah', 'learn-recite']) {
+      expect([id, within(app.screen.getByTestId('learn-foot')).queryByTestId(id) != null]).toEqual([id, true]);
+      expect([id, within(app.screen.getByTestId('learn-surah')).queryByTestId(id) != null]).toEqual([id, false]);
+    }
     await tap(app, 'learn-ayah-3');
     expect(text(app, 'learn-hint')).toBe('Ayah 3 of 6 · Hear it three times, slowly.');
+    expect(order()).toEqual(['learn-ayah-1', 'learn-ayah-2', 'learn-ayah', 'learn-ayah-4', 'learn-ayah-5', 'learn-ayah-6']);
     await tap(app, 'learn-next-ayah');
     expect(text(app, 'learn-hint')).toMatch(/^Ayah 4 of 6/);
     await tap(app, 'learn-step-repeat');
     expect(text(app, 'learn-hint')).toBe('Ayah 4 of 6 · Say it after the reciter: a pause follows each time.');
-    // Without looking: hidden until shown.
+    // Without looking: the ayahs hidden until shown, their numbers not.
     await tap(app, 'learn-step-recall');
     expect(has(app, 'learn-arabic')).toBe(false);
+    expect(text(app, 'learn-ayah-6')).toContain('\ufd3f٦\ufd3e');
+    expect(text(app, 'learn-ayah-6')).not.toMatch(/[ء-ي]/);
     await tap(app, 'learn-show');
     expect(has(app, 'learn-arabic')).toBe(true);
 
