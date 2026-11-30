@@ -65,6 +65,7 @@ import { useFirstSection, useSectionAlone } from './sectionPlace';
 import { formatNumber, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 import type { RangeSpan } from '../../lib/insightsRange';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 /**
  * The page's figures' sizes, for the fit checks (tests/scenarios/properties/recitationPage.property.ts): the hero's are
@@ -433,7 +434,7 @@ function PassageRow({
       testID={testID}
     >
       <View style={styles.flex}>
-        <ChromeText style={[typeV2.name, { color: palette.text }]}>{title}</ChromeText>
+        <ChromeText style={[typeV2.name, { color: palette.text }]}>{drawnArabic(title)}</ChromeText>
         <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{note}</ChromeText>
         {chips}
       </View>

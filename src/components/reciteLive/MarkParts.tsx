@@ -8,6 +8,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import type { PhrasePart } from '../../lib/reciteLive/describe';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 /**
  * An Arabic phrase with the mark's word highlighted, as on the page (Majd, Nov 15 2026: highlights, no coloured text):
@@ -30,7 +31,7 @@ export function Phrase({ parts, fill }: { parts: PhrasePart[]; fill: string }) {
               style={p.role === 'expected' ? { backgroundColor: palette.highlight } : p.role === 'recited' ? { backgroundColor: fill } : undefined}
               testID={p.role === 'context' ? undefined : `mark-card-${p.role}`}
             >
-              {p.text}
+              {drawnArabic(p.text)}
             </Text>
           )}
         </Text>
