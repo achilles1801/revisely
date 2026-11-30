@@ -1,0 +1,37 @@
+# Throwaway: the retakes the orchestrator asked for: this week, last week with Today, and Arabic.
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-29T16:41
+      BOUNDARY: midnight
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-panel.js
+    env:
+      CASE: main
+      ACCENT: crimson
+- runFlow: ../subflows/relaunch.yaml
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: dark
+      RAMADAN: "on"
+      NAME: re
+      FULL: "yes"
+      BACK: RIGHT
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: dark
+      RAMADAN: "on"
+      NAME: re-ar
+      FULL: "yes"
+      BACK: LEFT
