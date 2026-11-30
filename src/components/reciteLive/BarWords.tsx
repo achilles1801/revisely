@@ -19,7 +19,7 @@ export const BAR_WORDS_SIZE = 20;
 export const BAR_WORDS_LINE = Math.ceil(BAR_WORDS_SIZE * ARABIC_FULL_LINE);
 export const BAR_WORDS_MAX_SCALE = Math.max(1, BAR_ROOM / BAR_WORDS_LINE);
 /** Asked for as it is drawn: what the theme gives can depend on the phone's text size, known once the app runs. */
-export const barWords = (size = BAR_WORDS_SIZE): TextStyle => arabicFullV2(size);
+export const barWords = (size = BAR_WORDS_SIZE): TextStyle => arabicFullV2(size, BAR_WORDS_MAX_SCALE);
 const FULL = BAR_WORDS_SIZE;
 
 /** How long a word waits to be measured before it is drawn anyway (a frame or two is usual). */

@@ -171,6 +171,55 @@ describe('the app’s Arabic', () => {
     });
     expect(loading).toEqual([]);
     expect(calls).toBeGreaterThan(50);
+  it('tells them where its letters stop growing (maxFontSizeMultiplier), so a line grows with its letters on Android too', () => {
+    // React Native caps a text's size and not its line (lib/textScale): a helper that isn't told the Text's own cap would give
+    // it the line of letters it never draws. A Text that doesn't scale (What's new's tour: T, WordsIn) says 1.
+    const close = (t: string, open: number, a: string, b: string) => {
+      let depth = 0;
+      for (let i = open; i < t.length; i++) {
+        if (t[i] === a) depth += 1;
+        else if (t[i] === b && --depth === 0) return i;
+      }
+      return -1;
+    };
+    /** The style made apart from its Text, with the cap that Text has. */
+    const APART: Record<string, string> = {
+      'src/components/verse/VerseSheet.tsx|arabicFullV2(15, CHROME_TEXT_SCALE)': 'styles.surahArabic',
+      'src/components/verse/VerseSheet.tsx|arabicFullV2(28, 2)': 'styles.arabic',
+      'src/components/revo/TafsirSources.tsx|arabicForV2(source.quote, 17)': 'Passage: no cap',
+      'src/components/reciteLive/MarkSides.tsx|arabicFullV2(size, 1)': 'amiriIn: a Text that does not scale',
+      'src/components/reciteLive/BarWords.tsx|arabicFullV2(size, BAR_WORDS_MAX_SCALE)': 'barWords',
+      'src/components/home/feed/AyahArabic.tsx|arabicFullV2(size)': 'the room above, as the Text under it: no cap',
+    };
+    let seen = 0;
+    const found = SOURCES.flatMap((f) => {
+      const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      return [...text.matchAll(/\barabic(?:Full|For)?V2\(/g)].flatMap((m) => {
+        const end = close(text, m.index + m[0].length - 1, '(', ')');
+        const call = text.slice(m.index, end + 1);
+        // The opening tag it is in: the last one begun before it, if that one hasn't ended yet.
+        const tag = [...text.slice(0, m.index).matchAll(/<([A-Z]\w*)\b/g)].pop();
+        let at = tag ? tag.index + tag[0].length : text.length;
+        for (let depth = 0; at < text.length; at++) {
+          if ('{(['.includes(text[at])) depth += 1;
+          else if ('})]'.includes(text[at])) depth -= 1;
+          else if (text[at] === '>' && depth === 0 && text[at - 1] !== '=') break;
+        }
+        seen += 1;
+        if (!tag || at < end || at >= text.length) return APART[`${f}|${call}`] ? [] : [`${f}: ${call}: in no Text`];
+        const props = text.slice(tag.index, at);
+        const cap = props.indexOf('maxFontSizeMultiplier={');
+        const own = cap < 0 ? null : props.slice(cap + 23, close(props, cap + 22, '{', '}'));
+        const told = tag[1] === 'T' || tag[1] === 'WordsIn' ? '1' : own;
+        // What it is told is its last argument, after the size (and the text, arabicForV2).
+        const ok = told
+          ? call.endsWith(`, ${told})`)
+          : call.split(', ').length === (call.startsWith('arabicForV2') ? 2 : 1);
+        return ok ? [] : [`${f}: ${call} in <${tag[1]}> with maxFontSizeMultiplier ${told ?? 'none'}`];
+      });
+    });
+    expect(found).toEqual([]);
+    expect(seen).toBeGreaterThan(50);
   });
 
   it('never sets a shorter line over one of them', () => {

@@ -617,7 +617,7 @@ export default function DashboardScreen() {
 
   const salam = (
     <Text
-      style={[arabicV2(20), { color: palette.text }]}
+      style={[arabicV2(20, salamScale), { color: palette.text }]}
       accessibilityLanguage="ar"
       // At the largest sizes it ran into the icons (or wrapped, on an SE).
       maxFontSizeMultiplier={salamScale}

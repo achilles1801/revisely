@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { paletteV2, PaletteV2, v2ThemeColors } from '../theme/v2';
 import { useDesign } from '../design/DesignContext';
-import { useFontScale } from '../lib/textScale';
+import { useTextScale } from '../lib/textScale';
 
 /** Light, dark, or following the system (offered once the binary can). */
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -70,7 +70,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const { accent } = useDesign();
   const system = useColorScheme();
   // Nothing here uses it: every style drawn from this value is asked for again when the phone's text size changes (WORD-3).
-  useFontScale();
+  useTextScale();
   const [themeMode, setMode] = useState<ThemeMode>('light');
   const [isLoaded, setIsLoaded] = useState(false);
 

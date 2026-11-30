@@ -768,7 +768,7 @@ function BaseRow({
           </View>
           {arabic ? (
             <Text
-              style={[arabicV2(20), v2s.arabic, { color: palette.text }]}
+              style={[arabicV2(20, ARABIC_MAX_SCALE), v2s.arabic, { color: palette.text }]}
               accessibilityLanguage="ar"
               numberOfLines={arabicLabelLines}
               maxFontSizeMultiplier={ARABIC_MAX_SCALE}

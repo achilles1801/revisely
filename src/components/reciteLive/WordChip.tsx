@@ -17,7 +17,7 @@ export function WordChip({ text, fill, size = 18, maxScale = 1.4, testID }: { te
   return (
     <View style={[styles.chip, { backgroundColor: fill }]} testID={testID}>
       <Text
-        style={[arabicFullV2(size), styles.word, { color: palette.text }]}
+        style={[arabicFullV2(size, maxScale), styles.word, { color: palette.text }]}
         numberOfLines={arabicLabelLines}
         maxFontSizeMultiplier={maxScale}
       >

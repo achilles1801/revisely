@@ -61,7 +61,7 @@ export function TafsirSources({ sources }: { sources: readonly TafsirSource[] })
           >
             {i < sources.length - 1 ? <View style={[styles.thread, { backgroundColor: palette.separator }]} /> : null}
             <View style={[styles.mark, { backgroundColor: palette.bubble, borderColor: palette.outline }]}>
-              <Text style={[arabicForV2(LETTER[s.book], 14), { color: palette.text }]} maxFontSizeMultiplier={1.2}>
+              <Text style={[arabicForV2(LETTER[s.book], 14, 1.2), { color: palette.text }]} maxFontSizeMultiplier={1.2}>
                 {LETTER[s.book]}
               </Text>
             </View>
@@ -70,7 +70,7 @@ export function TafsirSources({ sources }: { sources: readonly TafsirSource[] })
                 <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
                   {t(`revo.tafsir.book.${s.book}`)}
                 </Text>
-                <Text style={[arabicForV2(ARABIC[s.book], 13), { color: palette.secondary }]} maxFontSizeMultiplier={1.2}>
+                <Text style={[arabicForV2(ARABIC[s.book], 13, 1.2), { color: palette.secondary }]} maxFontSizeMultiplier={1.2}>
                   {ARABIC[s.book]}
                 </Text>
                 <View style={styles.flex} />

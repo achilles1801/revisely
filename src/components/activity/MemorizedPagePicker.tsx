@@ -321,7 +321,7 @@ export function MemorizedPagePicker({
               {headline}
             </Text>
             {stoppedWords ? (
-              <Text style={[arabicFullV2(15), styles.words, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>
+              <Text style={[arabicFullV2(15, MAX_SCALE), styles.words, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>
                 {`«${drawnArabic(stoppedWords)}»`}
               </Text>
             ) : null}

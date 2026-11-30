@@ -229,7 +229,7 @@ function ArabicName({ name }: { name: string }) {
   const { palette } = useTheme();
   return (
     <Text
-      style={[arabicFullV2(20), v2.arabic, { color: palette.text }]}
+      style={[arabicFullV2(20, ARABIC_SCALE), v2.arabic, { color: palette.text }]}
       accessibilityLanguage="ar"
       numberOfLines={1}
       maxFontSizeMultiplier={ARABIC_SCALE}

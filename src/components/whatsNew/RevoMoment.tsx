@@ -513,7 +513,7 @@ function HomeSketch({ p, firstName, topInset, tabBar }: { p: P; firstName: strin
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: palette.bg }, style]} pointerEvents="none">
       <View style={[styles.sketchTop, { top: topInset }]}>
-        <Text style={[arabicV2(20), { color: palette.text }]} maxFontSizeMultiplier={1}>
+        <Text style={[arabicV2(20, 1), { color: palette.text }]} maxFontSizeMultiplier={1}>
           السلام عليكم
         </Text>
         <View style={styles.sketchIcons}>
