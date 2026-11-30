@@ -3,6 +3,8 @@
 // (functions/test-recordings/tafsir/p379.json); only the model is a stand-in (functions/src/emulator.ts): the step that
 // finds the ayat answers An-Naml 23–35, and the answer cites the documents the server really sent.
 
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import type { ReactElement } from 'react';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
@@ -280,7 +282,7 @@ async function closeRevo(app: OpenApp) {
   await app.until(() => app.screen.queryByTestId('revo-input') == null, 'Revo closed');
 }
 
-it('[REVO-45] [REVO-25] [REVO-44] Revo in the mushaf (Revisely Dev): an R at the page’s foot asks about the page (its first starter answered ahead, free), a held ayah’s menu asks about the ayah, both answered from the tafsir; Settings’ switch takes both away', async () => {
+it('[REVO-45] [REVO-25] [REVO-44] Revo in the mushaf (Revisely Dev): an R at the page’s foot asks about the page (every question answered live and counted, none ready beforehand), a held ayah’s menu asks about the ayah, both answered from the tafsir; Settings’ switch takes both away', async () => {
   setZone(ZONES.amman);
   setNow('2026-11-26 10:00');
   const phone = new Phone('phone');
@@ -310,16 +312,16 @@ it('[REVO-45] [REVO-25] [REVO-44] Revo in the mushaf (Revisely Dev): an R at the
     await tap(app, 'revo-chip-What’s happening here?');
     await app.until(() => app.screen.queryByTestId('revo-tafsir-sources') != null, 'the answer from the tafsir');
     expect(asks.sent[asks.sent.length - 1]).toMatchObject({ question: 'What’s happening here?', quran: { from: [27, 23], to: [27, 35] } });
-    // The first starter on a whole page is answered ahead (functions/test-recordings/tafsir/answers/ibnKathir/p379.json,
-    // from Ibn Kathir alone: all four's quotes books not chosen, REVO-47): no model call, and it isn't counted.
-    expect((await modelRequests(uid)).map((r) => r.kind)).toEqual([]);
-    expect((await getServerDoc(`revoUsage/${uid}`))?.count ?? 0).toBe(0);
+    // Answered live, and counted, though an answer from Ibn Kathir alone is written ahead for this page
+    // (functions/test-recordings/tafsir/answers/ibnKathir/p379.json): none of those is served (Majd, Nov 30 2026).
+    expect(await modelRequests(uid)).toMatchObject([{ kind: 'revo-tafsir', stream: true }]);
+    expect((await getServerDoc(`revoUsage/${uid}`))?.count).toBe(1);
     expect(app.screen.getByTestId('revo-tafsir-source-ibnKathir')).toBeTruthy();
     expect(app.screen.queryByTestId('revo-tafsir-source-saadi')).toBeNull();
-    // Another question on the page is answered live from the tafsir, and counted.
+    // So is another question on the page.
     await ask(app, 'Why did she send a gift instead of answering?');
     await app.until(() => app.screen.queryAllByTestId('revo-tafsir-sources').length === 2, 'the live answer');
-    expect((await modelRequests(uid)).map((r) => r.kind)).toEqual(['revo-tafsir']);
+    expect((await modelRequests(uid)).map((r) => r.kind)).toEqual(['revo-tafsir', 'revo-tafsir']);
     await closeRevo(app);
 
     // A held ayah: "Ask Revo" first in its menu, about that ayah.
@@ -338,6 +340,48 @@ it('[REVO-45] [REVO-25] [REVO-44] Revo in the mushaf (Revisely Dev): an R at the
     expect(app.screen.queryByTestId('verse-menu-askRevo')).toBeNull();
   } finally {
     asks.restore();
+    await app.close();
+  }
+});
+
+it('[REVO-45] [REVO-47] with all four books chosen, the page’s first starter is answered live too: no answer written ahead is ever shown', async () => {
+  setZone(ZONES.amman);
+  setNow('2026-11-26 10:00');
+  const phone = new Phone('phone');
+  let app = await newAccount(phone, { memorized: pagesRange(1, 20), user: { dailyPageCapacity: 5 } });
+  const uid = app.uid;
+  await app.untilSynced();
+  await app.close();
+  await markPreviewTester(uid);
+  // All four: the answer written ahead from all four quotes only chosen books, so it was served until Nov 30 2026.
+  const ready = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'functions', 'test-recordings', 'tafsir', 'answers', 'p379.json'), 'utf8')) as { text: string; sources: unknown[] };
+  expect(ready.sources.length).toBeGreaterThan(0);
+  await setServerDoc(`coachSettings/${uid}`, { revoOn: true, tafsirBooks: ['tabari', 'ibnKathir', 'qurtubi', 'saadi'] });
+  revoMomentSeen(phone, uid);
+  await setServerDoc(`emulator/anthropic/accounts/${uid}`, {
+    replies: {
+      'revo-tafsir': {
+        content: [
+          { type: 'text', text: 'The hoopoe finds a people who bow to the sun.\n\n' },
+          { type: 'text', text: 'Al-Sa’di says so.', citations: [{ type: 'char_location', cited_text: '', document_index: 0, document_title: "Tafsir al-Sa'di", start_char_index: 0, end_char_index: 48 }] },
+        ],
+      },
+    },
+  });
+  try {
+    app = await phone.open(readerRevoStack);
+    await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
+    await app.act(() => app.mods.require<Nav>('./navRef').navigation.current.navigate('QuranReader', { pageNumber: 379 }));
+    await app.until(() => app.screen.queryByTestId('reader-revo') != null, 'Revo at the page’s foot');
+    await tap(app, 'reader-revo');
+    await app.until(() => app.screen.queryByText(/Ask me anything about this page/) != null, 'Revo about the page');
+    await tap(app, 'revo-chip-What’s happening here?');
+    await app.until(() => app.screen.queryByTestId('revo-tafsir-sources') != null, 'the answer from the tafsir');
+    expect(app.screen.getByText(/The hoopoe finds a people who bow to the sun/)).toBeTruthy();
+    expect(app.screen.queryByText(ready.text)).toBeNull();
+    expect((await modelRequests(uid)).map((r) => r.kind)).toEqual(['revo-tafsir']);
+    expect((await getServerDoc(`revoUsage/${uid}`))?.count).toBe(1);
+  } finally {
     await app.close();
   }
 });
