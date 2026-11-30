@@ -506,6 +506,7 @@ export const activity = {
     noteSubtitle: 'A thought, or a mistake to watch',
   },
   readingPages: {
+    placeholder: 'e.g. 45–52, 60',
     hintInvalid: 'Use page numbers 1–604, like 45–52, 60',
     hintEmpty: 'Page numbers or ranges, separated by commas',
     openedInReader: 'Opened in reader: {{pages}}',

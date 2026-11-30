@@ -1,6 +1,6 @@
 import { ActivityDay, isActivityDayEmpty, summarizeActivityDay } from './activity';
 import { shiftDay } from './journal';
-import { formatDate, monthName, t } from '../i18n';
+import { currentLanguage, dayMonth, formatDate, monthName, t } from '../i18n';
 
 // Activity's calendar (new design): a month (or a week) of revision days, each
 // in jade by how much it held.
@@ -89,15 +89,22 @@ export function monthTitle(month: string): string {
   return formatDate(localDay(`${month}-01`), { month: 'long', year: 'numeric' });
 }
 
+/** A week's days from `a` to `b`: "Oct 25 – 31", "Sep 27 – Oct 3"; in Arabic the month once, last: «٢٥ – ٣١ أكتوبر». */
+export function weekSpan(a: Date, b: Date, year = false): string {
+  const oneMonth = a.getMonth() === b.getMonth();
+  if (currentLanguage() !== 'en') {
+    const first = oneMonth ? formatDate(a, { day: 'numeric' }) : dayMonth(a, { month: 'short' });
+    return `${first} – ${dayMonth(b, { month: 'short', year })}`;
+  }
+  const mon = (d: Date) => monthName(d, 'short');
+  const end = oneMonth ? `${b.getDate()}` : `${mon(b)} ${b.getDate()}`;
+  return `${mon(a)} ${a.getDate()} – ${end}${year ? `, ${b.getFullYear()}` : ''}`;
+}
+
 /** "Oct 25 – 31", "Sep 27 – Oct 3", with the year when it isn't this year's. */
 export function weekTitle(sunday: string, today: string): string {
   const saturday = shiftDay(sunday, 6);
-  const a = localDay(sunday);
-  const b = localDay(saturday);
-  const mon = (d: Date) => monthName(d, 'short');
-  const end = a.getMonth() === b.getMonth() ? `${b.getDate()}` : `${mon(b)} ${b.getDate()}`;
-  const year = saturday.slice(0, 4) !== today.slice(0, 4) ? `, ${b.getFullYear()}` : '';
-  return `${mon(a)} ${a.getDate()} – ${end}${year}`;
+  return weekSpan(localDay(sunday), localDay(saturday), saturday.slice(0, 4) !== today.slice(0, 4));
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
