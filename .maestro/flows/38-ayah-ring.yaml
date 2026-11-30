@@ -1,0 +1,254 @@
+# Revisely Dev's ring Home: the six ayahs with a pause mark (#1134; branch audit/redesign-built only, never merged).
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-10-30T11:00
+      BOUNDARY: midnight
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-10-30T12:00
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-ring-13-28-light
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-ring-13-28-dark
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-07T12:00
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-ring-2-153-light
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-ring-2-153-dark
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-21T12:00
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-ring-2-45-light
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-ring-2-45-dark
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-23T12:00
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-ring-29-69-light
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-ring-29-69-dark
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-24T12:00
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-ring-3-8-light
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-ring-3-8-dark
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-25T12:00
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-ring-50-16-light
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../subflows/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-ayah-reference
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ayah-ring-50-16-dark

@@ -17,5 +17,7 @@ const OPEN_TANWEEN = new RegExp('([\\u064B\\u064C][\\u0651\\u0653-\\u0655]*)\\u0
  * the data, what is compared, and what Copy and Share give keep their text.
  */
 export function drawnArabic(text: string): string {
+  // Capture-only: today's drawing, for the before pictures (revisely://e2e/audit?meem=1).
+  if ((globalThis as { __SMALL_MEEM__?: boolean }).__SMALL_MEEM__) return text;
   return text.replace(OPEN_TANWEEN, '$1$2');
 }
