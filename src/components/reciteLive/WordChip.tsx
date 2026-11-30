@@ -10,6 +10,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { arabicFullV2 } from '../../theme/v2';
 import { arabicLabelLines } from '../../lib/platformUi';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 export function WordChip({ text, fill, size = 18, maxScale = 1.4, testID }: { text: string; fill: string; size?: number; maxScale?: number; testID?: string }) {
   const { palette } = useTheme();
@@ -20,7 +21,7 @@ export function WordChip({ text, fill, size = 18, maxScale = 1.4, testID }: { te
         numberOfLines={arabicLabelLines}
         maxFontSizeMultiplier={maxScale}
       >
-        {text}
+        {drawnArabic(text)}
       </Text>
     </View>
   );

@@ -2490,6 +2490,12 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   13:37, 37:130) and the saktah's sign in 18:1. (Majd, Nov 30 2026: "Correct three misspelled words: Build it". Until then
   5:52's word had a space inside it, 11:13's the everyday spelling, and 80:25's no hamza. The mushaf's pages are images and
   were right.)
+- **WORD-2.** No small meem is drawn where the printed page has none. The text writes an open tanween (one that runs into the next
+  word) as the tanween and a small meem's sign, which a mushaf font draws as the tanween's strokes set apart and Amiri draws as
+  a meem: 6,643 words are drawn without it, wherever the app writes the Qur'an's words itself. Iqlab's small meem (a tanween
+  before a ba, or at a surah's end, before the next one's basmala: 339 words) stays, as the page has it, and so does the meem on
+  a noon. It's only how they are drawn: the text itself, what is compared and what Copy and Share give don't change. (Majd, Nov
+  30 2026: "Take away the small meem that isn't on your page: Build it".)
 
 ## Language and layout
 
