@@ -208,15 +208,13 @@ describe('[ACT-45] the week opens into the day', () => {
     expect(screen.queryByTestId('preview-nothing')).toBeNull();
     expect(screen.queryByTestId('preview-extras')).toBeNull();
     expect(screen.queryByTestId('preview-ring')).toBeNull();
+    expect(screen.getByTestId('preview-open').props.accessibilityLabel).toBe('Wednesday 25 November');
     // The room the ring takes is kept, so the card doesn't grow and push the sections down as the items come in.
     const waiting = StyleSheet.flatten(screen.getByTestId('preview-waiting').props.style);
     screen.unmount();
     show({ data: { revised: [revised(TODAY, 9, 20, 15)] } });
     const ring = StyleSheet.flatten(screen.getByTestId('preview-ring').props.style);
     expect([waiting.minHeight, waiting.marginTop]).toEqual([ring.minHeight, ring.marginTop]);
-    screen.unmount();
-    show({ start: { total: 20, lines: ['Starts at Ash-Shuraa'] }, data: { waiting: true } });
-    expect(screen.getByTestId('preview-open').props.accessibilityLabel).toBe('Wednesday 25 November');
   });
 
   it('[ACT-31] the count: 0, 1, a few and every day, from the first revision, with the time read', () => {
