@@ -160,6 +160,9 @@ service cloud.firestore {
         // A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11, src/lib/paths);
         // absent or null: on until the path is finished.
         'beginnerHome',
+        // Memorizing (MEM-17, src/lib/memorizing; Revisely Dev): the goal, the days off, a break, hidden from Home; absent or
+        // null: no goal, and nothing of memorizing on Home.
+        'memorizing',
         // Stat fields — currently client-written; will move server-side later.
         'streak', 'totalMemorizedPages', 'totalLearningPages',
         'totalSessionsCompleted', 'totalPagesRevisedAllTime', 'lastRevisionDate',
@@ -295,6 +298,8 @@ service cloud.firestore {
                         incomingData().path in ['beginner', 'hafiz']) &&
                        (!hasField('beginnerHome') || incomingData().beginnerHome == null ||
                         incomingData().beginnerHome in ['on', 'off', 'switched']) &&
+                       (!hasField('memorizing') || incomingData().memorizing == null ||
+                        isValidMemorizingPrefs(incomingData().memorizing)) &&
                        (!hasField('whatsNewSeen') ||
                         (incomingData().whatsNewSeen is string &&
                          incomingData().whatsNewSeen.matches('^[a-z0-9.-]{1,20}$'))) &&
@@ -561,6 +566,18 @@ service cloud.firestore {
       }
 
       // ======================================================================
+      // MEMORIZING (src/lib/memorizing; Revisely Dev, deployed to revisely-dev)
+      // ======================================================================
+      // One memorizing session: when, the pages worked on, the ayahs marked in it (none: worked on), and the recordings, takes
+      // and listening that belong to it. Text only, never audio. What is memorized stays in pages and memorizations. Written
+      // whole by the owner under an id made on the phone, so the outbox may send it twice; `updatedAt` is the server's time.
+
+      match /memorizing/{sessionId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidMemorizingSession();
+      }
+
+      // ======================================================================
       // RECITE'S MEMORY (lib/reciteMemory; Revisely Dev, deployed to revisely-dev)
       // ======================================================================
       // Each take with Mark mistakes, and each word cleared by hand: text only
@@ -572,6 +589,51 @@ service cloud.firestore {
         allow read, delete: if isOwner(userId);
         allow create, update: if isOwner(userId) && isValidReciteRecord();
       }
+    }
+
+    // The memorizing goal and what goes with it, written whole. A goal is what puts memorizing on Home, so there is none without one.
+    function isValidMemorizingPrefs(m) {
+      return m is map &&
+             m.keys().hasOnly(['goal', 'rest', 'hidden', 'pausedOn']) &&
+             m.keys().hasAll(['goal', 'rest', 'hidden', 'pausedOn']) &&
+             isValidMemorizingGoal(m.goal) &&
+             // The days off, Sunday 0: each once, never all seven.
+             m.rest is list && m.rest.size() <= 6 &&
+             m.rest.toSet().size() == m.rest.size() && [0, 1, 2, 3, 4, 5, 6].toSet().hasAll(m.rest.toSet()) &&
+             m.hidden is bool &&
+             (m.pausedOn == null || isValidDateString(m.pausedOn));
+    }
+
+    function isValidMemorizingGoal(g) {
+      return g is map && g.keys().hasOnly(['kind', 'n']) && g.keys().hasAll(['kind', 'n']) &&
+             ((g.kind == 'ayahs' && g.n is int && g.n >= 1 && g.n <= 100) ||
+              (g.kind == 'pages' && g.n is number && g.n >= 0.25 && g.n <= 20) ||
+              (g.kind == 'minutes' && g.n is int && g.n >= 1 && g.n <= 480));
+    }
+
+    function isValidMemorizingSession() {
+      let d = incomingData();
+      return d.keys().hasOnly(['v', 'day', 'startedAt', 'endedAt', 'timedSecs', 'heldSecs', 'pages', 'ayahs', 'recordings',
+                               'takes', 'listened', 'updatedAt']) &&
+             d.keys().hasAll(['v', 'day', 'startedAt', 'endedAt', 'timedSecs', 'heldSecs', 'pages', 'ayahs', 'recordings',
+                              'takes', 'listened', 'updatedAt']) &&
+             d.v == 1 && isValidDateString(d.day) &&
+             d.startedAt is int && d.startedAt > 0 && d.endedAt is int && d.endedAt >= d.startedAt &&
+             d.timedSecs is int && isInRange(d.timedSecs, 0, 86400) &&
+             d.heldSecs is int && isInRange(d.heldSecs, 0, 86400) &&
+             isValidPageList(d.pages) &&
+             d.ayahs is list && d.ayahs.size() <= 2000 &&
+             d.recordings is list && d.recordings.size() <= 50 &&
+             d.takes is list && d.takes.size() <= 50 &&
+             (d.listened == null || isValidListened(d.listened)) &&
+             d.updatedAt == request.time;
+    }
+
+    // How long the reciter was listened to in it, and which ('<reciter>:<style>').
+    function isValidListened(l) {
+      return l is map && l.keys().hasOnly(['secs', 'reciter']) && l.keys().hasAll(['secs', 'reciter']) &&
+             l.secs is int && isInRange(l.secs, 0, 86400) &&
+             l.reciter is string && l.reciter.size() <= 60;
     }
 
     function isValidReciteRecord() {
