@@ -617,7 +617,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   redesign audit: build). A switch is level with its icon, however many lines the row has (on Revo's memory page, with its
   row). Keep daily amount says what it does in one short line. Names stop growing at 1.6 times the usual text, everything else at 1.4. Above 1.35 times, a
   row's value goes under its name, and pills too; a switch stays beside the name, with the explanation under both. On an
-  iPhone SE at the largest text no name is cut or broken inside a word. (Until then a switch sat up to 23 points above
+  iPhone SE at the largest text no name is cut or broken inside a word. Revo's memory switch is such a row. (Until then a switch sat up to 23 points above
   its icon, and at the largest text a row read "Rev / isio / n" beside "20 pa…".)
 - **SET-8.** Mushaf and Recite says who hears a take once, in its footer ("Recordings are checked by software; nobody
   listens."). Spot tests' rows have icons like every other row's, their chosen pill is the accent's, and on an iPhone SE
@@ -734,6 +734,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   holds; Revo's opt-in's foot as well. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
   an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet and
   Done was a seventh of the screen.)
+  A prayer's reminder sheet scrolls above Done, to Silent and the athan's voice. A session's Pages sheet has its count on
+  a line over Mark all revised above 1.35 times the usual text, both stopping at 1.4, so its pages always show under them.
+  (Nov 29 2026: at the largest text Silent lay under Done, and on an SE the count stood a letter a line and no page showed.)
 - **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
   amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
   revised. The text there stops growing at
@@ -2219,7 +2222,10 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   never stopping at "he said:" or a source's name before other words, nor starting after one, and each place where
   words of the book are left out is marked to it, so no one's words are given to another. When the books
   don't answer it, Revo says so in a sentence or two, and it gives no rulings. A follow-up in that conversation is
-  answered from the same ayat. Each counts as one of the day's questions (REVO-22). The answers come from
+  answered from the same ayat, though its words alone don't say so ("And what happened next?"), also from Home and in a
+  conversation opened again later; one that asks about another passage is answered from that one, and what follows goes
+  on from there. One that isn't about the Qur'an (their own revision, the app, thanks) is answered as always, in the same
+  conversation. When Revo can't tell, it is answered from the books, never in Revo's own words. Each counts as one of the day's questions (REVO-22). The answers come from
   claude-haiku-5-5 (Majd's pick, Nov 26 2026), not Revo's own model (REVO-6). The answer's words show as the model
   writes them, in place of Revo's dots, and the finished answer, with the books' words under it, takes their place; no
   more than 60 words of it show before its first quote, so a long answer that cites none never shows in part either.
@@ -2546,6 +2552,12 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   13:37, 37:130) and the saktah's sign in 18:1. (Majd, Nov 30 2026: "Correct three misspelled words: Build it". Until then
   5:52's word had a space inside it, 11:13's the everyday spelling, and 80:25's no hamza. The mushaf's pages are images and
   were right.)
+- **WORD-2.** No small meem is drawn where the printed page has none. The text writes an open tanween (one that runs into the next
+  word) as the tanween and a small meem's sign, which a mushaf font draws as the tanween's strokes set apart and Amiri draws as
+  a meem: 6,643 words are drawn without it, wherever the app writes the Qur'an's words itself. Iqlab's small meem (a tanween
+  before a ba, or at a surah's end, before the next one's basmala: 339 words) stays, as the page has it, and so does the meem on
+  a noon. It's only how they are drawn: the text itself, what is compared and what Copy and Share give don't change. (Majd, Nov
+  30 2026: "Take away the small meem that isn't on your page: Build it".)
 
 ## Language and layout
 

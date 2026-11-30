@@ -3,7 +3,8 @@
 // tree out the way React Native's flexbox does for the cases a static screen uses: columns and rows, padding, margins,
 // borders, gap, minHeight and height, flex children sharing a row's width, absolute children taking no room. Text wraps
 // word by word at the system font's own widths (jest/sfAdvances.json, kerning left out, so it errs wide), at the phone's
-// text size capped by each text's maxFontSizeMultiplier.
+// text size capped by each text's maxFontSizeMultiplier. A row too wide shrinks the children that may (flexShrink), down to
+// a letter a line, as on a phone.
 //
 // An estimate, not a device. English widths are measured. Arabic's 0.6 em a letter is a round figure, checked on Nov 29
 // 2026 against CoreText's shaped widths for 15 of sign-in B's strings: wider than every one (the real ones are 0.36 to
@@ -56,11 +57,11 @@ export function linesOf(text: string, width: number, size: number, weight?: stri
     for (const word of para.split(' ')) {
       const w = lineWidth(word, size, weight, letterSpacing);
       if (w > width) {
-        // A word longer than the line: it starts on its own line and runs on.
+        // A word longer than the line: it starts on its own line and runs on, down to a letter a line.
         if (line > 0) count++;
-        const extra = Math.ceil(w / width);
+        const extra = Math.min([...word].length, width > 0 ? Math.ceil(w / width) : Infinity);
         count += extra - 1;
-        line = w - (extra - 1) * width;
+        line = Math.max(0, w - (extra - 1) * Math.max(0, width));
         continue;
       }
       if (line > 0 && line + space + w > width) {
@@ -143,7 +144,14 @@ export function heightOf(node: HostNode, width: number, fontScale: number): numb
       const flexing = placed.filter((k) => num(flatStyle(k.props.style).flex) > 0);
       const fixed = placed.filter((k) => !flexing.includes(k));
       const fixedW = fixed.map((k) => naturalWidth(k, inner, fontScale));
-      const left = Math.max(0, inner - fixedW.reduce((a, b) => a + b, 0) - gap * Math.max(0, placed.length - 1));
+      const room = inner - gap * Math.max(0, placed.length - 1);
+      const asked = fixedW.reduce((a, b) => a + b, 0);
+      // Too wide for the row: children with flexShrink give way, the wider the more, down to nothing (React Native holds
+      // no word back), and the others keep what they ask for.
+      const shrink = fixed.map((k, i) => num(flatStyle(k.props.style).flexShrink) * fixedW[i]);
+      const shrinkable = shrink.reduce((a, b) => a + b, 0);
+      if (asked > room && shrinkable > 0) fixed.forEach((_, i) => (fixedW[i] = Math.max(0, fixedW[i] - ((asked - room) * shrink[i]) / shrinkable)));
+      const left = Math.max(0, room - fixedW.reduce((a, b) => a + b, 0));
       const heights = placed.map((k) => {
         const w = flexing.includes(k) ? left / flexing.length : fixedW[fixed.indexOf(k)];
         return heightOf(k, w, fontScale);

@@ -39,6 +39,7 @@ import { getRecitation, resolveVoice, STYLE_INFO, type RecitationState } from '.
 import { getSaheehVerse, peekSaheehVerse } from '../../lib/saheeh';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { layoutV2, arabicFullV2, typeV2 } from '../../theme/v2';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 type Nav = NativeStackNavigationProp<HomeStackParamList, 'LearnSurah'>;
 type Route = RouteProp<HomeStackParamList, 'LearnSurah'>;
@@ -295,7 +296,7 @@ export default function LearnSurahScreen() {
                       accessibilityLanguage="ar"
                       testID="learn-arabic"
                     >
-                      {ayahs?.[i]}
+                      {drawnArabic(ayahs?.[i] ?? '')}
                       {'\u00a0'}
                       {mark(i)}
                     </Text>
@@ -328,7 +329,7 @@ export default function LearnSurahScreen() {
               testID={`learn-ayah-${i + 1}`}
             >
               <Text style={[arabicFullV2(20), styles.center, { color: palette.secondary, writingDirection: 'rtl' }]} accessibilityLanguage="ar">
-                {step === 'recall' ? null : `${ayahs?.[i]}\u00a0`}
+                {step === 'recall' ? null : `${drawnArabic(ayahs?.[i] ?? '')}\u00a0`}
                 {mark(i, step === 'recall')}
               </Text>
               {step !== 'recall' && meaning && typeof meaning === 'object' ? (

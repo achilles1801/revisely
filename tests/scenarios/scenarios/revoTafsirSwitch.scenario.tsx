@@ -115,7 +115,7 @@ async function account(phone: Phone): Promise<string> {
 }
 
 // The question asked in Revo is about An-Naml 23–35 (the page file the emulator has).
-const LOCATE = { 'revo-locate': { text: '{"about_quran":true,"ayat":[{"surah":27,"from":23,"to":35}]}' } };
+const LOCATE = { 'revo-locate': [{ question: 'Why did she send a gift instead of answering?', text: '{"about_quran":true,"ayat":[{"surah":27,"from":23,"to":35}]}' }] };
 
 it('[REVO-48] [REVO-45] switched off on the server, nothing is answered from the tafsir, on a phone that hasn’t read it yet either: one sentence, nothing asked of the model, not counted; the phone then hides Revo in the mushaf, and switched on again it answers', async () => {
   const phone = new Phone('phone');

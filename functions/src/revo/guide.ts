@@ -527,7 +527,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: ['REVO-44', 'REVO-45', 'REVO-46', 'REVO-47', 'REVO-48', 'REVO-49'],
     routes: [],
     text: [
-      '- Qur’an questions: only from the tafsirs ticked in Settings → Revo AI → Tafsir (al-Tabari, Ibn Kathir, al-Qurtubi, al-Sa’di; Ibn Kathir to start), quoted under “From the tafsir” (tap: the passage). If they don’t say, another that does is offered (a tap; not counted again). No rulings. Counted.',
+      '- Qur’an questions: only from the tafsirs ticked in Settings → Revo AI → Tafsir (al-Tabari, Ibn Kathir, al-Qurtubi, al-Sa’di; Ibn Kathir to start), quoted under “From the tafsir” (tap: the passage). If they don’t say, another that does is offered (a tap; not counted again). No rulings. Counted. What they ask next stays on those ayat, or goes to another passage or to anything else they ask.',
       '- Asked from the R at a page’s foot or a held ayah’s “Ask Revo” (not in sessions); Settings → Revo AI → “In the mushaf” hides both.',
       '- From Home, while today isn’t done, the greeting offers the next page’s tafsir: “What does the tafsir say?”',
       '- Off for now? The reply says so.',
@@ -628,6 +628,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'SET-8': 'layout: Mushaf and Recite’s rows, icons and pills; what they do is in Recite’s section',
   'TEXT-1': 'layout: at large text a value goes under its name and neither is cut (Audio Options, Edit schedule, Calculation, a day, All activity, Last revised); nothing for Revo to explain',
   'WORD-1': 'layout: the words the app writes are spelled as the page, checked against a second text; nothing for Revo to explain',
+  'WORD-2': 'layout: an open tanween is drawn without the small meem its text has, as on the page; nothing for Revo to explain',
   'TAB-1': 'layout: a sideways swipe never presses the row under the finger; nothing for Revo to explain',
   'READ-3': 'layout: the player’s Play and the mic are one colour; nothing to do',
   'TAB-3': 'layout: coming back from a pushed screen moves nothing on the screen beneath, and the tab bar and Revo’s button are there at once; nothing for Revo to explain',

@@ -18,6 +18,7 @@ import { adminCoachStore, coachCaps, spentOn } from '../coach/admin';
 import type { RevoStore } from './handler';
 import { RevoRelease, revoReleaseOf, tafsirOffOf } from './release';
 import { REVO_ON, revoSettingsOf } from './settings';
+import { asChat, asMessage, chatFields } from './stored';
 import type { CachedAnswer, RevoChat, RevoMemoryItem, StoredMessage } from './types';
 
 const chatsOf = (db: Firestore, uid: string) => db.collection(`users/${uid}/revoChats`);
@@ -75,29 +76,6 @@ export async function deleteRevoData(db: Firestore, uid: string, opts: { usage: 
   await deleteRevoHistory(db, uid);
   await deleteRevoMemory(db, uid);
   if (opts.usage) await db.doc(`revoUsage/${uid}`).delete();
-}
-
-function chatFields(chat: RevoChat, uid: string): Record<string, unknown> {
-  const { id: _id, meta, ...rest } = chat;
-  return { ...rest, uid, ...(meta !== undefined ? { meta } : {}) };
-}
-
-function asChat(id: string, d: Record<string, unknown>): RevoChat {
-  const chat: RevoChat = {
-    id,
-    kind: d.kind === 'review' ? 'review' : 'chat',
-    title: typeof d.title === 'string' ? d.title : '',
-    day: typeof d.day === 'string' ? d.day : '',
-    createdAt: typeof d.createdAt === 'number' ? d.createdAt : 0,
-    updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : 0,
-    turns: typeof d.turns === 'number' ? d.turns : 0,
-  };
-  if (typeof d.meta === 'string') chat.meta = d.meta;
-  return chat;
-}
-
-function asMessage(id: string, d: Record<string, unknown>): StoredMessage {
-  return { ...(d as unknown as StoredMessage), id };
 }
 
 export function adminRevoStore(db: Firestore): RevoStore {

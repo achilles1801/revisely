@@ -179,9 +179,15 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
   - **The answer** (`handleRevoAsk` → `answerFromTafsir`, REVO-44): in Revisely Dev, a question with `quran` (the app's
     ayat: the mushaf's page or a held ayah), in a chat that has one, or that the Haiku step places, is answered from the
     tafsir and counts in the 20 a day; the reply keeps `sources` (each the book's words, the passage around them, Revo's
-    sentence) and the chat its `quran`, so follow-ups use the same ayat. The app draws them under the answer
+    sentence) and the chat its `quran`.
+    **What is asked next** in a chat that has one (and no `quran` from the app) goes to the finding step with the conversation
+    (`LOCATE_NEXT_SYSTEM`: the ayat, the last three turns, the question): the same ayat, another passage (the chat's `quran`
+    moves there), or not the Qur'an (ordinary Revo). Unsure, unreadable or failed is the same ayat. A tap on another book's
+    offer skips the step. `scripts/tafsir/locate-next-eval.js` asks the real model 90 labelled questions (under a cent): run it after changing
+    the prompt. Until Nov 30 2026 `asChat` didn't read `quran` back, so none of this worked from Home and the tests' store,
+    which kept the object it was given, didn't notice; both now go through `revo/stored.ts`. The app draws them under the answer
     (`components/revo/TafsirSources`: "From the tafsir", a tap shows the passage). The emulator answers the two new
-    requests from `revo-locate.json` and `revo-tafsir.json` (real replies, `scripts/tafsir/record-replies.js`; record
+    requests from `revo-locate.json` and `revo-tafsir.json` (real replies, `scripts/tafsir/record-replies.js`; `revo-locate-next.json` for the step above; record
     them again when the request's model, thinking or system prompt changes; `revo-tafsir.json` is Ibn Kathir alone, the
     books everyone starts with); `replies.<kind>` on an account sets one kind's reply, and `replies['revo-tafsir:<book>']`
     the reply to a request whose first document is that book's.

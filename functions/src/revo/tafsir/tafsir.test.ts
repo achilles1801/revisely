@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { AYAH_COUNTS, isAyah, PAGE_STARTS, pageOfKey, pagesOfSpan } from './ayat';
-import { buildLocateRequest, parseLocate } from './locate';
+import { buildLocateRequest, parseLocate, LOCATE_NEXT_SYSTEM, LOCATE_SYSTEM, buildLocateNextRequest, parseLocateNext } from './locate';
 import { asTafsirPage, cachedLoader, TafsirPage, TafsirPassage } from './pages';
 import { parseTafsirReply, QUOTE_MAX, UNCITED_MAX_WORDS } from './reply';
 import { buildTafsirRequest } from './request';
@@ -205,6 +205,34 @@ describe('finding the ayat of a free question', () => {
     expect(parseLocate('{"about_quran":true,"ayat":[{"surah":115,"from":1,"to":2},{"surah":18,"from":82,"to":60}]}')).toEqual({ surah: 18, from: 60, to: 74 });
     expect(parseLocate('{"about_quran":true,"ayat":[{"surah":1,"from":5,"to":30}]}')).toEqual({ surah: 1, from: 5, to: 7 });
   });
+  it('[REVO-44] the next question of a conversation is asked with where it has been, under its own prompt', () => {
+    const turns = [1, 2, 3, 4].map((n) => ({ question: `q${n}`, answer: `a${n}`.padEnd(400, 'x') }));
+    const r = buildLocateNextRequest('And what happened next?', 'surah 27, ayat 23 to 35', turns);
+    const said = r.messages[0].content as string;
+    expect(said.startsWith('The conversation is about surah 27, ayat 23 to 35.\n')).toBe(true);
+    // The last three turns, each answer's beginning.
+    expect(['q1', 'q2', 'q3', 'q4'].map((q) => said.includes(`They asked: ${q}\n`))).toEqual([false, true, true, true]);
+    expect(said.match(/They were told: a4x+/)![0].length).toBe('They were told: '.length + 300);
+    expect(said.endsWith('\n\nThe next question: And what happened next?')).toBe(true);
+    expect(r.system[0].text).toBe(LOCATE_NEXT_SYSTEM);
+    // The first question's request is as it was measured.
+    expect({ ...r, system: 0, messages: 0 }).toEqual({ ...buildLocateRequest('x'), system: 0, messages: 0 });
+    expect(buildLocateRequest('x').system[0].text).toBe(LOCATE_SYSTEM);
+  });
+
+  it('[REVO-44] its answer is other ayat, the same, or not the Qur’an; what can’t be read is the same, never Revo’s own words', () => {
+    expect(parseLocateNext('{"about_quran":true,"ayat":[{"surah":18,"from":9,"to":12}]}')).toEqual({ surah: 18, from: 9, to: 12 });
+    expect(parseLocateNext('{"about_quran":true,"ayat":[]}')).toBe('same');
+    expect(parseLocateNext('{"about_quran":false,"ayat":[]}')).toBe('not');
+    for (const x of ['', 'no', 'null', '[]', '{}', '{"about_quran":"false"}', '{"about_quran":null,"ayat":[]}', '{"about_quran":true}', '{"about_quran":true,"ayat":[{"surah":200,"from":1,"to":2}]}']) {
+      expect([x, parseLocateNext(x)]).toEqual([x, 'same']);
+    }
+  });
+
+  it('[REVO-44] is nothing for a reply that is JSON but no object (“null” threw, Nov 30 2026)', () => {
+    for (const x of ['null', '7', '"x"', '[]']) expect(parseLocate(x)).toBeNull();
+  });
+
   it("is nothing for a question that isn't about the Qur'an, or a reply that isn't JSON", () => {
     expect(parseLocate('{"about_quran":false,"ayat":[]}')).toBeNull();
     expect(parseLocate('{"about_quran":true,"ayat":[]}')).toBeNull();

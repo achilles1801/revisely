@@ -12,7 +12,7 @@ import { BlocksRequest, CoachCallError, CoachReply, MessagesRequest } from '../c
 import type { StreamEvents } from '../coach/stream';
 import { CallLedger, MONTHLY_CAP_USD, ledgerOf } from '../coach/handler';
 import { costUsd, worstCaseCostUsd } from '../coach/pricing';
-import { LOCATE_MAX_TOKENS, LOCATE_MODEL, buildLocateRequest, parseLocate } from './tafsir/locate';
+import { LOCATE_MAX_TOKENS, LOCATE_MODEL, buildLocateNextRequest, buildLocateRequest, parseLocate, parseLocateNext } from './tafsir/locate';
 import { PageLoader, TafsirPage } from './tafsir/pages';
 import { BACKUP_ORDER, TafsirBook, booksInWords, chosenBooks, isTafsirBook, quotableBooks } from './tafsir/books';
 import { TafsirAnswer, parseTafsirReply } from './tafsir/reply';
@@ -407,6 +407,22 @@ async function smartTrackingOf(deps: RevoDeps, uid: string): Promise<boolean> {
   return deps.store.smartTracking ? deps.store.smartTracking(uid) : true;
 }
 
+/**
+ * Where the next question of a conversation about the Qur'an is (REVO-44): its own ayat, others, or null when it isn't about
+ * the Qur'an. When the step can't say, or fails, it is the conversation's: never left to Revo's own words.
+ */
+async function locateNext(deps: RevoDeps, question: string, scope: QuranScope, history: readonly StoredMessage[]): Promise<QuranScope | null> {
+  let result: Awaited<ReturnType<typeof metered>>;
+  try {
+    result = await metered(deps, buildLocateNextRequest(question, placeOf(scope), turnsOf(history)), 'locate');
+  } catch {
+    return scope;
+  }
+  if (typeof result === 'string') return scope;
+  const found = parseLocateNext(result.reply.text);
+  return found === 'not' ? null : found === 'same' ? scope : scopeOfLocated(found);
+}
+
 /** The ayat a question asked outside the mushaf is about, when it is about the Qur'an (one small Haiku call). */
 async function locate(deps: RevoDeps, question: string): Promise<QuranScope | null> {
   let result: Awaited<ReturnType<typeof metered>>;
@@ -632,14 +648,18 @@ export async function handleRevoAsk(auth: { uid: string } | undefined, data: unk
     }
   }
 
-  // A question about the Qur'an is answered from the tafsir (Revisely Dev): the ayat the app sent (the mushaf), the
-  // conversation's, or the ones a small Haiku step finds in a question asked anywhere else.
+  // A question about the Qur'an is answered from the tafsir (Revisely Dev): the ayat the app sent (the mushaf); in a
+  // conversation about the Qur'an, its own or the others a small Haiku step finds the question to be about; or the ones that
+  // step finds in a question asked anywhere else.
   if (deps.tafsirPages && context.app === 'dev') {
     const off = (await deps.store.tafsirOff?.()) === true;
-    let scope: QuranScope | null = quran ?? chat?.quran ?? null;
+    const about = chat?.quran ?? null;
+    let scope: QuranScope | null = quran ?? about;
+    // A tap on another book's offer is about the conversation's ayat, whatever its words; switched off, nothing is asked.
+    if (!quran && about && !fromBook && !off) scope = await locateNext(deps, question, about, history);
     // Switched off (REVO-48), a question after an answer from the books ("And then?") isn't left to Revo's own words either.
     if (!scope && off) scope = [...history].reverse().find((m) => m.quran)?.quran ?? null;
-    if (!scope && attached.length === 0) scope = await locate(deps, question);
+    if (!scope && !about && attached.length === 0) scope = await locate(deps, question);
     if (scope) {
       return answerFromTafsir(deps, {
         uid,
