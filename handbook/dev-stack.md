@@ -282,7 +282,11 @@ until its part is set up.
     The clip is a WAV in the caches folder (`lib/reciteLive/clipFile`), on this phone only. A past take's ▶ (Recite's
     memory, `clipOfTake`) still plays a moment around one time: its record keeps no time for every word.
   - **A mark's card** (RECITE-37; Majd, Nov 29 2026, board B of the mocks; `MarkLineCard`, gate `lib/release/markCardLine`): the
-    page's own line enlarged, then what was heard and what it should be. The store app, and Android for now, keep the card with two rows of words.
+    page's own line enlarged, then what was heard and what it should be. The store app keeps the card with two rows of words.
+    - **A past mistake's card is the same one** (RMEM-3, `reciteMemory/WordHistoryCard`): `MarkLineCard` with Clear now for its
+      button, the mistake's day by its place, and its history in one box (`WordHistoryBox`). A highlighted word never opens a
+      second design (Majd, Nov 30 2026: "why is that? is this something different or expected?"): change the card in
+      `MarkLineBlock`, and both follow.
     - **Which letter** (`lib/reciteLive/letterPlace`): the checker says a slip and spells what it heard, never where it is, so
       the phone lines the two spellings up and takes the letter only when one fits. On every slip the judge can offer, all
       6,236 ayat (675,717): harakat 99.7%, letters 99.3%, shadda 90.1%, a vowel dropped 100% found, none wrong. If the checker
@@ -291,11 +295,14 @@ until its part is set up.
     - **The line's own ink** (`lib/recite/lineInk`): hiddenInk.dat's patches and notches, and `src/data/lineInk.json` where
       two lines' covers share rows. `scripts/check-page-line.py` writes it and checks all 8,820 lines in the three image sets;
       run it after the word boxes, page lines or hiddenInk.dat change. A cover draws the wash again inside itself, so its edge
-      never shows across it.
+      never shows across it. The strip's ends fade by two gradients, one at each: a single four-stop gradient under its rounded
+      corners, in a right-to-left layout, took Android's emulator down at the first card (E2E, Nov 30 2026: 6 runs of 6. Its
+      RenderThread, its software renderer's on the runner, segfaulted at the same instruction in 3 of the 4 whose host log was
+      kept, with 10 GB free; none without the gradient, without the corners, or in English). No phone was seen to fail.
     - **Letters on a line of their own:** Apple's text engine and HarfBuzz set a hamza on a stroke differently, so alone it is
       drawn as a plain hamza; an alone ع ج ح خ غ م takes its word-start shape (a joiner after it). Word widths are measured on
-      the phone: a table of Amiri's letters is off by up to half the size. A board (`lib/e2e/MarkCardBoard`) draws every card
-      and letter, and `scripts/verify/mark-card-letters.py` checks the letters' ink in its screenshots. Sides of the card are pure (`markSides`, `cardFit`).
+      the phone: a table of Amiri's letters is off by up to half the size. Flow 30 and `scripts/verify/mark-card-letters.py`
+      check every letter's ink on both platforms. Sides of the card are pure (`markSides`, `cardFit`).
     - **Arabic in source:** write signs as escapes (`\u064E`). Side by side in a file, combining marks get reordered.
   - **Where a slip went** (`into`, contract draft 6; Majd said yes, Nov 15 2026; live on the checker since #617/#618):
     the final answer can name, on the first skipped or wrong word of a run, the similar ayah the reciter went on with,

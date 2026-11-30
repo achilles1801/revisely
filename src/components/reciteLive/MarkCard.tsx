@@ -160,7 +160,8 @@ export function MarkCard({
   );
   // The page's own line, enlarged (RECITE-37): Revisely Dev's until it is released.
   if (markCardLineEnabled()) {
-    return <MarkLineCard marks={marks} words={words} anchor={anchor} onDismiss={onDismiss} onClose={onClose} actions={actions} />;
+    const button = (m: Mark) => ({ label: t('reciteLive.card.notMistake'), onPress: () => onDismiss(m.id), testID: 'mark-card-dismiss' });
+    return <MarkLineCard marks={marks} words={words} anchor={anchor} button={button} onClose={onClose} actions={actions} />;
   }
   return (
     <View

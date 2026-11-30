@@ -377,12 +377,12 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // lib/release/memorizedInSettings is on. These lines replace, in Revisely Dev, the main guide's Home line and its
     // "Home → … of the Quran memorized ›" and "Settings → Revision → “Memorized pages”, tap the pencil first" path.
     title: 'Memorized pages',
-    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-15', 'HELP-5'],
+    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'HELP-5'],
     routes: ['Settings', 'Memorization', 'ActivitySection'],
     text: lines(
       '- Home shows no memorized line or juz dots. Settings → “Memorized pages” opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it. A change shows “Cancel” and e.g. "Save 2 changes".',
-      '- Activity → “Memorization”: “Edit memorized pages”, the chart by “Month” or “Day”, and when the juz in progress is done at this pace.',
-      '- A day’s Memorized header, held → “Edit”: that entry’s ayahs and minutes, with “Undo”.',
+      '- Activity → “Memorization”: where you left off (“Pick up”), a timeline by day with its breaks, “Edit memorized pages”, and when the juz in progress is done at this pace.',
+      '- Hold a day’s Memorized header → “Edit”: its ayahs and minutes.',
     ),
   },
   {
@@ -508,14 +508,14 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     routes: ['QuranReader', 'ActiveRevision', 'Settings'],
     text: lines(
       '- With the page hidden (the eye) and no take running, a word with a mistake keeps its highlight on its place, the word still hidden: the take’s marks in their colour after it, past mistakes lighter (with “Show past mistakes” on), so they know where they slip. During a take nothing is drawn on a word still hidden, past mistakes included; each shows once its word does. A tap on one opens its card (it shows the word).',
-      '- Pause on the bar keeps the take open however long the pause; its summary only comes after Stop. During a take the bar’s score opens what it has found so far (Done goes back); after it, the summary again.',
-      '- “Not clear” words stay amber on the page after the take too (and on a hidden page’s covers), remembered like a wrong haraka until the word is said clearly in 2 takes on 2 days; a take that heard it only as Not clear again counts as not clear.',
+      '- Pause on the bar keeps the take open; its summary only comes after Stop. During a take the bar’s score opens what it has found so far (Done goes back); after it, the summary again.',
+      '- “Not clear” words stay amber on the page after the take too (and on a hidden page’s covers), remembered like a wrong haraka until the word is said clearly in 2 takes on 2 days; heard as Not clear again, it isn’t.',
       '- Mark mistakes checks Hafs ʿan ʿĀṣim only, no other riwayah yet.',
       '- When checking falls a few seconds behind, the bar says “Slow connection” until it catches up.',
       '- Each new mistake plays a sound and a tap (two notes for red, one for amber; none for Not clear or tajweed), in silent mode too; Mushaf and Recite → “Sound on a mistake” turns it off. While recording, it plays from the earpiece.',
       '- A take’s summary says the mistakes a page when it touched 2 or more ("3 mistakes · 1.5 a page"); each wrong word or haraka shows “Expected” and what was recited, with the words around.',
       '- Activity → “Recitation”: mistakes a page against the period before; “Your mistakes, week by week” by kind (tap a week or kind); “Fixed and still slipping” (said right on 2 days vs still marked; “See all”); “Your takes” (usual length, 2+ pages vs one).',
-      '- A mark’s card (iPhone): the page’s line enlarged, with “Heard” and “Should be” (the letter with its sign, or both words), never over its word.',
+      '- A mark’s card, a past mistake’s too: the page’s line enlarged, with “Heard” and “Should be” (the letter with its sign, or both words), never over its word; a vowel not said is a wrong haraka.',
       '- On a mark’s card “Your recitation” and “Hear it” play the same words: a few words round the mistake, or a short ayah whole; 15 s at most. “Hear it · …”: another voice. A skipped word: from the one before.',
       '- When a take starts, the cursor shows where they seem to be within a second or two of their first word (the page shown only), and settles once the app is sure where they started; "Listening…" stays until then.',
       '- On a hidden page a word shows once it has been said in full or the next word has begun (a long madd waits for its end), never a word ahead. Nothing is drawn on the word being said; the newest word shown is in green ink; a marked word keeps its highlight. The bar shows no more than the page.',

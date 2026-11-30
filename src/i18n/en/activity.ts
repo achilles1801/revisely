@@ -361,6 +361,22 @@ export const activity = {
     continueAt: 'Continue at {{label}}',
     openInReader: 'Open in the reader',
   },
+  /** Memorization's timeline (MEM-14): where they left off, the stretches, and the breaks between them. */
+  memorizing: {
+    leftOff: 'Where you left off',
+    pickUp: 'Pick up',
+    /** VoiceOver: "Pick up at An-Naml, 3rd page". */
+    pickUpLabel: 'Pick up at {{place}}',
+    today: 'Today',
+    last: 'Last memorized {{day}}',
+    /** Under a break's dates: "No memorizing for 3 weeks". */
+    none: 'No memorizing for {{time}}',
+    pages_one: '{{n}} page',
+    pages_other: '{{n}} pages',
+    show: 'Show {{month}}',
+    dayMarked: '{{day}}, memorized',
+    dayEmpty: '{{day}}, nothing memorized',
+  },
   /** The Memorized picker (MEM-8): pages by surah and place, never by ayah number. */
   pick: {
     onThePage: 'On the page',

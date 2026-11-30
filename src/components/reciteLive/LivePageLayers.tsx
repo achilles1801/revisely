@@ -275,7 +275,7 @@ export function LiveMarkTargets({
             pointerEvents="none"
             accessible
             accessibilityRole="button"
-            accessibilityLabel={t(m.kind === 'added' && !onNextWord(m) ? 'reciteLive.markLabelAfter' : 'reciteLive.markLabel', { title: markTitle(m), word: words.uthmani(m.w) })}
+            accessibilityLabel={t(m.kind === 'added' && !onNextWord(m) ? 'reciteLive.markLabelAfter' : 'reciteLive.markLabel', { title: markTitle(m, words), word: words.uthmani(m.w) })}
             accessibilityHint={t('reciteLive.markHint')}
             testID={`live-mark-${m.kind}`}
             style={[styles.abs, rectStyle(box, scale)]}

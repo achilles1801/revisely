@@ -3,14 +3,19 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { typeV2 } from '../../theme/v2';
 import type { Mark } from '../../lib/reciteLive/contract';
-import { markPlace } from '../../lib/reciteLive/describe';
 import { markFill, shownGroup } from './markColours';
 import { SmallPill } from './MarkParts';
-import { t } from '../../i18n';
 import { START_TEXT } from '../../i18n/direction';
 
-/** A mark's head on its card: what it is, where (`place`), and Not a mistake. */
-export function MarkHead({ mark, title, place = true, onDismiss }: { mark: Mark; title: string; place?: boolean; onDismiss: (id: string) => void }) {
+/** The button beside a card's title: Not a mistake on a take's mark, Clear now on a past one. */
+export interface HeadButton {
+  label: string;
+  onPress: () => void;
+  testID: string;
+}
+
+/** A mark's head on its card: what it is, where (`place`, when there is room for it), and its button. */
+export function MarkHead({ mark, title, place, button }: { mark: Mark; title: string; place: string | null; button: HeadButton | null }) {
   const { palette } = useTheme();
   return (
     <View style={styles.head}>
@@ -23,11 +28,11 @@ export function MarkHead({ mark, title, place = true, onDismiss }: { mark: Mark;
         </View>
         {place ? (
           <Text style={[typeV2.meta, START_TEXT, { color: palette.secondary }]} maxFontSizeMultiplier={1.3} testID="mark-card-place">
-            {markPlace(mark)}
+            {place}
           </Text>
         ) : null}
       </View>
-      <SmallPill label={t('reciteLive.card.notMistake')} onPress={() => onDismiss(mark.id)} testID="mark-card-dismiss" />
+      {button ? <SmallPill {...button} /> : null}
     </View>
   );
 }

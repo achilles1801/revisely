@@ -5,7 +5,6 @@
 // "(Revisely Dev)", its line moving from Revo's Dev guide to the main guide (and the re-record), and What's new's picture of
 // a card (components/whatsNew/pictures) drawn as the new one. Off, the card is today's two rows (MarkBlock).
 
-import { Platform } from 'react-native';
 import { isDevVariant } from '../variant';
 
 export const MARK_CARD_LINE_RELEASED = false;
@@ -27,7 +26,5 @@ function e2eOn(): boolean {
 
 /** Everyone's once released, Revisely Dev's until then. */
 export function markCardLineEnabled(): boolean {
-  // Not on Android yet: its emulator dies at the first of these cards in dark Arabic (E2E runs 46344942289 and 46355712682;
-  // revisely-ideas/2026-11-30-recite-mark-card-on-android). The follow-up that finds why takes this check out.
-  return forTests ?? (Platform.OS !== 'android' && (MARK_CARD_LINE_RELEASED || isDevVariant() || e2eOn()));
+  return forTests ?? (MARK_CARD_LINE_RELEASED || isDevVariant() || e2eOn());
 }
