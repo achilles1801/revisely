@@ -26,6 +26,7 @@ import { validateAttachment, validateContext } from '../../../functions/src/revo
 import { revoSettingsOf } from '../../../functions/src/revo/settings';
 import { type RevoRelease, revoAllowed, revoReleaseOf, tafsirOffOf } from '../../../functions/src/revo/release';
 import { asTafsirPage } from '../../../functions/src/revo/tafsir/pages';
+import page113 from '../../../functions/test-recordings/tafsir/p113.json';
 import page379 from '../../../functions/test-recordings/tafsir/p379.json';
 
 const usage = { input_tokens: 2000, output_tokens: 200, cache_read_input_tokens: 1800 };
@@ -356,6 +357,77 @@ describe('the switch for answers from the tafsir alone (REVO-48)', () => {
     const store = on(true);
     await handleRevoAsk(U, ask({ question, context: context() }), store.d as never);
     expect(store.kinds).toEqual(['ask']);
+  });
+});
+
+describe('no ruling in Revo’s own words, whichever way the answer comes (REVO-49)', () => {
+  const quran = { from: [27, 23], to: [27, 35] };
+  const RULING = 'It is obligatory on her to answer him.';
+  const dev = (over: Record<string, unknown> = {}) => ask({ question: 'What does this teach?', context: { ...context(), app: 'dev' }, quran, ...over });
+  const quote = (text: string) => ({ type: 'text', text, citations: [{ type: 'char_location', cited_text: '', document_index: 0, start_char_index: 0, end_char_index: 40 }] });
+  /** Ibn Kathir says what is given; al-Sa'di states a ruling in the middle of what he says; the other two say nothing. */
+  const setup = (ibnKathir: unknown[]) => {
+    const f = fakeStore({});
+    const sent: string[] = [];
+    const call = async (r: MessagesRequest, stream?: { onText?: (t: string) => void; onCitation?: () => void }) => {
+      const doc = (r.messages[0].content as unknown as { type: string; title?: string }[]).find((b) => b.type === 'document')!.title!;
+      const content = doc === 'Tafsir Ibn Kathir' ? ibnKathir : doc === "Tafsir al-Sa'di" ? [quote(`She tested him. ${RULING} She was wise.`)] : [{ type: 'text', text: 'It doesn’t say.' }];
+      for (const b of content as { text: string; citations?: unknown[] }[]) {
+        for (let i = 0; i < b.text.length; i += 5) stream?.onText?.(b.text.slice(i, i + 5));
+        if (b.citations) stream?.onCitation?.();
+      }
+      return { text: '', content, usage, attempts: 1 };
+    };
+    const d = { ...deps(f.store, call as unknown as Call), tafsirPages: async () => asTafsirPage(page379, 379), stream: (c: { text: string }) => void sent.push(c.text) };
+    return { ...f, sent, d };
+  };
+
+  it('[REVO-49] an answer: the sentence is neither streamed, returned nor kept, its English under the quote neither; the rest is', async () => {
+    const t = setup([quote(`The hoopoe told him. ${RULING} He wrote a letter.`)]);
+    const r = await handleRevoAsk(U, dev(), t.d as never);
+    expect(r.reply.text).toContain('The hoopoe told him.');
+    expect(r.reply.text).toContain('a qualified teacher is the one to ask');
+    expect(t.sent.join('')).toBe('The hoopoe told him. He wrote a letter.');
+    expect(r.reply.sources?.map((s) => s.said)).toEqual(['']);
+    expect(JSON.stringify([r, t.messages('u', r.chatId)])).not.toContain('obligatory');
+  });
+
+  it('[REVO-49] on ayat of the law, what is streamed is as strict as what is kept may be', async () => {
+    const f = fakeStore({ settings: { tafsirBooks: ['saadi'] } });
+    const sent: string[] = [];
+    const told = 'They should not be soft with him.';
+    const content = [quote(`${told} ${RULING} God is Forgiving.`)];
+    const call = async (_r: MessagesRequest, stream?: { onText?: (t: string) => void; onCitation?: () => void }) => {
+      stream?.onText?.(content[0].text);
+      stream?.onCitation?.();
+      return { text: '', content, usage, attempts: 1 };
+    };
+    const d = { ...deps(f.store, call as unknown as Call), tafsirPages: async () => asTafsirPage(page113, 113), stream: (c: { text: string }) => void sent.push(c.text) };
+    const r = await handleRevoAsk(U, dev({ quran: { from: [5, 32], to: [5, 36] } }), d as never);
+    expect(sent.join('')).toBe('God is Forgiving.');
+    expect(r.reply.text).not.toContain(told);
+  });
+
+  it('[REVO-49] [REVO-47] another book’s view: kept with none, and shown with none; one kept before this is checked when it is taken', async () => {
+    const t = setup([{ type: 'text', text: 'Ibn Kathir doesn’t say.' }]);
+    const first = await handleRevoAsk(U, dev(), t.d as never);
+    expect(first.reply.offer).toBe('saadi');
+    expect(JSON.stringify(t.messages('u', first.chatId))).not.toContain('obligatory');
+    const taken = await handleRevoAsk(U, dev({ chatId: first.chatId, question: 'What does al-Sa’di say?', tafsirBook: 'saadi' }), t.d as never);
+    expect(taken.reply.text).toContain('She tested him.');
+    expect(taken.reply.sources?.length).toBe(1);
+    expect(JSON.stringify(taken)).not.toContain('obligatory');
+
+    const old = t.messages('u', first.chatId).find((m) => m.offer === 'saadi')!;
+    const again = setup([]);
+    await again.d.store.saveTurn('u', { id: 'c', kind: 'chat', title: 't', day: DAY, createdAt: 1, updatedAt: 2, turns: 1, quran: quran as never }, [
+      { id: 'q', uid: 'u', role: 'user', text: 'What does this teach?', at: 1 },
+      { ...old, id: 'r', at: 2, backup: { ...old.backup!, text: `She tested him. ${RULING}`, sources: old.backup!.sources.map((s) => ({ ...s, said: RULING })) } },
+    ]);
+    const late = await handleRevoAsk(U, dev({ chatId: 'c', question: 'What does al-Sa’di say?', tafsirBook: 'saadi' }), again.d as never);
+    expect(late.reply.text).toContain('She tested him.');
+    expect(late.reply.sources?.map((s) => s.said)).toEqual(['']);
+    expect(JSON.stringify(late)).not.toContain('obligatory');
   });
 });
 

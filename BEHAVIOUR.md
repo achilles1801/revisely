@@ -2236,6 +2236,15 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   the same way. Everything else of Revo works, in the same conversation too, unless the books had answered
   in it: what is asked next there gets the sentence, never Revo's own words. Answers already given stay.
 
+- **REVO-49.** (Revisely Dev) Revo states no ruling (fiqh) in its own words, kept in code as well as in its prompt (Nov 30
+  2026: told to give none, it turned al-Sa'di's on al-Ma'idah 34 round). Every sentence of an answer from the tafsir (and
+  of another book's view, REVO-47) that says what is allowed, forbidden, owed, obligatory, lifted or punished is left out,
+  also while the answer is being written; on ayat whose passage speaks of law, the sentences around it are judged more
+  strictly. The book's words stay under the answer, with no English of Revo's where that states a ruling, and one line
+  says these ayat touch on rulings and a qualified teacher is the one to ask. An answer with nothing else left is that
+  line and the book's words. Sentences are judged by their words alone: some that state no ruling are left out too, and
+  the handbook says what it can't catch.
+
 - **REVO-46.** (Revisely Dev) While today isn't done, Revo's greeting from Home ends by offering the tafsir of the next
   page to revise ("Want what the tafsir says about Al-Hashr, 4th page before you go on?"), and its first starter, "What
   does the tafsir say?", asks about that page: answered from the tafsir (REVO-44), and counted as a question. During

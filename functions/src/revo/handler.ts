@@ -19,6 +19,7 @@ import { TafsirAnswer, parseTafsirReply } from './tafsir/reply';
 import { AHEAD_QUESTION, READY_ANSWERS, aheadPageOf } from './tafsir/ahead';
 import { TAFSIR_MAX_TOKENS, TafsirTurn, buildTafsirRequest } from './tafsir/request';
 import { tafsirStream } from './tafsir/stream';
+import { touchesLaw, withoutRulings } from './tafsir/rulings';
 import { loadScopePages, placeOf, scopeOfLocated, spanOf, validateQuranScope } from './tafsir/scope';
 import { selectPieces } from './tafsir/select';
 import { REVO_HISTORY, REVO_MAX_TOKENS, buildAskRequest, buildReviewRequest, withStoreSchema } from './prompt';
@@ -469,7 +470,8 @@ async function answerFromTafsir(deps: RevoDeps, a: TafsirAsk): Promise<RevoAskRe
     if (offered?.backup && offered.offer === a.fromBook) {
       deps.log({ event: 'answer', cached: true, attach: 'tafsir-backup' });
       const { book: _book, ...answer } = offered.backup;
-      return saveTafsirTurn(deps, a, answer, Math.max(0, REVO_DAILY_QUESTIONS - used));
+      // Kept with the question; one kept before REVO-49 is checked now.
+      return saveTafsirTurn(deps, a, withoutRulings(answer, a.english, true), Math.max(0, REVO_DAILY_QUESTIONS - used));
     }
   }
   const books = a.fromBook ? [a.fromBook] : a.books;
@@ -482,7 +484,7 @@ async function answerFromTafsir(deps: RevoDeps, a: TafsirAsk): Promise<RevoAskRe
       const ahead = await deps.tafsirAhead(aheadPage, book).catch(() => null);
       if (ahead && ahead.sources.length > 0 && ahead.sources.every((x) => quotable.has(x.book))) {
         deps.log({ event: 'answer', cached: true, attach: book ? `tafsir-ahead-${book}` : 'tafsir-ahead' });
-        return saveTafsirTurn(deps, a, ahead, Math.max(0, REVO_DAILY_QUESTIONS - used));
+        return saveTafsirTurn(deps, a, withoutRulings(ahead, a.english, true), Math.max(0, REVO_DAILY_QUESTIONS - used));
       }
     }
   }
@@ -501,7 +503,9 @@ async function answerFromTafsir(deps: RevoDeps, a: TafsirAsk): Promise<RevoAskRe
     if (pieces.length > 0) {
       const built = buildTafsirRequest({ question: a.question, place: placeOf(a.scope), books: pieces, history: turnsOf(a.history), memory: a.memory.map((m) => m.text) });
       documents = built.documents;
-      result = await metered(deps, built.request, 'tafsir', null, deps.stream ? tafsirStream((text) => deps.stream!({ text })) : undefined);
+      const stream = deps.stream ? tafsirStream((text) => deps.stream!({ text }), touchesLaw(documents)) : undefined;
+      result = await metered(deps, built.request, 'tafsir', null, stream);
+      if (typeof result !== 'string') stream?.end();
     }
   } catch (err) {
     await deps.store.releaseQuestion(a.uid, a.day);
@@ -515,7 +519,9 @@ async function answerFromTafsir(deps: RevoDeps, a: TafsirAsk): Promise<RevoAskRe
       ? new RevoError('resource-exhausted', MESSAGES.monthly, { reason: 'monthly' })
       : new RevoError('resource-exhausted', MESSAGES.resting(deps.now()), { reason: 'resting' });
   }
-  const answer = (result ? parseTafsirReply(result.reply.content, documents) : null) ?? { text: MESSAGES.notInBooks(booksInWords(books)), sources: [] };
+  const parsed = result ? parseTafsirReply(result.reply.content, documents) : null;
+  // No ruling in Revo's own words (REVO-49), whatever the model wrote.
+  const answer = parsed ? withoutRulings(parsed, a.english, touchesLaw(documents)) : { text: MESSAGES.notInBooks(booksInWords(books)), sources: [] };
   const backup = answer.sources.length === 0 && !a.fromBook ? await backupOf(deps, a, pages) : null;
   return saveTafsirTurn(deps, a, answer, Math.max(0, REVO_DAILY_QUESTIONS - reserved.count), backup);
 }
@@ -535,7 +541,7 @@ async function backupOf(deps: RevoDeps, a: TafsirAsk, pages: readonly TafsirPage
         const result = await metered(deps, built.request, 'tafsir-backup');
         if (typeof result === 'string') return null;
         const answer = parseTafsirReply(result.reply.content, built.documents);
-        return answer && answer.sources.length > 0 ? { ...answer, book } : null;
+        return answer && answer.sources.length > 0 ? { ...withoutRulings(answer, a.english, touchesLaw(built.documents)), book } : null;
       } catch {
         return null;
       }
