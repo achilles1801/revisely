@@ -57,7 +57,15 @@ export type OutboxOp =
   | { kind: 'memorization.unmark'; pages: number[]; verses?: number[]; day?: string }
   /** A day's Memorized entry edited (MEM-15): the ayahs that join it and those that leave it (nothing left: it goes), and
    *  its minutes when they changed (the number itself; null: none). `at`: an entry made again by an Undo is dated it. */
-  | { kind: 'memorization.edit'; day: string; id: string; add: number[]; remove: number[]; minutes?: number | null; at: number }
+  | {
+      kind: 'memorization.edit';
+      day: string;
+      id: string;
+      add: number[];
+      remove: number[];
+      minutes?: number | null;
+      at: number;
+    }
   /** A Revised item added by hand (Activity's add sheet): one write, never merged. */
   | { kind: 'revision.add'; item: import('../revisionItems').RevisionItem }
   /** A Revised item added by hand, deleted from the day's Revised block (ACT-7). */
