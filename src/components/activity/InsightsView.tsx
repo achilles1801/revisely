@@ -225,6 +225,7 @@ export function InsightsView({
   onOpenLastRevised,
   onEditMemorized,
   onSetGoal,
+  onPickUp,
   mode = 'page',
   onOpenSection,
   alone = false,
@@ -256,6 +257,8 @@ export function InsightsView({
   onEditMemorized?: () => void;
   /** Memorization's "Set a memorizing goal" (MEM-17, Revisely Dev). */
   onSetGoal?: () => void;
+  /** Memorization's Pick up (MEM-16, Revisely Dev); without it, the reader as onOpenPage opens it. */
+  onPickUp?: (page: number) => void;
   /**
    * 'rows' (the one Activity tab, ACT-35): each section a quiet row, its name, one grey line and its figure, that opens it on
    * a page of its own (`onOpenSection`); a section with nothing to say yet has no row. 'page': the sections drawn in full.
@@ -350,7 +353,7 @@ export function InsightsView({
           />
         ) : null;
       case 'memorization':
-        return <Memorization data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} onOpenPage={onOpenPage} onSetGoal={onSetGoal} />;
+        return <Memorization data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} onOpenPage={onPickUp ?? onOpenPage} onSetGoal={onSetGoal} />;
       case 'pace':
         return <Pace data={data} onOpenDay={onOpenDay} />;
     }

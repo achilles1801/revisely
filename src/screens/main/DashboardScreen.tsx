@@ -51,6 +51,7 @@ import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSetting
 import { homeRingEnabled } from '../../lib/release/homeRing';
 import { TodayRing } from '../../components/home/feed/TodayRing';
 import { useMemorizingToday } from '../../hooks/useMemorizingToday';
+import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
 import { RunningTimerChip } from '../../components/timer/RunningTimerChip';
 import { HeroGlow } from '../../components/v2/HeroGlow';
 import { HomeGround } from '../../components/home/HomeGround';
@@ -723,7 +724,7 @@ export default function DashboardScreen() {
             lines={beginnerHome?.lines ?? home.lines}
             footer={beginnerHome?.footer}
             memorizing={memorizing}
-            onMemorize={(page) => navigation.navigate('QuranReader', { pageNumber: page })}
+            onMemorize={(page) => navigation.navigate('QuranReader', { pageNumber: page, memorizing: true })}
             onTimeline={() => navigation.navigate('ActivitySection', { section: 'memorization' })}
           />
         ) : null}
@@ -822,6 +823,7 @@ export default function DashboardScreen() {
         revisionDate={revisionDate}
         onJump={handleJump}
       />
+      {memorizing ? <MemorizedToast bottomInset={tabFootprint} onView={(date) => navigation.navigate('ActivityDay', { date })} /> : null}
       <HelpToast screen="home" bottomInset={tabFootprint} />
       <UndoToast
         visible={!!jumped}

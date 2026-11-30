@@ -102,6 +102,8 @@ interface Props {
   onEditMemorized?: () => void;
   /** Memorization's "Set a memorizing goal" (MEM-17, Revisely Dev): on its page, while a goal can be set. */
   onSetGoal?: () => void;
+  /** Memorization's Pick up, when it opens the memorizing page (MEM-16); absent: the reader, as onOpenPage. */
+  onPickUp?: (page: number) => void;
   /** Days with a note in the log (the calendar's note dot). */
   noteDays: Set<string>;
   /** The day's note and the day entry's Add a note (ACT-34). */
@@ -140,7 +142,7 @@ const RETRY_MS = 5000;
 
 const NO_YEAR: { day: string; pages: number[] }[] = [];
 
-export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, onSetGoal, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
+export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, onSetGoal, onPickUp, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
   const { pages, logs, user, offline } = useApp();
   const { juzFractions: memorizedJuz, share: memorizedShare } = useMemo(() => computeMemorizationStats(pages), [pages]);
   const memorizing = useMemorizing();
@@ -495,6 +497,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     onTurnOnSmartTracking,
     onEditMemorized,
     onSetGoal,
+    onPickUp,
   };
   // Recitation only for an account that recites, Gaps where it is open; Weak spots with Smart Tracking off is its invite.
   const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn : true);

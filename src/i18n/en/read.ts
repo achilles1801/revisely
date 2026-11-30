@@ -5,6 +5,8 @@ export const read = {
     askRevo: 'Ask Revo about this page',
     /** Under the surah's name: "Page 12 · Juz 1 · Hizb 2". */
     subtitle: 'Page {{page}} · Juz {{juz}} · Hizb {{hizb}}',
+    /** The memorizing page's, where Mark leaves no room for the hizb. */
+    subtitleShort: 'Page {{page}} · Juz {{juz}}',
     tapHint: 'Tap the page for the controls',
   },
   search: {
