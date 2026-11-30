@@ -364,10 +364,15 @@ function mostOf(page: number, fills: Map<number, number>, edition: MushafEdition
 
 /** The surah a page's name starts with ("Al-Inshiqaq, 1st page"), alone: the shortest way to say where it is. */
 export function pageSurahName(page: number, edition: MushafEditionId = getMushafEdition()): string {
+  return surahName(pageSurah(page, edition));
+}
+
+/** That surah's number. */
+export function pageSurah(page: number, edition: MushafEditionId = getMushafEdition()): number {
   const fills = new Map<number, number>();
   for (const [key, share] of ayahSharesOnPage(page, edition)) fills.set(suraOf(key), (fills.get(suraOf(key)) ?? 0) + share);
   const whole = [...fills.keys()].filter((s) => pageInSurah(page, s, edition)?.count === 1);
-  return surahName(whole.length >= 2 || (fills.size === 1 && whole.length === 1) ? whole[0] : mostOf(page, fills, edition));
+  return whole.length >= 2 || (fills.size === 1 && whole.length === 1) ? whole[0] : mostOf(page, fills, edition);
 }
 
 /** A run named with ayah numbers: a verse being cited or played. `alone`: the only part named. */
