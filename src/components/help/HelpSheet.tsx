@@ -23,6 +23,7 @@ import { reciteLiveForAccount } from '../../lib/reciteLive/availability';
 import { gapsInsightsEnabled } from '../../lib/insightsGaps';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
 import { useBeginnerHome } from '../../hooks/useBeginnerHome';
+import { useMemorizing } from '../../hooks/useMemorizing';
 import { activitySectionsEnabled } from '../../lib/activitySections';
 import { t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
@@ -111,6 +112,7 @@ export function HelpSheet({
   const { user } = useApp();
   // Starting out's topic follows Home: a beginner's while it is one (BEGIN-10, BEGIN-11).
   const beginner = useBeginnerHome();
+  const memorizing = useMemorizing();
   const { fontScale } = useWindowDimensions();
   const pending = useRef<null | 'revo' | 'hide'>(null);
   // The sheet on show: the screen's own, or one its links led to. Each opening starts at the screen's own.
@@ -121,6 +123,7 @@ export function HelpSheet({
   const opts = {
     smartTracking: user?.smartTrackingEnabled === true,
     memorizedInSettings: memorizedInSettingsEnabled(),
+    memorizing: !memorizing.on ? undefined : !memorizing.prefs ? ('none' as const) : memorizing.prefs.hidden ? ('hidden' as const) : ('goal' as const),
     liveRecite: liveRecite ?? reciteLiveForAccount(user),
     devApp: gapsInsightsEnabled(user),
     sections: activitySectionsEnabled(user),

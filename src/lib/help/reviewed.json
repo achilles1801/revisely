@@ -29,7 +29,29 @@
   },
   "home.memorizedInSettings": {
     "MEM-9": "55078d84495593b3",
-    "HELP-5": "a1a69b4b79fb5930"
+    "HELP-5": "39f209502a641806"
+  },
+  "home.memorizedInActivity": {
+    "MEM-9": "55078d84495593b3",
+    "MEM-14": "d609679c6400749e",
+    "HELP-5": "39f209502a641806"
+  },
+  "memorizing.goal": {
+    "MEM-17": "404857ab069ca85a",
+    "HOME-12": "b00c31a18aa669fb"
+  },
+  "memorizing.home": {
+    "HOME-11": "a5b5a4af565bf459"
+  },
+  "memorizing.marking": {
+    "MEM-16": "35407f7d62d80bec",
+    "MEM-19": "c258aa891b9d8e06"
+  },
+  "memorizing.timeline": {
+    "MEM-14": "d609679c6400749e"
+  },
+  "memorizing.streak": {
+    "MEM-18": "67760d9d63f62298"
   },
   "session.marking": {
     "SESS-1": "6dbfd33bc4a89de6"
