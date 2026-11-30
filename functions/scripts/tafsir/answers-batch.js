@@ -12,7 +12,7 @@
  *   node scripts/tafsir/answers-batch.js collect  --pages <pages dir> --state <file> --out <dir> [--book ibnKathir]
  *   then copy <dir> to the dev bucket's tafsir/answers/v1/ (all four) or tafsir/answers/v1/<book>/ (one book).
  *
- * An answer that talks about what Revo was given ("the documents I have") is set aside at collect, its page listed in
+ * An answer that talks about itself ("the documents I have") or was cut off is set aside at collect, its page listed in
  * the state file's `again`: `--only <that state file>` submits just those pages, into a new state file and the same <dir>.
  *
  * Build the functions first (it uses lib/revo/tafsir). A batch costs money: ask Majd first, with its estimate.
@@ -39,7 +39,10 @@ function built(dir, page) {
   return aheadRequestOf(file, BOOK ? [BOOK] : undefined);
 }
 
-/** Whether an answer talks about what Revo was given, or opens with the question, rather than what the books say. */
+/**
+ * Whether an answer talks about itself: what Revo was given, the question, its own instructions or second thoughts, or
+ * markup and ayah 0 left in it. Every kind here was in the Nov 30 2026 answers.
+ */
 const ABOUT_ITSELF = [
   /\bdocuments?\b/i,
   /\b(I was|I am|I[’']m|I[’']ve been) (only )?(given|provided|shown)\b|\bgiven to me\b|\byou gave\b/i,
@@ -47,6 +50,8 @@ const ABOUT_ITSELF = [
   /\bI (only )?have (only )?(al-|Ibn|Tafsir|the (text|books?|passages?)|here|for this|on this|one book|his )/i,
   /\bin front of me\b|\bexcerpts?\b|\bI([’']ll| will) answer\b|\bI can (only )?speak\b/i,
   /^(The|Your) question\b|\bthe question (is|asks)\b|^The passage you\b/i,
+  /\bRevo\b|\bRevisely\b|\bthe user (asks|is|wants)\b|\blet me (be|answer|correct)\b|\.\.\. no\b|\bwait, I\b/i,
+  /\bcite index\b|<\/?[a-z]+>|\*\*|\b\d{1,3}:0\b|\bayah 0\b|\bAn-Baqarah\b|\bAn-Naml(-|['’]s neighbour|\.\.\.)/i,
 ];
 const talksAboutItself = (text) => ABOUT_ITSELF.some((re) => re.test(text));
 
@@ -114,7 +119,7 @@ async function collect() {
       none.push(page); // only answers that rest on the books
       continue;
     }
-    if (talksAboutItself(answer.text)) {
+    if (m.stop_reason === 'max_tokens' || talksAboutItself(answer.text)) {
       again.push(page);
       continue;
     }
