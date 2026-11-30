@@ -83,6 +83,12 @@ export async function clipOfTake(recordingId: string, t: number): Promise<Int16A
   return file ? file.read(t - BEFORE, t + AFTER) : null;
 }
 
+/** The samples of `recordingId` from second `from` to `to`: a mark's phrase, as its own take played it (RECITE-36). */
+export async function partOfTake(recordingId: string, [from, to]: [number, number]): Promise<Int16Array | null> {
+  const file = await takeFile(recordingId);
+  return file ? file.read(from, to) : null;
+}
+
 /** The ids of the take recordings on this phone, kept current (a recording deleted in Activity drops out). */
 export function useTakeRecordings(enabled: boolean): ReadonlySet<string> {
   const [ids, setIds] = useState<ReadonlySet<string>>(NONE);

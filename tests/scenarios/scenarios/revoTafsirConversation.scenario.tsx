@@ -133,12 +133,12 @@ it('[REVO-44] [REVO-49] “And what happened next?” from Home is answered from
     await setServerDoc(`emulator/anthropic/accounts/${uid}`, {
       replies: {
         'revo-locate-next': [{ question: NEXT, text: SAME }],
-        'revo-tafsir': cited('He sent the gift back. It is obligatory on a ruler to refuse one. Then he asked for her throne.', 'Ibn Kathir says he sent it back.', KATHIR),
+        'revo-tafsir': cited('He sent the gift back.\n\nMore on it. It is obligatory on a ruler to refuse one.\n\nIbn Kathir tells next of the throne.', 'Ibn Kathir says he sent it back.', KATHIR),
       },
     });
     await ask(app, NEXT);
     await app.until(() => app.screen.queryAllByTestId('revo-tafsir-sources').length === 2, 'the next answer from the tafsir');
-    expect(app.screen.getByText(/Then he asked for her throne\./)).toBeTruthy();
+    expect(app.screen.getByText(/Ibn Kathir tells next of the throne\./)).toBeTruthy();
     expect(app.screen.getByText(/a qualified teacher is the one to ask/)).toBeTruthy();
     expect(app.screen.queryByText(/obligatory/)).toBeNull();
 

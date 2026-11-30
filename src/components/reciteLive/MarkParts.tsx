@@ -18,7 +18,7 @@ import { drawnArabic } from '../../lib/recite/drawn';
 export function Phrase({ parts, fill }: { parts: PhrasePart[]; fill: string }) {
   const { palette } = useTheme();
   return (
-    <Text style={[arabicFullV2(21), styles.ar, { color: palette.text }]} maxFontSizeMultiplier={1.6}>
+    <Text style={[arabicFullV2(21, 1.6), styles.ar, { color: palette.text }]} maxFontSizeMultiplier={1.6}>
       {parts.map((p, i) => (
         <Text key={i}>
           {i > 0 ? ' ' : ''}

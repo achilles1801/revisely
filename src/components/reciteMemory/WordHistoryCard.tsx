@@ -12,15 +12,21 @@ import { expectedPhrase, markPlace, markTitle, tajweedLines } from '../../lib/re
 import type { Attempt, WordMemory } from '../../lib/reciteMemory/memory';
 import { CLEAR_AFTER } from '../../lib/reciteMemory/memory';
 import { attemptWhat, clearLine, takeWhen, wrongCount } from '../../lib/reciteMemory/describe';
+import { markCardLineEnabled } from '../../lib/release/markCardLine';
 import { markFill } from '../reciteLive/markColours';
+import { MarkLineCard } from '../reciteLive/MarkLineCard';
 import { Phrase, Row, SmallPill } from '../reciteLive/MarkParts';
 import { WordChip } from '../reciteLive/WordChip';
+import { historyWords, WordHistoryBox } from './WordHistoryBox';
 import { t } from '../../i18n';
 import { chevron } from '../../i18n/direction';
 
 const CARD_MARGIN = 12;
 /** The latest tries the card lists (newest first). */
 export const CARD_TRIES = 4;
+
+/** Over the player's controls outside a take (the page's slider), where the card fits without that room. */
+const CLEAR_OF_CONTROLS = 52;
 
 /** One try: when, right or what went wrong (the word said on its highlight), and ▶ your own voice there. */
 function TryRow({ attempt, now, fill, onPlay }: { attempt: Attempt; now: number; fill: string; onPlay?: () => void }) {
@@ -60,7 +66,8 @@ function TryRow({ attempt, now, fill, onPlay }: { attempt: Attempt; now: number;
 }
 
 /**
- * A word with a remembered mistake, tapped outside a take: its history, in the mark card's style (a view in the screen
+ * A word with a remembered mistake, tapped outside a take. Where a mark's card shows the page's own line (RECITE-37) it is that
+ * card, about the word's latest mistake, with its history in one box (WordHistoryBox). Elsewhere, as before: its history, in the mark card's style (a view in the screen
  * under the word's line, nothing dimmed, any touch outside closes it). The kind in words with its place and how often it
  * went wrong, Clear now, what was expected, the latest tries (each with ▶ your own voice from that take's recording,
  * when it's on the phone), where the clear rule stands, then Hear it (Al-Husary's ayah) and Similar phrases.
@@ -75,6 +82,7 @@ export function WordHistoryCard({
   onPlay,
   onClear,
   onHear,
+  hearVoice,
   onSimilar,
   hasSimilar,
   onSeeAll,
@@ -90,6 +98,8 @@ export function WordHistoryCard({
   onPlay: (a: Attempt) => void;
   onClear: (memory: WordMemory) => void;
   onHear: (memory: WordMemory) => void;
+  /** Whose voice Hear it plays, when it isn't the account's (RECITE-36). */
+  hearVoice?: string;
   onSimilar: (memory: WordMemory) => void;
   hasSimilar: boolean;
   /** Every take of the passage: its progress sheet. */
@@ -113,6 +123,34 @@ export function WordHistoryCard({
     }).top;
   }, [frame, size, anchor, insets]);
   if (!visible || !memory || !mark) return null;
+  const hear = hearVoice ? t('reciteLive.card.hearVoice', { voice: hearVoice }) : t('reciteLive.card.hear');
+  if (markCardLineEnabled()) {
+    // The mistake shown is the latest, and its own take is the one that can be heard.
+    const wrong = [...memory.attempts].reverse().find((a) => !a.right);
+    const when = wrong ? takeWhen(wrong.take.createdAt, now) : null;
+    const place = markPlace({ ...mark, sure: 'clear' });
+    return (
+      <MarkLineCard
+        id="past-card"
+        marks={[mark]}
+        words={words}
+        anchor={anchor as Box}
+        place={() => (when ? `${place} · ${when}` : place)}
+        button={() => (memory.open ? { label: t('reciteMemory.card.clearNow'), onPress: () => onClear(memory), testID: 'past-card-clear' } : null)}
+        onClose={onClose}
+        clearOf={CLEAR_OF_CONTROLS}
+        version={JSON.stringify(historyWords(memory, today))}
+        below={<WordHistoryBox memory={memory} today={today} onSeeAll={onSeeAll ? () => onSeeAll(memory) : undefined} />}
+        actions={
+          <View style={styles.lineActions}>
+            <SmallPill icon="volume-high-outline" label={hear} onPress={() => onHear(memory)} testID="past-card-hear" />
+            {wrong && canPlay(wrong) ? <SmallPill icon="person-outline" label={t('reciteLive.card.yours')} onPress={() => onPlay(wrong)} testID="past-try-play" /> : null}
+            {hasSimilar ? <SmallPill icon="git-compare-outline" label={t('reciteLive.card.similar')} onPress={() => onSimilar(memory)} testID="past-card-similar" /> : null}
+          </View>
+        }
+      />
+    );
+  }
   const fill = markFill(palette, mark);
   const tries = memory.attempts.slice(-CARD_TRIES).reverse();
   const filled = memory.open ? CLEAR_AFTER - memory.needed : CLEAR_AFTER;
@@ -193,7 +231,7 @@ export function WordHistoryCard({
           </Text>
         </View>
         <View style={styles.actions}>
-          <SmallPill icon="volume-high-outline" label={t('reciteLive.card.hear')} onPress={() => onHear(memory)} testID="past-card-hear" />
+          <SmallPill icon="volume-high-outline" label={hear} onPress={() => onHear(memory)} testID="past-card-hear" />
           {hasSimilar ? <SmallPill icon="git-compare-outline" label={t('reciteLive.card.similar')} onPress={() => onSimilar(memory)} testID="past-card-similar" /> : null}
         </View>
       </View>
@@ -231,4 +269,6 @@ const styles = StyleSheet.create({
   bar: { width: 18, height: 5, borderRadius: 3 },
   ruleText: { flex: 1 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' },
+  /** As under a take's mark (MarkCard). */
+  lineActions: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
 });

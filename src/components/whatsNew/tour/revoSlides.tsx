@@ -241,7 +241,7 @@ function BookMark({ letter, size }: { letter: string; size: number }) {
   const { palette } = useTheme();
   return (
     <View style={[styles.bookMark, { width: size, height: size, borderRadius: size / 2, backgroundColor: palette.bubble, borderColor: palette.outline }]}>
-      <T style={[arabicV2(size * 0.5), { color: palette.text }]}>{letter}</T>
+      <T style={[arabicV2(size * 0.5, 1), { color: palette.text }]}>{letter}</T>
     </View>
   );
 }
@@ -263,7 +263,7 @@ function Quote({ t, q, i }: { t: Clock; q: (typeof QUOTES)[number]; i: number })
         <T style={[styles.meta, { color: palette.secondary }]}>An-Naml 35</T>
       </Anim>
       <View style={styles.quoteBody}>
-        <WordsIn t={t} text={q.arabic} from={writes[0]} to={writes[1]} rtl style={[arabicV2(16), { color: palette.text }]} />
+        <WordsIn t={t} text={q.arabic} from={writes[0]} to={writes[1]} rtl style={[arabicV2(16, 1), { color: palette.text }]} />
         <View style={styles.gap6} />
         <WordsIn t={t} text={q.english} from={writes[2]} to={writes[3]} style={[styles.body14, { color: palette.secondary }]} />
       </View>
@@ -377,7 +377,7 @@ export function BooksSlide({ t }: { t: Clock }) {
               <View style={styles.flex} />
               <T style={[styles.meta, { color: palette.secondary }]}>An-Naml 35</T>
             </View>
-            <T style={[arabicV2(15), styles.rtl, { color: palette.text }]} numberOfLines={1}>{QUOTES[1].arabic}</T>
+            <T style={[arabicV2(15, 1), styles.rtl, { color: palette.text }]} numberOfLines={1}>{QUOTES[1].arabic}</T>
           </View>
         </Anim>
       </Screen>

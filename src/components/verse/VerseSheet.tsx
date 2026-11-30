@@ -744,7 +744,7 @@ const makeStylesV2 = (p: PaletteV2) =>
     titleBox: { flex: 1, minWidth: 0 },
     titleLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
     surahName: { ...typeV2.meta, color: p.secondary, flexShrink: 1 },
-    surahArabic: { ...arabicFullV2(15), color: p.secondary },
+    surahArabic: { ...arabicFullV2(15, CHROME_TEXT_SCALE), color: p.secondary },
     ayahLabel: { ...typeV2.sheetTitle, color: p.text },
     pill: { flexDirection: 'row', alignItems: 'center' },
     pillBtn: { minWidth: 32, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
@@ -784,7 +784,7 @@ const makeStylesV2 = (p: PaletteV2) =>
     },
     // Every haraka whole, stacked marks too (arabicFullV2: a 54 pt line cut the first line's top and the last's bottom).
     arabic: {
-      ...arabicFullV2(28),
+      ...arabicFullV2(28, 2),
       color: p.text,
       textAlign: 'right',
       writingDirection: 'rtl',

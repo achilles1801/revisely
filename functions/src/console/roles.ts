@@ -22,6 +22,7 @@ export const PERMISSIONS = {
   'openDoor.read': 'Open Door: the queue, applicants’ emails and answers',
   'openDoor.decide': 'Approve or decline Open Door applications',
   'openDoor.revoke': 'Take Premium through Open Door back',
+  'premium.read': 'Premium: how many have it, from where, and what ends soon (counts only)',
   'audit.read': 'The audit log: every decision, role change and recitation label',
   'roles.manage': 'Give and take roles',
   'recite.label': 'Label recitation clips for the mistake checker (revisely-dev only; each label is theirs and logged)',

@@ -18,6 +18,8 @@ export const reciteLive = {
     notMistake: 'Not a mistake',
     expected: 'Expected',
     hear: 'Hear it',
+    /** In another voice than the account's: the reciter's short name (RECITE-36). */
+    hearVoice: 'Hear it · {{voice}}',
     yours: 'Your recitation',
     similar: 'Similar phrases',
     /** The two boxes under the page's line (RECITE-37): what was heard, and what the page has. */

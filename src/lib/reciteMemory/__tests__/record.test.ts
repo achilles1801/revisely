@@ -139,6 +139,30 @@ describe('a record on the account', () => {
     expect(fromStored(r.id, JSON.parse(JSON.stringify(stored)))).toEqual({ ...r, deleted: undefined });
   });
 
+  it('[RECITE-36] a mark keeps the phrase its take played (seconds, first and last word), and reads it back', () => {
+    const phraseOf = (m: Mark) => (m.id === lookalike.id ? { from: 40.1234, to: 44.987, first: 31450, last: 31453 } : null);
+    const r = recordFromTake(doneState([lookalike, slip]), words, ctx({ phraseOf })) as TakeRecord;
+    const [with_, without] = [r.marks.find((m) => m.id === lookalike.id)!, r.marks.find((m) => m.id === slip.id)!];
+    expect(with_.said).toEqual({ t: [40.12, 44.99], w: [31450, 31453] });
+    expect(without.said).toBeUndefined();
+    const stored = JSON.parse(JSON.stringify(toStored(r)));
+    expect(stored.marks[r.marks.indexOf(with_)]).toMatchObject({ said0: 40.12, said1: 44.99, saidW0: 31450, saidW1: 31453 });
+    expect(stored.marks[r.marks.indexOf(without)]).not.toHaveProperty('said0');
+    expect(fromStored(r.id, stored)).toEqual({ ...r, deleted: undefined });
+  });
+
+  it('[RECITE-36] a take without it (kept before, or outside Revisely Dev) is written and read as it was; half of it is none', () => {
+    const r = recordFromTake(doneState([lookalike]), words, ctx()) as TakeRecord;
+    const stored = JSON.parse(JSON.stringify(toStored(r)));
+    expect(Object.keys(stored.marks[0]).filter((k) => k.startsWith('said'))).toEqual([]);
+    expect((fromStored(r.id, stored) as TakeRecord).marks[0]).not.toHaveProperty('said');
+    for (const broken of [{ said0: 4 }, { said0: 4, said1: 3, saidW0: 1, saidW1: 2 }, { said0: 4, said1: 5, saidW0: 3, saidW1: 2 }, { said0: '4', said1: 5, saidW0: 1, saidW1: 2 }]) {
+      const back = fromStored(r.id, { ...stored, marks: [{ ...stored.marks[0], ...broken }] }) as TakeRecord;
+      expect(back.marks[0]).not.toHaveProperty('said');
+      expect(back.marks[0].id).toBe(lookalike.id);
+    }
+  });
+
   it('a slip into a similar ayah keeps where it went, its ending and the other ayat (Recite insights)', () => {
     const into: Mark = { ...lookalike, id: '480:word:', w: 480, ayah: [2, 48], into: { w: 1900, ayah: [2, 123], also: [[3, 1], [4, 2]] } };
     const ending: Mark = { ...lookalike, id: '9000:word:', w: 9000, ayah: [113, 3], into: { w: 9020, ayah: [113, 5], ending: true } };

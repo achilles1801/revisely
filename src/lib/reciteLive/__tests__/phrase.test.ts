@@ -1,6 +1,6 @@
 import { quranWords } from '../../recite/__fixtures__/quranWords';
 import type { Mark } from '../contract';
-import { AT_LAG, clipRange, endsPhrase, LEAD, MAX_SECONDS, pauseAfter, phraseOf, TAIL } from '../phrase';
+import { AT_LAG, clipOf, clipRange, endsPhrase, LEAD, MAX_SECONDS, pauseAfter, phraseOf, phraseWords, TAIL } from '../phrase';
 
 const words = quranWords();
 /** Word `p` (1-based) of an ayah. */
@@ -165,3 +165,72 @@ describe('Your recitation: what it plays (RECITE-10)', () => {
     expect(clipRange(words, mark(word(2, 255, 2)), timeOf, 200)![0]).toBe(0);
   });
 });
+
+describe('the words it plays, which Hear it plays too (RECITE-36)', () => {
+  const said = (m: Mark, timeOf: (w: number) => number | null, end = 600) => {
+    const c = clipOf(words, m, timeOf, end);
+    return c ? [c.first, c.last] : null;
+  };
+  const all = (s: number, a: number) => [words.verseRange(s, a)[0], words.verseRange(s, a)[1] - 1];
+  const kursi = range(words.verseFirstWord(2, 255), words.verseRange(2, 255)[1]);
+
+  it('a short ayah: all of it', () => {
+    expect(said(mark(word(2, 6, 4)), timed(range(words.verseFirstWord(2, 6), words.verseRange(2, 7)[1]), 10, 0.8))).toEqual(all(2, 6));
+  });
+
+  it('a phrase: between its pause marks', () => {
+    expect(said(mark(word(2, 255, 9)), timed(kursi, 10, 1))).toEqual([word(2, 255, 8), word(2, 255, 12)]);
+  });
+
+  it('a phrase too long for the clip: four words before and three after, inside it', () => {
+    // 3:7's third phrase is long: 1.6 s a word.
+    const ws = range(words.verseFirstWord(2, 282), words.verseRange(2, 282)[1]);
+    const w = ws[40];
+    const got = said(mark(w), timed(ws, 5, 1.6))!;
+    expect(got[0]).toBeGreaterThanOrEqual(w - 4);
+    expect(got[1]).toBeLessThanOrEqual(w + 3);
+    expect(got[0]).toBeLessThanOrEqual(w);
+    expect(got[1]).toBeGreaterThanOrEqual(w);
+  });
+
+  it('a skipped first word of a phrase: from the word before it, so the jump is heard in both', () => {
+    const w = word(2, 255, 8);
+    const at = timed(kursi, 10, 1);
+    expect(said(mark(w, { kind: 'skipped' }), (x) => (x === w ? null : at(x)))).toEqual([word(2, 255, 7), word(2, 255, 12)]);
+  });
+
+  it('the ayah started again (the cursor’s times are the first time’s): the mark’s own word', () => {
+    const w = word(2, 255, 9);
+    expect(said(mark(w, { t: [300, 300.6] }), timed(kursi, 10, 1))).toEqual([w, w]);
+  });
+
+  it('an extra word: the phrase of the word it came after', () => {
+    const w = word(2, 255, 12);
+    expect(said(mark(w, { kind: 'added' }), timed(kursi, 10, 1))).toEqual([word(2, 255, 8), word(2, 255, 12)]);
+  });
+
+  it('a phrase the cursor never reached: the words it should have said, inside the mark’s ayah', () => {
+    const missed = range(word(2, 255, 8), word(2, 255, 13));
+    const at = timed(kursi, 10, 1);
+    const got = said(mark(word(2, 255, 10), { kind: 'skipped' }), (x) => (missed.includes(x) ? null : at(x)))!;
+    expect(got[0]).toBeLessThanOrEqual(word(2, 255, 8));
+    expect(got[1]).toBeGreaterThanOrEqual(word(2, 255, 12));
+  });
+
+  it('never another ayah’s words, whatever the take', () => {
+    for (let w = word(2, 250, 1); w < word(2, 260, 1); w += 3) {
+      for (const step of [0.3, 1, 2.5]) {
+        const c = clipOf(words, mark(w), timed(range(w - 30, w + 30), 5, step), 600)!;
+        expect(words.sameVerse(c.first, w) && words.sameVerse(c.last, w)).toBe(true);
+        expect(c.first).toBeLessThanOrEqual(w);
+        expect(c.last).toBeGreaterThanOrEqual(w);
+      }
+    }
+  });
+
+  it('with no take to say: the phrase, or the ayah when it’s short', () => {
+    expect(phraseWords(words, word(2, 255, 9))).toEqual([word(2, 255, 8), word(2, 255, 12)]);
+    expect(phraseWords(words, word(2, 6, 3))).toEqual(all(2, 6));
+  });
+});
+

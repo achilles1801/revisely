@@ -2,12 +2,14 @@ import React from 'react';
 import { StyleSheet, Text, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import { AMIRI_PAUSE_MARK_ABOVE, amiriRoom, arabicFullV2 } from '../../../theme/v2';
 import { drawnArabic } from '../../../lib/recite/drawn';
+import { drawnSize } from '../../../lib/textScale';
 
 /** The room a pause mark needs above the first line, at this size and text scale, beyond what arabicFullV2's line gives. */
 export function pauseMarkRoom(size: number, scale: number): number {
   const style = arabicFullV2(size);
-  const room = amiriRoom(size * scale, (style.lineHeight as number) * scale);
-  return Math.max(0, Math.ceil(AMIRI_PAUSE_MARK_ABOVE * size * scale - room.above) + 1);
+  const letters = drawnSize(size, scale);
+  const room = amiriRoom(letters, drawnSize(style.lineHeight as number, scale));
+  return Math.max(0, Math.ceil(AMIRI_PAUSE_MARK_ABOVE * letters - room.above) + 1);
 }
 
 /**

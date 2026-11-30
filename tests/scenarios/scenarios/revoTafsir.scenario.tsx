@@ -243,8 +243,9 @@ it('[REVO-49] an answer that states a ruling, and the wrong way round: al-Ma’i
     await ask(app, 'What is said of those who wage war on God and His Messenger?');
     await app.until(() => app.screen.queryByTestId('revo-tafsir-sources') != null, 'the answer from the tafsir');
 
-    expect(app.screen.getByText(/killing a person without right is like killing all of humanity/)).toBeTruthy();
-    expect(app.screen.getByText(/These ayat touch on rulings\. Revo doesn’t explain those: the book’s own words are below, and a qualified teacher is the one to ask\./)).toBeTruthy();
+    // Its first paragraph, the one that answers, states it: the line and the book's words are all that stays.
+    expect(app.screen.queryByText(/killing a person without right/)).toBeNull();
+    expect(app.screen.getByText('What the book says on this includes rulings, which Revo leaves to a qualified teacher. Its own words are below.')).toBeTruthy();
     expect(app.screen.queryByText(ruling)).toBeNull();
     // al-Sa'di's own words, with no English of Revo's under them.
     const { within } = app.mods.rtl;

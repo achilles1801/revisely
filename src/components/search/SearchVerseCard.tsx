@@ -124,7 +124,7 @@ export function SearchVerseCard({
         </Text>
         <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX}>{t('common.pageShort', { n: page })}</Text>
       </Tap>
-      <Text style={[arabicFullV2(26), styles.arabic]} accessibilityLanguage="ar" maxFontSizeMultiplier={2} testID="search-verse-arabic">
+      <Text style={[arabicFullV2(26, 2), styles.arabic]} accessibilityLanguage="ar" maxFontSizeMultiplier={2} testID="search-verse-arabic">
         {ayahs.map((key, n) => {
           const [from, to] = words.verseRange(suraOf(key), ayahOf(key));
           return (

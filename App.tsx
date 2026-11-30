@@ -26,6 +26,8 @@ import { stopTrace } from './src/lib/reciteLive/stopTrace';
 import { startStoreChecks } from './src/lib/updates/storeUpdates';
 import { UpdateRequiredGate } from './src/components/updates/UpdateRequired';
 import { loadLanguageChoice } from './src/i18n/choice';
+import { TextScaleProbe } from './src/components/TextScaleProbe';
+import { useTextScaleKnown } from './src/lib/textScale';
 
 // Every launch is one Sentry session, labelled with the exact JavaScript it ran
 // (src/lib/releaseInfo.ts): release com.revisionbuddy.app@1.0.2+19.u<update>,
@@ -114,16 +116,26 @@ function App() {
     return () => clearTimeout(fallback);
   }, []);
 
+  // Android at a text size other than the normal one: how large this phone draws each size (lib/textScale), so that the lines
+  // of Amiri hold its harakat from the first screen on; asked again when the text size changes while the app runs.
+  const textScaleKnown = useTextScaleKnown();
+  const [textScaleReady, setTextScaleReady] = useState(textScaleKnown);
+  useEffect(() => {
+    if (textScaleKnown) setTextScaleReady(true);
+  }, [textScaleKnown]);
+
   // Something to show: the splash can go once the launch check is done.
-  const fontsSettled = (fontsLoaded || !!fontError) && languageReady;
+  const fontsSettled = (fontsLoaded || !!fontError) && languageReady && textScaleReady;
   useEffect(() => {
     if (fontsSettled) markUiReady();
   }, [fontsSettled]);
 
+  if (!textScaleReady) return <TextScaleProbe />;
   if (!fontsSettled) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {textScaleKnown ? null : <TextScaleProbe />}
       <SafeAreaProvider>
         <DesignProvider>
           <ThemeProvider>

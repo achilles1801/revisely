@@ -9,7 +9,7 @@ import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markOnServer, watchFunction } from '../harness/admin';
 import { trackingListeners, type ListenerTracker } from '../harness/listeners';
-import { getServerDoc, listServerDocs } from '../harness/serverDocs';
+import { getServerDoc, listServerDocs, setServerDoc } from '../harness/serverDocs';
 import { listObjects, putObject } from '../harness/storageObjects';
 import { Phone, PASSWORD, type OpenApp } from '../harness/phone';
 
@@ -118,6 +118,19 @@ it('[ACCOUNT-1] [RECITE-26] deleting the account deletes the takes it kept to he
   await app.until(() => app.auth.firebaseUser == null, 'the phone to be signed out');
   expect(await listObjects(`recite-tests/${uid}/`)).toEqual([]);
   expect(await listObjects('recite-tests/someone-else/')).toEqual(['recite-tests/someone-else/20261110-100000-d4e5f6.wav']);
+  await app.close();
+});
+
+it('[ACCOUNT-1] deleting the account deletes its memorizing sessions, and no one else’s', async () => {
+  const { app, uid } = await accountWithListeners();
+  const session = { v: 1, day: '2026-11-04', startedAt: 1, endedAt: 2, timedSecs: 0, heldSecs: 0, pages: [379], ayahs: [], recordings: [], takes: [], listened: null };
+  await setServerDoc(`users/${uid}/memorizing/s1`, session);
+  await setServerDoc('users/someone-else/memorizing/s1', session);
+
+  await app.act(() => (app.auth.deleteAccount as () => Promise<void>)());
+  await app.until(() => app.auth.firebaseUser == null, 'the phone to be signed out');
+  expect(await listServerDocs(`users/${uid}/memorizing`)).toEqual([]);
+  expect(await listServerDocs('users/someone-else/memorizing')).toHaveLength(1);
   await app.close();
 });
 

@@ -155,6 +155,10 @@ type StoredMark = {
   intoAlso?: number[];
   /** Said wrong and corrected straight away (RECITE-33): kept, never counted or remembered. Only as true. */
   corrected?: true;
+  said0?: number;
+  said1?: number;
+  saidW0?: number;
+  saidW1?: number;
 };
 
 /** At most this many other ayat of a slip into a similar ayah are kept. */
@@ -188,6 +192,12 @@ function storedMark(m: Mark): StoredMark {
     if (m.into.also?.length) out.intoAlso = m.into.also.slice(0, MAX_INTO_ALSO).flat();
   }
   if (m.corrected) out.corrected = true;
+  if (m.said) {
+    out.said0 = m.said.t[0];
+    out.said1 = m.said.t[1];
+    out.saidW0 = m.said.w[0];
+    out.saidW1 = m.said.w[1];
+  }
   return out;
 }
 
@@ -234,6 +244,8 @@ function markFromStored(raw: unknown): Mark | null {
   const into = intoFromStored(r);
   if (into) m.into = into;
   if (r.corrected === true && correctedMarksEnabled()) m.corrected = true;
+  const said = [num(r.said0), num(r.said1), num(r.saidW0), num(r.saidW1)];
+  if (said.every((v) => v != null) && said[1]! > said[0]! && said[3]! >= said[2]!) m.said = { t: [said[0]!, said[1]!], w: [said[2]!, said[3]!] };
   // Shown as a take's marks are: an extra word on the word it was reaching for, old records too (lib/reciteLive/markPlace).
   return placeMark(m);
 }

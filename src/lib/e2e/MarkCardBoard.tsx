@@ -20,7 +20,11 @@ import { useQuranWordsWhen } from '../../components/reciteMemory/TakeRows';
 import { markHighlight, wordBox } from '../reciteLive/geometry';
 import { shaped } from '../reciteLive/letterPlace';
 import { e2eMarkCardBoard, onMarkCardBoardChange } from './markCard';
-import { CARD_LETTERS, MARK_CARD_CASES } from './markCardCases';
+import { WordHistoryCard } from '../../components/reciteMemory/WordHistoryCard';
+import { wordMemories } from '../reciteMemory/memory';
+import type { MemoryRecord } from '../reciteMemory/record';
+import type { Mark } from '../reciteLive/contract';
+import { CARD_LETTERS, MARK_CARD_CASES, PAST_CARD_CASES, type PastCardCase } from './markCardCases';
 
 const HEADER = 44;
 const BAR = 52;
@@ -46,14 +50,30 @@ function Foot({ text, onNext }: { text: string; onNext?: () => void }) {
   );
 }
 
-function Cards() {
+const DAY_MS = 86_400_000;
+const dayKey = (at: number) => new Date(at).toISOString().slice(0, 10);
+
+/** A case's takes as Recite's memory keeps them, and what it makes of its word. */
+function memoryOf(c: PastCardCase, now: number) {
+  const take = (daysAgo: number, right: boolean, i: number) => ({
+    id: `t${i}`, kind: 'take', take: `t${i}`, createdAt: now - daysAgo * DAY_MS - 1000 + i, rev: 1, day: dayKey(now - daysAgo * DAY_MS), level: 'strict', hidden: false,
+    from: c.mark.w, to: c.mark.w, secs: 10, mistakes: right ? 0 : 1, tajweed: 0, unclear: 0, accuracy: 0.9, marks: right ? [] : [c.mark], passed: [], recordingId: null,
+  });
+  const records: unknown[] = c.takes.map((x, i) => take(x.daysAgo, x.right === true, i));
+  const made = () => [...wordMemories(records as MemoryRecord[]).values()][0];
+  if (c.cleared) records.push({ id: 'c', kind: 'clear', createdAt: now, rev: 1, day: dayKey(now), w: c.mark.w, group: made().group });
+  return made();
+}
+
+function Cards({ past }: { past: boolean }) {
   const { palette, isDark } = useTheme();
   const read = getReadPalette(isDark);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const words = useQuranWordsWhen(true);
   const [n, setN] = useState(0);
-  const c = MARK_CARD_CASES[n];
+  const cases: { name: string; marks: Mark[]; similar?: boolean }[] = past ? PAST_CARD_CASES.map((p) => ({ ...p, marks: [p.mark] })) : MARK_CARD_CASES;
+  const c = cases[n];
   const uri = getCachedPageUri(379);
   if (!words || !uri) return <Foot text="waiting" />;
   const pageWidth = Math.min(width, (height - insets.top - HEADER - insets.bottom - 12 - BAR - 12) * PAGE_IMAGE_ASPECT);
@@ -61,6 +81,7 @@ function Cards() {
   const left = (width - pageWidth) / 2;
   const top = insets.top + HEADER;
   const box = wordBox(words, c.marks[0].w);
+  const anchor = { x: left + box.x0 * scale, y: top + box.y0 * scale, width: (box.x1 - box.x0) * scale, height: (box.y1 - box.y0) * scale };
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: read.pageBg }]}>
       {/* The card hides what is beside it from a screen reader, and so from iOS's flows: Next is not beside it. */}
@@ -69,20 +90,40 @@ function Cards() {
           <Wash box={markHighlight(words, c.marks[0])} scale={scale} colour={markFirm(palette, c.marks[0])} />
           <Image source={{ uri }} {...pageImageProps()} fadeDuration={0} style={[StyleSheet.absoluteFill, { width: pageWidth, height: pageWidth / PAGE_IMAGE_ASPECT }, read.pageTint != null && { tintColor: read.pageTint, opacity: 0.92 }]} />
         </View>
-        <MarkCard
-          key={n}
-          marks={c.marks}
-          words={words}
-          anchor={{ x: left + box.x0 * scale, y: top + box.y0 * scale, width: (box.x1 - box.x0) * scale, height: (box.y1 - box.y0) * scale }}
-          onDismiss={none}
-          onHear={none}
-          onYours={none}
-          onSimilar={none}
-          hasSimilar={c.similar === true}
-          onClose={none}
-        />
+        {past ? (
+          <WordHistoryCard
+            key={n}
+            memory={memoryOf(PAST_CARD_CASES[n], Date.now())}
+            words={words}
+            anchor={anchor}
+            now={Date.now()}
+            today={dayKey(Date.now())}
+            canPlay={() => PAST_CARD_CASES[n].playable === true}
+            onPlay={none}
+            onClear={none}
+            onHear={none}
+            hearVoice={PAST_CARD_CASES[n].voice}
+            onSimilar={none}
+            hasSimilar={c.similar === true}
+            onSeeAll={PAST_CARD_CASES[n].alone ? undefined : none}
+            onClose={none}
+          />
+        ) : (
+          <MarkCard
+            key={n}
+            marks={c.marks}
+            words={words}
+            anchor={anchor}
+            onDismiss={none}
+            onHear={none}
+            onYours={none}
+            onSimilar={none}
+            hasSimilar={c.similar === true}
+            onClose={none}
+          />
+        )}
       </View>
-      <Foot text={`card ${n + 1} of ${MARK_CARD_CASES.length} · ${c.name}`} onNext={n + 1 < MARK_CARD_CASES.length ? () => setN(n + 1) : undefined} />
+      <Foot text={`${past ? 'past' : 'card'} ${n + 1} of ${cases.length} · ${c.name}`} onNext={n + 1 < cases.length ? () => setN(n + 1) : undefined} />
     </View>
   );
 }
@@ -130,7 +171,7 @@ export function MarkCardBoard() {
     // Over the whole window (as E2ERoot's verse sheet): with no size of its own it shared the screen with the app.
     <SafeAreaProvider initialMetrics={initialWindowMetrics} style={StyleSheet.absoluteFill}>
       <View style={StyleSheet.absoluteFill} testID="mark-card-board">
-        {shown === 'cards' ? <Cards /> : <Letters />}
+        {shown === 'letters' ? <Letters /> : <Cards key={shown} past={shown === 'past'} />}
       </View>
     </SafeAreaProvider>
   );

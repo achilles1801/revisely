@@ -412,7 +412,7 @@ export default function QuranSearchScreen() {
         ListHeaderComponent={
           <View style={styles.resultsHead}>
             {hasArabic(results.query) ? (
-              <Text style={[arabicForV2(results.query, 20), styles.arabic, { color: palette.secondary }]} accessibilityLanguage="ar" numberOfLines={1} maxFontSizeMultiplier={1.3}>
+              <Text style={[arabicForV2(results.query, 20, 1.3), styles.arabic, { color: palette.secondary }]} accessibilityLanguage="ar" numberOfLines={1} maxFontSizeMultiplier={1.3}>
                 {results.query}
               </Text>
             ) : null}

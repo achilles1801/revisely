@@ -72,7 +72,7 @@ export function MarkBlock({
             ) : null}
           </View>
           <View style={[styles.arWrap, { backgroundColor: fill }]}>
-            <Text style={[arabicFullV2(24), { color: palette.text }]} maxFontSizeMultiplier={1.6}>
+            <Text style={[arabicFullV2(24, 1.6), { color: palette.text }]} maxFontSizeMultiplier={1.6}>
               {words.uthmani(mark.w)}
             </Text>
           </View>
@@ -109,6 +109,7 @@ export function MarkCard({
   anchor,
   onDismiss,
   onHear,
+  hearVoice,
   onYours,
   onSimilar,
   hasSimilar,
@@ -120,6 +121,8 @@ export function MarkCard({
   anchor: Box | null;
   onDismiss: (id: string) => void;
   onHear: (mark: Mark) => void;
+  /** Whose voice Hear it plays, when it isn't the account's (RECITE-36). */
+  hearVoice?: string;
   /** Your recitation: the reciter's own voice at the mark; absent when the take's audio for it isn't on the phone. */
   onYours?: (mark: Mark) => void;
   onSimilar: (mark: Mark) => void;
@@ -146,7 +149,7 @@ export function MarkCard({
   const main = marks[0];
   const actions = (
     <View style={styles.actions}>
-      <SmallPill icon="volume-high-outline" label={t('reciteLive.card.hear')} onPress={() => onHear(main)} testID="mark-card-hear" />
+      <SmallPill icon="volume-high-outline" label={hearVoice ? t('reciteLive.card.hearVoice', { voice: hearVoice }) : t('reciteLive.card.hear')} onPress={() => onHear(main)} testID="mark-card-hear" />
       {onYours ? (
         <SmallPill icon="person-outline" label={t('reciteLive.card.yours')} onPress={() => onYours(main)} testID="mark-card-yours" />
       ) : null}
@@ -157,7 +160,8 @@ export function MarkCard({
   );
   // The page's own line, enlarged (RECITE-37): Revisely Dev's until it is released.
   if (markCardLineEnabled()) {
-    return <MarkLineCard marks={marks} words={words} anchor={anchor} onDismiss={onDismiss} onClose={onClose} actions={actions} />;
+    const button = (m: Mark) => ({ label: t('reciteLive.card.notMistake'), onPress: () => onDismiss(m.id), testID: 'mark-card-dismiss' });
+    return <MarkLineCard marks={marks} words={words} anchor={anchor} button={button} onClose={onClose} actions={actions} />;
   }
   return (
     <View

@@ -300,6 +300,7 @@ jest.mock('../../../lib/reciteMemory/takeAudio', () => ({
   useTakeRecordings: () => new Set(['rec-old']),
   useTakeRecording: (id?: string) => (id === 'rec-old' && mockTakeAudio.recordingOnPhone ? mockTakeRecording : null),
   clipOfTake: jest.fn(async () => new Int16Array(16000)),
+  partOfTake: jest.fn(async () => new Int16Array(16000)),
 }));
 
 const NOW = Date.now();
@@ -342,7 +343,7 @@ describe("Recite's memory on the page", () => {
     mockMemory.remembered = [];
   });
 
-  it('a word missed before is marked, lighter, outside a take; its card lists the take with ▶ and the clear rule', async () => {
+  it('a word missed before is marked, lighter, outside a take; its card is a mark’s card, with its history and your voice', async () => {
     await open();
     const hl = screen.getByTestId('past-highlight-word');
     expect(flatStyle(hl)).toMatchObject({ backgroundColor: paletteV2(false, 'indigo').markWord, opacity: 0.48 });
@@ -351,16 +352,54 @@ describe("Recite's memory on the page", () => {
     expect(screen.getByTestId('past-card')).toBeTruthy();
     // The card is modal for VoiceOver, so the page behind it counts as hidden.
     expect(screen.getByTestId('past-highlight-word-picked', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getAllByTestId('past-try-wrong')).toHaveLength(1);
-    // What was said, on the mark's highlight (WordChip: a line that holds every haraka, so none is cut off).
-    const heard = screen.getByTestId('past-try-heard');
-    expect(flatStyle(heard).backgroundColor).toBe(flatStyle(screen.getByTestId('past-card-swatch-word')).backgroundColor);
-    expect(harakatClip(screen.getByText('وَأُوهِيَتْ').props.style)).toBeNull();
-    expect(screen.getByText('2 more right takes, on 2 different days, clear it.')).toBeTruthy();
-    // ▶ plays your voice there, cut from that take's recording on the phone.
+    // What was said beside what it should be, in the boxes a take's mark has (RECITE-37).
+    const [said, should] = screen.getAllByTestId('mark-side-word');
+    expect([said, should].map((n) => n.props.children)).toEqual(['وَأُوهِيَتْ', words.uthmani(UTIYAT)]);
+    expect(harakatClip(said.props.style)).toBeNull();
+    expect(screen.getByTestId('past-card-often').props.children).toBe('Wrong in your 1 take');
+    expect(screen.getByTestId('past-card-clears').props.children).toBe('Right on 2 days clears it');
+    // Your recitation plays your voice there, cut from that take's recording on the phone.
     fireEvent.press(screen.getByTestId('past-try-play'));
     await flush();
     expect(jest.requireMock('../../../lib/reciteMemory/takeAudio').clipOfTake).toHaveBeenCalledWith('rec-old', 3);
+  });
+
+  it('[RECITE-36] Hear it on an old take’s word is 20 seconds of his voice at most; on one whose take kept its words, all of them', async () => {
+    const times = jest.requireActual('../../../lib/reciteLive/wordTimes');
+    const hear = jest.spyOn(times, 'hearPart');
+    const old = pastTake();
+    const said = { t: [2.1, 7.4] as [number, number], w: [A23, UTIYAT + 3] as [number, number] };
+    try {
+      for (const [mark, limit] of [[old.marks[0], times.OLD_TAKE_SECONDS], [{ ...old.marks[0], said }, undefined]] as const) {
+        hear.mockClear();
+        mockMemory.records = [pastTake({ marks: [mark] })];
+        const view = await open();
+        await tapWord(UTIYAT);
+        fireEvent.press(screen.getByTestId('past-card-hear'));
+        await flush();
+        expect(hear).toHaveBeenCalled();
+        // words, voice, first, last, the mistake, the limit.
+        for (const call of hear.mock.calls) expect(call[5]).toBe(limit);
+        (view ?? screen).unmount();
+      }
+    } finally {
+      hear.mockRestore();
+    }
+  });
+
+  it('[RECITE-36] ▶ on a try whose take kept its phrase plays that phrase; an older take plays around the word, as it did', async () => {
+    const audio = jest.requireMock('../../../lib/reciteMemory/takeAudio');
+    const said = { t: [2.1, 7.4] as [number, number], w: [A23, UTIYAT + 3] as [number, number] };
+    const old = pastTake();
+    mockMemory.records = [pastTake({ marks: [{ ...old.marks[0], said }] })];
+    audio.clipOfTake.mockClear();
+    audio.partOfTake.mockClear();
+    await open();
+    await tapWord(UTIYAT);
+    fireEvent.press(screen.getByTestId('past-try-play'));
+    await flush();
+    expect(audio.partOfTake).toHaveBeenCalledWith('rec-old', [2.1, 7.4]);
+    expect(audio.clipOfTake).not.toHaveBeenCalled();
   });
 
   it('Clear now keeps a clear record and takes the mark off, with Undo', async () => {

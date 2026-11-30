@@ -6,6 +6,7 @@ import { isCorrected, isUnclear, strongestByWord, type Mark } from './contract';
 import { barUpTo, furthestWord, LiveState, LiveStatus, mistakeCount } from './state';
 import { marksByVisit, SUB_RELEASE_S } from './wordLine';
 import { SAMPLE_RATE } from '../recite/segmenter';
+import { titledKind } from './titledKind';
 import { formatAccuracy, pageAccuracy, ScoreLevel, scoreLevel } from './score';
 
 /**
@@ -52,7 +53,7 @@ export function barWords(
       if (m.kind === 'skipped') skipped.add(m.w);
       if (m.kind === 'tajweed') tajweed.add(m.w);
       // A "not clear" haraka or letter isn't shown as a mistake in the bar: it wasn't heard as wrong.
-      else if ((m.kind === 'harakat' || m.kind === 'letter') && !isUnclear(m)) slipped.set(m.w, slipped.get(m.w) === 'letter' ? 'letter' : m.kind);
+      else if ((m.kind === 'harakat' || m.kind === 'letter') && !isUnclear(m)) slipped.set(m.w, slipped.get(m.w) === 'letter' || titledKind(m, words) === 'letter' ? 'letter' : 'harakat');
     }
   }
   const out: BarWord[] = [];
@@ -94,7 +95,7 @@ function lineWords(state: LiveState, words: QuranWords, check: boolean, now: num
     const slips = marks.filter((m) => (m.kind === 'harakat' || m.kind === 'letter') && !isUnclear(m) && !isCorrected(m));
     // The visit said wrong, then corrected straight away (RECITE-33): as heard, on its own colour.
     const fixed = marks.find(isCorrected);
-    const part = slips.length ? (slips.some((m) => m.kind === 'letter') ? ('letter' as const) : ('harakat' as const)) : undefined;
+    const part = slips.length ? (slips.some((m) => titledKind(m, words) === 'letter') ? ('letter' as const) : ('harakat' as const)) : undefined;
     const tajweed = marks.some((m) => m.kind === 'tajweed');
     out.unshift(
       wrong

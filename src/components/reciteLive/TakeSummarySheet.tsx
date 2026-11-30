@@ -16,6 +16,7 @@ import { isCorrected, isMistake, isUnclear } from '../../lib/reciteLive/contract
 import { markFill, shownGroup } from './markColours';
 import { expectedPhrase, findingNote, intoLine, intoMarks, markTitle, recitedLabel, recitedPhrase, spokenIntoLine } from '../../lib/reciteLive/describe';
 import { Phrase, Row } from './MarkParts';
+import { titledKind } from '../../lib/reciteLive/titledKind';
 import type { ScoreLevel } from '../../lib/reciteLive/score';
 import { mistakesLabel, perPageLabel } from '../../lib/reciteLive/score';
 import { CheckMark } from './ReciteMic';
@@ -68,7 +69,8 @@ export const removedLine = (n: number) => t('reciteLive.summary.removed', { coun
  * (RECITE-33), Not clear, tajweed notes.
  */
 export function findingsLine(marks: Mark[]): string {
-  const n = (kinds: Mark['kind'][]) => marks.filter((m) => kinds.includes(m.kind) && !isUnclear(m) && !isCorrected(m)).length;
+  // Counted as they are named on the rows below (a vowel heard as dropped: a wrong haraka).
+  const n = (kinds: Mark['kind'][]) => marks.filter((m) => kinds.includes(titledKind(m)) && !isUnclear(m) && !isCorrected(m)).length;
   const parts: string[] = [];
   const wrong = n(['word']);
   const skipped = n(['skipped']);
@@ -378,7 +380,7 @@ export function TakeSummarySheet({
             const recited = (m.kind === 'word' || m.kind === 'harakat' || m.kind === 'letter') && !isUnclear(m) ? recitedPhrase(words, m) : null;
             const arabic = (
               <View style={[styles.arWrap, { backgroundColor: fill }, stacked && styles.arStacked]} testID="take-summary-finding-highlight">
-                <Text style={[arabicFullV2(21), { color: palette.text }]} maxFontSizeMultiplier={ARABIC_MAX} testID="take-summary-finding-arabic">
+                <Text style={[arabicFullV2(21, ARABIC_MAX), { color: palette.text }]} maxFontSizeMultiplier={ARABIC_MAX} testID="take-summary-finding-arabic">
                   {drawnArabic(words.uthmani(m.w))}
                 </Text>
               </View>
@@ -438,13 +440,13 @@ export function TakeSummarySheet({
                     {t('reciteLive.summary.peekedTitle', { place })}
                   </Text>
                   {stacked ? (
-                    <Text style={[arabicFullV2(21), { color: palette.secondary }]} maxFontSizeMultiplier={ARABIC_MAX} accessibilityLanguage="ar">
+                    <Text style={[arabicFullV2(21, ARABIC_MAX), { color: palette.secondary }]} maxFontSizeMultiplier={ARABIC_MAX} accessibilityLanguage="ar">
                       {drawnArabic(arabic)}
                     </Text>
                   ) : null}
                 </View>
                 {stacked ? null : (
-                  <Text style={[arabicFullV2(21), styles.peekedArabic, { color: palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={ARABIC_MAX} accessibilityLanguage="ar">
+                  <Text style={[arabicFullV2(21, ARABIC_MAX), styles.peekedArabic, { color: palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={ARABIC_MAX} accessibilityLanguage="ar">
                     {drawnArabic(arabic)}
                   </Text>
                 )}
@@ -505,7 +507,7 @@ export function TakeSummarySheet({
               {t('reciteLive.summary.clearedSub')}
             </Text>
           </View>
-          <Text style={[arabicFullV2(20), styles.cleared, { color: palette.text }]} maxFontSizeMultiplier={ARABIC_MAX} numberOfLines={2}>
+          <Text style={[arabicFullV2(20, ARABIC_MAX), styles.cleared, { color: palette.text }]} maxFontSizeMultiplier={ARABIC_MAX} numberOfLines={2}>
             {drawnArabic(memory.cleared.join(' '))}
           </Text>
         </View>

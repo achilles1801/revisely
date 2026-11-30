@@ -7,6 +7,9 @@ import { testFinished } from '../../lib/reciteLive/testMe';
 import type { WhereAnswer } from '../../lib/reciteLive/where';
 import { recordFromTake, sameTake } from '../../lib/reciteMemory/fromTake';
 import { openWordsBetween } from '../../lib/reciteMemory/memory';
+import type { Mark } from '../../lib/reciteLive/contract';
+import type { Clip } from '../../lib/reciteLive/phrase';
+import { hearPhraseEnabled } from '../../lib/release/hearPhrase';
 import { memoryId, MemoryRecord, TakeLevel, TakeRecord } from '../../lib/reciteMemory/record';
 import { remember } from '../../lib/reciteMemory/store';
 import { deleteRecording } from '../../lib/recordings';
@@ -21,6 +24,8 @@ export interface LiveTakeView {
   words: QuranWords | null;
   seconds: number;
   wordTime: (w: number) => number | null;
+  /** What Your recitation plays at a mark: kept with it (RECITE-36). */
+  phraseFor?: (m: Mark) => Clip | null;
   /** A recitation longer than the checker's cap: its takes (RECITE-22). */
   links?: Array<{ take: string | null; from: number }> | null;
   /** Where the take ran and why (ONDEV-4); null when nothing routed it. */
@@ -140,6 +145,7 @@ export function useRememberTake({
       secs: view.seconds,
       recordingId: t.recordingId,
       timeOf: view.wordTime,
+      phraseOf: hearPhraseEnabled() ? view.phraseFor : undefined,
       openWords: (from, to) => openWordsBetween(records, from, to),
       links: view.links,
       peeked,

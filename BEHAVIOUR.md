@@ -1228,8 +1228,8 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   they are taken out, as Not clear is (RECITE-3); a mark without `corrected` is as before. Outside Revisely Dev (the store
   app and its testers) `corrected` is dropped wherever it comes in, from a checker or a kept take, so marks, colours, counts,
   what is remembered and what is kept are as if it weren't there; Help and the guide Revo has there don't mention it.
-- **RECITE-37.** (Revisely Dev, on iPhone; Android keeps the card with two rows for now) A mark's card shows the line its
-  word is on from the page itself, enlarged (Majd, Nov 29 2026: "the words r so compressed i can't even tell what the mistake is"; board B of the mocks, "Your page's own word,
+- **RECITE-37.** (Revisely Dev) A mark's card shows the line its word is on from the page itself, enlarged (Majd, Nov 29
+  2026: "the words r so compressed i can't even tell what the mistake is"; board B of the mocks, "Your page's own word,
   enlarged: Chosen"): the print they memorized from, the word's wash behind its ink as on the page, the line's ends fading
   out, and no ink of the lines above or below. Under it, two boxes: "Heard", on the mark's colour, and "Should be", on grey.
   - A wrong haraka, letter or shadda: the one letter it is on with its own signs, as heard and as it should be, in the
@@ -1238,8 +1238,10 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
     alone, as the word writes it. Never a wrong letter, never one the word doesn't have (a doubling two words make by
     joining is the sign alone; a letter the word doesn't write is "Not known which"), never the same on both sides, and
     never what was heard written as a word: that is its sounds, whose joins the page doesn't write, so a join read right
-    would look like the mistake. A vowel heard as dropped (a letter's mark from the checker) is titled "Wrong haraka" on
-    the card, over "No fatha"; its kind, its count and its name elsewhere don't change.
+    would look like the mistake. A vowel heard as dropped (a letter's mark from the checker) is a wrong haraka everywhere it
+    is named: the card (over "No fatha"), the page's spoken label, the bar, the summary's rows and their count, and by kind in
+    Insights and what Revo is told (old takes' too). Not found, it stays a wrong letter. Only its name, and what is counted
+    by it: its kind, its colour, the score and what is kept on the account are the checker's.
   - A wrong word or one out of order: both words. One heard only by its sounds says "By its sound".
   - Nothing heard to show: one box says so ("Left out", "Another word", "Not known which", and before or after its word
     "Something else said"). A madd note: the counts heard and set; another note, its line.
@@ -1275,6 +1277,35 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   it has been measured (a frame or two, the words before it staying meanwhile), so it is never drawn one way and then
   another; and while it is the newest, what it shows with doesn't come and go with the score's or the clock's digits. The
   page hidden or shown lays the line out anew. VoiceOver reads both words either way.
+
+- **RECITE-36.** (Revisely Dev) "Hear it" on a mark's card plays the reciter saying the words "Your recitation" plays, so the
+  two can be compared (Majd, Nov 29 2026: "the "hear it" plays the whole ayah when i just wanna know what the part i messed
+  up sounds like … they should both play the same thing"; a few words, not the whole ayah). On the live card, a past word's
+  card and a shown take's. The words are Your recitation's, three at least when the ayah has them, so never one word alone,
+  and 15 seconds at most as RECITE-18 has it (an end moved for the better can go a word or two past). Each end of them is
+  moved, by two words at most and never past the mistake, to one of Al-Husary's pauses (0.15 s or more between the words'
+  times; an ayah's start and end count as one); else to an edge where the two words don't share a held sound (the next
+  word doubled, a silent n or a tanwin before ي ر م ل و ن, a silent m before m or b, a long vowel held before a hamza);
+  else it stays, mid-flow. Words that share a sound are never an end when there is a better one near, as cutting there
+  takes part of the next word or misses part of this one (`lib/reciteLive/sharedSound`). When the words are all the
+  ayah's, it is the whole ayah in the account's own voice. Else it is Al-Husary (murattal), the voice whose word times
+  hold up, from 0.15 s before the first word to 0.2 s after the last, fading over 0.1 s outside them so a neighbour
+  comes and goes quietly, and the button says "Hear it · Al-Husary" when that isn't the account's voice. An ayah
+  whose words have no times, or a file that can't start in the middle, plays whole, as before. The audio is streamed from
+  where it always was. A take keeps each mark's phrase (its seconds, its first and last word), so a past card's "Your
+  recitation" plays what the take's own card did; a take kept before that plays around the word as it did, and its Hear it
+  plays the phrase, its words at most 15 seconds of Al-Husary's voice (a longer one is the mistake with up to four words
+  before and three after, as in a take; three words are never cut, however long he holds them). Moving its ends can then
+  add a word or two, up to 20 s: past that the end comes in to the last word before 20 s that shares no sound with the next,
+  and, where there is none, the start too (29 words of the Qur'an have no such place and play longer, 28:46's the longest at
+  29.5 s). A live card's words are the take's, with no such limit, so a reciter twice as fast as he is hears more than 15 s
+  of him in about 43 of 100 (simulated). Nothing plays across a gap of 3 s or more between two words' times (458, in 406
+  ayat), and it isn't a pause of his: the lab's audio has his pauses up to 2.4 s, all silent, and what is in the longer ones
+  isn't known (27:36 has 18.9 s; most likely he went back over words the times list once). So there the words are those on
+  the mistake's side, even under three, and an end already beside one stays. What was measured: on the lab's 120 ayat, with the lab's own model aligned to the text (nobody has
+  listened), cutting where the words share no sound lost no first letter in 133 ayah-held-out edges (95% at most 2.7 in
+  100) and 1 last letter in 133 (67:9, word 12; at most 4.1 in 100). The times hide some of his pauses (2:255, word 40,
+  2.5 s), so a clip can begin with silence.
 
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 
@@ -1330,6 +1361,17 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   - Hear it and Similar phrases.
 
   Clear now takes the mark off at once, with Undo.
+
+  In Revisely Dev it is a mark's card (RECITE-37), the same one a take's mark opens, about the word's latest mistake (Majd, Nov
+  30 2026, of two highlighted words that opened two different cards: "why is that? is this something different or expected?"):
+  - the page's own line enlarged, "Heard" and "Should be", and its fallbacks where the kind or the letter isn't known;
+    beside its title Clear now, and by its place the day of that mistake;
+  - under them one box: two bars (a right day each, filled as they come), one short line that says what clears it ("Right on
+    1 more day clears it"), how often it went wrong, and a touch on it opens every take (See all);
+  - Hear it, Similar phrases, and Your recitation when that mistake's own take is on the phone. Each take's audio is played
+    from See all.
+
+  It goes where a mark's card goes: never on its word, and on a small phone smaller, then scrolling inside.
 - **RMEM-4.** A take's summary names the words it cleared from the page (said right on a second day).
   Once its passage has two takes or more, the summary also shows the passage's trend, with a small line:
   "Up from 95.1% on Mon 2 Nov · 6 takes". The trend opens the passage's progress, which shows:
@@ -2347,12 +2389,17 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
 
 - **REVO-49.** (Revisely Dev) Revo states no ruling (fiqh) in its own words, kept in code as well as in its prompt (Nov 30
   2026: told to give none, it turned al-Sa'di's on al-Ma'idah 34 round). Every sentence of an answer from the tafsir (and
-  of another book's view, REVO-47) that says what is allowed, forbidden, owed, obligatory, lifted or punished is left out,
-  also while the answer is being written; on ayat whose passage speaks of law, the sentences around it are judged more
-  strictly. The book's words stay under the answer, with no English of Revo's where that states a ruling, and one line
-  says these ayat touch on rulings and a qualified teacher is the one to ask. An answer with nothing else left is that
-  line and the book's words. Sentences are judged by their words alone: some that state no ruling are left out too, and
-  the handbook says what it can't catch.
+  of another book's view, REVO-47) that says what is allowed, forbidden, owed, obligatory, lifted or punished takes its
+  whole paragraph (or its list's item) with it, also while the answer is being written; on ayat whose passage speaks of
+  law, the sentences around it are judged more strictly. Nothing is left that says something else without what went: a
+  paragraph after one that went stays only if it names its book first and speaks of no one it doesn't name, and when the
+  first goes, the one that answers, all of it does. (Nov 30 2026, as shown in Dev: of al-Ahzab 35, "their ruling and the men's is the
+  same" stood without the sentence before it and read as of the Prophet's wives; of an-Nisa 148, "Allah hates the saying of evil aloud"
+  stood without "except the one wronged".) The book's words stay under the answer, with no English of Revo's where that
+  states a ruling, and one line says these ayat touch on rulings and a qualified teacher is the one to ask; with nothing
+  left, that what the book says on this includes rulings, which Revo leaves to a teacher, over the book's words.
+  Sentences are judged by their words alone: some that state no ruling are left out too, and the handbook says what it
+  can't catch.
 
 - **REVO-46.** (Revisely Dev) While today isn't done, Revo's greeting from Home ends by offering the tafsir of the next
   page to revise ("Want what the tafsir says about Al-Hashr, 4th page before you go on?"), and its first starter, "What
@@ -2501,6 +2548,18 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     rewritten until the person changes something.
   - Before this, a surah ticked marked its pages whole, so An-Nas brought Al-Falaq and Al-Ikhlas with it. The switch is
     `src/lib/release/surahPicksByAyah.ts`.
+- **MEM-14.** (Revisely Dev) Memorization's page opens on where they left off and a timeline (Majd, Nov 30 2026: "a continuous
+  timeline that's easy to distinguish the months/days on it and it visually shows those "breaks""; "Stretches, with their
+  days" chosen). The place is the first ayah to go after their latest Memorized entry (MEM-8), named by its page, and Pick up
+  opens that page. Under it one line from today backwards, in months:
+  - Today says when they last memorized; memorized today, it is today's own stretch.
+  - A stretch is days in a row in one surah, named by what it holds, with its dates, its pages (by their share, MEM-2) and its
+    days as numbers, the marked ones filled; a tap opens that day. One empty day between two of them stays in it, unfilled.
+  - A break is the days between two stretches, with its dates and "No memorizing for 3 weeks", drawn longer when it is longer.
+    It is said once, whole, in the newest month it reaches; a month that is all break has no heading.
+  - It starts with this month, and on to the first with something memorized; "Show October" goes further down, month by month.
+  - The figure, the juz dots, Edit memorized pages and "At this pace" (MEM-11) stay under it. The chart (MEM-10, MEM-12) goes:
+    a month's pages stand beside its name, a day is under its number. With nothing memorized by day there is no timeline.
 
 ## Help
 
@@ -2635,6 +2694,13 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   before a ba, or at a surah's end, before the next one's basmala: 339 words) stays, as the page has it, and so does the meem on
   a noon. It's only how they are drawn: the text itself, what is compared and what Copy and Share give don't change. (Majd, Nov
   30 2026: "Take away the small meem that isn't on your page: Build it".)
+- **WORD-3.** Nothing of the Arabic the app writes is cut or lost, at any text size: a Text draws only inside its own box, so
+  its lines hold the highest haraka and the lowest tail (and a pause mark has its room, HOME-7), and its last line always
+  fits. From Android 14 a larger text size makes small text grow more than large, so a line grows less than its letters:
+  there the phone is asked how large it draws each size, and the line is the one that comes out right; at the normal size, on
+  iOS and until Android 13 nothing differs. (Until Nov 30 2026, on an iPhone at a text size of its own, a long ayah could come
+  out a pixel too short for its last line, whose words were then drawn over the line before or not at all; and on Android 14
+  and later, from one notch above the normal size, the tops of the harakat on an ayah's first line were cut.)
 
 ## Language and layout
 

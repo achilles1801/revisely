@@ -21,7 +21,9 @@ import type { ClientFrame, LiveConnect, LiveConnection, StartFrame } from '../..
 import { CAP_S, chainTakes, chainView, judgedUpTo, LINK_ANSWER_MS, nextLinkStart, nextTakeFrom, ROLL_FROM_S, rolloverDue, settleLink, WARM_NEXT_S, type ChainLink } from '../../lib/reciteLive/chain';
 import { socketFeed } from '../../lib/reciteLive/socket';
 import { stopHearing } from '../../lib/reciteLive/hearAudio';
-import { clipRange } from '../../lib/reciteLive/phrase';
+import { clipOf, type Clip } from '../../lib/reciteLive/phrase';
+import { endsWhereHeard } from '../../lib/reciteLive/wordTimes';
+import { hearPhraseEnabled } from '../../lib/release/hearPhrase';
 import { spanEndWord, TakeSpan } from '../../lib/reciteLive/span';
 import { stopTrace } from '../../lib/reciteLive/stopTrace';
 import { createTakeClock } from '../../lib/reciteLive/takeClock';
@@ -1015,14 +1017,25 @@ export function useLiveRecitation({
    * reached that word or the one before. Null when the take's audio isn't held (E2E's recorded take) or the moment
    * isn't known.
    */
-  const clipSeconds = useCallback((m: Mark): [number, number] | null => {
+  const phraseFor = useCallback((m: Mark): Clip | null => {
     const words = getQuranWords();
     const timeOf = (w: number) => wordTimes.current.get(w) ?? null;
-    if (words) return clipRange(words, m, timeOf, samples.current / SAMPLE_RATE);
-    if (m.t) return [m.t[0] - 0.6, m.t[1] + 0.4];
-    const at = timeOf(m.w) ?? timeOf(m.w - 1);
-    return at != null ? [at - 1.2, at + 1.2] : null;
+    // The phrase ends where the reciter Hear it plays stops too, so both play the same words (RECITE-36).
+    return words ? clipOf(words, m, timeOf, samples.current / SAMPLE_RATE, hearPhraseEnabled() ? endsWhereHeard(words) : undefined) : null;
   }, []);
+  const clipSeconds = useCallback(
+    (m: Mark): [number, number] | null => {
+      if (getQuranWords()) {
+        const clip = phraseFor(m);
+        return clip ? [clip.from, clip.to] : null;
+      }
+      const timeOf = (w: number) => wordTimes.current.get(w) ?? null;
+      if (m.t) return [m.t[0] - 0.6, m.t[1] + 0.4];
+      const at = timeOf(m.w) ?? timeOf(m.w - 1);
+      return at != null ? [at - 1.2, at + 1.2] : null;
+    },
+    [phraseFor],
+  );
   /**
    * Where a moment of the take (in the chain's seconds) is held: the current link's connection (a take that never rolled
    * over holds all of it there), or, for an earlier link of a long recitation, the take's recording: read back from its
@@ -1386,6 +1399,7 @@ export function useLiveRecitation({
     resume,
     hasClip,
     clipFor,
+    phraseFor,
     wordTime,
     cancel,
     clear,

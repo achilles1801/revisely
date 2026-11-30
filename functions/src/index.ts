@@ -172,6 +172,8 @@ export const deleteUserAccount = onCall(
     await deleteSubcollection('recordings');
     // Recite's memory: each take's marks and the words cleared by hand (lib/reciteMemory).
     await deleteSubcollection('reciteTakes');
+    // Memorizing sessions: the pages worked on, and the ids of their recordings and takes (src/lib/memorizing).
+    await deleteSubcollection('memorizing');
 
     // The Ask coach's documents: top-level, keyed by uid (functions/src/coach/admin.ts).
     for (const col of ['coachAnswers', 'coachUsage'] as const) {

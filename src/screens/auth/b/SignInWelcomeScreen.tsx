@@ -37,7 +37,7 @@ export default function SignInWelcomeScreen() {
     <ScreenSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]} testID="signin-welcome">
       <HeroGlow />
       <View style={styles.middle} testID="signin-welcome-middle">
-        <Text style={[arabicFullV2(36), styles.centered, { color: palette.text }]} accessibilityLanguage="ar" maxFontSizeMultiplier={CAP.basmala}>
+        <Text style={[arabicFullV2(36, CAP.basmala), styles.centered, { color: palette.text }]} accessibilityLanguage="ar" maxFontSizeMultiplier={CAP.basmala}>
           بِسْمِ ٱللَّهِ
         </Text>
         <Text

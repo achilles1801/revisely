@@ -27,7 +27,7 @@ export const SIDE_PAD = { x: PAD_X, y: PAD_Y };
 
 /** A line of Amiri on its whole line (arabicFullV2, so nothing is cut) that takes only `room` of it in the layout. */
 export function amiriIn(size: number, room: { above: number; below: number }): TextStyle {
-  const line = arabicFullV2(size);
+  const line = arabicFullV2(size, 1);
   const all = amiriRoom(size, line.lineHeight as number);
   return { ...line, marginTop: -(all.above - room.above * size), marginBottom: -(all.below - room.below * size) };
 }

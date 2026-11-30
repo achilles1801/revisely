@@ -286,6 +286,51 @@ describe('users/{userId}', () => {
       await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { beginnerHome: { on: true } } as any));
     });
 
+    describe('memorizing: the goal, the days off, a break, hidden', () => {
+      const prefs = (over: Record<string, unknown> = {}) => ({ goal: { kind: 'pages', n: 0.5 }, rest: [5], hidden: false, pausedOn: null, ...over });
+      const write = (memorizing: unknown, uid = ALICE) =>
+        updateDoc(doc(env.authenticatedContext(uid).firestore(), `users/${ALICE}`), { memorizing } as any);
+
+      it('the owner sets it, with each kind of goal and any days off, and takes it away (null)', async () => {
+        await assertSucceeds(write(prefs()));
+        for (const goal of [{ kind: 'ayahs', n: 1 }, { kind: 'ayahs', n: 100 }, { kind: 'pages', n: 0.25 }, { kind: 'pages', n: 20 }, { kind: 'minutes', n: 1 }, { kind: 'minutes', n: 480 }])
+          await assertSucceeds(write(prefs({ goal })));
+        for (const rest of [[], [0], [0, 1, 2, 3, 4, 5]]) await assertSucceeds(write(prefs({ rest })));
+        await assertSucceeds(write(prefs({ hidden: true, pausedOn: '2026-11-30' })));
+        await assertSucceeds(write(null));
+      });
+
+      it('an account without it, or with it, writes its other fields as before (an older build)', async () => {
+        const alice = env.authenticatedContext(ALICE).firestore();
+        await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { accent: 'jade' }));
+        await assertSucceeds(write(prefs()));
+        await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { accent: 'indigo' }));
+      });
+
+      it('nobody else writes it', async () => {
+        await assertFails(write(prefs(), BOB));
+        await assertFails(updateDoc(doc(env.unauthenticatedContext().firestore(), `users/${ALICE}`), { memorizing: prefs() } as any));
+      });
+
+      it('rejects a goal that is none of those', async () => {
+        for (const goal of [null, 'pages', [], {}, { kind: 'pages' }, { n: 1 }, { kind: 'juz', n: 1 }, { kind: 'pages', n: 0 }, { kind: 'pages', n: 20.5 }, { kind: 'pages', n: '1' },
+          { kind: 'ayahs', n: 0 }, { kind: 'ayahs', n: 101 }, { kind: 'ayahs', n: 1.5 }, { kind: 'minutes', n: 0 }, { kind: 'minutes', n: 481 }, { kind: 'minutes', n: 2.5 }, { kind: 'pages', n: 1, x: 1 }])
+          await assertFails(write(prefs({ goal })));
+      });
+
+      it('rejects days off, hidden or a break that are none of those, and a map with more or less', async () => {
+        for (const rest of [[0, 1, 2, 3, 4, 5, 6], [7], [-1], [1, 1], ['5'], null, '5', { a: 1 }]) await assertFails(write(prefs({ rest })));
+        for (const hidden of [null, 1, 'yes']) await assertFails(write(prefs({ hidden })));
+        for (const pausedOn of ['30 Nov', 20261130, true]) await assertFails(write(prefs({ pausedOn })));
+        for (const key of ['goal', 'rest', 'hidden', 'pausedOn']) {
+          const less: Record<string, unknown> = prefs();
+          delete less[key];
+          await assertFails(write(less));
+        }
+        for (const bad of [prefs({ isAdmin: true }), true, 'pages', [], 3]) await assertFails(write(bad));
+      });
+    });
+
     it('[PATH-1] rejects a path that is not one of the paths', async () => {
       const alice = env.authenticatedContext(ALICE).firestore();
       await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { path: 'middle' }));
