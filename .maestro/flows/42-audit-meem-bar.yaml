@@ -76,6 +76,38 @@ appId: com.revisionbuddy.app
       id: check-intro
     timeout: 30000
     optional: true
+- tapOn:
+    id: recite-notice-agree
+    optional: true
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mode-menu
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: recite-mode-recite
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: recite-notice-agree
+    timeout: 5000
+    optional: true
+- tapOn:
+    id: recite-notice-agree
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 10000
+    optional: true
+- takeScreenshot: meem-bar-setup
+- tapOn:
+    id: recite-stop
+    optional: true
 - openLink:
     link: revisely://e2e/audit?tab=Home
     optional: true
