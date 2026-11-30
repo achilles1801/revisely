@@ -28,8 +28,11 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'l', Medium: 'm', Heavy: 'h' },
   NotificationFeedbackType: { Success: 's', Warning: 'w' },
 }));
+// The meanings on the phone, by ayah: none, unless a test puts some here.
+let mockVerses: Record<number, { text: string; footnotes: string; version: string }> = {};
 jest.mock('../../../lib/saheeh', () => ({
-  peekSaheehVerse: () => null,
+  ...jest.requireActual('../../../lib/saheeh'),
+  peekSaheehVerse: (_sura: number, ayah: number) => mockVerses[ayah] ?? null,
   getSaheehVerse: () => Promise.reject(new Error('offline')),
 }));
 jest.mock('../../../lib/nowPlaying', () => ({ setPresenting: jest.fn() }));
@@ -242,6 +245,51 @@ describe('[BEGIN-7] the whole surah, in order and numbered', () => {
     fireEvent(screen.getByTestId('learn-ayah'), 'layout', laidOut(64));
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 64, animated: true });
     scrollTo.mockRestore();
+  });
+});
+
+describe('[BEGIN-7] [TRANS-2] QuranEnc’s credit is once, after the last ayah', () => {
+  const verse = (n: number) => ({ text: `Meaning ${n}`, footnotes: '', version: '1.1.2' });
+  /** The surah's ayahs and the credit as they stand, top to bottom. */
+  const down = () => within(screen.getByTestId('learn-surah')).getAllByTestId(/^(learn-ayah(-\d+)?|learn-credit)$/).map((el) => el.props.testID as string);
+  beforeEach(() => {
+    mockVerses = { 1: verse(1), 2: verse(2), 3: verse(3) };
+  });
+  afterEach(() => {
+    mockVerses = {};
+  });
+
+  it('below the last ayah, whichever is chosen, and never under the ayah itself', async () => {
+    await open();
+    for (const n of [1, 2, 3]) {
+      expect([n, screen.getAllByTestId('learn-credit').length]).toEqual([n, 1]);
+      expect(down()[down().length - 1]).toBe('learn-credit');
+      expect(within(screen.getByTestId('learn-ayah')).queryByTestId('learn-credit')).toBeNull();
+      expect(screen.getByTestId('learn-credit').props.children[0]).toBe('Saheeh International, issued by Noor International Center · v1.1.2');
+      if (n < 3) fireEvent.press(screen.getByTestId('learn-next-ayah'));
+    }
+  });
+
+  it('only with a meaning on screen: not when every meaning is hidden (Without looking), and again when one is shown', async () => {
+    await open();
+    fireEvent.press(screen.getByTestId('learn-step-recall'));
+    expect(screen.queryByTestId('learn-credit')).toBeNull();
+    fireEvent.press(screen.getByTestId('learn-show'));
+    expect(screen.getAllByTestId('learn-credit')).toHaveLength(1);
+    fireEvent.press(screen.getByTestId('learn-step-listen'));
+    expect(screen.getAllByTestId('learn-credit')).toHaveLength(1);
+  });
+
+  it('not with no meaning on the phone', async () => {
+    mockVerses = {};
+    await open();
+    expect(screen.queryByTestId('learn-credit')).toBeNull();
+  });
+
+  it('one meaning on the phone is enough for it, and the others’ ayahs have none of their own', async () => {
+    mockVerses = { 3: verse(3) };
+    await open();
+    expect(screen.getAllByTestId('learn-credit')).toHaveLength(1);
   });
 });
 

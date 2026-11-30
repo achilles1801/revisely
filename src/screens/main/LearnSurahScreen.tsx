@@ -223,6 +223,9 @@ export default function LearnSurahScreen() {
   const hidden = step === 'recall' && !shown;
   const current = meanings[index];
   const ayahs = Array.isArray(text) ? text : null;
+  // A meaning on screen, whose version the credit names: one file holds a surah, so they are the same one.
+  const found = (m: MeaningState): m is Meaning => m !== null && typeof m === 'object';
+  const credit = hidden ? null : step === 'recall' ? (found(current) ? current : null) : (meanings.find(found) ?? null);
 
   const voice = resolveVoice(LEARN_VOICE);
   const voiceLine = (
@@ -302,14 +305,11 @@ export default function LearnSurahScreen() {
                         {current === 'loading' ? t('beginner.learn.meaningLoading') : t('beginner.learn.meaningOffline')}
                       </Text>
                     ) : current ? (
-                      <>
-                        <MeaningText
-                          meaning={current}
-                          style={[typeV2.menu, styles.center, styles.meaning, { color: palette.text }]}
-                          testID="learn-meaning"
-                        />
-                        <MeaningCredit meaning={current} />
-                      </>
+                      <MeaningText
+                        meaning={current}
+                        style={[typeV2.menu, styles.center, styles.meaning, { color: palette.text }]}
+                        testID="learn-meaning"
+                      />
                     ) : null}
                   </>
                 )}
@@ -337,6 +337,12 @@ export default function LearnSurahScreen() {
             </Tap>
           );
         })}
+        {/* What QuranEnc asks to be named, once for the surah, with the meanings on screen (TRANS-2). */}
+        {ayahs && credit ? (
+          <View style={styles.credit}>
+            <MeaningCredit meaning={credit} />
+          </View>
+        ) : null}
         {compact ? <View style={styles.voiceEnd}>{voiceLine}</View> : null}
       </ScrollView>
       <View style={[styles.foot, compact && styles.footCompact, { borderTopColor: palette.separator, backgroundColor: palette.bg }]} testID="learn-foot">
@@ -514,6 +520,7 @@ const styles = StyleSheet.create({
   playCompact: { width: PLAY_COMPACT, height: PLAY_COMPACT, borderRadius: PLAY_COMPACT / 2, alignItems: 'center', justifyContent: 'center' },
   // The play triangle's weight sits to the left of its box: nudged so it looks centred.
   playGlyph: { marginStart: 4 },
+  credit: { paddingTop: 12, paddingHorizontal: layoutV2.gutter },
   voiceEnd: { paddingTop: 16, paddingHorizontal: layoutV2.gutter },
   other: { paddingHorizontal: 20, paddingVertical: 12, gap: 2, borderTopWidth: StyleSheet.hairlineWidth, opacity: 0.75 },
   foot: { paddingHorizontal: layoutV2.gutter, paddingTop: 10, paddingBottom: 16, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
