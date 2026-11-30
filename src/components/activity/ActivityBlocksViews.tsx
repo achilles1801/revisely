@@ -11,7 +11,7 @@ import { calendarScreenLabel, CALENDAR_SPAN_KEY, parseSpan, periodForGap, period
 import { computeMemorizationStats } from '../../lib/memorizationStats';
 import { weekStart as weekStartOf } from '../../lib/activityHeatmap';
 import { StyleSheet, View as RNView } from 'react-native';
-import { useApp } from '../../context/AppContext';
+import { SESSIONS_READ, useApp } from '../../context/AppContext';
 import * as firestoreService from '../../services/firestoreService';
 import { monthGrid, shiftMonth } from '../../lib/activityHeatmap';
 import { type Memorized, type Read, type Revised } from '../../lib/activityInsights';
@@ -21,6 +21,7 @@ import { logger } from '../../lib/logger';
 import { layoutV2 } from '../../theme/v2';
 import { PillTabs } from '../v2/PillTabs';
 import { daysToLoad, rangeSpan } from '../../lib/insightsRange';
+import { countedFrom } from '../../lib/countedFrom';
 import { InsightsRangeChip, useInsightsRange } from './InsightsRangeChip';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
 import { Ionicons } from '@expo/vector-icons';
@@ -411,6 +412,13 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const memorized: Memorized[] = useMemo(() => (shownData?.memorized ?? []).map((m) => ({ day: m.day, pages: m.pages })), [shownData]);
   const read: Read[] = useMemo(() => (shownData?.reads ?? []).map((r) => ({ day: r.day, pages: r.pages, minutes: r.minutes })), [shownData]);
 
+  // The day Gaps and Consistency count from: the first revision (ACT-31).
+  const itemsFrom = items?.from ?? rangeFrom;
+  const counted = useMemo(
+    () => countedFrom({ revised: items?.data.revisions ?? [], read: items?.data.reads ?? [], itemsFrom, today, firstDay, logs, logsRead: SESSIONS_READ, lastRevisedOn }),
+    [items, itemsFrom, today, firstDay, logs, lastRevisedOn],
+  );
+
   // What every section reads (ACT-22), for Insights, the one tab's rows and a section's page alike.
   const insightsData = {
     today,
@@ -437,7 +445,9 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     // revised" over a strip of "revised on 0 days" while they loaded (ACT-28).
     gaps: gapsOn && !waiting,
     pushBack: fullRevision,
-    itemsFrom: items?.from ?? rangeFrom,
+    itemsFrom,
+    revisedFrom: counted.revised,
+    activeFrom: counted.active,
     recitation,
     // Each juz's memorized share, by the page (MEM-2), for Memorization's juz dots (MEM-10).
     memorizedJuz,

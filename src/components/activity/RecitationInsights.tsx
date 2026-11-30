@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { typeV2 } from '../../theme/v2';
 import { SectionRow } from './SectionRow';
-import { recitationRow } from '../../lib/activityRowValues';
+import { recitationLines, recitationRow } from '../../lib/activityRowValues';
 import { ChromeText, STACK_AT_SCALE } from './ChromeText';
 import { Tap } from '../v2/Tap';
 import { openRevo } from '../../lib/revo/open';
@@ -65,6 +65,7 @@ import { useFirstSection, useSectionAlone } from './sectionPlace';
 import { formatNumber, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 import type { RangeSpan } from '../../lib/insightsRange';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 /**
  * The page's figures' sizes, for the fit checks (tests/scenarios/properties/recitationPage.property.ts): the hero's are
@@ -114,7 +115,7 @@ export function RecitationInsights(props: RecitationInsightsProps) {
     return (
       <SectionRow
         title={t('activity.recitation.title')}
-        line={scoreLine(ins, inWords, true)}
+        lines={recitationLines(ins, inWords)}
         figure={recitationRow(ins.score)?.figure ?? null}
         onPress={row}
         separator={!last}
@@ -433,7 +434,7 @@ function PassageRow({
       testID={testID}
     >
       <View style={styles.flex}>
-        <ChromeText style={[typeV2.name, { color: palette.text }]}>{title}</ChromeText>
+        <ChromeText style={[typeV2.name, { color: palette.text }]}>{drawnArabic(title)}</ChromeText>
         <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{note}</ChromeText>
         {chips}
       </View>

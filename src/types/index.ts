@@ -3,6 +3,12 @@ export type PageStatus = 'not_memorized' | 'in_progress' | 'memorized';
 
 // User profile and preferences
 /** The paths an account can be set to (lib/paths); today's path is the field's absence. */
+/**
+ * A beginner's Home once it isn't just the path's (lib/paths): 'switched', it went by itself and stays gone (BEGIN-10);
+ * 'off', turned off in Settings before that; 'on', turned back on after it switched or with the path finished, theirs to
+ * keep (BEGIN-11).
+ */
+export type BeginnerHomeField = 'on' | 'off' | 'switched';
 export type RevisionPathField = 'beginner' | 'hafiz';
 
 export interface User {
@@ -85,6 +91,11 @@ export interface User {
    * a path not built yet.
    */
   path?: RevisionPathField | null;
+  /**
+   * What became of a beginner's Home (BeginnerHomeField; BEGIN-10, BEGIN-11, lib/paths); absent or null: left to the path,
+   * on until it's finished. Read only for an account on the beginner path.
+   */
+  beginnerHome?: BeginnerHomeField | null;
   // Pages carried into one revision day. They go first that day and replace its
   // first `skip` scheduled pages (the ones the shift moved back). Only applies
   // while `day` is the revision day.

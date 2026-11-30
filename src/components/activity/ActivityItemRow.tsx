@@ -7,6 +7,7 @@ import { dayAgo } from '../../lib/dayAgo';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { Mark } from '../v2/Mark';
 import { RowText, ThreadRow } from '../v2/ThreadRow';
+import { CHROME_SCALE, useLargeText } from '../v2/NameValue';
 import { Tap } from '../v2/Tap';
 import { t } from '../../i18n';
 
@@ -18,6 +19,9 @@ const KIND_ICON: Record<ActivityKind, keyof typeof Ionicons.glyphMap> = {
   // Test me's own mark in Recite's menu.
   spotTest: 'shuffle',
 };
+
+/** A log entry's mark is its day's (ACT-34): a note's page, a hand entry's pencil. */
+const iconOf = (item: ActivityItem) => (item.entry === 'note' ? 'document-text-outline' : KIND_ICON[item.kind]);
 
 /**
  * One thing done, in two lines: what happened and when, then the specifics.
@@ -38,20 +42,22 @@ export function ActivityItemRow({
   separator?: boolean;
 }) {
   const when = dayAgo(item.day, today);
+  const large = useLargeText();
   return (
     <ThreadRow
-      mark={item.done ? <Mark done /> : <Mark icon={KIND_ICON[item.kind]} />}
+      mark={item.done ? <Mark done /> : <Mark icon={iconOf(item)} />}
       name={item.title}
       meta={when}
       onPress={onPress}
       onMenu={onMenu}
       menuLabel={t('activity.row.sessionOptions')}
       separator={separator}
+      wraps
       accessibilityLabel={`${item.title}, ${when}. ${item.detail}`}
       testID={`item-${item.key}`}
     >
       {item.detail ? (
-        <RowText secondary numberOfLines={1}>
+        <RowText secondary numberOfLines={large ? 3 : 1} maxScale={CHROME_SCALE}>
           {item.detail}
         </RowText>
       ) : null}

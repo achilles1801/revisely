@@ -39,6 +39,7 @@ import { restartFirestore, watchConnectivity } from '../lib/offline/connectivity
 import { setCurrentAccount } from '../lib/offline/queue';
 import { removeAheadPages } from '../lib/aheadCredit';
 import { CURRENT_RELEASE } from '../lib/help/whatsNew';
+import { homeSwitch, isBeginnerHomeField } from '../lib/paths';
 
 // ============================================================================
 // CONVERSION HELPERS - Convert between Firestore and local types
@@ -82,11 +83,13 @@ function firestoreUserToLocal(fsUser: FirestoreUser): User {
     whatsNewSeen: typeof fsUser.whatsNewSeen === 'string' ? fsUser.whatsNewSeen : undefined,
     // Set only by setup's first answer (PATH-1); anything else, or none, is today's path.
     ...(fsUser.path === 'beginner' || fsUser.path === 'hafiz' ? { path: fsUser.path } : {}),
+    // A beginner's Home switched by itself, or turned on or off (BEGIN-10, BEGIN-11); anything else is the path's own.
+    ...(isBeginnerHomeField(fsUser.beginnerHome) ? { beginnerHome: fsUser.beginnerHome } : {}),
   };
 }
 
 /** How many sessions (days) the app reads, the latest first (SYNC-6: the self-heal knows it holds no more). */
-const SESSIONS_READ = 100;
+export const SESSIONS_READ = 100;
 
 function firestorePageToLocal(fsPage: FirestorePage): UserPage {
   return {
@@ -329,6 +332,8 @@ function userFields(updatedUser: User): Record<string, unknown> {
     }),
     // Sent only once set (PATH-1): an account never on another path writes nothing new. Null clears it.
     ...(updatedUser.path !== undefined && { path: updatedUser.path }),
+    // Sent only once switched, or turned on or off (BEGIN-10, BEGIN-11); null gives it back to the path.
+    ...(updatedUser.beginnerHome !== undefined && { beginnerHome: updatedUser.beginnerHome }),
   });
 }
 
@@ -376,6 +381,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   // Bumped to subscribe the listeners again (one ended in an error, or "Try again").
   const [listenEpoch, setListenEpoch] = useState(0);
+
+  // The pages this app has written that no answer of the pages listener has held since (SYNC-8, see the listener).
+  const justWritten = useRef(new Set<number>());
 
   const uidRef = useRef<string | null>(uid);
   uidRef.current = uid;
@@ -483,6 +491,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         next = commitToBase(b, entry);
         return next;
       });
+      if (next && entry.op.kind === 'pages') entry.op.pages.forEach((p) => justWritten.current.add(p.pageNumber));
       const committed = next as Base | null;
       if (!committed) return;
       const parts: AccountPart[] =
@@ -557,6 +566,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     let active = true;
+    justWritten.current.clear();
     mutateBase(() => emptyBase(uid));
     setPending(pendingEntries(uid));
     setCacheChecked(null);
@@ -756,9 +766,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ensure('pages', false);
           return;
         }
-        update((b) => ({ ...b, pages: fsPages, pagesFresh: true }));
-        saveCopy(uid, 'pages', fsPages);
-        if (fsPages.length < TOTAL_QURAN_PAGES) completePages();
+        // A write acknowledged before the listener's first answer leaves Firestore nothing to show for that page, and the
+        // answer comes without it: 603 pages, then 604 (measured Nov 29 2026). A change made from that list left the page
+        // out and was lost. So a page just written stays, as it was written, until an answer has it (SYNC-8).
+        const answered = new Set(fsPages.map((p) => p.pageNumber));
+        justWritten.current.forEach((n) => answered.has(n) && justWritten.current.delete(n));
+        const kept = (baseRef.current?.uid === uid ? (baseRef.current.pages ?? []) : []).filter((p) =>
+          justWritten.current.has(p.pageNumber),
+        );
+        const all = kept.length > 0 ? [...fsPages, ...kept].sort((a, b) => a.pageNumber - b.pageNumber) : fsPages;
+        update((b) => ({ ...b, pages: all, pagesFresh: true }));
+        saveCopy(uid, 'pages', all);
+        if (all.length < TOTAL_QURAN_PAGES) completePages();
       },
       uid,
       onListenError,
@@ -916,7 +935,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         .map((p) => pageChange(p, shown.get(p.pageNumber)))
         .filter((c): c is PageFields => c != null);
       if (changes.length === 0) return;
-      await enqueueOp({ kind: 'pages', pages: changes });
+      // A beginner's Home that this finishes the path of, or that was already past it, has switched for good (BEGIN-10):
+      // kept on the account with the change, queued together so nothing shows between them. Null for everyone else.
+      const switched = changes.some((c) => 'status' in c || 'verses' in c)
+        ? homeSwitch(viewRef.current.user, pagesRef.current, pagesToSync)
+        : null;
+      await Promise.all([
+        ...(switched ? [enqueueOp({ kind: 'user', fields: switched })] : []),
+        enqueueOp({ kind: 'pages', pages: changes }),
+      ]);
     },
     [enqueueOp],
   );

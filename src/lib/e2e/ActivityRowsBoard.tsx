@@ -45,7 +45,7 @@ function Measured({ cases, widths, onDone }: { cases: RowCase[]; widths: number[
       add('figure@20', c.figure);
       add('meta@13', c.unit);
       for (const x of rowWords(c.name)) add('title@17', x);
-      for (const x of c.line ? rowWords(c.line) : []) add('meta@13', x);
+      for (const x of c.lines) add('meta@13', x);
     }
     return [...out.values()];
   }, [cases]);
@@ -110,7 +110,7 @@ export function ActivityRowsBoard() {
             c.month ? (
               <RamadanRow key={i} month={c.month} onPress={() => undefined} />
             ) : (
-              <SectionRow key={i} title={c.name} line={c.line} figure={c.figure} unit={c.unit} red={c.red} onPress={() => undefined} testID={`board-row-${i}`} />
+              <SectionRow key={i} title={c.name} lines={c.lines} figure={c.figure} unit={c.unit} red={c.red} onPress={() => undefined} testID={`board-row-${i}`} />
             ),
           )}
         </View>

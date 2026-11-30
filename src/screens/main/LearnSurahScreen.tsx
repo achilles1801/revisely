@@ -17,6 +17,7 @@ import { LEARN_STEPS, LEARN_VOICE, learnOptions, meaningOf, surahText, type Lear
 import { MeaningText } from '../../components/beginner/MeaningText';
 import { saveSurahAyahs } from '../../lib/beginner/save';
 import { BEGINNER_SURAHS, knownSurahs, nextSurahOnPath, surahChoiceChanges } from '../../lib/beginner/surahs';
+import { useBeginnerHome } from '../../hooks/useBeginnerHome';
 import { getRevisionDayForUser } from '../../lib/fajrBoundary';
 import { logger } from '../../lib/logger';
 import { setPresenting } from '../../lib/nowPlaying';
@@ -25,6 +26,7 @@ import { getRecitation, resolveVoice, voiceLabel, type RecitationState } from '.
 import { getSaheehVerse, peekSaheehVerse } from '../../lib/saheeh';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { layoutV2, arabicFullV2, typeV2 } from '../../theme/v2';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 type Nav = NativeStackNavigationProp<HomeStackParamList, 'LearnSurah'>;
 type Route = RouteProp<HomeStackParamList, 'LearnSurah'>;
@@ -93,6 +95,9 @@ export default function LearnSurahScreen() {
   const [saving, setSaving] = useState(false);
   const [learned, setLearned] = useState(false);
   const meanings = useMeanings(sura, total);
+  // Whether Home was a beginner's when this opened: Learned says it changed only when it did (BEGIN-10).
+  const beginner = useBeginnerHome();
+  const [homeWas] = useState(beginner.on);
 
   useEffect(() => {
     let live = true;
@@ -168,7 +173,7 @@ export default function LearnSurahScreen() {
     }
   };
 
-  if (learned) return <Learned sura={sura} onDone={() => navigation.goBack()} onNext={(next) => navigation.replace('LearnSurah', { sura: next })} />;
+  if (learned) return <Learned sura={sura} homeWas={homeWas} onDone={() => navigation.goBack()} onNext={(next) => navigation.replace('LearnSurah', { sura: next })} />;
 
   const hint = step === 'listen' ? t('beginner.learn.listenHint') : step === 'repeat' ? t('beginner.learn.repeatHint') : t('beginner.learn.recallHint');
   const hidden = step === 'recall' && !shown;
@@ -205,7 +210,7 @@ export default function LearnSurahScreen() {
                 accessibilityLanguage="ar"
                 testID="learn-arabic"
               >
-                {ayahs?.[index]}
+                {drawnArabic(ayahs?.[index] ?? '')}
               </Text>
               {current === 'loading' || current === 'offline' ? (
                 // Never a silent blank: while it loads, or offline before its surah is on the phone, it says so.
@@ -271,7 +276,7 @@ export default function LearnSurahScreen() {
                   testID={`learn-ayah-${i + 1}`}
                 >
                   <Text style={[arabicFullV2(20), styles.center, { color: palette.secondary, writingDirection: 'rtl' }]} accessibilityLanguage="ar">
-                    {step === 'recall' ? '' : arabic}
+                    {step === 'recall' ? '' : drawnArabic(arabic)}
                   </Text>
                   {step !== 'recall' && meanings[i] && typeof meanings[i] === 'object' ? (
                     <MeaningText
@@ -329,12 +334,17 @@ function StepChips({ value, onChange }: { value: LearnStep; onChange: (step: Lea
   );
 }
 
-/** Learned (BEGIN-8): it's memorized and part of the revision, how many they know, and the next surah on the path. */
-function Learned({ sura, onDone, onNext }: { sura: number; onDone: () => void; onNext: (sura: number) => void }) {
+/**
+ * Learned (BEGIN-8): it's memorized and part of the revision, how many they know, and the next surah on the path. With
+ * the path done, Home goes on as today's (BEGIN-10): when it switched just now (`homeWas`: a beginner's when Learn opened),
+ * it says so, and where "Learn new surahs" brings it back.
+ */
+function Learned({ sura, homeWas, onDone, onNext }: { sura: number; homeWas: boolean; onDone: () => void; onNext: (sura: number) => void }) {
   const { palette } = useTheme();
   const { pages } = useApp();
   const known = useMemo(() => knownSurahs(pages), [pages]);
   const next = nextSurahOnPath(known);
+  const home = useBeginnerHome();
   const onPath = BEGINNER_SURAHS.filter((s) => known.has(s)).length;
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]}>
@@ -373,7 +383,7 @@ function Learned({ sura, onDone, onNext }: { sura: number; onDone: () => void; o
           </Tap>
         ) : (
           <Text style={[typeV2.body, styles.center, { color: palette.text }]} maxFontSizeMultiplier={1.6} testID="learn-learned-all">
-            {t('beginner.learn.allDone')}
+            {homeWas && !home.on ? t('beginner.learn.allDoneHome', { setting: t('beginner.setting.title') }) : t('beginner.learn.allDone')}
           </Text>
         )}
       </ScrollView>

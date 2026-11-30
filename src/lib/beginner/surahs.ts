@@ -3,8 +3,9 @@
 // beginner knows is kept by the ayah like everything memorized (MEM-1): a surah is known once all its ayahs are, also
 // when it shares its page with others (An-Nas on the last page), and the page is then revised for those ayahs (MEM-4).
 
-import { ayahCount, ayahKey, ayahSharesOnPage, type AyahKey } from '../ayahKeys';
-import { memorizedSurahs, type PageMemorization } from '../memorizedAyahs';
+import { ayahCount, ayahKey, ayahSharesOnPage, pageOfAyah, suraOf, type AyahKey } from '../ayahKeys';
+import { memorizedAyahsOnPage, memorizedPageShare, memorizedSurahs, pageShare, type PageMemorization } from '../memorizedAyahs';
+import { getMushafEdition, type MushafEditionId } from '../mushafEdition';
 import type { PartialPages } from '../passages';
 
 /** Al-Fatihah, then An-Nas (114) back to An-Naba (78): 38 surahs. */
@@ -31,6 +32,41 @@ export function knownSurahs(pages: readonly PageMemorization[]): Set<number> {
 export function nextSurahOnPath(known: ReadonlySet<number>): number | null {
   return BEGINNER_SURAHS.find((s) => !known.has(s)) ?? null;
 }
+
+const ON_PATH: ReadonlySet<number> = new Set(BEGINNER_SURAHS);
+const amounts = new Map<MushafEditionId, number>();
+
+/** How much the path holds, in pages by their share (MEM-2): its surahs' own ayahs, and no more. */
+export function pathPages(edition: MushafEditionId = getMushafEdition()): number {
+  let pages = amounts.get(edition);
+  if (pages == null) {
+    const verses = new Map<number, AyahKey[]>();
+    for (const k of BEGINNER_SURAHS.flatMap(surahAyahs)) {
+      const page = pageOfAyah(k, edition);
+      verses.set(page, [...(verses.get(page) ?? []), k]);
+    }
+    pages = memorizedPageShare([...verses].map(([pageNumber, v]) => ({ pageNumber, status: 'in_progress', verses: v })), edition);
+    amounts.set(edition, pages);
+  }
+  return pages;
+}
+
+/** How much is memorized outside the path, in pages by their share (MEM-2): everything but the path's own ayahs. */
+export function pagesOutsidePath(pages: readonly PageMemorization[], edition: MushafEditionId = getMushafEdition()): number {
+  let total = 0;
+  for (const p of pages) {
+    const verses = memorizedAyahsOnPage(p, edition).filter((k) => !ON_PATH.has(suraOf(k)));
+    if (verses.length > 0) total += pageShare({ pageNumber: p.pageNumber, status: 'in_progress', verses }, edition);
+  }
+  return total;
+}
+
+/**
+ * As much is memorized outside the path as the path itself holds: far past a beginner, whatever is left of it (BEGIN-10).
+ * Never a total: the path's own surahs would use it up, and Learn next would go from someone learning them who also knows
+ * a few others.
+ */
+export const knowsAsMuchOutside = (pages: readonly PageMemorization[]): boolean => pagesOutsidePath(pages) >= pathPages();
 
 /**
  * What saving a choice of the path's surahs changes: the ayahs of surahs newly chosen, and (in setup, `removing`) those of

@@ -25,6 +25,13 @@
  *                                after 10 minutes, or at once when the server
  *                                refuses Revo. Turning Revo off and deleting its
  *                                data stay open to every account.
+ *   revoTafsirOff                The switch for Revo's answers from the tafsir alone
+ *                                (REVO-48, Revisely Dev's today): true, and Revo answers
+ *                                questions about the Qur'an with "Tafsir answers are off
+ *                                for now." and nothing from a book; everything else of
+ *                                Revo works. The functions apply it within a minute;
+ *                                phones hide Revo in the mushaf and the tafsir's rows
+ *                                when they next read `revo`. Unset: on.
  *   revoRecite                   Whether store phones send Revo the recitation and
  *                                Insights' gaps (the 1.0.5 release; src/lib/revo/
  *                                release revoReciteOn). On only after revoAsk and
@@ -78,6 +85,8 @@
  *   ... node scripts/set-app-config.js --revo testers            # back to testers only
  *   ... node scripts/set-app-config.js --revo-patterns on        # after deploying revoAsk,revoDayInReview with REVO-40
  *   ... node scripts/set-app-config.js --revo-patterns off       # phones stop sending them
+ *   ... node scripts/set-app-config.js --revo-tafsir off         # Revo answers nothing from the tafsir; the rest of Revo stays
+ *   ... node scripts/set-app-config.js --revo-tafsir on          # answers from the tafsir again
  *   ... node scripts/set-app-config.js --revo-recite on          # after deploying revoAsk,revoDayInReview with the 1.0.5 release
  *   ... node scripts/set-app-config.js --revo-recite off         # store phones stop sending recitation and gaps
  *   ... node scripts/set-app-config.js --whats-new off           # stop the What's new walkthrough
@@ -130,6 +139,11 @@ function parseArgs(argv) {
       const v = argv[++i];
       if (!WHATS_NEW.includes(v)) throw new Error(`--revo-patterns needs on or off (got ${v ?? 'nothing'})`);
       opts.revoPatterns = v;
+    }
+    else if (a === '--revo-tafsir') {
+      const v = argv[++i];
+      if (!WHATS_NEW.includes(v)) throw new Error(`--revo-tafsir needs on or off (got ${v ?? 'nothing'})`);
+      opts.revoTafsir = v;
     }
     else if (a === '--revo-recite') {
       const v = argv[++i];
@@ -192,7 +206,7 @@ async function main() {
   } catch (err) {
     console.error(err.message);
     console.error(
-      'Usage: node scripts/set-app-config.js --show | [--min-ios V] [--min-android V] [--latest-android V [--latest-android-code N]] [--clear-min] [--revo testers|everyone|off] [--revo-patterns on|off] [--revo-recite on|off] [--whats-new on|off] [--recite-check on|off] [--recite-where phone|server|auto|unset] [--early-access on|off] [--ramadan START,EID|unset] [--force]',
+      'Usage: node scripts/set-app-config.js --show | [--min-ios V] [--min-android V] [--latest-android V [--latest-android-code N]] [--clear-min] [--revo testers|everyone|off] [--revo-patterns on|off] [--revo-tafsir on|off] [--revo-recite on|off] [--whats-new on|off] [--recite-check on|off] [--recite-where phone|server|auto|unset] [--early-access on|off] [--ramadan START,EID|unset] [--force]',
     );
     process.exit(1);
   }
@@ -218,6 +232,7 @@ async function main() {
           testing: testing ? { android: { version: testing.version, code: testing.code } } : {},
           revo: REVO.includes(data.revo) ? data.revo : 'testers (unset)',
           revoPatterns: data.revoPatterns === true ? 'on' : 'off',
+          revoTafsir: data.revoTafsirOff === true ? 'off' : 'on',
           revoRecite: data.revoRecite === true ? 'on' : 'off',
           whatsNew: data.whatsNewOff === true ? 'off' : 'on',
           reciteCheck: data.reciteCheckOff === true ? 'off' : 'on',
@@ -231,7 +246,7 @@ async function main() {
     );
     console.log(`App Store has ${store ?? 'unknown'}.`);
   };
-  const changes = opts.minIos || opts.minAndroid || opts.latestAndroid || opts.clearMin || opts.revo || opts.revoPatterns || opts.revoRecite || opts.whatsNew
+  const changes = opts.minIos || opts.minAndroid || opts.latestAndroid || opts.clearMin || opts.revo || opts.revoPatterns || opts.revoTafsir || opts.revoRecite || opts.whatsNew
     || opts.reciteCheck || opts.reciteWhere || opts.earlyAccess || opts.ramadan;
   if (opts.show || !changes) {
     show(current);
@@ -266,6 +281,7 @@ async function main() {
   }
   if (opts.revo) update.revo = opts.revo;
   if (opts.revoPatterns) update.revoPatterns = opts.revoPatterns === 'on' ? true : FieldValue.delete();
+  if (opts.revoTafsir) update.revoTafsirOff = opts.revoTafsir === 'off' ? true : FieldValue.delete();
   if (opts.revoRecite) update.revoRecite = opts.revoRecite === 'on' ? true : FieldValue.delete();
   if (opts.whatsNew) update.whatsNewOff = opts.whatsNew === 'off' ? true : FieldValue.delete();
   if (opts.reciteCheck) update.reciteCheckOff = opts.reciteCheck === 'off' ? true : FieldValue.delete();

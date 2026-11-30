@@ -7,6 +7,7 @@ import { useApp } from '../../context/AppContext';
 import { TopBar } from '../../components/v2/TopBar';
 import { PillTabs } from '../../components/v2/PillTabs';
 import { ActionSheet } from '../../components/v2/ActionSheet';
+import { CHROME_SCALE } from '../../components/v2/NameValue';
 import { Tap } from '../../components/v2/Tap';
 import { GroupedRow, GroupedSection } from '../../components/plan/Grouped';
 import { InlineStepper } from '../../components/plan/InlineStepper';
@@ -70,7 +71,9 @@ export default function PrayerCalculationScreen() {
             subtitle={t('prayer.calculation.onPhoneOnly')}
             trailing={
               <Tap onPress={location.allow} hitSlop={8} accessibilityRole="button" testID="prayer-location-update">
-                <Text style={[typeV2.body, { color: palette.link }]}>{t('prayer.calculation.update')}</Text>
+                <Text style={[typeV2.body, { color: palette.link }]} maxFontSizeMultiplier={CHROME_SCALE}>
+                  {t('prayer.calculation.update')}
+                </Text>
               </Tap>
             }
           />
@@ -105,6 +108,7 @@ export default function PrayerCalculationScreen() {
         >
           <View style={styles.tabs}>
             <PillTabs<AsrMadhab>
+              wraps
               options={[
                 { value: 'standard', label: t('prayer.sheet.standard') },
                 { value: 'hanafi', label: t('prayer.sheet.hanafi') },

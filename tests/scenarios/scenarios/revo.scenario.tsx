@@ -13,6 +13,7 @@ import { withAuthRetry } from '../harness/authRetry';
 import { getServerDoc, listServerDocs, setServerDoc } from '../harness/serverDocs';
 import { flatText, Home, homeStack } from '../harness/screens';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
+import { TAFSIR_SWITCH, sharedSwitchTurn } from '../harness/sharedSwitch';
 import { plainText } from '../../../src/lib/passages';
 
 /** Home and the session in a stack, with Revo mounted as MainNavigator mounts it. */
@@ -622,6 +623,8 @@ it('[THEME-8] in Ramadan with the theme on, Revisely Dev’s Revo opens “Ramad
   phone.storage.set('@revisely_ramadan_test:v1', 'day12');
 
   const asks = watchFunction('revoAsk');
+  // The greeting below has REVO-46's offer: not while another file has answers from the tafsir switched off (REVO-48).
+  const endTurn = await sharedSwitchTurn(TAFSIR_SWITCH, 'shared');
   try {
     app = await phone.open((mods) => {
       mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
@@ -648,6 +651,7 @@ it('[THEME-8] in Ramadan with the theme on, Revisely Dev’s Revo opens “Ramad
     expect(text).toContain('Ramadan: day 12 of 30, 19 days to Eid (counting today). Revised on 1 of the 12 days so far. 5 of the Qur’an’s 604 pages revised or read since 1 Ramadan; the first not yet is');
     await app.close();
   } finally {
+    endTurn();
     asks.restore();
   }
 });

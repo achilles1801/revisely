@@ -7,8 +7,8 @@ import { buildAskRequest, buildReviewRequest } from '../revo/prompt';
 import { asTafsirPage } from '../revo/tafsir/pages';
 import { selectPieces } from '../revo/tafsir/select';
 import { buildTafsirRequest } from '../revo/tafsir/request';
-import { buildLocateRequest } from '../revo/tafsir/locate';
-import { compiledSchemas, driftOf, firstBookOf, inTestEmulator, kindOf, Recording, schemaSha256, shortRequest, testNow } from '../emulator';
+import { buildLocateNextRequest, buildLocateRequest } from '../revo/tafsir/locate';
+import { compiledSchemas, driftOf, firstBookOf, inTestEmulator, kindOf, locatedQuestion, Recording, schemaSha256, shortRequest, testNow } from '../emulator';
 import { DEFAULT_TAFSIR_BOOKS, TafsirBook } from '../revo/tafsir/books';
 import type { RevoContext } from '../revo/types';
 
@@ -123,7 +123,16 @@ describe('the recorded tafsir replies', () => {
     // REVO-47: from the books everyone starts with, Ibn Kathir alone.
     'revo-tafsir': buildTafsirRequest({ question: q, place: 'surah 27, ayat 23 to 35', books: selectPieces([page], { start: page.start, end: page.end }, q, true, DEFAULT_TAFSIR_BOOKS) }).request,
     'revo-locate': buildLocateRequest('How was my week?'),
+    'revo-locate-next': buildLocateNextRequest('How was my week?', 'surah 27, ayat 23 to 35', [{ question: q, answer: 'She wanted to test him.' }]),
   } as const;
+
+  it('[REVO-44] where a question is, is said of that question: the step’s own words for it, whole, also after a conversation', () => {
+    expect(locatedQuestion(requests['revo-locate'])).toBe('How was my week?');
+    expect(locatedQuestion(requests['revo-locate-next'])).toBe('How was my week?');
+    expect(locatedQuestion(requests['revo-tafsir'])).toBeNull();
+    const twice = buildLocateNextRequest('Why?\nAnd then?', 'surah 27, ayat 23 to 35', [{ question: 'The next question: what?', answer: 'x' }]);
+    expect(locatedQuestion(twice)).toBe('Why?\nAnd then?');
+  });
 
   it.each(Object.keys(requests) as (keyof typeof requests)[])('%s is answered by its own recording', (name) => {
     expect(kindOf(requests[name])).toBe(name);

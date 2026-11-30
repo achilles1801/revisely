@@ -33,7 +33,10 @@
     "25-beginner-picker": 9,
     "26-memorized-by-ayah": 10,
     "27-activity-rows": 6,
-    "28-memorization-chart": 17
+    "28-memorization-chart": 17,
+    "29-learn-new-surahs-arabic": 7.5,
+    "29-learn-new-surahs-dark": 11,
+    "29-learn-new-surahs-light": 9
   },
   "android": {
     "01-onboarding": 3,
@@ -68,6 +71,9 @@
     "25-beginner-picker": 7,
     "26-memorized-by-ayah": 8,
     "27-activity-rows": 5,
-    "28-memorization-chart": 11
+    "28-memorization-chart": 11,
+    "29-learn-new-surahs-arabic": 4.5,
+    "29-learn-new-surahs-dark": 5.5,
+    "29-learn-new-surahs-light": 5
   }
 }
