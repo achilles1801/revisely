@@ -284,7 +284,7 @@ function DayCard({
   width,
 }: WeekPanelProps & { column: number; away: SharedValue<number>; narrow: boolean; width: number }) {
   const { palette, isDark } = useTheme();
-  const hijri = useRamadanHijri(day);
+  const hijri = useRamadanHijri(day, today);
   const facts = dayFacts(day, data, recited?.get(day)?.takes ?? 0, spotTests?.get(day));
   const { revised } = facts;
   // Until the day's items are in, nothing of it, its takes too: part of a day reads as all of it (ACT-36).
