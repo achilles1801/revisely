@@ -286,7 +286,10 @@ function DayCard({
   const { palette, isDark } = useTheme();
   const hijri = useRamadanHijri(day);
   const facts = dayFacts(day, data, recited?.get(day)?.takes ?? 0, spotTests?.get(day));
-  const { revised, extras } = facts;
+  const { revised } = facts;
+  // Until the day's items are in, nothing of it, its takes too: part of a day reads as all of it (ACT-36).
+  const waiting = !!data.waiting && !revised;
+  const extras = waiting ? [] : facts.extras;
   // Today before anything: what it has and where to start, as Home says it. Never while the day's items aren't in.
   const begin = !revised && day === today && !data.waiting ? (start ?? null) : null;
   const ring = revised
@@ -302,7 +305,7 @@ function DayCard({
     ring ? `${ring.figure} ${t('activity.oneTab.revised')}${ring.lines[0] ? `, ${spokenText(ring.lines[0])}` : ''}` : null,
     revised?.minutes ?? null,
     ...extras.map((e) => e.text),
-    !ring && extras.length === 0 && !data.waiting ? t('activity.calendar.entryNothing') : null,
+    !ring && extras.length === 0 && !waiting ? t('activity.calendar.entryNothing') : null,
   ]
     .filter(Boolean)
     .join('. ');
@@ -386,11 +389,14 @@ function DayCard({
                 {quietLine}
               </View>
             </View>
+          ) : waiting ? (
+            // The room its ring will take, so the card and the sections under it stay put as it comes in.
+            <View style={styles.ringRow} testID="preview-waiting" />
           ) : (
             <>
               {extras.length === 0 ? (
                 <ChromeText style={[typeV2.body, styles.nothing, { color: palette.secondary }]} numberOfLines={1} testID="preview-nothing">
-                  {data.waiting ? ' ' : t('activity.calendar.entryNothing')}
+                  {t('activity.calendar.entryNothing')}
                 </ChromeText>
               ) : null}
               {quietLine}
