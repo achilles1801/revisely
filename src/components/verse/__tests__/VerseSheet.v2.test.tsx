@@ -61,6 +61,7 @@ jest.mock('../../../lib/translation', () => {
       }),
     ),
     peekVerseText: jest.fn(() => null),
+    getArabicVerse: jest.fn(async () => 'x'),
     prefetchVerseNeighbours: jest.fn(),
   };
 });

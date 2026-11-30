@@ -42,6 +42,8 @@ jest.mock('../../../lib/translation', () => {
     ),
     // Nothing is in memory unless a test says so; fetching ahead is only recorded.
     peekVerseText: jest.fn(() => null),
+    // The Arabic by itself: the app's own words, on the phone (WORD-5).
+    getArabicVerse: jest.fn((sura: number, ayah: number) => Promise.resolve(`arabic ${sura}:${ayah}`)),
     prefetchVerseNeighbours: jest.fn(),
   };
 });
@@ -411,8 +413,72 @@ describe('VerseSheet: The Clear Quran', () => {
       getVerseText.mockImplementationOnce(() => Promise.reject(new Error('Network request failed')));
       render(wrap(<VerseSheet {...props({ page: 50, sura: 2, ayah: 280 })} />));
       expect(
-        await screen.findByText("This verse isn't downloaded yet. It shows when you're back online.", {}, { timeout: 10_000 }),
+        await screen.findByText("This verse's translation isn't downloaded yet. It shows when you're back online.", {}, { timeout: 10_000 }),
       ).toBeTruthy();
+    });
+
+    describe('[TRANS-7] the Arabic stays, over what is said of its translation', () => {
+      const { getArabicVerse } = jest.requireMock('../../../lib/translation') as { getArabicVerse: jest.Mock };
+      /** The test ids of what the sheet scrolls, first to last. */
+      const scrolled = () => {
+        const ids: string[] = [];
+        const walk = (n: { props: { testID?: string }; children: unknown[] }) => {
+          if (n.props.testID) ids.push(n.props.testID);
+          for (const c of n.children) if (c && typeof c === 'object') walk(c as never);
+        };
+        walk(screen.getByTestId('verse-scroll') as never);
+        return [...new Set(ids)].filter((id) => /^(verse-arabic|verse-error|verse-retry|verse-translation|arabic-credit)$/.test(id));
+      };
+      const offlineOn = async (id: string | undefined, ayah = 280) => {
+        getVerseText.mockImplementationOnce(() => Promise.reject(new ClearQuranError('NETWORK', 'offline')));
+        render(wrap(<VerseSheet {...props({ page: 50, sura: 2, ayah })} translationId={id} />));
+        await screen.findByTestId('verse-error', {}, { timeout: 10_000 });
+      };
+
+      it.each([['en.khattab'], ['en.sahih'], ['qe.urdu_junagarhi']])('%s: the ayah, then the message and Try again, then the Arabic’s source, all in what scrolls', async (id) => {
+        await offlineOn(id);
+        expect(await screen.findByText('arabic 2:280')).toBeTruthy();
+        expect(scrolled()).toEqual(['verse-arabic', 'verse-error', 'verse-retry', 'arabic-credit']);
+        // No translation's credit under what isn't one.
+        expect(screen.queryByTestId('translation-credit')).toBeNull();
+        expect(touchHandlingAncestor(screen.getByTestId('verse-scroll'))).toBeNull();
+      });
+
+      it('the words unread: the message alone, as before', async () => {
+        getArabicVerse.mockImplementationOnce(() => Promise.reject(new Error('unreadable')));
+        await offlineOn('en.khattab');
+        expect(screen.queryByTestId('verse-arabic')).toBeNull();
+        expect(screen.getByTestId('verse-retry')).toBeTruthy();
+      });
+
+      it('another ayah’s Arabic never stands under its reference', async () => {
+        let give: (text: string) => void = () => undefined;
+        await offlineOn('en.khattab');
+        await screen.findByText('arabic 2:280');
+        getArabicVerse.mockImplementationOnce(() => new Promise((r) => (give = r)));
+        getVerseText.mockImplementationOnce(() => Promise.reject(new ClearQuranError('NETWORK', 'offline')));
+        screen.rerender(wrap(<VerseSheet {...props({ page: 50, sura: 2, ayah: 281 })} translationId="en.khattab" />));
+        await screen.findByTestId('verse-error', {}, { timeout: 10_000 });
+        expect(screen.queryByText('arabic 2:280')).toBeNull();
+        await act(async () => give('arabic 2:281'));
+        expect(screen.getByText('arabic 2:281')).toBeTruthy();
+        expect(screen.getByText('2:281')).toBeTruthy();
+      });
+
+      it('online, a verse that could not load says so by itself', async () => {
+        setNetworkState({ connected: true, type: 'wifi' });
+        await offlineOn('en.khattab');
+        expect(screen.queryByTestId('verse-arabic')).toBeNull();
+      });
+
+      it('back online it is the verse again, its translation under it', async () => {
+        getVerseText.mockImplementationOnce(() => Promise.reject(new ClearQuranError('NETWORK', 'offline'))).mockImplementationOnce(tcqVerse('O believers!'));
+        render(wrap(<VerseSheet {...props({ page: 50, sura: 2, ayah: 280 })} translationId="en.khattab" />));
+        await screen.findByText('arabic 2:280', {}, { timeout: 10_000 });
+        await act(async () => setNetworkState({ connected: true, type: 'wifi' }));
+        await screen.findByText('O believers!', {}, { timeout: 10_000 });
+        expect(scrolled()).toEqual(['verse-arabic', 'verse-translation', 'arabic-credit']);
+      });
     });
   });
 
