@@ -65,6 +65,8 @@ import { LiveMode, useLiveRecitation } from './useLiveRecitation';
 import { ReciteMic, ReciteMicMode } from './ReciteMic';
 import { ReciteMenuMode, ReciteModeMenu } from './ReciteModeMenu';
 import { BarButton, ReciteBar } from './ReciteBar';
+import { BarNotePopup } from './BarNotePopup';
+import { useBarNote } from './useBarNote';
 import { LiveMarkTargets, LiveOverlay, LiveUnderlay, ShownWashes } from './LivePageLayers';
 import { shownOnHiddenPage } from './HiddenInkLayer';
 import type { PageImage } from '../MushafPager';
@@ -555,7 +557,11 @@ export function useReciteLayer({
   // The first amber mark a take shows explains itself once, in the bar's line (RECITE-31; Majd, Nov 25 2026, from a
   // friend's "Whats does yellow mean?"): never again on this account and phone. Read only once the kept settings are.
   // The take it was shown in: it goes with that take (a new take never inherits it), or after AMBER_NOTE_MS.
-  const [amberNote, setAmberNote] = useState<string | null>(null);
+  // A tap on the line opens the whole sentence for 5 s (15 with VoiceOver or TalkBack, as Undo has).
+  // An E2E build holds the line long enough to tap it.
+  const amberNote = useBarNote({ lineMs: process.env.EXPO_PUBLIC_E2E === '1' ? 20_000 : AMBER_NOTE_MS, openMs: undoMs(screenReader) });
+  const showAmberNote = amberNote.show;
+  const closeAmberNote = amberNote.close;
   const amberDue =
     checkTake &&
     !reciteSettings.amberExplained &&
@@ -565,13 +571,8 @@ export function useReciteLayer({
   useEffect(() => {
     if (!amberDue || !user?.id) return;
     setReciteCheckSettings(user.id, { amberExplained: true });
-    setAmberNote(live.state.take ?? '');
-  }, [amberDue, user?.id, live.state.take]);
-  useEffect(() => {
-    if (amberNote == null) return;
-    const id = setTimeout(() => setAmberNote(null), AMBER_NOTE_MS);
-    return () => clearTimeout(id);
-  }, [amberNote]);
+    showAmberNote(live.state.take ?? '');
+  }, [amberDue, user?.id, live.state.take, showAmberNote]);
   const cardMarks = useMemo<Mark[]>(
     () => (cardAt ? Object.values(live.state.marks).filter((m) => m.w === cardAt.w) : []),
     [cardAt, live.state.marks],
@@ -1038,6 +1039,17 @@ export function useReciteLayer({
   }, [takeListening, screenReader, dismissHint, onTapPage]);
   const barPhase: 'live' | 'checking' | 'done' =
     liveStatus === 'checking' ? 'checking' : liveStatus === 'done' || liveStatus === 'failed' ? 'done' : 'live';
+  // The line that explains the first amber mark (RECITE-31), while the take it came with is reciting.
+  const barNote =
+    amberNote.take != null && amberNote.take === (live.state.take ?? '') && barPhase === 'live'
+      ? { text: t(COLOURS_FOLLOW_TIERS ? 'reciteLive.bar.amberNoteUnclear' : 'reciteLive.bar.amberNote'), colour: v2.markSlipFirm }
+      : null;
+  // Its whole sentence needs the line it was opened from: gone with it (Stop, Undo in its place, the bar put away), and
+  // once a mark's card or a sheet opens.
+  const noteCanOpen = barNote != null && live.active && !undoFor && chromeShown && !showing && !cardAt && !soFar && summaryShown == null && !modeMenu;
+  useEffect(() => {
+    if (!noteCanOpen) closeAmberNote();
+  }, [noteCanOpen, closeAmberNote]);
   const baseStatus =
     liveStatus === 'connecting'
       ? t('reciteLive.layer.starting')
@@ -1132,15 +1144,12 @@ export function useReciteLayer({
             (quietEnd || test) && barPhase === 'done' && takeId
               ? {
                   text: test?.finished === false ? t('reciteLive.test.stoppedEarly') : takeResultText(live.state, qw, live.startWord, checkTake),
+                  short: test?.finished === false || !checkTake ? undefined : mistakesLabel(mistakeCount(live.state)),
                   onPress: () => setSummaryShown(takeId),
                 }
               : null
           }
-          note={
-            amberNote != null && amberNote === (live.state.take ?? '') && barPhase === 'live'
-              ? { text: t(COLOURS_FOLLOW_TIERS ? 'reciteLive.bar.amberNoteUnclear' : 'reciteLive.bar.amberNote'), colour: v2.markSlipFirm }
-              : null
-          }
+          note={barNote ? { ...barNote, onPress: amberNote.toggle, open: amberNote.open && noteCanOpen } : null}
           // Not a mistake's Undo, in the words' place: never a note over the page (RECITE-25).
           undo={
             undoFor
@@ -1239,6 +1248,12 @@ export function useReciteLayer({
           trigger={hasbuk}
           top={insets.top + (chromeShown ? READER_HEADER_HEIGHT : 0)}
           bottom={insets.bottom + spacing.sm + CAPSULE_HEIGHT + spacing.sm}
+        />
+        <BarNotePopup
+          note={barNote}
+          open={amberNote.open && noteCanOpen}
+          bottom={insets.bottom + spacing.sm + CAPSULE_HEIGHT + spacing.sm}
+          onClose={closeAmberNote}
         />
         {qw ? (
           <MarkCard

@@ -1,57 +1,25 @@
 {
-  "recordedAt": "2026-11-30T03:48:07.329Z",
+  "recordedAt": "2026-11-30T06:32:50.972Z",
   "how": "scripts/tafsir/record-replies.js: the real API, the request revoAsk builds for the gift question on page 379 (test-recordings/tafsir/p379.json), from Ibn Kathir alone (the books everyone starts with).",
   "request": {
-    "model": "claude-haiku-5-5",
+    "model": "claude-sonnet-5-5",
     "max_tokens": 2000,
     "thinking": {
-      "type": "disabled"
+      "type": "between_tools"
     },
     "systemSha256": "c4d33cc21faba1c475a50e215275d3a3d094d0c6d0e698fcd6e66ff356edf9d4",
     "outputSchemaSha256": "8f612858b9afa6f5335d36110bae1d040c3ae3886401fcb8660d60b9255e55e5"
   },
   "status": 200,
   "body": {
-    "model": "claude-haiku-5-5",
-    "id": "msg_011ChYRopbDoaiZYZb9tazHE",
+    "model": "claude-sonnet-5-5",
+    "id": "msg_011ChYeNDKyyVFsyjXb7QzGP",
     "type": "message",
     "role": "assistant",
     "content": [
       {
-        "citations": [
-          {
-            "type": "char_location",
-            "cited_text": "ثم عدلت إلى المهادنة والمصالحة والمسالمة والمخادعة والمصانعة، فقالت:\n\n﴿وإني مرسلة إليهم بهدية فناظرة بم يرجع المرسلون﴾ أي: سأبعث إليه بهدية تليق به وأنظر ماذا يكون جوابه بعد ذلك، فلعله يقبل ذلك ويكف عنا، أو يضرب علينا خراجا نحمله إليه في كل عام، ونلتزم له بذلك ويترك قتالنا ومحاربتنا.\n\n",
-            "document_index": 0,
-            "document_title": "Tafsir Ibn Kathir",
-            "start_char_index": 1482,
-            "end_char_index": 1768
-          }
-        ],
         "type": "text",
-        "text": "She moved to conciliation, reconciliation, peace and flattery: \"I am going to send to them a gift and see with what the messengers return.\""
-      },
-      {
-        "type": "text",
-        "text": " Ibn Kathir's reasoning is that she did not want to fight. Her thinking was that the gift might lead him to accept it and stop the war, or that he might impose a tribute each year that they would pay in return for peace.\n\nIbn Kathir says of her plan: "
-      },
-      {
-        "citations": [
-          {
-            "type": "char_location",
-            "cited_text": "ثم عدلت إلى المهادنة والمصالحة والمسالمة والمخادعة والمصانعة، فقالت:\n\n﴿وإني مرسلة إليهم بهدية فناظرة بم يرجع المرسلون﴾ أي: سأبعث إليه بهدية تليق به وأنظر ماذا يكون جوابه بعد ذلك، فلعله يقبل ذلك ويكف عنا، أو يضرب علينا خراجا نحمله إليه في كل عام، ونلتزم له بذلك ويترك قتالنا ومحاربتنا.\n\n",
-            "document_index": 0,
-            "document_title": "Tafsir Ibn Kathir",
-            "start_char_index": 1482,
-            "end_char_index": 1768
-          }
-        ],
-        "type": "text",
-        "text": "\"I will send him a gift befitting one of his status, and I will see what his response will be after that. Perhaps he will accept it and hold back from us, or he will impose a tribute on us that we carry to him every year, and we commit to that, and he leaves off fighting and warring with us.\""
-      },
-      {
-        "type": "text",
-        "text": "\n\nHe also gives a reason rooted in her reading of the situation: "
+        "text": "She sent a gift because she feared that fighting Sulayman would bring ruin on her people, and she hoped a peaceful approach might work. The gift was a way to test him and, if possible, make peace: he might accept it and leave them alone, or ask for yearly tribute instead of war. She also saw how a gift affects people.\n\nIbn Kathir says she first feared the destruction war would bring: "
       },
       {
         "citations": [
@@ -65,11 +33,47 @@
           }
         ],
         "type": "text",
-        "text": "she was the wiser of the two in judgment, and more knowledgeable about Sulayman's affair, and that she had no power against his armies and soldiers."
+        "text": "she told them she feared that if they fought and resisted him, he would come at them with his armies and destroy them, and ruin and destruction would reach her and them first."
       },
       {
         "type": "text",
-        "text": " Ibn Kathir adds that "
+        "text": "\n\nIbn Kathir then explains her plan: "
+      },
+      {
+        "citations": [
+          {
+            "type": "char_location",
+            "cited_text": "ثم عدلت إلى المهادنة والمصالحة والمسالمة والمخادعة والمصانعة، فقالت:\n\n﴿وإني مرسلة إليهم بهدية فناظرة بم يرجع المرسلون﴾ أي: سأبعث إليه بهدية تليق به وأنظر ماذا يكون جوابه بعد ذلك، فلعله يقبل ذلك ويكف عنا، أو يضرب علينا خراجا نحمله إليه في كل عام، ونلتزم له بذلك ويترك قتالنا ومحاربتنا.\n\n",
+            "document_index": 0,
+            "document_title": "Tafsir Ibn Kathir",
+            "start_char_index": 1482,
+            "end_char_index": 1768
+          }
+        ],
+        "type": "text",
+        "text": "she turned to truce, reconciliation and appeasement, saying she would send him a gift fitting for him and see his answer, hoping he would accept it and hold back from them, or impose a tribute they would carry to him every year so that he would leave off fighting them."
+      },
+      {
+        "type": "text",
+        "text": "\n\nIbn Kathir also quotes Qatada on her wisdom: "
+      },
+      {
+        "citations": [
+          {
+            "type": "char_location",
+            "cited_text": "[…]\n\nShe understood how gift-giving has a good effect on people.\" ",
+            "document_index": 1,
+            "document_title": "Tafsir Ibn Kathir (English, abridged)",
+            "start_char_index": 448,
+            "end_char_index": 514
+          }
+        ],
+        "type": "text",
+        "text": "\"She understood how gift-giving has a good effect on people.\""
+      },
+      {
+        "type": "text",
+        "text": "\n\nIbn 'Abbas and others add a second purpose, as a test: "
       },
       {
         "citations": [
@@ -83,7 +87,7 @@
           }
         ],
         "type": "text",
-        "text": "she said to her people, if he accepts the gift, he is a king, so fight him; but if he does not accept it, he is a Prophet, so follow him."
+        "text": "she told her people that if he accepts the gift, he is a king and they should fight him, but if he does not, he is a Prophet and they should follow him."
       }
     ],
     "container": null,
@@ -92,13 +96,13 @@
     "stop_details": null,
     "usage": {
       "input_tokens": 2237,
-      "cache_creation_input_tokens": 1568,
+      "cache_creation_input_tokens": 1651,
       "cache_read_input_tokens": 0,
       "cache_creation": {
-        "ephemeral_5m_input_tokens": 1568,
+        "ephemeral_5m_input_tokens": 1651,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 419,
+      "output_tokens": 458,
       "output_tokens_details": {
         "thinking_tokens": 0
       },

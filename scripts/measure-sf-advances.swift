@@ -5,9 +5,14 @@ import CoreText
 import Foundation
 
 let styles: [(name: String, size: CGFloat, weight: CGFloat)] = [
-  ("meta", 13, 0.0),        // typeV2.meta: 13 pt regular
-  ("figure", 20, 0.4),      // a row's figure: 20 pt bold (700)
-  ("title", 17, 0.3),       // a row's title: 17 pt semibold (600)
+  ("meta", 13, 0.0),        // typeV2.meta: 13 pt regular (a row's words, the panel's quiet facts)
+  ("body", 15, 0.0),        // typeV2.body: 15 pt regular (the panel's place)
+  ("row", 15, 0.23),        // a row's name: 15 pt medium (500)
+  ("gold", 16, 0.3),        // the Ramadan row's name: 16 pt semibold (600)
+  ("figure", 16, 0.4),      // a row's figure: 16 pt bold (700)
+  ("figure", 17, 0.4),      // the Ramadan row's
+  ("figure", 20, 0.4),      // 20 pt bold (the week's name, a tile's value)
+  ("title", 17, 0.3),       // 17 pt semibold (600): the panel's date
 ]
 var chars = (32...126).map { Character(UnicodeScalar($0)!) }
 chars += ["\u{00A0}", "\u{00B7}", "\u{2013}", "\u{2014}", "\u{2011}", "\u{2019}", "\u{2018}", "\u{201C}", "\u{201D}", "\u{2026}", "\u{2192}", "\u{203A}", "\u{00D7}"]

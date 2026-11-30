@@ -213,15 +213,6 @@ export function busiestHours(hours: number[]): string | null {
     : t('lib.insights.mostly', { hours: hourRange(first.from, first.to) });
 }
 
-/** `busiestHours` for Activity's row: in full, the first run of hours, its hours alone (ACT-37's one line); none without hours. */
-export function busiestHoursLadder(hours: number[]): string[] {
-  const full = busiestHours(hours);
-  const [first] = busiestRuns(hours);
-  if (!full || !first) return [];
-  const range = hourRange(first.from, first.to);
-  return [full, t('lib.insights.mostly', { hours: range }), range];
-}
-
 /** The busiest hours as words for the middle of a line ("5–7 AM"); null with no timed minutes (Consistency's Reading). */
 export function busiestRun(hours: number[]): string | null {
   const [first] = busiestRuns(hours);
@@ -398,15 +389,6 @@ export function quranShare(pages: number): string | null {
   // Under 1%: "under 1% of the Quran", as Home says it (Majd, Nov 27 2026).
   if (f < 0.01) return t('lib.insights.underOneQuran');
   return t('lib.insights.percentQuran', { percent: Math.round(f * 100) });
-}
-
-/** The share as a percentage, where the words don't fit, then the figure alone: "75% of the Quran", "75%"; "under 1%" below one. */
-export function quranPercents(pages: number): string[] {
-  if (pages <= 0) return [];
-  const f = Math.min(1, pages / 604);
-  return f < 0.01
-    ? [t('lib.insights.underOneQuran'), t('lib.insights.underOne')]
-    : [t('lib.insights.percentQuran', { percent: Math.round(f * 100) }), formatPercentage(Math.round(f * 100))];
 }
 
 // ── Pace ─────────────────────────────────────────────────────────────────

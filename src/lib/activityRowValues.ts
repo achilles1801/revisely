@@ -1,37 +1,13 @@
-// What each row of the one Activity tab shows (ACT-35): its figure and a few words after it at the end, short enough to stay
-// on one line on an SE-wide screen at the largest text the row allows (ACT-37; Majd, Nov 27 2026: "the consistency text on
-// the right ... is too much and starts to break the formatting -- this should never happen for any of them"), and its grey
-// line under the name. The longer story (since when, after how long a gap) is the section's own page.
+// What each row of the one Activity tab shows (ACT-35, ACT-45): its figure and a few words after it at the end, short enough to
+// stay on one line on a zoomed SE at the largest text the row allows (ACT-37; Majd, Nov 27 2026: "the consistency text on
+// the right ... is too much and starts to break the formatting -- this should never happen for any of them"). The longer story
+// (since when, after how long a gap) is the section's own page.
 // src/components/activity/__tests__/rowValuesFit.test.tsx measures them in English and Arabic, and flow 27 draws them.
 
-import { formatNumber, formatPercentage, t } from '../i18n';
+import { formatPercentage, t } from '../i18n';
 import { formatAccuracy } from './reciteLive/score';
-import { busiestHoursLadder, formatPace, quranPercents, quranShare } from './insightsView';
-import { scoreLine } from './reciteInsights/describe';
-import type { RecitationInsights } from './reciteInsights/insights';
-import type { RangeSpan } from './insightsRange';
+import { formatPace } from './insightsView';
 import { NATURAL_FROM_DAYS, RED_FROM_DAYS } from './insightsGaps';
-
-/** A row's grey line as whole phrases, the longest first (ACT-37). */
-export type Ladder = readonly string[];
-/** The phrases in their order, each once; one longer than the one before it says no less, so it is left out ("50% of the Quran" after "half the Quran"). */
-const ladder = (...phrases: (string | null)[]): Ladder =>
-  phrases.reduce<string[]>((out, p) => (p && !out.includes(p) && (out.length === 0 || p.length <= out[out.length - 1].length) ? [...out, p] : out), []);
-
-/**
- * The longest of a line's phrases that fits `room` on one line, else its last (which fits everywhere: rowValuesFit.test). Null
- * until the room and the widths it needs are known. `width` is a phrase's width as the phone draws it.
- */
-export function fittingLine(lines: Ladder, room: number | null, width: (line: string) => number | undefined): string | null {
-  if (lines.length < 2) return lines[0] ?? null;
-  if (room === null) return null;
-  for (const line of lines) {
-    const w = width(line);
-    if (w === undefined) return null;
-    if (w <= room) return line;
-  }
-  return lines[lines.length - 1];
-}
 
 export interface RowValue {
   /** The number or word in bold ("91%", "7", "Today"). */
@@ -98,100 +74,37 @@ export function recitationRow(score: number | null): RowValue | null {
   return score === null ? null : { figure: formatAccuracy(score), unit: null };
 }
 
-// ── The grey lines ──────────────────────────────────────────────────────────
-// Each is one line, always (ACT-37; Majd, Nov 29 2026: "theres sentences that get cut off to the new line like gaps and
-// memorization, please make sure this can never happen"). So each is a ladder of whole phrases, the longest first: the row shows
-// the first that fits its room (`fittingLine`, by the width the phone draws), and the last fits the narrowest phone at the
-// largest text. Never an "…", never half a sentence. VoiceOver hears the first.
-// Gaps' is lib/insightsGaps `gapsRowLines`, the Ramadan row's components/ramadan/RamadanRow `ramadanRowValue`.
-
-/**
- * Coverage: the juz left longest and for how long ("Juz 4 untouched the longest, 41 days"), one never revised ("Juz 4 not
- * revised yet"), else how much of what's memorized came round.
- */
-export function coverageLines(left: { juz: number; daysSince: number | null } | null, revised: number, of: number, inWords: string): Ladder {
-  if (left)
-    return left.daysSince == null
-      ? ladder(t('activity.oneTab.untouchedNever', { juz: left.juz }), t('activity.oneTab.untouchedNeverShort', { juz: left.juz }))
-      : ladder(
-          t('activity.oneTab.untouched', { juz: left.juz, count: left.daysSince }),
-          t('activity.oneTab.untouchedShort', { juz: left.juz, count: left.daysSince }),
-          t('activity.insights.nextDays', { juz: left.juz, count: left.daysSince }),
-        );
-  const pages = t('activity.insights.memorizedPages', { count: of });
-  return ladder(
-    t('activity.insights.revisedOfMemorized', { n: revised, pages, span: inWords }),
-    t('activity.insights.ofMemorized', { n: revised, pages }),
-    t('activity.oneTab.ofPages', { n: revised, count: of }),
-  );
-}
-
-/** Weak spots: the first ("Al-Hashr, last page first"), its place alone, its surah alone. */
-export const weakLines = (label: string, surah: string): Ladder => ladder(t('activity.oneTab.weakFirst', { label }), label, surah);
-
-/** Memorization: the pages added in the range and the share of the Quran ("+9 in 30 days · half the Quran"). */
-export function memorizationLines(added: number, inWords: string, pages: number): Ladder {
-  const share = quranShare(pages);
-  if (added > 0) {
-    const more = `+${formatNumber(added)}`;
-    return ladder(share ? `${more} ${inWords} · ${share}` : null, `${more} ${inWords}`, more);
-  }
-  // Nothing added in the range: the share alone, in words, then as a percentage.
-  return ladder(share, ...quranPercents(pages));
-}
-
-/** Consistency: when they revise ("Mostly 5–7 AM, then 9–10 PM"), the first of the two, its hours alone; none without hours. */
-export function consistencyLines(hours: number[]): Ladder {
-  return ladder(...busiestHoursLadder(hours));
-}
-
-/** Recitation: the takes and how the score moved ("14 takes · up from 97.2%"), the takes alone. */
-export function recitationLines(ins: Pick<RecitationInsights, 'takes' | 'score' | 'earlierScore'>, inWords: string): Ladder {
-  return ladder(scoreLine(ins, inWords, true), ins.takes === 0 ? t('reciteInsights.noTakesShort') : scoreLine(ins, inWords, false));
-}
-
-/**
- * Pace: against the same length before ("Down from 2.1 the month before"), "The same as the month before" when the two
- * read the same, as its page says no trend then (ACT-40); with nothing before, its span.
- */
-export function paceLines(perPage: number, earlier: number | null, span: Pick<RangeSpan, 'before' | 'lastWords'>): Ladder {
-  if (earlier == null || !span.before) return ladder(t('activity.oneTab.paceSpan', { span: span.lastWords }), t('activity.oneTab.paceRevising'));
-  if (formatPace(earlier) === formatPace(perPage))
-    return ladder(t('activity.insights.sameAs', { before: span.before }), t('activity.oneTab.paceSame'), t('activity.oneTab.paceSameShort'));
-  const down = perPage < earlier;
-  const pace = formatPace(earlier);
-  return ladder(
-    t(down ? 'activity.insights.downFrom' : 'activity.insights.upFrom', { pace, before: span.before }),
-    t(down ? 'activity.oneTab.paceDown' : 'activity.oneTab.paceUp', { pace }),
-  );
-}
-
 // ── The room ────────────────────────────────────────────────────────────────
 
 /**
- * Above the usual text size a row's words go under its figure (ACT-37): xLarge (iOS 1.12, Android 1.15) and up. Side by
- * side they fit half the row at the usual size, and stacked up to the row's largest (CHROME_MAX_SCALE).
+ * A screen's width over its text size under which every row's words go under its figure (ACT-37): the longest name, the longest
+ * figure and its words are 227 pt at the usual size, with 69 pt that don't grow around them, so side by side fits from 300 whatever the
+ * text size (rowValuesFit.test measures them).
  */
-export const ROW_STACK_AT = 1.05;
+export const ROW_SIDE_BY_SIDE = 300;
+/** Whether the rows' words go under their figures on a screen `width` wide at this text size (a row stops growing at 1.4×). */
+export const rowStacks = (width: number, fontScale: number): boolean => width / Math.max(1, Math.min(fontScale, ROW_MAX_SCALE)) < ROW_SIDE_BY_SIDE;
+/** Chrome stops growing here (components/activity/ChromeText). */
+export const ROW_MAX_SCALE = 1.4;
 
-/** The figure's most, of the row's own width (SectionRow's and RamadanRow's `maxWidth`). */
-export const FIGURE_MOST = 0.5;
-/** Between the name, the figure and the ›, and the ›'s own width (an icon: it doesn't grow with the text). */
-export const ROW_GAP = 10;
-export const ROW_CHEVRON = 16;
+/** Between the name and the figure, the figure and the ›, and the ›'s own width (an icon: it doesn't grow with the text). */
+export const ROW_GAP = 14;
+export const ROW_CHEVRON_GAP = 8;
+export const ROW_CHEVRON = 15;
 /** The figure and its words, side by side. */
-export const FIGURE_GAP = 4;
-/** The Ramadan row's inset and edge, each side, beyond a row's own margin: its band is narrower than a row (ACT-37). */
-export const RAMADAN_BAND = { margin: 12, padding: 12, edge: 1 } as const;
-/** Before the Ramadan row's name, the crescent and the space after it. */
-export const RAMADAN_CRESCENT = { size: 15, gap: 6 } as const;
+export const FIGURE_GAP = 5;
+/** How little of its size a name may be drawn at before it would be cut: an Arabic name on a zoomed SE at its largest text needs 0.93. */
+export const NAME_MIN_SCALE = 0.9;
+/** Before the Ramadan row's name, the crescent and the space after it; and its figure's size, a point over the others'. */
+export const RAMADAN_CRESCENT = { size: 15, gap: 7 } as const;
+export const RAMADAN_FIGURE = 17;
 
-/** A row's inside on a screen `width` wide: between its gutters, or inside the Ramadan row's band. */
-export function rowInside(width: number, ramadan: boolean, gutter = 16): number {
-  return ramadan ? width - 2 * (RAMADAN_BAND.margin + RAMADAN_BAND.padding + RAMADAN_BAND.edge) : width - 2 * gutter;
+/** A row's inside on a screen `width` wide: between its gutters. */
+export function rowInside(width: number, gutter = 16): number {
+  return width - 2 * gutter;
 }
 
-/** What is left for the name and the grey line beside a figure `figure` wide (none: no figure). */
+/** What is left for the name beside a figure `figure` wide (none: no figure). */
 export function nameRoom(inside: number, figure: number): number {
-  return inside - ROW_CHEVRON - ROW_GAP - (figure > 0 ? figure + ROW_GAP : 0);
+  return inside - ROW_CHEVRON - ROW_CHEVRON_GAP - (figure > 0 ? figure + ROW_GAP : ROW_GAP);
 }

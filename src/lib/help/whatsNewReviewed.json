@@ -62,10 +62,10 @@
   },
   "1.0.6/ask": {
     "REVO-45": "920f0f7fef096aa6",
-    "REVO-44": "af8f3ed0bc91cb5c"
+    "REVO-44": "bda202b636fbc7c8"
   },
   "1.0.6/books": {
-    "REVO-44": "af8f3ed0bc91cb5c",
+    "REVO-44": "bda202b636fbc7c8",
     "REVO-47": "21e2e873747cd96c"
   },
   "1.0.6/schedule": {
@@ -75,7 +75,7 @@
   "1.0.6/recite": {
     "RECITE-30": "10614446cab8b6af",
     "RECITE-2": "be2190fc0fbb9a87",
-    "RECITE-31": "53d9097c106e84fe"
+    "RECITE-31": "a3165a58481f1565"
   },
   "1.0.6/spot": {
     "RECITE-8": "90988ad7296586ed",
@@ -83,7 +83,7 @@
     "RMEM-5": "c9aa0959ca534861"
   },
   "1.0.6/activity": {
-    "ACT-35": "45a96ed92da1eade"
+    "ACT-35": "3360ceb8fcadb5d0"
   },
   "1.0.6/home": {
     "HOME-4": "dbc21650e36f7c97",
@@ -100,7 +100,7 @@
   "1.0.6/ramadan": {
     "THEME-2": "98d1e56d6d7b12b5",
     "THEME-5": "2543573345c36d02",
-    "THEME-6": "9a0172cf36cea2e2",
+    "THEME-6": "aba509ecf9dceead",
     "THEME-8": "feeca997c885b729"
   }
 }

@@ -950,7 +950,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
 - **RECITE-5.** A take whose connection drops and comes back shows the same take: its start, the words recited, its
   marks and its score. Anything the checker sends again changes none of them. (The hidden view's red cover, a hint,
   may show again on the next word until it is reached.) When a slow connection leaves the checker 3 s or more behind
-  what was recorded and still falling behind, the bar's line says "Slow connection: checking is behind" in place of the
+  what was recorded and still falling behind, the bar's line says "Slow connection" ("Slow connection: checking is behind" to VoiceOver) in place of the
   words until it is under 2 s behind again: quietly, never a pop-up, a sound or speech. A resume is measured afresh,
   and while the checker checks the take again from its start (its held audio going out again) the note never shows:
   the words stay. A take the checker hasn't answered within 20 s of its start (at capacity it holds a new take, then
@@ -1130,7 +1130,8 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   player's place and of its height, in the room the page leaves under it; the card's text is one line each. Not a
   mistake's Undo (RECITE-4) is in the take's bar, in the words' place, for 5 s (15 with VoiceOver or TalkBack), the bar's
   buttons staying; Stop ends it, and the summary's Removed list has Put back. Before, both were notes over the page's
-  last lines. A mark's card, opened from its word, is the one thing over the page, on purpose.
+  last lines. A mark's card, opened from its word, and the amber line's whole sentence, opened from the line (RECITE-31), are
+  the only things over the page, on purpose.
 - **RECITE-26.** (Revisely Dev) "Help improve mistake detection" keeps each take's audio, the checker's result and every
   "Not a mistake" or Put back with it, to train the model; software checks them, and nobody listens to them. It is on
   Settings → Mushaf and Recite, for every account that recites, tester or not. Revisely Dev has it on by default: Revisely
@@ -1182,8 +1183,14 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   mean?"). The first time a take shows an amber mark (a wrong haraka or letter, or Not clear) on an account on this phone,
   the bar's line says what amber is, with an amber dot, in place of the words for 6 seconds or until that take ends
   ("Amber: a wrong haraka or letter, or not clear. Tap a mark to see."), then the words come back. Never again on that account and phone, in the
-  reader or a session. Quiet, as RECITE-5's slow line is: never a pop-up, a sound or speech over the recitation, and never
-  over the page; Undo (RECITE-25) has the line first. A red mark never shows it.
+  reader or a session. Quiet, as RECITE-5's slow line is: nothing pops up by itself, no sound or speech over the recitation,
+  nothing over the page; Undo (RECITE-25) has the line first. A red mark never shows it. The bar has room for the line's
+  start only, so a tap on it opens the whole sentence in a small card just above the bar (Majd, Nov 29 2026: "if u click on
+  it then a small pop up with the full text comes up that auto fades after 5 seconds or click again to close"). It fades
+  after 5 s (15 with VoiceOver or TalkBack), or closes on a second tap, on the line or on it. While it is open the line
+  stays, past its own 6 s, and then goes with it. It takes no touch but its own (Pause, Stop and the page work), and goes
+  with the line, when the bar is put away, and when a mark's card or a sheet opens. VoiceOver reads the whole sentence on
+  the line itself.
 - **RECITE-32.** Mark mistakes is on from the start for anyone who has it (Majd, Nov 25 2026: a friend saw no marks until
   he was told "toggle on mark mistakes"). A first tap on the mic recites with mistakes marked. Holding the mic still
   turns the switch off, and it stays as it was set, on this phone, for that account. A switch that was only ever at its
@@ -1203,6 +1210,30 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   they are taken out, as Not clear is (RECITE-3); a mark without `corrected` is as before. Outside Revisely Dev (the store
   app and its testers) `corrected` is dropped wherever it comes in, from a checker or a kept take, so marks, colours, counts,
   what is remembered and what is kept are as if it weren't there; Help and the guide Revo has there don't mention it.
+
+- **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
+  score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the words have its
+  place (RECITE-35); with the page shown again the time is back. The amber line (RECITE-31) has that
+  place too, and no word of it is broken in two there. Nothing in the bar is drawn over anything else: a finished take's result has the
+  time's place too when both don't fit, and Undo is the button alone unless "Removed" fits beside it whole (VoiceOver
+  says "Marked not a mistake" either way: a cut text is worse than none). "Slow connection" is drawn down to 11 pt and, where
+  that doesn't fit, not at all, the time keeping its place. A finished take's result that doesn't fit beside the score's
+  pill is its mistakes alone ("2 mistakes"). Where the amber line's first words, or the status ("Paused", in Arabic
+  too), don't fit beside the time, whole, the time steps aside for them too (a Pro Max at the largest text), and a label
+  that fits nowhere else (Undo alone, "Paused") is drawn smaller, down to 9 pt (on a 360 pt phone at the largest text
+  Arabic's "Paused" is still cut). Where a word fits (a Pro Max, a Pixel)
+  the time stays. VoiceOver reads the time and both words either way. (Majd, Nov 14 2026: the words "inside the
+  bar"; before Nov 29 2026 an SE showed a stray dot of them.)
+
+- **RECITE-35.** The bar shows both of the last two words when both fit beside the time, else only the newest, whole, made
+  smaller only if it must be but never under 11 pt beside the time (with less than 46 pt there the time is aside, whatever
+  the words), the time staying (Majd, Nov 29 2026: "if both fit then both should be shown"). On every phone,
+  the page hidden or shown, with a score and before one, in English and Arabic. Before, it drew the older word first and
+  cut off the one just said (both fit in 58 of 100 pairs on a Pro Max with the page hidden, 16 on a Pixel 6), and Android
+  cut the first letters too. It is calm: the time, the score and the buttons never move as words come; a word is drawn once
+  it has been measured (a frame or two, the words before it staying meanwhile), so it is never drawn one way and then
+  another; and while it is the newest, what it shows with doesn't come and go with the score's or the clock's digits. The
+  page hidden or shown lays the line out anew. VoiceOver reads both words either way.
 
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 
@@ -1549,15 +1580,17 @@ International", "The Clear Quran®") and in `lib/quranenc`.
 - **ACT-35.** (Revisely Dev) Activity is one tab, with no Overview | Insights switch (Majd, Nov 25 2026: "the most important
   things that should be shown as default that isn't overstimulating is the calendar view as well as today's journal card
   because those are essentially the basics, the rest is just nice to know stuff"; he picked version A, then on the v2 boards,
-  Nov 26 2026, "T1 and C2", after "i love the calendar but ... it's 'too much' in my face"). On top, this week: "This week" and
-  "Month ›", one grey line (the days revised so far of the days so far, and the time read), then its seven days in one line,
-  each with the calendar's ring and marks; a tap picks a day. "Month ›" opens the full calendar on a page of its own (ACT-18:
-  Week | Month, Today, ‹ ›, its totals and key), with the picked day there too. Under the week, the picked day's entry
-  (ACT-34) in C2's form: its ring and "N of M revised", where and how long under it, then the other kinds in one grey line
-  with the calendar's own marks (pages memorized, time read, takes, a spot test), no chip backgrounds; no note ("the note
-  shouldn't be shown on the journal day card -- it adds to the overstimulation") and no Add a note: the day has both. Under
-  them, "Your revision" with the range chip (ACT-22), then the sections in ACT-29's order as quiet rows: the name, one grey
-  line, the figure at the end and ›, the whole row one button that opens the section on a page of its own: its name and the
+  Nov 26 2026, "T1 and C2", after "i love the calendar but ... it's 'too much' in my face"). On top, the week and the picked
+  day in one panel (ACT-45): "This week" and "Month ›", one grey line (the days revised so far of the days so far, and the
+  time read), its seven days in one line, each with the calendar's ring and no marks (the card says them, and Month has
+  them), and the picked day under them; a tap picks
+  a day, and a swipe shows an earlier week (ACT-46). "Month ›" opens the full calendar on a page of its own (ACT-18:
+  Week | Month, Today, ‹ ›, its totals and key), with the picked day there too, in C2's form: its ring and "N of M revised",
+  where and how long under it, then the other kinds in one grey line with the calendar's own marks (pages memorized, time
+  read, takes, a spot test), no chip backgrounds. Neither shows a note ("the note shouldn't be shown on the journal day card
+  -- it adds to the overstimulation") nor Add a note: the day has both. Under
+  them, "Your revision" with the range chip (ACT-22), then the sections in ACT-29's order as quiet rows: the name, the figure
+  at the end and › on one line (ACT-45), the whole row one button that opens the section on a page of its own: its name and the
   range chip in the top bar (one range: a change there is the list's too; Back and help on the other side, so the name has
   the middle; it shrinks to 80% before it would be cut, and where even that wouldn't fit beside the chip, with large text,
   the chip goes to the top of the page: the name is never cut, on any iPhone at any text size), then the section as Insights drew it, starting at
@@ -1581,35 +1614,20 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   none meanwhile: "Coverage 0 of 20 memorized pages · 0%" on a first start, and Consistency's page, which wants a year, "0 of 1
   day · Nothing here yet in this range" at every tap until the server answered, and for good with no connection. Its Full cycles
   needs the year; the rest of the page needs its range.)
-- **ACT-37.** (Revisely Dev) Nothing on an Activity row is ever cut, in English or Arabic, and its figure and words at the
-  end never wrap and never push the row's name aside, for any of the rows (Majd, Nov 27 2026: "the consistency text on the
-  right as u can see is too much and starts to break the formatting -- this should never happen for any of them"; "nothing
-  ever clips"). The figure and its words are one line each, side by side, within half the row on a 320 pt screen, whatever the
-  numbers; above the usual text size (from 1.05 times it) the words go under the figure, each still one line, up to the largest
-  text the row allows. The name is on one line on an SE and wider at any text size; on a 320 pt screen it may wrap between its
-  words. The line under the name is one line, always: every row's (the Ramadan row's too), in every range, beside any figure, in
-  English and Arabic, at every width and text size (Majd, Nov 29 2026, of "No gaps since 31 August · you usually revise / every
-  day" and "+16.6 since 31 August · three quarters of the / Quran": "theres sentences that get cut off to the new line like gaps
-  and memorization, please make sure this can never happen ... just make sure the text there doesnt exceed that limit and mess up
-  the formatting"). Never an "…", never half a sentence: each is a ladder of whole phrases, and the row shows the longest that
-  fits, by the width the phone draws it; the last fits the narrowest phone at the largest text. Coverage: "Juz 4 untouched the
-  longest, 41 days", "Juz 4 untouched 41 days", "Juz 4, 41 days" ("Juz 4 not revised yet", "Juz 4, never"), or "451 of 451
-  memorized pages since 31 August", "451 of 451 memorized pages", "451 of 451 pages". Consistency: "Mostly 5–7 AM, then 9–10 PM",
-  "Mostly 5–7 AM", "5–7 AM". Gaps: "1 gap in 30 days · usually every day", "1 gap in 30 days", "1 gap". Weak spots: "Al-Hashr,
-  last page first", "Al-Hashr, last page", "Al-Hashr". Recitation: "14 takes · up from 97.2%", "14 takes". Memorization: "+16.6
-  since 31 August · three quarters of the Quran", "+16.6 since 31 August", "+16.6" (with none added, "three quarters of the Quran",
-  "75% of the Quran", "75%"). Pace: "Down from 2.1 the month before", "Down from 2.1". The first phrases are Majd's pick of the
-  redesign audit's board 6 (Nov 29 2026; before, "Last revised 41 days ago" and "you usually revise every day"). VoiceOver hears
-  the first. So the words are short and the rest is the grey line's or the section's page: Consistency "7" "of 7 days" (since when is on its page;
-  before, "of the last 7 days · 8 of 9 since 19 November"), Gaps "Today" "revised" or "6" "days away", in whole weeks, months
-  or years from 2 weeks (before, "you revised, after a 12-day gap" and "Over 3 weeks" "since your last revision, on 24 Oct").
-  In Arabic two of something is its one word («أسبوعان», «صفحتان»), never the digit and the word, and every number is in
-  Arabic-Indic digits. Pace's grey line compares as its page does: "The same as the month before" when the two read the same
-  (ACT-40). The Ramadan row (THEME-6) stands out from the sections on a warm band in the theme's gold, inset by the margin, with
-  a gold edge (Majd: "shouldn't the ramadan card stand out more? maybe like some highlite"); its text reads at 4.5:1 on it, and
-  its room is the band's, narrower than a row's (its figure has 135 pt on a 320 pt screen, not 144). Its moons share that width, at
-  most 3 pt apart (they ran out of the band and off an SE's screen). In Arabic the name and the grey line start at the right, as
-  the row does.
+- **ACT-37.** (Revisely Dev) Nothing on an Activity row is ever cut or wrapped, in English or Arabic, for any of the rows
+  (Majd, Nov 27 2026: "the consistency text on the right as u can see is too much and starts to break the formatting -- this
+  should never happen for any of them"; "nothing ever clips"; Nov 29 2026, of lines that ran over: "please make sure this can
+  never happen ... just make sure the text there doesnt exceed that limit and mess up the formatting"). The name, the figure
+  and its words are one line each, whatever the numbers, at every width from 320 pt and every text size. The figure and its
+  words are side by side at the row's end wherever the row has room for both and the name whole; where the screen is narrow for
+  its text size the words go under the figure, for every row at once, so the list keeps one shape. A row is the name, the figure
+  and ›, with no grey line under the name since Nov 29 2026 (ACT-45): what it said is on the section's page, and VoiceOver
+  hears the name and the figure. So the words are short and the rest is the section's page: Consistency "7" "of 7 days" (since
+  when is on its page; before, "of the last 7 days · 8 of 9 since 19 November"), Gaps "Today" "revised" or "6" "days away", in
+  whole weeks, months or years from 2 weeks (before, "you revised, after a 12-day gap" and "Over 3 weeks" "since your last
+  revision, on 24 Oct"). In Arabic two of something is its one word («أسبوعان», «صفحتان»), never the digit and the word, and
+  every number is in Arabic-Indic digits; the name starts at the right, as the row does. The Ramadan row (THEME-6) is one of
+  them, as wide as they are: its moons share the row's width, at most 3.2 pt apart.
 - **ACT-38.** (Revisely Dev) Coverage's own page (ACT-35) starts from its point, "Is all I've memorized coming round, and
   what's slipping out of rotation?" (Majd, Nov 27 2026: "yes build all seven screens"; board
   `~/Documents/revisely-today-mocks/insights-v2/board-rest.png`). First the share that came round in the range ("91% came
@@ -1750,6 +1768,32 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     and a slip over many pages is "under 0.1", never "0 mistakes".
   - Nothing on it that must stay whole wraps or is cut off, and its chart never collapses: at an SE's width and a Pro
     Max's, at the largest text (the tiles stack), with 0, 1, a few or many takes and the longest figures.
+- **ACT-45.** (Revisely Dev) The Activity page has an order (Majd, Nov 29 2026, of its three parts: "they're all equal sizes and
+  aren't showing correct hierarchy imo so it looks rly disorganized and overwhelming ... the revision section would be 'smaller'
+  than the other two"; "theres a direct connection between these two sections"; their pick of the mocks, "The week opens into
+  the day"; boards `~/Documents/revisely-today-mocks/activity-hierarchy/one-*.png`). First the week and the day as one panel:
+  the picked day's column, its letter and its ring, stands on the panel's grey and runs straight down into the day's card, so
+  the week and the day read as one thing. With no day picked that is today. In the card: the date (in Ramadan its Hijri date
+  beside it), a ring of the day's plan with a check once full, "9 of 20 revised", where ("Ash-Shuraa to Az-Zukhruf"), then in
+  one quiet line the time revised, the pages memorized, the time read, the takes and the spot tests; never a note (ACT-35). The
+  whole card opens the day. Today before anything is revised says "0 of 20 revised" and where to start ("Starts at Ash-Shuraa"),
+  as Home does; any other day with nothing revised says so. The week's grey line counts from the first revision (ACT-31).
+  Nothing in it wraps or is cut, at any width from 320 pt and any text size: the week's name, the date and the place are each
+  the longest of their whole phrases that fits ("Wednesday 30 September", "Wed 30 September", "Wed 30 Sep"; "Al-Mutaffifin to
+  Al-Inshiqaq", "Juz 30", "9 pages"), and where there is less room the Hijri date moves to the quiet line, which goes on to
+  another line, each fact whole. Text and the accent's numbers read at 4.5:1 on the panel, its rings at 3:1. Then, smaller,
+  "Your revision": the sections as one short line each (ACT-37), so that at the usual text size all of them are on one screen of
+  a large phone with Revo's button over none of them.
+- **ACT-46.** (Revisely Dev) The week swipes (Majd, Nov 29 2026: "on the week view which is the default for the top section, users
+  should be able to swipe left and right to see previous and next weeks"; their picks: "After a swipe: the same weekday is
+  picked", "This week is the last one you can swipe to"). A sideways swipe on the seven days moves them with the finger, one week
+  a swipe, back as far as the account's first week and never past this week: at either end they give a little and come back.
+  Meanwhile the card lets go of the old day and dims; landing, the same weekday is picked and its card shows (a weekday still to
+  come this week is today), the title is the week's ("22–28 November") with its own count, and Today, beside Month, brings back
+  this week with today picked; nothing moves as Today comes and goes. Nothing renders while the days move: the day changes once they are still. The swipe is the days'
+  alone: the tab pager waits for it, a vertical drag scrolls the page, and anywhere else on the page a swipe still moves between
+  tabs (TAB-2). Right to left, earlier weeks are to the right. With VoiceOver the week's name steps the weeks by its actions. A
+  week whose items aren't in yet says nothing of its days until they are (ACT-36).
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency
   stands in where it reads well: when a part was last revised and how often. With Smart Tracking on,
@@ -2210,7 +2254,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   conversation opened again later; one that asks about another passage is answered from that one, and what follows goes
   on from there. One that isn't about the Qur'an (their own revision, the app, thanks) is answered as always, in the same
   conversation. When Revo can't tell, it is answered from the books, never in Revo's own words. Each counts as one of the day's questions (REVO-22). The answers come from
-  claude-haiku-5-5 (Majd's pick, Nov 26 2026), not Revo's own model (REVO-6). The answer's words show as the model
+  claude-sonnet-5-5 (Majd, Nov 30 2026: "sonnet is fine"; claude-haiku-5-5 from Nov 26 until then), Revo's own model
+  (REVO-6); the step that finds the ayat is claude-haiku-5-5's. The answer's words show as the model
   writes them, in place of Revo's dots, and the finished answer, with the books' words under it, takes their place; no
   more than 60 words of it show before its first quote, so a long answer that cites none never shows in part either.
 
@@ -2598,13 +2643,15 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   - In the last ten nights (the 21st on), five lanterns hang instead of three, and the light is denser.
 - **THEME-6.** (Revisely Dev) While the theme shows, Insights on the one Activity tab opens with a Ramadan row, before
   the sections:
-  - **Before the month:** "Ramadan", "Build your Qur'an habit before it begins", and the days to go ("75 days").
-  - **During it:** the day ("Day 12 of Ramadan", "Day 12 · every day so far", or from the 21st "Day 23 · the last ten
-    nights"), and the days revised of the days so far ("2 of 12 days"). Under that, a moon for each day of the month,
+  - **Its look** (Majd, Nov 29 2026: "the ramadan card yes its supposed to stand out but we can explore ... how to do that
+    without making it out of line with the other rows"; their pick, "The crescent and the moons", with "name in gold too"): a
+    row like the others, with their edges, figure, › and hairline, no band and no grey line; what sets it apart is the crescent,
+    its name in gold (a gold deep enough to read at 4.5:1 in light) and the moons.
+  - **Before the month:** "Ramadan" and the days to go ("75 days").
+  - **During it:** "Ramadan" and the days revised of the days so far ("2 of 12 days"). Under that, a moon for each day of the month,
     waxing and waning: lit gold on a day revised, a grey disc on a day missed, an outline for a day to come. In the last
     ten nights each odd night has a small star.
-  - **On Eid's three days:** "Eid Mubarak", "Your Ramadan: 27 of 29 days", with "· a khatmah" once all 604 pages have
-    been revised or read.
+  - **On Eid's three days:** "Eid Mubarak" and the days revised of the month's ("27 of 29 days").
   - **After Eid** there is no row.
   - The row opens the month's own page:
     - the opening words of Al-Baqarah 185 in the mushaf's script, cited;

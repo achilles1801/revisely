@@ -22,9 +22,24 @@ import { formatNumber, t } from '../../i18n';
  * `absoluteFill` it fills the ring's box and its glyph sits at the box's top start, cut by the ring (Majd's Calendar
  * day card, Nov 26 2026). `ringChildrenCentred` (jest/rings.ts) checks every ring and disc for it.
  */
-export function ProgressRing({ fraction, done, size = 40 }: { fraction: number; done: boolean; size?: number }) {
+export function ProgressRing({
+  fraction,
+  done,
+  size = 40,
+  stroke = 3,
+  color,
+  bareAtZero = false,
+}: {
+  fraction: number;
+  done: boolean;
+  size?: number;
+  stroke?: number;
+  color?: string;
+  /** Nothing over the track at 0: an arc of no length still draws its round ends, a dot at the top (seen on Android). */
+  bareAtZero?: boolean;
+}) {
   const { palette } = useTheme();
-  const stroke = 3;
+  const ink = color ?? palette.primary;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const f = Math.max(0, Math.min(1, fraction));
@@ -36,19 +51,22 @@ export function ProgressRing({ fraction, done, size = 40 }: { fraction: number; 
     >
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={palette.track} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={palette.primary}
-          strokeWidth={stroke}
-          fill="none"
-          strokeDasharray={`${c * f} ${c}`}
-          strokeLinecap="round"
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
+        {bareAtZero && f === 0 ? null : (
+          <Circle
+            testID="progress-ring-arc"
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={ink}
+            strokeWidth={stroke}
+            fill="none"
+            strokeDasharray={`${c * f} ${c}`}
+            strokeLinecap="round"
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        )}
       </Svg>
-      {done ? <Ionicons name="checkmark" size={Math.round(size * 0.45)} color={palette.primary} testID="progress-ring-check" /> : null}
+      {done ? <Ionicons name="checkmark" size={Math.round(size * 0.45)} color={ink} testID="progress-ring-check" /> : null}
     </View>
   );
 }

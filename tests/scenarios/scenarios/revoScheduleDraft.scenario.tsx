@@ -194,8 +194,9 @@ it('[REVO-43] a draft with no rest day and the usual order (the schema asks for 
 
 it('[REVO-43] the API refuses the schedule’s format (as it refused Dev’s, Nov 26 2026): Revo asks again with the store app’s and answers, with no draft', async () => {
   const { app, uid } = await openFromEditSchedule();
-  // As the API answered every question from Revisely Dev once the draft was in its schema: a 400, "Schema is too
-  // complex for compilation", before the model ran. Revo said "Revo couldn’t answer that. Try again." (Majd's phone).
+  // As the API refuses a format whose compiled grammar is too large: a 400, before the model ran. Revisely Dev's first
+  // format with the draft was refused four times on Nov 26 2026 (the log has the 400 and no more), and Revo said "Revo
+  // couldn’t answer that. Try again." (Majd's phone). The emulator's words are the second format's, which the log has.
   await setServerDoc(`emulator/anthropic/accounts/${uid}`, { refuseSchemaWith: 'draftSchedule' });
   await modelSays(uid, { text: 'Fewer pages a day makes it lighter: 6 a day brings each page round every 18 days.', chart: null, textAfter: null, action: null, remember: [], title: 'A lighter schedule', chips: [] });
   await tap(app, 'revo-chip-Make it lighter');

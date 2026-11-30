@@ -39,7 +39,7 @@ import {
 import { getPagesForJuz } from '../../lib/quranData';
 import { allFirstTomorrow } from '../../lib/weakSpotActions';
 import { openRevo } from '../../lib/revo/open';
-import { describePassage, firstWordsOfPage, pageSurahName, spokenText } from '../../lib/passages';
+import { describePassage, firstWordsOfPage, spokenText } from '../../lib/passages';
 import { FirstWords } from '../v2/FirstWords';
 import { JuzSheet } from './JuzSheet';
 import { Sheet } from '../v2/Sheet';
@@ -82,7 +82,7 @@ import { InsightsWaiting } from './InsightsWaiting';
 import { ChartPills, LABELS_ALL_UP_TO, MEM_CHART, TapChart } from './TapChart';
 import { ConsistencyPage } from './ConsistencyPage';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
-import { consistencyLines, consistencyRow, coverageLines, coverageRow, memorizationLines, pagesRow, paceLines, paceRow, weakLines } from '../../lib/activityRowValues';
+import { consistencyRow, coverageRow, pagesRow, paceRow } from '../../lib/activityRowValues';
 import { DEFAULT_SECTIONS, sectionsToShow, type InsightsSection, type TabLayout, SECTION_LABELS } from '../../lib/activitySections';
 import { stillMarkedWords } from '../../lib/reciteInsights/insights';
 import type { Recitation } from '../../lib/reciteInsights/useRecitation';
@@ -731,12 +731,9 @@ function Coverage({
         : t('activity.insights.coverageDetailJuz');
 
   if (row) {
-    // What stands out: the juz left longest, else how much of what's memorized came round in the range.
-    const lines = coverageLines(untouched?.first ?? null, count.revised, count.of, span.inWords);
     return (
       <SectionRow
         title={t('activity.insights.coverage')}
-        lines={lines}
         figure={coverageRow(pct, inCycles ? cyclesText : null).figure}
         unit={coverageRow(pct, inCycles ? cyclesText : null).unit}
         onPress={row}
@@ -1160,15 +1157,11 @@ function Consistency({
   const max = Math.max(1, ...hours);
 
   if (row) {
-    // The one tab's row (ACT-43): the days revised, and when they revise from the revisions' hours.
+    // The one tab's row (ACT-43): the days revised.
     const shown = v2 ? activeDays(revisedDays, data.today, span.window, firstDay) : inRange;
-    const revisedHours = v2 ? minutesByHour(data.revised, data.today, span.window) : hours;
-    const timed = v2 ? timedDays(data.revised, data.today, span.window) >= HOURS_FROM_DAYS : busiest != null && hoursShown;
     return (
       <SectionRow
         title={t('activity.insights.consistency')}
-        // When they revise, once three days have times; otherwise the figure says it all.
-        lines={timed ? consistencyLines(revisedHours) : null}
         figure={consistencyRow(shown.done, shown.of).figure}
         unit={consistencyRow(shown.done, shown.of).unit}
         onPress={row}
@@ -1399,7 +1392,6 @@ function WeakSpots({
     return (
       <SectionRow
         title={t('activity.insights.weakSpots')}
-        lines={rows.length > 0 ? weakLines(rows[0].label, pageSurahName(rows[0].pages[0])) : null}
         figure={pagesRow(weakNow).figure}
         unit={pagesRow(weakNow).unit}
         onPress={row}
@@ -1819,7 +1811,6 @@ function MemorizationClassic({ data, onOpenDay, row, last }: { data: InsightsDat
     return (
       <SectionRow
         title={t('activity.insights.memorization')}
-        lines={memorizationLines(added, span.inWords, inAll)}
         figure={pagesRow(inAll).figure}
         unit={pagesRow(inAll).unit}
         onPress={row}
@@ -1983,7 +1974,6 @@ function Pace({ data, onOpenDay, row, last }: { data: InsightsData; onOpenDay?: 
     return (
       <SectionRow
         title={t('activity.insights.pace')}
-        lines={paceLines(p.perPage, p.before, span)}
         figure={paceRow(p.perPage).figure}
         unit={paceRow(p.perPage).unit}
         onPress={row}
