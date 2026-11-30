@@ -28,12 +28,13 @@ function extra(): VariantExtra {
 
 /** Revisely Dev, not the store app. */
 export function isDevVariant(): boolean {
+  if (process.env.EXPO_PUBLIC_E2E === '1' && (require('./e2e/audit') as typeof import('./e2e/audit')).e2eDevOn()) return true;
   return extra().variant === 'dev';
 }
 
 /** This app's bundle id (iOS) and package (Android): the same string on both. */
 export function appBundleId(): string {
-  return isDevVariant() ? DEV_BUNDLE_ID : STORE_BUNDLE_ID;
+  return extra().variant === 'dev' ? DEV_BUNDLE_ID : STORE_BUNDLE_ID;
 }
 
 /** The App Group the app shares with its widget extension (targets/widget). */

@@ -1,0 +1,47 @@
+# Throwaway: the Activity page (ACT-45, ACT-46), against the hierarchy mocks one-*.png.
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-29T16:41
+      BOUNDARY: midnight
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-panel.js
+    env:
+      CASE: new
+      ACCENT: crimson
+- runFlow: ../subflows/relaunch.yaml
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: dark
+      RAMADAN: "on"
+      NAME: new
+      FULL: "no"
+      BACK: RIGHT
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: light
+      RAMADAN: "off"
+      NAME: new-light
+      FULL: "no"
+      BACK: RIGHT
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-panel.js
+    env:
+      CASE: oneday
+      ACCENT: crimson
+- runFlow:
+    file: ../subflows/panel-look.yaml
+    env:
+      CHOICE: dark
+      RAMADAN: "on"
+      NAME: oneday
+      FULL: "no"
+      BACK: RIGHT
