@@ -95,6 +95,15 @@ describe('[HOME-11] with a goal', () => {
     expect(props.onJump).not.toHaveBeenCalled();
   });
 
+  it('nothing is left under Timeline but its own row, so today’s ayah comes up whole over an SE’s tab bar; without it the body keeps its room', async () => {
+    const body = (tree: HostNode) => flatStyle(find(tree, 'today-ring-body')!.props.style).paddingBottom;
+    expect(body((await ring({ memorizing: mem('zero') })).tree)).toBe(0);
+    screen.unmount();
+    expect(body((await ring({ memorizing: null })).tree)).toBe(20);
+    screen.unmount();
+    expect(body((await ring({ memorizing: mem('zero'), onTimeline: undefined })).tree)).toBe(20);
+  });
+
   it('with no revision button (a rest day with nothing next), Memorize stands alone', async () => {
     await ring({ memorizing: mem('zero'), lines: { ...todayLines('not_started', range(562, 581), new Set(), 0, 0, undefined, 0), cta: null } as never });
     expect(ids()).not.toContain('today-cta');

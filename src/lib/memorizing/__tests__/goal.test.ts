@@ -50,6 +50,9 @@ describe('[MEM-17] the goal in words', () => {
     expect(amountWords({ kind: 'pages', n: 1.5 })).toBe('1.5 pages');
     expect(goalWords(FIRST_GOAL, [])).toBe('Half a page a day');
     expect(goalWords(FIRST_GOAL, [5])).toBe('Half a page a day, not Fridays');
+    // In a sentence ("Your goal: half a page a day").
+    expect(goalWords(FIRST_GOAL, [], true)).toBe('half a page a day');
+    expect(goalWords({ kind: 'ayahs', n: 3 }, [5], true)).toBe('3 ayahs a day, not Fridays');
     expect(goalWords({ kind: 'minutes', n: 20 }, [5, 6])).toBe('20 minutes a day, not Fridays or Saturdays');
     expect(goalWords({ kind: 'ayahs', n: 3 }, [0, 5, 6])).toBe('3 ayahs, 4 days a week');
     expect(goalWords({ kind: 'pages', n: 1 }, [0, 1, 2, 3, 4, 5])).toBe('1 page, 1 day a week');

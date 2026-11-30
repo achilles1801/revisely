@@ -271,7 +271,7 @@ it('[MEM-17] offered once, under today’s Memorized entry: the link sets a goal
   expect(text(app, 'activity-goal-offer')).toBe('Memorizing most days?');
   await tap(app, 'activity-goal-offer-set');
   await tap(app, 'goal-save');
-  await app.until(() => text(app, 'activity-goal-offer') === 'Your goal: Half a page a day', 'the goal, in its place');
+  await app.until(() => text(app, 'activity-goal-offer') === 'Your goal: half a page a day', 'the goal, in its place');
   expect(has(app, 'activity-goal-offer-set')).toBe(false);
   await app.untilSynced();
   expect(await onServer(uid)).toEqual(plain());
