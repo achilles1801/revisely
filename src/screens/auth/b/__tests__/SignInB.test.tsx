@@ -132,12 +132,13 @@ describe('[AUTH-3] sign-in B’s welcome', () => {
     expect(screen.getByTestId('signin-slogan')).toHaveTextContent('Even one verse counts.');
     expect(screen.getByTestId('hero-glow').props.pointerEvents).toBe('none');
 
-    // Apple's own button, "Continue", black on light, round ends: 50 pt like the others.
+    // Apple's own button, "Continue", black on light, round ends, in a frame 3 pt taller than the pills: it draws its
+    // shape inside its frame, so it looks as tall as they are.
     const apple = screen.getByTestId('signin-apple');
     expect(apple.props.buttonType).toBe(1);
     expect(apple.props.buttonStyle).toBe(2);
     expect(apple.props.cornerRadius).toBe(25);
-    expect(flat(apple.props.style).height).toBe(50);
+    expect(flat(apple.props.style).height).toBe(53);
     for (const id of ['signin-google', 'signin-email']) {
       expect(styleOf(id).minHeight).toBe(50);
       expect(styleOf(id).borderRadius).toBe(25);
