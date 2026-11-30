@@ -57,13 +57,13 @@ appId: com.revisionbuddy.app
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: "gaps-90-4-${THEME}"
-- swipe:
-    start: "50%,72%"
-    end: "50%,30%"
-    duration: 600
-- waitForAnimationToEnd:
-    timeout: 2000
-- takeScreenshot: "gaps-90-5-${THEME}"
+- scrollUntilVisible:
+    element:
+      id: "insights-gaps-day-2026-09-19"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+    optional: true
 - tapOn:
     id: "insights-gaps-day-2026-09-19"
     optional: true
@@ -127,13 +127,13 @@ appId: com.revisionbuddy.app
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: "gaps-all-4-${THEME}"
-- swipe:
-    start: "50%,72%"
-    end: "50%,30%"
-    duration: 600
-- waitForAnimationToEnd:
-    timeout: 2000
-- takeScreenshot: "gaps-all-5-${THEME}"
+- scrollUntilVisible:
+    element:
+      id: "insights-gaps-day-2026-09-19"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+    optional: true
 - tapOn:
     id: "insights-gaps-day-2026-09-19"
     optional: true
