@@ -19,7 +19,8 @@ t('updates.store.body', { version, store });      // "Revisely 1.0.4 is on the A
 - `t()` is a plain function, for components and `lib/` alike. Call it where the text is used, never in
   a module-level constant: the language is set at launch, and a constant would keep the first one.
 - Tests, scenarios and E2E builds always run in English (`pinnedToEnglish` in `language.ts`), so text
-  queries and Maestro matchers keep working.
+  queries and Maestro matchers keep working. A few E2E flows ask for Arabic (`src/lib/e2e/language.ts`): `31-arabic`
+  takes screenshots of the key screens right to left, tapping by id; 27 and 29 look at their own screens.
 
 ## Writing a string
 

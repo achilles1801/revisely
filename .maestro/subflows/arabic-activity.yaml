@@ -1,0 +1,72 @@
+# Activity in Arabic, from Home: the month, a day's page, Insights (three screens). Screenshots ar-activity-month,
+# ar-activity-day, ar-insights, -2, -3. Taps are by id, since the words are Arabic. Run by 31-arabic.yaml after
+# seed-activity.yaml.
+appId: com.revisionbuddy.app
+---
+# The tab, again if the tap was lost: a tab stays on screen, so not tap-to-open.yaml (insights-pages.yaml does the same).
+- repeat:
+    while:
+      notVisible:
+        id: activity-blocks-views
+    times: 3
+    commands:
+      - tapOn:
+          id: tab-ActivityTab
+      - extendedWaitUntil:
+          visible:
+            id: activity-blocks-views
+          timeout: 10000
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: activity-blocks-views
+    timeout: 20000
+- tapOn:
+    id: calendar-day-2026-11-03
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: ar-activity-month
+# Near its top, as activity-screens.yaml: lower, the row can sit under the tab bar on a small phone.
+- tapOn:
+    id: preview-row-revised
+    point: 50%,10%
+- extendedWaitUntil:
+    visible:
+      id: activity-day-v2
+    timeout: 15000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: ar-activity-day
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: back
+      OPENS: activity-blocks-views
+- tapOn:
+    id: pill-insights
+- extendedWaitUntil:
+    visible:
+      id: activity-insights
+    timeout: 15000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: ar-insights
+- repeat:
+    times: 2
+    commands:
+      - scroll
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: ar-insights-2
+- repeat:
+    times: 3
+    commands:
+      - scroll
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: ar-insights-3

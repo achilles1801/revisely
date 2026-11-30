@@ -36,7 +36,8 @@
     "28-memorization-chart": 17,
     "29-learn-new-surahs-arabic": 7.5,
     "29-learn-new-surahs-dark": 11,
-    "29-learn-new-surahs-light": 9
+    "29-learn-new-surahs-light": 9,
+    "31-arabic": 15
   },
   "android": {
     "01-onboarding": 3,
@@ -74,6 +75,7 @@
     "28-memorization-chart": 11,
     "29-learn-new-surahs-arabic": 4.5,
     "29-learn-new-surahs-dark": 5.5,
-    "29-learn-new-surahs-light": 5
+    "29-learn-new-surahs-light": 5,
+    "31-arabic": 10
   }
 }

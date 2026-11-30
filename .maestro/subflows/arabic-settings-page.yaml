@@ -1,0 +1,27 @@
+# One of Settings' pages from its first level (SET-1), its top, then back to the first level. The row is asked for with
+# settings-page-row.yaml, the page with a tap that is retried if lost. Screenshot: ar-settings-<PAGE>. Run by 31-arabic.yaml.
+#   env PAGE  revision, reminders, prayer, mushaf, revo, storage, appearance, help, about or testing
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: settings-page-row.yaml
+    env:
+      PAGE: ${PAGE}
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: settings-page-${PAGE}
+      OPENS: settings-${PAGE}-scroll
+- extendedWaitUntil:
+    visible:
+      id: settings-${PAGE}-scroll
+    timeout: 10000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: ar-settings-${PAGE}
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: back
+      OPENS: settings-scroll
