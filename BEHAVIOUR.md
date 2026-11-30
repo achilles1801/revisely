@@ -722,12 +722,15 @@ current basic sounds". October 2026's version was removed for the voices it offe
   2026: "i like the inner ring idea", and of the boards "i like this design"). Without a goal, hidden from Home, for a beginner's
   Home or with all 604 pages memorized, Home is exactly as HOME-10 has it, and nothing of memorizing is read for it.
   - The outer ring, its lines and its button are the revision's, unchanged, and neither ring moves the other. The inner ring
-    fills with what is marked today toward the goal: ayahs, pages by their share (MEM-2), or the minutes given with them. A goal in
-    pages is reached within a line of it, since an ayah's end rarely falls on the half. On a day off with nothing marked it is
-    dots; something marked on one counts as on any day. Marked and unmarked, it moves at once, offline too.
+    fills with what is marked today toward the goal: ayahs, pages by their share (MEM-2), or minutes (those given with the marks and
+    those of the sessions that aren't in them, each once). A goal in pages is reached within a line of it, since an ayah's end
+    rarely falls on the half. On a day off with nothing marked or worked on it is dots; something marked on one counts as on any
+    day. Marked and unmarked, it moves at once, offline too.
+  - Worked on with nothing marked (MEM-19), it is a thin line, whole; for a goal in minutes, as far as the minutes go.
   - Under the revision's lines: where they left off, by its page (MEM-14), over today in words: "Half a page today", then "40% of
-    today's goal" or "1 of 3 ayahs today", "Half a page today, done", or over it "1 page today, goal half a page", with no +; on a day off,
-    "Rest day for memorizing". From the third day with nothing marked it says "Where you left off", with the page's first words
+    today's goal" or "1 of 3 ayahs today", "Half a page today, done", or over it "1 page today, goal half a page", with no +; worked on
+    and nothing marked, "Worked on today, nothing marked yet" (a goal in minutes says its minutes); on a day off, "Rest day for
+    memorizing". From the third day with nothing marked it says "Where you left off", with the page's first words
     when that is the page's top, and nothing about the days between.
   - Memorize ("Pick up", coming back) is an outline beside the revision's button, under it where the two don't fit, and opens
     that page. Timeline opens Memorization's page. The rings are a picture: VoiceOver reads the lines.
@@ -2593,11 +2596,16 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - Today says when they last memorized; memorized today, it is today's own stretch.
   - A stretch is days in a row in one surah, named by what it holds, with its dates, its pages (by their share, MEM-2) and its
     days as numbers, the marked ones filled; a tap opens that day. One empty day between two of them stays in it, unfilled.
+  - A day worked on with nothing marked (MEM-19; Majd, Nov 30 2026: "even if u worked on it and didnt finish that should still
+    count and show as irs own thing") is outlined, opens that day too, and is said: "1 day worked on". It belongs to the stretch
+    beside it and is never part of a break; with no marked day beside it, it is a stretch of its own, named by the pages it was on,
+    its line outlined. "Last memorized" stays the last day marked.
   - A break is the days between two stretches, with its dates and "No memorizing for 3 weeks", drawn longer when it is longer.
     It is said once, whole, in the newest month it reaches; a month that is all break has no heading.
   - It starts with this month, and on to the first with something memorized; "Show October" goes further down, month by month.
   - The figure, the juz dots, Edit memorized pages and "At this pace" (MEM-11) stay under it. The chart (MEM-10, MEM-12) goes:
-    a month's pages stand beside its name, a day is under its number. With nothing memorized by day there is no timeline.
+    a month's pages stand beside its name, a day is under its number. With nothing memorized or worked on by day there is no
+    timeline.
 - **MEM-15.** (Revisely Dev) A day's Memorized entry is edited itself (Majd, Nov 30 2026: "editing a memorized card a)
   doesn't do anything after i click save change (it should take me back to the journal) and b) doesn't actually update the
   memorized entry in my journal at all"). Edit (ACT-6) opens a sheet over the day: the entry's real pages with what it holds
@@ -2627,15 +2635,26 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - Mark asks how far they got: the ayah they reached, chosen on the page (MEM-8), or the whole page. What isn't memorized yet
     becomes memorized today and joins the day's Memorized entry (ACT-5), at once, offline too. Then the page is left for the screen
     it was opened from, which says what was marked, with View and Undo; with a recording or a take on, it stays.
-  - A timer started on the page holds its time for what is marked there: the minutes join the entry, and no reading is saved.
-    Left without marking, or with the app closed on the page, the time is a timed reading, as the reader saves it: no time is lost.
-    A timer already running from the reader stays the reader's.
-  - Undo takes back exactly what the mark brought: those ayahs, the pages as they were, and a custom plan's pages (MEM-6); its time
-    becomes the timed reading it would have been. (The entry's own minutes stay when other ayahs of it do.)
+  - A timer started on the page holds its time for the session (MEM-19): with a mark its minutes join the entry too. It is never a
+    timed reading, and never lost: refused by the phone, signed out, or with the app closed, it stays held for its account. A
+    timer already running from the reader stays the reader's.
+  - Undo takes back exactly what the mark brought: those ayahs, the pages as they were, and a custom plan's pages (MEM-6). The
+    session stays, worked on. (The entry's own minutes stay when other ayahs of it do.)
+- **MEM-19.** (Revisely Dev) Each opening of the memorizing page is a session, kept by itself (Majd, Nov 30 2026: "whatever done from
+  that page specially like timing it should all be recorded correctly to that specific memorization “session”"): when, how long it
+  was on screen (not with the app away) and timed, the pages on screen a minute or more, what it marked, the recordings and
+  takes made meanwhile, and how long the reciter was listened to and whose. It ends at Mark or as the page is left.
+  - Left without marking ("Nothing yet", or back) it is kept as worked on, said with View and Undo: after a minute on a page, or
+    any timing, recording, take or listening. Less than that is nothing, and nothing is written.
+  - Twice in a day are two. The app closed on the page, it is ended at the next start, where it was last seen.
+  - It belongs to the account that opened the page, whoever is signed in by the time it ends, and waits for the server offline.
+  - A session says how, never what is memorized: that stays in the pages and the day's entry. Whether it marked or was worked on
+    is read from the entry each time, so an Undo, an edit (MEM-15) or a delete (ACT-7) needs nothing written to it.
 - **MEM-17.** (Revisely Dev) A memorizing goal is what puts memorizing in the app (Majd, Nov 30 2026: "i thought a goal would be a
   pre req to memorizing"); there is none until it's set, and without one Home is exactly as it was. It is an amount each day (3
   ayahs, half a page, 1 page or 2 pages) and the days it's for; the last day can't be taken off, and a day missed is never added
-  to the next. (A goal in minutes can be kept; the sheet offers one once a session is timed for memorizing.)
+  to the next. Or it is a time (5, 10, 20 or 30 minutes): the timer's, or where no timer was started, the memorizing page's own
+  time on screen (MEM-19).
   - The way in is "Set a memorizing goal" at the top of Memorization's page, there while there is no goal. Activity's Memorization
     row is always there for it; with nothing memorized, "Set a memorizing goal" is the row's own words.
   - It is offered once, quietly: a line under today's Memorized entry the first time there is one, with the same link. It is

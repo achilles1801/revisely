@@ -124,6 +124,8 @@ export interface InsightsData {
   read: { day: string; pages: number[]; minutes: number | null; occurredAt: number | null }[];
   /** Twelve months of memorization items. */
   memorizations: { day: string; pages: number[]; verses?: readonly number[] | null }[];
+  /** Twelve months of memorizing sessions (MEM-19, Revisely Dev): the timeline's days worked on. */
+  memorizingSessions?: readonly { id: string; day: string; pages: readonly number[] }[];
   /** How many pages are memorized, a partly memorized page by its share (MEM-2), for Memorization's figure (MEM-10). */
   memorizedShare?: number;
   /** The first ayah to go after the latest memorized (MEM-14, Revisely Dev): where Pick up opens. */
@@ -1691,7 +1693,7 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized, onOpenPage, on
       {timeline && onSetGoal && data.memorizingGoal?.offered && !data.memorizingGoal.set ? <SetGoalRow onPress={onSetGoal} /> : null}
       {/* Memorizing, kept up (MEM-14): the place and the timeline come first, and stand for the chart. */}
       {timeline && onOpenPage ? (
-        <MemorizationTimeline items={data.memorizations} today={data.today} leftOff={data.leftOff ?? null} onOpenPage={onOpenPage} onOpenDay={onOpenDay} />
+        <MemorizationTimeline items={data.memorizations} sessions={data.memorizingSessions} today={data.today} leftOff={data.leftOff ?? null} onOpenPage={onOpenPage} onOpenDay={onOpenDay} />
       ) : null}
       {picked ? (
         <Figure

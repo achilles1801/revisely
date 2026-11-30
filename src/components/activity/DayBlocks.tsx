@@ -14,9 +14,12 @@ import { stripCells, strengthCounts, stripSummary } from '../../lib/activityDayP
 import { getFajrTimeFor } from '../../lib/fajrBoundary';
 import { PageStrip, StrengthCounts, StripSummary, WindowFooter } from './DayParts';
 import { DayBlock, ItemLine, PageChip } from './DayBlockFrame';
-import { BlockMark, RevisedMark } from './BlockMark';
+import { BlockMark, RevisedMark, WorkedMark } from './BlockMark';
 import { creditLine, dayTitle, formatMinutesLong, windowFooter } from '../../lib/activityFormat';
 import { useGoalOffer } from '../memorizing/useGoalOffer';
+import { SessionRow, sessionTime } from '../memorizing/SessionRow';
+import { isMarked, type MemorizingSession } from '../../lib/memorizing/session';
+import { dropSession } from '../../lib/memorizing/sessionStore';
 import { describePassage, pageNameOfAyah } from '../../lib/passages';
 import { RecordingsList } from '../recordings/RecordingsList';
 import { RecitedMark, TakeDayRow, dayTakeLine, useQuranWordsWhen, type TakeMenuAction } from '../reciteMemory/TakeRows';
@@ -373,7 +376,11 @@ export function DayBlocks({
     return out;
   };
   const revRecs = recs.filter((r) => r.kind === 'revision');
-  const readRecs = recs.filter((r) => r.kind === 'reading' && notTake(r));
+  // The day's memorizing sessions (MEM-19), oldest first; none where nobody reads them. Their recordings are under them, not under Read.
+  const sessions = useMemo(() => [...(items?.sessions ?? [])].sort((a, b) => a.startedAt - b.startedAt), [items]);
+  const sessionRecordings = useMemo(() => new Set(sessions.flatMap((s) => s.recordings)), [sessions]);
+  const notOfSession = useCallback((r: RecordingMeta) => notTake(r) && !sessionRecordings.has(r.id), [notTake, sessionRecordings]);
+  const readRecs = recs.filter((r) => r.kind === 'reading' && notOfSession(r));
   useActivityReload(load, day);
 
   const memorizedSet = useMemo(() => new Set(pages.filter((p) => p.status === 'memorized').map((p) => p.pageNumber)), [pages]);
@@ -630,10 +637,45 @@ export function DayBlocks({
   };
   const readRecordings = (
     <View style={styles.underItem}>
-      <RecordingsList day={day} kind="reading" emptyText={null} variant="block" only={notTake} onOpen={(r) => onOpenRecording(r.id)} />
+      <RecordingsList day={day} kind="reading" emptyText={null} variant="block" only={notOfSession} onOpen={(r) => onOpenRecording(r.id)} />
     </View>
   );
+  // Marked or worked on is read from the day's entry, each time (MEM-19).
+  const dayMarked = new Set(memorized.items.flatMap((i) => ayahsOfItem(i)));
+  const markedSessions = sessions.filter((s) => isMarked(s, dayMarked));
+  const workedSessions = sessions.filter((s) => !isMarked(s, dayMarked));
+  const sessionNode = (s: MemorizingSession, passage: string | null) => {
+    const its = new Set(s.recordings);
+    const here = recs.filter((r) => its.has(r.id));
+    return (
+      <View key={`session-${s.id}`} testID={`activity-session-${s.id}`}>
+        <SessionRow session={s} passage={passage} recordings={here.length} takes={dayTakes.filter((x) => s.takes.includes(x.id)).length} />
+        {here.length > 0 ? (
+          <View style={styles.underItem}>
+            <RecordingsList day={day} emptyText={null} variant="block" only={(r) => its.has(r.id)} onOpen={(r) => onOpenRecording(r.id)} />
+          </View>
+        ) : null}
+      </View>
+    );
+  };
+  const placeOf = (s: MemorizingSession) => (s.pages.length > 0 ? describePassage(s.pages, { form: 'compact' }) : null);
+  const workedMenu = headerMenu(
+    t('activity.memorizing.workedOn'),
+    workedSessions.map((s) => ({
+      key: `delete-${s.id}`,
+      label: workedSessions.length === 1 ? t('activity.memorizing.session.delete') : t('activity.memorizing.session.deleteThing', { label: timeOf(s.startedAt) }),
+      icon: 'trash-outline' as const,
+      destructive: true,
+      onPress: () =>
+        confirmDelete(t('activity.memorizing.session.deleteTitle'), t('activity.memorizing.session.deleteBody'), () => {
+          const uid = currentAccount();
+          if (uid) dropSession(uid, s.id).catch((err) => logger.warn('Could not delete the memorizing session', err));
+        }),
+    })),
+    workedSessions.length === 1 ? sessionTime(workedSessions[0]) : undefined,
+  );
   const memorizedItems: React.ReactNode[] = [
+    ...markedSessions.map((s) => sessionNode(s, markedSessions.length > 1 ? describeAyahs(s.ayahs.filter((k) => dayMarked.has(k)), { form: 'compact' }) : null)),
     // A sitting memorized that day, with its recording when every sitting of the day is here.
     ...nested.map((i, idx) => (
       <View key={i.id} testID={`activity-sitting-${i.id}`}>
@@ -882,6 +924,17 @@ export function DayBlocks({
           header={memorizedMenu}
           onLayout={layoutFor('memorized')}
           testID="activity-block-memorized"
+        />
+      )}
+      {workedSessions.length > 0 && (
+        <DayBlock
+          mark={<WorkedMark />}
+          title={t('activity.memorizing.workedOn')}
+          subline={t('activity.memorizing.session.nothingMarked')}
+          // Where is the row's, whole: a block's sub-line is cut at the usual text.
+          items={workedSessions.map((s) => sessionNode(s, placeOf(s)))}
+          header={workedMenu}
+          testID="activity-block-worked"
         />
       )}
       {(readHere.length > 0 || (readRecs.length > 0 && nested.length === 0)) && (

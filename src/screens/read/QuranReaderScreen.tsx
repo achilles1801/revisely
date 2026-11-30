@@ -288,6 +288,9 @@ function QuranReaderScreenBody() {
     page: currentPage,
     day: today ?? null,
     busy: recordingOn || recite.active,
+    focused: isScreenFocused,
+    listening: verseActions.player.state.status === 'playing',
+    reciter: user?.reciter ?? null,
     onLeave: () => navigation.goBack(),
     bottomInset: insets.bottom - spacing.sm,
   });

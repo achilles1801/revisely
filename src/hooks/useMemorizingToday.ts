@@ -9,7 +9,7 @@ import { getRevisionDayForUser } from '../lib/fajrBoundary';
 import { memorizedAyahs } from '../lib/memorizedAyahs';
 import { leftOffAyah } from '../lib/memorizedPick';
 import { memorizingToday, type MemorizingToday } from '../lib/memorizing/today';
-import { keepMemorizedToday, useMemorizedKept, withChanges, type KeptItem } from '../lib/memorizing/todayKept';
+import { keepMemorizedToday, NOTHING_TODAY, useMemorizedKept, withChanges } from '../lib/memorizing/todayKept';
 import { dayChangesKey, keepTaken } from '../lib/offline/dayItems';
 import type { OutboxEntry } from '../lib/offline/ops';
 import { pendingEntries, subscribeOutbox } from '../lib/offline/outbox';
@@ -17,8 +17,6 @@ import { onApplied } from '../lib/offline/sync';
 import { logger } from '../lib/logger';
 import * as firestoreService from '../services/firestoreService';
 import { useMemorizing } from './useMemorizing';
-
-const NONE: KeptItem[] = [];
 
 export function useMemorizingToday(today: string): MemorizingToday | null {
   const { user, pages, offline } = useApp();
@@ -35,16 +33,18 @@ export function useMemorizingToday(today: string): MemorizingToday | null {
   const ready = active && firebaseUser?.uid === uid && !offline;
   const load = useCallback(() => {
     if (!ready || !uid) return;
-    firestoreService
-      .getMemorizationItemsForDay(today, uid)
-      .then((items) => keepMemorizedToday(uid, today, items))
+    Promise.all([
+      firestoreService.getMemorizationItemsForDay(today, uid),
+      firestoreService.getMemorizingSessionsBetween(today, today, uid, true),
+    ])
+      .then(([items, sessions]) => keepMemorizedToday(uid, today, { items, sessions }))
       // Offline, or before Auth: what is kept stays.
       .catch((err) => logger.log('[memorizing] today was not read', err));
   }, [ready, uid, today]);
   useFocusEffect(load);
   // From the first, so a change the server takes before today was ever read is in it (todayKept).
   useEffect(() => {
-    if (active && uid && kept === null) keepMemorizedToday(uid, today, []);
+    if (active && uid && kept === null) keepMemorizedToday(uid, today, NOTHING_TODAY);
   }, [active, uid, kept, today]);
   useEffect(() => {
     if (!active || !uid) return;
@@ -72,7 +72,7 @@ export function useMemorizingToday(today: string): MemorizingToday | null {
   return useMemo(() => {
     if (!active || !uid) return null;
     const entries = [...(taken.current.day === today ? taken.current.entries : []), ...pendingEntries(uid)];
-    const memorized = withChanges(kept ?? NONE, entries, today, uid);
+    const { items: memorized, sessions } = withChanges(kept ?? NOTHING_TODAY, entries, today, uid);
     // The day they last marked anything: the newest of the pages' own dates, or today's item.
     let at = -Infinity;
     for (const p of pages)
@@ -81,6 +81,7 @@ export function useMemorizingToday(today: string): MemorizingToday | null {
     return memorizingToday({
       prefs,
       items: memorized,
+      sessions,
       leftOff: leftOffAyah(pages, new Set(memorizedAyahs(pages))),
       lastDay: last,
       today,

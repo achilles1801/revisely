@@ -375,7 +375,26 @@ export const activity = {
     pages_other: '{{n}} pages',
     show: 'Show {{month}}',
     dayMarked: '{{day}}, memorized',
+    dayWorked: '{{day}}, worked on',
     dayEmpty: '{{day}}, nothing memorized',
+    /** A stretch or a day's block with nothing marked, when it isn't known where. */
+    workedOn: 'Worked on',
+    /** A session's row in its day (MEM-19). */
+    session: {
+      one: 'Memorizing session',
+      timed: '{{time}} timed',
+      onPage: '{{time}} on the page',
+      listened: 'Listened to {{reciter}}, {{time}}',
+      recordings_one: '{{count}} recording',
+      recordings_other: '{{count}} recordings',
+      nothingMarked: 'Nothing marked',
+      delete: 'Delete this session',
+      deleteThing: 'Delete {{label}}',
+      deleteTitle: 'Delete this session?',
+      deleteBody: 'Its time leaves the day. Its recordings stay.',
+    },
+    daysWorked_one: '{{n}} day worked on',
+    daysWorked_other: '{{n}} days worked on',
     /** The memorizing page (MEM-16): the reader with Mark in its header. */
     page: {
       mark: 'Mark',
@@ -386,6 +405,10 @@ export const activity = {
       marked: 'Memorized: {{ayahs}}',
       held_one: '{{n}} minute, kept for what you mark',
       held_other: '{{n}} minutes, kept for what you mark',
+      nothing: 'Nothing yet',
+      nothingDetail: 'Today is kept as worked on',
+      kept_one: 'Kept as worked on, {{n}} minute',
+      kept_other: 'Kept as worked on, {{n}} minutes',
       markFailed: 'Couldn’t mark it',
       undoFailed: 'Couldn’t undo it',
     },

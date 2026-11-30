@@ -7,7 +7,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';
 import { currentLanguage, t, weekdayLetters } from '../../i18n';
 import { isRTLLanguage } from '../../i18n/direction';
-import { AMOUNTS, amountWords, chipWords, FIRST_GOAL, GOALS_IN_MINUTES, sameGoal, TIMES, toggleDay, WEEK, weekdayWord, type MemorizingGoal, type Weekday } from '../../lib/memorizing/goal';
+import { AMOUNTS, amountWords, chipWords, FIRST_GOAL, sameGoal, TIMES, toggleDay, WEEK, weekdayWord, type MemorizingGoal, type Weekday } from '../../lib/memorizing/goal';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { ChromeText } from '../activity/ChromeText';
 import { Segmented } from '../activity/AddSheetParts';
@@ -28,7 +28,6 @@ export function GoalSheet({
   rest,
   onSave,
   onHidden,
-  minutes = GOALS_IN_MINUTES,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -37,8 +36,6 @@ export function GoalSheet({
   rest: readonly Weekday[];
   onSave: (goal: MemorizingGoal, rest: Weekday[]) => void;
   onHidden?: () => void;
-  /** Offer a goal in minutes beside the amounts. One kept is always shown. */
-  minutes?: boolean;
 }) {
   const { palette } = useTheme();
   const haptics = useHaptics();
@@ -112,17 +109,15 @@ export function GoalSheet({
       testID="goal-sheet"
     >
       <View style={styles.body}>
-        {minutes || goal?.kind === 'minutes' ? (
-          <Segmented<Kind>
-            options={[
-              { value: 'amount', label: t('activity.memorizing.goal.amount') },
-              { value: 'time', label: t('activity.memorizing.goal.time') },
-            ]}
-            value={kind}
-            onChange={setKind}
-            testID="goal-kind"
-          />
-        ) : null}
+        <Segmented<Kind>
+          options={[
+            { value: 'amount', label: t('activity.memorizing.goal.amount') },
+            { value: 'time', label: t('activity.memorizing.goal.time') },
+          ]}
+          value={kind}
+          onChange={setKind}
+          testID="goal-kind"
+        />
         <ChromeText style={[typeV2.name, styles.label, { color: palette.text }]}>{t('activity.memorizing.goal.eachDay')}</ChromeText>
         <View style={styles.rows} accessibilityRole="radiogroup">
           {rows.map((row, i) => (

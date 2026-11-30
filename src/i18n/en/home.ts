@@ -34,6 +34,8 @@ export const home = {
     rest: 'Rest day for memorizing',
     /** "Half a page today", nothing marked yet. */
     goal: '{{amount}} today',
+    /** A session today, nothing marked (MEM-19). */
+    worked: 'Worked on today, nothing marked yet',
     done: '{{amount}} today, done',
     over: '{{amount}} today, goal {{goal}}',
     part: '{{percent}} of today’s goal',

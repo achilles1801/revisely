@@ -157,7 +157,10 @@ export type OutboxOp =
   | { kind: 'journal.delete'; date: string }
   | { kind: 'usage'; seconds: number }
   /** Recite's memory (Revisely Dev): a take's record, or a word cleared by hand, written whole (lib/reciteMemory). */
-  | { kind: 'reciteMemory.put'; record: import('../reciteMemory/record').MemoryRecord };
+  | { kind: 'reciteMemory.put'; record: import('../reciteMemory/record').MemoryRecord }
+  /** A memorizing session (MEM-19), written whole under its own id; taken back by its Undo. */
+  | { kind: 'memorizing.put'; session: import('../memorizing/session').MemorizingSession }
+  | { kind: 'memorizing.delete'; id: string };
 
 export interface OutboxEntry {
   id: string;

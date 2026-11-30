@@ -133,5 +133,9 @@ export async function applyEntry(uid: string, entry: OutboxEntry): Promise<void>
       return firestoreService.addAppUsageSeconds(op.seconds, uid);
     case 'reciteMemory.put':
       return putMemoryRecord(uid, op.record);
+    case 'memorizing.put':
+      return firestoreService.putMemorizingSession(op.session, uid);
+    case 'memorizing.delete':
+      return firestoreService.deleteMemorizingSession(op.id, uid);
   }
 }

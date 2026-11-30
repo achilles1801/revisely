@@ -377,11 +377,11 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // lib/release/memorizedInSettings is on. These lines replace, in Revisely Dev, the main guide's Home line and its
     // "Home → … of the Quran memorized ›" and "Settings → Revision → “Memorized pages”, tap the pencil first" path.
     title: 'Memorized pages',
-    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'MEM-16', 'MEM-17', 'HOME-11', 'HELP-5'],
+    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'MEM-16', 'MEM-17', 'MEM-19', 'HOME-11', 'HELP-5'],
     routes: ['Settings', 'Memorization', 'ActivitySection'],
     text: lines(
       '- Home shows no memorized line or juz dots. Settings → “Memorized pages” opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it.',
-      '- Activity → “Memorization”: “Set a memorizing goal” (then ⋯), where you left off (“Pick up”), a timeline, “Edit memorized pages”, when the juz is done. With a goal: Home’s inner ring, “Memorize” (their page, with “Mark”).',
+      '- Activity → “Memorization”: “Set a memorizing goal” (then ⋯), where you left off (“Pick up”), a timeline, when the juz is done. With a goal: Home’s inner ring, “Memorize” (“Mark”, else a thin line and the day’s “Worked on”).',
       '- Hold a day’s Memorized header → “Edit”: ayahs, minutes.',
     ),
   },
@@ -394,7 +394,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     text: lines(
       '- Setup’s “None yet, or a few surahs”: tick Al-Fatihah, An-Nas to Al-Fil (or “I don’t know any yet”); "Choose from all 114" is the usual picker. Home: “Start with …” Al-Fatihah, then the ring with how long and “Learn next”; “Mark them” or “Add it” opens “Your surahs”. Home’s ayah has English once on the phone.',
       '- “Learn”: a surah, tap an ayah; at the foot its player (“Listen” 3× slowly, “Repeat”, “Without looking”); “I can recite it” memorizes it. Not revising (no streak).',
-      '- With all 38 memorized, or as much outside them (24 pages), Home turns usual for good, even if some is unmarked (no “Learn next”, times or meanings). Settings → Revision → “Learn new surahs” (only theirs) turns it off or back on (kept, once Home had turned); nothing else changes.',
+      '- With all 38 memorized, or as much outside them (24 pages), Home turns usual for good, even if some is unmarked (no “Learn next”, times or meanings). Settings → Revision → “Learn new surahs” (only theirs) turns it off or back on (kept, once Home had turned).',
     ),
   },
   {

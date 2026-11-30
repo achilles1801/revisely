@@ -19,6 +19,7 @@ import { i18n } from '../../../../i18n';
 import { ayahsOnPage } from '../../../../lib/ayahKeys';
 import { memorizingToday, type TodaysItem } from '../../../../lib/memorizing/today';
 import type { MemorizingPrefs } from '../../../../lib/memorizing/prefs';
+import type { MemorizingSession } from '../../../../lib/memorizing/session';
 import { todayLines, type TodayStatus } from '../../../../lib/todayLines';
 import { allOf, find, flatStyle, heightOf, lineWidth, tooWide, type HostNode } from '../../../../../jest/staticFit';
 import { INNER_INSET, INNER_STROKE } from '../../../memorizing/HomeMemorizing';
@@ -31,13 +32,16 @@ const MONDAY = '2026-11-30';
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const PREFS: MemorizingPrefs = { goal: { kind: 'pages', n: 0.5 }, rest: [], hidden: false, pausedOn: null, past: [] };
 const whole = (...pages: number[]): TodaysItem => ({ day: MONDAY, pages });
-/** Nothing, one ayah, a few, many; a rest day; back after weeks (first words and all). */
+const SESSION: MemorizingSession = { v: 1, id: 'a', day: MONDAY, startedAt: 1, endedAt: 2, timedSecs: 0, heldSecs: 240, pages: [378], ayahs: [], recordings: [], takes: [], listened: null };
+/** Nothing, one ayah, a few, many; worked on, nothing marked (and the most minutes a goal can be); a rest day; back after weeks (first words and all). */
 const STATES: Record<string, Partial<Parameters<typeof memorizingToday>[0]>> = {
   zero: {},
   one: { items: [{ day: MONDAY, pages: [2], verses: ayahsOnPage(2).slice(0, 1) }] },
   few: { prefs: { ...PREFS, goal: { kind: 'ayahs', n: 100 } }, items: [{ day: MONDAY, pages: [578], verses: ayahsOnPage(578).slice(0, 7) }] },
   many: { prefs: { ...PREFS, goal: { kind: 'pages', n: 20 } }, items: [whole(...range(1, 40))] },
   over: { items: [whole(578)] },
+  worked: { sessions: [SESSION] },
+  workedMinutes: { prefs: { ...PREFS, goal: { kind: 'minutes', n: 480 } }, sessions: [SESSION, { ...SESSION, id: 'b', timedSecs: 460 * 60 }] },
   rest: { prefs: { ...PREFS, rest: [1] } },
   back: { lastDay: '2026-11-01' },
 };
@@ -110,10 +114,28 @@ describe('[HOME-11] with a goal', () => {
     expect(ids()).toContain('today-memorize');
   });
 
-  it.each([['zero', 'today-inner-track'], ['one', 'today-inner-arc'], ['many', 'today-inner-arc'], ['rest', 'today-inner-rest']] as const)('%s: %s', async (state, id) => {
+  it.each([['zero', 'today-inner-track'], ['one', 'today-inner-arc'], ['many', 'today-inner-arc'], ['rest', 'today-inner-rest'], ['worked', 'today-inner-line'], ['workedMinutes', 'today-inner-line']] as const)('%s: %s', async (state, id) => {
     await ring({ memorizing: mem(state) });
     expect(screen.getByTestId(id, HIDDEN)).toBeTruthy();
     expect(screen.queryByTestId('today-ring-track', HIDDEN)).toBeTruthy();
+  });
+
+  it('worked on is a thin line where a mark is the whole stroke, and goes as far as its minutes', async () => {
+    const r = RING_SIZE / 2 - INNER_INSET;
+    const whole = 2 * Math.PI * r;
+    await ring({ memorizing: mem('worked') });
+    const line = screen.getByTestId('today-inner-line', HIDDEN).props;
+    // react-native-svg's numbers: 0 is a butt end.
+    expect([Number(line.strokeWidth), line.strokeLinecap]).toEqual([2.6, 0]);
+    const drawn = (p: { strokeDasharray: unknown }) => Number([p.strokeDasharray].flat()[0]);
+    expect(drawn(line)).toBeCloseTo(whole, 1);
+    screen.unmount();
+    await ring({ memorizing: mem('workedMinutes') });
+    expect(drawn(screen.getByTestId('today-inner-line', HIDDEN).props)).toBeCloseTo((whole * 464) / 480, 1);
+    screen.unmount();
+    await ring({ memorizing: mem('over') });
+    expect(Number(screen.getByTestId('today-inner-arc', HIDDEN).props.strokeWidth)).toBe(INNER_STROKE);
+    expect(screen.queryByTestId('today-inner-line', HIDDEN)).toBeNull();
   });
 
   it('the ring stays a picture: VoiceOver reads the lines, and the button says where it goes', async () => {

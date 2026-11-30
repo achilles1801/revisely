@@ -26,6 +26,7 @@ import { alertSessionSaved } from '../components/timer/sessionSavedAlert';
 import { logger } from '../lib/logger';
 import { sittingsEnabled } from '../lib/sitting';
 import { holdTimed, memorizingPageOpen, saveHeld } from '../lib/memorizing/timed';
+import { endLeftOver } from '../lib/memorizing/sessionStore';
 import { setBusy } from '../lib/updates/busy';
 import { REMINDER_CHANNEL_ID } from '../lib/notificationChannels';
 import { ReadingTimerMode } from '../types';
@@ -159,10 +160,11 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
   }, []);
 
-  // Time held for a mark that never came (the app closed on the memorizing page): a timed reading, as the reader saves it.
+  // The memorizing page the app closed on (MEM-19), and time held for a mark that never came (MEM-16).
   useEffect(() => {
     if (!uid || memorizingPageOpen()) return;
-    void saveHeld(uid);
+    // A session left over first: its time goes with it. What no session took is a timed reading.
+    void endLeftOver(uid).then(() => saveHeld(uid));
   }, [uid]);
 
   // Watch for the target being reached — while open and on returning to the app.
