@@ -4,14 +4,16 @@
 // sheet's From and To are RangeFields.
 
 import React from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { Tap } from '../v2/Tap';
+import { Text } from '../v2/Text';
 import { typeV2 } from '../../theme/v2';
 import { BLOCK_ICON, REVISED_ICON, type BlockKind } from './BlockMark';
-import { formatNumber, t } from '../../i18n';
-import { westernDigits } from '../../i18n/digits';
+import { formatNumber, i18n, t } from '../../i18n';
+import { localDigits, westernDigits } from '../../i18n/digits';
+import { startInput } from '../../i18n/direction';
 
 const MAX_SCALE = 1.4;
 
@@ -91,14 +93,14 @@ export function Segmented<T extends string>({
   );
 }
 
-/** The minutes, with "min" on the right. */
+/** The minutes, with "min" at the end. Kept in Western digits, shown in the app's; typed in either. */
 export function MinutesField({ value, onChange, testID }: { value: string; onChange: (v: string) => void; testID: string }) {
   const { palette, isDark } = useTheme();
   return (
     <View style={[styles.field, { backgroundColor: palette.bubble }]}>
       <TextInput
         testID={testID}
-        value={value}
+        value={localDigits(value, i18n.language)}
         onChangeText={(v) => onChange(westernDigits(v).replace(/[^0-9]/g, ''))}
         placeholder={formatNumber(0)}
         placeholderTextColor={palette.secondary}
@@ -106,7 +108,7 @@ export function MinutesField({ value, onChange, testID }: { value: string; onCha
         keyboardAppearance={isDark ? 'dark' : 'light'}
         accessibilityLabel={t('activity.add.minutes')}
         maxFontSizeMultiplier={MAX_SCALE}
-        style={[styles.input, { color: palette.text }]}
+        style={[styles.input, startInput(), { color: palette.text }]}
       />
       <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={MAX_SCALE}>
         {t('activity.insights.min')}

@@ -5,11 +5,12 @@
 // A page that isn't on the phone, and VoiceOver, get the same choice as a list of first words.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, I18nManager, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
+import { AccessibilityInfo, I18nManager, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Sheet } from '../v2/Sheet';
 import { Tap } from '../v2/Tap';
+import { Text } from '../v2/Text';
 import { RangePickerSheet } from '../memorization/RangePickerSheet';
 import { useQuranWordsWhen } from '../reciteMemory/TakeRows';
 import { useTheme } from '../../context/ThemeContext';
@@ -92,7 +93,9 @@ function AyahList({
       {note ? (
         <View style={styles.note}>
           <Ionicons name="cloud-download-outline" size={16} color={palette.secondary} />
-          <Text style={[typeV2.meta, styles.flex, { color: palette.secondary }]}>{t('activity.pick.notDownloaded')}</Text>
+          <Text style={[typeV2.meta, styles.flex, { color: palette.secondary }]} maxFontSizeMultiplier={MAX_SCALE} testID="memorized-picker-note">
+            {t('activity.pick.notDownloaded')}
+          </Text>
         </View>
       ) : null}
       {ayahsOnPage(page).map((key) => {
@@ -285,9 +288,10 @@ export function MemorizedPagePicker({
       }}
       testID="memorized-picker"
     >
-      <View style={[styles.body, { height: height * 0.9 - HEADER_ROOM - Math.max(insets.bottom, layoutV2.gutter) }]}>
+      <View style={[styles.body, { height: height * 0.9 - HEADER_ROOM - Math.max(insets.bottom, layoutV2.gutter) }]} testID="memorized-picker-body">
         <View
           style={styles.area}
+          testID="memorized-picker-area"
           onLayout={(e) => setArea({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
         >
           {showList ? (
@@ -334,7 +338,7 @@ export function MemorizedPagePicker({
         </View>
 
         {/* Two lines in every state, so the page never changes size under the finger. */}
-        <View style={[styles.bar, { backgroundColor: palette.bubble }]}>
+        <View style={[styles.bar, { backgroundColor: palette.bubble }]} testID="memorized-picker-bar">
           <View style={styles.line}>
             <Text style={[typeV2.name, styles.headline, { color: palette.text }]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE} testID="memorized-picker-headline">
               {headline}
@@ -392,7 +396,8 @@ export function MemorizedPagePicker({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { flex: 1, alignSelf: 'stretch' },
-  body: { paddingTop: 6 },
+  // Shrinks with the sheet where its header is taller than HEADER_ROOM (the largest text): the bar stays above the sheet's foot.
+  body: { paddingTop: 6, flexShrink: 1 },
   area: { flex: 1, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
   nav: { direction: 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8 },
   arrow: { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, maxWidth: '36%' },

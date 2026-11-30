@@ -3,9 +3,10 @@
 // Change. Before anything is chosen, the row is the one way into the picker.
 
 import React, { useMemo } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Tap } from '../v2/Tap';
+import { Text } from '../v2/Text';
 import { useQuranWordsWhen } from '../reciteMemory/TakeRows';
 import { useTheme } from '../../context/ThemeContext';
 import { ayahsOfPages, type AyahKey } from '../../lib/ayahKeys';

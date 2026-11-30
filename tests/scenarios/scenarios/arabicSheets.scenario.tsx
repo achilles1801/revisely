@@ -3,7 +3,7 @@
 // English digits, and Revo's glow stopped in a hard edge on a Pro Max (the pictures of Nov 30 2026).
 import React from 'react';
 import { I18nManager, StyleSheet } from 'react-native';
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 jest.mock('react-native/Libraries/ReactNative/I18nManager', () => {
   const actual = jest.requireActual('react-native/Libraries/ReactNative/I18nManager').default;
@@ -27,6 +27,9 @@ import { RevoMemory } from '../../../src/components/revo/RevoPages';
 import { __setRevoBackendForTests } from '../../../src/lib/revo/backend';
 import { createMemoryRevoBackend } from '../../../src/lib/revo/memoryBackend';
 import { ATHAN_BASE_URL } from '../../../src/lib/athan/catalog';
+import { InfoLine, MinutesField } from '../../../src/components/activity/AddSheetParts';
+import { MemorizedPreview } from '../../../src/components/activity/MemorizedPreview';
+import { ayahsOnPage } from '../../../src/lib/ayahKeys';
 import { hijriDate } from '../../../src/lib/prayer/times';
 import { setPrayerAlert } from '../../../src/lib/prayer/prefs';
 
@@ -125,4 +128,40 @@ it('[LANG-3] the prayer sheet’s Hijri date in Arabic has Arabic’s digits; in
   expect(hijriDate(day)).toBe('١٧ جمادى الأولى ١٤٤٨');
   await i18n.changeLanguage('en');
   expect(hijriDate(day)).toBe('17 Jumada al-Ula 1448');
+});
+
+it('[LANG-3] a Memorized entry’s sheet in Arabic: its name, what it says under it and the closing line start at the right', () => {
+  const page = ayahsOnPage(562);
+  render(
+    <>
+      <MemorizedPreview pages={[562]} ayahs={[...page]} memorized={new Set()} name="الملك، الصفحة ١" onOpen={() => undefined} onChange={() => undefined} />
+      <InfoLine text={t('activity.entry.foot')} />
+    </>,
+  );
+  const all = lines();
+  for (const text of ['الملك، الصفحة ١', t('activity.entry.foot')]) expect({ text, at: all.find((l) => l.text === text)?.align }).toEqual({ text, at: 'left' });
+  expect(StyleSheet.flatten(screen.getByTestId('add-memorized-sub').props.style)).toMatchObject({ textAlign: 'left' });
+  screen.unmount();
+});
+
+it('[LANG-3] the minutes in Arabic: Arabic’s digits at the right, the unit at the other end, and Western digits kept', async () => {
+  const onChange = jest.fn();
+  const field = render(<MinutesField value="25" onChange={onChange} testID="minutes" />);
+  const input = () => screen.getByTestId('minutes');
+  expect(input().props.value).toBe('٢٥');
+  expect(input().props.placeholder).toBe('٠');
+  // An input's left and right are the screen's own, unlike a Text's.
+  expect(StyleSheet.flatten(input().props.style)).toMatchObject({ flex: 1, textAlign: 'right' });
+  expect(lines()).toEqual([expect.objectContaining({ text: 'د' })]);
+  for (const [typed, kept] of [['٢٥٣', '253'], ['253', '253'], ['٢5', '25'], ['۲۵', '25'], ['٢٥ د', '25'], ['', '']]) {
+    fireEvent.changeText(input(), typed);
+    expect(onChange).toHaveBeenLastCalledWith(kept);
+  }
+  field.rerender(<MinutesField value="" onChange={onChange} testID="minutes" />);
+  expect(input().props.value).toBe('');
+  // English: as it was.
+  await i18n.changeLanguage('en');
+  field.rerender(<MinutesField value="1440" onChange={onChange} testID="minutes" />);
+  expect(input().props.value).toBe('1440');
+  field.unmount();
 });
