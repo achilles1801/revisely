@@ -7,7 +7,6 @@ import { Tap } from '../../components/v2/Tap';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
 import { spacing } from '../../theme/spacing';
 import { getReadPalette } from '../../theme/readPalette';
-import { HearProbe } from './HearProbe';
 import { ReciteBar, BAR_WORDS, BAR_WORDS_MAX_SCALE } from '../../components/reciteLive/ReciteBar';
 import { ReciteBar as TodayBar } from './TodayReciteBar';
 import { BarNotePopup } from '../../components/reciteLive/BarNotePopup';
@@ -183,7 +182,6 @@ const PAGES: [string, React.ReactNode][] = [
   ['bars hidden', <Bars key="h" dir="hidden" />],
   ['bars shown', <Bars key="s" dir="shown" />],
   ['popup', <Popup key="p" />],
-  ['hear', <HearProbe key="hear" />],
 ];
 
 export function ActivityRowsBoard() {

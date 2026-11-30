@@ -1,4 +1,4 @@
-# Throwaway: #1126's bars, light and dark, then starting in the middle of an MP3.
+# Throwaway: #1126's bars, in English light and dark, and Arabic dark.
 appId: com.revisionbuddy.app
 ---
 - runFlow:
@@ -19,37 +19,16 @@ appId: com.revisionbuddy.app
     env:
       LANG: en
       THEME: dark
-- repeat:
-    while:
-      notVisible:
-        id: activity-rows-board
-    times: 5
-    commands:
-      - openLink:
-          link: revisely://e2e/activity-rows?on=1
-          optional: true
-      - runFlow: ../subflows/open-link-prompt.yaml
-      - extendedWaitUntil:
-          visible:
-            id: activity-rows-board
-          timeout: 5000
-          optional: true
-- repeat:
-    while:
-      visible:
-        id: activity-rows-next
-    times: 10
-    commands:
-      - tapOn:
-          id: activity-rows-next
-- tapOn:
-    id: hear-go
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
 - extendedWaitUntil:
     visible:
-      id: hear-state
-      text: "hear done"
-    timeout: 180000
+      id: auth
+    timeout: 30000
 - runFlow:
-    file: ../subflows/shot.yaml
+    file: ../subflows/recite-boards.yaml
     env:
-      NAME: 99-hear
+      LANG: ar
+      THEME: dark
