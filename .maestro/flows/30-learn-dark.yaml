@@ -1,0 +1,25 @@
+# 30-learn-light's Al-Ikhlas in dark (30-learn-<screen>-dark).
+# Rules (BEHAVIOUR.md): BEGIN-7
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+      BOUNDARY: midnight
+# What the app holds goes out first: a change sent after the seed would go over it (app-sent.yaml).
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-learn.js
+# Through Settings, as 29-learn-new-surahs-dark: the e2e/theme link, sent just before a cold start, was lost once, and the
+# flow passed in light (run 46314260690). Nothing here asserts the theme: look at the pictures.
+- runFlow:
+    file: ../subflows/theme.yaml
+    env:
+      THEME: Dark
+- runFlow: ../subflows/beginner-open.yaml
+- runFlow: ../subflows/learn-open.yaml
+- runFlow:
+    file: ../subflows/learn-screens.yaml
+    env:
+      NAME: dark
