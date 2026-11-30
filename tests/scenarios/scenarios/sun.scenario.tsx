@@ -173,7 +173,7 @@ it('[ACT-47] away for weeks: how long, when the plan has brought everything roun
   await app.close();
 });
 
-it('[ACT-47] back after weeks with today’s pages done: what is back, not what is late or “0 days since you revised”, and no button for a day that is done', async () => {
+it('[ACT-47] back after weeks with today’s pages done: what is on time, not what is late or “0 days since you revised”, and no button for a day that is done', async () => {
   const { phone } = await account(pagesRange(522, 604), { dailyPageCapacity: 20 }, [[36, pagesRange(522, 604)]]);
   // Today's twenty, whichever they are, logged by hand.
   let app = await openActivity(phone);
@@ -184,7 +184,7 @@ it('[ACT-47] back after weeks with today’s pages done: what is back, not what 
   expect(todays.length).toBe(20);
   await revisedOn(uid, TODAY, todays);
   app = await openSun(phone);
-  await says(app, /^20 of 83 pages are back/);
+  await says(app, /^20 of 83 pages are on time/);
   expect(shows(app, 'sun-start-today')).toBe(false);
   await app.close();
 });
@@ -207,7 +207,7 @@ it('[ACT-47] memorized long ago and never revised is late, and says so without d
   const app = await openSun(phone);
   // Al-Mulk and Al-Qalam (562–566): since the account's first day, 1 June.
   await says(app, /late/);
-  expect(text(app, 'sun-words-line-0')).toBe('Al-Mulk never revised, Al-Qalam never revised.');
+  expect(text(app, 'sun-words-line-0')).toBe('Al-Mulk and Al-Qalam were never revised.');
   await app.close();
 });
 

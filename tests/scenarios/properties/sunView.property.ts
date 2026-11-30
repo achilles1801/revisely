@@ -145,7 +145,7 @@ describe('[ACT-47] the sun’s rays', () => {
         expect(r.length).toBeLessThanOrEqual(full + TINY);
         expect(r.length).toBeGreaterThanOrEqual(full / 2 - TINY);
       }
-      if (lineRays(sunLayout(pages), FRAME.inner)) {
+      if (lineRays(sunLayout(pages))) {
         const byWait = [...longest].sort((a, b) => a[0] - b[0]);
         byWait.forEach(([, l], i) => i > 0 && expect(l).toBeLessThan(byWait[i - 1][1] + TINY));
         if (longest.has(0)) expect(longest.get(0)).toBeCloseTo(FRAME.outer - FRAME.inner, 6);
@@ -367,7 +367,7 @@ describe('[ACT-47] in Arabic', () => {
       const pages = sunPages(input);
       const layout = sunLayout(pages);
       const rays = sunRays(pages, layout, roundDays(pages, input.cycleDays), FRAME);
-      const lines = lineRays(layout, FRAME.inner);
+      const lines = lineRays(layout);
       const drawn = (frame: SunFrame) => [
         ...rays.flatMap((r) => [rayPath(frame, r, lines), rayPath(frame, r, lines, true)]),
         ...pages.filter((p) => p.late).map((p) => ghostPath(frame, layout.arcs[p.page - 1])),

@@ -138,7 +138,7 @@ it('the middle’s number waits for the items; the rays and the words don’t', 
 
 it('nothing memorized: it says so, with no number', () => {
   draw(data([], () => 0));
-  expect(read('sun-words')).toBe('Nothing memorized yet. What you memorize shows here, a ray a page.');
+  expect(read('sun-words')).toBe('Nothing memorized yet. Every page you memorize becomes a ray here.');
   expect(mockSun.rounds).toBeNull();
   expect(mockSun.steps).toEqual([]);
 });
@@ -251,11 +251,13 @@ describe('room', () => {
 
   it('Arabic’s title has taller lines than English’s', async () => {
     draw(onTime);
-    const en = StyleSheet.flatten(screen.getByText('Nothing is late').props.style) as { lineHeight: number };
+    const en = StyleSheet.flatten(screen.getByText('Nothing is late').props.style) as { lineHeight: number; letterSpacing: number };
     screen.unmount();
     await i18n.changeLanguage('ar');
     draw(onTime);
-    const ar = StyleSheet.flatten(screen.getByText('لا شيء متأخر').props.style) as { lineHeight: number };
+    const ar = StyleSheet.flatten(screen.getByText('لا شيء متأخر').props.style) as { lineHeight: number; letterSpacing: number };
     expect(ar.lineHeight).toBeGreaterThan(en.lineHeight);
+    // Tracking pulls Arabic's joined letters out of shape: English has the boards', Arabic none.
+    expect([en.letterSpacing, ar.letterSpacing]).toEqual([-0.5, 0]);
   });
 });

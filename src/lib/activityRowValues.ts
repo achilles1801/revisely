@@ -30,7 +30,7 @@ export function countFigure(n: number, of: 'days' | 'weeks' | 'months' | 'years'
 
 /**
  * Coverage: what its page's title says, in short, so the number tapped is the number the page opens on (ACT-47): "3" "surahs
- * late", "None" "late", "5" "weeks away", back after it "20" "back", the first time round "12" "of 43 pages". Null, the name
+ * late", "None" "late", "5" "weeks away", or revised today or yesterday "20" "pages on time", the first time round "12" "of 43 pages". Null, the name
  * alone, with nothing revised, nothing in the plan or nothing memorized. From the account's pages alone: no range, no items.
  */
 export function sunRow(says: SunSays): RowValue | null {
@@ -39,7 +39,11 @@ export function sunRow(says: SunSays): RowValue | null {
       return { figure: countFigure(says.surahs.length, 'surahs'), unit: t('activity.oneTab.surahsLate', { count: says.surahs.length }) };
     case 'away':
       if (says.days == null) return null;
-      if (isBack(says.days)) return { figure: String(says.of - says.late.length), unit: t('activity.oneTab.back') };
+      if (isBack(says.days)) {
+        const n = says.of - says.late.length;
+        const figure = countFigure(n, 'pages');
+        return { figure, unit: t('activity.oneTab.onTime', { count: n }) };
+      }
       return awayRow(says.days);
     case 'first':
       return { figure: String(says.done), unit: t('activity.oneTab.ofPages', { count: says.of }) };

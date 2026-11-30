@@ -61,6 +61,36 @@ it('a surah under a finger: its own pages’ rays, 8 pt longer, 4 pt out; Reduce
   expect(Math.max(...radii(lit[11].rays)) - Math.max(...radii(still[11].rays))).toBeCloseTo(8, 1);
 });
 
+it('the light falls off as the board’s does, in steps too small to see as rings, and is gone 14 pt out', () => {
+  const at = (d: number) => GLOW_EDGES.filter((e) => e.width / 2 > d).reduce((n, e) => n + e.opacity, 0);
+  expect(GLOW_EDGES).toHaveLength(20);
+  for (const e of GLOW_EDGES) expect(e.opacity > 0 && e.opacity < 0.04).toBe(true);
+  expect(at(0)).toBeCloseTo(0.1735, 2);
+  for (const [d, of] of [[2.5, 27], [5, 20], [7.5, 13], [10, 7]]) expect(Math.abs(at(d) / at(0) - of / 41)).toBeLessThan(0.1);
+  expect(at(14)).toBe(0);
+});
+
+it('a small account is lines on every phone, and a large one on none: by the angle, not by points', () => {
+  const plan60 = pagesOf(range(2, 121), (p) => 59 - Math.floor((p - 2) / 2), 60); // two pages a day
+  for (const size of [236, 360, 411, 440, 470]) {
+    const f = { size, ...sunRadii(size), mirrored: false };
+    expect(draw(plan60, f).lines).toBe(true);
+    expect(draw(heavy, f).lines).toBe(false);
+  }
+});
+
+it('one page: today’s dot is beside its ray, not at the other end of its share', () => {
+  const one = draw(pagesOf([582], () => 0));
+  const mid = (one.layout.arcs[581].from + one.layout.arcs[581].to) / 2;
+  const turn = (Math.atan2(one.bead!.x - 220, 220 - one.bead!.y) / (2 * Math.PI) + 1) % 1;
+  expect(turn - mid).toBeCloseTo(8 / 360, 4);
+});
+
+it('a slice that begins at 12 o’clock takes the round start of the arc with it', () => {
+  const x = (p: ReturnType<typeof pagesOf>) => Number(draw(p).slices.match(/^M(-?[\d.]+)/)![1]);
+  expect(x(pagesOf(range(1, 604), (p) => (p <= 20 ? 40 : 3)))).toBeLessThan(220 - 1);
+});
+
 describe('the opening’s cover', () => {
   const d = draw(heavy);
   const hole = (t: number, mirrored = false) => radii(coverPath(t, d.ends, 440, frame.inner, mirrored).replace(/^M0 0H440V440H0Z/, ''));

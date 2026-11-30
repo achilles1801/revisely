@@ -10,15 +10,16 @@
 // animation's word.
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
+import { Platform, StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, runOnJS, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';
 import { useReduceMotion } from '../../design/motion';
+import { currentLanguage } from '../../i18n';
 import { coverPath, GLOW_EDGES, GLOW_FILL, GLOW_FULL, GLOW_REACH, sunDrawing, sunLit, type SunDrawing } from '../../lib/sunDrawing';
-import { fingerStretches, roundPath, stretchAt, sunMiddle, sunRadii, sunTouch, type SunFrame, type SunPage } from '../../lib/sunView';
+import { fingerStretches, roundPath, stretchAt, sunMiddle, sunPoint, sunRadii, sunTouch, type SunFrame, type SunPage } from '../../lib/sunView';
 import type { SunRounds } from '../../lib/sunWords';
 import { sunV2, type SunTokens } from '../../theme/v2';
 
@@ -439,7 +440,15 @@ function Middle({
 
 function InHand({ frame, share, color, touched, testID }: { frame: SunFrame; share: number; color: string; touched: SharedValue<number>; testID: string }) {
   const wide = useAnimatedProps(() => ({ strokeWidth: touched.value === MIDDLE ? 4 : 3 }));
-  return <AnimatedPath animatedProps={wide} d={roundPath(frame, frame.inner - 7, share)} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" testID={`${testID}-round`} />;
+  const [from, to] = [sunPoint(frame, frame.inner - 7, 0), sunPoint(frame, frame.inner - 7, share)];
+  return (
+    <>
+      <AnimatedPath animatedProps={wide} d={roundPath(frame, frame.inner - 7, share)} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" testID={`${testID}-round`} />
+      {/* Its ends are discs of their own: Android drew the line's own round end square on one account and round on the others. */}
+      <Circle cx={from.x} cy={from.y} r={1.5} fill={color} />
+      <Circle cx={to.x} cy={to.y} r={1.5} fill={color} />
+    </>
+  );
 }
 
 /** While it opens, the round in hand runs round to where it is. */
@@ -478,7 +487,8 @@ function NumberInMiddle({
   words: string;
   testID: string;
 }) {
-  const m = sunMiddle(inner, rounds.text, rounds.units, { first: rounds.first, fontScale });
+  const arabic = currentLanguage() === 'ar';
+  const m = sunMiddle(inner, rounds.text, rounds.units, { first: rounds.first, fontScale, factor: arabic && Platform.OS === 'android' ? 1.25 : 1 });
   // A line's baseline in its box: the system font's is 0.95 of the type size down a line of 1.2.
   const numberTop = m.baseline - m.size * 0.955;
   return (
@@ -486,7 +496,7 @@ function NumberInMiddle({
       <Text
         allowFontScaling={false}
         numberOfLines={1}
-        style={[styles.line, { color: ink, fontSize: m.size, lineHeight: m.size * 1.2, fontWeight: '700', letterSpacing: -1, marginTop: numberTop }]}
+        style={[styles.line, { color: ink, fontSize: m.size, lineHeight: m.size * 1.2, fontWeight: '700', letterSpacing: arabic ? 0 : -1, marginTop: numberTop }]}
         testID={`${testID}-number`}
       >
         {rounds.text}

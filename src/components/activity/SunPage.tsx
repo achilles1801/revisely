@@ -144,10 +144,11 @@ function Action({ label, onPress, side, testID }: { label: string; onPress: () =
 function Words({ words, size, testID }: { words: Pick<SunWords, 'title' | 'lines'>; size: number; testID: string }) {
   const { palette } = useTheme();
   // Arabic's letters and marks are taller than a line of 1.2 (WORD-3).
-  const tall = currentLanguage() === 'ar' ? 1.4 : 1.2;
+  const arabic = currentLanguage() === 'ar';
+  const tall = arabic ? 1.4 : 1.2;
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={spokenText([words.title, ...words.lines].join('. ').replace(/\.\./g, '.'))} testID={testID}>
-      <ChromeText style={[styles.title, { color: palette.text, fontSize: size, lineHeight: Math.round(size * tall) }]}>
+      <ChromeText style={[styles.title, { color: palette.text, fontSize: size, lineHeight: Math.round(size * tall), letterSpacing: arabic ? 0 : -0.5 }]}>
         {words.title}
       </ChromeText>
       {words.lines.map((line, i) => (
@@ -179,7 +180,7 @@ const styles = StyleSheet.create({
   words: { alignSelf: 'stretch' },
   under: { opacity: 0 },
   over: { position: 'absolute', top: 0, start: 0, end: 0 },
-  title: { textAlign: 'center', fontWeight: '700', letterSpacing: -0.5 },
+  title: { textAlign: 'center', fontWeight: '700' },
   line: { textAlign: 'center', fontSize: 17, lineHeight: 22 },
   lineFirst: { paddingTop: 3 },
   action: { paddingTop: 16, alignItems: 'center' },

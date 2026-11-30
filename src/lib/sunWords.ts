@@ -49,7 +49,7 @@ function outsidePlan(outside: readonly SunSurah[], of: number, by: string | null
   return `${who} ${onDay(by, today, when)}`;
 }
 
-/** Back, not away: something was revised today or yesterday (today isn't over), so what they have done is what to say. */
+/** Not away: something was revised today or yesterday (today isn't over), so what is on time is what to say, late turned round. */
 export const isBack = (days: number | null): days is number => days != null && days <= 1;
 
 export function sunWords(
@@ -77,7 +77,7 @@ export function sunWords(
         says.days == null
           ? t('sun.nothingRevised')
           : isBack(says.days)
-            ? t('sun.pagesBack', { count: says.of - says.late.length, of: says.of })
+            ? t('sun.pagesOnTime', { count: says.of - says.late.length, of: says.of })
             : t('sun.daysSince', { count: says.days });
       const line =
         outsidePlan(says.outside, says.surahs.length, says.by, today) ??
@@ -131,16 +131,22 @@ const ONE_PIECE = 20;
 /** "Yusuf 37 days"; "Al-Munafiqun not revised yet" (never one piece, and its name always is). */
 function surahDays({ surah, days, state }: SunSurah): string {
   const name = surahName(surah);
-  if (days == null) return state === 'never' ? t('sun.surahNever', { surah: name }) : t('sun.surahNotYet', { surah: name });
-  const whole = t('sun.surahDays', { surah: name, count: days });
+  const whole = days == null ? (state === 'never' ? t('sun.surahNever', { surah: name }) : t('sun.surahNotYet', { surah: name })) : t('sun.surahDays', { surah: name, count: days });
   if (whole.length <= ONE_PIECE || !whole.startsWith(`${name} `)) return held(whole);
   return `${name} ${held(whole.slice(name.length + 1))}`;
 }
 
 /** "Yusuf 37 days, Al-Anbiya 32 days and 2 more." */
 function lateList(surahs: readonly SunSurah[]): string {
-  const each = surahs.slice(0, MOST_NAMED).map(surahDays).join(t('sun.listSeparator'));
+  const named = surahs.slice(0, MOST_NAMED);
   const more = surahs.length - MOST_NAMED;
+  // All of them never revised: said once.
+  if (named.every((x) => x.days == null && x.state === 'never')) {
+    const names = named.map((x) => surahName(x.surah));
+    const list = more > 0 ? names.join(t('sun.listSeparator')) : t('sun.listLast', { list: names.slice(0, -1).join(t('sun.listSeparator')), last: names[names.length - 1] });
+    return more > 0 ? t('sun.allNeverMore', { list, count: more }) : t('sun.allNever', { list });
+  }
+  const each = named.map(surahDays).join(t('sun.listSeparator'));
   return more > 0 ? t('sun.andMore', { list: each, count: more }) : t('sun.listEnd', { list: each });
 }
 

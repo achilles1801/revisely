@@ -632,12 +632,13 @@ export const activity = {
     ofDays_other: 'of {{count}} days',
     /** Two of something as a row's figure. Arabic has a word for it (the digit and the word say two twice). */
     two: { days: '2', weeks: '2', months: '2', years: '2', pages: '2', surahs: '2' },
-    /** Coverage's row, its page's title in short (ACT-47): "3" "surahs late", "None" "late", "20" "back", "12" "of 43 pages". */
+    /** Coverage's row, its page's title in short (ACT-47): "3" "surahs late", "None" "late", "20" "pages on time", "12" "of 43 pages". */
     surahsLate_one: 'surah late',
     surahsLate_other: 'surahs late',
     late: 'late',
     none: 'None',
-    back: 'back',
+    onTime_one: 'page on time',
+    onTime_other: 'pages on time',
     ofPages_one: 'of {{count}} page',
     ofPages_other: 'of {{count}} pages',
     /** Gaps' row: "Today" "revised", or since the last revision "6" "days away", "3" "weeks away". */
