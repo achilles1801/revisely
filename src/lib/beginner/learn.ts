@@ -5,7 +5,7 @@
 import type { TextSegment } from '../clearQuran';
 import type { RecitationOptions } from '../recitation';
 import { loadQuranWords } from '../recite/quranWords';
-import { pauseAfter } from '../reciteLive/phrase';
+import { markedWord } from '../recite/markedWord';
 import { saheehFootnotes, saheehSegments, type SaheehVerse } from '../saheeh';
 import { creditLine, DEFAULT_TRANSLATION_ID, resolveTranslation } from '../translation';
 import { arabicDigits } from '../verseShare';
@@ -34,12 +34,7 @@ export async function surahText(sura: number, ayahs: number): Promise<string[]> 
   const words = await loadQuranWords();
   return Array.from({ length: ayahs }, (_, i) => {
     const [start, end] = words.verseRange(sura, i + 1);
-    const out: string[] = [];
-    for (let w = start; w < end; w++) {
-      const mark = pauseAfter(w);
-      out.push(mark ? `${words.uthmani(w)}\u00a0${mark}` : words.uthmani(w));
-    }
-    return out.join(' ');
+    return Array.from({ length: end - start }, (_w, k) => markedWord(words, start + k)).join(' ');
   });
 }
 

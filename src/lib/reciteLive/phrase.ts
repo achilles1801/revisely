@@ -42,20 +42,29 @@ interface WaqfFile {
   stops: number[];
 }
 
+const NONE: readonly string[] = [];
+
 /** The pause mark that is not a stop: ۙ (don't stop here). */
 const NO_STOP = 'ۙ';
 
-let marks: Map<number, string> | null = null;
+let marks: Map<number, string[]> | null = null;
 
-/** The pause mark after word `w` (ۖ ۗ ۚ ۛ ۘ ۙ ۜ), or null. */
-export function pauseAfter(w: number): string | null {
+/** The pause marks after word `w` (ۖ ۗ ۚ ۛ ۘ ۙ ۜ), in order: none, one, or at 36:52 two (the saktah's, then ۗ). */
+export function pauseMarksAfter(w: number): readonly string[] {
   if (!marks) {
     const file = require('../../data/quranWaqf.json') as WaqfFile;
     marks = new Map();
-    for (let i = 0; i + 1 < file.stops.length; i += 2) marks.set(file.stops[i], file.kinds[file.stops[i + 1]]);
+    for (let i = 0; i + 1 < file.stops.length; i += 2) {
+      const at = marks.get(file.stops[i]);
+      if (at) at.push(file.kinds[file.stops[i + 1]]);
+      else marks.set(file.stops[i], [file.kinds[file.stops[i + 1]]]);
+    }
   }
-  return marks.get(w) ?? null;
+  return marks.get(w) ?? NONE;
 }
+
+/** The pause mark after word `w`, the last of two, or null. */
+export const pauseAfter = (w: number): string | null => pauseMarksAfter(w).at(-1) ?? null;
 
 /** Whether a phrase ends at word `w`: it carries a pause mark that allows a stop. */
 export const endsPhrase = (w: number): boolean => {

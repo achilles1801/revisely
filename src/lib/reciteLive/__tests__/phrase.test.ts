@@ -1,6 +1,6 @@
 import { quranWords } from '../../recite/__fixtures__/quranWords';
 import type { Mark } from '../contract';
-import { AT_LAG, clipOf, clipRange, endsPhrase, LEAD, MAX_SECONDS, pauseAfter, phraseOf, phraseWords, TAIL } from '../phrase';
+import { AT_LAG, clipOf, clipRange, endsPhrase, LEAD, MAX_SECONDS, pauseAfter, pauseMarksAfter, phraseOf, phraseWords, TAIL } from '../phrase';
 
 const words = quranWords();
 /** Word `p` (1-based) of an ayah. */
@@ -25,6 +25,13 @@ describe('the pause marks (src/data/quranWaqf.json)', () => {
     expect(pauseAfter(word(2, 2, 5))).toBe('ۛ');
     expect(pauseAfter(word(2, 2, 3))).toBeNull();
     expect(pauseAfter(word(2, 255, 7))).toBe('ۚ');
+  });
+
+  it('all a word has, in order: two at 36:52 (the saktah’s, then ۗ, which is what ends its phrase)', () => {
+    expect(pauseMarksAfter(word(36, 52, 6))).toEqual(['\u06DC', '\u06D7']);
+    expect(pauseAfter(word(36, 52, 6))).toBe('\u06D7');
+    expect(pauseMarksAfter(word(2, 2, 4))).toEqual(['\u06DB']);
+    expect(pauseMarksAfter(word(2, 2, 3))).toEqual([]);
   });
 
   it('every one ends a phrase but ۙ (don’t stop): Al-Baqarah 2:25’s 18th word', () => {
