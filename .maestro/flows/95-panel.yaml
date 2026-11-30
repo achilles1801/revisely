@@ -26,9 +26,9 @@ appId: com.revisionbuddy.app
 # Past this week: it stays, and so does the tab; a day to come; the tap on a column.
 - swipe:
     from:
-      id: week-window
+      id: calendar-day-2026-12-05
     direction: LEFT
-    duration: 140
+    duration: 300
 - waitForAnimationToEnd:
     timeout: 2000
 - assertVisible:
@@ -42,9 +42,9 @@ appId: com.revisionbuddy.app
 - takeScreenshot: "panel-dark-8-to-come"
 - swipe:
     from:
-      id: week-window
+      id: calendar-day-2026-11-29
     direction: RIGHT
-    duration: 140
+    duration: 300
 - waitForAnimationToEnd:
     timeout: 2000
 - tapOn:

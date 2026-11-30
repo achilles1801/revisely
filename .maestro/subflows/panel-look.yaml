@@ -94,21 +94,26 @@ appId: com.revisionbuddy.app
           commands:
             - swipe:
                 from:
-                  id: week-window
+                  id: calendar-day-2026-11-29
                 direction: RIGHT
-                duration: 140
+                duration: 300
       - runFlow:
           when:
             true: ${BACK == 'LEFT'}
           commands:
             - swipe:
                 from:
-                  id: week-window
+                  id: calendar-day-2026-11-29
                 direction: LEFT
-                duration: 140
+                duration: 300
       - waitForAnimationToEnd:
           timeout: 2000
       - takeScreenshot: "panel-${NAME}-5-landed"
+      # The days of the week landed on are there for TalkBack and VoiceOver (they weren't: run 46354143813).
+      - assertVisible:
+          id: calendar-day-2026-11-22
+      - assertVisible:
+          id: calendar-day-2026-11-28
       - tapOn:
           id: calendar-today
           retryTapIfNoChange: false
