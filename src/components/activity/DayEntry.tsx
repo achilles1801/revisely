@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Tap } from '../v2/Tap';
 import { ProgressRing } from './DayParts';
+import type { DayExtra } from './dayFacts';
 import { useTheme } from '../../context/ThemeContext';
 import { ramadanV2, typeV2 } from '../../theme/v2';
 import { Crescent } from '../ramadan/art';
@@ -24,12 +25,6 @@ export interface DayEntryRing {
   figure: string;
   /** Where and how long: "Juz 28 · 31 min". */
   detail?: string;
-}
-
-/** One of the other kinds, as the calendar marks it: memorized and read a dot, recited a mic, a spot test its icon. */
-export interface DayEntryExtra {
-  key: 'memorized' | 'read' | 'recited' | 'spot';
-  text: string;
 }
 
 export interface DayEntryLine {
@@ -66,7 +61,7 @@ export function DayEntry({
   showNote?: boolean;
   /** C2's form (the one Activity tab): the revision as a ring, the other kinds in one grey line; no note, no Add a note. */
   ring?: DayEntryRing | null;
-  extras?: DayEntryExtra[];
+  extras?: Pick<DayExtra, 'key' | 'text'>[];
   /** The Ramadan theme (THEME-6): the day's Hijri date in Ramadan or Eid, "12 Ramadan", beside the date. */
   hijri?: string | null;
   /** The day's items aren't in yet (ACT-36): it doesn't say there are none. */
@@ -79,7 +74,7 @@ export function DayEntry({
     const said = [hijri ? `${date}, ${hijri}` : date, ring ? `${ring.figure} ${t('activity.oneTab.revised')}${ring.detail ? `, ${ring.detail}` : ''}` : null, ...extras.map((e) => e.text)]
       .filter(Boolean)
       .join('. ');
-    const mark = (key: DayEntryExtra['key']) =>
+    const mark = (key: DayExtra['key']) =>
       key === 'memorized' || key === 'read' ? (
         <View style={[styles.markDot, { backgroundColor: key === 'memorized' ? palette.primary : palette.text }]} />
       ) : (
