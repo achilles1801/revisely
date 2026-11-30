@@ -25,7 +25,7 @@ const sources: fc.Arbitrary<TimeSources> = fc.record({
 const from = fc.option(fc.integer({ min: 0, max: 200 }).map((k) => shiftDay(TODAY, -k)), { nil: null });
 
 describe('how long things take', () => {
-  it('a day for each day since the first, three months at most, today first; every minute is a kept one, counted once', () => {
+  it('[ACT-49] a day for each day since the first, three months at most, today first; every minute is a kept one, counted once', () => {
     fc.assert(
       fc.property(sources, from, (s, f) => {
         const days = dayTimes(s, TODAY, f);
@@ -50,7 +50,7 @@ describe('how long things take', () => {
     );
   });
 
-  it('what is usual is between the least and the most of the days, and waits for enough of them', () => {
+  it('[ACT-49] what is usual is between the least and the most of the days, and waits for enough of them', () => {
     fc.assert(
       fc.property(sources, (s) => {
         const days = dayTimes(s, TODAY, null);
@@ -70,7 +70,7 @@ describe('how long things take', () => {
     );
   });
 
-  it('days left open for hours, under half of them, move a page’s time no further than another day’s', () => {
+  it('[ACT-49] days left open for hours, under half of them, move a page’s time no further than another day’s', () => {
     fc.assert(
       fc.property(fc.array(fc.integer({ min: 20, max: 60 }), { minLength: 11, maxLength: 60 }), fc.nat(), (mins, seed) => {
         const spoiled = new Set(mins.map((_, k) => k).filter((k) => (k * 7 + seed) % 3 === 0).slice(0, Math.floor((mins.length - 1) / 2)));
@@ -83,7 +83,7 @@ describe('how long things take', () => {
     );
   });
 
-  it('a time is said to 1 under 10 minutes and to 5 from there, never as none, and in hours it is the same time', () => {
+  it('[ACT-49] a time is said to 1 under 10 minutes and to 5 from there, never as none, and in hours it is the same time', () => {
     fc.assert(
       fc.property(fc.double({ min: 0.01, max: 1440, noNaN: true }), (m) => {
         const said = saidMinutes(m);
@@ -97,7 +97,7 @@ describe('how long things take', () => {
     );
   });
 
-  it('something is always said, and no figure is of nothing', () => {
+  it('[ACT-49] something is always said, and no figure is of nothing', () => {
     fc.assert(
       fc.property(sources, (s) => {
         const u = usuals(dayTimes(s, TODAY, null));
@@ -110,7 +110,7 @@ describe('how long things take', () => {
     );
   });
 
-  it('the rings: one for each day, inside the clock and in order, none past the whole way round, and at most a fifth of the days that far', () => {
+  it('[ACT-51] the rings: one for each day, inside the clock and in order, none past the whole way round, and at most a fifth of the days that far', () => {
     fc.assert(
       fc.property(sources, from, fc.constantFrom(...TIME_KINDS), fc.integer({ min: 200, max: 500 }), (s, f, kind, size) => {
         const days = dayTimes(s, TODAY, f);
@@ -136,7 +136,7 @@ describe('how long things take', () => {
     );
   });
 
-  it('the hour: a petal a page, what is left never more than the whole, nothing past the top of its clock', () => {
+  it('[ACT-52] the hour: a petal a page, what is left never more than the whole, nothing past the top of its clock', () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 120 }), fc.integer({ min: 0, max: 130 }), fc.double({ min: 0.05, max: 60, noNaN: true }), fc.integer({ min: 200, max: 500 }), (n, done, aPage, size) => {
         const d = hourDrawing({ pages: n / 2, done: done / 2, aPage }, size);

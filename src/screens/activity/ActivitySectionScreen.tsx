@@ -25,12 +25,13 @@ import { layoutV2 } from '../../theme/v2';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
 import { useGoalMenu } from '../../components/memorizing/useGoalMenu';
+import { useHowLong } from '../../lib/release/howLong';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { useInsightsActions } from './useInsightsActions';
 
 export default function ActivitySectionScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList, 'ActivitySection'>>();
-  const { section } = useRoute<RouteProp<HomeStackParamList, 'ActivitySection'>>().params;
+  const { section, weeks = false } = useRoute<RouteProp<HomeStackParamList, 'ActivitySection'>>().params;
   const { user } = useApp();
   const { palette } = useTheme();
   const bottom = useTabBarFootprint() + useRevoFootprint();
@@ -43,14 +44,19 @@ export default function ActivitySectionScreen() {
   const goal = useGoalMenu(props.today, bottom);
   // Coverage is the sun (ACT-47): no range, and the list of every surah and its date in the chip's place.
   const sun = section === 'coverage';
-  const chip = timeline || sun ? null : <InsightsRangeChip firstDay={journalFirstDay(user, [])} testID="section-range" />;
+  // How long things take (ACT-51, ACT-52, Revisely Dev's Testing): no range either; the rings' list button is Consistency as it is.
+  const how = useHowLong();
+  const rings = section === 'consistency' && how === 'rings' && !weeks;
+  const hour = section === 'pace' && how === 'hour';
+  const plain = sun || rings || hour;
+  const chip = timeline || plain ? null : <InsightsRangeChip firstDay={journalFirstDay(user, [])} testID="section-range" />;
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]} testID="activity-section">
       {/* Back and help on one side, the range on the other, so the name has the middle: with both on the right (sides of
           150 pt) it had 70 pt on a 402 pt iPhone and every name was cut ("Memo…", "Cover…"; the iOS E2E shots, Nov 28).
           With large text the range goes to the top of the page instead (sectionBar). */}
       <TopBar
-        center={<BarTitle title={SECTION_LABELS.insights[section]} fit />}
+        center={<BarTitle title={hour ? t('common.today') : SECTION_LABELS.insights[section]} fit />}
         left={
           <>
             <IconButton icon={backIcon()} onPress={() => navigation.goBack()} label={t('common.back')} size={26} testID="back" />
@@ -60,17 +66,19 @@ export default function ActivitySectionScreen() {
         right={
           sun ? (
             <IconButton icon="list" onPress={() => navigation.navigate('LastRevised', { sort: 'waiting', view: 'surah' })} label={t('sun.list')} size={25} testID="sun-list" />
+          ) : rings ? (
+            <IconButton icon="list" onPress={() => navigation.push('ActivitySection', { section: 'consistency', weeks: true })} label={t('howLong.weeks')} size={25} testID="how-long-weeks" />
           ) : timeline ? (
             goal.button ?? undefined
           ) : bar.chipInBar ? (
             chip
           ) : undefined
         }
-        sideWidth={sun ? 84 : bar.side}
-        separator={!sun}
+        sideWidth={plain ? 84 : bar.side}
+        separator={!plain}
       />
       <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: bottom + layoutV2.rowPad }} contentInsetAdjustmentBehavior="never">
-        {bar.chipInBar || timeline || sun ? null : (
+        {bar.chipInBar || timeline || plain ? null : (
           <View style={styles.chipRow} testID="section-range-row">
             {chip}
           </View>
@@ -78,6 +86,7 @@ export default function ActivitySectionScreen() {
         <ActivityBlocksViews
           {...props}
           section={section}
+          weeks={weeks}
           noteDays={new Set()}
           onOpenDay={(date) => navigation.navigate('ActivityDay', { date })}
           // Consistency's figure and a gap (ACT-23, ACT-28): the full calendar, at that month, the gap marked.

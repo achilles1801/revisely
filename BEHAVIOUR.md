@@ -750,6 +750,12 @@ current basic sounds". October 2026's version was removed for the voices it offe
     exactly as HOME-10 has it. Dismissed, the offer on a day (MEM-17) isn't made either; a goal can still be set from Memorization's
     page, and shows on Home.
   - A beginner's Home and an account with all 604 pages memorized never have it.
+- **HOME-13.** (Revisely Dev) With "On Home" (ACT-50), how long things take (ACT-49) is said where they start, in lines already there,
+  from what the phone holds, with nothing read for it: beside the juz under Home's ring, "about 40 min" before anything and "about
+  25 min left" after; beside the memorizing goal before anything is marked, "Half a page today · about 25 min"; in the goal's sheet
+  under the choice, "Half a page takes you about 25 minutes.", and for a goal in minutes how much that usually comes to; and before
+  the reader's stopwatch starts, "You usually read for about 35 minutes." Nothing is said until there is enough, when today is done
+  or resting, or while the line says which pages came from earlier days.
 
 ## Sheets and updates
 
@@ -1944,6 +1950,37 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   alone: the tab pager waits for it, a vertical drag scrolls the page, and anywhere else on the page a swipe still moves between
   tabs (TAB-2). Right to left, earlier weeks are to the right. With VoiceOver the week's name steps the weeks by its actions. A
   week whose items aren't in yet says nothing of its days until they are (ACT-36).
+- **ACT-49.** (Revisely Dev) How long things take (Majd, Nov 30 2026: "it should be easy to open the page and figure out how long
+  they typically spend on x"): revising a page, reading one, and memorizing one or the goal's amount (MEM-17).
+  - Every minute said, drawn or counted for it comes in through one function (`lib/howLong/times` minutesOf): what the app kept, and
+    nothing where it kept none. It looks at three months, from the first day that counts (ACT-31).
+  - What is kept: revising, one number a day; reading, a timed sitting's; memorizing, a session's (MEM-19) or its day's entry's, the
+    larger of the two, since a timed session's minutes join the entry. No page has a time of its own, so each time is "about", to 1
+    minute under 10 and to 5 from there, and nothing praises being quick.
+  - A page's time is the middle one of the days revised (or of the sittings read), so a day left open for hours moves nothing; of the
+    pages the minutes went into: the day's own and those revised ahead that day, never those logged by hand. A sitting on one page
+    is going over it, and says nothing of reading. Memorizing is all the time, the days with nothing marked too, over the pages marked.
+  - It is said once there is enough: ten days revised, five sittings, three days memorized. Before, it says what is missing.
+- **ACT-50.** (Revisely Dev) Settings, Testing, "How long things take" picks which of the Pace options is on (Majd, Nov 30 2026:
+  "make a toggle for me to pick one in dev"): "Pace, as it is" (ACT-40; the default), "A ring a day" (ACT-51), "Today on a clock"
+  (ACT-52) or "On Home" (HOME-13). Each says where it is. A choice shows at once, with no restart, and is kept on the phone. With
+  any but the first, Activity has no Pace row, Edit sections and the line for what shows later don't name it, and the help doesn't
+  explain it. The App Store app has Pace, whatever the phone kept.
+- **ACT-51.** (Revisely Dev) With "A ring a day", Consistency's page is Pace's too. First, large, how long each thing takes there is
+  enough of (ACT-49), side by side: "2 min to revise a page", "3 min to read a page", "40 min to memorize a page". A tap shows that
+  one's days; one alone has nothing to tap. Under them, one kind at a time, a ring a day round a clock, today outside, as long as
+  its minutes: a day with none is a groove, one logged by hand a dot. Once round is an hour, or two or three when a fifth of the
+  days are longer. In the middle, the days with any of the days counted; under it, how long on a usual day. Today is in it at once,
+  offline too, as the sessions on this phone have it.
+  - Dragged across, a day every four points lights, with a tick, and its date and minutes take the line's place; let go, the line is
+    back. A drag up or down scrolls. VoiceOver has it as one adjustable, a day at a time. It sweeps round once as it opens, never
+    with Reduce Motion. A clock runs the same way in Arabic.
+  - No range. The list button opens Consistency as it is (ACT-43), with its range.
+- **ACT-52.** (Revisely Dev) With "Today on a clock", there is no Pace row: the line under "This week" says the week's time of every
+  kind beside its days and opens how long today takes. The figures are ACT-51's; under them today's pages round a clock, a petal a
+  page as wide as a page usually takes, what is done in full colour, and "Today's 20 pages take about 40 minutes. About 20 minutes
+  left." Tapped, memorizing shows the goal (or a page) and reading a usual sitting. Longer than three hours, or with nothing to
+  revise, there is no clock, only the words. No range.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency
   stands in where it reads well: when a part was last revised and how often. With Smart Tracking on,

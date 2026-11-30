@@ -59,6 +59,12 @@ export function weekLines(done: number, of: number, readMinutes: number): Ladder
   return ladder(readMinutes > 0 ? `${revised}${between()}${t('activity.oneTab.weekRead', { time: formatMinutesLong(readMinutes) })}` : null, revised);
 }
 
+/** The same with the week's time of every kind, where it opens how long today takes (ACT-52, Revisely Dev). */
+export function weekTimeLines(done: number, of: number, minutes: number): Ladder {
+  const revised = t('activity.oneTab.weekRevised', { done, count: of });
+  return ladder(minutes > 0 ? `${revised}${between()}${formatMinutesLong(minutes)}` : null, revised);
+}
+
 /** Where the day's pages are: "Al-Mutaffifin to Al-Inshiqaq", "Juz 30", "9 pages". */
 export function placeNames(pages: readonly number[]): Ladder {
   const list = [...new Set(pages)];

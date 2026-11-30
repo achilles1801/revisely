@@ -6,7 +6,7 @@ import { join, relative } from 'path';
 import { arabicPieces } from '../../../../jest/arabicWidth';
 import { arabicRowPieces, englishRowCharacters, joiningTemplates, ROW_SOURCES, ROW_STRINGS } from '../../../../jest/rowVocabulary';
 import { everyRowCase, longestRowCases } from '../../../lib/e2e/activityRowCases';
-import { dateNames, placeNames, startNames, weekLines, weekNames } from '../../../lib/weekPanel';
+import { dateNames, placeNames, startNames, weekLines, weekNames, weekTimeLines } from '../../../lib/weekPanel';
 import { hijriLabel } from '../../../lib/ramadanDates';
 import { dayFacts } from '../dayFacts';
 import { i18n } from '../../../i18n';
@@ -32,7 +32,7 @@ function everythingWritten(): string[] {
     const day = new Date(Date.UTC(2026, 10, 30 - k)).toISOString().slice(0, 10);
     out.push(...dateNames(day), hijriLabel(day, { start: '2026-02-18', eid: '2026-03-20' }) ?? '');
   }
-  for (const [done, of, read] of [[0, 1, 0], [1, 1, 5], [2, 2, 60], [3, 3, 65], [7, 7, 779], [5, 6, 0], [4, 5, 1], [0, 0, 0]]) out.push(...weekLines(done, of, read));
+  for (const [done, of, read] of [[0, 1, 0], [1, 1, 5], [2, 2, 60], [3, 3, 65], [7, 7, 779], [5, 6, 0], [4, 5, 1], [0, 0, 0]]) out.push(...weekLines(done, of, read), ...weekTimeLines(done, of, read));
   for (const n of [1, 2, 3, 11, 100])
     for (const stopped of [0, 1, 2, n]) {
       const pages = Array.from({ length: n }, (_, i) => i + 1);

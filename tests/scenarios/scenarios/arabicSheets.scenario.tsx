@@ -35,7 +35,7 @@ import { hijriDate } from '../../../src/lib/prayer/times';
 import { setPrayerAlert } from '../../../src/lib/prayer/prefs';
 import { memorizingToday } from '../../../src/lib/memorizing/today';
 import { todayLines } from '../../../src/lib/todayLines';
-import { weekLines } from '../../../src/lib/weekPanel';
+import { weekLines, weekTimeLines } from '../../../src/lib/weekPanel';
 import { workedLines } from '../../../src/components/activity/dayFacts';
 
 const CATALOG = {
@@ -184,6 +184,7 @@ it('[LANG-4] in Arabic no dot stands beside a number, which reads as a zero ther
       lines.brief ?? '',
       ...[...workedLines(8)],
       ...weekLines(5, 7, 65),
+      ...weekTimeLines(5, 7, 65),
       describePassage(range(562, 565), { juz: true }),
       describeAyahs(ayahsOnPage(50).slice(0, 5)),
     ].map((x) => x.replace(/\u00a0/g, ' '));

@@ -16,3 +16,16 @@ export function fromLogs(logs: readonly Pick<RevisionLog, 'date' | 'pagesRevised
 export function fromReadings(readings: readonly Pick<ReadingSession, 'date' | 'durationSeconds' | 'pages'>[]): TimeSources['read'] {
   return readings.map((r) => ({ day: r.date, pages: r.pages, minutes: Math.round(r.durationSeconds / 60) }));
 }
+
+/**
+ * Activity's items with the sessions this phone holds laid over them: a day's own session as it stands now, so today is in it at
+ * once, offline too. What was logged by hand stays (those items have no minutes).
+ */
+export function withSessions(
+  revised: TimeSources['revised'],
+  logs: readonly Pick<RevisionLog, 'date' | 'pagesRevised' | 'assignedPages' | 'ahead' | 'durationMinutes'>[],
+): TimeSources['revised'] {
+  const held = new Set(logs.filter((l) => l.pagesRevised.length > 0).map((l) => l.date));
+  const bySession = (r: TimeSources['revised'][number]) => r.minutes != null || r.countsFor !== r.day;
+  return [...revised.filter((r) => !(held.has(r.day) && bySession(r))), ...fromLogs(logs.filter((l) => held.has(l.date)))];
+}
