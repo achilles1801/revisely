@@ -477,6 +477,7 @@ export const activity: NonNullable<ArStrings['activity']> = {
     pages_many: '{{n}} صفحة',
     pages_other: '{{n}} صفحة',
     show: 'عرض {{month}}',
+    began: 'أول ما سُجّل: {{day}}',
     dayMarked: '{{day}}، محفوظ',
     dayWorked: '{{day}}، عملت عليه',
     dayEmpty: '{{day}}، بلا حفظ',

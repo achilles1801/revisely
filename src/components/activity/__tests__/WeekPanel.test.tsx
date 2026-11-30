@@ -490,7 +490,7 @@ describe('[MEM-19] a day worked on with nothing marked, in the week', () => {
     for (const [scale, size] of [[1, 26], [1.2, 31.2], [2, 36], [3.12, 36]] as const) {
       at(375, scale);
       show({ day: '2026-11-23', data: { worked: worked(['2026-11-23', 7]) } });
-      expect([scale, style('calendar-worked-ring').width]).toEqual([scale, size]);
+      expect([scale, Number(screen.getByTestId('calendar-worked-ring', HIDDEN).props.width ?? screen.getByTestId('calendar-worked-ring', HIDDEN).props.bbWidth)]).toEqual([scale, size]);
       screen.unmount();
     }
   });

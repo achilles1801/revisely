@@ -15,6 +15,7 @@ import { memorizingEnabled } from '../../lib/release/memorizing';
 import { workedDays, type YearSession } from '../../lib/memorizing/session';
 import { loadMemorizingYear, SESSION_DAYS, useItemsOver, useSessionsOver } from '../../hooks/useMemorizingYear';
 import { useMemorizingStreak } from '../../hooks/useMemorizingStreak';
+import { useEarlierMemorizing } from '../../hooks/useEarlierMemorizing';
 import { keptYear } from '../../lib/memorizing/yearKept';
 import { markedDays, type YearItem } from '../../lib/memorizing/year';
 import { useMemorizing } from '../../hooks/useMemorizing';
@@ -372,6 +373,10 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     ready: !offline && getAuth().currentUser?.uid === user?.id,
   });
   const streakNow = useMemo(() => (streakOf?.streak ? { kept: streakOf.held, streak: streakOf.streak, onBreak: streakOf.held.pausedOn != null } : null), [streakOf]);
+  // Older than the year, on Memorization's page, when its timeline gets there.
+  const oldestHere = useMemo(() => [...yearOfMemorizing, ...yearOfSessions].reduce<string | null>((n, i) => (n == null || i.day < n ? i.day : n), null), [yearOfMemorizing, yearOfSessions]);
+  const onTimeline = memorizingEnabled() && section === 'memorization';
+  const earlier = useEarlierMemorizing(onTimeline ? user?.id : null, oldestHere ?? shiftDays(today, -SESSION_DAYS));
   const loadYear = useCallback(async () => {
     if (!insightsOn) return;
     await loadMemorizingYear(today)
@@ -483,6 +488,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     memorizations: yearOfMemorizing,
     memorizingSessions: yearOfSessions,
     memorizingStreak: streakNow,
+    memorizingEarlier: onTimeline ? earlier : undefined,
     capacity: user?.dailyPageCapacity ?? 20,
     revo,
     smartTracking: smartTrackingOn(user),

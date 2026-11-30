@@ -26,6 +26,7 @@ import { CHROME_MAX_SCALE, ChromeText } from './ChromeText';
 import { FittingLine } from './FittingLine';
 import { ProgressRing } from './DayParts';
 import { dayFacts, type DayExtra } from './dayFacts';
+import { DottedRing } from '../memorizing/DottedRing';
 import { WorkedOutline } from './BlockMark';
 import { useWeekSwipe, weeksDrawn } from './useWeekSwipe';
 import type { CalendarData, RecitedDay } from './CalendarMonth';
@@ -336,7 +337,7 @@ function DayCard({
   );
   const extraMark = (key: DayExtra['key']) =>
     key === 'worked' ? (
-      <View style={[styles.markDot, styles.markWorked, { borderColor: palette.primary }]} />
+      <DottedRing size={9} width={1.5} color={palette.done} />
     ) : key === 'memorized' || key === 'read' ? (
       <View style={[styles.markDot, { backgroundColor: key === 'memorized' ? palette.primary : palette.text }]} />
     ) : (
@@ -450,5 +451,4 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', alignItems: 'center', gap: FACT_GAP },
   factMark: { width: FACT_MARK, alignItems: 'center' },
   markDot: { width: 6, height: 6, borderRadius: 3 },
-  markWorked: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5 },
 });

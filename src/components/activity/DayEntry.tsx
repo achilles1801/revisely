@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tap } from '../v2/Tap';
 import { ProgressRing } from './DayParts';
 import type { DayExtra } from './dayFacts';
+import { DottedRing } from '../memorizing/DottedRing';
 import { useTheme } from '../../context/ThemeContext';
 import { ramadanV2, typeV2 } from '../../theme/v2';
 import { Crescent } from '../ramadan/art';
@@ -76,7 +77,7 @@ export function DayEntry({
       .join('. ');
     const mark = (key: DayExtra['key']) =>
       key === 'worked' ? (
-        <View style={[styles.markDot, styles.markWorked, { borderColor: palette.primary }]} />
+        <DottedRing size={9} width={1.5} color={palette.done} />
       ) : key === 'memorized' || key === 'read' ? (
         <View style={[styles.markDot, { backgroundColor: key === 'memorized' ? palette.primary : palette.text }]} />
       ) : (
@@ -225,6 +226,5 @@ const styles = StyleSheet.create({
   extrasUnderRing: { paddingStart: 58 },
   extra: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   markDot: { width: 6, height: 6, borderRadius: 3 },
-  markWorked: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5 },
   addNote: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 16 },
 });

@@ -1,24 +1,36 @@
 // Memorization's page in Revisely Dev (MEM-14): where they left off, then one line from today backwards (lib/memorizing/timeline).
 // Majd, Nov 30 2026: "a continuous timeline that's easy to distinguish the months/days on it and it visually shows those "breaks"".
 
-import React, { useMemo, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
-import { formatNumber, t } from '../../i18n';
+import { formatDate, formatNumber, t } from '../../i18n';
 import { durationWords, gapDate, gapDates } from '../../lib/insightsGaps';
 import { ayahsOnPage, pageOfAyah, type AyahKey } from '../../lib/ayahKeys';
-import { monthsAtFirst, timelineMonths, type TimelineBlock, type TimelineDay, type TimelineItem, type TimelineSession } from '../../lib/memorizing/timeline';
+import { firstDayOf, monthsAtFirst, timelineMonths, type TimelineBlock, type TimelineItem, type TimelineSession } from '../../lib/memorizing/timeline';
 import type { MemorizingKept } from '../../lib/memorizing/prefs';
 import { dayOff, type MemorizingStreak } from '../../lib/memorizing/streak';
 import { placeWords, streakWords } from '../../lib/memorizing/today';
 import { firstWordsOfPage, spokenText } from '../../lib/passages';
 import { monthName } from '../../lib/insightsView';
+import { threadParts, THREAD_WIDTH, type ThreadBlock } from '../../lib/memorizing/thread';
+import type { EarlierMemorizing } from '../../hooks/useEarlierMemorizing';
+import { DottedRing } from '../memorizing/DottedRing';
+import { MemorizingThread } from './MemorizingThread';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { FirstWords } from '../v2/FirstWords';
 import { PillButton } from '../v2/PillButton';
 import { Tap } from '../v2/Tap';
 import { ChromeText, STACK_AT_SCALE } from './ChromeText';
+
+/** A month by its name, with its year when that isn't this one: "November", "March 2025". */
+const monthWords = (month: string, today: string): string =>
+  month.slice(0, 4) === today.slice(0, 4) ? monthName(month) : formatDate(new Date(`${month}-01T00:00:00Z`), { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** A day of another year has it: "20 March 2025". */
+const dayWords = (day: string, today: string): string =>
+  day.slice(0, 4) === today.slice(0, 4) ? gapDate(day, 'long') : formatDate(new Date(`${day}T00:00:00Z`), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }, 'en-GB');
 
 const CELL = 26;
 const CELL_MAX_SCALE = 1.25;
@@ -36,6 +48,7 @@ export function MemorizationTimeline({
   leftOff,
   onOpenPage,
   onOpenDay,
+  earlier,
 }: {
   items: readonly TimelineItem[];
   /** The memorizing sessions: the days worked on with nothing marked (MEM-19). */
@@ -47,6 +60,8 @@ export function MemorizationTimeline({
   leftOff: AyahKey | null;
   onOpenPage: (page: number) => void;
   onOpenDay?: (day: string) => void;
+  /** What is older than the items here (useEarlierMemorizing); without it, what is here is all there is. */
+  earlier?: EarlierMemorizing;
 }) {
   const { palette } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -54,43 +69,68 @@ export function MemorizationTimeline({
   const kept = goal?.kept;
   const months = useMemo(() => timelineMonths(items, today, sessions, kept ? (day) => dayOff(kept, day) : undefined), [items, today, sessions, kept]);
   const [more, setMore] = useState(0);
+  // Where each block was laid out: the line is drawn through them (lib/memorizing/thread).
+  const [laid, setLaid] = useState<Record<string, { y: number; height: number }>>({});
+  const [tall, setTall] = useState(0);
   const shown = months.slice(0, monthsAtFirst(months) + more);
   const next = months[shown.length];
-  if (months.length === 0) return null;
+  /** What is at the foot of what shows: a month to show, how it began, or not known yet. */
+  const older = earlier?.next;
+  const foot = next ? next.month : !earlier ? 'start' : older === undefined ? 'unknown' : older ? older.slice(0, 7) : 'start';
+  const needsOlder = !next && earlier != null && older === undefined;
+  const look = earlier?.look;
+  useEffect(() => {
+    if (needsOlder) look?.();
+  }, [needsOlder, look]);
+  // Nothing by day, nor older than what is here.
+  if (months.length === 0 && !older) return null;
+  const first = firstDayOf(months);
 
   const page = leftOff != null ? pageOfAyah(leftOff) : null;
   const atTop = page != null && ayahsOnPage(page)[0] === leftOff;
   const place = leftOff != null ? placeWords(leftOff) : null;
   const button = page != null ? <PillButton title={t('activity.memorizing.pickUp')} onPress={() => onOpenPage(page)} accessibilityLabel={t('activity.memorizing.pickUpLabel', { place: spokenText(place ?? '') })} testID="memorizing-pick-up" /> : null;
 
+  const place_ = (key: string) => (e: LayoutChangeEvent) => {
+    const { y, height } = e.nativeEvent.layout;
+    setLaid((was) => (was[key]?.y === y && was[key]?.height === height ? was : { ...was, [key]: { y, height } }));
+  };
+  const drawn: { key: string; kind: ThreadBlock['kind'] }[] = [
+    { key: 'end', kind: 'end' },
+    ...shown.flatMap((m) => m.blocks.flatMap((b): { key: string; kind: ThreadBlock['kind'] }[] => (b.kind === 'today' ? [] : [{ key: b.key, kind: b.kind === 'break' ? 'break' : b.pages > 0 ? 'stretch' : 'worked' }]))),
+    { key: 'foot', kind: foot === 'start' ? 'start' : 'more' },
+  ];
+  const parts = drawn.every((b) => laid[b.key]) ? threadParts(drawn.map((b) => ({ ...b, ...laid[b.key] }))) : [];
+  // Today, when nothing is marked or worked on yet: said at the living end.
+  const todays = months[0]?.blocks.find((b) => b.kind === 'today');
+
   const block = (b: TimelineBlock) => {
-    if (b.kind === 'today')
-      return (
-        <View key={b.key} style={styles.block} testID="memorizing-today">
-          <View style={[styles.todayMark, { borderColor: palette.accentText }]} />
-          <ChromeText style={[typeV2.name, { color: palette.accentText }]}>{t('activity.memorizing.today')}</ChromeText>
-          {b.last ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.last', { day: gapDate(b.last, 'long') })}</ChromeText> : null}
-        </View>
-      );
+    if (b.kind === 'today') return null;
     if (b.kind === 'break')
       return (
-        <View key={b.key} style={[styles.block, styles.breakBlock, { minHeight: Math.min(BREAK_MAX, 30 + b.days * 7) }]} accessible testID={`memorizing-break-${b.first}`}>
-          <View style={[styles.breakRail, { borderColor: palette.secondary }]} />
+        <View key={b.key} onLayout={place_(b.key)} style={[styles.block, styles.breakBlock, { minHeight: Math.min(BREAK_MAX, 30 + b.days * 7) }]} accessible testID={`memorizing-break-${b.first}`}>
           <ChromeText style={[typeV2.name, { color: palette.secondary }]}>{dates(b.first, b.last)}</ChromeText>
           <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.none', { time: durationWords(b.days) })}</ChromeText>
         </View>
       );
     const size = CELL * Math.min(fontScale, CELL_MAX_SCALE);
-    const cellStyle = (d: TimelineDay) =>
-      d.state === 'marked' ? { backgroundColor: palette.done } : d.state === 'worked' ? [styles.cellWorked, { borderColor: palette.done }] : null;
+    const counts: string[] = [
+      b.pages > 0 ? t('activity.memorizing.pages', { count: b.pages, n: formatNumber(b.pages) }) : null,
+      b.worked > 0 ? t('activity.memorizing.daysWorked', { count: b.worked, n: formatNumber(b.worked) }) : null,
+      b.off > 0 ? t('activity.memorizing.daysOff', { count: b.off, n: formatNumber(b.off) }) : null,
+    ].flatMap((x) => (x == null ? [] : [String(x)]));
     return (
-      <View key={b.key} style={styles.block} testID={`memorizing-stretch-${b.first}`}>
-        <View style={[styles.bar, b.pages > 0 ? { backgroundColor: palette.done } : [styles.barWorked, { borderColor: palette.done }]]} testID={`memorizing-bar-${b.first}`} />
+      <View key={b.key} onLayout={place_(b.key)} style={styles.block} testID={`memorizing-stretch-${b.first}`}>
         <ChromeText style={[typeV2.barTitle, { color: palette.text }]}>{b.label ?? t('activity.memorizing.workedOn')}</ChromeText>
-        <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{dates(b.first, b.last)}</ChromeText>
-        {b.pages > 0 ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.pages', { count: b.pages, n: formatNumber(b.pages) })}</ChromeText> : null}
-        {b.worked > 0 ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.daysWorked', { count: b.worked, n: formatNumber(b.worked) })}</ChromeText> : null}
-        {b.off > 0 ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.daysOff', { count: b.off, n: formatNumber(b.off) })}</ChromeText> : null}
+        {/* Its dates, then how much: each whole, on another line where they don't fit on one. */}
+        <View style={styles.facts}>
+          <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{dates(b.first, b.last)}</ChromeText>
+          {counts.map((c) => (
+            <ChromeText key={c} style={[typeV2.meta, { color: palette.secondary }]}>
+              {c}
+            </ChromeText>
+          ))}
+        </View>
         <View style={styles.cells}>
           {b.days.map((d) => (
             <Tap
@@ -100,9 +140,14 @@ export function MemorizationTimeline({
               hitSlop={{ top: 9, bottom: 9, left: 2, right: 2 }}
               accessibilityRole={d.state === 'marked' || d.state === 'worked' ? 'button' : undefined}
               accessibilityLabel={t(`activity.memorizing.${dayLabel[d.state]}`, { day: gapDate(d.day, 'long') })}
-              style={[styles.cell, { width: size, height: size, borderRadius: size / 2 }, cellStyle(d)]}
+              style={[styles.cell, { width: size, height: size, borderRadius: size / 2 }, d.state === 'marked' && { backgroundColor: palette.done }]}
               testID={`memorizing-day-${d.day}`}
             >
+              {d.state === 'worked' ? (
+                <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                  <DottedRing size={size} color={palette.done} testID={`memorizing-dots-${d.day}`} />
+                </View>
+              ) : null}
               <ChromeText
                 style={[typeV2.meta, (d.state === 'marked' || d.state === 'worked') && styles.markedNumber, { color: d.state === 'marked' ? palette.onDone : d.state === 'worked' ? palette.text : palette.secondary }]}
                 maxFontSizeMultiplier={CELL_MAX_SCALE}
@@ -117,36 +162,57 @@ export function MemorizationTimeline({
   };
 
   return (
-    <View testID="memorizing-timeline">
-      {place != null ? (
-        <View style={[styles.place, { backgroundColor: palette.fill }]} testID="memorizing-place">
-          <View style={styles.flex}>
-            <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.leftOff')}</ChromeText>
-            <ChromeText style={[typeV2.sheetTitle, { color: palette.text }]}>{place}</ChromeText>
-            {atTop && page != null ? <FirstWords words={firstWordsOfPage(page)} /> : null}
-            {stacked ? <View style={styles.under}>{button}</View> : null}
-          </View>
-          {stacked ? null : button}
-        </View>
-      ) : null}
-      {goal && goal.streak.longest > 0 ? <StreakLine {...goal} /> : null}
-      {shown.map((m) => (
-        <View key={m.month} testID={`memorizing-month-${m.month}`}>
-          <View style={styles.monthHead}>
-            <ChromeText style={[typeV2.title, { color: palette.text }]} accessibilityRole="header">
-              {monthName(m.month)}
+    <View testID="memorizing-timeline" onLayout={(e) => setTall(e.nativeEvent.layout.height)}>
+      <MemorizingThread parts={parts} height={tall} />
+      {/* Its living end: where they are, and the one thing to do there. With the whole Qur'an memorized there is no place, only today. */}
+      <View style={styles.end} onLayout={place_('end')} testID={place != null ? 'memorizing-place' : 'memorizing-end'}>
+        <View style={styles.flex}>
+          {place != null ? (
+            <>
+              <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.leftOff')}</ChromeText>
+              <ChromeText style={[typeV2.sheetTitle, { color: palette.text }]}>{place}</ChromeText>
+              {atTop && page != null ? <FirstWords words={firstWordsOfPage(page)} /> : null}
+            </>
+          ) : (
+            <ChromeText style={[typeV2.name, { color: palette.accentText }]}>{t('activity.memorizing.today')}</ChromeText>
+          )}
+          {todays?.kind === 'today' && todays.last ? (
+            <ChromeText style={[typeV2.meta, { color: palette.secondary }]} testID="memorizing-last">
+              {t('activity.memorizing.last', { day: gapDate(todays.last, 'long') })}
             </ChromeText>
-            {m.pages > 0 ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.pages', { count: m.pages, n: formatNumber(m.pages) })}</ChromeText> : null}
-          </View>
-          {m.blocks.map(block)}
+          ) : null}
+          {stacked && button ? <View style={styles.under}>{button}</View> : null}
+          {goal && goal.streak.longest > 0 ? <StreakLine {...goal} /> : null}
         </View>
-      ))}
-      {next ? (
-        <Tap onPress={() => setMore((n) => n + 1)} accessibilityRole="button" style={styles.show} testID="memorizing-show-earlier">
-          <ChromeText style={[typeV2.name, { color: palette.link }]}>{t('activity.memorizing.show', { month: monthName(next.month) })}</ChromeText>
-          <Ionicons name="chevron-down" size={15} color={palette.link} />
-        </Tap>
-      ) : null}
+        {stacked ? null : button}
+      </View>
+      {shown.map((m) => [
+        <View key={m.month} style={styles.monthHead} testID={`memorizing-month-${m.month}`}>
+          <ChromeText style={[typeV2.title, { color: palette.text }]} accessibilityRole="header">
+            {monthWords(m.month, today)}
+          </ChromeText>
+          {m.pages > 0 ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.pages', { count: m.pages, n: formatNumber(m.pages) })}</ChromeText> : null}
+        </View>,
+        ...m.blocks.map(block),
+      ])}
+      <View style={styles.foot} onLayout={place_('foot')}>
+        {foot === 'start' ? (
+          <ChromeText style={[typeV2.meta, { color: palette.secondary }]} testID="memorizing-start">
+            {t('activity.memorizing.began', { day: dayWords(first, today) })}
+          </ChromeText>
+        ) : foot !== 'unknown' ? (
+          <Tap
+            onPress={() => {
+              // The month it names shows as it comes, read first when it isn't here.
+              if (!next) earlier?.load();
+              setMore((n) => n + 1);
+            }}
+            disabled={earlier?.loading && !next} accessibilityRole="button" style={styles.show} testID="memorizing-show-earlier">
+            <ChromeText style={[typeV2.name, styles.shrink, { color: palette.link }]}>{t('activity.memorizing.show', { month: monthWords(foot, today) })}</ChromeText>
+            <Ionicons name="chevron-down" size={15} color={palette.link} />
+          </Tap>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -173,21 +239,19 @@ function StreakLine({ streak, onBreak }: { streak: MemorizingStreak; onBreak: bo
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  place: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
-  streak: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 2, marginTop: 12 },
-  streakNow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  // The words stand beside the line's column, all of them from the same edge.
+  end: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingStart: THREAD_WIDTH + 8, paddingBottom: 10, minHeight: 40 },
+  streak: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2, marginTop: 8 },
+  streakNow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   shrink: { flexShrink: 1 },
-  under: { marginTop: 12, alignItems: 'flex-start' },
-  monthHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12, marginTop: layoutV2.gutter, marginBottom: 4 },
-  block: { paddingVertical: 8, paddingStart: 34, gap: 1 },
+  under: { marginTop: 10, alignItems: 'flex-start' },
+  monthHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12, paddingStart: THREAD_WIDTH + 8, marginTop: 14, marginBottom: 2 },
+  block: { paddingVertical: 8, paddingStart: THREAD_WIDTH + 8, gap: 1 },
   breakBlock: { justifyContent: 'center' },
-  bar: { position: 'absolute', start: 8, top: 10, bottom: 8, width: 10, borderRadius: 5 },
-  barWorked: { borderWidth: 2 },
-  breakRail: { position: 'absolute', start: 12, top: 2, bottom: 2, width: 0, borderStartWidth: 2, borderStyle: 'dotted' },
-  todayMark: { position: 'absolute', start: 6, top: 11, width: 14, height: 14, borderRadius: 7, borderWidth: 2 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 },
   cells: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 8 },
   cell: { alignItems: 'center', justifyContent: 'center' },
-  cellWorked: { borderWidth: 2 },
   markedNumber: { fontWeight: '600' },
-  show: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 44 },
+  foot: { paddingStart: THREAD_WIDTH + 8, minHeight: 44, justifyContent: 'center' },
+  show: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
 });

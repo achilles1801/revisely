@@ -375,6 +375,8 @@ export const activity = {
     pages_one: '{{n}} page',
     pages_other: '{{n}} pages',
     show: 'Show {{month}}',
+    /** At the foot of the timeline: nothing older. */
+    began: 'First logged {{day}}',
     dayMarked: '{{day}}, memorized',
     dayWorked: '{{day}}, worked on',
     dayEmpty: '{{day}}, nothing memorized',

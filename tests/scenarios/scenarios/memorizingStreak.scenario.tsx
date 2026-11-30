@@ -232,9 +232,9 @@ it('[MEM-14] a mark, a delete and an edit still waiting on the phone are in the 
   expect(label(app, MONDAY)).toBeUndefined();
   await mark(app, 21, MONDAY);
   await app.until(() => label(app, MONDAY) === '2 November, memorized', 'today marked');
-  expect(has(app, 'memorizing-today')).toBe(false);
+  expect(has(app, 'memorizing-last')).toBe(false);
   await queue(app, { kind: 'memorization.delete', day: MONDAY, id: MONDAY });
-  await app.until(() => label(app, MONDAY) === undefined && has(app, 'memorizing-today'), 'today taken back');
+  await app.until(() => label(app, MONDAY) === undefined && has(app, 'memorizing-last'), 'today taken back');
   // An edit that leaves an entry with nothing (MEM-15).
   await queue(app, { kind: 'memorization.unmark', day: '2026-10-28', pages: [1], verses: [] });
   await app.until(() => label(app, '2026-10-28') === undefined, 'that day is gone');
@@ -354,3 +354,21 @@ it('[MEM-18] something marked on another phone while Home is open: Memorizationâ
   await app.close();
 });
 
+it('[MEM-14] older than the year kept: the same tap reads it, a part at a time, and it ends on the first thing logged', async () => {
+  const { phone, uid } = await account();
+  await item(uid, '2025-03-20', 10);
+  await item(uid, '2025-03-21', 11);
+  await session(uid, '2025-03-19');
+  const app = await open(phone);
+  await openPage(app);
+  expect(has(app, 'memorizing-start')).toBe(false);
+  await app.until(() => app.screen.queryByText('Show March 2025') != null, 'what is before the year');
+  expect(label(app, '2025-03-20')).toBeUndefined();
+  await tap(app, 'memorizing-show-earlier');
+  await app.until(() => label(app, '2025-03-20') === '20 March, memorized', 'March 2025');
+  expect(label(app, '2025-03-19')).toBe('19 March, worked on');
+  expect(app.screen.queryByText('March 2025')).not.toBeNull();
+  await app.until(() => has(app, 'memorizing-start'), 'its beginning');
+  expect(has(app, 'memorizing-show-earlier')).toBe(false);
+  await app.close();
+});
