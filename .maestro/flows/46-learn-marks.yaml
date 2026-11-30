@@ -8,6 +8,13 @@ appId: com.revisionbuddy.app
     env:
       CLOCK: 2026-11-14T10:00
       BOUNDARY: midnight
+- runScript:
+    file: ../scripts/mark-ready.js
+- extendedWaitUntil:
+    visible:
+      id: never-there
+    timeout: 12000
+    optional: true
 - runFlow:
     file: ../subflows/audit-dev.yaml
     env:
