@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { I18nManager, LayoutChangeEvent, StyleSheet, Text, TextStyle, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { arabicFullV2 } from '../../theme/v2';
+import { ARABIC_FULL_LINE, arabicFullV2 } from '../../theme/v2';
 import type { BarWord } from '../../lib/reciteLive/view';
 import { barLine, lineText, nextLine, ShownLine } from '../../lib/reciteLive/barLine';
 import { drawnArabic } from '../../lib/recite/drawn';
@@ -15,9 +15,12 @@ export const BAR_ROOM = CAPSULE_HEIGHT - 1;
  * overflows it. So they grow with the text size only as far as the capsule holds them (at 20 pt, not at all), as the
  * bar itself doesn't grow; VoiceOver and TalkBack read them in full.
  */
-export const BAR_WORDS = arabicFullV2(20);
-export const BAR_WORDS_MAX_SCALE = Math.max(1, BAR_ROOM / (BAR_WORDS.lineHeight as number));
-const FULL = BAR_WORDS.fontSize as number;
+export const BAR_WORDS_SIZE = 20;
+export const BAR_WORDS_LINE = Math.ceil(BAR_WORDS_SIZE * ARABIC_FULL_LINE);
+export const BAR_WORDS_MAX_SCALE = Math.max(1, BAR_ROOM / BAR_WORDS_LINE);
+/** Asked for as it is drawn: what the theme gives can depend on the phone's text size, known once the app runs. */
+export const barWords = (size = BAR_WORDS_SIZE): TextStyle => arabicFullV2(size);
+const FULL = BAR_WORDS_SIZE;
 
 /** How long a word waits to be measured before it is drawn anyway (a frame or two is usual). */
 export const MEASURE_WAIT_MS = 150;
@@ -99,10 +102,10 @@ export function BarWords({ words, room = 0 }: { words: readonly BarWord[]; /** T
   return (
     <View style={styles.place} onLayout={onPlace} testID="recite-words-place">
       {ask.map((text) => (
-        <Measure key={text} text={text} style={BAR_WORDS} maxScale={BAR_WORDS_MAX_SCALE} onWidth={onWidth} />
+        <Measure key={text} text={text} style={barWords()} maxScale={BAR_WORDS_MAX_SCALE} onWidth={onWidth} />
       ))}
       <Text
-        style={[size < FULL ? arabicFullV2(size) : BAR_WORDS, styles.words]}
+        style={[barWords(size), styles.words]}
         numberOfLines={1}
         maxFontSizeMultiplier={BAR_WORDS_MAX_SCALE}
         testID="recite-words"

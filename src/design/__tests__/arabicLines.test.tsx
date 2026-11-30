@@ -6,6 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import React from 'react';
+import ts from 'typescript';
 import { Dimensions } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -29,7 +30,7 @@ import { WordChip } from '../../components/reciteLive/WordChip';
 import { ReciteCheckNotice } from '../../components/reciteCheck/ReciteCheckNotice';
 import { SimilarPhrasesSheet } from '../../components/reciteLive/SimilarPhrasesSheet';
 import { TakeSummarySheet } from '../../components/reciteLive/TakeSummarySheet';
-import { BAR_ROOM, BAR_WORDS, BAR_WORDS_MAX_SCALE } from '../../components/reciteLive/BarWords';
+import { BAR_ROOM, BAR_WORDS_LINE, BAR_WORDS_MAX_SCALE, barWords } from '../../components/reciteLive/BarWords';
 import { CAPSULE_HEIGHT } from '../../components/reader/PlayerCapsule';
 import type { Mark } from '../../lib/reciteLive/contract';
 
@@ -145,6 +146,31 @@ describe('the app’s Arabic', () => {
         .map(({ i, line }) => `${f}:${i}: ${line.trim()}`),
     );
     expect(found).toEqual([]);
+  });
+
+  it('asks for them as it draws, never while a module loads', () => {
+    // What they give can depend on the phone's text size, which is asked for, and can change, once the app runs (lib/textScale):
+    // a constant or a StyleSheet.create of a module's own would keep what it was before.
+    const NAMES = new Set(['arabicV2', 'arabicFullV2', 'arabicForV2', 'barWords', 'amiriIn']);
+    let calls = 0;
+    const loading = SOURCES.flatMap((f) => {
+      const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      if (![...NAMES].some((n) => text.includes(n))) return [];
+      const file = ts.createSourceFile(f, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      const found: string[] = [];
+      const walk = (node: ts.Node, inFunction: boolean) => {
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && NAMES.has(node.expression.text)) {
+          calls += 1;
+          if (!inFunction)
+            found.push(`${f}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}: ${node.getText()}`);
+        }
+        ts.forEachChild(node, (child) => walk(child, inFunction || ts.isFunctionLike(node)));
+      };
+      walk(file, false);
+      return found;
+    });
+    expect(loading).toEqual([]);
+    expect(calls).toBeGreaterThan(50);
   });
 
   it('never sets a shorter line over one of them', () => {
@@ -321,9 +347,10 @@ describe('Recite’s Arabic', () => {
   });
 
   it('the bar: its words’ whole line fits the capsule, which clips what overflows it, at any text size', () => {
-    expect(harakatClip(BAR_WORDS)).toBeNull();
+    expect(harakatClip(barWords())).toBeNull();
+    expect(barWords().lineHeight).toBe(BAR_WORDS_LINE);
     expect(BAR_WORDS_MAX_SCALE).toBeGreaterThanOrEqual(1);
     expect(BAR_ROOM).toBeLessThan(CAPSULE_HEIGHT);
-    expect((BAR_WORDS.lineHeight as number) * BAR_WORDS_MAX_SCALE).toBeLessThanOrEqual(BAR_ROOM);
+    expect(BAR_WORDS_LINE * BAR_WORDS_MAX_SCALE).toBeLessThanOrEqual(BAR_ROOM);
   });
 });
