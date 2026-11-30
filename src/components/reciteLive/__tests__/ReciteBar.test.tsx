@@ -14,6 +14,8 @@ jest.mock('../../../context/ThemeContext', () => {
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
 
+/** How far the bar's texts grow here (Jest's text size is twice the usual, past the limit). */
+const G = 1.2;
 const all = { includeHiddenElements: true };
 const NOTE = 'Amber: a wrong haraka or letter, or not clear. Tap a mark to see.';
 const WORDS = [
@@ -201,7 +203,7 @@ describe('[RECITE-34] the clock and the words', () => {
     laidOut(56.5, 0);
     expect(screen.queryByTestId('recite-undo-text')).toBeNull();
     const undo = screen.getByText('Undo');
-    expect(undo.props).toMatchObject({ numberOfLines: 1, maxFontSizeMultiplier: 1 });
+    expect(undo.props).toMatchObject({ numberOfLines: 1, maxFontSizeMultiplier: 1.2 });
     // "Undo" at 14 pt semibold and 2 pt a side fit a 360 pt phone's 41 pt, and an SE's 49 at the largest text.
     expect(StyleSheet.flatten(screen.getByTestId('recite-undo').props.style)).toMatchObject({ paddingHorizontal: 2 });
     expect((textWidth('Undo', 'title@17') * 14) / 17 + 4).toBeLessThanOrEqual(41);
@@ -279,10 +281,12 @@ describe('[RECITE-31] the line that explains', () => {
   ])('where the clock stepped aside, no word of the line is broken in two: %s (%d pt, %i lines)', (_, middle, lines) => {
     render(bar({ note: note() }));
     laidOut(middle, 43.5);
-    fireEvent(screen.getByTestId('recite-measure', all), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: textWidth('Amber:', 'meta@13'), height: 16 } } });
+    fireEvent(screen.getByTestId('recite-measure', all), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: textWidth('Amber:', 'meta@13', G), height: 16 } } });
     const line = screen.getByText(NOTE);
     expect(line.props.numberOfLines).toBe(lines);
-    expect(line.props.maxFontSizeMultiplier).toBe(1);
+    // One limit for every text; at its 1x size by its points (React Native's measurement cache).
+    expect(line.props.maxFontSizeMultiplier).toBe(G);
+    expect((StyleSheet.flatten(line.props.style).fontSize as number) * G).toBeCloseTo(13, 5);
   });
 
   it('where the clock stays, the line is drawn as it was', () => {
@@ -347,6 +351,31 @@ describe('[RECITE-34] [RECITE-31] at the largest text', () => {
     }
   });
 
+  it('no text is measured or drawn under two limits: React Native keeps one measurement for both', () => {
+    const states: Partial<Props>[] = [{ undo: { text: 'Marked not a mistake', onUndo: jest.fn() } }, { paused: true }, { slow: true }, { note: note() }, { phase: 'done', result: { text: '98.5% · 2 mistakes', short: '2 mistakes', onPress: jest.fn() } }];
+    for (const hidden of [true, false]) {
+      for (const over of states) {
+        for (const middle of [34, 49, 84, PRO_MAX, 200]) {
+          const view = render(bar({ hidden, ...over }));
+          laidOut(middle, 49);
+          const texts = screen.UNSAFE_getAllByType(require('react-native').Text).filter((t) => typeof t.props.children === 'string' && /[a-z]/i.test(t.props.children));
+          expect([...new Set(texts.map((t) => t.props.maxFontSizeMultiplier))]).toEqual([G]);
+          view.unmount();
+        }
+      }
+    }
+  });
+
+  it('a time a hair wider than its place still shows in a slow connection’s: a point over isn’t seen', () => {
+    for (const [middle, shown] of [[48.5, true], [47, false]] as const) {
+      const view = render(bar({ slow: true }));
+      laidOut(middle, 49);
+      layout('recite-measure-status-wide', 120);
+      expect(clockShown()).toBe(shown);
+      view.unmount();
+    }
+  });
+
   it('in Arabic it is the card’s own "Not a mistake", never the word for a mistake cleared from the page', () => {
     const { reciteLive: ar } = jest.requireActual('../../../i18n/ar/reciteLive');
     expect(ar.bar.removed).toBe(ar.card.notMistake);
@@ -359,13 +388,12 @@ describe('[RECITE-34] [RECITE-31] at the largest text', () => {
     for (const [middle, size] of [[100, 13], [90, 11.5], [80, null], [34, null]] as const) {
       const view = render(bar({ slow: true }));
       laidOut(middle, 43);
-      layout('recite-measure-status-wide', 120);
-      layout('recite-measure-status', 100);
+      layout('recite-measure-status-wide', 100 * G);
       const line = screen.queryByTestId('recite-status', all);
       if (size == null) expect(line).toBeNull();
       else {
         expect(line!.props.children).toBe('Slow connection');
-        expect(StyleSheet.flatten(line!.props.style).fontSize).toBe(size);
+        expect((StyleSheet.flatten(line!.props.style).fontSize as number) * G).toBeCloseTo(size, 5);
       }
       // Nothing of it drawn: the time has the place, unless it doesn't fit either.
       expect(clockShown()).toBe(size == null && middle >= 43);
@@ -413,8 +441,8 @@ describe('[RECITE-34] [RECITE-31] at the largest text', () => {
     render(bar({ undo: { text: 'Marked not a mistake', onUndo: jest.fn() } }));
     laidOut(NARROW_360, 0);
     const wide = (textWidth('Undo', 'title@17') * 14) / 17;
-    layout('recite-measure-undo-alone', wide);
-    const size = StyleSheet.flatten(screen.getByText('Undo').props.style).fontSize as number;
+    layout('recite-measure-undo-label', wide * G);
+    const size = (StyleSheet.flatten(screen.getByText('Undo').props.style).fontSize as number) * G;
     expect(size).toBeLessThan(14);
     expect((wide * size) / 14 + 4).toBeLessThanOrEqual(NARROW_360 + 0.01);
     // On a phone where it fits it is as it was.
@@ -426,8 +454,8 @@ describe('[RECITE-34] [RECITE-31] at the largest text', () => {
     laidOut(NARROW_360, 43.5);
     expect(clockShown()).toBe(false);
     const wide = meta('Paused', 1);
-    layout('recite-measure-status', wide);
-    const size = StyleSheet.flatten(screen.getByTestId('recite-status', all).props.style).fontSize as number;
+    layout('recite-measure-status-wide', wide * G);
+    const size = (StyleSheet.flatten(screen.getByTestId('recite-status', all).props.style).fontSize as number) * G;
     expect(size).toBeLessThan(13);
     expect((wide * size) / 13).toBeLessThanOrEqual(NARROW_360 + 0.01);
   });
