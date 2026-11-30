@@ -74,8 +74,8 @@ import { followCues } from '../../lib/reciteLive/wash';
 import { hiddenTakeInfo, keepRecited, revealedOnHide } from '../../lib/reciteLive/hideSwitch';
 
 const NO_VERSES: ReadonlySet<string> = new Set();
-/** How long the amber marks' one-time note holds the bar's line (RECITE-31). An E2E build holds it long enough to tap it. */
-export const AMBER_NOTE_MS = process.env.EXPO_PUBLIC_E2E === '1' ? 20_000 : 6000;
+/** How long the amber marks' one-time note holds the bar's line (RECITE-31). */
+export const AMBER_NOTE_MS = 6000;
 import { ReciteNoticeSheet } from './ReciteNoticeSheet';
 import { MarkCard } from './MarkCard';
 import { SimilarPhrasesSheet } from './SimilarPhrasesSheet';
@@ -563,7 +563,8 @@ export function useReciteLayer({
   // friend's "Whats does yellow mean?"): never again on this account and phone. Read only once the kept settings are.
   // The take it was shown in: it goes with that take (a new take never inherits it), or after AMBER_NOTE_MS.
   // A tap on the line opens the whole sentence for 5 s (15 with VoiceOver or TalkBack, as Undo has).
-  const amberNote = useBarNote({ lineMs: AMBER_NOTE_MS, openMs: undoMs(screenReader) });
+  // An E2E build holds the line long enough to tap it.
+  const amberNote = useBarNote({ lineMs: process.env.EXPO_PUBLIC_E2E === '1' ? 20_000 : AMBER_NOTE_MS, openMs: undoMs(screenReader) });
   const showAmberNote = amberNote.show;
   const closeAmberNote = amberNote.close;
   const amberDue =
