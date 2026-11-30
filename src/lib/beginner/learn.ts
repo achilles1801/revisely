@@ -7,6 +7,7 @@ import type { RecitationOptions } from '../recitation';
 import { loadQuranWords } from '../recite/quranWords';
 import { saheehFootnotes, saheehSegments, type SaheehVerse } from '../saheeh';
 import { creditLine, DEFAULT_TRANSLATION_ID, resolveTranslation } from '../translation';
+import { arabicDigits } from '../verseShare';
 
 export type LearnStep = 'listen' | 'repeat' | 'recall';
 
@@ -32,6 +33,9 @@ export async function surahText(sura: number, ayahs: number): Promise<string[]> 
     return out.join(' ');
   });
 }
+
+/** An ayah's number as it ends the ayah, in the mushaf's ornate brackets (in verseEndMark's order): "﴿٥﴾". */
+export const ayahMark = (ayah: number): string => `\uFD3F${arabicDigits(ayah)}\uFD3E`;
 
 /** An ayah's meaning as a beginner's screens show it (BEGIN-4, BEGIN-7): the text with its footnote numbers raised, and the footnotes. */
 export interface Meaning {
