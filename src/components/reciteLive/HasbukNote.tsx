@@ -72,7 +72,7 @@ export function HasbukNote({ trigger, top, bottom }: { trigger: number; top: num
         <Confetti trigger={trigger} colors={colors} count={44} reach={0.8} origin={{ x: 0.5, y: 0.5 }} />
       </View>
       <Reanimated.View style={[styles.word, wordStyle]}>
-        <Text style={[arabicFullV2(88), { color: palette.accentText }]} maxFontSizeMultiplier={1.2}>
+        <Text style={[arabicFullV2(88, 1.2), { color: palette.accentText }]} maxFontSizeMultiplier={1.2}>
           {word}
         </Text>
         {latin !== word ? (

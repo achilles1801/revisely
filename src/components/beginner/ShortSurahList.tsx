@@ -84,7 +84,7 @@ export function ShortSurahList({
             </View>
             {english ? (
               <Text
-                style={[arabicV2(ARABIC_NAME), { color: palette.secondary, writingDirection: 'rtl' }]}
+                style={[arabicV2(ARABIC_NAME, 1.4), { color: palette.secondary, writingDirection: 'rtl' }]}
                 accessibilityElementsHidden
                 importantForAccessibility="no"
                 maxFontSizeMultiplier={1.4}

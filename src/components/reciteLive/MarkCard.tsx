@@ -70,7 +70,7 @@ export function MarkBlock({
             ) : null}
           </View>
           <View style={[styles.arWrap, { backgroundColor: fill }]}>
-            <Text style={[arabicFullV2(24), { color: palette.text }]} maxFontSizeMultiplier={1.6}>
+            <Text style={[arabicFullV2(24, 1.6), { color: palette.text }]} maxFontSizeMultiplier={1.6}>
               {words.uthmani(mark.w)}
             </Text>
           </View>

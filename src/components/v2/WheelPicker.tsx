@@ -107,7 +107,7 @@ export function WheelPicker({
                 {item.label}
               </Text>
               {item.arabic ? (
-                <Text style={[arabicForV2(item.arabic, 18), { color }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                <Text style={[arabicForV2(item.arabic, 18, 1.2), { color }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                   {item.arabic}
                 </Text>
               ) : null}

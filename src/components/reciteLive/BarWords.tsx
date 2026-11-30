@@ -102,7 +102,7 @@ export function BarWords({ words, room = 0 }: { words: readonly BarWord[]; /** T
         <Measure key={text} text={text} style={BAR_WORDS} maxScale={BAR_WORDS_MAX_SCALE} onWidth={onWidth} />
       ))}
       <Text
-        style={[size < FULL ? arabicFullV2(size) : BAR_WORDS, styles.words]}
+        style={[size < FULL ? arabicFullV2(size, BAR_WORDS_MAX_SCALE) : BAR_WORDS, styles.words]}
         numberOfLines={1}
         maxFontSizeMultiplier={BAR_WORDS_MAX_SCALE}
         testID="recite-words"

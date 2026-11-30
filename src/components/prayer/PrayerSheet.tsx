@@ -224,7 +224,7 @@ function TimeRow({
         <Text style={[typeV2.body, styles.name, highlight && styles.bold, { color: ink }]} maxFontSizeMultiplier={1.4}>
           {label.en}
         </Text>
-        <Text style={[arabicV2(17), styles.arabic, { color: ink }]} maxFontSizeMultiplier={1.3}>
+        <Text style={[arabicV2(17, 1.3), styles.arabic, { color: ink }]} maxFontSizeMultiplier={1.3}>
           {label.ar}
         </Text>
       </View>

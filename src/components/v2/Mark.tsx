@@ -47,7 +47,7 @@ export function Mark({
       ) : label ? (
         <Text
           style={[
-            arabic ? arabicV2(LABEL_SIZE[size] + 3) : [typeV2.name, typeV2.numeral, { fontSize: LABEL_SIZE[size] }],
+            arabic ? arabicV2(LABEL_SIZE[size] + 3, 1.2) : [typeV2.name, typeV2.numeral, { fontSize: LABEL_SIZE[size] }],
             { color: fg, lineHeight: undefined, includeFontPadding: false },
           ]}
           numberOfLines={1}

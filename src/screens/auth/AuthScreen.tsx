@@ -250,7 +250,7 @@ export default function AuthScreen() {
         >
           <View style={v2.header}>
             <Text
-              style={[arabicFullV2(28), v2.centered, { color: palette.text }]}
+              style={[arabicFullV2(28, 1.6), v2.centered, { color: palette.text }]}
               accessibilityLanguage="ar"
               maxFontSizeMultiplier={1.6}
             >

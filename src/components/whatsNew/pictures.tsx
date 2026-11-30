@@ -316,7 +316,7 @@ export function TakeLines({
             <View key={line[0].w} style={[styles.takeLine, here && { backgroundColor: palette.highlightSoft }]}>
               {line.map(({ w, text }) => (
                 <View key={w} style={[styles.takeWord, fill(w)]}>
-                  <Text style={[arabicFullV2(19), { color: palette.text }]} maxFontSizeMultiplier={1}>
+                  <Text style={[arabicFullV2(19, 1), { color: palette.text }]} maxFontSizeMultiplier={1}>
                     {drawnArabic(text)}
                   </Text>
                 </View>

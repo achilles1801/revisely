@@ -127,7 +127,7 @@ export function MemorizedPreview({
               {sub}
             </Text>
             {stopped ? (
-              <Text style={[arabicFullV2(15), styles.words, { color: palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>
+              <Text style={[arabicFullV2(15, MAX_SCALE), styles.words, { color: palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>
                 {`«${drawnArabic(stopped)}»`}
               </Text>
             ) : null}
