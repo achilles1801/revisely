@@ -306,8 +306,8 @@ function DayCard({
   ]
     .filter(Boolean)
     .join('. ');
-  const corner = (edge: boolean) => (edge ? 0 : CORNER);
   const card = useAnimatedStyle(() => {
+    // Under the first or the last day's column the card's corner is square, and round once it has let go.
     const free = interpolate(away.value, [0, LET_GO], [0, CORNER], Extrapolation.CLAMP);
     return { borderTopStartRadius: column === 0 ? free : CORNER, borderTopEndRadius: column === 6 ? free : CORNER };
   }, [column]);
@@ -347,7 +347,7 @@ function DayCard({
     ) : null;
   return (
     <Animated.View
-      style={[styles.card, { backgroundColor: palette.panel, borderTopStartRadius: corner(column === 0), borderTopEndRadius: corner(column === 6) }, card]}
+      style={[styles.card, { backgroundColor: palette.panel }, card]}
       testID="calendar-preview"
     >
       <Tap onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={said} accessibilityHint={t('activity.calendar.openTheDay')} style={styles.open} testID="preview-open">
