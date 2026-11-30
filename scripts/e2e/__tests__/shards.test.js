@@ -81,7 +81,7 @@ it('reads the job lists from scripts/e2e/jobs.json', () => {
     expect(workflow).toContain(`${set}=$(jq -c .${set} "$jobs")`);
     expect(workflow).not.toMatch(new RegExp(`\\n\\s*${set}='\\[`));
   }
-  expect(workflow).toContain('sparse-checkout: scripts/e2e/jobs.json');
+  expect(workflow).toMatch(/sparse-checkout: \|\n +scripts\/e2e\/jobs\.json\n/);
   const smoke = flows.filter((f) => /\/0[2456]-/.test(f));
   for (const set of ['smoke_android', 'smoke_ios']) {
     expect(jobsFile[set].flatMap(flowsOf).sort()).toEqual(smoke);
