@@ -89,6 +89,7 @@ import { setForcedAtLaunch, useWhatsNewSaved } from '../../lib/whatsNew/state';
 import { WhatsNewReplay } from '../../components/whatsNew/WhatsNewReplay';
 import { useRevoAvailable } from '../../lib/revo/availability';
 import { revoBackend } from '../../lib/revo/backend';
+import { useRevoTafsirOn } from '../../lib/revo/release';
 import { openRevo } from '../../lib/revo/open';
 import { useRevoSettings } from '../../lib/revo/useRevoSettings';
 import { markRevoMomentSeen } from '../../lib/revo/momentSeen';
@@ -319,6 +320,8 @@ export default function SettingsScreen() {
   // An account with Revo on keeps the section while Revo is paused or no longer open to it, so it can
   // still turn Revo off and delete its conversations.
   const revoOpen = useRevoAvailable(user);
+  // Revo's answers from the tafsir: Revisely Dev's, and not switched off (REVO-48).
+  const revoTafsir = useRevoTafsirOn() && isDevVariant();
   const revoSettings = useRevoSettings(!!user);
   const revoShown = revoOpen || revoSettings?.optIn === true;
   // Settings → Revo AI → What Revo can do: Revo's moment again, any time (REVO-39).
@@ -1226,7 +1229,7 @@ export default function SettingsScreen() {
         {page === 'revo' ? (
           <>
             {revoShown && (
-              <Section footer={t(isDevVariant() ? 'settings.revo.footerTafsir' : 'settings.revo.footer')}>
+              <Section footer={t(revoTafsir ? 'settings.revo.footerTafsir' : 'settings.revo.footer')}>
                 <Row
                   icon="sparkles-outline"
                   label={t('settings.revo.revo')}
@@ -1249,7 +1252,7 @@ export default function SettingsScreen() {
                     {revoOpen ? (
                       <Row icon="bulb-outline" label={t('settings.revo.memory')} value={revoSettings.memoryOn ? t('settings.on') : t('settings.off')} onPress={() => openRevo({ view: 'memory' })} />
                     ) : null}
-                    {revoOpen && isDevVariant() ? (
+                    {revoOpen && revoTafsir ? (
                       // Revo in the mushaf (REVO-45): at the foot of each page, and Ask Revo in a held ayah's menu.
                       <Row
                         icon="book-outline"
@@ -1270,7 +1273,7 @@ export default function SettingsScreen() {
                         testID="revo-mushaf-row"
                       />
                     ) : null}
-                    {revoOpen && isDevVariant() ? (
+                    {revoOpen && revoTafsir ? (
                       // The books Revo answers about the Qur'an from (REVO-47): Ibn Kathir until chosen.
                       <Row
                         icon="library-outline"

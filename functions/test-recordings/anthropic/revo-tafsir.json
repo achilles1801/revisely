@@ -1,25 +1,43 @@
 {
-  "recordedAt": "2026-11-28T00:17:14.763Z",
+  "recordedAt": "2026-11-30T06:32:50.972Z",
   "how": "scripts/tafsir/record-replies.js: the real API, the request revoAsk builds for the gift question on page 379 (test-recordings/tafsir/p379.json), from Ibn Kathir alone (the books everyone starts with).",
   "request": {
-    "model": "claude-haiku-5-5",
+    "model": "claude-sonnet-5-5",
     "max_tokens": 2000,
     "thinking": {
-      "type": "disabled"
+      "type": "between_tools"
     },
-    "systemSha256": "70b20d4c4313ee15f17959c07b7b870a1ecdf94464b2698d5840be002e89ab5b",
+    "systemSha256": "c4d33cc21faba1c475a50e215275d3a3d094d0c6d0e698fcd6e66ff356edf9d4",
     "outputSchemaSha256": "8f612858b9afa6f5335d36110bae1d040c3ae3886401fcb8660d60b9255e55e5"
   },
   "status": 200,
   "body": {
-    "model": "claude-haiku-5-5",
-    "id": "msg_011ChUN7JDdAuvfjjCMKmnbf",
+    "model": "claude-sonnet-5-5",
+    "id": "msg_011ChYeNDKyyVFsyjXb7QzGP",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "She sent the gift because she preferred a truce to war. Ibn Kathir's reading is that, having seen the might of Sulayman's armies, she judged that fighting him would bring ruin on her people, so she turned to peaceful means, hoping he would accept a gift or a yearly tribute and leave them alone. "
+        "text": "She sent a gift because she feared that fighting Sulayman would bring ruin on her people, and she hoped a peaceful approach might work. The gift was a way to test him and, if possible, make peace: he might accept it and leave them alone, or ask for yearly tribute instead of war. She also saw how a gift affects people.\n\nIbn Kathir says she first feared the destruction war would bring: "
+      },
+      {
+        "citations": [
+          {
+            "type": "char_location",
+            "cited_text": "قال الحسن البصري، رحمه الله: فوضوا أمرهم إلى علجة تضطرب ثدياها، فلما قالوا لها ما قالوا، كانت هي أحزم رأيا منهم، وأعلم بأمر سليمان، وأنه لا قبل لها بجنوده وجيوشه، وما سخر له من الجن والإنس والطير، وقد شاهدت من قضية الكتاب مع الهدهد أمرا عجيبا بديعا، فقالت لهم:\n\nإني أخشى أن نحاربه ونمتنع عليه، فيقصدنا بجنوده، ويهلكنا بمن معه، ويخلص إلي وإليكم الهلاك والدمار دون غيرنا؛ ولهذا قالت: ﴿إن الملوك إذا دخلوا قرية أفسدوها﴾ .\n\n",
+            "document_index": 0,
+            "document_title": "Tafsir Ibn Kathir",
+            "start_char_index": 778,
+            "end_char_index": 1198
+          }
+        ],
+        "type": "text",
+        "text": "she told them she feared that if they fought and resisted him, he would come at them with his armies and destroy them, and ruin and destruction would reach her and them first."
+      },
+      {
+        "type": "text",
+        "text": "\n\nIbn Kathir then explains her plan: "
       },
       {
         "citations": [
@@ -28,34 +46,34 @@
             "cited_text": "ثم عدلت إلى المهادنة والمصالحة والمسالمة والمخادعة والمصانعة، فقالت:\n\n﴿وإني مرسلة إليهم بهدية فناظرة بم يرجع المرسلون﴾ أي: سأبعث إليه بهدية تليق به وأنظر ماذا يكون جوابه بعد ذلك، فلعله يقبل ذلك ويكف عنا، أو يضرب علينا خراجا نحمله إليه في كل عام، ونلتزم له بذلك ويترك قتالنا ومحاربتنا.\n\n",
             "document_index": 0,
             "document_title": "Tafsir Ibn Kathir",
-            "start_char_index": 1323,
-            "end_char_index": 1609
+            "start_char_index": 1482,
+            "end_char_index": 1768
           }
         ],
         "type": "text",
-        "text": "She then turned to peace, reconciliation, submission and conciliation, saying: \"Indeed, I am going to send to them a gift and see with what the messengers return.\" That is, she would send him a gift suited to him, and see what his answer would be; perhaps he would accept it and hold back from us, or impose a tribute we would bring him every year."
+        "text": "she turned to truce, reconciliation and appeasement, saying she would send him a gift fitting for him and see his answer, hoping he would accept it and hold back from them, or impose a tribute they would carry to him every year so that he would leave off fighting them."
       },
       {
         "type": "text",
-        "text": "\n\nIbn Kathir also notes that "
+        "text": "\n\nIbn Kathir also quotes Qatada on her wisdom: "
       },
       {
         "citations": [
           {
             "type": "char_location",
-            "cited_text": "She understood how gift-giving has a good effect on people.\" ",
+            "cited_text": "[…]\n\nShe understood how gift-giving has a good effect on people.\" ",
             "document_index": 1,
             "document_title": "Tafsir Ibn Kathir (English, abridged)",
-            "start_char_index": 406,
-            "end_char_index": 467
+            "start_char_index": 448,
+            "end_char_index": 514
           }
         ],
         "type": "text",
-        "text": "she understood how gift-giving has a good effect on people."
+        "text": "\"She understood how gift-giving has a good effect on people.\""
       },
       {
         "type": "text",
-        "text": " Her test was to see whether he was a king or a prophet: "
+        "text": "\n\nIbn 'Abbas and others add a second purpose, as a test: "
       },
       {
         "citations": [
@@ -64,12 +82,12 @@
             "cited_text": "Ibn 'Abbas and others said: \"She said to her people, if he accepts the gift, he is a king, so fight him; but if he does not accept it, he is a Prophet, so follow him.\"",
             "document_index": 1,
             "document_title": "Tafsir Ibn Kathir (English, abridged)",
-            "start_char_index": 467,
-            "end_char_index": 634
+            "start_char_index": 514,
+            "end_char_index": 681
           }
         ],
         "type": "text",
-        "text": "if he accepts the gift, he is a king, so fight him; but if he does not accept it, he is a Prophet, so follow him."
+        "text": "she told her people that if he accepts the gift, he is a king and they should fight him, but if he does not, he is a Prophet and they should follow him."
       }
     ],
     "container": null,
@@ -77,14 +95,14 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 2060,
-      "cache_creation_input_tokens": 0,
-      "cache_read_input_tokens": 1507,
+      "input_tokens": 2237,
+      "cache_creation_input_tokens": 1651,
+      "cache_read_input_tokens": 0,
       "cache_creation": {
-        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 1651,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 354,
+      "output_tokens": 458,
       "output_tokens_details": {
         "thinking_tokens": 0
       },

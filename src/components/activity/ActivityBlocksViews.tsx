@@ -11,7 +11,7 @@ import { calendarScreenLabel, CALENDAR_SPAN_KEY, parseSpan, periodForGap, period
 import { computeMemorizationStats } from '../../lib/memorizationStats';
 import { weekStart as weekStartOf } from '../../lib/activityHeatmap';
 import { StyleSheet, View as RNView } from 'react-native';
-import { useApp } from '../../context/AppContext';
+import { SESSIONS_READ, useApp } from '../../context/AppContext';
 import * as firestoreService from '../../services/firestoreService';
 import { monthGrid, shiftMonth } from '../../lib/activityHeatmap';
 import { type Memorized, type Read, type Revised } from '../../lib/activityInsights';
@@ -21,13 +21,14 @@ import { logger } from '../../lib/logger';
 import { layoutV2 } from '../../theme/v2';
 import { PillTabs } from '../v2/PillTabs';
 import { daysToLoad, rangeSpan } from '../../lib/insightsRange';
+import { countedFrom } from '../../lib/countedFrom';
 import { InsightsRangeChip, useInsightsRange } from './InsightsRangeChip';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { Tap } from '../v2/Tap';
 import { ChromeText } from './ChromeText';
-import { ramadanV2, typeV2 } from '../../theme/v2';
+import { ramadanV2 } from '../../theme/v2';
 import { Star8 } from '../ramadan/art';
 import { useRamadanDecor } from '../ramadan/quiet';
 import { RamadanRow } from '../ramadan/RamadanRow';
@@ -37,9 +38,16 @@ import { smartTrackingOn } from '../../lib/smartTracking';
 import { gapsInsightsEnabled } from '../../lib/insightsGaps';
 import { pushBack } from '../../lib/gapsCycle';
 import { CONSISTENCY_LOAD_DAYS } from '../../lib/consistencyView';
-import { revisablePages } from '../../lib/memorizedAyahs';
+import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { lastRevisedDay } from '../../lib/recency';
 import { CalendarMonth } from './CalendarMonth';
+import { WeekPanel } from './WeekPanel';
+import { WEEKS_AHEAD } from './useWeekSwipe';
+import { landedDay, startNames, weekBack, weeksBack } from '../../lib/weekPanel';
+import { generateDailyAssignment } from '../../lib/algorithm';
+import { getQuranData } from '../../lib/quranData';
+import { dayProgress } from '../../lib/todaySnapshot';
+import { daysBetween } from '../../lib/dayKeys';
 import { InsightsView } from './InsightsView';
 import { useRecitation } from '../../lib/reciteInsights/useRecitation';
 import { useActivityReload } from './useActivityReload';
@@ -117,6 +125,10 @@ interface Props {
   monthPage?: boolean;
 }
 
+/** The weeks a swipe can go back with no first day known (an account always has one), and the items read for them at a time. */
+const MOST_WEEKS = 520;
+const STRIP_READ_DAYS = 91;
+
 /** How often a read that failed with nothing to draw is tried again, while connected. */
 const RETRY_MS = 5000;
 
@@ -145,6 +157,9 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const [span, setSpanState] = useState<CalendarSpan>('month');
   const [week, setWeek] = useState(weekStartOf(today));
   const [picked, setPickedState] = useState<string | null>(null);
+  // The panel's week (ACT-46), in weeks back from this one.
+  const strip = oneTab && !section && !monthPage;
+  const [back, setBack] = useState(0);
   // A gap from Insights marked on the calendar (ACT-28). It stays while the arrows or a swipe step on, so a gap
   // across weeks or months can be followed, and fades at the first touch on the calendar itself: a day picked,
   // Today, or Week | Month.
@@ -193,7 +208,10 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   // Consistency's own page (ACT-43) reads a year of weeks whatever the range: its weeks chart offers a year.
   const rangeDays = daysToLoad(range, today, accountStart);
   const loadDays = section === 'consistency' ? Math.max(rangeDays, CONSISTENCY_LOAD_DAYS) : rangeDays;
-  const rangeFrom = [shiftDays(today, -loadDays), ...shown].sort()[0];
+  const earliest = [shiftDays(today, -loadDays), ...shown].sort()[0];
+  // A week swiped back to past them (ACT-46) is read with the quarter it is in, so each swipe isn't a read of its own.
+  const stripFrom = strip ? weekBack(today, back + WEEKS_AHEAD)[0] : earliest;
+  const rangeFrom = stripFrom < earliest ? shiftDays(today, -STRIP_READ_DAYS * Math.ceil(daysBetween(stripFrom, today) / STRIP_READ_DAYS)) : earliest;
   const rangeTo = [today, ...shown].sort().reverse()[0];
   const load = useCallback(
     () =>
@@ -218,7 +236,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   // The sections draw only from items that reach back over all they count, read now or kept; until there are some they say
   // nothing, never a zero (ACT-36; Consistency read "0 of 1 day" at every tap until the server answered, Nov 29 2026).
   // Consistency's year is for Full cycles: what the range needs does for the rest of the page.
-  const calendarWaiting = itemsToDraw([loaded, kept?.items], [shown[0]]) == null;
+  const calendarWaiting = itemsToDraw([loaded, kept?.items], [strip ? weekBack(today, back)[0] : shown[0]]) == null;
   const sectionsFrom = shiftDays(today, -loadDays);
   const baseFrom = shiftDays(today, -rangeDays);
   const items = useMemo(() => itemsToDraw([loaded, kept?.items], [sectionsFrom, baseFrom]), [loaded, kept, sectionsFrom, baseFrom]);
@@ -411,6 +429,13 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const memorized: Memorized[] = useMemo(() => (shownData?.memorized ?? []).map((m) => ({ day: m.day, pages: m.pages })), [shownData]);
   const read: Read[] = useMemo(() => (shownData?.reads ?? []).map((r) => ({ day: r.day, pages: r.pages, minutes: r.minutes })), [shownData]);
 
+  // The day Gaps and Consistency count from: the first revision (ACT-31).
+  const itemsFrom = items?.from ?? rangeFrom;
+  const counted = useMemo(
+    () => countedFrom({ revised: items?.data.revisions ?? [], read: items?.data.reads ?? [], itemsFrom, today, firstDay, logs, logsRead: SESSIONS_READ, lastRevisedOn }),
+    [items, itemsFrom, today, firstDay, logs, lastRevisedOn],
+  );
+
   // What every section reads (ACT-22), for Insights, the one tab's rows and a section's page alike.
   const insightsData = {
     today,
@@ -437,7 +462,9 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     // revised" over a strip of "revised on 0 days" while they loaded (ACT-28).
     gaps: gapsOn && !waiting,
     pushBack: fullRevision,
-    itemsFrom: items?.from ?? rangeFrom,
+    itemsFrom,
+    revisedFrom: counted.revised,
+    activeFrom: counted.active,
     recitation,
     // Each juz's memorized share, by the page (MEM-2), for Memorization's juz dots (MEM-10).
     memorizedJuz,
@@ -460,15 +487,59 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   };
   // Recitation only for an account that recites, Gaps where it is open; Weak spots with Smart Tracking off is its invite.
   const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn : true);
-  // 'tab': the one tab's week (T1); 'month': its month page; 'two': Overview as before.
-  const calendar = (mode: 'tab' | 'month' | 'two') => (
+  // The one tab's panel (ACT-45, ACT-46): the week, and the picked day's card under it. The weeks go back to the account's first.
+  const firstOnRecord = useMemo(
+    () => journalFirstDay(user, [...logs.map((l) => ({ date: l.date })), ...[...revised, ...memorized, ...read].map((i) => ({ date: i.day }))]),
+    [user, logs, revised, memorized, read],
+  );
+  const most = firstOnRecord ? weeksBack(firstOnRecord, today) : MOST_WEEKS;
+  const shownBack = Math.min(back, most);
+  const pickedInWeek = picked != null && weeksBack(picked, today) === shownBack && picked <= weekBack(today, 0)[6];
+  const dayShown = pickedInWeek ? picked : landedDay(picked ?? today, today, shownBack);
+  const landOn = (next: number) => {
+    setPicked(landedDay(dayShown, today, next));
+    setBack(next);
+  };
+  // Today, before anything is revised: how many pages it has and where to start, as Home counts it (lib/todaySnapshot).
+  const revisedToday = revised.some((r) => r.day === today && r.pages.length > 0);
+  const startToday = useMemo(() => {
+    if (!strip || !user || revisedToday) return null;
+    const [y, m, d] = today.split('-').map(Number);
+    const assignment = generateDailyAssignment(pages, getQuranData(), user, new Date(y, m - 1, d)).pages;
+    const progress = dayProgress({ user, pages, logs, day: today, assignment, history: null });
+    if (progress.pages.length === 0 || progress.status !== 'not_started' || progress.done.size > 0) return null;
+    return { total: progress.pages.length, lines: startNames(progress.pages[0], partlyMemorizedAyahs(pages)) };
+  }, [strip, user, revisedToday, today, pages, logs]);
+  const panel = (
+    <RNView testID="activity-calendar">
+      <WeekPanel
+        today={today}
+        day={dayShown}
+        back={shownBack}
+        most={most}
+        onBack={landOn}
+        onToday={() => {
+          setPicked(null);
+          setBack(0);
+        }}
+        onPick={setPicked}
+        onOpen={onOpenDay}
+        onMonth={onOpenMonth}
+        data={{ revised, memorized, read, noteDays, waiting: calendarWaiting }}
+        countedFrom={counted.revised ?? firstDay}
+        start={startToday}
+        recited={recited}
+        spotTests={spotTests}
+      />
+    </RNView>
+  );
+  // 'month': the one tab's month page; 'two': Overview as before.
+  const calendar = (mode: 'month' | 'two') => (
     <RNView testID="activity-calendar">
       <CalendarMonth
-        layout={mode === 'tab' ? 'strip' : 'full'}
-        onMonth={onOpenMonth}
         gridSwipe={gridSwipe}
         month={month}
-        week={mode === 'tab' ? weekStartOf(today) : week}
+        week={week}
         span={span}
         onSpan={setSpan}
         onToday={showsToday(span, { month, week }, today) ? undefined : toToday}
@@ -509,8 +580,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   if (oneTab) {
     return (
       <RNView testID="activity-blocks-views">
-        {calendar('tab')}
-        <RNView style={[styles.listHead, { borderTopColor: palette.separator }]} testID="activity-sections-list">
+        {panel}
+        <RNView style={styles.listHead} testID="activity-sections-list">
           <RNView style={styles.listTitleRow}>
             {/* The Ramadan theme (THEME-5): the site's eight-point star before the list's name. */}
             {ramadanDecor ? (
@@ -518,7 +589,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
                 <Star8 size={10} color={ramadanV2(isDark, palette.accent).gold} />
               </RNView>
             ) : null}
-            <ChromeText style={[typeV2.meta, styles.listTitle, { color: palette.secondary }]} accessibilityRole="header">
+            <ChromeText style={[styles.listTitle, { color: palette.text }]} numberOfLines={1} accessibilityRole="header">
               {t('activity.oneTab.yourRevision')}
             </ChromeText>
           </RNView>
@@ -537,8 +608,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         {editable ? (
           <>
             <Tap onPress={() => setEditing('insights')} accessibilityRole="button" style={styles.editRow} testID="activity-edit-sections">
-              <Ionicons name="options-outline" size={18} color={palette.secondary} />
-              <ChromeText style={[typeV2.name, { color: palette.secondary }]}>{t('activity.insights.editSections')}</ChromeText>
+              <Ionicons name="options-outline" size={17} color={palette.secondary} />
+              <ChromeText style={[styles.editText, { color: palette.secondary }]} numberOfLines={1}>{t('activity.insights.editSections')}</ChromeText>
             </Tap>
             <SectionsSheet
               tab="insights"
@@ -608,20 +679,20 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
 }
 
 const styles = StyleSheet.create({
-  // The sections' list under the day (ACT-35): its title and the range chip, a hairline above.
+  // The sections' list under the panel (ACT-35, ACT-45): its title and the range chip, set apart by space alone.
   listHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    marginTop: layoutV2.rowPad,
-    paddingTop: layoutV2.rowPad,
+    paddingTop: 36,
+    paddingBottom: 4,
     paddingHorizontal: layoutV2.gutter,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  listTitle: { letterSpacing: 0.6, textTransform: 'uppercase', flexShrink: 1 },
-  listTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1 },
-  editRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, marginTop: 8 },
+  listTitle: { fontSize: 16, lineHeight: 21, fontWeight: '700', flexShrink: 1 },
+  listTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  editRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, marginTop: 4 },
+  editText: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
   // The range chip wraps under the tabs when the row can't hold all three (large text, an SE).
   switch: { paddingHorizontal: layoutV2.gutter, paddingTop: layoutV2.rowPad, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8, rowGap: 8 },
   // The range chip and Edit sections, together at the end of the row.

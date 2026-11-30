@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2, radiusV2, typeV2 } from '../../theme/v2';
@@ -45,6 +45,8 @@ export function PagesSheet({
   const { palette } = useTheme();
   const revised = pages.filter((p) => done.has(p)).length;
   const allDone = pages.length > 0 && revised === pages.length;
+  // Side by side the count broke inside a word at the largest text (SHEET-3): above this, each has a line of its own.
+  const largeText = useWindowDimensions().fontScale > 1.35;
 
   // Rate and Help open a sheet of their own, once this one has gone (iOS can't present over a modal going away).
   const pending = useRef<(() => void) | null>(null);
@@ -80,7 +82,9 @@ export function PagesSheet({
       testID={`session-pages-${key}`}
     >
       <Ionicons name={icon} size={22} color={palette.text} />
-      <Text style={[typeV2.menu, styles.actionText, { color: palette.text }]}>{label}</Text>
+      <Text style={[typeV2.menu, styles.actionText, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
+        {label}
+      </Text>
     </Tap>
   );
 
@@ -103,8 +107,12 @@ export function PagesSheet({
       }
       testID="session-pages-sheet"
     >
-      <View style={styles.summary}>
-        <Text style={[typeV2.meta, styles.summaryText, { color: palette.secondary }]} testID="session-pages-count">
+      <View style={[styles.summary, largeText && styles.summaryLarge]} testID="session-pages-summary">
+        <Text
+          style={[typeV2.meta, styles.summaryText, { color: palette.secondary }]}
+          maxFontSizeMultiplier={1.4}
+          testID="session-pages-count"
+        >
           {t('revision.end.progress', { done: revised, total: pages.length })}
         </Text>
         <Tap
@@ -114,12 +122,12 @@ export function PagesSheet({
           accessibilityLabel={allDone ? t('revision.pages.unmarkAll') : t('revision.pages.markAll')}
           testID="session-pages-mark-all"
         >
-          <Text style={[typeV2.meta, styles.markAll, { color: palette.link }]}>
+          <Text style={[typeV2.meta, styles.markAll, { color: palette.link }]} maxFontSizeMultiplier={1.4}>
             {allDone ? t('revision.pages.unmarkAll') : t('revision.pages.markAll')}
           </Text>
         </Tap>
       </View>
-      <ScrollView ref={list} style={styles.list} contentContainerStyle={styles.listContent} bounces={false}>
+      <ScrollView ref={list} style={styles.list} contentContainerStyle={styles.listContent} bounces={false} testID="session-pages-list">
         {pages.map((page, i) => {
           const here = page === current;
           const checked = done.has(page);
@@ -179,6 +187,7 @@ export function PagesSheet({
 const styles = StyleSheet.create({
   content: { flexShrink: 1 },
   summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8 },
+  summaryLarge: { flexDirection: 'column', alignItems: 'flex-start', gap: 8 },
   summaryText: { flexShrink: 1 },
   markAll: { fontWeight: '600' },
   // Wider than the rows by the highlight's overhang, or the list clips it at the gutter.

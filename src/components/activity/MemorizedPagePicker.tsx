@@ -32,6 +32,7 @@ import type { QuranWords } from '../../lib/recite/quranWords';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
 import { t } from '../../i18n';
 import { MemorizedPageArt } from './MemorizedPageArt';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 const MAX_SCALE = 1.3;
 /** The sheet's grab handle, two-line header and a little air. */
@@ -123,7 +124,7 @@ function AyahList({
               style={[arabicFullV2(20), styles.rowWords, { color: done ? palette.secondary : palette.text }]}
               numberOfLines={1}
             >
-              {text}
+              {drawnArabic(text)}
             </Text>
           </Tap>
         );
@@ -321,7 +322,7 @@ export function MemorizedPagePicker({
             </Text>
             {stoppedWords ? (
               <Text style={[arabicFullV2(15), styles.words, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>
-                {`«${stoppedWords}»`}
+                {`«${drawnArabic(stoppedWords)}»`}
               </Text>
             ) : null}
           </View>

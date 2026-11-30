@@ -12,7 +12,7 @@ import { helpAvailable } from '../../lib/help/availability';
 import { sittingsEnabled } from '../../lib/sitting';
 import { everyTranslationOffered } from '../../lib/translationsOffered';
 import { revoAvailable } from '../../lib/revo/availability';
-import { useRevoRelease, type RevoRelease } from '../../lib/revo/release';
+import { revoTafsirOn, useRevoRelease, useRevoTafsirOn, type RevoRelease } from '../../lib/revo/release';
 import { reciteLiveForAccount } from '../../lib/reciteLive/availability';
 import { gapsInsightsEnabled } from '../../lib/insightsGaps';
 import { isDevVariant } from '../../lib/variant';
@@ -23,7 +23,7 @@ import { ramadanThemeOffered } from '../../lib/ramadanTheme';
 
 type Who = Pick<User, 'previewTester'> | null | undefined;
 
-export function needOpen(need: WhatsNewNeed, user: Who, revo: RevoRelease): boolean {
+export function needOpen(need: WhatsNewNeed, user: Who, revo: RevoRelease, tafsirOn = revoTafsirOn()): boolean {
   switch (need) {
     case 'activity':
       return activityBlocksEnabled(user);
@@ -47,10 +47,10 @@ export function needOpen(need: WhatsNewNeed, user: Who, revo: RevoRelease): bool
     case 'reciteRevo':
       // Revo told what Recite found (RINS-1, RINS-3): both open.
       return reciteLiveForAccount(user) && revoAvailable(user, revo);
-    // The tour's (1.0.6). Revo's answers from the tafsir and Revo in the mushaf (REVO-44, REVO-45) have no switch of
-    // their own yet: Revisely Dev's, with Revo open to the account.
+    // The tour's (1.0.6). Revo's answers from the tafsir and Revo in the mushaf (REVO-44, REVO-45): Revisely Dev's, with
+    // Revo open to the account and the answers not switched off (REVO-48).
     case 'tafsir':
-      return isDevVariant() && revoAvailable(user, revo);
+      return isDevVariant() && revoAvailable(user, revo) && tafsirOn;
     case 'revoDev':
       // Revo's schedule drafts and its greeting's tafsir (REVO-43, REVO-46): Revisely Dev's, as the tafsir.
       return isDevVariant() && revoAvailable(user, revo);
@@ -74,6 +74,7 @@ export function needOpen(need: WhatsNewNeed, user: Who, revo: RevoRelease): bool
 /** needOpen under Revo's release as last read (a new function when that or the account changes). */
 export function useNeedOpen(user: Who): (need: WhatsNewNeed) => boolean {
   const revo = useRevoRelease();
+  const tafsirOn = useRevoTafsirOn();
   const tester = user?.previewTester === true;
-  return useCallback((need: WhatsNewNeed) => needOpen(need, user ? { previewTester: tester } : null, revo), [!!user, tester, revo]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useCallback((need: WhatsNewNeed) => needOpen(need, user ? { previewTester: tester } : null, revo, tafsirOn), [!!user, tester, revo, tafsirOn]); // eslint-disable-line react-hooks/exhaustive-deps
 }

@@ -12,6 +12,9 @@
  *   node scripts/tafsir/answers-batch.js collect  --pages <pages dir> --state <file> --out <dir> [--book ibnKathir]
  *   then copy <dir> to the dev bucket's tafsir/answers/v1/ (all four) or tafsir/answers/v1/<book>/ (one book).
  *
+ * An answer that talks about itself ("the documents I have") or was cut off is set aside at collect, its page listed in
+ * the state file's `again`: `--only <that state file>` submits just those pages, into a new state file and the same <dir>.
+ *
  * Build the functions first (it uses lib/revo/tafsir). A batch costs money: ask Majd first, with its estimate.
  */
 'use strict';
@@ -19,16 +22,12 @@ const fs = require('fs');
 const path = require('path');
 const lib = (m) => require(path.join(__dirname, '..', '..', 'lib', 'revo', 'tafsir', m));
 const { asTafsirPage } = lib('pages');
-const { selectPieces } = lib('select');
-const { buildTafsirRequest } = lib('request');
 const { parseTafsirReply } = lib('reply');
-const { PAGE_STARTS } = lib('ayat');
+const { AHEAD_QUESTION: QUESTION, aheadRequestOf } = lib('ahead');
 const { isTafsirBook } = lib('books');
 const { PRICES } = require(path.join(__dirname, '..', '..', 'lib', 'coach', 'pricing'));
 
 const API = 'https://api.anthropic.com/v1/messages/batches';
-/** The mushaf's first starter (src/i18n/en/revo.ts revo.tafsir.startPage1), word for word. */
-const QUESTION = 'What’s happening here?';
 const arg = (n, f) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : f);
 /** One book alone (REVO-47), or all four. */
 const BOOK = arg('--book', null);
@@ -37,11 +36,29 @@ const headers = () => ({ 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-
 
 function built(dir, page) {
   const file = asTafsirPage(JSON.parse(fs.readFileSync(path.join(dir, `p${page}.json`), 'utf8')), page);
-  const scope = { start: file.start, end: file.end };
-  const books = selectPieces([file], scope, QUESTION, true, ...(BOOK ? [[BOOK]] : []));
-  const last = page < 604 ? PAGE_STARTS[page] - 1 : 114006;
-  const place = `surah ${Math.floor(file.start / 1000)}, ayah ${file.start % 1000} to surah ${Math.floor(last / 1000)}, ayah ${last % 1000}`;
-  return buildTafsirRequest({ question: QUESTION, place, books });
+  return aheadRequestOf(file, BOOK ? [BOOK] : undefined);
+}
+
+/**
+ * Whether an answer talks about itself: what Revo was given, the question, its own instructions or second thoughts, or
+ * markup and ayah 0 left in it. Every kind here was in the Nov 30 2026 answers.
+ */
+const ABOUT_ITSELF = [
+  /\bdocuments?\b/i,
+  /\b(I was|I am|I[’']m|I[’']ve been) (only )?(given|provided|shown)\b|\bgiven to me\b|\byou gave\b/i,
+  /\bwas (given|provided) for this\b|\b(books?|text|passages?|pieces?|excerpts?) (I|you) (was|were|have|chose|gave|can)\b/i,
+  /\bI (only )?have (only )?(al-|Ibn|Tafsir|the (text|books?|passages?)|here|for this|on this|one book|his )/i,
+  /\bin front of me\b|\bexcerpts?\b|\bI([’']ll| will) answer\b|\bI can (only )?speak\b/i,
+  /^(The|Your) question\b|\bthe question (is|asks)\b|^The passage you\b/i,
+  /\bRevo\b|\bRevisely\b|\bthe user (asks|is|wants)\b|\blet me (be|answer|correct)\b|\.\.\. no\b|\bwait, I\b/i,
+  /\bcite index\b|<\/?[a-z]+>|\*\*|\b\d{1,3}:0\b|\bayah 0\b|\bAn-Baqarah\b|\bAn-Naml(-|['’]s neighbour|\.\.\.)/i,
+];
+const talksAboutItself = (text) => ABOUT_ITSELF.some((re) => re.test(text));
+
+/** Every page, or those a collect set aside (`--only <its state file>`). */
+function pagesToAsk() {
+  const only = arg('--only', null);
+  return only ? JSON.parse(fs.readFileSync(only, 'utf8')).again : Array.from({ length: 604 }, (_, i) => i + 1);
 }
 
 /** Batch prices for the request's model: half the usual. */
@@ -51,17 +68,18 @@ function requestsAndEstimate() {
   const dir = arg('--pages');
   const requests = [];
   let chars = 0;
-  for (let page = 1; page <= 604; page++) {
-    const { request } = built(dir, page);
+  for (const page of pagesToAsk()) {
+    const { request, documents } = built(dir, page);
+    if (documents.length === 0) continue; // the book says nothing on this page: nothing to ask
     // Batch requests are cached as any other: no cache marks needed for one question a page.
     chars += JSON.stringify(request.messages).length + request.system[0].text.length;
     requests.push({ custom_id: `p${page}`, params: request });
   }
   const price = priceOf(requests[0].params.model);
   // ~1.6 characters a token over the mix of Arabic and English (count_tokens, Nov 26 2026); ~500 tokens out.
-  const est = (chars / 1.6) * price.in + 604 * 500 * price.out;
-  const each = Math.round(chars / 1.6 / 604);
-  console.log(`604 requests on ${requests[0].params.model}${BOOK ? `, ${BOOK} alone` : ''}: ~${each} tokens in each, ~$${est.toFixed(2)} estimated`);
+  const est = (chars / 1.6) * price.in + requests.length * 500 * price.out;
+  const each = Math.round(chars / 1.6 / requests.length);
+  console.log(`${requests.length} requests on ${requests[0].params.model}${BOOK ? `, ${BOOK} alone` : ''}: ~${each} tokens in each, ~$${est.toFixed(2)} estimated`);
   return { requests, est };
 }
 
@@ -87,6 +105,8 @@ async function collect() {
   let usd = 0;
   let kept = 0;
   let price = null;
+  const again = [];
+  const none = [];
   for (const row of text.split('\n').filter(Boolean)) {
     const r = JSON.parse(row);
     if (r.result?.type !== 'succeeded') continue;
@@ -95,12 +115,19 @@ async function collect() {
     usd += ((m.usage.input_tokens ?? 0) + (m.usage.cache_read_input_tokens ?? 0) * 0.1 + (m.usage.cache_creation_input_tokens ?? 0) * 1.25) * price.in + (m.usage.output_tokens ?? 0) * price.out;
     const page = Number(r.custom_id.slice(1));
     const answer = parseTafsirReply(m.content, built(dir, page).documents);
-    if (!answer || answer.sources.length === 0) continue; // only answers that rest on the books
+    if (!answer || answer.sources.length === 0) {
+      none.push(page); // only answers that rest on the books
+      continue;
+    }
+    if (m.stop_reason === 'max_tokens' || talksAboutItself(answer.text)) {
+      again.push(page);
+      continue;
+    }
     fs.writeFileSync(path.join(out, `p${page}.json`), JSON.stringify({ v: 1, page, question: QUESTION, ...answer }));
     kept++;
   }
-  fs.writeFileSync(arg('--state'), JSON.stringify({ ...state, collectedAt: new Date().toISOString(), usd, kept }, null, 2));
-  console.log(`${kept} answers kept; $${usd.toFixed(2)}`);
+  fs.writeFileSync(arg('--state'), JSON.stringify({ ...state, collectedAt: new Date().toISOString(), usd, kept, again, none }, null, 2));
+  console.log(`${kept} answers kept; ${again.length} talk about what they were given, ${none.length} quote no book; $${usd.toFixed(4)}`);
 }
 
 const command = process.argv[2];

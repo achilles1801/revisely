@@ -10,6 +10,7 @@ import { RevoBoundary } from '../RevoBoundary';
 import { RevoChat } from '../RevoChat';
 import { RevoSheetFrame } from '../RevoSheetFrame';
 import { RevoHistory, RevoMemory, RevoOptIn } from '../RevoPages';
+import { linesOf } from '../../../../jest/staticFit';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
@@ -521,6 +522,13 @@ describe('Revo’s Memory and History', () => {
       fireEvent.press(screen.getByTestId(`revo-memory-delete-${first.id}`));
     });
     expect(backend.state().memory).toHaveLength(1);
+    // [SET-6] Beside its switch on an SE at the largest text, no word of its name or line breaks (it read "rememb / er").
+    const beside = 375 - 2 * 16 - 2 * 16 - 51 - 12;
+    for (const [text, size, cap] of [['Let Revo remember', 17, 1.6], ['Short notes from your chats, so answers fit you', 14, 1.4]] as const) {
+      const at = screen.getByText(text).props.maxFontSizeMultiplier ?? 3.571;
+      expect([text, at]).toEqual([text, cap]);
+      for (const w of text.split(' ')) expect([w, linesOf(w, beside, size * at, '600')]).toEqual([w, 1]);
+    }
     await act(async () => {
       fireEvent(screen.getByTestId('revo-memory-switch'), 'valueChange', false);
     });

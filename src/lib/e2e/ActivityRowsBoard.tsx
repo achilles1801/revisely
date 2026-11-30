@@ -13,10 +13,10 @@ import { SectionRow } from '../../components/activity/SectionRow';
 import { RamadanRow } from '../../components/ramadan/RamadanRow';
 import { Tap } from '../../components/v2/Tap';
 import { typeV2 } from '../../theme/v2';
-import { longestRowCases, rowCuts, rowFit, rowWords, type RowCase, type RowStyle } from './activityRowCases';
+import { figureStyle, longestRowCases, nameStyle, rowCuts, rowFit, type RowCase, type RowStyle } from './activityRowCases';
 
-// Three of the tallest rows fit an SE's screen at the largest text.
-const A_PAGE = 3;
+// Six of the tallest rows fit an SE's screen at the largest text.
+const A_PAGE = 6;
 const NARROW = 320;
 
 function pagesOf(cases: RowCase[], width: number): { cases: RowCase[]; width: number }[] {
@@ -26,8 +26,10 @@ function pagesOf(cases: RowCase[], width: number): { cases: RowCase[]; width: nu
 }
 
 const STYLES = {
-  'title@17': { fontSize: 17, lineHeight: 22, fontWeight: '600' },
-  'figure@20': { fontSize: 20, lineHeight: 24, fontWeight: '700' },
+  'row@15': { fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  'gold@16': { fontSize: 16, lineHeight: 21, fontWeight: '600' },
+  'figure@16': { fontSize: 16, lineHeight: 22, fontWeight: '700', letterSpacing: -0.2 },
+  'figure@17': { fontSize: 17, lineHeight: 23, fontWeight: '700', letterSpacing: -0.2 },
   'meta@13': { ...typeV2.meta },
 } as const;
 
@@ -41,11 +43,9 @@ function Measured({ cases, widths, onDone }: { cases: RowCase[]; widths: number[
     const out = new Map<string, { style: RowStyle; text: string }>();
     const add = (style: RowStyle, text: string | null) => text && out.set(`${style}|${text}`, { style, text });
     for (const c of cases) {
-      add('title@17', c.name);
-      add('figure@20', c.figure);
+      add(nameStyle(c), c.name);
+      add(figureStyle(c), c.figure);
       add('meta@13', c.unit);
-      for (const x of rowWords(c.name)) add('title@17', x);
-      for (const x of c.lines) add('meta@13', x);
     }
     return [...out.values()];
   }, [cases]);
@@ -54,7 +54,7 @@ function Measured({ cases, widths, onDone }: { cases: RowCase[]; widths: number[
     drawn.current.set(key, width);
     if (drawn.current.size < texts.length) return;
     const w = (text: string, style: RowStyle) => drawn.current.get(`${style}|${text}`) ?? Number.POSITIVE_INFINITY;
-    onDone(widths.flatMap((width_) => cases.flatMap((c) => rowCuts(c, rowFit(c, width_, scale, w), 0.5).map((cut) => `${c.row} ${Math.round(width_)} pt: ${cut}`))));
+    onDone(widths.flatMap((width_) => cases.flatMap((c) => rowCuts(c, rowFit(c, width_, scale, w), width_, 0.5).map((cut) => `${c.row} ${Math.round(width_)} pt: ${cut}`))));
   };
   return (
     <View style={styles.measured} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -110,7 +110,7 @@ export function ActivityRowsBoard() {
             c.month ? (
               <RamadanRow key={i} month={c.month} onPress={() => undefined} />
             ) : (
-              <SectionRow key={i} title={c.name} lines={c.lines} figure={c.figure} unit={c.unit} red={c.red} onPress={() => undefined} testID={`board-row-${i}`} />
+              <SectionRow key={i} title={c.name} figure={c.figure} unit={c.unit} red={c.red} onPress={() => undefined} testID={`board-row-${i}`} />
             ),
           )}
         </View>

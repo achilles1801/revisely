@@ -9,6 +9,7 @@ import { surahName } from '../../lib/passages';
 import type { QuranWords } from '../../lib/recite/quranWords';
 import type { SimilarPlace } from '../../lib/reciteLive/similar';
 import { t } from '../../i18n';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 /**
  * Similar phrases (mutashabihat) for a marked word: the ayahs that read almost the same, worked out on the phone
@@ -70,7 +71,7 @@ export function SimilarPhrasesSheet({
             {Array.from({ length: to - from }, (_, i) => from + i).map((x, i) => (
               <Text key={x} style={{ color: x === w ? palette.followInk : same.has(x) ? palette.text : palette.secondary }}>
                 {i > 0 ? ' ' : ''}
-                {words.uthmani(x)}
+                {drawnArabic(words.uthmani(x))}
               </Text>
             ))}
           </Text>

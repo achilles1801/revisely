@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';
@@ -8,6 +8,7 @@ import { historyLine, historySections } from '../../lib/revo/history';
 import type { RevoChat, RevoMemoryItem, RevoSettings } from '../../lib/revo/types';
 import { PillButton } from '../v2/PillButton';
 import { Tap } from '../v2/Tap';
+import { Toggle } from '../v2/TopBar';
 import { RevoMark } from './RevoMark';
 import { RevoSubHeader } from './RevoParts';
 import { t, formatDate } from '../../i18n';
@@ -129,17 +130,20 @@ export function RevoMemory({ uid, settings, today, onBack }: { uid: string; sett
       <ScrollView contentContainerStyle={styles.listPad}>
         <View style={[styles.switchCard, { backgroundColor: palette.bubble }]}>
           <View style={styles.rowText}>
-            <Text style={[styles.switchTitle, { color: palette.text }]}>{t('revo.memoryPage.letRemember')}</Text>
-            <Text style={[styles.rowLine, { color: palette.secondary }]}>{t('revo.memoryPage.letRememberSub')}</Text>
+            {/* As Settings' rows (SET-6): its name stops at 1.6 and its line at 1.4, so no word breaks beside the switch. */}
+            <Text style={[styles.switchTitle, { color: palette.text }]} maxFontSizeMultiplier={1.6}>
+              {t('revo.memoryPage.letRemember')}
+            </Text>
+            <Text style={[styles.rowLine, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
+              {t('revo.memoryPage.letRememberSub')}
+            </Text>
           </View>
-          <Switch
+          <Toggle
             value={memoryOn}
             onValueChange={(v) => {
               setMemoryOn(v);
               backend.setOptions({ memoryOn: v }).catch(() => setMemoryOn(!v));
             }}
-            trackColor={{ false: palette.switchOff, true: palette.primary }}
-            thumbColor={palette.switchThumb}
             accessibilityLabel={t('revo.memoryPage.letRemember')}
             testID="revo-memory-switch"
           />
@@ -253,19 +257,21 @@ export function RevoOptIn({
         </View>
       </ScrollView>
       {/* Always on screen, under what scrolls: on an iPhone SE the button was below the fold. */}
-      <View style={styles.optInFoot}>
+      <View style={styles.optInFoot} testID="revo-optin-foot">
         {error ? (
-          <Text style={[styles.rowLine, styles.center, { color: palette.red }]} testID="revo-optin-error">
+          <Text style={[styles.rowLine, styles.center, { color: palette.red }]} maxFontSizeMultiplier={FOOT_MAX} testID="revo-optin-error">
             {error}
           </Text>
         ) : null}
         <PillButton title={t('revo.optIn.turnOn')} onPress={onTurnOn} size="lg" busy={busy} testID="revo-turn-on" />
         <Tap onPress={onNotNow} style={styles.notNow} accessibilityRole="button" testID="revo-not-now">
-          <Text style={[styles.notNowText, { color: palette.text }]}>{t('common.notNow')}</Text>
+          <Text style={[styles.notNowText, { color: palette.text }]} maxFontSizeMultiplier={FOOT_MAX}>
+            {t('common.notNow')}
+          </Text>
         </Tap>
-        <Text style={[styles.fine, { color: palette.secondary }]}>
+        <Text style={[styles.fine, { color: palette.secondary }]} maxFontSizeMultiplier={FOOT_MAX}>
           {t('revo.optIn.mistakes')}{' '}
-          <Text style={{ color: palette.link }} onPress={() => void openWebPage(REVO_PRIVACY_URL)} accessibilityRole="link">
+          <Text style={{ color: palette.link }} maxFontSizeMultiplier={FOOT_MAX} onPress={() => void openWebPage(REVO_PRIVACY_URL)} accessibilityRole="link">
             {t('revo.optIn.howData')}
           </Text>
         </Text>
@@ -273,6 +279,9 @@ export function RevoOptIn({
     </View>
   );
 }
+
+/** The opt-in's foot is always on screen, so its text stops growing, as a sheet's foot does (SHEET-3). */
+const FOOT_MAX = 1.4;
 
 /** Below this height (points), the opt-in's mark is smaller. */
 export const SHORT_SCREEN = 740;

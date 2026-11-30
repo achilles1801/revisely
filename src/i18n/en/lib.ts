@@ -17,6 +17,9 @@ export const lib = {
     endOfJuz: 'the end of Juz {{n}}',
     listAnd: '{{list}} and {{last}}',
     listSeparator: ', ',
+    /** pagesNote: "p. 542", "pp. 542–561". */
+    pageNote: 'p.\u00a0{{list}}',
+    pagesNote: 'pp.\u00a0{{list}}',
     /** A row's name for scattered pages (fewPlaces). */
     twoPlaces: '{{a}} and {{b}}',
     placesMore_one: '{{name}} and {{count}} more',
@@ -184,7 +187,7 @@ export const lib = {
     sinceStart: 'since you started',
     everyMissed: 'Every missed day was a {{day}}',
     everyMissedTwo: 'Every missed day was a {{a}} or a {{b}}',
-    mostMissed: 'Most missed days were {{day}}s ({{count}} of {{missed}})',
+    mostMissed: 'Most missed days were {{day}}s ({{count}}\u00a0of\u00a0{{missed}})',
     mostly: 'Mostly {{hours}}',
     mostlyThen: 'Mostly {{hours}}, then {{next}}',
     /** An hour range: "5–7 AM", "11 AM–1 PM" (busiestHours). */
@@ -205,7 +208,6 @@ export const lib = {
     threeQuarters: 'three quarters of the Quran',
     percentQuran: '{{percent}}% of the Quran',
     underOneQuran: 'under 1% of the Quran',
-    underOne: 'under 1%',
     reviseFirst: 'Revise {{what}} first tomorrow',
     reviseTheseFirst: 'Revise these weak spots first tomorrow',
     juz: 'Juz {{n}}',

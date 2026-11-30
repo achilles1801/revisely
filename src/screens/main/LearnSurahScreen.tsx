@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -10,10 +10,22 @@ import { IconButton, TopBar } from '../../components/v2/TopBar';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';
+import { useReduceMotion } from '../../design/motion';
 import { currentLanguage, t } from '../../i18n';
 import { backIcon, forwardIcon } from '../../i18n/direction';
 import { ayahCount } from '../../lib/ayahKeys';
-import { LEARN_STEPS, LEARN_VOICE, learnOptions, meaningOf, surahText, type LearnStep, type Meaning } from '../../lib/beginner/learn';
+import {
+  ayahMark,
+  LEARN_STEPS,
+  LEARN_VOICE,
+  learnOptions,
+  meaningCredit,
+  meaningOf,
+  meaningSource,
+  surahText,
+  type LearnStep,
+  type Meaning,
+} from '../../lib/beginner/learn';
 import { MeaningText } from '../../components/beginner/MeaningText';
 import { saveSurahAyahs } from '../../lib/beginner/save';
 import { BEGINNER_SURAHS, knownSurahs, nextSurahOnPath, surahChoiceChanges } from '../../lib/beginner/surahs';
@@ -21,11 +33,13 @@ import { useBeginnerHome } from '../../hooks/useBeginnerHome';
 import { getRevisionDayForUser } from '../../lib/fajrBoundary';
 import { logger } from '../../lib/logger';
 import { setPresenting } from '../../lib/nowPlaying';
+import { openWebPage } from '../../lib/openWebPage';
 import { surahNameIn } from '../../lib/passages';
-import { getRecitation, resolveVoice, voiceLabel, type RecitationState } from '../../lib/recitation';
+import { getRecitation, resolveVoice, STYLE_INFO, type RecitationState } from '../../lib/recitation';
 import { getSaheehVerse, peekSaheehVerse } from '../../lib/saheeh';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { layoutV2, arabicFullV2, typeV2 } from '../../theme/v2';
+import { drawnArabic } from '../../lib/recite/drawn';
 
 type Nav = NativeStackNavigationProp<HomeStackParamList, 'LearnSurah'>;
 type Route = RouteProp<HomeStackParamList, 'LearnSurah'>;
@@ -35,6 +49,11 @@ const OWNER = 'learn-surah';
 /** The ayah's Arabic: large, reading text (it grows with Dynamic Type and wraps). */
 const ARABIC = 28;
 const PLAY = 64;
+/** Beside "I can recite it", as tall as it: on a short phone the foot is then no taller than the button by itself. */
+const PLAY_COMPACT = 48;
+/** Shorter than this (an SE is 667) a screen has less room, and text past this is larger than most: both want the compact foot. */
+const ROOMY_HEIGHT = 700;
+const LARGER_TEXT = 1.4;
 
 /**
  * Each ayah's meaning (BEGIN-7): Saheeh International's English, in English, every verse (its footnote numbers raised, its
@@ -72,10 +91,11 @@ function useMeanings(sura: number, ayahs: number): MeaningState[] {
 
 
 /**
- * Learn (BEGIN-7, Revisely Dev), from a beginner's Home: a surah one ayah at a time. Listen plays the ayah three times,
- * slowly, in Al-Husary's Mu'allim recitation; Repeat adds a pause after each play to say it back; Without looking hides
- * it until "Show the ayah". Its meaning is under it (Saheeh International, in English). "I can recite it" memorizes the
- * surah by the ayah and logs it on today (BEGIN-8), then Learned names the next surah on the path.
+ * Learn (BEGIN-7, Revisely Dev), from a beginner's Home: a whole surah, its ayahs in order and numbered, one of them
+ * chosen. Listen plays it three times, slowly, in Al-Husary's Mu'allim recitation; Repeat adds a pause after each play to
+ * say it back; Without looking hides the ayahs until "Show the ayah". Its meaning is under it (Saheeh International, in
+ * English). The player is at the foot with "I can recite it" (Majd, Nov 29 2026, board 8), which memorizes the surah by the
+ * ayah and logs it on today (BEGIN-8); then Learned names the next surah on the path.
  */
 export default function LearnSurahScreen() {
   const navigation = useNavigation<Nav>();
@@ -130,6 +150,32 @@ export default function LearnSurahScreen() {
   // While it plays here, the mini player steps aside.
   useEffect(() => setPresenting(OWNER, mine), [mine]);
 
+  // Less room: the foot is one row, the player beside the button (under each other when the words don't fit).
+  const { height, fontScale } = useWindowDimensions();
+  const larger = fontScale > LARGER_TEXT;
+  const compact = larger || height < ROOMY_HEIGHT;
+
+  // The ayah chosen comes to the top; again as its meaning or another step moves it, until they scroll themselves.
+  // Choosing an ayah draws it anew, so it is laid out (onAyahLayout) after everything above it.
+  const scroll = useRef<ScrollView>(null);
+  const following = useRef(false);
+  const still = useReduceMotion();
+  // The surah is under the steps: a line there, or its words are cut off under nothing.
+  const [under, setUnder] = useState(false);
+  const choose = (i: number) => {
+    const next = Math.max(0, Math.min(total - 1, i));
+    if (next === index) return;
+    following.current = true;
+    setIndex(next);
+  };
+  const chooseStep = (next: LearnStep) => {
+    following.current = true;
+    setStep(next);
+  };
+  const onAyahLayout = (y: number) => {
+    if (following.current) scroll.current?.scrollTo({ y: index === 0 ? 0 : y, animated: !still });
+  };
+
   // Another ayah or step: what was playing stops, and a hidden ayah is hidden again.
   useEffect(() => {
     recitation.stop(OWNER);
@@ -178,135 +224,192 @@ export default function LearnSurahScreen() {
   const hidden = step === 'recall' && !shown;
   const current = meanings[index];
   const ayahs = Array.isArray(text) ? text : null;
+  // A meaning on screen, whose version the credit names: one file holds a surah, so they are the same one.
+  const found = (m: MeaningState): m is Meaning => m !== null && typeof m === 'object';
+  const credit = hidden ? null : step === 'recall' ? (found(current) ? current : null) : (meanings.find(found) ?? null);
+
+  const voice = resolveVoice(LEARN_VOICE);
+  const voiceLine = (
+    <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} testID="learn-voice">
+      {t('beginner.learn.voice', { voice: `${voice.reciter.short} · ${STYLE_INFO[voice.style].label}` })}
+    </Text>
+  );
+  // Alone (Without looking), between right-to-left marks: with no word beside it, its brackets would face outwards.
+  const mark = (i: number, alone = false) => (
+    <Text style={{ color: palette.secondary }}>{alone ? `\u200f${ayahMark(i + 1)}\u200f` : ayahMark(i + 1)}</Text>
+  );
 
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]}>
       <TopBar title={name} onBack={() => navigation.goBack()} separator />
-      <ScrollView style={styles.scroll} contentInsetAdjustmentBehavior="never" contentContainerStyle={styles.content} testID="learn-surah">
-        <View style={styles.gutter}>
-          <StepChips value={step} onChange={setStep} />
-          <Text style={[typeV2.meta, styles.center, styles.hint, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} testID="learn-hint">
-            {t('beginner.learn.ayahOf', { n: index + 1, total })}
-            {' · '}
-            {hint}
-          </Text>
-        </View>
+      {/* Over the surah at every text size: scrolled with it, getting back to them took five screens at the largest. */}
+      <View style={[styles.steps, larger && styles.stepsLarger, { borderBottomColor: under ? palette.separator : 'transparent' }]} testID="learn-steps-bar">
+        <StepChips value={step} onChange={chooseStep} tight={larger} />
+      </View>
+      <ScrollView
+        ref={scroll}
+        style={styles.scroll}
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={styles.content}
+        onScrollBeginDrag={() => {
+          following.current = false;
+        }}
+        onScroll={(e) => setUnder(e.nativeEvent.contentOffset.y > HINT_TOP)}
+        scrollEventThrottle={16}
+        testID="learn-surah"
+      >
+        <Text style={[typeV2.meta, styles.center, styles.hint, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} testID="learn-hint">
+          {t('beginner.learn.ayahOf', { n: index + 1, total })}
+          {' · '}
+          {hint}
+        </Text>
 
-        <View style={[styles.card, { backgroundColor: palette.highlight }]} testID="learn-ayah">
-          {text === 'loading' ? (
-            <ActivityIndicator color={palette.secondary} testID="learn-loading" />
-          ) : text === 'failed' ? (
-            <View style={styles.failed}>
-              <Text style={[typeV2.body, styles.center, { color: palette.secondary }]}>{t('beginner.learn.loadFailed')}</Text>
-              <PillButton title={t('common.tryAgain')} variant="outline" onPress={() => setAttempt((n) => n + 1)} testID="learn-retry" />
-            </View>
-          ) : hidden ? (
-            <PillButton title={t('beginner.learn.show')} variant="outline" onPress={() => setShown(true)} testID="learn-show" />
-          ) : (
-            <>
-              <Text
-                style={[arabicFullV2(ARABIC), styles.center, { color: palette.text, writingDirection: 'rtl' }]}
-                accessibilityLanguage="ar"
-                testID="learn-arabic"
+        {/* The whole surah in order, the ayah chosen large and highlighted. */}
+        {Array.from({ length: ayahs ? total : 1 }, (_, row) => {
+          const i = ayahs ? row : index;
+          if (i === index) {
+            return (
+              <View
+                key={`chosen-${i}`}
+                style={[styles.card, { backgroundColor: palette.highlight }]}
+                onLayout={(e) => onAyahLayout(e.nativeEvent.layout.y)}
+                testID="learn-ayah"
               >
-                {ayahs?.[index]}
+                {text === 'loading' ? (
+                  <ActivityIndicator color={palette.secondary} testID="learn-loading" />
+                ) : text === 'failed' ? (
+                  <View style={styles.failed}>
+                    <Text style={[typeV2.body, styles.center, { color: palette.secondary }]}>{t('beginner.learn.loadFailed')}</Text>
+                    <PillButton title={t('common.tryAgain')} variant="outline" onPress={() => setAttempt((n) => n + 1)} testID="learn-retry" />
+                  </View>
+                ) : hidden ? (
+                  <>
+                    <Text style={[arabicFullV2(ARABIC), styles.center]} accessibilityLanguage="ar">
+                      {mark(i, true)}
+                    </Text>
+                    <PillButton title={t('beginner.learn.show')} variant="outline" onPress={() => setShown(true)} testID="learn-show" />
+                  </>
+                ) : (
+                  <>
+                    <Text
+                      style={[arabicFullV2(ARABIC), styles.center, { color: palette.text, writingDirection: 'rtl' }]}
+                      accessibilityLanguage="ar"
+                      testID="learn-arabic"
+                    >
+                      {drawnArabic(ayahs?.[i] ?? '')}
+                      {'\u00a0'}
+                      {mark(i)}
+                    </Text>
+                    {current === 'loading' || current === 'offline' ? (
+                      // Never a silent blank: while it loads, or offline before its surah is on the phone, it says so.
+                      <Text style={[typeV2.meta, styles.center, styles.meaning, { color: palette.secondary }]} testID={`learn-meaning-${current}`}>
+                        {current === 'loading' ? t('beginner.learn.meaningLoading') : t('beginner.learn.meaningOffline')}
+                      </Text>
+                    ) : current ? (
+                      <MeaningText
+                        meaning={current}
+                        style={[typeV2.menu, styles.center, styles.meaning, { color: palette.text }]}
+                        testID="learn-meaning"
+                      />
+                    ) : null}
+                  </>
+                )}
+              </View>
+            );
+          }
+          // Another ayah, quieter: a tap chooses it.
+          const meaning = meanings[i];
+          return (
+            <Tap
+              key={i}
+              onPress={() => choose(i)}
+              accessibilityRole="button"
+              accessibilityLabel={t('beginner.learn.ayahOf', { n: i + 1, total })}
+              style={[styles.other, { borderTopColor: palette.separator }]}
+              testID={`learn-ayah-${i + 1}`}
+            >
+              <Text style={[arabicFullV2(20), styles.center, { color: palette.secondary, writingDirection: 'rtl' }]} accessibilityLanguage="ar">
+                {step === 'recall' ? null : `${drawnArabic(ayahs?.[i] ?? '')}\u00a0`}
+                {mark(i, step === 'recall')}
               </Text>
-              {current === 'loading' || current === 'offline' ? (
-                // Never a silent blank: while it loads, or offline before its surah is on the phone, it says so.
-                <Text style={[typeV2.meta, styles.center, styles.meaning, { color: palette.secondary }]} testID={`learn-meaning-${current}`}>
-                  {current === 'loading' ? t('beginner.learn.meaningLoading') : t('beginner.learn.meaningOffline')}
-                </Text>
-              ) : current ? (
-                <>
-                  <MeaningText
-                    meaning={current}
-                    style={[typeV2.menu, styles.center, styles.meaning, { color: palette.text }]}
-                    testID="learn-meaning"
-                  />
-                  <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} testID="learn-credit">
-                    {t('beginner.learn.credit')}
-                  </Text>
-                </>
+              {step !== 'recall' && meaning && typeof meaning === 'object' ? (
+                <MeaningText meaning={meaning} style={[typeV2.body, styles.center, { color: palette.secondary }]} testID={`learn-ayah-${i + 1}-meaning`} />
               ) : null}
-            </>
-          )}
-        </View>
-
-        {step !== 'recall' ? (
-          <View style={styles.player}>
-            <IconButton icon={backIcon()} label={t('beginner.learn.previous')} onPress={() => setIndex((i) => Math.max(0, i - 1))} testID="learn-previous" />
+            </Tap>
+          );
+        })}
+        {/* What QuranEnc asks to be named, once for the surah, with the meanings on screen (TRANS-2). */}
+        {ayahs && credit ? (
+          <View style={styles.credit}>
+            <MeaningCredit meaning={credit} />
+          </View>
+        ) : null}
+        {compact ? <View style={styles.voiceEnd}>{voiceLine}</View> : null}
+      </ScrollView>
+      <View style={[styles.foot, compact && styles.footCompact, { borderTopColor: palette.separator, backgroundColor: palette.bg }]} testID="learn-foot">
+        <View style={[styles.player, compact && styles.playerCompact]} testID="learn-player">
+          <IconButton icon={backIcon()} label={t('beginner.learn.previous')} onPress={() => choose(index - 1)} testID="learn-previous" />
+          {step === 'recall' ? (
+            // Nothing to play without looking: the arrows stay where they are.
+            <View style={compact ? styles.playCompact : styles.play} />
+          ) : (
             <Tap
               onPress={onPlay}
               accessibilityRole="button"
               accessibilityLabel={playing ? t('beginner.learn.pause') : t('beginner.learn.play')}
-              style={[styles.play, { backgroundColor: palette.primary }]}
+              style={[compact ? styles.playCompact : styles.play, { backgroundColor: palette.primary }]}
               testID="learn-play"
             >
-              <Ionicons name={playing ? 'pause' : 'play'} size={30} color={palette.onPrimary} style={playing ? undefined : styles.playGlyph} />
+              <Ionicons name={playing ? 'pause' : 'play'} size={compact ? 24 : 30} color={palette.onPrimary} style={playing ? undefined : styles.playGlyph} />
             </Tap>
-            <IconButton
-              icon={forwardIcon()}
-              label={t('beginner.learn.nextAyah')}
-              onPress={() => setIndex((i) => Math.min(total - 1, i + 1))}
-              testID="learn-next-ayah"
-            />
-          </View>
-        ) : (
-          <View style={styles.player}>
-            <PillButton title={t('beginner.learn.previous')} variant="outline" onPress={() => setIndex((i) => Math.max(0, i - 1))} testID="learn-previous" />
-            <PillButton title={t('beginner.learn.nextAyah')} variant="outline" onPress={() => setIndex((i) => Math.min(total - 1, i + 1))} testID="learn-next-ayah" />
-          </View>
-        )}
-        <Text style={[typeV2.meta, styles.center, styles.gutter, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} testID="learn-voice">
-          {t('beginner.learn.voice', { voice: voiceLabel(resolveVoice(LEARN_VOICE)) })}
-        </Text>
-
-        {/* The rest of the surah, quieter: a tap goes to that ayah. */}
-        {ayahs ? (
-          <View style={styles.rest}>
-            {ayahs.map((arabic, i) =>
-              i === index ? null : (
-                <Tap
-                  key={i}
-                  onPress={() => setIndex(i)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('beginner.learn.ayahOf', { n: i + 1, total })}
-                  style={[styles.other, { borderTopColor: palette.separator }]}
-                  testID={`learn-ayah-${i + 1}`}
-                >
-                  <Text style={[arabicFullV2(20), styles.center, { color: palette.secondary, writingDirection: 'rtl' }]} accessibilityLanguage="ar">
-                    {step === 'recall' ? '' : arabic}
-                  </Text>
-                  {step !== 'recall' && meanings[i] && typeof meanings[i] === 'object' ? (
-                    <MeaningText
-                      meaning={meanings[i] as Meaning}
-                      style={[typeV2.body, styles.center, { color: palette.secondary }]}
-                      testID={`learn-ayah-${i + 1}-meaning`}
-                    />
-                  ) : null}
-                </Tap>
-              ),
-            )}
-          </View>
-        ) : null}
-      </ScrollView>
-      <View style={[styles.foot, { borderTopColor: palette.separator }]}>
-        <PillButton title={t('beginner.learn.recite')} size="lg" onPress={onRecite} busy={saving} testID="learn-recite" />
+          )}
+          <IconButton icon={forwardIcon()} label={t('beginner.learn.nextAyah')} onPress={() => choose(index + 1)} testID="learn-next-ayah" />
+        </View>
+        {compact ? null : voiceLine}
+        <PillButton
+          title={t('beginner.learn.recite')}
+          size="lg"
+          onPress={onRecite}
+          busy={saving}
+          style={compact ? styles.reciteCompact : undefined}
+          testID="learn-recite"
+        />
       </View>
     </TopSafeAreaView>
   );
 }
 
+/** What QuranEnc's terms ask to be named with its text (TRANS-2), as under the reader's, its name a link to the page. */
+function MeaningCredit({ meaning }: { meaning: Meaning }) {
+  const { palette } = useTheme();
+  const source = meaningSource();
+  return (
+    <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} testID="learn-credit">
+      {meaningCredit(meaning)}
+      {' · '}
+      <Text
+        style={{ color: palette.link }}
+        onPress={() => void openWebPage(source.url)}
+        accessibilityRole="link"
+        accessibilityLabel={t('verse.sheet.opensWebsite', { name: source.label })}
+        testID="learn-credit-link"
+      >
+        {source.label}
+      </Text>
+    </Text>
+  );
+}
+
 /**
  * The three steps as chips that wrap onto a second line rather than clip ("Without looking" is too long for a third of an
- * SE's width): the chosen one in ink.
+ * SE's width): the chosen one in ink. `tight`, at larger text: closer together, so an SE still has them on one.
  */
-function StepChips({ value, onChange }: { value: LearnStep; onChange: (step: LearnStep) => void }) {
+function StepChips({ value, onChange, tight }: { value: LearnStep; onChange: (step: LearnStep) => void; tight: boolean }) {
   const { palette } = useTheme();
   const haptics = useHaptics();
   const label = (s: LearnStep) => (s === 'listen' ? t('beginner.learn.listen') : s === 'repeat' ? t('beginner.learn.repeat') : t('beginner.learn.recall'));
   return (
-    <View style={styles.chips} accessibilityRole="tablist" testID="learn-steps">
+    <View style={[styles.chips, tight && styles.chipsTight]} accessibilityRole="tablist" testID="learn-steps">
       {LEARN_STEPS.map((s) => {
         const selected = s === value;
         return (
@@ -320,7 +423,7 @@ function StepChips({ value, onChange }: { value: LearnStep; onChange: (step: Lea
             accessibilityRole="tab"
             accessibilityLabel={label(s)}
             accessibilityState={{ selected }}
-            style={[styles.chip, selected ? { backgroundColor: palette.text } : { borderWidth: 1, borderColor: palette.outline }]}
+            style={[styles.chip, tight && styles.chipTight, selected ? { backgroundColor: palette.text } : { borderWidth: 1, borderColor: palette.outline }]}
             testID={`learn-step-${s}`}
           >
             <Text style={[typeV2.name, styles.center, { color: selected ? palette.bg : palette.text }]} maxFontSizeMultiplier={1.4}>
@@ -393,26 +496,38 @@ function Learned({ sura, homeWas, onDone, onNext }: { sura: number; homeWas: boo
   );
 }
 
+/** The space over the hint, the surah's first words: scrolled further than this, words are under the steps. */
+const HINT_TOP = 4;
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },
   scroll: { flex: 1 },
-  content: { paddingTop: layoutV2.rowPad, paddingBottom: 24 },
-  gutter: { paddingHorizontal: layoutV2.gutter },
+  content: { paddingBottom: 24 },
+  steps: { paddingHorizontal: layoutV2.gutter, paddingTop: layoutV2.rowPad, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   center: { textAlign: 'center' },
   flex: { flex: 1, minWidth: 0 },
-  hint: { marginTop: 12 },
+  stepsLarger: { paddingTop: 8 },
+  hint: { marginTop: HINT_TOP, marginBottom: 16, paddingHorizontal: layoutV2.gutter },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   chip: { minHeight: 32, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
-  card: { marginTop: 16, paddingHorizontal: 20, paddingVertical: 18, gap: 6, minHeight: 120, justifyContent: 'center', alignItems: 'stretch' },
+  chipsTight: { gap: 4 },
+  chipTight: { paddingHorizontal: 8 },
+  card: { paddingHorizontal: 20, paddingVertical: 18, gap: 6, minHeight: 120, justifyContent: 'center', alignItems: 'stretch' },
   meaning: { marginTop: 4 },
   failed: { gap: 12, alignItems: 'center' },
-  player: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28, marginTop: 18, marginBottom: 8 },
+  player: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 },
+  playerCompact: { gap: 16 },
   play: { width: PLAY, height: PLAY, borderRadius: PLAY / 2, alignItems: 'center', justifyContent: 'center' },
+  playCompact: { width: PLAY_COMPACT, height: PLAY_COMPACT, borderRadius: PLAY_COMPACT / 2, alignItems: 'center', justifyContent: 'center' },
   // The play triangle's weight sits to the left of its box: nudged so it looks centred.
   playGlyph: { marginStart: 4 },
-  rest: { marginTop: 18 },
+  credit: { paddingTop: 12, paddingHorizontal: layoutV2.gutter },
+  voiceEnd: { paddingTop: 16, paddingHorizontal: layoutV2.gutter },
   other: { paddingHorizontal: 20, paddingVertical: 12, gap: 2, borderTopWidth: StyleSheet.hairlineWidth, opacity: 0.75 },
-  foot: { paddingHorizontal: layoutV2.gutter, paddingTop: 10, paddingBottom: 16, borderTopWidth: StyleSheet.hairlineWidth },
+  foot: { paddingHorizontal: layoutV2.gutter, paddingTop: 10, paddingBottom: 16, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  footCompact: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 16, rowGap: 8 },
+  // Beside the player, taking what is left of the row; under it, the whole row, when its words don't fit beside.
+  reciteCompact: { alignSelf: 'auto', flexGrow: 1, flexShrink: 0 },
   learned: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 28, paddingVertical: 32, gap: 10 },
   done: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 10 },
   learnedTitle: { fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -0.5 },

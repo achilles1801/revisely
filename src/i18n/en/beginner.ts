@@ -78,8 +78,6 @@ export const beginner = {
     nextAyah: 'Next ayah',
     /** Under the player: "Al-Husary · Mu'allim, slowly, three times each". */
     voice: '{{voice}}, slowly, three times each',
-    /** The translation under each ayah, credited as TRANS rules ask. */
-    credit: 'Saheeh International',
     /** Under the ayah while its meaning loads, and offline before its surah is on the phone (BEGIN-7). */
     meaningLoading: 'Loading its meaning…',
     meaningOffline: 'Its meaning shows once you’re online.',
@@ -104,7 +102,7 @@ export const beginner = {
     title: 'Learn new surahs',
     line: 'Home suggests the next short surah to learn, with each ayah’s meaning.',
     /** Under it once every surah on the path is memorized (BEGIN-10). */
-    lineDone: 'You’ve learned every surah on the path. Turned on, Home also shows how long today takes and the meaning of today’s ayah.',
+    lineDone: 'You’ve learned every surah on the path. Turned on, Home also shows how long today takes, and the meaning of today’s ayah when it’s on this phone.',
     /** Under it while off, with as much memorized outside the path as it holds (BEGIN-10). */
     lineEnough: 'You already know as much as all the short surahs together. Turned on, Home suggests the next one to learn, with each ayah’s meaning.',
     offTitle: 'Turn off “{{setting}}”?',
@@ -114,6 +112,7 @@ export const beginner = {
   },
   /** Today's ayah on a beginner's Home, with its meaning (BEGIN-4). */
   ayah: {
-    withSaheeh: '{{place}} · Saheeh International',
+    /** "Saheeh International, issued by Noor International Center · v1.1.2 · QuranEnc.com" (TRANS-2). */
+    credit: '{{credit}} · {{source}}',
   },
 } as const;

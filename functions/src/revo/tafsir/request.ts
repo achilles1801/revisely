@@ -9,18 +9,20 @@
  * reads the rules and al-Sa'di from the cache.
  */
 import type { BlocksRequest } from '../../coach/call';
-import { COACH_MODEL } from '../../coach/pricing';
+import { REVO_MODEL } from '../../coach/pricing';
 import { BOOK_TITLES, TafsirSourceBook } from './books';
 import { BookPieces } from './select';
 import { PlainText, plainArabic } from './text';
 import { TafsirPassage } from './pages';
+import { follows } from './whole';
 
 /**
- * Haiku 5.5 answers (Majd, Nov 26 2026: "haiku", from the 60-question test: the same 31 of 60 passes as Sonnet 5.5, at
- * $0.0009 an answer against $0.0164, 2.6 s against 4.2 s; scripts/tafsir/eval.js). Haiku 5.5 refuses `between_tools`,
- * so thinking is off; the request is otherwise the one the test measured.
+ * Sonnet 5.5 answers (Majd, Nov 30 2026: "sonnet is fine"). Forty whole pages, ten a book, the same request to both, read
+ * against their passages: Haiku 5.5 was wrong on 8, Sonnet on none (one reader, not a scholar; handbook/revo.md). It costs
+ * $0.0153 an answer against $0.0009. Haiku answered from Nov 26 (Majd: "haiku"), from 60 typed questions marked by a model,
+ * where the two came out equal (scripts/tafsir/eval.js).
  */
-export const TAFSIR_MODEL = COACH_MODEL;
+export const TAFSIR_MODEL = REVO_MODEL;
 
 /**
  * Room for the answer (about 80 words) and up to three sentences, one per book; the quoted words cost nothing. The
@@ -43,6 +45,7 @@ export const TAFSIR_SYSTEM = [
   "- First the answer, in plain words, in at most 80 words, with no citations. Then, for each book you used (at most three, the ones that say it most directly), one sentence giving that book's words in English, with its citation. When the books differ, say so and give each view.",
   "- For an Arabic book (al-Tabari, Ibn Kathir, al-Qurtubi, al-Sa'di), the sentence is your faithful English for the cited Arabic; the app shows the Arabic beside it. For Ibn Kathir, cite the English document instead when it says the same, and keep its words.",
   "- If the documents don't answer the question, say in one or two sentences, with no citations, that the book doesn't speak to it, by name (\"Ibn Kathir doesn't say why…\"), and stop. Don't guess, and don't answer from general knowledge.",
+  "- “[…]” in a document marks words of the book left out there: what stands after it is another place, about other ayat or said by someone else. Never join the two, and never give the words after it to a person named before it.",
   "- Speak about what the books say, never about the documents: don't mention documents, what you were given or have, or any book that isn't among them.",
   "- Name a book as al-Tabari, Ibn Kathir, al-Qurtubi or al-Sa'di, and ayat by surah and number (\"An-Naml 35\").",
   '- No rulings (fiqh) or fatwas, even when a book discusses one: say that a qualified teacher is the one to ask, and give what the books say the ayah means.',
@@ -86,6 +89,8 @@ export interface TafsirRequestInput {
 }
 
 const SEPARATOR = '\n\n';
+/** Between two pieces that don't follow on in the book, so one's words are never read as the other's (whole.ts). */
+export const GAP = '\n\n[…]\n\n';
 
 function documentOf(b: BookPieces): { text: string; doc: TafsirDocument } {
   const segments: Segment[] = [];
@@ -93,7 +98,8 @@ function documentOf(b: BookPieces): { text: string; doc: TafsirDocument } {
   for (const piece of b.pieces) {
     const raw = piece.passage.text.slice(piece.range[0], piece.range[1]);
     const plain = b.book === 'ibnKathirEn' ? { text: raw, at: [...raw].map((_, i) => i) } : plainArabic(raw);
-    if (text) text += SEPARATOR;
+    const before = segments[segments.length - 1];
+    if (before) text += before.passage === piece.passage && follows(piece.passage.text, before.offset + before.length, piece.range[0]) ? SEPARATOR : GAP;
     segments.push({ start: text.length, end: text.length + plain.text.length, passage: piece.passage, offset: piece.range[0], length: raw.length, plain });
     text += plain.text;
   }
@@ -128,7 +134,8 @@ export function buildTafsirRequest(input: TafsirRequestInput): { request: Blocks
     request: {
       model: TAFSIR_MODEL,
       max_tokens: TAFSIR_MAX_TOKENS,
-      thinking: { type: 'disabled' },
+      // Sonnet 5.5's lowest thinking setting, as the test was run: its `disabled` is a 400.
+      thinking: { type: 'between_tools' },
       output_config: { effort: 'low' },
       system: [{ type: 'text', text: TAFSIR_SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: blocks }],
