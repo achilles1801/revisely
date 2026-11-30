@@ -74,6 +74,27 @@ it('[ACT-46] right to left, a week stands by its start, so last week is at the r
   expect(row.marginStart + shown.marginStart).toBeLessThan(0);
 });
 
+// A text with no alignment doesn't turn on iOS (direction.ts): "٢٠ من ٢٠" stood at the far end, away from its ring (the Pro Max
+// pictures, Nov 30 2026; Android's were right).
+it('[ACT-45] every text of the card starts where its line does, the figure too', () => {
+  const TODAY = '2026-11-25';
+  render(
+    <WeekPanel
+      today={TODAY}
+      day={TODAY}
+      back={0}
+      most={13}
+      onBack={jest.fn()}
+      onToday={jest.fn()}
+      onPick={jest.fn()}
+      onOpen={jest.fn()}
+      data={{ revised: [{ day: TODAY, countsFor: TODAY, pages: [582, 583], assigned: [582, 583], minutes: 41 }], memorized: [], read: [], noteDays: new Set() } as never}
+    />,
+  );
+  const align = (id: string) => (StyleSheet.flatten(screen.getByTestId(id).props.style) as { textAlign?: string }).textAlign;
+  expect(align('preview-ring-figure')).toBe('left');
+});
+
 it('[ACT-46] [TAB-2] the tab pager waits for the days’ swipe', () => {
   const pager = Gesture.Pan();
   mockPager.current = pager;

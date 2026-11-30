@@ -18,7 +18,7 @@ import { spokenText } from '../../lib/passages';
 import { countedDays, dateNames, placeNames, weekBack, weekLines, weekNames, type startNames } from '../../lib/weekPanel';
 import type { SpotTestsDay } from '../../lib/spotTests';
 import { formatNumber, t, weekdayLetters } from '../../i18n';
-import { forwardIcon } from '../../i18n/direction';
+import { forwardIcon, START_TEXT } from '../../i18n/direction';
 import { Crescent } from '../ramadan/art';
 import { useRamadanHijri } from '../ramadan/useRamadanHijri';
 import { Tap } from '../v2/Tap';
@@ -380,7 +380,7 @@ function DayCard({
               <View style={styles.grow}>
                 {/* One line: it shrinks before it would be cut (an SE at its largest text). */}
                 <Text
-                  style={[styles.figure, { color: palette.text }]}
+                  style={[styles.figure, START_TEXT, { color: palette.text }]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.6}
