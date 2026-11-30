@@ -250,7 +250,10 @@ describe('a session’s Pages sheet (SHEET-3)', () => {
     );
     await act(async () => {});
     const room = phone.height * 0.9 - fixedHeight('session-pages-sheet', 'session-pages-list', phone, LARGEST);
-    expect(room).toBeGreaterThan(2 * 56);
+    // The page on screen and the next, at this size (its pill under its number). The estimate squeezes the count as a phone
+    // does: before this, a letter a line on an SE, it took the whole sheet.
+    const row = (id: string) => heightOf(find(screen.toJSON() as HostNode, id)!, phone.width - 32, LARGEST);
+    expect(room).toBeGreaterThanOrEqual(row('session-pages-here') + row('session-pages-row-592'));
     expect(givesWay('session-pages-list', 'session-pages-sheet')).toEqual([1, 1]);
   });
 
