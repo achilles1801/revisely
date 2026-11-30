@@ -148,14 +148,23 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
     passages whole, then up to 6 pieces from each of the other three, focused by keyword search (BM25) over Ibn Kathir's
     English. Measured with count_tokens on seven pages: 8,500–11,000 tokens a question, against 27,000–29,000 for a
     whole page (Arabic is ~1.3 characters a token; the model gets it without harakat, ~20% fewer).
+  - **Whole sentences** (`whole.ts`, Nov 30 2026): the copy's pieces are cut at full stops, colons and line ends, so one
+    could stop at "Ibn Abbas said:" and be followed by another place's words. Each is moved to the ends of its sentences,
+    and `[…]` stands wherever words of the book are left out. `scripts/tafsir/pieces-report.js` counts it over the local copy
+    (604 pages a book): none stops at or starts after a colon beside other words, and every gap is marked. "here" and
+    "happening" in a question no longer choose the ayat (they kept a third of the page from being sent).
   - **The request** (`request.ts`): its own small system prompt, the books as documents with Anthropic's Citations on
     (each quote comes back as exact words and their place, guaranteed real; quoted words cost no output tokens), no
     structured output (Citations can't be combined with it), the rules and al-Sa'di cached. `reply.ts` maps each
-    citation back to the book's own text, harakat and all; an answer with no source is shown only when short (the
+    citation back to the book's own text, harakat and all (one that crosses pieces: their words joined, or the part that
+    holds the most of it, at most `QUOTE_MAX`, with "…" where the book's words go on); an answer with no source is shown only when short (the
     books don't say). A question asked elsewhere in Revo first goes to Haiku 5.5 (`locate.ts`) for its ayat. The answer
     is Haiku 5.5's too (`TAFSIR_MODEL`; Majd, Nov 26 2026: "haiku", from the 60-question test: the same passes as Sonnet
-    5.5 at about a twentieth of the cost), thinking off (Haiku refuses `between_tools`). The answers written ahead stay
-    Sonnet 5.5's (already paid for).
+    5.5 at about a twentieth of the cost), thinking off (Haiku refuses `between_tools`).
+  - **Answers written ahead are not served** (`READY_ANSWERS` in `tafsir/ahead.ts`, off since Nov 30 2026; Majd: "ur pick is
+    fine", to dropping them): Revo answers live everywhere, and the mushaf's first starter counts as a question. The 604
+    all-four answers stay in dev Storage (`tafsir/answers/v1/`), the per-book ones only on Majd's Mac. Why, with numbers:
+    `~/Documents/revisely-revo-mocks/tafsir/redo-check-nov30.md`.
   - **Streaming** (Nov 26 2026, Revisely Dev; measured from a laptop: the first words after 0.6 s, the whole answer
     after 3.1 s): Revo’s chat in Dev asks `revoAsk` for its answer as it is written (`callFunctionStreaming` in
     `services/firestoreService`: the callable protocol with `Accept: text/event-stream`, read with `expo/fetch`,
@@ -188,10 +197,9 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
     al-Sa'di, al-Tabari, al-Qurtubi) whose answer cites it is kept on the reply as `backup` (server only; `publicMessage`
     and the app's `watchMessages` drop it) with `offer: <book>`. The app shows the offer line and one starter; a tap sends
     `tafsirBook`, and the server saves the kept answer as the next turn without a model call or a count (one taken late,
-    with no `backup`, is answered live from that book and counted). The first starter's answer written ahead is served
-    only when every book it quotes is chosen: all four's (`tafsir/answers/v1/p<page>.json`), then each chosen book's own
-    (`tafsir/answers/v1/<book>/p<page>.json`, written by `scripts/tafsir/answers-batch.js --book <book>`); otherwise it is
-    answered live. Settings → Revo AI → Tafsir is `components/settings/TafsirBooksSheet` (saves one after another).
+    with no `backup`, is answered live from that book and counted). While answers written ahead
+    were served (until Nov 30 2026), the first starter's was shown only when every book it quoted was chosen: all four's (`tafsir/answers/v1/p<page>.json`), then each chosen book's own
+    (`tafsir/answers/v1/<book>/p<page>.json`, written by `scripts/tafsir/answers-batch.js --book <book>`). Settings → Revo AI → Tafsir is `components/settings/TafsirBooksSheet` (saves one after another).
   - **In the mushaf** (REVO-45; Majd, Nov 26 2026, reversing REVO-25's "no revo in the mushaf tab at all" for Dev):
     `RevoHost` sets `useRevoInMushaf()` (Dev, Revo on, `mushafOn` not false). The reader then puts a 30pt R
     (44pt to tap) in `ReaderFrame`'s `quietEnd`, the quiet footer's empty end slot beside the page number, in the room
@@ -208,5 +216,4 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
     a `--max-usd` guard: `scripts/tafsir/lines-batch.js` (an English line on every piece of al-Tabari, Ibn Kathir and
     al-Qurtubi, Haiku 5.5 Batch, ~$2.40; `collect` writes `lines` into the page files, re-upload them; `select.ts` then
     ranks those pieces by their lines), `scripts/tafsir/answers-batch.js` ("What's happening here?" for all 604 pages,
-    Sonnet 5.5 Batch, ~$6; served by `tafsir/ahead.ts` from Storage `tafsir/answers/v1/`, free and at once, only for a
-    whole Madani 1405 page) and `scripts/tafsir/eval.js` (60 questions on Sonnet and Haiku, judged; ~$2).
+    Sonnet 5.5 Batch, ~$6; in Storage `tafsir/answers/v1/`, not served since Nov 30 2026) and `scripts/tafsir/eval.js` (60 questions on Sonnet and Haiku, judged; ~$2).

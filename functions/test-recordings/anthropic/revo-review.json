@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-11-29T13:02:28.704Z",
+  "recordedAt": "2026-11-30T02:47:16.527Z",
   "how": "functions/scripts/record-anthropic.js",
   "request": {
     "model": "claude-sonnet-5-5",
@@ -7,19 +7,19 @@
     "thinking": {
       "type": "between_tools"
     },
-    "systemSha256": "d5881c7ba17322e3945634145ac06333f402f98549be3d5b10b9856ad172c9ea",
+    "systemSha256": "89ed51b449f02f04a8ef405d255bf8a993ed485e84ca064f2f5522851e6e8ae5",
     "outputSchemaSha256": "ca725b35345fa9d4316a6e08e45b7f3a3c7c7833def4ea0b669b4c4d39dfba1e"
   },
   "status": 200,
   "body": {
     "model": "claude-sonnet-5-5",
-    "id": "msg_011ChXGGkp6FDUJe7Y8cJtc3",
+    "id": "msg_011ChYMAikz4Xv4fkeN2K8Wp",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "{\"text\":\"Today you revised 4 of 10 pages in 22 minutes, and with yesterday's whole plan done your streak stands at 2 days. Tomorrow, start with Al-Inshiqaq, the weak page that has waited longest.\",\"chart\":null,\"textAfter\":null,\"action\":{\"kind\":\"reviseFirst\",\"title\":\"Revise Al-Inshiqaq first tomorrow\",\"detail\":\"Puts its weak page at the front of tomorrow's session\",\"pages\":[589]},\"remember\":[],\"title\":\"Day in review\",\"chips\":[\"How was my week?\",\"Which pages are weak?\"]}"
+        "text": "{\"text\":\"You've revised 4 of today's 10 pages in 22 minutes, and with yesterday done too, your streak is holding at 2 days. Tomorrow, how about starting with Al-Inshiqaq, your weakest page?\",\"chart\":null,\"textAfter\":null,\"action\":{\"kind\":\"reviseFirst\",\"title\":\"Revise Al-Inshiqaq first tomorrow\",\"detail\":\"Your weakest page, the longest since revised\",\"pages\":[589]},\"remember\":[],\"title\":\"Tuesday in review\",\"chips\":[\"How am I doing this week?\",\"Which pages are weak?\"]}"
       }
     ],
     "container": null,
@@ -29,12 +29,12 @@
     "usage": {
       "input_tokens": 505,
       "cache_creation_input_tokens": 0,
-      "cache_read_input_tokens": 19801,
+      "cache_read_input_tokens": 19807,
       "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 201,
+      "output_tokens": 199,
       "output_tokens_details": {
         "thinking_tokens": 0
       },

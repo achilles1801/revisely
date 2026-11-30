@@ -6,7 +6,8 @@
 // fitted to the page images the app shows by scripts/check-word-boxes.py, to a
 // tenth of a unit: the glyph data's sat 2 to 12 units off the words' ink, and a
 // hidden page's covers cut the end of a word recited (Majd, Nov 21 2026). Run it
-// again after rebuilding the file. It is an asset rather than part of the JavaScript bundle,
+// again after rebuilding the file, and scripts/check-quran-words.py first: it puts in the three words quran.com's text
+// spells another way than the page, and compares every word with a second text (WORD-1). It is an asset rather than part of the JavaScript bundle,
 // so an update that doesn't change it doesn't download its 3 MB again; it is read
 // once, the first time recitation checking needs it.
 //

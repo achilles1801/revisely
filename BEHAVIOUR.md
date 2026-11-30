@@ -541,7 +541,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **AUTH-3.** (Revisely Dev) Signed out, the app opens on sign-in's welcome (Majd's direction B, Nov 27 2026): the
   basmala, "Revisely" and the app's line ("Even one verse counts."), then three buttons of one size at the foot:
   Continue with Apple (only where the phone offers Sign in with Apple), Continue with Google and Continue with email, and
-  "By continuing you agree to the Terms", whose Terms opens them. AUTH-2's line shows under the app's line. An Apple or
+  "By continuing you agree to the Terms", whose Terms opens them. The buttons keep Apple's and Google's published rules
+  (Nov 29 2026): Apple's is drawn as tall as the others, and Google's "G" is at least 20 points, 12 from the words, and
+  always in its colours, while a sign-in is going on too; the pills stay one height, on a 320-point phone at the largest
+  text in Arabic as well. AUTH-2's line shows under the app's line. An Apple or
   Google sign-in that fails says why above the buttons and leaves the welcome as it was; one cancelled says nothing.
   The welcome and the email page are static (Majd, Nov 28 2026: "the sign in shouldn't be scrollable it should be
   static"): neither scrolls, at any text size, because each text grows only so far with the phone's. That everything then
@@ -595,8 +598,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   unchanged: before the first take and from About, in English and always in Arabic, the app's only interface
   languages.
 - **SET-6.** A settings row is whole on every phone and at every text size (Majd, Nov 29 2026, boards 3 and 14 of the
-  redesign audit: build). A switch is level with its icon, however many lines the row has. Keep daily amount says what it
-  does in one short line. Names stop growing at 1.6 times the usual text, everything else at 1.4. Above 1.35 times, a
+  redesign audit: build). A switch is level with its icon, however many lines the row has (on Revo's memory page, with its
+  row). Keep daily amount says what it does in one short line. Names stop growing at 1.6 times the usual text, everything else at 1.4. Above 1.35 times, a
   row's value goes under its name, and pills too; a switch stays beside the name, with the explanation under both. On an
   iPhone SE at the largest text no name is cut or broken inside a word. (Until then a switch sat up to 23 points above
   its icon, and at the largest text a row read "Rev / isio / n" beside "20 pa…".)
@@ -709,8 +712,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **SHEET-3.** Everything on a sheet can be reached, on an iPhone SE and at the largest text. The prayer sheet's times, and
   its Qibla, scroll above Done, with Calculation at their end; on every phone they sit 16 points from the sheet's edge,
   as on board A3. Jump to's note stops growing at 1.4 times the usual text, and its list gives way, so the tabs, some of
-  the list and the button always show. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
-  an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet.)
+  the list and the button always show. What a sheet keeps at its foot (Done, Cancel, its own buttons and their lines)
+  stops growing too, at 1.4 times (the surah pickers' own line at 1.6), so it never takes the room of what the sheet
+  holds; Revo's opt-in's foot as well. (Majd, Nov 29 2026, boards 10 and 13 of the redesign audit: build. Until then, on
+  an SE, Calculation lay under Done where no tap reached it, and at the largest text Jump to's note filled the sheet and
+  Done was a seventh of the screen.)
 - **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
   amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
   revised. The text there stops growing at
@@ -2190,7 +2196,11 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   about the Qur'an is answered as before. The answer comes first, then "From the tafsir": up to three books, one quote
   each, as the book has it (the Arabic with Revo's English for it, labelled "Revo's translation", or Ibn Kathir's own
   English words), with the ayat its passage is about; a tap shows the passage around the words, them in the page's
-  grey highlight. Every quote is the books' own text: a long answer that cites none is never shown. When the books
+  grey highlight. The quote is the words the answer cited: all of them, or the part that holds the most of them when
+  they are too long for a quote or lie in two passages; where the book's words go on, it shows “…”. Every quote is the
+  books' own text: a long answer that cites none is never shown. What Revo is given of the books is whole sentences:
+  never stopping at "he said:" or a source's name before other words, nor starting after one, and each place where
+  words of the book are left out is marked to it, so no one's words are given to another. When the books
   don't answer it, Revo says so in a sentence or two, and it gives no rulings. A follow-up in that conversation is
   answered from the same ayat. Each counts as one of the day's questions (REVO-22). The answers come from
   claude-haiku-5-5 (Majd's pick, Nov 26 2026), not Revo's own model (REVO-6). The answer's words show as the model
@@ -2202,9 +2212,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   turned off), the reader shows a small R at the foot of the page while reading, on the other side of the page number,
   in the room kept under the page, so it never covers it; not with the controls up, nor while a take runs. A tap opens
   Revo about that page: its chip ("An-Naml, 3rd page"), a line that it answers only from the tafsir, and three
-  starters; the first, "What's happening here?", is answered ahead for every page, so it comes at once and isn't
-  counted as a question; it is shown only when every book it quotes was chosen (REVO-47), and otherwise answered from
-  the chosen books as any question. A held ayah's menu starts with "Ask Revo" ("About this ayah, from the tafsir"), which opens Revo about
+  starters, each answered from the chosen books as any question, and counted. No answer is ready beforehand (Majd, Nov
+  30 2026: "ur pick is fine", to dropping them; until then the first starter, "What's happening here?", could show one
+  written ahead, at once and not counted). A held ayah's menu starts with "Ask Revo" ("About this ayah, from the tafsir"), which opens Revo about
   that ayah. Their questions are answered from the tafsir (REVO-44). Never in a revision session. Turned off, neither
   shows. Settings → Revo AI's footer says in one line that answers about the Qur'an come only from the four tafsirs.
   Revo's line about the page or ayah names the books chosen ("I answer only from Ibn Kathir"). The switch is kept with
@@ -2490,6 +2500,16 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   way where a page isn't enough: the juz sheet's "Up to «…»", and a similar ayah in Recite ("You continued with «…» in Luqman
   (31:6), a similar ayah"), where the reference stays as a quiet detail. (Majd, Nov 23 2026: "third page of maryam and also ...
   the first few words of that page".)
+
+## The Qur'an's words
+
+- **WORD-1.** Every word of the Qur'an the app writes itself (a search's card and what its Copy and Share give, Recite's bar,
+  cards and summaries, a page's first words, the ayahs chosen from) is spelled as the printed page has it, letter for letter
+  and mark for mark. All 77,429 were compared with a second text, Tanzil's, and stay so: a test fails on any that isn't its
+  own. What may differ is only what the two write differently for the same word: two words the mushaf draws as one (2:181, 8:6,
+  13:37, 37:130) and the saktah's sign in 18:1. (Majd, Nov 30 2026: "Correct three misspelled words: Build it". Until then
+  5:52's word had a space inside it, 11:13's the everyday spelling, and 80:25's no hamza. The mushaf's pages are images and
+  were right.)
 
 ## Language and layout
 

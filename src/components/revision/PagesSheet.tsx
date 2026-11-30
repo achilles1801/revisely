@@ -80,7 +80,9 @@ export function PagesSheet({
       testID={`session-pages-${key}`}
     >
       <Ionicons name={icon} size={22} color={palette.text} />
-      <Text style={[typeV2.menu, styles.actionText, { color: palette.text }]}>{label}</Text>
+      <Text style={[typeV2.menu, styles.actionText, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
+        {label}
+      </Text>
     </Tap>
   );
 

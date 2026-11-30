@@ -16,7 +16,7 @@ import { LOCATE_MAX_TOKENS, LOCATE_MODEL, buildLocateRequest, parseLocate } from
 import { PageLoader, TafsirPage } from './tafsir/pages';
 import { BACKUP_ORDER, TafsirBook, booksInWords, chosenBooks, isTafsirBook, quotableBooks } from './tafsir/books';
 import { TafsirAnswer, parseTafsirReply } from './tafsir/reply';
-import { AHEAD_QUESTION, aheadPageOf } from './tafsir/ahead';
+import { AHEAD_QUESTION, READY_ANSWERS, aheadPageOf } from './tafsir/ahead';
 import { TAFSIR_MAX_TOKENS, TafsirTurn, buildTafsirRequest } from './tafsir/request';
 import { tafsirStream } from './tafsir/stream';
 import { loadScopePages, placeOf, scopeOfLocated, spanOf, validateQuranScope } from './tafsir/scope';
@@ -459,9 +459,9 @@ async function answerFromTafsir(deps: RevoDeps, a: TafsirAsk): Promise<RevoAskRe
     }
   }
   const books = a.fromBook ? [a.fromBook] : a.books;
-  // The mushaf's first starter on a whole page: answered ahead, at once, and free (no model call, not counted), when
-  // every book the answer quotes was chosen: all four's answer, or one written from a chosen book alone.
-  const aheadPage = !a.chat && !a.fromBook && a.question === AHEAD_QUESTION ? aheadPageOf(a.scope) : null;
+  // Off since Nov 30 2026 (READY_ANSWERS): the mushaf's first starter on a whole page, answered ahead, at once, and free
+  // (no model call, not counted), when every book the answer quotes was chosen: all four's, or one written from a chosen book alone.
+  const aheadPage = READY_ANSWERS && !a.chat && !a.fromBook && a.question === AHEAD_QUESTION ? aheadPageOf(a.scope) : null;
   if (aheadPage && deps.tafsirAhead) {
     const quotable = quotableBooks(books);
     for (const book of [undefined, ...books]) {
