@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, I18nManager, LayoutChangeEvent, StyleSheet, Text, TextStyle, View } from 'react-native';
+import { ActivityIndicator, I18nManager, LayoutChangeEvent, StyleSheet, Text, TextStyle, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { TakeClock, useTakeSeconds } from '../../lib/reciteLive/takeClock';
@@ -21,6 +21,14 @@ export const BAR_ROOM = CAPSULE_HEIGHT - 1;
  */
 export const BAR_WORDS = arabicFullV2(20);
 export const BAR_WORDS_MAX_SCALE = Math.max(1, BAR_ROOM / (BAR_WORDS.lineHeight as number));
+
+/**
+ * The one limit the bar's texts grow to. React Native keeps one measurement for the same words and style whatever their
+ * limit, so a text measured or drawn under two of them can get the other's width. Where a text is drawn at its 1x size, or
+ * smaller, its points are divided by `growth` instead.
+ */
+const MAX_SCALE = 1.2;
+const growthOf = (fontScale: number) => Math.min(Math.max(fontScale, 1), MAX_SCALE);
 
 /** The gap between the time and what the bar says beside it. */
 const MIDDLE_GAP = 10;
@@ -223,14 +231,15 @@ export function spokenBarWord(w: { text: string; tone: string; part?: 'harakat' 
 function NoteLine({ note, room }: { note: { text: string; colour: string; onPress?: () => void; open?: boolean }; room?: number }) {
   const { palette } = useTheme();
   const tight = room != null;
+  const growth = growthOf(useWindowDimensions().fontScale);
   const [first, setFirst] = useState({ text: '', width: 0 });
   const word = note.text.split(' ')[0];
-  const breaks = tight && first.text === word && first.width > room - NOTE_TIGHT;
+  const breaks = tight && first.text === word && first.width / growth > room - NOTE_TIGHT;
   const line = (
     <>
-      {tight ? <Measure text={word} style={typeV2.meta} maxScale={1} onWidth={(text, width) => setFirst((f) => (f.text === text && f.width === width ? f : { text, width }))} /> : null}
+      {tight ? <Measure text={word} style={typeV2.meta} maxScale={MAX_SCALE} onWidth={(text, width) => setFirst((f) => (f.text === text && f.width === width ? f : { text, width }))} /> : null}
       <View style={[styles.noteDot, tight && styles.tightDot, { backgroundColor: note.colour }]} />
-      <Text style={[typeV2.meta, styles.noteText, { color: palette.text }]} numberOfLines={breaks ? 1 : 2} maxFontSizeMultiplier={tight ? 1 : 1.2}>
+      <Text style={[typeV2.meta, styles.noteText, { color: palette.text }, tight ? { fontSize: (typeV2.meta.fontSize as number) / growth, lineHeight: styles.noteText.lineHeight / growth } : null]} numberOfLines={breaks ? 1 : 2} maxFontSizeMultiplier={MAX_SCALE}>
         {note.text}
       </Text>
     </>
@@ -354,7 +363,8 @@ export function ReciteBar({
   // The status ("Paused", "Listening…") beside the time, where nothing else is: the time steps aside when it doesn't fit.
   const statusOnly = !undo && !noteNow && resultText == null && shownWords.length === 0;
   const drawnStatus = slowNow ? t('reciteLive.bar.slowShort') : shownStatus;
-  const statusAlone = widths[`status|${drawnStatus}`] ?? 0;
+  const growth = growthOf(useWindowDimensions().fontScale);
+  const statusAlone = (widths[`statusWide|${drawnStatus}`] ?? 0) / growth;
   const statusTooWide =
     statusOnly && room.middle > 0 && room.time > 0 && (widths[`statusWide|${drawnStatus}`] ?? 0) > room.middle - room.time - MIDDLE_GAP;
   // "Slow connection" that doesn't fit even alone at its least size isn't drawn: the time has the place, if it fits.
@@ -363,12 +373,13 @@ export function ReciteBar({
   const resultShort = phase === 'done' && result?.short && score ? `${result.short}\u00a0${chevron()}` : null;
   const shortResult = resultText != null && resultShort != null && room.middle > 0 && drawn.text === resultText && drawn.width > room.middle;
   const resultDrawn = shortResult ? resultShort : resultText;
-  const resultWidth = shortResult ? widths[`result|${resultShort}`] ?? 0 : drawn.text === resultText ? drawn.width : 0;
+  // Until the short one is measured it counts as the whole: the time never lies over it, not for a frame.
+  const resultWidth = shortResult ? widths[`result|${resultShort}`] ?? drawn.width : drawn.text === resultText ? drawn.width : 0;
   const aside =
     resultText != null
       ? room.middle > 0 && room.time > 0 && resultWidth > 0 && room.middle - room.time - MIDDLE_GAP < resultWidth
       : slowNone
-        ? room.time > room.middle
+        ? room.time > room.middle + 1 // A point over isn't seen: there are 6 to each side.
         : clockAside(room.middle, room.time) || noteTooWide || statusTooWide;
   // There, one word fits: the one said last, smaller if it takes that to be whole. In two words' place the first would
   // show and the newest be cut off.
@@ -380,7 +391,7 @@ export function ReciteBar({
   const undoWord = t('reciteLive.bar.removed');
   const undoAlone =
     undo != null && undoStandsAlone(room.middle, widths[`undoWord|${undoWord}`] ?? null, widths[`undoLabel|${undoLabel}`] ?? null);
-  const undoSize = undoAlone ? fitSize(room.middle - 4, widths[`undoAlone|${undoLabel}`] ?? 0, styles.pillText.fontSize, LABEL_MIN_SIZE) : styles.pillText.fontSize;
+  const undoSize = undoAlone ? fitSize(room.middle - 4, (widths[`undoLabel|${undoLabel}`] ?? 0) / growth, styles.pillText.fontSize, LABEL_MIN_SIZE) / growth : styles.pillText.fontSize;
   const statusSize = aside ? fitSize(room.middle, statusAlone, typeV2.meta.fontSize as number, slowNow ? SLOW_MIN_SIZE : LABEL_MIN_SIZE) : undefined;
   return (
     <View
@@ -409,7 +420,6 @@ export function ReciteBar({
             {/* How wide the first word of what it undoes and the button are, drawn: whether they fit together. */}
             <Measure text={undoWord} style={typeV2.meta} maxScale={1.2} onWidth={drawnWidth('undoWord')} testID="recite-measure-undo-word" />
             <Measure text={undoLabel} style={styles.pillText} maxScale={1.2} onWidth={drawnWidth('undoLabel')} testID="recite-measure-undo-label" />
-            {undoAlone ? <Measure text={undoLabel} style={styles.pillText} maxScale={1} onWidth={drawnWidth('undoAlone')} testID="recite-measure-undo-alone" /> : null}
             {undoAlone ? null : (
               <Text style={[typeV2.meta, styles.undoText, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2} accessibilityLabel={undo.text} testID="recite-undo-text">
                 {undoWord}
@@ -423,7 +433,7 @@ export function ReciteBar({
               accessibilityLabel={t('reciteLive.bar.undoLabel', { text: undo.text })}
               testID="recite-undo"
             >
-              <Text style={[styles.pillText, { color: palette.text, fontSize: undoSize }]} numberOfLines={1} maxFontSizeMultiplier={undoAlone ? 1 : 1.2}>
+              <Text style={[styles.pillText, { color: palette.text, fontSize: undoSize }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>
                 {t('common.undo')}
               </Text>
             </Tap>
@@ -489,9 +499,8 @@ export function ReciteBar({
         ) : (
           <>
             <Measure text={drawnStatus} style={typeV2.meta} maxScale={1.2} onWidth={drawnWidth('statusWide')} testID="recite-measure-status-wide" />
-            <Measure text={drawnStatus} style={typeV2.meta} maxScale={1} onWidth={drawnWidth('status')} testID="recite-measure-status" />
             {slowNone ? null : (
-              <Text style={[typeV2.meta, { color: palette.secondary }, statusSize ? { fontSize: statusSize } : null]} numberOfLines={1} maxFontSizeMultiplier={aside ? 1 : 1.2} testID="recite-status">
+              <Text style={[typeV2.meta, { color: palette.secondary }, statusSize ? { fontSize: statusSize / growth } : null]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE} testID="recite-status">
                 {drawnStatus}
               </Text>
             )}
