@@ -159,6 +159,8 @@ export default function LearnSurahScreen() {
   const scroll = useRef<ScrollView>(null);
   const following = useRef(false);
   const still = useReduceMotion();
+  // The surah is under the steps: a line there, or its words are cut off under nothing.
+  const [under, setUnder] = useState(false);
   const choose = (i: number) => {
     const next = Math.max(0, Math.min(total - 1, i));
     if (next === index) return;
@@ -237,7 +239,7 @@ export default function LearnSurahScreen() {
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]}>
       <TopBar title={name} onBack={() => navigation.goBack()} separator />
       {/* Over the surah at every text size: scrolled with it, getting back to them took five screens at the largest. */}
-      <View style={[styles.steps, larger && styles.stepsLarger]}>
+      <View style={[styles.steps, larger && styles.stepsLarger, { borderBottomColor: under ? palette.separator : 'transparent' }]} testID="learn-steps-bar">
         <StepChips value={step} onChange={chooseStep} tight={larger} />
       </View>
       <ScrollView
@@ -248,6 +250,8 @@ export default function LearnSurahScreen() {
         onScrollBeginDrag={() => {
           following.current = false;
         }}
+        onScroll={(e) => setUnder(e.nativeEvent.contentOffset.y > HINT_TOP)}
+        scrollEventThrottle={16}
         testID="learn-surah"
       >
         <Text style={[typeV2.meta, styles.center, styles.hint, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} testID="learn-hint">
@@ -485,15 +489,18 @@ function Learned({ sura, homeWas, onDone, onNext }: { sura: number; homeWas: boo
   );
 }
 
+/** The space over the hint, the surah's first words: scrolled further than this, words are under the steps. */
+const HINT_TOP = 4;
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },
   scroll: { flex: 1 },
   content: { paddingBottom: 24 },
-  steps: { paddingHorizontal: layoutV2.gutter, paddingTop: layoutV2.rowPad, paddingBottom: 8 },
+  steps: { paddingHorizontal: layoutV2.gutter, paddingTop: layoutV2.rowPad, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   center: { textAlign: 'center' },
   flex: { flex: 1, minWidth: 0 },
   stepsLarger: { paddingTop: 8 },
-  hint: { marginTop: 4, marginBottom: 16, paddingHorizontal: layoutV2.gutter },
+  hint: { marginTop: HINT_TOP, marginBottom: 16, paddingHorizontal: layoutV2.gutter },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   chip: { minHeight: 32, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
   chipsTight: { gap: 4 },
