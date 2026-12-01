@@ -2468,7 +2468,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   any of the tafsir options or all of them"). Settings → Revo AI → Tafsir lists All four, Tafsir Ibn Kathir, Tafsir
   al-Sa'di, Tafsir al-Tabari and Tafsir al-Qurtubi, each with a one-line note, checked when chosen. Any of them can be
   chosen, at least one (the last can't be dropped); All four chooses them all, and tapped again goes back to Ibn Kathir
-  alone. Until it's changed, the choice is Ibn Kathir alone. The row shows the book, the two, "3 of 4" or "All four".
+  alone. Until it's changed, the choice is Ibn Kathir alone. What was tapped last stays, though the account's copy from a tap
+  before it comes late (until Dec 1 2026 it came back, and the next tap dropped the only book). The row shows the book, the two,
+  "3 of 4" or "All four".
   A question about the Qur'an (REVO-44) is answered from the chosen books only: no other book's words are sent to the
   model or shown under the answer (Ibn Kathir in English comes with Ibn Kathir). When the chosen books say nothing on it
   (Majd: "if someone let's say has ibn kathir and there's no answer for that verse or page or whatever then revo should

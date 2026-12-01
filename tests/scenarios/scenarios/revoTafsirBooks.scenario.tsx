@@ -152,13 +152,16 @@ it('[REVO-47] [REVO-45] Settings → Revo AI → Tafsir: Ibn Kathir until chosen
     await tap(app, 'tafsir-book-ibnKathir');
     await kept(['saadi']);
     // The last book can't be dropped.
+    const saves = watchFunction('revoSetOptions');
     await tap(app, 'tafsir-book-saadi');
-    await app.idle(200);
     expect(checked('saadi')).toBe(true);
     expect((await getServerDoc(`coachSettings/${uid}`))?.tafsirBooks).toEqual(['saadi']);
     // All four, then back to Ibn Kathir alone.
     await tap(app, 'tafsir-book-all');
     await kept(['tabari', 'ibnKathir', 'qurtubi', 'saadi']);
+    // Saves go one after another: the tap on the last book sent none before this one.
+    expect(saves.sent.map((x) => (x as { tafsirBooks?: string[] }).tafsirBooks?.length)).toEqual([4]);
+    saves.restore();
     expect(['all', 'ibnKathir', 'saadi', 'tabari', 'qurtubi'].every(checked)).toBe(true);
     await tap(app, 'tafsir-book-all');
     await kept(['ibnKathir']);
