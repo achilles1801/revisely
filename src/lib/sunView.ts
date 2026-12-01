@@ -318,10 +318,10 @@ export function sunSays(input: SunInput, pages: readonly SunPage[] = sunPages(in
 
 /**
  * The box's side: as wide as the screen (470 at most), or what the words and the button under it leave of the height (236 at
- * least, which fits an SE). `height`: between the bar at the top and the tab bar.
+ * least, which fits an SE). `height`: between the bar at the top and the tab bar. `row`: Juz | Surah | Page is under it (ACT-54).
  */
-export function sunBox({ width, height, fontScale, action }: { width: number; height: number; fontScale: number; action: boolean }): number {
-  const words = (138 + (action ? 94 : 0)) * Math.min(Math.max(1, fontScale), 1.2);
+export function sunBox({ width, height, fontScale, action, row = false }: { width: number; height: number; fontScale: number; action: boolean; row?: boolean }): number {
+  const words = (row ? 170 + (action ? 64 : 0) : 138 + (action ? 94 : 0)) * Math.min(Math.max(1, fontScale), 1.2);
   return Math.floor(Math.min(width, 470, Math.max(236, height - words)));
 }
 
@@ -370,26 +370,32 @@ export const lineRays = (layout: Pick<SunLayout, 'per'>): boolean => layout.per 
 /** Those lines' width. */
 export const lineWidth = (layout: Pick<SunLayout, 'per'>, inner: number): number => Math.min(layout.per * 2 * Math.PI * inner * 0.6, 6);
 
-/** Every page with a ray, in order; a petal's corners round (its outer pages a little shorter) unless the rays are lines. */
-export function sunRays(pages: readonly SunPage[], layout: SunLayout, days: number, { outer, inner }: Pick<SunFrame, 'outer' | 'inner'>): Ray[] {
+/** A petal's rays: its corners round (its outer rays a little shorter) unless the rays are lines. */
+export function petalRays<C extends { page: number; arc: Arc }>(
+  wait: number,
+  cells: readonly C[],
+  days: number,
+  { outer, inner }: Pick<SunFrame, 'outer' | 'inner'>,
+  lines: boolean,
+): (C & { length: number })[] {
+  const from = cells[0].arc.from * 2 * Math.PI;
+  const to = cells[cells.length - 1].arc.to * 2 * Math.PI;
+  const full = (outer - inner) * rayShare(waited(wait, days));
+  const tip = inner + full;
+  const corner = Math.min(7, (to - from) * tip * 0.5, full * 0.5);
+  return cells.map((cell) => {
+    const a = (cell.arc.from + cell.arc.to) * Math.PI;
+    const edge = Math.min(a - from, to - a) * tip;
+    const length = lines || corner < 1 || edge >= corner ? full : full - (corner - Math.sqrt(Math.max(0, corner * corner - (corner - edge) * (corner - edge))));
+    return { ...cell, length };
+  });
+}
+
+/** Every page with a ray, in order. */
+export function sunRays(pages: readonly SunPage[], layout: SunLayout, days: number, frame: Pick<SunFrame, 'outer' | 'inner'>): Ray[] {
   const lines = lineRays(layout);
-  const out: Ray[] = [];
-  for (const run of layout.runs) {
-    if (run[0].late || run[0].state !== 'dated') continue;
-    const from = layout.arcs[run[0].page - 1].from * 2 * Math.PI;
-    const to = layout.arcs[run[run.length - 1].page - 1].to * 2 * Math.PI;
-    const full = (outer - inner) * rayShare(waited(run[0].wait, days));
-    const tip = inner + full;
-    const corner = Math.min(7, (to - from) * tip * 0.5, full * 0.5);
-    for (const { page } of run) {
-      const arc = layout.arcs[page - 1];
-      const a = (arc.from + arc.to) * Math.PI;
-      const edge = Math.min(a - from, to - a) * tip;
-      const length = lines || corner < 1 || edge >= corner ? full : full - (corner - Math.sqrt(Math.max(0, corner * corner - (corner - edge) * (corner - edge))));
-      out.push({ page, arc, length });
-    }
-  }
-  return out;
+  const placed = (run: readonly SunPage[]) => run.map(({ page }) => ({ page, arc: layout.arcs[page - 1] }));
+  return layout.runs.filter((run) => !run[0].late && run[0].state === 'dated').flatMap((run) => petalRays(run[0].wait, placed(run), days, frame, lines));
 }
 
 const n2 = (n: number) => Math.round(n * 100) / 100;

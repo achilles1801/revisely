@@ -4,8 +4,8 @@ export const sun = {
   daysSince_one: '{{count}} day since you revised',
   daysSince_other: '{{count}} days since you revised',
   /** The same, but something was revised today or yesterday: what is on time, late turned round. */
-  pagesOnTime_one: '{{count}} of {{of}} pages is on time',
-  pagesOnTime_other: '{{count}} of {{of}} pages are on time',
+  pagesOnTime_one: '{{count}} of {{of}} pages is on\u00a0time',
+  pagesOnTime_other: '{{count}} of {{of}} pages are on\u00a0time',
   nothingRevised: 'Not revised yet',
   /** A few surahs are late. */
   surahLate: '{{surah}} is late',
@@ -103,4 +103,23 @@ export const sun = {
   value: '{{surah}}, {{what}}',
   hint: 'Swipe up or down for each surah',
   list: 'Every surah and its date',
+  listJuz: 'Every juz and its date',
+  listPage: 'Every page and its date',
+  /** Juz | Surah | Page under it, and moving round it (ACT-54, ACT-55). */
+  juz: 'Juz',
+  surah: 'Surah',
+  page: 'Page',
+  cutLabel: '{{name}}, {{n}} of {{of}}',
+  previousJuz: 'Previous juz',
+  previousSurah: 'Previous surah',
+  previousPage: 'Previous page',
+  nextJuz: 'Next juz',
+  nextSurah: 'Next surah',
+  nextPage: 'Next page',
+  moveHintJuz: 'Swipe up or down for each juz',
+  moveHintSurah: 'Swipe up or down for each surah',
+  moveHintPage: 'Swipe up or down for each page',
+  nextLate: 'Next late part',
+  /** VoiceOver: "Al-Kahf, revised 10 days ago, 18 of 114". */
+  place: '{{what}}, {{n}} of {{of}}',
 } as const;

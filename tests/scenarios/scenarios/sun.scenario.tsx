@@ -108,8 +108,9 @@ it('[ACT-47] [ACT-30] late surahs are named with Last revised’s own days, long
   await app.until(() => shows(app, 'quran-sun-number'), 'the number in the middle');
   expect(text(app, 'quran-sun-number')).toBe('1');
   expect(label(app, 'quran-sun')).toBe('Your Qur’an, 1 time round');
-  // VoiceOver goes by surah, the late ones first.
-  expect(app.screen.getByTestId('quran-sun').props.accessibilityValue).toEqual({ text: 'Al-Hadid, 20 days, late' });
+  // VoiceOver goes by what it is cut by, and starts where the sentence does.
+  await tap(app, 'sun-cut-surah');
+  expect(app.screen.getByTestId('quran-sun').props.accessibilityValue).toEqual({ text: 'Al-Hadid, 20 days, late, 7 of 64' });
 
   // The list: every surah, the longest wait first, with the days the sentence said.
   await tap(app, 'sun-list');

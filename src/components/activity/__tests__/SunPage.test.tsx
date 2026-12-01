@@ -43,6 +43,7 @@ function data(memorized: number[], wait: (p: number) => number | null, o: Partia
       cycleDays,
       comesRound: new Map(memorized.map((p) => [p, shiftDay(TODAY, p % 20)])),
     },
+    uid: 'me',
     perDay: 20,
     since: '2026-08-31',
     firstRoundUntil: '2026-09-22',

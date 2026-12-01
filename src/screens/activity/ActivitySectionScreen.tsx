@@ -26,8 +26,13 @@ import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
 import { useGoalMenu } from '../../components/memorizing/useGoalMenu';
 import { useHowLong } from '../../lib/release/howLong';
+import { useSunMove } from '../../lib/release/sunMove';
+import { useSunCut } from '../../lib/sunCutPref';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { useInsightsActions } from './useInsightsActions';
+
+/** The sun's list button opens Last revised as the sun is cut (ACT-54). */
+const LISTS = { surah: 'sun.list', juz: 'sun.listJuz', page: 'sun.listPage' } as const;
 
 export default function ActivitySectionScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList, 'ActivitySection'>>();
@@ -44,6 +49,9 @@ export default function ActivitySectionScreen() {
   const goal = useGoalMenu(props.today, bottom);
   // Coverage is the sun (ACT-47): no range, and the list of every surah and its date in the chip's place.
   const sun = section === 'coverage';
+  const before = useSunMove() === 'before';
+  const [cut] = useSunCut(user?.id ?? null);
+  const list = before ? 'surah' : cut;
   // How long things take (ACT-51, ACT-52, Revisely Dev's Testing): no range either; the rings' list button is Consistency as it is.
   const how = useHowLong();
   const rings = section === 'consistency' && how === 'rings' && !weeks;
@@ -65,7 +73,7 @@ export default function ActivitySectionScreen() {
         }
         right={
           sun ? (
-            <IconButton icon="list" onPress={() => navigation.navigate('LastRevised', { sort: 'waiting', view: 'surah' })} label={t('sun.list')} size={25} testID="sun-list" />
+            <IconButton icon="list" onPress={() => navigation.navigate('LastRevised', { sort: 'waiting', view: list })} label={t(LISTS[list])} size={25} testID="sun-list" />
           ) : rings ? (
             <IconButton icon="list" onPress={() => navigation.push('ActivitySection', { section: 'consistency', weeks: true })} label={t('howLong.weeks')} size={25} testID="how-long-weeks" />
           ) : timeline ? (

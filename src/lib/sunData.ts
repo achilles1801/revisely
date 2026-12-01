@@ -13,6 +13,8 @@ import { dayProgress } from './todaySnapshot';
 import type { RevisionLog, User, UserPage } from '../types';
 
 export interface SunData {
+  /** The account: which way its sun is cut is kept for it (ACT-54). */
+  uid: string;
   input: SunInput;
   /** The pages the plan gives a day, about. */
   perDay: number;
@@ -34,6 +36,7 @@ export function sunData(user: User, pages: readonly UserPage[], logs: readonly R
   const assignment = generateDailyAssignment([...pages], getQuranData(), user, new Date(y, m - 1, d)).pages;
   const progress = dayProgress({ user, pages, logs, day: today, assignment, history: null });
   return {
+    uid: user.id,
     input: { ...read, cycleDays, comesRound: round?.comesRound },
     perDay: cycleDays ? Math.ceil(plan.length / cycleDays) : 0,
     since,
