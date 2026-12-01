@@ -41,3 +41,13 @@ export async function cleanupTestEnv(): Promise<void> {
     testEnv = undefined;
   }
 }
+
+/**
+ * These accounts are there: their user documents, written around the rules. A document under an account is created only
+ * while its own is (ACCOUNT-9), so a test of what is in one needs it, or a refusal says nothing about the document's contents.
+ */
+export async function accountsThere(env: RulesTestEnvironment, ...uids: string[]): Promise<void> {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    for (const uid of uids) await ctx.firestore().doc(`users/${uid}`).set({ uid });
+  });
+}

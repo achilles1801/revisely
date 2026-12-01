@@ -20,6 +20,7 @@ import { discardStoppedBackup, resumeBackup, stopBackup } from '../lib/recording
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { clearAccount } from '../lib/offline/accountCache';
+import { forgetActivity } from '../lib/activityKept';
 import { forgetTime } from '../lib/time/forget';
 import { clearOutbox } from '../lib/offline/outbox';
 import { settleWithin } from '../lib/timeLimit';
@@ -314,7 +315,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Its copy, its unsent changes and the time counted today here go too.
       if (uid) {
         const copy = await settleWithin(
-          Promise.all([clearAccount(uid), clearOutbox(uid), forgetTime(uid)]),
+          Promise.all([clearAccount(uid), clearOutbox(uid), forgetActivity(uid), forgetTime(uid)]),
           CLEANUP_STEP_LIMIT_MS,
         );
         if (copy !== 'done') logger.warn(`Could not delete the account copy (${copy})`);
@@ -348,9 +349,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const uid = getAuth().currentUser?.uid;
     try {
       await logoutUser();
-      // The copy of the account on this phone goes; changes not yet sent stay
-      // (they go when this account signs in here again).
-      if (uid) await clearAccount(uid);
+      // The copy of the account on this phone goes, and Activity's; changes not yet sent stay
+      // (they go when this account signs in here again). Activity's never holds the signing out up.
+      if (uid) await Promise.all([clearAccount(uid), settleWithin(forgetActivity(uid), CLEANUP_STEP_LIMIT_MS)]);
       // Clear the native Google session too so the next sign-in shows the
       // account chooser instead of silently picking the previous account.
       await signOutGoogle();

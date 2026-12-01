@@ -22,12 +22,13 @@ const linear = fc.record({ fontScale: fc.constantFrom(0.85, 1, 1.15, 1.3, 1.5, 1
   ({ fontScale, density }): Phone => ({ fontScale, density, draw: (sp) => px(sp * fontScale, density) }),
 );
 // Scaled in full up to a knee, then less and less, down to a size that isn't scaled at all (Android's is 100).
+function bent({ fontScale, density, knee, end }: { fontScale: number; density: number; knee: number; end: number }): Phone {
+  const at = (sp: number) => (sp <= knee ? sp * fontScale : sp >= end ? sp : knee * fontScale + ((sp - knee) * (end - knee * fontScale)) / (end - knee));
+  return { fontScale, density, draw: (sp) => px(Math.max(sp, at(sp)), density) };
+}
 const nonLinear = fc
   .record({ fontScale: fc.constantFrom(1.15, 1.3, 1.5, 1.8, 2), density: fc.constantFrom(...DENSITIES), knee: fc.integer({ min: 8, max: 24 }), end: fc.integer({ min: 60, max: 140 }) })
-  .map(({ fontScale, density, knee, end }): Phone => {
-    const at = (sp: number) => (sp <= knee ? sp * fontScale : sp >= end ? sp : knee * fontScale + ((sp - knee) * (end - knee * fontScale)) / (end - knee));
-    return { fontScale, density, draw: (sp) => px(Math.max(sp, at(sp)), density) };
-  });
+  .map(bent);
 
 beforeEach(() => {
   jest.replaceProperty(Platform, 'OS', 'android');
@@ -113,9 +114,13 @@ it('[WORD-3] a line takes no more room than its letters need, or than it always 
       const line = arabicFullV2(size, cap).lineHeight as number;
       const letters = Math.min(phone.draw(size), cap ? px(size * cap, phone.density) : Infinity);
       const need = (was / size) * letters;
-      // A point over, for a line as a whole number, and what the phone makes of that point.
-      expect(phone.draw(line)).toBeLessThanOrEqual(Math.max(phone.draw(was), need + 2 * phone.fontScale));
+      // Over what its letters need: a point for a line as a whole number, a pixel since a line is drawn in whole ones, and where
+      // the phone wasn't asked about this very size, the pixel its letters are known to, in the line it makes. (It was two points
+      // and no pixel: 68 pt letters on a phone at 1.5 pixels a point passed it by a thirtieth of one, in 1 of 60,000 cases.)
+      const pixel = 1 / phone.density;
+      const known = PROBE_SIZES.includes(size) ? 0 : (was / size) * pixel;
+      expect(phone.draw(line)).toBeLessThanOrEqual(Math.max(phone.draw(was), need + phone.fontScale + pixel + known) + 1e-9);
     }),
-    { numRuns: runs(300) },
+    { numRuns: runs(300), examples: [[bent({ fontScale: 1.15, density: 1.5, knee: 8, end: 67 }), 68, undefined]] },
   );
 });

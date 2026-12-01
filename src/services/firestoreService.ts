@@ -62,6 +62,7 @@ import { JournalEntry, JournalNote, ReadingSession } from '../types';
 import { journalDayFromEntries, legacyJournalNotes, LEGACY_NOTE_ID } from '../lib/journal';
 import { db, auth } from '../lib/firebase';
 import { logger } from '../lib/logger';
+import { askAuth, type AuthAnswer } from '../lib/askAuth';
 import { isDeadlineError, withTimeLimit } from '../lib/timeLimit';
 import { memorizedMinutesAfter } from '../lib/activityAdd';
 import { readsTimedPages } from '../lib/release/countTime';
@@ -304,6 +305,8 @@ export async function createMissingPages(userId: string): Promise<number> {
   for (let i = 0; i < missing.length; i += CHUNK) {
     const chunk = missing.slice(i, i + CHUNK);
     created += await runTransaction(db, async (tx) => {
+      // Pages going one by one may be the account being deleted on another phone: none without its document (ACCOUNT-9).
+      if (!(await tx.get(getUserRef(userId))).exists()) return 0;
       const refs = chunk.map((p) => getPageRef(p, userId));
       const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
       let n = 0;
@@ -773,22 +776,35 @@ export async function getManualRevisionItems(userId: string): Promise<{ id: stri
   return snap.docs.map((d) => ({ id: d.id, day: d.data().day, pages: d.data().pages ?? [] }));
 }
 
+/** New items in one commit (replaceRevisionItems). */
+export const REVISION_ITEMS_A_COMMIT = 8;
+
 /**
  * Makes a day's session items (users/{uid}/revisions) exactly `items`: each is
  * written, and any other session item of that day is deleted (an edit that
  * dropped an ahead credit, or a deleted session). Items added by hand
  * (source 'manual') are the user's own and stay (ACT-14: a session save deleted
  * them, Nov 2026). Items of other days are not touched.
+ *
+ * A few at a time: a day can hold one item for each day credited ahead (a juz on
+ * a plan of one page a day is twenty), the rules look at the account's document
+ * for each new one (ACCOUNT-9), and a request may look 10 times. What is dropped
+ * goes in the last commit, so one that stopped part way has only added; asked
+ * again, it ends the same.
  */
 export async function replaceRevisionItems(day: string, items: RevisionItem[], userId?: string): Promise<void> {
   const uid = userId || getCurrentUserId();
   const itemsRef = collection(db, 'users', uid, 'revisions');
   const existing = await getDocs(query(itemsRef, where('day', '==', day)));
   const keep = new Set(items.map((i) => i.id));
-  const batch = writeBatch(db);
-  for (const item of items) batch.set(doc(itemsRef, item.id), item);
-  for (const d of existing.docs) if (!keep.has(d.id) && d.data().source !== 'manual') batch.delete(d.ref);
-  await batch.commit();
+  for (let i = 0; ; i += REVISION_ITEMS_A_COMMIT) {
+    const batch = writeBatch(db);
+    for (const item of items.slice(i, i + REVISION_ITEMS_A_COMMIT)) batch.set(doc(itemsRef, item.id), item);
+    const last = i + REVISION_ITEMS_A_COMMIT >= items.length;
+    if (last) for (const d of existing.docs) if (!keep.has(d.id) && d.data().source !== 'manual') batch.delete(d.ref);
+    await batch.commit();
+    if (last) return;
+  }
 }
 
 // ============================================================================
@@ -1620,6 +1636,16 @@ async function accountGone(user: NonNullable<typeof auth.currentUser>): Promise<
     const code = (err as { code?: unknown } | null)?.code;
     return code === 'auth/user-token-expired' || code === 'auth/user-not-found';
   }
+}
+
+/** Whether Auth still knows this account, asked without touching the sign-in (lib/askAuth, ACCOUNT-9). */
+export function askAuthForAccount(user: NonNullable<typeof auth.currentUser>): Promise<AuthAnswer> {
+  return askAuth(user, auth, async () => {
+    // Loaded when first needed, as callableTarget does.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { getAppCheckToken } = require('../lib/appCheck') as typeof import('../lib/appCheck');
+    return getAppCheckToken();
+  });
 }
 
 // The account whose data is being reset (Settings → Reset my data, testers):

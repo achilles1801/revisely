@@ -13,7 +13,7 @@ import {
   Timestamp,
   updateDoc,
 } from 'firebase/firestore';
-import { getTestEnv, cleanupTestEnv } from './setup';
+import { accountsThere, getTestEnv, cleanupTestEnv } from './setup';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -40,6 +40,10 @@ describe('users/{userId}/readingSessions/{id}', () => {
 
   beforeAll(async () => {
     env = await getTestEnv();
+  });
+
+  beforeEach(async () => {
+    await accountsThere(env, ALICE, BOB);
   });
 
   afterEach(async () => {
@@ -109,6 +113,10 @@ describe('users/{userId}/stats/usage', () => {
     env = await getTestEnv();
   });
 
+  beforeEach(async () => {
+    await accountsThere(env, ALICE, BOB);
+  });
+
   afterEach(async () => {
     await env.clearFirestore();
   });
@@ -143,5 +151,15 @@ describe('users/{userId}/stats/usage', () => {
     const bob = env.authenticatedContext(BOB).firestore();
     await assertFails(getDoc(doc(bob, `users/${ALICE}/stats/usage`)));
     await assertFails(setDoc(doc(bob, `users/${ALICE}/stats/usage`), { appSeconds: 1 }));
+  });
+
+  it('[SESS-12] how long each page took: a map of at most a mushaf, kept as the reading is, or absent', async () => {
+    const alice = env.authenticatedContext(ALICE).firestore();
+    await assertSucceeds(setDoc(doc(alice, `users/${ALICE}/readingSessions/r1`), validSession({ pageSecs: { 1: 95, 604: 12 } })));
+    for (const pageSecs of [[95], 'x', 2, null, Object.fromEntries(Array.from({ length: 605 }, (_, i) => [String(i), 1]))]) {
+      await assertFails(setDoc(doc(alice, `users/${ALICE}/readingSessions/r2`), validSession({ pageSecs })));
+    }
+    // Assigning its pages from the day changes none of it.
+    await assertFails(updateDoc(doc(alice, `users/${ALICE}/readingSessions/r1`), { pageSecs: { 1: 5 }, updatedAt: serverTimestamp() }));
   });
 });

@@ -152,7 +152,8 @@ body.ramadan .rm-foot-greet .rm-moon { width: 16px; height: 16px; flex: none; fi
 
 /* ---------- What hangs into the side margins (wide screens only, never over the content) ---------- */
 
-body.ramadan .rm-hangers { display: none; position: relative; z-index: 4; height: 0; pointer-events: none; }
+/* Clipped at the screen's sides: the lantern's light is wider than its margin, and the page scrolled 19px sideways. */
+body.ramadan .rm-hangers { display: none; position: relative; z-index: 4; height: 0; pointer-events: none; overflow-x: clip; }
 body.ramadan .rm-side { position: absolute; top: 0; width: 0; height: 0; }
 body.ramadan .rm-side-start { inset-inline-start: 0; }
 body.ramadan .rm-side-end { inset-inline-end: 0; }

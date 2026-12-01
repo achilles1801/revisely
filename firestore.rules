@@ -39,6 +39,15 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    // A new document under an account only while the account's own is there (ACCOUNT-9): a sign-in stays good for up
+    // to an hour after its account is deleted, and nothing would delete what a phone still sent. Only `create` asks: a
+    // change is to a document that is there, and a deletion leaves none, so a change costs no read. Never in an `allow`
+    // shared with update, nor behind `resource != null ||`: both sides of || are evaluated, and it would cost one on
+    // every change. After: a batch may make both.
+    function accountThere(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
     // Check if a field exists in the request data
     function hasField(field) {
       return field in request.resource.data;
@@ -197,6 +206,8 @@ service cloud.firestore {
         'ahead',
         // The pages durationMinutes went into (SESS-10, src/lib/time).
         'timedPages',
+        // How long each page took, by the phone that counted it: each phone puts its own whole (SESS-12).
+        'pageSecs',
         'updatedAt'
       ];
     }
@@ -332,7 +343,9 @@ service cloud.firestore {
         // Users can read their own pages
         allow read: if isOwner(userId);
 
-        // Users can create pages (during initialization)
+        // Users can create pages (during initialization). Not through accountThere: sign-up makes 450 in one batch, and a
+        // request may look at 20 documents; should looking at one 450 times ever count as 450, no one could sign up. The app
+        // looks instead, before it makes them (createMissingPages, AppContext).
         allow create: if isOwner(userId) &&
                          hasField('pageNumber') &&
                          isValidPageNumber(incomingData().pageNumber) &&
@@ -383,7 +396,7 @@ service cloud.firestore {
         allow read: if isOwner(userId);
 
         // Users can create sessions
-        allow create: if isOwner(userId) &&
+        allow create: if isOwner(userId) && accountThere(userId) &&
                          hasField('id') &&
                          incomingData().id == sessionId &&
                          hasField('date') &&
@@ -444,6 +457,10 @@ service cloud.firestore {
                          (!hasField('timedPages') ||
                           (incomingData().timedPages is list &&
                            incomingData().timedPages.size() <= 604)) &&
+                         // A phone's own map in each; nobody counts one day on more than 20
+                         (!hasField('pageSecs') ||
+                          (incomingData().pageSecs is map &&
+                           incomingData().pageSecs.size() <= 20)) &&
                          // Duration must be positive if set
                          (!hasField('durationMinutes') ||
                           incomingData().durationMinutes == null ||
@@ -464,13 +481,15 @@ service cloud.firestore {
 
       match /journal/{day} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidJournalEntry(day);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidJournalEntry(day);
+        allow update: if isOwner(userId) && isValidJournalEntry(day);
 
         // Timestamped notes of the day (lib/journal). The count per day is
         // kept by the app: rules can't count documents.
         match /entries/{entryId} {
           allow read, delete: if isOwner(userId);
-          allow create, update: if isOwner(userId) && isValidJournalNote(day, entryId, userId);
+          allow create: if isOwner(userId) && accountThere(userId) && isValidJournalNote(day, entryId, userId);
+          allow update: if isOwner(userId) && isValidJournalNote(day, entryId, userId);
         }
       }
 
@@ -482,7 +501,7 @@ service cloud.firestore {
 
       match /readingSessions/{sessionId} {
         allow read, delete: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidReadingSession();
+        allow create: if isOwner(userId) && accountThere(userId) && isValidReadingSession();
         allow update: if isOwner(userId) &&
                          changedKeys().hasOnly(['pages', 'updatedAt']) &&
                          isValidPageList(incomingData().pages);
@@ -498,17 +517,20 @@ service cloud.firestore {
 
       match /revisions/{itemId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidRevisionItem(itemId, userId);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidRevisionItem(itemId, userId);
+        allow update: if isOwner(userId) && isValidRevisionItem(itemId, userId);
       }
 
       match /memorizations/{itemId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidMemorizationItem(itemId, userId);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidMemorizationItem(itemId, userId);
+        allow update: if isOwner(userId) && isValidMemorizationItem(itemId, userId);
       }
 
       match /reads/{itemId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidReadItem(itemId, userId);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidReadItem(itemId, userId);
+        allow update: if isOwner(userId) && isValidReadItem(itemId, userId);
       }
 
       // ======================================================================
@@ -525,7 +547,7 @@ service cloud.firestore {
       match /recordings/{recordingId} {
         allow read: if isOwner(userId);
         allow delete: if isOwner(userId) && !isTombstoned();
-        allow create: if isOwner(userId) &&
+        allow create: if isOwner(userId) && accountThere(userId) &&
                          (isRecordingTombstone() || (isValidRecordingDoc() && recordingBackupOn(userId)));
         allow update: if isOwner(userId) &&
                          (isRecordingTombstone() ||
@@ -538,12 +560,14 @@ service cloud.firestore {
 
       match /stats/usage {
         allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId) &&
-                                 incomingData().keys().hasOnly(['appSeconds', 'updatedAt']) &&
-                                 incomingData().appSeconds is int &&
-                                 incomingData().appSeconds >= 0 &&
-                                 (resource == null ||
-                                  incomingData().appSeconds >= resource.data.appSeconds);
+        function isValidUsage() {
+          return incomingData().keys().hasOnly(['appSeconds', 'updatedAt']) &&
+                 incomingData().appSeconds is int &&
+                 incomingData().appSeconds >= 0;
+        }
+        allow create: if isOwner(userId) && accountThere(userId) && isValidUsage();
+        allow update: if isOwner(userId) && isValidUsage() &&
+                         incomingData().appSeconds >= resource.data.appSeconds;
       }
 
       // ======================================================================
@@ -583,7 +607,8 @@ service cloud.firestore {
 
       match /memorizing/{sessionId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidMemorizingSession();
+        allow create: if isOwner(userId) && accountThere(userId) && isValidMemorizingSession();
+        allow update: if isOwner(userId) && isValidMemorizingSession();
       }
 
       // ======================================================================
@@ -596,7 +621,8 @@ service cloud.firestore {
 
       match /reciteTakes/{recordId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidReciteRecord();
+        allow create: if isOwner(userId) && accountThere(userId) && isValidReciteRecord();
+        allow update: if isOwner(userId) && isValidReciteRecord();
       }
     }
 
@@ -628,7 +654,7 @@ service cloud.firestore {
     function isValidMemorizingSession() {
       let d = incomingData();
       return d.keys().hasOnly(['v', 'day', 'startedAt', 'endedAt', 'timedSecs', 'heldSecs', 'pages', 'ayahs', 'recordings',
-                               'takes', 'listened', 'updatedAt']) &&
+                               'takes', 'listened', 'pageSecs', 'updatedAt']) &&
              d.keys().hasAll(['v', 'day', 'startedAt', 'endedAt', 'timedSecs', 'heldSecs', 'pages', 'ayahs', 'recordings',
                               'takes', 'listened', 'updatedAt']) &&
              d.v == 1 && isValidDateString(d.day) &&
@@ -640,6 +666,7 @@ service cloud.firestore {
              d.recordings is list && d.recordings.size() <= 50 &&
              d.takes is list && d.takes.size() <= 50 &&
              (d.listened == null || isValidListened(d.listened)) &&
+             (!('pageSecs' in d) || isValidPageSecs(d.pageSecs)) &&
              d.updatedAt == request.time;
     }
 
@@ -738,7 +765,7 @@ service cloud.firestore {
       let data = incomingData();
       return data.keys().hasOnly([
                'date', 'startedAt', 'endedAt', 'durationSeconds', 'mode',
-               'targetSeconds', 'pages', 'pagesVisited', 'createdAt', 'updatedAt'
+               'targetSeconds', 'pages', 'pagesVisited', 'pageSecs', 'createdAt', 'updatedAt'
              ]) &&
              data.keys().hasAll([
                'date', 'startedAt', 'endedAt', 'durationSeconds', 'mode',
@@ -754,7 +781,14 @@ service cloud.firestore {
              (data.targetSeconds == null ||
               (data.targetSeconds is int && isInRange(data.targetSeconds, 60, 86400))) &&
              isValidPageList(data.pages) &&
-             isValidPageList(data.pagesVisited);
+             isValidPageList(data.pagesVisited) &&
+             (!('pageSecs' in data) || isValidPageSecs(data.pageSecs));
+    }
+
+    // How long each page was in front, in seconds, by its number (SESS-12): only where time was counted or timed. Rules can't look
+    // into each of a map's values; what reads it takes whole seconds and leaves out the rest.
+    function isValidPageSecs(value) {
+      return value is map && value.size() <= 604;
     }
 
     function isValidJournalMinutes(value) {
@@ -781,7 +815,7 @@ service cloud.firestore {
       let data = incomingData();
       return isValidActivityItem(itemId, userId,
                ['id', 'uid', 'day', 'occurredAt', 'countsFor', 'source', 'pages', 'skipped',
-                'ratings', 'assigned', 'minutes', 'timedPages', 'recordings', 'createdAt', 'updatedAt'],
+                'ratings', 'assigned', 'minutes', 'timedPages', 'pageSecs', 'recordings', 'createdAt', 'updatedAt'],
                ['id', 'uid', 'day', 'occurredAt', 'countsFor', 'source', 'pages', 'skipped',
                 'assigned', 'minutes']) &&
              isValidDateString(data.countsFor) &&
@@ -789,6 +823,7 @@ service cloud.firestore {
              data.skipped is list && data.skipped.size() <= 604 &&
              data.assigned is list && data.assigned.size() <= 604 &&
              (!('timedPages' in data) || (data.timedPages is list && data.timedPages.size() <= 604)) &&
+             (!('pageSecs' in data) || isValidPageSecs(data.pageSecs)) &&
              (!('ratings' in data) || data.ratings == null || data.ratings is map);
     }
 
@@ -807,9 +842,10 @@ service cloud.firestore {
       let data = incomingData();
       return isValidActivityItem(itemId, userId,
                ['id', 'uid', 'day', 'occurredAt', 'source', 'pages', 'minutes',
-                'recordings', 'readingSessionId', 'createdAt', 'updatedAt'],
+                'recordings', 'readingSessionId', 'pageSecs', 'createdAt', 'updatedAt'],
                ['id', 'uid', 'day', 'occurredAt', 'source', 'pages', 'minutes']) &&
              data.source in ['auto', 'manual'] &&
+             (!('pageSecs' in data) || isValidPageSecs(data.pageSecs)) &&
              (!('readingSessionId' in data) ||
               data.readingSessionId == null ||
               (data.readingSessionId is string && data.readingSessionId.size() <= 60));

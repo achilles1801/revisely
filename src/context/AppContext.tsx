@@ -25,10 +25,12 @@ import {
 import { logger } from '../lib/logger';
 import { applyUpdateChannel } from '../lib/updateChannel';
 import { setStoreTester } from '../lib/updates/storeUpdates';
-import { ensureOnServer, retryDelayMs } from '../lib/userDoc';
+import { reportMadeUnsure } from '../lib/askAuth';
+import { CONFIRM_AGAIN_MS, ensureOnServer, retryDelayMs, unsureThreeTimes } from '../lib/userDoc';
 import * as Sentry from '@sentry/react-native';
 import { deleteRecordings, isRevisionRecordingOf } from '../lib/recordings';
 import { useAuth } from './AuthContext';
+import { forgetActivity } from '../lib/activityKept';
 import { clearAccount, readAccount, writeAccountPart, AccountPart } from '../lib/offline/accountCache';
 import { enqueue, loadOutbox, pendingEntries, removeEntries, subscribeOutbox } from '../lib/offline/outbox';
 import { noteResetAdopted, resetMark, staleEntries, wasReset } from '../lib/offline/reset';
@@ -453,6 +455,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
       await Promise.all([
         clearAccount(forUid, parts),
+        forgetActivity(forUid),
         removeEntries(
           forUid,
           stale.map((e) => e.id),
@@ -485,12 +488,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       isDeleting: (u) => firestoreService.isDeletingAccount(u) || firestoreService.isResettingAccount(u),
       apply: applyEntry,
       // A server read works: Auth and App Check are fine, so a permission
-      // error on a change is the rules refusing it.
-      probe: (u) =>
-        firestoreService.userDocExistsOnServer(u).then(
-          () => true,
-          () => false,
-        ),
+      // error on a change is the rules refusing it. Not while the account's
+      // document is missing: the rules then refuse every new document, and the
+      // changes wait until it is there again (ACCOUNT-9).
+      probe: (u) => firestoreService.userDocExistsOnServer(u).catch(() => false),
       // The reset check, if the user document's listener hasn't done it yet.
       beforeSend: async (u) => {
         const r = resetCheck.current;
@@ -666,6 +667,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Missing data is created only when the server confirms it (lib/userDoc);
     // while offline, it is asked again on a backoff until it answers.
     const ensuring = { user: false, pages: false };
+    const askAuth = unsureThreeTimes(async () => {
+      const fbUser = getAuth().currentUser;
+      return fbUser?.uid === uid ? firestoreService.askAuthForAccount(fbUser) : 'unknown';
+    }, reportMadeUnsure);
     const ensure = (what: 'user' | 'pages', fromCache: boolean, attempt = 0) => {
       const fbUser = getAuth().currentUser;
       if (!active || !fbUser || fbUser.uid !== uid) return;
@@ -694,6 +699,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     photoURL: fbUser.photoURL,
                   })
                 : firestoreService.initializeAllPages(fbUser.uid),
+            // Never an account deleted on another phone (ACCOUNT-9): its document waits for Auth, its pages for the document.
+            confirm: () =>
+              what === 'user'
+                ? askAuth()
+                : firestoreService.userDocExistsOnServer(fbUser.uid).then((there) => (there ? 'there' : 'unknown')),
+            confirmAgainMs: what === 'user' ? CONFIRM_AGAIN_MS : undefined,
             onLostRace: (err) => logger.warn(`User ${what} appeared while creating them`, err),
             onError: (err) =>
               logger.error(
@@ -710,6 +721,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
             timers.push(setTimeout(() => ensure(what, false, attempt + 1), retryDelayMs(attempt)));
           } else if (outcome === 'failed' && what === 'user') {
             update((b) => ({ ...b, user: b.user ?? null }));
+          } else if (outcome === 'gone') {
+            // Auth has no such account: Firebase signs this phone out when it asks for it itself.
+            fbUser.reload().catch(() => undefined);
           }
           if (what === 'pages' && outcome !== 'created' && outcome !== 'exists') {
             update((b) => ({ ...b, pagesSettled: true }));

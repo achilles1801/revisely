@@ -125,6 +125,12 @@ function openSheet(
 }
 
 const shown = () => screen.queryByTestId('verse-translation');
+/** The Arabic on the sheet, and an ayah in the app's words (WORD-5). */
+const arabicShown = () => screen.queryByTestId('verse-arabic')?.props.children as string | undefined;
+const ayahWords = (sura: number, ayah: number) => {
+  const [from, to] = quranWords().verseRange(sura, ayah);
+  return Array.from({ length: to - from }, (_, k) => quranWords().uthmani(from + k)).join(' ');
+};
 
 beforeAll(() => installQuranEnc());
 
@@ -174,8 +180,7 @@ describe('a held verse in a QuranEnc translation (TRANS)', () => {
     expect(textOf(screen.getByTestId('verse-translation') as never)).toBe('اللہ تعالیٰ بے نیاز ہے.¹');
     expect(textOf(screen.getByTestId('verse-footnotes') as never)).toBe('¹ یعنی سب اس کے محتاج ہیں، وہ کسی کا محتاج نہیں۔');
     // The Arabic is the verse's own, the app's words (WORD-5).
-    const [from, to] = quranWords().verseRange(112, 2);
-    expect(screen.getByText(Array.from({ length: to - from }, (_, k) => quranWords().uthmani(from + k)).join(' '))).toBeTruthy();
+    expect(arabicShown()).toBe(ayahWords(112, 2));
   });
 
   it('[TRANS-1] a translation that can’t load says so, and shows no other translation in its place', async () => {
@@ -432,6 +437,7 @@ describe('offline, a translation not on the phone (TRANS-7)', () => {
     await until(() => screen.queryByTestId('verse-offline') != null, 'the offline note');
     expect(textOf(screen.getByTestId('verse-offline') as never)).toBe("This translation isn't downloaded");
     expect(screen.getByText('Rachid Maach (French) is available offline.')).toBeTruthy();
+    expect(arabicShown()).toBe(ayahWords(113, 1));
     // Never French under Urdu's name.
     expect(screen.queryByTestId('translation-credit')).toBeNull();
     fireEvent.press(screen.getByText('Show Rachid Maach (French)'));
@@ -446,6 +452,7 @@ describe('offline, a translation not on the phone (TRANS-7)', () => {
     for (let i = 0; i < 3; i++) fireEvent.press(screen.getByLabelText('Next verse'));
     await until(() => screen.queryByTestId('verse-offline') != null, 'the offline note');
     expect(screen.getByText('Download it from Select translation to read it offline.')).toBeTruthy();
+    expect(arabicShown()).toBe(ayahWords(113, 1));
     expect(screen.queryByText(/^Show /)).toBeNull();
   });
 
@@ -453,13 +460,31 @@ describe('offline, a translation not on the phone (TRANS-7)', () => {
     await goOffline();
     openSheet('en.sahih', APP_STORE, { page: 1, sura: 1, ayah: 2 });
     await until(() => screen.queryByTestId('verse-error') != null, 'the error');
-    expect(screen.getByText("This verse isn't downloaded yet. It shows when you're back online.")).toBeTruthy();
+    expect(screen.getByText("This verse's translation isn't downloaded yet. It shows when you're back online.")).toBeTruthy();
+    // The Arabic is the app's own, so it is there meanwhile.
+    expect(arabicShown()).toBe(ayahWords(1, 2));
     expect(screen.queryByText(/^Show /)).toBeNull();
     setOnline(true);
     await until(() => shown() != null, 'the verse, back online');
     // QuranEnc's own words for it, as recorded.
     expect(textOf(shown() as never)).toMatch(/^\[All\] praise is \[due\] to Allāh/);
     expect(screen.getByTestId('verse-arabic')).toBeTruthy();
+  });
+});
+
+describe('from one ayah to the next (TRANS-9)', () => {
+  it('[TRANS-9] the next ayah, already on the phone, shows from its top, however far the last one was scrolled', async () => {
+    openSheet(URDU, APP_STORE, { page: 604, sura: 112, ayah: 1 });
+    await until(() => shown() != null, 'the first ayah');
+    for (const ayah of [2, 3]) {
+      const last = screen.getByTestId('verse-scroll');
+      fireEvent.scroll(last, { nativeEvent: { contentOffset: { x: 0, y: 240 } } });
+      fireEvent.press(screen.getByLabelText('Next verse'));
+      // Its sura came with the first ayah: no loading, the very next frame.
+      expect(screen.getByText(`112:${ayah}`)).toBeTruthy();
+      expect(screen.getByTestId('verse-scroll')).not.toBe(last);
+    }
+    expect(requestsTo('sura/urdu_junagarhi/112')).toHaveLength(1);
   });
 });
 

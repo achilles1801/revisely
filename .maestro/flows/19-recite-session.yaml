@@ -99,8 +99,12 @@ appId: com.revisionbuddy.app
     visible:
       id: recite-notice-agree
     timeout: 5000
+# As flow 18: the take's page moves from the tap on, so Maestro isn't to wait for it to settle. The tap took 10 to 12 s, and
+# the words had given way to the amber line, which an E2E build holds for 20 s (runs 46495286427, 46515051545 and
+# 46544447966, both attempts each; in the green 46533618410 the tap took 5.7 s).
 - tapOn:
     id: recite-notice-agree
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible:
       id: recite-words

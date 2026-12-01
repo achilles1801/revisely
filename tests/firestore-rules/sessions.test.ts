@@ -4,7 +4,7 @@ import {
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { doc, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
-import { getTestEnv, cleanupTestEnv } from './setup';
+import { accountsThere, getTestEnv, cleanupTestEnv } from './setup';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -25,6 +25,10 @@ describe('users/{userId}/sessions/{sessionId}', () => {
 
   beforeAll(async () => {
     env = await getTestEnv();
+  });
+
+  beforeEach(async () => {
+    await accountsThere(env, ALICE, BOB);
   });
 
   afterEach(async () => {
@@ -152,6 +156,20 @@ describe('users/{userId}/sessions/{sessionId}', () => {
       await assertFails(updateDoc(ref, { durationMinutes: 0, timedPages: [1], updatedAt: serverTimestamp() }));
       const bob = env.authenticatedContext('bob').firestore();
       await assertFails(updateDoc(doc(bob, `users/${ALICE}/sessions/2026-11-02`), { durationMinutes: 5, timedPages: [1], updatedAt: serverTimestamp() }));
+    });
+
+    it('[SESS-12] how long each page took, by the phone that counted it: each phone’s own map, with the minutes or alone', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const ref = doc(alice, `users/${ALICE}/sessions/2026-11-02`);
+      await assertSucceeds(setDoc(ref, full()));
+      await assertSucceeds(updateDoc(ref, { pageSecs: { phoneA: { 1: 95, 2: 130 } }, updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(ref, { durationMinutes: 4, timedPages: [1, 2], pageSecs: { phoneA: { 1: 95 }, phoneB: { 2: 60 } }, updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(ref, mutable(full({ durationMinutes: 9 }))));
+      for (const pageSecs of [[95], 'x', 3, null, Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`p${i}`, { 1: 5 }]))]) {
+        await assertFails(updateDoc(ref, { pageSecs, updatedAt: serverTimestamp() } as any));
+      }
+      const bob = env.authenticatedContext('bob').firestore();
+      await assertFails(updateDoc(doc(bob, `users/${ALICE}/sessions/2026-11-02`), { pageSecs: { phoneA: { 1: 5 } }, updatedAt: serverTimestamp() }));
     });
 
     it('rejects ahead credit that is not a map', async () => {

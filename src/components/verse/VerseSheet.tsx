@@ -29,6 +29,7 @@ import {
   DEFAULT_TRANSLATION_ID,
   getVerseText,
   fallbackTranslation,
+  getArabicVerse,
   hasTranslationSura,
   isTranslationAvailable,
   nameWithLanguage,
@@ -167,8 +168,7 @@ export function VerseSheet({
   const insets = useSafeAreaInsets();
   const maxHeight = sheetMaxHeight(screenHeight, insets.top, expanded);
 
-  // A closed sheet reopens at normal height. (Another verse starts at its top
-  // by itself: loading it replaces the scrolling part.)
+  // A closed sheet reopens at normal height.
   useEffect(() => {
     if (verse == null) setExpanded(false);
   }, [verse]);
@@ -297,6 +297,20 @@ export function VerseSheet({
     };
   }, [verse, translation.id, attempt]);
 
+  // The verse's Arabic by itself: on the phone whatever the connection (WORD-5), so it shows when its translation can't (TRANS-7).
+  const [arabic, setArabic] = useState<{ sura: number; ayah: number; text: string } | null>(null);
+  useEffect(() => {
+    if (verse == null) return;
+    const { sura, ayah } = verse;
+    let live = true;
+    getArabicVerse(sura, ayah)
+      .then((text) => live && setArabic({ sura, ayah, text }))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [verse]);
+
   const surah = verse ? getSurahDisplay(verse.sura) : undefined;
   // What this render may show: a result for another translation or verse is
   // still loading as far as the reader can see.
@@ -322,6 +336,74 @@ export function VerseSheet({
   const notDownloaded = offline && translation.source === 'quranenc' && translation.id !== DEFAULT_TRANSLATION_ID;
   // Urdu, Persian, Kurdish, Pashto, Uyghur, N'Ko: the translation reads right to left.
   const rtl = translation.direction === 'rtl';
+
+  // Offline, the Arabic stays over what is said of its translation (the sheet's own words: capped, as its header and credits).
+  const own = offline && arabic && verse && arabic.sura === verse.sura && arabic.ayah === verse.ayah ? arabic : null;
+  const shown = view.status === 'ready' ? view.text : own ? { sura: own.sura, ayah: own.ayah, arabic: own.text } : null;
+  const error = view.status === 'error' ? view.error : null;
+  // Another verse starts at its top (TRANS-9): the scrolling part is each verse's own, or one already in memory took over the
+  // last one's, scrolled as it was left; and the drag knows it is at its top.
+  const shownKey = shown ? `${shown.sura}:${shown.ayah}` : '';
+  useEffect(() => {
+    scrollY.value = 0;
+  }, [shownKey, scrollY]);
+  const message = (
+    <View style={styles.center} testID="verse-error">
+      {translation.id === CLEAR_QURAN_ID && offline ? (
+        // Offline: kept only as read (its terms), so a verse not read before can't
+        // show. Saheeh International can, once it's on the phone; only if chosen.
+        <>
+          <Text style={[typeV2.name, v2Only.centerText, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE} testID="verse-offline">
+            {t('verse.sheet.clearQuranOffline')}
+          </Text>
+          <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
+            {alternative
+              ? t('verse.sheet.availableOffline', { name: nameWithLanguage(alternative) })
+              : t('verse.sheet.readBefore')}
+          </Text>
+        </>
+      ) : notDownloaded ? (
+        // A QuranEnc translation with this sura not on the phone (TRANS-7).
+        <>
+          <Text style={[typeV2.name, v2Only.centerText, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE} testID="verse-offline">
+            {t('verse.sheet.notDownloaded')}
+          </Text>
+          <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
+            {alternative
+              ? t('verse.sheet.availableOffline', { name: nameWithLanguage(alternative) })
+              : t('verse.sheet.downloadIt')}
+          </Text>
+        </>
+      ) : offline ? (
+        <Text style={[typeV2.body, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
+          {t('verse.sheet.verseNotDownloaded')}
+        </Text>
+      ) : translation.id === CLEAR_QURAN_ID ? (
+        // Only ever this, or its own text: never another translation under its name.
+        <>
+          <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>{t('verse.sheet.couldNotLoadTranslation')}</Text>
+          <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
+            {clearQuranErrorHint(error)}
+          </Text>
+        </>
+      ) : (
+        <Text style={[typeV2.body, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
+          {t('verse.sheet.couldNotLoadVerse')}
+        </Text>
+      )}
+      <View style={styles.errorActions}>
+        {alternative && (
+          <PillButton
+            title={t('verse.sheet.show', { name: nameWithLanguage(alternative) })}
+            variant="outline"
+            onPress={() => onChangeTranslation(alternative.id)}
+            testID={alternative.id === DEFAULT_TRANSLATION_ID ? 'verse-use-saheeh' : 'verse-use-offline'}
+          />
+        )}
+        <PillButton title={t('common.tryAgain')} onPress={() => setAttempt((a) => a + 1)} testID="verse-retry" />
+      </View>
+    </View>
+  );
 
   return (
     <Modal visible={verse != null} transparent animationType="slide" onRequestClose={onClose}>
@@ -553,66 +635,11 @@ export function VerseSheet({
                   <ActivityIndicator color={palette.secondary} />
                 </View>
               )}
-              {view.status === 'error' && (
-                <View style={styles.center} testID="verse-error">
-                  {translation.id === CLEAR_QURAN_ID && offline ? (
-                    // Offline: kept only as read (its terms), so a verse not read before can't
-                    // show. Saheeh International can, once it's on the phone; only if chosen.
-                    <>
-                      <Text style={[typeV2.name, v2Only.centerText, { color: palette.text }]} testID="verse-offline">
-                        {t('verse.sheet.clearQuranOffline')}
-                      </Text>
-                      <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]}>
-                        {alternative
-                          ? t('verse.sheet.availableOffline', { name: nameWithLanguage(alternative) })
-                          : t('verse.sheet.readBefore')}
-                      </Text>
-                    </>
-                  ) : notDownloaded ? (
-                    // A QuranEnc translation with this sura not on the phone (TRANS-7).
-                    <>
-                      <Text style={[typeV2.name, v2Only.centerText, { color: palette.text }]} testID="verse-offline">
-                        {t('verse.sheet.notDownloaded')}
-                      </Text>
-                      <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]}>
-                        {alternative
-                          ? t('verse.sheet.availableOffline', { name: nameWithLanguage(alternative) })
-                          : t('verse.sheet.downloadIt')}
-                      </Text>
-                    </>
-                  ) : offline ? (
-                    <Text style={[typeV2.body, v2Only.centerText, { color: palette.secondary }]}>
-                      {t('verse.sheet.verseNotDownloaded')}
-                    </Text>
-                  ) : translation.id === CLEAR_QURAN_ID ? (
-                    // Only ever this, or its own text: never another translation under its name.
-                    <>
-                      <Text style={[typeV2.name, { color: palette.text }]}>{t('verse.sheet.couldNotLoadTranslation')}</Text>
-                      <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]}>
-                        {clearQuranErrorHint(view.error)}
-                      </Text>
-                    </>
-                  ) : (
-                    <Text style={[typeV2.body, v2Only.centerText, { color: palette.secondary }]}>
-                      {t('verse.sheet.couldNotLoadVerse')}
-                    </Text>
-                  )}
-                  <View style={styles.errorActions}>
-                    {alternative && (
-                      <PillButton
-                        title={t('verse.sheet.show', { name: nameWithLanguage(alternative) })}
-                        variant="outline"
-                        onPress={() => onChangeTranslation(alternative.id)}
-                        testID={alternative.id === DEFAULT_TRANSLATION_ID ? 'verse-use-saheeh' : 'verse-use-offline'}
-                      />
-                    )}
-                    <PillButton title={t('common.tryAgain')} onPress={() => setAttempt((a) => a + 1)} testID="verse-retry" />
-                  </View>
-                </View>
-              )}
-              {view.status === 'ready' && (
+              {view.status === 'error' && !shown && message}
+              {shown && (
                 <GestureDetector gesture={Gesture.Simultaneous(bodyScroll, bodyPan)}>
                   <ScrollView
+                    key={shownKey}
                     style={styles.scroll}
                     contentContainerStyle={styles.scrollContent}
                     showsVerticalScrollIndicator
@@ -629,41 +656,47 @@ export function VerseSheet({
                         style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]}
                         maxFontSizeMultiplier={CHROME_TEXT_SCALE}
                       >
-                        {view.text.sura}:{view.text.ayah}
+                        {shown.sura}:{shown.ayah}
                       </Text>
                     </View>
                     {/* The Arabic grows to twice its size; the translation as far as the reader's setting goes. */}
-                    <AyahArabic text={view.text.arabic} size={ARABIC} max={ARABIC_MAX} space={layoutV2.gutter} style={styles.arabic} testID="verse-arabic" />
-                    <Text
-                      style={[styles.translation, rtl && styles.rtlText]}
-                      accessibilityLanguage={translation.languageCode}
-                      testID="verse-translation"
-                    >
-                      {/* Exactly as given; footnote markers shown as raised numbers. */}
-                      {(translation.id === CLEAR_QURAN_ID
-                        ? clearQuranSegments(view.text.translation)
-                        : saheehSegments(view.text.translation, view.text.footnotes ?? '')
-                      ).map((seg, i) =>
-                        'footnote' in seg ? (
-                          <Text key={i} style={styles.footnote}>
-                            {seg.footnote}
-                          </Text>
-                        ) : (
-                          seg.text
-                        ),
-                      )}
-                    </Text>
-                    {view.text.footnotes ? (
-                      // A QuranEnc translation's footnotes, as given (its terms: nothing cut).
-                      <View style={styles.footnotes} testID="verse-footnotes">
-                        {saheehFootnotes(view.text.footnotes).map((f, i) => (
-                          <Text key={i} style={[styles.footnoteText, rtl && styles.rtlFootnote]} accessibilityLanguage={translation.languageCode}>
-                            {f.mark ? <Text style={styles.footnote}>{`${f.mark} `}</Text> : null}
-                            {f.text}
-                          </Text>
-                        ))}
-                      </View>
-                    ) : null}
+                    <AyahArabic text={shown.arabic} size={ARABIC} max={ARABIC_MAX} space={layoutV2.gutter} style={styles.arabic} testID="verse-arabic" />
+                    {view.status === 'ready' ? (
+                      <>
+                        <Text
+                          style={[styles.translation, rtl && styles.rtlText]}
+                          accessibilityLanguage={translation.languageCode}
+                          testID="verse-translation"
+                        >
+                          {/* Exactly as given; footnote markers shown as raised numbers. */}
+                          {(translation.id === CLEAR_QURAN_ID
+                            ? clearQuranSegments(view.text.translation)
+                            : saheehSegments(view.text.translation, view.text.footnotes ?? '')
+                          ).map((seg, i) =>
+                            'footnote' in seg ? (
+                              <Text key={i} style={styles.footnote}>
+                                {seg.footnote}
+                              </Text>
+                            ) : (
+                              seg.text
+                            ),
+                          )}
+                        </Text>
+                        {view.text.footnotes ? (
+                          // A QuranEnc translation's footnotes, as given (its terms: nothing cut).
+                          <View style={styles.footnotes} testID="verse-footnotes">
+                            {saheehFootnotes(view.text.footnotes).map((f, i) => (
+                              <Text key={i} style={[styles.footnoteText, rtl && styles.rtlFootnote]} accessibilityLanguage={translation.languageCode}>
+                                {f.mark ? <Text style={styles.footnote}>{`${f.mark} `}</Text> : null}
+                                {f.text}
+                              </Text>
+                            ))}
+                          </View>
+                        ) : null}
+                      </>
+                    ) : (
+                      message
+                    )}
                     {/* The Arabic's source, as Tanzil's terms ask; the translation's credit is pinned below. */}
                     <View style={styles.arabicCredit} testID="arabic-credit">
                       <Text style={styles.creditText} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>

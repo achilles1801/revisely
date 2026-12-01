@@ -4,7 +4,7 @@ import {
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { getTestEnv, cleanupTestEnv } from './setup';
+import { accountsThere, getTestEnv, cleanupTestEnv } from './setup';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -67,6 +67,10 @@ describe('users/{userId}/revisions|memorizations|reads/{id} (Activity items)', (
     env = await getTestEnv();
   });
 
+  beforeEach(async () => {
+    await accountsThere(env, ALICE, BOB);
+  });
+
   afterEach(async () => {
     await env.clearFirestore();
   });
@@ -120,6 +124,22 @@ describe('users/{userId}/revisions|memorizations|reads/{id} (Activity items)', (
       for (const timedPages of ['549', 2, null, { 549: true }, Array.from({ length: 605 }, (_, i) => i)]) {
         await assertFails(setDoc(ref, revision('session-2026-11-04', { timedPages })));
       }
+    });
+
+    it('[SESS-12] how long each page took, on a revision’s item and a reading’s: a map of at most a mushaf, or absent', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const items: [string, (over: object) => object][] = [
+        ['revisions/session-2026-11-04', (over) => revision('session-2026-11-04', over)],
+        ['reads/read-1', (over) => read('read-1', over)],
+      ];
+      for (const [path, item] of items) {
+        const ref = doc(alice, `users/${ALICE}/${path}`);
+        await assertSucceeds(setDoc(ref, item({ pageSecs: { 549: 95, 550: 140 } })));
+        await assertSucceeds(setDoc(ref, item({ pageSecs: {} })));
+        for (const pageSecs of [[95], 'x', 2, null, Object.fromEntries(Array.from({ length: 605 }, (_, i) => [String(i), 1]))]) await assertFails(setDoc(ref, item({ pageSecs })));
+      }
+      // Memorized items keep no time of their own a page: their sessions do.
+      await assertFails(setDoc(doc(alice, `users/${ALICE}/memorizations/mem-1`), memorization('mem-1', { pageSecs: { 604: 900 } })));
     });
 
     it('rejects an id that differs from the path', async () => {

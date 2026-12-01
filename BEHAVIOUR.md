@@ -530,6 +530,16 @@ current basic sounds". October 2026's version was removed for the voices it offe
   it, nothing on the phone (its copy, signing out) keeps the spinner up more than a few seconds. The deletion itself
   doesn't hold the phone up either: the phone stops listening to the account (its user document, pages and sessions)
   while the server deletes it, and listens again if the account is still there.
+- **ACCOUNT-9.** After an account is deleted, nothing that a phone still signed in to it sends is kept, though its sign-in
+  stays good for up to an hour. Before a phone makes a missing account document again it asks Auth, twice, five seconds
+  apart, whether the account still exists: deleted, it makes nothing and is signed out. Nobody whose account is fine is
+  signed out or kept from it by this: when Auth can't say (no connection to it, slow, failing, App Check refusing, a
+  sign-in no longer good), it is asked three times and then the document is made as before, in under a minute. And the
+  rules take a new document under an account only while the account's own document is there (its blank pages, which
+  sign-up makes hundreds at a time, the app makes only then). A sign-up whose connection
+  drops anywhere, and a phone whose document went missing, still end whole, with what was changed meanwhile: changes the
+  rules refuse while the document is missing wait for it and are never dropped. (Not covered: an app from before this
+  rule, files sent to Storage, and what a message to us says.)
 - **ACCOUNT-4.** (Revisely Dev, the Account page's new look; Majd approved the boards on Nov 26 2026.) Settings → Account
   opens on the account's picture (its photo, or the first letter of its name when it has none) in Premium's ring when it
   has Premium, the name with its latest badge (ACCOUNT-5), a Premium pill, "Revising since <month>" ("since today" on
@@ -1609,11 +1619,16 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   says so and keeps what came. Saheeh International comes and goes with the offline mushaf, as before.
 - **TRANS-7.** Offline, a verse in a translation that isn't on the phone says so ("This translation isn't
   downloaded"; The Clear Quran® "needs the internet") and offers a translation of that sura that is on
-  the phone: one in the same language first, then Saheeh International, then any other. Saheeh
-  International not on the phone, the verse says it shows once back online. Back online, it loads by itself.
+  the phone: one in the same language first, then Saheeh International, then any other. The Arabic is
+  the app's own (WORD-5), so it shows all the same, over what is said, with its source under it. Saheeh
+  International not on the phone, the translation says it shows once back online. Back online, it loads
+  by itself. (Until Nov 30 2026 the message stood alone, with the Arabic on the phone.)
 - **TRANS-8.** Starred translations are kept under Favorites, below Selected, in the order they were
   starred. Edit moves a favorite up or down or takes its star away, and deletes downloads (after a
   confirmation). Favorites are kept on the phone for each account.
+- **TRANS-9.** Another ayah in the verse sheet (‹, ›) shows from its top, whether it was already there or had to load, however
+  far the one before was scrolled; a drag down there closes the sheet, as at any ayah's top. (Until Nov 30 2026 one already on
+  the phone opened scrolled as far as the last one was left.)
 
 ## Activity
 
@@ -1789,7 +1804,10 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   outlines: it draws from what the phone kept from its last reads for the account (the timed readings, the daily log, the
   items for its days and Insights' year of memorization), before the server answers or Auth has checked the saved
   sign-in. Each fresh answer then replaces them in place and is kept for the next start; a read that fails meanwhile
-  (offline, or before Auth) leaves them as they are, quietly. Before anything is kept (a first start, another account) it
+  (offline, or before Auth) leaves them as they are, quietly. An answer that comes when its screen is gone, or its account signed
+  out, does nothing: it is kept for the account that asked or not at all, never for the next one. What is kept goes from the phone when
+  the account signs out, is deleted, or its data is reset or replaced by a test scenario, here or on another phone, and an answer still
+  on the way never puts it back. Before anything is kept (a first start, another account) it
   loads as before. A figure is never drawn from items that aren't in: Coverage (but not the one tab's sun, ACT-47, which needs none
   but for its number, nor its row), Consistency, Gaps and Pace are drawn only from
   items that reach back over every day they count, read or kept, and until there are some a row has its name alone, and a

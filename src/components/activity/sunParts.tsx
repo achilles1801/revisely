@@ -118,7 +118,7 @@ export const Ground = React.memo(function Ground({ drawing, frame, tokens, id, b
     <Box size={frame.size}>
       {bead ? (
         <Defs>
-          <RadialGradient id={`${id}b`} gradientUnits="userSpaceOnUse" cx={bead.x} cy={bead.y} fx={bead.x} fy={bead.y} r={19}>
+          <RadialGradient id={`${id}b`} gradientUnits="userSpaceOnUse" cx={bead.x} cy={bead.y} fx={bead.x} fy={bead.y} r={bead.halo}>
             <Stop offset={0} stopColor={tokens.hot} stopOpacity={tokens.beadGlow} />
             <Stop offset={0.35} stopColor={tokens.hot} stopOpacity={tokens.beadGlow * 0.78} />
             <Stop offset={0.65} stopColor={tokens.hot} stopOpacity={tokens.beadGlow * 0.25} />
@@ -128,7 +128,7 @@ export const Ground = React.memo(function Ground({ drawing, frame, tokens, id, b
       ) : null}
       {drawing.slices === '' ? null : <Path d={drawing.slices} fill={bg} />}
       {drawing.rest === '' ? null : <Path d={drawing.rest} fill={tokens.rest} />}
-      {bead ? <Circle cx={bead.x} cy={bead.y} r={19} fill={`url(#${id}b)`} /> : null}
+      {bead ? <Circle cx={bead.x} cy={bead.y} r={bead.halo} fill={`url(#${id}b)`} /> : null}
       {bead ? <Circle cx={bead.x} cy={bead.y} r={3.8} fill={tokens.bead} /> : null}
     </Box>
   );

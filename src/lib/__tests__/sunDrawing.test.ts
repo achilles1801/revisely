@@ -95,6 +95,15 @@ it.each(ACCENTS.flatMap((a) => [true, false].map((dark) => [a, dark] as const)))
   },
 );
 
+it.each([236, 256, 300, 340, 374, 375, 402, 440, 470])('the light round today’s dot is in the box whichever way it is turned, and goes round the dot (%s pt)', (size) => {
+  const f = { size, ...sunRadii(size), mirrored: false };
+  const { bead } = draw(heavy, f);
+  const out = Math.hypot(bead!.x - size / 2, bead!.y - size / 2);
+  expect(out + bead!.halo).toBeLessThanOrEqual(size / 2 + 1e-9);
+  expect(bead!.halo).toBeGreaterThan(3.8 * 1.8);
+  if (size >= 375) expect(bead!.halo).toBeCloseTo(19, 1);
+});
+
 it('a small account is lines on every phone, and a large one on none: by the angle, not by points', () => {
   const plan60 = pagesOf(range(2, 121), (p) => 59 - Math.floor((p - 2) / 2), 60); // two pages a day
   for (const size of [236, 360, 411, 440, 470]) {
