@@ -3,6 +3,7 @@
 // on the phone. 7 days, 30 days (the default), 3 months and All time (since the account's first day:
 // Coverage in cycles, a weeks grid from the start).
 
+import { timedPageCount } from './time/timed';
 import { formatDate, t, weekdayName } from '../i18n';
 import { dayNumber, daysBetween, shiftDay } from './dayKeys';
 import { memorizedItemShare, shareTenths, type MemorizationItemLike } from './memorizedAyahs';
@@ -209,7 +210,7 @@ export function memorizedIn(items: readonly MemorizationItemLike[], today: strin
  * week that has any.
  */
 export function weeklyPace(
-  revised: { day: string; countsFor?: string; pages: number[]; minutes: number | null }[],
+  revised: { day: string; countsFor?: string; pages: number[]; timedPages?: number[]; minutes: number | null }[],
   today: string,
   weeks = 26,
 ): (number | null)[] {
@@ -222,7 +223,7 @@ export function weeklyPace(
     const w = weeks - 1 - Math.floor(age / 7);
     if (w < 0) continue;
     sums[w].minutes += r.minutes;
-    sums[w].pages += r.pages.length;
+    sums[w].pages += timedPageCount(r);
   }
   const out = sums.map((s) => (s.pages > 0 ? s.minutes / s.pages : null));
   const first = out.findIndex((v) => v != null);

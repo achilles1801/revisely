@@ -168,17 +168,10 @@
   },
   "insights.sun": {
     "ACT-47": "4fdf4700277885f3",
-    "ACT-48": "7f79845699bf0b5a"
-  },
-  "insights.sunStep": {
-    "ACT-47": "4fdf4700277885f3",
-    "ACT-54": "710dbf0d991e252c",
-    "ACT-55": "7c6c884b4ba6417d"
-  },
-  "insights.sunTurn": {
-    "ACT-47": "4fdf4700277885f3",
-    "ACT-54": "710dbf0d991e252c",
-    "ACT-56": "bc0fb618db8040c5"
+    "ACT-48": "fcecaba2bdaf6495",
+    "ACT-54": "56a169fb100edbec",
+    "ACT-56": "f635e4e3b17befdf",
+    "ACT-57": "61c587a6b68abaef"
   },
   "insights.consistency": {
     "ACT-4": "13afb4b9dc7ae0d8",
@@ -189,7 +182,9 @@
   },
   "insights.rings": {
     "ACT-49": "9ae0209091352a8e",
-    "ACT-51": "3fb24dce897ae689"
+    "ACT-51": "3fb24dce897ae689",
+    "ACT-53": "b360f97b7099d9a2",
+    "SET-9": "437bbd7e584befe4"
   },
   "insights.weak": {
     "ACT-12": "7646aee12139e593",
@@ -203,7 +198,9 @@
   },
   "insights.hour": {
     "ACT-49": "9ae0209091352a8e",
-    "ACT-52": "08f89220e5545e2e"
+    "ACT-52": "08f89220e5545e2e",
+    "ACT-53": "b360f97b7099d9a2",
+    "SET-9": "437bbd7e584befe4"
   },
   "insightsMore.gaps": {
     "ACT-28": "ffca6ae362230774"
@@ -216,7 +213,7 @@
     "ACT-47": "4fdf4700277885f3"
   },
   "insightsMore.sunSizes": {
-    "ACT-54": "710dbf0d991e252c"
+    "ACT-54": "56a169fb100edbec"
   },
   "insightsMore.recitation": {
     "RINS-2": "68b8c954a2e38654",

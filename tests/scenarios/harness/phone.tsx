@@ -16,6 +16,7 @@ import { withAuthRetry } from './authRetry';
 import type * as RTL from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import type { RevisionLog, User, UserPage } from '../../../src/types';
+import { sayEmulatorState } from './emulatorState';
 import { setOnline } from './netinfo';
 
 process.env.RNTL_SKIP_AUTO_CLEANUP = 'true';
@@ -267,6 +268,7 @@ export class OpenApp {
       }
       if (ok) return;
       if (performance.now() - started > timeoutMs) {
+        sayEmulatorState(what);
         throw new Error(`${this.phone.name}: timed out waiting for ${what}\n${this.describe()}`);
       }
       await this.idle(25);

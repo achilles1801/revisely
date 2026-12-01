@@ -102,5 +102,14 @@ export function goalTakes(goal: MemorizingGoal, memorize: Usual): string | null 
   return t('howLong.timeLines', { count: Math.max(1, Math.round(share * 15)) });
 }
 
+/**
+ * Under the goal being chosen: what it usually takes, where that is said (HOME-13); for a goal in minutes while time isn't counted,
+ * that it isn't and how to have it (ACT-53). Null for nothing to say.
+ */
+export function goalNote(goal: MemorizingGoal, memorize: Usual | null, counted: boolean): string | null {
+  if (goal.kind === 'minutes' && !counted) return t('howLong.notCounted');
+  return memorize ? goalTakes(goal, memorize) : null;
+}
+
 const pagesWords = (n: number): string =>
   n === 0.25 ? t('howLong.quarterPage') : n === 0.5 ? t('howLong.halfPage') : n === 0.75 ? t('howLong.threeQuarters') : t('howLong.pages', { count: n, n: formatNumber(n) });

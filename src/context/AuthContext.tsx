@@ -20,6 +20,7 @@ import { discardStoppedBackup, resumeBackup, stopBackup } from '../lib/recording
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { clearAccount } from '../lib/offline/accountCache';
+import { forgetTime } from '../lib/time/forget';
 import { clearOutbox } from '../lib/offline/outbox';
 import { settleWithin } from '../lib/timeLimit';
 import { t } from '../i18n';
@@ -310,9 +311,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The account is gone from the server. Nothing below can undo that, or keep
       // the user waiting.
       discardStoppedBackup();
-      // Its copy and its unsent changes here go too.
+      // Its copy, its unsent changes and the time counted today here go too.
       if (uid) {
-        const copy = await settleWithin(Promise.all([clearAccount(uid), clearOutbox(uid)]), CLEANUP_STEP_LIMIT_MS);
+        const copy = await settleWithin(
+          Promise.all([clearAccount(uid), clearOutbox(uid), forgetTime(uid)]),
+          CLEANUP_STEP_LIMIT_MS,
+        );
         if (copy !== 'done') logger.warn(`Could not delete the account copy (${copy})`);
       }
       // The server deleted the account's backup; this removes the recordings on

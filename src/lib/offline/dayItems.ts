@@ -62,6 +62,7 @@ export function touchesDay(op: OutboxOp, day: string): boolean {
     case 'session.edit':
     case 'session.delete':
     case 'session.assigned':
+    case 'session.time':
       return op.id === day;
     case 'journal.entry.add':
     case 'journal.entry.edit':

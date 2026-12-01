@@ -13,6 +13,7 @@ import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { getRevisionDayForUser } from '../../lib/fajrBoundary';
 import { leftOffAyah } from '../../lib/memorizedPick';
 import { memorizingEnabled } from '../../lib/release/memorizing';
+import { counting } from '../../lib/release/countTime';
 import { useHowLong } from '../../lib/release/howLong';
 import { withSessions } from '../../lib/howLong/sources';
 import { dayTimes, TIME_KINDS } from '../../lib/howLong/times';
@@ -483,7 +484,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const sunOn = strip || section === 'coverage';
   const sun = useMemo(() => (sunOn && user ? sunData(user, pages, logs, today) : null), [sunOn, user, pages, logs, today]);
 
-  const revised: Revised[] = useMemo(() => (shownData?.revisions ?? []).map((r) => ({ day: r.day, countsFor: r.countsFor, pages: r.pages, assigned: r.assigned, minutes: r.minutes })), [shownData]);
+  const revised: Revised[] = useMemo(() => (shownData?.revisions ?? []).map((r) => ({ day: r.day, countsFor: r.countsFor, pages: r.pages, assigned: r.assigned, minutes: r.minutes, timedPages: r.timedPages })), [shownData]);
   const memorized: Memorized[] = useMemo(() => (shownData?.memorized ?? []).map((m) => ({ day: m.day, pages: m.pages })), [shownData]);
   // Days worked on with nothing marked (MEM-19, Revisely Dev), for the calendar, the week and the day's card.
   const worked = useMemo(
@@ -505,6 +506,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     [items, logs, yearOfMemorizing, yearOfSessions],
   );
   const goal = memorizing.prefs?.goal ?? null;
+  const timeCounted = counting(user) !== 'off';
   const todaysWork = useMemo(() => {
     if (!timePage || !user) return { pages: 0, done: 0, goalDone: 0 };
     const [y, m, d] = today.split('-').map(Number);
@@ -513,7 +515,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     const marked = goal && goal.kind !== 'minutes' ? doneToday(yearOfMemorizing.filter((i) => i.day === today), goal.kind) / goal.n : 0;
     return { pages: progress.pages.length, done: progress.pages.filter((p) => progress.done.has(p)).length, goalDone: marked };
   }, [timePage, user, today, pages, logs, goal, yearOfMemorizing]);
-  const timed = times === 'pace' ? undefined : { mode: times, sources: timeSources, from: counted.revised ?? firstDay, goal, work: todaysWork, weeks };
+  const timed = times === 'pace' ? undefined : { mode: times, sources: timeSources, from: counted.revised ?? firstDay, goal, work: todaysWork, counted: timeCounted, weeks };
   // The week's minutes, beside its days (ACT-52).
   const weekDaysTimes = useMemo(() => (times === 'hour' ? new Map(dayTimes(timeSources, today, null).map((d) => [d.day, TIME_KINDS.reduce((n, k) => n + d[k].minutes, 0)])) : null), [times, timeSources, today]);
   const minutesOn = weekDaysTimes ? (days: readonly string[]) => days.reduce((n, d) => n + (weekDaysTimes.get(d) ?? 0), 0) : undefined;
@@ -549,6 +551,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     pushBack: fullRevision,
     sun,
     howLong: timed,
+    counted: timeCounted,
     itemsFrom,
     revisedFrom: counted.revised,
     activeFrom: counted.active,

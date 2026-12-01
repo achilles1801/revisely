@@ -177,6 +177,9 @@ export const settings = {
   revision: {
     schedule: 'Schedule',
     smartTracking: 'Smart Tracking',
+    /** Revisely Dev (SET-9): a switch, off by default. */
+    countTime: 'Count my time',
+    countTimeSub: 'How long you revise and memorize. Off, only the timer counts.',
     smartTrackingOff: 'Turn on to rate pages from the session menu and see personalized insights.',
     speechModel: 'Speech model',
     speechSearches: 'Searches the Quran by voice, on this iPhone',
@@ -412,18 +415,6 @@ export const settings = {
       rings: 'Activity, Consistency',
       hour: 'Activity, the line under This week',
       home: 'Home, the memorizing goal and the reader’s timer',
-    },
-    /** Revisely Dev: which way one moves round the sun (ACT-55). */
-    sunMove: 'Coverage’s sun',
-    sunMoveModes: {
-      step: 'Arrows',
-      turn: 'Turning',
-      before: 'As before',
-    },
-    sunMoveWhere: {
-      step: 'Arrows under it, a tap on it, or a finger round it',
-      turn: 'Drag sideways: the sun turns under a mark',
-      before: 'A finger on a surah, gone when it lifts',
     },
     /** Revisely Dev's list of the revision reminders this phone will show (components/settings/ScheduledRemindersRow). */
     reminders: 'Scheduled reminders',

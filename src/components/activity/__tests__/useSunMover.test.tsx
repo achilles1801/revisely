@@ -1,12 +1,14 @@
-// Moving round the sun (ACT-54 to ACT-56), the hook alone: what a tap, a drag round it and a sideways drag light, how far it turns,
+// Turning the sun (ACT-54, ACT-56), the hook alone: what a tap, a press and a sideways drag light, how far it turns,
 // what stays lit and what puts it back, what is carried to another cut; no React render while a finger moves, a tick a unit and no
-// more than 20 a second. The page: SunMoving.test. Where everything is: sunCut.property.
+// more than 20 a second. The page: SunTurning.test. Where everything is: sunCut.property.
 import React, { Profiler } from 'react';
 import { act, render } from '@testing-library/react-native';
 import { View } from 'react-native';
 
 // Shared values that last across renders. Animations end at once (`mockTimed`), or do nothing, as when a phone loses their frames.
 let mockTimed = true;
+/** The animation says it is done before its last frame is seen, as Reanimated does. */
+let mockDropsLast = false;
 const mockReactions: (() => void)[] = [];
 jest.mock('react-native-reanimated', () => {
   const mock = require('react-native-reanimated/mock');
@@ -29,7 +31,7 @@ jest.mock('react-native-reanimated', () => {
             }
             if (!mockTimed) return;
             v = timing.to;
-            mockReactions.forEach((r) => r());
+            if (!mockDropsLast) mockReactions.forEach((r) => r());
             timing.done?.(true);
           },
         };
@@ -57,10 +59,10 @@ jest.mock('../../../design/haptics', () => ({
 import { GestureDetector } from 'react-native-gesture-handler';
 import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { cutLayout, unitAt, type SunCut } from '../../../lib/sunCut';
-import { HOLD_FROM_MS, middles, TURN_PT, turnedTo, WHEEL_TURN } from '../../../lib/sunMove';
+import { middles, TURN_PT, turnedTo } from '../../../lib/sunMove';
 import { sunPages, sunPoint, sunRadii, type SunFrame } from '../../../lib/sunView';
 import { shiftDay } from '../../../lib/dayKeys';
-import { HOLD_MS, MIDDLE, NONE, REST_MS } from '../QuranSun';
+import { MIDDLE, NONE, REST_MS } from '../sunParts';
 import { useSunMover, type SunMover, type SunTold } from '../useSunMover';
 
 const TODAY = '2026-11-30';
@@ -76,7 +78,6 @@ let renders = 0;
 const began = jest.fn();
 function Harness({
   cut = 'juz',
-  way = 'step',
   mirrored = false,
   still = false,
   pages = ALL,
@@ -84,7 +85,6 @@ function Harness({
   hasMiddle = true,
 }: Partial<{
   cut: SunCut;
-  way: 'step' | 'turn';
   mirrored: boolean;
   still: boolean;
   pages: typeof ALL;
@@ -101,18 +101,15 @@ function Harness({
           layout,
           pages.map((p) => p.page),
         );
-  mover = useSunMover({ layout, frame, way, start, shown, hasMiddle, still, onMove: began, testID: 'sun' });
-  const sun = (
-    <GestureDetector gesture={mover.onSun}>
-      <View />
-    </GestureDetector>
-  );
-  return mover.onPage ? (
+  mover = useSunMover({ layout, frame, start, shown, hasMiddle, still, onMove: began, testID: 'sun' });
+  return (
     <GestureDetector gesture={mover.onPage}>
-      <View>{sun}</View>
+      <View>
+        <GestureDetector gesture={mover.onSun}>
+          <View />
+        </GestureDetector>
+      </View>
     </GestureDetector>
-  ) : (
-    sun
   );
 }
 const draw = (o: React.ComponentProps<typeof Harness> = {}) => {
@@ -135,13 +132,9 @@ const of = (id: string) => (getByGestureTestId(id) as unknown as { handlers: H }
 const state = { fail: jest.fn(), activate: jest.fn(), end: jest.fn(), begin: jest.fn() };
 type P = { x: number; y: number };
 const touch = (p: P, n = 1) => ({ changedTouches: [p], numberOfTouches: n });
-const down = (p: P, n = 1, id = 'sun-finger') => act(() => of(id).onTouchesDown(touch(p, n), state));
-const move = (p: P, id = 'sun-finger') => act(() => of(id).onTouchesMove(touch(p), state));
-const up = (p: P) => act(() => of('sun-finger').onTouchesUp(touch(p, 0), state));
-const tap = (p: P) => {
-  down(p);
-  up(p);
-};
+const down = (p: P, n = 1, id = 'sun-page') => act(() => of(id).onTouchesDown(touch(p, n), state));
+const move = (p: P, id = 'sun-page') => act(() => of(id).onTouchesMove(touch(p), state));
+const tap = (p: P) => act(() => of('sun-tap').onEnd({ x: p.x, y: p.y }, true));
 /** The middle of a unit, at a distance from the sun's middle. */
 const place = (unit: number, { cut = 'juz' as SunCut, pages = ALL, far = 120, mirrored = false, turned = 0 } = {}) => {
   const u = layoutOf(cut, pages).units.find((x) => x.unit === unit)!;
@@ -153,6 +146,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.setSystemTime(new Date('2026-11-30T15:00:00Z'));
   mockTimed = true;
+  mockDropsLast = false;
   mockReactions.length = 0;
   mockTick.mockClear();
   began.mockClear();
@@ -160,9 +154,9 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-describe('[ACT-55] a tap', () => {
+describe('[ACT-56] a tap', () => {
   it('lights what is at that angle, at any distance from the rim out, and it stays lit', () => {
-    draw();
+    draw({ still: true });
     for (const far of [72, 120, 178, 215]) {
       tap(place(15, { far }));
       expect(lit()).toBe(15);
@@ -179,7 +173,8 @@ describe('[ACT-55] a tap', () => {
   it('on what is lit, and on the middle while something is, puts it back; on the middle with nothing lit it says the rounds', () => {
     draw();
     tap(place(15));
-    tap(place(15, { far: 200 }));
+    // It is at the mark now, at any distance.
+    tap({ x: 220, y: 220 + 200 });
     expect(lit()).toBeNull();
     expect(mover.told).toBeNull();
     tap(MID);
@@ -202,7 +197,7 @@ describe('[ACT-55] a tap', () => {
     expect(mover.told).toBeNull();
   });
 
-  it('where nothing is memorized lights nothing and only the words say it; ‹ and › go on from there', () => {
+  it('where nothing is memorized lights nothing, moves nothing, and only the words say it', () => {
     draw({ pages: SOME });
     // Juz 3 to 29 are one stretch: half way round it.
     const cells = layoutOf('juz', SOME).cells.filter((c) => c.unit === 16);
@@ -211,11 +206,13 @@ describe('[ACT-55] a tap', () => {
     expect(lit('juz', SOME)).toBeNull();
     wait(REST_MS);
     expect(mover.told).toEqual({ cut: 'juz', unit: 16 });
-    act(() => mover.step(1));
-    expect(lit('juz', SOME)).toBe(30);
+    // The same again puts the sentence back, and so does the middle.
     tap(p);
-    act(() => mover.step(-1));
-    expect(lit('juz', SOME)).toBe(2);
+    expect(mover.told).toBeNull();
+    tap(p);
+    tap(MID);
+    expect(mover.told).toBeNull();
+    expect(lit('juz', SOME)).toBeNull();
   });
 
   it('in Arabic the pages go the other way round', () => {
@@ -224,151 +221,6 @@ describe('[ACT-55] a tap', () => {
     expect(lit()).toBe(15);
     tap(place(15));
     expect(lit()).not.toBe(15);
-  });
-
-  it('a finger that moved 8 points isn’t a tap, and two fingers are nobody’s', () => {
-    draw();
-    const p = place(15);
-    down(p);
-    up({ x: p.x + 9, y: p.y });
-    expect(lit()).toBeNull();
-    down(p, 2);
-    expect(state.fail).toHaveBeenCalled();
-    expect(lit()).toBeNull();
-  });
-});
-
-describe('[ACT-55] the arrows', () => {
-  it('from nothing lit go to what the sentence names first, then one by one, round past the end', () => {
-    draw({ start: 28 });
-    act(() => mover.step(1));
-    expect(lit()).toBe(29);
-    act(() => mover.step(1));
-    act(() => mover.step(1));
-    expect(lit()).toBe(1);
-    act(() => mover.step(-1));
-    expect(lit()).toBe(30);
-    act(() => mover.rest());
-    act(() => mover.step(-1));
-    expect(lit()).toBe(29);
-    expect(began).toHaveBeenCalled();
-  });
-
-  it('the words come once it rests, and a tick a unit, 20 a second at most', () => {
-    draw();
-    for (let i = 0; i < 10; i++) {
-      act(() => mover.step(1));
-      wait(20);
-    }
-    // 200 ms of steps every 20: one tick every 60 (the first at 0).
-    expect(mockTick.mock.calls.length).toBeLessThanOrEqual(5);
-    expect(mockTick.mock.calls.length).toBeGreaterThanOrEqual(3);
-    expect(mover.told).toBeNull();
-    wait(REST_MS);
-    expect(mover.told).toEqual({ cut: 'juz', unit: 14 });
-  });
-
-  it('a lost animation leaves the light where it went', () => {
-    mockTimed = false;
-    draw();
-    act(() => mover.step(1));
-    expect(lit()).toBe(5);
-    wait(REST_MS);
-    expect(mover.told).toEqual({ cut: 'juz', unit: 5 });
-  });
-
-  it('nothing memorized: nothing to step to', () => {
-    draw({ pages: [] as unknown as typeof ALL, start: 0 });
-    act(() => mover.step(1));
-    expect(mover.lit.value).toBe(NONE);
-    tap({ x: 220, y: 40 });
-    expect(mover.lit.value).toBe(NONE);
-  });
-});
-
-describe('[ACT-55] the wheel', () => {
-  /** A drag round the sun from 3 o'clock, `deg` degrees clockwise, a degree at a time. */
-  function wheel(deg: number, far = 140) {
-    const at = (d: number) => ({
-      x: 220 + far * Math.cos((d * Math.PI) / 180),
-      y: 220 + far * Math.sin((d * Math.PI) / 180),
-    });
-    down(at(0));
-    wait(HOLD_MS);
-    const sign = Math.sign(deg);
-    // Past the first 8 points it is the sun's; what it turns is counted from there.
-    let from = 0;
-    while (!state.activate.mock.calls.length) move(at((from += sign)));
-    for (let d = 1; d <= Math.abs(deg); d += 1) move(at(from + sign * d));
-    return at(from + deg);
-  }
-  it.each([
-    ['juz', 15],
-    ['surah', 18],
-    ['page', 300],
-  ] as const)('%s: one unit for its part of the circle, clockwise on, whatever the rays under it', (cut, from) => {
-    draw({ cut });
-    act(() => mover.go(layoutOf(cut).units.findIndex((u) => u.unit === from)));
-    const end = wheel(WHEEL_TURN[cut] * 360 * 5);
-    expect(lit(cut)).toBe(from + 5);
-    up(end);
-    expect(lit(cut)).toBe(from + 5);
-    state.activate.mockClear();
-    wheel(-WHEEL_TURN[cut] * 360 * 3);
-    expect(lit(cut)).toBe(from + 2);
-  });
-
-  it('from nothing lit its first unit is what the sentence names first, either way', () => {
-    draw({ start: 9 });
-    wheel(WHEEL_TURN.juz * 360);
-    expect(lit()).toBe(10);
-    act(() => mover.rest());
-    state.activate.mockClear();
-    wheel(-WHEEL_TURN.juz * 360 * 2);
-    expect(lit()).toBe(9);
-  });
-
-  it('in Arabic anticlockwise is on', () => {
-    draw({ mirrored: true });
-    act(() => mover.go(14));
-    wheel(-WHEEL_TURN.juz * 360 * 4);
-    expect(lit()).toBe(19);
-  });
-
-  it('a quick move up or down is the page’s; sideways, or held, it is the sun’s; nothing lights before', () => {
-    draw();
-    down({ x: 360, y: 220 });
-    move({ x: 361, y: 235 });
-    expect(state.fail).toHaveBeenCalledTimes(1);
-    expect(state.activate).not.toHaveBeenCalled();
-    expect(lit()).toBeNull();
-    state.fail.mockClear();
-    down({ x: 360, y: 220 });
-    wait(HOLD_MS);
-    move({ x: 361, y: 235 });
-    expect(state.fail).not.toHaveBeenCalled();
-    expect(state.activate).toHaveBeenCalledTimes(1);
-  });
-
-  it('a finger that only trembles is still a tap', () => {
-    draw();
-    const p = place(15);
-    down(p);
-    move({ x: p.x + 5, y: p.y + 2 });
-    wait(HOLD_MS);
-    move({ x: p.x + 3, y: p.y - 4 });
-    expect(state.activate).not.toHaveBeenCalled();
-    up({ x: p.x + 3, y: p.y - 4 });
-    expect(lit()).toBe(15);
-  });
-
-  it('nothing renders while the finger moves; it does once, when it rests', () => {
-    draw();
-    wheel(WHEEL_TURN.juz * 360 * 6);
-    expect(lit()).not.toBeNull();
-    expect(renders).toBe(0);
-    wait(REST_MS);
-    expect(renders).toBe(1);
   });
 });
 
@@ -391,18 +243,18 @@ describe('[ACT-54] another cut', () => {
     expect(lit('surah')).toBe(105);
     // Moved on meanwhile, that is what is carried.
     next({ cut: 'page' });
-    act(() => mover.step(1));
+    act(() => mover.go(601));
     next({ cut: 'surah' });
     expect(lit('surah')).toBe(layoutOf('page').units[601].cells[0].page === 602 ? 106 : -1);
   });
 
-  it('before the words were told too, and the arrows go on from it', () => {
+  it('before the words were told too', () => {
     const next = draw({ cut: 'juz' });
-    act(() => mover.step(1));
+    tap(place(5));
+    expect(mover.told).toBeNull();
     next({ cut: 'surah' });
     expect(lit('surah')).toBe(4);
-    act(() => mover.step(1));
-    expect(lit('surah')).toBe(5);
+    expect(mover.told).toEqual({ cut: 'juz', unit: 5 });
   });
 
   it('with nothing lit, or the middle, nothing is lit there either', () => {
@@ -448,7 +300,7 @@ describe('[ACT-56] turning', () => {
     ['surah', 18],
     ['page', 300],
   ] as const)('%s: one unit for so many points, right on, whatever its width', (cut, from) => {
-    draw({ cut, way: 'turn' });
+    draw({ cut });
     act(() => mover.go(layoutOf(cut).units.findIndex((u) => u.unit === from)));
     drag(TURN_PT[cut] * 4).let();
     expect(lit(cut)).toBe(from + 4);
@@ -459,14 +311,14 @@ describe('[ACT-56] turning', () => {
   });
 
   it('in Arabic left is on', () => {
-    draw({ way: 'turn', mirrored: true });
+    draw({ mirrored: true });
     act(() => mover.go(14));
     drag(-TURN_PT.juz * 3).let();
     expect(lit()).toBe(18);
   });
 
   it('let go between two, it comes to the nearest; a flick goes on by its speed', () => {
-    draw({ way: 'turn' });
+    draw();
     act(() => mover.go(14));
     drag(TURN_PT.juz * 1.25).let();
     expect(lit()).toBe(16);
@@ -479,7 +331,7 @@ describe('[ACT-56] turning', () => {
   });
 
   it('it takes hold of what is at the mark, and what that was off is taken up over the first step', () => {
-    draw({ way: 'turn' });
+    draw();
     const before = mover.turned.value;
     down({ x: 200, y: 700 }, 1, PAGE);
     move({ x: 208, y: 700 }, PAGE);
@@ -497,7 +349,7 @@ describe('[ACT-56] turning', () => {
   });
 
   it('let go part of the way, it doesn’t jump before it comes to rest', () => {
-    draw({ way: 'turn' });
+    draw();
     down({ x: 200, y: 700 }, 1, PAGE);
     move({ x: 208, y: 700 }, PAGE);
     const half = { x: 208 + TURN_PT.juz * 0.4, y: 700 };
@@ -510,15 +362,25 @@ describe('[ACT-56] turning', () => {
     expect(same(mover.turned.value, was)).toBeLessThan(1e-9);
   });
 
+  it('it comes to rest on its unit’s middle though the animation’s last frame is never seen (a slow phone, after a flick)', () => {
+    draw();
+    act(() => mover.go(14));
+    mockDropsLast = true;
+    drag(TURN_PT.juz * 1.4, { velocity: 900 }).let();
+    expect(lit()).toBe(15 + 1 + 4);
+    expect(same(mover.turned.value, brought(20))).toBeLessThan(1e-9);
+    expect(mover.moving.value).toBe(0);
+  });
+
   it('past the last it goes on to the first', () => {
-    draw({ way: 'turn' });
+    draw();
     act(() => mover.go(29));
     drag(TURN_PT.juz * 2).let();
     expect(lit()).toBe(2);
   });
 
   it('a tap brings what is there to the mark the short way; on what is lit it turns home', () => {
-    draw({ way: 'turn' });
+    draw();
     const end = (p: P) => act(() => of('sun-tap').onEnd({ x: p.x, y: p.y }, true));
     end(place(15));
     expect(lit()).toBe(15);
@@ -540,7 +402,7 @@ describe('[ACT-56] turning', () => {
   });
 
   it('a finger resting on it lights what is at the mark, and nothing moves', () => {
-    draw({ way: 'turn' });
+    draw();
     const before = mover.turned.value;
     act(() => of('sun-press').onStart({}));
     expect(mover.lit.value).toBeGreaterThan(0);
@@ -551,7 +413,7 @@ describe('[ACT-56] turning', () => {
   });
 
   it('not on a control, not up or down, and not with two fingers', () => {
-    draw({ way: 'turn' });
+    draw();
     mover.kept.value = [{ from: 500, to: 544 }];
     down({ x: 200, y: 520 }, 1, PAGE);
     expect(state.fail).toHaveBeenCalledTimes(1);
@@ -566,7 +428,7 @@ describe('[ACT-56] turning', () => {
 
   it('one unit alone has nowhere to turn to', () => {
     const one = pagesOf(range(582, 604));
-    draw({ way: 'turn', pages: one, start: 0 });
+    draw({ pages: one, start: 0 });
     act(() => mover.go(0));
     const at = mover.turned.value;
     const d = drag(200);
@@ -576,8 +438,24 @@ describe('[ACT-56] turning', () => {
     expect(same(mover.turned.value, at)).toBeLessThan(1e-9);
   });
 
+  it('a tick a unit, 20 a second at most', () => {
+    draw();
+    down({ x: 10, y: 700 }, 1, PAGE);
+    move({ x: 18, y: 700 }, PAGE);
+    mockTick.mockClear();
+    // A unit every 10 ms, for 200 ms.
+    for (let i = 1; i <= 20; i++) {
+      act(() => of(PAGE).onUpdate({ x: 18 + i * TURN_PT.juz, y: 700 }));
+      wait(10);
+    }
+    expect(mockTick.mock.calls.length).toBeLessThanOrEqual(5);
+    expect(mockTick.mock.calls.length).toBeGreaterThanOrEqual(3);
+    act(() => of(PAGE).onUpdate({ x: 18 + 20 * TURN_PT.juz + 4, y: 700 }));
+    expect(mockTick.mock.calls.length).toBeLessThanOrEqual(5);
+  });
+
   it('nothing renders while it turns; the words come once it rests', () => {
-    draw({ way: 'turn' });
+    draw();
     const d = drag(TURN_PT.juz * 6);
     expect(renders).toBe(0);
     d.let();
@@ -588,7 +466,7 @@ describe('[ACT-56] turning', () => {
   });
 
   it('another cut brings what is lit to the mark; with nothing lit it is home', () => {
-    const next = draw({ way: 'turn' });
+    const next = draw();
     next({ cut: 'surah' });
     expect(mover.turned.value).toBe(0);
     next({ cut: 'juz' });
@@ -600,7 +478,7 @@ describe('[ACT-56] turning', () => {
 
   it('a lost animation still ends where the light is', () => {
     mockTimed = false;
-    draw({ way: 'turn' });
+    draw();
     act(() => mover.go(14));
     expect(lit()).toBe(15);
     wait(REST_MS);
@@ -608,7 +486,7 @@ describe('[ACT-56] turning', () => {
   });
 
   it('with Reduce Motion nothing turns: the drag moves the light', () => {
-    draw({ way: 'turn', still: true });
+    draw({ still: true });
     act(() => mover.go(14));
     expect(mover.turned.value).toBe(0);
     drag(TURN_PT.juz * 3).let();
@@ -619,5 +497,3 @@ describe('[ACT-56] turning', () => {
     expect(mover.turned.value).toBe(0);
   });
 });
-
-it('a hold is longer than a tap', () => expect(HOLD_FROM_MS).toBeGreaterThan(HOLD_MS));

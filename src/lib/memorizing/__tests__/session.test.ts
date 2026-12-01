@@ -1,4 +1,4 @@
-import { listenedTo, pauseDraft, resumeDraft, seePage, sessionOf, startDraft, workedDays, yearSession, type MemorizingSession, type SessionDraft } from '../session';
+import { listenedTo, minutesOf, pauseDraft, resumeDraft, seePage, sessionOf, signOfLife, startDraft, workedDays, yearSession, type MemorizingSession, type SessionDraft } from '../session';
 
 const T = 1_800_000_000_000;
 const MIN = 60_000;
@@ -60,5 +60,40 @@ describe('[MEM-19] the days worked on', () => {
   it('kept before it had its minutes, or with no time at all, it is still a day', () => {
     expect([...workedDays([{ id: 'a', day: '2026-11-02', pages: [] }, whole('b', '2026-11-03', 0, 0)], new Set())]).toEqual([['2026-11-02', 0], ['2026-11-03', 0]]);
     expect(workedDays([], new Set()).size).toBe(0);
+  });
+});
+
+describe('time is something to turn on (SET-9), and counts only with someone there (SESS-10)', () => {
+  const counts = (on: boolean) => startDraft('s1', '2026-11-30', 21, T, on);
+
+  it('off, a session keeps its pages and no time but the timer’s', () => {
+    expect(end(counts(false), T + 5 * MIN)).toMatchObject({ heldSecs: 0, timedSecs: 0, pages: [21] });
+    expect(minutesOf(end(counts(false), T + 5 * MIN)!)).toBe(0);
+    const timed = sessionOf(counts(false), { now: T + 5 * MIN, timedSecs: 240, ayahs: [], recordings: [], takes: [] })!;
+    expect([timed.heldSecs, timed.timedSecs, minutesOf(timed)]).toEqual([0, 240, 4]);
+  });
+
+  it('on, the page put down counts twenty minutes, and goes on from the next touch, page or sound', () => {
+    expect(end(counts(true), T + 3 * 60 * MIN)?.heldSecs).toBe(20 * 60);
+    const touched = signOfLife(counts(true), T + 3 * 60 * MIN);
+    expect(end(touched, T + 3 * 60 * MIN + 5 * MIN)?.heldSecs).toBe(25 * 60);
+    expect(end(seePage(counts(true), 22, T + 3 * 60 * MIN), T + 3 * 60 * MIN + 2 * MIN)).toMatchObject({ heldSecs: 22 * 60, pages: [21, 22] });
+    // Touched as they go: all of it, well past twenty minutes.
+    let d = counts(true);
+    for (let k = 1; k <= 8; k++) d = signOfLife(d, T + k * 5 * MIN);
+    expect(end(d, T + 45 * MIN)?.heldSecs).toBe(45 * 60);
+  });
+
+  it('away, a touch is nothing; back in front is a sign', () => {
+    const away = pauseDraft(counts(true), T + 2 * MIN);
+    expect(signOfLife(away, T + 10 * MIN)).toEqual(away);
+    expect(end(resumeDraft(away, T + 60 * MIN), T + 70 * MIN)?.heldSecs).toBe(12 * 60);
+    // Put down, then the app away: what is over twenty minutes isn't counted by going away either.
+    expect(end(pauseDraft(counts(true), T + 90 * MIN), T + 200 * MIN)?.heldSecs).toBe(20 * 60);
+  });
+
+  it('the store app’s, and one begun before the switch, are as they were', () => {
+    expect(end(draft(), T + 3 * 60 * MIN)?.heldSecs).toBe(3 * 60 * 60);
+    expect(signOfLife(draft(), T + MIN)).toEqual(draft());
   });
 });

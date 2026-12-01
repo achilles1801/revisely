@@ -14,7 +14,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { typeV2 } from '../../theme/v2';
+import { layoutV2, typeV2 } from '../../theme/v2';
 import { PillTabs } from '../v2/PillTabs';
 import { ChromeText } from './ChromeText';
 import { TapChart, type ChartBar } from './TapChart';
@@ -175,6 +175,11 @@ function Revising({ data, chartSpan }: { data: InsightsData; chartSpan: ChartSpa
           </ChromeText>
           <TapChart bars={hourBars} picked={hour} onPick={setHour} colours={[palette.primary]} max={top} height={64} testID="consistency-hour-bars" />
         </InsightCard>
+      ) : data.counted === false ? (
+        // Where the hours would be: nothing is counted, and how to have it (ACT-53). Never an empty chart.
+        <ChromeText style={[typeV2.meta, styles.notCounted, { color: palette.secondary }]} testID="consistency-not-counted">
+          {t('howLong.notCounted')}
+        </ChromeText>
       ) : null}
     </>
   );
@@ -366,6 +371,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   kinds: { marginBottom: 12 },
   cardLine: { marginTop: 2 },
+  notCounted: { marginTop: 16, paddingHorizontal: layoutV2.gutter },
   quiet: { marginTop: 16 },
   cycle: {},
   cycleGap: { marginTop: 14 },

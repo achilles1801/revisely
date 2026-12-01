@@ -64,6 +64,7 @@ import { db, auth } from '../lib/firebase';
 import { logger } from '../lib/logger';
 import { isDeadlineError, withTimeLimit } from '../lib/timeLimit';
 import { memorizedMinutesAfter } from '../lib/activityAdd';
+import { readsTimedPages } from '../lib/release/countTime';
 import { memorizingEnabled } from '../lib/release/memorizing';
 import { ayahsOfPages, pageOfAyah, sortedAyahs } from '../lib/ayahKeys';
 import { entryAfterEdit } from '../lib/memorizedEntry';
@@ -362,6 +363,7 @@ export function userUpdateFields(updates: UpdateUserInput): Record<string, unkno
     'path',
     // A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11); null: the path's own.
     'beginnerHome',
+    'countTime',
   ] as const;
   for (const k of keys) {
     if (updates[k] !== undefined) fields[k] = updates[k];
@@ -1320,6 +1322,8 @@ export async function getActivityItemsBetween(
     skipped: number[];
     assigned: number[];
     minutes: number | null;
+    /** The pages the minutes went into (SESS-10), where that is known. */
+    timedPages?: number[];
     occurredAt: number | null;
   }[];
   memorized: { id: string; day: string; pages: number[]; minutes?: number | null }[];
@@ -1350,6 +1354,9 @@ export async function getActivityItemsBetween(
         skipped: x.skipped ?? [],
         assigned: x.assigned ?? [],
         minutes: x.minutes ?? null,
+        ...(readsTimedPages() && Array.isArray(x.timedPages) && x.timedPages.length > 0
+          ? { timedPages: x.timedPages as number[] }
+          : {}),
         occurredAt: occurred,
       };
     }),

@@ -2,8 +2,11 @@
 // again after (lib/memorizing/offer). Its link opens the goal's sheet, and the line then says the goal.
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useApp } from '../../context/AppContext';
 import { t } from '../../i18n';
 import { useMemorizing } from '../../hooks/useMemorizing';
+import { goalNote } from '../../lib/howLong/words';
+import { counting } from '../../lib/release/countTime';
 import { goalWords, type MemorizingGoal, type Weekday } from '../../lib/memorizing/goal';
 import { takeGoalOffer } from '../../lib/memorizing/offer';
 import { withGoal } from '../../lib/memorizing/prefs';
@@ -12,6 +15,7 @@ import { GoalSheet } from './GoalSheet';
 
 /** `due`: today's page, with something memorized. Null until it's due, and once it was shown. */
 export function useGoalOffer(uid: string | undefined, today: string, due: boolean) {
+  const { user } = useApp();
   const { on, prefs, kept: was, save } = useMemorizing();
   const [shown, setShown] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -42,6 +46,6 @@ export function useGoalOffer(uid: string | undefined, today: string, due: boolea
     /** The line: the offer, or the goal once set. */
     text: kept ? t('activity.memorizing.goal.kept', { goal: kept }) : t('activity.memorizing.goal.offer'),
     link: kept ? null : { label: t('activity.memorizing.goal.set'), onPress: () => setSheet(true) },
-    sheet: <GoalSheet visible={sheet} onClose={() => setSheet(false)} goal={prefs?.goal ?? null} rest={was?.rest ?? []} onSave={keep} />,
+    sheet: <GoalSheet visible={sheet} onClose={() => setSheet(false)} goal={prefs?.goal ?? null} rest={was?.rest ?? []} onSave={keep} takes={(goal) => goalNote(goal, null, counting(user) !== 'off')} />,
   };
 }

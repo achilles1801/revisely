@@ -286,6 +286,25 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   several in a row) is named by the juz, "Juz 29" or "Juz 28–29", wherever sessions are listed (Home,
   Activity); pages credited ahead to another day don't count toward it. Any other session, a juz
   with a page not revised, or whole juz with other pages besides, is named by its surahs.
+- **SESS-10.** (Revisely Dev) What is counted of a revision's and of memorizing's time is the time its pages were in front, when
+  time is counted (SET-9; Majd, Nov 30 2026, of "counted automatically, but right": "Chosen"):
+  - in seconds, kept on the phone through the day, so twenty pages of half a minute are ten minutes (they were twenty: each save
+    counted a minute at least), and twenty short openings add up to their time. A day's minutes are right to half a minute;
+  - not while the app is away or another screen is over the page, and not on the end card. It stops when nobody seems to be there: 10
+    minutes after the last touch, page turned or sound (a recitation, a recording, a take) in a revision, 20 while memorizing, where a
+    page is said over and over without a touch. The screen is kept awake on a page, so a phone put down on one used to count for hours;
+  - a page left before it is done counts with the day's next one; with none marked that day, not at all. A page marked any other
+    way (Home's list, "Revised elsewhere") has no minutes: each used to give its day one;
+  - with the pages it went into: five pages timed of a day's twenty say how long those five took (Pace, how long things take);
+  - once, offline, with two phones, and whatever the app closes on. Minutes kept before stay as they are.
+  - and only of the data it was counted for: the account deleted, its data reset (here or anywhere) or a test scenario loaded, what the
+    phone had counted goes with it: a timer waiting for its page, and, in every app, the running timer (unsaved), time held for a mark
+    (MEM-16) and a memorizing session the app closed on (MEM-19). Until Nov 30 2026 those three were kept, and became readings, time and sessions of the
+    new data.
+- **SESS-11.** (Revisely Dev) A timer run in a revision is revising time, of the pages marked while it ran, and not a reading beside it,
+  whether time is counted or not. Where it is, the timer's number is the one kept for its stretch, pauses and all; thrown away (Discard),
+  what was counted stays. Ended before a page of the day is marked, it waits for the mark; left with none marked, it is the reading it would
+  have been. A timer started elsewhere is the revision's once pages are marked while it runs.
 - **SESS-8.** (Revisely Dev) Asking for a rating, never annoying and never every time (Majd, Nov 21 2026). When a swipe
   finishes a day's revision and the streak is 7 days or more (the day just finished counted), the end card adds one
   quiet line, "Enjoying Revisely? Rate it ›", with a ✕ ("Don't ask again"). The line opens the App Store's Write a
@@ -632,6 +651,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
   row's value goes under its name, and pills too; a switch stays beside the name, with the explanation under both. On an
   iPhone SE at the largest text no name is cut or broken inside a word. Revo's memory switch is such a row. (Until then a switch sat up to 23 points above
   its icon, and at the largest text a row read "Rev / isio / n" beside "20 pa…".)
+- **SET-9.** (Revisely Dev) Time is something to turn on (Majd, Nov 30 2026: "i'm sure some people don't care about time so it should
+  be treated as an optional feature", then "the default should be that the switch is turned off by default"). Settings → Revision → Count
+  my time, off until it is turned on, kept with the account, so every phone does the same. Off, nothing counts by itself: a revision keeps its
+  pages and no minutes, and a memorizing session (MEM-19) its pages, marks and no time, "Kept as worked on". The timer counts either
+  way, for what they are doing (SESS-11, MEM-16; reading, as ever). The store app has no switch and counts as it always has.
 - **SET-8.** Mushaf and Recite says who hears a take once, in its footer ("Recordings are checked by software; nobody
   listens."). Spot tests' rows have icons like every other row's, their chosen pill is the accent's, and on an iPhone SE
   Where from's value is whole. (Majd, Nov 29 2026, the redesign audit's small fixes: build.)
@@ -1818,20 +1842,16 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   (ACT-30), so the two never disagree; the list button in the top bar opens Last revised by surah, longest waiting first, for that
   visit. There is no range, no tiles, no juz sheet and no Gaps on the one tab. The store app's two tabs have Coverage and Gaps as
   ACT-4, ACT-21 to ACT-28 say.
-- **ACT-48.** (Revisely Dev) With "As before" (ACT-55), the sun answers a finger. It lights the surah under it at once, a little longer than it was, the rest
-  dimmed, with a tick as each surah passes; a page two surahs share is half the one's and half the other's, so all 114 can be found,
-  the last ones too. Resting on one (50 ms), the words change in place to its name, when it was last revised and when it comes
-  round ("It isn't in your plan", "Not revised yet", "Not memorized"); the middle says how many times round and since when. Lifting
-  puts everything back; a quick tap leaves it a moment (2 s). Nothing renders while the finger moves. A quick move up or down
-  scrolls the page instead; held, it is the sun's. It opens once, from the first page round to the last, over about 0.7 s, and
-  rests where it is laid out whatever the animation did (SCHED-9). With Reduce Motion it is simply there and nothing grows. VoiceOver
-  has it as one adjustable, "Your Qur'an, 3.5 times round", a surah at a time, the late ones first. Nothing in it is told by colour alone, and no
-  word of the page is cut at any width from 320 pt and any text size: the number's words are the longest that fit the middle. The
-  numbers quoted in ACT-39 to ACT-44 and MEM-11 are examples, most of them the boards' invented ones (`insights-v2/NOTE.md`): never
-  expected values, and never a page's own.
+- **ACT-48.** (Revisely Dev) The sun opens once, from the first page round to the last, over about 0.7 s, and rests where it is laid
+  out whatever the animation did (SCHED-9); a finger, or another cut, ends the opening. With Reduce Motion it is simply there, and
+  nothing grows, fades or turns. Nothing in it is told by colour alone, and no word of the page is cut at any width from 320 pt and any
+  text size: the number's words are the longest that fit the middle. The numbers quoted in ACT-39 to ACT-44 and MEM-11 are examples, most
+  of them the boards' invented ones (`insights-v2/NOTE.md`): never expected values, and never a page's own.
 - **ACT-54.** (Revisely Dev) Under the sun, Juz | Surah | Page cuts it (Majd, Nov 30 2026, of the sun in Dev: "the dots r so small that
   it's basically impossible to easily click through and navigate through the different surahs and what about juz vs surah vs page
-  granularity?"; boards and sketches `gaps-nov30-4`, `reach/`). Juz until they choose, kept on the phone for the account. Every page
+  granularity?"; boards and sketches `gaps-nov30-4`, `reach/`). Page is for 40 memorized pages or fewer (Majd, Dec 1 2026: "a sun for
+  just pages is just too much … it's only relevant to people who only have a few pages"): each is 24 points wide at the rim then, the
+  least a target may be. Juz until they choose, or Page where there is Page, kept on the phone for the account. Every page
   keeps its length and colour at all three, and the sentence never changes; only where the circle is cut does. Page is the sun of
   ACT-47 exactly. At Juz and Surah a unit is a petal (a petal a day in it) with a gap to the next, 6 and 1.3 degrees at least, so each
   of Juz 30's 37 surahs is there, and a page three surahs share is three rays. A late part is whole at every cut, 11 degrees at least.
@@ -1843,20 +1863,22 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   - Another cut carries it over by its first memorized page, and back again lights the same one. From nothing lit, the first step goes
     to the one the sentence names first; after that in the mushaf's order, the memorized ones only, round past the end.
   - The list button opens Last revised at the same cut, longest waiting first. VoiceOver has the sun as one adjustable, a unit at a
-    time from what is lit, with its place ("Al-Kahf, revised 10 days ago, 18 of 114") and "Next late part" while there is one. With
-    Reduce Motion nothing grows, fades or turns. It opens as ACT-48 says; a finger ends the opening.
-- **ACT-55.** (Revisely Dev) Settings, Testing, "Coverage's sun" picks how one moves round it (Majd, Nov 30 2026: "build both options and make a
-  toggle for me to pick one in dev"): "Arrows" (the default), "Turning" (ACT-56) or "As before" (ACT-48). A choice shows at once and is
-  kept on the phone. With "Arrows", ‹ and › at the capsule's ends go one unit on the touch; held, after 350 ms six a second, after 1.5 s
-  fourteen. A tap on the sun lights what is at that angle, at any distance. A drag on it is a wheel: clockwise is on, one unit for
-  12, 9 or 6 degrees of the finger's way round, whatever a ray's width; a quick move up or down scrolls the page. In Arabic ‹ and
-  › change places and the wheel goes the other way, as the pages do.
-- **ACT-56.** (Revisely Dev) With "Turning", a mark is at 6 o'clock and a sideways drag anywhere under the header, but on the capsule or
-  the button, turns the sun: right is on (in Arabic left), one unit for 36, 24 or 14 points, so a thin unit and a wide one take the
-  same thumb. What is at the mark is lit and named. Let go, it comes to the nearest; a flick goes on by its speed, so many units at
-  most. A tap on the sun brings what is there to the mark the short way round; a finger resting on it lights what is at the mark.
-  Back to rest, it turns home. The middle, its number and its arc never turn. With Reduce Motion nothing turns: the drag moves the
-  light, and there is no mark.
+    time from what is lit, with its place ("Al-Kahf, revised 10 days ago, 18 of 114") and "Next late part" while there is one. It opens as ACT-48 says.
+- **ACT-56.** (Revisely Dev) The sun turns under a mark at 6 o'clock (Majd, Dec 1 2026, of the two ways tried: "turning is def better
+  than arrows"). A sideways drag anywhere under the header, but on the capsule or the button, turns it: right is on (in Arabic left),
+  one unit for 36, 24 or 14 points, so a thin unit and a wide one take the same thumb. What is at the mark is lit and named. Let go, it
+  comes to the nearest; a flick goes on by its speed, so many units at most. A tap on the sun brings what is there to the mark the
+  short way round; a finger resting on it lights what is at the mark; a drag up or down scrolls the page. Back to rest, it turns home.
+  The middle, its number and its arc never turn. With Reduce Motion nothing turns and there is no mark: the drag moves the light. Who
+  can't drag has the taps, and VoiceOver and Switch Control the adjustable (ACT-54).
+- **ACT-57.** (Revisely Dev) A few words on the sun say what it is (Majd, Dec 1 2026: "some sort of subtle labels on the sun would be
+  helpful to know what i'm looking at"), small and grey, with no legend. Juz numbers stand just outside their own rays, the first as
+  "Juz 1": where the Qur'an begins and which way it goes round; the first and the last there are, then the tens and the fives where there
+  is room. They go round with the sun, upright, and one near the mark or beside what is lit isn't there. At rest there are words on the
+  light itself: "Today" by the latest day's dot, "24 days ago" at the shortest ray's tip, "Late" in the widest slice, "Not yet" by the
+  dots of pages not revised yet. Each is there only where it touches nothing (no ray, dot, mark or other label, and inside the sun's
+  box); otherwise it is left out. They are gone while anything is lit or turned, when the page's words say it. VoiceOver doesn't stop
+  on them. A slice goes through the middle's rim by a notch of 11 degrees at its middle, however wide it is.
 - **ACT-41.** (Revisely Dev) Insights' charts are one chart, tapped one way (Majd, Nov 27 2026: "i can't even click on an
   hour on that chart i need to hold it down like what bro"; "yes build all seven screens" from the Insights v2 boards).
   Its bars sit side by side, each a button. A tap picks a bar: the line above the chart becomes that bar's value, and the
@@ -2019,6 +2041,11 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   page as wide as a page usually takes, what is done in full colour, and "Today's 20 pages take about 40 minutes. About 20 minutes
   left." Tapped, memorizing shows the goal (or a page) and reading a usual sitting. Longer than three hours, or with nothing to
   revise, there is no clock, only the words. No range.
+- **ACT-53.** (Revisely Dev) Where a time would be and nothing is counted (SET-9 off, and no minutes kept from before or by the timer), one
+  plain line says so and how to have it: "Your time isn't counted. Turn on Count my time in Settings, Revision, or use the timer."
+  Never an empty chart, and never a zero. It is said where time was looked for: on the rings' and the hour's pages (ACT-51, ACT-52), on Consistency's in place of the
+  hours, on Ramadan's page, and in the goal's sheet when the goal is in minutes (MEM-17). A day says its pages and no time, and nothing is said on
+  Home: not everyone cares. Minutes there are show as before, the switch off too.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency
   stands in where it reads well: when a part was last revised and how often. With Smart Tracking on,

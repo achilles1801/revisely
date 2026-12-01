@@ -26,6 +26,14 @@ export const SUN_CUTS = ['juz', 'surah', 'page'] as const;
 export type SunCut = (typeof SUN_CUTS)[number];
 export const isSunCut = (v: unknown): v is SunCut => (SUN_CUTS as readonly unknown[]).includes(v);
 
+/**
+ * Page is for a few pages (Majd, Dec 1 2026: "a sun for just pages is just too much to be honest i feel like that should be optional and
+ * it's only relevant to people who only have a few pages to show right?"): as many as are each 24 points wide at the rim of a Pro Max,
+ * the least a target may be (WCAG 2.5.8). Two juz.
+ */
+export const FEW_PAGES = 40;
+export const pageCutOffered = (memorized: number): boolean => memorized > 0 && memorized <= FEW_PAGES;
+
 /** Between one unit and the next: a surah's is narrower (at a day's 0.0026 the 113 of them took 106 degrees). */
 export const CUT_GAP: Record<Exclude<SunCut, 'page'>, number> = { juz: DAY_GAP_TURN, surah: 0.001 };
 /** A unit's least part of the circle, so each of Juz 30's 37 surahs is there and a step is seen to move. */

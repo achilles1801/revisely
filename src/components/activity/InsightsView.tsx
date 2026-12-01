@@ -130,6 +130,8 @@ export interface HowLongData {
   from: string | null;
   goal: MemorizingGoal | null;
   work: TodayWork;
+  /** Time is counted by itself (SET-9). */
+  counted: boolean;
   /** Consistency as it is, behind the rings' list button. */
   weeks?: boolean;
 }
@@ -192,6 +194,8 @@ export interface InsightsData {
   pushBack?: PushBack | null;
   /** How long things take, as Revisely Dev's Testing has it (ACT-50), and what its pages draw from; absent: Pace, as it is. */
   howLong?: HowLongData;
+  /** Time is counted (SET-9, Revisely Dev); false: only the timer counts, and a page about time with none says so. Absent: it is. */
+  counted?: boolean;
   /** Coverage's row and its page, the sun (ACT-47, the one Activity tab): the account's pages and its plan. */
   sun?: SunData | null;
   /** The takes with Mark mistakes (Revisely Dev, an account that recites): the Recitation section (RINS-2). */

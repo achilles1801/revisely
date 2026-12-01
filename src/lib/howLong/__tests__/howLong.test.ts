@@ -46,6 +46,13 @@ describe('[ACT-49] a day', () => {
     );
     expect(d.revise).toEqual({ minutes: 30, pages: 5 });
   });
+  it('[SESS-10] timed in part: its minutes are of the pages they went into, and of no other, revised ahead or not', () => {
+    const ahead = { day: TODAY, countsFor: ago(-1), pages: [21, 22, 23], minutes: null };
+    const [d] = dayTimes({ ...none, revised: [{ ...revised(0, 10), timedPages: [1, 2, 3, 4, 21] }, ahead] }, TODAY, TODAY);
+    expect(d.revise).toEqual({ minutes: 10, pages: 5 });
+    // Two phones' or an older day's, with none named: all of them, as before.
+    expect(dayTimes({ ...none, revised: [{ ...revised(0, 10), timedPages: [] }, ahead] }, TODAY, TODAY)[0].revise).toEqual({ minutes: 10, pages: 23 });
+  });
   it('logged by hand it was revised, with no minutes', () => {
     const [d] = dayTimes({ ...none, revised: [revised(0, null)] }, TODAY, TODAY);
     expect(d.revised).toBe(true);

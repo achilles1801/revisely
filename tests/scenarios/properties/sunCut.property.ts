@@ -1,4 +1,4 @@
-// The sun cut by Juz, Surah or Page, and moving round it (lib/sunCut, lib/sunMove; ACT-54 to ACT-56), for any memorized pages, plan and
+// The sun cut by Juz, Surah or Page, and moving round it (lib/sunCut, lib/sunMove; ACT-54, ACT-56), for any memorized pages, plan and
 // history: every page has its cell at every cut, in order and over no other; a late part is whole and 11 degrees at least; Page is the
 // sun as it was; every unit is there and wide enough; the sentence is the same at all three; stepping visits each unit once; another
 // cut and back lights the same one; and a turned sun brings each unit to the mark.
@@ -8,7 +8,7 @@ import { getJuzForPage } from '../../../src/lib/quranData';
 import { shiftDay } from '../../../src/lib/dayKeys';
 import { CUT_GAP, CUT_LEAST, cutLayout, cutStretches, namedFirst, SUN_CUTS, unitAt, unitsOn, type SunCut } from '../../../src/lib/sunCut';
 import { LIT_LEAST, sunDrawing, unitsLit } from '../../../src/lib/sunDrawing';
-import { atMark, flickUnits, middles, shortest, stepped, TURN_PT, turnedTo, wheelTurn, WHEEL_TURN, wheelUnits } from '../../../src/lib/sunMove';
+import { atMark, flickUnits, middles, shortest, stepped, TURN_PT, turnedTo } from '../../../src/lib/sunMove';
 import {
   dayRuns,
   MOST_SLICES,
@@ -240,12 +240,35 @@ describe('[ACT-54] what is lit', () => {
           // The wedge's first corner, at the rim: half of 4 degrees at least from the unit's middle.
           const [x, y] = lit[i].behind.slice(1).split('L')[0].split(' ').map(Number);
           const a = Math.atan2(x - 220, 220 - y) / (2 * Math.PI);
-          const mid = (u.arc.from + u.arc.to) / 2;
-          const half = Math.abs(shortest(a - mid));
-          const wanted = Math.max(width(u.arc), LIT_LEAST) / 2;
+          const [first, last] = [u.cells[0].arc, u.cells[u.cells.length - 1].arc];
+          // Beside a wide ray alone, half of 11 degrees and no more.
+          const beside = (c: { from: number; to: number }) => Math.min(width(c) / 2, 5.5 / 360);
+          const from = (first.from + first.to) / 2 - beside(first);
+          const to = (last.from + last.to) / 2 + beside(last);
+          const half = Math.abs(shortest(a - (from + to) / 2));
+          const wanted = Math.max(to - from, LIT_LEAST) / 2;
           if (wanted < 0.5) expect(Math.abs(half - wanted)).toBeLessThan(1e-3);
         });
       });
+    });
+  });
+
+  it('one page memorized: its length is behind it, not behind all of the circle', () => {
+    const one: SunInput = { memorized: [582], last: () => TODAY, since: () => null, today: TODAY, cycleDays: 1, comesRound: new Map() };
+    const pages = sunPages(one);
+    each((cut) => {
+      const drawing = sunDrawing(pages, 1, FRAME, cut);
+      expect(width(drawing.layout.units[0].arc)).toBeGreaterThan(0.4);
+      const { arc } = drawing.layout.units[0];
+      const mid = (arc.from + arc.to) / 2;
+      const { behind } = unitsLit(1, FRAME, drawing)[0];
+      // Its two corners at the rim: 11 degrees between them, on both sides of its ray.
+      const corner = (xy: string) => {
+        const [x, y] = xy.trim().split(' ').map(Number);
+        return shortest(Math.atan2(x - 220, 220 - y) / (2 * Math.PI) - mid) * 360;
+      };
+      expect(corner(behind.slice(1).split('L')[0])).toBeCloseTo(-5.5, 1);
+      expect(corner(behind.split('L').pop()!.split('A')[0])).toBeCloseTo(5.5, 1);
     });
   });
 
@@ -318,7 +341,7 @@ describe('[ACT-54] what is lit', () => {
   });
 });
 
-describe('[ACT-55] stepping and the wheel', () => {
+describe('[ACT-54] one by one', () => {
   it('next, as many times as there are units, visits each once and comes back; next then previous is where it was', () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 604 }), fc.nat(), (n, k) => {
@@ -337,33 +360,9 @@ describe('[ACT-55] stepping and the wheel', () => {
     );
     expect(stepped(0, 1, 0)).toBe(-1);
   });
-
-  it('a finger once round is 30, 40 or 60 units whatever its distance (40 or more), clockwise on; in Arabic the other way', () => {
-    for (const cut of SUN_CUTS)
-      for (const mirrored of [false, true])
-        for (const far of [40, 90, 178, 220]) {
-          let turned = 0;
-          let by = 0;
-          const at = (i: number) => sunPoint({ size: 440, mirrored: false }, far, i / 720);
-          for (let i = 0; i < 720; i++) {
-            const w = wheelUnits(turned + wheelTurn(at(i), at(i + 1), 440, mirrored), cut);
-            by += w.by;
-            turned = w.left;
-            expect(Math.abs(turned)).toBeLessThan(WHEEL_TURN[cut]);
-          }
-          const round = Math.round(1 / WHEEL_TURN[cut]) * (mirrored ? -1 : 1);
-          expect(Math.abs(by - round)).toBeLessThanOrEqual(1);
-        }
-  });
-
-  it('near the middle a finger turns it no faster than at 40 points', () => {
-    const at = (i: number, far: number) => sunPoint({ size: 440, mirrored: false }, far, i / 360);
-    expect(wheelTurn(at(0, 10), at(1, 10), 440, false)).toBeCloseTo((1 / 360) * (10 / 40), 6);
-    expect(wheelTurn(at(0, 60), at(1, 60), 440, false)).toBeCloseTo(1 / 360, 6);
-  });
 });
 
-describe('[ACT-55] any of them in a few moves', () => {
+describe('[ACT-56] any of them in a few moves', () => {
   const heavy = (): SunInput => ({
     memorized: Array.from({ length: SUN_PAGES }, (_, i) => i + 1).filter((p) => p < 2 || p > 151),
     last: (p) => shiftDay(TODAY, -Math.floor((SUN_PAGES - p) / 20)),
@@ -372,33 +371,36 @@ describe('[ACT-55] any of them in a few moves', () => {
     cycleDays: 30,
     comesRound: new Map(),
   });
-  // A tap near the sun's edge, a third of a fingertip off (15 points; a tap's usual error on a phone), then the arrows.
+  // A tap near the sun's edge, a third of a fingertip off (15 points; a tap's usual error on a phone), then the thumb.
   it.each([
     ['all 604', all(30, () => false)],
     ['a juz a day, 454 pages', heavy()],
-  ] as const)('%s: after a tap that is 15 points off, any surah is 4 presses away at most, any juz 1, any page 8', (_name, input) => {
-    const far = FRAME.outer + 20;
-    const off = 15 / (2 * Math.PI * far);
-    const worst = (cut: SunCut) => {
-      const layout = cutLayout(sunPages(input), cut);
-      const { ends, index } = cutStretches(layout);
-      const n = layout.units.length;
-      let most = 0;
-      layout.units.forEach((u, i) => {
-        for (const by of [-off, 0, off]) {
-          const turn = (u.arc.from + u.arc.to) / 2 + by;
-          const found = index[stretchAt(ends, turn - Math.floor(turn))];
-          // Where nothing is memorized, the arrows go on from there: it is the first or the last of what is.
-          if (found < 0) continue;
-          most = Math.max(most, Math.min(Math.abs(found - i), n - Math.abs(found - i)));
-        }
-      });
-      return most;
-    };
-    expect(worst('juz')).toBeLessThanOrEqual(1);
-    expect(worst('surah')).toBeLessThanOrEqual(4);
-    expect(worst('page')).toBeLessThanOrEqual(8);
-  });
+  ] as const)(
+    '%s: after a tap that is 15 points off, any surah is 4 units away at most, any juz 1, any page 8: a thumb’s 112 points',
+    (_name, input) => {
+      const far = FRAME.outer + 20;
+      const off = 15 / (2 * Math.PI * far);
+      const worst = (cut: SunCut) => {
+        const layout = cutLayout(sunPages(input), cut);
+        const { ends, index } = cutStretches(layout);
+        const n = layout.units.length;
+        let most = 0;
+        layout.units.forEach((u, i) => {
+          for (const by of [-off, 0, off]) {
+            const turn = (u.arc.from + u.arc.to) / 2 + by;
+            const found = index[stretchAt(ends, turn - Math.floor(turn))];
+            // Where nothing is memorized nothing is lit: the next tap, or the thumb.
+            if (found < 0) continue;
+            most = Math.max(most, Math.min(Math.abs(found - i), n - Math.abs(found - i)));
+          }
+        });
+        return most;
+      };
+      expect(worst('juz')).toBeLessThanOrEqual(1);
+      expect(worst('surah')).toBeLessThanOrEqual(4);
+      expect(worst('page')).toBeLessThanOrEqual(8);
+    },
+  );
 
   it('turned, a thumb’s 300 points is a third of the juz, twelve surahs or a juz of pages, and a flick goes as far again', () => {
     expect(SUN_CUTS.map((c) => Math.floor(300 / TURN_PT[c]))).toEqual([8, 12, 21]);

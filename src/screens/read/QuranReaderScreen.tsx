@@ -310,7 +310,7 @@ function QuranReaderScreenBody() {
   }, [onMemorizing]);
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onTouchStart={memorizing?.touched}>
       <ReaderFrame
         chromeVisible={recite.chromeVisible}
         keepStatusBar={recite.keepStatusBar}
