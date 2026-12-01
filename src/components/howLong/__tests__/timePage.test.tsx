@@ -49,6 +49,7 @@ const mockTick = jest.fn();
 jest.mock('../../../design/haptics', () => ({ ...jest.requireActual('../../../design/haptics'), useHaptics: () => ({ selection: mockTick }) }));
 
 import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import { t } from '../../../i18n';
 import { i18n } from '../../../i18n/instance';
 import { shiftDay } from '../../../lib/dayKeys';
 import { plainText } from '../../../lib/passages';
@@ -352,7 +353,7 @@ describe('[ACT-59] VoiceOver', () => {
   it('has it as one adjustable: from today, one at a time, round past the end, with its place', () => {
     draw();
     const sun = screen.getByTestId('time-sun');
-    expect(sun.props).toMatchObject({ accessibilityRole: 'adjustable', accessibilityLabel: 'How long it takes you, Day', accessibilityHint: 'Swipe up or down for each day' });
+    expect(sun.props).toMatchObject({ accessibilityRole: 'adjustable', accessibilityLabel: 'How long it takes you, Day. Revised on 29 of the last 30 days', accessibilityHint: 'Swipe up or down for each day' });
     expect(value()).toBe('Monday 30 November. 40 minutes revising. 20 pages, 1 of 30');
     say('increment');
     expect(lit()).toMatch(/^Monday 30 November/);
@@ -362,6 +363,21 @@ describe('[ACT-59] VoiceOver', () => {
     say('decrement');
     say('decrement');
     expect(value()).toMatch(/30 of 30$/);
+  });
+  it('and says what the days in its middle are of, for each thing', async () => {
+    draw();
+    const label = () => screen.getByTestId('time-sun').props.accessibilityLabel;
+    await choose('how-long-read');
+    expect(label()).toBe('How long it takes you, Day. Read on 6 of the last 30 days');
+    await choose('how-long-memorize');
+    await choose('time-cut-juz');
+    expect(label()).toBe('How long it takes you, Juz. Memorized on 3 of the last 30 days');
+  });
+  it('in Arabic the days are not called today', async () => {
+    await i18n.changeLanguage('ar');
+    draw();
+    expect(screen.getByTestId('time-cut-day').props.accessibilityLabel).toContain(t('howLong.cutDay'));
+    expect(t('howLong.cutDay')).not.toBe(t('common.today'));
   });
   it('a juz’s time is said with what it is of', () => {
     draw();

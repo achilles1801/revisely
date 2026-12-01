@@ -1,8 +1,8 @@
 // Every file that keeps something on the phone is on the list that says what becomes of it when the account signs out and when it is
-// deleted (tests/scenarios/harness/accountKeys): a new one is decided there, with why, not found years later.
+// deleted (tests/scenarios/fixtures/accountKeys): a new one is decided there, with why, not found years later.
 import * as fs from 'fs';
 import * as path from 'path';
-import { ACCOUNT_KEYS, PHONE_FILES } from '../../../tests/scenarios/harness/accountKeys';
+import { ACCOUNT_KEYS, PHONE_FILES } from '../../../tests/scenarios/fixtures/accountKeys';
 
 const ROOT = path.resolve(__dirname, '../../..');
 function files(dir: string): string[] {

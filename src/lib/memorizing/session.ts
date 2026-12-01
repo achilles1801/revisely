@@ -172,8 +172,9 @@ export interface YearSession {
   day: string;
   pages: number[];
   minutes?: number;
+  pageSecs?: PageSecs;
 }
-export const yearSession = (s: MemorizingSession): YearSession => ({ id: s.id, day: s.day, pages: s.pages, minutes: minutesOf(s) });
+export const yearSession = (s: MemorizingSession): YearSession => ({ id: s.id, day: s.day, pages: s.pages, minutes: minutesOf(s), ...(s.pageSecs ? { pageSecs: s.pageSecs } : {}) });
 
 /** The days worked on with nothing marked (MEM-19), each with its minutes; `marked`: the days something is. */
 export function workedDays(sessions: readonly (YearSession | MemorizingSession)[], marked: ReadonlySet<string>): Map<string, number> {

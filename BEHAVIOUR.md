@@ -307,7 +307,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   have been. A timer started elsewhere is the revision's once pages are marked while it runs.
 - **SESS-12.** (Revisely Dev) How long each page took is kept, wherever time is counted or timed (Majd, Dec 1 2026, of how long reading,
   revising and memorizing take "broken down by page, surah, juz and day"): whole seconds, by the page. It is the time the page was in
-  front, as SESS-10 has it: not with the app away or another screen over it. Nothing is written for it alone, and nothing is shown of it yet.
+  front, as SESS-10 has it: not with the app away or another screen over it. Nothing is written for it alone. What is shown of it: ACT-58.
   - Revising: counted, by the clock; not counted, while a timer runs (the minutes stay the timer's, SESS-11). Each phone puts its own whole day
     beside the others', so one sent twice or late changes nothing and two phones never write over each other; the day's item has them
     together. A phone is a number made up on it, another for each account there, gone with the account's data. With twenty on a day already, a new one's times are left out and its minutes and pages are
@@ -2089,8 +2089,12 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   how long it takes them to go through juz 25 … It should be also for all three of these categories. They should have the same
   granularity, but we should only show the user metrics that they actually emit"; "one tab and about is fine for now"): a juz or a surah,
   revising, reading or memorizing, from the same minutes as ACT-49 and no others.
-  - A day (or a sitting) that was that part and nothing else is its time, said without "about"; of several, the middle one.
-  - Otherwise it is a division, and says "About": each page takes the middle of what a page took on the days that had it, so a slower
+  - A page's time is its own wherever it was kept (SESS-12): the middle of them, and never mixed with a share of a day. Memorizing, it is all
+    its sessions gave it up to the day it was marked whole. In front under 15 seconds, a page was passed over: its time says nothing, and
+    no share of that day is put on it.
+  - A part of whole pages each with a time of its own is their sum, said without "about". Otherwise a day (or a sitting) that was that part
+    and nothing else is its time, without it too; of several, the middle one, and never one where pages were passed over.
+  - Otherwise it is a division, and says "About": each page with no time of its own takes the middle of what a page took on the days that had it, so a slower
     juz is slower, and never one rate for everything. A page never timed takes as long as the rest of its part does.
   - A part with less than half of it ever timed says nothing, rather than a guess. Pages logged by hand, and a sitting on one page, say
     nothing.
@@ -2117,7 +2121,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     goal's sheet (or Set a goal); reading, a usual day of it. Until a page's time is known, or with no plan, a usual day. Nothing is
     changed for them, and nothing says fast or slow.
   - No range. The list button opens Consistency as it is (ACT-43). Nothing counted and nothing kept: ACT-53's line, alone. VoiceOver has
-    it as one adjustable, from today or the first part, with its place ("2 of 30"). It opens as the sun does (ACT-48); with Reduce Motion
+    it as one adjustable, from today or the first part, with its place ("2 of 30"), and says what the middle's days are ("Revised on 48 of the
+    last 56 days"). It opens as the sun does (ACT-48); with Reduce Motion
     nothing turns and there is no mark. In Arabic it goes round the other way. The App Store app has none of it.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency

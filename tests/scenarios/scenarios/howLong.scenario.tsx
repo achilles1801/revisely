@@ -232,6 +232,83 @@ it('[ACT-50] [ACT-58] [ACT-59] Consistency and Pace as one: no Pace row; a page�
   await app.close();
 });
 
+it('[ACT-58] [SESS-12] with each page’s own time kept, a juz says its time and no "about"; read from the sessions, offline too; the store app reads none of it', async () => {
+  const { phone, uid } = await account();
+  // Juz 30 over five days, each page two minutes by itself, but the last day's three: the phone that counted them has them on the session.
+  const juz = pagesRange(582, 604);
+  for (let k = 13; k >= 9; k--) {
+    const day = ago(k);
+    const at = `${day}T18:00:00.000Z`;
+    const pages = juz.slice((13 - k) * 5, (13 - k) * 5 + 5);
+    const secs = Object.fromEntries(pages.map((p) => [p, k === 9 ? 180 : 120]));
+    await setServerDoc(`users/${uid}/sessions/${day}`, {
+      id: day, date: day, state: 'COMPLETED', createdAt: timestamp(at), updatedAt: timestamp(at), completedAt: timestamp(at), durationMinutes: 10,
+      assignedPages: pages, totalAssignedPages: pages.length, pagesRevised: pages, pagesSkipped: [], weaknessUpdates: [], completionPercentage: 100, pageSecs: { aPhone: secs, another: { 9999: 5, [pages[0]]: -3 } },
+    });
+    await setServerDoc(`users/${uid}/revisions/${day}`, {
+      id: day, uid, day, occurredAt: Date.parse(at), countsFor: day, source: 'session', pages, skipped: [], assigned: pages, minutes: 10, recordings: [], pageSecs: secs,
+    });
+  }
+  phone.storage.set(KEY, 'time');
+  let app = await open(phone);
+  await activity(app);
+  await tap(app, 'insights-row-consistency');
+  await app.until(() => has(app, 'time-cut-juz'), 'the juz');
+  await tap(app, 'time-cut-juz');
+  await step(app, 'increment');
+  // 20 pages of two minutes and 3 of three, and the later days' five (no times of their own) change nothing of them.
+  expect(says(app, 'time-lit-words')).toMatch(/^Juz 30\. 50 minutes to revise\. 23 pages, timed on \d+ days$/);
+  await app.close();
+  await phone.goOffline();
+  app = await phone.open(stack('dev'));
+  await new Home(app).ready();
+  await activity(app);
+  await tap(app, 'insights-row-consistency');
+  await app.until(() => has(app, 'time-cut-juz'), 'the juz, offline');
+  await tap(app, 'time-cut-juz');
+  await step(app, 'increment');
+  expect(says(app, 'time-lit-words')).toMatch(/^Juz 30\. 50 minutes to revise\./);
+  await app.close();
+  await phone.goOnline();
+  app = await open(phone, null);
+  expect(app.app.logs.some((l) => 'pageSecs' in l)).toBe(false);
+  await app.close();
+});
+
+it('[ACT-58] [SESS-12] reading and memorizing have their pages’ own times too: a sitting’s, and all a page was given up to its mark', async () => {
+  const { phone, uid } = await account();
+  for (let k = 5; k >= 1; k--) {
+    const day = ago(k);
+    const at = Date.parse(`${day}T20:00:00.000Z`);
+    // Ten minutes on two pages: six and two of them in front of them, whatever the ten divided would say.
+    await setServerDoc(`users/${uid}/reads/r${k}`, { id: `r${k}`, uid, day, occurredAt: at, source: 'auto', pages: [293, 294], minutes: 10, recordings: [], readingSessionId: `r${k}`, pageSecs: { 293: 360, 294: 120 } });
+  }
+  for (const [k, page] of [[12, 590], [10, 591], [8, 592]] as const) {
+    const day = ago(k);
+    const at = Date.parse(`${day}T20:00:00.000Z`);
+    await setServerDoc(`users/${uid}/memorizations/${day}`, { id: day, uid, day, occurredAt: at, source: 'auto', pages: [page], minutes: 30, recordings: [] });
+    // The page was worked on the day before as well.
+    for (const [d, secs] of [[ago(k + 1), 900], [day, 1500]] as const)
+      await setServerDoc(`users/${uid}/memorizing/s${d}`, { v: 1, day: d, startedAt: at, endedAt: at + secs * 1000, timedSecs: 0, heldSecs: secs, pages: [page], ayahs: [], recordings: [], takes: [], listened: null, pageSecs: { [String(page)]: secs }, updatedAt: timestamp(`${d}T20:00:00.000Z`) });
+  }
+  phone.storage.set(KEY, 'time');
+  const app = await open(phone);
+  await activity(app);
+  await tap(app, 'insights-row-consistency');
+  await app.until(() => has(app, 'how-long-read') && has(app, 'how-long-memorize'), 'reading and memorizing');
+  await tap(app, 'how-long-read');
+  await app.until(() => has(app, 'time-cut-juz'), 'the juz read');
+  await tap(app, 'time-cut-juz');
+  await step(app, 'increment');
+  expect(says(app, 'time-lit-words')).toBe('Juz 15. 8 minutes to read. 2 of its 20 pages, timed on 5 days');
+  await tap(app, 'how-long-memorize');
+  await app.until(() => has(app, 'time-cut-juz'), 'the juz memorized');
+  await step(app, 'increment');
+  // 40 minutes for each of the three: fifteen the day before and twenty-five the day it was marked.
+  expect(says(app, 'time-lit-words')).toMatch(/^Juz 30\. 2 hours to memorize\. 3 of its 23 pages, timed on 3 days$/);
+  await app.close();
+});
+
 it('[ACT-59] today is in it as soon as something is revised, offline too, and the plan’s time is where it was', async () => {
   const { phone } = await account();
   phone.storage.set(KEY, 'time');
