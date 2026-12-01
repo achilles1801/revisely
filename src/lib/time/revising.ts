@@ -1,12 +1,15 @@
 // The time revised today, as this phone has counted it (SESS-10, SESS-11): the clock's, in seconds, and the timer's, until each is in
 // the day's session. Kept on the phone through the day, so twenty short openings add up to their time and not to twenty roundings.
-// A whole minute at a time is queued (the session's own, `session.time`), with the pages it went into; what is left waits.
+// A whole minute at a time is queued (the session's own, `session.time`), with the pages it went into and how long each was in front
+// (SESS-12); what is left waits.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logger } from '../logger';
 import type { OutboxOp } from '../offline/ops';
 import { madeBeforeReset, madeNow, type Made } from '../offline/reset';
 import type { TimedReading } from '../memorizing/timed';
+import { anyPageSecs, pageSecsFromMs } from './pageSecs';
+import { thisPhone } from './phone';
 
 const MINUTE = 60_000;
 const key = (uid: string) => `@revisely_revising_time:v1:${uid}`;
@@ -20,8 +23,10 @@ interface Kept {
   added: number;
   /** The pages it went into, not queued yet. */
   pages: number[];
+  /** How long each page was in front today, on this phone (ms): all of it, queued or not (SESS-12). */
+  pageMs: Record<string, number>;
   /** What the clock counted while a timer ran: the timer's number replaces it, or, the timer discarded, it counts. */
-  under: { ms: number; pages: number[] };
+  under: { ms: number; pages: number[]; pageMs: Record<string, number> };
   /** On its way to the outbox: written before it is queued, so closing on it neither loses it nor sends it as another. */
   sending: SessionTime | null;
   /** Timers ended before a page of the day was marked (their time is in `ms`): a reading each if none is. Any day's. */
@@ -30,8 +35,14 @@ interface Kept {
   made: Made;
 }
 
-const fresh = (day: string, held: TimedReading[] = [], sending: SessionTime | null = null): Kept => ({ day, ms: 0, added: 0, pages: [], under: { ms: 0, pages: [] }, sending, held, made: { at: 0 } });
+const nothingUnder = (): Kept['under'] => ({ ms: 0, pages: [], pageMs: {} });
+const fresh = (day: string, held: TimedReading[] = [], sending: SessionTime | null = null): Kept => ({ day, ms: 0, added: 0, pages: [], pageMs: {}, under: nothingUnder(), sending, held, made: { at: 0 } });
 const union = (a: readonly number[], b: readonly number[]) => [...new Set([...a, ...b])];
+const together = (a: Record<string, number>, b: Record<string, number>) => {
+  const out = { ...a };
+  for (const [page, ms] of Object.entries(b)) out[page] = (out[page] ?? 0) + ms;
+  return out;
+};
 const msOf = (r: TimedReading) => r.session.durationSeconds * 1000;
 
 let kept = new Map<string, Kept>();
@@ -53,7 +64,7 @@ async function readKept(uid: string): Promise<Kept | null> {
     const raw = await AsyncStorage.getItem(key(uid));
     const v = raw ? (JSON.parse(raw) as Partial<Kept> & Partial<Made>) : null;
     if (v && typeof v.day === 'string' && Number.isFinite(v.ms) && Number.isFinite(v.added) && Array.isArray(v.pages) && Array.isArray(v.held)) {
-      const k = { ...fresh(v.day), ...v, made: v.made ?? { at: v.at ?? 0, ...(v.mark === undefined ? {} : { mark: v.mark }) } } as Kept;
+      const k = { ...fresh(v.day), ...v, under: { ...nothingUnder(), ...v.under }, made: v.made ?? { at: v.at ?? 0, ...(v.mark === undefined ? {} : { mark: v.mark }) } } as Kept;
       kept.set(uid, k);
       return k;
     }
@@ -85,9 +96,26 @@ const on = (k: Kept | null, day: string): Kept =>
 const change = (uid: string, day: string, to: (k: Kept) => Kept): Promise<void> =>
   inOrder(uid, async () => write(uid, to(on(await read(uid), day))));
 
-/** The clock's (ms); `underTimer`: while a timer ran. */
-export const addCounted = (uid: string, day: string, ms: number, underTimer: boolean): Promise<void> =>
-  ms > 0 ? change(uid, day, (k) => (underTimer ? { ...k, under: { ...k.under, ms: k.under.ms + ms } } : { ...k, ms: k.ms + ms })) : Promise.resolve();
+/**
+ * The clock's (ms); `underTimer`: while a timer ran. `page`: the one that was in front. `counts`: time is counted by itself (SET-9);
+ * not, only the timer's number counts, and what the clock has is how long each page was in front while it ran (SESS-12).
+ */
+export const addCounted = (
+  uid: string,
+  day: string,
+  ms: number,
+  underTimer: boolean,
+  { page = null, counts = true }: { page?: number | null; counts?: boolean } = {},
+): Promise<void> => {
+  if (ms <= 0 || (!counts && !underTimer)) return Promise.resolve();
+  const pageMs = page == null ? {} : { [String(page)]: ms };
+  const minutes = counts ? ms : 0;
+  return change(uid, day, (k) =>
+    underTimer
+      ? { ...k, under: { ...k.under, ms: k.under.ms + minutes, pageMs: together(k.under.pageMs, pageMs) } }
+      : { ...k, ms: k.ms + minutes, pageMs: together(k.pageMs, pageMs) },
+  );
+};
 
 /** Pages marked while the clock counted. */
 export const addTimedPages = (uid: string, day: string, pages: readonly number[], underTimer: boolean): Promise<void> =>
@@ -100,12 +128,19 @@ export const timerEnded = (uid: string, day: string, reading: TimedReading, page
   change(uid, day, (k) =>
     k.held.some((r) => r.id === reading.id)
       ? k
-      : { ...k, ms: k.ms + msOf(reading), pages: union(k.pages, pages), under: { ms: 0, pages: [] }, held: [...k.held, reading] },
+      : { ...k, ms: k.ms + msOf(reading), pages: union(k.pages, pages), pageMs: together(k.pageMs, k.under.pageMs), under: nothingUnder(), held: [...k.held, reading] },
   );
 
 /** Discarded: what the clock counted under it, if it was counting, counts. */
 export const timerDiscarded = (uid: string, day: string): Promise<void> =>
-  change(uid, day, (k) => ({ ...k, ms: k.ms + k.under.ms, pages: union(k.pages, k.under.pages), under: { ms: 0, pages: [] } }));
+  change(uid, day, (k) => ({
+    ...k,
+    ms: k.ms + k.under.ms,
+    pages: union(k.pages, k.under.pages),
+    // Not counting, the pages' times were the timer's, and go with it.
+    pageMs: k.under.ms > 0 ? together(k.pageMs, k.under.pageMs) : k.pageMs,
+    under: nothingUnder(),
+  }));
 
 /**
  * Queues the whole minutes there are, and their pages, for the day's session. `minutesNow`: what it has (with what waits in the outbox), null
@@ -137,7 +172,9 @@ export function flushTime(
       if (held.length !== k.held.length) await write(uid, next);
       return true;
     }
-    const op: SessionTime = { kind: 'session.time', id: day, minutes, atLeast: has + minutes, pages: k.pages };
+    const secs = pageSecsFromMs(k.pageMs);
+    const phone = anyPageSecs(secs) ? await thisPhone() : null;
+    const op: SessionTime = { kind: 'session.time', id: day, minutes, atLeast: has + minutes, pages: k.pages, ...(phone ? { pageSecs: { phone, secs } } : {}) };
     await write(uid, { ...next, sending: op });
     await queue(op);
     await write(uid, { ...next, sending: null });
