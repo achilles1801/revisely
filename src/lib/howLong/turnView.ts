@@ -4,7 +4,7 @@
 import { getJuzForPage, getSurah } from '../quranData';
 import type { SunAnchor } from '../sunCut';
 import { daySaid, partSaid, type Said } from './partWords';
-import { pageMinutes, parts, stretches, type Part } from './parts';
+import { pageTimes, parts, stretches, type Part } from './parts';
 import { did, type DayTime, type TimeKind, type TimeSources } from './times';
 import { MOVES_AS, TIME_CUTS, type TimeCut, type Timed } from './turn';
 
@@ -22,7 +22,7 @@ export interface TimeView {
 export function timeViews(kind: TimeKind, sources: TimeSources, days: readonly DayTime[], memorized: readonly number[]): TimeView[] {
   const list = stretches(sources, kind, days);
   // What they have of the Qur'an: revising, what is memorized; reading and memorizing, what was ever timed.
-  const pages = kind === 'revise' ? memorized : [...pageMinutes(list).keys()].sort((a, b) => a - b);
+  const pages = kind === 'revise' ? memorized : [...pageTimes(list).keys()].sort((a, b) => a - b);
   return TIME_CUTS.flatMap((cut): TimeView[] => {
     if (cut === 'day') {
       // Every day is there, so the days without are seen too; with no minutes at all, no days.
