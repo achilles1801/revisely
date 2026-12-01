@@ -186,6 +186,8 @@ const AYAH_DRAWN_BY: Record<string, { from: string; has: RegExp }> = {
   // homeAyah's thirty are written in the code, and HOME-7's tests hold each to the app's words.
   'src/components/home/feed/HomeAyah.tsx': { from: 'src/lib/homeAyah.ts', has: /export const HOME_AYAHS/ },
   'src/components/beginner/BeginnerAyah.tsx': { from: 'src/lib/homeAyah.ts', has: /export const HOME_AYAHS/ },
+  // Not the Qur'an: a hadith's words, drawn in the ayah's font and room (HOME-14).
+  'src/components/memorizing/HomeMemorizing.tsx': { from: 'src/components/memorizing/HomeMemorizing.tsx', has: /t\('home\.memorizing\.hadith'\)/ },
 };
 
 it('[WORD-5] every screen that draws an ayah is known, and its text comes from the app’s words', () => {
