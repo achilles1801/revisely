@@ -30,14 +30,14 @@ interface AskedAuth {
 }
 
 /** The last 'unknown', for the report: what kind it was, and whether App Check's token went with it. Nothing of the account. */
-let unknown = { why: 'not asked', appCheck: false };
+let unknown = { why: 'not_asked', appCheck: false };
 
 export async function askAuth(
   user: AskedUser,
   auth: AskedAuth,
   appCheckToken: () => Promise<string | null>,
 ): Promise<AuthAnswer> {
-  unknown = { why: 'slow or no connection', appCheck: false };
+  unknown = { why: 'no_answer', appCheck: false };
   try {
     return await withTimeLimit(lookUp(user, auth, appCheckToken), ASK_AUTH_TIMEOUT_MS);
   } catch {
@@ -63,7 +63,7 @@ async function lookUp(
     headers: { 'Content-Type': 'application/json', ...(appCheck ? { 'X-Firebase-AppCheck': appCheck } : {}) },
     body: JSON.stringify({ idToken }),
   });
-  unknown.why = `answered ${res.status}`;
+  unknown.why = `http_${res.status}`;
   const answer = (await res.json()) as { users?: { localId?: string }[]; error?: { message?: unknown } } | null;
   if (res.ok) return answer?.users?.some((u) => u.localId === user.uid) ? 'there' : 'unknown';
   const message = answer?.error?.message;

@@ -127,10 +127,10 @@ describe('a document made with no answer is seen in Sentry: what kind it was, an
   };
 
   it.each<[string, () => unknown, string | null, object]>([
-    ['App Check enforced and refusing', () => error(401, 'SECRET text'), 'app-check', { account_made_unsure: 'answered 401', app_check: 'sent' }],
-    ['a bare lookup refused', () => error(401, 'SECRET text'), null, { account_made_unsure: 'answered 401', app_check: 'none' }],
-    ['Auth failing', () => error(503, 'UNAVAILABLE'), 'app-check', { account_made_unsure: 'answered 503', app_check: 'sent' }],
-    ['no connection', () => Promise.reject(new TypeError('SECRET host')), 'app-check', { account_made_unsure: 'slow or no connection', app_check: 'sent' }],
+    ['App Check enforced and refusing', () => error(401, 'SECRET text'), 'app-check', { account_made_unsure: 'http_401', app_check: 'sent' }],
+    ['a bare lookup refused', () => error(401, 'SECRET text'), null, { account_made_unsure: 'http_401', app_check: 'none' }],
+    ['Auth failing', () => error(503, 'UNAVAILABLE'), 'app-check', { account_made_unsure: 'http_503', app_check: 'sent' }],
+    ['no connection', () => Promise.reject(new TypeError('SECRET host')), 'app-check', { account_made_unsure: 'no_answer', app_check: 'sent' }],
   ])('%s', async (_, reply, token, tags) => {
     expect(await told(reply, token)).toEqual({ ...tags, app_variant: 'dev' });
   });
