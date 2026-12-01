@@ -77,5 +77,17 @@ describe('what the site will say next', () => {
         ),
       ]).toEqual([f, true]);
     for (const own of ['base.json', 'live.json', 'README.md']) expect(built.has(own)).toBe(false);
+    // What its scripts import is there too.
+    const missing = next
+      .filter((f) => f.endsWith('.js'))
+      .flatMap((f) =>
+        [
+          ...read('scripts/site/next', f)
+            .toString()
+            .matchAll(/\bfrom\s+['"](\.{1,2}\/[^'"]+)['"]/g),
+        ].map((m) => path.posix.join(path.posix.dirname(f), m[1])),
+      )
+      .filter((f) => !built.has(f));
+    expect(missing).toEqual([]);
   });
 });
