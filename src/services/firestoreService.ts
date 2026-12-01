@@ -304,6 +304,8 @@ export async function createMissingPages(userId: string): Promise<number> {
   for (let i = 0; i < missing.length; i += CHUNK) {
     const chunk = missing.slice(i, i + CHUNK);
     created += await runTransaction(db, async (tx) => {
+      // Pages going one by one may be the account being deleted on another phone: none without its document (ACCOUNT-9).
+      if (!(await tx.get(getUserRef(userId))).exists()) return 0;
       const refs = chunk.map((p) => getPageRef(p, userId));
       const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
       let n = 0;

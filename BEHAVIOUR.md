@@ -533,7 +533,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **ACCOUNT-9.** After an account is deleted, nothing that a phone still signed in to it sends is kept, though its sign-in
   stays good for up to an hour. A phone never makes a missing account document again until Auth has said twice, five
   seconds apart, that the account still exists: deleted, it makes nothing and is signed out; no answer, it waits. And the
-  rules take a new document under an account only while the account's own document is there. A sign-up whose connection
+  rules take a new document under an account only while the account's own document is there (its blank pages, which
+  sign-up makes hundreds at a time, the app makes only then). A sign-up whose connection
   drops anywhere, and a phone whose document went missing, still end whole, with what was changed meanwhile: changes the
   rules refuse while the document is missing wait for it and are never dropped. (Not covered: an app from before this
   rule, files sent to Storage, and what a message to us says.)

@@ -341,8 +341,10 @@ service cloud.firestore {
         // Users can read their own pages
         allow read: if isOwner(userId);
 
-        // Users can create pages (during initialization)
-        allow create: if isOwner(userId) && accountThere(userId) &&
+        // Users can create pages (during initialization). Not through accountThere: sign-up makes 450 in one batch, and a
+        // request may look at 20 documents; should looking at one 450 times ever count as 450, no one could sign up. The app
+        // looks instead, before it makes them (createMissingPages, AppContext).
+        allow create: if isOwner(userId) &&
                          hasField('pageNumber') &&
                          isValidPageNumber(incomingData().pageNumber) &&
                          // pageId must match pageNumber

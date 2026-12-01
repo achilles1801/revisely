@@ -948,6 +948,22 @@ describe('online, as before', () => {
     expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(3);
     expect(mockService.createUser).toHaveBeenCalledTimes(1);
   });
+
+  it('[ACCOUNT-9] an account with no pages gets them only while its document is on the server', async () => {
+    jest.useFakeTimers();
+    mockService.pagesExistOnServer.mockResolvedValue(false);
+    mockService.userDocExistsOnServer.mockResolvedValue(false);
+    view();
+    const run = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+    await run(10);
+    act(() => mockListeners.pages!([], { fromCache: false }));
+    await run(4_000);
+    expect(mockService.initializeAllPages).not.toHaveBeenCalled();
+    mockService.userDocExistsOnServer.mockResolvedValue(true);
+    await run(60_000);
+    expect(mockService.initializeAllPages).toHaveBeenCalledWith('u1');
+    mockService.pagesExistOnServer.mockReset().mockImplementation(async () => true);
+  });
 });
 
 describe('closing while missing pages are being created', () => {

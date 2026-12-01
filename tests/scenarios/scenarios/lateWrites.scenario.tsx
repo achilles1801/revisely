@@ -119,6 +119,10 @@ it('[ACCOUNT-9] what a second phone sends by itself in that hour is refused: an 
   const answers: Record<string, string> = {};
   for (const [name, send] of late) await again.act(() => send().then(() => (answers[name] = 'kept'), (e: { code?: string }) => (answers[name] = e.code ?? String(e))));
   expect(answers).toEqual({ usage: 'permission-denied', note: 'permission-denied', take: 'permission-denied', tombstone: 'permission-denied' });
+  // The pages, whose rule looks at nothing (sign-up makes hundreds at a time): the app makes none without the account's document.
+  let made: number | undefined;
+  await again.act(async () => void (made = await svc2.createMissingPages(uid)));
+  expect(made).toBe(0);
   expect(await left(uid)).toEqual({});
   await again.close({ settleMs: 0 });
 });

@@ -31,7 +31,6 @@ const item = (id: string) => ({ id, uid: ALICE, day: DAY, occurredAt: AT, pages:
 
 /** For each path the rules let a client create under an account: one document, as the app writes it. */
 const CREATED: Record<string, { at: string; data: () => Record<string, unknown> }> = {
-  'pages/{}': { at: 'pages/604', data: () => page(604) },
   'sessions/{}': { at: `sessions/${DAY}`, data: () => ({ id: DAY, date: DAY, state: 'NOT_STARTED', assignedPages: [1, 2, 3], pagesRevised: [], pagesSkipped: [] }) },
   'journal/{}': { at: `journal/${DAY}`, data: () => ({ date: DAY, memorization: '', memorizationMinutes: null, revision: '4p', revisionMinutes: 10, notes: '', ...times() }) },
   'journal/{}/entries/{}': { at: `journal/${DAY}/entries/n1`, data: () => ({ id: 'n1', uid: ALICE, day: DAY, at: AT, kind: 'note', text: 'a note', minutes: null }) },
@@ -56,6 +55,8 @@ const CREATED: Record<string, { at: string; data: () => Record<string, unknown> 
   },
   'reciteTakes/{}': { at: 'reciteTakes/c1', data: () => ({ v: 1, kind: 'clear', createdAt: AT, rev: AT, day: DAY, w: 31453, group: 'word', deleted: false, updatedAt: serverTimestamp() }) },
 };
+/** Sign-up makes 450 of these in one batch, more than a request may look up: the app looks before it makes them. */
+const NOT_LOOKED_AT = ['pages/{}'];
 /** Only the functions make these: the app may change one that is there. */
 const NEVER_CREATED = ['revoChats/{}', 'revoChats/{}/messages/{}', 'revoMemory/{}'];
 
@@ -80,7 +81,7 @@ describe('[ACCOUNT-9] a new document under an account only while its own documen
 
   it('a collection the rules gain is here too', () => {
     const under = matchPaths(rules).filter((p) => p.startsWith('users/{}/')).map((p) => p.slice('users/{}/'.length));
-    expect([...under].sort()).toEqual([...Object.keys(CREATED), ...NEVER_CREATED].sort());
+    expect([...under].sort()).toEqual([...Object.keys(CREATED), ...NOT_LOOKED_AT, ...NEVER_CREATED].sort());
   });
 
   describe.each(Object.entries(CREATED))('%s', (_, { at: p, data }) => {
@@ -106,8 +107,7 @@ describe('[ACCOUNT-9] a new document under an account only while its own documen
       // A recording's record is changed only while the account's backup is on, which its document says.
       if (p.startsWith('recordings/')) await assertFails(updateDoc(at(p), { durationMs: 1 }));
       else if (updatedAt !== null) await assertSucceeds(updateDoc(at(p), { updatedAt: updatedAt as never }));
-      else if (p.startsWith('pages/')) await assertSucceeds(updateDoc(at(p), { status: 'memorized' }));
-      if (!/^(pages|stats)\//.test(p)) await assertSucceeds(deleteDoc(at(p)));
+      if (!p.startsWith('stats/')) await assertSucceeds(deleteDoc(at(p)));
     });
   });
 
@@ -118,14 +118,14 @@ describe('[ACCOUNT-9] a new document under an account only while its own documen
     await assertSucceeds(setDoc(at('recordings/rec-9'), tombstone));
   });
 
-  it('sign-up: the document, then the 604 pages in its two batches of up to 450', async () => {
+  it('sign-up: the 604 pages in its two batches of up to 450, with no look at any other document', async () => {
+    const create = /match \/pages\/\{pageId\} \{[^]*?allow create: if ([^;]*);/.exec(rules)![1];
+    expect(create).not.toMatch(/accountThere|exists|get(After)?\(/);
     const batch = (from: number, to: number) => {
       const b = writeBatch(alice);
       for (let n = from; n <= to; n++) b.set(at(`pages/${n}`), page(n));
       return b.commit();
     };
-    // (Refused, 20: the emulator's message for 450 refusals is too long for gRPC, and the test hangs on it.)
-    await assertFails(batch(1, 20));
     await assertSucceeds(setDoc(doc(alice, `users/${ALICE}`), user(ALICE)));
     await assertSucceeds(batch(1, 450));
     await assertSucceeds(batch(451, 604));
@@ -133,14 +133,14 @@ describe('[ACCOUNT-9] a new document under an account only while its own documen
 
   it('the document and what is under it made together, in one batch or one transaction', async () => {
     const b = writeBatch(alice);
-    b.set(at('pages/1'), page(1));
+    b.set(at('stats/usage'), CREATED['stats/usage'].data());
     b.set(doc(alice, `users/${ALICE}`), user(ALICE));
-    b.set(at('pages/2'), page(2));
+    b.set(at(`sessions/${DAY}`), CREATED['sessions/{}'].data());
     await assertSucceeds(b.commit());
     await env.clearFirestore();
     await assertSucceeds(
       runTransaction(alice, async (tx) => {
-        for (let n = 1; n <= 200; n++) tx.set(at(`pages/${n}`), page(n));
+        for (let n = 1; n <= 10; n++) tx.set(at(`reads/d${n}`), { ...item(`d${n}`), source: 'auto', readingSessionId: 'r1' });
         tx.set(doc(alice, `users/${ALICE}`), user(ALICE));
       }),
     );

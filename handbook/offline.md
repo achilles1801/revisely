@@ -55,8 +55,12 @@ for good: it waited for the server to answer for the user document.
   `confirm`), and the rules take a new document under `users/<uid>` only while that document is there (`accountThere`:
   `existsAfter`, so a batch may make both; a change to a document that is there costs no read). Sign-up must be able to
   make the account's document, so the rules alone can't stop it.
-  - **Cost:** one read for each request that makes a new document: 2 at sign-up (the pages' two batches), then about 2 on a
-    day with a session (`sessions/<day>`, `revisions/<day>`).
+  - **Not `pages`:** sign-up makes 450 in one batch, and a request may look at 20 documents. Looking at the same one again
+    is said to be cached; if it weren't, nobody could sign up. The app's two makers of pages look first instead
+    (`createMissingPages`, and `ensure('pages')` in AppContext); every other page write is an `update`, which needs the page.
+    Keep it so: a batch that makes 20 or more new documents must not go through `accountThere`.
+  - **Cost:** one read for each request that makes a new document: none at sign-up, about 2 on a day with a session
+    (`sessions/<day>`, `revisions/<day>`).
   - **On production the app goes first, then the rules:** an app from before this drops a change the rules have refused
     three times, also while the document is missing.
 - **Listeners:** one that ends in an error (e.g. refused before App Check had its token) is
