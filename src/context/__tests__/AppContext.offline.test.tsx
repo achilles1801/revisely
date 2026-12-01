@@ -10,6 +10,7 @@ import type { FirestorePage, FirestoreSession, FirestoreUser } from '../../types
 import type { OutboxEntry } from '../../lib/offline/ops';
 
 // ---- the signed-in account (AuthContext) and Firebase Auth's current user
+const mockSignOut = jest.fn(async () => undefined);
 const mockAuth: { firebaseUser: { uid: string } | null; provisionalUid: string | null; appGone?: boolean } = {
   firebaseUser: { uid: 'u1' },
   provisionalUid: null,
@@ -19,7 +20,7 @@ jest.mock('firebase/auth', () => ({
   getAuth: () => {
     // Firebase's app deleted (a scenario's phone closed): Auth can't be asked any more.
     if (mockAuth.appGone) throw new Error("Firebase: No Firebase App '[DEFAULT]' has been created (app/no-app).");
-    return { currentUser: mockAuth.firebaseUser };
+    return { currentUser: mockAuth.firebaseUser, signOut: mockSignOut };
   },
 }));
 
@@ -937,6 +938,25 @@ describe('online, as before', () => {
     const run = await missing();
     await run(60_000);
     expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(2);
+    expect(mockService.createUser).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, () => Promise<void>, number]>([
+    ['Firebase signs it out itself', () => Promise.resolve(), 0],
+    [
+      'Firebase cannot (no connection by then): it is signed out here',
+      () => Promise.reject(new Error('auth/network-request-failed')),
+      1,
+    ],
+  ])('[ACCOUNT-9] an account that was deleted ends signed out: %s', async (_, reload, signedOutHere) => {
+    const asked = jest.fn(reload);
+    mockSignOut.mockClear();
+    mockAuth.firebaseUser = { uid: 'u1', reload: asked } as never;
+    mockService.askAuthForAccount.mockResolvedValueOnce('gone');
+    const run = await missing();
+    await run(1_000);
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(mockSignOut).toHaveBeenCalledTimes(signedOutHere);
     expect(mockService.createUser).not.toHaveBeenCalled();
   });
 
