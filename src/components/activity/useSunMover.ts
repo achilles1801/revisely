@@ -284,13 +284,16 @@ export function useSunMover({
         const p = base.value + (mids.length < 2 ? 0 : (on * (e.x - started.value.x)) / TURN_PT[cut]);
         const more = mids.length < 2 ? 0 : flickUnits(on * e.velocityX, cut);
         const timing = { duration: more === 0 ? SETTLE_MS : FLICK_MS, easing: Easing.out(Easing.cubic) };
+        const last = Math.round(p) + more;
         pos.value = p;
         off.value *= Math.max(0, 1 - Math.abs(p - base.value));
         runs.value = true;
         off.value = withTiming(0, timing);
-        pos.value = withTiming(Math.round(p) + more, timing, (done) => {
+        pos.value = withTiming(last, timing, (done) => {
           'worklet';
           if (!done) return;
+          // The last frame itself: this is told before the reaction sees it, and on a slow phone that frame is a wide one.
+          follow(last, 0);
           runs.value = false;
           moving.value = 0;
         });

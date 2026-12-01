@@ -7,6 +7,8 @@ import { View } from 'react-native';
 
 // Shared values that last across renders. Animations end at once (`mockTimed`), or do nothing, as when a phone loses their frames.
 let mockTimed = true;
+/** The animation says it is done before its last frame is seen, as Reanimated does. */
+let mockDropsLast = false;
 const mockReactions: (() => void)[] = [];
 jest.mock('react-native-reanimated', () => {
   const mock = require('react-native-reanimated/mock');
@@ -29,7 +31,7 @@ jest.mock('react-native-reanimated', () => {
             }
             if (!mockTimed) return;
             v = timing.to;
-            mockReactions.forEach((r) => r());
+            if (!mockDropsLast) mockReactions.forEach((r) => r());
             timing.done?.(true);
           },
         };
@@ -144,6 +146,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.setSystemTime(new Date('2026-11-30T15:00:00Z'));
   mockTimed = true;
+  mockDropsLast = false;
   mockReactions.length = 0;
   mockTick.mockClear();
   began.mockClear();
@@ -357,6 +360,16 @@ describe('[ACT-56] turning', () => {
     act(() => of(PAGE).onEnd({ ...half, velocityX: 0 }));
     act(() => mockReactions.forEach((r) => r()));
     expect(same(mover.turned.value, was)).toBeLessThan(1e-9);
+  });
+
+  it('it comes to rest on its unit’s middle though the animation’s last frame is never seen (a slow phone, after a flick)', () => {
+    draw();
+    act(() => mover.go(14));
+    mockDropsLast = true;
+    drag(TURN_PT.juz * 1.4, { velocity: 900 }).let();
+    expect(lit()).toBe(15 + 1 + 4);
+    expect(same(mover.turned.value, brought(20))).toBeLessThan(1e-9);
+    expect(mover.moving.value).toBe(0);
   });
 
   it('past the last it goes on to the first', () => {
