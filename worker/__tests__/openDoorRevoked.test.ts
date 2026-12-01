@@ -9,7 +9,10 @@ import path from 'path';
 import vm from 'vm';
 
 const ROOT = path.join(__dirname, '..', '..');
-const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { onDev } = require('../../scripts/site/dev-site.js') as { onDev(file: string): string };
+/** The site's files as dev.revisely.app serves them (scripts/site/next over docs/). */
+const read = (p: string) => fs.readFileSync(p.startsWith('docs/') ? onDev(p) : path.join(ROOT, p), 'utf8');
 
 type Strings = Record<'en' | 'ar', Record<string, string>>;
 

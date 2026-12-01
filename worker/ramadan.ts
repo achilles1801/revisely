@@ -1,7 +1,7 @@
 // The site dressed for Ramadan (Majd, Nov 21 2026: "think christmas time lights and ornaments and decorations etc
 // except its for ramadan"), where RAMADAN_THEME is "1": dev.revisely.app only, until Majd says otherwise.
 //
-// What it adds to each page: the class `ramadan` on <body>, docs/assets/ramadan.css, and the decorations as markup
+// What it adds to each page: the class `ramadan` on <body>, scripts/site/next/assets/ramadan.css, and the decorations as markup
 // (drawn on the server, so nothing moves in after the page has painted):
 //   - a night-blue greeting strip above the header: "Ramadan Kareem" / "رمضان كريم", a crescent, two lanterns;
 //   - a string of lights under the header's links and along the top of the footer;
@@ -13,7 +13,7 @@
 // ornaments stay in the side margins and scroll away with the top of the page, and /record (ayat to recite) is left
 // as it is.
 //
-// It has phases, switched by date in the visitor's browser (docs/assets/ramadan.js), so nothing needs a deploy on the
+// It has phases, switched by date in the visitor's browser (scripts/site/next/assets/ramadan.js), so nothing needs a deploy on the
 // day (Majd, Nov 21 2026: "right now until ramadan starts we show the ramadan theme but word it future tense ... and
 // even show a countdown timer live on the page ... then when ramadan begins ... it automatically switches everything
 // to present tense and the countdown goes away"):

@@ -47,6 +47,12 @@ const base = () => readJson('base.json');
 /** docs/ as it is meant to be: every file, as revisely.app serves it after a merge. */
 const live = () => readJson('live.json');
 
+/** The file dev.revisely.app serves for docs/<file>: the one in scripts/site/next/, else docs/'s own. */
+function onDev(file) {
+  const over = path.join(NEXT, file.replace(/^docs\//, ''));
+  return fs.existsSync(over) ? over : path.join(DOCS, file.replace(/^docs\//, ''));
+}
+
 /** docs/ with scripts/site/next/ over it, into `out` (made anew). */
 function build(out = OUT) {
   fs.rmSync(out, { recursive: true, force: true });
@@ -109,5 +115,5 @@ function main([command, ...files]) {
   }
 }
 
-module.exports = { build, problems, nextFiles, docsFiles, DOCS, NEXT, OUT };
+module.exports = { build, problems, nextFiles, docsFiles, onDev, DOCS, NEXT, OUT };
 if (require.main === module) main(process.argv.slice(2));

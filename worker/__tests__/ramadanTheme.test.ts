@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-// The site dressed for Ramadan (worker/ramadan.ts, docs/assets/ramadan.css): on dev.revisely.app only, where
+// The site dressed for Ramadan (worker/ramadan.ts, scripts/site/next/assets/ramadan.css): on dev.revisely.app only, where
 // RAMADAN_THEME is "1". revisely.app gets it only on Majd's word, so its config must never set the var.
 import fs from 'fs';
 import path from 'path';
@@ -22,7 +22,10 @@ import {
 } from '../ramadan';
 
 const ROOT = path.join(__dirname, '..', '..');
-const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { onDev } = require('../../scripts/site/dev-site.js') as { onDev(file: string): string };
+/** The site's files as dev.revisely.app serves them (scripts/site/next over docs/). */
+const read = (p: string) => fs.readFileSync(p.startsWith('docs/') ? onDev(p) : path.join(ROOT, p), 'utf8');
 
 /** A wrangler config (JSON with comments), read the way TypeScript reads tsconfig.json. */
 function wrangler(file: string): { vars?: Record<string, string>; previews?: { vars?: Record<string, string> } } {
@@ -64,7 +67,15 @@ describe('the Ramadan theme', () => {
     for (const page of PAGES) {
       expect([page, bodyClasses(read(page)).includes(RAMADAN_ON)]).toEqual([page, false]);
       expect([page, read(page).includes('ramadan.css')]).toEqual([page, false]);
+      const live = fs.readFileSync(path.join(ROOT, page), 'utf8');
+      expect([page, bodyClasses(live).includes(RAMADAN_ON), live.includes('ramadan.css')]).toEqual([
+        page,
+        false,
+        false,
+      ]);
     }
+    // Nor are its files there, until Majd's word: they are in scripts/site/next.
+    expect(fs.readdirSync(path.join(ROOT, 'docs/assets')).filter((f) => /^ramadan\./.test(f))).toEqual([]);
   });
 
   it('the worker dresses a page only where RAMADAN_THEME is "1"', async () => {
