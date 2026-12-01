@@ -65,6 +65,7 @@
   "scenarios/juzSheet.scenario.tsx": 6,
   "scenarios/juzSheetDates.scenario.tsx": 3,
   "scenarios/keepAmount.scenario.tsx": 32,
+  "scenarios/lateWrites.scenario.tsx": 220,
   "scenarios/log-local-first.scenario.tsx": 26,
   "scenarios/log.scenario.tsx": 69,
   "scenarios/logUndo.scenario.tsx": 37,
