@@ -59,8 +59,8 @@ export interface SunDrawing {
   rest: string;
   /** The slices through the middle's rim. */
   slices: string;
-  /** Today's place. */
-  bead: { x: number; y: number } | null;
+  /** Today's place, and how far the light round its dot goes: as far as the box, whichever way the sun is turned, and no further. */
+  bead: { x: number; y: number; halo: number } | null;
   ends: PetalEnd[];
 }
 
@@ -96,6 +96,10 @@ export const GLOW_FILL = 0.3;
 /** The light's colours come this much further out than the rays': outside a tip it is the tip's neighbours', not its white. */
 export const GLOW_REACH = 22;
 export const GLOW_FULL = 0.55;
+
+/** Today's dot is this far past the longest ray, and its light goes this far round it. In a box under 375 pt that was cut off flat. */
+const BEAD_OUT = 11;
+const BEAD_HALO = 19;
 
 const n2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -224,7 +228,7 @@ export function sunDrawing(pages: readonly SunPage[], days: number, frame: SunFr
     fresh: fresh.length < DOTS_FROM * pages.length ? '' : fresh.map((p) => dotPath(frame, frame.inner + 3, mid(p.page), dot)).join(''),
     rest,
     slices: layout.slices.map((run) => slicePath(frame, cutArc(run, 1.8 / (2 * Math.PI * (frame.inner - 7))))).join(''),
-    bead: today == null ? null : sunPoint(frame, frame.outer + 11, todayTurn(layout, today)),
+    bead: today == null ? null : { ...sunPoint(frame, frame.outer + BEAD_OUT, todayTurn(layout, today)), halo: Math.min(BEAD_HALO, frame.size / 2 - frame.outer - BEAD_OUT) },
     ends,
   };
 }
