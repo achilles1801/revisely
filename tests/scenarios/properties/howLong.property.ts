@@ -7,6 +7,10 @@ import { dayTimes, did, ENOUGH, hoursAndMinutes, saidMinutes, TIME_DAYS, TIME_KI
 import { FEWEST_SLOTS, LONGER, ringsDrawing, RING_INNER, RING_OUTER } from '../../../src/lib/howLong/rings';
 import { hourDrawing, MOST_HOURS } from '../../../src/lib/howLong/hour';
 import { figures, notYet, todayLine } from '../../../src/lib/howLong/words';
+import { pageMinutes, parts, stretches, ENOUGH_OF } from '../../../src/lib/howLong/parts';
+import { timeDrawing } from '../../../src/lib/howLong/turnDrawing';
+import { litIn, timeViews } from '../../../src/lib/howLong/turnView';
+import { sunRadii } from '../../../src/lib/sunView';
 import { runs } from './fixtures';
 
 const TODAY = '2026-11-29';
@@ -161,6 +165,57 @@ describe('how long things take', () => {
         expect(todayLine(n, Math.max(0, n - done), d.minutes, d.left).length).toBeGreaterThan(5);
       }),
       { numRuns: runs(150) },
+    );
+  });
+
+  const memorized = fc.uniqueArray(fc.integer({ min: 1, max: 604 }), { maxLength: 80 }).map((p) => p.sort((a, b) => a - b));
+
+  it('[ACT-58] a part’s time is never outside what its pages took, and none is said of a part under half timed', () => {
+    fc.assert(
+      fc.property(sources, memorized, fc.constantFrom(...TIME_KINDS), fc.constantFrom('juz' as const, 'surah' as const), (s, has, kind, cut) => {
+        const list = stretches(s, kind, dayTimes(s, TODAY, null));
+        const by = pageMinutes(list);
+        const rates = [...by.values()];
+        for (const p of parts(cut, list, has)) {
+          expect(p.timed).toBeGreaterThanOrEqual(p.pages * ENOUGH_OF - 1e-9);
+          expect(p.timed).toBeLessThanOrEqual(p.pages + 1e-9);
+          expect(p.minutes).toBeGreaterThan(0);
+          expect(p.days).toBeGreaterThanOrEqual(1);
+          if (!p.about) continue;
+          // Divided, it is between its pages at the quickest and at the slowest of any day.
+          expect(p.minutes).toBeGreaterThanOrEqual(p.pages * Math.min(...rates) - 1e-6);
+          expect(p.minutes).toBeLessThanOrEqual(p.pages * Math.max(...rates) + 1e-6);
+        }
+      }),
+      { numRuns: runs(80) },
+    );
+  });
+
+  it('[ACT-59] whatever an account did, each cut offered has a time in it, each unit words and a place, and every path is numbers', () => {
+    fc.assert(
+      fc.property(sources, memorized, from, fc.constantFrom(...TIME_KINDS), fc.constantFrom(236, 364, 440), fc.boolean(), (s, has, f, kind, size, mirrored) => {
+        const days = dayTimes(s, TODAY, f);
+        for (const view of timeViews(kind, s, days, has)) {
+          expect(view.of.some((o) => o.minutes > 0)).toBe(true);
+          if (view.cut === 'day') expect(view.of).toHaveLength(days.length);
+          else expect(view.of.every((o) => o.minutes > 0)).toBe(true);
+          const d = timeDrawing(view, { size, ...sunRadii(size), mirrored }, TODAY, 1.25);
+          for (const path of [d.petals, d.dots, ...d.behind, ...d.lit]) expect(path).not.toMatch(/NaN|Infinity|undefined/);
+          d.layout.units.forEach((u, i) => {
+            const said = view.said(u.unit)!;
+            expect(said.title.length).toBeGreaterThan(0);
+            for (const line of said.lines) expect(line).not.toMatch(/\b(fast|slow|quick|NaN|undefined)|\b0 (minutes|pages)/);
+            expect(litIn(view, { cut: d.layout.cut, unit: u.unit })).toBe(u.unit);
+            if (i > 0) expect(u.arc.from).toBeGreaterThanOrEqual(d.layout.units[i - 1].arc.to - 1e-9);
+            expect(u.arc.to).toBeGreaterThan(u.arc.from);
+          });
+          for (const l of [...d.rest]) {
+            expect(Math.abs(l.x - size / 2) + l.width / 2).toBeLessThanOrEqual(size / 2);
+            expect(Math.abs(l.y - size / 2)).toBeLessThanOrEqual(size / 2);
+          }
+        }
+      }),
+      { numRuns: runs(60) },
     );
   });
 });

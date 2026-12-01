@@ -348,6 +348,14 @@ describe('room and colour', () => {
     expect(timeBox({ width: 375, height: 430, fontScale: 1, action: true })).toBe(236);
     expect(timeBox({ width: 320, height: 430, fontScale: 3.1, action: true })).toBe(236);
   });
+  it('the middle always says what its number is of: on an SE in one word', () => {
+    for (const [w, h, scale, said] of [[440, 956, 1, 'of 30 days'], [375, 667, 1, 'days'], [320, 568, 3.1, 'days']] as const) {
+      phone(w, h, scale);
+      draw();
+      expect([w, screen.getByTestId('time-sun-unit', { includeHiddenElements: true }).props.children]).toEqual([w, said]);
+      screen.unmount();
+    }
+  });
   it('nothing on it is cut: the words wrap, at every width and text size', () => {
     for (const [w, scale] of [[320, 1], [320, 3.1], [375, 3.1], [440, 1]] as const) {
       phone(w, 667, scale);

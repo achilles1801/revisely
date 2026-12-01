@@ -17,7 +17,6 @@ import { litIn, timeViews, type TimeView } from '../../lib/howLong/turnView';
 import type { DayTime, TimeKind, Usual } from '../../lib/howLong/times';
 import { stepped } from '../../lib/sunMove';
 import { sunRadii, type SunFrame } from '../../lib/sunView';
-import { labelWidth } from '../../lib/sunLabels';
 import type { SunRounds } from '../../lib/sunWords';
 import { layoutV2 } from '../../theme/v2';
 import { CutRow, ROW_HEIGHT } from '../activity/SunCutRow';
@@ -61,6 +60,8 @@ export function TimePage({ memorized, plan, onEditSchedule, onGoal, ...data }: T
 const HINTS = { day: 'howLong.ringsHint', juz: 'sun.moveHintJuz', surah: 'sun.moveHintSurah' } as const;
 const CUTS = { day: 'howLong.cutDay', juz: 'howLong.cutJuz', surah: 'howLong.cutSurah' } as const;
 const WORDS_TOP = 12;
+/** A letter's width over its type size, a little over what it is. */
+const WIDE = 0.58;
 /** The figures over it, and under it the capsule, what is said at rest, and the button. */
 const FIGURES = 112;
 const SAID = 150;
@@ -74,8 +75,9 @@ export function timeBox({ width, height, fontScale, action }: { width: number; h
 
 /** The days with any of it, of those looked at: the number, and the share of the ring round it. */
 function daysWithAny(u: Usual, days: readonly DayTime[]): SunRounds {
-  const of = t('howLong.ofDays', { count: days.length });
-  return { text: formatNumeral(String(u.days)), units: [{ text: of, em: labelWidth(of, 1) }], first: false, share: days.length === 0 ? 0 : u.days / days.length };
+  // The longest that fits the middle: on an SE there is room for "days" alone, and never for a bare number.
+  const units = [t('howLong.ofDays', { count: days.length }), t('howLong.daysShort', { count: u.days })].map((text) => ({ text, em: text.length * WIDE }));
+  return { text: formatNumeral(String(u.days)), units, first: false, share: days.length === 0 ? 0 : u.days / days.length };
 }
 
 function Turned({

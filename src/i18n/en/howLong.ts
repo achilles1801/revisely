@@ -24,6 +24,9 @@ export const howLong = {
   /** In their middle: "85" over "of 91 days". */
   ofDays_one: 'of {{count}} day',
   ofDays_other: 'of {{count}} days',
+  /** Where there is no room for that: "85" over "days". */
+  daysShort_one: 'day',
+  daysShort_other: 'days',
   /** One of them, touched: "34 minutes revising" under its date. */
   reviseOn: '{{time}} revising',
   readOn: '{{time}} reading',
