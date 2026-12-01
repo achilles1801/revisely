@@ -47,7 +47,7 @@ export const verse: NonNullable<ArStrings['verse']> = {
     readBefore: 'تظهر الآيات التي قرأتها من قبل دون اتصال. حاول مرة أخرى عندما تتصل بالإنترنت.',
     notDownloaded: 'هذه الترجمة غير منزّلة',
     downloadIt: 'نزّلها من «اختيار الترجمة» لتقرأها دون اتصال.',
-    verseNotDownloaded: 'هذه الآية غير منزّلة بعد. تظهر عندما تعود إلى الاتصال.',
+    verseNotDownloaded: 'ترجمة هذه الآية غير منزّلة بعد. تظهر عندما تعود إلى الاتصال.',
     couldNotLoadTranslation: 'تعذّر تحميل الترجمة',
     couldNotLoadVerse: 'تعذّر تحميل هذه الآية. تحقّق من اتصالك.',
     show: 'عرض ⁨{{name}}⁩',
