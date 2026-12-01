@@ -79,6 +79,9 @@ describe('[ACT-58] a page’s own time (SESS-12)', () => {
   it('its pages’ own times before a day that was exactly it: the reader left, and the timer ran on', () => {
     const list = of({ ...none, revised: [timed(1, JUZ_25, 60, 55)] });
     expect(parts('juz', list, JUZ_25)[0]).toMatchObject({ minutes: 20, about: false, days: 1 });
+    // An older day that was exactly it, from before times by page, says less than they do.
+    const older = of({ ...none, revised: [timed(1, JUZ_25, 60, 55), revised(8, 40, JUZ_25)] });
+    expect(parts('juz', older, JUZ_25)[0]).toMatchObject({ minutes: 20, about: false });
   });
   it('a juz swiped through in a minute is no time of it, though the day was exactly it', () => {
     const through = timed(1, JUZ_25, 3, 1);
