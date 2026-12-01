@@ -1,10 +1,10 @@
-// What the phone keeps of an account with AsyncStorage, after it signs out and after it is deleted: what harness/accountKeys says, and
+// What the phone keeps of an account with AsyncStorage, after it signs out and after it is deleted: what fixtures/accountKeys says, and
 // nothing else by its id (BEHAVIOUR.md ACCOUNT-10, ACT-36). Activity's copy stayed until Dec 1 2026, the daily log's words in it.
 
 import { withAuthRetry } from '../harness/authRetry';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
-import { ACCOUNT_KEYS } from '../harness/accountKeys';
+import { ACCOUNT_KEYS } from '../fixtures/accountKeys';
 import { markPreviewTester } from '../harness/admin';
 import { type OpenApp, PASSWORD, Phone } from '../harness/phone';
 import { activityStack } from '../harness/screens';

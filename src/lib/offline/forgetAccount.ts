@@ -1,5 +1,5 @@
 // What the phone keeps of an account beside its copy, its unsent changes and its time, when it signs out here, is deleted, or its data
-// is reset or replaced (BEHAVIOUR.md ACCOUNT-10). What each is and what becomes of it: tests/scenarios/harness/accountKeys, checked by
+// is reset or replaced (BEHAVIOUR.md ACCOUNT-10). What each is and what becomes of it: tests/scenarios/fixtures/accountKeys, checked by
 // its scenario. Each whatever becomes of the others; never thrown, so nothing of a sign-out, a deletion or a reset fails for it.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
