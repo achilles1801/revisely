@@ -781,15 +781,16 @@ current basic sounds". October 2026's version was removed for the voices it offe
   the reader's stopwatch starts, "You usually read for about 35 minutes." Nothing is said until there is enough, when today is done
   or resting, or while the line says which pages came from earlier days.
 
-- **HOME-14.** (Revisely Dev) With memorizing on Home (HOME-11), a hadith stands last under its ring, under the buttons and Timeline
-  (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original hadith from bukhari or
-  muslim … english translation for english and original arabic for arabic phones"). Its words are Majd's, and no one else changes
-  them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are small." over "Sahih
-  Muslim 783", in Arabic أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ over صحيح مسلم ٧٨٣, with no translator's name (Dec 1: "don't need
-  the translators name we can just say the sahih muslim reference"). It is whole at any text size: it wraps, and is never cut, shrunk
-  or held to a size. The Arabic is in the app's Arabic font with the room an ayah has (WORD-3), but it is no ayah: it has none of the
-  mushaf's signs, and a tap does nothing. VoiceOver reads it and its reference as one, in its own language. Without memorizing on
-  Home it isn't there.
+- **HOME-14.** (Revisely Dev) With memorizing on Home (HOME-11), a hadith stands last under its ring, under the buttons and
+  Timeline (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original hadith from
+  bukhari or muslim … english translation for english and original arabic for arabic phones"). Its words are Majd's, and no one
+  else changes them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are small."
+  over "Sahih Muslim 783", in Arabic أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ over صحيح مسلم ٧٨٣, with
+  no translator's name (Dec 1: "don't need the translators name we can just say the sahih muslim reference"). It is whole at any
+  text size: it wraps, and is never cut, shrunk or held to a size; but for the accessibility sizes its lines are in today's ayah's
+  column, clear of Revo's button. The Arabic is in the app's Arabic font with the room an ayah has (WORD-3), but it is no ayah: it
+  has none of the mushaf's signs, and a tap does nothing. VoiceOver reads it and its reference as one, in its own language. Without
+  memorizing on Home it isn't there.
 
 ## Sheets and updates
 

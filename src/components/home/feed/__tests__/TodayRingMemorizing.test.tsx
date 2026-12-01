@@ -272,10 +272,14 @@ describe('[HOME-14] the hadith under the ring', () => {
         const st = flatStyle(n.props.style);
         expect([st.height, st.maxHeight, st.overflow, st.opacity]).toEqual([undefined, undefined, undefined, undefined]);
       }
-      expect(flatStyle(hadith.props.style).marginHorizontal).toBe(-8);
-      expect(tooWide(hadith, width - 32, scale)).toEqual([]);
+      // Today's ayah's column, clear of Revo's button (48 pt and its 16 pt margin) at the usual sizes; nearly the whole width past them.
+      const side = scale <= 1.35 ? 72 : 14;
+      expect(flatStyle(hadith.props.style).marginHorizontal).toBe(side - 24);
+      if (scale <= 1.35) expect(side).toBeGreaterThan(48 + 16);
+      // Its own margins are taken off the body's inside (24 pt a side).
+      expect(tooWide(hadith, width - 48, scale)).toEqual([]);
       // Room for the words and the reference at that size, whatever it is.
-      expect(heightOf(hadith, width - 32, scale)).toBeGreaterThan(36 * scale);
+      expect(heightOf(hadith, width - 48, scale)).toBeGreaterThan(36 * scale);
     });
   });
 });
