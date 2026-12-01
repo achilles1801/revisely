@@ -62,7 +62,11 @@ for good: it waited for the server to answer for the user document.
   - **Not `pages`:** sign-up makes 450 in one batch, and a request may look at 20 documents. Looking at the same one again
     is said to be cached; if it weren't, nobody could sign up. The app's two makers of pages look first instead
     (`createMissingPages`, and `ensure('pages')` in AppContext); every other page write is an `update`, which needs the page.
-    Keep it so: a batch that makes 20 or more new documents must not go through `accountThere`.
+    Keep it so: a commit that makes 10 or more new documents must not go through `accountThere`. A day's Revised items (one
+    for each day credited ahead) go 8 at a time (`replaceRevisionItems`, whose test lists every place that commits together).
+  - **Before the rules go to production:** 1.0.3 and 1.0.4 send a day's Revised items in one commit. Should real Firestore
+    count each look, someone there who credited 10 to 20 days ahead in one session loses that day's Revised items, with no
+    word (the session itself is saved).
   - **Cost:** one read for a request that makes a new document: none at sign-up, 2 on a day with a session
     (`sessions/<day>`, `revisions/<day>`). An update costs none. On the emulator a `set` over a document that is there is
     looked up too (it evaluates create and update for one), so count one for each: app time, every five minutes the app is

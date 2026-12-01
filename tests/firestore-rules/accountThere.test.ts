@@ -226,11 +226,16 @@ describe('[ACCOUNT-9] a new document under an account only while its own documen
     for (const [, , condition] of uses) expect(condition.trim()).toMatch(/^isOwner\(userId\) && accountThere\(userId\) &&/);
   });
 
-  it('the most new documents the app makes at once, pages aside, is far under what one request may look at', async () => {
-    // The daily log's move (a day's block and two notes) and a day's Activity items: single figures. 20, were each a look.
+  it("a day's Revised items, 8 to a commit: the most new documents the app makes at once, pages aside", async () => {
+    // firestoreService.replaceRevisionItems (replaceRevisionItems.test.ts knows every other place: three at most). Real
+    // Firestore is said to count a document looked at twice in a request once; were it each time, 8 is within the 10. The
+    // emulator takes 20 too, so this says nothing of the limit: 1.0.3 and 1.0.4 send a whole day's in one commit.
     await accountsThere(env, ALICE);
     const b = writeBatch(alice);
-    for (let n = 1; n <= 20; n++) b.set(at(`reads/d${n}`), { ...item(`d${n}`), source: 'auto', readingSessionId: 'r1' });
+    for (let n = 1; n <= 8; n++) {
+      const id = `session-${DAY}-${n}`;
+      b.set(at(`revisions/${id}`), { ...item(id), countsFor: DAY, source: 'session', skipped: [], ratings: {}, assigned: [1, 2], ...times() });
+    }
     await assertSucceeds(b.commit());
   });
 

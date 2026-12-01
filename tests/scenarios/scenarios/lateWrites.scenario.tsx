@@ -5,7 +5,7 @@
 import { withAuthRetry } from '../harness/authRetry';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
-import { deleteServerDoc, getServerDoc, pathsUnder } from '../harness/serverDocs';
+import { deleteServerDoc, getServerDoc, listServerDocs, pathsUnder, setServerDoc } from '../harness/serverDocs';
 import { newEmail, Phone, PASSWORD, type OpenApp } from '../harness/phone';
 
 const AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST ?? '127.0.0.1:9099';
@@ -284,4 +284,43 @@ it('[ACCOUNT-9] no connection to Auth, and unsent changes over a missing documen
   expect(again.auth.firebaseUser?.uid).toBe(uid);
   expect(await session(uid)).toEqual([1, 2, 3, 4]);
   await again.close({ settleMs: 0 });
+});
+
+// A day's Revised items are one for the day and one for each day credited ahead: a juz revised ahead on a plan of one page a
+// day is twenty new documents. The rules look at the account's document for each, and a request may look 10 times, so they go
+// a few at a time (firestoreService.replaceRevisionItems).
+it('[ACCOUNT-9] 25 days credited ahead in one session: every day has its Revised item', async () => {
+  const { app, uid } = await account();
+  const day = (n: number) => new Date(Date.UTC(2026, 10, 10 + n)).toISOString().slice(0, 10);
+  const ahead: Record<string, number[]> = {};
+  for (let n = 1; n <= 25; n++) ahead[day(n)] = [20 + n];
+  const all = [20, ...Object.values(ahead).flat()];
+  const save = () => app.act(() => app.app.addLog({ date: DAY, assignedPages: [20], pagesRevised: all, pagesSkipped: [], weaknessUpdates: [], durationMinutes: 30, ahead }));
+  const items = async () => (await listServerDocs(`users/${uid}/revisions`)).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const whole = (docs: Awaited<ReturnType<typeof items>>) => Object.fromEntries(docs.map((d) => [d.countsFor, d.pages]));
+  const until = async (n: number) => {
+    for (let i = 0; i < 200 && (await items()).length !== n; i++) await app.idle(100);
+  };
+  // One added by hand, the user's own: it stays throughout.
+  await setServerDoc(`users/${uid}/revisions/mine`, { id: 'mine', uid, day: DAY, countsFor: DAY, source: 'manual', pages: [300], minutes: null });
+  await save();
+  await app.untilSynced();
+  await until(27);
+  const first = await items();
+  expect(whole(first.filter((d) => d.id !== 'mine'))).toEqual({ [DAY]: [20], ...ahead });
+
+  // Stopped after the first commit, as a phone that lost its connection there: the first eight alone. Saved again, it is whole
+  // again, nothing doubled and nothing of it changed; and once more, still.
+  const order = [DAY, ...Object.keys(ahead).map((d) => `${DAY}-ahead-${d}`)];
+  for (const id of order.slice(8)) await deleteServerDoc(`users/${uid}/revisions/${id}`);
+  expect((await items()).map((d) => d.id).sort()).toEqual([...order.slice(0, 8), 'mine'].sort());
+  const bare = (docs: Record<string, unknown>[]) => docs.map(({ id, countsFor, day: on, pages, source, skipped, assigned }) => ({ id, countsFor, on, pages, source, skipped, assigned }));
+  for (let again = 0; again < 2; again++) {
+    await save();
+    await app.untilSynced();
+    await until(27);
+    expect(bare(await items())).toEqual(bare(first));
+  }
+
+  await app.close({ settleMs: 0 });
 });
