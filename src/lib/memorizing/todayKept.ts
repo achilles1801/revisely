@@ -33,7 +33,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 // Read as the app starts, as Activity's copy is.
-AsyncStorage.getItem(KEY)
+const reading = AsyncStorage.getItem(KEY)
   .then((raw) => {
     const v = raw ? (JSON.parse(raw) as Kept) : null;
     // A copy kept before sessions were (Nov 30 2026) has none.
@@ -66,6 +66,7 @@ export function keepMemorizedToday(uid: string, day: string, { items, sessions }
 
 /** The account's copy goes from the phone. */
 export async function forgetMemorizedToday(uid: string): Promise<void> {
+  await reading;
   if (kept?.uid === uid) {
     kept = null;
     emit();

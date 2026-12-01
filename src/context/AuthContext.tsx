@@ -316,7 +316,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Its copy, its unsent changes and the time counted today here go too.
       if (uid) {
         const copy = await settleWithin(
-          Promise.all([clearAccount(uid), clearOutbox(uid), forgetActivity(uid), forgetTime(uid), forgetEverything(uid)]),
+          Promise.all([
+            clearAccount(uid),
+            clearOutbox(uid),
+            forgetActivity(uid),
+            forgetTime(uid),
+            forgetEverything(uid),
+          ]),
           CLEANUP_STEP_LIMIT_MS,
         );
         if (copy !== 'done') logger.warn(`Could not delete the account copy (${copy})`);

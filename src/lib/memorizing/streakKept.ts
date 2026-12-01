@@ -96,6 +96,7 @@ function folded(before: Before, entry: OutboxEntry, uid: string): Before {
 
 /** The account's copy goes from the phone. */
 export async function forgetStreak(uid: string): Promise<void> {
+  await loaded;
   if (kept?.uid === uid) {
     kept = null;
     emit();

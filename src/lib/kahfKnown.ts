@@ -20,7 +20,7 @@ let loaded = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-AsyncStorage.getItem(KAHF_KNOWN_KEY)
+const reading = AsyncStorage.getItem(KAHF_KNOWN_KEY)
   .then((raw) => {
     if (known || !raw) return;
     const v = JSON.parse(raw) as Partial<Known> | null;
@@ -44,6 +44,7 @@ export function rememberKahf(uid: string, friday: string, done: boolean): void {
 
 /** The account's answer goes from the phone. */
 export async function forgetKahf(uid: string): Promise<void> {
+  await reading;
   if (known?.uid === uid) {
     known = null;
     emit();

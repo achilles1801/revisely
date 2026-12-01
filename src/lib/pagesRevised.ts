@@ -11,7 +11,7 @@ export const PAGES_REVISED_KEY = '@revisely_pages_revised:v1';
 let revisedKept: Record<string, number> = {};
 let revisedLoaded = false;
 const revisedListeners = new Set<() => void>();
-AsyncStorage.getItem(PAGES_REVISED_KEY)
+const reading = AsyncStorage.getItem(PAGES_REVISED_KEY)
   .then((raw) => {
     const v = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
     const out: Record<string, number> = {};
@@ -33,6 +33,8 @@ export function keepPagesRevised(uid: string, n: number): void {
 
 /** The account's number goes from the phone, and the older items read for it. */
 export async function forgetPagesRevised(uid: string): Promise<void> {
+  // Before it has been read, what would be written back is without the other accounts' numbers.
+  await reading;
   for (const k of [...olderItems.keys()]) if (k.startsWith(`${uid}:`)) olderItems.delete(k);
   const { [uid]: _gone, ...rest } = revisedKept;
   revisedKept = rest;
