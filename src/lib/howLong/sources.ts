@@ -5,18 +5,18 @@ import type { ReadingSession, RevisionLog } from '../../types';
 import { ownRevised } from '../activityItems';
 import type { TimeSources } from './times';
 
-type Log = Pick<RevisionLog, 'date' | 'pagesRevised' | 'assignedPages' | 'ahead' | 'durationMinutes' | 'timedPages'>;
+type Log = Pick<RevisionLog, 'date' | 'pagesRevised' | 'assignedPages' | 'ahead' | 'durationMinutes' | 'timedPages' | 'pageSecs'>;
 
 /** The sessions as Activity's revised items are (lib/revisionItems): the day's own with its minutes, and those revised ahead. */
 export function fromLogs(logs: readonly Log[]): TimeSources['revised'] {
   return logs.flatMap((l) => [
-    { day: l.date, countsFor: l.date, pages: ownRevised(l as RevisionLog), minutes: l.durationMinutes ?? null, ...(l.timedPages ? { timedPages: l.timedPages } : {}) },
+    { day: l.date, countsFor: l.date, pages: ownRevised(l as RevisionLog), minutes: l.durationMinutes ?? null, ...(l.timedPages ? { timedPages: l.timedPages } : {}), ...(l.pageSecs ? { pageSecs: l.pageSecs } : {}) },
     ...Object.entries(l.ahead ?? {}).map(([countsFor, pages]) => ({ day: l.date, countsFor, pages, minutes: null })),
   ]);
 }
 
-export function fromReadings(readings: readonly Pick<ReadingSession, 'date' | 'durationSeconds' | 'pages'>[]): TimeSources['read'] {
-  return readings.map((r) => ({ day: r.date, pages: r.pages, minutes: Math.round(r.durationSeconds / 60) }));
+export function fromReadings(readings: readonly Pick<ReadingSession, 'date' | 'durationSeconds' | 'pages' | 'pageSecs'>[]): TimeSources['read'] {
+  return readings.map((r) => ({ day: r.date, pages: r.pages, minutes: Math.round(r.durationSeconds / 60), ...(r.pageSecs ? { pageSecs: r.pageSecs } : {}) }));
 }
 
 /**

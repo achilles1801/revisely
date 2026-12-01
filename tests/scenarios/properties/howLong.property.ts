@@ -7,7 +7,7 @@ import { dayTimes, did, ENOUGH, hoursAndMinutes, saidMinutes, TIME_DAYS, TIME_KI
 import { FEWEST_SLOTS, LONGER, ringsDrawing, RING_INNER, RING_OUTER } from '../../../src/lib/howLong/rings';
 import { hourDrawing, MOST_HOURS } from '../../../src/lib/howLong/hour';
 import { figures, notYet, todayLine } from '../../../src/lib/howLong/words';
-import { pageMinutes, parts, stretches, ENOUGH_OF } from '../../../src/lib/howLong/parts';
+import { pageTimes, parts, stretches, ENOUGH_OF } from '../../../src/lib/howLong/parts';
 import { timeDrawing } from '../../../src/lib/howLong/turnDrawing';
 import { litIn, timeViews } from '../../../src/lib/howLong/turnView';
 import { sunRadii } from '../../../src/lib/sunView';
@@ -17,14 +17,16 @@ const TODAY = '2026-11-29';
 const day = fc.integer({ min: -3, max: 120 }).map((k) => shiftDay(TODAY, -k));
 const pages = fc.uniqueArray(fc.integer({ min: 1, max: 604 }), { maxLength: 25 });
 const minutes = fc.option(fc.integer({ min: -5, max: 1500 }), { nil: null });
+/** What SESS-12 keeps, as odd as it can be found. */
+const pageSecs = fc.option(fc.dictionary(fc.oneof(fc.integer({ min: -1, max: 700 }).map(String), fc.constant('x')), fc.oneof(fc.integer({ min: -5, max: 90_000 }), fc.constant(Number.NaN)), { maxKeys: 12 }), { nil: undefined });
 const sources: fc.Arbitrary<TimeSources> = fc.record({
   revised: fc.array(
-    fc.record({ day, ahead: fc.boolean(), pages, minutes }).map(({ day: d, ahead, pages: p, minutes: m }) => ({ day: d, countsFor: ahead ? shiftDay(d, 1) : d, pages: p, minutes: ahead ? null : m })),
+    fc.record({ day, ahead: fc.boolean(), pages, minutes, pageSecs }).map(({ day: d, ahead, pages: p, minutes: m, pageSecs: s }) => ({ day: d, countsFor: ahead ? shiftDay(d, 1) : d, pages: p, minutes: ahead ? null : m, ...(s ? { pageSecs: s } : {}) })),
     { maxLength: 60 },
   ),
-  read: fc.array(fc.record({ day, pages, minutes }), { maxLength: 30 }),
+  read: fc.array(fc.record({ day, pages, minutes, pageSecs }), { maxLength: 30 }),
   memorized: fc.array(fc.record({ day, pages: fc.uniqueArray(fc.integer({ min: 1, max: 604 }), { maxLength: 3 }), minutes }), { maxLength: 20 }),
-  sessions: fc.array(fc.record({ day, minutes: fc.integer({ min: 0, max: 200 }) }), { maxLength: 20 }),
+  sessions: fc.array(fc.record({ day, minutes: fc.integer({ min: 0, max: 200 }), pageSecs }), { maxLength: 20 }),
 });
 const from = fc.option(fc.integer({ min: 0, max: 200 }).map((k) => shiftDay(TODAY, -k)), { nil: null });
 
@@ -174,8 +176,7 @@ describe('how long things take', () => {
     fc.assert(
       fc.property(sources, memorized, fc.constantFrom(...TIME_KINDS), fc.constantFrom('juz' as const, 'surah' as const), (s, has, kind, cut) => {
         const list = stretches(s, kind, dayTimes(s, TODAY, null));
-        const by = pageMinutes(list);
-        const rates = [...by.values()];
+        const rates = [...pageTimes(list).values()].map((t) => t.minutes);
         for (const p of parts(cut, list, has)) {
           expect(p.timed).toBeGreaterThanOrEqual(p.pages * ENOUGH_OF - 1e-9);
           expect(p.timed).toBeLessThanOrEqual(p.pages + 1e-9);
