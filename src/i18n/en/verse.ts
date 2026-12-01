@@ -51,7 +51,7 @@ export const verse = {
     readBefore: "Verses you've read before show offline. Try again once you're online.",
     notDownloaded: "This translation isn't downloaded",
     downloadIt: 'Download it from Select translation to read it offline.',
-    verseNotDownloaded: "This verse isn't downloaded yet. It shows when you're back online.",
+    verseNotDownloaded: "This verse's translation isn't downloaded yet. It shows when you're back online.",
     couldNotLoadTranslation: "Couldn't load translation",
     couldNotLoadVerse: "Couldn't load this verse. Check your connection.",
     show: 'Show {{name}}',

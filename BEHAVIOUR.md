@@ -1609,11 +1609,16 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   says so and keeps what came. Saheeh International comes and goes with the offline mushaf, as before.
 - **TRANS-7.** Offline, a verse in a translation that isn't on the phone says so ("This translation isn't
   downloaded"; The Clear Quran® "needs the internet") and offers a translation of that sura that is on
-  the phone: one in the same language first, then Saheeh International, then any other. Saheeh
-  International not on the phone, the verse says it shows once back online. Back online, it loads by itself.
+  the phone: one in the same language first, then Saheeh International, then any other. The Arabic is
+  the app's own (WORD-5), so it shows all the same, over what is said, with its source under it. Saheeh
+  International not on the phone, the translation says it shows once back online. Back online, it loads
+  by itself. (Until Nov 30 2026 the message stood alone, with the Arabic on the phone.)
 - **TRANS-8.** Starred translations are kept under Favorites, below Selected, in the order they were
   starred. Edit moves a favorite up or down or takes its star away, and deletes downloads (after a
   confirmation). Favorites are kept on the phone for each account.
+- **TRANS-9.** Another ayah in the verse sheet (‹, ›) shows from its top, whether it was already there or had to load, however
+  far the one before was scrolled; a drag down there closes the sheet, as at any ayah's top. (Until Nov 30 2026 one already on
+  the phone opened scrolled as far as the last one was left.)
 
 ## Activity
 
