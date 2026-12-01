@@ -483,6 +483,23 @@ describe('VerseSheet: The Clear Quran', () => {
         expect(touchHandlingAncestor(screen.getByTestId('verse-scroll'))).toBeNull();
       });
 
+      it.each([
+        ['The Clear Quran®', 'en.khattab', true],
+        ['Saheeh International', 'en.sahih', true],
+        ['another translation', 'qe.urdu_junagarhi', true],
+        ['The Clear Quran®, online', 'en.khattab', false],
+        ['another translation, online', 'qe.urdu_junagarhi', false],
+      ])('%s: the message is the sheet’s own words, so it stops growing where the header does', async (_what, id, offline) => {
+        if (!offline) setNetworkState({ connected: true, type: 'wifi' });
+        await offlineOn(id);
+        const header = screen.getByText('Ayah 280').props.maxFontSizeMultiplier as number;
+        expect(header).toBe(1.4);
+        // Every text of it, the buttons' too.
+        const texts = screen.getByTestId('verse-error').findAll((n: { type: unknown }) => n.type === 'Text') as { props: { maxFontSizeMultiplier?: number } }[];
+        expect(texts.length).toBeGreaterThan(1);
+        expect(texts.map((n) => n.props.maxFontSizeMultiplier)).toEqual(texts.map(() => header));
+      });
+
       it('the words unread: the message alone, as before', async () => {
         getArabicVerse.mockImplementationOnce(() => Promise.reject(new Error('unreadable')));
         await offlineOn('en.khattab');

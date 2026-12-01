@@ -337,7 +337,7 @@ export function VerseSheet({
   // Urdu, Persian, Kurdish, Pashto, Uyghur, N'Ko: the translation reads right to left.
   const rtl = translation.direction === 'rtl';
 
-  // Offline, the Arabic stays over what is said of its translation.
+  // Offline, the Arabic stays over what is said of its translation (the sheet's own words: capped, as its header and credits).
   const own = offline && arabic && verse && arabic.sura === verse.sura && arabic.ayah === verse.ayah ? arabic : null;
   const shown = view.status === 'ready' ? view.text : own ? { sura: own.sura, ayah: own.ayah, arabic: own.text } : null;
   const error = view.status === 'error' ? view.error : null;
@@ -353,10 +353,10 @@ export function VerseSheet({
         // Offline: kept only as read (its terms), so a verse not read before can't
         // show. Saheeh International can, once it's on the phone; only if chosen.
         <>
-          <Text style={[typeV2.name, v2Only.centerText, { color: palette.text }]} testID="verse-offline">
+          <Text style={[typeV2.name, v2Only.centerText, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE} testID="verse-offline">
             {t('verse.sheet.clearQuranOffline')}
           </Text>
-          <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]}>
+          <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
             {alternative
               ? t('verse.sheet.availableOffline', { name: nameWithLanguage(alternative) })
               : t('verse.sheet.readBefore')}
@@ -365,29 +365,29 @@ export function VerseSheet({
       ) : notDownloaded ? (
         // A QuranEnc translation with this sura not on the phone (TRANS-7).
         <>
-          <Text style={[typeV2.name, v2Only.centerText, { color: palette.text }]} testID="verse-offline">
+          <Text style={[typeV2.name, v2Only.centerText, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE} testID="verse-offline">
             {t('verse.sheet.notDownloaded')}
           </Text>
-          <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]}>
+          <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
             {alternative
               ? t('verse.sheet.availableOffline', { name: nameWithLanguage(alternative) })
               : t('verse.sheet.downloadIt')}
           </Text>
         </>
       ) : offline ? (
-        <Text style={[typeV2.body, v2Only.centerText, { color: palette.secondary }]}>
+        <Text style={[typeV2.body, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
           {t('verse.sheet.verseNotDownloaded')}
         </Text>
       ) : translation.id === CLEAR_QURAN_ID ? (
         // Only ever this, or its own text: never another translation under its name.
         <>
-          <Text style={[typeV2.name, { color: palette.text }]}>{t('verse.sheet.couldNotLoadTranslation')}</Text>
-          <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]}>
+          <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>{t('verse.sheet.couldNotLoadTranslation')}</Text>
+          <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
             {clearQuranErrorHint(error)}
           </Text>
         </>
       ) : (
-        <Text style={[typeV2.body, v2Only.centerText, { color: palette.secondary }]}>
+        <Text style={[typeV2.body, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
           {t('verse.sheet.couldNotLoadVerse')}
         </Text>
       )}
