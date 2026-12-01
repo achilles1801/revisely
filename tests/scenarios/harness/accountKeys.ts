@@ -33,6 +33,7 @@ export const ACCOUNT_KEYS: readonly AccountKey[] = [
   row('src/lib/offline/outbox.ts', '@revisely_outbox:v1:', (u) => `@revisely_outbox:v1:${u}`, 'stays', 'goes', 'changes not sent yet: they go when the account signs in here again'),
   row('src/lib/offline/outbox.ts', '@revisely_outbox_damaged:v1:${uid}:${Date.now()}', (u) => `@revisely_outbox_damaged:v1:${u}:1`, 'stays', 'stays', ASKED),
   row('src/lib/time/revising.ts', '@revisely_revising_time:v1:${uid}', (u) => `@revisely_revising_time:v1:${u}`, 'stays', 'goes', 'time counted and not saved yet'),
+  row('src/lib/time/phone.ts', '@revisely_phone:v1:${uid}', (u) => `@revisely_phone:v1:${u}`, 'stays', 'goes', 'what the account calls this phone beside its times by page'),
   row('src/lib/memorizing/timed.ts', '@revisely_memorizing_timed:v1:${uid}', (u) => `@revisely_memorizing_timed:v1:${u}`, 'stays', 'goes', 'time held and not saved yet'),
   row('src/lib/memorizing/sessionStore.ts', '@revisely_memorizing_session:v1:${uid}:', (u) => `@revisely_memorizing_session:v1:${u}:s1`, 'stays', 'goes', 'a session not saved yet'),
   row('src/lib/reciteMemory/store.ts', '@revisely_recite_memory:v1:', (u) => `@revisely_recite_memory:v1:${u}`, 'stays', 'stays', ASKED),
