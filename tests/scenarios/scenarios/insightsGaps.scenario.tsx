@@ -90,7 +90,9 @@ it('[ACT-28] [ACT-30] [DAY-2] Gaps counts by the revision day: a session after m
   expect(label(app, 'insights-gap-2026-11-04')).toBe('3 days without revising, 4–6 November');
   // The full revision (the plan read forwards from today): 23 pages, five a day, so each comes round every 5
   // days. Missed on 4–6 November: Juz 30's end (592–604, never revised since it was memorized), 589–591 (last
-  // revised on the 3rd) and 582–583 (the 2nd). 18 pages, the last due on the 8th, the last back on the 13th.
+  // revised on the 3rd) and 582–583 (the 2nd). 18 pages, the last due on the 8th, the last back on the 13th: once the pages say
+  // Saturday's five, which can come after the items the line above waits for.
+  await app.until(() => / 18 pages /.test(label(app, 'insights-gaps-revision') ?? ''), 'Saturday’s five no longer late');
   expect(label(app, 'insights-gaps-revision')).toBe(
     'Full revision pushed back 5 days. 18 pages from your gaps come round by 13 Nov instead of 8 Nov. Your plan goes round every 5 days.',
   );
@@ -136,8 +138,10 @@ it('[ACT-28] [ACT-30] [DAY-2] Gaps counts by the revision day: a session after m
   // Wait for the line itself: the session can reach the server (and the items) after the pages say today.
   await summaryReads(after, '1 gap since 2 November · you usually revise every 2 days');
   expect(label(after, 'insights-gaps-figure')).toBe('Today you revised');
-  // Today's five (594–598) are no longer late.
-  expect(label(after, 'insights-gaps-revision')).toBe(
+  // Today's five (594–598) are no longer late, once the pages say so too: they come after the session (18 pages until then).
+  const revision = () => label(after, 'insights-gaps-revision');
+  await after.until(() => !/ 18 pages /.test(revision() ?? ''), 'today’s five no longer late');
+  expect(revision()).toBe(
     'Full revision pushed back 5 days. 13 pages from your gaps come round by 13 Nov instead of 8 Nov. Your plan goes round every 5 days.',
   );
   await after.close();
