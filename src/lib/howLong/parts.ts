@@ -2,15 +2,17 @@
 // how long it takes them to go through juz 25 … It should be also for all three of these categories. They should have the same
 // granularity, but we should only show the user metrics that they actually emit"). Pure, from the same times as lib/howLong/times.
 //
-// No page has a time of its own yet (SESS-12). What is kept is a day's, a sitting's or a marked day's minutes and the pages they went
-// into, so a page's time is a share of those: the middle of how long a page took on the days that had it in them ("one tab and about is
-// fine for now"). Never one rate for everything, or a surah's time would only be its length. Two things are said: 'exact', a day that
-// was that part and nothing else; 'about', a division. A part with less than half of it ever timed says nothing rather than a guess.
+// Since SESS-12 a page has a time of its own wherever time was counted or timed, and that is its time. Before it, what is kept is a day's, a
+// sitting's or a marked day's minutes and the pages they went into, so a page's time is a share of those: the middle of how long a page
+// took on the days that had it in them ("one tab and about is fine for now"). Never one rate for everything, or a surah's time would only
+// be its length. Two things are said: 'exact', a day that was that part and nothing else, or every page of it timed by itself; 'about', a
+// division. A part with less than half of it ever timed says nothing rather than a guess.
 
 import { ayahSharesOnPage, suraOf } from '../ayahKeys';
 import { getMushafEdition, type MushafEditionId } from '../mushafEdition';
 import { getJuzForPage } from '../quranData';
 import { SUN_PAGES } from '../sunView';
+import { anyPageSecs, pageSecsOf, type PageSecs } from '../time/pageSecs';
 import { middle, SITTING_PAGES, type DayTime, type TimeKind, type TimeSources, minutesOf } from './times';
 
 export type PartCut = 'juz' | 'surah';
@@ -21,7 +23,7 @@ export interface Part {
   n: number;
   /** Minutes. */
   minutes: number;
-  /** Not from a day that was exactly it: a division, said "about". */
+  /** Neither from a day that was exactly it nor from its pages' own times: a division, said "about". */
   about: boolean;
   /** Its pages (by share), and those ever timed. */
   pages: number;
@@ -40,6 +42,27 @@ export interface Stretch {
   pages: readonly number[];
   /** How many pages that is: for what was memorized, by share; else as many as there are. */
   share: number;
+  /** How long each page of it took by itself (SESS-12), those that were in front long enough to be one; none: not kept. */
+  own?: ReadonlyMap<number, number>;
+  /** Its pages with no time of their own may still have a share of it. */
+  divides?: boolean;
+}
+
+/** In front for less than this, a page was passed over and not revised or read in it: its time says nothing (minutes). */
+export const LEAST = 15 / 60;
+
+/** The times of its own that each of these pages has; undefined where none was kept at all. */
+function ownOf(pageSecs: PageSecs | undefined, pages: readonly number[]): ReadonlyMap<number, number> | undefined {
+  const secs = pageSecsOf(pageSecs);
+  if (!anyPageSecs(secs)) return undefined;
+  return new Map(pages.flatMap((p) => (secs[p] / 60 >= LEAST ? [[p, secs[p] / 60] as const] : [])));
+}
+
+/** How much of a page an entry marked: all of it, or the ayahs it names. */
+function shareMarked(page: number, verses: readonly number[] | null | undefined): number {
+  if (verses == null) return 1;
+  const its = new Set(verses);
+  return [...ayahSharesOnPage(page)].reduce((sum, [k, share]) => sum + (its.has(k) ? share : 0), 0);
 }
 
 /** Every stretch kept of a kind, in the days looked at. A sitting on one page is going over it, not reading on (SITTING_PAGES). */
@@ -54,7 +77,8 @@ export function stretches(sources: TimeSources, kind: TimeKind, days: readonly D
       const named = r.timedPages && r.timedPages.length > 0;
       const ahead = named ? [] : sources.revised.filter((o) => o.day === r.day && o.countsFor !== o.day).flatMap((o) => [...o.pages]);
       const pages = [...new Set([...(named ? (r.timedPages as readonly number[]) : r.pages), ...ahead])];
-      if (pages.length > 0) out.push({ day: r.day, minutes, pages, share: pages.length });
+      const own = ownOf(r.pageSecs, pages);
+      if (pages.length > 0) out.push({ day: r.day, minutes, pages, share: pages.length, ...(own ? { own } : {}) });
     }
     return out;
   }
@@ -62,25 +86,53 @@ export function stretches(sources: TimeSources, kind: TimeKind, days: readonly D
     return sources.read.flatMap((r) => {
       const minutes = minutesOf('read', r);
       const pages = [...new Set(r.pages)];
-      return minutes > 0 && pages.length >= SITTING_PAGES && seen.has(r.day) ? [{ day: r.day, minutes, pages, share: pages.length }] : [];
+      if (minutes === 0 || pages.length < SITTING_PAGES || !seen.has(r.day)) return [];
+      const own = ownOf(r.pageSecs, pages);
+      return [{ day: r.day, minutes, pages, share: pages.length, ...(own ? { own } : {}) }];
     });
   }
-  // Memorizing: a marked day's minutes over what was marked (the entry's or its sessions', as the day counts them).
-  return days.flatMap((d) => {
-    const pages = [...new Set(sources.memorized.filter((m) => m.day === d.day).flatMap((m) => [...m.pages]))];
+  // Memorizing: a marked day's minutes over what was marked (the entry's or its sessions', as the day counts them). A page is learned over
+  // days, so its own time is all of what its sessions up to that day gave it; it is said of the last day it was marked.
+  const [spent, marked] = [new Map<number, number>(), new Map<number, number>()];
+  return [...days].reverse().flatMap((d): Stretch[] => {
+    for (const s of sources.sessions) {
+      if (s.day !== d.day) continue;
+      for (const [p, secs] of Object.entries(pageSecsOf(s.pageSecs))) spent.set(Number(p), (spent.get(Number(p)) ?? 0) + secs / 60);
+    }
+    const items = sources.memorized.filter((m) => m.day === d.day);
+    const pages = [...new Set(items.flatMap((m) => [...m.pages]))];
+    for (const m of items) for (const p of m.pages) marked.set(p, Math.min(1, (marked.get(p) ?? 0) + shareMarked(p, m.verses)));
     const share = d.memorize.pages;
-    return d.memorize.minutes > 0 && share > 0 && pages.length > 0 ? [{ day: d.day, minutes: d.memorize.minutes, pages, share }] : [];
+    if (d.memorize.minutes === 0 || share === 0 || pages.length === 0) return [];
+    // Only of a page memorized whole since: part of one took part of its time.
+    const own = new Map(pages.flatMap((p) => ((marked.get(p) ?? 0) > 1 - 1e-6 && (spent.get(p) ?? 0) >= LEAST ? [[p, spent.get(p) as number] as const] : [])));
+    return [{ day: d.day, minutes: d.memorize.minutes, pages, share, ...(own.size > 0 ? { own, divides: true } : {}) }];
   });
 }
 
-/** Minutes a page, for each page ever timed: the middle of how long a page took in the stretches that had it. */
-export function pageMinutes(list: readonly Stretch[]): Map<number, number> {
-  const rates = new Map<number, number[]>();
+/** A page's minutes, and whether they are its own (SESS-12) or a share of a day's. */
+export interface PageTime {
+  minutes: number;
+  own: boolean;
+}
+
+/**
+ * Minutes a page, for each page ever timed: the middle of the times of its own; of one with none, the middle of how long a page took in the
+ * stretches that had it. Where each page's time was kept, one that has none there was passed over: nothing is divided over it.
+ */
+export function pageTimes(list: readonly Stretch[]): Map<number, PageTime> {
+  const [own, shared] = [new Map<number, number[]>(), new Map<number, number[]>()];
+  const add = (to: Map<number, number[]>, p: number, minutes: number) => (to.get(p) ?? to.set(p, []).get(p)!).push(minutes);
   for (const s of list) {
-    const rate = s.minutes / s.share;
-    for (const p of s.pages) (rates.get(p) ?? rates.set(p, []).get(p)!).push(rate);
+    for (const p of s.pages) {
+      const its = s.own?.get(p);
+      if (its != null) add(own, p, its);
+      else if (!s.own || s.divides) add(shared, p, s.minutes / s.share);
+    }
   }
-  return new Map([...rates].map(([p, all]) => [p, middle(all) as number]));
+  const out = new Map<number, PageTime>([...shared].map(([p, all]) => [p, { minutes: middle(all) as number, own: false }]));
+  for (const [p, all] of own) out.set(p, { minutes: middle(all) as number, own: true });
+  return out;
 }
 
 /** The surahs on a page, each by its share of the page. */
@@ -121,11 +173,11 @@ const same = (a: readonly number[], b: ReadonlySet<number>) => a.length === b.si
  * (revising, the pages memorized; reading and memorizing, the pages ever timed): a part is what they have of it.
  */
 export function parts(cut: PartCut, list: readonly Stretch[], pages: readonly number[]): Part[] {
-  const minutes = pageMinutes(list);
+  const times = pageTimes(list);
   const out: Part[] = [];
   for (const [n, of] of [...partsOf(cut, pages)].sort(([a], [b]) => a - b)) {
     const whole = [...of.values()].reduce((sum, s) => sum + s, 0);
-    const timed = [...of].filter(([p]) => minutes.has(p));
+    const timed = [...of].filter(([p]) => times.has(p));
     const timedShare = timed.reduce((sum, [, s]) => sum + s, 0);
     if (whole === 0 || timedShare < whole * ENOUGH_OF) continue;
     // Days that were exactly it, whole pages of its own: its time as it was.
@@ -136,9 +188,11 @@ export function parts(cut: PartCut, list: readonly Stretch[], pages: readonly nu
       continue;
     }
     // What was never timed of it takes as long as the rest of it does.
-    const known = timed.reduce((sum, [p, s]) => sum + (minutes.get(p) as number) * s, 0);
+    const known = timed.reduce((sum, [p, s]) => sum + (times.get(p) as PageTime).minutes * s, 0);
+    // Every page of it timed by itself, and whole: nothing in it is a share of anything.
+    const byPage = mine.size === of.size && [...of.keys()].every((p) => times.get(p)?.own === true);
     const days = new Set(list.filter((s) => s.pages.some((p) => of.has(p))).map((s) => s.day)).size;
-    out.push({ cut, n, minutes: (known / timedShare) * whole, about: true, pages: whole, timed: timedShare, days });
+    out.push({ cut, n, minutes: (known / timedShare) * whole, about: !byPage, pages: whole, timed: timedShare, days });
   }
   return out;
 }

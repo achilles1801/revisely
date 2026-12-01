@@ -307,7 +307,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   have been. A timer started elsewhere is the revision's once pages are marked while it runs.
 - **SESS-12.** (Revisely Dev) How long each page took is kept, wherever time is counted or timed (Majd, Dec 1 2026, of how long reading,
   revising and memorizing take "broken down by page, surah, juz and day"): whole seconds, by the page. It is the time the page was in
-  front, as SESS-10 has it: not with the app away or another screen over it. Nothing is written for it alone, and nothing is shown of it yet.
+  front, as SESS-10 has it: not with the app away or another screen over it. Nothing is written for it alone. What is shown of it: ACT-58.
   - Revising: counted, by the clock; not counted, while a timer runs (the minutes stay the timer's, SESS-11). Each phone puts its own whole day
     beside the others', so one sent twice or late changes nothing and two phones never write over each other; the day's item has them
     together. A phone is a number made up on it, another for each account there, gone with the account's data. With twenty on a day already, a new one's times are left out and its minutes and pages are
@@ -2068,8 +2068,12 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   how long it takes them to go through juz 25 … It should be also for all three of these categories. They should have the same
   granularity, but we should only show the user metrics that they actually emit"; "one tab and about is fine for now"): a juz or a surah,
   revising, reading or memorizing, from the same minutes as ACT-49 and no others.
-  - A day (or a sitting) that was that part and nothing else is its time, said without "about"; of several, the middle one.
-  - Otherwise it is a division, and says "About": each page takes the middle of what a page took on the days that had it, so a slower
+  - A page's time is its own wherever it was kept (SESS-12): the middle of them, and never mixed with a share of a day. Memorizing, it is all
+    its sessions gave it up to the day it was marked whole. In front under 15 seconds, a page was passed over: its time says nothing, and
+    no share of that day is put on it.
+  - A day (or a sitting) that was that part and nothing else is its time, said without "about"; of several, the middle one. So is a part of
+    whole pages each with a time of its own.
+  - Otherwise it is a division, and says "About": each page with no time of its own takes the middle of what a page took on the days that had it, so a slower
     juz is slower, and never one rate for everything. A page never timed takes as long as the rest of its part does.
   - A part with less than half of it ever timed says nothing, rather than a guess. Pages logged by hand, and a sitting on one page, say
     nothing.
