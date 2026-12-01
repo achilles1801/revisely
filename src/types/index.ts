@@ -193,6 +193,8 @@ export interface RevisionLog {
   ahead?: Record<string, number[]>;
   // The pages durationMinutes went into (SET-9), where that is known; absent: all of the day's.
   timedPages?: number[];
+  // How long each page was in front, every phone's together (SESS-12), where that is kept.
+  pageSecs?: Record<string, number>;
 }
 
 // One day in the user's personal memorization/revision journal. Free-form text

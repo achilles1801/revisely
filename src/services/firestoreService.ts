@@ -66,6 +66,7 @@ import { askAuth, type AuthAnswer } from '../lib/askAuth';
 import { isDeadlineError, withTimeLimit } from '../lib/timeLimit';
 import { memorizedMinutesAfter } from '../lib/activityAdd';
 import { readsTimedPages } from '../lib/release/countTime';
+import { anyPageSecs, pageSecsOf, type PageSecs } from '../lib/time/pageSecs';
 import { memorizingEnabled } from '../lib/release/memorizing';
 import { ayahsOfPages, pageOfAyah, sortedAyahs } from '../lib/ayahKeys';
 import { entryAfterEdit } from '../lib/memorizedEntry';
@@ -1340,10 +1341,12 @@ export async function getActivityItemsBetween(
     minutes: number | null;
     /** The pages the minutes went into (SESS-10), where that is known. */
     timedPages?: number[];
+    /** How long each page was in front (SESS-12), where that is kept. */
+    pageSecs?: PageSecs;
     occurredAt: number | null;
   }[];
   memorized: { id: string; day: string; pages: number[]; minutes?: number | null }[];
-  reads: { id: string; day: string; pages: number[]; minutes: number | null; occurredAt: number | null }[];
+  reads: { id: string; day: string; pages: number[]; minutes: number | null; pageSecs?: PageSecs; occurredAt: number | null }[];
 }> {
   const uid = userId || getCurrentUserId();
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
@@ -1373,6 +1376,7 @@ export async function getActivityItemsBetween(
         ...(readsTimedPages() && Array.isArray(x.timedPages) && x.timedPages.length > 0
           ? { timedPages: x.timedPages as number[] }
           : {}),
+        ...secsIn(x.pageSecs),
         occurredAt: occurred,
       };
     }),
@@ -1390,10 +1394,16 @@ export async function getActivityItemsBetween(
           : typeof x.occurredAt === 'number'
             ? x.occurredAt
             : null;
-      return { id: d.id, day: x.day, pages: x.pages ?? [], minutes: x.minutes ?? null, occurredAt: occurred };
+      return { id: d.id, day: x.day, pages: x.pages ?? [], minutes: x.minutes ?? null, ...secsIn(x.pageSecs), occurredAt: occurred };
     }),
   };
 }
+
+/** A document's times by page (SESS-12), where this app reads them and there are any. */
+const secsIn = (value: unknown): { pageSecs?: PageSecs } => {
+  const pageSecs = readsTimedPages() ? pageSecsOf(value) : {};
+  return anyPageSecs(pageSecs) ? { pageSecs } : {};
+};
 
 /**
  * The account's revision items from before `day` (pages revised all along, lib/accountJourney): the ones older than the

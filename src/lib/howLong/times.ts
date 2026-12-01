@@ -13,6 +13,7 @@
 import { memorizedItemAyahs, memorizedItemShare } from '../memorizedAyahs';
 import type { MemorizingGoal } from '../memorizing/goal';
 import { daysBetween, shiftDay } from '../dayKeys';
+import type { PageSecs } from '../time/pageSecs';
 
 export type TimeKind = 'revise' | 'read' | 'memorize';
 export const TIME_KINDS: readonly TimeKind[] = ['revise', 'read', 'memorize'];
@@ -34,11 +35,11 @@ export function minutesOf(kind: TimeKind, kept: { minutes?: number | null }): nu
 
 export interface TimeSources {
   /** Activity's revised items: a day's own, and those revised ahead that day (`countsFor` another day, no minutes of their own). */
-  revised: readonly { day: string; countsFor: string; pages: readonly number[]; timedPages?: readonly number[]; minutes: number | null }[];
-  read: readonly { day: string; pages: readonly number[]; minutes: number | null }[];
+  revised: readonly { day: string; countsFor: string; pages: readonly number[]; timedPages?: readonly number[]; minutes: number | null; pageSecs?: PageSecs }[];
+  read: readonly { day: string; pages: readonly number[]; minutes: number | null; pageSecs?: PageSecs }[];
   memorized: readonly { day: string; pages: readonly number[]; verses?: readonly number[] | null; minutes?: number | null }[];
   /** Memorizing sessions (MEM-19): a day worked on with nothing marked took time too. */
-  sessions: readonly { day: string; minutes?: number }[];
+  sessions: readonly { day: string; minutes?: number; pageSecs?: PageSecs }[];
 }
 
 /** A day's minutes of a kind, and what they went into. */

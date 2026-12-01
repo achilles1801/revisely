@@ -44,6 +44,7 @@ import { CURRENT_RELEASE } from '../lib/help/whatsNew';
 import { homeSwitch, isBeginnerHomeField } from '../lib/paths';
 import { readMemorizing } from '../lib/memorizing/prefs';
 import { counting, readsTimedPages } from '../lib/release/countTime';
+import { phonesTogether } from '../lib/time/pageSecs';
 
 // ============================================================================
 // CONVERSION HELPERS - Convert between Firestore and local types
@@ -136,6 +137,7 @@ function firestoreSessionToLog(fsSession: FirestoreSession): RevisionLog {
     ...(readsTimedPages() && fsSession.timedPages && fsSession.timedPages.length > 0
       ? { timedPages: fsSession.timedPages }
       : {}),
+    ...(readsTimedPages() && fsSession.pageSecs ? { pageSecs: phonesTogether(fsSession.pageSecs) } : {}),
   };
 }
 
