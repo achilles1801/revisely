@@ -39,6 +39,8 @@ export interface ActiveReadingTimer {
   pageTimes?: Record<string, number>;
   /** The reader page on screen now, and since when (ms), while running. */
   onPage?: { page: number; since: number } | null;
+  /** The account's data it was started on (offline/reset): one reset since, it goes. Absent on one started before that was kept. */
+  made?: { mark?: number | null; at: number };
 }
 
 export const TIMER_PRESET_MINUTES = [10, 15, 20, 30, 45, 60, 90, 120];

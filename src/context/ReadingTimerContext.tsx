@@ -22,6 +22,8 @@ import {
 } from '../lib/readingTimer';
 import type { OutboxOp } from '../lib/offline/ops';
 import { queueChange } from '../lib/offline/queue';
+import { madeBeforeReset, madeNow, onResetAdopted } from '../lib/offline/reset';
+import { onTimerDropped, TIMER_KEY } from '../lib/time/running';
 import { autoId } from '../lib/offline/apply';
 import { alertSessionSaved } from '../components/timer/sessionSavedAlert';
 import { logger } from '../lib/logger';
@@ -42,7 +44,6 @@ import { REMINDER_CHANNEL_ID } from '../lib/notificationChannels';
 import { ReadingTimerMode } from '../types';
 import { t } from '../i18n';
 
-const STORAGE_KEY = '@revisely_reading_timer';
 const NOTIFICATION_ID = 'reading-timer-complete';
 
 interface ReadingTimerContextValue {
@@ -96,8 +97,8 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
   const setTimer = useCallback((next: ActiveReadingTimer | null) => {
     timerRef.current = next;
     setTimerState(next);
-    if (next) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
-    else AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
+    if (next) AsyncStorage.setItem(TIMER_KEY, JSON.stringify(next)).catch(() => {});
+    else AsyncStorage.removeItem(TIMER_KEY).catch(() => {});
   }, []);
 
   // A sitting in the reader is saved with the pages it held (REC-2).
@@ -121,13 +122,13 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
         const reading = { id, session };
         bankRevising(true);
         await timerEnded(uid, t.date, reading, revised);
-        const taken = await flushTime(uid, t.date, sessionMinutes, async (op) => void (await queueChange(op)));
+        const taken = await flushTime(uid, t.date, sessionMinutes, async (op, at) => void (await queueChange(op, at)));
         // Ended away from the revision, with nothing of it marked: the reading it would have been.
         if (!taken && !revisionOpen())
           await saveHeldReadings(
             uid,
             (d) => sessionMinutes(d) == null,
-            async (op) => void (await queueChange(op)),
+            async (op, at) => void (await queueChange(op, at)),
           );
         return null;
       }
@@ -178,7 +179,7 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
 
   // Restore a timer that was running when the app was closed.
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
+    AsyncStorage.getItem(TIMER_KEY)
       .then((raw) => {
         if (!raw) return;
         const saved = JSON.parse(raw) as ActiveReadingTimer;
@@ -187,6 +188,25 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {});
   }, []);
+
+  // Thrown away from outside, unsaved: the account deleted, or its data reset or replaced (lib/time/forget). Reset on another phone, or
+  // while the app was closed, it goes once the account's mark is known: what it was timing is gone (RESET-1, RESET-2).
+  const drop = useCallback(() => {
+    if (!timerRef.current) return;
+    setTimer(null);
+    Notifications.cancelScheduledNotificationAsync(NOTIFICATION_ID).catch(() => {});
+  }, [setTimer]);
+  useEffect(() => onTimerDropped(drop), [drop]);
+  const restored = timer != null;
+  useEffect(() => {
+    if (!uid) return;
+    const check = () => {
+      const t = timerRef.current;
+      if (t && madeBeforeReset(uid, t.made ?? { at: t.startedAt })) drop();
+    };
+    check();
+    return onResetAdopted(check);
+  }, [uid, restored, drop]);
 
   // The memorizing page the app closed on (MEM-19), and time held for a mark that never came (MEM-16).
   useEffect(() => {
@@ -200,7 +220,7 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!uid || !here || how === 'before' || revisionOpen()) return;
     const today = getCurrentRevisionDay(user);
-    const queue = async (op: OutboxOp) => void (await queueChange(op));
+    const queue = async (op: OutboxOp, at?: number) => void (await queueChange(op, at));
     void flushTime(uid, today, sessionMinutes, queue)
       .then(() => saveHeldReadings(uid, (d) => d !== today || sessionMinutes(d) == null, queue))
       .catch((err) => logger.warn('Could not save a timer as a reading; it stays held', err));
@@ -237,10 +257,11 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
         Date.now(),
         purpose ?? (memorizingPageOpen() ? 'memorizing' : how !== 'before' && revisionOpen() ? 'revision' : undefined),
       );
-      setTimer(next);
-      scheduleCompletionNotification(next);
+      const started = uid ? { ...next, made: madeNow(uid) } : next;
+      setTimer(started);
+      scheduleCompletionNotification(started);
     },
-    [user, setTimer, how],
+    [user, uid, setTimer, how],
   );
 
   const pause = useCallback(() => {

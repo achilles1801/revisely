@@ -293,22 +293,38 @@ it('[SESS-10] counted while the switch was on, sent after another phone turned i
 const left = (): string => {
   const at = Date.now();
   const session = { date: TODAY, startedAt: at - 12 * MINUTE, endedAt: at, durationSeconds: 720, mode: 'stopwatch', targetSeconds: null, pages: [], pagesVisited: [] };
-  return JSON.stringify({ day: TODAY, ms: 12 * MINUTE, added: 0, pages: [], under: { ms: 0, pages: [] }, sending: null, held: [{ id: 'heldTimerOfTheOldData', session }], mark: null, at });
+  return JSON.stringify({ day: TODAY, ms: 12 * MINUTE, added: 0, pages: [], under: { ms: 0, pages: [] }, sending: null, held: [{ id: 'heldTimerOfTheOldData', session }], made: { mark: null, at } });
 };
 /** The open app's own storage (the phone's is written as it closes). */
 const stored = (app: OpenApp) => {
   const mod = app.mods.require<any>('@react-native-async-storage/async-storage');
   return (mod.default ?? mod) as { getItem(k: string): Promise<string | null>; setItem(k: string, v: string): Promise<void> };
 };
+const MEM_TIMED = (uid: string) => `@revisely_memorizing_timed:v1:${uid}`;
+const MEM_SESSION = (uid: string) => `@revisely_memorizing_session:v1:${uid}:s1`;
+/** The rest of what a phone holds of time: ten minutes timed for a mark, and a memorizing session the app closed on. */
+const leftMemorizing = (): [(uid: string) => string, string][] => {
+  const at = Date.now();
+  const session = { date: TODAY, startedAt: at - 10 * MINUTE, endedAt: at, durationSeconds: 600, mode: 'stopwatch', targetSeconds: null, pages: [], pagesVisited: [] };
+  const clock = { mode: 'stopwatch', targetSeconds: null, startedAt: at - 8 * MINUTE, date: TODAY, accumulatedMs: 8 * MINUTE, runningSince: null, pagesVisited: [300], pageTimes: { 300: 8 * MINUTE }, purpose: 'reading', pagesRevised: [] };
+  return [
+    [MEM_TIMED, JSON.stringify([{ id: 'heldForMemorizingOld', session }])],
+    [MEM_SESSION, JSON.stringify({ draft: { id: 's1', day: TODAY, startedAt: at - 8 * MINUTE, seenAt: at, clock, listenedMs: 0, reciter: null } })],
+  ];
+};
+const memorizing = async (uid: string) => (await listServerDocs(`users/${uid}/memorizing`)).length;
 const TIME_KEY = (uid: string) => `@revisely_revising_time:v1:${uid}`;
 
 it('[SESS-11] a timer waiting for its page when the app closed is a reading at the next start: what the next three must never see', async () => {
   const { phone, uid } = await account();
   phone.storage.set(TIME_KEY(uid), left());
+  for (const [key, kept] of leftMemorizing()) phone.storage.set(key(uid), kept);
   const app = await open(phone);
   await app.untilSynced();
   await app.until(() => app.app.pendingChanges === 0, 'sent');
   expect(await readings(uid)).toEqual([720]);
+  // The ten minutes held for memorizing went with the session, as what it was.
+  expect(await memorizing(uid)).toBe(1);
   await app.close();
 });
 
@@ -317,18 +333,27 @@ it.each(['reset', 'scenario'])('[RESET-2] [RESET-3] [SESS-11] the account’s da
   let app = await open(phone);
   await app.untilSynced();
   await stored(app).setItem(TIME_KEY(uid), left());
+  for (const [key, kept] of leftMemorizing()) await stored(app).setItem(key(uid), kept);
+  await timer(app, 'start');
+  expect(timerNow.of.timer).not.toBeNull();
   await app.act(async () => {
     if (what === 'reset') await withAuthRetry(() => app.mods.require<typeof import('../../../src/lib/testerReset')>('src/lib/testerReset').resetMyData());
     else await withAuthRetry(() => app.mods.require<typeof import('../../../src/lib/testScenarios')>('src/lib/testScenarios').loadTestScenario('beginner', app.app.user));
   });
-  expect(await stored(app).getItem(TIME_KEY(uid))).toBeNull();
+  for (const key of [TIME_KEY, MEM_TIMED, MEM_SESSION]) expect([key(uid), await stored(app).getItem(key(uid))]).toEqual([key(uid), null]);
+  // The timer too, unsaved.
+  expect(await stored(app).getItem('@revisely_reading_timer')).toBeNull();
+  expect(timerNow.of.timer).toBeNull();
   const before = await readings(uid);
   expect(before).not.toContain(720);
+  expect(before).not.toContain(600);
+  const sessions = await memorizing(uid);
   await app.close();
   app = await phone.open(stack('dev'));
   await app.until(() => app.app.user != null && !app.app.loading, 'the account to load');
   await app.untilSynced();
   expect(await readings(uid)).toEqual(before);
+  expect(await memorizing(uid)).toBe(sessions);
   await app.close();
 });
 
@@ -336,19 +361,27 @@ it('[RESET-1] [SESS-11] reset elsewhere while this phone was closed: what it had
   const { phone, uid } = await account();
   let app = await open(phone);
   await app.untilSynced();
+  await timer(app, 'start');
   await app.close();
+  expect(phone.storage.get('@revisely_reading_timer')).toBeTruthy();
   phone.storage.set(TIME_KEY(uid), left());
+  for (const [key, kept] of leftMemorizing()) phone.storage.set(key(uid), kept);
+  // Later, elsewhere.
+  advance(MINUTE);
   resetAccount(phone.email!);
   app = await phone.open(stack('dev'));
   await app.until(() => app.app.user != null && !app.app.loading && !app.app.onboardingComplete, 'the reset account');
   await app.untilSynced();
   await app.until(() => app.app.pendingChanges === 0, 'nothing waiting');
   expect(await readings(uid)).toEqual([]);
+  expect(await memorizing(uid)).toBe(0);
+  await app.until(() => timerNow.of.timer == null, 'the old data’s timer gone');
   await app.close();
   app = await phone.open(stack('dev'));
   await app.until(() => app.app.user != null && !app.app.loading, 'the account again');
   await app.untilSynced();
   expect(await readings(uid)).toEqual([]);
+  expect([await memorizing(uid), timerNow.of.timer]).toEqual([0, null]);
   await app.close();
 });
 
@@ -357,8 +390,14 @@ it('[ACCOUNT-1] [SESS-11] the account deleted: the time counted here for it goes
   const app = await open(phone);
   await app.untilSynced();
   await stored(app).setItem(TIME_KEY(uid), left());
+  for (const [key, kept] of leftMemorizing()) await stored(app).setItem(key(uid), kept);
+  await timer(app, 'start');
+  expect(timerNow.of.timer).not.toBeNull();
   await app.act(async () => void (await (app.auth.deleteAccount as () => Promise<void>)()));
-  expect(await stored(app).getItem(TIME_KEY(uid))).toBeNull();
+  for (const key of [TIME_KEY, MEM_TIMED, MEM_SESSION]) expect([key(uid), await stored(app).getItem(key(uid))]).toEqual([key(uid), null]);
+  // The timer too, unsaved.
+  expect(await stored(app).getItem('@revisely_reading_timer')).toBeNull();
+  expect(timerNow.of.timer).toBeNull();
   await app.close();
 });
 

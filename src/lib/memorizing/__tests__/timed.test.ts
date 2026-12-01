@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { claim, heldTimed, holdTimed, letGo, memorizingPageOpen, memorizingPageOpened, onTimedHeld, resetTimedForTests, saveHeld, timedMinutes, type TimedReading } from '../timed';
+import { noteResetAdopted, resetAdoptedForTests } from '../../offline/reset';
+import { claim, forgetTimed, heldTimed, holdTimed, letGo, memorizingPageOpen, memorizingPageOpened, onTimedHeld, resetTimedForTests, saveHeld, timedMinutes, type TimedReading } from '../timed';
 import { currentAccount, queueChange } from '../../offline/queue';
 
 jest.mock('../../offline/queue', () => ({ queueChange: jest.fn(async () => undefined), currentAccount: jest.fn(() => 'u1') }));
@@ -17,6 +18,7 @@ const reading = (id: string, seconds: number): TimedReading => ({ id, session: {
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  resetAdoptedForTests();
   resetTimedForTests();
   queue.mockReset().mockResolvedValue(undefined);
   account.mockReset().mockReturnValue('u1');
@@ -118,5 +120,50 @@ describe('[MEM-16] saving it as readings loses none of it', () => {
     release();
     await saveHeld('u1');
     expect(queued()).toEqual(['a']);
+  });
+});
+
+describe('[MEM-16] [RESET-2] held for data the account no longer has', () => {
+  const KEY = '@revisely_memorizing_timed:v1:u1';
+  const MARK = 1_800_000_000_000;
+
+  it('forgotten (deleted, reset, a scenario loaded): nothing is left or saved, and another account’s stays', async () => {
+    await holdTimed('u1', reading('a', 300));
+    await holdTimed('u2', reading('b', 60));
+    resetTimedForTests();
+    await forgetTimed('u1');
+    expect(await AsyncStorage.getItem(KEY)).toBeNull();
+    await saveHeld('u1');
+    expect(queue).not.toHaveBeenCalled();
+    expect((await take('u2')).map((r) => r.id)).toEqual(['b']);
+  });
+
+  it('reset on another phone: it goes, whether the app was closed or open, and is never a reading of the new data', async () => {
+    for (const closed of [true, false]) {
+      noteResetAdopted('u1', null);
+      await holdTimed('u1', reading('a', 300));
+      if (closed) resetTimedForTests();
+      noteResetAdopted('u1', MARK);
+      await saveHeld('u1');
+      expect(queue).not.toHaveBeenCalled();
+      expect(await AsyncStorage.getItem(KEY)).toBeNull();
+    }
+    // Held after it: the new data's.
+    await holdTimed('u1', reading('b', 60));
+    expect((await take('u1')).map((r) => r.id)).toEqual(['b']);
+  });
+
+  it('the mark not known yet: saved as of when it was timed, for the outbox to drop if that was before the reset, and with nothing but the reading', async () => {
+    await holdTimed('u1', reading('a', 300));
+    resetTimedForTests();
+    await saveHeld('u1');
+    expect(queue.mock.calls).toEqual([[{ kind: 'reading.add', ...reading('a', 300) }, 300_000]]);
+  });
+
+  it('held before it said what for: by its own time', async () => {
+    const at = (id: string, endedAt: number) => ({ ...reading(id, 300), session: { ...reading(id, 300).session, endedAt } });
+    await AsyncStorage.setItem(KEY, JSON.stringify([at('old', MARK - 1), at('new', MARK + 1)]));
+    noteResetAdopted('u1', MARK);
+    expect((await take('u1')).map((r) => r.id)).toEqual(['new']);
   });
 });

@@ -28,7 +28,7 @@ import { holdSync, settleSync } from './offline/sync';
 import { whenResetAdopted } from './offline/reset';
 import type { OutboxOp } from './offline/ops';
 import { deleteAllRecordings, forgetCloudDeletes } from './recordings';
-import { forgetRevising } from './time/revising';
+import { forgetTime } from './time/forget';
 import { DEFAULT_FAJR_METHOD, getFajrTimeFor } from './fajrBoundary';
 import { auth } from './firebase';
 import { logger } from './logger';
@@ -130,7 +130,7 @@ export async function loadTestScenario(scenario: string, user: User | null | und
     await settleSync(uid);
     const result = await firestoreService.loadTestScenarioOnServer({ scenario, context: buildSeedContext(scenario, user) });
     await clearOutbox(uid);
-    await forgetRevising(uid).catch((err) => logger.warn('Could not forget the time revised, after loading a scenario', err));
+    await forgetTime(uid);
     try {
       await deleteAllRecordings(uid);
       forgetCloudDeletes(uid);

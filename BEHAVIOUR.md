@@ -298,7 +298,9 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   - with the pages it went into: five pages timed of a day's twenty say how long those five took (Pace, how long things take);
   - once, offline, with two phones, and whatever the app closes on. Minutes kept before stay as they are.
   - and only of the data it was counted for: the account deleted, its data reset (here or anywhere) or a test scenario loaded, what the
-    phone had counted goes with it, a timer waiting for its page too.
+    phone had counted goes with it: a timer waiting for its page, and, in every app, the running timer (unsaved), time held for a mark
+    (MEM-16) and a memorizing session the app closed on (MEM-19). Until Nov 30 2026 those three were kept, and became readings, time and sessions of the
+    new data.
 - **SESS-11.** (Revisely Dev) A timer run in a revision is revising time, of the pages marked while it ran, and not a reading beside it,
   whether time is counted or not. Where it is, the timer's number is the one kept for its stretch, pauses and all; thrown away (Discard),
   what was counted stays. Ended before a page of the day is marked, it waits for the mark; left with none marked, it is the reading it would

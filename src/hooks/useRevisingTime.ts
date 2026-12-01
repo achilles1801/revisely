@@ -74,7 +74,7 @@ export function useRevisingTime({
       who,
       of,
       (d) => now.current.sessionMinutes(d),
-      async (op) => void (await queueChange(op)),
+      async (op, at) => void (await queueChange(op, at)),
     ).catch((err) => logger.warn('Could not add the time revised', err));
   }, [bank, on]);
 
@@ -114,7 +114,7 @@ export function useRevisingTime({
     await saveHeldReadings(
       who,
       (d) => d !== of || now.current.sessionMinutes(d) == null,
-      async (op) => void (await queueChange(op)),
+      async (op, at) => void (await queueChange(op, at)),
     ).catch((err) => logger.warn('Could not save a timer as a reading; it stays held', err));
   }, [flush, on]);
 

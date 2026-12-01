@@ -56,6 +56,24 @@ export function adoptedResetMark(uid: string): number | null | undefined {
   return adopted.get(uid);
 }
 
+/** Something the phone keeps beside the outbox: the account's mark it was made under, where that was known, and when. */
+export interface Made {
+  mark?: number | null;
+  at: number;
+}
+
+export function madeNow(uid: string, at = Date.now()): Made {
+  const mark = adopted.get(uid);
+  return mark === undefined ? { at } : { mark, at };
+}
+
+/** Made for data the account no longer has: it was reset since, here or on another phone. Unknown until the mark is. */
+export function madeBeforeReset(uid: string, made: Made): boolean {
+  const mark = adopted.get(uid);
+  if (mark == null) return false;
+  return made.mark === undefined ? made.at < mark : made.mark !== mark;
+}
+
 /** Hears each mark AppProvider adopts (Recite's memory drops what it held from before a reset). */
 export function onResetAdopted(listener: () => void): () => void {
   adoptWaiters.add(listener);
