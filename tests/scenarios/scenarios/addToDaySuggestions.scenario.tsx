@@ -75,7 +75,6 @@ describe('what the day’s + offers and counts (ACT-5, ACT-13)', () => {
     const add = new AddToDay(app);
     await add.open();
     await add.choose('revised');
-    await app.idle(400);
     expect(add.offered()).toEqual([6, 8]);
     await add.press('add-revised-page-8');
     await add.add('revised');
@@ -86,7 +85,6 @@ describe('what the day’s + offers and counts (ACT-5, ACT-13)', () => {
     // Opened again: only 8 is left to offer.
     await add.open();
     await add.choose('revised');
-    await app.idle(400);
     expect(add.offered()).toEqual([8]);
     await app.close();
   });
@@ -98,9 +96,67 @@ describe('what the day’s + offers and counts (ACT-5, ACT-13)', () => {
     await app.until(() => figure(app) === '5 of 5', 'the day to read 5 of 5', 10_000);
     await add.open();
     await add.choose('revised');
-    await app.idle(400);
     expect(add.offered()).toEqual([]);
     expect(app.screen.queryByTestId('add-revised-none')).not.toBeNull();
+    await app.close();
+  });
+
+  it('[ACT-5] while the day’s log is read, nothing is offered and Add is off: a page added by hand is never offered again; never stuck, whether the read fails or never ends', async () => {
+    const app = await openToday(await account());
+    const service = app.mods.require<typeof import('../../../src/services/firestoreService')>('src/services/firestoreService');
+    const real = service.getActivityItemsForDay;
+    type Read = ReturnType<typeof real>;
+    let how: 'held' | 'fails' | 'real' = 'held';
+    let release: (() => void)[] = [];
+    const spy = jest.spyOn(service, 'getActivityItemsForDay').mockImplementation((...args) =>
+      how === 'real'
+        ? real(...args)
+        : how === 'fails'
+          ? (Promise.reject(new Error('unavailable')) as Read)
+          : (new Promise((done) => release.push(() => done(real(...args)))) as Read),
+    );
+    const add = new AddToDay(app);
+    const sheet = async () => {
+      await add.open();
+      await add.press('sheet-action-revised');
+      await app.until(() => app.screen.queryByTestId('add-revised-sheet') != null, 'the sheet');
+    };
+    const shown = () => app.screen.queryByTestId('add-revised-body') != null;
+    const addOff = () => app.screen.getByTestId('add-revised-add').props.accessibilityState?.disabled === true;
+    const close = async () => {
+      await app.act(async () => app.mods.rtl.fireEvent.press(app.screen.getByText('Cancel')));
+      await app.until(() => app.screen.queryByTestId('add-revised-sheet') == null, 'the sheet to close');
+    };
+
+    // 6 added by hand while nothing of the day could be read: the list comes after the wait all the same, and Add works.
+    await sheet();
+    expect([shown(), add.offered(), addOff()]).toEqual([false, [], true]);
+    await app.until(shown, 'what it offers, without the read', 10_000);
+    expect([add.offered(), addOff()]).toEqual([[6, 8], false]);
+    await add.press('add-revised-page-8');
+    await add.add('revised');
+    await app.untilSynced();
+
+    // Opened again, the read still held: 6 isn't offered, nothing is; then it comes.
+    release = [];
+    await sheet();
+    await app.idle(800);
+    expect([shown(), add.offered(), addOff()]).toEqual([false, [], true]);
+    expect(app.screen.queryByTestId('add-revised-reading')).not.toBeNull();
+    await app.act(async () => release.forEach((done) => done()));
+    await app.until(shown, 'what it offers');
+    expect(add.offered()).toEqual([8]);
+    await close();
+
+    // A read that fails ends the wait at once.
+    how = 'fails';
+    await sheet();
+    await app.until(shown, 'what it offers, the read failed', 2_500);
+    expect(addOff()).toBe(false);
+    await close();
+    how = 'real';
+    expect(await handAdded(app)).toEqual([[6]]);
+    spy.mockRestore();
     await app.close();
   });
 

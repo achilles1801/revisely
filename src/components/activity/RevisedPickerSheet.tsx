@@ -4,7 +4,7 @@
 // page on the day's schedule ticks it off, and any other never changes the schedule or "N of 20".
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Sheet } from '../v2/Sheet';
 import { PillButton } from '../v2/PillButton';
@@ -34,7 +34,7 @@ import {
 import { radiusV2, typeV2 } from '../../theme/v2';
 import type { RevisionLog } from '../../types';
 import { dayWords } from './AddSheetParts';
-import { revisedOnDay, useDayItems } from './useDayItems';
+import { revisedOnDay, useDayRead } from './useDayItems';
 import { backIcon } from '../../i18n/direction';
 import { t } from '../../i18n';
 
@@ -74,7 +74,7 @@ export function RevisedPickerSheet({
     if (assigned.length > 0) return assigned;
     return user ? planDuePages(user, day, memorizedPages) : [];
   }, [logs, day, user, memorizedPages]);
-  const items = useDayItems(day, visible);
+  const { items, ready, slow } = useDayRead(day, visible);
   const revised = useMemo(() => new Set([...creditedOnDay(logs, day), ...revisedOnDay(items, day)]), [logs, day, items]);
   const canLog = useMemo(
     () => new Set(memorizedPages.map((p) => p.pageNumber).filter((p) => !revised.has(p))),
@@ -82,7 +82,8 @@ export function RevisedPickerSheet({
   );
   // A page revised while the sheet was open can't be logged twice.
   const logging = [...chosen].filter((p) => canLog.has(p)).sort((a, b) => a - b);
-  const canAdd = logging.length > 0 && !saving && !!user;
+  // Nothing is offered until the day's items are read: what was added by hand isn't known before (ACT-5).
+  const canAdd = ready && logging.length > 0 && !saving && !!user;
 
   const handleAdd = async () => {
     if (!canAdd || !user) return;
@@ -278,13 +279,18 @@ export function RevisedPickerSheet({
       pinned={foot}
       testID="add-revised-sheet"
     >
-      <View style={styles.body}>{body}</View>
+      {ready ? (
+        <View style={styles.body} testID="add-revised-body">{body}</View>
+      ) : slow ? (
+        <ActivityIndicator color={palette.secondary} style={styles.reading} testID="add-revised-reading" />
+      ) : null}
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   body: { paddingTop: 12, paddingBottom: 12 },
+  reading: { marginVertical: 24 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: radiusV2.media, paddingHorizontal: 12 },
   input: { flex: 1, paddingVertical: 8 },
   label: { marginTop: 14, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.6 },

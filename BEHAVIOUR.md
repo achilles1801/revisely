@@ -1664,7 +1664,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   session's assignment, or the plan's) that are memorized and not revised for it yet, each ticked; untick the ones not
   done. "Add other pages" adds any other memorized pages, From and To (Majd, Nov 23 2026: "independent of the schedule
   and what a user needs to revise that day"). Add logs them for that day by hand, with no strength and no minutes. A
-  page already revised for the day is never offered again. In Revisely Dev the sheet is ACT-33's search and juz grid. A day with any pages logged is a revised day: it has its
+  page already revised for the day is never offered again: the list, and Add, wait for the day's own log to be read (a few seconds
+  at most; a read that fails, or offline, ends the wait, so adding is never stopped). In Revisely Dev the sheet is ACT-33's search and juz grid. A day with any pages logged is a revised day: it has its
   calendar ring and counts in "Revised N days". Memorized opens its own sheet: From and To, or a surah, and
   optional minutes. From and To are rows that open wheels, the same on its Ayahs and Whole pages tabs
   (Majd, Nov 8 2026): a surah and an ayah wheel, or one wheel of pages whose rows name the surah each page
