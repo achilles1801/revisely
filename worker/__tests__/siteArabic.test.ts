@@ -9,8 +9,8 @@ import path from 'path';
 import vm from 'vm';
 
 const ROOT = path.join(__dirname, '..', '..');
-// The site twice: as revisely.app serves it (docs/), and as dev.revisely.app does (worker/next/ over it).
-const NEXT = path.join(ROOT, 'worker', 'next');
+// The site twice: as revisely.app serves it (docs/), and as dev.revisely.app does (scripts/site/next/ over it).
+const NEXT = path.join(ROOT, 'scripts', 'site', 'next');
 let next = false;
 const read = (p: string) => {
   const over = path.join(NEXT, p.replace(/^docs\//, ''));
