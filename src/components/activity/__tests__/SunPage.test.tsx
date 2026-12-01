@@ -1,5 +1,5 @@
 // Coverage's page, the sun (ACT-47, ACT-48), as rendered: its words at rest and under a finger, its action and when it is done,
-// what waits for the items, and that nothing on it is cut from 320 pt at any text size. The drawing: QuranSun.test.
+// what waits for the items, and that nothing on it is cut from 320 pt at any text size. The drawing: QuranSun.test; the touch: SunTurning.test.
 import React from 'react';
 import { Dimensions, StyleSheet } from 'react-native';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
@@ -9,7 +9,6 @@ import { shiftDay } from '../../../lib/dayKeys';
 import { getAllSurahs } from '../../../lib/quranData';
 import { NBSP, plainText } from '../../../lib/passages';
 import type { SunData } from '../../../lib/sunData';
-import type { SunTarget } from '../QuranSun';
 
 jest.mock('../../../context/ThemeContext', () => {
   const palette = jest.requireActual('../../../theme/v2').paletteV2(true, 'crimson');
@@ -19,8 +18,9 @@ jest.mock('../../../navigation/TabBar', () => ({ useTabBarFootprint: () => 86 })
 jest.mock('../../../lib/revo/presence', () => ({ useRevoFootprint: () => 72 }));
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 62, bottom: 34, left: 0, right: 0 }) }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-let mockSun: { onRest: (at: SunTarget) => void; rounds: { text: string } | null; size: number; label: string; steps: { surah: number; value: string }[]; pages: unknown[] };
+let mockSun: { rounds: { text: string } | null; frame: { size: number }; label: string; drawing: { layout: { units: unknown[] } }; mover: { go: (i: number) => void }; value?: string };
 let mockRenders = 0;
+require('react-native-gesture-handler/jestSetup');
 jest.mock('../QuranSun', () => ({
   QuranSun: (props: typeof mockSun) => {
     mockSun = props;
@@ -71,7 +71,8 @@ afterEach(async () => {
 const props = { onReviseTomorrow: jest.fn(), onStartToday: jest.fn() };
 const draw = (sun: SunData, o: Record<string, unknown> = {}) => render(<SunPage sun={sun} revised={[{ countsFor: TODAY, pages: range(1, 302) }]} {...props} {...o} />);
 const read = (id: string) => plainText(screen.getByTestId(id).props.accessibilityLabel);
-const rest = (at: SunTarget) => act(() => mockSun.onRest(at));
+/** A unit lit, by its place in the order. */
+const rest = (at: number) => act(() => mockSun.mover.go(at - 1));
 beforeEach(() => {
   jest.clearAllMocks();
   mockRenders = 0;
@@ -80,18 +81,6 @@ beforeEach(() => {
 it('says how it stands, and VoiceOver hears the title and its sentence together', () => {
   draw(late);
   expect(read('sun-words')).toBe('3 surahs are late. Yusuf 37 days, Al-Anbiya 32 days, Ya-Sin 27 days. They all come round by 18 December.');
-  expect(mockSun.steps.slice(0, 3).map((s) => s.value)).toEqual(['Yusuf, 37 days, late', 'Al-Anbiya, 32 days, late', 'Ya-Sin, 27 days, late']);
-  // Every surah once, the rest in the mushaf's order.
-  expect(mockSun.steps).toHaveLength(114);
-  const others = mockSun.steps.slice(3).map((s) => s.surah);
-  expect(others).toEqual([...others].sort((a, b) => a - b));
-});
-
-it('a surah late only by a page it shares is told as late too, after those named', () => {
-  // Page 235 is Hud's last and Yusuf's first: late with Yusuf.
-  draw(data(range(1, 604), (p) => (p === 235 ? 37 : (LATE.get(p) ?? 3))));
-  expect(mockSun.steps.slice(0, 4).map((s) => s.surah)).toEqual([12, 21, 36, 11]);
-  expect(read('sun-words')).toMatch(/^3 surahs are late/);
 });
 
 it('the one action: these pages first tomorrow, then done and not tappable, with Add to plan on a custom plan', () => {
@@ -131,7 +120,7 @@ it('the middle’s number waits for the items; the rays and the words don’t', 
   draw(onTime, { revised: null });
   expect(mockSun.rounds).toBeNull();
   expect(mockSun.label).toBe('Your Qur’an');
-  expect(mockSun.pages).toHaveLength(604);
+  expect(mockSun.drawing.layout.units).toHaveLength(30);
   expect(read('sun-words')).toMatch(/^Nothing is late/);
   screen.rerender(<SunPage sun={onTime} revised={[{ countsFor: TODAY, pages: range(1, 302) }]} {...props} />);
   expect(mockSun.rounds!.text).toBe('50%');
@@ -141,62 +130,22 @@ it('nothing memorized: it says so, with no number', () => {
   draw(data([], () => 0));
   expect(read('sun-words')).toBe('Nothing memorized yet. Every page you memorize becomes a ray here.');
   expect(mockSun.rounds).toBeNull();
-  expect(mockSun.steps).toEqual([]);
-});
-
-describe('[ACT-48] under a finger', () => {
-  it('the surah’s words take the place of the page’s, which keep their room and can’t be tapped or heard; lifting brings them back', () => {
-    draw(late);
-    rest(18);
-    expect(read('sun-touched')).toBe('Al-Kahf. Revised 3 days ago. It comes round today.');
-    expect(screen.queryByTestId('sun-words')).toBeNull();
-    const under = screen.getByTestId('sun-words', { includeHiddenElements: true });
-    expect(under).toBeTruthy();
-    // Out of sight, but with its room: nothing under it moves.
-    const held = screen.getByTestId('sun-rest', { includeHiddenElements: true });
-    expect(StyleSheet.flatten(held.props.style)).toEqual({ opacity: 0 });
-    expect(held.props.pointerEvents).toBe('none');
-    expect(screen.queryByTestId('sun-first-tomorrow')).toBeNull();
-    rest(null);
-    expect(screen.queryByTestId('sun-touched')).toBeNull();
-    expect(screen.getByTestId('sun-first-tomorrow')).toBeTruthy();
-  });
-
-  it('a late surah, one not revised, one not memorized, and the middle', () => {
-    const some = data(range(1, 300), (p) => (p >= 293 ? null : p <= 49 ? 30 : 2));
-    draw(some, { revised: [{ countsFor: TODAY, pages: range(1, 300) }, { countsFor: TODAY, pages: range(1, 150) }] });
-    rest(2);
-    expect(read('sun-touched')).toMatch(/^Al-Baqarah\. Revised 30 days ago\./);
-    rest(18);
-    expect(read('sun-touched')).toMatch(/^Al-Kahf\. Never revised\./);
-    rest(114);
-    expect(read('sun-touched')).toBe('An-Nas. Not memorized.');
-    rest('middle');
-    expect(read('sun-touched')).toBe('1.5 times round. All you’ve memorized, since 31 August.');
-  });
-
-  it('the drawing is given the same things while the words change, so nothing of it is worked out again', () => {
-    draw(late);
-    const before = { ...mockSun };
-    rest(18);
-    rest(36);
-    for (const k of ['pages', 'rounds', 'steps', 'onRest', 'size'] as const) expect(mockSun[k]).toBe(before[k]);
-  });
+  expect(mockSun.value).toBeUndefined();
 });
 
 describe('room', () => {
   it('as wide as a Pro Max; on an SE with a button, what the words leave', () => {
     phone(440, 956);
     draw(late);
-    expect(mockSun.size).toBe(440);
+    expect(mockSun.frame.size).toBe(440);
     screen.unmount();
     phone(375, 667);
     draw(late);
-    expect(mockSun.size).toBe(236);
+    expect(mockSun.frame.size).toBe(236);
     screen.unmount();
+    phone(375, 760);
     draw(onTime);
-    expect(mockSun.size).toBeGreaterThan(236);
-    expect(mockSun.size).toBeLessThan(375);
+    expect(mockSun.frame.size).toBe(760 - 62 - 48 - 86 - 72 - 170);
   });
 
   // The largest the page's text grows to is 1.4×.
@@ -220,6 +169,7 @@ describe('room', () => {
       const pages = range(s.startPage, s.endPage);
       draw(data(range(1, 604), (p) => (pages.includes(p) ? 365 : 3)));
       check('sun-words');
+      fireEvent.press(screen.getByTestId('sun-cut-surah'));
       rest(s.number);
       check('sun-touched');
       screen.unmount();

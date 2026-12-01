@@ -158,8 +158,7 @@ describe('Revo’s guide names what the app has', () => {
     // ~280 characters), at 17,278; about $0.00001 a question cached.
     // Nov 30 2026: 17,700, for ACT-49 to ACT-52 and HOME-13 (How long things take, four ways to choose between until Majd picks one:
     // the line goes then; ~200 characters), at about 17,590; about $0.00001 a question cached.
-    // Nov 30 2026: 17,900, for ACT-54 to ACT-56 (the sun by Juz, Surah or Page and two ways of moving round it, until Majd picks one;
-    // ~190 characters); about $0.00001 a question cached.
+    // Dec 1 2026: 17,800, for ACT-54 and ACT-56 (the sun by Juz, Surah or Page, turned by a drag; ~110 characters).
     // Nov 30 2026: 18,100, for SET-9, SESS-10, SESS-11 and ACT-53 (Count my time, ~170 characters), about $0.00001 a
     // question cached.
     expect(DEV_GUIDE.length).toBeLessThan(18_100);

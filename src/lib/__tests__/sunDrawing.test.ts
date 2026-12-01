@@ -1,7 +1,7 @@
 // The sun's paths (lib/sunDrawing): what is in each, and the opening's cover.
 import { shiftDay } from '../dayKeys';
 import { getJuzForPage, getSurah } from '../quranData';
-import { coverPath, GLOW_EDGES, opened, sunDrawing, sunLit } from '../sunDrawing';
+import { coverPath, GLOW_EDGES, opened, sunDrawing, unitsLit } from '../sunDrawing';
 import { roundDays, sunPages, sunRadii, type SunFrame } from '../sunView';
 
 const TODAY = '2026-11-30';
@@ -49,16 +49,17 @@ it('today’s bead is 11 pt past the longest ray there is, whatever its own', ()
   expect(Math.hypot(bead!.x - 220, bead!.y - 220)).toBeCloseTo(frame.outer + 11, 5);
 });
 
-it('a surah under a finger: its own pages’ rays, 8 pt longer, 4 pt out; Reduce Motion, where they are', () => {
-  const d = draw(heavy);
+it('what is lit: its own pages’ rays, 8 pt longer, 4 pt out; Reduce Motion, where they are', () => {
+  const d = sunDrawing(heavy, 23, frame, 'surah');
   const yusuf = getSurah(12)!;
-  const lit = sunLit(heavy, 23, frame, d);
-  expect(lit).toHaveLength(114);
-  expect(count(lit[11].rays, 'M')).toBe(yusuf.endPage - yusuf.startPage + 1);
-  expect(Math.min(...radii(lit[11].rays))).toBeCloseTo(frame.inner + 4, 1);
-  const still = sunLit(heavy, 23, frame, d, true);
-  expect(Math.min(...radii(still[11].rays))).toBeCloseTo(frame.inner, 1);
-  expect(Math.max(...radii(lit[11].rays)) - Math.max(...radii(still[11].rays))).toBeCloseTo(8, 1);
+  const lit = unitsLit(23, frame, d);
+  const at = d.layout.units.findIndex((u) => u.unit === 12);
+  expect(lit).toHaveLength(d.layout.units.length);
+  expect(count(lit[at].rays, 'M')).toBe(yusuf.endPage - yusuf.startPage + 1);
+  expect(Math.min(...radii(lit[at].rays))).toBeCloseTo(frame.inner + 4, 1);
+  const still = unitsLit(23, frame, d, true);
+  expect(Math.min(...radii(still[at].rays))).toBeCloseTo(frame.inner, 1);
+  expect(Math.max(...radii(lit[at].rays)) - Math.max(...radii(still[at].rays))).toBeCloseTo(8, 1);
 });
 
 it('the light falls off as the board’s does, in steps too small to see as rings, and is gone 14 pt out', () => {

@@ -1840,17 +1840,11 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   (ACT-30), so the two never disagree; the list button in the top bar opens Last revised by surah, longest waiting first, for that
   visit. There is no range, no tiles, no juz sheet and no Gaps on the one tab. The store app's two tabs have Coverage and Gaps as
   ACT-4, ACT-21 to ACT-28 say.
-- **ACT-48.** (Revisely Dev) With "As before" (ACT-55), the sun answers a finger. It lights the surah under it at once, a little longer than it was, the rest
-  dimmed, with a tick as each surah passes; a page two surahs share is half the one's and half the other's, so all 114 can be found,
-  the last ones too. Resting on one (50 ms), the words change in place to its name, when it was last revised and when it comes
-  round ("It isn't in your plan", "Not revised yet", "Not memorized"); the middle says how many times round and since when. Lifting
-  puts everything back; a quick tap leaves it a moment (2 s). Nothing renders while the finger moves. A quick move up or down
-  scrolls the page instead; held, it is the sun's. It opens once, from the first page round to the last, over about 0.7 s, and
-  rests where it is laid out whatever the animation did (SCHED-9). With Reduce Motion it is simply there and nothing grows. VoiceOver
-  has it as one adjustable, "Your Qur'an, 3.5 times round", a surah at a time, the late ones first. Nothing in it is told by colour alone, and no
-  word of the page is cut at any width from 320 pt and any text size: the number's words are the longest that fit the middle. The
-  numbers quoted in ACT-39 to ACT-44 and MEM-11 are examples, most of them the boards' invented ones (`insights-v2/NOTE.md`): never
-  expected values, and never a page's own.
+- **ACT-48.** (Revisely Dev) The sun opens once, from the first page round to the last, over about 0.7 s, and rests where it is laid
+  out whatever the animation did (SCHED-9); a finger, or another cut, ends the opening. With Reduce Motion it is simply there, and
+  nothing grows, fades or turns. Nothing in it is told by colour alone, and no word of the page is cut at any width from 320 pt and any
+  text size: the number's words are the longest that fit the middle. The numbers quoted in ACT-39 to ACT-44 and MEM-11 are examples, most
+  of them the boards' invented ones (`insights-v2/NOTE.md`): never expected values, and never a page's own.
 - **ACT-54.** (Revisely Dev) Under the sun, Juz | Surah | Page cuts it (Majd, Nov 30 2026, of the sun in Dev: "the dots r so small that
   it's basically impossible to easily click through and navigate through the different surahs and what about juz vs surah vs page
   granularity?"; boards and sketches `gaps-nov30-4`, `reach/`). Juz until they choose, kept on the phone for the account. Every page
@@ -1865,20 +1859,14 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   - Another cut carries it over by its first memorized page, and back again lights the same one. From nothing lit, the first step goes
     to the one the sentence names first; after that in the mushaf's order, the memorized ones only, round past the end.
   - The list button opens Last revised at the same cut, longest waiting first. VoiceOver has the sun as one adjustable, a unit at a
-    time from what is lit, with its place ("Al-Kahf, revised 10 days ago, 18 of 114") and "Next late part" while there is one. With
-    Reduce Motion nothing grows, fades or turns. It opens as ACT-48 says; a finger ends the opening.
-- **ACT-55.** (Revisely Dev) Settings, Testing, "Coverage's sun" picks how one moves round it (Majd, Nov 30 2026: "build both options and make a
-  toggle for me to pick one in dev"): "Arrows" (the default), "Turning" (ACT-56) or "As before" (ACT-48). A choice shows at once and is
-  kept on the phone. With "Arrows", ‹ and › at the capsule's ends go one unit on the touch; held, after 350 ms six a second, after 1.5 s
-  fourteen. A tap on the sun lights what is at that angle, at any distance. A drag on it is a wheel: clockwise is on, one unit for
-  12, 9 or 6 degrees of the finger's way round, whatever a ray's width; a quick move up or down scrolls the page. In Arabic ‹ and
-  › change places and the wheel goes the other way, as the pages do.
-- **ACT-56.** (Revisely Dev) With "Turning", a mark is at 6 o'clock and a sideways drag anywhere under the header, but on the capsule or
-  the button, turns the sun: right is on (in Arabic left), one unit for 36, 24 or 14 points, so a thin unit and a wide one take the
-  same thumb. What is at the mark is lit and named. Let go, it comes to the nearest; a flick goes on by its speed, so many units at
-  most. A tap on the sun brings what is there to the mark the short way round; a finger resting on it lights what is at the mark.
-  Back to rest, it turns home. The middle, its number and its arc never turn. With Reduce Motion nothing turns: the drag moves the
-  light, and there is no mark.
+    time from what is lit, with its place ("Al-Kahf, revised 10 days ago, 18 of 114") and "Next late part" while there is one. It opens as ACT-48 says.
+- **ACT-56.** (Revisely Dev) The sun turns under a mark at 6 o'clock (Majd, Dec 1 2026, of the two ways tried: "turning is def better
+  than arrows"). A sideways drag anywhere under the header, but on the capsule or the button, turns it: right is on (in Arabic left),
+  one unit for 36, 24 or 14 points, so a thin unit and a wide one take the same thumb. What is at the mark is lit and named. Let go, it
+  comes to the nearest; a flick goes on by its speed, so many units at most. A tap on the sun brings what is there to the mark the
+  short way round; a finger resting on it lights what is at the mark; a drag up or down scrolls the page. Back to rest, it turns home.
+  The middle, its number and its arc never turn. With Reduce Motion nothing turns and there is no mark: the drag moves the light. Who
+  can't drag has the taps, and VoiceOver and Switch Control the adjustable (ACT-54).
 - **ACT-41.** (Revisely Dev) Insights' charts are one chart, tapped one way (Majd, Nov 27 2026: "i can't even click on an
   hour on that chart i need to hold it down like what bro"; "yes build all seven screens" from the Insights v2 boards).
   Its bars sit side by side, each a button. A tap picks a bar: the line above the chart becomes that bar's value, and the

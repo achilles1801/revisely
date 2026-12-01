@@ -8,7 +8,6 @@ import { getAllSurahs } from '../../../src/lib/quranData';
 import { shiftDay } from '../../../src/lib/dayKeys';
 import {
   dayRuns,
-  fingerStretches,
   ghostPath,
   lateNames,
   lateRuns,
@@ -29,14 +28,17 @@ import {
   sunPages,
   sunPoint,
   sunRadii,
-  sunRays,
   sunSays,
   sunTouch,
   surahsOn,
   todayPage,
   type SunFrame,
   type SunInput,
+  type SunLayout,
+  type SunPage,
 } from '../../../src/lib/sunView';
+import { cutLayout } from '../../../src/lib/sunCut';
+import { cellRays } from '../../../src/lib/sunDrawing';
 import { runs } from './fixtures';
 
 const TODAY = '2026-11-30';
@@ -80,6 +82,11 @@ function build({ stretches, cycle }: Case): SunInput {
 const check = (n: number, body: (input: SunInput, c: Case) => void) => fc.assert(fc.property(cases, (c) => body(build(c), c)), { numRuns: runs(n) });
 const FRAME: SunFrame = { size: 440, outer: 178.2, inner: 74.844, mirrored: false };
 const TINY = 1e-9;
+/** Every page with a ray, in order, where nothing is cut by juz or surah. */
+const sunRays = (pages: SunPage[], _layout: SunLayout, days: number, frame: SunFrame) => {
+  const layout = cutLayout(pages, 'page');
+  return cellRays(layout, days, frame, lineRays(layout));
+};
 
 describe('[ACT-47] the sun’s circle', () => {
   it('every page has its place, in the mushaf’s order, none over another, and all of them are the circle', () => {
@@ -302,47 +309,7 @@ describe('[ACT-47] today’s place', () => {
   });
 });
 
-describe('[ACT-48] under a finger', () => {
-  it('any place in a page’s part of the circle is one of its surahs; every one of the 114 can be reached, but for one late only where another is named', () => {
-    check(60, (input) => {
-      const pages = sunPages(input);
-      const layout = sunLayout(pages);
-      const stretches = fingerStretches(pages, layout);
-      const ends = stretches.map((x) => x.to);
-      expect(ends).toEqual([...ends].sort((a, b) => a - b));
-      const at = (turn: number) => stretches[stretchAt(ends, turn)].surah;
-      const lost: number[] = [];
-      for (let p = 1; p <= SUN_PAGES; p++) {
-        const { from, to } = layout.arcs[p - 1];
-        for (const k of [0.02, 0.5, 0.98]) if (!surahsOn(p).includes(at(from + (to - from) * k))) lost.push(p);
-      }
-      expect(lost).toEqual([]);
-      const found = new Set(stretches.map((x) => x.surah));
-      const names = lateNames(pages);
-      for (const s of getAllSurahs()) {
-        const everyPageAnothers = Array.from({ length: s.endPage - s.startPage + 1 }, (_, i) => s.startPage + i).every((p) => names.has(p) && !names.get(p)!.includes(s.number));
-        expect(found.has(s.number)).toBe(!everyPageAnothers);
-      }
-    });
-  });
-
-  it('on a slice it finds only whom the sentence names, so the two never disagree', () => {
-    check(200, (input) => {
-      const pages = sunPages(input);
-      const says = sunSays(input, pages);
-      if (says.kind !== 'late') return;
-      const layout = sunLayout(pages);
-      const stretches = fingerStretches(pages, layout);
-      const ends = stretches.map((x) => x.to);
-      const named = new Set(says.surahs.map((x) => x.surah));
-      const wrong = says.late.filter((p) => {
-        const { from, to } = layout.arcs[p - 1];
-        return [0.05, 0.5, 0.95].some((k) => !named.has(stretches[stretchAt(ends, from + (to - from) * k)].surah));
-      });
-      expect(wrong).toEqual([]);
-    });
-  });
-
+describe('[ACT-56] under a finger', () => {
   it('a touch is read back to the place it was drawn at, in English and Arabic', () => {
     fc.assert(
       fc.property(fc.double({ min: 0, max: 0.999, noNaN: true }), fc.double({ min: 1, max: 200, noNaN: true }), fc.boolean(), (turn, radius, mirrored) => {

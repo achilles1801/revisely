@@ -1,5 +1,5 @@
-// Coverage's page with Juz | Surah | Page under the sun, and the two ways of moving round it (ACT-54 to ACT-56), as rendered: the
-// capsule and the arrows, the words of what is lit and what puts the sentence back, VoiceOver, the list's cut kept for the account,
+// Coverage's page with Juz | Surah | Page under the sun, and the sun turning under its mark (ACT-54, ACT-56), as rendered: the
+// capsule, the words of what is lit and what puts the sentence back, VoiceOver, the list's cut kept for the account,
 // and that nothing on it is cut from 320 pt at any text size. What a finger lights: useSunMover.test.
 import React, { Profiler } from 'react';
 import { Dimensions, I18nManager, StyleSheet } from 'react-native';
@@ -60,15 +60,13 @@ import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { i18n } from '../../../i18n/instance';
 import { shiftDay } from '../../../lib/dayKeys';
 import { plainText } from '../../../lib/passages';
-import { setSunMoveForTests } from '../../../lib/release/sunMove';
 import { cutLayout, type SunCut } from '../../../lib/sunCut';
 import { forgetSunCuts, sunCutKey } from '../../../lib/sunCutPref';
 import type { SunData } from '../../../lib/sunData';
-import { HOLD_FAST_MS, HOLD_FROM_MS, holdDelay } from '../../../lib/sunMove';
 import { sunPages, sunPoint, sunRadii } from '../../../lib/sunView';
-import { OPEN_AFTER_MS, OPEN_MS, REST_MS } from '../QuranSun';
-import { CUT_MS } from '../QuranSunCut';
-import { rowSizes } from '../SunCutRow';
+import { CUT_MS } from '../QuranSun';
+import { capsuleWidth } from '../SunCutRow';
+import { OPEN_AFTER_MS, OPEN_MS, REST_MS } from '../sunParts';
 import { SunPage } from '../SunPage';
 
 type Node = ReturnType<typeof screen.getByTestId>;
@@ -121,21 +119,12 @@ const told = () => {
   wait(REST_MS);
   return read('sun-touched');
 };
-const press = (id: string) => {
-  fireEvent(screen.getByTestId(id), 'pressIn');
-  fireEvent(screen.getByTestId(id), 'pressOut');
-  fireEvent.press(screen.getByTestId(id));
-};
 const value = () => clean((screen.getByTestId('quran-sun').props.accessibilityValue as { text: string } | undefined)?.text);
 const say = (actionName: string) => fireEvent(screen.getByTestId('quran-sun'), 'accessibilityAction', { nativeEvent: { actionName } });
 type H = Record<string, (...a: unknown[]) => void>;
-const finger = () => (getByGestureTestId('quran-sun-finger') as unknown as { handlers: H }).handlers;
-const state = { fail: jest.fn(), activate: jest.fn(), end: jest.fn(), begin: jest.fn() };
 const tapAt = (p: { x: number; y: number }) =>
-  act(() => {
-    finger().onTouchesDown({ changedTouches: [p], numberOfTouches: 1 }, state);
-    finger().onTouchesUp({ changedTouches: [p], numberOfTouches: 0 }, state);
-  });
+  act(() => (getByGestureTestId('quran-sun-tap') as unknown as { handlers: H }).handlers.onEnd({ x: p.x, y: p.y }, true));
+const state = { fail: jest.fn(), activate: jest.fn(), end: jest.fn(), begin: jest.fn() };
 const place = (sun: SunData, cut: SunCut, unit: number, size = 440) => {
   const u = cutLayout(sunPages(sun.input), cut).units.find((x) => x.unit === unit)!;
   return sunPoint({ size, mirrored: false }, sunRadii(size).inner + 30, (u.arc.from + u.arc.to) / 2);
@@ -148,14 +137,12 @@ beforeEach(async () => {
   mockReduce = false;
   forgetSunCuts();
   await AsyncStorage.clear();
-  setSunMoveForTests('step');
   phone(440);
   renders = 0;
 });
 afterEach(async () => {
   cleanup();
   dims?.mockRestore();
-  setSunMoveForTests(undefined);
   jest.useRealTimers();
   await i18n.changeLanguage('en');
 });
@@ -279,13 +266,13 @@ describe('[ACT-54] Juz | Surah | Page', () => {
   it('a late one says its days; with nothing revised and none in the plan it says so', () => {
     draw(late);
     fireEvent.press(screen.getByTestId('sun-cut-surah'));
-    press('sun-next');
+    say('increment');
     // The sentence names Yusuf first.
     expect(told()).toMatch(/^Yusuf\. Revised 37 days ago\./);
     screen.unmount();
     const bare = data(range(582, 604), () => null);
     draw({ ...bare, uid: 'other', input: { ...bare.input, comesRound: new Map() } });
-    press('sun-next');
+    say('increment');
     expect(told()).toBe('Juz 30. Never revised. It isn’t in your plan.');
   });
 
@@ -335,120 +322,9 @@ describe('[ACT-54] VoiceOver', () => {
     draw(onTime);
     expect(names()).toEqual(['increment', 'decrement']);
   });
-
-  it('the arrows have names, and a press without a touch is one step', () => {
-    draw(onTime);
-    expect([screen.getByTestId('sun-previous'), screen.getByTestId('sun-next')].map((a) => a.props.accessibilityLabel)).toEqual([
-      'Previous juz',
-      'Next juz',
-    ]);
-    fireEvent.press(screen.getByTestId('sun-next'));
-    fireEvent.press(screen.getByTestId('sun-next'));
-    expect(told()).toMatch(/^Juz 2\./);
-    fireEvent.press(screen.getByTestId('sun-cut-page'));
-    expect(screen.getByTestId('sun-next').props.accessibilityLabel).toBe('Next page');
-  });
 });
 
-describe('[ACT-55] the arrows', () => {
-  it('step on the touch, once a press, and the words come at once after', () => {
-    draw(onTime);
-    fireEvent(screen.getByTestId('sun-next'), 'pressIn');
-    expect(told()).toMatch(/^Juz 1\./);
-    fireEvent(screen.getByTestId('sun-next'), 'pressOut');
-    fireEvent.press(screen.getByTestId('sun-next'));
-    expect(told()).toMatch(/^Juz 1\./);
-    press('sun-next');
-    press('sun-next');
-    expect(told()).toMatch(/^Juz 3\./);
-    press('sun-previous');
-    expect(told()).toMatch(/^Juz 2\./);
-  });
-
-  it('held: again after 350 ms, six a second, then fourteen after 1.5 s, until it is let go', () => {
-    draw(onTime);
-    const at = () => Number(/^Juz (\d+)/.exec(told() ?? '')?.[1]);
-    fireEvent(screen.getByTestId('sun-next'), 'pressIn');
-    wait(HOLD_FROM_MS - 60);
-    expect(at()).toBe(1);
-    // 350 ms, then every 167: 8 steps by 1.5 s (350, 517, 683, 850, 1017, 1183, 1350, 1517).
-    wait(HOLD_FAST_MS + 30 - (HOLD_FROM_MS - 60 + REST_MS));
-    expect(at()).toBe(1 + 8);
-    // Then every 71: 7 more in half a second.
-    wait(500 - REST_MS);
-    expect(at()).toBeGreaterThanOrEqual(15);
-    expect(at()).toBeLessThanOrEqual(18);
-    fireEvent(screen.getByTestId('sun-next'), 'pressOut');
-    const was = at();
-    wait(5000);
-    expect(at()).toBe(was);
-    expect([0, 100, 349].map((ms) => holdDelay(ms))).toEqual([350, 250, 1]);
-    expect(holdDelay(400)).toBeCloseTo(166.7, 1);
-    expect(holdDelay(1600)).toBeCloseTo(71.4, 1);
-  });
-
-  it('a hold ends with the page', () => {
-    draw(onTime);
-    fireEvent(screen.getByTestId('sun-next'), 'pressIn');
-    const ticks = mockTick.mock.calls.length;
-    screen.unmount();
-    wait(5000);
-    expect(mockTick.mock.calls.length).toBe(ticks);
-  });
-
-  it('are 60 by 44 and at least 72 by 60 to a finger; smaller on a small phone, with the capsule between them, inside the screen', () => {
-    for (const width of [320, 360, 375, 390, 402, 440]) {
-      phone(width, 800);
-      draw(onTime);
-      const { capsule, arrow, gap } = rowSizes(width);
-      expect(capsule + 2 * (arrow + gap)).toBeLessThanOrEqual(width);
-      for (const id of ['sun-previous', 'sun-next']) {
-        const { style, hitSlop } = screen.getByTestId(id).props as {
-          style: object;
-          hitSlop: { top: number; bottom: number; left: number; right: number };
-        };
-        const box = StyleSheet.flatten(style) as { width: number; height: number };
-        expect(box.width).toBe(arrow);
-        expect(box.height + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(60);
-        expect(box.width + hitSlop.left + hitSlop.right).toBeGreaterThanOrEqual(width >= 360 ? 60 : 48);
-        // To the screen's edge, and never as far as the capsule.
-        const [out, into] = id === 'sun-previous' ? [hitSlop.left, hitSlop.right] : [hitSlop.right, hitSlop.left];
-        expect(out).toBeCloseTo((width - capsule) / 2 - gap - arrow, 5);
-        expect(into).toBeLessThanOrEqual(gap);
-      }
-      if (width >= 400) expect(capsule).toBe(236);
-      screen.unmount();
-    }
-  });
-
-  it('right to left, what they take of a touch is on the other side', () => {
-    const was = I18nManager.isRTL;
-    (I18nManager as { isRTL: boolean }).isRTL = true;
-    try {
-      draw(onTime);
-      const slop = (id: string) => screen.getByTestId(id).props.hitSlop as { left: number; right: number };
-      expect(slop('sun-previous').right).toBeGreaterThan(slop('sun-previous').left);
-      expect(slop('sun-next').left).toBeGreaterThan(slop('sun-next').right);
-    } finally {
-      (I18nManager as { isRTL: boolean }).isRTL = was;
-    }
-  });
-
-  it('a step renders the words once and draws the sun no more', () => {
-    draw(onTime);
-    press('sun-next');
-    wait(OPEN_AFTER_MS + OPEN_MS + 100);
-    told();
-    // (Without the touch, which dims the arrow itself.)
-    renders = 0;
-    fireEvent.press(screen.getByTestId('sun-next'));
-    expect(renders).toBe(0);
-    wait(REST_MS);
-    expect(renders).toBe(1);
-  });
-});
-
-describe('the opening', () => {
+describe('[ACT-48] the opening', () => {
   // The cover is the one path filled even-odd.
   const opens = () => screen.UNSAFE_root.findAll((n: Node) => n.props.fillRule === 'evenodd').length > 0;
   it('is over by the clock, at the first touch, with another cut, and never with Reduce Motion', () => {
@@ -458,7 +334,7 @@ describe('the opening', () => {
     expect(opens()).toBe(false);
     screen.unmount();
     draw(onTime);
-    press('sun-next');
+    say('increment');
     expect(opens()).toBe(false);
     screen.unmount();
     draw(onTime);
@@ -476,8 +352,7 @@ describe('the opening', () => {
   });
 });
 
-describe('[ACT-56] Turn', () => {
-  beforeEach(() => setSunMoveForTests('turn'));
+describe('[ACT-56] turning', () => {
   const one = (id: string) => screen.queryByTestId(id, { includeHiddenElements: true });
   it('has a mark and no arrows; with Reduce Motion no mark', () => {
     draw(onTime);
@@ -491,7 +366,7 @@ describe('[ACT-56] Turn', () => {
     expect(one('sun-next')).toBeNull();
   });
 
-  it('a tap says what it is, as Step does, and it stays', () => {
+  it('a tap says what it is, and it stays', () => {
     draw(onTime);
     act(() => (getByGestureTestId('quran-sun-tap') as unknown as { handlers: H }).handlers.onEnd({ ...place(onTime, 'juz', 15) }, true));
     expect(told()).toMatch(/^Juz 15\. Revised 10 days ago\./);
@@ -535,20 +410,6 @@ describe('[ACT-56] Turn', () => {
   });
 });
 
-describe('[ACT-55] the choice', () => {
-  it('a change shows at once, and As before is the sun as it was: no capsule, a surah while a finger is on it', () => {
-    draw(late);
-    expect(screen.getByTestId('sun-cut')).toBeTruthy();
-    act(() => setSunMoveForTests('before'));
-    expect(screen.queryByTestId('sun-cut')).toBeNull();
-    expect(read('sun-words')).toMatch(/^3 surahs are late/);
-    expect(value()).toBe('Yusuf, 37 days, late');
-    act(() => setSunMoveForTests('turn'));
-    expect(screen.getByTestId('sun-cut')).toBeTruthy();
-    expect(screen.queryByTestId('sun-next')).toBeNull();
-  });
-});
-
 describe('room', () => {
   const texts = () => screen.UNSAFE_root.findAll((n: Node) => typeof n.type === 'string' && n.type === 'Text');
   const str = (c: unknown): string => (Array.isArray(c) ? c.map(str).join('') : typeof c === 'string' ? c : typeof c === 'number' ? String(c) : '');
@@ -557,7 +418,7 @@ describe('room', () => {
       for (const fontScale of [1, 1.35, 3.1]) {
         phone(width, 800, fontScale);
         draw(onTime);
-        const pill = (rowSizes(width).capsule - 4) / 3;
+        const pill = (capsuleWidth(width) - 4) / 3;
         for (const word of ['Juz', 'Surah', 'Page']) {
           const label = texts().find((n: Node) => str(n.props.children) === word)!;
           expect(label.props.maxFontSizeMultiplier).toBe(1.2);

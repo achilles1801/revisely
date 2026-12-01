@@ -4,9 +4,13 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../context/ThemeContext';
+import { forgetSunCuts, sunCutKey } from '../../../lib/sunCutPref';
 import ActivitySectionScreen from '../ActivitySectionScreen';
+
+const UID = 'u1';
 
 let mockSection = 'memorization';
 const mockNavigate = jest.fn();
@@ -70,15 +74,30 @@ describe('[ACT-47] Coverage’s page, the sun', () => {
     [375, 1],
     [375, 3.12],
     [440, 1],
-  ])('has no range on a %s pt screen at text ×%s, and the list button in its place opens every surah, longest waiting first', async (width, scale) => {
+  ])('has no range on a %s pt screen at text ×%s, and the list button in its place opens every juz, longest waiting first', async (width, scale) => {
     at(width, scale);
     open();
     const list = await screen.findByTestId('sun-list');
     expect(screen.queryByTestId('section-range')).toBeNull();
     expect(screen.queryByTestId('section-range-row')).toBeNull();
-    expect(list.props.accessibilityLabel).toBe('Every surah and its date');
+    expect(list.props.accessibilityLabel).toBe('Every juz and its date');
     fireEvent.press(list);
-    expect(mockNavigate).toHaveBeenCalledWith('LastRevised', { sort: 'waiting', view: 'surah' });
+    expect(mockNavigate).toHaveBeenCalledWith('LastRevised', { sort: 'waiting', view: 'juz' });
+  });
+
+  it.each([
+    ['surah', 'Every surah and its date'],
+    ['page', 'Every page and its date'],
+  ])('[ACT-54] cut by %s, the list is too', async (cut, label) => {
+    forgetSunCuts();
+    await AsyncStorage.setItem(sunCutKey(UID), cut);
+    at(375, 1);
+    open();
+    const list = await screen.findByLabelText(label);
+    fireEvent.press(list);
+    expect(mockNavigate).toHaveBeenCalledWith('LastRevised', { sort: 'waiting', view: cut });
+    await AsyncStorage.clear();
+    forgetSunCuts();
   });
 
   it('Start with today’s pages opens today’s session', async () => {

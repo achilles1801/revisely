@@ -364,12 +364,12 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
 export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     title: 'Revised elsewhere, a day’s entry and Home',
-    covers: ['ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-39', 'ACT-40', 'ACT-41', 'ACT-43', 'ACT-45', 'ACT-46', 'ACT-47', 'ACT-48', 'ACT-49', 'ACT-50', 'ACT-51', 'ACT-52', 'ACT-53', 'ACT-54', 'ACT-55', 'ACT-56', 'SET-9', 'SESS-10', 'SESS-11', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10', 'HOME-13'],
+    covers: ['ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-39', 'ACT-40', 'ACT-41', 'ACT-43', 'ACT-45', 'ACT-46', 'ACT-47', 'ACT-48', 'ACT-49', 'ACT-50', 'ACT-51', 'ACT-52', 'ACT-53', 'ACT-54', 'ACT-56', 'SET-9', 'SESS-10', 'SESS-11', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10', 'HOME-13'],
     routes: ['Dashboard', 'Activity'],
     text: lines(
       '- A day’s + → “Revised elsewhere”: a search for a surah or juz, then the 30 juz. Tap a juz (hold: parts). Extras never change the schedule.',
-      '- Activity is one tab: “This week” (swipe: earlier weeks; “Today”; “Month”: the calendar), the picked day (tap opens it), then “Your revision”: a row per section (none if empty), “Edit sections” last. Pages: figure, ↑/↓. Coverage (no Gaps): a sun, a page’s ray shorter as it waits, gone if late; under it “Juz”, “Surah”, “Page”, ‹ and ›: one at a time (a tap on it too); list: its days. Weak spots and Pace by week, the page weak most often, when quickest; Consistency’s “Revising”, “Full cycles”, “Reading”: tap a week or hour. Spot tests: own line, block, filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
-      '- Settings → Testing → “How long things take” swaps Pace: “A ring a day” (in Consistency; drag for a day), “Today on a clock” (the line under “This week”) or “On Home” (time left by the juz). “Coverage’s sun”: “Arrows”, “Turning” (drag sideways) or “As before” (hold a surah).',
+      '- Activity is one tab: “This week” (swipe: earlier weeks; “Today”; “Month”: the calendar), the picked day (tap opens it), then “Your revision”: a row per section (none if empty), “Edit sections” last. Pages: figure, ↑/↓. Coverage (no Gaps): a sun, a page’s ray shorter as it waits, gone if late; under it “Juz”, “Surah”, “Page”; drag sideways to turn it to one, or tap it; list: its days. Weak spots and Pace by week, the page weak most often, when quickest; Consistency’s “Revising”, “Full cycles”, “Reading”: tap a week or hour. Spot tests: own line, block, filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
+      '- Settings → Testing → “How long things take” swaps Pace: “A ring a day” (in Consistency; drag for a day), “Today on a clock” (the line under “This week”) or “On Home” (time left by the juz).',
       '- Settings → Revision → “Count my time” (off at first): counts revising and memorizing while a page is open. Off, only the timer counts; in a revision it is revising time.',
       '- Home: a ring of today’s pages; “Recent sessions” is in Activity, “Home background” in Appearance.',
     ),
