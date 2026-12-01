@@ -1,5 +1,5 @@
 // The time of the revision on screen (SESS-10, SESS-11, Revisely Dev): its clock when time is counted by itself, and the timer's when
-// one runs, into the day's session (lib/time/revising). In the store app, nothing: its saves count their own minutes, as before.
+// one runs, into the day's session (lib/time/revising), and how long each page was in front. In the store app, nothing: its saves count their own minutes, as before.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -48,14 +48,16 @@ export function useRevisingTime({
   const clock = useRef<Clock | null>(null);
   const now = useRef({ uid, day, timerOn: timer != null, counts: how === 'on', sound, sessionMinutes });
   now.current = { uid, day, timerOn: timer != null, counts: how === 'on', sound, sessionMinutes };
+  /** The page whose time is running: what is counted before it changes is its own (SESS-12). */
+  const timing = useRef(page);
 
   /** What the clock has goes to the day's count; `underTimer`: whose stretch it was. */
   const bank = useCallback((underTimer = now.current.timerOn) => {
-    const { uid: who, day: of } = now.current;
+    const { uid: who, day: of, counts } = now.current;
     if (!clock.current || !who || !of) return;
     const taken = takeFrom(clock.current, Date.now(), STILL);
     clock.current = taken.clock;
-    void addCounted(who, of, taken.ms, underTimer);
+    void addCounted(who, of, taken.ms, underTimer, { page: timing.current, counts });
   }, []);
 
   useEffect(() => (on ? revisionOpened(bank) : undefined), [on, bank]);
@@ -78,8 +80,9 @@ export function useRevisingTime({
     ).catch((err) => logger.warn('Could not add the time revised', err));
   }, [bank, on]);
 
-  // It runs while time is counted and a page is in front, the app too.
-  const running = on && how === 'on' && reading && front;
+  // It runs while time is counted and a page is in front, the app too. Not counted, while a timer runs: the minutes are the timer's, and
+  // how long each page was in front is the clock's (SESS-12).
+  const running = on && (how === 'on' || timer?.runningSince != null) && reading && front;
   useEffect(() => {
     if (!running) return;
     clock.current = clock.current ? resumeClock(clock.current, Date.now()) : startClock(Date.now());
@@ -97,8 +100,12 @@ export function useRevisingTime({
   const touched = useCallback(() => {
     if (clock.current) clock.current = signOn(clock.current, Date.now(), STILL);
   }, []);
-  // A page turned, or a sound starting or ending.
-  useEffect(() => touched(), [page, sound, touched]);
+  // A page turned: what came before it is the page's that was there. Then that, and a sound starting or ending, is a sign.
+  useEffect(() => {
+    if (timing.current !== page) bank();
+    timing.current = page;
+    touched();
+  }, [page, sound, touched, bank]);
 
   const marked = useCallback((pages: readonly number[]) => {
     const { uid: who, day: of, counts, timerOn } = now.current;

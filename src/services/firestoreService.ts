@@ -1527,6 +1527,7 @@ export async function putReadingSession(
     targetSeconds: session.targetSeconds,
     pages: session.pages,
     pagesVisited: session.pagesVisited,
+    ...(session.pageSecs ? { pageSecs: session.pageSecs } : {}),
     createdAt: Timestamp.fromMillis(createdAtMs),
     updatedAt: serverTimestamp(),
   });

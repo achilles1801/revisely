@@ -96,7 +96,7 @@ function QuranReaderScreenBody() {
 
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pagerRef = useRef<MushafPagerHandle>(null);
-  const { timer, notePage } = useReadingTimer();
+  const { timer, notePage, leavePage } = useReadingTimer();
   // Hold a verse: highlight, Play (Husary), Translation. Recitation turns pages.
   // Record yourself reading; saved under today's (revision day's) reading.
   const { user, pages } = useApp();
@@ -221,6 +221,8 @@ function QuranReaderScreenBody() {
   const { width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
+  const inFront = useRef(isScreenFocused);
+  inFront.current = isScreenFocused;
   const handlePageChange = useCallback(
     (pageNumber: number) => {
       setCurrentPage(pageNumber);
@@ -228,9 +230,11 @@ function QuranReaderScreenBody() {
       settleTimer.current = setTimeout(() => {
         appendReadingHistory(pageNumber);
         notePage(pageNumber);
+        // Left before it settled.
+        if (!inFront.current) leavePage();
       }, SETTLE_DEBOUNCE_MS);
     },
-    [notePage],
+    [notePage, leavePage],
   );
 
   // The pager reports the jump through onPageChange, so history and the
@@ -243,9 +247,19 @@ function QuranReaderScreenBody() {
   // session starts while reading).
   const timerRunning = timer?.runningSince != null;
   useEffect(() => {
-    if (timerRunning) notePage(currentPage);
+    if (!timerRunning) return;
+    notePage(currentPage);
+    if (!inFront.current) leavePage();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timerRunning]);
+  // Under another screen, or left: no page is in front (SESS-12); in front again, its page is.
+  useEffect(() => {
+    if (!isScreenFocused) return undefined;
+    if (timerRunning) notePage(currentPage);
+    return leavePage;
+    // Its page and its timer as they are when it comes in front.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isScreenFocused, leavePage]);
 
   useEffect(() => {
     appendReadingHistory(initialPage);
