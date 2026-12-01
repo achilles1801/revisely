@@ -11,6 +11,7 @@
  *   audit.decisions  the decisions, newest first                      audit.read
  *   audit.roles      role changes, newest first                       audit.read
  *   premium.summary  Premium counts: by source, ending soon, ended    premium.read
+ *   accounts.get     one account by exact email or id, read-only (dev)  accounts.read
  *   staff.list       who has which role, and what each role may do    roles.manage
  *   staff.set        give, change or take a role (by email or id); an email
  *                    with no account yet gets an invite (invites.ts)  roles.manage
@@ -42,10 +43,14 @@ import {
 import { ConsoleError, GRANTS, PERMISSIONS, Permission, ROLES, ROLE_NAMES, Role, StaffCaller, isRole, permissionsOf, requirePermission } from './roles';
 import { RoleActor, RoleChange, StaffMember, roleChangeRefusal, rolesPage } from './staff';
 import { premiumSummary } from './premium';
+import { accountOverview } from './accounts';
 import { LabelDeps, handleLabels, labelAuditPage } from './labels';
 import { RequestStatus, cancelInvite, claimInvite, createInvite, normalEmail, noteRequest, pendingInvites, pendingRequestCount, pendingRequests, requestStatus, settleRequest } from './invites';
 
-/** Projects whose accounts get dev grants (the Dev app's "Get Premium"), so the Premium overview counts them. */
+/**
+ * The dev backend and the test emulator: their accounts get dev grants (the Dev app's "Get Premium"), so the Premium
+ * overview counts them, and the Accounts page runs only there until Majd opens it for production's accounts.
+ */
 const DEV_PROJECTS = ['revisely-dev', 'demo-revisely'];
 
 /** Accounts nobody may decide on from the console (the script refuses them too). */
@@ -305,6 +310,24 @@ export async function handleAdminConsole(
     case 'premium.summary': {
       requirePermission(caller, 'premium.read');
       return premiumSummary(deps.db, deps.now(), { devProject: DEV_PROJECTS.includes(deps.project) });
+    }
+
+    case 'accounts.get': {
+      requirePermission(caller, 'accounts.read');
+      if (!DEV_PROJECTS.includes(deps.project)) throw new ConsoleError('failed-precondition', 'Accounts isn’t in this project.');
+      const query = (str(data, 'query') ?? '').trim();
+      if (!query) throw new ConsoleError('invalid-argument', 'Type an email or an account id.');
+      let account: AccountInfo | null = null;
+      if (query.includes('@')) account = await deps.accountByEmail(query);
+      else if (UID.test(query)) account = (await deps.accounts([query])).get(query) ?? null;
+      else throw new ConsoleError('invalid-argument', 'That is neither an email nor an account id.');
+      const found = account?.exists ? account : null;
+      // Who looked up whom, as Open Door's reads are (Cloud Logging): a lookup that found nobody too, and never what was
+      // typed or the account's data.
+      deps.log({ event: 'accounts.read', by: caller.uid, uid: found?.uid ?? null });
+      if (!found) return { found: false };
+      const overview = await accountOverview(deps.db, found.uid, deps.now());
+      return { found: true, account: found, ...overview, protected: !!found.email && PROTECTED_EMAILS.includes(found.email.toLowerCase()) };
     }
 
     case 'staff.list': {

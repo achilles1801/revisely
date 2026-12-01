@@ -9,7 +9,7 @@ import { SOURCES } from '../support/logic';
 // Early access was added as a Premium source (Nov 16 2026) after these pages were written, and each showed less than
 // the whole until someone noticed: every source must have its name on them.
 describe('the pages that name where Premium came from', () => {
-  it.each(['premium.js', 'opendoor.js'])('admin/%s names every source', (file) => {
+  it.each(['premium.js', 'opendoor.js', 'accounts.js'])('admin/%s names every source', (file) => {
     const page = fs.readFileSync(path.join(__dirname, '../../../admin', file), 'utf8');
     const missing = SOURCES.filter((s) => !new RegExp(`(\\['${s}',|\\b${s}: ')`).test(page));
     expect(missing).toEqual([]);
@@ -122,6 +122,7 @@ describe('adminConsole: who gets what', () => {
       { action: 'audit.decisions' },
       { action: 'audit.roles' },
       { action: 'premium.summary' },
+      { action: 'accounts.get', query: 'a@example.com' },
       { action: 'staff.list' },
       { action: 'staff.set', email: 'a@example.com', role: 'owner' },
     ];
@@ -134,7 +135,7 @@ describe('adminConsole: who gets what', () => {
       expect(await code(handleAdminConsole(as('admin'), data, true, deps()))).toBe('permission-denied');
       expect(await code(handleAdminConsole(as('reviewer'), data, true, deps()))).toBe('permission-denied');
     }
-    for (const data of [actions[5], actions[6], actions[7], actions[8]]) {
+    for (const data of [actions[5], actions[6], actions[7], actions[8], actions[9]]) {
       expect(await code(handleAdminConsole(as('reviewer'), data, true, deps()))).toBe('permission-denied');
     }
   });
@@ -151,6 +152,28 @@ describe('adminConsole: who gets what', () => {
     expect(await code(handleAdminConsole(as('owner'), { action: 'od.revoke', uid: 'u1', note: '  ' }, true, deps()))).toBe('invalid-argument');
     expect(await code(handleAdminConsole(as('owner'), { action: 'od.decide', uid: 'u1', decision: 'approve', until: 'soon' }, true, deps()))).toBe('invalid-argument');
     expect(await code(handleAdminConsole(as('owner'), { action: 'od.find', query: ' ' }, true, deps()))).toBe('invalid-argument');
+    expect(await code(handleAdminConsole(as('owner'), { action: 'accounts.get', query: '  ' }, true, deps()))).toBe('invalid-argument');
+    expect(await code(handleAdminConsole(as('owner'), { action: 'accounts.get', query: '../users/x' }, true, deps()))).toBe('invalid-argument');
+  });
+
+  it('looks accounts up on the dev backend only: production answers nothing about an account until Majd opens it', async () => {
+    const logged: unknown[] = [];
+    const prod = deps({ project: 'revision-buddy-3a398', log: (e) => logged.push(e) });
+    expect(await code(handleAdminConsole(as('owner'), { action: 'accounts.get', query: 'a@example.com' }, true, prod))).toBe('failed-precondition');
+    expect(await code(handleAdminConsole(as('owner'), { action: 'accounts.get', query: 'u1' }, true, prod))).toBe('failed-precondition');
+    expect(await code(handleAdminConsole(as('owner'), { action: 'accounts.get', query: 'u1' }, false, deps()))).toBe('failed-precondition');
+    expect(logged).toEqual([]);
+  });
+
+  it('logs a lookup that found nobody too, and never what was typed', async () => {
+    const logged: unknown[] = [];
+    const nobody = deps({ accountByEmail: async () => null, accounts: async () => new Map(), log: (e) => logged.push(e) });
+    expect(await handleAdminConsole(as('admin'), { action: 'accounts.get', query: ' typo@example.com ' }, true, nobody)).toEqual({ found: false });
+    expect(await handleAdminConsole(as('owner'), { action: 'accounts.get', query: 'gone' }, true, nobody)).toEqual({ found: false });
+    expect(logged).toEqual([
+      { event: 'accounts.read', by: 'staff', uid: null },
+      { event: 'accounts.read', by: 'staff', uid: null },
+    ]);
   });
 
   it('refuses to decide on the App Review account', async () => {
