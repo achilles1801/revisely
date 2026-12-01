@@ -269,6 +269,58 @@ it('[SET-9] [MEM-19] until time is counted a session keeps its pages and no time
   await app.close();
 });
 
+it('[SESS-12] each page of a session has its own time, counted or timed; a reading has its pages’, only while they were in front', async () => {
+  const { phone, uid } = await account();
+  const app = await memorizingPage(phone);
+  setNow(`${MONDAY} 09:06`);
+  await tap(app, 'reader-back');
+  await app.untilSynced();
+  await app.until(() => app.app.pendingChanges === 0, 'sent');
+  const [counted] = await sessions(uid);
+  expect(Object.keys(counted.pageSecs as object)).toEqual(['21']);
+  expect(Math.abs((counted.pageSecs as Record<string, number>)[21] - 360)).toBeLessThanOrEqual(2);
+
+  // A reading: four minutes on the page, ten with the reader left and the timer running on, two more back on it.
+  const clock = () => app.mods.require<{ timer: any }>('./navRef').timer;
+  await app.act(async () => nav(app).navigate('QuranReader', { pageNumber: 50 }));
+  await app.until(() => route(app) === 'QuranReader', 'the reader');
+  await app.act(async () => clock().start('stopwatch', null));
+  await app.idle(50);
+  setNow(`${MONDAY} 09:10`);
+  await app.act(async () => nav(app).navigate('Settings'));
+  await app.idle(50);
+  setNow(`${MONDAY} 09:20`);
+  await app.act(async () => nav(app).goBack());
+  await app.idle(50);
+  setNow(`${MONDAY} 09:22`);
+  await app.act(async () => void (await clock().finish()));
+  await app.untilSynced();
+  const [reading] = await readings(uid);
+  expect(Math.abs(Number(reading.durationSeconds) - 16 * 60)).toBeLessThanOrEqual(2);
+  expect(Object.keys(reading.pageSecs as object)).toEqual(['50']);
+  expect(Math.abs((reading.pageSecs as Record<string, number>)[50] - 360)).toBeLessThanOrEqual(3);
+  const item = (await listServerDocs(`users/${uid}/reads`))[0];
+  expect(item.pageSecs).toEqual(reading.pageSecs);
+  await app.close();
+});
+
+it('[SESS-12] not counted, a session’s pages have the timer’s time alone, and with no timer none', async () => {
+  const { phone, uid } = await account(true, goal(), false);
+  const app = await memorizingPage(phone);
+  setNow(`${MONDAY} 09:07`);
+  await tap(app, 'reader-back');
+  await app.untilSynced();
+  expect((await sessions(uid))[0].pageSecs ?? null).toBeNull();
+  await tap(app, 'today-memorize');
+  await app.until(() => has(app, 'memorizing-mark'), 'the page again');
+  await time(app, 6, `${MONDAY} 09:07`);
+  await tap(app, 'reader-back');
+  await app.untilSynced();
+  const secs = (await sessions(uid))[1].pageSecs as Record<string, number>;
+  expect(Math.abs(secs[21] - 360)).toBeLessThanOrEqual(2);
+  await app.close();
+});
+
 it('[SESS-10] [MEM-19] on, the page put down counts twenty minutes of it and no more', async () => {
   const { phone, uid } = await account();
   const app = await memorizingPage(phone);

@@ -6,6 +6,7 @@
 // backfill and the switch to reading them.
 
 import type { FirestoreSession } from '../types/firestore';
+import { anyPageSecs, phonesTogether, type PageSecs } from './time/pageSecs';
 
 type Timestamp = FirestoreSession['createdAt'];
 
@@ -23,6 +24,8 @@ export interface RevisionItem {
   minutes: number | null;
   /** The pages the minutes went into (SET-9), where that is known; absent: all of them. */
   timedPages?: number[];
+  /** How long each page was in front, every phone's together (SESS-12). */
+  pageSecs?: PageSecs;
   recordings: string[];
 }
 
@@ -58,6 +61,7 @@ export function revisionItemsFor(session: FirestoreSession, uid: string): Revisi
   const ratings: Record<string, number> = {};
   for (const w of session.weaknessUpdates ?? []) ratings[String(w.pageNumber)] = w.newRating;
 
+  const pageSecs = phonesTogether(session.pageSecs);
   const own: RevisionItem = {
     id: revisionItemId(day),
     uid,
@@ -72,6 +76,7 @@ export function revisionItemsFor(session: FirestoreSession, uid: string): Revisi
     recordings: [],
     ...(Object.keys(ratings).length > 0 ? { ratings } : {}),
     ...(session.timedPages && session.timedPages.length > 0 ? { timedPages: [...session.timedPages] } : {}),
+    ...(anyPageSecs(pageSecs) ? { pageSecs } : {}),
   };
 
   const credited = Object.entries(ahead)

@@ -305,6 +305,17 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   whether time is counted or not. Where it is, the timer's number is the one kept for its stretch, pauses and all; thrown away (Discard),
   what was counted stays. Ended before a page of the day is marked, it waits for the mark; left with none marked, it is the reading it would
   have been. A timer started elsewhere is the revision's once pages are marked while it runs.
+- **SESS-12.** (Revisely Dev) How long each page took is kept, wherever time is counted or timed (Majd, Dec 1 2026, of how long reading,
+  revising and memorizing take "broken down by page, surah, juz and day"): whole seconds, by the page. It is the time the page was in
+  front, as SESS-10 has it: not with the app away or another screen over it. Nothing is written for it alone, and nothing is shown of it yet.
+  - Revising: counted, by the clock; not counted, while a timer runs (the minutes stay the timer's, SESS-11). Each phone puts its own whole day
+    beside the others', so one sent twice or late changes nothing and two phones never write over each other; the day's item has them
+    together. A phone is a number made up on it, another for each account there, gone with the account's data. With twenty on a day already, a new one's times are left out and its minutes and pages are
+    not: a write refused for one would lose the other.
+  - Reading, timed: while its page is in front, up to the end a timed session has. Memorizing: counted, by the session's clock; not
+    counted, the timer's alone. A timer thrown away takes its pages' times with it, unless time was being counted.
+  - What reads a page's time takes only what can be one: whole seconds, a second to a day, of pages 1 to 604. Anything else there says
+    nothing, rather than a wrong time. The App Store app writes none of it and reads none.
 - **SESS-8.** (Revisely Dev) Asking for a rating, never annoying and never every time (Majd, Nov 21 2026). When a swipe
   finishes a day's revision and the streak is 7 days or more (the day just finished counted), the end card adds one
   quiet line, "Enjoying Revisely? Rate it ›", with a ✕ ("Don't ask again"). The line opens the App Store's Write a

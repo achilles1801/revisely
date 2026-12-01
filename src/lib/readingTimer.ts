@@ -1,6 +1,7 @@
 import { ReadingSession, ReadingTimerMode } from '../types';
 import { westernDigits } from '../i18n/digits';
 import { formatNumber, t } from '../i18n';
+import { anyPageSecs, pageSecsFromMs } from './time/pageSecs';
 
 /** What a timer was started for. Kept on the persisted timer for
  *  compatibility; since there is one floating timer, both behave the same
@@ -39,6 +40,13 @@ export interface ActiveReadingTimer {
   pageTimes?: Record<string, number>;
   /** The reader page on screen now, and since when (ms), while running. */
   onPage?: { page: number; since: number } | null;
+  /**
+   * How long each reader page was in front while it ran (ms, by page number): not with the reader left or the app away, as pageTimes
+   * counts. Saved with the session in Revisely Dev (SESS-12).
+   */
+  frontTimes?: Record<string, number>;
+  /** The reader page in front, and since when; `since` of nothing: the app is away. Absent: the reader isn't in front. */
+  front?: { page: number; since: number | null } | null;
   /** The account's data it was started on (offline/reset): one reset since, it goes. Absent on one started before that was kept. */
   made?: { mark?: number | null; at: number };
 }
@@ -78,13 +86,51 @@ export function elapsedMs(timer: ActiveReadingTimer, now: number): number {
 
 export function pauseTimer(timer: ActiveReadingTimer, now: number): ActiveReadingTimer {
   if (timer.runningSince == null) return timer;
-  return { ...timer, accumulatedMs: elapsedMs(timer, now), runningSince: null, pageTimes: pageTimesAt(timer, now) };
+  return { ...timer, accumulatedMs: elapsedMs(timer, now), runningSince: null, pageTimes: pageTimesAt(timer, now), ...(timer.front ? { frontTimes: frontTimesAt(timer, now) } : {}) };
 }
 
 export function resumeTimer(timer: ActiveReadingTimer, now: number): ActiveReadingTimer {
   if (timer.runningSince != null) return timer;
-  return { ...timer, runningSince: now, onPage: timer.onPage ? { page: timer.onPage.page, since: now } : timer.onPage };
+  return {
+    ...timer,
+    runningSince: now,
+    onPage: timer.onPage ? { page: timer.onPage.page, since: now } : timer.onPage,
+    ...(timer.front ? { front: { page: timer.front.page, since: now } } : {}),
+  };
 }
+
+/** A timed session's own end, where it has one: nothing after it is its time. */
+const until = (timer: ActiveReadingTimer, now: number): number =>
+  timer.targetSeconds == null || timer.runningSince == null
+    ? now
+    : Math.min(now, timer.runningSince + Math.max(0, timer.targetSeconds * 1000 - timer.accumulatedMs));
+
+/** Each page's time in front so far (ms, by page number): what is banked, and the one in front while it runs. */
+export function frontTimesAt(timer: ActiveReadingTimer, now: number): Record<string, number> {
+  const times = { ...(timer.frontTimes ?? {}) };
+  const at = timer.front;
+  if (at?.since != null && timer.runningSince != null) {
+    const ms = until(timer, now) - Math.max(at.since, timer.runningSince);
+    if (ms > 0) times[String(at.page)] = (times[String(at.page)] ?? 0) + ms;
+  }
+  return times;
+}
+
+/** A reader page came in front, or is there again (SESS-12). */
+export function noteInFront(timer: ActiveReadingTimer, page: number, now: number): ActiveReadingTimer {
+  if (timer.front?.page === page && timer.front.since != null) return timer;
+  return { ...timer, frontTimes: frontTimesAt(timer, now), front: { page, since: now } };
+}
+
+/** The reader was left, or is under another screen. */
+export const noteLeft = (timer: ActiveReadingTimer, now: number): ActiveReadingTimer =>
+  timer.front ? { ...timer, frontTimes: frontTimesAt(timer, now), front: null } : timer;
+
+/** The app went away, with the page it was on; and came back to it. */
+export const noteAway = (timer: ActiveReadingTimer, now: number): ActiveReadingTimer =>
+  timer.front?.since != null ? { ...timer, frontTimes: frontTimesAt(timer, now), front: { page: timer.front.page, since: null } } : timer;
+export const noteBack = (timer: ActiveReadingTimer, now: number): ActiveReadingTimer =>
+  timer.front && timer.front.since == null ? { ...timer, front: { page: timer.front.page, since: now } } : timer;
 
 /** Each page's time on screen so far (ms, by page number): what is banked, and the page on screen while running. */
 export function pageTimesAt(timer: ActiveReadingTimer, now: number): Record<string, number> {
@@ -160,9 +206,11 @@ export function noteRevisedPages(timer: ActiveReadingTimer, pages: number[]): Ac
 export function readingSessionFromTimer(
   timer: ActiveReadingTimer,
   now: number,
-  opts: { pagesHeld?: boolean } = {},
+  opts: { pagesHeld?: boolean; pageSecs?: boolean } = {},
 ): Omit<ReadingSession, 'id'> {
   const revised = timer.pagesRevised ?? [];
+  // How long each page was in front (SESS-12): only where it is kept.
+  const pageSecs = opts.pageSecs ? pageSecsFromMs(frontTimesAt(timer, now)) : {};
   return {
     date: timer.date,
     startedAt: timer.startedAt,
@@ -175,6 +223,7 @@ export function readingSessionFromTimer(
     // the day in Activity.
     pages: revised.length > 0 ? revised : opts.pagesHeld ? pagesHeld(timer, now) : [],
     pagesVisited: timer.pagesVisited,
+    ...(anyPageSecs(pageSecs) ? { pageSecs } : {}),
   };
 }
 
