@@ -104,7 +104,11 @@ export async function applyEntry(uid: string, entry: OutboxEntry): Promise<void>
       const session = await firestoreService.mergeSessionOnServer(
         op.id,
         (existing) => applySessionTime(existing, op),
-        (s) => ({ durationMinutes: s.durationMinutes, ...(s.timedPages ? { timedPages: s.timedPages } : {}), ...(s.pageSecs ? { pageSecs: s.pageSecs } : {}) }),
+        (s) => ({
+          durationMinutes: s.durationMinutes,
+          ...(s.timedPages ? { timedPages: s.timedPages } : {}),
+          ...(s.pageSecs ? { pageSecs: s.pageSecs } : {}),
+        }),
         uid,
       );
       return session ? mirrorRevisionItems(uid, op.id, session) : undefined;
