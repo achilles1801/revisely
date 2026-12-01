@@ -156,6 +156,26 @@ describe('adminConsole: who gets what', () => {
     expect(await code(handleAdminConsole(as('owner'), { action: 'accounts.get', query: '../users/x' }, true, deps()))).toBe('invalid-argument');
   });
 
+  it('looks accounts up on the dev backend only: production answers nothing about an account until Majd opens it', async () => {
+    const logged: unknown[] = [];
+    const prod = deps({ project: 'revision-buddy-3a398', log: (e) => logged.push(e) });
+    expect(await code(handleAdminConsole(as('owner'), { action: 'accounts.get', query: 'a@example.com' }, true, prod))).toBe('failed-precondition');
+    expect(await code(handleAdminConsole(as('owner'), { action: 'accounts.get', query: 'u1' }, true, prod))).toBe('failed-precondition');
+    expect(await code(handleAdminConsole(as('owner'), { action: 'accounts.get', query: 'u1' }, false, deps()))).toBe('failed-precondition');
+    expect(logged).toEqual([]);
+  });
+
+  it('logs a lookup that found nobody too, and never what was typed', async () => {
+    const logged: unknown[] = [];
+    const nobody = deps({ accountByEmail: async () => null, accounts: async () => new Map(), log: (e) => logged.push(e) });
+    expect(await handleAdminConsole(as('admin'), { action: 'accounts.get', query: ' typo@example.com ' }, true, nobody)).toEqual({ found: false });
+    expect(await handleAdminConsole(as('owner'), { action: 'accounts.get', query: 'gone' }, true, nobody)).toEqual({ found: false });
+    expect(logged).toEqual([
+      { event: 'accounts.read', by: 'staff', uid: null },
+      { event: 'accounts.read', by: 'staff', uid: null },
+    ]);
+  });
+
   it('refuses to decide on the App Review account', async () => {
     const reviewer = deps({
       accounts: async (uids) =>

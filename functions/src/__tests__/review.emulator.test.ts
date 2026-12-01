@@ -524,4 +524,35 @@ const BY: Reviewer = { uid: 'staff1', email: 'owner@example.com', role: 'owner',
       revo: { on: false, memoryOn: true, chatsThisMonth: 0, memoryItems: 0, today: null },
     });
   });
+
+  it('an account looked up by email or id: the page gets it, the log says who looked up whom and nothing else', async () => {
+    const person: AccountInfo = { uid: 'acc1', exists: true, email: 'acc1@example.com', emailHidden: false, providers: ['google.com'], createdAt: NOW - 90 * DAY, lastSignInAt: NOW, disabled: false };
+    const review: AccountInfo = { ...person, uid: 'rev1', email: 'AppleReview@revisely.app' };
+    const missing = (uid: string): AccountInfo => ({ uid, exists: false, email: null, emailHidden: false, providers: [], createdAt: null, lastSignInAt: null, disabled: false });
+    const logged: Record<string, unknown>[] = [];
+    const deps: ConsoleDeps = {
+      db,
+      accounts: async (uids) => new Map(uids.map((uid) => [uid, [person, review].find((a) => a.uid === uid) ?? missing(uid)])),
+      accountByEmail: async (email) => (email === person.email ? person : null),
+      hasPlan: async () => false,
+      staff: async () => [],
+      setRole: async () => null,
+      programOpen: true,
+      project: PROJECT,
+      now: () => NOW,
+      log: (e) => logged.push(e),
+    };
+    await db.doc('users/acc1').set({ previewTester: false });
+    await db.doc('users/acc1/revoMemory/m1').set({ uid: 'acc1', text: 'private' });
+    const admin = { uid: 'staff2', email: 'admin@example.com', role: 'admin' as const };
+    const get = (query: string) => handleAdminConsole(admin, { action: 'accounts.get', query }, true, deps);
+
+    const byEmail = await get(' acc1@example.com ');
+    expect(byEmail).toMatchObject({ found: true, account: person, hasPlan: true, previewTester: false, protected: false });
+    expect(await get('acc1')).toEqual(byEmail);
+    expect(await get('rev1')).toMatchObject({ found: true, protected: true });
+    expect(await get('gone')).toEqual({ found: false });
+    expect(logged).toEqual(['acc1', 'acc1', 'rev1', null].map((uid) => ({ event: 'accounts.read', by: 'staff2', uid })));
+    expect(JSON.stringify(byEmail)).not.toContain('private');
+  });
 });

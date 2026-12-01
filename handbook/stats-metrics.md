@@ -43,7 +43,8 @@ README has the deploy and the undo); never deploy the root `firebase.json`'s hos
   on revisely-dev, dev grants; `count()` queries only, index (premium.source, premium.until)),
   `/accounts` and `/accounts/<uid>` (owners and admins, `accounts.read`; read-only: one account by exact email or id,
   its sign-in, plan, tester flag, Premium and grants, Open Door state and decisions without answers or notes, Revo as
-  counts; every lookup logged as `accounts.read` with who read whom),
+  counts; revisely-dev only until Majd opens it for production; every lookup, found or not, logged as `accounts.read`
+  in Cloud Logging with who looked up whom, not in the Audit log),
   `/staff` (owners only: give a role by exact email, change or take one; no changing your own, never the App Review
   account, never the last owner; each change in the audit log), `/label` (below). Signed out, every address goes to
   `/sign-in?next=…` (`shell.js`). Hosting's `cleanUrls` and rewrites serve them.

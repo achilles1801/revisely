@@ -11,6 +11,8 @@ const VERB = { approve: 'Approved', decline: 'Declined', revoke: 'Revoked' };
 
 let ctx = null;
 let shownFor = null;
+// The lookup the page is waiting for: an older answer that comes late is dropped, never shown under this one's address.
+let latest = 0;
 
 export function start(c) {
   ctx = c;
@@ -31,7 +33,8 @@ export function start(c) {
 export function shown(uid) {
   if (!uid) {
     shownFor = null;
-    $('acctPage').innerHTML = '<p class="none">Look an account up by its exact email or its account id. Every lookup is logged with your name.</p>';
+    latest += 1;
+    $('acctPage').innerHTML = '<p class="none">Look an account up by its exact email or its account id. Every lookup is logged with who made it.</p>';
     setTimeout(() => $('acctQuery').focus(), 0);
     return;
   }
@@ -40,11 +43,13 @@ export function shown(uid) {
 
 async function lookup(query, fromForm) {
   const page = $('acctPage');
+  const mine = ++latest;
+  shownFor = null;
   page.innerHTML = '<p class="none">Looking it up…</p>';
   try {
     const res = await ctx.call('adminConsole', { action: 'accounts.get', query });
+    if (mine !== latest) return;
     if (!res.found) {
-      shownFor = null;
       page.innerHTML = '<p class="none">No account has that email or id.</p>';
       return;
     }
@@ -52,6 +57,7 @@ async function lookup(query, fromForm) {
     if (fromForm) ctx.go('/accounts/' + encodeURIComponent(res.account.uid), false);
     render(res);
   } catch (err) {
+    if (mine !== latest) return;
     page.innerHTML = '<div class="conn">' + esc(failureText(err)) + '</div>';
   }
 }
