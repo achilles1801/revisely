@@ -197,6 +197,8 @@ service cloud.firestore {
         'ahead',
         // The pages durationMinutes went into (SESS-10, src/lib/time).
         'timedPages',
+        // How long each page took, by the phone that counted it: each phone puts its own whole (SESS-12).
+        'pageSecs',
         'updatedAt'
       ];
     }
@@ -444,6 +446,10 @@ service cloud.firestore {
                          (!hasField('timedPages') ||
                           (incomingData().timedPages is list &&
                            incomingData().timedPages.size() <= 604)) &&
+                         // A phone's own map in each; nobody counts one day on more than 20
+                         (!hasField('pageSecs') ||
+                          (incomingData().pageSecs is map &&
+                           incomingData().pageSecs.size() <= 20)) &&
                          // Duration must be positive if set
                          (!hasField('durationMinutes') ||
                           incomingData().durationMinutes == null ||
@@ -628,7 +634,7 @@ service cloud.firestore {
     function isValidMemorizingSession() {
       let d = incomingData();
       return d.keys().hasOnly(['v', 'day', 'startedAt', 'endedAt', 'timedSecs', 'heldSecs', 'pages', 'ayahs', 'recordings',
-                               'takes', 'listened', 'updatedAt']) &&
+                               'takes', 'listened', 'pageSecs', 'updatedAt']) &&
              d.keys().hasAll(['v', 'day', 'startedAt', 'endedAt', 'timedSecs', 'heldSecs', 'pages', 'ayahs', 'recordings',
                               'takes', 'listened', 'updatedAt']) &&
              d.v == 1 && isValidDateString(d.day) &&
@@ -640,6 +646,7 @@ service cloud.firestore {
              d.recordings is list && d.recordings.size() <= 50 &&
              d.takes is list && d.takes.size() <= 50 &&
              (d.listened == null || isValidListened(d.listened)) &&
+             (!('pageSecs' in d) || isValidPageSecs(d.pageSecs)) &&
              d.updatedAt == request.time;
     }
 
@@ -738,7 +745,7 @@ service cloud.firestore {
       let data = incomingData();
       return data.keys().hasOnly([
                'date', 'startedAt', 'endedAt', 'durationSeconds', 'mode',
-               'targetSeconds', 'pages', 'pagesVisited', 'createdAt', 'updatedAt'
+               'targetSeconds', 'pages', 'pagesVisited', 'pageSecs', 'createdAt', 'updatedAt'
              ]) &&
              data.keys().hasAll([
                'date', 'startedAt', 'endedAt', 'durationSeconds', 'mode',
@@ -754,7 +761,14 @@ service cloud.firestore {
              (data.targetSeconds == null ||
               (data.targetSeconds is int && isInRange(data.targetSeconds, 60, 86400))) &&
              isValidPageList(data.pages) &&
-             isValidPageList(data.pagesVisited);
+             isValidPageList(data.pagesVisited) &&
+             (!('pageSecs' in data) || isValidPageSecs(data.pageSecs));
+    }
+
+    // How long each page was in front, in seconds, by its number (SESS-12): only where time was counted or timed. Rules can't look
+    // into each of a map's values; what reads it takes whole seconds and leaves out the rest.
+    function isValidPageSecs(value) {
+      return value is map && value.size() <= 604;
     }
 
     function isValidJournalMinutes(value) {
@@ -781,7 +795,7 @@ service cloud.firestore {
       let data = incomingData();
       return isValidActivityItem(itemId, userId,
                ['id', 'uid', 'day', 'occurredAt', 'countsFor', 'source', 'pages', 'skipped',
-                'ratings', 'assigned', 'minutes', 'timedPages', 'recordings', 'createdAt', 'updatedAt'],
+                'ratings', 'assigned', 'minutes', 'timedPages', 'pageSecs', 'recordings', 'createdAt', 'updatedAt'],
                ['id', 'uid', 'day', 'occurredAt', 'countsFor', 'source', 'pages', 'skipped',
                 'assigned', 'minutes']) &&
              isValidDateString(data.countsFor) &&
@@ -789,6 +803,7 @@ service cloud.firestore {
              data.skipped is list && data.skipped.size() <= 604 &&
              data.assigned is list && data.assigned.size() <= 604 &&
              (!('timedPages' in data) || (data.timedPages is list && data.timedPages.size() <= 604)) &&
+             (!('pageSecs' in data) || isValidPageSecs(data.pageSecs)) &&
              (!('ratings' in data) || data.ratings == null || data.ratings is map);
     }
 
@@ -807,9 +822,10 @@ service cloud.firestore {
       let data = incomingData();
       return isValidActivityItem(itemId, userId,
                ['id', 'uid', 'day', 'occurredAt', 'source', 'pages', 'minutes',
-                'recordings', 'readingSessionId', 'createdAt', 'updatedAt'],
+                'recordings', 'readingSessionId', 'pageSecs', 'createdAt', 'updatedAt'],
                ['id', 'uid', 'day', 'occurredAt', 'source', 'pages', 'minutes']) &&
              data.source in ['auto', 'manual'] &&
+             (!('pageSecs' in data) || isValidPageSecs(data.pageSecs)) &&
              (!('readingSessionId' in data) ||
               data.readingSessionId == null ||
               (data.readingSessionId is string && data.readingSessionId.size() <= 60));

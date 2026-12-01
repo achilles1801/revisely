@@ -102,4 +102,11 @@ describe('Memorizing: users/<uid>/memorizing', () => {
     await assertFails(getDoc(doc(as(ALICE), `${path(ALICE)}/more/x`)));
     await assertFails(setDoc(doc(as(ALICE), `${path(ALICE)}/more/x`), { a: 1 }));
   });
+
+  it('[SESS-12] how long each page took in it: a map of at most a mushaf, or absent', async () => {
+    const alice = env.authenticatedContext(ALICE).firestore();
+    const ref = doc(alice, `users/${ALICE}/memorizing/s1`);
+    await assertSucceeds(setDoc(ref, session({ pageSecs: { 301: 900 } })));
+    for (const pageSecs of [[95], 'x', 2, null, Object.fromEntries(Array.from({ length: 605 }, (_, i) => [String(i), 1]))]) await assertFails(setDoc(ref, session({ pageSecs })));
+  });
 });
