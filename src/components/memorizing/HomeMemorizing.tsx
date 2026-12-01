@@ -3,7 +3,7 @@
 // there.
 
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
@@ -107,6 +107,12 @@ export function TimelineLink({ onPress }: { onPress: () => void }) {
 
 /** The hadith's Arabic, as large as today's ayah on Home. */
 const HADITH_ARABIC = 16;
+/**
+ * Its sides, inside the ring's body (24 pt). Up to the phone's largest text but for the accessibility sizes it has today's ayah's
+ * column (HomeAyah's SIDE), clear of Revo's button where an SE shows it at rest. Past that nearly the whole width: "continuously,"
+ * is then whole on a line at the largest text, on an SE with its display zoomed (320 pt) too.
+ */
+const HADITH_SIDE = { usual: 72 - 24, large: 14 - 24 };
 
 /**
  * The hadith on small, steady deeds (HOME-14), last under the ring: whole at any text size (no cap, no line limit), the Arabic in
@@ -114,11 +120,13 @@ const HADITH_ARABIC = 16;
  */
 export function MemorizingHadith() {
   const { palette } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const side = fontScale <= 1.36 ? HADITH_SIDE.usual : HADITH_SIDE.large;
   const arabic = currentLanguage() === 'ar';
   const words = t('home.memorizing.hadith');
   const reference = t('home.memorizing.hadithRef');
   return (
-    <View style={styles.hadith} accessible accessibilityLanguage={arabic ? 'ar' : 'en'} accessibilityLabel={`${words}\n${reference}`} testID="memorizing-hadith">
+    <View style={[styles.hadith, { marginHorizontal: side }]} accessible accessibilityLanguage={arabic ? 'ar' : 'en'} accessibilityLabel={`${words}\n${reference}`} testID="memorizing-hadith">
       {arabic ? (
         <AyahArabic text={words} size={HADITH_ARABIC} style={[styles.center, { color: palette.text }]} testID="memorizing-hadith-words" />
       ) : (
@@ -143,7 +151,5 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 12, alignSelf: 'stretch' },
   memorize: { minHeight: 44, paddingHorizontal: 22 },
   timeline: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
-  // Wider than the lines over it, to the screen's own gutter: "continuously," is then whole on a line at the largest text, on an SE with
-  // its display zoomed (320 pt) too.
-  hadith: { alignSelf: 'stretch', marginTop: 8, marginHorizontal: -8, paddingBottom: 12, gap: 2 },
+  hadith: { alignSelf: 'stretch', marginTop: 8, paddingBottom: 12, gap: 2 },
 });
