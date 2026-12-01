@@ -316,7 +316,8 @@ export function useSunMover({
       const here = turn - turned.value;
       const k = stretchAt(ends, here - Math.floor(here));
       if (index[k] < 0) {
-        if (named.value === names[k]) runOnJS(rest)();
+        // Below 0, it is nobody's ground (the time tab's, ACT-59).
+        if (named.value === names[k] || names[k] < 0) runOnJS(rest)();
         else bare(names[k]);
         return;
       }

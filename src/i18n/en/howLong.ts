@@ -24,6 +24,9 @@ export const howLong = {
   /** In their middle: "85" over "of 91 days". */
   ofDays_one: 'of {{count}} day',
   ofDays_other: 'of {{count}} days',
+  /** Where there is no room for that: "85" over "days". */
+  daysShort_one: 'day',
+  daysShort_other: 'days',
   /** One of them, touched: "34 minutes revising" under its date. */
   reviseOn: '{{time}} revising',
   readOn: '{{time}} reading',
@@ -37,6 +40,41 @@ export const howLong = {
   none: 'How long things take you shows here once you have revised.',
   /** Where a time would be and nothing is counted (ACT-53): Settings, Revision's switch by its name. */
   notCounted: 'Your time isn’t counted. Turn on Count my time in Settings, Revision, or use the timer.',
+  /** The time tab (ACT-59): the cuts, and what is lit: "About 40 minutes to revise", "20 pages, timed on 3 days". */
+  cutDay: 'Day',
+  cutJuz: 'Juz',
+  cutSurah: 'Surah',
+  partRevise: '{{time}} to revise',
+  partRead: '{{time}} to read',
+  partMemorize: '{{time}} to memorize',
+  aboutTime: 'About {{time}}',
+  partOf: '{{pages}}, {{days}}',
+  partPages_one: '{{n}} page',
+  partPages_other: '{{n}} pages',
+  partDays_one: 'timed on {{count}} day',
+  partDays_other: 'timed on {{count}} days',
+  /** Part of it memorized, or part of it read: "7 of its 20 pages, timed on 3 days". */
+  partOfSome_one: '{{n}} of its {{count}} page, {{days}}',
+  partOfSome_other: '{{n}} of its {{count}} pages, {{days}}',
+  /** Under a page of it, the days alone. */
+  partDaysOnly_one: 'Timed on {{count}} day',
+  partDaysOnly_other: 'Timed on {{count}} days',
+  /** At rest, under the time of a usual day: what it is of, and what everything they set takes, to raise or lower it by. */
+  restSet_one: 'for your {{count}} page a day',
+  restSet_other: 'for your {{count}} pages a day',
+  restRound_one: 'All {{pages}} pages: about {{time}}, in {{count}} day',
+  restRound_other: 'All {{pages}} pages: about {{time}}, over {{count}} days',
+  restRevise: 'on a day you revise',
+  restRead: 'on a day you read',
+  restMemorize: 'on a day you memorize',
+  restGoal: 'for {{amount}}, your goal',
+  restGoalMinutes: 'is your goal',
+  editSchedule: 'Edit schedule',
+  changeGoal: 'Change goal',
+  setGoal: 'Set a goal',
+  /** VoiceOver: the turned drawing as one adjustable. */
+  turnLabel: 'How long it takes you, {{cut}}',
+  turnValue: '{{said}}, {{n}} of {{of}}',
   /** Under the hour. */
   today_one: 'Today’s {{count}} page takes about {{time}}.',
   today_other: 'Today’s {{count}} pages take about {{time}}.',

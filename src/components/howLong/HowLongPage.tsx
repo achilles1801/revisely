@@ -16,7 +16,7 @@ import { Figures } from './Figures';
 import { Hour } from './Hour';
 import { Rings } from './Rings';
 
-interface Data {
+export interface HowLongPageData {
   sources: TimeSources;
   today: string;
   /** The first day that counts (ACT-31). */
@@ -27,7 +27,7 @@ interface Data {
 }
 
 /** The figures, which is picked, and what it is drawn from. The first there is, until another is picked or it goes. */
-function useHowLong({ sources, today, from, goal, counted = true }: Data): { days: DayTime[]; known: Record<TimeKind, Usual>; shown: Figure[]; kind: TimeKind; pick: (k: TimeKind) => void; off: boolean; empty: boolean } {
+export function useHowLong({ sources, today, from, goal, counted = true }: HowLongPageData): { days: DayTime[]; known: Record<TimeKind, Usual>; shown: Figure[]; kind: TimeKind; pick: (k: TimeKind) => void; off: boolean; empty: boolean } {
   const days = useMemo(() => dayTimes(sources, today, from), [sources, today, from]);
   const known = useMemo(() => usuals(days), [days]);
   const shown = useMemo(() => figures(known, goal), [known, goal]);
@@ -38,7 +38,7 @@ function useHowLong({ sources, today, from, goal, counted = true }: Data): { day
   return { days, known, shown, kind, pick, off: !counted, empty };
 }
 
-function Lead({ shown, kind, pick, known, off }: { shown: readonly Figure[]; kind: TimeKind; pick: (k: TimeKind) => void; known: Record<TimeKind, Usual>; off: boolean }) {
+export function Lead({ shown, kind, pick, known, off }: { shown: readonly Figure[]; kind: TimeKind; pick: (k: TimeKind) => void; known: Record<TimeKind, Usual>; off: boolean }) {
   const { palette } = useTheme();
   return shown.length > 0 ? (
     <Figures figures={shown} kind={kind} onPick={pick} />
@@ -68,7 +68,7 @@ function Words({ title, line }: { title?: string | null; line: string | null }) 
   );
 }
 
-export function RingsPage(data: Data & { open?: boolean }) {
+export function RingsPage(data: HowLongPageData & { open?: boolean }) {
   const { width } = useWindowDimensions();
   const { days, known, shown, kind, pick, off, empty } = useHowLong(data);
   const [at, setAt] = useState<number | null>(null);
@@ -108,7 +108,7 @@ export function hourInput(kind: TimeKind, known: Record<TimeKind, Usual>, goal: 
   return { pages, done: goal && minutes != null ? pages * Math.max(0, Math.min(1, work.goalDone)) : 0, aPage };
 }
 
-export function HourPage(data: Data & { work: TodayWork }) {
+export function HourPage(data: HowLongPageData & { work: TodayWork }) {
   const { width } = useWindowDimensions();
   const { known, shown, kind, pick, off } = useHowLong(data);
   const input = hourInput(kind, known, data.goal, data.work);

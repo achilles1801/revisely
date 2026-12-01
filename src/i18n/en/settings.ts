@@ -406,12 +406,14 @@ export const settings = {
     howLong: 'How long things take',
     howLongModes: {
       pace: 'Pace, as it is',
+      time: 'Consistency and Pace as one',
       rings: 'A ring a day',
       hour: 'Today on a clock',
       home: 'On Home',
     },
     howLongWhere: {
       pace: 'Activity, Pace',
+      time: 'Activity, Consistency',
       rings: 'Activity, Consistency',
       hour: 'Activity, the line under This week',
       home: 'Home, the memorizing goal and the reader’s timer',

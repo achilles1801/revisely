@@ -76,7 +76,8 @@ import {
 } from '../../lib/coverageViews';
 import { PaceSheet } from './PaceSheet';
 import { HourPage, RingsPage, type TodayWork } from '../howLong/HowLongPage';
-import type { HowLong } from '../../lib/release/howLong';
+import { TimePage, type TimePlan } from '../howLong/TimePage';
+import { onePage, type HowLong } from '../../lib/release/howLong';
 import type { TimeSources } from '../../lib/howLong/times';
 import type { MemorizingGoal } from '../../lib/memorizing/goal';
 import { SunPage } from './SunPage';
@@ -134,6 +135,9 @@ export interface HowLongData {
   counted: boolean;
   /** Consistency as it is, behind the rings' list button. */
   weeks?: boolean;
+  /** The pages memorized, and what the plan has of them a day (the time tab, ACT-59). */
+  memorized?: readonly number[];
+  plan?: TimePlan | null;
 }
 
 export interface InsightsData {
@@ -234,6 +238,7 @@ export function InsightsView({
   onSetGoal,
   onPickUp,
   onStartToday,
+  onEditSchedule,
   mode = 'page',
   onOpenSection,
   alone = false,
@@ -263,12 +268,14 @@ export function InsightsView({
   onOpenLastRevised?: (sort?: 'waiting') => void;
   /** Memorization's "Edit memorized pages" (MEM-10, Revisely Dev): the memorized pages, ready to edit. */
   onEditMemorized?: () => void;
-  /** Memorization's "Set a memorizing goal" (MEM-17, Revisely Dev). */
+  /** Memorization's "Set a memorizing goal" (MEM-17, Revisely Dev); the time tab's goal button, set or changed (ACT-59). */
   onSetGoal?: () => void;
   /** Memorization's Pick up (MEM-16, Revisely Dev); without it, the reader as onOpenPage opens it. */
   onPickUp?: (page: number) => void;
   /** The sun's "Start with today's pages" (ACT-47): today's session. */
   onStartToday?: () => void;
+  /** The time tab's Edit schedule (ACT-59). */
+  onEditSchedule?: () => void;
   /**
    * 'rows' (the one Activity tab, ACT-35): each section a quiet row, its name, one grey line and its figure, that opens it on
    * a page of its own (`onOpenSection`); a section with nothing to say yet has no row. 'page': the sections drawn in full.
@@ -324,7 +331,10 @@ export function InsightsView({
       return <SunPage sun={data.sun} revised={data.waiting == null ? data.revised : null} firstTomorrow={data.firstTomorrow} onReviseTomorrow={onReviseTomorrow} onAddToPlan={onAddToPlan} onStartToday={onStartToday} />;
     }
     if (alone && waits(id)) return <InsightsWaiting why={data.waiting} />;
-    if (alone && data.howLong && !data.howLong.weeks && id === 'consistency' && times === 'rings') return <RingsPage {...data.howLong} today={data.today} />;
+    if (alone && data.howLong && !data.howLong.weeks && id === 'consistency' && onePage(times)) {
+      if (times === 'rings') return <RingsPage {...data.howLong} today={data.today} />;
+      return <TimePage {...data.howLong} memorized={data.howLong.memorized ?? []} plan={data.howLong.plan ?? null} today={data.today} onEditSchedule={onEditSchedule} onGoal={onSetGoal} />;
+    }
     if (alone && data.howLong && id === 'pace' && times === 'hour') return <HourPage {...data.howLong} today={data.today} />;
     switch (id) {
       case 'coverage':

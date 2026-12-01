@@ -6,6 +6,7 @@
 //   rings   Consistency and Pace are one page: a ring a day (ACT-51)
 //   hour    no row: how long today takes, from the week's line (ACT-52)
 //   home    no row and no page: the minutes on Home, the goal's sheet and the reader's timer (HOME-13)
+//   time    Consistency and Pace are one page: how long each thing takes, turned by day, juz or surah (ACT-58, ACT-59)
 //
 // The store app has none of it, whatever is kept on the phone. Once picked, the others go and this is one switch, as the rest are.
 
@@ -14,7 +15,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logger } from '../logger';
 import { isDevVariant } from '../variant';
 
-export const HOW_LONG = ['pace', 'rings', 'hour', 'home'] as const;
+export const HOW_LONG = ['pace', 'time', 'rings', 'hour', 'home'] as const;
+/** Consistency's page is Pace's too. */
+export const onePage = (mode: HowLong): boolean => mode === 'rings' || mode === 'time';
 export type HowLong = (typeof HOW_LONG)[number];
 export const HOW_LONG_KEY = '@revisely_how_long:v1';
 

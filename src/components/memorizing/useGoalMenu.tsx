@@ -67,6 +67,8 @@ export function useGoalMenu(today: string, bottomInset: number) {
     on: prefs != null,
     /** A goal can be set: the account has memorizing, and no goal yet. */
     open: on && !prefs ? () => setSheet(true) : undefined,
+    /** The goal set, or changed (the time tab, ACT-59). */
+    edit: on ? () => setSheet(true) : undefined,
     button: prefs ? <IconButton icon="ellipsis-horizontal" onPress={() => setMenu(true)} label={t('activity.memorizing.goal.menu')} testID="memorizing-menu" /> : null,
     sheets: on ? (
       <>
