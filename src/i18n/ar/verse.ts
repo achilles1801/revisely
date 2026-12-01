@@ -24,8 +24,8 @@ export const verse: NonNullable<ArStrings['verse']> = {
   actions: {
     recordingBody: 'أوقف التسجيل مؤقتًا لتشغيل التلاوة.',
     copied: 'تم النسخ',
-    copyFailed: 'تعذّر النسخ. تحقّق من اتصالك.',
-    shareFailed: 'تعذّرت المشاركة. تحقّق من اتصالك.',
+    copyFailed: 'تعذّر النسخ.',
+    shareFailed: 'تعذّرت المشاركة.',
     reciter: 'القارئ',
   },
   sheet: {

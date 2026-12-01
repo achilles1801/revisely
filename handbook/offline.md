@@ -96,9 +96,9 @@ Every page is downloaded to the phone, so the reader and revision sessions work 
   again unless backed up), though they alone pass the quota for many users. Add a folder there when
   the app downloads something new into `Paths.document`.
 - **Sizes** (`src/data/mushafSizes.json`, from `node scripts/mushaf-sizes.js`; run it again if the
-  images in Storage change): iOS (the originals) 247 MB, Android w1080 135 MB, w1440 191 MB; the
-  Arabic text (1.8 MB) and Saheeh International (1.1 MB) come on top, so Settings says 250, 138 and
-  194 MB (`ARABIC_TEXT_BYTES`, `SAHEEH_BYTES`, measured Nov 2 2026).
+  images in Storage change): iOS (the originals) 247 MB, Android w1080 135 MB, w1440 191 MB;
+  Saheeh International (1.1 MB) comes on top, so Settings says 248, 136 and 192 MB (`SAHEEH_BYTES`,
+  measured Nov 2 2026).
 - **The download** (`mushafOffline`, started by `MushafOfflineController` 20 s after launch with
   someone signed in): Wi-Fi only (metered Wi-Fi, a hotspot on Android, counts as mobile data),
   unless "Download over mobile data" is on or "Download now" was confirmed over it once; only in the
@@ -119,18 +119,18 @@ Every page is downloaded to the phone, so the reader and revision sessions work 
   (a decoding failure from memory can hit a whole file: "Couldn't load page N", Try again); the
   download hears it (`onPageRemoved`) and fetches it again.
 - **Settings → Downloads and storage:** "Offline mushaf" (status and %, a menu with Download now and Remove from
-  this phone) and "Download over mobile data". "Downloaded" means every page, the Arabic and every
-  sura of Saheeh International; the text downloads first. Remove deletes all three and turns the
-  download off (kept on this phone, `@revisely_mushaf_offline:v1`) until Download now; pages and
+  this phone) and "Download over mobile data". "Downloaded" means every page and every sura of
+  Saheeh International; the text downloads first. Remove deletes both (and what an earlier version
+  downloaded of the Arabic, `removeOldArabicText`) and turns the download off (kept on this phone, `@revisely_mushaf_offline:v1`) until Download now; pages and
   suras the reader opens are still kept.
 - **A page not on the phone:** online, it downloads (or loads from Storage, as before); offline
   (`networkState`, fed from NetInfo), the reader shows "Page N isn't downloaded yet" with Try again,
   and loads it by itself when the connection is back.
-- **Text offline:** the whole Arabic (Tanzil's Uthmani via alquran.cloud) is downloaded with the
-  pages (`downloadArabicText`, one request), so Copy and Share and the verse sheet's Arabic work
-  offline; the file keeps Tanzil's notice (`TANZIL_NOTICE`, word for word from
-  tanzil.net/docs/text_license), as its terms ask of every copy (a file from before Nov 3 2026 holds
-  the pages alone; it is written again with the notice the first time it loads). Saheeh International, now QuranEnc's
+- **Text offline:** the Arabic is the app's own words (`lib/recite/ayahText`, WORD-5: `quranWords.dat` with the pause marks and
+  signs), so Copy and Share and the verse sheet's Arabic need no download and no connection (`TANZIL_NOTICE`, word for word from
+  tanzil.net/docs/text_license, stays in the code as its terms ask). From Nov 2 to Nov 30 2026 it was a copy from alquran.cloud,
+  downloaded whole with the pages (`Documents/quran-text`, 2 MB) or page by page as read
+  (`Caches/translation/quran-uthmani`): nothing reads either any more; Remove deletes them. Saheeh International, now QuranEnc's
   licensed copy (#80, below), is downloaded whole too. The Clear Quran stays as the owner decided on
   Oct 27 2026 (cached as read, 30 + 30 days, never the whole of it): its terms (attribution, no
   changes, a revocable licence, rate limits; public page theclearquran.org/organizations/api) don't
@@ -171,8 +171,8 @@ June 2025).
 - **Failures:** the download carries on past a failed sura and stops after 3 in a row; a sura that
   can't be stored (a full phone) is a failure there (the reader still shows it). The text downloads
   before the free-space check for pages, so it comes even when the pages don't fit. The verse sheet
-  offers Saheeh International offline only when that sura and that page's Arabic are both on the
-  phone (`hasArabicForPage`), and reloads by itself when the connection comes back.
+  offers Saheeh International offline only when that sura is on the phone, and reloads by itself
+  when the connection comes back.
 - **Requests:** the API sits behind Cloudflare and answers 403 to Python's urllib (its user agent);
   the phones' (CFNetwork, okhttp) and curl get 200. 114 requests, about 1 MB gzipped, ~6 s.
 - The Arabic's source is credited in the verse sheet too: "Arabic text: Tanzil Project · tanzil.net"

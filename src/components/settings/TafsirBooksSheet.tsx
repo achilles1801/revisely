@@ -32,18 +32,31 @@ export function TafsirBooksSheet({
   const saving = useRef(0);
   const latest = useRef(books);
   latest.current = books;
+  // A save's answer can come before the account's copies do: what was chosen before the last tap is a copy still to come, and
+  // showing it undid the tap (and the next one dropped the only book). Kept until the last choice's own copy has come.
+  const behind = useRef(new Set<string>());
+  const last = useRef<string | null>(null);
   const key = (books ?? []).join(',');
   useEffect(() => {
-    if (saving.current === 0) setChosen(chosenTafsirBooks(books));
+    if (saving.current > 0) return;
+    if (key !== last.current && behind.current.has(key)) return;
+    behind.current.clear();
+    last.current = null;
+    setChosen(chosenTafsirBooks(books));
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = (next: TafsirBook[]) => {
     if (next.join(',') === chosen.join(',')) return;
     setChosen(next);
+    behind.current.add(chosen.join(','));
+    last.current = next.join(',');
+    behind.current.delete(last.current);
     saving.current++;
     queue.current = queue.current
       .then(() => onChange(next))
       .catch((err) => {
+        behind.current.clear();
+        last.current = null;
         setChosen(chosenTafsirBooks(latest.current));
         Alert.alert(t('settings.revo.mushafFailed'), (err as Error)?.message ?? t('common.tryAgainSentence'));
       })

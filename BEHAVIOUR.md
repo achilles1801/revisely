@@ -1608,8 +1608,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   says so and keeps what came. Saheeh International comes and goes with the offline mushaf, as before.
 - **TRANS-7.** Offline, a verse in a translation that isn't on the phone says so ("This translation isn't
   downloaded"; The Clear Quran® "needs the internet") and offers a translation of that sura that is on
-  the phone: one in the same language first, then Saheeh International, then any other. A verse whose
-  Arabic isn't on the phone either says it shows once back online. Back online, it loads by itself.
+  the phone: one in the same language first, then Saheeh International, then any other. Saheeh
+  International not on the phone, the verse says it shows once back online. Back online, it loads by itself.
 - **TRANS-8.** Starred translations are kept under Favorites, below Selected, in the order they were
   starred. Edit moves a favorite up or down or takes its star away, and deletes downloads (after a
   confirmation). Favorites are kept on the phone for each account.
@@ -2534,7 +2534,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   any of the tafsir options or all of them"). Settings → Revo AI → Tafsir lists All four, Tafsir Ibn Kathir, Tafsir
   al-Sa'di, Tafsir al-Tabari and Tafsir al-Qurtubi, each with a one-line note, checked when chosen. Any of them can be
   chosen, at least one (the last can't be dropped); All four chooses them all, and tapped again goes back to Ibn Kathir
-  alone. Until it's changed, the choice is Ibn Kathir alone. The row shows the book, the two, "3 of 4" or "All four".
+  alone. Until it's changed, the choice is Ibn Kathir alone. What was tapped last stays, though the account's copy from a tap
+  before it comes late (until Dec 1 2026 it came back, and the next tap dropped the only book). The row shows the book, the two,
+  "3 of 4" or "All four".
   A question about the Qur'an (REVO-44) is answered from the chosen books only: no other book's words are sent to the
   model or shown under the answer (Ibn Kathir in English comes with Ibn Kathir). When the chosen books say nothing on it
   (Majd: "if someone let's say has ibn kathir and there's no answer for that verse or page or whatever then revo should
@@ -2984,6 +2986,13 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   stand apart as on the page, in the verse sheet too (the second was drawn over the first's end), and 18:1's last word has
   its sign in it and is not given a second. (Until Nov 30 2026 the card, its Copy and its Share had none: 2:2 read without
   the marks after its fourth and fifth words.)
+- **WORD-5.** The verse sheet, the reader's Copy and its Share give an ayah in the app's own words (WORD-1's: the ones search,
+  Recite, Home and Learn have), each with its pause marks (WORD-4's one list), the quarter's sign (۞) before its 199 ayat and the
+  sajdah's (۩) after its 15, where the mushaf prints them. The words are on the phone with the app, so the Arabic, Copy and Share
+  ask nobody for anything and work without internet. Nothing the app shows takes the Qur'an's text from anywhere else, and what a
+  phone kept of the old text is never shown. (Majd, Nov 30 2026: "Use the app's own checked words everywhere: Chosen". Until then
+  the three had an older copy of Tanzil's text, which wrote a ى after the ص of 12:39's and 12:41's first word that the page
+  doesn't have, and 303 more ayat in an older spelling.)
 
 ## Language and layout
 

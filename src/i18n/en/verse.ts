@@ -26,8 +26,8 @@ export const verse = {
   actions: {
     recordingBody: 'Pause the recording to play the recitation.',
     copied: 'Copied',
-    copyFailed: 'Couldn’t copy. Check your connection.',
-    shareFailed: 'Couldn’t share. Check your connection.',
+    copyFailed: 'Couldn’t copy.',
+    shareFailed: 'Couldn’t share.',
     reciter: 'Reciter',
   },
   /** The translation sheet. */

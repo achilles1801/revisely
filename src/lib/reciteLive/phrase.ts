@@ -40,6 +40,7 @@ const AROUND = 2;
 interface WaqfFile {
   kinds: string;
   stops: number[];
+  quarters: number[];
 }
 
 const NONE: readonly string[] = [];
@@ -61,6 +62,14 @@ export function pauseMarksAfter(w: number): readonly string[] {
     }
   }
   return marks.get(w) ?? NONE;
+}
+
+let quarters: Set<number> | null = null;
+
+/** Whether the mushaf prints a quarter's sign (۞, rub' al-hizb) before word `w`: the first of an ayah, 199 of them. */
+export function quarterBegins(w: number): boolean {
+  quarters ??= new Set((require('../../data/quranWaqf.json') as WaqfFile).quarters);
+  return quarters.has(w);
 }
 
 /** The pause mark after word `w`, the last of two, or null. */

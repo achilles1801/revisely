@@ -51,11 +51,10 @@ jest.mock('../../../lib/translation', () => {
   const actual = jest.requireActual('../../../lib/translation');
   return {
     ...actual,
-    getVerseText: jest.fn((page: number, sura: number, ayah: number) =>
+    getVerseText: jest.fn((sura: number, ayah: number) =>
       Promise.resolve({
         sura,
         ayah,
-        surahName: 'Al-Baqarah',
         arabic: mockArabic,
         translation: 'Saheeh text of the verse.',
         translationName: 'Saheeh International',
@@ -99,8 +98,8 @@ const props = (verse: { page: number; sura: number; ayah: number } | null, trans
   onNavigate: jest.fn(),
   onClose: jest.fn(),
 });
-const tcq = (translation: string) => (page: number, sura: number, ayah: number) =>
-  Promise.resolve({ sura, ayah, surahName: 'Al-Baqarah', arabic: mockArabic, translation, translationName: 'The Clear Quran®' });
+const tcq = (translation: string) => (sura: number, ayah: number) =>
+  Promise.resolve({ sura, ayah, arabic: mockArabic, translation, translationName: 'The Clear Quran®' });
 
 /** Whether `node` sits inside the verse's scrolling part. */
 function insideScroll(node: any): boolean {

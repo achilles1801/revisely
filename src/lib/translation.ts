@@ -1,15 +1,11 @@
 // Verse text for the verse sheet: the Arabic (Uthmani) and a chosen translation.
 //
-// The Arabic is Tanzil Project's Uthmani text, from the public alquran.cloud API,
-// which numbers pages the same way as the Madani mushaf images. It is fetched
-// once per page and then read from the caches directory; a verse carried over
-// from the previous page is listed under that page by the API, so it is fetched
-// on its own. It is also downloaded whole with the offline mushaf
-// (downloadArabicText: one request, ~2 MB) and kept in the documents directory,
-// so the verse sheet's Arabic and Copy / Share work offline. Tanzil's terms
-// allow verbatim copies if the source is named with a link to tanzil.net
-// (ARABIC_CREDIT, under every verse in the sheet) and its notice stays in every
-// copy (TANZIL_NOTICE, in the downloaded file).
+// The Arabic is the app's own (WORD-5, lib/recite/ayahText): the words it has for search, Recite, Home and Learn, checked against
+// Tanzil's text and the printed page, with the mushaf's pause marks and signs. It is on the phone with the app, so nothing is
+// asked of anyone for it and it can't fail for want of a connection. Until Nov 30 2026 it was a copy served by alquran.cloud,
+// which wrote a letter the page doesn't have in 12:39 and 12:41, and 303 more ayat in an older spelling. What phones kept of
+// that copy is read by nothing (removeOldArabicText). Tanzil's terms ask that the source be named with a link to tanzil.net
+// (ARABIC_CREDIT, under every verse in the sheet) and that its notice stay with the text (TANZIL_NOTICE).
 //
 // Translations are listed in TRANSLATIONS, each with the credit its licence
 // requires (shown with the text and in the picker):
@@ -26,9 +22,7 @@
 //   own description, QuranEnc.com and the version shown. Offered to every account (offeredTranslations).
 // One that is not `available` is shown in the picker as unavailable.
 
-import { Platform } from 'react-native';
-import { Directory, File, Paths } from 'expo-file-system';
-import RecitationAudio from '../../modules/recitation-audio';
+import { Directory, Paths } from 'expo-file-system';
 import { logger } from './logger';
 import { getClearQuranVerse, peekClearQuranVerse, prefetchClearQuran, prefetchClearQuranAround } from './clearQuran';
 import {
@@ -41,8 +35,10 @@ import {
   SAHEEH_PAGE_URL,
 } from './saheeh';
 import { QURANENC_CATALOGUE, QuranEncEntry, quranEncPageUrl, quranEncStore, QuranEncVerse } from './quranenc';
+import { ayahText } from './recite/ayahText';
+import { getQuranWords, loadQuranWords } from './recite/quranWords';
 import { languageName } from './translationLanguages';
-import { nextVerse, pageOfVerse, previousVerse, VerseKey } from './verses';
+import { nextVerse, previousVerse, VerseKey } from './verses';
 import { t } from '../i18n';
 
 export interface TranslationInfo {
@@ -165,7 +161,6 @@ export const ALL_TRANSLATIONS: TranslationInfo[] = [...TRANSLATIONS, ...QURANENC
 export function offeredTranslations(every: boolean): TranslationInfo[] {
   return every ? ALL_TRANSLATIONS : TRANSLATIONS;
 }
-const ARABIC_EDITION = 'quran-uthmani';
 
 /** Can be chosen. */
 export function isTranslationAvailable(t: TranslationInfo): boolean {
@@ -191,7 +186,7 @@ export const ARABIC_CREDIT: Credit = {
   url: 'https://tanzil.net',
 };
 
-/** Tanzil's notice (tanzil.net/docs/text_license), kept in every copy of its text (the downloaded file). */
+/** Tanzil's notice (tanzil.net/docs/text_license), kept with the app's copy of its text. */
 // i18n-ignore-start (Tanzil's notice, word for word as its terms ask)
 export const TANZIL_NOTICE = [
   'Tanzil Quran Text',
@@ -215,276 +210,24 @@ export function resolveTranslation(id: string | null | undefined): TranslationIn
   return chosen ?? (TRANSLATIONS.find((t) => t.id === DEFAULT_TRANSLATION_ID) as TranslationInfo);
 }
 
-export interface TranslatedAyah {
-  surahNumber: number;
-  surahName: string;
-  ayahNumber: number;
-  text: string;
-}
-
-const memory = new Map<string, TranslatedAyah[]>();
-
-function cacheFile(edition: string, pageNumber: number): File | null {
-  try {
-    const dir = new Directory(Paths.cache, 'translation', edition);
-    if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-    return new File(dir, `${pageNumber}.json`);
-  } catch (err) {
-    logger.warn('Translation cache unavailable', err);
-    return null;
-  }
-}
-
-interface ApiAyah {
-  numberInSurah: number;
-  text: string;
-  surah: { number: number; englishName: string };
-}
-
-/** Exported for tests: the API response to our shape. */
-export function parsePageResponse(json: unknown): TranslatedAyah[] {
-  const ayahs = (json as { data?: { ayahs?: ApiAyah[] } })?.data?.ayahs;
-  if (!Array.isArray(ayahs) || ayahs.length === 0) {
-    throw new Error('Unexpected translation response');
-  }
-  return ayahs.map((a) => ({
-    surahNumber: a.surah.number,
-    surahName: a.surah.englishName,
-    ayahNumber: a.numberInSurah,
-    text: a.text,
-  }));
-}
-
-/** Every verse that starts on `pageNumber`, in one edition. */
-export async function getPageEdition(pageNumber: number, edition: string): Promise<TranslatedAyah[]> {
-  const key = `${edition}/${pageNumber}`;
-  const known = memory.get(key);
-  if (known) return known;
-  if (edition === ARABIC_EDITION && (await loadArabicText())) {
-    const whole = memory.get(key);
-    if (whole) return whole;
-  }
-
-  const file = cacheFile(edition, pageNumber);
-  if (file?.exists) {
-    try {
-      const cached = JSON.parse(await file.text()) as TranslatedAyah[];
-      memory.set(key, cached);
-      return cached;
-    } catch {
-      // Unreadable cache: fetch again below.
-    }
-  }
-
-  const res = await fetch(`https://api.alquran.cloud/v1/page/${pageNumber}/${edition}`);
-  if (!res.ok) throw new Error(`Translation request failed (${res.status})`);
-  const ayahs = parsePageResponse(await res.json());
-  memory.set(key, ayahs);
-  try {
-    if (file) {
-      if (!file.exists) file.create();
-      file.write(JSON.stringify(ayahs));
-    }
-  } catch (err) {
-    logger.warn('Could not cache translation', err);
-  }
-  return ayahs;
-}
-
-// The whole Arabic text, kept with the offline mushaf (Documents/quran-text/).
-const ARABIC_FILE = 'quran-uthmani.json';
-const VERSE_COUNT = 6236;
-
-function textDir(): Directory {
-  return new Directory(Paths.document, 'quran-text');
-}
-
-function arabicFile(): File {
-  return new File(textDir(), ARABIC_FILE);
-}
-
-/** Exported for tests: alquran.cloud's whole edition, by page, in our shape. */
-export function parseQuranResponse(json: unknown): Record<number, TranslatedAyah[]> {
-  const surahs = (json as {
-    data?: { surahs?: { number: number; englishName: string; ayahs: (ApiAyah & { page: number })[] }[] };
-  })?.data?.surahs;
-  if (!Array.isArray(surahs) || surahs.length !== 114) throw new Error('Unexpected Quran response');
-  const byPage: Record<number, TranslatedAyah[]> = {};
-  let verses = 0;
-  for (const s of surahs) {
-    for (const a of s.ayahs) {
-      if (!(a.page >= 1 && a.page <= 604) || typeof a.text !== 'string') throw new Error('Unexpected Quran response');
-      (byPage[a.page] ??= []).push({
-        surahNumber: s.number,
-        surahName: s.englishName,
-        ayahNumber: a.numberInSurah,
-        text: a.text,
-      });
-      verses++;
-    }
-  }
-  if (verses !== VERSE_COUNT || Object.keys(byPage).length !== 604) throw new Error('Unexpected Quran response');
-  return byPage;
-}
-
-/** The downloaded file: Tanzil's notice with the text (files from before Nov 3 2026 hold only `pages`'s content). */
-interface ArabicFile {
-  notice: string;
-  source: string;
-  pages: Record<number, TranslatedAyah[]>;
-}
-
-let arabicLoaded: Promise<boolean> | null = null;
-
-function fillMemory(byPage: Record<number, TranslatedAyah[]>) {
-  for (const [page, ayahs] of Object.entries(byPage)) memory.set(`${ARABIC_EDITION}/${page}`, ayahs);
-}
-
-/** Reads the whole Arabic text into memory, once, if it is on the phone. */
-function loadArabicText(): Promise<boolean> {
-  if (!arabicLoaded) {
-    arabicLoaded = (async () => {
-      try {
-        const file = arabicFile();
-        if (!file.exists) return false;
-        const parsed = JSON.parse(await file.text()) as ArabicFile | Record<number, TranslatedAyah[]>;
-        if ('pages' in parsed && 'notice' in parsed) {
-          fillMemory((parsed as ArabicFile).pages);
-        } else {
-          const pages = parsed as Record<number, TranslatedAyah[]>;
-          fillMemory(pages);
-          // Downloaded before the notice was kept with it (Nov 2 2026): written again with it.
-          try {
-            writeArabicFile(pages);
-          } catch (err) {
-            logger.warn('Could not add the notice to the Arabic text', err);
-          }
-        }
-        return true;
-      } catch (err) {
-        logger.warn('Could not read the Arabic text', err);
-        return false;
-      }
-    })().then((ok) => {
-      if (!ok) arabicLoaded = null;
-      return ok;
-    });
-  }
-  return arabicLoaded;
-}
-
-/** Writes the whole Arabic text with Tanzil's notice, beside the file and moved in (a file there is always whole). */
-function writeArabicFile(pages: Record<number, TranslatedAyah[]>): void {
-  const dir = textDir();
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-  const partial = new File(dir, `${ARABIC_FILE}.part`);
-  if (partial.exists) partial.delete();
-  partial.create();
-  const contents: ArabicFile = { notice: TANZIL_NOTICE, source: 'https://tanzil.net', pages };
-  partial.write(JSON.stringify(contents));
-  const target = arabicFile();
-  if (target.exists) target.delete();
-  partial.move(target);
-}
-
 /**
- * This page's Arabic is on the phone or in memory (the whole text, or the page
- * read before), so the verse sheet can show its verses offline.
+ * Deletes what phones kept of the Arabic the sheet showed until Nov 30 2026 (Settings → Offline mushaf → Remove): the whole
+ * text downloaded with the mushaf, and the pages read. Nothing reads them any more.
  */
-export function hasArabicForPage(page: number): boolean {
-  if (memory.has(`${ARABIC_EDITION}/${page}`) || hasArabicText()) return true;
-  try {
-    return new File(new Directory(Paths.cache, 'translation', ARABIC_EDITION), `${page}.json`).exists;
-  } catch {
-    return false;
-  }
-}
-
-/** The whole Arabic text is on the phone. */
-export function hasArabicText(): boolean {
-  try {
-    return arabicFile().exists;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Downloads the whole Arabic text to the phone (lib/mushafOffline). Throws on
- * failure. `stillWanted` is asked before anything is written (Remove may have
- * been tapped meanwhile).
- */
-export async function downloadArabicText(stillWanted: () => boolean = () => true): Promise<void> {
-  if (hasArabicText()) return;
-  const res = await fetch(`https://api.alquran.cloud/v1/quran/${ARABIC_EDITION}`);
-  if (!res.ok) throw new Error(`Arabic text request failed (${res.status})`);
-  const byPage = parseQuranResponse(await res.json());
-  if (!stillWanted()) return;
-  const dir = textDir();
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-  if (Platform.OS === 'ios') {
+export function removeOldArabicText(): void {
+  for (const dir of [() => new Directory(Paths.document, 'quran-text'), () => new Directory(Paths.cache, 'translation', 'quran-uthmani')]) {
     try {
-      RecitationAudio?.excludeFromBackup(decodeURIComponent(dir.uri.replace(/^file:\/\//, '')).replace(/\/$/, ''));
+      const d = dir();
+      if (d.exists) d.delete();
     } catch (err) {
-      logger.warn('Could not keep the Arabic text out of backups', err);
+      logger.warn('Could not remove the old Arabic text', err);
     }
   }
-  writeArabicFile(byPage);
-  fillMemory(byPage);
-  arabicLoaded = Promise.resolve(true);
-}
-
-/** Deletes the whole Arabic text (Settings → Offline mushaf → Remove). */
-export function removeArabicText(): void {
-  try {
-    const dir = textDir();
-    if (dir.exists) dir.delete();
-  } catch (err) {
-    logger.warn('Could not remove the Arabic text', err);
-  }
-  arabicLoaded = null;
-}
-
-/** Test hook. */
-export function __resetTranslationForTests(): void {
-  memory.clear();
-  singleAyahs.clear();
-  arabicLoaded = null;
-}
-
-const singleAyahs = new Map<string, TranslatedAyah>();
-
-/** One verse shown on `page`, in one edition. */
-export async function getAyahEdition(
-  page: number,
-  sura: number,
-  ayah: number,
-  edition: string,
-): Promise<TranslatedAyah> {
-  const key = `${sura}:${ayah}`;
-  const single = singleAyahs.get(`${edition}/${key}`);
-  if (single) return single;
-  try {
-    const onPage = (await getPageEdition(page, edition)).find(
-      (a) => a.surahNumber === sura && a.ayahNumber === ayah,
-    );
-    if (onPage) return onPage;
-  } catch {
-    // Fall through to the single-verse request.
-  }
-  const res = await fetch(`https://api.alquran.cloud/v1/ayah/${key}/${edition}`);
-  if (!res.ok) throw new Error(`Translation request failed (${res.status})`);
-  const json = (await res.json()) as { data?: ApiAyah };
-  if (!json.data?.surah) throw new Error('Unexpected translation response');
-  const result = parsePageResponse({ data: { ayahs: [json.data] } })[0];
-  singleAyahs.set(`${edition}/${key}`, result);
-  return result;
 }
 
 export interface VerseText {
   sura: number;
   ayah: number;
-  surahName: string;
   arabic: string;
   translation: string;
   translationName: string;
@@ -497,15 +240,14 @@ function compose(
   t: TranslationInfo,
   sura: number,
   ayah: number,
-  arabic: TranslatedAyah,
+  arabic: string,
   translation: string,
   extra?: { footnotes: string; version: string },
 ): VerseText {
   return {
     sura,
     ayah,
-    surahName: arabic.surahName,
-    arabic: stripBismillah(arabic.text, sura, ayah),
+    arabic,
     translation,
     translationName: t.name,
     ...(extra ? { footnotes: extra.footnotes, version: extra.version } : {}),
@@ -513,23 +255,18 @@ function compose(
 }
 
 /** The Arabic and the chosen translation of one verse. */
-export async function getVerseText(
-  page: number,
-  sura: number,
-  ayah: number,
-  translationId?: string | null,
-): Promise<VerseText> {
+export async function getVerseText(sura: number, ayah: number, translationId?: string | null): Promise<VerseText> {
   const t = resolveTranslation(translationId);
   if (t.id === CLEAR_QURAN_ID) {
     // Its own source; if it fails, the sheet says so (never another translation).
     const [arabic, text] = await Promise.all([
-      getAyahEdition(page, sura, ayah, ARABIC_EDITION),
+      getArabicVerse(sura, ayah),
       getClearQuranVerse(sura, ayah),
     ]);
     return compose(t, sura, ayah, arabic, text);
   }
   const [arabic, verse] = await Promise.all([
-    getAyahEdition(page, sura, ayah, ARABIC_EDITION),
+    getArabicVerse(sura, ayah),
     quranEncVerse(t, sura, ayah),
   ]);
   return compose(t, sura, ayah, arabic, verse.text, verse);
@@ -604,31 +341,17 @@ export function nameWithLanguage(t: TranslationInfo): string {
   return TRANSLATIONS.includes(t) ? t.name : `${t.name} (${t.language})`;
 }
 
-/** A verse's Arabic (Uthmani), exactly as the verse sheet shows it. */
-export async function getArabicVerse(page: number, sura: number, ayah: number): Promise<string> {
-  const arabic = await getAyahEdition(page, sura, ayah, ARABIC_EDITION);
-  return stripBismillah(arabic.text, sura, ayah);
-}
-
-/** One verse of an edition, if this launch already has it in memory. */
-function peekAyahEdition(page: number, sura: number, ayah: number, edition: string): TranslatedAyah | null {
-  return (
-    singleAyahs.get(`${edition}/${sura}:${ayah}`) ??
-    memory.get(`${edition}/${page}`)?.find((a) => a.surahNumber === sura && a.ayahNumber === ayah) ??
-    null
-  );
+/** A verse's Arabic, exactly as the verse sheet shows it: the app's own words (WORD-5). */
+export async function getArabicVerse(sura: number, ayah: number): Promise<string> {
+  return ayahText(await loadQuranWords(), sura, ayah);
 }
 
 /** What getVerseText would give, if everything it needs is already in memory; else null. */
-export function peekVerseText(
-  page: number,
-  sura: number,
-  ayah: number,
-  translationId?: string | null,
-): VerseText | null {
+export function peekVerseText(sura: number, ayah: number, translationId?: string | null): VerseText | null {
   const t = resolveTranslation(translationId);
-  const arabic = peekAyahEdition(page, sura, ayah, ARABIC_EDITION);
-  if (!arabic) return null;
+  const words = getQuranWords();
+  if (!words) return null;
+  const arabic = ayahText(words, sura, ayah);
   if (t.id === CLEAR_QURAN_ID) {
     const text = peekClearQuranVerse(sura, ayah);
     return text === undefined ? null : compose(t, sura, ayah, arabic, text);
@@ -638,9 +361,9 @@ export function peekVerseText(
 }
 
 /** Starts loading a verse's Arabic and translation (a press and hold on it). Never fails. */
-export function prefetchVerseText(page: number, sura: number, ayah: number, translationId?: string | null): void {
+export function prefetchVerseText(sura: number, ayah: number, translationId?: string | null): void {
   const t = resolveTranslation(translationId);
-  getAyahEdition(page, sura, ayah, ARABIC_EDITION).catch(() => undefined);
+  loadQuranWords().catch(() => undefined);
   if (t.id === CLEAR_QURAN_ID) prefetchClearQuran(sura, ayah);
   else if (t.id === DEFAULT_TRANSLATION_ID) prefetchSaheeh(sura);
   else if (t.key) quranEncStore(t.key)?.prefetch(sura);
@@ -653,17 +376,7 @@ export function prefetchVerseText(page: number, sura: number, ayah: number, tran
  */
 export function prefetchVerseNeighbours(v: VerseKey, translationId?: string | null): void {
   for (const n of [nextVerse(v), previousVerse(v)]) {
-    if (n) prefetchVerseText(pageOfVerse(n), n.sura, n.ayah, translationId);
+    if (n) prefetchVerseText(n.sura, n.ayah, translationId);
   }
   if (resolveTranslation(translationId).id === CLEAR_QURAN_ID) prefetchClearQuranAround(v, 2);
-}
-
-// alquran.cloud prefixes the first verse of every surah (except Al-Fatihah,
-// where it is verse 1, and At-Tawbah, which has none) with the basmala.
-export function stripBismillah(text: string, sura: number, ayah: number): string {
-  if (ayah !== 1 || sura === 1 || sura === 9) return text;
-  const words = text.trim().split(/\s+/);
-  // The basmala is four words; its first is "bismi" (بِسْمِ).
-  if (words.length > 4 && words[0].startsWith('بِسْمِ')) return words.slice(4).join(' ');
-  return text;
 }

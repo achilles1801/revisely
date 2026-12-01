@@ -31,11 +31,10 @@ jest.mock('../../../lib/translation', () => {
   const actual = jest.requireActual('../../../lib/translation');
   return {
     ...actual,
-    getVerseText: jest.fn((page: number, sura: number, ayah: number) =>
+    getVerseText: jest.fn((sura: number, ayah: number) =>
       Promise.resolve({
         sura,
         ayah,
-        surahName: 'Al-Baqarah',
         arabic: mockLongArabic,
         translation: mockLongTranslation,
         translationName: 'Saheeh International',
@@ -44,10 +43,8 @@ jest.mock('../../../lib/translation', () => {
     // Nothing is in memory unless a test says so; fetching ahead is only recorded.
     peekVerseText: jest.fn(() => null),
     prefetchVerseNeighbours: jest.fn(),
-    hasArabicForPage: (page: number) => mockHasArabicForPage(page),
   };
 });
-const mockHasArabicForPage = jest.fn((_page: number) => true);
 
 const mockHasSaheehSura = jest.fn((_sura: number) => true);
 jest.mock('../../../lib/saheeh', () => ({
@@ -264,8 +261,8 @@ describe('verseSheetRelease', () => {
 describe('VerseSheet: The Clear Quran', () => {
   const { getVerseText } = jest.requireMock('../../../lib/translation');
   const { ClearQuranError } = jest.requireActual('../../../lib/clearQuran');
-  const tcqVerse = (translation: string) => (page: number, sura: number, ayah: number) =>
-    Promise.resolve({ sura, ayah, surahName: 'Al-Baqarah', arabic: mockLongArabic, translation, translationName: 'The Clear Quran®' });
+  const tcqVerse = (translation: string) => (sura: number, ayah: number) =>
+    Promise.resolve({ sura, ayah, arabic: mockLongArabic, translation, translationName: 'The Clear Quran®' });
 
   it('shows its text exactly as given, with one credit line pinned under the verse, linking to its site', async () => {
     getVerseText.mockImplementationOnce(
@@ -305,7 +302,7 @@ describe('VerseSheet: The Clear Quran', () => {
   });
 
   it('a result is shown only for the translation and verse it was loaded for', () => {
-    const text = { sura: 2, ayah: 6, surahName: 'Al-Baqarah', arabic: 'x', translation: 'Saheeh text', translationName: 'Saheeh International' };
+    const text = { sura: 2, ayah: 6, arabic: 'x', translation: 'Saheeh text', translationName: 'Saheeh International' };
     const saheeh = { status: 'ready' as const, text, for: 'en.sahih|2:6' };
     // The first render after choosing The Clear Quran (before its load starts):
     // Saheeh's text must not appear above The Clear Quran's credit.
@@ -327,7 +324,7 @@ describe('VerseSheet: The Clear Quran', () => {
     expect(screen.queryByText(/THE LAST WORDS/)).toBeNull();
     expect(screen.queryByTestId('translation-credit')).toBeNull();
     await act(async () =>
-      resolveTcq({ sura: 2, ayah: 282, surahName: 'Al-Baqarah', arabic: 'x', translation: 'O believers!', translationName: 'The Clear Quran®' }),
+      resolveTcq({ sura: 2, ayah: 282, arabic: 'x', translation: 'O believers!', translationName: 'The Clear Quran®' }),
     );
     expect(screen.getByText('O believers!')).toBeTruthy();
     expect(screen.getByTestId('translation-credit')).toBeTruthy();
@@ -341,11 +338,10 @@ describe('VerseSheet: The Clear Quran', () => {
   });
 
   it('Saheeh International: its text with raised markers, its footnotes as given, and the credit QuranEnc asks for', async () => {
-    getVerseText.mockImplementationOnce((page: number, sura: number, ayah: number) =>
+    getVerseText.mockImplementationOnce((sura: number, ayah: number) =>
       Promise.resolve({
         sura,
         ayah,
-        surahName: 'Al-Fatihah',
         arabic: 'بِسۡمِ',
         translation: 'In the name of Allāh,[2] the Entirely Merciful, the Especially Merciful.[3]',
         translationName: 'Saheeh International',
@@ -376,7 +372,6 @@ describe('VerseSheet: The Clear Quran', () => {
     beforeEach(() => {
       setNetworkState({ connected: false, type: 'none' });
       mockHasSaheehSura.mockReset().mockReturnValue(true);
-      mockHasArabicForPage.mockReset().mockReturnValue(true);
     });
     afterEach(() => __resetNetworkStateForTests());
 
@@ -399,18 +394,6 @@ describe('VerseSheet: The Clear Quran', () => {
       expect(await screen.findByText('The Clear Quran® needs the internet', {}, { timeout: 10_000 })).toBeTruthy();
       expect(screen.queryByText('Saheeh International is available offline.')).toBeNull();
       expect(screen.getByText(/Try again once you're online/)).toBeTruthy();
-      expect(screen.queryByText('Show Saheeh International')).toBeNull();
-    });
-
-    it('the Arabic of that page isn’t here either: not downloaded yet, and no Saheeh offer it can’t keep', async () => {
-      mockHasArabicForPage.mockReturnValue(false);
-      getVerseText.mockImplementationOnce(() => Promise.reject(new ClearQuranError('NETWORK', 'offline')));
-      render(wrap(<VerseSheet {...props({ page: 48, sura: 2, ayah: 280 })} translationId="en.khattab" />));
-      expect(
-        await screen.findByText("This verse isn't downloaded yet. It shows when you're back online.", {}, { timeout: 10_000 }),
-      ).toBeTruthy();
-      expect(mockHasArabicForPage).toHaveBeenCalledWith(48);
-      expect(screen.queryByText('The Clear Quran® needs the internet')).toBeNull();
       expect(screen.queryByText('Show Saheeh International')).toBeNull();
     });
 
@@ -462,9 +445,9 @@ describe('VerseSheet: moving between verses', () => {
 
   it('a verse fetched ahead shows in the first frame: no spinner, no wait', async () => {
     getVerseText.mockClear();
-    peekVerseText.mockImplementation((page: number, sura: number, ayah: number, id: string) =>
+    peekVerseText.mockImplementation((sura: number, ayah: number, id: string) =>
       sura === 2 && ayah === 7 && id === 'en.khattab'
-        ? { sura, ayah, surahName: 'Al-Baqarah', arabic: 'x', translation: 'Already here.', translationName: 'The Clear Quran®' }
+        ? { sura, ayah, arabic: 'x', translation: 'Already here.', translationName: 'The Clear Quran®' }
         : null,
     );
     render(wrap(<VerseSheet {...props({ page: 3, sura: 2, ayah: 7 })} translationId="en.khattab" />));
@@ -483,7 +466,7 @@ describe('[WORD-3] a pause mark on the ayah’s first line', () => {
   const MARKED = 'سبع طباقاً ۖ ما ترى ۚ من';
   const PLAIN = 'سبع طباقاً ما ترى من';
   const sheet = async (arabic: string, fontScale: number) => {
-    getVerseText.mockResolvedValueOnce({ sura: 67, ayah: 3, surahName: 'Al-Mulk', arabic, translation: 'x', translationName: 'Saheeh International' });
+    getVerseText.mockResolvedValueOnce({ sura: 67, ayah: 3, arabic, translation: 'x', translationName: 'Saheeh International' });
     const window = Dimensions.get('window');
     jest.spyOn(Dimensions, 'get').mockReturnValue({ ...window, fontScale });
     render(wrap(<VerseSheet {...props({ page: 562, sura: 67, ayah: 3 })} />));
