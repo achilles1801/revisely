@@ -4,7 +4,9 @@ import { formatNumeral, formatPercentage, t } from '../i18n';
 import { shiftDay } from './dayKeys';
 import { dayAndMonth } from './insightsRange';
 import { NBSP, spokenText, surahName } from './passages';
-import type { MiddleUnit, SunSays, SunSurah } from './sunView';
+import { rowName, type LastRevisedRow } from './lastRevised';
+import type { SunCut } from './sunCut';
+import type { MiddleUnit, SunPage, SunSays, SunSurah } from './sunView';
 
 /** This many late surahs are named; the rest are "and 2 more". */
 export const MOST_NAMED = 4;
@@ -161,6 +163,18 @@ export function surahWords(surah: number, info: SunSurah | null, today: string):
   return { title: surahName(surah), lines: info ? [revised(info), comes(info.next, today)] : [t('sun.notMemorized')] };
 }
 
+/** What is lit (ACT-54): the juz's, surah's or page's name, and its Last revised row's days, in the words a surah has. */
+export function unitWords(cut: SunCut, unit: number, row: LastRevisedRow | null, byPage: ReadonlyMap<number, SunPage>, today: string): Pick<SunWords, 'title' | 'lines'> {
+  return { title: rowName({ view: cut, number: unit }), lines: row ? [revised(dated(row)), comes(byPage.get(row.oldest.page)?.next ?? null, today)] : [t('sun.notMemorized')] };
+}
+
+const dated = ({ oldest }: LastRevisedRow): Pick<SunSurah, 'days' | 'state'> => ({ days: oldest.state === 'dated' ? oldest.wait : null, state: oldest.state });
+
+/** VoiceOver's, with its place: "Al-Kahf, revised 10 days ago, 18 of 114". */
+export function unitValue(row: LastRevisedRow, late: boolean, place: { n: number; of: number }): string {
+  return t('sun.place', { what: valueOf(spokenText(rowName(row)), dated(row), late).replace(/\.$/, ''), ...place });
+}
+
 // ── The middle ───────────────────────────────────────────────────────────
 
 export interface SunRounds {
@@ -221,8 +235,11 @@ function roundsTitle(n: number): string {
 export const sunLabel = (n: number | null): string => (n == null ? t('sun.label') : t('sun.labelRounds', { rounds: roundsTitle(n) }));
 
 /** "Yusuf, 37 days, late", "Al-Kahf, revised 10 days ago". */
-export function surahValue({ surah, days, state }: SunSurah, late: boolean): string {
-  const name = spokenText(surahName(surah));
+export function surahValue(s: SunSurah, late: boolean): string {
+  return valueOf(spokenText(surahName(s.surah)), s, late);
+}
+
+function valueOf(name: string, { days, state }: Pick<SunSurah, 'days' | 'state'>, late: boolean): string {
   const what = revised({ days, state });
   if (!late) return t('sun.value', { surah: name, what });
   return days == null ? t('sun.valueNeverLate', { surah: name, what: what.replace(/\.$/, '') }) : t('sun.valueLate', { surah: name, days: t('sun.days', { count: days }) });

@@ -13,24 +13,24 @@ import {
   ghostPath,
   lineRays,
   lineWidth,
+  petalRays,
   rayPath,
   rayShare,
-  sliceArc,
   slicePath,
   spoke,
-  sunLayout,
   sunPoint,
-  sunRays,
   surahsOn,
   todayPage,
   todayTurn,
   waited,
   SUN_PAGES,
+  wedge,
+  type Arc,
   type Ray,
   type SunFrame,
-  type SunLayout,
   type SunPage,
 } from './sunView';
+import { cutLayout, type Cell, type CutLayout, type SunCut } from './sunCut';
 
 /** One petal's end, for the opening: its part of the circle and how far out from the rim it goes. */
 export interface PetalEnd {
@@ -40,9 +40,11 @@ export interface PetalEnd {
 }
 
 export interface SunDrawing {
-  layout: SunLayout;
+  layout: CutLayout;
   /** Few enough pages that each ray is a line with round ends. */
   lines: boolean;
+  /** Those lines are drawn as shapes (Juz and Surah: not all of one width). */
+  shapes: boolean;
   lineWidth: number;
   /** The rays, a path a juz; null for a juz with none. */
   rays: { juz: number; d: string }[];
@@ -100,22 +102,75 @@ function outline(frame: SunFrame, rays: readonly Ray[]): string {
   return `${d}A${n2(frame.inner)} ${n2(frame.inner)} 0 ${to - from > 0.5 ? 1 : 0} ${frame.mirrored ? 1 : 0} ${point(frame.inner, from)}Z`;
 }
 
-export function sunDrawing(pages: readonly SunPage[], days: number, frame: SunFrame): SunDrawing {
-  const layout = sunLayout(pages);
+/** A line with round ends, as a shape: the cell's own width. */
+function capsule(frame: SunFrame, from: number, to: number, arc: Arc, width: number): string {
+  const mid = (arc.from + arc.to) / 2;
+  const a = mid * 2 * Math.PI;
+  const r = width / 2;
+  const sg = frame.mirrored ? -1 : 1;
+  // Across the line, half its width.
+  const [dx, dy] = [r * Math.cos(a) * sg, r * Math.sin(a)];
+  const [i, o] = [sunPoint(frame, from, mid), sunPoint(frame, to, mid)];
+  const p = (x: number, y: number) => `${n2(x)} ${n2(y)}`;
+  const turn = frame.mirrored ? 0 : 1;
+  return `M${p(i.x - dx, i.y - dy)}L${p(o.x - dx, o.y - dy)}A${n2(r)} ${n2(r)} 0 0 ${turn} ${p(o.x + dx, o.y + dy)}L${p(i.x + dx, i.y + dy)}A${n2(r)} ${n2(r)} 0 0 ${turn} ${p(i.x - dx, i.y - dy)}Z`;
+}
+
+/** A wide ray alone in its petal: a wedge whose own outer corners are round. */
+function softWedge(frame: SunFrame, from: number, to: number, arc: Arc): string {
+  const span = arc.to - arc.from;
+  const [a, b] = [arc.from + span * 0.12, arc.to - span * 0.12];
+  const corner = Math.min(5, (b - a) * Math.PI * to * 0.9, (to - from) * 0.5);
+  const k = corner / (to * 2 * Math.PI);
+  const p = (r: number, turn: number) => {
+    const { x, y } = sunPoint(frame, r, turn);
+    return `${n2(x)} ${n2(y)}`;
+  };
+  return `M${p(from, a)}L${p(to - corner, a)}Q${p(to, a)} ${p(to, a + k)}L${p(to, b - k)}Q${p(to, b)} ${p(to - corner, b)}L${p(from, b)}Z`;
+}
+
+/** The narrowest ray, at the rim, whose tip is worth rounding by itself. */
+const SOFT_FROM = 2.6;
+const widthOf = (arc: Arc, inner: number) => (arc.to - arc.from) * 2 * Math.PI * inner;
+
+/** A cell's ray, from one radius to another. `alone`: its petal has no other. */
+function cellPath(frame: SunFrame, from: number, to: number, arc: Arc, lines: boolean, alone: boolean): string {
+  if (lines) return capsule(frame, from, to, arc, Math.min(widthOf(arc, frame.inner) * 0.6, 6));
+  return alone && widthOf(arc, frame.inner) > SOFT_FROM ? softWedge(frame, from, to, arc) : wedge(frame, from, to, arc);
+}
+
+type CellRay = Cell & { length: number; alone: boolean };
+/** Every cell with a ray, in order. */
+function cellRays(layout: CutLayout, days: number, frame: SunFrame, lines: boolean): CellRay[] {
+  return layout.runs
+    .filter((run) => !run.of.late && run.of.state === 'dated')
+    .flatMap((run) => petalRays(run.of.wait, run.cells, days, frame, lines).map((r) => ({ ...r, alone: run.cells.length === 1 })));
+}
+
+const spanOf = (cells: readonly Cell[]): Arc => ({ from: cells[0].arc.from, to: cells[cells.length - 1].arc.to });
+/** A slice's part of the circle (lib/sunView sliceArc), from its cells. */
+const cutArc = (cells: readonly Cell[], cap: number): Arc => {
+  const { from, to } = spanOf(cells);
+  return { from: from < cap ? from - cap : from, to: to > 1 - cap ? to + cap : to };
+};
+
+export function sunDrawing(pages: readonly SunPage[], days: number, frame: SunFrame, cut: SunCut = 'page'): SunDrawing {
+  const layout = cutLayout(pages, cut);
   const lines = lineRays(layout);
-  const rays = sunRays(pages, layout, days, frame);
+  const shapes = lines && cut !== 'page';
+  const rays = cellRays(layout, days, frame, lines);
   const byJuz = new Map<number, string>();
   for (const ray of rays) {
     const juz = getJuzForPage(ray.page);
-    byJuz.set(juz, (byJuz.get(juz) ?? '') + rayPath(frame, ray, lines));
+    const d = cut === 'page' ? rayPath(frame, ray, lines) : cellPath(frame, frame.inner, frame.inner + ray.length, ray.arc, lines, ray.alone);
+    byJuz.set(juz, (byJuz.get(juz) ?? '') + d);
   }
-  const ends: PetalEnd[] = [];
-  for (const run of layout.runs) {
-    const arc = sliceArc(layout, [run[0].page, run[run.length - 1].page]);
-    if (run[0].late || run[0].state !== 'dated') continue;
-    const length = (frame.outer - frame.inner) * rayShare(waited(run[0].wait, days));
-    ends.push({ ...arc, length });
-  }
+  const ends: PetalEnd[] = layout.runs
+    .filter((run) => !run.of.late && run.of.state === 'dated')
+    .map((run) => ({
+      ...spanOf(run.cells),
+      length: (frame.outer - frame.inner) * rayShare(waited(run.of.wait, days)),
+    }));
   let petals = '';
   if (lines) for (const { arc, length } of rays) petals += spoke(frame, frame.inner, frame.inner + length, arc);
   else {
@@ -130,30 +185,79 @@ export function sunDrawing(pages: readonly SunPage[], days: number, frame: SunFr
     }
     close();
   }
-  const cut = new Set(layout.slices.flat());
+  const sliced = new Set(layout.slices.flat());
+  const of = new Map(pages.map((p) => [p.page, p]));
   const fresh = pages.filter((p) => p.state !== 'dated' && !p.late);
   const dot = Math.max(0.8, Math.min(2.2, layout.per * 2 * Math.PI * frame.inner * 0.3));
-  const have = new Set(pages.map((p) => p.page));
   const mid = (page: number) => (layout.arcs[page - 1].from + layout.arcs[page - 1].to) / 2;
   let rest = '';
-  for (let p = 5; p <= SUN_PAGES; p += 5) if (!have.has(p)) rest += dotPath(frame, frame.inner + 2, mid(p), 0.75);
+  for (let p = 5; p <= SUN_PAGES; p += 5) if (!of.has(p)) rest += dotPath(frame, frame.inner + 2, mid(p), 0.75);
   const today = todayPage(pages);
   return {
     layout,
     lines,
+    shapes,
     lineWidth: lineWidth(layout, frame.inner),
     rays: [...byJuz].map(([juz, d]) => ({ juz, d })),
     petals,
-    ghosts: pages
-      .filter((p) => p.late && !cut.has(p.page))
-      .map((p) => ghostPath(frame, layout.arcs[p.page - 1]))
+    ghosts: layout.cells
+      .filter((c) => of.get(c.page)?.late && !sliced.has(c))
+      .map((c) => ghostPath(frame, c.arc))
       .join(''),
     fresh: fresh.length < DOTS_FROM * pages.length ? '' : fresh.map((p) => dotPath(frame, frame.inner + 3, mid(p.page), dot)).join(''),
     rest,
-    slices: layout.slices.map((run) => slicePath(frame, sliceArc(layout, run, 1.8 / (2 * Math.PI * (frame.inner - 7))))).join(''),
+    slices: layout.slices.map((run) => slicePath(frame, cutArc(run, 1.8 / (2 * Math.PI * (frame.inner - 7))))).join(''),
     bead: today == null ? null : sunPoint(frame, frame.outer + 11, todayTurn(layout, today)),
     ends,
   };
+}
+
+// ── What is lit ──────────────────────────────────────────────────────────
+
+/** What is lit is this wide at least, its rays with it, so the thinnest surah is found at once. */
+export const LIT_LEAST = 4 / 360;
+/** Its full length behind it, in ink, at this strength; more for a late one, which has little else. */
+export const LIT_BEHIND = 0.16;
+export const LIT_LATE = 0.32;
+
+/** Each memorized unit, lit: its full length behind it (where it is, however thin or short, and how far it has gone down), and its rays. */
+export interface UnitLit {
+  behind: string;
+  rays: string;
+  late: boolean;
+}
+
+/** A part of the circle with round outer corners. */
+function behind(frame: SunFrame, from: number, to: number, arc: Arc): string {
+  const c = Math.min(4, ((arc.to - arc.from) * 2 * Math.PI * to) / 2);
+  const k = c / (to * 2 * Math.PI);
+  const p = (r: number, turn: number) => {
+    const { x, y } = sunPoint(frame, r, turn);
+    return `${n2(x)} ${n2(y)}`;
+  };
+  const round = (r: number, a: number, b: number) =>
+    `A${n2(r)} ${n2(r)} 0 ${Math.abs(b - a) > 0.5 ? 1 : 0} ${b > a !== frame.mirrored ? 1 : 0} ${p(r, b)}`;
+  return `M${p(from, arc.from)}L${p(to - c, arc.from)}Q${p(to, arc.from)} ${p(to, arc.from + k)}${round(to, arc.from + k, arc.to - k)}Q${p(to, arc.to)} ${p(to - c, arc.to)}L${p(from, arc.to)}${round(from, arc.to, arc.from)}Z`;
+}
+
+/** `still`: Reduce Motion, so its rays don't grow. */
+export function unitsLit(days: number, frame: SunFrame, drawing: Pick<SunDrawing, 'layout' | 'lines'>, still = false): UnitLit[] {
+  const { layout, lines } = drawing;
+  const rays = new Map<number, CellRay[]>();
+  for (const r of cellRays(layout, days, frame, lines)) rays.set(r.unit, [...(rays.get(r.unit) ?? []), r]);
+  const [near, far] = still ? [0, 0] : [4, 8];
+  return layout.units.map(({ unit, arc, late }) => {
+    const mid = (arc.from + arc.to) / 2;
+    const wide = Math.max(1, LIT_LEAST / (arc.to - arc.from));
+    const widen = (a: Arc): Arc => ({ from: mid + (a.from - mid) * wide, to: mid + (a.to - mid) * wide });
+    return {
+      behind: behind(frame, frame.inner + 4, frame.outer + 8, widen(arc)),
+      rays: (rays.get(unit) ?? [])
+        .map((r) => cellPath(frame, frame.inner + near, frame.inner + r.length + far, widen(r.arc), lines, r.alone))
+        .join(''),
+      late,
+    };
+  });
 }
 
 /** A surah under a finger: its rays, a little further out, and where its late pages' rays were. */
@@ -163,9 +267,15 @@ export interface SunLit {
 }
 
 /** All 114, surah 1 first. `still`: Reduce Motion, so nothing grows. */
-export function sunLit(pages: readonly SunPage[], days: number, frame: SunFrame, drawing: Pick<SunDrawing, 'layout' | 'lines'>, still = false): SunLit[] {
+export function sunLit(
+  pages: readonly SunPage[],
+  days: number,
+  frame: SunFrame,
+  drawing: Pick<SunDrawing, 'layout' | 'lines'>,
+  still = false,
+): SunLit[] {
   const out: SunLit[] = Array.from({ length: 114 }, () => ({ rays: '', ghosts: '' }));
-  for (const ray of sunRays(pages, drawing.layout, days, frame)) {
+  for (const ray of cellRays(drawing.layout, days, frame, drawing.lines)) {
     const d = rayPath(frame, ray, drawing.lines, !still);
     for (const s of surahsOn(ray.page)) out[s - 1].rays += d;
   }

@@ -413,6 +413,18 @@ export const settings = {
       hour: 'Activity, the line under This week',
       home: 'Home, the memorizing goal and the reader’s timer',
     },
+    /** Revisely Dev: which way one moves round the sun (ACT-55). */
+    sunMove: 'Coverage’s sun',
+    sunMoveModes: {
+      step: 'Arrows',
+      turn: 'Turning',
+      before: 'As before',
+    },
+    sunMoveWhere: {
+      step: 'Arrows under it, a tap on it, or a finger round it',
+      turn: 'Drag sideways: the sun turns under a mark',
+      before: 'A finger on a surah, gone when it lifts',
+    },
     /** Revisely Dev's list of the revision reminders this phone will show (components/settings/ScheduledRemindersRow). */
     reminders: 'Scheduled reminders',
     remindersSub: 'What this phone will show, and when',
