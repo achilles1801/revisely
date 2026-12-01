@@ -404,9 +404,19 @@ function ActiveRevisionScreenBody() {
   }, []);
   // On the end card, after the last page: nothing is being revised, and nothing is counted (SESS-10).
   const [atEnd, setAtEnd] = useState(false);
+  // A later day (Home's "Tomorrow starts at …", Keep going): the first of its pages not yet done, the done ones
+  // shown checked (AHEAD-1). Today: the first of today's not yet revised.
+  const resumeOn = !assignment
+    ? null
+    : lastSectionDay !== sessionDay
+      ? (placeOn(lastSectionDay, lastSectionPages, completedPages) ?? lastSectionPages[0])
+      : (placeOn(sessionDay ?? '', assignment.pages, alreadyRevisedToday) ?? assignment.pages[0]);
+  // The page it opened on: the pager says only what it turns to, and opens where it was first told to (SESS-12).
+  const opened = useRef<{ day: string; page: number } | null>(null);
+  if (user && resumeOn != null && opened.current?.day !== lastSectionDay) opened.current = { day: lastSectionDay, page: resumeOn };
   const time = useRevisingTime({
     day: sessionDay,
-    page: currentPageNumber,
+    page: currentPageNumber ?? opened.current?.page ?? null,
     reading: isScreenFocused && !atEnd,
     sound: recorder.phase === 'recording' || recite.active || verseActions.player.state.status === 'playing',
   });
@@ -888,12 +898,7 @@ function ActiveRevisionScreenBody() {
 
   const todaysPages = assignment.pages;
 
-  // A later day (Home's "Tomorrow starts at …", Keep going): the first of its pages not yet done, the done ones
-  // shown checked (AHEAD-1). Today: the first of today's not yet revised.
-  const resumePage =
-    lastSectionDay !== sessionDay
-      ? (placeOn(lastSectionDay, lastSectionPages, completedPages) ?? lastSectionPages[0])
-      : (placeOn(sessionDay ?? '', assignment.pages, alreadyRevisedToday) ?? assignment.pages[0]);
+  const resumePage = resumeOn ?? assignment.pages[0];
   const displayPageNumber = currentPageNumber || resumePage;
   // The day of the page on screen: its own pages and count (the header says
   // "Revising ahead" for a day revised ahead).

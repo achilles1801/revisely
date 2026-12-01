@@ -173,7 +173,7 @@ export function flushTime(
       return true;
     }
     const secs = pageSecsFromMs(k.pageMs);
-    const phone = anyPageSecs(secs) ? await thisPhone() : null;
+    const phone = anyPageSecs(secs) ? await thisPhone(uid) : null;
     const op: SessionTime = { kind: 'session.time', id: day, minutes, atLeast: has + minutes, pages: k.pages, ...(phone ? { pageSecs: { phone, secs } } : {}) };
     await write(uid, { ...next, sending: op });
     await queue(op);
