@@ -364,12 +364,12 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
 export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     title: 'Revised elsewhere, a day’s entry and Home',
-    covers: ['ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-39', 'ACT-40', 'ACT-41', 'ACT-43', 'ACT-45', 'ACT-46', 'ACT-47', 'ACT-48', 'ACT-49', 'ACT-50', 'ACT-51', 'ACT-52', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10', 'HOME-13'],
+    covers: ['ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-39', 'ACT-40', 'ACT-41', 'ACT-43', 'ACT-45', 'ACT-46', 'ACT-47', 'ACT-48', 'ACT-49', 'ACT-50', 'ACT-51', 'ACT-52', 'ACT-54', 'ACT-55', 'ACT-56', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10', 'HOME-13'],
     routes: ['Dashboard', 'Activity'],
     text: lines(
       '- A day’s + → “Revised elsewhere”: a search for a surah or juz, then the 30 juz. Tap a juz (hold: parts). Extras never change the schedule.',
-      '- Activity is one tab: “This week” (swipe: earlier weeks; “Today”; “Month”: the calendar), the picked day (tap opens it), then “Your revision”: a row per section (none if empty), “Edit sections” last. Pages: figure, ↑/↓. Coverage (no Gaps): a sun, a page’s ray shorter as it waits, gone if late; hold a surah; list: its days. Weak spots and Pace by week, the page weak most often, when quickest; Consistency’s “Revising”, “Full cycles”, “Reading”: tap a week or hour. Spot tests: own line, block, filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
-      '- Settings → Testing → “How long things take” swaps Pace: “A ring a day” (in Consistency; drag for a day), “Today on a clock” (the line under “This week”) or “On Home” (time left by the juz).',
+      '- Activity is one tab: “This week” (swipe: earlier weeks; “Today”; “Month”: the calendar), the picked day (tap opens it), then “Your revision”: a row per section (none if empty), “Edit sections” last. Pages: figure, ↑/↓. Coverage (no Gaps): a sun, a page’s ray shorter as it waits, gone if late; under it “Juz”, “Surah”, “Page”, ‹ and ›: one at a time (a tap on it too); list: its days. Weak spots and Pace by week, the page weak most often, when quickest; Consistency’s “Revising”, “Full cycles”, “Reading”: tap a week or hour. Spot tests: own line, block, filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
+      '- Settings → Testing → “How long things take” swaps Pace: “A ring a day” (in Consistency; drag for a day), “Today on a clock” (the line under “This week”) or “On Home” (time left by the juz). “Coverage’s sun”: “Arrows”, “Turning” (drag sideways) or “As before” (hold a surah).',
       '- Home: a ring of today’s pages; “Recent sessions” is in Activity, “Home background” in Appearance.',
     ),
   },
@@ -378,11 +378,11 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // lib/release/memorizedInSettings is on. These lines replace, in Revisely Dev, the main guide's Home line and its
     // "Home → … of the Quran memorized ›" and "Settings → Revision → “Memorized pages”, tap the pencil first" path.
     title: 'Memorized pages',
-    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'MEM-16', 'MEM-17', 'MEM-18', 'MEM-19', 'HOME-11', 'HOME-12', 'HELP-5'],
+    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'MEM-16', 'MEM-17', 'MEM-18', 'MEM-19', 'HOME-11', 'HOME-12', 'HOME-14', 'HELP-5'],
     routes: ['Settings', 'Memorization', 'ActivitySection'],
     text: lines(
       '- Home shows no memorized line or juz dots. Settings → “Memorized pages” opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it.',
-      '- Home (× hides it) or Activity → “Memorization”: “Set a memorizing goal”, then ⋯ (“Take a break”), where you left off (“Pick up”), a timeline, the juz’s end. A goal: an inner ring, “Memorize” (“Mark”, or a thin line and “Worked on”), a streak.',
+      '- Home (× hides it) or Activity → “Memorization”: “Set a memorizing goal”, then ⋯ (“Take a break”), where you left off (“Pick up”), a timeline, the juz’s end. A goal: an inner ring, “Memorize” (“Mark”, or a thin line and “Worked on”), a streak, a hadith (Muslim 783).',
       '- Hold a day’s Memorized header → “Edit”: ayahs, minutes.',
     ),
   },

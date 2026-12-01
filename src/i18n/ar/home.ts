@@ -76,6 +76,9 @@ export const home: NonNullable<ArStrings['home']> = {
     spoken: 'الحفظ: {{place}}. {{status}}',
     dismiss: 'إزالة «حدّد هدفًا للحفظ» من الرئيسية',
     dismissed: 'تجده في «النشاط»، تحت «الحفظ»',
+    // Muslim 783 (HOME-14), as Majd saw it: not to be edited.
+    hadith: 'أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ',
+    hadithRef: 'صحيح مسلم ٧٨٣',
   },
   jump: {
     title: 'الانتقال إلى',

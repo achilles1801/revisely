@@ -41,7 +41,7 @@
     "HOME-12": "d731441e4d6eaefd"
   },
   "memorizing.home": {
-    "HOME-11": "a5b5a4af565bf459"
+    "HOME-11": "ba298c35f9227743"
   },
   "memorizing.marking": {
     "MEM-16": "baa5f5c0003ac05c",
@@ -168,7 +168,17 @@
   },
   "insights.sun": {
     "ACT-47": "4fdf4700277885f3",
-    "ACT-48": "460cb9a7a3f9a938"
+    "ACT-48": "7f79845699bf0b5a"
+  },
+  "insights.sunStep": {
+    "ACT-47": "4fdf4700277885f3",
+    "ACT-54": "710dbf0d991e252c",
+    "ACT-55": "7c6c884b4ba6417d"
+  },
+  "insights.sunTurn": {
+    "ACT-47": "4fdf4700277885f3",
+    "ACT-54": "710dbf0d991e252c",
+    "ACT-56": "bc0fb618db8040c5"
   },
   "insights.consistency": {
     "ACT-4": "13afb4b9dc7ae0d8",
@@ -199,11 +209,14 @@
     "ACT-28": "ffca6ae362230774"
   },
   "insightsMore.lastRevised": {
-    "ACT-30": "b23720a105e3108b"
+    "ACT-30": "0b9883d5c6aa6beb"
   },
   "insightsMore.lastRevisedList": {
-    "ACT-30": "b23720a105e3108b",
+    "ACT-30": "0b9883d5c6aa6beb",
     "ACT-47": "4fdf4700277885f3"
+  },
+  "insightsMore.sunSizes": {
+    "ACT-54": "710dbf0d991e252c"
   },
   "insightsMore.recitation": {
     "RINS-2": "68b8c954a2e38654",

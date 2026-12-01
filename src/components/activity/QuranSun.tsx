@@ -9,7 +9,7 @@
 // The page rests where React lays it out (SCHED-9): the opening's views are gone when it ends, by the clock and not by the
 // animation's word.
 
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -36,8 +36,8 @@ export const HOLD_MS = 150;
 /** A quick tap keeps its surah lit this long: lifting at once would take its words away unread. */
 export const TAP_STAYS_MS = 2000;
 
-const NONE = 0;
-const MIDDLE = -1;
+export const NONE = 0;
+export const MIDDLE = -1;
 
 /** What is under the finger: a surah, the middle, or nothing. */
 export type SunTarget = number | 'middle' | null;
@@ -217,7 +217,7 @@ export function QuranSun({
 // ── The opening ────────────────────────────────────────────────────────────
 
 /** Whether it is still opening, and how far (0 … 1). Over by the clock, whatever the animation says. */
-function useOpening(opens: boolean): { opening: boolean; t: SharedValue<number> } {
+export function useOpening(opens: boolean): { opening: boolean; t: SharedValue<number>; end: () => void } {
   const [opening, setOpening] = useState(opens);
   const t = useSharedValue(opens ? 0 : 1);
   useEffect(() => {
@@ -231,7 +231,7 @@ function useOpening(opens: boolean): { opening: boolean; t: SharedValue<number> 
     // Once, when it is first shown.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opens]);
-  return { opening, t };
+  return { opening, t, end: useCallback(() => setOpening(false), []) };
 }
 
 // ── The finger, on the JS side ─────────────────────────────────────────────
@@ -280,7 +280,7 @@ function useFinger(onRest: (at: SunTarget) => void, tick: () => void, touched: S
 
 // ── The parts ──────────────────────────────────────────────────────────────
 
-interface Part {
+export interface Part {
   drawing: SunDrawing;
   frame: SunFrame;
   tokens: SunTokens;
@@ -288,7 +288,7 @@ interface Part {
 }
 
 /** A ray's light: from the middle outwards, the same for every ray. */
-function Light({ id, frame, tokens, reach = 0 }: { id: string; frame: SunFrame; tokens: SunTokens; reach?: number }) {
+export function Light({ id, frame, tokens, reach = 0 }: { id: string; frame: SunFrame; tokens: SunTokens; reach?: number }) {
   const c = frame.size / 2;
   return (
     <Defs>
@@ -302,7 +302,7 @@ function Light({ id, frame, tokens, reach = 0 }: { id: string; frame: SunFrame; 
   );
 }
 
-const Box = ({ size, children }: { size: number; children: React.ReactNode }) => (
+export const Box = ({ size, children }: { size: number; children: React.ReactNode }) => (
   <Svg width={size} height={size} style={styles.fill}>
     {children}
   </Svg>
@@ -310,7 +310,7 @@ const Box = ({ size, children }: { size: number; children: React.ReactNode }) =>
 
 const dimmed = (drawing: SunDrawing) => (drawing.slices === '' ? 1 : 0.84);
 
-const Glow = React.memo(function Glow({ drawing, frame, tokens, id }: Part) {
+export const Glow = React.memo(function Glow({ drawing, frame, tokens, id }: Part) {
   if (drawing.petals === '') return null;
   const paint = `url(#${id}g)`;
   return (
@@ -336,7 +336,7 @@ const Glow = React.memo(function Glow({ drawing, frame, tokens, id }: Part) {
 });
 
 /** Over the middle and under the rays: the slices through its rim, what isn't memorized, and today's bead. */
-const Ground = React.memo(function Ground({ drawing, frame, tokens, id, bg }: Part & { bg: string }) {
+export const Ground = React.memo(function Ground({ drawing, frame, tokens, id, bg }: Part & { bg: string }) {
   const { bead } = drawing;
   return (
     <Box size={frame.size}>
@@ -358,14 +358,14 @@ const Ground = React.memo(function Ground({ drawing, frame, tokens, id, bg }: Pa
   );
 });
 
-const Rays = React.memo(function Rays({ drawing, frame, tokens, id, ink, testID }: Part & { ink: string; testID: string }) {
+export const Rays = React.memo(function Rays({ drawing, frame, tokens, id, ink, testID }: Part & { ink: string; testID: string }) {
   const paint = `url(#${id})`;
   return (
     <Box size={frame.size}>
       <Light id={id} frame={frame} tokens={tokens} />
       {drawing.ghosts === '' ? null : <Path d={drawing.ghosts} fill={ink} fillOpacity={tokens.ghost} testID={`${testID}-ghosts`} />}
       {drawing.rays.map((r) =>
-        drawing.lines ? (
+        drawing.lines && !drawing.shapes ? (
           <Path key={r.juz} d={r.d} fill="none" stroke={paint} strokeWidth={drawing.lineWidth} strokeLinecap="round" opacity={dimmed(drawing)} testID={`${testID}-juz-${r.juz}`} />
         ) : (
           <Path key={r.juz} d={r.d} fill={paint} opacity={dimmed(drawing)} testID={`${testID}-juz-${r.juz}`} />
@@ -396,7 +396,7 @@ function Lit({ drawing, frame, tokens, id, lit, touched, ink }: Part & { lit: re
   );
 }
 
-function Cover({ drawing, frame, t, bg }: Part & { t: SharedValue<number>; bg: string }) {
+export function Cover({ drawing, frame, t, bg }: Part & { t: SharedValue<number>; bg: string }) {
   const { ends } = drawing;
   const { size, inner, mirrored } = frame;
   const path = useAnimatedProps(() => ({ d: coverPath(t.value, ends, size, inner, mirrored) }));
@@ -412,7 +412,7 @@ function Cover({ drawing, frame, t, bg }: Part & { t: SharedValue<number>; bg: s
 }
 
 /** The middle: the disc, its ring with the round in hand on it, the number and its words. */
-function Middle({
+export function Middle({
   frame,
   tokens,
   rounds,
