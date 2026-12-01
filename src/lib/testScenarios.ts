@@ -28,6 +28,7 @@ import { holdSync, settleSync } from './offline/sync';
 import { whenResetAdopted } from './offline/reset';
 import type { OutboxOp } from './offline/ops';
 import { deleteAllRecordings, forgetCloudDeletes } from './recordings';
+import { forgetActivity } from './activityKept';
 import { forgetTime } from './time/forget';
 import { DEFAULT_FAJR_METHOD, getFajrTimeFor } from './fajrBoundary';
 import { auth } from './firebase';
@@ -131,6 +132,7 @@ export async function loadTestScenario(scenario: string, user: User | null | und
     const result = await firestoreService.loadTestScenarioOnServer({ scenario, context: buildSeedContext(scenario, user) });
     await clearOutbox(uid);
     await forgetTime(uid);
+    await forgetActivity(uid);
     try {
       await deleteAllRecordings(uid);
       forgetCloudDeletes(uid);

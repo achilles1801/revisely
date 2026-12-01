@@ -1,7 +1,8 @@
 // What Activity kept from its last reads, per account (ACT-36).
 import React from 'react';
-import { render } from '@testing-library/react-native';
-import { activityKept, itemsToDraw, keepActivity, keepItems, keptItemsFrom, resetActivityKeptForTests, useActivityKept, type ActivityItemsData } from '../activityKept';
+import { act, render } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { activityKept, askActivity, forgetActivity, itemsToDraw, keepActivity, keepItems, keptItemsFrom, resetActivityKeptForTests, useActivityKept, type ActivityItemsData } from '../activityKept';
 
 const data: ActivityItemsData = {
   revisions: [
@@ -28,30 +29,30 @@ it('[ACT-36] the kept copy is there on the first render, for this account only',
 });
 
 it('[ACT-36] the kept items serve a range they reach back to, cut to it; not one they don’t', () => {
-  keepActivity('u1', 'items', { from: '2026-07-01', to: '2026-11-24', data });
+  keepActivity(askActivity('u1'), 'items', { from: '2026-07-01', to: '2026-11-24', data });
   const k = activityKept('u1');
   expect(keptItemsFrom(k, '2026-09-01')?.revisions.map((r) => r.id)).toEqual(['b']);
   expect(keptItemsFrom(k, '2026-06-01')).toBeNull();
 });
 
 it('[ACT-36] a shorter read never makes the phone forget a longer one, and its own days are replaced', () => {
-  keepItems('u1', { from: '2025-11-24', to: '2026-11-24', data });
+  keepItems(askActivity('u1'), { from: '2025-11-24', to: '2026-11-24', data });
   const fresh = { ...data.revisions[1], id: 'b2', pages: [2, 3, 4] };
-  keepItems('u1', { from: '2026-09-01', to: '2026-11-25', data: { revisions: [fresh], memorized: [], reads: [] } });
+  keepItems(askActivity('u1'), { from: '2026-09-01', to: '2026-11-25', data: { revisions: [fresh], memorized: [], reads: [] } });
   expect(activityKept('u1')?.items).toMatchObject({ from: '2025-11-24', to: '2026-11-25' });
   expect(activityKept('u1')?.items?.data.revisions.map((r) => r.id)).toEqual(['a', 'b2']);
   // One taken away on the server goes from the kept copy too, within the days read.
-  keepItems('u1', { from: '2026-09-01', to: '2026-11-25', data: { revisions: [], memorized: [], reads: [] } });
+  keepItems(askActivity('u1'), { from: '2026-09-01', to: '2026-11-25', data: { revisions: [], memorized: [], reads: [] } });
   expect(activityKept('u1')?.items?.data.revisions.map((r) => r.id)).toEqual(['a']);
 });
 
 it('[ACT-36] copies with days between them that neither read are never joined', () => {
-  keepItems('u1', { from: '2026-01-01', to: '2026-05-01', data });
-  keepItems('u1', { from: '2026-09-01', to: '2026-11-25', data });
+  keepItems(askActivity('u1'), { from: '2026-01-01', to: '2026-05-01', data });
+  keepItems(askActivity('u1'), { from: '2026-09-01', to: '2026-11-25', data });
   expect(activityKept('u1')?.items?.from).toBe('2026-09-01');
   // Days that touch are: 31 August is kept, 1 September on is read.
-  keepItems('u2', { from: '2026-01-01', to: '2026-08-31', data });
-  keepItems('u2', { from: '2026-09-01', to: '2026-11-25', data });
+  keepItems(askActivity('u2'), { from: '2026-01-01', to: '2026-08-31', data });
+  keepItems(askActivity('u2'), { from: '2026-09-01', to: '2026-11-25', data });
   expect(activityKept('u2')?.items?.from).toBe('2026-01-01');
 });
 
@@ -63,4 +64,86 @@ it('[ACT-36] items are drawn only from a copy that reaches back: the first need 
   expect(itemsToDraw([read, year], ['2025-11-19'])?.from).toBe('2025-11-19');
   // Consistency: a year for its cycles, 90 days for the rest of the page.
   expect(itemsToDraw([read, null], ['2025-11-19', '2026-08-26'])).toEqual({ from: '2026-08-26', data: { ...data, revisions: [data.revisions[1]] } });
+});
+
+describe('[ACT-36] forgetting an account’s copy', () => {
+  const PARTS = ['readings', 'journal', 'items', 'year'];
+  const stored = async (uid: string) => {
+    const rows = await AsyncStorage.multiGet(PARTS.map((p) => `@revisely_activity_kept:v1:${uid}:${p}`));
+    return rows.filter(([, v]) => v != null).map(([k]) => k.split(':').pop());
+  };
+  const last = () => AsyncStorage.getItem('@revisely_activity_kept:v1:last');
+  const keepAll = (uid: string) => {
+    keepActivity(askActivity(uid), 'readings', []);
+    keepActivity(askActivity(uid), 'journal', []);
+    keepItems(askActivity(uid), { from: '2026-01-01', to: '2026-11-25', data });
+    keepActivity(askActivity(uid), 'year', { from: '2025-11-25', list: [] });
+  };
+  beforeEach(() => AsyncStorage.clear());
+  afterEach(() => jest.restoreAllMocks());
+
+  it('its four parts and whose is read at the next start go, with what is on screen, and nobody else’s', async () => {
+    keepAll('other');
+    keepAll('u1');
+    const seen: unknown[] = [];
+    function Probe() {
+      seen.push(useActivityKept('u1'));
+      return null;
+    }
+    render(<Probe />);
+    expect(seen.pop()).not.toBeNull();
+    await act(() => forgetActivity('u1'));
+    expect(seen.pop()).toBeNull();
+    expect(activityKept('u1')).toBeNull();
+    expect(await stored('u1')).toEqual([]);
+    expect(await last()).toBeNull();
+    expect(await stored('other')).toEqual(PARTS);
+  });
+
+  it('another account’s next start is left as it is', async () => {
+    keepAll('u1');
+    keepAll('other');
+    await forgetActivity('u1');
+    expect(await last()).toBe('other');
+    expect(activityKept('other')).not.toBeNull();
+  });
+
+  it('an answer asked for before never puts it back; one asked for after is kept', async () => {
+    const before = askActivity('u1');
+    const gone = forgetActivity('u1');
+    keepActivity(before, 'journal', []);
+    keepItems(before, { from: '2026-01-01', to: '2026-11-25', data });
+    await gone;
+    keepActivity(before, 'readings', []);
+    expect(activityKept('u1')).toBeNull();
+    expect(await stored('u1')).toEqual([]);
+    expect(await last()).toBeNull();
+    // It signs in here again.
+    keepActivity(askActivity('u1'), 'readings', []);
+    expect(activityKept('u1')).toEqual({ readings: [] });
+  });
+
+  it('a write still on its way when it is forgotten doesn’t land after', async () => {
+    const set = AsyncStorage.multiSet;
+    let land: () => void = () => undefined;
+    jest.spyOn(AsyncStorage, 'multiSet').mockImplementationOnce(async (rows) => {
+      await new Promise<void>((r) => (land = r));
+      await set(rows);
+    });
+    keepActivity(askActivity('u1'), 'journal', []);
+    await Promise.resolve();
+    const gone = forgetActivity('u1');
+    await new Promise((r) => setTimeout(r, 20));
+    land();
+    await gone;
+    expect(await stored('u1')).toEqual([]);
+    expect(await last()).toBeNull();
+  });
+
+  it('a phone that can’t remove it says so and never throws', async () => {
+    keepAll('u1');
+    jest.spyOn(AsyncStorage, 'multiRemove').mockRejectedValueOnce(new Error('full'));
+    await expect(forgetActivity('u1')).resolves.toBeUndefined();
+    expect(activityKept('u1')).toBeNull();
+  });
 });
