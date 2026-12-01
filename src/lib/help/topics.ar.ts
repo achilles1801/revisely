@@ -314,8 +314,8 @@ export const HELP_TOPICS_AR: Readonly<Record<string, ArabicHelpText>> = {
   },
   'insightsMore.find': {
     title: 'ابحث عن جزء أو سورة',
-    text: 'العدسة في التغطية توصلك إلى أي جزء أو سورة من محفوظك: اضغط على جزء، أو اكتب اسمًا. والكتاب الأنحف جزء تحفظ بعضه.',
-    from: 'f6dd8150c35a8fdf',
+    text: 'العدسة في التغطية توصلك إلى أي جزء أو سورة من محفوظك: اضغط على جزء، أو اكتب اسمًا. و{{حتى اليوم}} يعرض يومًا سابقًا.',
+    from: '5ac8d075cffd14de',
   },
   'insightsMore.recitation': {
     title: 'التسميع',

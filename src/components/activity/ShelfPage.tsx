@@ -11,14 +11,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import { currentLanguage, t } from '../../i18n';
 import { recencyShort } from '../../lib/lastRevised';
+import { firstRevised, knowsThePast, pastDays, shelfOn, type RevisedOn } from '../../lib/shelf/past';
 import { pickedPart, shelfAction, shelfOf, surahsIn, type Part, type Picked } from '../../lib/shelf/books';
 import type { ShelfData } from '../../lib/shelf/data';
 import { MOST_SCALE, shelfLayout } from '../../lib/shelf/layout';
-import { partLabel, partName, pickedWords, restWords, spineLetters } from '../../lib/shelf/words';
+import { asOfWords, partLabel, partName, pastDayName, pastPicked, pastWords, pickedWords, restWords, spine, spineLetters } from '../../lib/shelf/words';
 import { useRevoFootprint } from '../../lib/revo/presence';
 import { allFirstTomorrow } from '../../lib/weakSpotActions';
 import { useTabBarFootprint } from '../../navigation/TabBar';
 import { layoutV2, radiusV2, typeV2 } from '../../theme/v2';
+import { Ionicons } from '@expo/vector-icons';
+import { ActionSheet } from '../v2/ActionSheet';
 import { Tap } from '../v2/Tap';
 import { ChromeText } from './ChromeText';
 import { FindSheet, type FindItem } from './FindSheet';
@@ -37,20 +40,27 @@ export interface ShelfPageProps {
   onReviseTomorrow: (pages: number[]) => void;
   onAddToPlan?: (pages: number[]) => void;
   onStartToday?: () => void;
+  /** What was revised since the account's first day, once it is in: an earlier day is told from it (ACT-62). */
+  revised?: readonly RevisedOn[] | null;
   /** The top bar's magnifier was tapped. */
   finding?: boolean;
   onFound?: () => void;
 }
 
 /** A page's own, and how a search finds it: every juz and surah there is something of. */
-export const findItems = (parts: readonly Part[]): FindItem[] =>
-  parts.map((p) => ({ of: p.of, number: p.number, name: partName(p), value: recencyShort(p.oldest), label: partLabel(p) }));
+export const findItems = (parts: readonly Part[], then: boolean): FindItem[] =>
+  parts.map((p) => ({ of: p.of, number: p.number, name: partName(p), value: then ? spine(p.oldest) : recencyShort(p.oldest), label: partLabel(p, then) }));
 
-export function ShelfPage({ data, firstTomorrow, onReviseTomorrow, onAddToPlan, onStartToday, finding = false, onFound }: ShelfPageProps) {
+export function ShelfPage({ data, firstTomorrow, onReviseTomorrow, onAddToPlan, onStartToday, revised = null, finding = false, onFound }: ShelfPageProps) {
   const { palette } = useTheme();
   const { input, perDay, firstRoundUntil } = data;
   const { today } = input;
-  const shelf = useMemo(() => shelfOf(input), [input]);
+  // ── As of an earlier day, where what was revised says it all (ACT-62) ──
+  const past = useMemo(() => (revised && knowsThePast(input, revised) ? pastDays(today, firstRevised(revised)) : []), [input, revised, today]);
+  const [asked, setAsked] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const then = past.find((d) => d.day === asked) ?? null;
+  const shelf = useMemo(() => shelfOf(then && revised ? shelfOn(input, revised, then.day) : input), [input, revised, then]);
   const [picked, setPicked] = useState<Picked | null>(null);
   const part = pickedPart(shelf, picked);
   // Nothing of it is memorized any more: it isn't picked either.
@@ -77,16 +87,15 @@ export function ShelfPage({ data, firstTomorrow, onReviseTomorrow, onAddToPlan, 
   // Where the shelf needs that room, what is under it goes beside Revo's button instead of over it.
   const beside = layout.height > room ? revo : 0;
 
-  const rest = useMemo(() => restWords(shelf, { today, firstRoundUntil }), [shelf, today, firstRoundUntil]);
-  const said = part ? pickedWords(part, { today, plan: shelf.plan }) : rest;
+  const said = then ? (part ? pastPicked(part) : pastWords(shelf)) : part ? pickedWords(part, { today, plan: shelf.plan }) : restWords(shelf, { today, firstRoundUntil });
   const lit = useMemo(() => new Set(part == null ? [] : part.juz), [part]);
-  const action = shelfAction(shelf, { perDay, todayLeft: data.todayLeft && onStartToday != null });
+  const action = then ? null : shelfAction(shelf, { perDay, todayLeft: data.todayLeft && onStartToday != null });
   const onPick = (juz: number, how: 'tap' | 'slide') =>
     setPicked((was) => (how === 'tap' && was?.of === 'juz' && was.number === juz ? null : { of: 'juz', number: juz, from: juz }));
   // The book whose surahs are under it: the one picked, or the one its surah was picked from.
   const open = part == null ? null : (picked?.from ?? part.juz[0]);
   const surahs = useMemo(() => (open == null ? [] : surahsIn(shelf, open)), [shelf, open]);
-  const items = useMemo(() => findItems([...shelf.books, ...[...shelf.surahs.values()].sort((a, b) => a.number - b.number)]), [shelf]);
+  const items = useMemo(() => findItems([...shelf.books, ...[...shelf.surahs.values()].sort((a, b) => a.number - b.number)], then != null), [shelf, then]);
   const first = action?.kind === 'first' ? action.pages : null;
   const done = first != null && allFirstTomorrow(first, firstTomorrow ?? new Set());
 
@@ -102,9 +111,23 @@ export function ShelfPage({ data, firstTomorrow, onReviseTomorrow, onAddToPlan, 
       >
         <View style={[styles.words, { minHeight: words }]}>
           <Words words={said} size={title} testID="shelf-words" />
+          {past.length > 0 && (part == null || then) ? (
+            <Tap
+              onPress={() => setChoosing(true)}
+              accessibilityRole="button"
+              accessibilityLabel={asOfWords(then)}
+              accessibilityHint={t('shelf.past.hint')}
+              hitSlop={{ top: 8, bottom: 12, left: 16, right: 16 }}
+              style={styles.asOf}
+              testID="shelf-as-of"
+            >
+              <ChromeText style={[styles.asOfWords, { color: palette.accentText }]}>{asOfWords(then)}</ChromeText>
+              <Ionicons name="chevron-down" size={15} color={palette.accentText} />
+            </Tap>
+          ) : null}
         </View>
         <View style={styles.shelf} accessibilityLabel={t('shelf.shelfLabel')}>
-          <Shelf books={shelf.books} layout={layout} lit={lit} onPick={onPick} />
+          <Shelf books={shelf.books} layout={layout} lit={lit} then={then != null} onPick={onPick} />
         </View>
         <View style={[styles.foot, { minHeight: foot, paddingEnd: open == null ? beside : 0 }]}>
           {open != null ? (
@@ -122,13 +145,13 @@ export function ShelfPage({ data, firstTomorrow, onReviseTomorrow, onAddToPlan, 
                     key={s.number}
                     onPress={() => setPicked(on ? { of: 'juz', number: open, from: open } : { of: 'surah', number: s.number, from: open })}
                     accessibilityRole="button"
-                    accessibilityLabel={partLabel(s)}
+                    accessibilityLabel={partLabel(s, then != null)}
                     accessibilityState={{ selected: on }}
                     style={[styles.surah, { backgroundColor: on ? palette.text : palette.fill }]}
                     testID={`shelf-surah-${s.number}`}
                   >
                     <ChromeText style={[typeV2.name, { color: on ? palette.bg : palette.text }]}>{partName(s)}</ChromeText>
-                    <ChromeText style={[typeV2.meta, { color: on ? palette.bg : palette.secondary }]}>{recencyShort(s.oldest)}</ChromeText>
+                    <ChromeText style={[typeV2.meta, { color: on ? palette.bg : palette.secondary }]}>{then ? spine(s.oldest) : recencyShort(s.oldest)}</ChromeText>
                   </Tap>
                 );
               })}
@@ -149,6 +172,18 @@ export function ShelfPage({ data, firstTomorrow, onReviseTomorrow, onAddToPlan, 
           )}
         </View>
       </Pressable>
+      <ActionSheet
+        visible={choosing}
+        onClose={() => setChoosing(false)}
+        title={t('shelf.past.title')}
+        actions={[null, ...past].map((d) => ({
+          key: d?.day ?? 'today',
+          label: pastDayName(d),
+          selected: (then?.day ?? null) === (d?.day ?? null),
+          onPress: () => setAsked(d?.day ?? null),
+        }))}
+        testID="shelf-as-of-sheet"
+      />
       <FindSheet visible={finding} items={items} onPick={({ of, number }) => setPicked({ of, number })} onClose={() => onFound?.()} />
     </>
   );
@@ -156,7 +191,9 @@ export function ShelfPage({ data, firstTomorrow, onReviseTomorrow, onAddToPlan, 
 
 const styles = StyleSheet.create({
   page: { alignItems: 'stretch' },
-  words: { paddingHorizontal: 18, justifyContent: 'flex-start' },
+  words: { paddingHorizontal: 18, justifyContent: 'flex-start', alignItems: 'center' },
+  asOf: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 },
+  asOfWords: { fontSize: 17, lineHeight: 22, fontWeight: '500' },
   // What is left over is over it and under it, so a short shelf stands in the middle.
   shelf: { paddingHorizontal: SIDE, paddingTop: GAP, paddingBottom: GAP, flexGrow: 1, justifyContent: 'center' },
   foot: { justifyContent: 'flex-start' },

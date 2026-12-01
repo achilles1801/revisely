@@ -48,6 +48,10 @@ export const shelf = {
     notInPlan: 'It isn’t in your plan.',
     have_one: 'You have {{have}} of its {{count}} page.',
     have_other: 'You have {{have}} of its {{count}} pages.',
+    thatDay: '{{name}} was revised that day',
+    waited: '{{name}} had waited {{days}}',
+    wasNotYet: '{{name}} wasn’t revised yet',
+    wasPartNotYet: '{{name}} wasn’t all revised yet',
     /** VoiceOver: "Juz 18, revised 40 days ago, late". */
     saidToday: '{{name}}, revised today',
     saidYesterday: '{{name}}, revised yesterday',
@@ -75,6 +79,10 @@ export const shelf = {
     notInPlan: 'It isn’t in your plan.',
     have_one: 'You have {{have}} of its {{count}} page.',
     have_other: 'You have {{have}} of its {{count}} pages.',
+    thatDay: '{{name}} was revised that day',
+    waited: '{{name}} had waited {{days}}',
+    wasNotYet: '{{name}} wasn’t revised yet',
+    wasPartNotYet: '{{name}} wasn’t all revised yet',
     saidToday: '{{name}}, revised today',
     saidYesterday: '{{name}}, revised yesterday',
     saidAgo_one: '{{name}}, revised {{count}} day ago',
@@ -90,6 +98,19 @@ export const shelf = {
   /** VoiceOver. */
   shelfLabel: 'Your juz',
   bookHint: 'Shows its surahs',
+  /** As of an earlier day (ACT-62): what had waited by then, with no late, which nobody can say of a day before. */
+  past: {
+    today: 'As of today',
+    weekAgo: 'As of a week ago',
+    date: 'As of {{date}}',
+    title: 'Coverage as of',
+    pickToday: 'Today',
+    pickWeekAgo: 'A week ago',
+    hint: 'Shows an earlier day',
+    longest: '{{name}} had waited longest, {{days}}',
+    allThatDay: 'All of it was revised that day',
+    nothing: 'Nothing was memorized yet',
+  },
   /** The magnifier (ACT-61). */
   find: {
     title: 'Find a juz or surah',

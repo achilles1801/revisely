@@ -740,8 +740,8 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         id: 'insightsMore.find',
         icon: 'search-outline',
         title: 'Find a juz or surah',
-        text: 'The magnifier on Coverage goes to any juz or surah you have: tap a juz, or type a name. A thinner book is a juz you have part of.',
-        covers: ['ACT-61', 'ACT-60'],
+        text: 'The magnifier on Coverage goes to any juz or surah you have: tap a juz, or type a name. {{As of today}} shows an earlier day.',
+        covers: ['ACT-61', 'ACT-62'],
         when: 'oneTab',
       },
       {

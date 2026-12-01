@@ -80,7 +80,7 @@ it('along the spine, and how long its longest word is', () => {
 
 it('VoiceOver hears the juz, its days and that it is late', () => {
   const s = shelf(juz(17, 18, 29, 30), (p) => (p < 342 ? 1 : p < 400 ? 40 : p < 582 ? 0 : 5));
-  expect(s.books.map(partLabel)).toEqual(['Juz 17, revised yesterday', 'Juz 18, revised 40 days ago, late', 'Juz 29, revised today', 'Juz 30, revised 5 days ago']);
+  expect(s.books.map((b) => partLabel(b))).toEqual(['Juz 17, revised yesterday', 'Juz 18, revised 40 days ago, late', 'Juz 29, revised today', 'Juz 30, revised 5 days ago']);
 });
 
 it('Arabic: a juz is masculine, a surah feminine, and no day is said as a Latin digit', async () => {
