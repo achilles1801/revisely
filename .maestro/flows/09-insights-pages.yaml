@@ -44,3 +44,35 @@ appId: com.revisionbuddy.app
     file: ../subflows/insights-pages.yaml
     env:
       THEME: dark
+# Throwaway: the sun under the Ramadan theme's lights.
+- openLink:
+    link: revisely://e2e/ramadan-lights?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- scrollUntilVisible:
+    element:
+      id: activity-sections-list
+    direction: UP
+    timeout: 20000
+- takeScreenshot: 09-sun-ramadan-list
+- runFlow:
+    file: ../subflows/insights-page.yaml
+    env:
+      SECTION: coverage
+      THEME: ramadan-dark
+- runFlow: ../subflows/back-home.yaml
+- runFlow:
+    file: ../subflows/theme.yaml
+    env:
+      THEME: Light
+- tapOn:
+    id: tab-ActivityTab
+- extendedWaitUntil:
+    visible:
+      id: activity-sections-list
+    timeout: 20000
+- runFlow:
+    file: ../subflows/insights-page.yaml
+    env:
+      SECTION: coverage
+      THEME: ramadan-light
