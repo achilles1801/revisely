@@ -1346,7 +1346,14 @@ export async function getActivityItemsBetween(
     occurredAt: number | null;
   }[];
   memorized: { id: string; day: string; pages: number[]; minutes?: number | null }[];
-  reads: { id: string; day: string; pages: number[]; minutes: number | null; pageSecs?: PageSecs; occurredAt: number | null }[];
+  reads: {
+    id: string;
+    day: string;
+    pages: number[];
+    minutes: number | null;
+    pageSecs?: PageSecs;
+    occurredAt: number | null;
+  }[];
 }> {
   const uid = userId || getCurrentUserId();
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
@@ -1394,7 +1401,14 @@ export async function getActivityItemsBetween(
           : typeof x.occurredAt === 'number'
             ? x.occurredAt
             : null;
-      return { id: d.id, day: x.day, pages: x.pages ?? [], minutes: x.minutes ?? null, ...secsIn(x.pageSecs), occurredAt: occurred };
+      return {
+        id: d.id,
+        day: x.day,
+        pages: x.pages ?? [],
+        minutes: x.minutes ?? null,
+        ...secsIn(x.pageSecs),
+        occurredAt: occurred,
+      };
     }),
   };
 }
