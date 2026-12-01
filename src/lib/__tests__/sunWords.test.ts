@@ -1,7 +1,6 @@
 // The sun's words: the boards' own (gaps-nov30-4/img), the cases they don't show, English and Arabic.
 import { i18n } from '../../i18n/instance';
 import { textWidth } from '../../../jest/textWidth';
-import { sunRow } from '../activityRowValues';
 import { shiftDay } from '../dayKeys';
 import { plainText, NBSP } from '../passages';
 import { roundsWords, sunLabel, sunRounds, sunWords, unitValue, unitWords } from '../sunWords';
@@ -169,25 +168,6 @@ describe('the cases the boards don’t show', () => {
     expect(surahValue(s(12, null), true)).toBe('Yusuf, Never revised, late, 12 of 114');
     expect(surahValue(s(12, null, null, 'notYet'), true)).toBe('Yusuf, Not revised yet, late, 12 of 114');
     expect(surahValue(s(18, 0), false)).toBe('Al-Kahf, Revised today, 18 of 114');
-  });
-});
-
-describe('Coverage’s row says the title in short', () => {
-  const row = (says: SunSays) => {
-    const r = sunRow(says);
-    return r ? `${r.figure} ${r.unit}` : null;
-  };
-  it('in every state, and its name alone where there is nothing to say', () => {
-    expect(row(late([s(12, 37), s(21, 32), s(36, 27)], { late: Array.from({ length: 25 }, (_, i) => i + 1) }))).toBe('3 surahs late');
-    expect(row(late([s(12, 37)]))).toBe('1 surah late');
-    expect(row({ kind: 'onTime', plan: true, longest: s(43, 24) })).toBe('None late');
-    expect(row(away())).toBe('5 weeks away');
-    expect(row(away({ days: 9 }))).toBe('9 days away');
-    for (const days of [0, 1]) expect(row(away({ days }))).toBe('20 pages on time');
-    expect(row({ kind: 'first', done: 12, of: 43, ends: on(8) })).toBe('12 of 43 pages');
-    expect([row(away({ days: null })), row({ kind: 'onTime', plan: false, longest: s(43, 24, null) }), row({ kind: 'empty' })]).toEqual([null, null, null]);
-    // Never red: it says how it stands, it doesn't scold.
-    expect(sunRow(away({ days: 9 }))!.red).toBeUndefined();
   });
 });
 

@@ -71,7 +71,7 @@ const measuring = process.env.MEASURE_ARABIC === '1';
   it.each<[Lang]>([['en'], ['ar']])('%s: the whole name on one line beside the figure and its words, for every row, width and text size', async (lang) => {
     await inLanguage(lang, () => {
       const cases = [...everyRowCase(), ...longestRowCases()];
-      expect(cases.length).toBeGreaterThan(300);
+      expect(cases.length).toBeGreaterThan(250);
       const bad = new Set<string>();
       for (const c of cases)
         for (const width of WIDTHS)

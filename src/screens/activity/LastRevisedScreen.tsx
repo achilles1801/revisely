@@ -94,7 +94,7 @@ export default function LastRevisedScreen() {
   const uid = user?.id ?? null;
   // What the user picked, kept on the phone for the account; until then the unit that suits them, recent first.
   const [prefs, setPrefs] = useState<LastRevisedPrefs>({});
-  // Gaps' full revision line asks for longest waiting first, for this visit; Coverage's list button for that, by surah (ACT-47).
+  // Gaps' full revision line asks for longest waiting first, for this visit; Coverage's list button for that, by juz (ACT-60).
   const [sortThisVisit, setSortThisVisit] = useState<LastRevisedSort | undefined>(route.params?.sort);
   const [viewThisVisit, setViewThisVisit] = useState<LastRevisedView | undefined>(route.params?.view);
   const [filter, setFilter] = useState<LastRevisedFilter>('all');

@@ -107,7 +107,7 @@ export interface LastRevisedInput {
   today: string;
 }
 
-/** An account's pages as the rows read them: Last revised, the sun and what the words say of it all start here (ACT-30, ACT-47). */
+/** An account's pages as the rows read them: Last revised, the shelf and what the words say of it all start here (ACT-30, ACT-60). */
 export function lastRevisedInput(user: User | null, pages: readonly UserPage[], today: string): LastRevisedInput {
   const memorized = revisablePages([...pages]);
   const firstDay = journalFirstDay(user, []);

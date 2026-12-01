@@ -1,8 +1,8 @@
 // One section of Activity on a page of its own (ACT-35, version A): its name and the range chip at the top, then the section
-// as Insights drew it (Consistency's days, Pace's chart, and so on). Coverage is the sun (ACT-47), which has no range. Opened
-// from its row on the one Activity tab.
+// as Insights drew it (Consistency's days, Pace's chart, and so on). Coverage is the shelf (ACT-60), which has no range and the
+// magnifier (ACT-61). Opened from its row on the one Activity tab.
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -26,19 +26,13 @@ import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
 import { useGoalMenu } from '../../components/memorizing/useGoalMenu';
 import { onePage, useHowLong } from '../../lib/release/howLong';
-import { pageCutOffered } from '../../lib/sunCut';
-import { useSunCut } from '../../lib/sunCutPref';
-import { revisablePages } from '../../lib/memorizedAyahs';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { useInsightsActions } from './useInsightsActions';
-
-/** The sun's list button opens Last revised as the sun is cut (ACT-54). */
-const LISTS = { surah: 'sun.list', juz: 'sun.listJuz', page: 'sun.listPage' } as const;
 
 export default function ActivitySectionScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList, 'ActivitySection'>>();
   const { section, weeks = false } = useRoute<RouteProp<HomeStackParamList, 'ActivitySection'>>().params;
-  const { user, pages } = useApp();
+  const { user } = useApp();
   const { palette } = useTheme();
   const bottom = useTabBarFootprint() + useRevoFootprint();
   const { props, toast } = useInsightsActions(bottom);
@@ -48,15 +42,15 @@ export default function ActivitySectionScreen() {
   // Memorization with the timeline has no range (MEM-14): ⋯ has the chip's place, once there is a goal (MEM-17).
   const timeline = section === 'memorization' && memorizingEnabled();
   const goal = useGoalMenu(props.today, bottom);
-  // Coverage is the sun (ACT-47): no range, and the list of every surah and its date in the chip's place.
-  const sun = section === 'coverage';
-  const [cut] = useSunCut(user?.id ?? null, pageCutOffered(revisablePages([...(pages ?? [])]).length));
+  // Coverage is the shelf (ACT-60): no range; the magnifier, and the list of every juz and its date, in the chip's place.
+  const shelf = section === 'coverage';
+  const [finding, setFinding] = useState(false);
   // How long things take (ACT-51, ACT-52, Revisely Dev's Testing): no range either; the rings' list button is Consistency as it is.
   const how = useHowLong();
   const rings = section === 'consistency' && onePage(how) && !weeks;
   const time = rings && how === 'time';
   const hour = section === 'pace' && how === 'hour';
-  const plain = sun || rings || hour;
+  const plain = shelf || rings || hour;
   const chip = timeline || plain ? null : <InsightsRangeChip firstDay={journalFirstDay(user, [])} testID="section-range" />;
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]} testID="activity-section">
@@ -72,8 +66,11 @@ export default function ActivitySectionScreen() {
           </>
         }
         right={
-          sun ? (
-            <IconButton icon="list" onPress={() => navigation.navigate('LastRevised', { sort: 'waiting', view: cut })} label={t(LISTS[cut])} size={25} testID="sun-list" />
+          shelf ? (
+            <>
+              <IconButton icon="list" onPress={() => navigation.navigate('LastRevised', { sort: 'waiting', view: 'juz' })} label={t('shelf.list')} size={25} testID="shelf-list" />
+              <IconButton icon="search" onPress={() => setFinding(true)} label={t('shelf.find.title')} testID="shelf-find" />
+            </>
           ) : rings ? (
             <IconButton icon="list" onPress={() => navigation.push('ActivitySection', { section: 'consistency', weeks: true })} label={t('howLong.weeks')} size={25} testID="how-long-weeks" />
           ) : timeline ? (
@@ -101,6 +98,8 @@ export default function ActivitySectionScreen() {
           onOpenCalendar={(month, gap) => navigation.navigate('ActivityMonth', { calendarAt: { month, ...(gap ? { gap } : {}) } })}
           refreshRef={refresh}
           onStartToday={() => navigation.navigate('ActiveRevision')}
+          finding={finding}
+          onFound={() => setFinding(false)}
           onSetGoal={time ? goal.edit : timeline ? goal.open : undefined}
           onEditSchedule={time ? () => navigation.navigate('PlanEdit') : undefined}
           // Pick up, and a juz's Continue, open the memorizing page once there is a goal (MEM-16); before, the reader as ever.

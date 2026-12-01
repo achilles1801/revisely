@@ -139,5 +139,11 @@ export const shelf: NonNullable<ArStrings['shelf']> = {
   startToday: 'ابدأ بصفحات اليوم',
   shelfLabel: 'أجزاؤك',
   bookHint: 'يعرض سوره',
+  find: {
+    title: 'ابحث عن جزء أو سورة',
+    search: 'جزء أو سورة',
+    none: 'لا نتائج',
+  },
+  list: 'كل جزء وتاريخه',
   surahsLabel: 'سور {{name}}',
 };

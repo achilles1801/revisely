@@ -80,9 +80,9 @@ import { TimePage, type TimePlan } from '../howLong/TimePage';
 import { onePage, type HowLong } from '../../lib/release/howLong';
 import type { TimeSources } from '../../lib/howLong/times';
 import type { MemorizingGoal } from '../../lib/memorizing/goal';
-import { SunPage } from './SunPage';
-import type { SunData } from '../../lib/sunData';
-import { sunSays } from '../../lib/sunView';
+import { ShelfPage } from './ShelfPage';
+import type { ShelfData } from '../../lib/shelf/data';
+import { shelfOf, shelfSays } from '../../lib/shelf/books';
 import { InsightAdvice, InsightCard, InsightHero, type Trend } from './InsightPageParts';
 import { doneByWords, juzDoneBy, quickestPart, strengthWeeks, weakCount, weakMostOften, weekBarLabel, weekName, type DayPart } from '../../lib/insightsPages';
 import { GapsSection } from './GapsSection';
@@ -95,7 +95,7 @@ import { InsightsWaiting } from './InsightsWaiting';
 import { ChartPills, LABELS_ALL_UP_TO, MEM_CHART, TapChart } from './TapChart';
 import { ConsistencyPage } from './ConsistencyPage';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
-import { consistencyRow, pagesRow, paceRow, sunRow } from '../../lib/activityRowValues';
+import { consistencyRow, pagesRow, paceRow, shelfRow } from '../../lib/activityRowValues';
 import { DEFAULT_SECTIONS, sectionsToShow, type InsightsSection, type TabLayout, SECTION_LABELS } from '../../lib/activitySections';
 import { stillMarkedWords } from '../../lib/reciteInsights/insights';
 import type { Recitation } from '../../lib/reciteInsights/useRecitation';
@@ -200,8 +200,8 @@ export interface InsightsData {
   howLong?: HowLongData;
   /** Time is counted (SET-9, Revisely Dev); false: only the timer counts, and a page about time with none says so. Absent: it is. */
   counted?: boolean;
-  /** Coverage's row and its page, the sun (ACT-47, the one Activity tab): the account's pages and its plan. */
-  sun?: SunData | null;
+  /** Coverage's row and its page, the shelf (ACT-60, the one Activity tab): the account's pages and its plan. */
+  shelf?: ShelfData | null;
   /** The takes with Mark mistakes (Revisely Dev, an account that recites): the Recitation section (RINS-2). */
   recitation?: Recitation | null;
   /**
@@ -239,6 +239,8 @@ export function InsightsView({
   onPickUp,
   onStartToday,
   onEditSchedule,
+  finding,
+  onFound,
   mode = 'page',
   onOpenSection,
   alone = false,
@@ -272,10 +274,13 @@ export function InsightsView({
   onSetGoal?: () => void;
   /** Memorization's Pick up (MEM-16, Revisely Dev); without it, the reader as onOpenPage opens it. */
   onPickUp?: (page: number) => void;
-  /** The sun's "Start with today's pages" (ACT-47): today's session. */
+  /** The shelf's "Start with today's pages" (ACT-60): today's session. */
   onStartToday?: () => void;
   /** The time tab's Edit schedule (ACT-59). */
   onEditSchedule?: () => void;
+  /** The top bar's magnifier is open (ACT-61), and closed again. */
+  finding?: boolean;
+  onFound?: () => void;
   /**
    * 'rows' (the one Activity tab, ACT-35): each section a quiet row, its name, one grey line and its figure, that opens it on
    * a page of its own (`onOpenSection`); a section with nothing to say yet has no row. 'page': the sections drawn in full.
@@ -297,7 +302,7 @@ export function InsightsView({
   const span = rangeSpan(data.range ?? 30, data.today, data.firstDay);
   const hasPace =
     paceView({ revised: data.revised.filter((r) => r.day === r.countsFor), read: data.read, today: data.today, capacity: data.capacity, window: span.window }) != null;
-  // Gaps: for the accounts it is open to, once anything was revised (ACT-28). On the one tab it is in Coverage's page (ACT-47).
+  // Gaps: for the accounts it is open to, once anything was revised (ACT-28). On the one tab it is in Coverage's page (ACT-60).
   const oneTab = activityOneTabEnabled();
   // They count from the first revision (ACT-31), and All time says since then.
   const gapsFrom = data.revisedFrom ?? data.firstDay;
@@ -326,9 +331,9 @@ export function InsightsView({
   const shown = sectionsToShow(sections, has);
   const waits = (id: InsightsSection) => (data.waiting != null && FROM_ITEMS.includes(id)) || (id === 'memorization' && data.memorizationsWaiting === true);
   const part = (id: InsightsSection): React.ReactNode => {
-    // Coverage's own page is the sun (ACT-47): it draws from the account's pages, so it waits for no items.
-    if (alone && id === 'coverage' && data.sun) {
-      return <SunPage sun={data.sun} revised={data.waiting == null ? data.revised : null} firstTomorrow={data.firstTomorrow} onReviseTomorrow={onReviseTomorrow} onAddToPlan={onAddToPlan} onStartToday={onStartToday} />;
+    // Coverage's own page is the shelf (ACT-60): it draws from the account's pages, so it waits for no items.
+    if (alone && id === 'coverage' && data.shelf) {
+      return <ShelfPage data={data.shelf} firstTomorrow={data.firstTomorrow} onReviseTomorrow={onReviseTomorrow} onAddToPlan={onAddToPlan} onStartToday={onStartToday} finding={finding} onFound={onFound} />;
     }
     if (alone && waits(id)) return <InsightsWaiting why={data.waiting} />;
     if (alone && data.howLong && !data.howLong.weeks && id === 'consistency' && onePage(times)) {
@@ -412,9 +417,9 @@ export function InsightsView({
     const open = (id: InsightsSection) => () => onOpenSection?.(id);
     const rowOf = (id: InsightsSection, last: boolean): React.ReactNode => {
       const row = { row: open(id), last };
-      // Coverage's says what its page's title does, from the account's pages alone: it waits for no items (ACT-47).
+      // Coverage's says what its page's title does, from the account's pages alone: it waits for no items (ACT-60).
       if (id === 'coverage') {
-        const value = data.sun ? sunRow(sunSays(data.sun.input)) : null;
+        const value = data.shelf ? shelfRow(shelfSays(shelfOf(data.shelf.input))) : null;
         return <SectionRow title={SECTION_LABELS.insights.coverage} figure={value?.figure} unit={value?.unit ?? undefined} onPress={open(id)} separator={!last} testID="insights-row-coverage" />;
       }
       if (waits(id)) return <SectionRow title={SECTION_LABELS.insights[id]} onPress={open(id)} separator={!last} testID={`insights-row-${id}`} />;
@@ -422,7 +427,7 @@ export function InsightsView({
         case 'consistency':
           return <Consistency data={data} {...row} />;
         case 'gaps':
-          // The one tab has no Gaps (ACT-47): what it was for is in Coverage's page.
+          // The one tab has no Gaps (ACT-60): what it was for is in Coverage's page.
           return null;
         case 'weak':
           return <WeakSpots data={data} onReviseTomorrow={onReviseTomorrow} onOpenPage={onOpenPage} {...row} />;
@@ -462,7 +467,7 @@ export function InsightsView({
     );
   }
   // A section's own page, before `has` can say it is there (Gaps, Pace), or the whole of Insights, before anything is in.
-  if (data.waiting != null && (!alone || sections.order.every((id) => FROM_ITEMS.includes(id) && !(id === 'coverage' && data.sun)))) {
+  if (data.waiting != null && (!alone || sections.order.every((id) => FROM_ITEMS.includes(id) && !(id === 'coverage' && data.shelf)))) {
     return (
       <View testID="activity-insights">
         <InsightsWaiting why={data.waiting} />

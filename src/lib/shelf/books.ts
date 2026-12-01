@@ -117,7 +117,7 @@ export type ShelfSays =
   /** The first time round: over a fifth of the pages isn't revised yet. */
   | { kind: 'first'; done: number; of: number; until: string | null }
   /** One book, and it isn't late: it is all there is to say. */
-  | { kind: 'one'; book: Book }
+  | { kind: 'one'; plan: boolean; book: Book }
   /** Nothing is late, or with no plan nobody can say what is. */
   | { kind: 'onTime'; plan: boolean; longest: Book };
 
@@ -126,7 +126,7 @@ export function shelfSays(shelf: Shelf): ShelfSays {
   const late = lateBooks(shelf);
   if (late.length > 0) return { kind: 'late', books: late };
   if (shelf.fresh > shelf.pages * FIRST_ROUND_FROM) return { kind: 'first', done: shelf.pages - shelf.fresh, of: shelf.pages, until: shelf.freshUntil };
-  if (shelf.books.length === 1) return { kind: 'one', book: shelf.books[0] };
+  if (shelf.books.length === 1) return { kind: 'one', plan: shelf.plan, book: shelf.books[0] };
   return { kind: 'onTime', plan: shelf.plan, longest: [...shelf.books].sort(longestWait)[0] };
 }
 

@@ -15,9 +15,9 @@ export const ROOMY = 26;
 export const MOST_SCALE = 1.4;
 /** A shelf's board, and under it before the next. */
 export const BOARD = 8;
-export const BETWEEN = 14;
-export const TALLEST = 270;
-export const SHORTEST = 118;
+export const BETWEEN = 8;
+export const TALLEST = 310;
+export const SHORTEST = 112;
 
 export interface BookPlace {
   juz: number;
@@ -43,10 +43,14 @@ export interface ShelfLayout {
   book: number;
   pull: number;
   lift: number;
-  /** The days along the spine, the juz at its foot, the word "late" at its head; `wide`: "juz" is over the number, "late" reads across. */
+  /**
+   * The type along the spine and at the foot, and the room at the head (the word "late") and at the foot (the juz); `wide`: "juz" is
+   * over the number, "late" reads across.
+   */
   days: number;
   number: number;
   head: number;
+  foot: number;
   wide: boolean;
 }
 
@@ -79,14 +83,14 @@ export function shelfLayout(books: readonly Pick<Book, 'number' | 'pages' | 'tot
   const wide = thinnest >= 30 * scale;
   const number = tenth(Math.min((wide ? 17 : 12.5) * scale, thinnest * 0.72));
   const foot = number * 1.4 + (wide ? 12 * scale : 0) + 6;
-  const head = wide ? 22 * scale : 40 * scale;
+  const head = (wide ? 22 : 32) * scale;
   // What the rows leave of the height, and never so little that the words don't fit.
   const wanted = tenth(Math.min((wide ? 22 : 15.5) * scale, thinnest * 0.9));
-  const least = Math.max(SHORTEST, Math.ceil(foot + head + 10 + o.letters * LETTER * Math.min(wanted, 15.5 * scale)));
+  const least = Math.max(SHORTEST, Math.ceil(foot + head + 6 + o.letters * LETTER * Math.min(wanted, 15.5 * scale)));
   const room = Math.floor(o.height / shelves) - BOARD - BETWEEN;
-  const pull = Math.min(34, Math.max(16, Math.round(room * 0.12)));
+  const pull = Math.min(34, Math.max(14, Math.round(room * 0.12)));
   const book = Math.max(least, Math.min(TALLEST, room - pull));
-  const days = tenth(Math.min(wanted, (book - foot - head - 10) / Math.max(1, o.letters * LETTER)));
+  const days = tenth(Math.min(wanted, (book - foot - head - 6) / Math.max(1, o.letters * LETTER)));
   const step = pull + book + BOARD + BETWEEN;
   const rows: ShelfRow[] = [];
   for (let r = 0; r < shelves && n > 0; r++) {
@@ -104,7 +108,7 @@ export function shelfLayout(books: readonly Pick<Book, 'number' | 'pages' | 'tot
       })),
     });
   }
-  return { rows, width: o.width, height: rows.length * step, book, pull, lift: Math.min(12, pull - 4), days, number, head, wide };
+  return { rows, width: o.width, height: rows.length * step, book, pull, lift: Math.min(12, pull - 4), days, number, head, foot, wide };
 }
 
 /** The book a finger is on: over its whole place, from over where it is pulled out to to its board. Between two shelves, none. */

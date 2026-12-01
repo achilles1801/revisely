@@ -70,7 +70,7 @@ it('[ACT-35] Activity is one tab: this week and the day, then the sections as ro
   expect(shows(app, 'activity-views')).toBe(false);
   expect(shows(app, 'pill-insights')).toBe(false);
 
-  // Under them, "Your revision" and the sections as rows: Coverage says what its page does, the pages of the first time round (ACT-47).
+  // Under them, "Your revision" and the sections as rows: Coverage says what its page does, the pages of the first time round (ACT-60).
   await app.until(() => shows(app, 'insights-row-coverage-figure'), 'Coverage’s row');
   expect(text(app, 'activity-sections-list')).toMatch(/^Your revision/);
   await app.until(() => /^5\s*of 23 pages$/.test(text(app, 'insights-row-coverage-figure') ?? ''), 'Coverage’s figure, 5 of 23 pages');

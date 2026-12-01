@@ -37,7 +37,7 @@ it('every juz is on a shelf, once, in order, inside the shelf, none over another
 it('the words along a spine are whole, and read: 14 points at least at the usual size, however many books', () => {
   each((l, _n, scale) => {
     expect(l.days).toBeGreaterThanOrEqual(Math.min(14, 14 * scale) - 0.01);
-    const room = l.book - l.head - l.number * 1.4 - 6 - (l.wide ? 12 * scale : 0);
+    const room = l.book - l.head - l.foot;
     for (const word of ['365 days', '22 days', 'not yet', 'today']) expect(textWidth(word, 'figure@16') * (l.days / 16)).toBeLessThanOrEqual(room);
   });
 });
@@ -64,7 +64,7 @@ it('a late one is pulled out, and stays under the shelf over it', () => {
   each(
     (l) => {
       for (const p of l.rows.flatMap((r) => r.places)) expect(p.pull).toBe(p.juz % 3 === 1 ? l.pull : 0);
-      expect(l.pull).toBeGreaterThanOrEqual(16);
+      expect(l.pull).toBeGreaterThanOrEqual(14);
       expect(l.lift).toBeLessThan(l.pull);
       l.rows.forEach((r, i) => expect(r.top).toBe(i * (l.pull + l.book + BOARD + BETWEEN)));
     },

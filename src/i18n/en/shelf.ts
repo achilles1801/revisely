@@ -33,8 +33,8 @@ export const shelf = {
   ofJuz: {
     today: '{{name}} was revised today',
     yesterday: '{{name}} was revised yesterday',
-    ago_one: '{{name}} was revised {{days}} ago',
-    ago_other: '{{name}} was revised {{days}} ago',
+    ago_one: '{{name}} was revised {{days}}\u00a0ago',
+    ago_other: '{{name}} was revised {{days}}\u00a0ago',
     notYet: '{{name}} isn’t revised yet',
     partNotYet: '{{name}} isn’t all revised yet',
     never: '{{name}} was never revised',
@@ -60,8 +60,8 @@ export const shelf = {
   ofSurah: {
     today: '{{name}} was revised today',
     yesterday: '{{name}} was revised yesterday',
-    ago_one: '{{name}} was revised {{days}} ago',
-    ago_other: '{{name}} was revised {{days}} ago',
+    ago_one: '{{name}} was revised {{days}}\u00a0ago',
+    ago_other: '{{name}} was revised {{days}}\u00a0ago',
     notYet: '{{name}} isn’t revised yet',
     partNotYet: '{{name}} isn’t all revised yet',
     never: '{{name}} was never revised',
@@ -90,5 +90,13 @@ export const shelf = {
   /** VoiceOver. */
   shelfLabel: 'Your juz',
   bookHint: 'Shows its surahs',
+  /** The magnifier (ACT-61). */
+  find: {
+    title: 'Find a juz or surah',
+    search: 'Juz or surah',
+    none: 'Nothing found',
+  },
+  /** The top bar's. */
+  list: 'Every juz and its date',
   surahsLabel: 'The surahs of {{name}}',
 } as const;
