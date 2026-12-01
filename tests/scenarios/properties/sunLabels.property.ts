@@ -64,12 +64,14 @@ interface Drawn {
   words: SunLabel[];
   height: number;
 }
+/** A case as someone can have it: Page is offered for 40 pages or fewer (ACT-54), so with more it is cut by juz. */
 function draw(c: Case): Drawn {
   const input = build(c);
   const pages = sunPages(input);
+  const cut = c.cut === 'page' && !pageCutOffered(pages.length) ? 'juz' : c.cut;
   const days = roundDays(pages, input.cycleDays);
   const frame: SunFrame = { size: c.size, ...sunRadii(c.size), mirrored: c.mirrored };
-  const layout = cutLayout(pages, c.cut);
+  const layout = cutLayout(pages, cut);
   const dial = dialLabels(layout, pages, days, frame, c.scale);
   return { pages, days, frame, layout, dial, words: restLabels(layout, pages, days, frame, dial, c.scale), height: LABEL_SIZE * c.scale };
 }
@@ -221,6 +223,36 @@ describe('[ACT-57] the dial', () => {
 });
 
 describe('[ACT-57] the words on the light', () => {
+  /** The furthest a word is under a ray anywhere in it, a point and less apart: a ray can be as thin as half a point. */
+  const under = (d: Drawn, w: SunLabel): number => {
+    let most = -Infinity;
+    for (let k = 0; k <= 96; k++)
+      for (let n = 0; n <= 16; n++) {
+        const p = polar(d, w.x - w.width / 2 + (w.width * k) / 96, w.y - d.height / 2 + (d.height * n) / 16);
+        most = Math.max(most, reach(d, p.turn) - p.radius);
+      }
+    return most;
+  };
+
+  it('none over a ray as thin as half a point, alone between two gaps (seed -1320579348, CI, Dec 1 2026)', () => {
+    const bad: string[] = [];
+    for (const cut of ['juz', 'surah'] as const)
+      for (const size of [236, 300, 375, 402, 440] as const)
+        for (const scale of [1, 1.12, 1.25] as const)
+          for (const lone of [25, 5, 45, 65, 85, 105]) {
+            const c: Case = { stretches: [{ from: lone, length: 1, wait: 0, kind: 'same' }, { from: 125, length: 478, wait: 0, kind: 'same' }], cycle: null, cut, size, mirrored: lone % 2 === 0, scale };
+            const d = draw(c);
+            for (const w of d.words) if (under(d, w) > 0.5) bad.push(`${w.key} over ${lone} by ${under(d, w).toFixed(1)}, ${cut} ${size} ${scale}`);
+          }
+    expect(bad).toEqual([]);
+  });
+
+  it('none over a ray, looked at all over it, for any account', () => {
+    check(150, (d) => {
+      for (const w of d.words) if (under(d, w) > 0.5) throw new Error(`${w.key} is over a ray by ${under(d, w)}`);
+    });
+  });
+
   it('none over a ray, the middle, today’s dot, the mark, the dial or another, and none outside the box', () => {
     check(200, (d) => {
       const today = todayPage(d.pages);

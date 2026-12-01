@@ -82,7 +82,7 @@ function reaches(
   pages: readonly SunPage[],
   days: number,
   { outer, inner }: Pick<SunFrame, 'outer' | 'inner'>,
-): { ends: number[]; outs: number[]; reach: (turn: number) => number } {
+): { ends: number[]; outs: number[] } {
   const of = new Map(pages.map((p) => [p.page, p]));
   const sliced = new Set(layout.slices.flat().map((c) => c.page));
   const ends = layout.cells.map((c) => c.arc.to);
@@ -92,7 +92,7 @@ function reaches(
     if (p.late) return sliced.has(page) ? inner : inner + (outer - inner) * 0.55;
     return p.state === 'dated' ? inner + (outer - inner) * rayShare(waited(p.wait, days)) : inner + 6;
   });
-  return { ends, outs, reach: (turn) => outs[stretchAt(ends, turn - Math.floor(turn))] };
+  return { ends, outs };
 }
 
 /** Whether two numbers have room between them with the sun turned so far. */
@@ -216,10 +216,9 @@ export function restLabels(
   const height = size * 1.25;
   const of = new Map(pages.map((p) => [p.page, p]));
   const full = frame.outer - frame.inner;
-  const { reach } = reaches(layout, pages, days, frame);
+  const { ends, outs } = reaches(layout, pages, days, frame);
   const c = frame.size / 2;
   const sg = frame.mirrored ? -1 : 1;
-  const polar = (x: number, y: number) => ({ turn: Math.atan2((x - c) * sg, c - y) / (2 * Math.PI), radius: Math.hypot(x - c, y - c) });
   const today = todayPage(pages);
   const bead = today == null ? null : { ...sunPoint(frame, frame.outer + 11, todayTurn(layout, today)), turn: todayTurn(layout, today) };
   const taken: { x: number; y: number; width: number; height: number }[] = dial.map((d) => ({
@@ -229,20 +228,59 @@ export function restLabels(
   }));
   // The mark at 6 o'clock.
   taken.push({ ...sunPoint(frame, frame.outer + (frame.size >= 400 ? 18 : 12), 0.5), width: 14, height: 16 });
+  const turnOf = (x: number, y: number) => Math.atan2(x * sg, -y) / (2 * Math.PI);
+  /** How far from the middle a line out of it at a turn comes into a box; null where it doesn't. */
+  const meets = (x: number, y: number, w: number, h: number, turn: number): number | null => {
+    const [dx, dy] = [sg * Math.sin(turn * 2 * Math.PI), -Math.cos(turn * 2 * Math.PI)];
+    let [from, to] = [0, Infinity];
+    for (const [d, lo, hi] of [[dx, x - w, x + w], [dy, y - h, y + h]]) {
+      if (Math.abs(d) < 1e-9) {
+        if (lo > 0 || hi < 0) return null;
+        continue;
+      }
+      from = Math.max(from, Math.min(lo / d, hi / d));
+      to = Math.min(to, Math.max(lo / d, hi / d));
+    }
+    return from <= to ? from : null;
+  };
+  /**
+   * Whether no ray reaches into a box round (x, y), from the middle. Every ray near it is asked, at its edges and where the box is
+   * nearest: points looked at round the box were 3 pt apart, and a ray is as thin as half of one (Dec 1 2026: "Today" over the only
+   * ray there was between two gaps).
+   */
+  const rayFree = (x: number, y: number, w: number, h: number): boolean => {
+    const at = { x: Math.max(Math.abs(x) - w, 0) * Math.sign(x), y: Math.max(Math.abs(y) - h, 0) * Math.sign(y) };
+    const near = Math.hypot(at.x, at.y);
+    if (near < frame.inner + 8) return false;
+    const base = turnOf(x, y);
+    // Most are over a ray by their middle.
+    if (outs[stretchAt(ends, base - Math.floor(base))] + 3 > Math.hypot(x, y)) return false;
+    const off = (px: number, py: number) => shortest(turnOf(px, py) - base);
+    const corners = [off(x - w, y - h), off(x + w, y - h), off(x - w, y + h), off(x + w, y + h)];
+    const [lo, hi] = [Math.min(...corners), Math.max(...corners)];
+    const marks = [...corners, off(at.x, at.y)];
+    const start = base + lo - Math.floor(base + lo);
+    const first = stretchAt(ends, start);
+    for (let n = 0; n < ends.length; n++) {
+      const i = (first + n) % ends.length;
+      const round = first + n >= ends.length ? 1 : 0;
+      const [from, to] = [lo + layout.cells[i].arc.from + round - start, lo + ends[i] + round - start];
+      if (from > hi) return true;
+      if (outs[i] + 3 > near) {
+        const within = (k: number) => Math.min(Math.max(k, Math.max(from, lo)), Math.min(to, hi));
+        for (const k of [from, (from + to) / 2, to, ...marks]) {
+          const d = meets(x, y, w, h, base + within(k));
+          if (d != null && d < outs[i] + 3) return false;
+        }
+      }
+    }
+    return true;
+  };
   const clear = (x: number, y: number, width: number): boolean => {
     if (x - width / 2 < 4 || x + width / 2 > frame.size - 4 || y - height / 2 < 0 || y + height / 2 > frame.size) return false;
     if (bead && Math.hypot(Math.max(0, Math.abs(x - bead.x) - width / 2), Math.max(0, Math.abs(y - bead.y) - height / 2)) < 7) return false;
     if (taken.some((o) => Math.abs(x - o.x) < (width + o.width) / 2 + 4 && Math.abs(y - o.y) < (height + o.height) / 2 + 2)) return false;
-    // Every 3 pt round it is outside what is drawn there, with a little room: a ray comes from the middle, so it can't be in it and not cross that.
-    const out = (dx: number, dy: number) => {
-      const { turn, radius } = polar(x + dx, y + dy);
-      return radius >= frame.inner + 8 && radius >= reach(turn) + 3;
-    };
-    const [w, h] = [width / 2 + 3, height / 2 + 2];
-    if (!out(0, 0)) return false;
-    for (let k = 0, n = Math.ceil((2 * w) / 3); k <= n; k++) if (!out(-w + (2 * w * k) / n, -h) || !out(-w + (2 * w * k) / n, h)) return false;
-    for (let k = 0, n = Math.ceil((2 * h) / 3); k <= n; k++) if (!out(-w, -h + (2 * h * k) / n) || !out(w, -h + (2 * h * k) / n)) return false;
-    return true;
+    return rayFree(x - c, y - c, width / 2 + 3, height / 2 + 2);
   };
   const out: SunLabel[] = [];
   /** A label beside a ray that lies flat needs half its width to clear it. */
