@@ -51,36 +51,20 @@ jobs:
     env:
       APP_VARIANT: dev
     steps:
+      # The whole history: publish-update.sh compares this commit with the one on the channel.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # merged-pr.js asks again when GitHub is late or fails, and is red when a PR's merge publishes nothing.
       - name: A merged PR whose own CI passed?
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
-        run: |
-          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" \
-            --jq "[.[] | select(.merged_at != null and .base.ref == \"develop\" and .merge_commit_sha == \"$SHA\")] | first | \"\(.number) \(.head.sha)\"" 2>/dev/null || true)
-          number=${pr%% *}; head=${pr#* }
-          case "$number" in ''|*[!0-9]*)
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Revisely Dev::$SHA isn't a PR's merge commit: Dev gets it after the tests."
-            exit 0 ;;
-          esac
-          passed=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=Required&per_page=30" \
-            --jq '[.check_runs[] | select(.conclusion == "success")] | length' 2>/dev/null || echo 0)
-          if [ "$passed" -gt 0 ]; then
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-            echo "#$number passed its own CI: publishing to Dev now."
-          else
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Revisely Dev::#$number has no passed Required check on $head: Dev gets it after the tests."
-          fi
-
-      # The whole history: publish-update.sh compares this commit with the one on the channel.
-      - uses: actions/checkout@v4
-        if: ${{ steps.pr.outputs.ok == 'true' }}
-        with:
-          fetch-depth: 0
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: node .github/scripts/merged-pr.js
 
       - uses: actions/setup-node@v4
         if: ${{ steps.pr.outputs.ok == 'true' }}
@@ -116,21 +100,40 @@ jobs:
           ANDROID_RELEASES: ${{ vars.ANDROID_RELEASES }}
         run: |
           have=""
+          unread=""
           for P in ios android; do
             if [ "$P" = android ] && [ "$ANDROID_RELEASES" != true ]; then continue; fi
             HASH=$(eas env:exec development "npx expo-updates fingerprint:generate --platform $P" --non-interactive | grep '^{' | jq -r .hash)
             if [ -z "$HASH" ] || [ "$HASH" = "null" ]; then
               echo "::warning title=Revisely Dev::Could not compute the $P fingerprint: Dev gets it after the tests."
+              unread="$unread $P"
               continue
             fi
             echo "${P}_hash=$HASH" >> "$GITHUB_OUTPUT"
-            if [ -n "$(git ls-remote --tags origin "refs/tags/$P-dev-fp/$HASH")" ]; then
+            # A failed ls-remote isn't "no build": asked three times, then said.
+            tag=""; answered=false
+            for wait in 5 15 0; do
+              if tag=$(git ls-remote --tags origin "refs/tags/$P-dev-fp/$HASH"); then answered=true; break; fi
+              sleep "$wait"
+            done
+            if [ "$answered" = false ]; then
+              echo "::warning title=Revisely Dev::Could not read whether $P has a build for $HASH: Dev gets it after the tests."
+              unread="$unread $P"
+              continue
+            fi
+            if [ -n "$tag" ]; then
               have="$have $P"
             else
               echo "::notice title=Revisely Dev::No $P build for $HASH yet: preview.yml builds it, then publishes."
             fi
           done
           have=${have# }
+          # Nothing to publish because something couldn't be read is red. A native change with no build yet is not:
+          # preview.yml builds it and publishes it then.
+          if [ -z "$have" ] && [ -n "$unread" ]; then
+            echo "::error title=Revisely Dev::Nothing was published at the merge: couldn't read$unread. Dev gets it after the tests (Preview)."
+            exit 1
+          fi
           case "$have" in
             '') platform="" ;;
             *" "*) platform=all ;;
