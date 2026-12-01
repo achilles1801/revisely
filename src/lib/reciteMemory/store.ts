@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { sameStay, stayOf } from '../offline/stay';
 import { logger } from '../logger';
 import { enqueue } from '../offline/outbox';
 import { requestFlush } from '../offline/sync';
@@ -69,6 +70,7 @@ export function loadMemory(uid: string): Promise<Held> {
   if (h) return Promise.resolve(h);
   let load = loads.get(uid);
   if (!load) {
+    const stay = stayOf(uid);
     load = AsyncStorage.getItem(keyFor(uid))
       .then(parse)
       .catch((err) => {
@@ -78,6 +80,8 @@ export function loadMemory(uid: string): Promise<Held> {
       .then((read) => {
         // Something remembered while it was reading wins over what was stored.
         const now = held.get(uid);
+        // Forgotten while it was reading: what it read is gone.
+        if (!sameStay(uid, stay)) return now ?? { ...EMPTY, records: {} };
         const merged = now ? { ...read, records: mergeInto(read.records, Object.values(now.records)) } : read;
         held.set(uid, merged);
         loads.delete(uid);
@@ -155,15 +159,28 @@ export async function adoptResetMark(uid: string, mark: number | null): Promise<
   await persist(uid);
 }
 
+/** The account's records go from the phone: deleted, or its data reset. A save under way can't land after; a read under way keeps nothing. */
+export function forgetTakes(uid: string): Promise<void> {
+  held.delete(uid);
+  loads.delete(uid);
+  lastPull.delete(uid);
+  const next = (writes.get(uid) ?? Promise.resolve()).catch(() => undefined).then(() => AsyncStorage.removeItem(keyFor(uid)));
+  writes.set(uid, next);
+  notify(uid);
+  return next;
+}
+
 /** Reads what the account's copy has that this phone hasn't seen (at most every 10 minutes, unless `force`). */
 export function pullMemory(uid: string, force = false): Promise<void> {
   const going = pulls.get(uid);
   if (going) return going;
   const last = lastPull.get(uid);
   if (!force && last != null && Date.now() - last < PULL_EVERY_MS) return Promise.resolve();
+  const stay = stayOf(uid);
   const p = (async () => {
     const h = await loadMemory(uid);
     const { records, newest } = await pullMemoryRecords(uid, h.pulledAt);
+    if (!sameStay(uid, stay)) return;
     lastPull.set(uid, Date.now());
     const now = held.get(uid) ?? h;
     // A reset since the read began: what it read is from before.

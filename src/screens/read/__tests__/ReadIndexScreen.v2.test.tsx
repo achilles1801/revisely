@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { setCurrentAccount } from '../../../lib/offline/queue';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 jest.mock('@expo/vector-icons', () => {
@@ -87,8 +88,9 @@ describe('the Read index in the new design', () => {
   });
 
   it('recent pages: a section with the ayahs, the page as a quiet detail, and when', async () => {
+    setCurrentAccount('reader');
     await AsyncStorage.setItem(
-      '@revisely_reading_history',
+      '@revisely_reading_history:v1:reader',
       JSON.stringify([{ pageNumber: 50, lastReadAt: new Date().toISOString() }]),
     );
     await renderIndex();

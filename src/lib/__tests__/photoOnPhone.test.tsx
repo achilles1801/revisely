@@ -11,6 +11,9 @@ jest.mock('expo-file-system', () => {
       return true;
     }
     create() {}
+    list() {
+      return [...mockFiles].filter((u) => u.startsWith(`${this.uri}/`)).map((u) => ({ name: u.slice(this.uri.length + 1), delete: () => mockFiles.delete(u) }));
+    }
   }
   class File {
     uri: string;
@@ -31,7 +34,7 @@ jest.mock('expo-file-system/legacy', () => ({ downloadAsync: (url: string, to: s
 
 import React from 'react';
 import { act, render } from '@testing-library/react-native';
-import { resetPhotoOnPhoneForTests, usePhotoOnPhone } from '../photoOnPhone';
+import { forgetPhoto, resetPhotoOnPhoneForTests, usePhotoOnPhone } from '../photoOnPhone';
 
 let seen: (string | null | undefined)[] = [];
 function Probe({ uid, live }: { uid: string; live: string | null | undefined }) {
@@ -93,4 +96,19 @@ it('[HOME-8] a photo removed elsewhere goes once Auth says so', async () => {
   await flush();
   expect(last()).toBeNull();
   expect(mockFiles.size).toBe(0);
+});
+
+it('[ACCOUNT-10] forgotten, its link and its photo go, an older copy too, nobody else’s, and a download under way leaves nothing', async () => {
+  for (const f of ['u1-a.img', 'u1-old.img', 'u12-a.img']) mockFiles.add(`file:///docs/account-photo/${f}`);
+  resetPhotoOnPhoneForTests({ u1: { url: 'https://p/1.jpg', name: 'u1-a.img' }, u12: { url: 'https://p/3.jpg', name: 'u12-a.img' } });
+  let finish: () => void = () => undefined;
+  mockDownload.mockImplementation((_, to: string) => new Promise((r) => (finish = () => (mockFiles.add(to), r({ status: 200 })))));
+  const view = render(<Probe uid="u1" live={undefined} />);
+  view.rerender(<Probe uid="u1" live="https://p/2.jpg" />);
+  await flush();
+  view.unmount();
+  await act(() => forgetPhoto('u1'));
+  await act(async () => finish());
+  await flush();
+  expect([...mockFiles]).toEqual(['file:///docs/account-photo/u12-a.img']);
 });

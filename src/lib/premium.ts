@@ -113,6 +113,17 @@ function start(uid: string) {
   );
 }
 
+/** The account's grant goes from the phone, and nothing more is heard of it: it is read again when the account is next here. */
+export async function forgetPremium(uid: string): Promise<void> {
+  if (state.uid === uid) {
+    stop?.();
+    stop = null;
+    setReciteWherePin(null);
+    set(NONE);
+  }
+  await AsyncStorage.removeItem(KEY(uid));
+}
+
 function subscribe(l: () => void) {
   listeners.add(l);
   return () => listeners.delete(l);

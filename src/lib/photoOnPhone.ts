@@ -117,6 +117,18 @@ async function keep(uid: string, url: string): Promise<void> {
   }
 }
 
+/** The link, the photo and any older copy of it go from the phone. */
+export async function forgetPhoto(uid: string): Promise<void> {
+  await reading;
+  forget(uid);
+  try {
+    const its = `${uid.replace(/[^A-Za-z0-9_-]/g, '')}-`;
+    for (const f of folder().exists ? folder().list() : []) if (f.name.startsWith(its)) f.delete();
+  } catch (err) {
+    logger.warn('Account picture: its copy could not be removed', err);
+  }
+}
+
 function forget(uid: string): void {
   const had = kept[uid];
   if (!had) return;

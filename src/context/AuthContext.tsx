@@ -21,6 +21,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { clearAccount } from '../lib/offline/accountCache';
 import { forgetActivity } from '../lib/activityKept';
+import { forgetAtSignOut, forgetEverything } from '../lib/offline/forgetAccount';
 import { forgetTime } from '../lib/time/forget';
 import { clearOutbox } from '../lib/offline/outbox';
 import { settleWithin } from '../lib/timeLimit';
@@ -315,7 +316,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Its copy, its unsent changes and the time counted today here go too.
       if (uid) {
         const copy = await settleWithin(
-          Promise.all([clearAccount(uid), clearOutbox(uid), forgetActivity(uid), forgetTime(uid)]),
+          Promise.all([
+            clearAccount(uid),
+            clearOutbox(uid),
+            forgetActivity(uid),
+            forgetTime(uid),
+            forgetEverything(uid),
+          ]),
           CLEANUP_STEP_LIMIT_MS,
         );
         if (copy !== 'done') logger.warn(`Could not delete the account copy (${copy})`);
@@ -330,6 +337,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Firebase Auth signs out by itself once it notices; this makes it now.
       // If it can't in time, the phone shows the account signed out anyway.
       const signedOut = await settleWithin(logoutUser(), CLEANUP_STEP_LIMIT_MS);
+      // Anything a screen still up wrote meanwhile.
+      if (uid) await settleWithin(forgetEverything(uid), CLEANUP_STEP_LIMIT_MS);
       if (signedOut !== 'done') {
         setFirebaseUser(null);
         setProvisionalUid(null);
@@ -356,6 +365,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // account chooser instead of silently picking the previous account.
       await signOutGoogle();
       discardStoppedBackup();
+      // And what the account gives back by itself when it signs in here again. Last: no screen is up to write it back.
+      if (uid) await settleWithin(forgetAtSignOut(uid), CLEANUP_STEP_LIMIT_MS);
     } catch (err: any) {
       resumeBackup();
       setError(getErrorMessage(err.code), err?.code);

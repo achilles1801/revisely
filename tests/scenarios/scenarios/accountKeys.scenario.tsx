@@ -1,12 +1,12 @@
 // What the phone keeps of an account with AsyncStorage, after it signs out and after it is deleted: what harness/accountKeys says, and
-// nothing else by its id (BEHAVIOUR.md ACT-36, ACCOUNT-1). Activity's copy stayed until Dec 1 2026, the daily log's words in it.
+// nothing else by its id (BEHAVIOUR.md ACCOUNT-10, ACT-36). Activity's copy stayed until Dec 1 2026, the daily log's words in it.
 
 import { withAuthRetry } from '../harness/authRetry';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { ACCOUNT_KEYS } from '../harness/accountKeys';
 import { markPreviewTester } from '../harness/admin';
-import { type OpenApp, Phone } from '../harness/phone';
+import { type OpenApp, PASSWORD, Phone } from '../harness/phone';
 import { activityStack } from '../harness/screens';
 import { setServerDoc } from '../harness/serverDocs';
 
@@ -19,9 +19,14 @@ const left = async (app: OpenApp, keys: string[]) => {
   const there = await Promise.all(keys.map((k) => stored(app).getItem(k)));
   return keys.filter((_, i) => there[i] != null);
 };
+/** Those that hold something of the account's: by its id in the name, or in what is under one name for every account. */
+const leftOf = async (app: OpenApp, uid: string, keys: typeof ACCOUNT_KEYS) => {
+  const there = await Promise.all(keys.map((k) => stored(app).getItem(k.key(uid))));
+  return keys.filter((k, i) => there[i] != null && (k.key(uid).includes(uid) || there[i]!.includes(uid) || !k.plant(uid).includes(uid))).map((k) => k.key(uid));
+};
 
 /** An account with Activity open, so its copy is on the phone. */
-async function reader(): Promise<{ phone: Phone; app: OpenApp; uid: string }> {
+async function reader(plant: readonly (typeof ACCOUNT_KEYS)[number][] = []): Promise<{ phone: Phone; app: OpenApp; uid: string }> {
   setZone(ZONES.chicago);
   setNow('2026-11-30 18:00');
   const phone = new Phone('phone');
@@ -30,6 +35,8 @@ async function reader(): Promise<{ phone: Phone; app: OpenApp; uid: string }> {
   await first.untilSynced();
   await first.close();
   await markPreviewTester(uid);
+  // Whatever this one has done, all the app can keep of an account, as the app would find it at its next start.
+  for (const k of plant) phone.storage.set(k.key(uid), k.plant(uid));
   await setServerDoc(`users/${uid}/journal/2026-11-29/entries/old`, { id: 'old', uid, day: '2026-11-29', at: Date.parse('2026-11-29T20:00:00-06:00'), kind: 'note', text: 'the old data', minutes: null, tag: null });
   const app = await phone.open(activityStack);
   await app.untilLoaded();
@@ -45,28 +52,35 @@ async function openActivity(app: OpenApp): Promise<void> {
   await app.idle(1500);
 }
 
-it.each(['signed out', 'deleted'] as const)('[ACT-36] [ACCOUNT-1] the account is %s here: what the phone keeps of it is what the list says, and nothing else by its id', async (what) => {
-  const { app, uid } = await reader();
+it.each(['signed out', 'deleted'] as const)('[ACCOUNT-10] [ACT-36] the account is %s here: what the phone keeps of it is what the list says, and nothing else by its id', async (what) => {
+  // The outbox's own, the account's copy and Activity's are the app's to write; the time held is countTime.scenario's.
+  const planted = ACCOUNT_KEYS.filter((k) => !/offline\/(outbox|accountCache)|activityKept|lib\/time|memorizing\/(timed|sessionStore)/.test(k.file) || /damaged/.test(k.source));
+  const { app, uid } = await reader(planted);
   expect((await left(app, ACTIVITY(uid))).length).toBeGreaterThanOrEqual(4);
-  // Everything the app can keep of an account, whatever this one has done. The outbox's own is the app's to write.
-  const planted = ACCOUNT_KEYS.filter((k) => !/outbox:/.test(k.key(uid)));
-  for (const k of planted) if ((await stored(app).getItem(k.key(uid))) == null) await stored(app).setItem(k.key(uid), '{"planted":true}');
+  // All of it there; the app has taken the picture away by itself: this account has none (photoOnPhone.test).
+  const there = await leftOf(app, uid, planted);
+  expect(planted.filter((k) => !there.includes(k.key(uid))).map((k) => k.key(uid))).toEqual(['@revisely_account_photo:v1']);
   if (what === 'signed out') await app.act(() => (app.auth.signOutUser as () => Promise<void>)());
   else await app.act(() => withAuthRetry(() => (app.auth.deleteAccount as () => Promise<void>)()));
   await app.until(() => app.auth.firebaseUser == null, 'the phone to be signed out');
   await app.idle(300);
   const then = (k: (typeof ACCOUNT_KEYS)[number]) => (what === 'signed out' ? k.signOut : k.deletion);
-  const stays = await left(app, planted.map((k) => k.key(uid)));
-  expect(planted.filter((k) => (stays.includes(k.key(uid)) ? 'stays' : 'goes') !== then(k)).map((k) => `${k.key(uid)} ${then(k)}, it says`)).toEqual([]);
+  const checked = ACCOUNT_KEYS.filter((k) => planted.includes(k) || /activityKept|accountCache/.test(k.file));
+  const stays = await leftOf(app, uid, checked);
+  expect(checked.filter((k) => (stays.includes(k.key(uid)) ? 'stays' : 'goes') !== then(k)).map((k) => `${k.key(uid)} ${then(k)}, it says`)).toEqual([]);
   // Nothing else has the account in its name.
-  const listed = new Set(ACCOUNT_KEYS.map((k) => k.key(uid)));
+  const listed = new Set(what === 'deleted' ? [] : ACCOUNT_KEYS.map((k) => k.key(uid)));
   expect((await stored(app).getAllKeys()).filter((k) => k.includes(uid) && !listed.has(k))).toEqual([]);
   await app.close();
 });
 
-it.each(['reset', 'scenario'] as const)('[ACT-36] [RESET-2] the account’s data is replaced here (%s): Activity’s copy of the old goes, and an answer on the way doesn’t bring it back', async (what) => {
-  const { app, uid } = await reader();
+it.each(['reset', 'scenario'] as const)('[ACCOUNT-10] [ACT-36] the account’s data is replaced here (%s): Activity’s copy of the old goes, and an answer on the way doesn’t bring it back', async (what) => {
+  const did = ACCOUNT_KEYS.filter((k) => k.reset === 'goes');
+  const choices = ACCOUNT_KEYS.filter((k) => /sunCutPref|audioOptions|translationFavorites/.test(k.file));
+  expect(did.length).toBeGreaterThan(7);
+  const { app, uid } = await reader([...did, ...choices]);
   expect((await left(app, ACTIVITY(uid))).length).toBeGreaterThanOrEqual(4);
+  expect((await leftOf(app, uid, did)).length).toBe(did.length);
   const journal = () => stored(app).getItem(`@revisely_activity_kept:v1:${uid}:journal`);
   expect(await journal()).toContain('the old data');
   // A read of the old data that ends after: the daily log's, asked for now.
@@ -89,6 +103,37 @@ it.each(['reset', 'scenario'] as const)('[ACT-36] [RESET-2] the account’s data
   await app.act(async () => waiting.forEach((go) => go()));
   await app.idle(300);
   expect((await journal()) ?? '').not.toContain('the old data');
+  // What they did goes; what they chose doesn't.
+  const now = await Promise.all(did.map((k) => stored(app).getItem(k.key(uid))));
+  expect(did.filter((k, i) => now[i] === k.plant(uid)).map((k) => k.key(uid))).toEqual([]);
+  expect(await leftOf(app, uid, choices)).toEqual(choices.map((k) => k.key(uid)));
+  await app.close();
+});
+
+it('[ACCOUNT-10] Read’s Recent is the account’s: the next one to sign in here is never shown it, and it is there when the first comes back', async () => {
+  setZone(ZONES.chicago);
+  setNow('2026-11-30 18:00');
+  const next = new Phone('next');
+  const other = await newAccount(next, { memorized: pagesRange(1, 20), user: { dailyPageCapacity: 5 } });
+  await other.close();
+  const { phone, app, uid } = await reader();
+  type History = typeof import('../../../src/lib/readingHistory');
+  const history = app.mods.require<History>('src/lib/readingHistory');
+  const pages = async () => (await history.getRecentReadingPages(3)).map((e) => e.pageNumber);
+  await history.appendReadingHistory(7);
+  await history.appendReadingHistory(9);
+  expect(await pages()).toEqual([9, 7]);
+  await app.act(() => (app.auth.signOutUser as () => Promise<void>)());
+  await app.until(() => app.auth.firebaseUser == null, 'signed out');
+  await app.act(() => app.auth.signIn(next.email!, PASSWORD));
+  await app.untilLoaded();
+  expect(await pages()).toEqual([]);
+  await app.act(() => (app.auth.signOutUser as () => Promise<void>)());
+  await app.until(() => app.auth.firebaseUser == null, 'signed out again');
+  await app.act(() => app.auth.signIn(phone.email!, PASSWORD));
+  await app.until(() => app.auth.firebaseUser?.uid === uid, 'the first again');
+  await app.untilLoaded();
+  expect(await pages()).toEqual([9, 7]);
   await app.close();
 });
 

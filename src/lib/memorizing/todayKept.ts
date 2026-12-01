@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { overlayDayItems, touchesDay } from '../offline/dayItems';
 import type { OutboxEntry } from '../offline/ops';
+import { sameStay, stayOf } from '../offline/stay';
 import { onApplied } from '../offline/sync';
 import type { MemorizingSession } from './session';
 
@@ -32,7 +33,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 // Read as the app starts, as Activity's copy is.
-AsyncStorage.getItem(KEY)
+const reading = AsyncStorage.getItem(KEY)
   .then((raw) => {
     const v = raw ? (JSON.parse(raw) as Kept) : null;
     // A copy kept before sessions were (Nov 30 2026) has none.
@@ -56,10 +57,22 @@ export function useMemorizedKept(uid: string | null | undefined, day: string): K
   return now === undefined ? undefined : now && now.uid === uid && now.day === day ? now : null;
 }
 
-export function keepMemorizedToday(uid: string, day: string, { items, sessions }: KeptToday): void {
+export function keepMemorizedToday(uid: string, day: string, { items, sessions }: KeptToday, stay = stayOf(uid)): void {
+  if (!sameStay(uid, stay)) return;
   kept = { uid, day, items, sessions };
   emit();
   AsyncStorage.setItem(KEY, JSON.stringify(kept)).catch(() => undefined);
+}
+
+/** The account's copy goes from the phone. */
+export async function forgetMemorizedToday(uid: string): Promise<void> {
+  await reading;
+  if (kept?.uid === uid) {
+    kept = null;
+    emit();
+  }
+  const raw = await AsyncStorage.getItem(KEY);
+  if (raw && raw.includes(`"${uid}"`)) await AsyncStorage.removeItem(KEY);
 }
 
 /** Today with these changes laid over it, as a day in Activity lays them (ACT-13). */

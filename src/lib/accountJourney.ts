@@ -4,8 +4,7 @@
 //
 // Pages revised counts every revision: each page of each revision item, so a page revised on three days is three, from a
 // session or the daily log (Majd's pick, Nov 26 2026). A page revised twice on one day is one, as Activity shows it.
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useRevisionDay } from '../hooks/useRevisionDay';
 import type { RevisionLog, UserPage } from '../types';
@@ -13,6 +12,7 @@ import { getRevisionItemsBefore } from '../services/firestoreService';
 import { HISTORY_DAYS, historyOf, useActivityHistory, useSharedActivityHistory, withPhoneSessions } from './activityHistory';
 import { MILESTONES, type Milestone } from './badges';
 import { logger } from './logger';
+import { keepPagesRevised, olderItems } from './pagesRevised';
 import { dateToLocalISODay } from './schedulePlans';
 import { nextIsoDay } from './streak';
 import { streakDetailFromItems, type HistoryItem } from './streakFromItems';
@@ -58,8 +58,8 @@ export function historyStart(day: string): string {
   return dateToLocalISODay(new Date(y, m - 1, d - HISTORY_DAYS));
 }
 
-// The older items, per account and start: they don't change, so they are read once a run of the app.
-const older = new Map<string, HistoryItem[]>();
+// The older items, per account and start: they don't change, so they are read once a run of the app (pagesRevised forgets them).
+const older = olderItems as Map<string, HistoryItem[]>;
 
 function useOlderItems(uid: string | null | undefined, before: string): HistoryItem[] | null {
   const key = uid ? `${uid}:${before}` : null;
@@ -89,43 +89,7 @@ function useOlderItems(uid: string | null | undefined, before: string): HistoryI
   return key ? items : null;
 }
 
-// Pages revised as last worked out, per account, kept on the phone (HOME-8): Home's picture wears its latest badge from
-// the first frame, before the history has been read from the server. Read as the app starts, as homePrefs does.
-export const PAGES_REVISED_KEY = '@revisely_pages_revised:v1';
-let revisedKept: Record<string, number> = {};
-let revisedLoaded = false;
-const revisedListeners = new Set<() => void>();
-AsyncStorage.getItem(PAGES_REVISED_KEY)
-  .then((raw) => {
-    const v = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
-    const out: Record<string, number> = {};
-    for (const [uid, n] of Object.entries(v ?? {})) if (typeof n === 'number' && Number.isFinite(n)) out[uid] = n;
-    revisedKept = { ...out, ...revisedKept };
-  })
-  .catch(() => undefined)
-  .finally(() => {
-    revisedLoaded = true;
-    revisedListeners.forEach((l) => l());
-  });
-
-function keepPagesRevised(uid: string, n: number): void {
-  if (revisedKept[uid] === n) return;
-  revisedKept = { ...revisedKept, [uid]: n };
-  revisedListeners.forEach((l) => l());
-  AsyncStorage.setItem(PAGES_REVISED_KEY, JSON.stringify(revisedKept)).catch(() => undefined);
-}
-
-/** Pages revised as this phone last worked them out for the account; null when it never has. */
-export function usePagesRevisedOnPhone(uid: string | null | undefined): number | null {
-  const kept = useSyncExternalStore(
-    (l) => {
-      revisedListeners.add(l);
-      return () => void revisedListeners.delete(l);
-    },
-    () => (revisedLoaded ? revisedKept : null),
-  );
-  return uid && kept && typeof kept[uid] === 'number' ? kept[uid] : null;
-}
+export { PAGES_REVISED_KEY, usePagesRevisedOnPhone } from './pagesRevised';
 
 export interface AccountJourney {
   pagesRevised: number;

@@ -566,6 +566,13 @@ current basic sounds". October 2026's version was removed for the voices it offe
   photo" (back to the first letter). A photo chosen is cropped square, kept in the account's own folder, which only the
   account can open, and shown on Account, Settings' first row and Home at once; the picture it replaces, if it was one
   of these, is deleted. A change that fails says so and leaves the picture as it was.
+- **ACCOUNT-10.** What the phone keeps of an account. Deleting it here removes all of it: its copy, its unsent changes, Activity's copy,
+  its time, recordings, takes' records, picture, Recent, searches, where a session was, its choices and what it has seen. Signing out
+  removes what the account gives back by itself at its next sign-in (its copy, Activity's, the picture, today's memorized pages, the
+  memorizing streak, the pages revised, the time in app, Premium) and keeps, for that account and shown to no other, what only this
+  phone has and its choices. Reset my data and a test scenario remove what they did, not their choices. An answer still on its way
+  puts none of it back, and none of it holds a sign-out or a deletion up more than a few seconds. Read's Recent is the account's (until
+  Dec 2026 it was one list for everyone on the phone: it becomes the account's if no other has been here, else it goes).
 - **ACCOUNT-2.** A sign-up or sign-in that fails (an address already registered, a wrong password, Google or Apple
   refused, no connection) leaves the sign-in screen as it was: the same mode, the name, the email and the password
   still typed, with the error under them. A password reset that fails keeps the email. While an attempt runs, it
