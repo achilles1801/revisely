@@ -6,6 +6,7 @@ import { sunRadii, type SunFrame } from '../../sunView';
 import { dayTimes, type TimeSources } from '../times';
 import { dialWords, petalPath, timeDrawing } from '../turnDrawing';
 import { litIn, timeViews } from '../turnView';
+import { timeLabels } from '../words';
 
 const TODAY = '2026-11-30';
 const ago = (k: number) => shiftDay(TODAY, -k);
@@ -113,6 +114,17 @@ describe('[ACT-59] its drawing', () => {
   });
   it('the longest says how long it is, so a length means something', () => {
     expect(timeDrawing(views('revise')[1], frame(440), TODAY, 1).rest.map((l) => l.text)).toEqual(['50 min']);
+  });
+  it('over the hour it says the minutes by name, "1 h 5 min", and where that has no room "65 min"; never "1 h 5"', () => {
+    const said = new Set<string | undefined>();
+    for (const size of [236, 364, 402, 440])
+      for (let k = 1; k <= 30; k++) {
+        const of = range(1, 30).map((n) => ({ n, minutes: n === k ? 65 : 20 }));
+        said.add(timeDrawing({ ...views('revise')[1], of }, frame(size), TODAY, 1.25).rest.find((l) => l.key === 'longest')?.text);
+      }
+    expect([...said].filter((x) => x != null).sort()).toEqual(['1 h 5 min', '65 min']);
+    expect(timeLabels(60)).toEqual(['1 h', '60 min']);
+    expect(timeLabels(40)).toEqual(['40 min']);
   });
   it('one alone, and a day alone, are drawn', () => {
     const one = timeDrawing({ ...views('revise')[1], of: [{ n: 25, minutes: 40 }] }, frame(236), TODAY, 1);

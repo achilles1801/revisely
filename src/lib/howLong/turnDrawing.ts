@@ -10,7 +10,7 @@ import { dotPath, sunPoint, type Arc, type SunFrame } from '../sunView';
 import { shiftDay } from '../dayKeys';
 import { timeLayout, wrapped, type Timed } from './turn';
 import { juzOfSurah, type TimeView } from './turnView';
-import { timeShort } from './words';
+import { timeLabels } from './words';
 
 export interface TimeDrawing {
   layout: CutLayout;
@@ -153,11 +153,9 @@ function restWords({ cut, of }: TimeView, layout: CutLayout, reach: readonly num
   }
   const longest = of.reduce((a, o, i) => (a < 0 || o.minutes > of[a].minutes ? i : a), -1);
   if (longest < 0 || of[longest].minutes <= 0) return out;
-  const text = timeShort(of[longest].minutes);
-  const width = labelWidth(text, size);
   const { arc } = layout.units[longest];
   const mid = (arc.from + arc.to) / 2;
-  for (const more of [0, 4, 8, 14, 20]) {
+  for (const { text, width, more } of timeLabels(of[longest].minutes).flatMap((l) => [0, 4, 8, 14, 20].map((m) => ({ text: l, width: labelWidth(l, size), more: m })))) {
     for (const d of [0, 0.006, -0.006, 0.014, -0.014, 0.024, -0.024, 0.036, -0.036]) {
       // Past every petal's end (it is the longest), by as much as it is wide or tall there.
       const a = (mid + d) * 2 * Math.PI;
