@@ -34,6 +34,8 @@ function filesUnder(dir) {
   for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
     if (entry.name === 'node_modules' || entry.name === 'build') continue;
     const rel = path.join(dir, entry.name);
+    // The site's own pages, for a browser: siteNext.test.ts finds what they import in the site as it is served.
+    if (rel === path.join('scripts', 'site', 'next') || rel === path.join('scripts', 'site', '.dev-site')) continue;
     if (entry.isDirectory()) out.push(...filesUnder(rel));
     else if (SCRIPT.test(entry.name)) out.push(path.join(root, rel));
   }

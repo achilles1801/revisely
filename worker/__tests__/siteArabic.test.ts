@@ -9,7 +9,13 @@ import path from 'path';
 import vm from 'vm';
 
 const ROOT = path.join(__dirname, '..', '..');
-const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+// The site twice: as revisely.app serves it (docs/), and as dev.revisely.app does (scripts/site/next/ over it).
+const NEXT = path.join(ROOT, 'scripts', 'site', 'next');
+let next = false;
+const read = (p: string) => {
+  const over = path.join(NEXT, p.replace(/^docs\//, ''));
+  return fs.readFileSync(next && p.startsWith('docs/') && fs.existsSync(over) ? over : path.join(ROOT, p), 'utf8');
+};
 
 /** The subset's ranges, read from the script that builds the fonts. */
 function subsetRanges(): [number, number][] {
@@ -65,7 +71,13 @@ function outside(text: string, ranges: [number, number][]): string[] {
   return [...bad];
 }
 
-describe('the website in Arabic', () => {
+describe.each([
+  ['revisely.app', false],
+  ['dev.revisely.app', true],
+])('the website in Arabic: %s', (_site, dev) => {
+  beforeEach(() => {
+    next = dev;
+  });
   const ranges = subsetRanges();
 
   it('every Arabic string is in the font', () => {

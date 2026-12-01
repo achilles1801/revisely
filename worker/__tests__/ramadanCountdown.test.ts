@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// docs/assets/ramadan.js on a page as the worker dresses it: the phase and the countdown on the visitor's own clock
+// scripts/site/next/assets/ramadan.js on a page as the worker dresses it: the phase and the countdown on the visitor's own clock
 // (here the test's, set by hand), in English and in Arabic, moving on by itself, and gone after Eid.
 import fs from 'fs';
 import path from 'path';
@@ -9,7 +9,10 @@ import path from 'path';
 import { dressForRamadan } from '../ramadan';
 
 const ROOT = path.join(__dirname, '..', '..');
-const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { onDev } = require('../../scripts/site/dev-site.js') as { onDev(file: string): string };
+/** The site's files as dev.revisely.app serves them (scripts/site/next over docs/). */
+const read = (p: string) => fs.readFileSync(p.startsWith('docs/') ? onDev(p) : path.join(ROOT, p), 'utf8');
 const dates = { start: '2027-02-08', eid: '2027-03-09' };
 /** A time on this machine's clock, as a visitor's browser reads it. */
 const local = (y: number, mo: number, d: number, h = 0, mi = 0, s = 0) => new Date(y, mo - 1, d, h, mi, s).getTime();
