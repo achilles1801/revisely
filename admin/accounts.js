@@ -79,7 +79,7 @@ function render(r) {
   const odLink = od && ctx.me.openDoor ? ' <a href="/open-door/' + esc(encodeURIComponent(a.uid)) + '" data-go>Open in Open Door ›</a>' : '';
   const odRows = od
     ? row('Status', '<span class="state ' + STATUS[od.status][1] + '">' + esc(STATUS[od.status][0]) + '</span>' + odLink) +
-      row('Applied', esc(dayYear(od.createdAt)) + ' · from the ' + (od.via === 'web' ? 'website' : 'app') + (od.count > 1 ? ' · application ' + od.count : '')) +
+      row('Applied', esc(dayYear(od.createdAt)) + ' · from the ' + (od.via === 'web' ? 'website' : 'app') + (od.count > 1 ? ' · application\u00a0' + od.count : '')) +
       (od.decidedAt ? row('Decided', esc(dayYear(od.decidedAt))) : '') +
       (od.applyAgainFrom ? row('May apply again', esc(dayYear(od.applyAgainFrom))) : '')
     : row('Status', '<span class="none">Never applied</span>');
@@ -92,7 +92,7 @@ function render(r) {
     (a.emailHidden ? '<span class="tag">Apple private relay</span>' : '') +
     (a.disabled ? '<span class="tag">disabled</span>' : '') +
     (r.protected ? '<span class="tag">App Review account</span>' : '') +
-    '<span class="sub mono">' + esc(a.uid) + '</span></div>' +
+    (a.email ? '<span class="sub mono">' + esc(a.uid) + '</span>' : '') + '</div>' +
     '<div class="grid">' +
     '<div class="w"><div class="w-h"><h3>Sign-in</h3></div><dl class="kv">' +
     row('Signs in with', providers) +
