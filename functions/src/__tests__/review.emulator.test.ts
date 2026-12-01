@@ -12,6 +12,9 @@ import { AccountInfo, ConsoleDeps, handleAdminConsole } from '../console/handler
 import { roleOf } from '../console/roles';
 import { rolesPage, setRole, staff } from '../console/staff';
 import { premiumSummary } from '../console/premium';
+import { OPEN_DOOR_ALARM_PROJECTS, collector } from '../metrics/adminStore';
+import { build } from '../metrics/aggregate';
+import { SUPPORT_PAGES } from '../support/logic';
 import { accountOverview } from '../console/accounts';
 import { applicationFrom, deleteSupportData, entitlementsFrom, entitlementsTo } from '../support/admin';
 import { REAPPLY_AFTER_DAYS, SupportError, stateOf } from '../support/logic';
@@ -523,6 +526,25 @@ const BY: Reviewer = { uid: 'staff1', email: 'owner@example.com', role: 'owner',
       decisions: [],
       revo: { on: false, memoryOn: true, chatsThisMonth: 0, memoryItems: 0, today: null },
     });
+  });
+
+  it('replies past the 7-day promise are an alarm on the dev backend, and production reads nothing of Open Door for it', async () => {
+    await seed('late', NOW - 9.5 * DAY);
+    await seed('new', NOW - DAY);
+    const read = async (project: string) => collector(db, project, { emulator: true })(NOW);
+
+    const dev = await read('revisely-dev');
+    expect(dev.openDoor).toEqual({ pending: 2, overdue: 1, oldestPending: NOW - 9.5 * DAY });
+    const alarm = build({ ...dev, now: NOW }).alerts.find((a) => a.id === 'open-door-overdue');
+    expect(alarm).toMatchObject({ level: 'alarm', value: '1 past the 7-day promise (oldest 9 days)' });
+    expect(JSON.stringify(dev.openDoor)).not.toMatch(/late|their own words/);
+
+    // Production runs the program too, and its hourly check posts new alarms on a public issue.
+    expect(SUPPORT_PAGES['revision-buddy-3a398']).toBeDefined();
+    expect(OPEN_DOOR_ALARM_PROJECTS).toEqual(['revisely-dev']);
+    const prod = await read('revision-buddy-3a398');
+    expect(prod).not.toHaveProperty('openDoor');
+    expect(build({ ...prod, now: NOW }).alerts.some((a) => a.id === 'open-door-overdue')).toBe(false);
   });
 
   it('an account looked up by email or id: the page gets it, the log says who looked up whom and nothing else', async () => {
