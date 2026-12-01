@@ -9,8 +9,8 @@ import { I18nManager, Pressable, StyleSheet, View, type AccessibilityActionEvent
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useReduceMotion } from '../../design/motion';
 import { t } from '../../i18n';
-import { cutLayout, namedFirst, unitAt } from '../../lib/sunCut';
-import { useSunCut } from '../../lib/sunCutPref';
+import { cutLayout, namedFirst, pageCutOffered, unitAt } from '../../lib/sunCut';
+import { cutsFor, useSunCut } from '../../lib/sunCutPref';
 import { sunDrawing } from '../../lib/sunDrawing';
 import { lastRevisedRows } from '../../lib/lastRevised';
 import { stepped } from '../../lib/sunMove';
@@ -32,7 +32,8 @@ export function SunPage(props: SunPageProps) {
   const { sun } = props;
   const { input } = sun;
   const { pages, days, says, words, n, rounds, rows: surahs, byPage, today } = useSunFacts(props);
-  const [cut, setCut] = useSunCut(sun.uid);
+  const few = pageCutOffered(pages.length);
+  const [cut, setCut] = useSunCut(sun.uid, few);
   const still = useReduceMotion();
   const room = useSunRoom(words.action != null);
   const mirrored = I18nManager.isRTL;
@@ -118,6 +119,7 @@ export function SunPage(props: SunPageProps) {
       <View style={{ marginTop: room.box >= 400 ? 4 : -2 }}>
         <QuranSun
           drawing={drawing}
+          pages={pages}
           days={days}
           frame={frame}
           fontScale={room.fontScale}
@@ -142,7 +144,7 @@ export function SunPage(props: SunPageProps) {
           keep();
         }}
       >
-        <SunCutRow cut={cut} onCut={setCut} />
+        <SunCutRow cut={cut} cuts={cutsFor(few)} onCut={setCut} />
       </View>
       <View
         style={styles.words}

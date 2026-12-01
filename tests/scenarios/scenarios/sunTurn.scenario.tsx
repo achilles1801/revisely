@@ -113,7 +113,7 @@ async function sun(app: OpenApp): Promise<void> {
   await tap(app, 'insights-row-coverage');
   await app.until(() => /late/.test(label(app, 'sun-words') ?? ''), 'the sun’s page');
 }
-it('[ACT-54] [ACT-56] [ACT-48] [ACT-30] it opens once, by Juz until they choose: one by one from what the sentence names, the words are Last revised’s, the list opens at the same cut, and it is kept', async () => {
+it('[ACT-54] [ACT-56] [ACT-57] [ACT-48] [ACT-30] it opens once, by Juz until they choose: one by one from what the sentence names, the words are Last revised’s, the list opens at the same cut, and it is kept', async () => {
   const { phone } = await account();
   let app = await open(phone);
   await sun(app);
@@ -158,23 +158,22 @@ it('[ACT-54] [ACT-56] [ACT-48] [ACT-30] it opens once, by Juz until they choose:
   await tap(app, 'insights-coverage');
   await step(app, 'increment');
   await lit(app, /^Al-Hadid\. Revised 20 days ago\./);
-  await tap(app, 'sun-cut-page');
-  // Its first page, which it shares with Al-Waqi'ah and which was revised with the rest.
-  const { describePassage } = app.mods.require<{ describePassage: (pages: number[]) => string }>('src/lib/passages');
-  const first = plain(describePassage([537])).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  await lit(app, new RegExp(`^${first}\\. Revised 2 days ago\\.`));
-  expect(label(app, 'sun-words')).toBeNull();
+  // 83 pages: no Page (it is for 40 or fewer).
+  expect(has(app, 'sun-cut-page')).toBe(false);
   await tap(app, 'insights-coverage');
   expect(label(app, 'sun-words')).toBe(sentence);
+  // What it is, in a few words on it: the dial, and on the light at rest.
+  expect(text(app, 'sun-dial-juz-27')).toBe('Juz 27');
+  expect(text(app, 'sun-word-late')).toBe('Late');
   await tap(app, 'sun-list');
-  await app.until(() => app.screen.queryAllByTestId(/^last-revised-row-page-/).length > 0, 'Last revised, by page');
+  await app.until(() => app.screen.queryAllByTestId(/^last-revised-row-surah-/).length > 0, 'Last revised, by surah');
   await app.close();
 
   // Kept for the account, and it needs no connection.
   await phone.goOffline();
   app = await open(phone);
   await sun(app);
-  await app.until(() => top(app, 'sun-cut-page')!.props.accessibilityState.selected === true, 'the cut that was kept');
+  await app.until(() => top(app, 'sun-cut-surah')!.props.accessibilityState.selected === true, 'the cut that was kept');
   expect(label(app, 'sun-words')).toBe(sentence);
   await step(app, 'increment');
   await lit(app, /\. Revised 20 days ago\./);

@@ -9,10 +9,11 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useTheme } from '../../context/ThemeContext';
 import { LIT_BEHIND, LIT_LATE, unitsLit, type SunDrawing, type UnitLit } from '../../lib/sunDrawing';
-import type { SunFrame } from '../../lib/sunView';
+import type { SunFrame, SunPage } from '../../lib/sunView';
 import type { SunRounds } from '../../lib/sunWords';
 import { sunV2 } from '../../theme/v2';
 import { Box, Cover, Glow, Ground, Light, Middle, MIDDLE, NONE, Rays, type Part } from './sunParts';
+import { SunLabels } from './SunLabels';
 import type { SunMover } from './useSunMover';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -22,6 +23,7 @@ export const CUT_MS = 160;
 
 export function QuranSun({
   drawing,
+  pages,
   days,
   frame,
   fontScale,
@@ -39,6 +41,7 @@ export function QuranSun({
   testID = 'quran-sun',
 }: {
   drawing: SunDrawing;
+  pages: readonly SunPage[];
   days: number;
   frame: SunFrame;
   fontScale: number;
@@ -131,6 +134,19 @@ export function QuranSun({
             <Lit {...parts} drawing={drawing} id={`${id}l`} shines={shines} lit={lit} ink={palette.text} testID={`${testID}-lit`} />
           </Animated.View>
           {opening ? <Cover {...parts} drawing={drawing} id={id} t={opening} bg={palette.bg} /> : null}
+          <SunLabels
+            drawing={drawing}
+            pages={pages}
+            days={days}
+            frame={frame}
+            fontScale={fontScale}
+            lit={lit}
+            turned={turned}
+            mark={mark}
+            still={still}
+            opening={opening}
+            color={tokens.words}
+          />
           {mark ? <Mark frame={frame} lit={lit} ink={palette.text} /> : null}
         </View>
       </View>

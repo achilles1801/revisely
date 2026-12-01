@@ -9,17 +9,28 @@ import { SUN_CUTS, type SunCut } from '../../lib/sunCut';
 import { Tap } from '../v2/Tap';
 
 export const ROW_HEIGHT = 44;
-/** The capsule's width on this screen. */
-export const capsuleWidth = (width: number): number => (width >= 400 ? 236 : width >= 360 ? 212 : 204);
+/** The capsule's width on this screen: a third of the three's a pill. */
+export const capsuleWidth = (width: number, pills: number): number =>
+  Math.round(((width >= 400 ? 236 : width >= 360 ? 212 : 204) * pills) / SUN_CUTS.length);
 
-export function SunCutRow({ cut, onCut, testID = 'sun-cut' }: { cut: SunCut; onCut: (next: SunCut) => void; testID?: string }) {
+export function SunCutRow({
+  cut,
+  cuts,
+  onCut,
+  testID = 'sun-cut',
+}: {
+  cut: SunCut;
+  cuts: readonly SunCut[];
+  onCut: (next: SunCut) => void;
+  testID?: string;
+}) {
   const { palette } = useTheme();
   const haptics = useHaptics();
   const { width } = useWindowDimensions();
   return (
     <View style={styles.row} testID={testID}>
-      <View style={[styles.capsule, { width: capsuleWidth(width), backgroundColor: palette.fill }]} accessibilityRole="tablist">
-        {SUN_CUTS.map((each, i) => {
+      <View style={[styles.capsule, { width: capsuleWidth(width, cuts.length), backgroundColor: palette.fill }]} accessibilityRole="tablist">
+        {cuts.map((each, i) => {
           const selected = each === cut;
           return (
             <Tap
@@ -30,7 +41,7 @@ export function SunCutRow({ cut, onCut, testID = 'sun-cut' }: { cut: SunCut; onC
                 onCut(each);
               }}
               accessibilityRole="tab"
-              accessibilityLabel={t('sun.cutLabel', { name: t(`sun.${each}`), n: i + 1, of: SUN_CUTS.length })}
+              accessibilityLabel={t('sun.cutLabel', { name: t(`sun.${each}`), n: i + 1, of: cuts.length })}
               accessibilityState={{ selected }}
               style={[styles.pill, selected ? { backgroundColor: palette.text } : null]}
               testID={`${testID}-${each}`}

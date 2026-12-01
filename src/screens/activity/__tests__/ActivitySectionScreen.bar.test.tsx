@@ -19,7 +19,8 @@ jest.mock('@react-navigation/native', () => ({
   useRoute: () => ({ params: { section: mockSection } }),
 }));
 let mockStart: (() => void) | undefined;
-jest.mock('../../../context/AppContext', () => ({ useApp: () => ({ user: { id: 'u1' } }) }));
+let mockPages: { pageNumber: number; status: string }[] = [];
+jest.mock('../../../context/AppContext', () => ({ useApp: () => ({ user: { id: 'u1' }, pages: mockPages }) }));
 jest.mock('../../../components/activity/ActivityBlocksViews', () => ({ ActivityBlocksViews: (props: { onStartToday?: () => void }) => ((mockStart = props.onStartToday), null) }));
 jest.mock('../../../components/help/HelpButton', () => ({ HelpButton: () => null }));
 jest.mock('../../../navigation/TabBar', () => ({ useTabBarFootprint: () => 0 }));
@@ -90,6 +91,8 @@ describe('[ACT-47] Coverage’s page, the sun', () => {
     ['page', 'Every page and its date'],
   ])('[ACT-54] cut by %s, the list is too', async (cut, label) => {
     forgetSunCuts();
+    // Page is for a few pages.
+    mockPages = cut === 'page' ? Array.from({ length: 30 }, (_, i) => ({ pageNumber: 560 + i, status: 'memorized' })) : [];
     await AsyncStorage.setItem(sunCutKey(UID), cut);
     at(375, 1);
     open();
@@ -98,6 +101,7 @@ describe('[ACT-47] Coverage’s page, the sun', () => {
     expect(mockNavigate).toHaveBeenCalledWith('LastRevised', { sort: 'waiting', view: cut });
     await AsyncStorage.clear();
     forgetSunCuts();
+    mockPages = [];
   });
 
   it('Start with today’s pages opens today’s session', async () => {

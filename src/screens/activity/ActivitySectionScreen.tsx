@@ -26,7 +26,9 @@ import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
 import { useGoalMenu } from '../../components/memorizing/useGoalMenu';
 import { useHowLong } from '../../lib/release/howLong';
+import { pageCutOffered } from '../../lib/sunCut';
 import { useSunCut } from '../../lib/sunCutPref';
+import { revisablePages } from '../../lib/memorizedAyahs';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { useInsightsActions } from './useInsightsActions';
 
@@ -36,7 +38,7 @@ const LISTS = { surah: 'sun.list', juz: 'sun.listJuz', page: 'sun.listPage' } as
 export default function ActivitySectionScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList, 'ActivitySection'>>();
   const { section, weeks = false } = useRoute<RouteProp<HomeStackParamList, 'ActivitySection'>>().params;
-  const { user } = useApp();
+  const { user, pages } = useApp();
   const { palette } = useTheme();
   const bottom = useTabBarFootprint() + useRevoFootprint();
   const { props, toast } = useInsightsActions(bottom);
@@ -48,7 +50,7 @@ export default function ActivitySectionScreen() {
   const goal = useGoalMenu(props.today, bottom);
   // Coverage is the sun (ACT-47): no range, and the list of every surah and its date in the chip's place.
   const sun = section === 'coverage';
-  const [cut] = useSunCut(user?.id ?? null);
+  const [cut] = useSunCut(user?.id ?? null, pageCutOffered(revisablePages([...(pages ?? [])]).length));
   // How long things take (ACT-51, ACT-52, Revisely Dev's Testing): no range either; the rings' list button is Consistency as it is.
   const how = useHowLong();
   const rings = section === 'consistency' && how === 'rings' && !weeks;

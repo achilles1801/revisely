@@ -129,6 +129,13 @@ export const sun = {
   moveHintSurah: 'Swipe up or down for each surah',
   moveHintPage: 'Swipe up or down for each page',
   nextLate: 'Next late part',
+  /** On the sun itself (ACT-57). */
+  dialFirst: 'Juz {{juz}}',
+  today: 'Today',
+  ago_one: '{{count}} day ago',
+  ago_other: '{{count}} days ago',
+  late: 'Late',
+  notYet: 'Not yet',
   /** VoiceOver: "Al-Kahf, revised 10 days ago, 18 of 114". */
   place: '{{what}}, {{n}} of {{of}}',
 } as const;

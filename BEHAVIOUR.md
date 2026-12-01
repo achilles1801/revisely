@@ -1847,7 +1847,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   of them the boards' invented ones (`insights-v2/NOTE.md`): never expected values, and never a page's own.
 - **ACT-54.** (Revisely Dev) Under the sun, Juz | Surah | Page cuts it (Majd, Nov 30 2026, of the sun in Dev: "the dots r so small that
   it's basically impossible to easily click through and navigate through the different surahs and what about juz vs surah vs page
-  granularity?"; boards and sketches `gaps-nov30-4`, `reach/`). Juz until they choose, kept on the phone for the account. Every page
+  granularity?"; boards and sketches `gaps-nov30-4`, `reach/`). Page is for 40 memorized pages or fewer (Majd, Dec 1 2026: "a sun for
+  just pages is just too much … it's only relevant to people who only have a few pages"): each is 24 points wide at the rim then, the
+  least a target may be. Juz until they choose, or Page where there is Page, kept on the phone for the account. Every page
   keeps its length and colour at all three, and the sentence never changes; only where the circle is cut does. Page is the sun of
   ACT-47 exactly. At Juz and Surah a unit is a petal (a petal a day in it) with a gap to the next, 6 and 1.3 degrees at least, so each
   of Juz 30's 37 surahs is there, and a page three surahs share is three rays. A late part is whole at every cut, 11 degrees at least.
@@ -1867,6 +1869,14 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   short way round; a finger resting on it lights what is at the mark; a drag up or down scrolls the page. Back to rest, it turns home.
   The middle, its number and its arc never turn. With Reduce Motion nothing turns and there is no mark: the drag moves the light. Who
   can't drag has the taps, and VoiceOver and Switch Control the adjustable (ACT-54).
+- **ACT-57.** (Revisely Dev) A few words on the sun say what it is (Majd, Dec 1 2026: "some sort of subtle labels on the sun would be
+  helpful to know what i'm looking at"), small and grey, with no legend. Juz numbers stand just outside their own rays, the first as
+  "Juz 1": where the Qur'an begins and which way it goes round; the first and the last there are, then the tens and the fives where there
+  is room. They go round with the sun, upright, and one near the mark or beside what is lit isn't there. At rest there are words on the
+  light itself: "Today" by the latest day's dot, "24 days ago" at the shortest ray's tip, "Late" in the widest slice, "Not yet" by the
+  dots of pages not revised yet. Each is there only where it touches nothing (no ray, dot, mark or other label, and inside the sun's
+  box); otherwise it is left out. They are gone while anything is lit or turned, when the page's words say it. VoiceOver doesn't stop
+  on them. A slice goes through the middle's rim by a notch of 11 degrees at its middle, however wide it is.
 - **ACT-41.** (Revisely Dev) Insights' charts are one chart, tapped one way (Majd, Nov 27 2026: "i can't even click on an
   hour on that chart i need to hold it down like what bro"; "yes build all seven screens" from the Insights v2 boards).
   Its bars sit side by side, each a button. A tap picks a bar: the line above the chart becomes that bar's value, and the

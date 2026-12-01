@@ -637,8 +637,8 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         title: 'Coverage',
         text:
           'A ray for every page: full the day you revise it, shorter as it waits, gone once late. ' +
-          'By {{Juz}}, {{Surah}} or {{Page}}: drag sideways to turn it, or tap one.',
-        covers: ['ACT-47', 'ACT-48', 'ACT-54', 'ACT-56'],
+          'By {{Juz}} or {{Surah}}: drag sideways to turn it, or tap one.',
+        covers: ['ACT-47', 'ACT-48', 'ACT-54', 'ACT-56', 'ACT-57'],
         when: 'oneTab',
       },
       {

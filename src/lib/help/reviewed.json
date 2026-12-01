@@ -169,8 +169,9 @@
   "insights.sun": {
     "ACT-47": "4fdf4700277885f3",
     "ACT-48": "fcecaba2bdaf6495",
-    "ACT-54": "932bea906e82f828",
-    "ACT-56": "f635e4e3b17befdf"
+    "ACT-54": "56a169fb100edbec",
+    "ACT-56": "f635e4e3b17befdf",
+    "ACT-57": "61c587a6b68abaef"
   },
   "insights.consistency": {
     "ACT-4": "13afb4b9dc7ae0d8",
@@ -212,7 +213,7 @@
     "ACT-47": "4fdf4700277885f3"
   },
   "insightsMore.sunSizes": {
-    "ACT-54": "932bea906e82f828"
+    "ACT-54": "56a169fb100edbec"
   },
   "insightsMore.recitation": {
     "RINS-2": "68b8c954a2e38654",

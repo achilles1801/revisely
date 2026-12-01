@@ -152,36 +152,55 @@ describe('[ACT-54] Juz | Surah | Page', () => {
     draw(late);
     const words = read('sun-words');
     expect(words).toBe('3 surahs are late. Yusuf 37 days, Al-Anbiya 32 days, Ya-Sin 27 days. They all come round by 18 December.');
-    const pills = () => ['juz', 'surah', 'page'].map((c) => screen.getByTestId(`sun-cut-${c}`).props.accessibilityState.selected);
-    expect(pills()).toEqual([true, false, false]);
-    expect(['juz', 'surah', 'page'].map((c) => screen.getByTestId(`sun-cut-${c}`).props.accessibilityLabel)).toEqual([
-      'Juz, 1 of 3',
-      'Surah, 2 of 3',
-      'Page, 3 of 3',
-    ]);
-    for (const cut of ['surah', 'page', 'juz'] as const) {
+    const pills = () => ['juz', 'surah'].map((c) => screen.getByTestId(`sun-cut-${c}`).props.accessibilityState.selected);
+    expect(pills()).toEqual([true, false]);
+    expect(['juz', 'surah'].map((c) => screen.getByTestId(`sun-cut-${c}`).props.accessibilityLabel)).toEqual(['Juz, 1 of 2', 'Surah, 2 of 2']);
+    for (const cut of ['surah', 'juz'] as const) {
       fireEvent.press(screen.getByTestId(`sun-cut-${cut}`));
       expect(read('sun-words')).toBe(words);
       expect(screen.getByTestId('sun-first-tomorrow')).toBeTruthy();
     }
-    expect(pills()).toEqual([true, false, false]);
+    expect(pills()).toEqual([true, false]);
     // The one that is chosen says nothing more.
     mockTick.mockClear();
     fireEvent.press(screen.getByTestId('sun-cut-juz'));
     expect(mockTick).not.toHaveBeenCalled();
   });
 
+  it('Page is for 40 pages or fewer, and theirs until they choose; everyone else has Juz and Surah, whatever they chose before', async () => {
+    const there = () => ['juz', 'surah', 'page'].filter((c) => screen.queryByTestId(`sun-cut-${c}`) != null);
+    const chosen = () => there().find((c) => screen.getByTestId(`sun-cut-${c}`).props.accessibilityState.selected);
+    const pagesOf = (n: number) => data(range(604 - n + 1, 604), () => 2);
+    draw(pagesOf(40));
+    expect(there()).toEqual(['juz', 'surah', 'page']);
+    expect(chosen()).toBe('page');
+    expect(screen.getByTestId('sun-cut-page').props.accessibilityLabel).toBe('Page, 3 of 3');
+    fireEvent.press(screen.getByTestId('sun-cut-surah'));
+    expect(chosen()).toBe('surah');
+    fireEvent.press(screen.getByTestId('sun-cut-page'));
+    screen.unmount();
+    // More of it memorized since.
+    draw(pagesOf(41));
+    expect(there()).toEqual(['juz', 'surah']);
+    expect(chosen()).toBe('juz');
+    screen.unmount();
+    draw({ ...data([], () => 0), uid: 'new' });
+    expect(there()).toEqual(['juz', 'surah']);
+    expect(chosen()).toBe('juz');
+    await act(async () => undefined);
+  });
+
   it('is kept on the phone for the account, and another account starts on Juz', async () => {
     draw(late);
-    fireEvent.press(screen.getByTestId('sun-cut-page'));
+    fireEvent.press(screen.getByTestId('sun-cut-surah'));
     await act(async () => undefined);
-    expect(await AsyncStorage.getItem(sunCutKey('me'))).toBe('page');
+    expect(await AsyncStorage.getItem(sunCutKey('me'))).toBe('surah');
     // The app opened again.
     screen.unmount();
     forgetSunCuts();
     draw(late);
     await act(async () => undefined);
-    expect(screen.getByTestId('sun-cut-page').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('sun-cut-surah').props.accessibilityState.selected).toBe(true);
     screen.unmount();
     draw({ ...late, uid: 'someone else' });
     await act(async () => undefined);
@@ -189,7 +208,7 @@ describe('[ACT-54] Juz | Surah | Page', () => {
   });
 
   it('what the phone kept, read late, doesn’t undo what was chosen meanwhile; nonsense is Juz', async () => {
-    await AsyncStorage.setItem(sunCutKey('me'), 'page');
+    await AsyncStorage.setItem(sunCutKey('me'), 'juz');
     draw(late);
     fireEvent.press(screen.getByTestId('sun-cut-surah'));
     await act(async () => undefined);
@@ -213,7 +232,7 @@ describe('[ACT-54] Juz | Surah | Page', () => {
     screen.unmount();
     mockReduce = true;
     draw(onTime);
-    fireEvent.press(screen.getByTestId('sun-cut-page'));
+    fireEvent.press(screen.getByTestId('sun-cut-surah'));
     expect(leaving()).toBe(0);
   });
 
@@ -224,10 +243,19 @@ describe('[ACT-54] Juz | Surah | Page', () => {
     expect(told()).toBe('Juz 15. Revised 10 days ago. It comes round on 1 December.');
     fireEvent.press(screen.getByTestId('sun-cut-surah'));
     expect(told()).toBe('Al-Isra. Revised 10 days ago. It comes round on 1 December.');
-    fireEvent.press(screen.getByTestId('sun-cut-page'));
-    expect(told()).toBe('Al-Isra, 1st page. Revised 10 days ago. It comes round on 1 December.');
     fireEvent.press(screen.getByTestId('sun-cut-juz'));
     expect(told()).toMatch(/^Juz 15\./);
+    screen.unmount();
+    // A few pages: by page, its place in its surah.
+    draw(data(range(285, 300), (p) => (p === 285 ? 5 : 1), { uid: 'few' }));
+    tapAt(
+      place(
+        data(range(285, 300), () => 1),
+        'page',
+        285,
+      ),
+    );
+    expect(told()).toMatch(/^Al-Isra, 4th page\. Revised 5 days ago\./);
   });
 
   it('what is lit stays lit; a tap on the words, the empty ground or it puts the sentence back, and the button with it', () => {
@@ -273,7 +301,7 @@ describe('[ACT-54] Juz | Surah | Page', () => {
     const bare = data(range(582, 604), () => null);
     draw({ ...bare, uid: 'other', input: { ...bare.input, comesRound: new Map() } });
     say('increment');
-    expect(told()).toBe('Juz 30. Never revised. It isn’t in your plan.');
+    expect(told()).toBe('An-Naba, 1st page. Never revised. It isn’t in your plan.');
   });
 
   it('nothing memorized: the sentence, no arrows, nothing to say', () => {
@@ -343,7 +371,7 @@ describe('[ACT-48] the opening', () => {
     screen.unmount();
     forgetSunCuts();
     draw(onTime);
-    fireEvent.press(screen.getByTestId('sun-cut-page'));
+    fireEvent.press(screen.getByTestId('sun-cut-surah'));
     expect(opens()).toBe(false);
     screen.unmount();
     mockReduce = true;
@@ -418,8 +446,8 @@ describe('room', () => {
       for (const fontScale of [1, 1.35, 3.1]) {
         phone(width, 800, fontScale);
         draw(onTime);
-        const pill = (capsuleWidth(width) - 4) / 3;
-        for (const word of ['Juz', 'Surah', 'Page']) {
+        const pill = (capsuleWidth(width, 2) - 4) / 2;
+        for (const word of ['Juz', 'Surah']) {
           const label = texts().find((n: Node) => str(n.props.children) === word)!;
           expect(label.props.maxFontSizeMultiplier).toBe(1.2);
           // 15 pt semibold, from 16's widths.

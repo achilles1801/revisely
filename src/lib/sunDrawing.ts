@@ -16,6 +16,7 @@ import {
   petalRays,
   rayPath,
   rayShare,
+  SLICE_TURN,
   slicePath,
   spoke,
   sunPoint,
@@ -147,9 +148,15 @@ export function cellRays(layout: CutLayout, days: number, frame: SunFrame, lines
 }
 
 const spanOf = (cells: readonly Cell[]): Arc => ({ from: cells[0].arc.from, to: cells[cells.length - 1].arc.to });
-/** A slice's part of the circle (lib/sunView sliceArc), from its cells. */
+/**
+ * Where a slice goes through the middle's rim: 11 degrees of it at its middle, however wide it is. Cut all along a wide one, the disc
+ * looked bitten and not like something a slice was taken out of.
+ */
 const cutArc = (cells: readonly Cell[], cap: number): Arc => {
-  const { from, to } = spanOf(cells);
+  const whole = spanOf(cells);
+  const mid = (whole.from + whole.to) / 2;
+  const from = Math.max(whole.from, mid - SLICE_TURN / 2);
+  const to = Math.min(whole.to, mid + SLICE_TURN / 2);
   return { from: from < cap ? from - cap : from, to: to > 1 - cap ? to + cap : to };
 };
 

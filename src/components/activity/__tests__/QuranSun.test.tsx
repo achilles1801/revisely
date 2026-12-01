@@ -2,6 +2,7 @@
 // every kind of account; lines for a small one; mirrored in Arabic, the number not. Where everything is: sunView.property,
 // sunCut.property. What a finger does: useSunMover.test, SunTurning.test.
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 
 jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useAnimatedProps: (fn: () => unknown) => fn() }));
@@ -57,6 +58,7 @@ function draw(
   return render(
     <QuranSun
       drawing={sunDrawing(pages, days, frame, cut)}
+      pages={pages}
       days={days}
       frame={frame}
       fontScale={1}
@@ -190,5 +192,61 @@ describe('what is drawn', () => {
     const x = (d: string) => Number(d.match(/^M(-?[\d.]+)/)![1]);
     expect(x(right)).toBeCloseTo(SIZE - x(left), 1);
     expect(one('quran-sun-number')!.props.style).not.toHaveProperty('transform');
+  });
+});
+
+describe('[ACT-57] its few words', () => {
+  const all = (prefix: RegExp) => ids(prefix).map((n) => n.props.children as string);
+  /** A text's own and its parents' opacity, as drawn. */
+  const seen = (id: string) => {
+    let n: ReturnType<typeof screen.getByTestId> | null = one(id);
+    let opacity = 1;
+    while (n) {
+      const style = StyleSheet.flatten(n.props.style as never) as { opacity?: number } | undefined;
+      opacity = Math.min(opacity, style?.opacity ?? 1);
+      n = n.parent;
+    }
+    return opacity;
+  };
+  const late = pagesOf(range(1, 604), (p) => (p > 235 && p < 248 ? 40 : Math.floor((604 - p) / 30)));
+
+  it('the dial and, at rest, the words on the light; VoiceOver stops on none of them', () => {
+    draw(late, { cut: 'juz' });
+    expect(all(/^sun-dial-/)[0]).toBe('Juz 1');
+    expect(all(/^sun-dial-/).length).toBeGreaterThan(2);
+    expect(all(/^sun-word-/).sort()).toEqual(expect.arrayContaining(['Late', 'Today']));
+    expect(seen('sun-word-today')).toBe(1);
+    expect(screen.queryByTestId('sun-word-today')).toBeNull();
+    expect(screen.queryByTestId('sun-dial-juz-1')).toBeNull();
+    // Their size follows the text a little, never the system's scaling.
+    expect(one('sun-word-today')!.props.allowFontScaling).toBe(false);
+  });
+
+  it('with something lit the words are gone and the dial stays, but not beside what is lit', () => {
+    draw(late, { cut: 'juz', lit: 12 });
+    expect(seen('sun-word-today')).toBe(0);
+    expect(seen('sun-dial-juz-1')).toBe(1);
+    screen.unmount();
+    draw(late, { cut: 'juz', lit: 1 });
+    expect(seen('sun-dial-juz-1')).toBe(0);
+  });
+
+  it('a number near the mark isn’t there, unless there is no mark', () => {
+    const near = () =>
+      ids(/^sun-dial-/)
+        .map((n) => n.props.testID as string)
+        .filter((id) => seen(id) === 0);
+    // Juz 15 of 30 is at 6 o'clock.
+    draw(
+      pagesOf(range(1, 604), () => 1),
+      { cut: 'juz' },
+    );
+    expect(near()).toEqual(['sun-dial-juz-15']);
+    screen.unmount();
+    draw(
+      pagesOf(range(1, 604), () => 1),
+      { cut: 'juz', mark: false },
+    );
+    expect(near()).toEqual([]);
   });
 });
