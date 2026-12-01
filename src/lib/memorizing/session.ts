@@ -4,7 +4,8 @@
 
 import type { AyahKey } from '../ayahKeys';
 import { MAX_STILL } from '../time/clock';
-import { elapsedMs, notePageOnScreen, notePageVisited, pagesHeld, pauseTimer, resumeTimer, startTimer, type ActiveReadingTimer } from '../readingTimer';
+import { anyPageSecs, pageSecsFromMs, pageSecsOf, type PageSecs } from '../time/pageSecs';
+import { elapsedMs, notePageOnScreen, notePageVisited, pagesHeld, pageTimesAt, pauseTimer, resumeTimer, startTimer, type ActiveReadingTimer } from '../readingTimer';
 
 export interface MemorizingSession {
   v: 1;
@@ -25,6 +26,8 @@ export interface MemorizingSession {
   recordings: string[];
   takes: string[];
   listened: { secs: number; reciter: string } | null;
+  /** How long each page was in front, in seconds, where time was counted or timed (SESS-12, Revisely Dev). */
+  pageSecs?: PageSecs;
 }
 
 /** What is held while the page is open, kept on the phone so that the app closing on it loses nothing. */
@@ -100,7 +103,7 @@ const some = <T>(list: readonly T[], most: number): T[] => [...new Set(list)].sl
  */
 export function sessionOf(
   open: SessionDraft,
-  with_: { now: number; timedSecs: number; ayahs: readonly AyahKey[]; recordings: readonly string[]; takes: readonly string[] },
+  with_: { now: number; timedSecs: number; timedPages?: PageSecs; ayahs: readonly AyahKey[]; recordings: readonly string[]; takes: readonly string[] },
 ): MemorizingSession | null {
   const end = Math.max(open.startedAt, with_.now);
   const d = stilled(open, end);
@@ -108,6 +111,8 @@ export function sessionOf(
   const listened = d.listenedMs >= MIN_LISTENED_MS ? { secs: secs(d.listenedMs), reciter: (d.reciter ?? '').slice(0, MAX_RECITER) } : null;
   // pagesHeld falls back on the pages merely opened when none was timed: here a page counts only for its minute.
   const held = Object.keys(d.clock.pageTimes ?? {}).length > 0 || d.clock.onPage ? pages : [];
+  // Counted by itself, its own clock's; not, the timer's alone; before the switch, none.
+  const pageSecs = d.counts === undefined ? {} : d.counts ? pageSecsFromMs(pageTimesAt(d.clock, end)) : pageSecsOf(with_.timedPages);
   const record: MemorizingSession = {
     v: 1,
     id: d.id,
@@ -121,6 +126,7 @@ export function sessionOf(
     recordings: some(with_.recordings, MAX_IDS),
     takes: some(with_.takes, MAX_IDS),
     listened,
+    ...(anyPageSecs(pageSecs) ? { pageSecs } : {}),
   };
   const anything = record.ayahs.length > 0 || record.timedSecs > 0 || record.recordings.length > 0 || record.takes.length > 0 || listened != null || held.length > 0;
   return anything ? record : null;
@@ -133,6 +139,7 @@ export function readSession(id: string, data: Record<string, unknown>): Memorizi
   const isNumber = (x: unknown): x is number => typeof x === 'number';
   const isString = (x: unknown): x is string => typeof x === 'string';
   if (typeof data.day !== 'string' || typeof data.startedAt !== 'number') return null;
+  const pageSecs = pageSecsOf(data.pageSecs);
   const heard = data.listened as { secs?: unknown; reciter?: unknown } | null | undefined;
   return {
     v: 1,
@@ -147,6 +154,7 @@ export function readSession(id: string, data: Record<string, unknown>): Memorizi
     recordings: list(data.recordings, isString),
     takes: list(data.takes, isString),
     listened: heard && n(heard.secs) > 0 ? { secs: n(heard.secs), reciter: isString(heard.reciter) ? heard.reciter : '' } : null,
+    ...(anyPageSecs(pageSecs) ? { pageSecs } : {}),
   };
 }
 

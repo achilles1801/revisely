@@ -253,6 +253,8 @@ export interface ReadingSession {
   pages: number[];
   /** Mushaf pages opened in the reader while the timer ran (a suggestion). */
   pagesVisited: number[];
+  /** How long each page was in front, in seconds, by its number (SESS-12, Revisely Dev). */
+  pageSecs?: Record<string, number>;
 }
 
 // Static Quran reference data
