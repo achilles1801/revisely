@@ -153,6 +153,121 @@ describe('[ACCOUNT-9] a new document under an account only while its own documen
     await assertFails(b.commit());
   });
 
+  // ---- what it costs, and the limits: a request may look at 10 documents (20 in a batch or a transaction), and each is a read.
+
+  it('nothing under an account is looked at but its own document: one read a request, at most', () => {
+    const code = rules.replace(/\/\/.*$/gm, '');
+    const lookups = [...code.matchAll(/\b(get|getAfter|exists|existsAfter)\(\s*(\/(?:[^()]|\([^()]*\))*)\)/g)].map((m) => `${m[1]} ${m[2].trim()}`);
+    const account = '/databases/$(database)/documents/users/$(userId)';
+    expect(lookups.sort()).toEqual([`existsAfter ${account}`, `get ${account}`]);
+    // The get is the recordings' alone, as it was: whether the account's backup is on.
+    expect(code.match(/recordingBackupOn\(userId\)/g)!.length).toBe(2 + 1);
+  });
+
+  /** How often the rules looked an account up since the emulator started (its coverage report: evaluations, not reads). */
+  async function lookedUp(): Promise<number> {
+    const host = process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080';
+    const res = await fetch(`http://${host}/emulator/v1/projects/revisley-rules-test:ruleCoverage`);
+    type Node = { sourcePosition?: { currentOffset?: number }; values?: { count?: number }[]; children?: Node[] };
+    const report = (await res.json()) as { rules: { files: { content: string }[] }; report: Node[] };
+    const at = report.rules.files[0].content.indexOf('existsAfter(/databases');
+    expect(at).toBeGreaterThan(0);
+    let n = 0;
+    const walk = (node: Node): void => {
+      if (node.sourcePosition?.currentOffset === at) for (const v of node.values ?? []) n += v.count ?? 0;
+      node.children?.forEach(walk);
+    };
+    report.report.forEach(walk);
+    return n;
+  }
+  const counted = async (what: () => Promise<unknown>): Promise<number> => {
+    const before = await lookedUp();
+    await assertSucceeds(what());
+    return (await lookedUp()) - before;
+  };
+
+  it('counted: a new document looks the account up; sign-up, an update, a deletion and the 604 pages in one go do not', async () => {
+    const all = () => {
+      const b = writeBatch(alice);
+      for (let n = 1; n <= 604; n++) b.set(at(`pages/${n}`), page(n));
+      return b.commit();
+    };
+    const s = CREATED['sessions/{}'];
+    const looked = {
+      'the account document': await counted(() => setDoc(doc(alice, `users/${ALICE}`), user(ALICE))),
+      '604 pages in one batch': await counted(all),
+      'a page changed': await counted(() => updateDoc(at('pages/1'), { status: 'memorized' })),
+      'a new session': await counted(() => setDoc(at(s.at), s.data())),
+      'a session changed': await counted(() => updateDoc(at(s.at), { pagesRevised: [1], state: 'IN_PROGRESS' })),
+      'a session deleted': await counted(() => deleteDoc(at(s.at))),
+      'app time, the first': await counted(() => setDoc(at('stats/usage'), CREATED['stats/usage'].data())),
+    };
+    expect(Object.entries(looked).filter(([, n]) => n > 0).map(([what]) => what)).toEqual(['a new session', 'app time, the first']);
+  }, 60_000);
+
+  // A `set` written over a document that is there is looked up too, on the emulator: it evaluates both create and update for
+  // one. So it counts as a read until real Firestore shows otherwise (handbook/offline.md).
+  it('counted: an update looks nothing up, in any collection', async () => {
+    await accountsThere(env, ALICE);
+    for (const { at: p, data } of Object.values(CREATED)) await assertSucceeds(setDoc(at(p), data()));
+    const looked: Record<string, number> = {};
+    for (const [kind, { at: p, data }] of Object.entries(CREATED)) {
+      // A finished timed reading's times, and a session's day, can't be changed.
+      const change = kind === 'readingSessions/{}' ? { pages: [1], updatedAt: serverTimestamp() } : kind === 'sessions/{}' ? { pagesRevised: [1], state: 'IN_PROGRESS' } : data();
+      looked[kind] = await counted(() => updateDoc(at(p), change as never));
+    }
+    expect(looked).toEqual(Object.fromEntries(Object.keys(CREATED).map((k) => [k, 0])));
+  }, 60_000);
+
+  it('the look is in no line shared with update, and behind no "||" (both sides are evaluated, so a change would pay for it)', () => {
+    const code = rules.replace(/\/\/.*$/gm, '');
+    const uses = [...code.matchAll(/allow ([a-z, ]+): if ([^;]*accountThere\(userId\)[^;]*);/g)];
+    expect(uses.map(([, kinds]) => kinds)).toEqual(Object.keys(CREATED).map(() => 'create'));
+    for (const [, , condition] of uses) expect(condition.trim()).toMatch(/^isOwner\(userId\) && accountThere\(userId\) &&/);
+  });
+
+  it('the most new documents the app makes at once, pages aside, is far under what one request may look at', async () => {
+    // The daily log's move (a day's block and two notes) and a day's Activity items: single figures. 20, were each a look.
+    await accountsThere(env, ALICE);
+    const b = writeBatch(alice);
+    for (let n = 1; n <= 20; n++) b.set(at(`reads/d${n}`), { ...item(`d${n}`), source: 'auto', readingSessionId: 'r1' });
+    await assertSucceeds(b.commit());
+  });
+
+  // ---- the store app's versions, which the same rules answer (1.0.3: main; 1.0.4: release/1.0.4)
+
+  /** What those versions make under an account (their services/firestoreService.ts), the account's document and pages aside. */
+  const STORE = ['sessions/{}', 'revisions/{}', 'memorizations/{}', 'reads/{}', 'journal/{}', 'journal/{}/entries/{}', 'readingSessions/{}', 'recordings/{}', 'stats/usage'];
+
+  it('1.0.3 and 1.0.4: with the account there nothing of theirs is refused; with it missing, only new documents are', async () => {
+    const made = async (where: string) => {
+      const refused: string[] = [];
+      for (const kind of STORE) {
+        const { at: p, data } = CREATED[kind];
+        await env.withSecurityRulesDisabled(async (ctx) => {
+          await ctx.firestore().doc(`users/${ALICE}/${p}`).delete();
+        });
+        await setDoc(at(p), data()).catch(() => refused.push(kind));
+      }
+      return [where, refused] as const;
+    };
+    expect(await made('missing')).toEqual(['missing', STORE]);
+    await accountsThere(env, ALICE);
+    expect(await made('there')).toEqual(['there', []]);
+
+    // Missing again: what they may still send. Sign-up's own order, the document and then its pages, is one of these.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`users/${ALICE}`).delete();
+    });
+    await assertSucceeds(setDoc(at('pages/7'), page(7)));
+    await assertSucceeds(updateDoc(at('pages/7'), { status: 'memorized' }));
+    await assertSucceeds(updateDoc(at(CREATED['sessions/{}'].at), { pagesRevised: [1], state: 'IN_PROGRESS' }));
+    await assertSucceeds(setDoc(at('stats/usage'), { appSeconds: 60, updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(at(CREATED['reads/{}'].at)));
+    await assertSucceeds(setDoc(doc(alice, 'feedback/f1'), { uid: ALICE, message: 'It will not open' }));
+    await assertSucceeds(setDoc(doc(alice, `users/${ALICE}`), user(ALICE)));
+  }, 30_000);
+
   it("the account's own document can be made, by its owner only: sign-up, and one that went missing", async () => {
     await assertSucceeds(setDoc(doc(alice, `users/${ALICE}`), user(ALICE)));
     await assertFails(setDoc(doc(alice, `users/${BOB}`), user(BOB)));

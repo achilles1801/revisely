@@ -938,15 +938,28 @@ describe('online, as before', () => {
     expect(mockService.createUser).not.toHaveBeenCalled();
   });
 
-  it('[ACCOUNT-9] with no answer from Auth it waits and asks again, making nothing meanwhile', async () => {
-    mockService.askAuthForAccount.mockResolvedValueOnce('unknown');
+  it('[ACCOUNT-9] with no answer from Auth it asks again, and after the third it makes it as it always did: about 25 s', async () => {
+    mockService.askAuthForAccount.mockImplementation(async () => 'unknown');
     const run = await missing();
-    await run(4_000);
-    expect(mockService.createUser).not.toHaveBeenCalled();
-    mockService.userDocExistsOnServer.mockResolvedValueOnce(false);
+    mockService.userDocExistsOnServer.mockReset().mockImplementation(async () => false);
+    await run(4_900);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(1);
     await run(15_000);
-    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(3);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(2);
+    expect(mockService.createUser).not.toHaveBeenCalled();
+    await run(10_000);
     expect(mockService.createUser).toHaveBeenCalledTimes(1);
+    expect(mockService.createUser).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u1' }));
+    mockService.askAuthForAccount.mockReset().mockImplementation(async () => 'there');
+  });
+
+  it('[ACCOUNT-9] an answer that comes the second time is taken: there, it is made; gone, never', async () => {
+    mockService.askAuthForAccount.mockResolvedValueOnce('unknown').mockResolvedValueOnce('gone');
+    const run = await missing();
+    mockService.userDocExistsOnServer.mockReset().mockImplementation(async () => false);
+    await run(120_000);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(2);
+    expect(mockService.createUser).not.toHaveBeenCalled();
   });
 
   it('[ACCOUNT-9] an account with no pages gets them only while its document is on the server', async () => {

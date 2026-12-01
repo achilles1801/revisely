@@ -25,7 +25,7 @@ import {
 import { logger } from '../lib/logger';
 import { applyUpdateChannel } from '../lib/updateChannel';
 import { setStoreTester } from '../lib/updates/storeUpdates';
-import { CONFIRM_AGAIN_MS, ensureOnServer, retryDelayMs } from '../lib/userDoc';
+import { CONFIRM_AGAIN_MS, ensureOnServer, retryDelayMs, unsureThreeTimes } from '../lib/userDoc';
 import * as Sentry from '@sentry/react-native';
 import { deleteRecordings, isRevisionRecordingOf } from '../lib/recordings';
 import { useAuth } from './AuthContext';
@@ -664,6 +664,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Missing data is created only when the server confirms it (lib/userDoc);
     // while offline, it is asked again on a backoff until it answers.
     const ensuring = { user: false, pages: false };
+    const askAuth = unsureThreeTimes(async () => {
+      const fbUser = getAuth().currentUser;
+      return fbUser?.uid === uid ? firestoreService.askAuthForAccount(fbUser) : 'unknown';
+    });
     const ensure = (what: 'user' | 'pages', fromCache: boolean, attempt = 0) => {
       const fbUser = getAuth().currentUser;
       if (!active || !fbUser || fbUser.uid !== uid) return;
@@ -695,7 +699,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             // Never an account deleted on another phone (ACCOUNT-9): its document waits for Auth, its pages for the document.
             confirm: () =>
               what === 'user'
-                ? firestoreService.askAuthForAccount(fbUser)
+                ? askAuth()
                 : firestoreService.userDocExistsOnServer(fbUser.uid).then((there) => (there ? 'there' : 'unknown')),
             confirmAgainMs: what === 'user' ? CONFIRM_AGAIN_MS : undefined,
             onLostRace: (err) => logger.warn(`User ${what} appeared while creating them`, err),
@@ -714,6 +718,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
             timers.push(setTimeout(() => ensure(what, false, attempt + 1), retryDelayMs(attempt)));
           } else if (outcome === 'failed' && what === 'user') {
             update((b) => ({ ...b, user: b.user ?? null }));
+          } else if (outcome === 'gone') {
+            // Auth has no such account: Firebase signs this phone out when it asks for it itself.
+            fbUser.reload().catch(() => undefined);
           }
           if (what === 'pages' && outcome !== 'created' && outcome !== 'exists') {
             update((b) => ({ ...b, pagesSettled: true }));

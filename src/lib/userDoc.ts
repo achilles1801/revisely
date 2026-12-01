@@ -14,7 +14,9 @@
 // up to an hour after that, so a phone left open saw its document gone and made the
 // account again, with its email and name, and nothing deleted that later. So Auth is
 // asked whether the account still exists (`confirm`), twice: the server deletes the
-// document just before the sign-in.
+// document just before the sign-in. An account that is fine is never kept from its
+// document by this: Auth with no answer is asked three times, then it is made as it
+// always was (`unsureThreeTimes`).
 
 export type EnsureOutcome =
   /** Not decided: only the cache answered, or the server couldn't be reached. Ask again later. */
@@ -36,7 +38,7 @@ export async function ensureOnServer(opts: {
   existsOnServer: () => Promise<boolean>;
   create: () => Promise<unknown>;
   skip?: () => boolean;
-  /** Whether it may be created: 'gone' never, 'unknown' (no answer) not yet. Asked again after `confirmAgainMs`. */
+  /** Whether it may be created: 'gone' never, 'unknown' not yet. Asked again after `confirmAgainMs`. */
   confirm?: () => Promise<'there' | 'gone' | 'unknown'>;
   confirmAgainMs?: number;
   onLostRace?: (err: unknown) => void;
@@ -93,6 +95,23 @@ export async function ensureOnServer(opts: {
 export function isOffline(err: unknown): boolean {
   const e = err as { code?: unknown; message?: unknown } | null;
   return e?.code === 'unavailable' || /offline|unavailable|network/i.test(String(e?.message ?? ''));
+}
+
+/**
+ * `ask`, whose 'unknown' becomes 'there' the third time in a row: with no answer
+ * from Auth (no connection to it, slow, failing, App Check), the document is made
+ * as it was before Auth was asked at all. About 25 s of asking; 45 s when slow.
+ */
+export function unsureThreeTimes(
+  ask: () => Promise<'there' | 'gone' | 'unknown'>,
+): () => Promise<'there' | 'gone' | 'unknown'> {
+  let unsure = 0;
+  return async () => {
+    const answer = await ask().catch(() => 'unknown' as const);
+    if (answer !== 'unknown') unsure = 0;
+    else if (++unsure >= 3) return 'there';
+    return answer;
+  };
 }
 
 /** Delay before asking the server again after a 'wait' (5 s, 15 s, 30 s, then every minute). */

@@ -62,6 +62,7 @@ import { JournalEntry, JournalNote, ReadingSession } from '../types';
 import { journalDayFromEntries, legacyJournalNotes, LEGACY_NOTE_ID } from '../lib/journal';
 import { db, auth } from '../lib/firebase';
 import { logger } from '../lib/logger';
+import { askAuth, type AuthAnswer } from '../lib/askAuth';
 import { isDeadlineError, withTimeLimit } from '../lib/timeLimit';
 import { memorizedMinutesAfter } from '../lib/activityAdd';
 import { readsTimedPages } from '../lib/release/countTime';
@@ -1608,30 +1609,25 @@ export async function deleteAccount(): Promise<void> {
 }
 
 /**
- * Whether Auth still knows this account: it was deleted ('gone'), or no answer
- * ('unknown': offline, or not within ACCOUNT_CHECK_TIMEOUT_MS).
+ * Whether Auth no longer knows this account. The server deletes the sign-in last,
+ * after everything else, so a sign-in gone means the delete finished. Still
+ * there, or no answer (offline, or not within ACCOUNT_CHECK_TIMEOUT_MS): false.
  */
-export async function askAuthForAccount(
-  user: NonNullable<typeof auth.currentUser>,
-): Promise<'there' | 'gone' | 'unknown'> {
+async function accountGone(user: NonNullable<typeof auth.currentUser>): Promise<boolean> {
   try {
     await withTimeLimit(user.reload(), ACCOUNT_CHECK_TIMEOUT_MS);
-    return 'there';
+    return false;
   } catch (err) {
     // The JS SDK reports a deleted account (USER_NOT_FOUND from the token and
     // lookup endpoints) as auth/user-token-expired, and signs the phone out.
     const code = (err as { code?: unknown } | null)?.code;
-    return code === 'auth/user-token-expired' || code === 'auth/user-not-found' ? 'gone' : 'unknown';
+    return code === 'auth/user-token-expired' || code === 'auth/user-not-found';
   }
 }
 
-/**
- * Whether Auth no longer knows this account. The server deletes the sign-in last,
- * after everything else, so a sign-in gone means the delete finished. Still
- * there, or no answer: false.
- */
-async function accountGone(user: NonNullable<typeof auth.currentUser>): Promise<boolean> {
-  return (await askAuthForAccount(user)) === 'gone';
+/** Whether Auth still knows this account, asked without touching the sign-in (lib/askAuth, ACCOUNT-9). */
+export function askAuthForAccount(user: NonNullable<typeof auth.currentUser>): Promise<AuthAnswer> {
+  return askAuth(user, auth);
 }
 
 // The account whose data is being reset (Settings → Reset my data, testers):

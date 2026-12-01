@@ -40,10 +40,12 @@ service cloud.firestore {
     }
 
     // A new document under an account only while the account's own is there (ACCOUNT-9): a sign-in stays good for up
-    // to an hour after its account is deleted, and nothing would delete what a phone still sent. A change to a document
-    // that is there needs no look (a deletion leaves none), so it costs no read. After: a batch may make both.
+    // to an hour after its account is deleted, and nothing would delete what a phone still sent. Only `create` asks: a
+    // change is to a document that is there, and a deletion leaves none, so a change costs no read. Never in an `allow`
+    // shared with update, nor behind `resource != null ||`: both sides of || are evaluated, and it would cost one on
+    // every change. After: a batch may make both.
     function accountThere(userId) {
-      return resource != null || existsAfter(/databases/$(database)/documents/users/$(userId));
+      return existsAfter(/databases/$(database)/documents/users/$(userId));
     }
 
     // Check if a field exists in the request data
@@ -479,13 +481,15 @@ service cloud.firestore {
 
       match /journal/{day} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && accountThere(userId) && isValidJournalEntry(day);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidJournalEntry(day);
+        allow update: if isOwner(userId) && isValidJournalEntry(day);
 
         // Timestamped notes of the day (lib/journal). The count per day is
         // kept by the app: rules can't count documents.
         match /entries/{entryId} {
           allow read, delete: if isOwner(userId);
-          allow create, update: if isOwner(userId) && accountThere(userId) && isValidJournalNote(day, entryId, userId);
+          allow create: if isOwner(userId) && accountThere(userId) && isValidJournalNote(day, entryId, userId);
+          allow update: if isOwner(userId) && isValidJournalNote(day, entryId, userId);
         }
       }
 
@@ -513,17 +517,20 @@ service cloud.firestore {
 
       match /revisions/{itemId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && accountThere(userId) && isValidRevisionItem(itemId, userId);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidRevisionItem(itemId, userId);
+        allow update: if isOwner(userId) && isValidRevisionItem(itemId, userId);
       }
 
       match /memorizations/{itemId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && accountThere(userId) && isValidMemorizationItem(itemId, userId);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidMemorizationItem(itemId, userId);
+        allow update: if isOwner(userId) && isValidMemorizationItem(itemId, userId);
       }
 
       match /reads/{itemId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && accountThere(userId) && isValidReadItem(itemId, userId);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidReadItem(itemId, userId);
+        allow update: if isOwner(userId) && isValidReadItem(itemId, userId);
       }
 
       // ======================================================================
@@ -553,12 +560,14 @@ service cloud.firestore {
 
       match /stats/usage {
         allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId) && accountThere(userId) &&
-                                 incomingData().keys().hasOnly(['appSeconds', 'updatedAt']) &&
-                                 incomingData().appSeconds is int &&
-                                 incomingData().appSeconds >= 0 &&
-                                 (resource == null ||
-                                  incomingData().appSeconds >= resource.data.appSeconds);
+        function isValidUsage() {
+          return incomingData().keys().hasOnly(['appSeconds', 'updatedAt']) &&
+                 incomingData().appSeconds is int &&
+                 incomingData().appSeconds >= 0;
+        }
+        allow create: if isOwner(userId) && accountThere(userId) && isValidUsage();
+        allow update: if isOwner(userId) && isValidUsage() &&
+                         incomingData().appSeconds >= resource.data.appSeconds;
       }
 
       // ======================================================================
@@ -598,7 +607,8 @@ service cloud.firestore {
 
       match /memorizing/{sessionId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && accountThere(userId) && isValidMemorizingSession();
+        allow create: if isOwner(userId) && accountThere(userId) && isValidMemorizingSession();
+        allow update: if isOwner(userId) && isValidMemorizingSession();
       }
 
       // ======================================================================
@@ -611,7 +621,8 @@ service cloud.firestore {
 
       match /reciteTakes/{recordId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && accountThere(userId) && isValidReciteRecord();
+        allow create: if isOwner(userId) && accountThere(userId) && isValidReciteRecord();
+        allow update: if isOwner(userId) && isValidReciteRecord();
       }
     }
 

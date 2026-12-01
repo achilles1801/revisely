@@ -183,7 +183,75 @@ it('[ACCOUNT-9] a phone whose document went missing while its pages stayed makes
   await app.close({ settleMs: 0 });
 });
 
-it('[ACCOUNT-9] unsent changes over a missing document wait until it is there again: none is dropped', async () => {
+// An account that is fine, whose document went missing, and Auth can't say so: the phone is never signed out or kept from its
+// document. It asks for about 25 s (45 s when slow), then makes it as it did before Auth was asked at all.
+
+const urlOf = (input: RequestInfo | URL) => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+const refusal = (status: number, message: string) => async () =>
+  new Response(JSON.stringify({ error: { code: status, message } }), { status, headers: { 'Content-Type': 'application/json' } });
+
+/** `body` while every account lookup is answered by `answer`. How many were asked. */
+async function whileAuthAnswers(answer: (init?: RequestInit) => Promise<Response>, body: () => Promise<void>): Promise<number> {
+  const routed = global.fetch;
+  let asked = 0;
+  global.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (!urlOf(input).includes('accounts:lookup')) return routed(input, init);
+    asked += 1;
+    return answer(init);
+  }) as typeof fetch;
+  try {
+    await body();
+  } finally {
+    global.fetch = routed;
+  }
+  return asked;
+}
+
+const CANNOT_SAY: [string, () => Promise<Response>][] = [
+  ['Auth is failing', refusal(503, 'UNAVAILABLE')],
+  ['Auth is slow', () => new Promise<Response>(() => undefined)],
+  ['App Check refuses', refusal(401, 'Firebase App Check token is invalid.')],
+  ['its sign-in is no longer good (a password changed elsewhere)', refusal(400, 'TOKEN_EXPIRED')],
+];
+
+it.each(CANNOT_SAY)('[ACCOUNT-9] an account that is fine, and %s: its document comes back, and it stays signed in', async (_, answer) => {
+  const { app, uid } = await account();
+  let signedOut = 0;
+  const asked = await whileAuthAnswers(answer, async () => {
+    await deleteServerDoc(`users/${uid}`);
+    await app.until(() => {
+      if (app.auth.firebaseUser?.uid !== uid) signedOut += 1;
+      return app.app.onboardingComplete === false;
+    }, 'the document made again to reach the phone', 120_000);
+    await untilWhole(app, uid);
+  });
+  expect(asked).toBeGreaterThanOrEqual(3);
+  expect(signedOut).toBe(0);
+  expect(app.auth.firebaseUser?.uid).toBe(uid);
+  // Its pages are the ones it had.
+  expect((await getServerDoc(`users/${uid}/pages/7`))?.status).toBe('memorized');
+  await app.close({ settleMs: 0 });
+});
+
+it('[ACCOUNT-9] a sign-up half done, and Auth is failing: whole, and signed in', async () => {
+  setZone(ZONES.chicago);
+  setNow(`${DAY} 10:00`);
+  const phone = new Phone('new phone');
+  const app = await phone.open();
+  await app.firestoreNetwork(false);
+  const email = newEmail();
+  await app.act(() => withAuthRetry(() => app.auth.signUp(email, PASSWORD, 'Scenario'), { ifCreated: () => app.auth.signIn(email, PASSWORD) }));
+  const uid = app.uid;
+  await whileAuthAnswers(refusal(503, 'UNAVAILABLE'), async () => {
+    await app.firestoreNetwork(true);
+    await untilWhole(app, uid);
+  });
+  await app.untilLoaded();
+  expect(app.auth.firebaseUser?.uid).toBe(uid);
+  await app.close({ settleMs: 0 });
+});
+
+it('[ACCOUNT-9] no connection to Auth, and unsent changes over a missing document: they wait until it is there again, and none is dropped', async () => {
   const { phone, app, uid } = await account();
   await app.close();
   await phone.goOffline();
@@ -194,29 +262,26 @@ it('[ACCOUNT-9] unsent changes over a missing document wait until it is there ag
   await deleteServerDoc(`users/${uid}`);
   await phone.goOnline();
 
-  // Auth can't be reached, so the phone can't tell whether the account was deleted: it makes nothing, and the rules refuse
-  // the change, again and again. Three refusals used to drop a change.
-  const routed = global.fetch;
-  let asked = 0;
-  global.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    if (!url.includes('accounts:lookup')) return routed(input, init);
-    asked += 1;
-    throw new TypeError('Network request failed');
-  }) as typeof fetch;
-  try {
-    again = await phone.open();
-    await again.untilLoaded();
-    await again.until(() => asked >= 2, 'Auth to be asked', 60_000);
-    await again.idle(25_000);
-    expect(await getServerDoc(`users/${uid}`)).toBeNull();
-    expect(await session(uid)).toBeUndefined();
-    expect(again.app.pendingChanges).toBeGreaterThan(0);
-  } finally {
-    global.fetch = routed;
-  }
-  await untilWhole(again, uid);
-  await again.until(() => again.app.pendingChanges === 0, 'the changes to be sent', 90_000);
+  // The rules refuse the change, again and again, while the phone asks Auth. Three refusals used to drop a change.
+  let waited = 0;
+  await whileAuthAnswers(
+    () => Promise.reject(new TypeError('Network request failed')),
+    async () => {
+      again = await phone.open();
+      await again.untilLoaded();
+      while (!(await getServerDoc(`users/${uid}`)) && waited < 120) {
+        expect(again.app.pendingChanges).toBeGreaterThan(0);
+        expect(await session(uid)).toBeUndefined();
+        waited += 1;
+        await again.idle(1_000);
+      }
+      await untilWhole(again, uid);
+      await again.until(() => again.app.pendingChanges === 0, 'the changes to be sent', 90_000);
+    },
+  );
+  // Long enough for more than three refusals (2 s, 5 s, 15 s).
+  expect(waited).toBeGreaterThanOrEqual(15);
+  expect(again.auth.firebaseUser?.uid).toBe(uid);
   expect(await session(uid)).toEqual([1, 2, 3, 4]);
   await again.close({ settleMs: 0 });
 });

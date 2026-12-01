@@ -51,16 +51,22 @@ for good: it waited for the server to answer for the user document.
     counts them twice.
 - **After a deletion on another phone** (ACCOUNT-9, Dec 2026): a sign-in stays good for up to an hour, and a phone left
   open used to make the account again by itself (its document with the email and name, then 604 pages). Two halves, and
-  neither is enough alone: the app asks Auth before it makes the document again (`askAuthForAccount`, `ensureOnServer`'s
+  neither is enough alone: the app asks Auth before it makes the document again (`lib/askAuth`, `ensureOnServer`'s
   `confirm`), and the rules take a new document under `users/<uid>` only while that document is there (`accountThere`:
-  `existsAfter`, so a batch may make both; a change to a document that is there costs no read). Sign-up must be able to
-  make the account's document, so the rules alone can't stop it.
+  `existsAfter`, so a batch may make both). Sign-up must be able to make the account's document, so the rules alone can't
+  stop it.
+  - **An account that is fine is never signed out or kept from its document by this.** Only Auth's own "no such user" is
+    a deleted account. Everything else (no connection to Auth, slow, failing, App Check, a sign-in no longer good, a
+    disabled account) is asked three times, then the document is made as it always was: about 25 s, 45 s when slow. A
+    plain lookup, never `user.reload()`, which signs a phone out when a password was changed elsewhere.
   - **Not `pages`:** sign-up makes 450 in one batch, and a request may look at 20 documents. Looking at the same one again
     is said to be cached; if it weren't, nobody could sign up. The app's two makers of pages look first instead
     (`createMissingPages`, and `ensure('pages')` in AppContext); every other page write is an `update`, which needs the page.
     Keep it so: a batch that makes 20 or more new documents must not go through `accountThere`.
-  - **Cost:** one read for each request that makes a new document: none at sign-up, about 2 on a day with a session
-    (`sessions/<day>`, `revisions/<day>`).
+  - **Cost:** one read for a request that makes a new document: none at sign-up, 2 on a day with a session
+    (`sessions/<day>`, `revisions/<day>`). An update costs none. On the emulator a `set` over a document that is there is
+    looked up too (it evaluates create and update for one), so count one for each: app time, every five minutes the app is
+    open and each time it is left.
   - **On production the app goes first, then the rules:** an app from before this drops a change the rules have refused
     three times, also while the document is missing.
 - **Listeners:** one that ends in an error (e.g. refused before App Check had its token) is

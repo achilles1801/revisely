@@ -1,4 +1,4 @@
-import { ensureOnServer, retryDelayMs } from '../userDoc';
+import { ensureOnServer, retryDelayMs, unsureThreeTimes } from '../userDoc';
 
 describe('ensureOnServer', () => {
   const make = (exists: (boolean | Error)[], createFails = false) => {
@@ -120,6 +120,29 @@ describe('ensureOnServer', () => {
       expect(await ensureOnServer({ fromCache: false, ...o })).toBe('exists');
       expect(await ensureOnServer({ fromCache: true, ...o })).toBe('wait');
       expect(o.confirm).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('[ACCOUNT-9] with no answer from Auth, the document is made as it was before Auth was asked', () => {
+    const ask = (...answers: ('there' | 'gone' | 'unknown' | Error)[]) =>
+      unsureThreeTimes(async () => {
+        const a = answers.shift()!;
+        if (a instanceof Error) throw a;
+        return a;
+      });
+    const asked = async (f: () => Promise<string>, n: number) => {
+      const out: string[] = [];
+      for (let i = 0; i < n; i++) out.push(await f());
+      return out;
+    };
+
+    it('the third time in a row, and on, until there is one', async () => {
+      const f = ask('unknown', new Error('x'), 'unknown', 'unknown', 'gone', 'unknown', 'unknown', 'unknown');
+      expect(await asked(f, 8)).toEqual(['unknown', 'unknown', 'there', 'there', 'gone', 'unknown', 'unknown', 'there']);
+    });
+
+    it('never when it says the account is gone, whatever it said before', async () => {
+      expect(await asked(ask('unknown', 'unknown', 'gone', 'unknown', 'unknown', 'gone'), 6)).toEqual(['unknown', 'unknown', 'gone', 'unknown', 'unknown', 'gone']);
     });
   });
 
