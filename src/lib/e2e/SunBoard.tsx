@@ -93,7 +93,7 @@ export function SunBoard() {
           <SunPage key={`${at}`} sun={data.sun} revised={data.revised} firstTomorrow={done} onReviseTomorrow={(p) => setFirst(new Set(p))} onStartToday={() => undefined} />
         </ScrollView>
         <View style={styles.foot}>
-          <Text allowFontScaling={false} style={{ color: palette.secondary, fontSize: 10 }} testID="sun-board-name">{name}</Text>
+          <Text allowFontScaling={false} style={{ color: palette.secondary, fontSize: 10 }} testID={`sun-board-at-${at + 1}`}>{name}</Text>
           {at < shots.length - 1 ? (
             <Tap onPress={() => { setFirst(new Set()); setAt(at + 1); }} accessibilityRole="button" testID="sun-board-next" style={styles.next}>
               <Text allowFontScaling={false} style={{ color: palette.secondary, fontSize: 10 }}>Next</Text>

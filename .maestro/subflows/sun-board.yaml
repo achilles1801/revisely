@@ -29,6 +29,10 @@ appId: com.revisionbuddy.app
       - tapOn:
           id: sun-board-next
           retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible:
+            id: sun-board-at-${output.sunShot}
+          timeout: 12000
       - waitForAnimationToEnd:
           timeout: 2500
       - takeScreenshot: "sun-${LANG}-${output.sunShot}"
