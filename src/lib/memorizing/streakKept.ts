@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { shiftDay } from '../dayKeys';
+import { sameStay, stayOf } from '../offline/stay';
 import { logger } from '../logger';
 import type { OutboxEntry } from '../offline/ops';
 import { onApplied } from '../offline/sync';
@@ -93,6 +94,16 @@ function folded(before: Before, entry: OutboxEntry, uid: string): Before {
   return changesMemorized(entry) ? { ...before, items: within(itemsWith(before.items, [entry], uid)) } : before;
 }
 
+/** The account's copy goes from the phone. */
+export async function forgetStreak(uid: string): Promise<void> {
+  if (kept?.uid === uid) {
+    kept = null;
+    emit();
+  }
+  const raw = await AsyncStorage.getItem(KEY);
+  if (raw && raw.includes(`"${uid}"`)) await AsyncStorage.removeItem(KEY);
+}
+
 let reading = false;
 /** What the server took while a reading was under way: laid over what it brings, which may be from before them. */
 let meanwhile: OutboxEntry[] = [];
@@ -104,6 +115,7 @@ export async function readBefore(uid: string, from: string, today: string, prefs
   if (reading) return;
   reading = true;
   meanwhile = [];
+  const stay = stayOf(uid);
   try {
     await loaded;
     let before: Before | null = kept?.uid === uid ? kept.before : null;
@@ -127,7 +139,7 @@ export async function readBefore(uid: string, from: string, today: string, prefs
       const part = await read(start, previousIsoDay(edge), uid);
       before = { from: start, to: last, items: [...part.items, ...(before?.items ?? [])], sessions: [...part.sessions, ...(before?.sessions ?? [])], begun: false };
     }
-    if (before) keep(uid, { before: meanwhile.reduce((b, e) => folded(b, e, uid), before) });
+    if (before && sameStay(uid, stay)) keep(uid, { before: meanwhile.reduce((b, e) => folded(b, e, uid), before) });
   } catch (err) {
     // Offline: what is kept stays, and it is read the next time.
     logger.log('[memorizing] what is before the year was not read', err);

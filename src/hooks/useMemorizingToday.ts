@@ -17,6 +17,7 @@ import { dayChangesKey, keepTaken } from '../lib/offline/dayItems';
 import type { OutboxEntry } from '../lib/offline/ops';
 import { pendingEntries, subscribeOutbox } from '../lib/offline/outbox';
 import { onApplied } from '../lib/offline/sync';
+import { stayOf } from '../lib/offline/stay';
 import { logger } from '../lib/logger';
 import * as firestoreService from '../services/firestoreService';
 import { useMemorizing } from './useMemorizing';
@@ -47,11 +48,12 @@ export function useMemorizingToday(today: string): HomeMemorizingNow {
   const ready = active && firebaseUser?.uid === uid && !offline;
   const load = useCallback(() => {
     if (!ready || !uid) return;
+    const stay = stayOf(uid);
     Promise.all([
       firestoreService.getMemorizationItemsForDay(today, uid),
       firestoreService.getMemorizingSessionsBetween(today, today, uid, true),
     ])
-      .then(([items, sessions]) => keepMemorizedToday(uid, today, { items, sessions }))
+      .then(([items, sessions]) => keepMemorizedToday(uid, today, { items, sessions }, stay))
       // Offline, or before Auth: what is kept stays.
       .catch((err) => logger.log('[memorizing] today was not read', err));
   }, [ready, uid, today]);

@@ -70,6 +70,12 @@ export function saveSessionPlace(uid: string | null | undefined, place: SessionP
   AsyncStorage.setItem(KEY(uid), JSON.stringify(next)).catch(() => {});
 }
 
+/** The account's places go from the phone. */
+export function forgetSessionPlace(uid: string): Promise<void> {
+  places.set(uid, []);
+  return AsyncStorage.removeItem(KEY(uid));
+}
+
 /** Tests only. */
 export function resetSessionPlacesForTests(): void {
   places.clear();

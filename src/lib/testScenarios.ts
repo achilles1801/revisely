@@ -22,6 +22,7 @@
 import * as firestoreService from '../services/firestoreService';
 import type { TestScenarioResult } from '../services/firestoreService';
 import type { User } from '../types';
+import { forgetWhatTheyDid } from './offline/forgetAccount';
 import { clearOutbox } from './offline/outbox';
 import { queueChange } from './offline/queue';
 import { holdSync, settleSync } from './offline/sync';
@@ -133,6 +134,7 @@ export async function loadTestScenario(scenario: string, user: User | null | und
     await clearOutbox(uid);
     await forgetTime(uid);
     await forgetActivity(uid);
+    await forgetWhatTheyDid(uid);
     try {
       await deleteAllRecordings(uid);
       forgetCloudDeletes(uid);

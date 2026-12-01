@@ -16,6 +16,7 @@
 
 import * as firestoreService from '../services/firestoreService';
 import type { TesterResetResult } from '../services/firestoreService';
+import { forgetWhatTheyDid } from './offline/forgetAccount';
 import { clearOutbox } from './offline/outbox';
 import { settleSync } from './offline/sync';
 import { deleteAllRecordings, forgetCloudDeletes } from './recordings';
@@ -42,6 +43,8 @@ export async function resetMyData(): Promise<TesterResetResult> {
     await forgetTime(uid);
     // What Activity kept is the old data's too.
     await forgetActivity(uid);
+    // And the rest of what they did with it: not their choices.
+    await forgetWhatTheyDid(uid);
     try {
       await deleteAllRecordings(uid);
       forgetCloudDeletes(uid);
