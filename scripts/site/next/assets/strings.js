@@ -5,7 +5,7 @@ window.RV_STRINGS = {
   en: {
     'nav.premium': 'Premium', 'nav.program': 'Open Door', 'nav.signin': 'Sign in', 'nav.account': 'Account',
     'nav.support': 'Support', 'nav.getApp': 'Get the app', 'nav.download': 'Download', 'soon.small': 'Coming to', 'nav.menu': 'Menu', 'nav.close': 'Close', lang: 'عربي',
-    'foot.privacy': 'Privacy', 'foot.terms': 'Terms', 'foot.support': 'Support',
+    'foot.privacy': 'Privacy', 'foot.terms': 'Terms', 'foot.support': 'Support', 'get.more': 'What is Revisely?',
     'doc.englishOnly': 'This page is in English only.',
     // The Ramadan greeting (dev.revisely.app while RAMADAN_THEME is on; worker/ramadan.ts).
     'ramadan.kareem': 'Ramadan Kareem', 'ramadan.line': 'May this month bring you closer to the Qur’an.',
@@ -130,7 +130,7 @@ window.RV_STRINGS = {
   ar: {
     'nav.premium': 'بريميوم', 'nav.program': 'الباب المفتوح', 'nav.signin': 'تسجيل الدخول', 'nav.account': 'الحساب',
     'nav.support': 'الدعم', 'nav.getApp': 'تنزيل التطبيق', 'nav.download': 'تنزيل', 'soon.small': 'قريبًا على', 'nav.menu': 'القائمة', 'nav.close': 'إغلاق', lang: 'English',
-    'foot.privacy': 'الخصوصية', 'foot.terms': 'الشروط', 'foot.support': 'الدعم',
+    'foot.privacy': 'الخصوصية', 'foot.terms': 'الشروط', 'foot.support': 'الدعم', 'get.more': 'ما هو ريفايزلي؟',
     'doc.englishOnly': 'هذه الصفحة متوفرة بالإنجليزية فقط.',
     'ramadan.kareem': 'رمضان كريم', 'ramadan.line': 'جعله الله شهرًا يقرّبكم من القرآن.',
     'ramadan.foot': 'رمضان كريم من فريق ريفايزلي.',
