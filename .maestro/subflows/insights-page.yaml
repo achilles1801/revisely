@@ -25,6 +25,31 @@ appId: com.revisionbuddy.app
           file: shot.yaml
           env:
             NAME: 09-insights-${SECTION}-${THEME}
+      # Throwaway: the sun turned in its real place.
+      - runFlow:
+          when:
+            visible:
+              id: sun-cut-surah
+          commands:
+            - swipe:
+                start: 30%,72%
+                end: 62%,72%
+                duration: 1200
+            - waitForAnimationToEnd:
+                timeout: 1200
+            - takeScreenshot: 09-sun-lit-juz-${THEME}
+            - tapOn:
+                id: sun-cut-surah
+                retryTapIfNoChange: false
+            - waitForAnimationToEnd:
+                timeout: 1200
+            - takeScreenshot: 09-sun-lit-surah-${THEME}
+            - tapOn:
+                point: 50%,36%
+                retryTapIfNoChange: false
+            - waitForAnimationToEnd:
+                timeout: 1200
+            - takeScreenshot: 09-sun-rest-${THEME}
       # The end: three long swipes reach it on every page at the seed's length.
       - repeat:
           times: 3

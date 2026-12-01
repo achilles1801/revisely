@@ -1,0 +1,65 @@
+# Throwaway: the last shot under a finger.   env LANG
+appId: com.revisionbuddy.app
+---
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: "touch-${LANG}-turn-1-rest"
+- swipe:
+    start: "30%,72%"
+    end: "62%,72%"
+    duration: 1200
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: "touch-${LANG}-turn-2-drag"
+- swipe:
+    start: "62%,72%"
+    end: "30%,72%"
+    duration: 1200
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: "touch-${LANG}-turn-3-drag-back"
+- swipe:
+    start: "30%,72%"
+    end: "70%,72%"
+    duration: 120
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: "touch-${LANG}-turn-4-flick"
+- swipe:
+    start: "70%,72%"
+    end: "30%,72%"
+    duration: 120
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: "touch-${LANG}-turn-5-flick-back"
+- tapOn:
+    point: "80%,30%"
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: "touch-${LANG}-turn-6-tap"
+- tapOn:
+    id: sun-cut-juz
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: "touch-${LANG}-turn-7-juz"
+- tapOn:
+    point: "50%,36%"
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: "touch-${LANG}-turn-8-home"
+- tapOn:
+    point: "50%,36%"
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: "touch-${LANG}-turn-9-middle"
+- swipe:
+    start: "50%,45%"
+    end: "50%,25%"
+    duration: 60
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: "touch-${LANG}-turn-10-flick-up"

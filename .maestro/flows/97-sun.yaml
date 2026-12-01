@@ -1,4 +1,4 @@
-# Throwaway: Coverage's page, the sun (ACT-47, ACT-48), against the mock (gaps-nov30-4), and touched.
+# Throwaway: Juz | Surah | Page under the sun, and the two ways of moving round it (ACT-54 to ACT-56), against reach/ in gaps-nov30-4.
 # e2e-zone: America/Chicago
 appId: com.revisionbuddy.app
 ---
@@ -10,41 +10,10 @@ appId: com.revisionbuddy.app
     file: ../subflows/sun-board.yaml
     env:
       LANG: en
-# Touches on the board's last shot (the main account): a tap stays (30 s on this branch).
-- tapOn:
-    id: quran-sun
-    retryTapIfNoChange: false
-- waitForAnimationToEnd:
-    timeout: 1200
-- takeScreenshot: "sun-touch-middle"
-- tapOn:
-    point: "64%,36%"
-    retryTapIfNoChange: false
-- waitForAnimationToEnd:
-    timeout: 1200
-- takeScreenshot: "sun-touch-a"
-- tapOn:
-    point: "26%,36%"
-    retryTapIfNoChange: false
-- waitForAnimationToEnd:
-    timeout: 1200
-- takeScreenshot: "sun-touch-b"
-# Held and dragged round, then let go: back to rest.
-- swipe:
-    start: "22%,32%"
-    end: "66%,40%"
-    duration: 2500
-- waitForAnimationToEnd:
-    timeout: 1200
-- takeScreenshot: "sun-touch-after-drag"
-# A quick flick up scrolls (or does nothing) and lights nothing.
-- swipe:
-    start: "50%,45%"
-    end: "50%,25%"
-    duration: 60
-- waitForAnimationToEnd:
-    timeout: 1200
-- takeScreenshot: "sun-touch-after-flick"
+- runFlow:
+    file: ../subflows/sun-touch.yaml
+    env:
+      LANG: en
 - runFlow:
     file: ../subflows/language.yaml
     env:
@@ -57,9 +26,7 @@ appId: com.revisionbuddy.app
     file: ../subflows/sun-board.yaml
     env:
       LANG: ar
-- tapOn:
-    point: "36%,36%"
-    retryTapIfNoChange: false
-- waitForAnimationToEnd:
-    timeout: 1200
-- takeScreenshot: "sun-ar-touch"
+- runFlow:
+    file: ../subflows/sun-touch.yaml
+    env:
+      LANG: ar

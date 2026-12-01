@@ -13,21 +13,22 @@ import { currentLanguage, t } from '../../i18n';
 import { SECTION_LABELS } from '../activitySections';
 import { shiftDay } from '../dayKeys';
 import type { SunData } from '../sunData';
+import type { SunCut } from '../sunCut';
+import { useSunCut } from '../sunCutPref';
 
 const CASES = require('./sunCases.json') as Record<string, { cycle: number; firstDay: string; rounds: number; pages: [number, number, number, number | null][] }>;
 const TODAY = '2026-11-29';
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-/** [name, case, dark, accent, touch as a share of the box or none] */
-type Shot = [string, string, boolean, AccentName];
+/** [name, case, dark, accent, cut] */
+type Shot = [string, string, boolean, AccentName, SunCut];
 const EN: Shot[] = [
-  ['01-nothing-late', 'main', true, 'crimson'], ['02-three-late', 'three', true, 'crimson'], ['03-away', 'away', true, 'crimson'], ['04-new', 'fresh', true, 'crimson'],
-  ['05-half', 'half', true, 'crimson'], ['06-plan-2', 'plan2', true, 'crimson'], ['07-plan-20', 'plan20', true, 'crimson'], ['08-plan-60', 'plan60', true, 'crimson'],
-  ['14-light', 'main', false, 'crimson'], ['15-light-three', 'three', false, 'crimson'], ['26-away-light', 'away', false, 'crimson'],
-  ['24-indigo', 'main', true, 'indigo'], ['30-indigo-light', 'three', false, 'indigo'], ['25-jade-half', 'half', true, 'jade'], ['31-jade-light', 'three', false, 'jade'],
-  ['40-empty', 'empty', true, 'crimson'], ['41-one-page', 'one', true, 'crimson'], ['42-604', 'all', true, 'crimson'], ['43-many-late', 'many', true, 'crimson'], ['44-outside', 'outside', true, 'crimson'],
-  ['45-never', 'never', true, 'crimson'], ['46-wide-slice', 'wide', true, 'crimson'], ['47-mixed', 'mixed', true, 'crimson'], ['48-new-light', 'fresh', false, 'crimson'], ['49-waiting', 'waiting', true, 'crimson'], ['51-on-time', 'ontime', true, 'crimson'], ['52-no-plan', 'noplan', true, 'crimson'], ['53-first-tomorrow', 'three', true, 'crimson'], ['54-opening', 'main', true, 'crimson'], ['55-slice', 'three', true, 'crimson'], ['50-touch', 'main', true, 'crimson'],
+  ['l1-juz', 'main', true, 'crimson', 'juz'], ['l2-surah', 'main', true, 'crimson', 'surah'], ['l3-three-juz', 'three', true, 'crimson', 'juz'], ['l4-three-surah', 'three', true, 'crimson', 'surah'],
+  ['l5-light', 'main', false, 'crimson', 'juz'], ['l6-light-three', 'three', false, 'crimson', 'surah'], ['l7-indigo-light', 'three', false, 'indigo', 'juz'], ['l8-jade', 'half', true, 'jade', 'juz'], ['l9-jade-light', 'half', false, 'jade', 'surah'],
+  ['l10-away', 'away', true, 'crimson', 'juz'], ['l11-new', 'fresh', true, 'crimson', 'juz'], ['l12-plan2-page', 'plan2', true, 'crimson', 'page'], ['l13-plan2-surah', 'plan2', true, 'crimson', 'surah'], ['l14-plan20', 'plan20', true, 'crimson', 'juz'], ['l15-plan60', 'plan60', true, 'crimson', 'juz'],
+  ['l16-empty', 'empty', true, 'crimson', 'juz'], ['l17-one', 'one', true, 'crimson', 'page'], ['l18-604', 'all', true, 'crimson', 'juz'], ['l19-604-surah', 'all', true, 'crimson', 'surah'], ['l20-many', 'many', true, 'crimson', 'juz'], ['l21-never', 'never', true, 'crimson', 'juz'], ['l22-outside', 'outside', true, 'crimson', 'juz'], ['l23-wide', 'wide', true, 'crimson', 'juz'], ['l24-mixed', 'mixed', true, 'crimson', 'surah'], ['l25-ontime', 'ontime', true, 'crimson', 'juz'], ['l26-noplan', 'noplan', true, 'crimson', 'juz'],
+  ['c1-turn', 'main', true, 'crimson', 'surah'],
 ];
-const AR: Shot[] = [['16-arabic', 'main', true, 'crimson'], ['17-arabic-three', 'three', true, 'crimson'], ['32-arabic-away', 'away', true, 'crimson'], ['33-arabic-new', 'fresh', false, 'crimson'], ['34-arabic-many', 'many', false, 'indigo'], ['35-arabic-outside', 'outside', true, 'jade']];
+const AR: Shot[] = [['l1-juz', 'main', true, 'crimson', 'juz'], ['l4-three-surah', 'three', true, 'crimson', 'surah'], ['l6-light-three', 'three', false, 'crimson', 'juz'], ['l12-plan2-page', 'plan2', true, 'crimson', 'page'], ['l11-new', 'fresh', true, 'crimson', 'juz'], ['c1-turn', 'main', true, 'crimson', 'juz']];
 
 function made(name: string): { pages: [number, number, number, number | null][]; cycle: number; rounds: number } {
   const all = (f: (p: number) => [number, number, number | null], ps = range(1, 604)) => ps.map((p) => [p, ...f(p)] as [number, number, number, number | null]);
@@ -50,6 +51,7 @@ function dataOf(name: string): { sun: SunData; revised: { countsFor: string; pag
   const by = new Map(c.pages.map((p) => [p[0], p]));
   return {
     sun: {
+      uid: 'board',
       input: {
         memorized: c.pages.map((p) => p[0]),
         last: (p) => (by.get(p)?.[1] ? shiftDay(TODAY, -by.get(p)![2]) : null),
@@ -71,10 +73,11 @@ export function SunBoard() {
   const shots = currentLanguage() === 'ar' ? AR : EN;
   const [at, setAt] = useState(0);
   const [first, setFirst] = useState<ReadonlySet<number>>(new Set());
-  const [name, which, dark, accent] = shots[at];
+  const [name, which, dark, accent, cut] = shots[at];
+  const [, setCut] = useSunCut(name, true);
+  React.useLayoutEffect(() => setCut(cut), [name, cut, setCut]);
   const { top } = useSafeAreaInsets();
-  (globalThis as { sunSlow?: boolean }).sunSlow = name === '54-opening';
-  const data = useMemo(() => dataOf(which), [which]);
+  const data = useMemo(() => { const d = dataOf(which); return { ...d, sun: { ...d.sun, uid: name } }; }, [which, name]);
   const done = name === '53-first-tomorrow' ? new Set(data.sun.input.memorized) : first;
   const palette = paletteV2(dark, accent);
   const value = { themeMode: dark ? 'dark' : 'light', isDark: dark, palette, theme: v2ThemeColors(dark, accent), setThemeMode: () => undefined } as never;

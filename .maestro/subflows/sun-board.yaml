@@ -22,8 +22,7 @@ appId: com.revisionbuddy.app
 - takeScreenshot: "sun-${LANG}-1"
 - repeat:
     while:
-      visible:
-        id: sun-board-next
+      notVisible: "c1-turn"
     times: 40
     commands:
       - evalScript: ${output.sunShot = output.sunShot + 1}
@@ -31,15 +30,5 @@ appId: com.revisionbuddy.app
           id: sun-board-next
           retryTapIfNoChange: false
       - waitForAnimationToEnd:
-          timeout: 3000
+          timeout: 2500
       - takeScreenshot: "sun-${LANG}-${output.sunShot}"
-      - runFlow:
-          when:
-            visible: "55-slice"
-          commands:
-            - tapOn:
-                point: "75%,39%"
-                retryTapIfNoChange: false
-            - waitForAnimationToEnd:
-                timeout: 1200
-            - takeScreenshot: "sun-touch-slice"
