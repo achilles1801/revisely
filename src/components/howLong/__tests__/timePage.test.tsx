@@ -218,6 +218,9 @@ describe('[ACT-59] what is lit', () => {
     expect(lit()).toBe('Juz 25. 40 minutes to revise. 20 pages, timed on 13 days');
     expect(rest()).toBeNull();
     expect(screen.queryByTestId('time-schedule')).toBeNull();
+    // Under it: not read, and not pressed, on either platform.
+    const under = { pointerEvents: 'none', accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' };
+    expect(screen.getByTestId('time-at-rest', { includeHiddenElements: true }).props).toMatchObject(under);
     wait(60_000);
     expect(lit()).toMatch(/^Juz 25/);
     tapAt(0.53);
@@ -234,6 +237,16 @@ describe('[ACT-59] what is lit', () => {
     }
     // At rest the ground is nobody's button.
     expect(screen.getByTestId('time-turned').props.accessibilityState).toMatchObject({ disabled: true });
+  });
+  it('ground that is nobody’s is the way back, not something lit: no tick, and nothing to tap twice', async () => {
+    await juz();
+    tapAt(0.47);
+    lit();
+    mockTick.mockClear();
+    tapAt(0.9);
+    expect(mockTick).not.toHaveBeenCalled();
+    tapAt(0.47);
+    expect(lit()).toMatch(/^Juz 25/);
   });
   it('another cut lights the same part, and back again; a day says its own', async () => {
     await juz();

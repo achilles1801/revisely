@@ -44,9 +44,9 @@ export interface TimePageProps extends HowLongPageData {
 }
 
 export function TimePage({ memorized, plan, onEditSchedule, onGoal, ...data }: TimePageProps) {
-  const { days, known, shown, kind, pick, off, empty } = useHowLong(data);
+  const { days, known, shown, kind, pick, off } = useHowLong(data);
   const { sources, today, goal } = data;
-  const views = useMemo(() => (empty ? [] : timeViews(kind, sources, days, memorized)), [empty, kind, sources, days, memorized]);
+  const views = useMemo(() => timeViews(kind, sources, days, memorized), [kind, sources, days, memorized]);
   return (
     <View testID="time-page">
       <Lead shown={shown} kind={kind} known={known} off={off} pick={pick} />
@@ -201,6 +201,7 @@ function Turned({
             pointerEvents={isLit ? 'none' : 'auto'}
             accessibilityElementsHidden={isLit}
             importantForAccessibility={isLit ? 'no-hide-descendants' : 'auto'}
+            testID="time-at-rest"
           >
             {rest ? <Words words={rest} size={room.title} testID="time-rest" /> : null}
             {rest && onAction ? (

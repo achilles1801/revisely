@@ -100,6 +100,17 @@ describe('[ACT-59] its drawing', () => {
     turns.slice(1).forEach((x, i) => expect(x - turns[i]).toBeGreaterThan(0.06));
     for (const l of all.dial) expect(range(0, 23).some((k) => dialFits(l, 440, k / 24))).toBe(true);
   });
+  it('nothing is written over the mark, nor over another word', () => {
+    const boxes = (d: ReturnType<typeof timeDrawing>, height: number) => d.rest.map((l) => ({ x: l.x, y: l.y, width: l.width, height }));
+    for (const size of [364, 402, 440]) {
+      for (const of of [[{ n: 25, minutes: 40 }], range(1, 3).map((n) => ({ n, minutes: n === 2 ? 60 : 20 })), range(1, 30).map((n) => ({ n, minutes: n === 15 ? 60 : 20 }))]) {
+        for (const view of [{ ...views('revise')[1], of }, { ...views('revise')[0], of: of.map((o, k) => ({ ...o, n: k, minutes: k === 0 ? 90 : 20 })) }]) {
+          const all = [...boxes(timeDrawing(view, frame(size), TODAY, 1.25), 11 * 1.25), { x: size / 2, y: size / 2 + sunRadii(size).outer + (size >= 400 ? 18 : 12), width: 2.5, height: size >= 400 ? 12 : 8 }];
+          all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2).toBe(true)));
+        }
+      }
+    }
+  });
   it('the longest says how long it is, so a length means something', () => {
     expect(timeDrawing(views('revise')[1], frame(440), TODAY, 1).rest.map((l) => l.text)).toEqual(['50 min']);
   });
