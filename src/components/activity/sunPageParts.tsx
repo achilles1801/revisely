@@ -21,7 +21,7 @@ import { ChromeText } from './ChromeText';
 import { FirstTomorrowDone } from './FirstTomorrowDone';
 
 /** The top bar over it (v2/TopBar). */
-const BAR = 48;
+export const BAR = 48;
 
 export interface SunPageProps {
   sun: SunData;
@@ -140,7 +140,7 @@ export function useSunRoom(action: boolean): SunRoom {
 }
 
 /** The solid pill (v2/PillButton's look), whose words go on to a second line where a small phone's text is large: never cut. */
-function Action({ label, onPress, side, testID }: { label: string; onPress: () => void; side: number; testID: string }) {
+export function Action({ label, onPress, side, testID }: { label: string; onPress: () => void; side: number; testID: string }) {
   const { palette } = useTheme();
   return (
     <Tap
@@ -155,7 +155,7 @@ function Action({ label, onPress, side, testID }: { label: string; onPress: () =
   );
 }
 
-function Words({ words, size, testID }: { words: Pick<SunWords, 'title' | 'lines'>; size: number; testID: string }) {
+export function Words({ words, size, testID }: { words: Pick<SunWords, 'title' | 'lines'>; size: number; testID: string }) {
   const { palette } = useTheme();
   // Arabic's letters and marks are taller than a line of 1.2 (WORD-3).
   const arabic = currentLanguage() === 'ar';

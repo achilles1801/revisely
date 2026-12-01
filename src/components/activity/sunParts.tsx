@@ -80,9 +80,16 @@ export const Box = ({ size, children }: { size: number; children: React.ReactNod
   </Svg>
 );
 
-const dimmed = (drawing: SunDrawing) => (drawing.slices === '' ? 1 : 0.84);
+const dimmed = (drawing: Pick<SunDrawing, 'slices'>) => (drawing.slices === '' ? 1 : 0.84);
 
-export const Glow = React.memo(function Glow({ drawing, frame, tokens, id, bg, testID }: Part & { bg: string; testID: string }) {
+export const Glow = React.memo(function Glow({
+  drawing,
+  frame,
+  tokens,
+  id,
+  bg,
+  testID,
+}: Omit<Part, 'drawing'> & { drawing: Pick<SunDrawing, 'petals' | 'lines' | 'lineWidth' | 'slices'>; bg: string; testID: string }) {
   if (drawing.petals === '') return null;
   const bright = (tokens.glow / GLOW_FULL) * dimmed(drawing);
   return (
@@ -152,7 +159,7 @@ export const Rays = React.memo(function Rays({ drawing, frame, tokens, id, ink, 
   );
 });
 
-export function Cover({ drawing, frame, t, bg }: Part & { t: SharedValue<number>; bg: string }) {
+export function Cover({ drawing, frame, t, bg }: Pick<Part, 'frame'> & { drawing: Pick<SunDrawing, 'ends'>; t: SharedValue<number>; bg: string }) {
   const { ends } = drawing;
   const { size, inner, mirrored } = frame;
   const path = useAnimatedProps(() => ({ d: coverPath(t.value, ends, size, inner, mirrored) }));
@@ -177,7 +184,14 @@ export function Middle({
   open,
   ink,
   testID,
-}: Part & { rounds: SunRounds | null; fontScale: number; touched: SharedValue<number>; open: SharedValue<number> | null; ink: string; testID: string }) {
+}: Pick<Part, 'frame' | 'tokens'> & {
+  rounds: SunRounds | null;
+  fontScale: number;
+  touched: SharedValue<number>;
+  open: SharedValue<number> | null;
+  ink: string;
+  testID: string;
+}) {
   const { size, inner } = frame;
   const c = size / 2;
   const share = rounds && rounds.share > 0.02 ? rounds.share : 0;

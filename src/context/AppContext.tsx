@@ -722,8 +722,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
           } else if (outcome === 'failed' && what === 'user') {
             update((b) => ({ ...b, user: b.user ?? null }));
           } else if (outcome === 'gone') {
-            // Auth has no such account: Firebase signs this phone out when it asks for it itself.
-            fbUser.reload().catch(() => undefined);
+            // Auth has no such account. Firebase signs this phone out when it asks for it itself; if that fails for another
+            // reason (no connection by then), the phone would stay signed in to nothing, so it is signed out here.
+            fbUser.reload().catch(() => {
+              const auth = getAuth();
+              if (active && auth.currentUser?.uid === uid) return auth.signOut();
+            });
           }
           if (what === 'pages' && outcome !== 'created' && outcome !== 'exists') {
             update((b) => ({ ...b, pagesSettled: true }));

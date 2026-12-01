@@ -137,7 +137,7 @@ it('[ACT-50] until one is chosen Revisely Dev has Pace as it is; the store app h
   await settings(app);
   expect(text(app, 'settings-how-long')).toMatch(/Pace, as it is/);
   await app.close();
-  for (const kept of ['rings', 'hour', 'home']) {
+  for (const kept of ['time', 'rings', 'hour', 'home']) {
     phone.storage.set(KEY, kept);
     app = await open(phone, null);
     expect(text(app, 'today-detail')).not.toMatch(/about/);
@@ -180,6 +180,75 @@ it('[ACT-50] [ACT-49] [ACT-51] a ring a day, at once and for the next start: no 
   await tap(app, 'how-long-weeks');
   await app.until(() => has(app, 'consistency-page'), 'Consistency as it is');
   expect(has(app, 'section-range')).toBe(true);
+  await app.close();
+});
+
+/** What the turned page says at rest, and of what is lit. */
+const says = (app: OpenApp, id: 'time-rest' | 'time-lit-words') => {
+  const all = app.screen.queryAllByTestId(id, HIDDEN);
+  return all.length > 0 ? plain(String(all[all.length - 1].props.accessibilityLabel)).replace(/‑/g, '-') : null;
+};
+async function step(app: OpenApp, actionName: 'increment' | 'decrement'): Promise<void> {
+  await app.act(async () => void app.mods.rtl.fireEvent(app.screen.getByTestId('time-sun', HIDDEN), 'accessibilityAction', { nativeEvent: { actionName } }));
+  await app.idle(50);
+}
+
+it('[ACT-50] [ACT-58] [ACT-59] Consistency and Pace as one: no Pace row; a page’s time first, then their days, juz and surahs, and what their plan takes', async () => {
+  const { phone } = await account();
+  const app = await open(phone);
+  await activity(app);
+  await settings(app);
+  await choose(app, 'time');
+  expect(text(app, 'settings-how-long')).toMatch(/Consistency and Pace as one/);
+  await go(app, (n) => n.goBack());
+  expect(has(app, 'insights-row-pace')).toBe(false);
+  await tap(app, 'insights-row-consistency');
+  await app.until(() => has(app, 'time-sun'), 'the drawing');
+  expect([text(app, 'how-long-revise-value'), text(app, 'how-long-revise-of')]).toEqual(['2 min', 'to revise a page']);
+  // Twelve of the fourteen days, one of them by hand.
+  expect(text(app, 'time-sun-number')).toBe('12');
+  expect(text(app, 'time-sun-unit')).toMatch(/^(of 14 )?days$/);
+  expect(has(app, 'time-dots')).toBe(true);
+  // Juz 30 at five pages a day, two minutes a page.
+  expect(says(app, 'time-rest')).toBe('About 10 minutes. for your 5 pages a day. All 23 pages: about 45 minutes, over 5 days');
+  await step(app, 'increment');
+  expect(says(app, 'time-lit-words')).toBe('Wednesday 25 November. Nothing that day');
+  await step(app, 'increment');
+  expect(says(app, 'time-lit-words')).toBe('Tuesday 24 November. 10 minutes revising. 5 pages');
+  // Five pages of the juz's 23 were ever timed: of the juz it says nothing, and it isn't offered. Of their surahs it does.
+  expect(['day', 'juz', 'surah'].map((c) => has(app, `time-cut-${c}`))).toEqual([true, false, true]);
+  await tap(app, 'time-cut-surah');
+  await step(app, 'increment');
+  expect(says(app, 'time-lit-words')).toMatch(/^An-Naba\. About 3 minutes to revise\. 2 pages, timed on 11 days$/);
+  // Edit schedule is one tap away, and no range; the list button is Consistency as it is.
+  await app.act(async () => void app.mods.rtl.fireEvent.press(app.screen.getByTestId('time-turned')));
+  await app.idle(50);
+  await tap(app, 'time-schedule');
+  expect(nav(app).getCurrentRoute().name).toBe('PlanEdit');
+  await go(app, (n) => n.goBack());
+  expect(has(app, 'section-range')).toBe(false);
+  await tap(app, 'how-long-weeks');
+  await app.until(() => has(app, 'consistency-page'), 'Consistency as it is');
+  await app.close();
+});
+
+it('[ACT-59] today is in it as soon as something is revised, offline too, and the plan’s time is where it was', async () => {
+  const { phone } = await account();
+  phone.storage.set(KEY, 'time');
+  const app = await open(phone);
+  await activity(app);
+  await tap(app, 'insights-row-consistency');
+  await app.until(() => text(app, 'time-sun-number') === '12', 'twelve days');
+  await go(app, (n) => n.dispatch({ type: 'POP_TO_TOP' }));
+  await phone.goOffline();
+  const session = await new Home(app).startSession();
+  await session.swipeThrough(3);
+  await session.back();
+  await go(app, (n) => n.navigate('ActivitySection', { section: 'consistency' }));
+  await app.until(() => text(app, 'time-sun-number') === '13', 'today in it');
+  await step(app, 'increment');
+  expect(says(app, 'time-lit-words')).toMatch(/^Wednesday 25 November\. /);
+  expect(says(app, 'time-lit-words')).not.toMatch(/Nothing/);
   await app.close();
 });
 

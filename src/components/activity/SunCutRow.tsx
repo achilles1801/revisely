@@ -24,6 +24,23 @@ export function SunCutRow({
   onCut: (next: SunCut) => void;
   testID?: string;
 }) {
+  return <CutRow cut={cut} cuts={cuts} name={(each) => t(`sun.${each}`)} onCut={onCut} testID={testID} />;
+}
+
+/** The capsule itself, whatever is cut (the time tab has days too, ACT-59). */
+export function CutRow<C extends string>({
+  cut,
+  cuts,
+  name,
+  onCut,
+  testID,
+}: {
+  cut: C;
+  cuts: readonly C[];
+  name: (cut: C) => string;
+  onCut: (next: C) => void;
+  testID: string;
+}) {
   const { palette } = useTheme();
   const haptics = useHaptics();
   const { width } = useWindowDimensions();
@@ -41,13 +58,13 @@ export function SunCutRow({
                 onCut(each);
               }}
               accessibilityRole="tab"
-              accessibilityLabel={t('sun.cutLabel', { name: t(`sun.${each}`), n: i + 1, of: cuts.length })}
+              accessibilityLabel={t('sun.cutLabel', { name: name(each), n: i + 1, of: cuts.length })}
               accessibilityState={{ selected }}
               style={[styles.pill, selected ? { backgroundColor: palette.text } : null]}
               testID={`${testID}-${each}`}
             >
               <Text style={[styles.label, { color: selected ? palette.bg : palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-                {t(`sun.${each}`)}
+                {name(each)}
               </Text>
             </Tap>
           );

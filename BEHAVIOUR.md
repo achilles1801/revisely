@@ -2042,8 +2042,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     is going over it, and says nothing of reading. Memorizing is all the time, the days with nothing marked too, over the pages marked.
   - It is said once there is enough: ten days revised, five sittings, three days memorized. Before, it says what is missing.
 - **ACT-50.** (Revisely Dev) Settings, Testing, "How long things take" picks which of the Pace options is on (Majd, Nov 30 2026:
-  "make a toggle for me to pick one in dev"): "Pace, as it is" (ACT-40; the default), "A ring a day" (ACT-51), "Today on a clock"
-  (ACT-52) or "On Home" (HOME-13). Each says where it is. A choice shows at once, with no restart, and is kept on the phone. With
+  "make a toggle for me to pick one in dev"): "Pace, as it is" (ACT-40; the default), "Consistency and Pace as one" (ACT-59), "A ring a
+  day" (ACT-51), "Today on a clock" (ACT-52) or "On Home" (HOME-13). Each says where it is. A choice shows at once, with no restart, and is kept on the phone. With
   any but the first, Activity has no Pace row, Edit sections and the line for what shows later don't name it, and the help doesn't
   explain it. The App Store app has Pace, whatever the phone kept.
 - **ACT-51.** (Revisely Dev) With "A ring a day", Consistency's page is Pace's too. First, large, how long each thing takes there is
@@ -2063,9 +2063,41 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   revise, there is no clock, only the words. No range.
 - **ACT-53.** (Revisely Dev) Where a time would be and nothing is counted (SET-9 off, and no minutes kept from before or by the timer), one
   plain line says so and how to have it: "Your time isn't counted. Turn on Count my time in Settings, Revision, or use the timer."
-  Never an empty chart, and never a zero. It is said where time was looked for: on the rings' and the hour's pages (ACT-51, ACT-52), on Consistency's in place of the
+  Never an empty chart, and never a zero. It is said where time was looked for: on the rings', the hour's and the turned page (ACT-51, ACT-52, ACT-59), on Consistency's in place of the
   hours, on Ramadan's page, and in the goal's sheet when the goal is in minutes (MEM-17). A day says its pages and no time, and nothing is said on
   Home: not everyone cares. Minutes there are show as before, the switch off too.
+- **ACT-58.** (Revisely Dev) How long a part of the Qur'an takes (Majd, Dec 1 2026: "maybe someone is revising juz 25 and they want to see
+  how long it takes them to go through juz 25 … It should be also for all three of these categories. They should have the same
+  granularity, but we should only show the user metrics that they actually emit"; "one tab and about is fine for now"): a juz or a surah,
+  revising, reading or memorizing, from the same minutes as ACT-49 and no others.
+  - A day (or a sitting) that was that part and nothing else is its time, said without "about"; of several, the middle one.
+  - Otherwise it is a division, and says "About": each page takes the middle of what a page took on the days that had it, so a slower
+    juz is slower, and never one rate for everything. A page never timed takes as long as the rest of its part does.
+  - A part with less than half of it ever timed says nothing, rather than a guess. Pages logged by hand, and a sitting on one page, say
+    nothing.
+  - A part is what they have of it: revising, its memorized pages; reading and memorizing, the pages timed. Where that isn't all of it,
+    it says so ("7 of its 20 pages, timed on 3 days"); all of it, "20 pages, timed on 3 days"; a surah under a page, the days alone.
+- **ACT-59.** (Revisely Dev) With "Consistency and Pace as one", Consistency's page is Pace's too, and Activity has no Pace row (Majd,
+  Dec 1 2026: both on one tab; the rings were "very beautiful" but with "no way to easily click on one of those rings"; "turning is def
+  better than arrows"). First the figures of ACT-49, for each thing there is enough of. Under them one drawing of the thing picked: a
+  petal a day, a juz or a surah, as long as its time, all equally wide, so which is under the thumb never depends on how long it takes.
+  - Day | Juz | Surah under it, only those with a time, and none with one alone. Days are every day since the first (91 at most), today
+    at the mark and the past to its left; one with nothing has no petal, one logged by hand a dot. Parts begin at 12 o'clock, as
+    Coverage's do; fewer than fifteen keep together at the mark. Nobody has a petal a page.
+  - It turns as the sun does (ACT-56), by the same control: a sideways drag anywhere below the figures but on the capsule or the button,
+    14 points a day, 36 a juz, 24 a surah, right is on; a flick; a tap; a press; home again at rest. What is lit stays lit, its full
+    length behind it, and says itself over the sentence: a day's date, minutes and pages; a part's name, time and pages (ACT-58). Nothing
+    renders while it moves. Another cut lights the same part (a day is none), and back again what was lit. A tap on it, on the middle, on
+    ground with no petal or on the words puts the sentence back.
+  - In the middle, the days with any of it, of the days there are, and round it their share. A few words on it, as ACT-57's: the juz
+    numbers, a month by its first day, Today by the mark, and how long the longest is, each only where it touches nothing.
+  - At rest it says what everything they set takes ("how long everything they set takes", to raise or lower it): revising, the day's
+    pages and the whole round of those in the plan, to the hour from three hours, with Edit schedule; memorizing, the goal, with the
+    goal's sheet (or Set a goal); reading, a usual day of it. Until a page's time is known, or with no plan, a usual day. Nothing is
+    changed for them, and nothing says fast or slow.
+  - No range. The list button opens Consistency as it is (ACT-43). Nothing counted and nothing kept: ACT-53's line, alone. VoiceOver has
+    it as one adjustable, from today or the first part, with its place ("2 of 30"). It opens as the sun does (ACT-48); with Reduce Motion
+    nothing turns and there is no mark. In Arabic it goes round the other way. The App Store app has none of it.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency
   stands in where it reads well: when a part was last revised and how often. With Smart Tracking on,

@@ -10,6 +10,7 @@ import { newEmail, Phone, PASSWORD, type OpenApp } from '../harness/phone';
 
 const AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST ?? '127.0.0.1:9099';
 const DAY = '2026-11-10';
+const urlOf = (input: RequestInfo | URL) => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
 
 async function account(): Promise<{ phone: Phone; app: OpenApp; uid: string }> {
   setZone(ZONES.chicago);
@@ -57,13 +58,57 @@ const revise = (app: OpenApp, pages: number[]) =>
 
 const session = async (uid: string) => (await getServerDoc(`users/${uid}/sessions/${DAY}`))?.pagesRevised;
 
+/** The app's waits between one question and the next, shortened: what they are is userDoc's and AppContext's unit tests'. */
+function soon(app: OpenApp): void {
+  const waits = app.mods.require<Record<string, unknown>>('src/lib/userDoc');
+  waits.CONFIRM_AGAIN_MS = 300;
+  waits.retryDelayMs = () => 300;
+}
+
+/**
+ * The phone listens to its account document alone. A real phone listens to its pages too, and hears 604 of them go: with
+ * this build's Firestore (no metro/firestoreCompare.js) that kept it and the deletion busy for 28 s, and on a CI machine
+ * the phone had heard nothing after two minutes (run 46574704874). The pages' own paths are below and in the unit tests.
+ */
+async function listeningToItsDocument(app: OpenApp, uid: string): Promise<void> {
+  const svc = app.mods.require<typeof import('../../../src/services/firestoreService')>('src/services/firestoreService');
+  await app.act(() => void svc.pauseAccountListeners(uid, ['pages', 'sessions']));
+}
+
 it('[ACCOUNT-9] a second phone, open, whose account is deleted on another: it makes nothing again, and is signed out', async () => {
   const { phone, app, uid } = await account();
+  soon(app);
+  await listeningToItsDocument(app, uid);
   await deletedOnAnotherPhone(phone.email!);
   expect(await left(uid)).toEqual({});
   await app.until(() => app.auth.firebaseUser == null, 'the second phone to be signed out', 120_000);
   // Nothing is still on its way.
   await app.idle(8_000);
+  expect(await left(uid)).toEqual({});
+  await app.close({ settleMs: 0 });
+});
+
+it('[ACCOUNT-9] the account is deleted, and the connection to Auth goes right after it says so: signed out all the same', async () => {
+  const { phone, app, uid } = await account();
+  soon(app);
+  await listeningToItsDocument(app, uid);
+  // Auth answers the phone's own question ("no such user"), and nothing after it.
+  let said = 0;
+  const routed = global.fetch;
+  global.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (!urlOf(input).includes('accounts:lookup')) return routed(input, init);
+    if (said > 0) throw new TypeError('Network request failed');
+    const res = await routed(input, init);
+    if (res.status === 400) said += 1;
+    return res;
+  }) as typeof fetch;
+  try {
+    await deletedOnAnotherPhone(phone.email!);
+    await app.until(() => app.auth.firebaseUser == null, 'the second phone to be signed out', 60_000);
+  } finally {
+    global.fetch = routed;
+  }
+  expect(said).toBe(1);
   expect(await left(uid)).toEqual({});
   await app.close({ settleMs: 0 });
 });
@@ -186,7 +231,6 @@ it('[ACCOUNT-9] a phone whose document went missing while its pages stayed makes
 // An account that is fine, whose document went missing, and Auth can't say so: the phone is never signed out or kept from its
 // document. It asks for about 25 s (45 s when slow), then makes it as it did before Auth was asked at all.
 
-const urlOf = (input: RequestInfo | URL) => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
 const refusal = (status: number, message: string) => async () =>
   new Response(JSON.stringify({ error: { code: status, message } }), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -216,6 +260,7 @@ const CANNOT_SAY: [string, () => Promise<Response>][] = [
 
 it.each(CANNOT_SAY)('[ACCOUNT-9] an account that is fine, and %s: its document comes back, and it stays signed in', async (_, answer) => {
   const { app, uid } = await account();
+  soon(app);
   let signedOut = 0;
   const appCheck = new Set<string | undefined>();
   const reply = (init?: RequestInit) => {
@@ -245,6 +290,7 @@ it('[ACCOUNT-9] a sign-up half done, and Auth is failing: whole, and signed in',
   setNow(`${DAY} 10:00`);
   const phone = new Phone('new phone');
   const app = await phone.open();
+  soon(app);
   await app.firestoreNetwork(false);
   const email = newEmail();
   await app.act(() => withAuthRetry(() => app.auth.signUp(email, PASSWORD, 'Scenario'), { ifCreated: () => app.auth.signIn(email, PASSWORD) }));

@@ -111,8 +111,6 @@ export function QuranSun({
           <Animated.View style={[styles.fill, middleStyle]}>
             <Middle
               {...parts}
-              drawing={drawing}
-              id={id}
               rounds={rounds}
               fontScale={fontScale}
               touched={lit}
@@ -133,7 +131,7 @@ export function QuranSun({
             </Animated.View>
             <Lit {...parts} drawing={drawing} id={`${id}l`} shines={shines} lit={lit} ink={palette.text} testID={`${testID}-lit`} />
           </Animated.View>
-          {opening ? <Cover {...parts} drawing={drawing} id={id} t={opening} bg={palette.bg} /> : null}
+          {opening ? <Cover frame={frame} drawing={drawing} t={opening} bg={palette.bg} /> : null}
           <SunLabels
             drawing={drawing}
             pages={pages}
@@ -211,7 +209,7 @@ const Lit = React.memo(function Lit({
 });
 
 /** Where what is lit comes to, at 6 o'clock: it never turns. */
-function Mark({ frame, lit, ink }: { frame: SunFrame; lit: SharedValue<number>; ink: string }) {
+export function Mark({ frame, lit, ink, testID = 'sun-mark' }: { frame: SunFrame; lit: SharedValue<number>; ink: string; testID?: string }) {
   const small = frame.size < 400;
   const style = useAnimatedStyle(() => ({ opacity: lit.value === NONE || lit.value === MIDDLE ? 0.45 : 1 }));
   return (
@@ -226,7 +224,7 @@ function Mark({ frame, lit, ink }: { frame: SunFrame; lit: SharedValue<number>; 
         },
         style,
       ]}
-      testID="sun-mark"
+      testID={testID}
     />
   );
 }

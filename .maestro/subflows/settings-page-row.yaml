@@ -4,6 +4,11 @@
 #   env PAGE  revision, reminders, prayer, mushaf, revo, storage, appearance, help, about or testing
 # Asked as "visible", which answers at once where the row is there. As a `when: notVisible` it waited 7 s for a row that
 # was there to go (measured: 7.1 s, every theme change, from #1100 on).
+# At the largest text (E2E_TEXT=largest, set by a run by hand with text: largest) the row is centred even where it shows.
+# Where it shows it may sit partly under the tab bar, which Maestro calls visible: on an SE at the largest text the
+# Appearance row was at y 561 to 635 with the bar from 600, the tap on its middle (598) opened Activity, and 30-learn-dark
+# failed twice (run 46340644310, 2 of 2 attempts). `above: tab-bar-v2` can't tell the two apart: it compares the tops
+# (561 < 600), not what's clear of the bar.
 appId: com.revisionbuddy.app
 ---
 - evalScript: ${output.pageRowShown = false}
@@ -13,6 +18,7 @@ appId: com.revisionbuddy.app
         id: settings-page-${PAGE}
     commands:
       - evalScript: ${output.pageRowShown = true}
+# Not shown: swipes, counted, until it is. The wait for it to show runs only here.
 - runFlow:
     when:
       true: ${output.pageRowShown !== true}
@@ -24,6 +30,10 @@ appId: com.revisionbuddy.app
           times: 12
           commands:
             - scroll
+- runFlow:
+    when:
+      true: ${output.pageRowShown !== true || (typeof E2E_TEXT !== 'undefined' && E2E_TEXT == 'largest')}
+    commands:
       - scrollUntilVisible:
           element:
             id: settings-page-${PAGE}

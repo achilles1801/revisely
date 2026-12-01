@@ -60,6 +60,7 @@ export type HelpWhen =
   | 'consistencyPage'
   | 'paceShown'
   | 'rings'
+  | 'time'
   | 'hour'
   | 'beginner'
   | 'notBeginner'
@@ -83,7 +84,7 @@ export interface HelpOpts {
   /** Activity as one tab (ACT-35): its sections' own pages, Consistency's as ACT-43 draws it. */
   oneTab?: boolean;
   /** How long things take, as Revisely Dev's Testing has it (ACT-50); absent: Pace, as it is. */
-  howLong?: 'pace' | 'rings' | 'hour' | 'home';
+  howLong?: 'pace' | 'time' | 'rings' | 'hour' | 'home';
   /** On the beginner path (PATH-1, Revisely Dev): Home tells how they start in place of missed days. */
   beginner?: boolean;
 }
@@ -668,6 +669,15 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         when: 'rings',
       },
       {
+        // Consistency and Pace as one page, turned (ACT-58, ACT-59).
+        id: 'insights.time',
+        icon: 'ellipse-outline',
+        title: 'Consistency',
+        text: 'How long things take you by {{Day}}, {{Juz}} or {{Surah}}: drag sideways to turn it, or tap one. Time counts with {{Count my time}} on, or the timer.',
+        covers: ['ACT-49', 'ACT-53', 'ACT-58', 'ACT-59', 'SET-9'],
+        when: 'time',
+      },
+      {
         id: 'insights.weak',
         icon: 'alert-circle-outline',
         title: 'Weak spots',
@@ -823,9 +833,9 @@ export function topicsFor(screen: HelpScreen, opts: HelpOpts): HelpTopic[] {
     if (t.when === 'sections') return opts.sections === true;
     if (t.when === 'oneTab') return opts.oneTab === true;
     if (t.when === 'twoTabs') return opts.oneTab !== true;
-    if (t.when === 'consistencyPage') return opts.oneTab === true && opts.howLong !== 'rings';
+    if (t.when === 'consistencyPage') return opts.oneTab === true && opts.howLong !== 'rings' && opts.howLong !== 'time';
     if (t.when === 'paceShown') return (opts.howLong ?? 'pace') === 'pace';
-    if (t.when === 'rings' || t.when === 'hour') return opts.oneTab === true && opts.howLong === t.when;
+    if (t.when === 'rings' || t.when === 'hour' || t.when === 'time') return opts.oneTab === true && opts.howLong === t.when;
     if (t.when === 'memorizing') return opts.memorizing != null;
     if (t.when === 'memorizingNoGoal') return opts.memorizing === 'none';
     if (t.when === 'memorizingGoal') return opts.memorizing === 'goal' || opts.memorizing === 'hidden';
