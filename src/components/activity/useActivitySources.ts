@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as firestoreService from '../../services/firestoreService';
 import { withPendingJournal, withPendingReadings } from '../../lib/offline/queue';
 import { listRecordings, RecordingMeta } from '../../lib/recordings';
@@ -33,17 +33,28 @@ export function useActivitySources() {
   const shownJournal = journal ?? kept?.journal ?? NO_JOURNAL;
   const loading = !read && !(kept?.readings && kept?.journal);
 
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
   const load = useCallback(async () => {
+    const owner = getAuth().currentUser?.uid ?? null;
     const [r, j] = await Promise.allSettled([
       firestoreService.getReadingSessions(500, undefined, true).then((list) => withPendingReadings(list)),
       firestoreService.getJournalEntries(400, undefined, true).then((list) => withPendingJournal(list)),
     ]);
+    // The screen can be gone by now, its account signed out or another's in. The answers were the account's that asked: kept under
+    // whoever was signed in when they came, one account's readings were in the next one's copy.
+    if (!here.current || (owner && getAuth().currentUser?.uid !== owner)) return;
     // Old takes' audio out of the recordings first (RMEM-6): once a launch.
     sortTakeAudio()
       .then(() => listRecordings())
       .then(setRecordings)
       .catch((err) => logger.warn('Could not list recordings', err));
-    const owner = getAuth().currentUser?.uid ?? null;
     if (r.status === 'fulfilled') {
       setReadings(r.value);
       if (owner) keepActivity(owner, 'readings', r.value);

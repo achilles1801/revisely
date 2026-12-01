@@ -246,23 +246,23 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const stripFrom = strip ? weekBack(today, back + WEEKS_AHEAD)[0] : earliest;
   const rangeFrom = stripFrom < earliest ? shiftDays(today, -STRIP_READ_DAYS * Math.ceil(daysBetween(stripFrom, today) / STRIP_READ_DAYS)) : earliest;
   const rangeTo = [today, ...shown].sort().reverse()[0];
-  const load = useCallback(
-    () =>
-      firestoreService
-        .getActivityItemsBetween(rangeFrom, rangeTo, undefined, true)
-        .then((got) => {
-          const copy = { from: rangeFrom, to: rangeTo, data: got };
-          setLoaded(copy);
-          setFailed(false);
-          const owner = getAuth().currentUser?.uid;
-          if (owner) keepItems(owner, copy);
-        })
-        .catch((err) => {
-          setFailed(true);
-          logger.warn('Could not load the Activity items for the calendar', err);
-        }),
-    [rangeFrom, rangeTo],
-  );
+  const load = useCallback(() => {
+    const owner = getAuth().currentUser?.uid;
+    return firestoreService
+      .getActivityItemsBetween(rangeFrom, rangeTo, undefined, true)
+      .then((got) => {
+        // As useActivitySources: the answer is the account's that asked, whoever is signed in when it comes.
+        if (owner !== getAuth().currentUser?.uid) return;
+        const copy = { from: rangeFrom, to: rangeTo, data: got };
+        setLoaded(copy);
+        setFailed(false);
+        if (owner) keepItems(owner, copy);
+      })
+      .catch((err) => {
+        setFailed(true);
+        logger.warn('Could not load the Activity items for the calendar', err);
+      });
+  }, [rangeFrom, rangeTo]);
   // Until the server's answer is in, the items the phone kept from the last read (ACT-36): no outlines.
   const kept = useActivityKept(user?.id);
   const shownData = useMemo(() => loaded?.data ?? keptItemsFrom(kept, rangeFrom), [loaded, kept, rangeFrom]);

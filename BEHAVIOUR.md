@@ -1789,7 +1789,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   outlines: it draws from what the phone kept from its last reads for the account (the timed readings, the daily log, the
   items for its days and Insights' year of memorization), before the server answers or Auth has checked the saved
   sign-in. Each fresh answer then replaces them in place and is kept for the next start; a read that fails meanwhile
-  (offline, or before Auth) leaves them as they are, quietly. Before anything is kept (a first start, another account) it
+  (offline, or before Auth) leaves them as they are, quietly. An answer that comes when its screen is gone, or its account signed
+  out, does nothing: it is kept for the account that asked or not at all, never for the next one. Before anything is kept (a first start, another account) it
   loads as before. A figure is never drawn from items that aren't in: Coverage (but not the one tab's sun, ACT-47, which needs none
   but for its number, nor its row), Consistency, Gaps and Pace are drawn only from
   items that reach back over every day they count, read or kept, and until there are some a row has its name alone, and a
