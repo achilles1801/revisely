@@ -38,7 +38,7 @@ import {
   type SunPage,
 } from '../../../src/lib/sunView';
 import { cutLayout } from '../../../src/lib/sunCut';
-import { cellRays } from '../../../src/lib/sunDrawing';
+import { cellRays, sunDrawing } from '../../../src/lib/sunDrawing';
 import { runs } from './fixtures';
 
 const TODAY = '2026-11-30';
@@ -121,6 +121,22 @@ describe('[ACT-47] the sun’s circle', () => {
       const cut = new Set(layout.slices.flat());
       for (const { page } of pages) if (!cut.has(page)) expect(Math.abs(layout.arcs[page - 1].to - layout.arcs[page - 1].from - layout.per)).toBeLessThan(TINY);
     });
+  });
+});
+
+describe('[ACT-47] today’s dot', () => {
+  it('the light round it is all in the box, whichever way the sun is turned, and goes round the dot', () => {
+    fc.assert(
+      fc.property(cases, fc.integer({ min: 236, max: 480 }), fc.boolean(), (c, size, mirrored) => {
+        const pages = sunPages(build(c));
+        const { bead } = sunDrawing(pages, roundDays(pages, c.cycle), { size, ...sunRadii(size), mirrored }, 'juz');
+        if (!bead) return;
+        const out = Math.hypot(bead.x - size / 2, bead.y - size / 2);
+        expect(out + bead.halo).toBeLessThanOrEqual(size / 2 + TINY);
+        expect(bead.halo).toBeGreaterThan(6.8);
+      }),
+      { numRuns: runs(200) },
+    );
   });
 });
 
