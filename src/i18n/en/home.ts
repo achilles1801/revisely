@@ -58,6 +58,9 @@ export const home = {
     /** × beside "Set a memorizing goal" (HOME-12), for VoiceOver, and what it says once tapped. */
     dismiss: 'Take “Set a memorizing goal” off Home',
     dismissed: 'Still in Activity, under Memorization',
+    /** Muslim 783 (HOME-14): Majd's words, as they gave them. Not to be edited, reworded or translated again. */
+    hadith: 'The acts most pleasing to Allah are those which are done continuously, even if they are small.',
+    hadithRef: 'Sahih Muslim 783',
   },
   jump: {
     title: 'Jump to',

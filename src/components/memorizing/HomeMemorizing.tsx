@@ -1,16 +1,18 @@
 // Memorizing on Home's ring (HOME-11, Revisely Dev): the inner ring, and under the revision's lines the place, today against the
-// goal, Memorize beside the revision's button, and Timeline. Drawn only with a goal; without one none of this is there.
+// goal, Memorize beside the revision's button, Timeline, and the hadith (HOME-14). Drawn only with a goal; without one none of this is
+// there.
 
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
-import { t } from '../../i18n';
+import { currentLanguage, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 import type { InnerRing, MemorizingToday } from '../../lib/memorizing/today';
 import { NBSP } from '../../lib/todayLines';
 import { typeV2 } from '../../theme/v2';
+import { AyahArabic } from '../home/feed/AyahArabic';
 import { FirstWords } from '../v2/FirstWords';
 import { PillButton } from '../v2/PillButton';
 import { Tap } from '../v2/Tap';
@@ -103,6 +105,34 @@ export function TimelineLink({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** The hadith's Arabic, as large as today's ayah on Home. */
+const HADITH_ARABIC = 16;
+
+/**
+ * The hadith on small, steady deeds (HOME-14), last under the ring: whole at any text size (no cap, no line limit), the Arabic in
+ * Arabic's own font and room, the English as text. One element to VoiceOver, read in its own language.
+ */
+export function MemorizingHadith() {
+  const { palette } = useTheme();
+  const arabic = currentLanguage() === 'ar';
+  const words = t('home.memorizing.hadith');
+  const reference = t('home.memorizing.hadithRef');
+  return (
+    <View style={styles.hadith} accessible accessibilityLanguage={arabic ? 'ar' : 'en'} accessibilityLabel={`${words}\n${reference}`} testID="memorizing-hadith">
+      {arabic ? (
+        <AyahArabic text={words} size={HADITH_ARABIC} style={[styles.center, { color: palette.text }]} testID="memorizing-hadith-words" />
+      ) : (
+        <Text style={[typeV2.meta, styles.center, { color: palette.text }]} testID="memorizing-hadith-words">
+          {words}
+        </Text>
+      )}
+      <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} testID="memorizing-hadith-reference">
+        {reference}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   lines: { alignItems: 'center', alignSelf: 'stretch', marginTop: 10, gap: 1 },
   place: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
@@ -113,4 +143,7 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 12, alignSelf: 'stretch' },
   memorize: { minHeight: 44, paddingHorizontal: 22 },
   timeline: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
+  // Wider than the lines over it, to the screen's own gutter: "continuously," is then whole on a line at the largest text, on an SE with
+  // its display zoomed (320 pt) too.
+  hadith: { alignSelf: 'stretch', marginTop: 8, marginHorizontal: -8, paddingBottom: 12, gap: 2 },
 });

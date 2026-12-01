@@ -13,7 +13,7 @@ import { ThreadRow } from '../../v2/ThreadRow';
 import { Tap } from '../../v2/Tap';
 import { between, formatNumber, t } from '../../../i18n';
 import { forwardIcon } from '../../../i18n/direction';
-import { InnerCircle, MemorizingLines, TimelineLink, TodayButtons } from '../../memorizing/HomeMemorizing';
+import { InnerCircle, MemorizingHadith, MemorizingLines, TimelineLink, TodayButtons } from '../../memorizing/HomeMemorizing';
 import type { InnerRing, MemorizingToday } from '../../../lib/memorizing/today';
 import { HEADER_MAX_SCALE } from './TodayPost';
 import { shrinkToFit } from '../../v2/shrinkToFit';
@@ -349,6 +349,7 @@ export function TodayRing({
           ) : null}
           {footer}
           {goalLine}
+          {memorizing && onMemorize ? <MemorizingHadith /> : null}
         </View>
       </View>
       {separator ? <View style={[styles.separator, { backgroundColor: palette.separator }]} testID="today-post-separator" /> : null}
@@ -359,8 +360,8 @@ export function TodayRing({
 const styles = StyleSheet.create({
   figure: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   body: { alignItems: 'center', paddingHorizontal: 24, paddingBottom: 20 },
-  // Timeline's row and the goal's line have their own room under them (44 pt to tap): on an SE today's ayah then fits whole over the
-  // tab bar.
+  // The hadith's and the goal's line have their own room under them: on an SE today's ayah then fits whole over the tab bar (the goal's
+  // line), or is the least there is to scroll to (the hadith).
   bodyFlush: { paddingBottom: 0 },
   ring: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center' },
   count: { fontSize: 36, lineHeight: 42, fontWeight: '700', letterSpacing: -1 },

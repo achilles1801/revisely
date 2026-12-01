@@ -305,6 +305,41 @@ it('[HOME-11] Memorize opens their page, Timeline opens Memorization’s; hidden
   await app.close();
 });
 
+it('[HOME-14] the hadith stands last under the ring, whole, with its reference: in English on an English phone, in Arabic on an Arabic one; with nothing of memorizing on Home it isn’t there', async () => {
+  const ENGLISH = ['The acts most pleasing to Allah are those which are done continuously, even if they are small.', 'Sahih Muslim 783'];
+  const ARABIC = ['أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ', 'صحيح مسلم ٧٨٣'];
+  const { phone, uid } = await account();
+  const without = await open(phone);
+  expect(has(without, 'memorizing-hadith')).toBe(false);
+  await without.close();
+
+  await setServerDoc(`users/${uid}`, { memorizing: goal() });
+  const app = await withRing(phone);
+  const said = () => ['words', 'reference'].map((part) => flatText(app.screen.getByTestId(`memorizing-hadith-${part}`)));
+  expect(said()).toEqual(ENGLISH);
+  // After everything else under the ring, and before today's ayah.
+  const order = drawn(app);
+  const at = (id: string) => order.indexOf(`"testID":"${id}"`);
+  expect(at('memorizing-hadith')).toBeGreaterThan(at('today-timeline'));
+  expect(at('home-ayah')).toBeGreaterThan(at('memorizing-hadith-reference'));
+
+  const { i18n } = app.mods.require<typeof import('../../../src/i18n')>('src/i18n');
+  await app.act(async () => void (await i18n.changeLanguage('ar')));
+  await mark(app, 300, MONDAY);
+  await app.until(() => said()[0] === ARABIC[0], 'the Arabic');
+  expect(said()).toEqual(ARABIC);
+  expect(app.screen.getByTestId('memorizing-hadith').props).toMatchObject({ accessibilityLanguage: 'ar', accessibilityLabel: ARABIC.join('\n') });
+  await app.act(async () => void (await i18n.changeLanguage('en')));
+  await app.untilSynced();
+  await app.close();
+
+  await setServerDoc(`users/${uid}`, { memorizing: goal({ hidden: true }) });
+  const hidden = await open(phone);
+  await hidden.until(() => !has(hidden, 'memorizing-lines'), 'Home without it');
+  expect(has(hidden, 'memorizing-hadith')).toBe(false);
+  await hidden.close();
+});
+
 it('[MEM-14] where they left off is after their latest entry: going on with a page begun before another one, Home and the page say that page', async () => {
   const { phone } = await account({ memorizing: goal() });
   const KAHF = 300;
