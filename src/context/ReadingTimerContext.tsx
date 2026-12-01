@@ -336,7 +336,9 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <ReadingTimerContext.Provider value={{ timer, start, pause, resume, finish, discard, notePage, leavePage, noteRevisedPages }}>
+    <ReadingTimerContext.Provider
+      value={{ timer, start, pause, resume, finish, discard, notePage, leavePage, noteRevisedPages }}
+    >
       {children}
     </ReadingTimerContext.Provider>
   );
