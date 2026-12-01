@@ -44,6 +44,9 @@ export function daySaid(d: DayTime, kind: TimeKind): Said {
   return { title: date, lines: kind !== 'memorize' && d[kind].minutes > 0 && d[kind].pages >= 1 ? [line, pagesWords(d[kind].pages)] : [line] };
 }
 
+/** A whole round's time, to the hour from three: what it is made of is no finer. */
+const roundly = (minutes: number): number => (minutes < 180 ? minutes : 60 * Math.round(minutes / 60));
+
 /** Where what they set is raised or lowered. */
 export type RestAction = 'schedule' | 'goal' | null;
 export interface Rest extends Said {
@@ -60,7 +63,7 @@ export function restSaid(kind: TimeKind, u: Usual, set: { whole: Whole | null; p
     const { whole } = set;
     const lines: string[] = [t('howLong.restSet', { count: set.perDay })];
     // A round of a day is the day, said already.
-    if (whole.days > 1) lines.push(t('howLong.restRound', { count: whole.days, pages: formatNumber(whole.pages), time: timeWords(whole.round) }));
+    if (whole.days > 1) lines.push(t('howLong.restRound', { count: whole.days, pages: formatNumber(whole.pages), time: timeWords(roundly(whole.round)) }));
     return { title: about(whole.day), lines, action: 'schedule' };
   }
   if (kind === 'memorize' && set.goal) {

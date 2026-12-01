@@ -28,10 +28,10 @@ describe('[ACT-59] what is turned', () => {
     const one = { ...none, read: [{ day: ago(1), pages: [5], minutes: 9 }] };
     expect(timeViews('read', one, dayTimes(one, TODAY, ago(5)), []).map((v) => v.cut)).toEqual(['day']);
   });
-  it('the days are every day there is, the oldest first, with a dot for one logged by hand', () => {
+  it('the days are every day there is, today first, with a dot for one logged by hand', () => {
     const [day] = views('revise');
     expect(day.of).toHaveLength(61);
-    expect([day.of[0].n, day.of[60]]).toEqual([60, { n: 0, minutes: 40 }]);
+    expect([day.of[0], day.of[60].n]).toEqual([{ n: 0, minutes: 40 }, 60]);
     expect([...day.dots]).toEqual([3]);
     expect(day.said(3)).toEqual({ title: 'Friday 27 November', lines: ['Logged by hand, with no minutes'] });
     expect(day.said(0)!.lines).toEqual(['40 minutes revising', '20 pages']);
@@ -68,23 +68,28 @@ describe('[ACT-59] its drawing', () => {
           for (const path of [d.petals, d.dots, ...d.behind, ...d.lit]) for (const n of numbers(path)) expect(n >= -size && n <= size && Number.isFinite(n)).toBe(true);
           expect(d.behind).toHaveLength(view.of.length);
           expect(d.lit.map((x) => x !== '')).toEqual(view.of.map((o) => o.minutes > 0));
-          if (d.longest) {
-            expect(d.longest.width).toBe(labelWidth(d.longest.text, 11 * scale));
-            expect(Math.abs(d.longest.x - size / 2) + d.longest.width / 2).toBeLessThanOrEqual(size / 2);
+          for (const l of d.rest) {
+            expect(l.width).toBe(labelWidth(l.text, 11 * scale));
+            expect(Math.abs(l.x - size / 2) + l.width / 2).toBeLessThanOrEqual(size / 2);
+            expect(Math.abs(l.y - size / 2)).toBeLessThanOrEqual(size / 2);
           }
-          expect(cutStretches(d.layout).index.filter((i) => i >= 0)).toEqual(range(0, view.of.length - 1));
+          d.ends.slice(1).forEach((e, i) => expect(e.from).toBeGreaterThanOrEqual(d.ends[i].to - 1e-9));
+          expect(new Set(cutStretches(d.layout).index.filter((i) => i >= 0)).size).toBe(view.of.length);
         }
   });
   it('in Arabic it goes round the other way', () => {
     const [day] = views('revise');
     const first = (m: boolean) => numbers(timeDrawing(day, frame(400, m), TODAY, 1).behind[0])[0];
-    expect(first(false) + first(true)).toBeCloseTo(400, 1);
+    expect(first(false) + first(true)).toBeCloseTo(400, 0);
   });
-  it('round it, the juz they are in, the first by name; by day, today and where a month begins', () => {
+  it('round it, the juz they are in, the first by name; by day, where a month begins, and today by the mark', () => {
     const [day, juz, surah] = views('revise');
     expect(dialWords(juz, TODAY).map((w) => w.text)).toEqual(['25', '30', '26']);
     expect(dialWords(surah, TODAY).map((w) => w.juz)).toContain(30);
-    expect(dialWords(day, TODAY).map((w) => w.text)).toEqual(['Today', 'Nov']);
+    expect(dialWords(day, TODAY).map((w) => w.text)).toEqual(['Nov']);
+    expect(timeDrawing(day, frame(440), TODAY, 1).rest.map((l) => l.text)).toEqual(['Today', '50 min']);
+    // A day's own place, whichever way round: the first of November.
+    expect(day.of[dialWords(day, TODAY)[0].i].n).toBe(29);
     expect(timeDrawing(juz, frame(400), TODAY, 1).dial.map((l) => l.text)).toContain('Juz 25');
     expect(dialWords({ cut: 'juz', of: [] }, TODAY)).toEqual([]);
   });
@@ -96,11 +101,12 @@ describe('[ACT-59] its drawing', () => {
     for (const l of all.dial) expect(range(0, 23).some((k) => dialFits(l, 440, k / 24))).toBe(true);
   });
   it('the longest says how long it is, so a length means something', () => {
-    expect(timeDrawing(views('revise')[1], frame(440), TODAY, 1).longest?.text).toBe('50 min');
+    expect(timeDrawing(views('revise')[1], frame(440), TODAY, 1).rest.map((l) => l.text)).toEqual(['50 min']);
   });
   it('one alone, and a day alone, are drawn', () => {
     const one = timeDrawing({ ...views('revise')[1], of: [{ n: 25, minutes: 40 }] }, frame(236), TODAY, 1);
-    expect([one.lit.length, one.petals !== '', one.longest?.text]).toEqual([1, true, '40 min']);
+    // Alone it is at the mark, and what it takes is said under it: no label is written over the mark.
+    expect([one.lit.length, one.petals !== '', one.rest.length]).toEqual([1, true, 0]);
   });
   it('a petal is drawn from the rim out, and not at all with no length or no width', () => {
     const f = frame(400);

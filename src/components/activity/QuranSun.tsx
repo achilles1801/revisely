@@ -209,7 +209,7 @@ const Lit = React.memo(function Lit({
 });
 
 /** Where what is lit comes to, at 6 o'clock: it never turns. */
-function Mark({ frame, lit, ink }: { frame: SunFrame; lit: SharedValue<number>; ink: string }) {
+export function Mark({ frame, lit, ink, testID = 'sun-mark' }: { frame: SunFrame; lit: SharedValue<number>; ink: string; testID?: string }) {
   const small = frame.size < 400;
   const style = useAnimatedStyle(() => ({ opacity: lit.value === NONE || lit.value === MIDDLE ? 0.45 : 1 }));
   return (
@@ -224,7 +224,7 @@ function Mark({ frame, lit, ink }: { frame: SunFrame; lit: SharedValue<number>; 
         },
         style,
       ]}
-      testID="sun-mark"
+      testID={testID}
     />
   );
 }

@@ -25,7 +25,7 @@ import { layoutV2 } from '../../theme/v2';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
 import { useGoalMenu } from '../../components/memorizing/useGoalMenu';
-import { useHowLong } from '../../lib/release/howLong';
+import { onePage, useHowLong } from '../../lib/release/howLong';
 import { pageCutOffered } from '../../lib/sunCut';
 import { useSunCut } from '../../lib/sunCutPref';
 import { revisablePages } from '../../lib/memorizedAyahs';
@@ -53,7 +53,8 @@ export default function ActivitySectionScreen() {
   const [cut] = useSunCut(user?.id ?? null, pageCutOffered(revisablePages([...(pages ?? [])]).length));
   // How long things take (ACT-51, ACT-52, Revisely Dev's Testing): no range either; the rings' list button is Consistency as it is.
   const how = useHowLong();
-  const rings = section === 'consistency' && how === 'rings' && !weeks;
+  const rings = section === 'consistency' && onePage(how) && !weeks;
+  const time = rings && how === 'time';
   const hour = section === 'pace' && how === 'hour';
   const plain = sun || rings || hour;
   const chip = timeline || plain ? null : <InsightsRangeChip firstDay={journalFirstDay(user, [])} testID="section-range" />;
@@ -100,13 +101,14 @@ export default function ActivitySectionScreen() {
           onOpenCalendar={(month, gap) => navigation.navigate('ActivityMonth', { calendarAt: { month, ...(gap ? { gap } : {}) } })}
           refreshRef={refresh}
           onStartToday={() => navigation.navigate('ActiveRevision')}
-          onSetGoal={timeline ? goal.open : undefined}
+          onSetGoal={time ? goal.edit : timeline ? goal.open : undefined}
+          onEditSchedule={time ? () => navigation.navigate('PlanEdit') : undefined}
           // Pick up, and a juz's Continue, open the memorizing page once there is a goal (MEM-16); before, the reader as ever.
           onPickUp={goal.on ? (pageNumber) => navigation.navigate('QuranReader', { pageNumber, memorizing: true }) : undefined}
         />
       </ScrollView>
       {toast}
-      {timeline ? goal.sheets : null}
+      {timeline || time ? goal.sheets : null}
       {goal.on ? <MemorizedToast bottomInset={bottom} onView={(date) => navigation.navigate('ActivityDay', { date })} /> : null}
     </TopSafeAreaView>
   );

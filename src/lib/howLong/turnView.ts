@@ -11,7 +11,7 @@ import { MOVES_AS, TIME_CUTS, type TimeCut, type Timed } from './turn';
 export interface TimeView {
   cut: TimeCut;
   kind: TimeKind;
-  /** In order: the mushaf's, or the oldest day first. */
+  /** In order: the mushaf's, or today first. */
   of: Timed[];
   /** Days with something of it and no minutes (logged by hand): a dot where the petal would be. */
   dots: ReadonlySet<number>;
@@ -25,9 +25,9 @@ export function timeViews(kind: TimeKind, sources: TimeSources, days: readonly D
   const pages = kind === 'revise' ? memorized : [...pageMinutes(list).keys()].sort((a, b) => a - b);
   return TIME_CUTS.flatMap((cut): TimeView[] => {
     if (cut === 'day') {
-      // Every day is there, so the days without are seen too; none at all, no days.
+      // Every day is there, so the days without are seen too; with no minutes at all, no days.
       if (!days.some((d) => d[kind].minutes > 0)) return [];
-      const of = days.map((d, n) => ({ n, minutes: d[kind].minutes })).reverse();
+      const of = days.map((d, n) => ({ n, minutes: d[kind].minutes }));
       const dots = new Set(days.flatMap((d, n) => (d[kind].minutes === 0 && did(d, kind) ? [n] : [])));
       return [{ cut, kind, of, dots, said: (n) => (days[n] ? daySaid(days[n], kind) : null) }];
     }
