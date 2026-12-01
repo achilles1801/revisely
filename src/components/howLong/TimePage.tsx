@@ -64,13 +64,18 @@ const WORDS_TOP = 12;
 const WIDE = 0.58;
 /** The figures over it, and under it the capsule, what is said at rest, and the button. */
 const FIGURES = 112;
-const SAID = 150;
+const SAID = 147;
 const BUTTON = 62;
+/** The least it is: on an SE all of the page fits with it, and its middle has room for a word at the largest text. */
+const LEAST = 212;
 
-/** The drawing's side: as wide as the screen, or what the figures and the words leave of the height (236 at least, which fits an SE). */
-export function timeBox({ width, height, fontScale, action }: { width: number; height: number; fontScale: number; action: boolean }): number {
-  const words = (FIGURES + SAID + (action ? BUTTON : 0)) * Math.min(Math.max(1, fontScale), 1.2);
-  return Math.floor(Math.min(width, 470, Math.max(236, height - words)));
+/**
+ * The drawing's side: as wide as the screen, or what the figures, the words and a button leave of the height. The same for all three things
+ * (reading has no button), so nothing jumps from one to the next. At usual text Revo's button is beside this page's, not under it.
+ */
+export function timeBox({ width, height, revo, fontScale }: { width: number; height: number; revo: number; fontScale: number }): number {
+  const words = (FIGURES + SAID + BUTTON) * Math.min(Math.max(1, fontScale), 1.2);
+  return Math.floor(Math.min(width, 470, Math.max(LEAST, height - (fontScale > 1.2 ? revo : 16) - words)));
 }
 
 /** The days with any of it, of those looked at: the number, and the share of the ring round it. */
@@ -111,10 +116,10 @@ function Turned({
   const still = useReduceMotion();
   const { width } = useWindowDimensions();
   const room = useSunRoom(onAction != null);
-  const box = timeBox({ width, height: room.height - room.revo, fontScale: room.fontScale, action: onAction != null });
+  const box = timeBox({ width, height: room.height, revo: room.revo, fontScale: room.fontScale });
   const mirrored = I18nManager.isRTL;
   const frame: SunFrame = useMemo(() => ({ size: box, ...sunRadii(box), mirrored }), [box, mirrored]);
-  const drawing = useMemo(() => timeDrawing(view, frame, today, labelScale(room.fontScale)), [view, frame, today, room.fontScale]);
+  const drawing = useMemo(() => timeDrawing(view, frame, today, labelScale(room.fontScale), !still), [view, frame, today, room.fontScale, still]);
   const { layout } = drawing;
   const rounds = useMemo(() => daysWithAny(usual, days), [usual, days]);
   // The first step from nothing lit: today, or the first part.

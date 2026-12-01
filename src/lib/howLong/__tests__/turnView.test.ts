@@ -1,8 +1,8 @@
 import { shiftDay } from '../../dayKeys';
 import { getPagesForJuz } from '../../quranData';
 import { cutStretches } from '../../sunCut';
-import { dialFits, labelWidth } from '../../sunLabels';
-import { sunRadii, type SunFrame } from '../../sunView';
+import { dialFits, dialRadius, labelWidth } from '../../sunLabels';
+import { sunPoint, sunRadii, type SunFrame } from '../../sunView';
 import { dayTimes, type TimeSources } from '../times';
 import { dialWords, petalPath, timeDrawing } from '../turnDrawing';
 import { litIn, timeViews } from '../turnView';
@@ -100,6 +100,22 @@ describe('[ACT-59] its drawing', () => {
     const turns = [...all.dial].map((l) => l.turn).sort((a, b) => a - b);
     turns.slice(1).forEach((x, i) => expect(x - turns[i]).toBeGreaterThan(0.06));
     for (const l of all.dial) expect(range(0, 23).some((k) => dialFits(l, 440, k / 24))).toBe(true);
+  });
+  it('with Reduce Motion there is no mark, and the numbers that gave way to it are there: nothing is written over them', () => {
+    const at = (size: number, l: { turn: number; near: number; width: number; height: number }) => ({ ...sunPoint(frame(size), dialRadius(l as never, 0), l.turn), width: l.width, height: l.height });
+    const month = { ...views('revise')[0], of: range(0, 55).map((n) => ({ n, minutes: n === 3 ? 70 : 20 })) };
+    for (const size of [236, 364, 420]) {
+      for (const view of [month, ...views('revise'), { ...views('revise')[1], of: range(1, 30).map((n) => ({ n, minutes: n === 15 ? 60 : 20 })) }]) {
+        const d = timeDrawing(view, frame(size), '2026-11-03', 1.25, false);
+        const all = [...d.dial.filter((l) => dialFits(l, size, 0)).map((l) => at(size, l)), ...d.rest.map((l) => ({ x: l.x, y: l.y, width: l.width, height: 11 * 1.25 }))];
+        all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2).toBe(true)));
+      }
+    }
+  });
+  it('a month that has just begun isn’t written beside Today', () => {
+    const of = (today: string) => dialWords({ cut: 'day', of: range(0, 59).map((n) => ({ n, minutes: 10 })) }, today).map((w) => w.text);
+    expect(of('2026-11-03')).toEqual(['Oct']);
+    expect(of('2026-11-20')).toEqual(['Nov', 'Oct']);
   });
   it('nothing is written over the mark, nor over another word', () => {
     const boxes = (d: ReturnType<typeof timeDrawing>, height: number) => d.rest.map((l) => ({ x: l.x, y: l.y, width: l.width, height }));

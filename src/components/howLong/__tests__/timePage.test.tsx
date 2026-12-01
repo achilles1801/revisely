@@ -312,6 +312,22 @@ describe('[ACT-59] turning', () => {
     drag(0);
     expect(lit()).not.toBeNull();
   });
+  it('Today is beside the mark, and with no mark (Reduce Motion) in its place', () => {
+    const aside = () => {
+      const word = screen.getByTestId('sun-word-today', { includeHiddenElements: true });
+      for (let n: typeof word | null = word; n; n = n.parent) {
+        const at = [n.props.style].flat(3).find((x) => x?.transform?.[0]?.translateX != null);
+        if (at) return at.transform[0].translateX as number;
+      }
+      return null;
+    };
+    draw();
+    expect(aside()).toBeGreaterThan(12);
+    screen.unmount();
+    mockReduce = true;
+    draw();
+    expect(aside()).toBeCloseTo(0, 6);
+  });
   it('its opening is over by the clock, whatever the animation said', async () => {
     draw();
     expect(has('time-mark')).toBe(true);
@@ -355,11 +371,21 @@ describe('[ACT-59] VoiceOver', () => {
 });
 
 describe('room and colour', () => {
-  it('as large as the figures, the words and the button leave; on an SE 236, and the rest scrolls', () => {
-    expect(timeBox({ width: 440, height: 688, fontScale: 1, action: true })).toBe(364);
-    expect(timeBox({ width: 440, height: 688, fontScale: 1, action: false })).toBe(426);
-    expect(timeBox({ width: 375, height: 430, fontScale: 1, action: true })).toBe(236);
-    expect(timeBox({ width: 320, height: 430, fontScale: 3.1, action: true })).toBe(236);
+  it('as large as the figures, the words and a button leave, with Revo’s beside them; on an SE all of it fits; at the largest text Revo’s is under it', () => {
+    expect(timeBox({ width: 440, height: 760, revo: 72, fontScale: 1 })).toBe(423);
+    expect(timeBox({ width: 402, height: 678, revo: 72, fontScale: 1 })).toBe(341);
+    expect(timeBox({ width: 375, height: 541, revo: 72, fontScale: 1 })).toBe(212);
+    expect(timeBox({ width: 440, height: 760, revo: 72, fontScale: 3.1 })).toBe(302);
+    expect(timeBox({ width: 320, height: 430, revo: 72, fontScale: 3.1 })).toBe(212);
+    expect(timeBox({ width: 1000, height: 1200, revo: 72, fontScale: 1 })).toBe(470);
+  });
+  it('nothing jumps from one thing to the next: reading has no button, and the same drawing’s room', async () => {
+    draw();
+    const size = () => screen.getByTestId('time-sun').props.style.width;
+    const was = size();
+    await choose('how-long-read');
+    expect(has('time-schedule')).toBe(false);
+    expect(size()).toBe(was);
   });
   it('the middle always says what its number is of: on an SE in one word', () => {
     for (const [w, h, scale, said] of [[440, 956, 1, 'of 30 days'], [375, 667, 1, 'days'], [320, 568, 3.1, 'days']] as const) {

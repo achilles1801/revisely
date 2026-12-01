@@ -53,6 +53,8 @@ describe('[ACT-59] the turned drawing', () => {
   });
   it('the longest is the whole length; a short one can still be seen; a day with none has no petal', () => {
     expect(timeLayout('day', [{ n: 0, minutes: 60 }, { n: 1, minutes: 30 }, { n: 2, minutes: 1 }, { n: 3, minutes: 0 }]).lengths).toEqual([1, 0.5, 0.08, 0]);
+    // A surah is as long as the root of its time: from an hour to a minute, each is told from the next.
+    expect(timeLayout('surah', [{ n: 2, minutes: 64 }, { n: 18, minutes: 16 }, { n: 112, minutes: 1 }, { n: 5, minutes: 0 }]).lengths).toEqual([1, 0.5, 0.125, 0]);
     expect(timeLayout('juz', [])).toMatchObject({ lengths: [], layout: { units: [], cells: [] } });
     expect(timeLayout('day', [{ n: 0, minutes: 0 }]).lengths).toEqual([0]);
   });
