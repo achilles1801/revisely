@@ -262,6 +262,117 @@ it('[SESS-11] a timer ended before any page is marked waits for the mark; left w
   await app.close();
 });
 
+// ── How long each page took (SESS-12) ──────────────────────────────────
+/** The day's times by page, by phone, and its item's. */
+async function pageTimes(app: OpenApp, uid: string) {
+  await app.untilSynced();
+  const s = await getServerDoc(`users/${uid}/sessions/${TODAY}`);
+  const item = await getServerDoc(`users/${uid}/revisions/${TODAY}`);
+  return { session: (s?.pageSecs as Record<string, Record<string, number>> | undefined) ?? null, item: (item?.pageSecs as Record<string, number> | undefined) ?? null };
+}
+/** Near enough: a page turns in a moment of the test clock's own. */
+const near = (secs: number | undefined, minutes: number) => expect(Math.abs((secs ?? -999) - minutes * 60)).toBeLessThanOrEqual(3);
+
+it('[SESS-12] counted, each page has its own time, over two openings, beside another phone’s; its item has them together', async () => {
+  const { phone, uid } = await account();
+  let app = await open(phone);
+  await turn(app, true);
+  let session = await new Home(app).startSession();
+  const [first, second] = session.pages();
+  await pages(session, 1, 4);
+  await pages(session, 1, 1);
+  await session.back();
+  let t = await pageTimes(app, uid);
+  const [mine] = Object.keys(t.session ?? {});
+  expect(mine).toMatch(/^[A-Za-z0-9]{20}$/);
+  near(t.session?.[mine][first], 4);
+  near(t.session?.[mine][second], 1);
+  expect(t.item).toEqual(t.session?.[mine]);
+  await app.close();
+
+  // Another phone's, and this one opened again: the same phone still, and each has its own.
+  await setServerDoc(`users/${uid}/sessions/${TODAY}`, { pageSecs: { ...t.session, otherPhone: { [first]: 30 } } });
+  app = await open(phone);
+  session = await new Home(app).startSession();
+  await pages(session, 1, 2);
+  await session.back();
+  t = await pageTimes(app, uid);
+  expect(Object.keys(t.session ?? {}).sort()).toEqual([mine, 'otherPhone'].sort());
+  expect(t.session?.otherPhone).toEqual({ [first]: 30 });
+  near(t.item?.[first], 4.5);
+  await app.close();
+});
+
+it('[SESS-12] not counted, a page has its time only while a timer runs; the store app keeps none', async () => {
+  const { phone, uid } = await account();
+  let app = await open(phone);
+  const session = await new Home(app).startSession();
+  const [, second] = session.pages();
+  await pages(session, 1, 5);
+  await timer(app, 'start');
+  await pages(session, 1, 3);
+  await timer(app, 'finish');
+  await pages(session, 1, 5);
+  await session.back();
+  const t = await pageTimes(app, uid);
+  const [mine] = Object.values(t.session ?? {});
+  near(mine[second], 3);
+  // The moment a page turns may be on the next one, and nothing is on the ones before it.
+  expect(Object.entries(mine).filter(([p, secs]) => Number(p) !== second && secs > 3)).toEqual([]);
+  await app.close();
+
+  const store = await account();
+  await setServerDoc(`users/${store.uid}`, { countTime: true });
+  app = await open(store.phone, null);
+  const there = await new Home(app).startSession();
+  await pages(there, 2, 4);
+  await there.back();
+  expect(await pageTimes(app, store.uid)).toEqual({ session: null, item: null });
+  await app.close();
+});
+
+it('[SESS-12] with twenty phones on the day already, this one’s times are left out and its minutes and pages are not', async () => {
+  const { phone, uid } = await account();
+  const app = await open(phone);
+  await turn(app, true);
+  let session = await new Home(app).startSession();
+  await pages(session, 1, 1);
+  await session.back();
+  expect(await day(app, uid)).toMatchObject({ minutes: 1, pages: 1 });
+  const full = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`phone${i}`, { 582: 5 }]));
+  await setServerDoc(`users/${uid}/sessions/${TODAY}`, { pageSecs: full });
+  session = await new Home(app).startSession();
+  await pages(session, 2, 4);
+  await session.back();
+  expect(await day(app, uid)).toMatchObject({ minutes: 9, pages: 3, itemMinutes: 9 });
+  const t = await pageTimes(app, uid);
+  expect(Object.keys(t.session ?? {}).sort()).toEqual(Object.keys(full).sort());
+  expect(app.app.pendingChanges).toBe(0);
+  await app.close();
+});
+
+it('[SESS-12] offline, and the app closed before it is sent: once, whole', async () => {
+  const { phone, uid } = await account();
+  let app = await open(phone);
+  await turn(app, true);
+  await app.untilSynced();
+  await phone.goOffline();
+  const session = await new Home(app).startSession();
+  const [first, second] = session.pages();
+  await pages(session, 1, 3);
+  await pages(session, 1, 2);
+  await session.back();
+  await app.close();
+  await phone.goOnline();
+  app = await open(phone);
+  const t = await pageTimes(app, uid);
+  expect(Object.keys(t.session ?? {})).toHaveLength(1);
+  near(t.item?.[first], 3);
+  near(t.item?.[second], 2);
+  expect(await day(app, uid)).toMatchObject({ minutes: 5, pages: 2 });
+  await app.close();
+});
+
 it('[SESS-10] counted while the switch was on, sent after another phone turned it off: it stays, and nothing is counted from then', async () => {
   const { phone, uid } = await account();
   let app = await open(phone);
