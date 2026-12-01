@@ -1,5 +1,6 @@
 {
-  // Cloudflare Worker "revisely-dev" (dev.revisely.app): the site in /docs as it is on develop, and
+  // Cloudflare Worker "revisely-dev" (dev.revisely.app): the site in /docs as it is on develop, with what it
+  // will say next over it (worker/next: scripts/site/dev-site.js, built below before each deploy), and
   // the same /api as revisely.app, for the Revisely Dev app on the dev Firebase project. The code is
   // the production Worker's (worker/); only this file differs.
   //
@@ -25,8 +26,11 @@
   "routes": [{ "pattern": "dev.revisely.app", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
+  // The one switch between the two sites: revisely.app serves docs/ (wrangler.jsonc), dev.revisely.app docs/ with worker/next/ over
+  // it. worker/__tests__/siteNext.test.ts fails if production's config ever names this folder, or docs/ changes by accident.
+  "build": { "command": "node scripts/site/dev-site.js" },
   "assets": {
-    "directory": "docs",
+    "directory": "worker/.dev-site",
     "binding": "ASSETS",
     "run_worker_first": true
   },

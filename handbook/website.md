@@ -2,6 +2,20 @@
 
 Moved from CLAUDE.md word for word on Nov 22 2026. CLAUDE.md keeps the rules every session needs.
 
+## Dev first, live when Majd says: `worker/next/`
+
+A develop → main merge puts `docs/` live, whatever the merge is for (Dec 1 2026). So `docs/` is revisely.app as it is, and what the
+site will say next is in `worker/next/`: a file there stands in for the same one in `docs/`, on dev.revisely.app only. The switch is
+`wrangler.dev.jsonc`'s assets folder (`worker/.dev-site`, which its build makes with `scripts/site/dev-site.js`); `wrangler.jsonc`
+serves `docs/`, so nothing of `worker/next/` is ever uploaded to revisely.app.
+- Change a page for dev: `node scripts/site/dev-site.js start support/index.html`, edit `worker/next/support/index.html`.
+- `worker/__tests__/siteNext.test.ts` fails when `docs/` isn't what `worker/next/live.json` says (a change that would go live by
+  accident), and when `docs/<file>` changed under a file in `worker/next/` (bring it in, then `dev-site.js rebase <file>`).
+- Majd says it goes live: `dev-site.js flip <file…>` moves it into `docs/`, in a PR that says so. What waits for what is on
+  `~/Documents/revisely-release/checklist.md`.
+- A change meant for the live site: `docs/`, then `dev-site.js live`. A PR into main that changes `docs/` (the release branches
+  `site/release-1.0.5-*`) comes back to develop with `live`, and `rebase` for the files it touched.
+
 ## Account, Premium and Open Door (the website; dev only)
 
 Majd, Nov 14 2026: revisely.app becomes the account and Premium home, with **Open Door** (Premium free for anyone who
