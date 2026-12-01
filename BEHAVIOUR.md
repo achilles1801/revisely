@@ -737,8 +737,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   - Memorize ("Pick up", coming back) is an outline beside the revision's button, under it where the two don't fit, and opens
     that page. Timeline opens Memorization's page. The rings are a picture: VoiceOver reads the lines.
   - ⋯ on Memorization's page has Hide from Home, and Show on Home once hidden; the goal is kept.
-  - Where it is all more than the screen holds (an SE at large text), today's ayah comes after it, a scroll away, as after any of
-    Home's posts (HOME-7).
+  - Where it is all more than the screen holds (an SE), today's ayah comes after it, a scroll away, as after any of Home's posts
+    (HOME-7).
   - The revision streak, the widget and the reminders don't move with any of it.
 - **HOME-12.** (Revisely Dev) An account that has never had a memorizing goal (MEM-17) has a quiet line last under Home's ring:
   "Set a memorizing goal", with a × beside it. (Majd, Nov 30 2026, looking for memorizing in Dev: "i don't see any of the new
@@ -756,6 +756,16 @@ current basic sounds". October 2026's version was removed for the voices it offe
   under the choice, "Half a page takes you about 25 minutes.", and for a goal in minutes how much that usually comes to; and before
   the reader's stopwatch starts, "You usually read for about 35 minutes." Nothing is said until there is enough, when today is done
   or resting, or while the line says which pages came from earlier days.
+
+- **HOME-14.** (Revisely Dev) With memorizing on Home (HOME-11), a hadith stands last under its ring, under the buttons and Timeline
+  (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original hadith from bukhari or
+  muslim … english translation for english and original arabic for arabic phones"). Its words are Majd's, and no one else changes
+  them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are small." over "Sahih
+  Muslim 783", in Arabic أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ over صحيح مسلم ٧٨٣, with no translator's name (Dec 1: "don't need
+  the translators name we can just say the sahih muslim reference"). It is whole at any text size: it wraps, and is never cut, shrunk
+  or held to a size. The Arabic is in the app's Arabic font with the room an ayah has (WORD-3), but it is no ayah: it has none of the
+  mushaf's signs, and a tap does nothing. VoiceOver reads it and its reference as one, in its own language. Without memorizing on
+  Home it isn't there.
 
 ## Sheets and updates
 
