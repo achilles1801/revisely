@@ -4,7 +4,7 @@
 // off; any other never changes the schedule or "N of 20". Today and yesterday only (ACT-17). No strength and no minutes.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Sheet } from '../v2/Sheet';
 import { PillButton } from '../v2/PillButton';
@@ -24,7 +24,7 @@ import { typeV2 } from '../../theme/v2';
 import type { RevisionLog } from '../../types';
 import { RevisedMark } from './BlockMark';
 import { InfoLine, dayWords } from './AddSheetParts';
-import { revisedOnDay, useDayItems } from './useDayItems';
+import { revisedOnDay, useDayRead } from './useDayItems';
 import { t } from '../../i18n';
 
 export function RevisedElsewhereSheet({
@@ -63,9 +63,10 @@ export function RevisedElsewhereSheet({
     if (assigned.length > 0) return assigned;
     return user ? planDuePages(user, day, memorizedPages) : [];
   }, [logs, day, user, memorizedPages]);
-  const items = useDayItems(day, visible);
+  const { items, ready, slow } = useDayRead(day, visible);
   const revised = useMemo(() => new Set([...creditedOnDay(logs, day), ...revisedOnDay(items, day)]), [logs, day, items]);
-  const choices = revisedElsewhereChoices({ due, revised, memorized });
+  // Nothing is offered until the day's items are read: what was added by hand isn't known before (ACT-5).
+  const choices = ready ? revisedElsewhereChoices({ due, revised, memorized }) : [];
   const ticked = choices.filter((p) => !unticked.has(p));
   const bounds = memorized.size > 0 ? { lo: Math.min(...memorized), hi: Math.max(...memorized) } : null;
   // Of the range, the memorized pages not revised for the day yet.
@@ -73,7 +74,7 @@ export function RevisedElsewhereSheet({
   if (other) for (let p = other.from; p <= other.to; p++) if (memorized.has(p) && !revised.has(p)) others.push(p);
   const logging = [...new Set([...ticked, ...others])].sort((a, b) => a - b);
   const doneOfDue = new Set(due.filter((p) => revised.has(p) || logging.includes(p))).size;
-  const canAdd = logging.length > 0 && !saving && !!user;
+  const canAdd = ready && logging.length > 0 && !saving && !!user;
 
   const toggle = (p: number) =>
     setUnticked((prev) => {
@@ -111,7 +112,10 @@ export function RevisedElsewhereSheet({
       right={{ label: saving ? t('common.saving') : t('activity.add.add'), onPress: handleAdd, strong: true, accent: true, disabled: !canAdd, testID: 'add-revised-add' }}
       testID="add-revised-sheet"
     >
-      <View style={styles.body}>
+      {!ready ? (
+        slow ? <ActivityIndicator color={palette.secondary} style={styles.reading} testID="add-revised-reading" /> : null
+      ) : (
+      <View style={styles.body} testID="add-revised-body">
         {choices.length === 0 ? (
           other ? null : <Text style={[typeV2.body, styles.empty, { color: palette.secondary }]} testID="add-revised-none">
             {due.length > 0 ? t('activity.elsewhere.allRevised', { day: dayText }) : t('activity.elsewhere.nothingScheduled', { day: dayText })}
@@ -192,12 +196,14 @@ export function RevisedElsewhereSheet({
           />
         ) : null}
       </View>
+      )}
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   body: { paddingBottom: 8 },
+  reading: { marginVertical: 24 },
   label: { marginTop: 12, marginBottom: 4 },
   empty: { marginTop: 16, marginBottom: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },

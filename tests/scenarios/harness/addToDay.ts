@@ -29,6 +29,8 @@ export class AddToDay {
   async choose(row: AddRow): Promise<void> {
     await this.press(`sheet-action-${row}`);
     await this.app.until(() => this.app.screen.queryByTestId(`add-${row}-sheet`) != null, `the ${row} sheet`);
+    // Revised elsewhere offers nothing until the day's own log is read (ACT-5).
+    if (row === 'revised') await this.app.until(() => this.app.screen.queryByTestId('add-revised-body') != null, 'what it offers');
   }
 
   async type(testID: string, text: string): Promise<void> {
