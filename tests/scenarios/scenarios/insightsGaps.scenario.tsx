@@ -138,7 +138,7 @@ it('[ACT-28] [ACT-30] [DAY-2] Gaps counts by the revision day: a session after m
   expect(label(after, 'insights-gaps-figure')).toBe('Today you revised');
   // Today's five (594–598) are no longer late, once the pages say so too: they come after the session (18 pages until then).
   const revision = () => label(after, 'insights-gaps-revision');
-  await after.until(() => !/ 18 pages /.test(revision()), 'today’s five no longer late');
+  await after.until(() => !/ 18 pages /.test(revision() ?? ''), 'today’s five no longer late');
   expect(revision()).toBe(
     'Full revision pushed back 5 days. 13 pages from your gaps come round by 13 Nov instead of 8 Nov. Your plan goes round every 5 days.',
   );
