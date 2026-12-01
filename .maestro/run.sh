@@ -60,6 +60,7 @@ mkdir -p "$OUT"
 DEVICE=${E2E_DEVICE:-}
 # Passed on Android too, as pro: a flow's condition on it is read on both platforms.
 IPHONE=${E2E_IPHONE:-pro}
+TEXT_SIZE=${E2E_TEXT:-default}
 if [ -z "$DEVICE" ]; then
   if [ "$PLATFORM" = ios ]; then
     DEVICE=$(xcrun simctl list devices booted -j | node -e '
@@ -236,6 +237,7 @@ run_flow() {
     with_limit "$FLOW_LIMIT" env SIMCTL_CHILD_TZ="$zone" "$MAESTRO" --device "$DEVICE" test $reuse \
       -e E2E_AUTH_URL="$AUTH_URL" -e E2E_FIRESTORE_URL="$FIRESTORE_URL" -e E2E_FUNCTIONS_URL="$FUNCTIONS_URL" \
       -e E2E_IPHONE="$IPHONE" \
+      -e E2E_TEXT="$TEXT_SIZE" \
       --format junit --output "$out/report.xml" --debug-output "$out/debug" \
       --test-output-dir "$out/run" \
       "$flow" > "$out/maestro.log" 2>&1
@@ -244,6 +246,7 @@ run_flow() {
     with_limit "$FLOW_LIMIT" "$MAESTRO" --device "$DEVICE" test \
       -e E2E_AUTH_URL="$AUTH_URL" -e E2E_FIRESTORE_URL="$FIRESTORE_URL" -e E2E_FUNCTIONS_URL="$FUNCTIONS_URL" \
       -e E2E_IPHONE="$IPHONE" \
+      -e E2E_TEXT="$TEXT_SIZE" \
       --format junit --output "$out/report.xml" --debug-output "$out/debug" \
       --test-output-dir "$out/run" \
       "$flow" > "$out/maestro.log" 2>&1
