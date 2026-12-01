@@ -100,10 +100,10 @@ export function QuranSun({
         <View style={styles.fill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Animated.View style={[styles.fill, glowStyle]}>
             <Animated.View style={[styles.fill, turn]} animatedProps={layer}>
-              <Glow {...parts} drawing={drawing} id={id} />
+              <Glow {...parts} drawing={drawing} id={id} bg={palette.bg} testID={testID} />
               {leaving ? (
                 <Leaving key={leaving.layout.cut}>
-                  <Glow {...parts} drawing={leaving} id={`${id}o`} />
+                  <Glow {...parts} drawing={leaving} id={`${id}o`} bg={palette.bg} testID={`${testID}-leaving`} />
                 </Leaving>
               ) : null}
             </Animated.View>
