@@ -86,7 +86,10 @@ describe('createMissingPages', () => {
       docs: range(1, 450).map((p) => ({ data: () => ({ pageNumber: p }) })),
     });
     // Page 500 is written by someone else between the read and the transaction.
-    mockTx.get.mockImplementation(async (ref: { path: string }) => ({ exists: () => ref.path.endsWith('/pages/500') }));
+    // The account's own document is there (ACCOUNT-9).
+    mockTx.get.mockImplementation(async (ref: { path: string }) => ({
+      exists: () => ref.path === 'users/u1' || ref.path.endsWith('/pages/500'),
+    }));
     const created = await createMissingPages('u1');
     const setPages = mockTx.set.mock.calls.map(([, data]) => (data as { pageNumber: number }).pageNumber);
     expect(setPages).toEqual(range(451, 604).filter((p) => p !== 500));
@@ -94,6 +97,16 @@ describe('createMissingPages', () => {
     for (const [, data] of mockTx.set.mock.calls) {
       expect(data).toMatchObject({ status: 'not_memorized', dateMemorized: null, totalRevisionCount: 0 });
     }
+  });
+
+  it("[ACCOUNT-9] creates none without the account's document: pages going one by one may be a deletion on another phone", async () => {
+    (getDocsFromServer as jest.Mock).mockResolvedValue({
+      docs: range(1, 450).map((p) => ({ data: () => ({ pageNumber: p }) })),
+    });
+    mockTx.get.mockImplementation(async () => ({ exists: () => false }));
+    expect(await createMissingPages('u1')).toBe(0);
+    expect(mockTx.get).toHaveBeenCalledWith({ path: 'users/u1' });
+    expect(mockTx.set).not.toHaveBeenCalled();
   });
 
   it('a complete account writes nothing', async () => {

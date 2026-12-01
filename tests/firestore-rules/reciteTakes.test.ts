@@ -1,6 +1,6 @@
 import { assertFails, assertSucceeds, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
-import { getTestEnv, cleanupTestEnv } from './setup';
+import { accountsThere, getTestEnv, cleanupTestEnv } from './setup';
 
 // Recite's memory (lib/reciteMemory; Revisely Dev): each take with Mark mistakes, and each word cleared by hand,
 // written whole by the owner with the server's time. Text only; nobody else reads or writes it.
@@ -53,6 +53,10 @@ describe("Recite's memory: users/<uid>/reciteTakes", () => {
   let env: RulesTestEnvironment;
   beforeAll(async () => {
     env = await getTestEnv();
+  });
+
+  beforeEach(async () => {
+    await accountsThere(env, ALICE, BOB);
   });
   afterEach(async () => {
     await env.clearFirestore();

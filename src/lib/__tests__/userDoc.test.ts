@@ -1,4 +1,4 @@
-import { ensureOnServer, retryDelayMs } from '../userDoc';
+import { ensureOnServer, retryDelayMs, unsureThreeTimes } from '../userDoc';
 
 describe('ensureOnServer', () => {
   const make = (exists: (boolean | Error)[], createFails = false) => {
@@ -63,6 +63,98 @@ describe('ensureOnServer', () => {
     });
     expect(await ensureOnServer({ fromCache: false, skip: () => deleting, ...o2 })).toBe('skipped');
     expect(o2.create).not.toHaveBeenCalled();
+  });
+
+  describe('[ACCOUNT-9] Auth is asked whether the account still exists', () => {
+    const confirm = (...answers: ('there' | 'gone' | 'unknown' | Error)[]) =>
+      jest.fn(async () => {
+        const a = answers.shift();
+        if (a === undefined) throw new Error('asked once too often');
+        if (a instanceof Error) throw a;
+        return a;
+      });
+
+    it('creates only once it says so twice, and the server still has nothing', async () => {
+      const o = { ...make([false, false]), confirm: confirm('there', 'there') };
+      expect(await ensureOnServer({ fromCache: false, confirmAgainMs: 1, ...o })).toBe('created');
+      expect(o.confirm).toHaveBeenCalledTimes(2);
+      expect(o.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('creates nothing for an account that was deleted, and reports nothing', async () => {
+      for (const answers of [['gone'], ['there', 'gone']] as const) {
+        const o = { ...make([false, false]), confirm: confirm(...answers) };
+        expect(await ensureOnServer({ fromCache: false, confirmAgainMs: 1, ...o })).toBe('gone');
+        expect(o.create).not.toHaveBeenCalled();
+        expect(o.onError).not.toHaveBeenCalled();
+      }
+    });
+
+    it('waits while there is no answer, the first time or the second', async () => {
+      for (const answers of [['unknown'], ['there', 'unknown'], [new Error('timed out')]] as const) {
+        const o = { ...make([false, false]), confirm: confirm(...answers) };
+        expect(await ensureOnServer({ fromCache: false, confirmAgainMs: 1, ...o })).toBe('wait');
+        expect(o.create).not.toHaveBeenCalled();
+      }
+    });
+
+    it('never creates over what came meanwhile, nor when the server stops answering or a deletion starts here', async () => {
+      const came = { ...make([false, true]), confirm: confirm('there', 'there') };
+      expect(await ensureOnServer({ fromCache: false, confirmAgainMs: 1, ...came })).toBe('exists');
+      const silent = { ...make([false, offline]), confirm: confirm('there', 'there') };
+      expect(await ensureOnServer({ fromCache: false, confirmAgainMs: 1, ...silent })).toBe('wait');
+      let deleting = false;
+      const here = { ...make([false, false]), confirm: jest.fn(async () => ((deleting = true), 'there' as const)) };
+      expect(await ensureOnServer({ fromCache: false, confirmAgainMs: 1, skip: () => deleting, ...here })).toBe('skipped');
+      for (const o of [came, silent, here]) expect(o.create).not.toHaveBeenCalled();
+    });
+
+    it('is asked once, and at once, where once is enough (the pages: is the document there?)', async () => {
+      const o = { ...make([false]), confirm: confirm('there') };
+      expect(await ensureOnServer({ fromCache: false, ...o })).toBe('created');
+      expect(o.existsOnServer).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not asked when nothing is missing, or only the cache says so', async () => {
+      const o = { ...make([true]), confirm: confirm() };
+      expect(await ensureOnServer({ fromCache: false, ...o })).toBe('exists');
+      expect(await ensureOnServer({ fromCache: true, ...o })).toBe('wait');
+      expect(o.confirm).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('[ACCOUNT-9] with no answer from Auth, the document is made as it was before Auth was asked', () => {
+    const asked = async (answers: ('there' | 'gone' | 'unknown' | Error)[]) => {
+      const gaveUp: number[] = [];
+      const out: string[] = [];
+      const left = [...answers];
+      const f = unsureThreeTimes(
+        async () => {
+          const a = left.shift()!;
+          if (a instanceof Error) throw a;
+          return a;
+        },
+        () => gaveUp.push(out.length),
+      );
+      for (let i = 0; i < answers.length; i++) out.push(await f());
+      return { out, gaveUp };
+    };
+
+    it('the third time in a row, and on, until there is one; and it is told once each time it comes to that', async () => {
+      const r = await asked(['unknown', new Error('x'), 'unknown', 'unknown', 'gone', 'unknown', 'unknown', 'unknown']);
+      expect(r.out).toEqual(['unknown', 'unknown', 'there', 'there', 'gone', 'unknown', 'unknown', 'there']);
+      expect(r.gaveUp).toEqual([2, 7]);
+    });
+
+    it('never when it says the account is gone, whatever it said before', async () => {
+      const r = await asked(['unknown', 'unknown', 'gone', 'unknown', 'unknown', 'gone']);
+      expect(r.out).toEqual(['unknown', 'unknown', 'gone', 'unknown', 'unknown', 'gone']);
+      expect(r.gaveUp).toEqual([]);
+    });
+
+    it('never when it answers', async () => {
+      expect((await asked(['there', 'unknown', 'there', 'unknown', 'unknown', 'there'])).gaveUp).toEqual([]);
+    });
   });
 
   it('losing the race to sign-up is not an error', async () => {
