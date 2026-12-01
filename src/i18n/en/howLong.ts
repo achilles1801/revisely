@@ -37,6 +37,24 @@ export const howLong = {
   none: 'How long things take you shows here once you have revised.',
   /** Where a time would be and nothing is counted (ACT-53): Settings, Revision's switch by its name. */
   notCounted: 'Your time isn’t counted. Turn on Count my time in Settings, Revision, or use the timer.',
+  /** The time tab (ACT-59): the cuts, and what is lit: "About 40 minutes to revise", "20 pages, timed on 3 days". */
+  cutDay: 'Day',
+  cutJuz: 'Juz',
+  cutSurah: 'Surah',
+  partRevise: '{{time}} to revise',
+  partRead: '{{time}} to read',
+  partMemorize: '{{time}} to memorize',
+  aboutTime: 'About {{time}}',
+  partOf: '{{pages}}, {{days}}',
+  partPages_one: '{{n}} page',
+  partPages_other: '{{n}} pages',
+  partDays_one: 'timed on {{count}} day',
+  partDays_other: 'timed on {{count}} days',
+  /** At rest: what everything they set takes, to raise or lower it by (Edit schedule, the goal's sheet). */
+  wholeDay_one: 'Your page a day takes about {{time}}.',
+  wholeDay_other: 'Your {{count}} pages a day take about {{time}}.',
+  wholeRound_one: 'All {{pages}} pages: about {{time}}, in {{count}} day.',
+  wholeRound_other: 'All {{pages}} pages: about {{time}}, over {{count}} days.',
   /** Under the hour. */
   today_one: 'Today’s {{count}} page takes about {{time}}.',
   today_other: 'Today’s {{count}} pages take about {{time}}.',
