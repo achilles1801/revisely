@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { OutboxOp } from '../../offline/ops';
-import { addCounted, addTimedPages, bankRevising, flushTime, resetRevisingForTests, revisionOpen, revisionOpened, saveHeldReadings, timerDiscarded, timerEnded } from '../revising';
+import { noteResetAdopted, resetAdoptedForTests } from '../../offline/reset';
+import { addCounted, addTimedPages, bankRevising, flushTime, forgetRevising, resetRevisingForTests, revisionOpen, revisionOpened, saveHeldReadings, timerDiscarded, timerEnded } from '../revising';
 
 const UID = 'u1';
 const DAY = '2026-11-25';
@@ -24,6 +25,7 @@ const restart = () => resetRevisingForTests();
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  resetAdoptedForTests();
   restart();
   sent = [];
   has = 0;
@@ -115,6 +117,86 @@ describe('the time revised today (SESS-10)', () => {
     await addCounted(UID, DAY, 2 * M, false);
     await flush();
     expect(has).toBe(2);
+  });
+});
+
+describe('an account whose data is no longer there', () => {
+  const KEY = `@revisely_revising_time:v1:${UID}`;
+  const held = async () => {
+    has = null;
+    await addCounted(UID, DAY, 8 * M, false);
+    await timerEnded(UID, DAY, timer('t', 12 * 60), []);
+  };
+  /** Everything there is to send, as the next start would. */
+  const all = async () => {
+    has = 0;
+    await flush();
+    await saveHeldReadings(UID, () => true, queue);
+    return sent;
+  };
+
+  it('forgotten (deleted, reset, a scenario loaded): nothing of it is on the phone, and nothing of it is sent', async () => {
+    await held();
+    await forgetRevising(UID);
+    expect(await AsyncStorage.getItem(KEY)).toBeNull();
+    expect(await all()).toEqual([]);
+    restart();
+    expect(await all()).toEqual([]);
+  });
+
+  it('a change still being written down when it is forgotten doesn’t bring it back', async () => {
+    void addCounted(UID, DAY, 8 * M, false);
+    void timerEnded(UID, DAY, timer('t', 12 * 60), []);
+    await forgetRevising(UID);
+    expect(await AsyncStorage.getItem(KEY)).toBeNull();
+    expect(await all()).toEqual([]);
+  });
+
+  it.each([[null, 'never reset before'], [1_700_000_000_000, 'reset before']] as [number | null, string][])('reset on another phone (mark %s, %s): what was counted before it goes, its timers too', async (before) => {
+    noteResetAdopted(UID, before);
+    await held();
+    restart();
+    noteResetAdopted(UID, 1_800_000_000_000);
+    expect(await all()).toEqual([]);
+    expect(await AsyncStorage.getItem(KEY)).toBeNull();
+    // What is counted after it is the new data's.
+    await addCounted(UID, DAY, 2 * M, false);
+    await flush();
+    expect(has).toBe(2);
+  });
+
+  it('while the app is open, too', async () => {
+    noteResetAdopted(UID, null);
+    await held();
+    noteResetAdopted(UID, 1_800_000_000_000);
+    expect(await all()).toEqual([]);
+  });
+
+  it('counted before the app had heard the account’s mark: it goes if it is from before it, and stays if it is from after', async () => {
+    await held();
+    restart();
+    noteResetAdopted(UID, Date.now() + 1000);
+    expect(await all()).toEqual([]);
+    resetAdoptedForTests();
+    await held();
+    restart();
+    noteResetAdopted(UID, Date.now() - 60_000);
+    expect((await all()).map((o) => o.kind)).toEqual(['session.time']);
+  });
+
+  it('no reset, and the same mark at each start: nothing is lost', async () => {
+    for (const mark of [null, 1_700_000_000_000]) {
+      sent = [];
+      await AsyncStorage.clear();
+      restart();
+      resetAdoptedForTests();
+      noteResetAdopted(UID, mark);
+      await held();
+      restart();
+      noteResetAdopted(UID, mark);
+      expect((await all()).map((o) => o.kind)).toEqual(['session.time']);
+      expect(has).toBe(20);
+    }
   });
 });
 

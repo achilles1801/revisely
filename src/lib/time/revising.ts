@@ -5,6 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logger } from '../logger';
 import type { OutboxOp } from '../offline/ops';
+import { adoptedResetMark } from '../offline/reset';
 import type { TimedReading } from '../memorizing/timed';
 
 const MINUTE = 60_000;
@@ -25,9 +26,12 @@ interface Kept {
   sending: SessionTime | null;
   /** Timers ended before a page of the day was marked (their time is in `ms`): a reading each if none is. Any day's. */
   held: TimedReading[];
+  /** The reset mark of the account it was counted for (offline/reset), where that was known, and when it was last counted. */
+  mark?: number | null;
+  at: number;
 }
 
-const fresh = (day: string, held: TimedReading[] = [], sending: SessionTime | null = null): Kept => ({ day, ms: 0, added: 0, pages: [], under: { ms: 0, pages: [] }, sending, held });
+const fresh = (day: string, held: TimedReading[] = [], sending: SessionTime | null = null): Kept => ({ day, ms: 0, added: 0, pages: [], under: { ms: 0, pages: [] }, sending, held, at: 0 });
 const union = (a: readonly number[], b: readonly number[]) => [...new Set([...a, ...b])];
 const msOf = (r: TimedReading) => r.session.durationSeconds * 1000;
 
@@ -35,7 +39,21 @@ let kept = new Map<string, Kept>();
 /** One change at a time for an account, in the order asked. */
 let writes = new Map<string, Promise<unknown>>();
 
+/** Counted for data the account no longer has: it was reset since, here or on another phone (RESET-1, RESET-2). */
+function ofBefore(k: Kept, mark: number | null | undefined): boolean {
+  if (mark == null) return false;
+  return k.mark === undefined ? k.at < mark : k.mark !== mark;
+}
+
 async function read(uid: string): Promise<Kept | null> {
+  const k = await readKept(uid);
+  if (!k || !ofBefore(k, adoptedResetMark(uid))) return k;
+  kept.delete(uid);
+  await AsyncStorage.removeItem(key(uid)).catch((err) => logger.warn('Could not forget the time revised before a reset', err));
+  return null;
+}
+
+async function readKept(uid: string): Promise<Kept | null> {
   const here = kept.get(uid);
   if (here) return here;
   try {
@@ -52,7 +70,9 @@ async function read(uid: string): Promise<Kept | null> {
   return null;
 }
 
-async function write(uid: string, k: Kept): Promise<void> {
+async function write(uid: string, next: Kept): Promise<void> {
+  const mark = adoptedResetMark(uid);
+  const k: Kept = { ...next, at: Date.now(), ...(mark === undefined ? {} : { mark }) };
   kept.set(uid, k);
   await AsyncStorage.setItem(key(uid), JSON.stringify(k)).catch((err) => logger.warn('Could not keep the time revised today', err));
 }
@@ -67,7 +87,8 @@ function inOrder<T>(uid: string, run: () => Promise<T>): Promise<T> {
 }
 
 /** Another day's count is over: what it hadn't made a minute of goes, its timers wait for their reading. */
-const on = (k: Kept | null, day: string): Kept => (k == null ? fresh(day) : k.day === day ? k : fresh(day, k.held, k.sending));
+const on = (k: Kept | null, day: string): Kept =>
+  k == null ? fresh(day) : k.day === day ? k : { ...fresh(day, k.held, k.sending), ...(k.mark === undefined ? {} : { mark: k.mark }) };
 
 const change = (uid: string, day: string, to: (k: Kept) => Kept): Promise<void> =>
   inOrder(uid, async () => write(uid, to(on(await read(uid), day))));
@@ -148,8 +169,12 @@ export function saveHeldReadings(uid: string, unmarked: (day: string) => boolean
   });
 }
 
-/** Whether any timer is held here. */
-export const anyHeld = (uid: string): Promise<boolean> => inOrder(uid, async () => ((await read(uid))?.held.length ?? 0) > 0);
+/** Nothing of it stays on the phone: the account deleted, or its data reset or replaced (Reset my data, a test scenario). */
+export const forgetRevising = (uid: string): Promise<void> =>
+  inOrder(uid, async () => {
+    kept.delete(uid);
+    await AsyncStorage.removeItem(key(uid));
+  });
 
 // ── The revision that is open ────────────────────────────────────────────
 

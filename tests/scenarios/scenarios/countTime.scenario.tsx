@@ -5,7 +5,8 @@
 import type { ReactElement } from 'react';
 import { advance, MINUTE, setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
-import { markPreviewTester } from '../harness/admin';
+import { markPreviewTester, resetAccount } from '../harness/admin';
+import { withAuthRetry } from '../harness/authRetry';
 import { getServerDoc, listServerDocs, setServerDoc, timestamp } from '../harness/serverDocs';
 import { Home, flatText, type Session } from '../harness/screens';
 import { plain } from '../harness/words';
@@ -285,6 +286,79 @@ it('[SESS-10] counted while the switch was on, sent after another phone turned i
   app = await open(phone);
   await app.untilSynced();
   expect(await day(app, uid)).toMatchObject({ minutes: 6, pages: 4, itemMinutes: 6 });
+  await app.close();
+});
+
+/** On the phone as if the app had closed on a revision: twelve minutes timed, no page of the day marked. */
+const left = (): string => {
+  const at = Date.now();
+  const session = { date: TODAY, startedAt: at - 12 * MINUTE, endedAt: at, durationSeconds: 720, mode: 'stopwatch', targetSeconds: null, pages: [], pagesVisited: [] };
+  return JSON.stringify({ day: TODAY, ms: 12 * MINUTE, added: 0, pages: [], under: { ms: 0, pages: [] }, sending: null, held: [{ id: 'heldTimerOfTheOldData', session }], mark: null, at });
+};
+/** The open app's own storage (the phone's is written as it closes). */
+const stored = (app: OpenApp) => {
+  const mod = app.mods.require<any>('@react-native-async-storage/async-storage');
+  return (mod.default ?? mod) as { getItem(k: string): Promise<string | null>; setItem(k: string, v: string): Promise<void> };
+};
+const TIME_KEY = (uid: string) => `@revisely_revising_time:v1:${uid}`;
+
+it('[SESS-11] a timer waiting for its page when the app closed is a reading at the next start: what the next three must never see', async () => {
+  const { phone, uid } = await account();
+  phone.storage.set(TIME_KEY(uid), left());
+  const app = await open(phone);
+  await app.untilSynced();
+  await app.until(() => app.app.pendingChanges === 0, 'sent');
+  expect(await readings(uid)).toEqual([720]);
+  await app.close();
+});
+
+it.each(['reset', 'scenario'])('[RESET-2] [RESET-3] [SESS-11] the account’s data %s here: the time counted and the timer waiting go with the old data, and never come back', async (what) => {
+  const { phone, uid } = await account();
+  let app = await open(phone);
+  await app.untilSynced();
+  await stored(app).setItem(TIME_KEY(uid), left());
+  await app.act(async () => {
+    if (what === 'reset') await withAuthRetry(() => app.mods.require<typeof import('../../../src/lib/testerReset')>('src/lib/testerReset').resetMyData());
+    else await withAuthRetry(() => app.mods.require<typeof import('../../../src/lib/testScenarios')>('src/lib/testScenarios').loadTestScenario('beginner', app.app.user));
+  });
+  expect(await stored(app).getItem(TIME_KEY(uid))).toBeNull();
+  const before = await readings(uid);
+  expect(before).not.toContain(720);
+  await app.close();
+  app = await phone.open(stack('dev'));
+  await app.until(() => app.app.user != null && !app.app.loading, 'the account to load');
+  await app.untilSynced();
+  expect(await readings(uid)).toEqual(before);
+  await app.close();
+});
+
+it('[RESET-1] [SESS-11] reset elsewhere while this phone was closed: what it had counted for the old data is not the new one’s', async () => {
+  const { phone, uid } = await account();
+  let app = await open(phone);
+  await app.untilSynced();
+  await app.close();
+  phone.storage.set(TIME_KEY(uid), left());
+  resetAccount(phone.email!);
+  app = await phone.open(stack('dev'));
+  await app.until(() => app.app.user != null && !app.app.loading && !app.app.onboardingComplete, 'the reset account');
+  await app.untilSynced();
+  await app.until(() => app.app.pendingChanges === 0, 'nothing waiting');
+  expect(await readings(uid)).toEqual([]);
+  await app.close();
+  app = await phone.open(stack('dev'));
+  await app.until(() => app.app.user != null && !app.app.loading, 'the account again');
+  await app.untilSynced();
+  expect(await readings(uid)).toEqual([]);
+  await app.close();
+});
+
+it('[ACCOUNT-1] [SESS-11] the account deleted: the time counted here for it goes too', async () => {
+  const { phone, uid } = await account();
+  const app = await open(phone);
+  await app.untilSynced();
+  await stored(app).setItem(TIME_KEY(uid), left());
+  await app.act(async () => void (await (app.auth.deleteAccount as () => Promise<void>)()));
+  expect(await stored(app).getItem(TIME_KEY(uid))).toBeNull();
   await app.close();
 });
 
