@@ -2091,7 +2091,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
 - **ACT-59.** (Revisely Dev) With "Consistency and Pace as one", Consistency's page is Pace's too, and Activity has no Pace row (Majd,
   Dec 1 2026: both on one tab; the rings were "very beautiful" but with "no way to easily click on one of those rings"; "turning is def
   better than arrows"). First the figures of ACT-49, for each thing there is enough of. Under them one drawing of the thing picked: a
-  petal a day, a juz or a surah, as long as its time, all equally wide, so which is under the thumb never depends on how long it takes.
+  petal a day, a juz or a surah, as long as its time (a surah as its root: they run from an hour to a minute), all equally wide, so
+  which is under the thumb never depends on how long it takes. Its room is the same for all three things.
   - Day | Juz | Surah under it, only those with a time, and none with one alone. Days are every day since the first (91 at most), today
     at the mark and the past to its left; one with nothing has no petal, one logged by hand a dot. Parts begin at 12 o'clock, as
     Coverage's do; fewer than fifteen keep together at the mark. Nobody has a petal a page.
@@ -2101,7 +2102,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     renders while it moves. Another cut lights the same part (a day is none), and back again what was lit. A tap on it, on the middle, on
     ground with no petal or on the words puts the sentence back.
   - In the middle, the days with any of it, of the days there are, and round it their share. A few words on it, as ACT-57's: the juz
-    numbers, a month by its first day, Today by the mark, and how long the longest is, each only where it touches nothing.
+    numbers, a month by its first day (not one that has just begun, beside Today), Today by the mark, and how long the longest is ("1 h 5
+    min", else "65 min"), each only where it touches nothing.
   - At rest it says what everything they set takes ("how long everything they set takes", to raise or lower it): revising, the day's
     pages and the whole round of those in the plan, to the hour from three hours, with Edit schedule; memorizing, the goal, with the
     goal's sheet (or Set a goal); reading, a usual day of it. Until a page's time is known, or with no plan, a usual day. Nothing is

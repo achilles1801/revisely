@@ -8,9 +8,9 @@ import { LIT_LEAST, type PetalEnd } from '../sunDrawing';
 import { clearOf, DIAL_CLEAR, DIAL_GAP, dialByMark, dialFits, dialRadius, LABEL_SIZE, labelWidth, TURNS, type DialLabel, type SunLabel } from '../sunLabels';
 import { dotPath, sunPoint, type Arc, type SunFrame } from '../sunView';
 import { shiftDay } from '../dayKeys';
-import { timeLayout, wrapped, type Timed } from './turn';
+import { timeLayout, WIDEST, wrapped, type Timed } from './turn';
 import { juzOfSurah, type TimeView } from './turnView';
-import { timeShort } from './words';
+import { timeLabels } from './words';
 
 export interface TimeDrawing {
   layout: CutLayout;
@@ -32,6 +32,8 @@ export interface TimeDrawing {
 const RIM = 4;
 const LIT_OUT = 8;
 const CORNER = 7;
+/** A month that began this near to today (in turns) isn't written. */
+const BY_TODAY = 32 / 360;
 
 const n2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -61,7 +63,8 @@ function widened(arc: Arc): Arc {
   return { from: mid - half, to: mid + half };
 }
 
-export function timeDrawing(view: TimeView, frame: SunFrame, today: string, scale: number): TimeDrawing {
+/** `mark`: it is turned under one; none with Reduce Motion, and then every number round it is there. */
+export function timeDrawing(view: TimeView, frame: SunFrame, today: string, scale: number, mark = true): TimeDrawing {
   const { layout, lengths } = timeLayout(view.cut, view.of);
   const { inner, outer } = frame;
   /** How far out each goes; 0 for none. */
@@ -76,7 +79,7 @@ export function timeDrawing(view: TimeView, frame: SunFrame, today: string, scal
     dots: layout.units.map((u, i) => (view.dots.has(u.unit) ? dotPath(frame, inner + RIM + 3, (u.arc.from + u.arc.to) / 2, 1.6) : '')).join(''),
     ends: layout.units.flatMap((u, i) => wrapped(u.arc).map((a) => ({ ...a, length: Math.max(RIM, reach[i]) }))).sort((a, b) => a.from - b.from),
     dial,
-    rest: restWords(view, layout, reach, frame, dial, scale),
+    rest: restWords(view, layout, reach, frame, dial, scale, mark),
   };
 }
 
@@ -89,7 +92,9 @@ export function dialWords({ cut, of }: Pick<TimeView, 'cut' | 'of'>, today: stri
     // Each month, by its first day. Today is at the mark.
     const day = (i: number) => shiftDay(today, -of[i].n);
     const starts = of.flatMap((_, i) => (i < last && day(i).slice(0, 7) !== day(i + 1).slice(0, 7) ? [i] : []));
-    return starts.map((i) => ({ i, text: formatDay(day(i), { month: 'short' }, 'en-GB') }));
+    // Beside Today it would be read with it ("Nov | Today").
+    const near = (i: number) => i * Math.min(1 / n, WIDEST) < BY_TODAY;
+    return starts.filter((i) => !near(i)).map((i) => ({ i, text: formatDay(day(i), { month: 'short' }, 'en-GB') }));
   }
   // The juz they are in, as on Coverage: the first and the last, the tens, the fives, and any there is room for.
   const juz = of.map((o) => (cut === 'juz' ? o.n : juzOfSurah(o.n)[0]));
@@ -133,31 +138,29 @@ function timeDial(view: TimeView, layout: CutLayout, reach: readonly number[], f
 }
 
 /** At rest: Today beside the mark, for days; and how long the longest is, by its tip. Each only where it touches nothing. */
-function restWords({ cut, of }: TimeView, layout: CutLayout, reach: readonly number[], frame: SunFrame, dial: readonly DialLabel[], scale: number): SunLabel[] {
+function restWords({ cut, of }: TimeView, layout: CutLayout, reach: readonly number[], frame: SunFrame, dial: readonly DialLabel[], scale: number, mark: boolean): SunLabel[] {
   const size = LABEL_SIZE * scale;
   const height = size * 1.25;
   const out: SunLabel[] = [];
-  const mark = { ...sunPoint(frame, frame.outer + (frame.size >= 400 ? 18 : 12), 0.5), width: 14, height: 16 };
-  const shown = dial.filter((d) => dialFits(d, frame.size, 0) && !dialByMark(d, 0)).map((d) => ({ ...sunPoint(frame, dialRadius(d, 0), d.turn), width: d.width, height: d.height }));
+  const foot = { ...sunPoint(frame, frame.outer + (frame.size >= 400 ? 18 : 12), 0.5), width: 14, height: 16 };
+  const shown = dial.filter((d) => dialFits(d, frame.size, 0) && !(mark && dialByMark(d, 0))).map((d) => ({ ...sunPoint(frame, dialRadius(d, 0), d.turn), width: d.width, height: d.height }));
   const clear = (x: number, y: number, width: number) =>
     x - width / 2 >= 4 &&
     x + width / 2 <= frame.size - 4 &&
     y - height / 2 >= 0 &&
     y + height / 2 <= frame.size &&
-    [...shown, mark, ...out.map((o) => ({ ...o, height }))].every((o) => Math.abs(x - o.x) >= (width + o.width) / 2 + 4 || Math.abs(y - o.y) >= (height + o.height) / 2 + 2);
+    [...shown, ...(mark ? [foot] : []), ...out.map((o) => ({ ...o, height }))].every((o) => Math.abs(x - o.x) >= (width + o.width) / 2 + 4 || Math.abs(y - o.y) >= (height + o.height) / 2 + 2);
   if (cut === 'day' && of[0]?.n === 0) {
     const text = t('common.today');
     const width = labelWidth(text, size);
-    const x = mark.x + (frame.mirrored ? -1 : 1) * (width / 2 + 12);
-    if (clear(x, mark.y, width)) out.push({ key: 'today', text, x, y: mark.y, width });
+    const x = foot.x + (frame.mirrored ? -1 : 1) * (mark ? width / 2 + 12 : 0);
+    if (clear(x, foot.y, width)) out.push({ key: 'today', text, x, y: foot.y, width });
   }
   const longest = of.reduce((a, o, i) => (a < 0 || o.minutes > of[a].minutes ? i : a), -1);
   if (longest < 0 || of[longest].minutes <= 0) return out;
-  const text = timeShort(of[longest].minutes);
-  const width = labelWidth(text, size);
   const { arc } = layout.units[longest];
   const mid = (arc.from + arc.to) / 2;
-  for (const more of [0, 4, 8, 14, 20]) {
+  for (const { text, width, more } of timeLabels(of[longest].minutes).flatMap((l) => [0, 4, 8, 14, 20].map((m) => ({ text: l, width: labelWidth(l, size), more: m })))) {
     for (const d of [0, 0.006, -0.006, 0.014, -0.014, 0.024, -0.024, 0.036, -0.036]) {
       // Past every petal's end (it is the longest), by as much as it is wide or tall there.
       const a = (mid + d) * 2 * Math.PI;
