@@ -93,6 +93,10 @@ Only a phone's edges are stand-ins, in `harness/`:
    can come later. That's why `loadScenario` waits for the plan as well as the pages and sessions.
 4. A bug fix: the scenario must fail without the fix. Check it does before committing the fix.
 
+**A wait that ran out** (`app.until`) has written in the log, where it happened, what the emulators were doing: whether each
+answers, and the Firestore one's memory, garbage collection and threads (`harness/emulatorState`, at most twice a file). Read
+it before anything else: an emulator that doesn't answer, or whose Java doesn't, is not the test's fault.
+
 **A rule that is broken now** gets an `it.failing('KNOWN BUG: …')` test, a comment with the cause, and
 a row under "Known bugs" in `BEHAVIOUR.md`. It passes while the bug stands. Once the bug is fixed it
 fails, which is the cue to make it an ordinary `it`.
