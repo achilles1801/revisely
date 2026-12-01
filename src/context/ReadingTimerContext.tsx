@@ -19,6 +19,10 @@ import {
   resumeTimer,
   startTimer,
   notePageOnScreen,
+  noteAway,
+  noteBack,
+  noteInFront,
+  noteLeft,
 } from '../lib/readingTimer';
 import type { OutboxOp } from '../lib/offline/ops';
 import { queueChange } from '../lib/offline/queue';
@@ -58,6 +62,8 @@ interface ReadingTimerContextValue {
   discard: () => void;
   /** Record that the reader showed `page` while the timer ran. */
   notePage: (page: number) => void;
+  /** The reader isn't in front any more (SESS-12): no page's time runs. */
+  leavePage: () => void;
   /** Record pages marked revised on the revision screen while the timer ran. */
   noteRevisedPages: (pages: number[]) => void;
 }
@@ -105,7 +111,7 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
   const holdPages = sittingsEnabled(user);
   const save = useCallback(
     async (t: ActiveReadingTimer, now: number) => {
-      const session = readingSessionFromTimer(t, now, { pagesHeld: holdPages });
+      const session = readingSessionFromTimer(t, now, { pagesHeld: holdPages, pageSecs: how !== 'before' });
       const { durationSeconds } = session;
       if (durationSeconds < MIN_SESSION_SECONDS) return null;
       // Saved on the phone at once; it reaches the server when it can.
@@ -294,11 +300,30 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
       const t = timerRef.current;
       if (!t || t.runningSince == null) return;
       // The first time it is seen, and how long each page stays on screen (REC-1).
-      const next = notePageOnScreen(notePageVisited(t, page), page, Date.now());
+      const now = Date.now();
+      const seen = notePageOnScreen(notePageVisited(t, page), page, now);
+      const next = how === 'before' ? seen : noteInFront(seen, page, now);
       if (next !== t) setTimer(next);
     },
-    [setTimer],
+    [setTimer, how],
   );
+
+  // How long each page is in front (SESS-12): not once the reader is left, nor while the app is away.
+  const leavePage = useCallback(() => {
+    const t = timerRef.current;
+    const next = t && how !== 'before' ? noteLeft(t, Date.now()) : t;
+    if (next !== t) setTimer(next);
+  }, [setTimer, how]);
+  useEffect(() => {
+    if (how === 'before') return undefined;
+    const sub = AppState.addEventListener('change', (s) => {
+      const t = timerRef.current;
+      if (!t) return;
+      const next = s === 'active' ? noteBack(t, Date.now()) : noteAway(t, Date.now());
+      if (next !== t) setTimer(next);
+    });
+    return () => sub.remove();
+  }, [setTimer, how]);
 
   const noteRevisedPages = useCallback(
     (pages: number[]) => {
@@ -311,7 +336,7 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <ReadingTimerContext.Provider value={{ timer, start, pause, resume, finish, discard, notePage, noteRevisedPages }}>
+    <ReadingTimerContext.Provider value={{ timer, start, pause, resume, finish, discard, notePage, leavePage, noteRevisedPages }}>
       {children}
     </ReadingTimerContext.Provider>
   );

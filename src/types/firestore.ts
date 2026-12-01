@@ -491,6 +491,8 @@ export interface FirestoreSession {
   pagesSkipped: number[];
   /** The pages `durationMinutes` went into (SET-9), where that is known; absent: all of the day's. */
   timedPages?: number[];
+  /** How long each page was in front, by the phone that counted it (SESS-12): phone → page → seconds. */
+  pageSecs?: Record<string, Record<string, number>>;
   /** Weakness ratings updated during this session */
   weaknessUpdates: WeaknessUpdate[];
   /**
