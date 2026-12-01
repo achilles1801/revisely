@@ -1,0 +1,112 @@
+// Everything the app keeps on the phone with AsyncStorage (BEHAVIOUR.md ACT-36, ACCOUNT-1): for an account, what becomes of it when the account
+// signs out here and when it is deleted here, and why what stays stays; and the files that keep only the phone's own. A file that uses
+// AsyncStorage and isn't here fails src/lib/__tests__/accountKeys.test.ts; the scenario accountKeys checks that the phone does as it
+// says. (Activity's copy was added in November 2026 and nothing removed it: the daily log's words stayed on the phone after the account
+// was deleted, found Dec 1.)
+
+type Then = 'goes' | 'stays';
+export interface AccountKey {
+  file: string;
+  /** Its name, as the file builds it. */
+  key: (uid: string) => string;
+  /** The text in the file that says so. */
+  source: string;
+  signOut: Then;
+  deletion: Then;
+  why: string;
+}
+
+const row = (file: string, source: string, key: (uid: string) => string, signOut: Then, deletion: Then, why: string): AccountKey => ({ file, source, key, signOut, deletion, why });
+/** A choice of theirs, or that they have seen something: nothing they did or wrote. Kept so that it is as they left it when they sign in here again. */
+const SETTING = 'a choice, or that something was seen: as they left it when they sign in here again';
+/** Of what they did, and left behind by a deletion: told to Majd on Dec 1 2026, his to decide. */
+const ASKED = 'what they did, and nothing removes it: for Majd to decide (Dec 1 2026)';
+
+export const ACCOUNT_KEYS: readonly AccountKey[] = [
+  ...['user', 'pages', 'sessions'].map((part) =>
+    row('src/lib/offline/accountCache.ts', '@revisely_account:v1:${uid}:${part}', (u) => `@revisely_account:v1:${u}:${part}`, 'goes', 'goes', 'the account’s copy'),
+  ),
+  ...['readings', 'journal', 'items', 'year'].map((part) =>
+    row('src/lib/activityKept.ts', '@revisely_activity_kept:v1:${uid}:${part}', (u) => `@revisely_activity_kept:v1:${u}:${part}`, 'goes', 'goes', 'Activity’s copy'),
+  ),
+  row('src/lib/activityKept.ts', '@revisely_activity_kept:v1:last', () => '@revisely_activity_kept:v1:last', 'goes', 'goes', 'whose copy of Activity’s is read at the next start'),
+  row('src/lib/offline/outbox.ts', '@revisely_outbox:v1:', (u) => `@revisely_outbox:v1:${u}`, 'stays', 'goes', 'changes not sent yet: they go when the account signs in here again'),
+  row('src/lib/offline/outbox.ts', '@revisely_outbox_damaged:v1:${uid}:${Date.now()}', (u) => `@revisely_outbox_damaged:v1:${u}:1`, 'stays', 'stays', ASKED),
+  row('src/lib/time/revising.ts', '@revisely_revising_time:v1:${uid}', (u) => `@revisely_revising_time:v1:${u}`, 'stays', 'goes', 'time counted and not saved yet'),
+  row('src/lib/memorizing/timed.ts', '@revisely_memorizing_timed:v1:${uid}', (u) => `@revisely_memorizing_timed:v1:${u}`, 'stays', 'goes', 'time held and not saved yet'),
+  row('src/lib/memorizing/sessionStore.ts', '@revisely_memorizing_session:v1:${uid}:', (u) => `@revisely_memorizing_session:v1:${u}:s1`, 'stays', 'goes', 'a session not saved yet'),
+  row('src/lib/reciteMemory/store.ts', '@revisely_recite_memory:v1:', (u) => `@revisely_recite_memory:v1:${u}`, 'stays', 'stays', ASKED),
+  row('src/lib/memorizing/todayKept.ts', '@revisely_memorized_today:v1', () => '@revisely_memorized_today:v1', 'stays', 'stays', ASKED),
+  row('src/lib/memorizing/streakKept.ts', '@revisely_memorizing_streak:v1', () => '@revisely_memorizing_streak:v1', 'stays', 'stays', ASKED),
+  row('src/lib/accountJourney.ts', '@revisely_pages_revised:v1', () => '@revisely_pages_revised:v1', 'stays', 'stays', ASKED),
+  row('src/lib/photoOnPhone.ts', '@revisely_account_photo:v1', () => '@revisely_account_photo:v1', 'stays', 'stays', ASKED),
+  row('src/lib/readingHistory.ts', '@revisely_reading_history', () => '@revisely_reading_history', 'stays', 'stays', ASKED),
+  row('src/lib/search/recentSearches.ts', '@revisely_quran_search:v1:${uid}', (u) => `@revisely_quran_search:v1:${u}`, 'stays', 'stays', ASKED),
+  row('src/lib/sessionPlace.ts', '@revisely_session_place:v1:${uid}', (u) => `@revisely_session_place:v1:${u}`, 'stays', 'stays', ASKED),
+  row('src/lib/kahfKnown.ts', '@revisely_kahf_known:v1', () => '@revisely_kahf_known:v1', 'stays', 'stays', ASKED),
+  row('src/lib/appUsage.ts', '@revisely_usage_server_seconds:${uid}', (u) => `@revisely_usage_server_seconds:${u}`, 'stays', 'stays', ASKED),
+  row('src/lib/premium.ts', '@revisely_premium:v1:${uid}', (u) => `@revisely_premium:v1:${u}`, 'stays', 'stays', ASKED),
+  row('src/lib/activitySections.ts', '@revisely_activity_sections:v1:${uid}', (u) => `@revisely_activity_sections:v1:${u}`, 'stays', 'stays', SETTING),
+  row('src/lib/audioOptions.ts', '@revisely_audio_options:${uid}', (u) => `@revisely_audio_options:${u}`, 'stays', 'stays', SETTING),
+  row('src/lib/badgeSeen.ts', '@revisely_badge_seen:v1:${uid}', (u) => `@revisely_badge_seen:v1:${u}`, 'stays', 'stays', SETTING),
+  row('src/lib/help/state.ts', '@revisely_help:v1:${uid}', (u) => `@revisely_help:v1:${u}`, 'stays', 'stays', SETTING),
+  row('src/lib/memorizing/offer.ts', '@revisely_memorizing_offer:v1:${uid}', (u) => `@revisely_memorizing_offer:v1:${u}`, 'stays', 'stays', SETTING),
+  row('src/lib/reciteCheck/settings.ts', '@revisely_recite_check:v1:${uid}', (u) => `@revisely_recite_check:v1:${u}`, 'stays', 'stays', SETTING),
+  row('src/lib/revo/buttonSide.ts', '@revo_button_side:${uid}', (u) => `@revo_button_side:${u}`, 'stays', 'stays', SETTING),
+  row('src/lib/revo/momentSeen.ts', '@revisely_revo_moment_seen:v1:${uid}', (u) => `@revisely_revo_moment_seen:v1:${u}`, 'stays', 'stays', SETTING),
+  row('src/lib/sunCutPref.ts', 'activity.sunCut:${uid}', (u) => `activity.sunCut:${u}`, 'stays', 'stays', SETTING),
+  row('src/lib/translationFavorites.ts', '@revisely_translation_favorites:v1:${uid}', (u) => `@revisely_translation_favorites:v1:${u}`, 'stays', 'stays', SETTING),
+  row('src/lib/whatsNew/state.ts', '@revisely_whats_new:v1:${uid}', (u) => `@revisely_whats_new:v1:${u}`, 'stays', 'stays', SETTING),
+  row('src/lib/lastRevised.ts', 'activity.lastRevised:${uid}', (u) => `activity.lastRevised:${u}`, 'stays', 'stays', SETTING),
+  row('src/components/RecordingBackupController.tsx', 'recordingBackup.noticeShown.${uid}', (u) => `recordingBackup.noticeShown.${u}`, 'stays', 'stays', SETTING),
+  row('src/components/revo/RevoHost.tsx', '@revo_review_seen:${uid}', (u) => `@revo_review_seen:${u}`, 'stays', 'stays', SETTING),
+  row('src/components/revo/RevoHost.tsx', '@revo_review_asked:${uid}:${day}', (u) => `@revo_review_asked:${u}:2026-11-30`, 'stays', 'stays', SETTING),
+  row('src/components/revo/RevoHost.tsx', '@revo_greeting_opens:${uid}', (u) => `@revo_greeting_opens:${u}`, 'stays', 'stays', SETTING),
+];
+
+/** Files that use AsyncStorage and keep nothing of an account's: the phone's own settings, what it has shown, and copies of what is public. */
+export const PHONE_FILES: readonly string[] = [
+  'src/components/activity/ActivityBlocksViews.tsx',
+  'src/components/activity/ActivityCalendar.tsx',
+  'src/components/activity/GapsParts.tsx',
+  'src/components/activity/InsightsRangeChip.tsx',
+  'src/components/activity/InsightsView.tsx',
+  'src/components/ramadan/RamadanIntro.tsx',
+  'src/components/ramadan/useRamadanEndCard.ts',
+  'src/components/reader/useTapHint.ts',
+  'src/components/whatsNew/tour/TourMoment.tsx',
+  // Where another file's key is written, or the store is only handed on.
+  'src/context/AuthContext.tsx',
+  'src/lib/firebase.ts',
+  'src/screens/activity/LastRevisedScreen.tsx',
+  // The timer that is running on this phone: a deletion and a reset drop it (lib/time/running).
+  'src/context/ReadingTimerContext.tsx',
+  'src/lib/time/running.ts',
+  'src/context/ThemeContext.tsx',
+  'src/design/DesignContext.tsx',
+  'src/hooks/usePersistedFlag.ts',
+  'src/i18n/choice.ts',
+  'src/lib/athan/store.ts',
+  'src/lib/earlyAccess.ts',
+  'src/lib/homeBackground.ts',
+  'src/lib/homePrefs.ts',
+  'src/lib/mushafEdition.ts',
+  'src/lib/mushafOffline.ts',
+  'src/lib/onDevice/benchRun.ts',
+  'src/lib/onDevice/engine.ts',
+  'src/lib/onDevice/packRun.ts',
+  // Where the phone is, for prayer times: the phone's.
+  'src/lib/prayer/prefs.ts',
+  'src/lib/prayer/sync.ts',
+  'src/lib/ramadanDates.ts',
+  'src/lib/ramadanTheme.ts',
+  'src/lib/rateAsk.ts',
+  'src/lib/reciteLive/stopTrace.ts',
+  'src/lib/reciteLive/whereSettings.ts',
+  'src/lib/release/howLong.ts',
+  'src/lib/revo/release.ts',
+  'src/lib/signInDropped.ts',
+  'src/lib/updateChannel.ts',
+  'src/lib/updates/storeUpdates.ts',
+  'src/lib/whatsNew/killSwitch.ts',
+];

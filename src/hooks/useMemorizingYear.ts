@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { getAuth } from 'firebase/auth';
-import { activityKept, keepActivity, useActivityKept } from '../lib/activityKept';
+import { activityKept, askActivity, keepActivity, useActivityKept } from '../lib/activityKept';
 import { shiftDay } from '../lib/dayKeys';
 import { logger } from '../lib/logger';
 import { sessionsWith, yearSession, type MemorizingSession, type YearSession } from '../lib/memorizing/session';
@@ -92,6 +92,7 @@ export async function loadMemorizingYear(today: string): Promise<{ list: YearIte
     : null;
   // What the server takes while its answer is on the way may not be in it: laid over it, so the copy kept is never behind.
   const owner = getAuth().currentUser?.uid;
+  const ask = owner ? askActivity(owner) : null;
   const meanwhile: OutboxEntry[] = [];
   const off = onApplied((u, e) => {
     if (u === owner) meanwhile.push(e);
@@ -108,9 +109,9 @@ export async function loadMemorizingYear(today: string): Promise<{ list: YearIte
           meanwhile.map((e) => e.op),
         ).map((s) => ('heldSecs' in s ? yearSession(s) : s))
       : null;
-    if (owner) {
+    if (owner && ask) {
       const known = read ?? activityKept(owner)?.year?.sessions;
-      keepActivity(owner, 'year', { from, to: today, list, ...(known ? { sessions: known } : {}) });
+      keepActivity(ask, 'year', { from, to: today, list, ...(known ? { sessions: known } : {}) });
     }
     return { list, sessions: read };
   } finally {

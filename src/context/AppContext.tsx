@@ -29,6 +29,7 @@ import { ensureOnServer, retryDelayMs } from '../lib/userDoc';
 import * as Sentry from '@sentry/react-native';
 import { deleteRecordings, isRevisionRecordingOf } from '../lib/recordings';
 import { useAuth } from './AuthContext';
+import { forgetActivity } from '../lib/activityKept';
 import { clearAccount, readAccount, writeAccountPart, AccountPart } from '../lib/offline/accountCache';
 import { enqueue, loadOutbox, pendingEntries, removeEntries, subscribeOutbox } from '../lib/offline/outbox';
 import { noteResetAdopted, resetMark, staleEntries, wasReset } from '../lib/offline/reset';
@@ -453,6 +454,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
       await Promise.all([
         clearAccount(forUid, parts),
+        forgetActivity(forUid),
         removeEntries(
           forUid,
           stale.map((e) => e.id),

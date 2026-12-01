@@ -1,7 +1,7 @@
 // The year of memorized items and sessions kept on the phone (lib/activityKept, Insights' own copy), with every change the server
 // takes folded in: the streak on Home's first frame, online or not (HOME-8, MEM-18).
 
-import { activityKept, keepActivity } from '../activityKept';
+import { activityKept, askActivity, keepActivity } from '../activityKept';
 import { onApplied } from '../offline/sync';
 import { memorizingEnabled } from '../release/memorizing';
 import { sessionsWith, yearSession, type YearSession } from './session';
@@ -28,7 +28,7 @@ onApplied((uid, entry) => {
   if (!ofSession && !changesMemorized(entry)) return;
   const year = keptYear(uid);
   if (!year) return;
-  keepActivity(uid, 'year', {
+  keepActivity(askActivity(uid), 'year', {
     ...year,
     list: ofSession ? year.list : itemsWith(year.list, [entry], uid),
     sessions: ofSession ? sessionsWith(year.sessions, [op]).map((s) => ('heldSecs' in s ? yearSession(s) : s)) : year.sessions,

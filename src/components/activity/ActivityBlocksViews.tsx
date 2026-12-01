@@ -69,7 +69,7 @@ import { InsightsView } from './InsightsView';
 import { useRecitation } from '../../lib/reciteInsights/useRecitation';
 import { useActivityReload } from './useActivityReload';
 import { getAuth } from 'firebase/auth';
-import { itemsToDraw, keepItems, keptItemsFrom, useActivityKept, type ItemsCopy } from '../../lib/activityKept';
+import { askActivity, itemsToDraw, keepItems, keptItemsFrom, useActivityKept, type ItemsCopy } from '../../lib/activityKept';
 import { listRecordings, onRecordingsChanged } from '../../lib/recordings';
 import { sortTakeAudio } from '../../lib/reciteMemory/apart';
 import { coverageSince } from '../../lib/recency';
@@ -248,6 +248,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const rangeTo = [today, ...shown].sort().reverse()[0];
   const load = useCallback(() => {
     const owner = getAuth().currentUser?.uid;
+    const ask = owner ? askActivity(owner) : null;
     return firestoreService
       .getActivityItemsBetween(rangeFrom, rangeTo, undefined, true)
       .then((got) => {
@@ -256,7 +257,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         const copy = { from: rangeFrom, to: rangeTo, data: got };
         setLoaded(copy);
         setFailed(false);
-        if (owner) keepItems(owner, copy);
+        if (ask) keepItems(ask, copy);
       })
       .catch((err) => {
         setFailed(true);

@@ -8,7 +8,7 @@ import type { JournalEntry, ReadingSession } from '../../types';
 import { useActivityReload } from './useActivityReload';
 import { getAuth } from 'firebase/auth';
 import { useApp } from '../../context/AppContext';
-import { keepActivity, useActivityKept } from '../../lib/activityKept';
+import { askActivity, keepActivity, useActivityKept } from '../../lib/activityKept';
 
 const NO_READINGS: ReadingSession[] = [];
 const NO_JOURNAL: JournalEntry[] = [];
@@ -43,6 +43,7 @@ export function useActivitySources() {
 
   const load = useCallback(async () => {
     const owner = getAuth().currentUser?.uid ?? null;
+    const ask = owner ? askActivity(owner) : null;
     const [r, j] = await Promise.allSettled([
       firestoreService.getReadingSessions(500, undefined, true).then((list) => withPendingReadings(list)),
       firestoreService.getJournalEntries(400, undefined, true).then((list) => withPendingJournal(list)),
@@ -57,11 +58,11 @@ export function useActivitySources() {
       .catch((err) => logger.warn('Could not list recordings', err));
     if (r.status === 'fulfilled') {
       setReadings(r.value);
-      if (owner) keepActivity(owner, 'readings', r.value);
+      if (ask) keepActivity(ask, 'readings', r.value);
     } else logger.error('Failed to load reading sessions', r.reason);
     if (j.status === 'fulfilled') {
       setJournal(j.value);
-      if (owner) keepActivity(owner, 'journal', j.value);
+      if (ask) keepActivity(ask, 'journal', j.value);
     } else logger.error('Failed to load journal', j.reason);
     setLoadError(r.status === 'rejected' || j.status === 'rejected');
     setRead(true);
