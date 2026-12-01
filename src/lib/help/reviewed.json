@@ -189,7 +189,9 @@
   },
   "insights.rings": {
     "ACT-49": "9ae0209091352a8e",
-    "ACT-51": "3fb24dce897ae689"
+    "ACT-51": "3fb24dce897ae689",
+    "ACT-53": "b360f97b7099d9a2",
+    "SET-9": "437bbd7e584befe4"
   },
   "insights.weak": {
     "ACT-12": "7646aee12139e593",
@@ -203,7 +205,9 @@
   },
   "insights.hour": {
     "ACT-49": "9ae0209091352a8e",
-    "ACT-52": "08f89220e5545e2e"
+    "ACT-52": "08f89220e5545e2e",
+    "ACT-53": "b360f97b7099d9a2",
+    "SET-9": "437bbd7e584befe4"
   },
   "insightsMore.gaps": {
     "ACT-28": "ffca6ae362230774"

@@ -1,7 +1,7 @@
 // The memorizing page (MEM-16, Revisely Dev): the reader as it is everywhere, with Mark in its header. While it is open a timer
 // started here holds its time for what is marked; leaving without marking saves it as the timed reading it would have been.
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 import { useApp } from '../../context/AppContext';
 import { useReadingTimer } from '../../context/ReadingTimerContext';
@@ -13,9 +13,10 @@ import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { chosenAyahs, leftOffAyah } from '../../lib/memorizedPick';
 import { markAyahs } from '../../lib/memorizing/mark';
 import { say } from '../../lib/memorizing/said';
-import { listenedTo, pauseDraft, resumeDraft, seePage, startDraft, type SessionDraft } from '../../lib/memorizing/session';
+import { listenedTo, minutesOf, pauseDraft, resumeDraft, seePage, signOfLife, startDraft, type SessionDraft } from '../../lib/memorizing/session';
 import { dropSession, endSession, keepDraft } from '../../lib/memorizing/sessionStore';
 import { memorizingPageOpened, onTimedHeld } from '../../lib/memorizing/timed';
+import { counting } from '../../lib/release/countTime';
 import { autoId } from '../../lib/offline/apply';
 import { describeAyahs } from '../../lib/passages';
 import { MemorizedPagePicker } from '../activity/MemorizedPagePicker';
@@ -64,6 +65,9 @@ export function useMemorizingPage({
   now.current = { user, pages };
   const pageNow = useRef(page);
   pageNow.current = page;
+  // Whether time is counted by itself (SET-9), as it is when a session starts.
+  const countsNow = useRef<boolean | undefined>(undefined);
+  countsNow.current = counting(user) === 'before' ? undefined : counting(user) === 'on';
 
   useEffect(() => {
     if (!on || !uid) return;
@@ -96,7 +100,7 @@ export function useMemorizingPage({
   changeRef.current = change;
   useEffect(() => {
     if (!on || !uid || !day) return;
-    changeRef.current(startDraft(autoId(), day, pageNow.current, Date.now()));
+    changeRef.current(startDraft(autoId(), day, pageNow.current, Date.now(), countsNow.current));
     return () => {
       const left = draft.current && heard(draft.current);
       draft.current = null;
@@ -105,8 +109,10 @@ export function useMemorizingPage({
       endSession(uid, left, [], Date.now())
         .then((session) => {
           if (!session) return;
-          const minutes = Math.max(1, Math.round((session.timedSecs || session.heldSecs) / 60));
-          say({ uid, day: session.day, text: t('activity.memorizing.page.kept', { count: minutes, n: formatNumber(minutes) }), undo: () => dropSession(uid, session.id) });
+          // Nothing timed and nothing counted (SET-9): that they worked on it, and no minutes.
+          const minutes = minutesOf(session);
+          const text = minutes > 0 ? t('activity.memorizing.page.kept', { count: minutes, n: formatNumber(minutes) }) : t('activity.memorizing.page.keptUntimed');
+          say({ uid, day: session.day, text, undo: () => dropSession(uid, session.id) });
         })
         .catch((err) => logger.warn('Could not keep the memorizing session', err));
     };
@@ -130,9 +136,22 @@ export function useMemorizingPage({
   // Kept as it goes, so an app that is closed on it loses half a minute at most.
   useEffect(() => {
     if (!on || !focused || !front) return;
-    const timer = setInterval(() => draft.current && changeRef.current({ ...draft.current, seenAt: Date.now() }), 30_000);
+    const timer = setInterval(() => {
+      if (!draft.current) return;
+      // Reciting, recording or listening needs no touch: someone is there.
+      const d = soundNow.current ? signOfLife(draft.current, Date.now()) : draft.current;
+      changeRef.current({ ...d, seenAt: Date.now() });
+    }, 30_000);
     return () => clearInterval(timer);
   }, [on, focused, front]);
+  const soundNow = useRef(false);
+  soundNow.current = busy || listening;
+  /** A touch on the page: someone is there (SESS-10). */
+  const touched = useCallback(() => {
+    if (draft.current) draft.current = signOfLife(draft.current, Date.now());
+  }, []);
+  // A sound starting or ending is one too.
+  useEffect(() => touched(), [busy, listening, touched]);
   // Listening: while the recitation this page started plays.
   useEffect(() => {
     if (!on || !listening) return;
@@ -165,7 +184,7 @@ export function useMemorizingPage({
           draft.current = null;
           if (d) await endSession(uid, d, marked, Date.now(), timed);
           // Still here (a recording or a take is on): what comes next is a session of its own.
-          if (busy && day) change(startDraft(autoId(), day, pageNow.current, Date.now()));
+          if (busy && day) change(startDraft(autoId(), day, pageNow.current, Date.now(), countsNow.current));
         },
       });
       if (!done) return;
@@ -182,6 +201,7 @@ export function useMemorizingPage({
 
   if (!on) return null;
   return {
+    touched,
     button: <PillButton title={t('activity.memorizing.page.mark')} onPress={() => setMenu(true)} style={{ minHeight: 44, paddingHorizontal: MARK_PADDING }} testID="memorizing-mark" />,
     sheets: (
       <>

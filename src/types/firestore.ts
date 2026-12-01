@@ -198,6 +198,8 @@ export interface FirestoreUser {
   path?: 'beginner' | 'hafiz' | null;
   /** A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11); absent or null: the path's. */
   beginnerHome?: 'on' | 'off' | 'switched' | null;
+  /** Time is counted by itself, revising and memorizing (SET-9); absent or false: only by the timer. */
+  countTime?: boolean;
   /** Memorizing (MEM-17): the goal and what goes with it, as firestore.rules holds it; absent, null, or a null goal: no goal. */
   memorizing?: unknown;
   /** Pages carried into one revision day (see User.carryOver). */
@@ -272,6 +274,8 @@ export interface UpdateUserInput {
   path?: 'beginner' | 'hafiz' | null;
   /** A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11); absent or null: the path's. */
   beginnerHome?: 'on' | 'off' | 'switched' | null;
+  /** Time is counted by itself, revising and memorizing (SET-9); absent or false: only by the timer. */
+  countTime?: boolean;
   /** Who put the pages there: 'insights' for "Revise these first tomorrow" (absent: the schedule's own). */
   carryOver?: {
     day: string;
@@ -485,6 +489,8 @@ export interface FirestoreSession {
   pagesRevised: number[];
   /** Pages that were skipped (assigned but not revised) */
   pagesSkipped: number[];
+  /** The pages `durationMinutes` went into (SET-9), where that is known; absent: all of the day's. */
+  timedPages?: number[];
   /** Weakness ratings updated during this session */
   weaknessUpdates: WeaknessUpdate[];
   /**

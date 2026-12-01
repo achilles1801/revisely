@@ -41,6 +41,7 @@ import { removeAheadPages } from '../lib/aheadCredit';
 import { CURRENT_RELEASE } from '../lib/help/whatsNew';
 import { homeSwitch, isBeginnerHomeField } from '../lib/paths';
 import { readMemorizing } from '../lib/memorizing/prefs';
+import { counting, readsTimedPages } from '../lib/release/countTime';
 
 // ============================================================================
 // CONVERSION HELPERS - Convert between Firestore and local types
@@ -92,6 +93,7 @@ function firestoreUserToLocal(fsUser: FirestoreUser): User {
     ...(fsUser.path === 'beginner' || fsUser.path === 'hafiz' ? { path: fsUser.path } : {}),
     // A beginner's Home switched by itself, or turned on or off (BEGIN-10, BEGIN-11); anything else is the path's own.
     ...(isBeginnerHomeField(fsUser.beginnerHome) ? { beginnerHome: fsUser.beginnerHome } : {}),
+    ...(typeof fsUser.countTime === 'boolean' ? { countTime: fsUser.countTime } : {}),
     // Memorizing (MEM-17), where something is kept; written by a change of its own, never by saveUser.
     ...memorizingOf(fsUser.memorizing),
   };
@@ -129,6 +131,9 @@ function firestoreSessionToLog(fsSession: FirestoreSession): RevisionLog {
     })),
     durationMinutes: fsSession.durationMinutes,
     ahead: fsSession.ahead ?? {},
+    ...(readsTimedPages() && fsSession.timedPages && fsSession.timedPages.length > 0
+      ? { timedPages: fsSession.timedPages }
+      : {}),
   };
 }
 
@@ -169,6 +174,8 @@ interface AppContextType extends AppState {
   addLog: (
     log: Omit<RevisionLog, 'id'> & { checked?: number[]; assignedExact?: boolean; uncredit?: Record<string, number[]> },
   ) => Promise<void>;
+  /** The minutes the day's session has, changes still waiting included; null when nothing of the day is revised (SET-9). */
+  sessionMinutes: (day: string) => number | null;
   updateLog: (log: RevisionLog & { checked?: number[] }) => Promise<void>;
   deleteLog: (logId: string) => Promise<void>;
   deleteLogs: (logIds: string[]) => Promise<void>;
@@ -343,6 +350,8 @@ function userFields(updatedUser: User): Record<string, unknown> {
     ...(updatedUser.path !== undefined && { path: updatedUser.path }),
     // Sent only once switched, or turned on or off (BEGIN-10, BEGIN-11); null gives it back to the path.
     ...(updatedUser.beginnerHome !== undefined && { beginnerHome: updatedUser.beginnerHome }),
+    // Sent only once turned on or off (SET-9).
+    ...(updatedUser.countTime !== undefined && { countTime: updatedUser.countTime }),
   });
 }
 
@@ -1214,6 +1223,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           // Minutes add up: what this phone knows plus this stretch.
           durationAtLeast: (existing?.durationMinutes ?? 0) + (log.durationMinutes ?? 0),
           durationAdd: log.durationMinutes ?? 0,
+          // In Revisely Dev its minutes come in a change of their own, when there are any (SET-9).
+          ...(counting(viewRef.current?.user) !== 'before' ? { untimed: true } : {}),
           ...(log.ahead ? { ahead: log.ahead } : {}),
           ...(log.uncredit ? { uncredit: log.uncredit } : {}),
           ...(log.ahead || log.checked ? { checked: checkedOf(log) } : {}),
@@ -1265,6 +1276,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [enqueueOp, logsWith, syncPagesFromLogs],
   );
+
+  // From what is here this moment, not from the last render: the page just marked is in the outbox and may not have been drawn.
+  const sessionMinutes = useCallback((day: string): number | null => {
+    const b = baseRef.current;
+    if (!b || b.uid !== uidRef.current) return null;
+    const session = overlaySessions(b.sessions ?? [], pendingEntries(b.uid)).find((s) => s.id === day);
+    if (!session || (session.pagesRevised.length === 0 && Object.keys(session.ahead ?? {}).length === 0)) return null;
+    return session.durationMinutes ?? 0;
+  }, []);
 
   const deleteLogs = useCallback(
     async (logIds: string[]) => {
@@ -1318,6 +1338,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updatePage,
         updatePages,
         addLog,
+        sessionMinutes,
         updateLog,
         deleteLog,
         deleteLogs,

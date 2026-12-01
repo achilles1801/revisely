@@ -35,6 +35,8 @@ export const howLong = {
   soonRevise_other: 'How long a page takes you shows after {{count}} days of revising. {{done}} so far.',
   noMinutes: 'Nothing here has minutes yet. Pages logged by hand have none.',
   none: 'How long things take you shows here once you have revised.',
+  /** Where a time would be and nothing is counted (ACT-53): Settings, Revision's switch by its name. */
+  notCounted: 'Your time isn’t counted. Turn on Count my time in Settings, Revision, or use the timer.',
   /** Under the hour. */
   today_one: 'Today’s {{count}} page takes about {{time}}.',
   today_other: 'Today’s {{count}} pages take about {{time}}.',

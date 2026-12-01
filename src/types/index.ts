@@ -96,6 +96,8 @@ export interface User {
    * on until it's finished. Read only for an account on the beginner path.
    */
   beginnerHome?: BeginnerHomeField | null;
+  /** Time is counted by itself, revising and memorizing (SET-9, lib/release/countTime; Revisely Dev); absent: only by the timer. */
+  countTime?: boolean;
   /** Memorizing (MEM-17, lib/memorizing; Revisely Dev): the goal and what goes with it; absent, or with a null goal: no goal. */
   memorizing?: import('../lib/memorizing/prefs').MemorizingKept;
   // Pages carried into one revision day. They go first that day and replace its
@@ -189,6 +191,8 @@ export interface RevisionLog {
   durationMinutes: number | null;
   // Pages revised in this session but credited to a later day (lib/aheadCredit).
   ahead?: Record<string, number[]>;
+  // The pages durationMinutes went into (SET-9), where that is known; absent: all of the day's.
+  timedPages?: number[];
 }
 
 // One day in the user's personal memorization/revision journal. Free-form text

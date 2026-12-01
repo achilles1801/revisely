@@ -3,6 +3,7 @@
 // same length of days before the range, then what to do about it. Pure: the screen passes the data in.
 // Days are YYYY-MM-DD revision days, as in lib/insightsView.
 
+import { timedPageCount } from './time/timed';
 import { getPagesForJuz } from './quranData';
 import { formatDate, formatDay, t } from '../i18n';
 
@@ -212,7 +213,7 @@ export function quickestPart(
     const part = dayPartOf(new Date(r.occurredAt).getHours());
     const s = sums.get(part) ?? { minutes: 0, pages: 0, items: 0 };
     s.minutes += r.minutes;
-    s.pages += r.pages.length;
+    s.pages += timedPageCount(r);
     s.items += 1;
     sums.set(part, s);
   }

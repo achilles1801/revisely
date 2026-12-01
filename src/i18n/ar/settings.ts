@@ -180,6 +180,8 @@ export const settings: NonNullable<ArStrings['settings']> = {
   revision: {
     schedule: 'الجدول',
     smartTracking: 'التتبّع الذكي',
+    countTime: 'احسب وقتي',
+    countTimeSub: 'كم تستغرق في المراجعة والحفظ. عند إيقافه لا يحسب إلا المؤقّت.',
     smartTrackingOff: 'فعّله لتقيّم الصفحات من قائمة الجلسة وترى إحصاءات تخصّك.',
     speechModel: 'نموذج الكلام',
     speechSearches: 'يبحث في القرآن بالصوت، على جهاز ⁨iPhone⁩ هذا',

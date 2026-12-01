@@ -6,7 +6,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { t } from '../../i18n';
 import { hourDrawing, type HourInput } from '../../lib/howLong/hour';
-import { dayTimes, goalMinutes, usuals, type DayTime, type TimeKind, type TimeSources, type Usual } from '../../lib/howLong/times';
+import { dayTimes, goalMinutes, TIME_KINDS, usuals, type DayTime, type TimeKind, type TimeSources, type Usual } from '../../lib/howLong/times';
 import { dayLine, dayWords, figures, notYet, timeWords, todayLine, type Figure } from '../../lib/howLong/words';
 import type { MemorizingGoal } from '../../lib/memorizing/goal';
 import { layoutV2, typeV2 } from '../../theme/v2';
@@ -22,25 +22,29 @@ interface Data {
   /** The first day that counts (ACT-31). */
   from: string | null;
   goal: MemorizingGoal | null;
+  /** Time is counted, by itself or as the store app does (SET-9); false: only the timer counts. */
+  counted?: boolean;
 }
 
 /** The figures, which is picked, and what it is drawn from. The first there is, until another is picked or it goes. */
-function useHowLong({ sources, today, from, goal }: Data): { days: DayTime[]; known: Record<TimeKind, Usual>; shown: Figure[]; kind: TimeKind; pick: (k: TimeKind) => void } {
+function useHowLong({ sources, today, from, goal, counted = true }: Data): { days: DayTime[]; known: Record<TimeKind, Usual>; shown: Figure[]; kind: TimeKind; pick: (k: TimeKind) => void; off: boolean; empty: boolean } {
   const days = useMemo(() => dayTimes(sources, today, from), [sources, today, from]);
   const known = useMemo(() => usuals(days), [days]);
   const shown = useMemo(() => figures(known, goal), [known, goal]);
   const [picked, pick] = useState<TimeKind | null>(null);
   const kind = shown.find((f) => f.kind === picked)?.kind ?? shown[0]?.kind ?? 'revise';
-  return { days, known, shown, kind, pick };
+  // Not counting, and nothing kept from before or from the timer: one line, and nothing drawn of nothing (ACT-53).
+  const empty = !counted && days.every((d) => TIME_KINDS.every((k) => d[k].minutes === 0));
+  return { days, known, shown, kind, pick, off: !counted, empty };
 }
 
-function Lead({ shown, kind, pick, known }: { shown: readonly Figure[]; kind: TimeKind; pick: (k: TimeKind) => void; known: Record<TimeKind, Usual> }) {
+function Lead({ shown, kind, pick, known, off }: { shown: readonly Figure[]; kind: TimeKind; pick: (k: TimeKind) => void; known: Record<TimeKind, Usual>; off: boolean }) {
   const { palette } = useTheme();
   return shown.length > 0 ? (
     <Figures figures={shown} kind={kind} onPick={pick} />
   ) : (
     <ChromeText style={[typeV2.body, styles.missing, { color: palette.secondary }]} testID="how-long-not-yet">
-      {notYet(known)}
+      {off ? t('howLong.notCounted') : notYet(known)}
     </ChromeText>
   );
 }
@@ -66,15 +70,15 @@ function Words({ title, line }: { title?: string | null; line: string | null }) 
 
 export function RingsPage(data: Data & { open?: boolean }) {
   const { width } = useWindowDimensions();
-  const { days, known, shown, kind, pick } = useHowLong(data);
+  const { days, known, shown, kind, pick, off, empty } = useHowLong(data);
   const [at, setAt] = useState<number | null>(null);
   const day = at == null ? null : days[at];
   const said = day ? dayWords(day, kind) : null;
   // Nothing done of any kind: the sentence alone, no empty clock to wonder at.
-  const any = known[kind].days > 0;
+  const any = known[kind].days > 0 && !empty;
   return (
     <View testID="how-long-rings-page">
-      <Lead shown={shown} kind={kind} known={known} pick={(k) => { setAt(null); pick(k); }} />
+      <Lead shown={shown} kind={kind} known={known} off={off} pick={(k) => { setAt(null); pick(k); }} />
       {any ? (
         <View style={styles.drawing}>
           <Rings key={kind} days={days} kind={kind} usual={known[kind]} size={clockSize(width)} picked={at} onPick={setAt} open={data.open ?? true} />
@@ -106,7 +110,7 @@ export function hourInput(kind: TimeKind, known: Record<TimeKind, Usual>, goal: 
 
 export function HourPage(data: Data & { work: TodayWork }) {
   const { width } = useWindowDimensions();
-  const { known, shown, kind, pick } = useHowLong(data);
+  const { known, shown, kind, pick, off } = useHowLong(data);
   const input = hourInput(kind, known, data.goal, data.work);
   const size = clockSize(width);
   const drawn = input ? hourDrawing(input, size) : null;
@@ -125,7 +129,7 @@ export function HourPage(data: Data & { work: TodayWork }) {
   const words = kind === 'revise' ? t('howLong.midToday') : kind === 'read' ? t('howLong.midSitting') : goalMinutes(data.goal, known.memorize) != null ? t('howLong.midGoal') : t('howLong.midPage');
   return (
     <View testID="how-long-hour-page">
-      <Lead shown={shown} kind={kind} known={known} pick={pick} />
+      <Lead shown={shown} kind={kind} known={known} off={off} pick={pick} />
       {drawn && input ? (
         <View style={styles.drawing}>
           <Hour input={input} kind={kind} size={size} words={words} />

@@ -1,6 +1,7 @@
 // What Insights' one-line taps open (the NOTE's proposals; mocks i7 and i10): the memorized pages not
 // revised in the range, and a month of memorizing. Pure: InsightsView draws them.
 
+import { timedPageCount } from './time/timed';
 import { getJuzForPage, getPagesForJuz } from './quranData';
 import { ayahsOfItem, memorizedItemAyahs, memorizedItemShare, shareTenths, type MemorizationItemLike } from './memorizedAyahs';
 import { describeAyahs, describePassage } from './passages';
@@ -217,7 +218,7 @@ export interface TimedRevision {
  * time (Pace counts only timed ones, ACT-4).
  */
 export function timedRevisions(
-  revised: { day: string; countsFor?: string; pages: number[]; minutes: number | null }[],
+  revised: { day: string; countsFor?: string; pages: number[]; timedPages?: number[]; minutes: number | null }[],
   today: string,
   window: number,
 ): { list: TimedRevision[]; untimed: number } {
@@ -237,8 +238,8 @@ export function timedRevisions(
     list: timed.map((r) => ({
       day: r.day,
       label: describePassage(r.pages, { form: 'short' }),
-      detail: t('lib.insights.timedDetail', { day: dayWord(r.day), count: r.pages.length, time: minutesWords(r.minutes!) }),
-      perPage: r.minutes! / r.pages.length,
+      detail: t('lib.insights.timedDetail', { day: dayWord(r.day), count: timedPageCount(r), time: minutesWords(r.minutes!) }),
+      perPage: r.minutes! / timedPageCount(r),
     })),
     untimed: inWindow.length - timed.length,
   };

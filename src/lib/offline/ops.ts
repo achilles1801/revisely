@@ -85,6 +85,8 @@ export type OutboxOp =
        * `durationAtLeast`: then this change is in already (sent twice).
        */
       durationAdd?: number;
+      /** Its minutes come in a change of their own (session.time, SET-9): this one leaves the session's as they are, none for a new one. */
+      untimed?: boolean;
       /** Pages of this change credited to another day (lib/aheadCredit): day → pages. */
       ahead?: Record<string, number[]>;
       /**
@@ -119,6 +121,17 @@ export type OutboxOp =
       kind: 'session.assigned';
       id: string;
       assignedPages: number[];
+    }
+  | {
+      /**
+       * The day's time (SET-9): minutes its clock or timer counted, and the pages they went into. Added to what the session has,
+       * unless it already has `atLeast`: then this is in already (sent twice). Nothing for a day with no session.
+       */
+      kind: 'session.time';
+      id: string;
+      minutes: number;
+      atLeast: number;
+      pages: number[];
     }
   | {
       kind: 'reading.add';
@@ -262,6 +275,21 @@ function addedMinutes(current: number, op: SessionAdd): number {
 }
 type SessionEdit = Extract<OutboxOp, { kind: 'session.edit' }>;
 type SessionAssigned = Extract<OutboxOp, { kind: 'session.assigned' }>;
+type SessionTime = Extract<OutboxOp, { kind: 'session.time' }>;
+
+/** The session with a stretch of its time in it, once (session.time). A session that's gone stays gone. */
+export function applySessionTime(existing: FirestoreSession | null, op: SessionTime): FirestoreSession | null {
+  if (!existing) return null;
+  const had = existing.durationMinutes ?? 0;
+  const minutes = had >= op.atLeast ? had : had + op.minutes;
+  const pages = union(existing.timedPages ?? [], op.pages);
+  return {
+    ...existing,
+    // The rules take minutes above 0, or none.
+    durationMinutes: minutes > 0 ? minutes : null,
+    ...(pages.length > 0 ? { timedPages: pages } : {}),
+  };
+}
 
 /**
  * The session with its assignment cut down to the day's own pages now (session.assigned): only
@@ -337,7 +365,9 @@ export function mergeSessionAdd(existing: FirestoreSession | null, op: SessionAd
       pagesSkipped,
       weaknessUpdates,
       ...sessionAheadField(existing.ahead, ahead),
-      durationMinutes: Math.max(1, addedMinutes(existing.durationMinutes ?? 0, op)),
+      durationMinutes: op.untimed
+        ? (existing.durationMinutes ?? null)
+        : Math.max(1, addedMinutes(existing.durationMinutes ?? 0, op)),
       // The rules forbid going back from completed.
       state: completed ? 'COMPLETED' : 'IN_PROGRESS',
       completionPercentage: safePercent(revisedHere, totalAssignedPages),
@@ -379,7 +409,7 @@ export function mergeSessionAdd(existing: FirestoreSession | null, op: SessionAd
     pagesRevised: [...new Set(op.pagesRevised)],
     pagesSkipped: op.pagesSkipped,
     ...aheadField(ahead),
-    durationMinutes: Math.max(1, op.durationAtLeast || 1),
+    durationMinutes: op.untimed ? null : Math.max(1, op.durationAtLeast || 1),
     // Catch-up pages alone on a day with nothing assigned (a day off): started, not complete.
     state: total > 0 && revisedHere >= total ? 'COMPLETED' : 'IN_PROGRESS',
     completionPercentage: safePercent(revisedHere, total),
@@ -439,6 +469,9 @@ export function overlaySessions(sessions: FirestoreSession[], entries: OutboxEnt
       const existing = list.find((s) => s.id === op.id) ?? null;
       const cut = applySessionAssigned(existing, op);
       if (cut && cut !== existing) list = list.map((s) => (s.id === op.id ? cut : s));
+    } else if (op.kind === 'session.time') {
+      const timed = applySessionTime(list.find((s) => s.id === op.id) ?? null, op);
+      if (timed) list = list.map((s) => (s.id === op.id ? timed : s));
     }
   }
   return list;
