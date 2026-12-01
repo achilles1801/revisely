@@ -33,10 +33,13 @@ function onDay(day: string, today: string, say: On): string {
   return say.on({ date: held(dayAndMonth(day)) });
 }
 
-const comes = (next: string | null, today: string): string =>
+/** Whose words: a surah's or a page's, or a juz's (the same in English; in Arabic a juz is masculine). */
+type Of = 'sun' | 'sun.ofJuz';
+
+const comes = (next: string | null, today: string, of: Of = 'sun'): string =>
   next == null
-    ? t('sun.notInPlan')
-    : onDay(next, today, { on: (o) => t('sun.comesOn', o), tomorrow: () => t('sun.comesTomorrow'), today: () => t('sun.comesToday') });
+    ? t(`${of}.notInPlan`)
+    : onDay(next, today, { on: (o) => t(`${of}.comesOn`, o), tomorrow: () => t(`${of}.comesTomorrow`), today: () => t(`${of}.comesToday`) });
 
 const rest = (by: string, today: string): string =>
   onDay(by, today, { on: (o) => t('sun.restBy', o), tomorrow: () => t('sun.restByTomorrow'), today: () => t('sun.restToday') });
@@ -153,9 +156,9 @@ function lateList(surahs: readonly SunSurah[]): string {
 }
 
 /** "Revised 37 days ago.", "Revised today."; as Last revised has it, "Not revised yet." or "Never revised." */
-function revised({ days, state }: Pick<SunSurah, 'days' | 'state'>): string {
-  if (days == null) return state === 'never' ? t('sun.neverRevised') : t('sun.notRevised');
-  return days === 0 ? t('sun.revisedToday') : days === 1 ? t('sun.revisedYesterday') : t('sun.revisedAgo', { count: days });
+function revised({ days, state }: Pick<SunSurah, 'days' | 'state'>, of: Of = 'sun'): string {
+  if (days == null) return state === 'never' ? t(`${of}.neverRevised`) : t(`${of}.notRevised`);
+  return days === 0 ? t(`${of}.revisedToday`) : days === 1 ? t(`${of}.revisedYesterday`) : t(`${of}.revisedAgo`, { count: days });
 }
 
 /** A surah under a finger; `info` is null when none of it is memorized. */
@@ -165,14 +168,18 @@ export function surahWords(surah: number, info: SunSurah | null, today: string):
 
 /** What is lit (ACT-54): the juz's, surah's or page's name, and its Last revised row's days, in the words a surah has. */
 export function unitWords(cut: SunCut, unit: number, row: LastRevisedRow | null, byPage: ReadonlyMap<number, SunPage>, today: string): Pick<SunWords, 'title' | 'lines'> {
-  return { title: rowName({ view: cut, number: unit }), lines: row ? [revised(dated(row)), comes(byPage.get(row.oldest.page)?.next ?? null, today)] : [t('sun.notMemorized')] };
+  const of: Of = cut === 'juz' ? 'sun.ofJuz' : 'sun';
+  return {
+    title: rowName({ view: cut, number: unit }),
+    lines: row ? [revised(dated(row), of), comes(byPage.get(row.oldest.page)?.next ?? null, today, of)] : [t(`${of}.notMemorized`)],
+  };
 }
 
 const dated = ({ oldest }: LastRevisedRow): Pick<SunSurah, 'days' | 'state'> => ({ days: oldest.state === 'dated' ? oldest.wait : null, state: oldest.state });
 
 /** VoiceOver's, with its place: "Al-Kahf, revised 10 days ago, 18 of 114". */
 export function unitValue(row: LastRevisedRow, late: boolean, place: { n: number; of: number }): string {
-  return t('sun.place', { what: valueOf(spokenText(rowName(row)), dated(row), late).replace(/\.$/, ''), ...place });
+  return t('sun.place', { what: valueOf(spokenText(rowName(row)), dated(row), late, row.view === 'juz' ? 'sun.ofJuz' : 'sun').replace(/\.$/, ''), ...place });
 }
 
 // ── The middle ───────────────────────────────────────────────────────────
@@ -239,8 +246,8 @@ export function surahValue(s: SunSurah, late: boolean): string {
   return valueOf(spokenText(surahName(s.surah)), s, late);
 }
 
-function valueOf(name: string, { days, state }: Pick<SunSurah, 'days' | 'state'>, late: boolean): string {
-  const what = revised({ days, state });
+function valueOf(name: string, { days, state }: Pick<SunSurah, 'days' | 'state'>, late: boolean, of: Of = 'sun'): string {
+  const what = revised({ days, state }, of);
   if (!late) return t('sun.value', { surah: name, what });
-  return days == null ? t('sun.valueNeverLate', { surah: name, what: what.replace(/\.$/, '') }) : t('sun.valueLate', { surah: name, days: t('sun.days', { count: days }) });
+  return days == null ? t(`${of}.valueNeverLate`, { surah: name, what: what.replace(/\.$/, '') }) : t(`${of}.valueLate`, { surah: name, days: t('sun.days', { count: days }) });
 }

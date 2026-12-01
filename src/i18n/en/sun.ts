@@ -79,6 +79,22 @@ export const sun = {
   notRevised: 'Not revised yet.',
   neverRevised: 'Never revised.',
   notMemorized: 'Not memorized.',
+  /** The same of a juz, which Arabic says otherwise (a surah and a page are feminine there). */
+  ofJuz: {
+    revisedToday: 'Revised today.',
+    revisedYesterday: 'Revised yesterday.',
+    revisedAgo_one: 'Revised {{count}} day ago.',
+    revisedAgo_other: 'Revised {{count}} days ago.',
+    notRevised: 'Not revised yet.',
+    neverRevised: 'Never revised.',
+    notMemorized: 'Not memorized.',
+    comesOn: 'It comes round on {{date}}.',
+    comesTomorrow: 'It comes round tomorrow.',
+    comesToday: 'It comes round today.',
+    notInPlan: 'It isn’t in your plan.',
+    valueLate: '{{surah}}, {{days}}, late',
+    valueNeverLate: '{{surah}}, {{what}}, late',
+  },
   /** The middle: "3.5" over "times round"; under one round "28%" over "of the first round". The short ones where it is small. */
   timesRound_one: 'time round',
   timesRound_other: 'times round',

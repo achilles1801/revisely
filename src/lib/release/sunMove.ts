@@ -59,7 +59,8 @@ export function setSunMoveForTests(next: SunMove | undefined): void {
 
 export function sunMove(): SunMove {
   if (forTests !== undefined) return forTests;
-  if (!isDevVariant()) return 'before';
+  // An E2E build has the one tab by a link (lib/e2e/insightsPages), and then what Revisely Dev has.
+  if (!isDevVariant() && process.env.EXPO_PUBLIC_E2E !== '1') return 'before';
   if (!asked) {
     asked = true;
     void loadSunMove();

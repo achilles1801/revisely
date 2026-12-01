@@ -220,6 +220,9 @@ export const LIT_LEAST = 4 / 360;
 export const LIT_BEHIND = 0.16;
 export const LIT_LATE = 0.32;
 
+/** Beside a wide ray alone (a small account's) it goes no further than this on each side: a page that is most of the circle isn't all lit. */
+export const LIT_BESIDE = 5.5 / 360;
+
 /** Each memorized unit, lit: its full length behind it (where it is, however thin or short, and how far it has gone down), and its rays. */
 export interface UnitLit {
   behind: string;
@@ -246,8 +249,11 @@ export function unitsLit(days: number, frame: SunFrame, drawing: Pick<SunDrawing
   const rays = new Map<number, CellRay[]>();
   for (const r of cellRays(layout, days, frame, lines)) rays.set(r.unit, [...(rays.get(r.unit) ?? []), r]);
   const [near, far] = still ? [0, 0] : [4, 8];
-  return layout.units.map(({ unit, arc, late }) => {
-    const mid = (arc.from + arc.to) / 2;
+  return layout.units.map(({ unit, cells, late }) => {
+    const middle = (a: Arc) => (a.from + a.to) / 2;
+    const [first, last] = [cells[0].arc, cells[cells.length - 1].arc];
+    const arc = { from: Math.max(first.from, middle(first) - LIT_BESIDE), to: Math.min(last.to, middle(last) + LIT_BESIDE) };
+    const mid = middle(arc);
     const wide = Math.max(1, LIT_LEAST / (arc.to - arc.from));
     const widen = (a: Arc): Arc => ({ from: mid + (a.from - mid) * wide, to: mid + (a.to - mid) * wide });
     return {

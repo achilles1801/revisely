@@ -240,12 +240,35 @@ describe('[ACT-54] what is lit', () => {
           // The wedge's first corner, at the rim: half of 4 degrees at least from the unit's middle.
           const [x, y] = lit[i].behind.slice(1).split('L')[0].split(' ').map(Number);
           const a = Math.atan2(x - 220, 220 - y) / (2 * Math.PI);
-          const mid = (u.arc.from + u.arc.to) / 2;
-          const half = Math.abs(shortest(a - mid));
-          const wanted = Math.max(width(u.arc), LIT_LEAST) / 2;
+          const [first, last] = [u.cells[0].arc, u.cells[u.cells.length - 1].arc];
+          // Beside a wide ray alone, half of 11 degrees and no more.
+          const beside = (c: { from: number; to: number }) => Math.min(width(c) / 2, 5.5 / 360);
+          const from = (first.from + first.to) / 2 - beside(first);
+          const to = (last.from + last.to) / 2 + beside(last);
+          const half = Math.abs(shortest(a - (from + to) / 2));
+          const wanted = Math.max(to - from, LIT_LEAST) / 2;
           if (wanted < 0.5) expect(Math.abs(half - wanted)).toBeLessThan(1e-3);
         });
       });
+    });
+  });
+
+  it('one page memorized: its length is behind it, not behind all of the circle', () => {
+    const one: SunInput = { memorized: [582], last: () => TODAY, since: () => null, today: TODAY, cycleDays: 1, comesRound: new Map() };
+    const pages = sunPages(one);
+    each((cut) => {
+      const drawing = sunDrawing(pages, 1, FRAME, cut);
+      expect(width(drawing.layout.units[0].arc)).toBeGreaterThan(0.4);
+      const { arc } = drawing.layout.units[0];
+      const mid = (arc.from + arc.to) / 2;
+      const { behind } = unitsLit(1, FRAME, drawing)[0];
+      // Its two corners at the rim: 11 degrees between them, on both sides of its ray.
+      const corner = (xy: string) => {
+        const [x, y] = xy.trim().split(' ').map(Number);
+        return shortest(Math.atan2(x - 220, 220 - y) / (2 * Math.PI) - mid) * 360;
+      };
+      expect(corner(behind.slice(1).split('L')[0])).toBeCloseTo(-5.5, 1);
+      expect(corner(behind.split('L').pop()!.split('A')[0])).toBeCloseTo(5.5, 1);
     });
   });
 

@@ -4,7 +4,7 @@ import { textWidth } from '../../../jest/textWidth';
 import { sunRow } from '../activityRowValues';
 import { shiftDay } from '../dayKeys';
 import { plainText, NBSP } from '../passages';
-import { roundsWords, sunLabel, sunRounds, sunWords, surahValue, surahWords } from '../sunWords';
+import { roundsWords, sunLabel, sunRounds, sunWords, surahValue, surahWords, unitValue, unitWords } from '../sunWords';
 import { sunBox, sunMiddle, sunRadii, type SunSays, type SunSurah } from '../sunView';
 
 const TODAY = '2026-11-29';
@@ -254,5 +254,29 @@ describe('the middle’s words fit in it', () => {
     expect(at(375, 471, true)).toBe('rounds');
     expect(at(440, 760, false, 0.28)).toBe('of the first round');
     expect(at(375, 471, true, 0.28)).toBe('of round 1');
+  });
+});
+
+describe('[ACT-54] what is lit, in Arabic', () => {
+  afterEach(() => i18n.changeLanguage('en'));
+  const row = (view: 'juz' | 'surah' | 'page', number: number, wait: number | null, state: 'dated' | 'never' = 'dated') => {
+    const p = { page: 285, last: null, state, wait: wait ?? Infinity };
+    return { view, number, pages: [p], oldest: p, total: 1 };
+  };
+  it('a juz is masculine and a surah or a page feminine; in English they read the same', async () => {
+    const say = (view: 'juz' | 'surah' | 'page', wait: number | null, next: string | null) =>
+      unitWords(view, view === 'juz' ? 15 : view === 'surah' ? 17 : 285, row(view, 15, wait, wait == null ? 'never' : 'dated'), new Map([[285, { page: 285, next } as never]]), '2026-11-30').lines;
+    const all = () => (['juz', 'surah', 'page'] as const).map((v) => [...say(v, 5, '2026-12-03'), ...say(v, 1, '2026-12-01'), ...say(v, null, null), ...unitWords(v, 3, null, new Map(), '2026-11-30').lines]);
+    const en = all();
+    expect(en[1]).toEqual(en[0]);
+    expect(en[2]).toEqual(en[0]);
+    await i18n.changeLanguage('ar');
+    const [juz, surah, page] = all();
+    expect(page).toEqual(surah);
+    // Not one of a juz's lines is a surah's.
+    expect(juz.filter((line) => surah.includes(line))).toEqual([]);
+    expect(juz.map(plainText)).toEqual(['راجعته قبل ٥ أيام.', 'يحين دوره في ٣ ديسمبر.', 'راجعته أمس.', 'يحين دوره غدًا.', 'لم يُراجَع قط.', 'ليس في خطتك.', 'ليس محفوظًا.'].map(plainText));
+    expect(unitValue(row('juz', 15, 37), true, { n: 15, of: 30 })).toMatch(/متأخر، ١٥ من ٣٠$/);
+    expect(unitValue(row('surah', 17, 37), true, { n: 17, of: 114 })).toMatch(/متأخرة، ١٧ من ١١٤$/);
   });
 });
