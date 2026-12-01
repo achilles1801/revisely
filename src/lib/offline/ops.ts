@@ -14,6 +14,7 @@ import type { JournalEntry, JournalNote } from '../../types';
 import { journalDayFromEntries, LEGACY_NOTE_ID, legacyJournalNotes } from '../journal';
 import { tsFromMillis } from './codec';
 import { aheadWithin, mergeAhead, withoutCredit } from '../aheadCredit';
+import { withPhone, type PageSecs } from '../time/pageSecs';
 
 /** The `ahead` field only where there is credit: a session without it writes as before. */
 const aheadField = (ahead: Record<string, number[]> | undefined) =>
@@ -132,6 +133,8 @@ export type OutboxOp =
       minutes: number;
       atLeast: number;
       pages: number[];
+      /** How long each page was in front today on the phone that sends it (SESS-12): all of its day so far, never a part. */
+      pageSecs?: { phone: string; secs: PageSecs };
     }
   | {
       kind: 'reading.add';
@@ -145,6 +148,8 @@ export type OutboxOp =
         targetSeconds: number | null;
         pages: number[];
         pagesVisited: number[];
+        /** How long each page was in front (SESS-12, Revisely Dev). */
+        pageSecs?: PageSecs;
       };
     }
   | { kind: 'reading.pages'; id: string; pages: number[] }
@@ -283,11 +288,14 @@ export function applySessionTime(existing: FirestoreSession | null, op: SessionT
   const had = existing.durationMinutes ?? 0;
   const minutes = had >= op.atLeast ? had : had + op.minutes;
   const pages = union(existing.timedPages ?? [], op.pages);
+  // Left out with the rules' most phones there already: refused, the minutes would go with it.
+  const pageSecs = op.pageSecs ? withPhone(existing.pageSecs, op.pageSecs.phone, op.pageSecs.secs) : null;
   return {
     ...existing,
     // The rules take minutes above 0, or none.
     durationMinutes: minutes > 0 ? minutes : null,
     ...(pages.length > 0 ? { timedPages: pages } : {}),
+    ...(pageSecs ? { pageSecs: pageSecs as FirestoreSession['pageSecs'] } : {}),
   };
 }
 

@@ -10,6 +10,7 @@ import { requestFlush } from '../offline/sync';
 import { listRecordings } from '../recordings';
 import { memoryRecords } from '../reciteMemory/store';
 import { pauseDraft, sessionOf, type MemorizingSession, type SessionDraft } from './session';
+import { sumPageSecs } from '../time/pageSecs';
 import { claim, heldTimed, letGo, type TimedReading } from './timed';
 
 const prefix = (uid: string) => `@revisely_memorizing_session:v1:${uid}:`;
@@ -91,7 +92,7 @@ export async function endSession(uid: string, draft: SessionDraft, ayahs: readon
   const release = claim(time.map((r) => r.id));
   try {
     const made = await madeBetween(uid, draft.startedAt, now);
-    const session = sessionOf(ended, { now, timedSecs: sumSecs(time), ayahs, ...made });
+    const session = sessionOf(ended, { now, timedSecs: sumSecs(time), timedPages: sumPageSecs(time.map((r) => r.session.pageSecs)), ayahs, ...made });
     if (!session) await forget(uid, draft.id);
     else {
       const ids = time.map((r) => r.id);
