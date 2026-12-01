@@ -1,6 +1,6 @@
 import { cutStretches } from '../../sunCut';
 import { atMark, middles, turnedTo } from '../../sunMove';
-import { petalPath, TIME_CUTS, timeLayout, type Timed } from '../turn';
+import { TIME_CUTS, timeLayout, type Timed } from '../turn';
 
 const of = (n: number, minutes = (k: number) => 10 + k): Timed[] => Array.from({ length: n }, (_, k) => ({ n: k + 1, minutes: minutes(k) }));
 
@@ -35,11 +35,5 @@ describe('[ACT-59] the turned drawing', () => {
     expect(timeLayout('day', [{ n: 0, minutes: 60 }, { n: 1, minutes: 30 }, { n: 2, minutes: 1 }, { n: 3, minutes: 0 }]).lengths).toEqual([1, 0.5, 0.08, 0]);
     expect(timeLayout('juz', [])).toMatchObject({ lengths: [], layout: { units: [], cells: [] } });
     expect(timeLayout('day', [{ n: 0, minutes: 0 }]).lengths).toEqual([0]);
-  });
-  it('a petal is drawn inside its sector, from the middle’s rim outward, and never past the outer', () => {
-    const nums = petalPath(100, 40, 90, { from: 0, to: 0.1 }, 3).match(/-?\d+\.\d+/g)!.map(Number);
-    expect(nums.every((v) => Number.isFinite(v))).toBe(true);
-    expect(petalPath(100, 40, 90, { from: 0, to: 0.1 }, 1)).toBe(petalPath(100, 40, 90, { from: 0, to: 0.1 }, 3));
-    expect([petalPath(100, 40, 90, { from: 0, to: 0.1 }, 0), petalPath(100, 40, 90, { from: 0.2, to: 0.2 }, 1)]).toEqual(['', '']);
   });
 });

@@ -45,16 +45,3 @@ export function timeLayout(cut: TimeCut, of: readonly Timed[]): TimeLayout {
     lengths: of.map((o) => (o.minutes <= 0 || longest <= 0 ? 0 : Math.max(0.08, o.minutes / longest))),
   };
 }
-
-const at = (c: number, r: number, turn: number): string => {
-  const a = turn * 2 * Math.PI;
-  return `${(c + r * Math.sin(a)).toFixed(2)} ${(c - r * Math.cos(a)).toFixed(2)}`;
-};
-
-/** One petal's outline, from `r0` as far out as its length of the way to `r1`; nothing for none. */
-export function petalPath(c: number, r0: number, r1: number, arc: { from: number; to: number }, length: number): string {
-  if (length <= 0 || arc.to <= arc.from) return '';
-  const r = r0 + (r1 - r0) * Math.min(1, length);
-  const big = arc.to - arc.from > 0.5 ? 1 : 0;
-  return `M${at(c, r0, arc.from)}L${at(c, r, arc.from)}A${r.toFixed(2)} ${r.toFixed(2)} 0 ${big} 1 ${at(c, r, arc.to)}L${at(c, r0, arc.to)}A${r0.toFixed(2)} ${r0.toFixed(2)} 0 ${big} 0 ${at(c, r0, arc.from)}Z`;
-}

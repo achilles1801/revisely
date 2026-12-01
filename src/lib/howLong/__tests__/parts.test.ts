@@ -1,6 +1,6 @@
-import { getQuranData } from '../../quranData';
+import { getPagesForJuz as pagesOfJuz } from '../../quranData';
 import { shiftDay } from '../../dayKeys';
-import { juzOfPage, pageMinutes, pagesOfJuz, parts, stretches, surahsOnPage, whole } from '../parts';
+import { pageMinutes, parts, stretches, surahsOnPage, whole } from '../parts';
 import { dayTimes, type TimeSources } from '../times';
 
 const TODAY = '2026-11-30';
@@ -12,11 +12,6 @@ const of = (s: TimeSources, kind: 'revise' | 'read' | 'memorize' = 'revise') => 
 const JUZ_25 = pagesOfJuz(25);
 
 describe('[ACT-58] the parts of the Qur’an', () => {
-  it('a juz’s pages are the mushaf’s, every page in one juz', () => {
-    const data = getQuranData();
-    for (const q of data) expect([q.pageNumber, juzOfPage(q.pageNumber)]).toEqual([q.pageNumber, q.juzNumber]);
-    expect(range(1, 30).flatMap(pagesOfJuz)).toEqual(range(1, 604));
-  });
   it('a page’s surahs share it, and the shares are the whole page', () => {
     for (const p of [1, 2, 50, 440, 582, 600, 604]) expect([...surahsOnPage(p).values()].reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
     expect([...surahsOnPage(604).keys()]).toEqual([112, 113, 114]);

@@ -1,0 +1,110 @@
+import { shiftDay } from '../../dayKeys';
+import { getPagesForJuz } from '../../quranData';
+import { cutStretches } from '../../sunCut';
+import { dialFits, labelWidth } from '../../sunLabels';
+import { sunRadii, type SunFrame } from '../../sunView';
+import { dayTimes, type TimeSources } from '../times';
+import { dialWords, petalPath, timeDrawing } from '../turnDrawing';
+import { litIn, timeViews } from '../turnView';
+
+const TODAY = '2026-11-30';
+const ago = (k: number) => shiftDay(TODAY, -k);
+const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const none: TimeSources = { revised: [], read: [], memorized: [], sessions: [] };
+const J = getPagesForJuz;
+const revised = (k: number, pages: number[], minutes: number | null = 40) => ({ day: ago(k), countsFor: ago(k), pages, minutes });
+const SOURCES: TimeSources = { ...none, revised: [revised(0, J(25)), revised(1, J(26), 50), revised(3, J(27), null), revised(40, J(30), 30)], read: [{ day: ago(2), pages: range(293, 304), minutes: 36 }] };
+const days = dayTimes(SOURCES, TODAY, ago(60));
+const MEMORIZED = [...J(25), ...J(26), ...J(27), ...J(30)];
+const views = (kind: 'revise' | 'read' | 'memorize', s = SOURCES, d = days) => timeViews(kind, s, d, MEMORIZED);
+const frame = (size: number, mirrored = false): SunFrame => ({ size, ...sunRadii(size), mirrored });
+
+describe('[ACT-59] what is turned', () => {
+  it('each cut of each kind that has a time, and no other', () => {
+    expect(views('revise').map((v) => v.cut)).toEqual(['day', 'juz', 'surah']);
+    expect(views('read').map((v) => v.cut)).toEqual(['day', 'juz', 'surah']);
+    expect(views('memorize')).toEqual([]);
+    // One page read over is no part of the Qur\u2019an\u2019s time, but the day had it.
+    const one = { ...none, read: [{ day: ago(1), pages: [5], minutes: 9 }] };
+    expect(timeViews('read', one, dayTimes(one, TODAY, ago(5)), []).map((v) => v.cut)).toEqual(['day']);
+  });
+  it('the days are every day there is, the oldest first, with a dot for one logged by hand', () => {
+    const [day] = views('revise');
+    expect(day.of).toHaveLength(61);
+    expect([day.of[0].n, day.of[60]]).toEqual([60, { n: 0, minutes: 40 }]);
+    expect([...day.dots]).toEqual([3]);
+    expect(day.said(3)).toEqual({ title: 'Friday 27 November', lines: ['Logged by hand, with no minutes'] });
+    expect(day.said(0)!.lines).toEqual(['40 minutes revising', '20 pages']);
+    expect([day.said(-1), day.said(99)]).toEqual([null, null]);
+  });
+  it('a juz never timed isn\u2019t there; one that is says its time and what it is of', () => {
+    const juz = views('revise')[1];
+    expect(juz.of).toEqual([{ n: 25, minutes: 40 }, { n: 26, minutes: 50 }, { n: 30, minutes: 30 }]);
+    expect(juz.said(25)).toEqual({ title: 'Juz 25', lines: ['40 minutes to revise', '20 pages, timed on 1 day'] });
+    expect([juz.said(27), juz.said(-1)]).toEqual([null, null]);
+  });
+  it('reading is of what was read: part of a juz says so', () => {
+    expect(views('read')[1].said(15)!.lines[1]).toBe('9 of its 20 pages, timed on 1 day');
+  });
+  it('another cut lights the same part, and a day is none', () => {
+    const [day, juz, surah] = views('revise');
+    expect(litIn(juz, { cut: 'juz', unit: 26 })).toBe(26);
+    expect(litIn(juz, { cut: 'juz', unit: 1 })).toBeNull();
+    expect(litIn(surah, { cut: 'juz', unit: 30 })).toBe(78);
+    expect(litIn(juz, { cut: 'surah', unit: 112 })).toBe(30);
+    expect(litIn(day, { cut: 'juz', unit: 26 })).toBeNull();
+    expect(litIn(day, { cut: 'page', unit: 0 })).toBe(0);
+    expect([litIn(juz, { cut: 'page', unit: 0 }), litIn(juz, null)]).toEqual([null, null]);
+  });
+});
+
+describe('[ACT-59] its drawing', () => {
+  const numbers = (d: string) => (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+  it.each([236, 402, 440])('in a box of %s: everything inside it, both ways round, at every text size', (size) => {
+    for (const mirrored of [false, true])
+      for (const scale of [1, 1.25])
+        for (const view of [...views('revise'), ...views('read')]) {
+          const d = timeDrawing(view, frame(size, mirrored), TODAY, scale);
+          for (const path of [d.petals, d.dots, ...d.behind, ...d.lit]) for (const n of numbers(path)) expect(n >= -size && n <= size && Number.isFinite(n)).toBe(true);
+          expect(d.behind).toHaveLength(view.of.length);
+          expect(d.lit.map((x) => x !== '')).toEqual(view.of.map((o) => o.minutes > 0));
+          if (d.longest) {
+            expect(d.longest.width).toBe(labelWidth(d.longest.text, 11 * scale));
+            expect(Math.abs(d.longest.x - size / 2) + d.longest.width / 2).toBeLessThanOrEqual(size / 2);
+          }
+          expect(cutStretches(d.layout).index.filter((i) => i >= 0)).toEqual(range(0, view.of.length - 1));
+        }
+  });
+  it('in Arabic it goes round the other way', () => {
+    const [day] = views('revise');
+    const first = (m: boolean) => numbers(timeDrawing(day, frame(400, m), TODAY, 1).behind[0])[0];
+    expect(first(false) + first(true)).toBeCloseTo(400, 1);
+  });
+  it('round it, the juz they are in, the first by name; by day, today and where a month begins', () => {
+    const [day, juz, surah] = views('revise');
+    expect(dialWords(juz, TODAY).map((w) => w.text)).toEqual(['25', '30', '26']);
+    expect(dialWords(surah, TODAY).map((w) => w.juz)).toContain(30);
+    expect(dialWords(day, TODAY).map((w) => w.text)).toEqual(['Today', 'Nov']);
+    expect(timeDrawing(juz, frame(400), TODAY, 1).dial.map((l) => l.text)).toContain('Juz 25');
+    expect(dialWords({ cut: 'juz', of: [] }, TODAY)).toEqual([]);
+  });
+  it('no two of its numbers on one another, nor outside the box wherever it is turned to show them', () => {
+    const all = timeDrawing({ ...views('revise')[1], of: range(1, 30).map((n) => ({ n, minutes: 10 + n })) }, frame(440), TODAY, 1);
+    expect(all.dial.length).toBeGreaterThanOrEqual(6);
+    const turns = [...all.dial].map((l) => l.turn).sort((a, b) => a - b);
+    turns.slice(1).forEach((x, i) => expect(x - turns[i]).toBeGreaterThan(0.06));
+    for (const l of all.dial) expect(range(0, 23).some((k) => dialFits(l, 440, k / 24))).toBe(true);
+  });
+  it('the longest says how long it is, so a length means something', () => {
+    expect(timeDrawing(views('revise')[1], frame(440), TODAY, 1).longest?.text).toBe('50 min');
+  });
+  it('one alone, and a day alone, are drawn', () => {
+    const one = timeDrawing({ ...views('revise')[1], of: [{ n: 25, minutes: 40 }] }, frame(236), TODAY, 1);
+    expect([one.lit.length, one.petals !== '', one.longest?.text]).toEqual([1, true, '40 min']);
+  });
+  it('a petal is drawn from the rim out, and not at all with no length or no width', () => {
+    const f = frame(400);
+    expect(petalPath(f, { from: 0, to: 0.1 }, 40, 90)).toMatch(/^M.*Z$/);
+    expect([petalPath(f, { from: 0, to: 0.1 }, 40, 40), petalPath(f, { from: 0.2, to: 0.2 }, 40, 90)]).toEqual(['', '']);
+  });
+});

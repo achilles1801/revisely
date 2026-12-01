@@ -69,7 +69,7 @@ export const SunLabels = React.memo(function SunLabels({
   );
 });
 
-function Coming({ opening, children }: { opening: SharedValue<number> | null; children: React.ReactNode }) {
+export function Coming({ opening, children }: { opening: SharedValue<number> | null; children: React.ReactNode }) {
   // Two views, not one with a style that ends: it rests where React lays it out (SCHED-9).
   return opening ? <Fading t={opening}>{children}</Fading> : <View style={styles.fill}>{children}</View>;
 }
@@ -79,7 +79,7 @@ function Fading({ t, children }: { t: SharedValue<number>; children: React.React
 }
 
 /** Text in the middle of the box's width, moved to its place: the same in both directions (left and right change places in Arabic). */
-function DialNumber({
+export function DialNumber({
   label,
   frame,
   units,
@@ -124,7 +124,7 @@ function DialNumber({
   );
 }
 
-function Word({ label, frame, style }: { label: SunLabel; frame: SunFrame; style: object }) {
+export function Word({ label, frame, style }: { label: SunLabel; frame: SunFrame; style: object }) {
   return (
     <View style={[styles.at, { transform: [{ translateX: label.x - frame.size / 2 }, { translateY: label.y }] }]}>
       <Text allowFontScaling={false} numberOfLines={1} style={style} testID={`sun-word-${label.key}`}>

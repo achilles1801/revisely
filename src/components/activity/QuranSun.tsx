@@ -111,8 +111,6 @@ export function QuranSun({
           <Animated.View style={[styles.fill, middleStyle]}>
             <Middle
               {...parts}
-              drawing={drawing}
-              id={id}
               rounds={rounds}
               fontScale={fontScale}
               touched={lit}
@@ -133,7 +131,7 @@ export function QuranSun({
             </Animated.View>
             <Lit {...parts} drawing={drawing} id={`${id}l`} shines={shines} lit={lit} ink={palette.text} testID={`${testID}-lit`} />
           </Animated.View>
-          {opening ? <Cover {...parts} drawing={drawing} id={id} t={opening} bg={palette.bg} /> : null}
+          {opening ? <Cover frame={frame} drawing={drawing} t={opening} bg={palette.bg} /> : null}
           <SunLabels
             drawing={drawing}
             pages={pages}

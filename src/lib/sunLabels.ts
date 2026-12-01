@@ -63,13 +63,13 @@ export function dialByMark(label: Placed, turned: number): boolean {
 export const LABEL_SIZE = 11;
 export const LABEL_MOST = 1.25;
 /** No two numbers nearer than this. */
-const DIAL_GAP = 22 / 360;
+export const DIAL_GAP = 22 / 360;
 /** And none further than twice this beside its place. */
 export const DIAL_ASIDE = 16 / 360;
 /** The room between one and a ray. */
-const DIAL_CLEAR = 6;
+export const DIAL_CLEAR = 6;
 /** The ways the sun is turned that are looked at. */
-const TURNS = Array.from({ length: 24 }, (_, k) => k / 24);
+export const TURNS = Array.from({ length: 24 }, (_, k) => k / 24);
 
 /** A label's width, a little over what it is drawn at (sunLabels.test measures it). */
 export const labelWidth = (text: string, size: number): number => Math.ceil([...text].length * size * 0.6 + 2);
@@ -96,7 +96,7 @@ function reaches(
 }
 
 /** Whether two numbers have room between them with the sun turned so far. */
-function clearOf(a: DialLabel, b: DialLabel, turned: number): boolean {
+export function clearOf(a: DialLabel, b: DialLabel, turned: number): boolean {
   const [p, q] = [a, b].map((l) => {
     const [r, angle] = [dialRadius(l, turned), (l.turn + turned) * 2 * Math.PI];
     return { x: r * Math.sin(angle), y: r * Math.cos(angle) };

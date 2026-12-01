@@ -8,6 +8,9 @@
 // was that part and nothing else; 'about', a division. A part with less than half of it ever timed says nothing rather than a guess.
 
 import { ayahSharesOnPage, suraOf } from '../ayahKeys';
+import { getMushafEdition, type MushafEditionId } from '../mushafEdition';
+import { getJuzForPage } from '../quranData';
+import { SUN_PAGES } from '../sunView';
 import { middle, SITTING_PAGES, type DayTime, type TimeKind, type TimeSources, minutesOf } from './times';
 
 export type PartCut = 'juz' | 'surah';
@@ -80,15 +83,6 @@ export function pageMinutes(list: readonly Stretch[]): Map<number, number> {
   return new Map([...rates].map(([p, all]) => [p, middle(all) as number]));
 }
 
-/** The first page of each juz (both editions' pages start their juz alike). */
-const JUZ_PAGES = 20;
-export const juzOfPage = (page: number): number => (page >= 582 ? 30 : page <= 21 ? 1 : Math.floor((page - 2) / JUZ_PAGES) + 1);
-export const pagesOfJuz = (juz: number): number[] => {
-  const from = juz === 1 ? 1 : (juz - 1) * JUZ_PAGES + 2;
-  const to = juz === 30 ? 604 : juz * JUZ_PAGES + 1;
-  return Array.from({ length: to - from + 1 }, (_, k) => from + k);
-};
-
 /** The surahs on a page, each by its share of the page. */
 export function surahsOnPage(page: number): Map<number, number> {
   const out = new Map<number, number>();
@@ -96,12 +90,25 @@ export function surahsOnPage(page: number): Map<number, number> {
   return out;
 }
 
+/** A surah's pages, by its share of each, in the edition they read. */
+const allOfSurahs = new Map<MushafEditionId, Map<number, number>>();
+export function surahPages(surah: number): number {
+  const edition = getMushafEdition();
+  let all = allOfSurahs.get(edition);
+  if (!all) {
+    all = new Map();
+    for (let p = 1; p <= SUN_PAGES; p++) for (const [n, share] of surahsOnPage(p)) all.set(n, (all.get(n) ?? 0) + share);
+    allOfSurahs.set(edition, all);
+  }
+  return all.get(surah) ?? 0;
+}
+
 /** Each part's pages, with the share of each that is the part's. */
 function partsOf(cut: PartCut, pages: readonly number[]): Map<number, Map<number, number>> {
   const out = new Map<number, Map<number, number>>();
   const add = (n: number, page: number, share: number) => (out.get(n) ?? out.set(n, new Map()).get(n)!).set(page, share);
   for (const page of pages) {
-    if (cut === 'juz') add(juzOfPage(page), page, 1);
+    if (cut === 'juz') add(getJuzForPage(page), page, 1);
     else for (const [surah, share] of surahsOnPage(page)) add(surah, page, share);
   }
   return out;
