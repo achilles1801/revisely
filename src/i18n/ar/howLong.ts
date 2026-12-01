@@ -131,6 +131,7 @@ export const howLong: NonNullable<ArStrings['howLong']> = {
   left: 'بقي نحو {{time}}',
   about: 'نحو {{time}}',
   shortMinutes: '{{minutes}} د',
+  shortBoth: '{{hours}} س {{minutes}} د',
   goalTakes_zero: '{{amount}}: نحو {{time}}.',
   goalTakes_one: '{{amount}}: نحو {{time}}.',
   goalTakes_two: '{{amount}}: نحو {{time}}.',
