@@ -11,6 +11,13 @@ import { RANGES } from './aggregate';
 import type { RevoChatRow, RevoMemoryRow, RevoMessageRow, RevoReadStore, TotalsStore } from './admin';
 import { getAuth } from 'firebase-admin/auth';
 import { googleClient, metadataToken, readActivity, readFirestore, readMonitoring, readRevoLines, staffUids } from './sources';
+import { summary } from '../support/review';
+
+/**
+ * Where Open Door's overdue replies are an alarm: revisely-dev. Not production, though it runs the program too: there
+ * the hourly Metrics workflow posts every new alarm on a public GitHub issue, so it waits for Majd's word (#957).
+ */
+export const OPEN_DOOR_ALARM_PROJECTS: readonly string[] = ['revisely-dev'];
 
 const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback);
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -108,12 +115,13 @@ export function collector(db: Firestore, project: string, opts: { emulator: bool
     };
     const call = googleClient(() => metadataToken());
     const cloud = <T>(name: string, f: () => Promise<T>) => (opts.emulator ? (sources[name] = 'not in the emulator', Promise.resolve(null)) : attempt(name, f));
-    const [fsData, revoLines, monitoring, totals, activity] = await Promise.all([
+    const [fsData, revoLines, monitoring, totals, activity, od] = await Promise.all([
       attempt('Firestore', () => readFirestore(db)),
       cloud('Revo logs', () => readRevoLines(call, project, new Date(now - RANGES['30d'].ms - 86400e3).toISOString())),
       cloud('Cloud Monitoring', () => readMonitoring(call, project, now)),
       attempt('Sentry and App Store', () => storedTotals(db)),
       attempt('Activity', () => readActivity(db)),
+      OPEN_DOOR_ALARM_PROJECTS.includes(project) ? attempt('Open Door', () => summary(db, now)) : Promise.resolve(undefined),
     ]);
     const staff = activity ? await attempt('Staff accounts', () => staffUids(getAuth())) : null;
     if (totals?.errors) for (const [k, v] of Object.entries(totals.errors)) if (v) sources[k === 'sentry' ? 'Sentry' : 'App Store'] = String(v).slice(0, 160);
@@ -131,6 +139,7 @@ export function collector(db: Firestore, project: string, opts: { emulator: bool
       totals,
       activity,
       staffUids: staff,
+      ...(od === undefined ? {} : { openDoor: od ? { pending: od.counts.pending, overdue: od.overdue, oldestPending: od.oldestPending } : null }),
       sources,
     };
   };
