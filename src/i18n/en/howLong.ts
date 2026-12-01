@@ -73,7 +73,14 @@ export const howLong = {
   changeGoal: 'Change goal',
   setGoal: 'Set a goal',
   /** VoiceOver: the turned drawing as one adjustable. */
-  turnLabel: 'How long it takes you, {{cut}}',
+  turnLabel: 'How long it takes you, {{cut}}. {{days}}',
+  /** And what the days in its middle are of. */
+  daysRevised_one: 'Revised on {{n}} of the last {{count}} day',
+  daysRevised_other: 'Revised on {{n}} of the last {{count}} days',
+  daysRead_one: 'Read on {{n}} of the last {{count}} day',
+  daysRead_other: 'Read on {{n}} of the last {{count}} days',
+  daysMemorized_one: 'Memorized on {{n}} of the last {{count}} day',
+  daysMemorized_other: 'Memorized on {{n}} of the last {{count}} days',
   turnValue: '{{said}}, {{n}} of {{of}}',
   /** Under the hour. */
   today_one: 'Today’s {{count}} page takes about {{time}}.',

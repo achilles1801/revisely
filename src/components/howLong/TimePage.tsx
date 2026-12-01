@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { I18nManager, Pressable, StyleSheet, useWindowDimensions, View, type AccessibilityActionEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useReduceMotion } from '../../design/motion';
-import { formatNumeral, t } from '../../i18n';
+import { formatNumber, formatNumeral, t } from '../../i18n';
 import { restSaid, type RestAction } from '../../lib/howLong/partWords';
 import { whole } from '../../lib/howLong/parts';
 import type { TimeCut } from '../../lib/howLong/turn';
@@ -59,6 +59,7 @@ export function TimePage({ memorized, plan, onEditSchedule, onGoal, ...data }: T
 
 const HINTS = { day: 'howLong.ringsHint', juz: 'sun.moveHintJuz', surah: 'sun.moveHintSurah' } as const;
 const CUTS = { day: 'howLong.cutDay', juz: 'howLong.cutJuz', surah: 'howLong.cutSurah' } as const;
+const DAYS_OF = { revise: 'howLong.daysRevised', read: 'howLong.daysRead', memorize: 'howLong.daysMemorized' } as const;
 const WORDS_TOP = 12;
 /** A letter's width over its type size, a little over what it is. */
 const WIDE = 0.58;
@@ -176,7 +177,7 @@ function Turned({
           mover={mover}
           still={still}
           opening={opening ? clock : null}
-          label={t('howLong.turnLabel', { cut: t(CUTS[view.cut]) })}
+          label={t('howLong.turnLabel', { cut: t(CUTS[view.cut]), days: t(DAYS_OF[kind], { count: days.length, n: formatNumber(usual.days) }) })}
           hint={t(HINTS[view.cut])}
           value={value}
           onAction={onStep}

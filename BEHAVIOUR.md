@@ -2113,7 +2113,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     goal's sheet (or Set a goal); reading, a usual day of it. Until a page's time is known, or with no plan, a usual day. Nothing is
     changed for them, and nothing says fast or slow.
   - No range. The list button opens Consistency as it is (ACT-43). Nothing counted and nothing kept: ACT-53's line, alone. VoiceOver has
-    it as one adjustable, from today or the first part, with its place ("2 of 30"). It opens as the sun does (ACT-48); with Reduce Motion
+    it as one adjustable, from today or the first part, with its place ("2 of 30"), and says what the middle's days are ("Revised on 48 of the
+    last 56 days"). It opens as the sun does (ACT-48); with Reduce Motion
     nothing turns and there is no mark. In Arabic it goes round the other way. The App Store app has none of it.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency

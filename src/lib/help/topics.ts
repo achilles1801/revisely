@@ -673,7 +673,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         id: 'insights.time',
         icon: 'ellipse-outline',
         title: 'Consistency',
-        text: 'How long things take you by {{Day}}, {{Juz}} or {{Surah}}: drag sideways to turn it, or tap one. Time counts with {{Count my time}} on, or the timer.',
+        text: 'How long things take by {{Day}}, {{Juz}} or {{Surah}}; in the middle, the days you did it. Drag sideways to turn it. Time counts with {{Count my time}} on, or the timer.',
         covers: ['ACT-49', 'ACT-53', 'ACT-58', 'ACT-59', 'SET-9'],
         when: 'time',
       },
