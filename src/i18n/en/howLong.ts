@@ -94,6 +94,8 @@ export const howLong = {
   left: 'about {{time}} left',
   about: 'about {{time}}',
   shortMinutes: '{{minutes}} min',
+  /** On the turned drawing, where there is room; else in minutes. */
+  shortBoth: '{{hours}} h {{minutes}} min',
   /** Under the goal being chosen: "Half a page takes you about 25 minutes."; for one in minutes, what it usually comes to. */
   goalTakes_one: '{{amount}} takes you about {{time}}.',
   goalTakes_other: '{{amount}} take you about {{time}}.',

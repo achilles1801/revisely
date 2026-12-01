@@ -21,13 +21,19 @@ export interface Timed {
 
 /** Of the circle, between two petals; with few of them, each is no wider than this. */
 const GAP = 0.0022;
-const WIDEST = 24 / 360;
+export const WIDEST = 24 / 360;
 
 export interface TimeLayout {
   layout: CutLayout;
-  /** Each petal's length, 0 to 1: the longest there is, and no petal of a time so short that it can't be seen. */
+  /** Each petal's length, 0 to 1: against the longest there is (a surah's by its root), and none too short to be seen. */
   lengths: number[];
 }
+
+/**
+ * Days and juz are as long as their time. Surahs run from an hour to a minute, so that most were a ring of dots round a few spikes (seen
+ * on a phone, Dec 1 2026): they are as long as its root, and each can be told from the next.
+ */
+const scaled = (cut: TimeCut, share: number): number => (cut === 'surah' ? Math.sqrt(share) : share);
 
 /** A part of the circle as it is between 0 and 1: past the end it goes on from the start. */
 export function wrapped({ from, to }: Arc): Arc[] {
@@ -58,6 +64,6 @@ export function timeLayout(cut: TimeCut, of: readonly Timed[]): TimeLayout {
   cells.sort((a, b) => a.arc.from - b.arc.from);
   return {
     layout: { cut: MOVES_AS[cut], cells, runs: [], slices: [], units, arcs: [], per: each },
-    lengths: of.map((o) => (o.minutes <= 0 || longest <= 0 ? 0 : Math.max(0.08, o.minutes / longest))),
+    lengths: of.map((o) => (o.minutes <= 0 || longest <= 0 ? 0 : Math.max(0.08, scaled(cut, o.minutes / longest)))),
   };
 }
