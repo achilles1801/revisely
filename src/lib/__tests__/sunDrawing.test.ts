@@ -1,7 +1,8 @@
 // The sun's paths (lib/sunDrawing): what is in each, and the opening's cover.
 import { shiftDay } from '../dayKeys';
 import { getJuzForPage, getSurah } from '../quranData';
-import { coverPath, GLOW_EDGES, opened, sunDrawing, unitsLit } from '../sunDrawing';
+import { coverPath, GLOW_EDGES, GLOW_FULL, glowStops, opened, sunDrawing, unitsLit } from '../sunDrawing';
+import { ACCENTS, paletteV2, sunV2 } from '../../theme/v2';
 import { roundDays, sunPages, sunRadii, type SunFrame } from '../sunView';
 
 const TODAY = '2026-11-30';
@@ -63,13 +64,36 @@ it('what is lit: its own pages’ rays, 8 pt longer, 4 pt out; Reduce Motion, wh
 });
 
 it('the light falls off as the board’s does, in steps too small to see as rings, and is gone 14 pt out', () => {
-  const at = (d: number) => GLOW_EDGES.filter((e) => e.width / 2 > d).reduce((n, e) => n + e.opacity, 0);
+  // Each copy covers the ones outside it.
+  const at = (d: number) => [...GLOW_EDGES].reverse().find((e) => e.width / 2 > d)?.light ?? 0;
   expect(GLOW_EDGES).toHaveLength(20);
-  for (const e of GLOW_EDGES) expect(e.opacity > 0 && e.opacity < 0.04).toBe(true);
+  GLOW_EDGES.forEach((e, i) => {
+    const rise = e.light - (GLOW_EDGES[i - 1]?.light ?? 0);
+    expect(rise > 0 && rise < 0.04).toBe(true);
+  });
   expect(at(0)).toBeCloseTo(0.1735, 2);
   for (const [d, of] of [[2.5, 27], [5, 20], [7.5, 13], [10, 7]]) expect(Math.abs(at(d) / at(0) - of / 41)).toBeLessThan(0.1);
   expect(at(14)).toBe(0);
 });
+
+it.each(ACCENTS.flatMap((a) => [true, false].map((dark) => [a, dark] as const)))(
+  'the light’s colours are the rays’ over the ground, to the nearest whole one (%s, dark %s)',
+  (accent, dark) => {
+    const tokens = sunV2(dark, accent);
+    const ground = paletteV2(dark, accent).bg;
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    for (const { light } of GLOW_EDGES) {
+      const share = (light * tokens.glow) / GLOW_FULL;
+      const stops = glowStops(tokens, ground, share);
+      for (const key of ['in', 'mid', 'hot', 'tip'] as const)
+        rgb(stops[key]).forEach((v, i) => {
+          const exact = rgb(ground)[i] + (rgb(tokens[key])[i] - rgb(ground)[i]) * share;
+          // In 8 bits, twenty layers were up to 10 out in one colour and right in another: olive and purple.
+          expect(Math.abs(v - exact)).toBeLessThanOrEqual(0.51);
+        });
+    }
+  },
+);
 
 it('a small account is lines on every phone, and a large one on none: by the angle, not by points', () => {
   const plan60 = pagesOf(range(2, 121), (p) => 59 - Math.floor((p - 2) / 2), 60); // two pages a day

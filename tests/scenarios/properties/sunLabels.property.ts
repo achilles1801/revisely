@@ -6,7 +6,7 @@ import { getJuzForPage } from '../../../src/lib/quranData';
 import { shiftDay } from '../../../src/lib/dayKeys';
 import { cutLayout, FEW_PAGES, pageCutOffered, SUN_CUTS } from '../../../src/lib/sunCut';
 import { sunDrawing } from '../../../src/lib/sunDrawing';
-import { dialLabels, LABEL_SIZE, restLabels, type SunLabel } from '../../../src/lib/sunLabels';
+import { dialFits, dialLabels, dialRadius, LABEL_SIZE, restLabels, type DialLabel, type SunLabel } from '../../../src/lib/sunLabels';
 import {
   rayShare,
   roundDays,
@@ -94,28 +94,116 @@ const polar = ({ frame }: Drawn, x: number, y: number) => {
 const apart = (a: number, b: number) => Math.abs(a - b - Math.round(a - b));
 
 describe('[ACT-57] the dial', () => {
-  it('each number is clear of every ray whichever way the sun is turned, and of the others', () => {
+  /** Where a number is with the sun turned so far, and its box. */
+  const placed = (d: Drawn, l: DialLabel, turned: number) => {
+    const { x, y } = sunPoint(d.frame, dialRadius(l, turned), l.turn + turned);
+    return { x, y, l: x - l.width / 2, r: x + l.width / 2, t: y - l.height / 2, b: y + l.height / 2 };
+  };
+  const TURNED = Array.from({ length: 25 }, (_, k) => k / 25);
+
+  it('each number is clear of every ray whichever way the sun is turned, of today’s dot and of the others', () => {
     check(120, (d) => {
-      const bad = d.dial.filter(({ turn, radius, width }) => {
-        const { x, y } = sunPoint(d.frame, radius, turn);
-        // All round it, as far as it reaches: upright, it lies any way over its ray.
-        return Array.from({ length: 24 }, (_, k) => {
-          const a = (k * Math.PI) / 12;
-          const p = polar(d, x + Math.sin(a) * (width / 2), y - Math.cos(a) * (width / 2));
-          return p.radius - reach(d, p.turn);
-        }).some((room) => room < -0.5);
-      });
-      expect(bad).toEqual([]);
+      const today = todayPage(d.pages);
+      for (const turned of TURNED) {
+        const boxes = d.dial.map((l) => placed(d, l, turned));
+        const dot = today == null ? null : sunPoint(d.frame, d.frame.outer + 11, todayTurn(d.layout, today) + turned);
+        boxes.forEach((box, i) => {
+          // All round it, upright as it stays: every ray it could be over.
+          for (let k = 0; k <= 8; k++)
+            for (const [x, y] of [
+              [box.l + (d.dial[i].width * k) / 8, box.t],
+              [box.l + (d.dial[i].width * k) / 8, box.b],
+              [k < 4 ? box.l : box.r, box.t + (d.dial[i].height * (k % 4)) / 3],
+            ]) {
+              const at = polar(d, x, y);
+              const room = at.radius - reach(d, at.turn - turned);
+              if (room < 3) throw new Error(`${d.dial[i].text} is ${room} from a ray, turned ${turned}`);
+            }
+          if (dot) expect(Math.hypot(Math.max(0, box.l - dot.x, dot.x - box.r), Math.max(0, box.t - dot.y, dot.y - box.b))).toBeGreaterThan(5);
+          for (let k = i + 1; k < boxes.length; k++) {
+            const o = boxes[k];
+            expect(box.r < o.l + 0.01 || o.r < box.l + 0.01 || box.b < o.t + 0.01 || o.b < box.t + 0.01).toBe(true);
+          }
+          // Where it would leave the box it isn't there (dialFits).
+          expect(dialFits(d.dial[i], d.frame.size, turned)).toBe(
+            Math.min(box.l, box.t) >= 2 - 1e-9 && Math.max(box.r, box.b) <= d.frame.size - 2 + 1e-9,
+          );
+        });
+      }
       for (let i = 0; i < d.dial.length; i++)
-        for (let k = i + 1; k < d.dial.length; k++) {
-          expect(apart(d.dial[i].turn, d.dial[k].turn)).toBeGreaterThanOrEqual(22 / 360 - 1e-9);
-          const [a, b] = [sunPoint(d.frame, d.dial[i].radius, d.dial[i].turn), sunPoint(d.frame, d.dial[k].radius, d.dial[k].turn)];
-          expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(Math.min(d.dial[i].width, d.dial[k].width));
-        }
+        for (let k = i + 1; k < d.dial.length; k++) expect(apart(d.dial[i].turn, d.dial[k].turn)).toBeGreaterThanOrEqual(22 / 360 - 1e-9);
     });
   });
 
-  it('they are juz it has, in the mushaf’s order, the first by its name, each over its own pages and away from today’s dot', () => {
+  it('two that are apart at rest but would meet on the way round: only the first is there', () => {
+    // [first page, how many, waited] of real cases in a small box, at the largest text; null: not revised yet.
+    const cases: [number, (readonly [number, number, number | null])[]][] = [
+      [59, [[431, 1, 29], [450, 6, 39], [161, 374, null]]],
+      [32, [[551, 38, null], [478, 127, null], [489, 116, null]]],
+      [25, [[404, 197, 57], [578, 27, 9], [586, 19, 24], [273, 59, null]]],
+    ];
+    for (const [cycleDays, stretches] of cases) {
+      const last = new Map<number, string | null>();
+      for (const [from, count, wait] of stretches) for (let p = from; p < from + count; p++) last.set(p, wait == null ? null : shiftDay(TODAY, -wait));
+      const pages = sunPages({ memorized: [...last.keys()], last: (p) => last.get(p) ?? null, since: () => shiftDay(TODAY, -20), today: TODAY, cycleDays, comesRound: new Map() });
+      const frame: SunFrame = { size: 236, ...sunRadii(236), mirrored: false };
+      const layout = cutLayout(pages, 'surah');
+      const dial = dialLabels(layout, pages, roundDays(pages, cycleDays), frame, 1.25);
+      expect(dial.length).toBeGreaterThan(1);
+      for (let turned = 0; turned < 1; turned += 1 / 48)
+        for (let i = 0; i < dial.length; i++)
+          for (let k = i + 1; k < dial.length; k++) {
+            const [p, q] = [dial[i], dial[k]].map((l) => sunPoint(frame, dialRadius(l, turned), l.turn + turned));
+            const apartBy = Math.max(Math.abs(p.x - q.x) - (dial[i].width + dial[k].width) / 2, Math.abs(p.y - q.y) - (dial[i].height + dial[k].height) / 2);
+            if (apartBy < 0) throw new Error(`${dial[i].text} and ${dial[k].text} meet, turned ${turned}`);
+          }
+    }
+  });
+
+  it('each is by a ray of its own: over them, or a little to their side, however few there are', () => {
+    check(200, (d) => {
+      for (const l of d.dial) {
+        const mine = d.pages.filter((p) => getJuzForPage(p.page) === Number(l.key.slice(4))).map((p) => d.layout.arcs[p.page - 1]);
+        expect(Math.min(...mine.map((a) => apart((a.from + a.to) / 2, l.turn)))).toBeLessThanOrEqual(32 / 360 + 1e-9);
+      }
+    });
+  });
+
+  it.each([1, 2, 3])('%s page(s) memorized: the number is by its ray, in the box and away from the mark', (count) => {
+    for (const size of [300, 375, 411, 440])
+      for (const from of [1, 300, 582]) {
+        const pages = sunPages({
+          memorized: Array.from({ length: count }, (_, i) => from + i),
+          last: () => TODAY,
+          since: () => null,
+          today: TODAY,
+          cycleDays: count,
+          comesRound: new Map(),
+        });
+        const frame: SunFrame = { size, ...sunRadii(size), mirrored: false };
+        const layout = cutLayout(pages, 'page');
+        const [l] = dialLabels(layout, pages, count, frame, 1);
+        const mids = pages.map((p) => (layout.arcs[p.page - 1].from + layout.arcs[p.page - 1].to) / 2);
+        expect(Math.min(...mids.map((m) => apart(m, l.turn)))).toBeLessThanOrEqual(32 / 360 + 1e-9);
+        if (!dialFits(l, size, 0)) throw new Error(`${l.text} doesn't fit: ${JSON.stringify({ l, size, from, count, mids })}`);
+        expect(apart(l.turn, 0.5)).toBeGreaterThan(9 / 360);
+      }
+  });
+
+  it('one juz: the number is by the first page it can be, wherever today’s dot is', () => {
+    const frame: SunFrame = { size: 440, ...sunRadii(440), mirrored: false };
+    for (let today = 582; today <= 601; today++) {
+      const memorized = Array.from({ length: 20 }, (_, i) => 582 + i);
+      const pages = sunPages({ memorized, last: (p) => shiftDay(TODAY, p === today ? 0 : -2), since: () => null, today: TODAY, cycleDays: 10, comesRound: new Map() });
+      const layout = cutLayout(pages, 'page');
+      const [l] = dialLabels(layout, pages, 10, frame, 1);
+      const at = pages.findIndex((p) => apart((layout.arcs[p.page - 1].from + layout.arcs[p.page - 1].to) / 2, l.turn) < 1e-9);
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(at).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('they are juz it has, in the mushaf’s order, the first by its name, each over its own pages', () => {
     check(150, (d) => {
       const juz = d.dial.map((l) => Number(l.key.slice(4)));
       expect(juz).toEqual([...new Set(juz)].sort((a, b) => a - b));
@@ -123,14 +211,6 @@ describe('[ACT-57] the dial', () => {
       expect(juz.filter((j) => !has.includes(j))).toEqual([]);
       d.dial.forEach((l, i) => expect(l.text).toBe(i === 0 ? `Juz ${juz[0]}` : String(juz[i])));
       expect(d.dial.length).toBeLessThanOrEqual(9);
-      const today = todayPage(d.pages);
-      if (today != null) {
-        const dot = sunPoint(d.frame, d.frame.outer + 11, todayTurn(d.layout, today));
-        for (const l of d.dial) {
-          const at = sunPoint(d.frame, l.radius, l.turn);
-          expect(Math.hypot(at.x - dot.x, at.y - dot.y)).toBeGreaterThan(l.width / 2 + 4);
-        }
-      }
       for (const l of d.dial) {
         const mine = d.pages.filter((p) => getJuzForPage(p.page) === Number(l.key.slice(4))).map((p) => d.layout.arcs[p.page - 1]);
         expect(l.turn).toBeGreaterThanOrEqual(mine[0].from - 1e-9);
@@ -145,7 +225,7 @@ describe('[ACT-57] the words on the light', () => {
     check(200, (d) => {
       const today = todayPage(d.pages);
       const dot = today == null ? null : sunPoint(d.frame, d.frame.outer + 11, todayTurn(d.layout, today));
-      const others = [...d.dial.map((l) => ({ ...sunPoint(d.frame, l.radius, l.turn), width: l.width, key: l.key })), ...d.words];
+      const others = [...d.dial.map((l) => ({ ...sunPoint(d.frame, dialRadius(l, 0), l.turn), width: l.width, key: l.key })), ...d.words];
       for (const w of d.words) {
         const [l, r, t, b] = [w.x - w.width / 2, w.x + w.width / 2, w.y - d.height / 2, w.y + d.height / 2];
         expect(Math.min(l, t)).toBeGreaterThanOrEqual(0);
@@ -175,7 +255,10 @@ describe('[ACT-57] the words on the light', () => {
       const w = word('today');
       if (w) {
         const dot = sunPoint(d.frame, d.frame.outer + 11, todayTurn(d.layout, today!));
-        expect(d.pages.find((p) => p.page === today)!.wait).toBe(0);
+        // When the latest was.
+        const { wait } = d.pages.find((p) => p.page === today)!;
+        expect(w.text).toBe(wait === 0 ? 'Today' : wait === 1 ? '1 day ago' : `${wait} days ago`);
+        expect(wait).toBe(Math.min(...d.pages.filter((p) => p.state === 'dated').map((p) => p.wait)));
         expect(Math.hypot(w.x - dot.x, w.y - dot.y)).toBeLessThan(60);
       }
       const ago = word('oldest');
@@ -203,6 +286,23 @@ describe('[ACT-57] the words on the light', () => {
       if (word('notYet')) expect(fresh.length).toBeGreaterThanOrEqual(0.2 * d.pages.length);
       expect(d.words.length).toBeLessThanOrEqual(4);
     });
+  });
+
+  it.each([[0, 'Today'], [1, '1 day ago'], [4, '4 days ago']] as const)('the latest day’s dot says when that was: %s', (wait, text) => {
+    for (const size of [300, 375, 440]) {
+      const pages = sunPages({
+        memorized: Array.from({ length: 604 }, (_, i) => i + 1),
+        last: (p) => shiftDay(TODAY, -(wait + Math.floor((604 - p) / 30))),
+        since: () => null,
+        today: TODAY,
+        cycleDays: 30,
+        comesRound: new Map(),
+      });
+      const frame: SunFrame = { size, ...sunRadii(size), mirrored: false };
+      const layout = cutLayout(pages, 'juz');
+      const words = restLabels(layout, pages, 30, frame, dialLabels(layout, pages, 30, frame, 1), 1);
+      expect(words.find((w) => w.key === 'today')?.text).toBe(text);
+    }
   });
 
   it.each([236, 300, 440])('today’s dot at 6 o’clock: its word is beside the mark, not over it (%s pt)', (size) => {

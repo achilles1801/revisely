@@ -31,6 +31,7 @@ import {
   type SunPage,
 } from './sunView';
 import { cutLayout, type Cell, type CutLayout, type SunCut } from './sunCut';
+import { mixColors, type SunTokens } from '../theme/v2';
 
 /** One petal's end, for the opening: its part of the circle and how far out from the rim it goes. */
 export interface PetalEnd {
@@ -75,11 +76,21 @@ const light = (d: number): number => {
   const k = Math.min(FALLS.length - 2, Math.floor(d / 2.5));
   return ((FALLS[k] + (FALLS[k + 1] - FALLS[k]) * Math.min(1, d / 2.5 - k)) / 41) * 0.1735;
 };
-export const GLOW_EDGES: readonly { width: number; opacity: number }[] = Array.from({ length: GLOW_COPIES }, (_, i) => {
+export const GLOW_EDGES: readonly { width: number; light: number }[] = Array.from({ length: GLOW_COPIES }, (_, i) => {
   const step = GLOW_OUT / GLOW_COPIES;
   const out = GLOW_OUT - i * step;
-  // Copy by copy the light adds up to light(d): each is the rise from the one outside it.
-  return { width: 2 * out, opacity: light(out - step) - light(out) };
+  return { width: 2 * out, light: light(out - step) };
+});
+/**
+ * A copy's colours: the rays' light as it looks on the ground, not let through it. Twenty faint copies over each other are each rounded
+ * to whole 255ths, and the green was lost where the light is darkest: between petals it stood in olive and purple blocks with hard
+ * edges, on both platforms (Dec 1 2026). Each copy covers the one outside it, so it is rounded once.
+ */
+export const glowStops = (tokens: Pick<SunTokens, 'in' | 'mid' | 'hot' | 'tip'>, ground: string, share: number) => ({
+  in: mixColors(ground, tokens.in, share),
+  mid: mixColors(ground, tokens.mid, share),
+  hot: mixColors(ground, tokens.hot, share),
+  tip: mixColors(ground, tokens.tip, share),
 });
 export const GLOW_FILL = 0.3;
 /** The light's colours come this much further out than the rays': outside a tip it is the tip's neighbours', not its white. */

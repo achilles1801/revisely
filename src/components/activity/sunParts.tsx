@@ -10,10 +10,10 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { currentLanguage } from '../../i18n';
-import { coverPath, GLOW_EDGES, GLOW_FILL, GLOW_FULL, GLOW_REACH, type SunDrawing } from '../../lib/sunDrawing';
+import { coverPath, GLOW_EDGES, GLOW_FILL, GLOW_FULL, GLOW_REACH, glowStops, type SunDrawing } from '../../lib/sunDrawing';
 import { roundPath, sunMiddle, sunPoint, type SunFrame } from '../../lib/sunView';
 import type { SunRounds } from '../../lib/sunWords';
 import type { SunTokens } from '../../theme/v2';
@@ -60,7 +60,7 @@ export interface Part {
 }
 
 /** A ray's light: from the middle outwards, the same for every ray. */
-export function Light({ id, frame, tokens, reach = 0 }: { id: string; frame: SunFrame; tokens: SunTokens; reach?: number }) {
+export function Light({ id, frame, tokens, reach = 0 }: { id: string; frame: SunFrame; tokens: Pick<SunTokens, 'in' | 'mid' | 'hot' | 'tip'>; reach?: number }) {
   const c = frame.size / 2;
   return (
     <Defs>
@@ -82,27 +82,31 @@ export const Box = ({ size, children }: { size: number; children: React.ReactNod
 
 const dimmed = (drawing: SunDrawing) => (drawing.slices === '' ? 1 : 0.84);
 
-export const Glow = React.memo(function Glow({ drawing, frame, tokens, id }: Part) {
+export const Glow = React.memo(function Glow({ drawing, frame, tokens, id, bg, testID }: Part & { bg: string; testID: string }) {
   if (drawing.petals === '') return null;
-  const paint = `url(#${id}g)`;
+  const bright = (tokens.glow / GLOW_FULL) * dimmed(drawing);
   return (
     <Box size={frame.size}>
-      <Light id={`${id}g`} frame={frame} tokens={tokens} reach={GLOW_REACH} />
-      <G opacity={(tokens.glow / GLOW_FULL) * dimmed(drawing)}>
-        {drawing.lines ? null : <Path d={drawing.petals} fill={paint} fillOpacity={GLOW_FILL} />}
-        {GLOW_EDGES.map((e) => (
+      {GLOW_EDGES.map((e, i) => (
+        <React.Fragment key={e.width}>
+          <Light id={`${id}g${i}`} frame={frame} tokens={glowStops(tokens, bg, e.light * bright)} reach={GLOW_REACH} />
           <Path
-            key={e.width}
             d={drawing.petals}
             fill="none"
-            stroke={paint}
-            strokeOpacity={e.opacity}
+            stroke={`url(#${id}g${i})`}
             strokeWidth={e.width + (drawing.lines ? drawing.lineWidth : 0)}
             strokeLinejoin="round"
             strokeLinecap="round"
+            testID={`${testID}-glow-${i}`}
           />
-        ))}
-      </G>
+        </React.Fragment>
+      ))}
+      {drawing.lines ? null : (
+        <>
+          <Light id={`${id}g`} frame={frame} tokens={tokens} reach={GLOW_REACH} />
+          <Path d={drawing.petals} fill={`url(#${id}g)`} fillOpacity={GLOW_FILL * bright} />
+        </>
+      )}
     </Box>
   );
 });

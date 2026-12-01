@@ -18,6 +18,8 @@ import type { SunMover } from '../useSunMover';
 import { sunDrawing } from '../../../lib/sunDrawing';
 import type { SunCut } from '../../../lib/sunCut';
 import { sunPages, sunRadii, roundDays, type SunFrame, type SunPage } from '../../../lib/sunView';
+import { GLOW_EDGES } from '../../../lib/sunDrawing';
+import { dialFits, dialLabels } from '../../../lib/sunLabels';
 import { sunRounds, type SunRounds } from '../../../lib/sunWords';
 import { shiftDay } from '../../../lib/dayKeys';
 
@@ -36,10 +38,11 @@ function pagesOf(memorized: number[], wait: (p: number) => number | null, since 
 }
 const usual = pagesOf(range(1, 604), (p) => Math.floor((604 - p) / 30));
 const SIZE = 402;
-const mover = (lit: number) =>
+const FRAME: SunFrame = { size: SIZE, ...sunRadii(SIZE), mirrored: false };
+const mover = (lit: number, turned: number) =>
   ({
     lit: { value: lit },
-    turned: { value: 0 },
+    turned: { value: turned },
     moving: { value: 0 },
     onSun: Gesture.Exclusive(Gesture.Tap(), Gesture.LongPress()),
   }) as unknown as SunMover;
@@ -51,9 +54,10 @@ function draw(
     rounds = sunRounds(3.5),
     lit = 0,
     mark = true,
-  }: { cut?: SunCut; mirrored?: boolean; rounds?: SunRounds | null; lit?: number; mark?: boolean } = {},
+    turned = 0,
+  }: { cut?: SunCut; mirrored?: boolean; rounds?: SunRounds | null; lit?: number; mark?: boolean; turned?: number } = {},
 ) {
-  const frame: SunFrame = { size: SIZE, ...sunRadii(SIZE), mirrored };
+  const frame: SunFrame = { ...FRAME, mirrored };
   const days = roundDays(pages, CYCLE);
   return render(
     <QuranSun
@@ -63,7 +67,7 @@ function draw(
       frame={frame}
       fontScale={1}
       rounds={rounds}
-      mover={mover(lit)}
+      mover={mover(lit, turned)}
       mark={mark}
       still={false}
       fades
@@ -128,6 +132,15 @@ describe('what is drawn', () => {
     );
     expect(ids(/^quran-sun-juz-/)[0].props.strokeLinecap).not.toBe(1);
     expect(ids(/^quran-sun-juz-/)[0].props.d).toMatch(/A/);
+  });
+
+  it('the light round the rays is laid in solid colours, the widest first, and only its fill is let through', () => {
+    draw(usual, { cut: 'juz' });
+    const glow = ids(/^quran-sun-glow-\d+$/).map((n) => n.props as { strokeWidth: number; stroke: unknown; strokeOpacity?: number; opacity?: number });
+    expect(glow.length).toBe(GLOW_EDGES.length);
+    expect(glow.map((g) => Number(g.strokeWidth))).toEqual(GLOW_EDGES.map((e) => e.width));
+    expect(new Set(glow.map((g) => JSON.stringify(g.stroke))).size).toBe(GLOW_EDGES.length);
+    for (const g of glow) expect([g.strokeOpacity ?? 1, g.opacity ?? 1]).toEqual([1, 1]);
   });
 
   it('what is lit: its length in ink, more for a late one, and its own rays on it', () => {
@@ -229,6 +242,36 @@ describe('[ACT-57] its few words', () => {
     screen.unmount();
     draw(late, { cut: 'juz', lit: 1 });
     expect(seen('sun-dial-juz-1')).toBe(0);
+  });
+
+  // In a view that is none tall, a view with no height of its own is none tall too, and its text hangs below: the numbers stood 8 pt
+  // under their places on every phone (Dec 1 2026), and no layout runs here.
+  it.each(['sun-dial-juz-1', 'sun-word-today'])('%s is centred on its place: every view between is as tall as its text', (id) => {
+    draw(late, { cut: 'juz' });
+    const styleOf = (n: { props: { style?: unknown } }) =>
+      (StyleSheet.flatten(n.props.style as never) ?? {}) as { height?: number; transform?: unknown; justifyContent?: string; lineHeight?: number };
+    const text = styleOf(one(id)!);
+    expect(text.height).toBe(text.lineHeight);
+    let n = one(id)!.parent!;
+    const between: (number | 'none')[] = [];
+    for (; !styleOf(n).transform; n = n.parent!) if (typeof n.type === 'string') between.push(styleOf(n).height ?? 'none');
+    expect(between.filter((h) => h !== text.height)).toEqual([]);
+    expect([styleOf(n).height, styleOf(n).justifyContent]).toEqual([0, 'center']);
+  });
+
+  it('a number that would leave the box isn’t there', () => {
+    // Half a juz, whole rays: "Juz 30" at 3 o'clock is wider than what is left beside the sun.
+    const few = pagesOf(range(583, 602), () => 0);
+    const turned = (by: number) => {
+      draw(few, { cut: 'page', turned: by });
+      const at = seen('sun-dial-juz-30');
+      screen.unmount();
+      return at;
+    };
+    const [label] = dialLabels(sunDrawing(few, roundDays(few, CYCLE), FRAME, 'page').layout, few, roundDays(few, CYCLE), FRAME, 1);
+    expect(turned(0)).toBe(1);
+    expect(dialFits(label, SIZE, 0.25 - label.turn)).toBe(false);
+    expect(turned(0.25 - label.turn)).toBe(0);
   });
 
   it('a number near the mark isn’t there, unless there is no mark', () => {

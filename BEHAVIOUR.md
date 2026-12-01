@@ -1874,8 +1874,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
 - **ACT-57.** (Revisely Dev) A few words on the sun say what it is (Majd, Dec 1 2026: "some sort of subtle labels on the sun would be
   helpful to know what i'm looking at"), small and grey, with no legend. Juz numbers stand just outside their own rays, the first as
   "Juz 1": where the Qur'an begins and which way it goes round; the first and the last there are, then the tens and the fives where there
-  is room. They go round with the sun, upright, and one near the mark or beside what is lit isn't there. At rest there are words on the
-  light itself: "Today" by the latest day's dot, "24 days ago" at the shortest ray's tip, "Late" in the widest slice, "Not yet" by the
+  is room. Each is by a ray of its own, however few there are. They go round with the sun, upright, and one near the mark, beside what is
+  lit or where it would leave the sun's box isn't there. At rest there are words on the light itself: "Today" by the latest day's dot
+  ("4 days ago" when that was it), "24 days ago" at the shortest ray's tip, "Late" in the widest slice, "Not yet" by the
   dots of pages not revised yet. Each is there only where it touches nothing (no ray, dot, mark or other label, and inside the sun's
   box); otherwise it is left out. They are gone while anything is lit or turned, when the page's words say it. VoiceOver doesn't stop
   on them. A slice goes through the middle's rim by a notch of 11 degrees at its middle, however wide it is.
