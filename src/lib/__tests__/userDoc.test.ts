@@ -124,25 +124,36 @@ describe('ensureOnServer', () => {
   });
 
   describe('[ACCOUNT-9] with no answer from Auth, the document is made as it was before Auth was asked', () => {
-    const ask = (...answers: ('there' | 'gone' | 'unknown' | Error)[]) =>
-      unsureThreeTimes(async () => {
-        const a = answers.shift()!;
-        if (a instanceof Error) throw a;
-        return a;
-      });
-    const asked = async (f: () => Promise<string>, n: number) => {
+    const asked = async (answers: ('there' | 'gone' | 'unknown' | Error)[]) => {
+      const gaveUp: number[] = [];
       const out: string[] = [];
-      for (let i = 0; i < n; i++) out.push(await f());
-      return out;
+      const left = [...answers];
+      const f = unsureThreeTimes(
+        async () => {
+          const a = left.shift()!;
+          if (a instanceof Error) throw a;
+          return a;
+        },
+        () => gaveUp.push(out.length),
+      );
+      for (let i = 0; i < answers.length; i++) out.push(await f());
+      return { out, gaveUp };
     };
 
-    it('the third time in a row, and on, until there is one', async () => {
-      const f = ask('unknown', new Error('x'), 'unknown', 'unknown', 'gone', 'unknown', 'unknown', 'unknown');
-      expect(await asked(f, 8)).toEqual(['unknown', 'unknown', 'there', 'there', 'gone', 'unknown', 'unknown', 'there']);
+    it('the third time in a row, and on, until there is one; and it is told once each time it comes to that', async () => {
+      const r = await asked(['unknown', new Error('x'), 'unknown', 'unknown', 'gone', 'unknown', 'unknown', 'unknown']);
+      expect(r.out).toEqual(['unknown', 'unknown', 'there', 'there', 'gone', 'unknown', 'unknown', 'there']);
+      expect(r.gaveUp).toEqual([2, 7]);
     });
 
     it('never when it says the account is gone, whatever it said before', async () => {
-      expect(await asked(ask('unknown', 'unknown', 'gone', 'unknown', 'unknown', 'gone'), 6)).toEqual(['unknown', 'unknown', 'gone', 'unknown', 'unknown', 'gone']);
+      const r = await asked(['unknown', 'unknown', 'gone', 'unknown', 'unknown', 'gone']);
+      expect(r.out).toEqual(['unknown', 'unknown', 'gone', 'unknown', 'unknown', 'gone']);
+      expect(r.gaveUp).toEqual([]);
+    });
+
+    it('never when it answers', async () => {
+      expect((await asked(['there', 'unknown', 'there', 'unknown', 'unknown', 'there'])).gaveUp).toEqual([]);
     });
   });
 

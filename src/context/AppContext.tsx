@@ -25,6 +25,7 @@ import {
 import { logger } from '../lib/logger';
 import { applyUpdateChannel } from '../lib/updateChannel';
 import { setStoreTester } from '../lib/updates/storeUpdates';
+import { reportMadeUnsure } from '../lib/askAuth';
 import { CONFIRM_AGAIN_MS, ensureOnServer, retryDelayMs, unsureThreeTimes } from '../lib/userDoc';
 import * as Sentry from '@sentry/react-native';
 import { deleteRecordings, isRevisionRecordingOf } from '../lib/recordings';
@@ -667,7 +668,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const askAuth = unsureThreeTimes(async () => {
       const fbUser = getAuth().currentUser;
       return fbUser?.uid === uid ? firestoreService.askAuthForAccount(fbUser) : 'unknown';
-    });
+    }, reportMadeUnsure);
     const ensure = (what: 'user' | 'pages', fromCache: boolean, attempt = 0) => {
       const fbUser = getAuth().currentUser;
       if (!active || !fbUser || fbUser.uid !== uid) return;

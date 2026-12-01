@@ -101,16 +101,22 @@ export function isOffline(err: unknown): boolean {
  * `ask`, whose 'unknown' becomes 'there' the third time in a row: with no answer
  * from Auth (no connection to it, slow, failing, App Check), the document is made
  * as it was before Auth was asked at all. About 25 s of asking; 45 s when slow.
+ * `gaveUp` hears of it, once each time it comes to that.
  */
 export function unsureThreeTimes(
   ask: () => Promise<'there' | 'gone' | 'unknown'>,
+  gaveUp: () => void,
 ): () => Promise<'there' | 'gone' | 'unknown'> {
   let unsure = 0;
   return async () => {
     const answer = await ask().catch(() => 'unknown' as const);
-    if (answer !== 'unknown') unsure = 0;
-    else if (++unsure >= 3) return 'there';
-    return answer;
+    if (answer !== 'unknown') {
+      unsure = 0;
+      return answer;
+    }
+    unsure += 1;
+    if (unsure === 3) gaveUp();
+    return unsure >= 3 ? 'there' : 'unknown';
   };
 }
 

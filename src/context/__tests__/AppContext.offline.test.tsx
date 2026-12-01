@@ -43,6 +43,8 @@ const mockService = {
   getRecentSessionsFromServer: jest.fn(),
   createMissingPages: jest.fn(async () => 0),
 };
+const mockMadeUnsure = jest.fn();
+jest.mock('../../lib/askAuth', () => ({ reportMadeUnsure: () => mockMadeUnsure() }));
 jest.mock('../../services/firestoreService', () => {
   const actual = jest.requireActual('../../services/firestoreService');
   return {
@@ -950,6 +952,8 @@ describe('online, as before', () => {
     await run(10_000);
     expect(mockService.createUser).toHaveBeenCalledTimes(1);
     expect(mockService.createUser).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u1' }));
+    // Seen in Sentry, once, so it can be told how often this happens.
+    expect(mockMadeUnsure).toHaveBeenCalledTimes(1);
     mockService.askAuthForAccount.mockReset().mockImplementation(async () => 'there');
   });
 

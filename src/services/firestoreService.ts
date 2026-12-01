@@ -1640,7 +1640,12 @@ async function accountGone(user: NonNullable<typeof auth.currentUser>): Promise<
 
 /** Whether Auth still knows this account, asked without touching the sign-in (lib/askAuth, ACCOUNT-9). */
 export function askAuthForAccount(user: NonNullable<typeof auth.currentUser>): Promise<AuthAnswer> {
-  return askAuth(user, auth);
+  return askAuth(user, auth, async () => {
+    // Loaded when first needed, as callableTarget does.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { getAppCheckToken } = require('../lib/appCheck') as typeof import('../lib/appCheck');
+    return getAppCheckToken();
+  });
 }
 
 // The account whose data is being reset (Settings → Reset my data, testers):

@@ -217,7 +217,12 @@ const CANNOT_SAY: [string, () => Promise<Response>][] = [
 it.each(CANNOT_SAY)('[ACCOUNT-9] an account that is fine, and %s: its document comes back, and it stays signed in', async (_, answer) => {
   const { app, uid } = await account();
   let signedOut = 0;
-  const asked = await whileAuthAnswers(answer, async () => {
+  const appCheck = new Set<string | undefined>();
+  const reply = (init?: RequestInit) => {
+    appCheck.add((init?.headers as Record<string, string> | undefined)?.['X-Firebase-AppCheck']);
+    return answer();
+  };
+  const asked = await whileAuthAnswers(reply, async () => {
     await deleteServerDoc(`users/${uid}`);
     await app.until(() => {
       if (app.auth.firebaseUser?.uid !== uid) signedOut += 1;
@@ -226,6 +231,8 @@ it.each(CANNOT_SAY)('[ACCOUNT-9] an account that is fine, and %s: its document c
     await untilWhole(app, uid);
   });
   expect(asked).toBeGreaterThanOrEqual(3);
+  // Every ask carried the phone's App Check token (harness/appCheck): enforced for Authentication, a bare one is refused.
+  expect([...appCheck]).toEqual([expect.stringMatching(/^ey/)]);
   expect(signedOut).toBe(0);
   expect(app.auth.firebaseUser?.uid).toBe(uid);
   // Its pages are the ones it had.
