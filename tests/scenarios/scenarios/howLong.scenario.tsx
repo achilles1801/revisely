@@ -275,6 +275,40 @@ it('[ACT-58] [SESS-12] with each page’s own time kept, a juz says its time and
   await app.close();
 });
 
+it('[ACT-58] [SESS-12] reading and memorizing have their pages’ own times too: a sitting’s, and all a page was given up to its mark', async () => {
+  const { phone, uid } = await account();
+  for (let k = 5; k >= 1; k--) {
+    const day = ago(k);
+    const at = Date.parse(`${day}T20:00:00.000Z`);
+    // Ten minutes on two pages: six and two of them in front of them, whatever the ten divided would say.
+    await setServerDoc(`users/${uid}/reads/r${k}`, { id: `r${k}`, uid, day, occurredAt: at, source: 'auto', pages: [293, 294], minutes: 10, recordings: [], readingSessionId: `r${k}`, pageSecs: { 293: 360, 294: 120 } });
+  }
+  for (const [k, page] of [[12, 590], [10, 591], [8, 592]] as const) {
+    const day = ago(k);
+    const at = Date.parse(`${day}T20:00:00.000Z`);
+    await setServerDoc(`users/${uid}/memorizations/${day}`, { id: day, uid, day, occurredAt: at, source: 'auto', pages: [page], minutes: 30, recordings: [] });
+    // The page was worked on the day before as well.
+    for (const [d, secs] of [[ago(k + 1), 900], [day, 1500]] as const)
+      await setServerDoc(`users/${uid}/memorizing/s${d}`, { v: 1, day: d, startedAt: at, endedAt: at + secs * 1000, timedSecs: 0, heldSecs: secs, pages: [page], ayahs: [], recordings: [], takes: [], listened: null, pageSecs: { [String(page)]: secs }, updatedAt: timestamp(`${d}T20:00:00.000Z`) });
+  }
+  phone.storage.set(KEY, 'time');
+  const app = await open(phone);
+  await activity(app);
+  await tap(app, 'insights-row-consistency');
+  await app.until(() => has(app, 'how-long-read') && has(app, 'how-long-memorize'), 'reading and memorizing');
+  await tap(app, 'how-long-read');
+  await app.until(() => has(app, 'time-cut-juz'), 'the juz read');
+  await tap(app, 'time-cut-juz');
+  await step(app, 'increment');
+  expect(says(app, 'time-lit-words')).toBe('Juz 15. 8 minutes to read. 2 of its 20 pages, timed on 5 days');
+  await tap(app, 'how-long-memorize');
+  await app.until(() => has(app, 'time-cut-juz'), 'the juz memorized');
+  await step(app, 'increment');
+  // 40 minutes for each of the three: fifteen the day before and twenty-five the day it was marked.
+  expect(says(app, 'time-lit-words')).toMatch(/^Juz 30\. 2 hours to memorize\. 3 of its 23 pages, timed on 3 days$/);
+  await app.close();
+});
+
 it('[ACT-59] today is in it as soon as something is revised, offline too, and the plan’s time is where it was', async () => {
   const { phone } = await account();
   phone.storage.set(KEY, 'time');

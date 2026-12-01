@@ -2092,8 +2092,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   - A page's time is its own wherever it was kept (SESS-12): the middle of them, and never mixed with a share of a day. Memorizing, it is all
     its sessions gave it up to the day it was marked whole. In front under 15 seconds, a page was passed over: its time says nothing, and
     no share of that day is put on it.
-  - A day (or a sitting) that was that part and nothing else is its time, said without "about"; of several, the middle one. So is a part of
-    whole pages each with a time of its own.
+  - A part of whole pages each with a time of its own is their sum, said without "about". Otherwise a day (or a sitting) that was that part
+    and nothing else is its time, without it too; of several, the middle one, and never one where pages were passed over.
   - Otherwise it is a division, and says "About": each page with no time of its own takes the middle of what a page took on the days that had it, so a slower
     juz is slower, and never one rate for everything. A page never timed takes as long as the rest of its part does.
   - A part with less than half of it ever timed says nothing, rather than a guess. Pages logged by hand, and a sitting on one page, say

@@ -180,17 +180,18 @@ export function parts(cut: PartCut, list: readonly Stretch[], pages: readonly nu
     const timed = [...of].filter(([p]) => times.has(p));
     const timedShare = timed.reduce((sum, [, s]) => sum + s, 0);
     if (whole === 0 || timedShare < whole * ENOUGH_OF) continue;
-    // Days that were exactly it, whole pages of its own: its time as it was.
     const mine = new Set([...of].filter(([, s]) => s > 1 - 1e-6).map(([p]) => p));
-    const exact = mine.size === of.size ? list.filter((s) => same(s.pages, mine)) : [];
+    // Every page of it timed by itself, and whole: nothing in it is a share of anything, and it is what was really given to it (a sitting's
+    // minutes are also those the page was left in).
+    const byPage = mine.size === of.size && [...of.keys()].every((p) => times.get(p)?.own === true);
+    // Days that were exactly it, whole pages of its own: its time as it was. Not one where pages were passed over: it wasn't gone through.
+    const exact = mine.size === of.size && !byPage ? list.filter((s) => (!s.own || s.divides) && same(s.pages, mine)) : [];
     if (exact.length > 0) {
       out.push({ cut, n, minutes: middle(exact.map((s) => s.minutes)) as number, about: false, pages: whole, timed: timedShare, days: new Set(exact.map((s) => s.day)).size });
       continue;
     }
     // What was never timed of it takes as long as the rest of it does.
     const known = timed.reduce((sum, [p, s]) => sum + (times.get(p) as PageTime).minutes * s, 0);
-    // Every page of it timed by itself, and whole: nothing in it is a share of anything.
-    const byPage = mine.size === of.size && [...of.keys()].every((p) => times.get(p)?.own === true);
     const days = new Set(list.filter((s) => s.pages.some((p) => of.has(p))).map((s) => s.day)).size;
     out.push({ cut, n, minutes: (known / timedShare) * whole, about: !byPage, pages: whole, timed: timedShare, days });
   }

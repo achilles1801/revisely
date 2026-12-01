@@ -76,6 +76,15 @@ describe('[ACT-58] a page’s own time (SESS-12)', () => {
     const [p] = parts('juz', list, JUZ_25);
     expect([p.minutes, p.about, p.timed, p.days]).toEqual([24 + 12, false, 20, 2]);
   });
+  it('its pages’ own times before a day that was exactly it: the reader left, and the timer ran on', () => {
+    const list = of({ ...none, revised: [timed(1, JUZ_25, 60, 55)] });
+    expect(parts('juz', list, JUZ_25)[0]).toMatchObject({ minutes: 20, about: false, days: 1 });
+  });
+  it('a juz swiped through in a minute is no time of it, though the day was exactly it', () => {
+    const through = timed(1, JUZ_25, 3, 1);
+    expect(parts('juz', of({ ...none, revised: [through] }), JUZ_25)).toEqual([]);
+    expect(parts('juz', of({ ...none, revised: [through, revised(2, 40, JUZ_25)] }), JUZ_25)[0]).toMatchObject({ minutes: 40, about: false, days: 1 });
+  });
   it('a page with none of its own makes it "about"; pages with one take it, whatever the day divided would say', () => {
     const list = of({ ...none, revised: [timed(1, JUZ_25.slice(0, 12), 120), revised(2, 80, JUZ_25.slice(12))] });
     const [p] = parts('juz', list, JUZ_25);
