@@ -20,7 +20,7 @@ import { discardStoppedBackup, resumeBackup, stopBackup } from '../lib/recording
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { clearAccount } from '../lib/offline/accountCache';
-import { forgetRevising } from '../lib/time/revising';
+import { forgetTime } from '../lib/time/forget';
 import { clearOutbox } from '../lib/offline/outbox';
 import { settleWithin } from '../lib/timeLimit';
 import { t } from '../i18n';
@@ -314,7 +314,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Its copy, its unsent changes and the time counted today here go too.
       if (uid) {
         const copy = await settleWithin(
-          Promise.all([clearAccount(uid), clearOutbox(uid), forgetRevising(uid)]),
+          Promise.all([clearAccount(uid), clearOutbox(uid), forgetTime(uid)]),
           CLEANUP_STEP_LIMIT_MS,
         );
         if (copy !== 'done') logger.warn(`Could not delete the account copy (${copy})`);

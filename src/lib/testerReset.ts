@@ -5,7 +5,8 @@
 // backup first, then sign-up's defaults with a new `dataResetAt`). Meanwhile
 // nothing is sent from the outbox (a change sent half way through would land in
 // the new account). Once it has answered:
-//   - the outbox goes: everything in it was made before the reset. So does the time counted today (lib/time/revising);
+//   - the outbox goes: everything in it was made before the reset. So does this phone's
+//     time (lib/time/forget);
 //   - this phone's recordings go, as account deletion does (their backup is
 //     already gone on the server, their records tombstones);
 //   - the copy of the account goes when the user document arrives with the new
@@ -18,7 +19,7 @@ import type { TesterResetResult } from '../services/firestoreService';
 import { clearOutbox } from './offline/outbox';
 import { settleSync } from './offline/sync';
 import { deleteAllRecordings, forgetCloudDeletes } from './recordings';
-import { forgetRevising } from './time/revising';
+import { forgetTime } from './time/forget';
 import { auth } from './firebase';
 import { logger } from './logger';
 
@@ -36,8 +37,8 @@ export async function resetMyData(): Promise<TesterResetResult> {
     await settleSync(uid);
     const result = await firestoreService.resetMyDataOnServer();
     await clearOutbox(uid);
-    // The time counted today, and a timer waiting for its page, are the old data's (SESS-10, SESS-11).
-    await forgetRevising(uid).catch((err) => logger.warn('Could not forget the time revised, after a reset', err));
+    // The time counted today, what is held for memorizing, and the timer are the old data's.
+    await forgetTime(uid);
     try {
       await deleteAllRecordings(uid);
       forgetCloudDeletes(uid);

@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { enqueue } from '../../offline/outbox';
 import { startDraft } from '../session';
-import { dropSession, endLeftOver, endSession, keepDraft, resetSessionStoreForTests } from '../sessionStore';
+import { noteResetAdopted, resetAdoptedForTests } from '../../offline/reset';
+import { dropSession, endLeftOver, endSession, forgetSessions, keepDraft, resetSessionStoreForTests } from '../sessionStore';
 import { heldTimed, holdTimed, resetTimedForTests, type TimedReading } from '../timed';
 
 jest.mock('../../offline/outbox', () => ({ enqueue: jest.fn(async () => undefined) }));
@@ -21,6 +22,7 @@ const left = async (uid = 'u1') => (await AsyncStorage.getAllKeys()).filter((k) 
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  resetAdoptedForTests();
   resetTimedForTests();
   resetSessionStoreForTests();
   queue.mockReset().mockResolvedValue(undefined);
@@ -35,7 +37,7 @@ describe('[MEM-19] a session ended', () => {
     mockRecordings.mockResolvedValue([{ id: 'before', createdAt: T - 1 }, { id: 'in', createdAt: T + 5 }, { id: 'after', createdAt: T + 90_000 }]);
     mockRecords.mockReturnValue([{ id: 't1', kind: 'take', createdAt: T + 9 }, { id: 'c1', kind: 'clear', createdAt: T + 9 }, { id: 't2', kind: 'take', createdAt: T - 9 }]);
     await endSession('u1', draft(), [2142], T + 60_000);
-    expect(queue.mock.calls).toEqual([['u1', { kind: 'memorizing.put', session: expect.objectContaining({ id: 's1', timedSecs: 300, ayahs: [2142], recordings: ['in'], takes: ['t1'], pages: [21] }) }]]);
+    expect(queue.mock.calls).toEqual([['u1', { kind: 'memorizing.put', session: expect.objectContaining({ id: 's1', timedSecs: 300, ayahs: [2142], recordings: ['in'], takes: ['t1'], pages: [21] }) }, T + 60_000]]);
     expect([await held(), await left()]).toEqual([[], 0]);
   });
   it('refused by the queue, it loses nothing: the next start puts the very same record, once', async () => {
@@ -49,7 +51,7 @@ describe('[MEM-19] a session ended', () => {
     resetTimedForTests();
     resetSessionStoreForTests();
     await endLeftOver('u1');
-    expect(queue.mock.calls).toEqual([['u1', asked]]);
+    expect(queue.mock.calls).toEqual([['u1', asked, T + 60_000]]);
     expect([await held(), await left()]).toEqual([[], 0]);
     await endLeftOver('u1');
     expect(queue).toHaveBeenCalledTimes(1);
@@ -131,5 +133,50 @@ describe('[MEM-19] a session ended', () => {
       expect(marked().sort()).toEqual([['s1', [2142]], ['s2', []]]);
       expect(await left()).toBe(0);
     });
+  });
+});
+
+describe('[MEM-19] [RESET-2] held for data the account no longer has', () => {
+  const MARK = T + 3_600_000;
+  const start = async () => {
+    await endLeftOver('u1');
+    return queue.mock.calls.length;
+  };
+
+  it('forgotten (deleted, reset, a scenario loaded): nothing is left, one on its way to the outbox too, and another account’s stays', async () => {
+    await keepDraft('u1', { ...draft(), seenAt: T + 120_000 });
+    queue.mockRejectedValueOnce(new Error('full'));
+    await expect(endSession('u1', startDraft('s2', '2026-11-30', 21, T), [2142], T + 60_000)).rejects.toThrow('full');
+    await keepDraft('u2', startDraft('s3', '2026-11-30', 21, T));
+    queue.mockClear();
+    await forgetSessions('u1');
+    expect([await left('u1'), await left('u2')]).toEqual([0, 1]);
+    expect(await start()).toBe(0);
+  });
+
+  it('reset on another phone: dropped at the next start, never ended as a session of the new data; one after it is kept', async () => {
+    noteResetAdopted('u1', null);
+    // Two minutes on the page: something to keep, if it were kept.
+    await keepDraft('u1', { ...draft(), seenAt: T + 120_000 });
+    resetSessionStoreForTests();
+    noteResetAdopted('u1', MARK);
+    expect(await start()).toBe(0);
+    expect(await left()).toBe(0);
+    await keepDraft('u1', { ...startDraft('s2', '2026-11-30', 21, MARK + 1000), seenAt: MARK + 120_000 });
+    resetSessionStoreForTests();
+    expect(await start()).toBe(1);
+  });
+
+  it('the mark not known yet: it is put as of when it was last seen, for the outbox to drop if that was before the reset', async () => {
+    await keepDraft('u1', { ...draft(), seenAt: T + 120_000 });
+    resetSessionStoreForTests();
+    expect(await start()).toBe(1);
+    expect(queue.mock.calls[0][2]).toBe(T + 120_000);
+    // Kept before it said what it was held for: by its own time.
+    await AsyncStorage.setItem('@revisely_memorizing_session:v1:u1:old', JSON.stringify({ draft: { ...draft(), id: 'old', seenAt: T + 180_000 } }));
+    resetSessionStoreForTests();
+    noteResetAdopted('u1', MARK);
+    expect(await start()).toBe(1);
+    expect(await left()).toBe(0);
   });
 });
