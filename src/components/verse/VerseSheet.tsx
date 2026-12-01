@@ -168,8 +168,7 @@ export function VerseSheet({
   const insets = useSafeAreaInsets();
   const maxHeight = sheetMaxHeight(screenHeight, insets.top, expanded);
 
-  // A closed sheet reopens at normal height. (Another verse starts at its top
-  // by itself: loading it replaces the scrolling part.)
+  // A closed sheet reopens at normal height.
   useEffect(() => {
     if (verse == null) setExpanded(false);
   }, [verse]);
@@ -342,6 +341,12 @@ export function VerseSheet({
   const own = offline && arabic && verse && arabic.sura === verse.sura && arabic.ayah === verse.ayah ? arabic : null;
   const shown = view.status === 'ready' ? view.text : own ? { sura: own.sura, ayah: own.ayah, arabic: own.text } : null;
   const error = view.status === 'error' ? view.error : null;
+  // Another verse starts at its top (TRANS-9): the scrolling part is each verse's own, or one already in memory took over the
+  // last one's, scrolled as it was left; and the drag knows it is at its top.
+  const shownKey = shown ? `${shown.sura}:${shown.ayah}` : '';
+  useEffect(() => {
+    scrollY.value = 0;
+  }, [shownKey, scrollY]);
   const message = (
     <View style={styles.center} testID="verse-error">
       {translation.id === CLEAR_QURAN_ID && offline ? (
@@ -634,6 +639,7 @@ export function VerseSheet({
               {shown && (
                 <GestureDetector gesture={Gesture.Simultaneous(bodyScroll, bodyPan)}>
                   <ScrollView
+                    key={shownKey}
                     style={styles.scroll}
                     contentContainerStyle={styles.scrollContent}
                     showsVerticalScrollIndicator

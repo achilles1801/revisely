@@ -225,6 +225,45 @@ describe('the sheet', () => {
     expect(verse.props.bounces).toBe(false);
   });
 
+  describe('[TRANS-9] another ayah starts at its top', () => {
+    const { getVerseText, peekVerseText } = jest.requireMock('../../../lib/translation') as Record<string, jest.Mock>;
+    afterEach(() => peekVerseText.mockReset().mockReturnValue(null));
+    const known = (sura: number, ayah: number) => ({ sura, ayah, arabic: `a${ayah}`, translation: `t${ayah}`, translationName: 'Saheeh International' });
+
+    it.each([
+      ['already in memory', () => peekVerseText.mockImplementation(known)],
+      ['loaded', () => getVerseText.mockImplementation((s: number, a: number) => Promise.resolve(known(s, a)))],
+    ])('%s: the last one, scrolled, leaves nothing of its scroll, and a drag down closes it', async (_how, make) => {
+      const before = getVerseText.getMockImplementation();
+      make();
+      const p = props({ page: 3, sura: 2, ayah: 6 });
+      render(wrap(<VerseSheet {...p} />));
+      await screen.findByText('t6', {}, { timeout: 10_000 });
+      const last = screen.getByTestId('verse-scroll');
+      fireEvent.scroll(last, { nativeEvent: { contentOffset: { x: 0, y: 300 } } });
+      screen.rerender(wrap(<VerseSheet {...p} verse={{ page: 3, sura: 2, ayah: 7 }} />));
+      await screen.findByText('t7', {}, { timeout: 10_000 });
+      // A scroll view of its own: the phone keeps a kept one's offset.
+      expect(screen.getByTestId('verse-scroll')).not.toBe(last);
+      await drag('verse-sheet-body-drag', DISMISS_DISTANCE + 60);
+      expect(p.onClose).toHaveBeenCalledTimes(1);
+      getVerseText.mockImplementation(before as never);
+    });
+
+    it('the same ayah in another translation stays where it was scrolled', async () => {
+      peekVerseText.mockImplementation(known);
+      const p = props({ page: 3, sura: 2, ayah: 6 });
+      render(wrap(<VerseSheet {...p} />));
+      await screen.findByText('t6', {}, { timeout: 10_000 });
+      const last = screen.getByTestId('verse-scroll');
+      fireEvent.scroll(last, { nativeEvent: { contentOffset: { x: 0, y: 300 } } });
+      screen.rerender(wrap(<VerseSheet {...p} translationId="en.khattab" />));
+      expect(screen.getByTestId('verse-scroll')).toBe(last);
+      await drag('verse-sheet-body-drag', DISMISS_DISTANCE + 60);
+      expect(p.onClose).not.toHaveBeenCalled();
+    });
+  });
+
   it('VoiceOver: the grabber has a Close action, and the escape gesture closes it', async () => {
     const p = await open();
     const handle = screen.getByTestId('verse-sheet-handle');

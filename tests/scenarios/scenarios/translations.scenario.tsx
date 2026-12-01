@@ -472,6 +472,22 @@ describe('offline, a translation not on the phone (TRANS-7)', () => {
   });
 });
 
+describe('from one ayah to the next (TRANS-9)', () => {
+  it('[TRANS-9] the next ayah, already on the phone, shows from its top, however far the last one was scrolled', async () => {
+    openSheet(URDU, APP_STORE, { page: 604, sura: 112, ayah: 1 });
+    await until(() => shown() != null, 'the first ayah');
+    for (const ayah of [2, 3]) {
+      const last = screen.getByTestId('verse-scroll');
+      fireEvent.scroll(last, { nativeEvent: { contentOffset: { x: 0, y: 240 } } });
+      fireEvent.press(screen.getByLabelText('Next verse'));
+      // Its sura came with the first ayah: no loading, the very next frame.
+      expect(screen.getByText(`112:${ayah}`)).toBeTruthy();
+      expect(screen.getByTestId('verse-scroll')).not.toBe(last);
+    }
+    expect(requestsTo('sura/urdu_junagarhi/112')).toHaveLength(1);
+  });
+});
+
 describe('favorite translations (TRANS-8)', () => {
   beforeEach(() => AsyncStorage.clear());
 

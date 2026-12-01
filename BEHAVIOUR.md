@@ -1615,6 +1615,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
 - **TRANS-8.** Starred translations are kept under Favorites, below Selected, in the order they were
   starred. Edit moves a favorite up or down or takes its star away, and deletes downloads (after a
   confirmation). Favorites are kept on the phone for each account.
+- **TRANS-9.** Another ayah in the verse sheet (‹, ›) shows from its top, whether it was already there or had to load, however
+  far the one before was scrolled; a drag down there closes the sheet, as at any ayah's top. (Until Nov 30 2026 one already on
+  the phone opened scrolled as far as the last one was left.)
 
 ## Activity
 
