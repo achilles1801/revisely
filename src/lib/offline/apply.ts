@@ -5,7 +5,14 @@ import type { FirestoreSession } from '../../types/firestore';
 import { logger } from '../logger';
 import { revisionItemsFor } from '../revisionItems';
 import type { OutboxEntry } from './ops';
-import { applySessionAssigned, applySessionEdit, mergeSessionAdd, pageUpdateData, sessionUpdateData } from './ops';
+import {
+  applySessionAssigned,
+  applySessionEdit,
+  applySessionTime,
+  mergeSessionAdd,
+  pageUpdateData,
+  sessionUpdateData,
+} from './ops';
 import { readItemFor } from '../readItems';
 import { putMemoryRecord } from '../reciteMemory/remote';
 
@@ -92,6 +99,15 @@ export async function applyEntry(uid: string, entry: OutboxEntry): Promise<void>
         uid,
       );
       return mirrorRevisionItems(uid, op.id, session);
+    }
+    case 'session.time': {
+      const session = await firestoreService.mergeSessionOnServer(
+        op.id,
+        (existing) => applySessionTime(existing, op),
+        (s) => ({ durationMinutes: s.durationMinutes, ...(s.timedPages ? { timedPages: s.timedPages } : {}) }),
+        uid,
+      );
+      return session ? mirrorRevisionItems(uid, op.id, session) : undefined;
     }
     case 'memorization.delete':
       return firestoreService.deleteMemorizationItem(op.id, uid);

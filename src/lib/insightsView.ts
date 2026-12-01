@@ -3,6 +3,7 @@
 // rows, the months of memorization and the pace tiles. Pure: the screen passes the data in.
 // Days are YYYY-MM-DD revision days; definitions follow ACT-4 (lib/activityInsights).
 
+import { timedPageCount } from './time/timed';
 import { getPagesForJuz, getSurahsForPage } from './quranData';
 import { describePassage, pagesNote, surahNameIn } from './passages';
 import { PACE_MIN_ITEMS } from './activityInsights';
@@ -407,8 +408,8 @@ export interface PaceView {
   readingPerPage: number | null;
 }
 
-const rate = (items: { pages: number[]; minutes: number | null }[]) => {
-  const pages = items.reduce((n, i) => n + i.pages.length, 0);
+const rate = (items: { pages: number[]; timedPages?: number[]; minutes: number | null }[]) => {
+  const pages = items.reduce((n, i) => n + timedPageCount(i), 0);
   const minutes = items.reduce((n, i) => n + (i.minutes ?? 0), 0);
   return pages > 0 ? minutes / pages : null;
 };

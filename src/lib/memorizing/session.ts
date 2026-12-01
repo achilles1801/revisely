@@ -3,6 +3,7 @@
 // and the day's entry: a session says only how, and whether a day was marked or worked on is read from the entry, never from here.
 
 import type { AyahKey } from '../ayahKeys';
+import { MAX_STILL } from '../time/clock';
 import { elapsedMs, notePageOnScreen, notePageVisited, pagesHeld, pauseTimer, resumeTimer, startTimer, type ActiveReadingTimer } from '../readingTimer';
 
 export interface MemorizingSession {
@@ -37,6 +38,10 @@ export interface SessionDraft {
   clock: ActiveReadingTimer;
   listenedMs: number;
   reciter: string | null;
+  /** Time is counted by itself (SET-9); false: it keeps its pages and no time but the timer's. Absent: from before the switch. */
+  counts?: boolean;
+  /** The last sign that someone is there (SESS-10); absent, the clock runs on while the page is in front. */
+  sign?: number;
 }
 
 /** The rules' own limits (firestore.rules): the record is cut to them, never refused for them. */
@@ -48,17 +53,40 @@ const MAX_RECITER = 60;
 /** Listening shorter than this is a tap on play. */
 const MIN_LISTENED_MS = 5_000;
 
-export function startDraft(id: string, day: string, page: number, now: number): SessionDraft {
-  return seePage({ id, day, startedAt: now, seenAt: now, clock: startTimer('stopwatch', null, day, now), listenedMs: 0, reciter: null }, page, now);
+export function startDraft(id: string, day: string, page: number, now: number, counts?: boolean): SessionDraft {
+  const kept = counts === undefined ? {} : { counts, sign: now };
+  return seePage({ id, day, startedAt: now, seenAt: now, clock: startTimer('stopwatch', null, day, now), listenedMs: 0, reciter: null, ...kept }, page, now);
 }
 
-export function seePage(d: SessionDraft, page: number, now: number): SessionDraft {
+/** Nobody there for MAX_STILL: its clock stopped then. A sign, or the page in front again, starts it. */
+function stilled(d: SessionDraft, now: number): SessionDraft {
+  if (d.sign === undefined || d.clock.runningSince == null || now - d.sign <= MAX_STILL.memorize) return d;
+  return { ...d, clock: pauseTimer(d.clock, Math.max(d.clock.runningSince, d.sign + MAX_STILL.memorize)) };
+}
+
+/** A touch, a page turned, or a sound: someone is there (SESS-10). Away, nothing. */
+export function signOfLife(d: SessionDraft, now: number): SessionDraft {
+  if (d.sign === undefined || d.clock.runningSince == null) return d;
+  const was = stilled(d, now);
+  return { ...was, sign: now, clock: resumeTimer(was.clock, now) };
+}
+
+export function seePage(before: SessionDraft, page: number, now: number): SessionDraft {
+  const d = signOfLife(before, now);
   return { ...d, seenAt: now, clock: notePageOnScreen(notePageVisited(d.clock, page), page, now) };
 }
 
 /** The app away, or the page under another screen: nothing is held meanwhile. */
-export const pauseDraft = (d: SessionDraft, now: number): SessionDraft => ({ ...d, seenAt: now, clock: pauseTimer(d.clock, now) });
-export const resumeDraft = (d: SessionDraft, now: number): SessionDraft => ({ ...d, seenAt: now, clock: resumeTimer(d.clock, now) });
+export function pauseDraft(before: SessionDraft, now: number): SessionDraft {
+  const d = stilled(before, now);
+  return { ...d, seenAt: now, clock: pauseTimer(d.clock, now) };
+}
+export const resumeDraft = (d: SessionDraft, now: number): SessionDraft => ({
+  ...d,
+  seenAt: now,
+  clock: resumeTimer(d.clock, now),
+  ...(d.sign === undefined ? {} : { sign: now }),
+});
 
 export const listenedTo = (d: SessionDraft, ms: number, reciter: string | null, now: number): SessionDraft =>
   ms > 0 ? { ...d, seenAt: now, listenedMs: d.listenedMs + ms, reciter: reciter ?? d.reciter } : d;
@@ -71,10 +99,11 @@ const some = <T>(list: readonly T[], most: number): T[] => [...new Set(list)].sl
  * recited, and nothing really listened to.
  */
 export function sessionOf(
-  d: SessionDraft,
+  open: SessionDraft,
   with_: { now: number; timedSecs: number; ayahs: readonly AyahKey[]; recordings: readonly string[]; takes: readonly string[] },
 ): MemorizingSession | null {
-  const end = Math.max(d.startedAt, with_.now);
+  const end = Math.max(open.startedAt, with_.now);
+  const d = stilled(open, end);
   const pages = some(pagesHeld(d.clock, end), MAX_PAGES).sort((a, b) => a - b);
   const listened = d.listenedMs >= MIN_LISTENED_MS ? { secs: secs(d.listenedMs), reciter: (d.reciter ?? '').slice(0, MAX_RECITER) } : null;
   // pagesHeld falls back on the pages merely opened when none was timed: here a page counts only for its minute.
@@ -86,7 +115,7 @@ export function sessionOf(
     startedAt: d.startedAt,
     endedAt: end,
     timedSecs: secs(with_.timedSecs * 1000),
-    heldSecs: secs(elapsedMs(d.clock, end)),
+    heldSecs: d.counts === false ? 0 : secs(elapsedMs(d.clock, end)),
     pages: held,
     ayahs: some(with_.ayahs, MAX_AYAHS).sort((a, b) => a - b),
     recordings: some(with_.recordings, MAX_IDS),

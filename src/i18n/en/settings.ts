@@ -177,6 +177,9 @@ export const settings = {
   revision: {
     schedule: 'Schedule',
     smartTracking: 'Smart Tracking',
+    /** Revisely Dev (SET-9): a switch, off by default. */
+    countTime: 'Count my time',
+    countTimeSub: 'How long you revise and memorize. Off, only the timer counts.',
     smartTrackingOff: 'Turn on to rate pages from the session menu and see personalized insights.',
     speechModel: 'Speech model',
     speechSearches: 'Searches the Quran by voice, on this iPhone',

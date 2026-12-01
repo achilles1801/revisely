@@ -34,7 +34,7 @@ export function minutesOf(kind: TimeKind, kept: { minutes?: number | null }): nu
 
 export interface TimeSources {
   /** Activity's revised items: a day's own, and those revised ahead that day (`countsFor` another day, no minutes of their own). */
-  revised: readonly { day: string; countsFor: string; pages: readonly number[]; minutes: number | null }[];
+  revised: readonly { day: string; countsFor: string; pages: readonly number[]; timedPages?: readonly number[]; minutes: number | null }[];
   read: readonly { day: string; pages: readonly number[]; minutes: number | null }[];
   memorized: readonly { day: string; pages: readonly number[]; verses?: readonly number[] | null; minutes?: number | null }[];
   /** Memorizing sessions (MEM-19): a day worked on with nothing marked took time too. */
@@ -70,7 +70,7 @@ export function dayTimes(sources: TimeSources, today: string, from: string | nul
   const oldest = shiftDay(today, -(TIME_DAYS - 1));
   const first = from != null && from.slice(0, 10) > oldest ? from.slice(0, 10) : oldest;
   const n = Math.max(0, daysBetween(first, today) + 1);
-  const days = Array.from({ length: n }, (_, k): DayTime & { own: Set<number>; ahead: Set<number>; entry: number; held: number } => ({
+  const days = Array.from({ length: n }, (_, k): DayTime & { own: Set<number>; ahead: Set<number>; known: boolean; entry: number; held: number } => ({
     day: shiftDay(today, -k),
     revise: { ...NOTHING },
     read: { ...NOTHING },
@@ -80,6 +80,7 @@ export function dayTimes(sources: TimeSources, today: string, from: string | nul
     ayahs: 0,
     own: new Set(),
     ahead: new Set(),
+    known: false,
     entry: 0,
     held: 0,
   }));
@@ -94,8 +95,11 @@ export function dayTimes(sources: TimeSources, today: string, from: string | nul
     const minutes = minutesOf('revise', r);
     d.revise.minutes += minutes;
     // The day's minutes are of its own pages and of those it revised ahead; pages logged by hand had none of them.
-    if (minutes > 0) for (const p of r.pages) d.own.add(p);
-    else if (r.countsFor !== r.day) for (const p of r.pages) d.ahead.add(p);
+    if (minutes > 0) {
+      for (const p of r.timedPages && r.timedPages.length > 0 ? r.timedPages : r.pages) d.own.add(p);
+      // Which pages they went into is known (SESS-10): those revised ahead are among them, or had none of it.
+      if (r.timedPages && r.timedPages.length > 0) d.known = true;
+    } else if (r.countsFor !== r.day) for (const p of r.pages) d.ahead.add(p);
   }
   for (const r of sources.read) {
     const d = at(r.day);
@@ -118,9 +122,9 @@ export function dayTimes(sources: TimeSources, today: string, from: string | nul
     const d = at(s.day);
     if (d) d.held += minutesOf('memorize', s);
   }
-  return days.map(({ own, ahead, entry, held, ...d }) => ({
+  return days.map(({ own, ahead, known, entry, held, ...d }) => ({
     ...d,
-    revise: { minutes: d.revise.minutes, pages: d.revise.minutes > 0 ? new Set([...own, ...ahead]).size : 0 },
+    revise: { minutes: d.revise.minutes, pages: d.revise.minutes > 0 ? new Set(known ? own : [...own, ...ahead]).size : 0 },
     // A timed session's minutes joined the day's entry (MEM-16) and an untimed one's didn't: the larger holds both, never their sum.
     memorize: { minutes: Math.max(entry, held), pages: d.memorize.pages },
   }));

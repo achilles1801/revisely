@@ -396,6 +396,8 @@ export const activity = {
       held_other: '{{n}} minutes, kept for what you mark',
       nothing: 'Nothing yet',
       nothingDetail: 'Today is kept as worked on',
+      /** With nothing timed and nothing counted (SET-9). */
+      keptUntimed: 'Kept as worked on',
       kept_one: 'Kept as worked on, {{n}} minute',
       kept_other: 'Kept as worked on, {{n}} minutes',
       markFailed: 'Couldn’t mark it',

@@ -4,12 +4,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useMemorizing } from '../../hooks/useMemorizing';
 import { loadMemorizingYear } from '../../hooks/useMemorizingYear';
 import { useUsual } from '../../hooks/useUsual';
 import { t } from '../../i18n';
-import { goalTakes } from '../../lib/howLong/words';
+import { goalNote } from '../../lib/howLong/words';
+import { counting } from '../../lib/release/countTime';
 import { goalWords, type MemorizingGoal, type Weekday } from '../../lib/memorizing/goal';
 import { DISMISSED, isDismissed, offeredOnHome, withGoal, type MemorizingKept } from '../../lib/memorizing/prefs';
 import { logger } from '../../lib/logger';
@@ -40,12 +42,13 @@ export function SetGoalLine({ onSet, onDismiss }: { onSet: () => void; onDismiss
 }
 
 export function useHomeGoal(today: string, bottomInset: number) {
+  const { user } = useApp();
   const { on, kept, save } = useMemorizing();
   // Drawn from the first tap until it has closed: the goal is kept, and the line gone, while it still closes.
   const [sheet, setSheet] = useState<'none' | 'open' | 'closing'>('none');
   const [said, setSaid] = useState<{ text: string; undo?: () => void } | null>(null);
   const usual = useUsual();
-  const takes = usual ? (goal: MemorizingGoal) => goalTakes(goal, usual.memorize) : undefined;
+  const takes = (goal: MemorizingGoal) => goalNote(goal, usual?.memorize ?? null, counting(user) !== 'off');
   const offered = on && offeredOnHome(kept);
   // As it is kept when Undo is tapped: a goal set meanwhile (another phone, Memorization's page) stays.
   const latest = useRef(kept);

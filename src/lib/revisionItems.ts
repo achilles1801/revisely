@@ -21,6 +21,8 @@ export interface RevisionItem {
   ratings?: Record<string, number>;
   assigned: number[];
   minutes: number | null;
+  /** The pages the minutes went into (SET-9), where that is known; absent: all of them. */
+  timedPages?: number[];
   recordings: string[];
 }
 
@@ -69,6 +71,7 @@ export function revisionItemsFor(session: FirestoreSession, uid: string): Revisi
     minutes: minutesOf(session.durationMinutes),
     recordings: [],
     ...(Object.keys(ratings).length > 0 ? { ratings } : {}),
+    ...(session.timedPages && session.timedPages.length > 0 ? { timedPages: [...session.timedPages] } : {}),
   };
 
   const credited = Object.entries(ahead)

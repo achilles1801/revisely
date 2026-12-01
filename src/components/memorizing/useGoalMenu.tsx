@@ -7,7 +7,8 @@ import { t } from '../../i18n';
 import { useMemorizing } from '../../hooks/useMemorizing';
 import { useKeptYear } from '../../hooks/useMemorizingYear';
 import { useUsual } from '../../hooks/useUsual';
-import { goalTakes } from '../../lib/howLong/words';
+import { goalNote } from '../../lib/howLong/words';
+import { counting } from '../../lib/release/countTime';
 import { goalWords, type MemorizingGoal, type Weekday } from '../../lib/memorizing/goal';
 import { sinceBack, withBreak, withGoal, withoutBreak, withoutGoal, type MemorizingKept } from '../../lib/memorizing/prefs';
 import { markedDays } from '../../lib/memorizing/year';
@@ -26,7 +27,7 @@ export function useGoalMenu(today: string, bottomInset: number) {
   const kept = useMemo(() => (asKept ? sinceBack(asKept, marked) : null), [asKept, marked]);
   const onBreak = kept?.pausedOn != null;
   const usual = useUsual();
-  const takes = usual ? (goal: MemorizingGoal) => goalTakes(goal, usual.memorize) : undefined;
+  const takes = (goal: MemorizingGoal) => goalNote(goal, usual?.memorize ?? null, counting(user) !== 'off');
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [said, setSaid] = useState<{ text: string; undo?: () => void } | null>(null);

@@ -38,6 +38,8 @@ import { useVoiceRecorder } from '../../hooks/useVoiceRecorder';
 import { listRecordings, onRecordingsChanged } from '../../lib/recordings';
 import { latestRevisionRecording } from '../../lib/listenBack';
 import { useKeepScreenOn } from '../../hooks/useKeepScreenOn';
+import { useRevisingTime } from '../../hooks/useRevisingTime';
+import { counting } from '../../lib/release/countTime';
 import { TimerChip } from '../../components/timer/TimerChip';
 import { ReaderFrame } from '../../components/reader/ReaderFrame';
 import { ReaderActivity } from '../../components/reader/ReaderActivity';
@@ -398,7 +400,16 @@ function ActiveRevisionScreenBody() {
   // the end card after it).
   const handlePageChange = useCallback((page: number) => {
     setCurrentPageNumber(page);
+    setAtEnd(false);
   }, []);
+  // On the end card, after the last page: nothing is being revised, and nothing is counted (SESS-10).
+  const [atEnd, setAtEnd] = useState(false);
+  const time = useRevisingTime({
+    day: sessionDay,
+    page: currentPageNumber,
+    reading: isScreenFocused && !atEnd,
+    sound: recorder.phase === 'recording' || recite.active || verseActions.player.state.status === 'playing',
+  });
   const [undoState, setUndoState] = useState<{
     page: number;
     message: string;
@@ -489,7 +500,8 @@ function ActiveRevisionScreenBody() {
         pagesRevised: credit.pagesRevised,
         pagesSkipped: [],
         weaknessUpdates,
-        durationMinutes,
+        // In Revisely Dev a save counts nothing: the clock and the timer do, below (SET-9).
+        durationMinutes: counting(user) === 'before' ? durationMinutes : null,
         ahead: credit.ahead,
         // Every page held as revised, catch-up pages too: their credit stays while they are checked (SESS-7).
         checked: heldAsRevised(revisionDay, unrevised),
@@ -498,6 +510,7 @@ function ActiveRevisionScreenBody() {
       });
       pending.forEach((p) => silentlySavedRef.current.add(p));
       lastSaveTimeRef.current = Date.now();
+      await time.flush();
     }
 
     // Take unchecked pages back out of today's session. updateLog also
@@ -530,7 +543,7 @@ function ActiveRevisionScreenBody() {
       }
       unrevised.forEach((p) => silentlySavedRef.current.delete(p));
     }
-  }, [user, assignment, sessionDay, completedPages, pages, localRatings, pageDays, updatePages, addLog, updateLog, heldAsRevised, round]);
+  }, [user, assignment, sessionDay, completedPages, pages, localRatings, pageDays, updatePages, addLog, updateLog, heldAsRevised, round, time]);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -542,18 +555,20 @@ function ActiveRevisionScreenBody() {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
-        commitPendingPages();
+        commitPendingPages().then(time.flush);
       }
     });
     return () => sub.remove();
-  }, [commitPendingPages]);
+  }, [commitPendingPages, time]);
 
   // Every way out saves. The Back arrow does, but the iOS edge swipe and
   // Android's back button close the screen without it, and the timer above
   // stops with the screen: a page marked in its last seconds was lost.
   const commitRef = useRef(commitPendingPages);
   commitRef.current = commitPendingPages;
-  useEffect(() => () => void commitRef.current(), []);
+  const leaveRef = useRef(time.leave);
+  leaveRef.current = time.leave;
+  useEffect(() => () => void commitRef.current().then(() => leaveRef.current()), []);
 
   // ===== Timer =====
   // The app has one timer (in the controls under the page, and Home's top bar
@@ -566,8 +581,11 @@ function ActiveRevisionScreenBody() {
     const prev = prevCompletedRef.current;
     prevCompletedRef.current = completedPages;
     const added = Array.from(completedPages).filter((p) => !prev.has(p));
-    if (added.length > 0) noteRevisedPages(added);
-  }, [completedPages, noteRevisedPages]);
+    if (added.length > 0) {
+      noteRevisedPages(added);
+      time.marked(added.filter((p) => !silentlySavedRef.current.has(p)));
+    }
+  }, [completedPages, noteRevisedPages, time]);
 
   // Every hook runs before the loading / error return below: "Try again"
   // after a failed load would otherwise render more hooks than before.
@@ -692,6 +710,7 @@ function ActiveRevisionScreenBody() {
     (lastPage: number, bySwipe: boolean) => {
       // The header names the page just left, not where the session would resume.
       setCurrentPageNumber(lastPage);
+      setAtEnd(true);
       if (!bySwipe || !assignedPages.includes(lastPage) || completedPages.has(lastPage)) return;
       // The day the page belongs to: finishing it is what the card celebrates.
       const dayPages = sections.find((s) => s.pages.includes(lastPage))?.pages ?? [];
@@ -947,7 +966,7 @@ function ActiveRevisionScreenBody() {
   const insightsFirst = sessionDay ? [...insightsPagesOn(user, sessionDay)] : [];
   const fromInsights = insightsFirst.length > 0;
   return (
-    <View style={[styles.container, { backgroundColor: palette.pageBg }]}>
+    <View style={[styles.container, { backgroundColor: palette.pageBg }]} onTouchStart={time.touched}>
       <ReaderFrame
         chromeVisible={recite.chromeVisible}
         keepStatusBar={recite.keepStatusBar}

@@ -286,6 +286,23 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   several in a row) is named by the juz, "Juz 29" or "Juz 28–29", wherever sessions are listed (Home,
   Activity); pages credited ahead to another day don't count toward it. Any other session, a juz
   with a page not revised, or whole juz with other pages besides, is named by its surahs.
+- **SESS-10.** (Revisely Dev) What is counted of a revision's and of memorizing's time is the time its pages were in front, when
+  time is counted (SET-9; Majd, Nov 30 2026, of "counted automatically, but right": "Chosen"):
+  - in seconds, kept on the phone through the day, so twenty pages of half a minute are ten minutes (they were twenty: each save
+    counted a minute at least), and twenty short openings add up to their time. A day's minutes are right to half a minute;
+  - not while the app is away or another screen is over the page, and not on the end card. It stops when nobody seems to be there: 10
+    minutes after the last touch, page turned or sound (a recitation, a recording, a take) in a revision, 20 while memorizing, where a
+    page is said over and over without a touch. The screen is kept awake on a page, so a phone put down on one used to count for hours;
+  - a page left before it is done counts with the day's next one; with none marked that day, not at all. A page marked any other
+    way (Home's list, "Revised elsewhere") has no minutes: each used to give its day one;
+  - with the pages it went into: five pages timed of a day's twenty say how long those five took (Pace, how long things take);
+  - once, offline, with two phones, and whatever the app closes on. Minutes kept before stay as they are.
+  - and only of the data it was counted for: the account deleted, its data reset (here or anywhere) or a test scenario loaded, what the
+    phone had counted goes with it, a timer waiting for its page too.
+- **SESS-11.** (Revisely Dev) A timer run in a revision is revising time, of the pages marked while it ran, and not a reading beside it,
+  whether time is counted or not. Where it is, the timer's number is the one kept for its stretch, pauses and all; thrown away (Discard),
+  what was counted stays. Ended before a page of the day is marked, it waits for the mark; left with none marked, it is the reading it would
+  have been. A timer started elsewhere is the revision's once pages are marked while it runs.
 - **SESS-8.** (Revisely Dev) Asking for a rating, never annoying and never every time (Majd, Nov 21 2026). When a swipe
   finishes a day's revision and the streak is 7 days or more (the day just finished counted), the end card adds one
   quiet line, "Enjoying Revisely? Rate it ›", with a ✕ ("Don't ask again"). The line opens the App Store's Write a
@@ -632,6 +649,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
   row's value goes under its name, and pills too; a switch stays beside the name, with the explanation under both. On an
   iPhone SE at the largest text no name is cut or broken inside a word. Revo's memory switch is such a row. (Until then a switch sat up to 23 points above
   its icon, and at the largest text a row read "Rev / isio / n" beside "20 pa…".)
+- **SET-9.** (Revisely Dev) Time is something to turn on (Majd, Nov 30 2026: "i'm sure some people don't care about time so it should
+  be treated as an optional feature", then "the default should be that the switch is turned off by default"). Settings → Revision → Count
+  my time, off until it is turned on, kept with the account, so every phone does the same. Off, nothing counts by itself: a revision keeps its
+  pages and no minutes, and a memorizing session (MEM-19) its pages, marks and no time, "Kept as worked on". The timer counts either
+  way, for what they are doing (SESS-11, MEM-16; reading, as ever). The store app has no switch and counts as it always has.
 - **SET-8.** Mushaf and Recite says who hears a take once, in its footer ("Recordings are checked by software; nobody
   listens."). Spot tests' rows have icons like every other row's, their chosen pill is the accent's, and on an iPhone SE
   Where from's value is whole. (Majd, Nov 29 2026, the redesign audit's small fixes: build.)
@@ -2019,6 +2041,11 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   page as wide as a page usually takes, what is done in full colour, and "Today's 20 pages take about 40 minutes. About 20 minutes
   left." Tapped, memorizing shows the goal (or a page) and reading a usual sitting. Longer than three hours, or with nothing to
   revise, there is no clock, only the words. No range.
+- **ACT-53.** (Revisely Dev) Where a time would be and nothing is counted (SET-9 off, and no minutes kept from before or by the timer), one
+  plain line says so and how to have it: "Your time isn't counted. Turn on Count my time in Settings, Revision, or use the timer."
+  Never an empty chart, and never a zero. It is said where time was looked for: on the rings' and the hour's pages (ACT-51, ACT-52), on Consistency's in place of the
+  hours, on Ramadan's page, and in the goal's sheet when the goal is in minutes (MEM-17). A day says its pages and no time, and nothing is said on
+  Home: not everyone cares. Minutes there are show as before, the switch off too.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency
   stands in where it reads well: when a part was last revised and how often. With Smart Tracking on,

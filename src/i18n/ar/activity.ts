@@ -504,6 +504,7 @@ export const activity: NonNullable<ArStrings['activity']> = {
       held_other: '{{n}} دقيقة، لما ستحدده',
       nothing: 'لا شيء بعد',
       nothingDetail: 'يُسجَّل اليوم على أنك عملت عليه',
+      keptUntimed: 'سُجّل على أنك عملت عليه',
       kept_zero: 'سُجّل على أنك عملت عليه',
       kept_one: 'سُجّل على أنك عملت عليه، دقيقة واحدة',
       kept_two: 'سُجّل على أنك عملت عليه، دقيقتان',

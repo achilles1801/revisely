@@ -80,7 +80,8 @@ const nav = (app: OpenApp) => app.mods.require<{ navigation: { current: any } }>
 const route = (app: OpenApp) => nav(app).getCurrentRoute().name as string;
 const goal = () => ({ goal: { kind: 'pages', n: 2 }, rest: [], hidden: false, pausedOn: null, past: [] });
 
-async function account(withGoal = true, kept: ReturnType<typeof goal> = goal()): Promise<{ phone: Phone; uid: string }> {
+/** Time is counted (SET-9), as most of these are about; `counts` false: as it is until it is turned on. */
+async function account(withGoal = true, kept: ReturnType<typeof goal> = goal(), counts = true): Promise<{ phone: Phone; uid: string }> {
   setZone(ZONES.chicago);
   setNow(`${MONDAY} 08:00`);
   const phone = new Phone();
@@ -89,6 +90,7 @@ async function account(withGoal = true, kept: ReturnType<typeof goal> = goal()):
   await app.untilSynced();
   await app.close();
   await markPreviewTester(uid);
+  if (counts) await setServerDoc(`users/${uid}`, { countTime: true });
   if (withGoal) await setServerDoc(`users/${uid}`, { memorizing: kept });
   revoMomentSeen(phone, uid);
   ramadanIntroSeen(phone);
@@ -245,6 +247,36 @@ it('[MEM-19] left under a minute it is nothing, and nothing is said; after a min
   await app.until(() => app.screen.queryByText(/^Kept as worked on/) != null, 'the note');
   await app.untilSynced();
   expect(await sessions(uid)).toEqual([expect.objectContaining({ pages: [21], timedSecs: 0, ayahs: [] })]);
+  await app.close();
+});
+
+it('[SET-9] [MEM-19] until time is counted a session keeps its pages and no time: worked on, said with no minutes; the timer’s is kept', async () => {
+  const { phone, uid } = await account(true, goal(), false);
+  const app = await memorizingPage(phone);
+  setNow(`${MONDAY} 09:07`);
+  await tap(app, 'reader-back');
+  await app.until(() => text(app, 'memorizing-status') === 'Worked on today, nothing marked yet', 'Home says it');
+  expect(app.screen.queryByText('Kept as worked on')).toBeTruthy();
+  await app.untilSynced();
+  expect(await sessions(uid)).toMatchObject([{ heldSecs: 0, timedSecs: 0, pages: [21] }]);
+  await tap(app, 'today-memorize');
+  await app.until(() => has(app, 'memorizing-mark'), 'the page again');
+  await time(app, 6, `${MONDAY} 09:07`);
+  await tap(app, 'reader-back');
+  await app.until(() => app.screen.queryByText('Kept as worked on, 6 minutes') != null, 'the timer’s');
+  await app.untilSynced();
+  expect((await sessions(uid))[1]).toMatchObject({ heldSecs: 0, timedSecs: 360 });
+  await app.close();
+});
+
+it('[SESS-10] [MEM-19] on, the page put down counts twenty minutes of it and no more', async () => {
+  const { phone, uid } = await account();
+  const app = await memorizingPage(phone);
+  setNow(`${MONDAY} 11:30`);
+  await tap(app, 'reader-back');
+  await app.untilSynced();
+  await app.until(() => app.app.pendingChanges === 0, 'sent');
+  expect(Number((await sessions(uid))[0].heldSecs)).toBe(1200);
   await app.close();
 });
 

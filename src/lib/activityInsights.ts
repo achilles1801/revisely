@@ -1,9 +1,10 @@
 // Activity's Insights and calendar marks, from items (Activity spec section 5, C3).
 // Pure: the screens pass in items and get the figures. Days are YYYY-MM-DD revision days.
 
+import { timedPageCount } from './time/timed';
 import { dayNumber, daysBetween } from './dayKeys';
 
-export interface Revised { day: string; pages: number[]; assigned?: number[]; minutes: number | null; countsFor: string; }
+export interface Revised { day: string; pages: number[]; assigned?: number[]; minutes: number | null; timedPages?: number[]; countsFor: string; }
 export interface Memorized { day: string; pages: number[]; }
 export interface Read { day: string; pages: number[]; minutes: number | null; }
 
@@ -94,11 +95,11 @@ export function growthByMonth(memorized: Memorized[]): Map<string, number> {
 }
 
 /** Minutes per page over the window, or null when too few items carry minutes. */
-export function pace(items: { pages: number[]; minutes: number | null; day: string }[], today: string, window: number): number | null {
+export function pace(items: { pages: number[]; timedPages?: number[]; minutes: number | null; day: string }[], today: string, window: number): number | null {
   const timed = items.filter((i) => i.minutes != null && i.minutes > 0 && daysBetween(i.day, today) >= 0 && daysBetween(i.day, today) < window);
   if (timed.length < PACE_MIN_ITEMS) return null;
   const minutes = timed.reduce((n, i) => n + (i.minutes ?? 0), 0);
-  const pages = timed.reduce((n, i) => n + i.pages.length, 0);
+  const pages = timed.reduce((n, i) => n + timedPageCount(i), 0);
   return pages > 0 ? minutes / pages : null;
 }
 

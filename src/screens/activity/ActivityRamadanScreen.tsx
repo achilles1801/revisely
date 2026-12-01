@@ -9,11 +9,13 @@ import { TopSafeAreaView } from '../../components/SafeAreaView';
 import { TopBar } from '../../components/v2/TopBar';
 import { MoonStrip } from '../../components/ramadan/MoonStrip';
 import { useRamadanMonth } from '../../components/ramadan/useRamadanMonth';
+import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useTabBarFootprint } from '../../navigation/TabBar';
 import { formatDayLong, formatMinutesLong } from '../../lib/activityFormat';
 import { daysBetween } from '../../lib/dayKeys';
 import { getQuranWords, loadQuranWords } from '../../lib/recite/quranWords';
+import { counting } from '../../lib/release/countTime';
 import { QURAN_PAGES } from '../../lib/ramadanStats';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
 import { formatNumber, t } from '../../i18n';
@@ -36,6 +38,7 @@ export default function ActivityRamadanScreen() {
   const navigation = useNavigation();
   const { palette } = useTheme();
   const month = useRamadanMonth();
+  const counted = counting(useApp().user) !== 'off';
   const ayah = useAyahWords();
   const footprint = useTabBarFootprint();
   if (!month) {
@@ -55,7 +58,8 @@ export default function ActivityRamadanScreen() {
     <View style={[styles.factRow, { borderBottomColor: palette.separator }]} testID={testID}>
       <View style={styles.factWords}>
         <Text style={[styles.factTitle, { color: palette.text }]}>{label}</Text>
-        <Text style={[typeV2.meta, { color: palette.secondary }]}>{formatMinutesLong(minutes)}</Text>
+        {/* Not counted (ACT-53): its pages, and no time that isn't known. */}
+        {minutes > 0 || counted ? <Text style={[typeV2.meta, { color: palette.secondary }]}>{formatMinutesLong(minutes)}</Text> : null}
       </View>
       <Text style={[typeV2.body, { color: palette.text }]}>{t('common.pages', { count: pages })}</Text>
     </View>
@@ -115,6 +119,11 @@ export default function ActivityRamadanScreen() {
         <View style={[styles.gap, { backgroundColor: palette.fill }]} />
         {row(t('ramadan.page.revised'), stats.pagesRevised, stats.minutesRevised, 'ramadan-page-revised')}
         {row(t('ramadan.page.read'), stats.pagesRead, stats.minutesRead, 'ramadan-page-read')}
+        {!counted && stats.minutesRevised === 0 && stats.minutesRead === 0 ? (
+          <Text style={[typeV2.meta, styles.notCounted, { color: palette.secondary }]} testID="ramadan-not-counted">
+            {t('howLong.notCounted')}
+          </Text>
+        ) : null}
       </ScrollView>
     </TopSafeAreaView>
   );
@@ -122,6 +131,7 @@ export default function ActivityRamadanScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  notCounted: { paddingHorizontal: layoutV2.gutter, paddingTop: 12 },
   center: { textAlign: 'center' },
   end: { textAlign: 'right', alignSelf: 'flex-end' },
   ayah: { paddingHorizontal: layoutV2.gutter, paddingTop: 8, alignItems: 'center' },

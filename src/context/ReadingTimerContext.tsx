@@ -20,6 +20,7 @@ import {
   startTimer,
   notePageOnScreen,
 } from '../lib/readingTimer';
+import type { OutboxOp } from '../lib/offline/ops';
 import { queueChange } from '../lib/offline/queue';
 import { autoId } from '../lib/offline/apply';
 import { alertSessionSaved } from '../components/timer/sessionSavedAlert';
@@ -27,6 +28,15 @@ import { logger } from '../lib/logger';
 import { sittingsEnabled } from '../lib/sitting';
 import { holdTimed, memorizingPageOpen, saveHeld } from '../lib/memorizing/timed';
 import { endLeftOver } from '../lib/memorizing/sessionStore';
+import { counting } from '../lib/release/countTime';
+import {
+  bankRevising,
+  flushTime,
+  revisionOpen,
+  saveHeldReadings,
+  timerDiscarded,
+  timerEnded,
+} from '../lib/time/revising';
 import { setBusy } from '../lib/updates/busy';
 import { REMINDER_CHANNEL_ID } from '../lib/notificationChannels';
 import { ReadingTimerMode } from '../types';
@@ -76,8 +86,9 @@ async function scheduleCompletionNotification(timer: ActiveReadingTimer) {
 }
 
 export function ReadingTimerProvider({ children }: { children: ReactNode }) {
-  const { user } = useApp();
+  const { user, sessionMinutes } = useApp();
   const uid = user?.id ?? null;
+  const how = counting(user);
   const [timer, setTimerState] = useState<ActiveReadingTimer | null>(null);
   const timerRef = useRef<ActiveReadingTimer | null>(null);
   const finishingRef = useRef(false);
@@ -103,10 +114,27 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
         await holdTimed(uid, { id, session });
         return null;
       }
+      // A timer run in a revision is revising time, not a reading beside it (SESS-11): into the day's session, or, ended before a page
+      // of it is marked, held for the mark.
+      const revised = t.pagesRevised ?? [];
+      if (how !== 'before' && uid && (revised.length > 0 || t.purpose === 'revision')) {
+        const reading = { id, session };
+        bankRevising(true);
+        await timerEnded(uid, t.date, reading, revised);
+        const taken = await flushTime(uid, t.date, sessionMinutes, async (op) => void (await queueChange(op)));
+        // Ended away from the revision, with nothing of it marked: the reading it would have been.
+        if (!taken && !revisionOpen())
+          await saveHeldReadings(
+            uid,
+            (d) => sessionMinutes(d) == null,
+            async (op) => void (await queueChange(op)),
+          );
+        return null;
+      }
       await queueChange({ kind: 'reading.add', id, session });
       return id;
     },
-    [holdPages, uid],
+    [holdPages, uid, how, sessionMinutes],
   );
 
   const finish = useCallback(async (): Promise<{ sessionId: string | null } | null> => {
@@ -167,6 +195,19 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
     void endLeftOver(uid).then(() => saveHeld(uid));
   }, [uid]);
 
+  // A revision's timers the app closed on, with no page of their day marked (SESS-11): readings. Once the account is here to say so.
+  const here = user != null;
+  useEffect(() => {
+    if (!uid || !here || how === 'before' || revisionOpen()) return;
+    const today = getCurrentRevisionDay(user);
+    const queue = async (op: OutboxOp) => void (await queueChange(op));
+    void flushTime(uid, today, sessionMinutes, queue)
+      .then(() => saveHeldReadings(uid, (d) => d !== today || sessionMinutes(d) == null, queue))
+      .catch((err) => logger.warn('Could not save a timer as a reading; it stays held', err));
+    // Once a start of the account.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, here]);
+
   // Watch for the target being reached — while open and on returning to the app.
   useEffect(() => {
     if (!timer || timer.targetSeconds == null || timer.runningSince == null) return;
@@ -187,17 +228,19 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
 
   const start = useCallback(
     (mode: ReadingTimerMode, targetSeconds: number | null, purpose?: ReadingTimerPurpose) => {
+      // What the revision's clock had before it is its own (SESS-11).
+      bankRevising(false);
       const next = startTimer(
         mode,
         targetSeconds,
         getCurrentRevisionDay(user),
         Date.now(),
-        purpose ?? (memorizingPageOpen() ? 'memorizing' : undefined),
+        purpose ?? (memorizingPageOpen() ? 'memorizing' : how !== 'before' && revisionOpen() ? 'revision' : undefined),
       );
       setTimer(next);
       scheduleCompletionNotification(next);
     },
-    [user, setTimer],
+    [user, setTimer, how],
   );
 
   const pause = useCallback(() => {
@@ -216,9 +259,14 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
   }, [setTimer]);
 
   const discard = useCallback(() => {
+    const t = timerRef.current;
+    if (t && uid && how !== 'before') {
+      bankRevising(true);
+      void timerDiscarded(uid, t.date);
+    }
     setTimer(null);
     Notifications.cancelScheduledNotificationAsync(NOTIFICATION_ID).catch(() => {});
-  }, [setTimer]);
+  }, [setTimer, uid, how]);
 
   const notePage = useCallback(
     (page: number) => {

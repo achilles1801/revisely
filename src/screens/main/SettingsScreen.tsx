@@ -80,6 +80,7 @@ import { MushafPickerSheet } from '../../components/mushaf/MushafPickerSheet';
 import { shareIcon } from '../../lib/platformUi';
 import { ResetDataSheet } from '../../components/settings/ResetDataSheet';
 import { LicencesSheet } from '../../components/settings/LicencesSheet';
+import { counting } from '../../lib/release/countTime';
 import { showsModelLicense } from '../../lib/release/modelLicense';
 import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
 import { TestScenarioSheet, useSyncHeld } from '../../components/settings/TestScenarioSheet';
@@ -970,6 +971,23 @@ export default function SettingsScreen() {
               }
               testID="smart-tracking-row"
             />
+            {/* Revisely Dev (SET-9): off until they turn it on. */}
+            {counting(localUser) !== 'before' ? (
+              <Row
+                icon="stopwatch-outline"
+                label={t('settings.revision.countTime')}
+                subtitle={t('settings.revision.countTimeSub')}
+                rightSlot={
+                  <SettingSwitch
+                    value={localUser.countTime === true}
+                    onValueChange={(v) => updateUser({ countTime: v })}
+                    accessibilityLabel={t('settings.revision.countTime')}
+                    testID="count-time-switch"
+                  />
+                }
+                testID="count-time-row"
+              />
+            ) : null}
             <CarryOverSetting
               mode={localUser.carryOverMode}
               onChange={(carryOverMode) => updateUser({ carryOverMode })}
