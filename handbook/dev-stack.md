@@ -48,6 +48,10 @@ until its part is set up.
   run `Preview · Dev <sha>` in the group `eas-dev-builds`: its builds, then `dev-update`. Preview never waits for it.
   Every publish to `dev` holds the concurrency group `eas-dev`, and an older commit never replaces a newer one
   (`[commit <sha>]` in the message, `.github/scripts/publish-update.sh`).
+  - At the merge, the PR the merge commit names is asked itself, again for about a minute and a half while GitHub is late
+    or fails (`.github/scripts/merged-pr.js`, Dec 1 2026; #1211's merge had ended green with nothing published). A merge
+    that had a PR and publishes nothing is red, except a native change with no build yet, which Preview builds. A red one
+    loses nothing: Preview publishes the commit to Dev after the tests.
   - Revisely Dev's runtimes are its own (tags `ios-dev-fp/<hash>`, `android-dev-fp/<hash>`), and a
     missing one builds (`ios-build.yml` / `android-build.yml` with `variant: dev`; EAS Build by hand has
     a variant choice too).
