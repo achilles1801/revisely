@@ -1,8 +1,8 @@
-// QuranEnc.com (translations) for scenarios: its real answers, recorded Nov 8 2026 in
-// tests/scenarios/fixtures/quranenc (the list of translations, Al-Ikhlas in three translations),
-// served at the phone's edge. Everything above fetch is the app's own code. A request with nothing
-// recorded answers 404; offline (Phone.goOffline, the netinfo harness) it fails as React Native's
-// fetch does. The Arabic is the app's own (WORD-5): asking alquran.cloud for it fails.
+// QuranEnc.com (translations) and alquran.cloud (the Arabic) for scenarios: their real answers,
+// recorded Nov 8 2026 in tests/scenarios/fixtures/quranenc (the list of translations, Al-Ikhlas in
+// three translations, the Arabic of page 604), served at the phone's edge. Everything above fetch is
+// the app's own code. A request with nothing recorded answers 404; offline (Phone.goOffline, the
+// netinfo harness) it fails as React Native's fetch does.
 //
 // To record more: curl the same URL into the fixtures folder (the list keeps only the fields the app
 // reads). A whole translation for a download is too big to record: `serveWhole(key)` makes QuranEnc
@@ -19,7 +19,7 @@ const QURANENC = /^https:\/\/quranenc\.com\/api\/v1\/(.+)$/;
 const ALQURAN = /^https:\/\/api\.alquran\.cloud\/v1\/(.+)$/;
 
 interface StandIn {
-  /** Every URL asked of either, in order. */
+  /** Every URL asked of either service, in order. */
   requests: string[];
   /** Versions the list says, over the recorded ones (a new version published). */
   versions: Map<string, string>;
@@ -141,6 +141,12 @@ function serveQuranEnc(route: string): Response {
   return answer(404, { error: 'Not recorded' });
 }
 
+function serveAlQuran(route: string): Response {
+  const page = /^page\/(\d+)\/([a-z.-]+)$/.exec(route);
+  const body = page ? recorded(`alquran/page-${page[1]}-${page[2]}.json`) : undefined;
+  return body ? answer(200, body) : answer(404, { code: 404, status: 'Not recorded' });
+}
+
 /** Installs the stand-in in front of fetch (once per test file). */
 export function installQuranEnc(): void {
   const real = global.fetch;
@@ -157,8 +163,7 @@ export function installQuranEnc(): void {
       const through = await new Promise<boolean>((go) => quranEnc.held.push(go));
       if (!through) throw new TypeError('Network request failed');
     }
-    if (!qe) throw new Error(`The app asked for the Qur'an's text: ${url}`);
-    return serveQuranEnc(qe[1]);
+    return qe ? serveQuranEnc(qe[1]) : serveAlQuran(aq![1]);
   }) as typeof fetch;
   (routed as { __scenarioQuranEnc?: boolean }).__scenarioQuranEnc = true;
   global.fetch = routed;

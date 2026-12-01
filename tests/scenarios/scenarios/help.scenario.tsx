@@ -84,8 +84,10 @@ async function openHome(phone: Phone, tester: boolean): Promise<{ app: OpenApp; 
 
 const helpButton = (app: OpenApp) => app.screen.queryByTestId('help-button-home');
 
+/** Presses it once it is there: a screen's bar comes before what it loads (Activity's pills, Dec 1 2026). */
 async function press(app: OpenApp, testID: string): Promise<void> {
   const { fireEvent } = app.mods.rtl;
+  await app.until(() => app.screen.queryByTestId(testID) != null, `${testID} to show`);
   const el = app.screen.getByTestId(testID);
   await app.act(async () => {
     fireEvent.press(el);
