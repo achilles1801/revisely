@@ -1,6 +1,6 @@
 import { assertFails, assertSucceeds, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore';
-import { getTestEnv, cleanupTestEnv } from './setup';
+import { accountsThere, getTestEnv, cleanupTestEnv } from './setup';
 
 // Memorizing sessions (src/lib/memorizing; Revisely Dev): when, the pages worked on, the ayahs marked, and what belongs to them.
 const ALICE = 'alice';
@@ -27,6 +27,10 @@ describe('Memorizing: users/<uid>/memorizing', () => {
   let env: RulesTestEnvironment;
   beforeAll(async () => {
     env = await getTestEnv();
+  });
+
+  beforeEach(async () => {
+    await accountsThere(env, ALICE, BOB);
   });
   afterEach(async () => {
     await env.clearFirestore();

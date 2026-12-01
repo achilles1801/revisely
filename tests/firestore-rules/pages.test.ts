@@ -4,7 +4,7 @@ import {
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
-import { getTestEnv, cleanupTestEnv } from './setup';
+import { accountsThere, getTestEnv, cleanupTestEnv } from './setup';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -24,6 +24,10 @@ describe('users/{userId}/pages/{pageId}', () => {
 
   beforeAll(async () => {
     env = await getTestEnv();
+  });
+
+  beforeEach(async () => {
+    await accountsThere(env, ALICE, BOB);
   });
 
   afterEach(async () => {

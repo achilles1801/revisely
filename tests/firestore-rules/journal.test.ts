@@ -14,7 +14,7 @@ import {
   setDoc,
   where,
 } from 'firebase/firestore';
-import { getTestEnv, cleanupTestEnv } from './setup';
+import { accountsThere, getTestEnv, cleanupTestEnv } from './setup';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -38,6 +38,10 @@ describe('users/{userId}/journal/{day}', () => {
 
   beforeAll(async () => {
     env = await getTestEnv();
+  });
+
+  beforeEach(async () => {
+    await accountsThere(env, ALICE, BOB);
   });
 
   afterEach(async () => {
@@ -130,6 +134,10 @@ describe('users/{userId}/journal/{day}/entries/{entryId}', () => {
 
   beforeAll(async () => {
     env = await getTestEnv();
+  });
+
+  beforeEach(async () => {
+    await accountsThere(env, ALICE, BOB);
   });
 
   afterEach(async () => {

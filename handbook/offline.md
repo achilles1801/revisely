@@ -12,7 +12,8 @@ for good: it waited for the server to answer for the user document.
   opens from it at once and replaces it with each server snapshot. Snapshots marked `fromCache` (the
   SDK's memory: empty on a cold start) are never applied or saved: an empty one once wrote blank
   pages over real progress (REACT-NATIVE-6), and missing data is still created only when the server
-  confirms it (`lib/userDoc`). Signing out deletes the copy.
+  confirms it (`lib/userDoc`), and the account's own document only when Auth says, twice, that the account
+  still exists (ACCOUNT-9, below). Signing out deletes the copy.
 - **The outbox** (`outbox`, `ops`, `sync`, `apply`): every change (user fields, pages, sessions, the
   timer's reading sessions, the daily log, usage seconds) is saved on the phone first and sent in
   order, one at a time. The app shows the copy with pending changes laid over it (`overlayAccount`),
@@ -32,8 +33,9 @@ for good: it waited for the server to answer for the user document.
     connection, which otherwise waits out its own backoff.
   - **"Permission denied":** this is how the rules refuse, but also how App Check or a stale
     sign-in fail. A change is dropped (reported, kind only) only after a server read works
-    (`probe`), on the third refusal. Other refusals are dropped at once. An error that isn't
-    Firestore's (a bug) is dropped after 5 tries, so it can't hold up the rest.
+    (`probe`), on the third refusal. Not while the account's document is missing: the rules then refuse
+    every new document, so `probe` is false and the changes wait (ACCOUNT-9). Other refusals are dropped at
+    once. An error that isn't Firestore's (a bug) is dropped after 5 tries, so it can't hold up the rest.
   - **Accounts:** nothing is sent for an account that isn't the one signed in. Signing out keeps
     its outbox for its next sign-in here; deleting the account clears it.
   - **Reset by an admin** (`lib/offline/reset`): `functions/scripts/reset-account.js` sets
@@ -47,6 +49,16 @@ for good: it waited for the server to answer for the user document.
     kept aside (`@revisely_outbox_damaged:…`).
   - **Usage seconds** aren't idempotent: a crash between the server's answer and crossing them off
     counts them twice.
+- **After a deletion on another phone** (ACCOUNT-9, Dec 2026): a sign-in stays good for up to an hour, and a phone left
+  open used to make the account again by itself (its document with the email and name, then 604 pages). Two halves, and
+  neither is enough alone: the app asks Auth before it makes the document again (`askAuthForAccount`, `ensureOnServer`'s
+  `confirm`), and the rules take a new document under `users/<uid>` only while that document is there (`accountThere`:
+  `existsAfter`, so a batch may make both; a change to a document that is there costs no read). Sign-up must be able to
+  make the account's document, so the rules alone can't stop it.
+  - **Cost:** one read for each request that makes a new document: 2 at sign-up (the pages' two batches), then about 2 on a
+    day with a session (`sessions/<day>`, `revisions/<day>`).
+  - **On production the app goes first, then the rules:** an app from before this drops a change the rules have refused
+    three times, also while the document is missing.
 - **Listeners:** one that ends in an error (e.g. refused before App Check had its token) is
   subscribed again after a backoff; "Try again" does it at once. Pull to refresh doesn't read the
   server: the listeners already do, and an older read could roll a newer snapshot back.

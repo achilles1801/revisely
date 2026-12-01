@@ -1,0 +1,218 @@
+// After an account is deleted, nothing a phone still signed in sends is kept (BEHAVIOUR.md ACCOUNT-9), and everything that
+// looks like it and isn't still works: a sign-up whose connection drops anywhere, and a phone whose account document went
+// missing. Seen on Nov 30 2026: a second phone, left open, saw its document gone and made the account again by itself, with
+// its email and name and 604 pages, and nothing deleted that later. The phone's sign-in stays good for up to an hour.
+import { withAuthRetry } from '../harness/authRetry';
+import { setNow, setZone, ZONES } from '../harness/clock';
+import { newAccount, pagesRange } from '../harness/account';
+import { deleteServerDoc, getServerDoc, pathsUnder } from '../harness/serverDocs';
+import { newEmail, Phone, PASSWORD, type OpenApp } from '../harness/phone';
+
+const AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST ?? '127.0.0.1:9099';
+const DAY = '2026-11-10';
+
+async function account(): Promise<{ phone: Phone; app: OpenApp; uid: string }> {
+  setZone(ZONES.chicago);
+  setNow(`${DAY} 10:00`);
+  const phone = new Phone('second phone');
+  const app = await newAccount(phone, { memorized: pagesRange(1, 20), user: { dailyPageCapacity: 5 } });
+  await app.untilSynced();
+  return { phone, app, uid: app.uid };
+}
+
+const post = (url: string, body: unknown, headers: Record<string, string> = {}) =>
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+
+/** Another phone, signed in to the same account, deletes it: its own sign-in, the real function. */
+async function deletedOnAnotherPhone(email: string): Promise<void> {
+  const signIn = await post(`http://${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=x`, { email, password: PASSWORD, returnSecureToken: true });
+  const { idToken } = (await signIn.json()) as { idToken: string };
+  // The emulator takes any App Check token.
+  const appCheck = 'e30.eyJzdWIiOiJ0ZXN0In0.x';
+  const out = await post('https://us-central1-demo-revisely.cloudfunctions.net/deleteUserAccount', { data: {} }, { Authorization: `Bearer ${idToken}`, 'X-Firebase-AppCheck': appCheck });
+  expect([out.status, await out.text()]).toEqual([200, JSON.stringify({ result: { ok: true } })]);
+}
+
+/** The account's document and everything under it, by its first name under the account. */
+async function left(uid: string): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  if (await getServerDoc(`users/${uid}`)) out.account = 1;
+  for (const p of await pathsUnder(`users/${uid}`)) out[p.split('/')[2]] = (out[p.split('/')[2]] ?? 0) + 1;
+  return out;
+}
+
+async function untilWhole(app: OpenApp, uid: string): Promise<void> {
+  const deadline = performance.now() + 90_000;
+  for (;;) {
+    const there = await left(uid);
+    if (there.account === 1 && there.pages === 604) return;
+    if (performance.now() > deadline) throw new Error(`the account never came back whole: ${JSON.stringify(there)}`);
+    await app.idle(250);
+  }
+}
+
+/** A new document under the account, through the outbox: the day's session. */
+const revise = (app: OpenApp, pages: number[]) =>
+  app.act(() => app.app.addLog({ date: DAY, assignedPages: [1, 2, 3, 4, 5], pagesRevised: pages, pagesSkipped: [], weaknessUpdates: [], durationMinutes: 4 }));
+
+const session = async (uid: string) => (await getServerDoc(`users/${uid}/sessions/${DAY}`))?.pagesRevised;
+
+it('[ACCOUNT-9] a second phone, open, whose account is deleted on another: it makes nothing again, and is signed out', async () => {
+  const { phone, app, uid } = await account();
+  await deletedOnAnotherPhone(phone.email!);
+  expect(await left(uid)).toEqual({});
+  await app.until(() => app.auth.firebaseUser == null, 'the second phone to be signed out', 120_000);
+  // Nothing is still on its way.
+  await app.idle(8_000);
+  expect(await left(uid)).toEqual({});
+  await app.close({ settleMs: 0 });
+});
+
+it('[ACCOUNT-9] a second phone, closed, with something unsent: opened after the deletion it sends nothing', async () => {
+  const { phone, app, uid } = await account();
+  await app.close();
+  await phone.goOffline();
+  let again = await phone.open();
+  await again.untilLoaded();
+  await revise(again, [1, 2]);
+  expect(again.app.pendingChanges).toBeGreaterThan(0);
+  await again.close();
+  await phone.goOnline();
+  await deletedOnAnotherPhone(phone.email!);
+
+  again = await phone.open();
+  await again.until(() => again.auth.firebaseUser == null, 'the second phone to be signed out');
+  await again.idle(6_000);
+  expect(await left(uid)).toEqual({});
+  await again.close({ settleMs: 0 });
+});
+
+it('[ACCOUNT-9] what a second phone sends by itself in that hour is refused: an app-time count, a note, a take, a deleted recording', async () => {
+  const { phone, app, uid } = await account();
+  const svc = app.mods.require<typeof import('../../../src/services/firestoreService')>('src/services/firestoreService');
+  const firebase = app.mods.require<{ db: never }>('src/lib/firebase');
+  const fs = app.mods.require<typeof import('firebase/firestore')>('firebase/firestore');
+  const sends: [string, () => Promise<unknown>][] = [
+    ['usage', () => svc.addAppUsageSeconds(60, uid)],
+    ['note', () => fs.setDoc(fs.doc(firebase.db, 'users', uid, 'journal', DAY, 'entries', 'n1'), { id: 'n1', uid, day: DAY, at: 1, kind: 'note', text: 'late', minutes: null })],
+    ['take', () => fs.setDoc(fs.doc(firebase.db, 'users', uid, 'reciteTakes', 'c1'), { v: 1, kind: 'clear', createdAt: 1, rev: 1, day: DAY, w: 31453, group: 'word', deleted: false, updatedAt: fs.serverTimestamp() })],
+    ['tombstone', () => fs.setDoc(fs.doc(firebase.db, 'users', uid, 'recordings', 'r1'), { deletedAt: fs.serverTimestamp() })],
+  ];
+  // Each is one the account may send while it is there.
+  for (const [, send] of sends) await app.act(() => send());
+  await app.close();
+
+  // A phone that does nothing by itself: the same sign-in, the same writes, after the deletion.
+  const again = await phone.open();
+  await again.untilLoaded();
+  const svc2 = again.mods.require<typeof import('../../../src/services/firestoreService')>('src/services/firestoreService');
+  await again.act(() => void svc2.pauseAccountListeners(uid));
+  await deletedOnAnotherPhone(phone.email!);
+  const firebase2 = again.mods.require<{ db: never }>('src/lib/firebase');
+  const fs2 = again.mods.require<typeof import('firebase/firestore')>('firebase/firestore');
+  const late: [string, () => Promise<unknown>][] = [
+    ['usage', () => svc2.addAppUsageSeconds(60, uid)],
+    ['note', () => fs2.setDoc(fs2.doc(firebase2.db, 'users', uid, 'journal', DAY, 'entries', 'n2'), { id: 'n2', uid, day: DAY, at: 1, kind: 'note', text: 'late', minutes: null })],
+    ['take', () => fs2.setDoc(fs2.doc(firebase2.db, 'users', uid, 'reciteTakes', 'c2'), { v: 1, kind: 'clear', createdAt: 1, rev: 1, day: DAY, w: 31453, group: 'word', deleted: false, updatedAt: fs2.serverTimestamp() })],
+    ['tombstone', () => fs2.setDoc(fs2.doc(firebase2.db, 'users', uid, 'recordings', 'r2'), { deletedAt: fs2.serverTimestamp() })],
+  ];
+  const answers: Record<string, string> = {};
+  for (const [name, send] of late) await again.act(() => send().then(() => (answers[name] = 'kept'), (e: { code?: string }) => (answers[name] = e.code ?? String(e))));
+  expect(answers).toEqual({ usage: 'permission-denied', note: 'permission-denied', take: 'permission-denied', tombstone: 'permission-denied' });
+  expect(await left(uid)).toEqual({});
+  await again.close({ settleMs: 0 });
+});
+
+it('[ACCOUNT-9] a new account whose connection to Firestore is down from the start of sign-up: whole once it is back', async () => {
+  setZone(ZONES.chicago);
+  setNow(`${DAY} 10:00`);
+  const phone = new Phone('new phone');
+  const app = await phone.open();
+  await app.firestoreNetwork(false);
+  const email = newEmail();
+  await app.act(() => withAuthRetry(() => app.auth.signUp(email, PASSWORD, 'Scenario'), { ifCreated: () => app.auth.signIn(email, PASSWORD) }));
+  await app.idle(3_000);
+  const uid = app.uid;
+  expect(await left(uid)).toEqual({});
+  await app.firestoreNetwork(true);
+  await untilWhole(app, uid);
+  await app.untilLoaded();
+  expect(app.app.pages).toHaveLength(604);
+  await revise(app, [1, 2]);
+  await app.untilSynced();
+  expect(await session(uid)).toEqual([1, 2]);
+  await app.close({ settleMs: 0 });
+});
+
+it('[ACCOUNT-9] a new account cut off after its document and before all its pages: whole once it is back', async () => {
+  setZone(ZONES.chicago);
+  setNow(`${DAY} 10:00`);
+  const phone = new Phone('new phone');
+  const app = await phone.open();
+  const email = newEmail();
+  const signingUp = app.act(() => withAuthRetry(() => app.auth.signUp(email, PASSWORD, 'Scenario'), { ifCreated: () => app.auth.signIn(email, PASSWORD) }));
+  const soon = async (what: () => boolean | Promise<boolean>) => {
+    for (let i = 0; i < 3_000 && !(await what()); i++) await new Promise((r) => setTimeout(r, 5));
+  };
+  await soon(() => !!app.auth.firebaseUser);
+  const uid = app.uid;
+  await soon(async () => !!(await getServerDoc(`users/${uid}`)));
+  await app.firestoreNetwork(false);
+  await new Promise((r) => setTimeout(r, 2_000));
+  expect((await left(uid)).account).toBe(1);
+  await app.firestoreNetwork(true);
+  await signingUp;
+  await untilWhole(app, uid);
+  await app.close({ settleMs: 0 });
+});
+
+it('[ACCOUNT-9] a phone whose document went missing while its pages stayed makes it again, and what it changes is kept', async () => {
+  const { app, uid } = await account();
+  await deleteServerDoc(`users/${uid}`);
+  await untilWhole(app, uid);
+  // Its pages are the ones it had: nothing was written over.
+  expect((await getServerDoc(`users/${uid}/pages/7`))?.status).toBe('memorized');
+  await revise(app, [1, 2, 3]);
+  await app.untilSynced();
+  expect(await session(uid)).toEqual([1, 2, 3]);
+  expect(app.auth.firebaseUser?.uid).toBe(uid);
+  await app.close({ settleMs: 0 });
+});
+
+it('[ACCOUNT-9] unsent changes over a missing document wait until it is there again: none is dropped', async () => {
+  const { phone, app, uid } = await account();
+  await app.close();
+  await phone.goOffline();
+  let again = await phone.open();
+  await again.untilLoaded();
+  await revise(again, [1, 2, 3, 4]);
+  await again.close();
+  await deleteServerDoc(`users/${uid}`);
+  await phone.goOnline();
+
+  // Auth can't be reached, so the phone can't tell whether the account was deleted: it makes nothing, and the rules refuse
+  // the change, again and again. Three refusals used to drop a change.
+  const routed = global.fetch;
+  let asked = 0;
+  global.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (!url.includes('accounts:lookup')) return routed(input, init);
+    asked += 1;
+    throw new TypeError('Network request failed');
+  }) as typeof fetch;
+  try {
+    again = await phone.open();
+    await again.untilLoaded();
+    await again.until(() => asked >= 2, 'Auth to be asked', 60_000);
+    await again.idle(25_000);
+    expect(await getServerDoc(`users/${uid}`)).toBeNull();
+    expect(await session(uid)).toBeUndefined();
+    expect(again.app.pendingChanges).toBeGreaterThan(0);
+  } finally {
+    global.fetch = routed;
+  }
+  await untilWhole(again, uid);
+  await again.until(() => again.app.pendingChanges === 0, 'the changes to be sent', 90_000);
+  expect(await session(uid)).toEqual([1, 2, 3, 4]);
+  await again.close({ settleMs: 0 });
+});

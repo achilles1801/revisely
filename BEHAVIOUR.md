@@ -530,6 +530,13 @@ current basic sounds". October 2026's version was removed for the voices it offe
   it, nothing on the phone (its copy, signing out) keeps the spinner up more than a few seconds. The deletion itself
   doesn't hold the phone up either: the phone stops listening to the account (its user document, pages and sessions)
   while the server deletes it, and listens again if the account is still there.
+- **ACCOUNT-9.** After an account is deleted, nothing that a phone still signed in to it sends is kept, though its sign-in
+  stays good for up to an hour. A phone never makes a missing account document again until Auth has said twice, five
+  seconds apart, that the account still exists: deleted, it makes nothing and is signed out; no answer, it waits. And the
+  rules take a new document under an account only while the account's own document is there. A sign-up whose connection
+  drops anywhere, and a phone whose document went missing, still end whole, with what was changed meanwhile: changes the
+  rules refuse while the document is missing wait for it and are never dropped. (Not covered: an app from before this
+  rule, files sent to Storage, and what a message to us says.)
 - **ACCOUNT-4.** (Revisely Dev, the Account page's new look; Majd approved the boards on Nov 26 2026.) Settings → Account
   opens on the account's picture (its photo, or the first letter of its name when it has none) in Premium's ring when it
   has Premium, the name with its latest badge (ACCOUNT-5), a Premium pill, "Revising since <month>" ("since today" on

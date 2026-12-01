@@ -654,6 +654,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'ACCOUNT-2': 'signed out: the sign-in screen keeps what was typed after a failed attempt',
   'AUTH-1': 'server: a passing Google outage at launch keeps the sign-in; nothing to do',
   'ACCOUNT-3': 'timing: how long Delete account waits for the server; the app says what happened itself',
+  'ACCOUNT-9': 'server: what the server refuses from a phone still signed in to a deleted account',
   'AUTH-2': 'signed out: the sign-in screen says when the phone was signed out',
   'AUTH-3': 'signed out: sign-in B’s welcome, before there is an account to ask about',
   'AUTH-4': 'signed out: sign-in B’s email page and its errors',

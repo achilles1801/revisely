@@ -9,6 +9,12 @@
 // and account deletion empties it while the listeners still run. So: never act
 // on the cache, ask the server, create only when it confirms nothing is there,
 // and never while the account is being deleted.
+//
+// Nor after it was deleted on another phone (ACCOUNT-9). A sign-in stays good for
+// up to an hour after that, so a phone left open saw its document gone and made the
+// account again, with its email and name, and nothing deleted that later. So Auth is
+// asked whether the account still exists (`confirm`), twice: the server deletes the
+// document just before the sign-in.
 
 export type EnsureOutcome =
   /** Not decided: only the cache answered, or the server couldn't be reached. Ask again later. */
@@ -18,13 +24,21 @@ export type EnsureOutcome =
   | 'created'
   /** The account is being deleted: nothing is created. */
   | 'skipped'
+  /** The account was deleted: nothing is created. */
+  | 'gone'
   | 'failed';
+
+/** Between the two times Auth is asked: the server's last step, deleting the sign-in, takes a moment. */
+export const CONFIRM_AGAIN_MS = 5_000;
 
 export async function ensureOnServer(opts: {
   fromCache: boolean;
   existsOnServer: () => Promise<boolean>;
   create: () => Promise<unknown>;
   skip?: () => boolean;
+  /** Whether it may be created: 'gone' never, 'unknown' (no answer) not yet. Asked again after `confirmAgainMs`. */
+  confirm?: () => Promise<'there' | 'gone' | 'unknown'>;
+  confirmAgainMs?: number;
   onLostRace?: (err: unknown) => void;
   onError?: (err: unknown) => void;
 }): Promise<EnsureOutcome> {
@@ -42,6 +56,25 @@ export async function ensureOnServer(opts: {
   }
   if (exists) return 'exists';
   if (opts.skip?.()) return 'skipped';
+  if (opts.confirm) {
+    for (let asked = 0; asked < (opts.confirmAgainMs ? 2 : 1); asked++) {
+      if (asked > 0) {
+        await new Promise((resolve) => setTimeout(resolve, opts.confirmAgainMs));
+        if (opts.skip?.()) return 'skipped';
+      }
+      const answer = await opts.confirm().catch(() => 'unknown' as const);
+      if (answer === 'gone') return 'gone';
+      if (answer === 'unknown') return 'wait';
+      if (opts.skip?.()) return 'skipped';
+    }
+    // Made meanwhile (another phone): never over it.
+    if (opts.confirmAgainMs) {
+      const now = await opts.existsOnServer().catch(() => null);
+      if (now === null) return 'wait';
+      if (now) return 'exists';
+      if (opts.skip?.()) return 'skipped';
+    }
+  }
   try {
     await opts.create();
     return 'created';

@@ -25,7 +25,7 @@ import {
 import { logger } from '../lib/logger';
 import { applyUpdateChannel } from '../lib/updateChannel';
 import { setStoreTester } from '../lib/updates/storeUpdates';
-import { ensureOnServer, retryDelayMs } from '../lib/userDoc';
+import { CONFIRM_AGAIN_MS, ensureOnServer, retryDelayMs } from '../lib/userDoc';
 import * as Sentry from '@sentry/react-native';
 import { deleteRecordings, isRevisionRecordingOf } from '../lib/recordings';
 import { useAuth } from './AuthContext';
@@ -485,12 +485,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       isDeleting: (u) => firestoreService.isDeletingAccount(u) || firestoreService.isResettingAccount(u),
       apply: applyEntry,
       // A server read works: Auth and App Check are fine, so a permission
-      // error on a change is the rules refusing it.
-      probe: (u) =>
-        firestoreService.userDocExistsOnServer(u).then(
-          () => true,
-          () => false,
-        ),
+      // error on a change is the rules refusing it. Not while the account's
+      // document is missing: the rules then refuse every new document, and the
+      // changes wait until it is there again (ACCOUNT-9).
+      probe: (u) => firestoreService.userDocExistsOnServer(u).catch(() => false),
       // The reset check, if the user document's listener hasn't done it yet.
       beforeSend: async (u) => {
         const r = resetCheck.current;
@@ -694,6 +692,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     photoURL: fbUser.photoURL,
                   })
                 : firestoreService.initializeAllPages(fbUser.uid),
+            // Never an account deleted on another phone (ACCOUNT-9): its document waits for Auth, its pages for the document.
+            confirm: () =>
+              what === 'user'
+                ? firestoreService.askAuthForAccount(fbUser)
+                : firestoreService.userDocExistsOnServer(fbUser.uid).then((there) => (there ? 'there' : 'unknown')),
+            confirmAgainMs: what === 'user' ? CONFIRM_AGAIN_MS : undefined,
             onLostRace: (err) => logger.warn(`User ${what} appeared while creating them`, err),
             onError: (err) =>
               logger.error(

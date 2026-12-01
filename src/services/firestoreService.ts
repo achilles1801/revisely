@@ -1606,20 +1606,30 @@ export async function deleteAccount(): Promise<void> {
 }
 
 /**
- * Whether Auth no longer knows this account. The server deletes the sign-in last,
- * after everything else, so a sign-in gone means the delete finished. Still
- * there, or no answer (offline, or not within ACCOUNT_CHECK_TIMEOUT_MS): false.
+ * Whether Auth still knows this account: it was deleted ('gone'), or no answer
+ * ('unknown': offline, or not within ACCOUNT_CHECK_TIMEOUT_MS).
  */
-async function accountGone(user: NonNullable<typeof auth.currentUser>): Promise<boolean> {
+export async function askAuthForAccount(
+  user: NonNullable<typeof auth.currentUser>,
+): Promise<'there' | 'gone' | 'unknown'> {
   try {
     await withTimeLimit(user.reload(), ACCOUNT_CHECK_TIMEOUT_MS);
-    return false;
+    return 'there';
   } catch (err) {
     // The JS SDK reports a deleted account (USER_NOT_FOUND from the token and
     // lookup endpoints) as auth/user-token-expired, and signs the phone out.
     const code = (err as { code?: unknown } | null)?.code;
-    return code === 'auth/user-token-expired' || code === 'auth/user-not-found';
+    return code === 'auth/user-token-expired' || code === 'auth/user-not-found' ? 'gone' : 'unknown';
   }
+}
+
+/**
+ * Whether Auth no longer knows this account. The server deletes the sign-in last,
+ * after everything else, so a sign-in gone means the delete finished. Still
+ * there, or no answer: false.
+ */
+async function accountGone(user: NonNullable<typeof auth.currentUser>): Promise<boolean> {
+  return (await askAuthForAccount(user)) === 'gone';
 }
 
 // The account whose data is being reset (Settings → Reset my data, testers):

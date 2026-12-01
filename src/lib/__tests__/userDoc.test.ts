@@ -65,6 +65,64 @@ describe('ensureOnServer', () => {
     expect(o2.create).not.toHaveBeenCalled();
   });
 
+  describe('[ACCOUNT-9] Auth is asked whether the account still exists', () => {
+    const confirm = (...answers: ('there' | 'gone' | 'unknown' | Error)[]) =>
+      jest.fn(async () => {
+        const a = answers.shift();
+        if (a === undefined) throw new Error('asked once too often');
+        if (a instanceof Error) throw a;
+        return a;
+      });
+
+    it('creates only once it says so twice, and the server still has nothing', async () => {
+      const o = { ...make([false, false]), confirm: confirm('there', 'there') };
+      expect(await ensureOnServer({ fromCache: false, confirmAgainMs: 1, ...o })).toBe('created');
+      expect(o.confirm).toHaveBeenCalledTimes(2);
+      expect(o.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('creates nothing for an account that was deleted, and reports nothing', async () => {
+      for (const answers of [['gone'], ['there', 'gone']] as const) {
+        const o = { ...make([false, false]), confirm: confirm(...answers) };
+        expect(await ensureOnServer({ fromCache: false, confirmAgainMs: 1, ...o })).toBe('gone');
+        expect(o.create).not.toHaveBeenCalled();
+        expect(o.onError).not.toHaveBeenCalled();
+      }
+    });
+
+    it('waits while there is no answer, the first time or the second', async () => {
+      for (const answers of [['unknown'], ['there', 'unknown'], [new Error('timed out')]] as const) {
+        const o = { ...make([false, false]), confirm: confirm(...answers) };
+        expect(await ensureOnServer({ fromCache: false, confirmAgainMs: 1, ...o })).toBe('wait');
+        expect(o.create).not.toHaveBeenCalled();
+      }
+    });
+
+    it('never creates over what came meanwhile, nor when the server stops answering or a deletion starts here', async () => {
+      const came = { ...make([false, true]), confirm: confirm('there', 'there') };
+      expect(await ensureOnServer({ fromCache: false, confirmAgainMs: 1, ...came })).toBe('exists');
+      const silent = { ...make([false, offline]), confirm: confirm('there', 'there') };
+      expect(await ensureOnServer({ fromCache: false, confirmAgainMs: 1, ...silent })).toBe('wait');
+      let deleting = false;
+      const here = { ...make([false, false]), confirm: jest.fn(async () => ((deleting = true), 'there' as const)) };
+      expect(await ensureOnServer({ fromCache: false, confirmAgainMs: 1, skip: () => deleting, ...here })).toBe('skipped');
+      for (const o of [came, silent, here]) expect(o.create).not.toHaveBeenCalled();
+    });
+
+    it('is asked once, and at once, where once is enough (the pages: is the document there?)', async () => {
+      const o = { ...make([false]), confirm: confirm('there') };
+      expect(await ensureOnServer({ fromCache: false, ...o })).toBe('created');
+      expect(o.existsOnServer).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not asked when nothing is missing, or only the cache says so', async () => {
+      const o = { ...make([true]), confirm: confirm() };
+      expect(await ensureOnServer({ fromCache: false, ...o })).toBe('exists');
+      expect(await ensureOnServer({ fromCache: true, ...o })).toBe('wait');
+      expect(o.confirm).not.toHaveBeenCalled();
+    });
+  });
+
   it('losing the race to sign-up is not an error', async () => {
     const o = make([false, true], true);
     expect(await ensureOnServer({ fromCache: false, ...o })).toBe('exists');

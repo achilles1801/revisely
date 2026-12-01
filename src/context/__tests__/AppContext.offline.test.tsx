@@ -36,6 +36,7 @@ const mockService = {
   createUser: jest.fn(async () => undefined),
   initializeAllPages: jest.fn(async () => undefined),
   userDocExistsOnServer: jest.fn(async () => true),
+  askAuthForAccount: jest.fn(async (): Promise<'there' | 'gone' | 'unknown'> => 'there'),
   pagesExistOnServer: jest.fn(async () => true),
   getUserFromServer: jest.fn(),
   getAllPagesFromServer: jest.fn(),
@@ -70,6 +71,7 @@ jest.mock('../../services/firestoreService', () => {
     createUser: (...a: unknown[]) => mockService.createUser(...(a as [])),
     initializeAllPages: (...a: unknown[]) => mockService.initializeAllPages(...(a as [])),
     userDocExistsOnServer: (...a: unknown[]) => mockService.userDocExistsOnServer(...(a as [])),
+    askAuthForAccount: (...a: unknown[]) => mockService.askAuthForAccount(...(a as [])),
     pagesExistOnServer: (...a: unknown[]) => mockService.pagesExistOnServer(...(a as [])),
     getUserFromServer: (...a: unknown[]) => mockService.getUserFromServer(...(a as [])),
     getAllPagesFromServer: (...a: unknown[]) => mockService.getAllPagesFromServer(...(a as [])),
@@ -898,16 +900,53 @@ describe('an account reset on the server (functions/scripts/reset-account.js)', 
 });
 
 describe('online, as before', () => {
-  it('a missing user document is created only once the server confirms it is missing', async () => {
-    mockService.userDocExistsOnServer.mockResolvedValueOnce(false);
+  // Missing on the server: Auth is asked twice, five seconds apart, and the server again (ACCOUNT-9).
+  const missing = async () => {
+    jest.useFakeTimers();
+    mockService.userDocExistsOnServer.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
     view();
-    await settle();
+    const run = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+    await run(10);
     act(() => mockListeners.user!(null, { fromCache: true }));
+    await run(10);
     expect(mockService.userDocExistsOnServer).not.toHaveBeenCalled();
     act(() => mockListeners.user!(null, { fromCache: false }));
-    await settle();
+    await run(10);
+    return run;
+  };
+  afterEach(() => {
+    mockService.userDocExistsOnServer.mockReset().mockImplementation(async () => true);
+    jest.useRealTimers();
+  });
+
+  it('a missing user document is created only once the server confirms it is missing, and Auth twice that the account exists', async () => {
+    const run = await missing();
     expect(mockService.userDocExistsOnServer).toHaveBeenCalledWith('u1');
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(1);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u1' }));
+    expect(mockService.createUser).not.toHaveBeenCalled();
+    await run(5_000);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(2);
     expect(mockService.createUser).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u1' }));
+  });
+
+  it('[ACCOUNT-9] an account deleted on another phone is never made again, asked the first time or the second', async () => {
+    mockService.askAuthForAccount.mockResolvedValueOnce('there').mockResolvedValueOnce('gone');
+    const run = await missing();
+    await run(60_000);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(2);
+    expect(mockService.createUser).not.toHaveBeenCalled();
+  });
+
+  it('[ACCOUNT-9] with no answer from Auth it waits and asks again, making nothing meanwhile', async () => {
+    mockService.askAuthForAccount.mockResolvedValueOnce('unknown');
+    const run = await missing();
+    await run(4_000);
+    expect(mockService.createUser).not.toHaveBeenCalled();
+    mockService.userDocExistsOnServer.mockResolvedValueOnce(false);
+    await run(15_000);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(3);
+    expect(mockService.createUser).toHaveBeenCalledTimes(1);
   });
 });
 
