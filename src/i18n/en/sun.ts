@@ -70,7 +70,7 @@ export const sun = {
   notInPlan: 'It isn’t in your plan.',
   /** Nothing memorized. */
   empty: 'Nothing memorized yet',
-  emptyLine: 'Every page you memorize becomes a ray here.',
+  emptyLine: 'Every page you memorize becomes a\u00a0ray\u00a0here.',
   /** A surah under a finger. */
   revisedToday: 'Revised today.',
   revisedYesterday: 'Revised yesterday.',
@@ -79,6 +79,22 @@ export const sun = {
   notRevised: 'Not revised yet.',
   neverRevised: 'Never revised.',
   notMemorized: 'Not memorized.',
+  /** The same of a juz, which Arabic says otherwise (a surah and a page are feminine there). */
+  ofJuz: {
+    revisedToday: 'Revised today.',
+    revisedYesterday: 'Revised yesterday.',
+    revisedAgo_one: 'Revised {{count}} day ago.',
+    revisedAgo_other: 'Revised {{count}} days ago.',
+    notRevised: 'Not revised yet.',
+    neverRevised: 'Never revised.',
+    notMemorized: 'Not memorized.',
+    comesOn: 'It comes round on {{date}}.',
+    comesTomorrow: 'It comes round tomorrow.',
+    comesToday: 'It comes round today.',
+    notInPlan: 'It isn’t in your plan.',
+    valueLate: '{{surah}}, {{days}}, late',
+    valueNeverLate: '{{surah}}, {{what}}, late',
+  },
   /** The middle: "3.5" over "times round"; under one round "28%" over "of the first round". The short ones where it is small. */
   timesRound_one: 'time round',
   timesRound_other: 'times round',
@@ -101,25 +117,25 @@ export const sun = {
   valueLate: '{{surah}}, {{days}}, late',
   valueNeverLate: '{{surah}}, {{what}}, late',
   value: '{{surah}}, {{what}}',
-  hint: 'Swipe up or down for each surah',
   list: 'Every surah and its date',
   listJuz: 'Every juz and its date',
   listPage: 'Every page and its date',
-  /** Juz | Surah | Page under it, and moving round it (ACT-54, ACT-55). */
+  /** Juz | Surah | Page under it (ACT-54). */
   juz: 'Juz',
   surah: 'Surah',
   page: 'Page',
   cutLabel: '{{name}}, {{n}} of {{of}}',
-  previousJuz: 'Previous juz',
-  previousSurah: 'Previous surah',
-  previousPage: 'Previous page',
-  nextJuz: 'Next juz',
-  nextSurah: 'Next surah',
-  nextPage: 'Next page',
   moveHintJuz: 'Swipe up or down for each juz',
   moveHintSurah: 'Swipe up or down for each surah',
   moveHintPage: 'Swipe up or down for each page',
   nextLate: 'Next late part',
+  /** On the sun itself (ACT-57). */
+  dialFirst: 'Juz {{juz}}',
+  today: 'Today',
+  ago_one: '{{count}} day ago',
+  ago_other: '{{count}} days ago',
+  late: 'Late',
+  notYet: 'Not yet',
   /** VoiceOver: "Al-Kahf, revised 10 days ago, 18 of 114". */
   place: '{{what}}, {{n}} of {{of}}',
 } as const;

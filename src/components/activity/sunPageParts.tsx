@@ -123,13 +123,13 @@ export interface SunRoom {
 }
 
 /** The box's side on this screen: between the bar at the top and what is at the bottom (the tab bar, Revo's button). */
-export function useSunRoom(action: boolean, row = false): SunRoom {
+export function useSunRoom(action: boolean): SunRoom {
   const { width, height, fontScale } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
   const revo = useRevoFootprint();
   const page = height - top - BAR - useTabBarFootprint();
   return {
-    box: sunBox({ width, height: page - revo, fontScale, action, row }),
+    box: sunBox({ width, height: page - revo, fontScale, action }),
     fontScale,
     small: width < 400,
     // A name is one piece ("Al-Mumtahanah"): at 27 and the largest text it is wider than a zoomed SE.

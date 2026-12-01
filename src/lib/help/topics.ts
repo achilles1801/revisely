@@ -61,10 +61,6 @@ export type HelpWhen =
   | 'paceShown'
   | 'rings'
   | 'hour'
-  | 'sunBefore'
-  | 'sunStep'
-  | 'sunTurn'
-  | 'sunMoves'
   | 'beginner'
   | 'notBeginner'
   | 'memorizedOnHome'
@@ -88,8 +84,6 @@ export interface HelpOpts {
   oneTab?: boolean;
   /** How long things take, as Revisely Dev's Testing has it (ACT-50); absent: Pace, as it is. */
   howLong?: 'pace' | 'rings' | 'hour' | 'home';
-  /** How one moves round Coverage's sun, as Revisely Dev's Testing has it (ACT-55); absent: as before. */
-  sunMove?: 'step' | 'turn' | 'before';
   /** On the beginner path (PATH-1, Revisely Dev): Home tells how they start in place of missed days. */
   beginner?: boolean;
 }
@@ -642,31 +636,10 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'sunny-outline',
         title: 'Coverage',
         text:
-          "A ray for every memorized page: full the day you revise it, a little shorter every day it waits, and gone once it's late. " +
-          'Hold the sun to see a surah.',
-        covers: ['ACT-47', 'ACT-48'],
-        when: 'sunBefore',
-      },
-      {
-        // The same, as Revisely Dev's Testing moves round it (ACT-55, ACT-56).
-        id: 'insights.sunStep',
-        icon: 'sunny-outline',
-        title: 'Coverage',
-        text:
           'A ray for every page: full the day you revise it, shorter as it waits, gone once late. ' +
-          'By {{Juz}}, {{Surah}} or {{Page}}: the arrows or a tap light one.',
-        covers: ['ACT-47', 'ACT-54', 'ACT-55'],
-        when: 'sunStep',
-      },
-      {
-        id: 'insights.sunTurn',
-        icon: 'sunny-outline',
-        title: 'Coverage',
-        text:
-          'A ray for every page: full the day you revise it, shorter as it waits, gone once late. ' +
-          'By {{Juz}}, {{Surah}} or {{Page}}: drag sideways to turn it, or tap one.',
-        covers: ['ACT-47', 'ACT-54', 'ACT-56'],
-        when: 'sunTurn',
+          'By {{Juz}} or {{Surah}}: drag sideways to turn it, or tap one.',
+        covers: ['ACT-47', 'ACT-48', 'ACT-54', 'ACT-56', 'ACT-57'],
+        when: 'oneTab',
       },
       {
         id: 'insights.consistency',
@@ -760,7 +733,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         title: 'Coverage by surah',
         text: 'By {{Surah}}, short surahs are drawn wide enough to see, so how wide one is isn’t its share of the pages. How long its ray is always says how long it has waited.',
         covers: ['ACT-54'],
-        when: 'sunMoves',
+        when: 'oneTab',
       },
       {
         id: 'insightsMore.recitation',
@@ -852,10 +825,6 @@ export function topicsFor(screen: HelpScreen, opts: HelpOpts): HelpTopic[] {
     if (t.when === 'twoTabs') return opts.oneTab !== true;
     if (t.when === 'consistencyPage') return opts.oneTab === true && opts.howLong !== 'rings';
     if (t.when === 'paceShown') return (opts.howLong ?? 'pace') === 'pace';
-    if (t.when === 'sunBefore') return opts.oneTab === true && (opts.sunMove ?? 'before') === 'before';
-    if (t.when === 'sunStep') return opts.oneTab === true && opts.sunMove === 'step';
-    if (t.when === 'sunMoves') return opts.oneTab === true && (opts.sunMove ?? 'before') !== 'before';
-    if (t.when === 'sunTurn') return opts.oneTab === true && opts.sunMove === 'turn';
     if (t.when === 'rings' || t.when === 'hour') return opts.oneTab === true && opts.howLong === t.when;
     if (t.when === 'memorizing') return opts.memorizing != null;
     if (t.when === 'memorizingNoGoal') return opts.memorizing === 'none';

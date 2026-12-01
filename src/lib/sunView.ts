@@ -176,30 +176,6 @@ export function surahsOn(page: number): number[] {
   return onPage[page] ?? [];
 }
 
-/** A stretch of the circle that is one surah's under a finger: from the end of the one before it. */
-export interface Stretch {
-  to: number;
-  surah: number;
-}
-
-/**
- * What a finger finds, all round the circle: a page two surahs share is half the one's and half the other's, so each of the 114
- * can be reached; a late page is whoever it is put down to (lateNames).
- */
-export function fingerStretches(pages: readonly SunPage[], layout: Pick<SunLayout, 'arcs'>): Stretch[] {
-  const late = lateNames(pages);
-  const out: Stretch[] = [];
-  layout.arcs.forEach(({ from, to }, i) => {
-    const here = late.get(i + 1) ?? surahsOn(i + 1);
-    here.forEach((surah, k) => {
-      const end = from + ((to - from) * (k + 1)) / here.length;
-      if (out.length > 0 && out[out.length - 1].surah === surah) out[out.length - 1].to = end;
-      else out.push({ to: end, surah });
-    });
-  });
-  return out;
-}
-
 /** The stretch at a place in the circle (0 … 1 from the top, the way the pages go): its index. */
 export function stretchAt(ends: readonly number[], turn: number): number {
   'worklet';
@@ -318,10 +294,10 @@ export function sunSays(input: SunInput, pages: readonly SunPage[] = sunPages(in
 
 /**
  * The box's side: as wide as the screen (470 at most), or what the words and the button under it leave of the height (236 at
- * least, which fits an SE). `height`: between the bar at the top and the tab bar. `row`: Juz | Surah | Page is under it (ACT-54).
+ * least, which fits an SE). `height`: between the bar at the top and the tab bar. Under it are Juz | Surah | Page (ACT-54) and the words.
  */
-export function sunBox({ width, height, fontScale, action, row = false }: { width: number; height: number; fontScale: number; action: boolean; row?: boolean }): number {
-  const words = (row ? 170 + (action ? 64 : 0) : 138 + (action ? 94 : 0)) * Math.min(Math.max(1, fontScale), 1.2);
+export function sunBox({ width, height, fontScale, action }: { width: number; height: number; fontScale: number; action: boolean }): number {
+  const words = (170 + (action ? 64 : 0)) * Math.min(Math.max(1, fontScale), 1.2);
   return Math.floor(Math.min(width, 470, Math.max(236, height - words)));
 }
 
@@ -389,13 +365,6 @@ export function petalRays<C extends { page: number; arc: Arc }>(
     const length = lines || corner < 1 || edge >= corner ? full : full - (corner - Math.sqrt(Math.max(0, corner * corner - (corner - edge) * (corner - edge))));
     return { ...cell, length };
   });
-}
-
-/** Every page with a ray, in order. */
-export function sunRays(pages: readonly SunPage[], layout: SunLayout, days: number, frame: Pick<SunFrame, 'outer' | 'inner'>): Ray[] {
-  const lines = lineRays(layout);
-  const placed = (run: readonly SunPage[]) => run.map(({ page }) => ({ page, arc: layout.arcs[page - 1] }));
-  return layout.runs.filter((run) => !run[0].late && run[0].state === 'dated').flatMap((run) => petalRays(run[0].wait, placed(run), days, frame, lines));
 }
 
 const n2 = (n: number) => Math.round(n * 100) / 100;

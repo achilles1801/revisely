@@ -1,10 +1,10 @@
-// Which way the sun is cut (Juz, Surah or Page; ACT-54), kept on the phone for the account: Juz until they choose (its petals are the
-// size of a thumb). The page and the list button beside its name read the same one.
+// Which way the sun is cut (ACT-54), kept on the phone for the account: Juz until they choose (its petals are the size of a thumb), or
+// with a few pages Page, which only they have. The page and the list button beside its name read the same one.
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logger } from './logger';
-import { isSunCut, type SunCut } from './sunCut';
+import { isSunCut, SUN_CUTS, type SunCut } from './sunCut';
 
 export const sunCutKey = (uid: string) => `activity.sunCut:${uid}`;
 
@@ -37,12 +37,17 @@ const subscribe = (l: () => void) => {
   return () => void listeners.delete(l);
 };
 
-export function useSunCut(uid: string | null): [SunCut, (next: SunCut) => void] {
-  const cut = useSyncExternalStore(
+/** The cuts there are: Page is for a few pages (lib/sunCut pageCutOffered). */
+export const cutsFor = (few: boolean): readonly SunCut[] => (few ? SUN_CUTS : SUN_CUTS.filter((c) => c !== 'page'));
+
+export function useSunCut(uid: string | null, few: boolean): [SunCut, (next: SunCut) => void] {
+  const kept = useSyncExternalStore(
     subscribe,
-    () => (uid ? chosen.get(uid) : undefined) ?? 'juz',
-    () => 'juz' as const,
+    () => (uid ? chosen.get(uid) : undefined),
+    () => undefined,
   );
+  // Chosen while there were few, and there are more now: Juz.
+  const cut = kept && cutsFor(few).includes(kept) ? kept : few ? 'page' : 'juz';
   useEffect(() => {
     if (!uid || asked.has(uid)) return;
     asked.add(uid);

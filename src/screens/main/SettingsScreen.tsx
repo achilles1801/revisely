@@ -137,7 +137,6 @@ import { isDevVariant } from '../../lib/variant';
 import { RAMADAN_CHOICES, ramadanThemeOffered, setRamadanChoice, useRamadanChoice, useRamadanTheme, type RamadanChoice } from '../../lib/ramadanTheme';
 import { HOME_BACKGROUNDS, homeBackgroundOffered, setHomeBackground, useHomeBackground } from '../../lib/homeBackground';
 import { HOW_LONG, setHowLong, useHowLong } from '../../lib/release/howLong';
-import { SUN_MOVES, setSunMove, useSunMove } from '../../lib/release/sunMove';
 import { RAMADAN_TESTS, ramadanDates, ramadanTestLabel, ramadanWindow, setRamadanTest, useRamadanTest } from '../../lib/ramadanDates';
 import { localDay } from '../../lib/fajrBoundary';
 import { WithCrescent } from '../../components/ramadan/WithCrescent';
@@ -249,8 +248,6 @@ export default function SettingsScreen() {
   const [ramadanTestSheet, setRamadanTestSheet] = useState(false);
   const howLong = useHowLong();
   const [howLongSheet, setHowLongSheet] = useState(false);
-  const sunMove = useSunMove();
-  const [sunMoveSheet, setSunMoveSheet] = useState(false);
   // Activity is a tab (TAB-2): its rows here go to it.
   const openActivity = () => navigation.getParent()?.navigate('ActivityTab', { screen: 'Activity' });
   const tabFootprint = useTabBarFootprint();
@@ -1664,14 +1661,6 @@ export default function SettingsScreen() {
                   onPress={() => setHowLongSheet(true)}
                   testID="settings-how-long"
                 />
-                {/* And which way one moves round the sun (ACT-55). */}
-                <Row
-                  icon="sunny-outline"
-                  label={t('settings.testing.sunMove')}
-                  value={t(`settings.testing.sunMoveModes.${sunMove}`)}
-                  onPress={() => setSunMoveSheet(true)}
-                  testID="settings-sun-move"
-                />
               </Section>
             ) : null}
             {firebaseUser && showsResetMyData(user) && (
@@ -1847,19 +1836,6 @@ export default function SettingsScreen() {
           onPress: () => void setHowLong(each),
         }))}
         testID="how-long-sheet"
-      />
-      <ActionSheet
-        visible={sunMoveSheet}
-        onClose={() => setSunMoveSheet(false)}
-        title={t('settings.testing.sunMove')}
-        actions={SUN_MOVES.map((each) => ({
-          key: each,
-          label: t(`settings.testing.sunMoveModes.${each}`),
-          subtitle: t(`settings.testing.sunMoveWhere.${each}`),
-          selected: sunMove === each,
-          onPress: () => void setSunMove(each),
-        }))}
-        testID="sun-move-sheet"
       />
       <ActionSheet
         visible={ramadanTestSheet}

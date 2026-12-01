@@ -16,10 +16,10 @@ import {
   petalRays,
   rayPath,
   rayShare,
+  SLICE_TURN,
   slicePath,
   spoke,
   sunPoint,
-  surahsOn,
   todayPage,
   todayTurn,
   waited,
@@ -141,16 +141,22 @@ function cellPath(frame: SunFrame, from: number, to: number, arc: Arc, lines: bo
 
 type CellRay = Cell & { length: number; alone: boolean };
 /** Every cell with a ray, in order. */
-function cellRays(layout: CutLayout, days: number, frame: SunFrame, lines: boolean): CellRay[] {
+export function cellRays(layout: CutLayout, days: number, frame: SunFrame, lines: boolean): CellRay[] {
   return layout.runs
     .filter((run) => !run.of.late && run.of.state === 'dated')
     .flatMap((run) => petalRays(run.of.wait, run.cells, days, frame, lines).map((r) => ({ ...r, alone: run.cells.length === 1 })));
 }
 
 const spanOf = (cells: readonly Cell[]): Arc => ({ from: cells[0].arc.from, to: cells[cells.length - 1].arc.to });
-/** A slice's part of the circle (lib/sunView sliceArc), from its cells. */
+/**
+ * Where a slice goes through the middle's rim: 11 degrees of it at its middle, however wide it is. Cut all along a wide one, the disc
+ * looked bitten and not like something a slice was taken out of.
+ */
 const cutArc = (cells: readonly Cell[], cap: number): Arc => {
-  const { from, to } = spanOf(cells);
+  const whole = spanOf(cells);
+  const mid = (whole.from + whole.to) / 2;
+  const from = Math.max(whole.from, mid - SLICE_TURN / 2);
+  const to = Math.min(whole.to, mid + SLICE_TURN / 2);
   return { from: from < cap ? from - cap : from, to: to > 1 - cap ? to + cap : to };
 };
 
@@ -220,6 +226,9 @@ export const LIT_LEAST = 4 / 360;
 export const LIT_BEHIND = 0.16;
 export const LIT_LATE = 0.32;
 
+/** Beside a wide ray alone (a small account's) it goes no further than this on each side: a page that is most of the circle isn't all lit. */
+export const LIT_BESIDE = 5.5 / 360;
+
 /** Each memorized unit, lit: its full length behind it (where it is, however thin or short, and how far it has gone down), and its rays. */
 export interface UnitLit {
   behind: string;
@@ -246,8 +255,11 @@ export function unitsLit(days: number, frame: SunFrame, drawing: Pick<SunDrawing
   const rays = new Map<number, CellRay[]>();
   for (const r of cellRays(layout, days, frame, lines)) rays.set(r.unit, [...(rays.get(r.unit) ?? []), r]);
   const [near, far] = still ? [0, 0] : [4, 8];
-  return layout.units.map(({ unit, arc, late }) => {
-    const mid = (arc.from + arc.to) / 2;
+  return layout.units.map(({ unit, cells, late }) => {
+    const middle = (a: Arc) => (a.from + a.to) / 2;
+    const [first, last] = [cells[0].arc, cells[cells.length - 1].arc];
+    const arc = { from: Math.max(first.from, middle(first) - LIT_BESIDE), to: Math.min(last.to, middle(last) + LIT_BESIDE) };
+    const mid = middle(arc);
     const wide = Math.max(1, LIT_LEAST / (arc.to - arc.from));
     const widen = (a: Arc): Arc => ({ from: mid + (a.from - mid) * wide, to: mid + (a.to - mid) * wide });
     return {
@@ -258,33 +270,6 @@ export function unitsLit(days: number, frame: SunFrame, drawing: Pick<SunDrawing
       late,
     };
   });
-}
-
-/** A surah under a finger: its rays, a little further out, and where its late pages' rays were. */
-export interface SunLit {
-  rays: string;
-  ghosts: string;
-}
-
-/** All 114, surah 1 first. `still`: Reduce Motion, so nothing grows. */
-export function sunLit(
-  pages: readonly SunPage[],
-  days: number,
-  frame: SunFrame,
-  drawing: Pick<SunDrawing, 'layout' | 'lines'>,
-  still = false,
-): SunLit[] {
-  const out: SunLit[] = Array.from({ length: 114 }, () => ({ rays: '', ghosts: '' }));
-  for (const ray of cellRays(drawing.layout, days, frame, drawing.lines)) {
-    const d = rayPath(frame, ray, drawing.lines, !still);
-    for (const s of surahsOn(ray.page)) out[s - 1].rays += d;
-  }
-  for (const p of pages) {
-    if (!p.late) continue;
-    const d = ghostPath(frame, drawing.layout.arcs[p.page - 1]);
-    for (const s of surahsOn(p.page)) out[s - 1].ghosts += d;
-  }
-  return out;
 }
 
 /** How far a ray at a place in the circle has opened at `t` (0 … 1): the first pages lead, the last follow. */

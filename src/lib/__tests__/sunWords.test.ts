@@ -4,12 +4,21 @@ import { textWidth } from '../../../jest/textWidth';
 import { sunRow } from '../activityRowValues';
 import { shiftDay } from '../dayKeys';
 import { plainText, NBSP } from '../passages';
-import { roundsWords, sunLabel, sunRounds, sunWords, surahValue, surahWords } from '../sunWords';
+import { roundsWords, sunLabel, sunRounds, sunWords, unitValue, unitWords } from '../sunWords';
 import { sunBox, sunMiddle, sunRadii, type SunSays, type SunSurah } from '../sunView';
 
 const TODAY = '2026-11-29';
 const on = (k: number) => shiftDay(TODAY, k);
 const s = (surah: number, days: number | null, next: string | null = on(11), state: SunSurah['state'] = days == null ? 'never' : 'dated'): SunSurah => ({ surah, days, state, next });
+/** A surah's Last revised row, as the sentence has it. */
+const rowOf = ({ surah, days, state }: SunSurah) => {
+  const oldest = { page: 1, last: null, state, wait: days ?? Infinity };
+  return { view: 'surah' as const, number: surah, pages: [oldest], oldest, total: 1 };
+};
+/** What is lit, a surah. */
+const surahWords = (surah: number, info: SunSurah | null, today: string) =>
+  unitWords('surah', surah, info && rowOf(info), new Map([[1, { page: 1, next: info?.next ?? null } as never]]), today);
+const surahValue = (info: SunSurah, late: boolean) => unitValue(rowOf(info), late, { n: info.surah, of: 114 });
 const opts = { today: TODAY, perDay: 20, firstRoundUntil: null as string | null, todayLeft: true };
 const said = (says: SunSays, o: Partial<typeof opts> = {}) => {
   const w = sunWords(says, { ...opts, ...o });
@@ -156,10 +165,10 @@ describe('the cases the boards don’t show', () => {
     expect(sunLabel(3.5)).toBe('Your Qur’an, 3.5 times round');
     expect(sunLabel(0.28)).toBe('Your Qur’an, 28% of the first round');
     expect(sunLabel(null)).toBe('Your Qur’an');
-    expect(surahValue(s(12, 37), true)).toBe('Yusuf, 37 days, late');
-    expect(surahValue(s(12, null), true)).toBe('Yusuf, Never revised, late');
-    expect(surahValue(s(12, null, null, 'notYet'), true)).toBe('Yusuf, Not revised yet, late');
-    expect(surahValue(s(18, 0), false)).toBe('Al-Kahf, Revised today.');
+    expect(surahValue(s(12, 37), true)).toBe('Yusuf, 37 days, late, 12 of 114');
+    expect(surahValue(s(12, null), true)).toBe('Yusuf, Never revised, late, 12 of 114');
+    expect(surahValue(s(12, null, null, 'notYet'), true)).toBe('Yusuf, Not revised yet, late, 12 of 114');
+    expect(surahValue(s(18, 0), false)).toBe('Al-Kahf, Revised today, 18 of 114');
   });
 });
 
@@ -242,7 +251,7 @@ describe('the middle’s words fit in it', () => {
           }
   });
 
-  it('as the boards: “times round” on a Pro Max and an SE, “rounds” on an SE with the button', () => {
+  it('as the boards: “times round” on a Pro Max and an SE, “rounds” on an SE with the button or larger text', () => {
     const at = (width: number, height: number, action: boolean, n = 3.5, fontScale = 1) => {
       const { inner } = sunRadii(sunBox({ width, height, fontScale, action }));
       const r = sunRounds(n);
@@ -250,9 +259,33 @@ describe('the middle’s words fit in it', () => {
     };
     expect(at(440, 760, true)).toBe('times round');
     expect(at(375, 471, false)).toBe('times round');
-    expect(at(375, 471, false, 3.5, 1.4)).toBe('times round');
+    expect(at(375, 471, false, 3.5, 1.4)).toBe('rounds');
     expect(at(375, 471, true)).toBe('rounds');
     expect(at(440, 760, false, 0.28)).toBe('of the first round');
     expect(at(375, 471, true, 0.28)).toBe('of round 1');
+  });
+});
+
+describe('[ACT-54] what is lit, in Arabic', () => {
+  afterEach(() => i18n.changeLanguage('en'));
+  const row = (view: 'juz' | 'surah' | 'page', number: number, wait: number | null, state: 'dated' | 'never' = 'dated') => {
+    const p = { page: 285, last: null, state, wait: wait ?? Infinity };
+    return { view, number, pages: [p], oldest: p, total: 1 };
+  };
+  it('a juz is masculine and a surah or a page feminine; in English they read the same', async () => {
+    const say = (view: 'juz' | 'surah' | 'page', wait: number | null, next: string | null) =>
+      unitWords(view, view === 'juz' ? 15 : view === 'surah' ? 17 : 285, row(view, 15, wait, wait == null ? 'never' : 'dated'), new Map([[285, { page: 285, next } as never]]), '2026-11-30').lines;
+    const all = () => (['juz', 'surah', 'page'] as const).map((v) => [...say(v, 5, '2026-12-03'), ...say(v, 1, '2026-12-01'), ...say(v, null, null), ...unitWords(v, 3, null, new Map(), '2026-11-30').lines]);
+    const en = all();
+    expect(en[1]).toEqual(en[0]);
+    expect(en[2]).toEqual(en[0]);
+    await i18n.changeLanguage('ar');
+    const [juz, surah, page] = all();
+    expect(page).toEqual(surah);
+    // Not one of a juz's lines is a surah's.
+    expect(juz.filter((line) => surah.includes(line))).toEqual([]);
+    expect(juz.map(plainText)).toEqual(['راجعته قبل ٥ أيام.', 'يحين دوره في ٣ ديسمبر.', 'راجعته أمس.', 'يحين دوره غدًا.', 'لم يُراجَع قط.', 'ليس في خطتك.', 'ليس محفوظًا.'].map(plainText));
+    expect(unitValue(row('juz', 15, 37), true, { n: 15, of: 30 })).toMatch(/متأخر، ١٥ من ٣٠$/);
+    expect(unitValue(row('surah', 17, 37), true, { n: 17, of: 114 })).toMatch(/متأخرة، ١٧ من ١١٤$/);
   });
 });

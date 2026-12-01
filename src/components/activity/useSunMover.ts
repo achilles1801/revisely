@@ -1,9 +1,6 @@
-// What is lit on the sun and how it moves (ACT-54, ACT-55, ACT-56). What a finger lights is a shared value, found and changed on the
-// UI thread; React hears of it once it rests (the words), so nothing renders while a finger moves. What is lit stays lit when the
-// finger lifts.
-//
-//   step   a tap on the sun lights what is at that angle; a drag on it is a wheel; ‹ and › step
-//   turn   a sideways drag anywhere turns the sun under its mark; a tap brings what is under it to the mark
+// What is lit on the sun and how it turns (ACT-54, ACT-56). What a finger lights is a shared value, found and changed on the UI thread;
+// React hears of it once it rests (the words), so nothing renders while a finger moves. What is lit stays lit when the finger lifts.
+// A sideways drag anywhere turns the sun under its mark; a tap brings what is under it to the mark.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
@@ -24,25 +21,15 @@ import {
   TICK_MS,
   TURN_PT,
   turnedTo,
-  wheelTurn,
-  wheelUnits,
 } from '../../lib/sunMove';
 import { stretchAt, sunTouch, type SunFrame } from '../../lib/sunView';
-import { HOLD_MS, MIDDLE, NONE, REST_MS } from './QuranSun';
+import { MIDDLE, NONE, REST_MS } from './sunParts';
 
-/** The light goes from one unit to the next over this long. */
-export const LIGHT_MS = 90;
-/** A finger resting on the sun this long lights what is at the mark, without moving anything (turn). */
+/** A finger resting on the sun this long lights what is at the mark, without moving anything. */
 export const PRESS_MS = 350;
 
 /** What the words are about: a unit at the cut it was lit at, the middle, or nothing (the sentence). */
 export type SunTold = SunAnchor | 'middle' | null;
-
-export interface LightSlot {
-  /** A unit's place in the order, and one more; 0 for none. */
-  at: SharedValue<number>;
-  opacity: SharedValue<number>;
-}
 
 export interface SunMover {
   /** A unit's place in the order and one more, MIDDLE or NONE. */
@@ -51,23 +38,20 @@ export interface SunMover {
   turned: SharedValue<number>;
   /** The sun is turning: its views are textures on Android meanwhile. */
   moving: SharedValue<number>;
-  slots: readonly [LightSlot, LightSlot];
   told: SunTold;
-  step: (by: number) => void;
   /** VoiceOver's way to a unit. */
   go: (index: number) => void;
   /** Nothing lit, and the sun turned home. */
   rest: () => void;
-  onSun: ReturnType<typeof Gesture.Pan> | ReturnType<typeof Gesture.Exclusive>;
-  /** Turn: a sideways drag anywhere on the page but in `kept` (its controls). */
-  onPage: ReturnType<typeof Gesture.Pan> | null;
+  onSun: ReturnType<typeof Gesture.Exclusive>;
+  /** A sideways drag anywhere on the page but in `kept` (its controls). */
+  onPage: ReturnType<typeof Gesture.Pan>;
   kept: SharedValue<{ from: number; to: number }[]>;
 }
 
 export function useSunMover({
   layout,
   frame,
-  way,
   start,
   shown,
   hasMiddle,
@@ -77,7 +61,6 @@ export function useSunMover({
 }: {
   layout: CutLayout;
   frame: SunFrame;
-  way: 'step' | 'turn';
   /** Where the first step from nothing lit goes. */
   start: number;
   /** What was lit before this cut, as this cut has it (lib/sunCut unitAt); null for nothing. */
@@ -92,7 +75,7 @@ export function useSunMover({
   const { units, cut } = layout;
   const count = units.length;
   const { size, inner, mirrored } = frame;
-  const turns = way === 'turn' && !still;
+  const turns = !still;
   const mids = useMemo(() => middles(units), [units]);
   const stretches = useMemo(() => cutStretches(layout), [layout]);
   const { ends, index } = stretches;
@@ -101,14 +84,8 @@ export function useSunMover({
   const turned = useSharedValue(0);
   const moving = useSharedValue(0);
   const kept = useSharedValue<{ from: number; to: number }[]>([]);
-  const front = useSharedValue(0);
-  const at0 = useSharedValue(0);
-  const at1 = useSharedValue(0);
-  const op0 = useSharedValue(0);
-  const op1 = useSharedValue(0);
   /** A unit that isn't memorized, told by the words alone; 0 for none. */
   const named = useSharedValue(0);
-  const fade = still || way === 'turn' ? 0 : LIGHT_MS;
 
   // ── On the JS side: the words once it rests, a tick a unit, and what the arrows step from ──
   const [told, setTold] = useState<SunTold>(null);
@@ -159,21 +136,6 @@ export function useSunMover({
       named.value = 0;
       if (n === lit.value) return false;
       lit.value = n;
-      const place = Math.max(0, n);
-      if (fade === 0) {
-        front.value = 0;
-        at0.value = place;
-        op0.value = place > 0 ? 1 : 0;
-        op1.value = 0;
-        return true;
-      }
-      const next = front.value === 0 ? 1 : 0;
-      front.value = next;
-      const [at, on, off] = next === 0 ? [at0, op0, op1] : [at1, op1, op0];
-      at.value = place;
-      on.value = 0;
-      on.value = withTiming(place > 0 ? 1 : 0, { duration: fade });
-      off.value = withTiming(0, { duration: fade });
       return true;
     };
     const stop = () => {
@@ -214,30 +176,12 @@ export function useSunMover({
         runOnJS(moved)(NONE, unit);
       },
     };
-  }, [at0, at1, fade, front, lit, mids, moved, moving, named, op0, op1, turned, turns]);
+  }, [lit, mids, moved, moving, named, turned, turns]);
 
-  // ── From React: the arrows, VoiceOver, back to rest, and another cut ──
-  const step = useCallback(
-    (by: number) => {
-      const { layout: here, start: first } = latest.current;
-      const { now, unit } = js.current;
-      if (here.units.length === 0) return;
-      latest.current.onMove();
-      let next: number;
-      if (now > 0) next = stepped(now - 1, by, here.units.length);
-      else if (unit != null) {
-        // From a unit that isn't memorized (a tap): the memorized one after it, or before.
-        const after = here.units.findIndex((u) => u.unit > unit);
-        const from = after < 0 ? here.units.length : after;
-        next = stepped(from, by > 0 ? by - 1 : by, here.units.length);
-      } else next = first;
-      at(next + 1, null);
-      bring(next + 1);
-    },
-    [at, bring],
-  );
+  // ── From React: VoiceOver, back to rest, and another cut ──
   const go = useCallback(
     (i: number) => {
+      latest.current.onMove();
       at(i + 1, null);
       bring(i + 1);
       tell(0);
@@ -258,24 +202,18 @@ export function useSunMover({
     js.current.now = js.current.told === 'middle' ? MIDDLE : i + 1;
     js.current.unit = unit;
     lit.value = js.current.now;
-    front.value = 0;
-    at0.value = i + 1;
-    op0.value = i >= 0 ? 1 : 0;
-    op1.value = 0;
     named.value = i < 0 && unit != null ? unit : 0;
     cancelAnimation(turned);
     moving.value = 0;
     turned.value = i >= 0 && turns ? turnedTo(i, mids) : 0;
     // A new layout is a new order: everything above reads it.
-  }, [units, mids, turns, lit, front, at0, named, op0, op1, turned, moving, tell]);
+  }, [units, mids, turns, lit, named, turned, moving, tell]);
 
   // ── A finger ──
   const started = useSharedValue({ x: 0, y: 0, at: 0 });
-  const last = useSharedValue({ x: 0, y: 0 });
-  const wound = useSharedValue(0);
   const ours = useSharedValue(false);
 
-  // ── Turn: a sideways drag anywhere on the page ──
+  // ── A sideways drag anywhere on the page ──
   const pos = useSharedValue(0);
   /** Off the middle of the unit it was taken hold of at, taken up over the first step (or as it comes to rest). */
   const off = useSharedValue(0);
@@ -298,7 +236,6 @@ export function useSunMover({
     [follow],
   );
   const onPage = useMemo(() => {
-    if (way !== 'turn') return null;
     const on = mirrored ? -1 : 1;
     return Gesture.Pan()
       .manualActivation(true)
@@ -347,19 +284,22 @@ export function useSunMover({
         const p = base.value + (mids.length < 2 ? 0 : (on * (e.x - started.value.x)) / TURN_PT[cut]);
         const more = mids.length < 2 ? 0 : flickUnits(on * e.velocityX, cut);
         const timing = { duration: more === 0 ? SETTLE_MS : FLICK_MS, easing: Easing.out(Easing.cubic) };
+        const last = Math.round(p) + more;
         pos.value = p;
         off.value *= Math.max(0, 1 - Math.abs(p - base.value));
         runs.value = true;
         off.value = withTiming(0, timing);
-        pos.value = withTiming(Math.round(p) + more, timing, (done) => {
+        pos.value = withTiming(last, timing, (done) => {
           'worklet';
           if (!done) return;
+          // The last frame itself: this is told before the reaction sees it, and on a slow phone that frame is a wide one.
+          follow(last, 0);
           runs.value = false;
           moving.value = 0;
         });
       })
       .withTestId(`${testID}-page`);
-  }, [base, began, count, cut, follow, kept, lit, mids, mirrored, moving, off, ours, pos, runs, show, start, started, testID, turned, turns, way]);
+  }, [base, began, count, cut, follow, kept, lit, mids, mirrored, moving, off, ours, pos, runs, show, start, started, testID, turned, turns]);
 
   // ── On the sun ──
   const onSun = useMemo(() => {
@@ -383,114 +323,27 @@ export function useSunMover({
       if (lit.value === index[k] + 1) runOnJS(rest)();
       else bring(index[k] + 1);
     };
-    if (way === 'turn') {
-      const touch = Gesture.Tap()
-        .maxDuration(PRESS_MS)
-        .maxDistance(DRAG_FROM)
-        .onEnd((e, ok) => {
-          if (!ok) return;
-          runOnJS(began)();
-          tap(e.x, e.y);
-        })
-        .withTestId(`${testID}-tap`);
-      const press = Gesture.LongPress()
-        .minDuration(PRESS_MS)
-        .maxDistance(DRAG_FROM)
-        .onStart(() => {
-          runOnJS(began)();
-          if (count > 0 && lit.value <= 0) show(atMark(turned.value, mids) + 1);
-        })
-        .withTestId(`${testID}-press`);
-      // It goes on into a drag: the press doesn't take the touch from it.
-      if (onPage) press.simultaneousWithExternalGesture(onPage);
-      return Gesture.Exclusive(touch, press);
-    }
-    return Gesture.Pan()
-      .manualActivation(true)
-      .onTouchesDown((e, state) => {
-        const touch = e.changedTouches[0];
-        if (e.numberOfTouches > 1 || touch == null) {
-          state.fail();
-          return;
-        }
-        started.value = { x: touch.x, y: touch.y, at: Date.now() };
-        ours.value = false;
-        wound.value = 0;
+    const touch = Gesture.Tap()
+      .maxDuration(PRESS_MS)
+      .maxDistance(DRAG_FROM)
+      .onEnd((e, ok) => {
+        if (!ok) return;
+        runOnJS(began)();
+        tap(e.x, e.y);
       })
-      .onTouchesMove((e, state) => {
-        const touch = e.changedTouches[0];
-        if (touch == null) return;
-        if (!ours.value) {
-          const dx = Math.abs(touch.x - started.value.x);
-          const dy = Math.abs(touch.y - started.value.y);
-          const held = Date.now() - started.value.at >= HOLD_MS;
-          // A quick move up or down is the page's.
-          if (!held && dy > 10 && dy > dx) {
-            state.fail();
-            return;
-          }
-          if (held ? Math.max(dx, dy) < DRAG_FROM : dx < DRAG_FROM) return;
-          ours.value = true;
-          last.value = { x: touch.x, y: touch.y };
-          state.activate();
-          runOnJS(began)();
-          return;
-        }
-        const turn = wound.value + wheelTurn(last.value, touch, size, mirrored);
-        last.value = { x: touch.x, y: touch.y };
-        const { by, left } = wheelUnits(turn, cut);
-        wound.value = left;
-        if (by === 0 || count === 0) return;
-        show((lit.value > 0 ? stepped(lit.value - 1, by, count) : stepped(start, by > 0 ? by - 1 : by + 1, count)) + 1);
+      .withTestId(`${testID}-tap`);
+    const press = Gesture.LongPress()
+      .minDuration(PRESS_MS)
+      .maxDistance(DRAG_FROM)
+      .onStart(() => {
+        runOnJS(began)();
+        if (count > 0 && lit.value <= 0) show(atMark(turned.value, mids) + 1);
       })
-      .onTouchesUp((e, state) => {
-        const touch = e.changedTouches[0];
-        const tapped =
-          !ours.value && touch != null && Math.abs(touch.x - started.value.x) < DRAG_FROM && Math.abs(touch.y - started.value.y) < DRAG_FROM;
-        if (tapped) {
-          runOnJS(began)();
-          tap(touch.x, touch.y);
-        }
-        state.end();
-      })
-      .onTouchesCancelled((_e, state) => state.fail())
-      .withTestId(`${testID}-finger`);
-  }, [
-    bare,
-    began,
-    bring,
-    count,
-    cut,
-    ends,
-    hasMiddle,
-    index,
-    inner,
-    last,
-    lit,
-    mids,
-    mirrored,
-    named,
-    onPage,
-    ours,
-    rest,
-    show,
-    size,
-    start,
-    started,
-    stretches,
-    testID,
-    turned,
-    way,
-    wound,
-  ]);
+      .withTestId(`${testID}-press`);
+    // It goes on into a drag: the press doesn't take the touch from it.
+    press.simultaneousWithExternalGesture(onPage);
+    return Gesture.Exclusive(touch, press);
+  }, [bare, began, bring, count, ends, hasMiddle, index, inner, lit, mids, mirrored, named, onPage, rest, show, size, stretches, testID, turned]);
 
-  const slots = useMemo(
-    () =>
-      [
-        { at: at0, opacity: op0 },
-        { at: at1, opacity: op1 },
-      ] as const,
-    [at0, at1, op0, op1],
-  );
-  return { lit, turned, moving, slots, told, step, go, rest, onSun, onPage, kept };
+  return { lit, turned, moving, told, go, rest, onSun, onPage, kept };
 }
