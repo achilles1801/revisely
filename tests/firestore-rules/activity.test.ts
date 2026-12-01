@@ -112,6 +112,16 @@ describe('users/{userId}/revisions|memorizations|reads/{id} (Activity items)', (
       );
     });
 
+    it('[SESS-10] the pages its minutes went into: a list, at most a mushaf, or absent', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const ref = doc(alice, `users/${ALICE}/revisions/session-2026-11-04`);
+      await assertSucceeds(setDoc(ref, revision('session-2026-11-04', { timedPages: [549, 550] })));
+      await assertSucceeds(setDoc(ref, revision('session-2026-11-04', { timedPages: [] })));
+      for (const timedPages of ['549', 2, null, { 549: true }, Array.from({ length: 605 }, (_, i) => i)]) {
+        await assertFails(setDoc(ref, revision('session-2026-11-04', { timedPages })));
+      }
+    });
+
     it('rejects an id that differs from the path', async () => {
       const alice = env.authenticatedContext(ALICE).firestore();
       await assertFails(setDoc(doc(alice, `users/${ALICE}/revisions/other`), revision('session-2026-11-04')));
