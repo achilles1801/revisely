@@ -2,6 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import QuranReaderScreen from '../QuranReaderScreen';
+import { i18n } from '../../../i18n';
 import { pageOfVerse } from '../../../lib/verses';
 import { navigateToActivityDay } from '../../../navigation/navigationRef';
 
@@ -138,6 +139,17 @@ describe('QuranReaderScreen: reading, and the controls on a tap', () => {
     expect(byTestId('reader-header').props.accessibilityElementsHidden).toBe(true);
     expect(byTestId('reader-footer').props.pointerEvents).toBe('none');
     expect(screen.queryByLabelText('Play from this page')).toBeNull();
+  });
+
+  it('[LANG-3] in Arabic, the number below the page is in Arabic digits, as in a session', async () => {
+    await i18n.changeLanguage('ar');
+    try {
+      await open();
+      expect(screen.getByText('٣')).toBeTruthy();
+      expect(screen.queryByText('3')).toBeNull();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('a tap shows everything: back, the title with the page, the page bar, ▶, record, timer', async () => {

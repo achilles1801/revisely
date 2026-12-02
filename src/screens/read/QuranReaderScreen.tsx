@@ -47,7 +47,7 @@ import { SavedSitting, SittingEnded, sittingSavedText, sittingsEnabled } from '.
 import { SittingSavedToast } from '../../components/timer/SittingSavedToast';
 import type { ReadStackParamList } from '../../navigation/MainNavigator';
 import { useReciteLayer } from '../../components/reciteLive/useReciteLayer';
-import { t } from '../../i18n';
+import { formatNumber, t } from '../../i18n';
 import { backIcon } from '../../i18n/direction';
 import { readerOpened } from '../../lib/onDevice/packTrigger';
 import { RamadanQuiet } from '../../components/ramadan/quiet';
@@ -387,7 +387,7 @@ function QuranReaderScreenBody() {
         footerHeight={FOOTER_HEIGHT}
         pageLabel={
           <Text style={styles.pageNum} maxFontSizeMultiplier={1.3}>
-            {currentPage}
+            {formatNumber(currentPage)}
           </Text>
         }
         hint={
