@@ -225,6 +225,15 @@ export const revo = {
     prayerTimes: 'Show prayer times',
     qibla: 'Find the Qibla',
     reader: 'Open in the reader',
+    // Revisely Dev's places (REVO-50).
+    memorization: 'Open Memorization',
+    memorizingGoal: 'Memorizing goal',
+    coverage: 'Open Coverage',
+    pace: 'Open Pace',
+    consistency: 'Open Consistency',
+    weakSpots: 'Open Weak spots',
+    recitation: 'Open Recitation',
+    lastRevised: 'Open Last revised',
   },
   /** When Revo is back after the day's questions. */
   back: {

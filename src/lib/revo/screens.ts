@@ -3,14 +3,14 @@
 
 import { getJuzRange, getSurah } from '../quranData';
 import { requestPrayerSheet } from '../widgets/links';
-import { REVO_SCREENS, REVO_SETTINGS_SECTIONS, type RevoAction, type RevoScreen } from './types';
+import { REVO_DEV_SCREENS, REVO_SCREENS, REVO_SETTINGS_SECTIONS, type RevoAction, type RevoDevScreen, type RevoScreen } from './types';
 import { validDraft } from './scheduleDraft';
 import { t } from '../../i18n';
 
 type OpenScreen = Extract<RevoAction, { kind: 'openScreen' }>;
 
 /** The card's button for each screen. */
-export const screenButton = (screen: RevoScreen): string => t(`revo.screens.${screen}`);
+export const screenButton = (screen: RevoScreen | RevoDevScreen): string => t(`revo.screens.${screen}`);
 
 /**
  * An action this app knows how to show: one of the kinds it has, and for `openScreen` a screen
@@ -21,7 +21,7 @@ export function knownAction(a: RevoAction | null | undefined): a is RevoAction {
   if (a.kind === 'reviseFirst' || a.kind === 'openPage' || a.kind === 'startRevision') return true;
   if (a.kind === 'draftSchedule') return validDraft(a);
   if (a.kind !== 'openScreen') return false;
-  if (!(REVO_SCREENS as readonly string[]).includes(a.screen)) return false;
+  if (!(REVO_SCREENS as readonly string[]).includes(a.screen) && !(REVO_DEV_SCREENS as readonly string[]).includes(a.screen)) return false;
   return a.section == null || (REVO_SETTINGS_SECTIONS as readonly string[]).includes(a.section);
 }
 
@@ -65,6 +65,19 @@ export function screenTarget(a: OpenScreen, today: string): ScreenTarget {
       return { name: 'ActivityTab', params: { screen: 'ActivityDay', params: { date: today }, initial: false } };
     case 'settings':
       return home('Settings', a.section ? { section: a.section } : undefined);
+    // Revisely Dev's places (REVO-50): Activity's own pages, in Activity's tab so Back comes back to Activity.
+    case 'memorization':
+    case 'memorizingGoal':
+      return { name: 'ActivityTab', params: { screen: 'ActivitySection', params: { section: 'memorization', ...(a.screen === 'memorizingGoal' ? { openGoal: true } : {}) }, initial: false } };
+    case 'coverage':
+    case 'pace':
+    case 'consistency':
+    case 'recitation':
+      return { name: 'ActivityTab', params: { screen: 'ActivitySection', params: { section: a.screen }, initial: false } };
+    case 'weakSpots':
+      return { name: 'ActivityTab', params: { screen: 'ActivitySection', params: { section: 'weak' }, initial: false } };
+    case 'lastRevised':
+      return { name: 'ActivityTab', params: { screen: 'LastRevised', params: { sort: 'waiting', view: 'juz' }, initial: false } };
     case 'reader': {
       const page = readerPage(a);
       return page ? { name: 'Read', params: { screen: 'QuranReader', params: { pageNumber: page }, initial: false } } : { name: 'Read', params: { screen: 'ReadIndex' } };

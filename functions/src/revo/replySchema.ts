@@ -23,7 +23,7 @@
  * other question keeps the store's, exactly the one that answered before the draft (its hash is pinned in
  * replySchema.test.ts). A schedule question the API still refuses is asked again with the store's (handler.ts).
  */
-import { REVO_MEMORIZED_MONTHS, REVO_SCREENS, REVO_SETTINGS_SECTIONS, REVO_TABLE_COLUMNS, REVO_TIMELINE_DAYS } from './types';
+import { REVO_DEV_SCREENS, REVO_MEMORIZED_MONTHS, REVO_SCREENS, REVO_SETTINGS_SECTIONS, REVO_TABLE_COLUMNS, REVO_TIMELINE_DAYS } from './types';
 
 type Schema = Record<string, unknown>;
 
@@ -114,3 +114,27 @@ export const REVO_OUTPUT_CONFIG = { format: { type: 'json_schema' as const, sche
 
 /** What a schedule question sends. */
 export const REVO_SCHEDULE_OUTPUT_CONFIG = { format: { type: 'json_schema' as const, schema: REVO_SCHEDULE_REPLY_SCHEMA } };
+
+/**
+ * (Revisely Dev, REVO-50) Every other question from Revisely Dev: the store's schema with Revisely Dev's places in
+ * openScreen's list (Activity's own pages, the memorizing goal). Only the list is longer, so it adds no union or optional
+ * parameter; the store's schema is untouched. A request the API refuses with it is asked again with the store's.
+ */
+export const REVO_DEV_REPLY_SCHEMA: Schema = replySchema(Object.values(CHART_SCHEMAS), [
+  ...Object.values(ACTION_SCHEMAS).filter((a) => a !== ACTION_SCHEMAS.openScreen),
+  object(
+    {
+      kind: kind('openScreen'),
+      title: text,
+      detail: text,
+      screen: { type: 'string', enum: [...REVO_SCREENS, ...REVO_DEV_SCREENS] },
+      section: { type: 'string', enum: [...REVO_SETTINGS_SECTIONS] },
+      surah: whole,
+      juz: whole,
+    },
+    ['section', 'surah', 'juz'],
+  ),
+]);
+
+/** What Revisely Dev's other questions send (REVO-50). */
+export const REVO_DEV_OUTPUT_CONFIG = { format: { type: 'json_schema' as const, schema: REVO_DEV_REPLY_SCHEMA } };

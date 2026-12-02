@@ -392,6 +392,13 @@ export type RevoVisual = RevoChart | RevoNewChart;
 export const REVO_SCREENS = ['jumpTo', 'planEditor', 'memorized', 'activity', 'insights', 'dailyLog', 'settings', 'prayerTimes', 'qibla', 'reader'] as const;
 export type RevoScreen = (typeof REVO_SCREENS)[number];
 
+/**
+ * (Revisely Dev, REVO-50) The places only Revisely Dev's answers may open: Activity's own pages and the memorizing goal's
+ * sheet. Only Revisely Dev's requests carry them (replySchema.ts REVO_DEV_REPLY_SCHEMA); the store's never do.
+ */
+export const REVO_DEV_SCREENS = ['memorization', 'memorizingGoal', 'coverage', 'pace', 'consistency', 'weakSpots', 'recitation', 'lastRevised'] as const;
+export type RevoDevScreen = (typeof REVO_DEV_SCREENS)[number];
+
 /** The Settings sections `openScreen` may scroll to (with `screen: 'settings'`). */
 export const REVO_SETTINGS_SECTIONS = ['activity', 'homeScreen', 'prayer', 'revision', 'revo', 'mushaf', 'notifications', 'appearance', 'testing'] as const;
 export type RevoSettingsSection = (typeof REVO_SETTINGS_SECTIONS)[number];
@@ -404,7 +411,8 @@ export type RevoAction =
       kind: 'openScreen';
       title: string;
       detail: string;
-      screen: RevoScreen;
+      /** A Revisely Dev place (RevoDevScreen) only in Revisely Dev's answers. */
+      screen: RevoScreen | RevoDevScreen;
       /** settings only: the section to show. */
       section?: RevoSettingsSection;
       /** reader only: where it opens, a surah (1–114) or a juz (1–30); neither opens the Read tab's list. */
@@ -427,6 +435,8 @@ export interface RevoMessage {
   /** A newer chart kind (RevoNewChart), never set together with `chart`. */
   visual?: RevoNewChart;
   action?: RevoAction;
+  /** (Revisely Dev, REVO-50) A second place, when the answer names two (both goals): an openScreen, shown as a second card. */
+  also?: RevoAction;
   chips?: string[];
   attach?: { kind: RevoAttachment['kind']; label: string };
   /** Every attachment's chip, when there were several (apps after Nov 7 2026 show them all; older ones show `attach`). */
@@ -498,6 +508,8 @@ export interface RevoReplyParts {
   chart?: RevoChart;
   visual?: RevoNewChart;
   action?: RevoAction;
+  /** (Revisely Dev, REVO-50) A second place the answer names (RevoMessage.also). */
+  also?: RevoAction;
   chips?: string[];
   remember: string[];
   title?: string;

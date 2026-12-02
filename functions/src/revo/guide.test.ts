@@ -7,6 +7,7 @@ import { execFileSync } from 'child_process';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { DEV_GUIDE, DEV_GUIDE_SECTIONS, DEV_GUIDE_SYSTEM, GUIDE_INTERNAL, GUIDE_INTERNAL_KINDS, GUIDE_SECTIONS, REVO_GUIDE } from './guide';
+import { DEV_REFERENCE } from './devReference';
 import { barePageNumbers, replyWords } from './pageWords';
 import { ARABIC_SYSTEM, REVO_SYSTEM_PROMPT, buildAskRequest, buildReviewRequest, contextText, ramadanText } from './prompt';
 import { RECITATION_SYSTEM } from './recitation';
@@ -163,6 +164,16 @@ describe('Revo’s guide names what the app has', () => {
     // question cached.
     expect(DEV_GUIDE.length).toBeLessThan(18_100);
     expect(DEV_GUIDE).not.toMatch(/\b[A-Z]+-\d+\b/);
+  });
+
+  it('[REVO-50] the Revisely Dev reference: in the Dev block only, no rule ids, and its own size', () => {
+    // Every screen of Revisely Dev, how to reach it and how its numbers are worked out (Majd, Dec 2 2026). About 3,300
+    // tokens, cached with the Dev guide: about $0.0003 a question cached, $0.008 on a cache miss. The Dev guide's cap holds
+    // for the Dev guide; this is the place for "where is it, and how is it worked out".
+    expect(DEV_REFERENCE.length).toBeLessThan(13_000);
+    expect(DEV_REFERENCE).not.toMatch(/\b[A-Z]+-\d+\b/);
+    expect(DEV_GUIDE_SYSTEM).toContain(DEV_REFERENCE);
+    expect(REVO_SYSTEM_PROMPT).not.toContain('dev-reference');
   });
 });
 

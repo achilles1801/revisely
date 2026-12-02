@@ -2379,6 +2379,21 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   first one it names. Nothing opens until the user taps the card's button, and an app that doesn't know an action shows
   no card for it.
 
+- **REVO-50.** (Revisely Dev) Revo is a domain expert of Revisely Dev (Majd, Dec 2 2026: "revo should be a complete domain
+  expert of revisely ... asking revo where to edit a goal revo should give them two options, one to edit schedule for their
+  revision and one that takes them directly to the memorization goal screen with the tab open").
+  - Its answers come from a reference of Revisely Dev sent with every question asked there (never with the store app's): each
+    screen, how to reach it, what is on it and how each number on it is worked out, said in plain words. Where Revisely Dev's
+    screens differ from the store app's (Home's ring, the one Activity tab, Coverage's shelf, Pace's clock, memorizing and
+    its goal, Test me), it answers for Revisely Dev's.
+  - Its cards can also open Activity's own pages (Memorization, Coverage, Pace, Consistency, Weak spots, Recitation), Last
+    revised, and Memorization's page with the memorizing goal's sheet open. An Activity card for an answer that names one of
+    those pages opens that page.
+  - When an answer names two places, the second gets a card of its own, which just opens it (no Not now): asked where to
+    edit "my goal", Edit schedule and the memorizing goal. Two names for one place (Edit schedule and Settings → Revision)
+    are one card.
+  - The store app's Revo is as REVO-31 has it: none of these places, one card.
+
 - **REVO-32.** A surah, a juz or pages attached with + go with what the app shows for them, worked out on the phone
   from the sources Insights, Activity and the streak read, the way they read them: how many of its pages are
   memorized; its strength as Insights counts it (memorized pages revised at least once: weak, moderate, strong, the

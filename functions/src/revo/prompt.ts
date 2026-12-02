@@ -10,7 +10,7 @@ import { attachedText } from './attachText';
 import { DEV_GUIDE_SYSTEM, GUIDE_PROMPT, OPEN_SCREEN_ACTION } from './guide';
 import { RECITATION_SYSTEM, recitationText } from './recitation';
 import { gapsText } from './gaps';
-import { REVO_OUTPUT_CONFIG, REVO_SCHEDULE_OUTPUT_CONFIG } from './replySchema';
+import { REVO_DEV_OUTPUT_CONFIG, REVO_OUTPUT_CONFIG, REVO_SCHEDULE_OUTPUT_CONFIG } from './replySchema';
 import { RevoAttachment, RevoContext, RevoPattern, RevoRamadan, StoredMessage } from './types';
 
 export { REVO_MODEL };
@@ -368,7 +368,8 @@ function request(messages: MessagesRequest['messages'], blocks: { dev?: boolean;
     messages,
     // Asked from Edit schedule in Revisely Dev: the schema with the drafted schedule (REVO-43). Every other question the
     // store's, as it was: with the draft and every chart the API refuses it (replySchema.ts).
-    output_config: blocks.schedule ? REVO_SCHEDULE_OUTPUT_CONFIG : REVO_OUTPUT_CONFIG,
+    // Revisely Dev's other questions: the store's with Revisely Dev's places for openScreen (REVO-50).
+    output_config: blocks.schedule ? REVO_SCHEDULE_OUTPUT_CONFIG : blocks.dev ? REVO_DEV_OUTPUT_CONFIG : REVO_OUTPUT_CONFIG,
   };
 }
 
@@ -378,7 +379,9 @@ function request(messages: MessagesRequest['messages'], blocks: { dev?: boolean;
  * request that has the store's already.
  */
 export function withStoreSchema(request: MessagesRequest): MessagesRequest | null {
-  return request.output_config === REVO_SCHEDULE_OUTPUT_CONFIG ? { ...request, output_config: REVO_OUTPUT_CONFIG } : null;
+  return request.output_config === REVO_SCHEDULE_OUTPUT_CONFIG || request.output_config === REVO_DEV_OUTPUT_CONFIG
+    ? { ...request, output_config: REVO_OUTPUT_CONFIG }
+    : null;
 }
 
 /** Whether a request carries the user's recitation: the context's summary, or a take attached now or earlier in the chat. */

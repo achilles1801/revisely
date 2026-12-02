@@ -2,7 +2,7 @@
 // as Insights drew it (Consistency's days, Pace's chart, and so on). Coverage is the shelf (ACT-60), which has no range and the
 // magnifier (ACT-61). Opened from its row on the one Activity tab.
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -31,7 +31,7 @@ import { useInsightsActions } from './useInsightsActions';
 
 export default function ActivitySectionScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList, 'ActivitySection'>>();
-  const { section } = useRoute<RouteProp<HomeStackParamList, 'ActivitySection'>>().params;
+  const { section, openGoal } = useRoute<RouteProp<HomeStackParamList, 'ActivitySection'>>().params;
   const { user } = useApp();
   const { palette } = useTheme();
   const bottom = useTabBarFootprint() + useRevoFootprint();
@@ -42,6 +42,13 @@ export default function ActivitySectionScreen() {
   // Memorization with the timeline has no range (MEM-14): ⋯ has the chip's place, once there is a goal (MEM-17).
   const timeline = section === 'memorization' && memorizingEnabled();
   const goal = useGoalMenu(props.today, bottom);
+  // Revo's card for the memorizing goal (REVO-50): the page with the goal's sheet open, once.
+  const openSheet = goal.openSheet;
+  useEffect(() => {
+    if (!openGoal || !timeline || !openSheet) return;
+    openSheet();
+    navigation.setParams({ openGoal: undefined });
+  }, [openGoal, timeline, openSheet, navigation]);
   // Coverage is the shelf (ACT-60): no range; the magnifier, and the list of every juz and its date, in the chip's place.
   const shelf = section === 'coverage';
   // The magnifier's sheet, Coverage's or Pace's.

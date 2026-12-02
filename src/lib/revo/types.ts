@@ -326,6 +326,9 @@ export type RevoVisual = RevoChart | RevoNewChart;
 /** The screens an `openScreen` action may open (REVO-31); the server has the same list. */
 export const REVO_SCREENS = ['jumpTo', 'planEditor', 'memorized', 'activity', 'insights', 'dailyLog', 'settings', 'prayerTimes', 'qibla', 'reader'] as const;
 export type RevoScreen = (typeof REVO_SCREENS)[number];
+/** (Revisely Dev, REVO-50) Activity's own pages and the memorizing goal's sheet: only in Revisely Dev's answers. */
+export const REVO_DEV_SCREENS = ['memorization', 'memorizingGoal', 'coverage', 'pace', 'consistency', 'weakSpots', 'recitation', 'lastRevised'] as const;
+export type RevoDevScreen = (typeof REVO_DEV_SCREENS)[number];
 
 /** The Settings sections `openScreen` may show (with `screen: 'settings'`). */
 export const REVO_SETTINGS_SECTIONS = ['activity', 'homeScreen', 'prayer', 'revision', 'revo', 'mushaf', 'notifications', 'appearance', 'testing'] as const;
@@ -335,7 +338,7 @@ export type RevoAction =
   | { kind: 'reviseFirst'; title: string; detail: string; pages: number[] }
   | { kind: 'openPage'; title: string; detail: string; page: number }
   | { kind: 'startRevision'; title: string; detail: string }
-  | { kind: 'openScreen'; title: string; detail: string; screen: RevoScreen; section?: RevoSettingsSection; surah?: number; juz?: number }
+  | { kind: 'openScreen'; title: string; detail: string; screen: RevoScreen | RevoDevScreen; section?: RevoSettingsSection; surah?: number; juz?: number }
   /** (Revisely Dev, REVO-43) A schedule to check in Edit schedule: nothing changes until Save there. */
   | { kind: 'draftSchedule'; title: string; detail: string; mode: 'pages' | 'juz'; perDay: number; restDays?: number[]; reverse?: boolean };
 
@@ -349,6 +352,8 @@ export interface RevoMessage {
   /** A newer chart (never with `chart`): drawn instead of it. */
   visual?: RevoNewChart;
   action?: RevoAction;
+  /** (Revisely Dev, REVO-50) A second place the answer names (both goals): a second card, which just opens it. */
+  also?: RevoAction;
   chips?: string[];
   /** What was attached, as chips: the first (every app version shows it), and all of them when there were several. */
   attach?: { kind: string; label: string };

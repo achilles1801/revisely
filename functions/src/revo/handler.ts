@@ -368,6 +368,7 @@ function revoMessage(id: string, uid: string, at: number, parts: Omit<RevoReplyP
   if (parts.chart) m.chart = parts.chart;
   if (parts.visual) m.visual = parts.visual;
   if (parts.action) m.action = parts.action;
+  if (parts.also) m.also = parts.also;
   if (parts.chips && parts.chips.length > 0) m.chips = parts.chips;
   return m;
 }
@@ -706,7 +707,7 @@ export async function handleRevoAsk(auth: { uid: string } | undefined, data: unk
   const allowed = new Set([...contextPages(context), ...attached.flatMap(attachmentPages), ...history.flatMap((m) => attachmentsOf(m).flatMap(attachmentPages))]);
   // A drafted schedule only for Revo opened from Edit schedule in Revisely Dev, which can show it (REVO-43), and only with
   // the schedule schema (not when the store's answered instead).
-  const parts = parseReply(result.reply.text, allowed, { firstTurn: !chat, smartTracking, drafts: context.app === 'dev' && context.place === 'schedule' && !result.fellBack });
+  const parts = parseReply(result.reply.text, allowed, { firstTurn: !chat, smartTracking, drafts: context.app === 'dev' && context.place === 'schedule' && !result.fellBack, dev: context.app === 'dev' });
   if (!parts) {
     await deps.store.releaseQuestion(uid, day);
     deps.log({ event: 'failed', code: 'no-text' });
