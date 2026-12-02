@@ -1,6 +1,7 @@
 import { onNextWord } from '../../lib/reciteLive/markPlace';
 import React from 'react';
-import { AccessibilityInfo, Alert, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Alert, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';

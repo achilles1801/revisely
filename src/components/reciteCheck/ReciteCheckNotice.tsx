@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { useTheme } from '../../context/ThemeContext';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
 import { t } from '../../i18n';
