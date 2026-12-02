@@ -625,6 +625,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'NEW-4': 'timing: what waits for the walkthrough to end; nothing for Revo to explain',
   'ONBOARD-2': 'server: the server repairs a sign-up stopped half way; nothing to do',
   'LANG-1': 'layout: the layout follows the app’s language, not the phone’s; nothing for Revo to explain',
+  'LANG-5': 'layout: Arabic words that aren’t the app’s own (a note, an answer) start at the right in the English app too; nothing for Revo to explain',
   'SHEET-1': 'layout: one sheet at a time, so the screen under them always takes taps again; nothing for Revo to explain',
   'SCHED-9': 'layout: Edit schedule’s days and the sections’ rows rest where they are laid out, whatever becomes of an animation; nothing for Revo to explain',
   'SHEET-3': 'layout: the prayer sheet and Jump to fit every phone and text size; nothing for Revo to explain',
