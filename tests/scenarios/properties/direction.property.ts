@@ -1,7 +1,7 @@
 // The layout direction follows the app's language, not the phone's (src/i18n/direction.ts).
 
 import fc from 'fast-check';
-import { fromLeftEdge, isRTLLanguage, restartForDirection, syncLayoutDirection } from '../../../src/i18n/direction';
+import { fromLeftEdge, isRTLLanguage, restartForDirection, syncLayoutDirection, wordsDirection, wordsStart } from '../../../src/i18n/direction';
 import { pageIndexAt, pagerLayout } from '../../../src/lib/mushafDirection';
 import { runs } from './fixtures';
 
@@ -88,5 +88,38 @@ describe('the layout direction', () => {
     expect(fromLeftEdge(42, false)).toEqual({ left: 42 });
     // React Native swaps left and right in RTL: `right` is the screen's left edge there.
     expect(fromLeftEdge(42, true)).toEqual({ right: 42 });
+  });
+});
+
+// Words that aren't the app's own (a note, Revo's answer, a meaning): written in any mix of scripts, digits and marks.
+const arabicLetter = fc.constantFrom('ا', 'ب', 'ج', 'ع', 'ي', 'ة', 'ء', 'ﻻ');
+const latinLetter = fc.constantFrom('a', 'Z', 'é', 'ß', 'ж', 'Ω', 'क', '中');
+const neutral = fc.constantFrom(' ', '1', '٣', '٠', ':', '·', '“', '(', '-', '🎉', '\u064E', '\u0670', '،');
+const piece = fc.oneof(arabicLetter, latinLetter, neutral);
+const words = fc.array(piece, { maxLength: 24 }).map((a) => a.join(''));
+const firstLetter = (w: string) => [...w].find((c) => /[ابجعيةءﻻ]/.test(c) || /[aZéßжΩक中]/.test(c));
+
+describe('words that aren’t the app’s own', () => {
+  it('[LANG-5] in the English app: at the right when their first letter is Arabic script, told nothing otherwise', () => {
+    fc.assert(
+      fc.property(words, (w) => {
+        const first = firstLetter(w);
+        const arabic = first != null && /[ابجعيةءﻻ]/.test(first);
+        expect(wordsDirection(w)).toBe(first == null ? undefined : arabic ? 'rtl' : 'ltr');
+        expect(wordsStart(w, false)).toEqual(arabic ? { textAlign: 'right' } : null);
+      }),
+      { numRuns: runs(200) },
+    );
+  });
+
+  it('[LANG-3] in the Arabic app: at the left (the screen’s, React Native turns it) when their first letter is another script, at the right otherwise', () => {
+    fc.assert(
+      fc.property(words, (w) => {
+        const first = firstLetter(w);
+        const other = first != null && !/[ابجعيةءﻻ]/.test(first);
+        expect(wordsStart(w, true)).toEqual({ textAlign: other ? 'right' : 'left' });
+      }),
+      { numRuns: runs(200) },
+    );
   });
 });

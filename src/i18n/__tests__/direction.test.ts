@@ -53,14 +53,17 @@ describe('words that aren’t the app’s own (LANG-3)', () => {
     expect(startOfDirection('rtl', true)).toEqual({ textAlign: 'left' });
   });
 
-  it('in English nothing at all, whatever the words', () => {
+  it('[LANG-5] in English: Arabic words start at the right; English words, and words with no letters, as they always were', () => {
     expect(I18nManager.isRTL).toBe(false);
-    for (const words of ['Revise Juz 30', 'راجع الجزء ٣٠', '12:30', undefined]) {
+    for (const words of ['Revise Juz 30', '12:30', '', undefined]) {
       expect(wordsStart(words)).toBeNull();
       expect(wordsStart(words, false)).toBeNull();
     }
-    expect(startOfDirection('rtl')).toBeNull();
+    expect(wordsStart('راجع الجزء ٣٠')).toEqual({ textAlign: 'right' });
+    expect(wordsStart('٣٠ — راجع', false)).toEqual({ textAlign: 'right' });
+    expect(startOfDirection('rtl')).toEqual({ textAlign: 'right' });
     expect(startOfDirection('ltr', false)).toBeNull();
+    expect(startOfDirection(undefined, false)).toBeNull();
   });
 });
 

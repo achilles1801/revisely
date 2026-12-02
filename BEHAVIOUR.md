@@ -3057,6 +3057,10 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   min"), code asks `between()` (src/i18n) and the Arabic strings write the comma; a dot between two words stays. English is as it
   was. (Seen on Nov 30 2026 in Home's "4 days in a row", a day's card and its header. Coverage's, Gaps' and Last revised's lines
   follow with their page's new build.)
+- **LANG-5.** In the English app too, words that aren't the app's own and are written in Arabic script start at the right: a
+  note, Revo's answers and what was asked, a chat's title, a fact Revo keeps, a tafsir, a meaning. English words, and words
+  with no letters, are where they always were. (Until December 2026 an iPhone put Arabic words in the English app at the left,
+  as the app's language.)
 
 ## The Ramadan theme (Revisely Dev)
 
