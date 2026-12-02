@@ -177,9 +177,10 @@ describe('Home as a ring (Revisely Dev)', () => {
   });
 });
 
-/** Home as Revisely Dev has it. */
+/** Home as Revisely Dev has it: the ring is the button (HOME-15's switch, off under Jest unless a test turns it on). */
 const devHome = (mods: Booted) => {
   mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+  mods.require<typeof import('../../../src/lib/release/ringOpens')>('src/lib/release/ringOpens').setRingOpensForTests(true);
   return homeStack(mods);
 };
 

@@ -48,6 +48,8 @@ const newEmail = () => `beginner-${Date.now()}-${Math.round(Math.random() * 1e6)
 function devHome(mods: Booted): ReactElement {
   const { React, require: req } = mods;
   req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+  // As Revisely Dev has it: the ring is the button (HOME-15).
+  req<typeof import('../../../src/lib/release/ringOpens')>('src/lib/release/ringOpens').setRingOpensForTests(true);
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');
@@ -447,10 +449,15 @@ describe('the beginner path (Revisely Dev)', () => {
     const app = await openHome(phone);
     expect(text(app, 'today-ring-count')).toBe('2');
     expect(text(app, 'today-title')).toBe('Starts at Al-Fatihah');
-    expect(text(app, 'today-detail')).toMatch(/about 3 min · Change$/);
+    // One line under the ring (HOME-15): Change is in Today, which the ring opens.
+    expect(text(app, 'today-detail')).toMatch(/about 3 min$/);
     expect(text(app, 'beginner-add')).toBe('Learned another surah? Add it');
     await tap(app, 'beginner-add');
     await app.until(() => has(app, 'your-surahs'), 'Your surahs');
+    await app.act(async () => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation.current.goBack());
+    await tap(app, 'today-ring-button');
+    await app.until(() => has(app, 'today-sheet-detail'), 'Today, opened from the ring');
+    expect(text(app, 'today-sheet-detail')).toMatch(/about 3 min · Change$/);
     await app.close();
   });
 
