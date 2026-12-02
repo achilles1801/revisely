@@ -219,6 +219,8 @@ appId: com.revisionbuddy.app
       - tapOn:
           id: search-input
       - inputText: "قل هو الله أحد"
+      # Search runs when the query is sent (QuranSearchScreen's onSubmitEditing), not as it is typed.
+      - pressKey: Enter
       - extendedWaitUntil:
           visible:
             id: "search-verse-.*"
