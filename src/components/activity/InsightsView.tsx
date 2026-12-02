@@ -333,7 +333,7 @@ export function InsightsView({
   const part = (id: InsightsSection): React.ReactNode => {
     // Coverage's own page is the shelf (ACT-60): it draws from the account's pages, so it waits for no items.
     if (alone && id === 'coverage' && data.shelf) {
-      return <ShelfPage data={data.shelf} firstTomorrow={data.firstTomorrow} onReviseTomorrow={onReviseTomorrow} onAddToPlan={onAddToPlan} onStartToday={onStartToday} finding={finding} onFound={onFound} />;
+      return <ShelfPage data={data.shelf} firstTomorrow={data.firstTomorrow} onReviseTomorrow={onReviseTomorrow} onAddToPlan={onAddToPlan} onStartToday={onStartToday} revised={data.waiting == null ? data.revised : null} finding={finding} onFound={onFound} />;
     }
     if (alone && waits(id)) return <InsightsWaiting why={data.waiting} />;
     if (alone && data.howLong && !data.howLong.weeks && id === 'consistency' && onePage(times)) {

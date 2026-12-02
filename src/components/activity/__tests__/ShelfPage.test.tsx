@@ -2,7 +2,7 @@
 // by a slide, its surahs, its action and when it is done, and that no word on a book is cut at any width, text size or number of books.
 // What the books are and where they stand: lib/shelf.
 import React from 'react';
-import { Dimensions, I18nManager, StyleSheet } from 'react-native';
+import { Dimensions, I18nManager, Modal, StyleSheet } from 'react-native';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { textWidth } from '../../../../jest/textWidth';
 
@@ -227,6 +227,54 @@ it('what is picked is let go when it is no longer memorized', () => {
   fireEvent.press(book(30));
   screen.rerender(<ShelfPage data={data(juz(17, 18), () => 1)} {...props} />);
   expect(read()).toMatch(/^Nothing is late/);
+});
+
+describe('[ACT-62] as of an earlier day', () => {
+  const revised = [
+    { day: '2026-10-20', pages: juz(29) },
+    { day: '2026-10-28', pages: juz(30) },
+    { day: '2026-11-30', pages: juz(29, 30) },
+  ];
+  const now = data(juz(29, 30), () => 1, { since: 90 });
+  const asOf = () => screen.queryByTestId('shelf-as-of');
+  const choose = (key: string) => {
+    act(() => void fireEvent.press(asOf()!));
+    act(() => void fireEvent.press(screen.getByTestId(`sheet-action-${key}`)));
+    // Its action runs once the sheet has gone (iOS: the modal's onDismiss).
+    act(() => screen.UNSAFE_getAllByType(Modal).forEach((m: { props: { onDismiss?: () => void } }) => m.props.onDismiss?.()));
+  };
+
+  it('today at first; another day is the shelf as it stood then, with no late and no action; today again is today', () => {
+    draw(now, { revised });
+    expect(asOf()!.props.accessibilityLabel).toBe('As of today');
+    choose('2026-11-01');
+    expect(asOf()!.props.accessibilityLabel).toBe('As of 1 November');
+    expect(read()).toBe('Juz 29 had waited longest, 12 days');
+    expect([29, 30].map((n) => label(`shelf-book-${n}`))).toEqual(['Juz 29 had waited 12 days', 'Juz 30 had waited 4 days']);
+    fireEvent.press(book(30));
+    expect(read()).toBe('Juz 30 had waited 4 days');
+    expect(asOf()!.props.accessibilityLabel).toBe('As of 1 November');
+    fireEvent.press(book(30));
+    choose('today');
+    expect(read()).toBe('Nothing is late. Juz 29 has waited longest, 1 day.');
+  });
+  it('late now, and its button, aren’t of another day', () => {
+    draw(data(juz(29, 30), (p) => (p < 582 ? 42 : 1), { since: 90 }), { revised: [{ day: '2026-10-20', pages: juz(29) }, { day: '2026-11-30', pages: juz(30) }] });
+    expect(screen.getByTestId('shelf-first-tomorrow')).toBeTruthy();
+    choose('2026-11-24');
+    expect(screen.queryByTestId('shelf-first-tomorrow')).toBeNull();
+    expect(read()).not.toMatch(/late/);
+  });
+  it('until what was revised is in, or where it isn’t all of it, there is no other day; and none while a book is picked today', () => {
+    draw(now);
+    expect(asOf()).toBeNull();
+    screen.rerender(<ShelfPage data={now} {...props} revised={revised.slice(0, 2)} />);
+    expect(asOf()).toBeNull();
+    screen.rerender(<ShelfPage data={now} {...props} revised={revised} />);
+    expect(asOf()).toBeTruthy();
+    fireEvent.press(book(30));
+    expect(asOf()).toBeNull();
+  });
 });
 
 describe('[ACT-61] the magnifier', () => {

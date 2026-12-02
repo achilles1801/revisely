@@ -1875,6 +1875,14 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   go to a specific juz or surah"). It opens a sheet with the thirty juz, those they have nothing of faded, and under them each surah they
   have something of with its days. Typing finds a juz by its number or a surah by its name or number, in either language, the names that
   begin with it first. A tap picks it on the shelf.
+- **ACT-62.** (Revisely Dev) Coverage as of an earlier day (Majd, Dec 1 2026: "it's hard to navigate to a specific time period too"; it is
+  about today, so a span means nothing on it and a day does). Under the sentence, "As of today" opens a menu: a week ago, and the first
+  of each month back to the first revision, twelve at most. The shelf is then as it stood at the end of that day: each page's latest
+  revision up to it, and the pages memorized by then. The sentence is the longest wait ("Juz 28 had waited longest, 14 days"), a book
+  says how long it had waited, and the darkest is the longest wait. What the plan was then isn't on record, so nothing of another day is
+  late or comes round, and it has no action. It is told only from what was really revised: until that is in, or where it isn't all of it
+  (a page whose own last day isn't in it, a day either side being the same revision), there is no other day. With a book picked today
+  it isn't shown. Leaving the page is today again.
 - **ACT-47.** (Revisely Dev) The sun. It was Coverage's page until ACT-60, and the time tab's drawing (ACT-59) is still made with its
   parts; ACT-54, ACT-56 and ACT-57 too. It was one drawing, the sun, and Gaps' page was in it
   (Majd, Nov 30 2026, of the pages before: "isn't the whole point just to show the gaps in a person schedule like how long since

@@ -264,6 +264,52 @@ it('[ACT-60] [ACT-36] offline, from the phone’s copy: the books and the words 
   await app.close();
 });
 
+it('[ACT-62] as of an earlier day: each book by what had been revised by then, nothing late and no action; today again is today', async () => {
+  // Juz 29 and 30 at 20 a day, round in 3 days: both once in October, once this month, and Juz 30 again yesterday.
+  const { phone } = await account(pagesRange(562, 604), { dailyPageCapacity: 20 }, [
+    [39, pagesRange(562, 581)],
+    [31, pagesRange(582, 604)],
+    [9, pagesRange(562, 581)],
+    [1, pagesRange(582, 604)],
+  ]);
+  const app = await openShelf(phone);
+  await says(app, /^Juz 29 is late\. It has waited 9 days\./);
+  // Once what was revised is in.
+  await app.until(() => shows(app, 'shelf-as-of'), 'As of today');
+  expect(label(app, 'shelf-as-of')).toBe('As of today');
+  expect(shows(app, 'shelf-first-tomorrow')).toBe(true);
+  await tap(app, 'shelf-as-of');
+  await tap(app, 'sheet-action-2026-11-01');
+  await says(app, /^Juz 29 had waited longest, 12 days$/);
+  expect([29, 30].map((j) => bookLabel(app, j))).toEqual(['Juz 29 had waited 12 days', 'Juz 30 had waited 4 days']);
+  expect(text(app, 'shelf-days-29')).toBe('12 days');
+  expect(shows(app, 'shelf-first-tomorrow')).toBe(false);
+  await tap(app, 'shelf-book-30');
+  await says(app, /^Juz 30 had waited 4 days$/);
+  await tap(app, 'shelf-book-30');
+  // A week ago: Juz 29 two days before, Juz 30 not since October.
+  await tap(app, 'shelf-as-of');
+  await tap(app, 'sheet-action-2026-11-21');
+  await says(app, /^Juz 30 had waited longest, 24 days$/);
+  await tap(app, 'shelf-as-of');
+  await tap(app, 'sheet-action-today');
+  await says(app, /^Juz 29 is late/);
+  await app.close();
+});
+
+it('[ACT-62] where what was revised isn’t all there is of it, no earlier day is offered, and today says what it did', async () => {
+  const { phone, uid } = await account(pagesRange(582, 604), { dailyPageCapacity: 12 }, [[20, pagesRange(582, 604)], [1, pagesRange(582, 604)]]);
+  let app = await openShelf(phone);
+  await app.until(() => shows(app, 'shelf-as-of'), 'As of today');
+  await app.close();
+  // A page revised on a day nothing that is kept says: its own record alone.
+  await setServerDoc(`users/${uid}/pages/583`, { lastRevisedAt: timestamp(`${ago(6)}T18:00:00.000Z`) });
+  app = await openShelf(phone);
+  await says(app, /^Juz 30 is late\. It has waited 6 days\./);
+  await app.until(() => !shows(app, 'shelf-as-of'), 'no earlier day');
+  await app.close();
+});
+
 it('[ACT-60] [ACT-29] on the one tab Gaps has no row, isn’t among the sections to arrange, and keeps its slot in what is stored', async () => {
   const { phone } = await account(pagesRange(582, 604), { dailyPageCapacity: 5 }, [[9, pagesRange(582, 604)], [1, pagesRange(582, 590)]]);
   const app = await openActivity(phone);

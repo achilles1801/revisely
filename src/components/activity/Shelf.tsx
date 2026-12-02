@@ -25,11 +25,13 @@ export interface ShelfProps {
   layout: ShelfLayout;
   /** The books picked: one, or every one a surah is in; none, all of them stand as they are. */
   lit: ReadonlySet<number>;
+  /** As of an earlier day (ACT-62). */
+  then?: boolean;
   /** A book tapped, or the one a finger has slid to. */
   onPick: (juz: number, how: 'tap' | 'slide') => void;
 }
 
-export function Shelf({ books, layout, lit, onPick }: ShelfProps) {
+export function Shelf({ books, layout, lit, then = false, onPick }: ShelfProps) {
   const { palette } = useTheme();
   const haptics = useHaptics();
   const tokens = useMemo(() => shelfV2(palette.accent), [palette.accent]);
@@ -84,6 +86,7 @@ export function Shelf({ books, layout, lit, onPick }: ShelfProps) {
                   book={book}
                   place={place}
                   layout={layout}
+                  then={then}
                   state={lit.size === 0 ? 'rest' : lit.has(place.juz) ? 'lit' : 'dim'}
                   tokens={tokens}
                   palette={palette}
@@ -103,13 +106,14 @@ interface BookProps {
   book: Book;
   place: BookPlace;
   layout: ShelfLayout;
+  then: boolean;
   state: 'rest' | 'lit' | 'dim';
   tokens: ShelfTokens;
   palette: PaletteV2;
   onPress: (juz: number) => void;
 }
 
-const BookView = React.memo(function BookView({ book, place, layout, state, tokens, palette, onPress }: BookProps) {
+const BookView = React.memo(function BookView({ book, place, layout, then, state, tokens, palette, onPress }: BookProps) {
   const late = book.late > 0;
   // Not revised yet, and not late: a plain cover, no light to have gone from it.
   const plain = book.oldest.state !== 'dated' && !late;
@@ -124,7 +128,7 @@ const BookView = React.memo(function BookView({ book, place, layout, state, toke
     <Tap
       onPress={() => onPress(book.number)}
       accessibilityRole="button"
-      accessibilityLabel={partLabel(book)}
+      accessibilityLabel={partLabel(book, then)}
       accessibilityHint={t('shelf.bookHint')}
       accessibilityState={{ selected: state === 'lit' }}
       pressedOpacity={1}

@@ -2,8 +2,10 @@
 
 import { dayMonth, formatNumber, t } from '../../i18n';
 import { shiftDay } from '../dayKeys';
+import { dayAndMonth } from '../insightsRange';
 import { rowName, type PageRecency } from '../lastRevised';
 import { NBSP, spokenText } from '../passages';
+import type { PastDay } from './past';
 import { shelfSays, type Book, type Part, type Shelf, type ShelfSays } from './books';
 
 export interface ShelfWords {
@@ -68,8 +70,9 @@ export function pickedWords(p: Part, { today, plan }: { today: string; plan: boo
   return { title: wasRevised(p), lines: [when, have].filter((x) => x !== '') };
 }
 
-/** VoiceOver's, of a book or a surah: "Juz 18, revised 40 days ago, late". */
-export function partLabel(p: Part): string {
+/** VoiceOver's, of a book or a surah: "Juz 18, revised 40 days ago, late"; as of an earlier day, "Juz 18 had waited 14 days". */
+export function partLabel(p: Part, then = false): string {
+  if (then) return spokenText(pastPart(p));
   const of = ofOf(p);
   const name = spokenText(partName(p));
   const { state, wait } = p.oldest;
@@ -121,6 +124,45 @@ export function shelfWords(says: ShelfSays, { today, plan, firstRoundUntil }: { 
 
 const longest = (b: Book): string =>
   b.oldest.state === 'dated' ? t('shelf.longest', { name: held(partName(b)), days: held(days(b.oldest.wait)) }) : `${wasRevised(b)}.`;
+
+// ── As of an earlier day (ACT-62) ────────────────────────────────────────
+
+/** A part as it stood: "Juz 28 had waited 14 days". */
+function pastPart(p: Part): string {
+  const of = ofOf(p);
+  const name = held(partName(p));
+  if (p.oldest.state === 'dated') return p.oldest.wait === 0 ? t(`${of}.thatDay`, { name }) : t(`${of}.waited`, { name, days: held(days(p.oldest.wait)) });
+  return t(p.fresh < p.pages ? `${of}.wasPartNotYet` : `${of}.wasNotYet`, { name });
+}
+
+export const pastPicked = (p: Part): ShelfWords => ({ title: pastPart(p), lines: [] });
+
+/** The page's words as of an earlier day: the longest wait, and nothing of late. */
+export function pastWords(shelf: Shelf): ShelfWords {
+  const says = shelfSays(shelf);
+  switch (says.kind) {
+    case 'empty':
+      return { title: t('shelf.past.nothing'), lines: [] };
+    case 'one':
+      return pastPicked(says.book);
+    case 'onTime':
+      if (says.longest.oldest.state !== 'dated') return pastPicked(says.longest);
+      return {
+        title: says.longest.oldest.wait === 0 ? t('shelf.past.allThatDay') : t('shelf.past.longest', { name: held(partName(says.longest)), days: held(days(says.longest.oldest.wait)) }),
+        lines: [],
+      };
+    default:
+      return { title: t('shelf.soFar', { count: shelf.pages, done: formatNumber(shelf.pages - shelf.fresh) }), lines: [] };
+  }
+}
+
+/** The day looked at, as the page says it ("As of 1 November") and as its menu lists it ("1 November"). */
+export function asOfWords(day: PastDay | null): string {
+  if (day == null) return t('shelf.past.today');
+  return day.kind === 'week' ? t('shelf.past.weekAgo') : t('shelf.past.date', { date: dayAndMonth(day.day) });
+}
+export const pastDayName = (day: PastDay | null): string =>
+  day == null ? t('shelf.past.pickToday') : day.kind === 'week' ? t('shelf.past.pickWeekAgo') : dayAndMonth(day.day);
 
 /** The whole page's words at rest. */
 export const restWords = (shelf: Shelf, o: { today: string; firstRoundUntil: string | null }): ShelfWords => shelfWords(shelfSays(shelf), { ...o, plan: shelf.plan });
