@@ -1,7 +1,6 @@
 import React, { useRef, useCallback, useState, useEffect, useMemo } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
   Alert,
@@ -11,6 +10,7 @@ import {
   Modal,
   Linking,
 } from 'react-native';
+import { Text } from '../../components/v2/Text';
 import * as Notifications from 'expo-notifications';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
 import Constants from 'expo-constants';
@@ -145,7 +145,7 @@ import { ScheduledRemindersRow } from '../../components/settings/ScheduledRemind
 import { useNotificationPermission } from '../../hooks/useNotificationPermission';
 import { ensureNotificationsPermission } from '../../lib/notifications';
 import { remindersWhileAwayEnabled } from '../../lib/release/remindersWhileAway';
-import { forwardIcon } from '../../i18n/direction';
+import { forwardIcon, startInput } from '../../i18n/direction';
 import { useBeginnerHome } from '../../hooks/useBeginnerHome';
 import { beginnerHomeField, beginnerHomeOn } from '../../lib/paths';
 import { shrinkToFit } from '../../components/v2/shrinkToFit';
@@ -1988,7 +1988,7 @@ function TextSheetV2({
           returnKeyType={multiline ? 'default' : 'done'}
           onSubmitEditing={multiline ? undefined : save.onPress}
           selectionColor={palette.accentText}
-          style={[typeV2.body, v2.input, multiline && v2.inputMultiline, { color: palette.text, backgroundColor: palette.fill }]}
+          style={[typeV2.body, v2.input, multiline && v2.inputMultiline, startInput(), { color: palette.text, backgroundColor: palette.fill }]}
           accessibilityLabel={title}
           testID={`${testID}-input`}
         />

@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
+import { startInput } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import type { RevoAttachment } from '../../lib/revo/types';
@@ -84,7 +85,7 @@ export function RevoComposer({
             editable={!disabled}
             placeholder={placeholder}
             placeholderTextColor={palette.secondary}
-            style={[styles.input, { color: palette.text }]}
+            style={[styles.input, startInput(), { color: palette.text }]}
             multiline
             maxLength={QUESTION_MAX}
             onFocus={() => onFocus?.()}

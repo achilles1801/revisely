@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
+import { Text } from '../../components/v2/Text';
 import { ScreenSafeAreaView } from '../../components/SafeAreaView';
 import Animated, {
   useAnimatedStyle,

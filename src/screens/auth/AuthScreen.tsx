@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
   TextInput,
@@ -9,6 +8,8 @@ import {
   ActivityIndicator,
   TextInputProps,
 } from 'react-native';
+import { Text } from '../../components/v2/Text';
+import { startInput } from '../../i18n/direction';
 import { SafeAreaView } from '../../components/SafeAreaView';
 import { Ionicons } from '@expo/vector-icons';
 import { GoogleGIcon } from '../../components/GoogleGIcon';
@@ -60,7 +61,7 @@ function FieldV2({
       >
         <TextInput
           {...input}
-          style={[typeV2.body, v2.input, { color: palette.text }]}
+          style={[typeV2.body, v2.input, startInput(), { color: palette.text }]}
           placeholderTextColor={palette.secondary}
           secureTextEntry={reveal ? !reveal.shown : undefined}
           onFocus={(e) => {
