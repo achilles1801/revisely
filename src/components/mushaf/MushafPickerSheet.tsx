@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Image, ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, ImageSourcePropType, StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { getReadPalette } from '../../theme/readPalette';

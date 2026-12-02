@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { Frame, TimerCard } from './TimerCard';
 import { useTheme } from '../../context/ThemeContext';

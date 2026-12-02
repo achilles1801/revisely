@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, SectionList, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { startInput } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2, typeV2 } from '../../theme/v2';
@@ -96,7 +98,7 @@ export function TranslationPicker({ translations, chosenId, onChoose, accountId 
           onChangeText={setQuery}
           placeholder={t('verse.picker.search')}
           placeholderTextColor={palette.secondary}
-          style={[styles.searchInput, { color: palette.text }]}
+          style={[styles.searchInput, startInput(), { color: palette.text }]}
           returnKeyType="search"
           autoCorrect={false}
           autoCapitalize="none"
