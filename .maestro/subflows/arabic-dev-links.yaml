@@ -1,20 +1,33 @@
 # Revisely Dev's Home (v3, the ring) and its one Activity tab in an E2E build (lib/e2e/homeV3, homeRing, insightsPages), for
-# flow 32-arabic. Sent after language.yaml's relaunch: the switches are the app's memory.
+# flow 32-arabic. Sent after language.yaml's relaunch: the switches are the app's memory. Home draws the ring only once
+# they have taken (run 46906237493's iPhone never did in time, and the shot had today's post), so it waits for the ring and
+# sends them again until it shows.
 appId: com.revisionbuddy.app
 ---
-- openLink:
-    link: revisely://e2e/home-v3?on=1
-    optional: true
-- runFlow: open-link-prompt.yaml
-- openLink:
-    link: revisely://e2e/home-ring?on=1
-    optional: true
-- runFlow: open-link-prompt.yaml
-- openLink:
-    link: revisely://e2e/insights-pages?on=1
-    optional: true
-- runFlow: open-link-prompt.yaml
+- repeat:
+    while:
+      notVisible:
+        id: today-ring
+    times: 4
+    commands:
+      - openLink:
+          link: revisely://e2e/home-v3?on=1
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - openLink:
+          link: revisely://e2e/home-ring?on=1
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - openLink:
+          link: revisely://e2e/insights-pages?on=1
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: today-ring
+          timeout: 8000
+          optional: true
 - extendedWaitUntil:
     visible:
-      id: today-post
-    timeout: 30000
+      id: today-ring
+    timeout: 15000
