@@ -282,7 +282,7 @@ appId: com.revisionbuddy.app
     visible:
       id: revo-plan
     timeout: 30000
-- hideKeyboard
+# No hideKeyboard here: on an iPhone Maestro can't put Revo's composer's keyboard away (run 46918212360); the answer shows above it.
 - runFlow:
     file: ../subflows/shot.yaml
     env:
