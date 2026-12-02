@@ -112,6 +112,14 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
       drop the mark and move its lines to the main guide;
     - the guide names a route or a “label” the app no longer has (curly quotes mean the app's exact text; plain quotes
       are examples).
+  - **The Revisely Dev reference** (`functions/src/revo/devReference.ts`, REVO-50; Majd, Dec 2 2026: "revo should be a
+    complete domain expert of revisely") rides in the Dev block after the Dev guide: every Dev screen, how to reach it, and
+    how each number on it is worked out. A Dev change to Home, Activity, memorizing or time updates it in the same PR:
+    `devReference.test.ts` fails on a Dev rule or a screen it doesn't account for, and on a covered rule that changed until
+    the lines are read again (`UPDATE_REVO_REFERENCE_REVIEWED=1 npx jest src/revo/devReference` from `functions/`). Its places
+    for a card (Activity's pages, the memorizing goal) and the second card are in REVO_DEV_REPLY_SCHEMA; a changed reply schema
+    needs `node scripts/check-revo-schemas.js` or the emulator refuses it. `functions/scripts/revo-bank.js` asks the real model
+    67 Dev questions (about $0.45 a run) to score it.
   - `functions/scripts/revo-guide-samples.js` asks the real model ~40 how-to questions (Revisely Dev's marked `dev`)
     and checks each answer's facts (`--dry` checks the requests; live needs the coach key).
   - A changed main guide is a changed system prompt: deploy `revoAsk,revoDayInReview` and re-record

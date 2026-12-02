@@ -31,7 +31,9 @@ export const DEV_REFERENCE_WITH_IDS = lines(
   '- "Today ›" in the ring: a tap opens Today, a sheet with today\'s pages and where they start ("Change" opens Jump to), the goal\'s place with "Memorize", the catch-up with "Add to today", the next day\'s pages to revise ahead, and "Set a memorizing goal" while there is no goal [HOME-15].',
   '- Under the ring one title, one line, one button: the revision\'s button ("Start revision", "Continue revision") while today isn\'t done; once today\'s revision is done and the memorizing goal has some left today, the goal\'s place and the button is "Memorize" (on Home itself); otherwise no button. "Memorize" is always in Today too [HOME-15].',
   '- Asked what the ring is: say the outer ring is today\'s revision, the inner one (with a goal) today\'s memorizing, and that a tap on it ("Today ›") opens Today.',
-  '- The top bar: the picture (opens Account), the streak and ?, the gear (Settings). The next-prayer line opens the Prayer sheet (times, Qibla). The verse of the day is at the foot.',
+  '- Home is today: no "Recent sessions" and no journal row (Activity has them); one solid button [HOME-4, HOME-5].',
+  '- The top bar: the picture (opens Account), the streak and ?, the gear (Settings). The next-prayer line opens the Prayer sheet (times, Qibla). At the foot one ayah a day from a short list chosen for people who revise ("Glow and an ayah") [HOME-7].',
+  '- A beginner\'s Home (set up with "None yet, or a few surahs"): "about 4 min" after the line under the ring is how long the pages still to revise take, two minutes a page of text (a partly memorized page by its share) [BEGIN-3].',
   '- "Set a memorizing goal" (with ×) is a quiet line under the ring until a goal is set; × takes it off Home for good [HOME-12].',
   '- No Timeline and no hadith on Home: Timeline is Activity → Memorization; the hadith (Sahih Muslim 783) is in the goal\'s sheet and on a finished revision\'s end card [HOME-14, HOME-15].',
   '',
@@ -43,16 +45,17 @@ export const DEV_REFERENCE_WITH_IDS = lines(
   '## Memorizing',
   '- Memorization\'s page (Activity → Memorization): where they left off by its page with "Pick up" (opens that page), the memorizing streak and "Longest", a timeline by month (stretches of days in one surah, breaks, "Worked on" days), the figure, "Edit memorized pages" and "At this pace" [MEM-14].',
   '- The memorizing page (Home\'s "Memorize", "Pick up", Today\'s "Memorize"): the reader with its controls and "Mark" in the header. Mark: the ayah reached, chosen on the page, or the whole page; it becomes memorized today and joins the day\'s Memorized entry, with View and Undo [MEM-16].',
+  '- Asked how to mark ayahs they just memorized: first "Mark" in the memorizing page\'s header (Home\'s "Memorize", or Activity → Memorization → "Pick up"), then the ayah reached or the whole page; also Activity → the day → + → "Memorized" for anything else [MEM-16, ACT-5].',
   '- Each opening of that page is a session. Left without marking after a minute or more (or any timing, recording, take or listening) it is "Worked on": it keeps the memorizing streak and adds nothing to it [MEM-19].',
   '- A timer started on the memorizing page holds its time for the session; with a mark its minutes join the day\'s entry. A goal in minutes counts the timer, or the page\'s own time on screen [MEM-16, MEM-17].',
   '- The memorizing streak (with a goal): a day something is marked adds one; a worked-on day, a day off or a break day keeps it; two days in a row with nothing end it (one waits). It never counts in the revision streak, the widget or the reminders. Home: "Half a page today · 8 days in a row" [MEM-18].',
   '- "Take a break" (⋯ on Memorization\'s page) keeps the memorizing streak and the place while it lasts: the inner ring is dots, "On a break · 10 days kept", and "I\'m back" ends it; anything marked ends it too [MEM-18].',
   '- "At this pace, Juz 29 is done in mid-January": the juz the latest memorization went into that isn\'t all memorized, finished at the pages memorized over the last 90 days (or since the account began, 30 days at least). Not shown under a page a month or two years away [MEM-11].',
-  '- Fixing what was marked: Undo right after; later, hold the day\'s Memorized header in Activity → "Edit" (its ayahs and minutes) or Delete; or Settings → Revision → "Memorized pages" [MEM-15].',
+  '- Fixing what was marked: Undo right after; later, hold the day\'s Memorized header in Activity → "Edit" (its ayahs and minutes) or Delete; or Settings → Revision → "Memorized pages", where memorized pages live now (not on Home) [MEM-15, MEM-9].',
   '- How much is memorized is counted in pages; a partly memorized page counts for the share of the page its ayahs fill [MEM-2].',
   '',
   '## Activity (one tab)',
-  '- Top: "This week" (swipe for earlier weeks; "Month ›" opens the calendar on its own page: Week | Month, ‹ ›, "Today") and the picked day under it (a tap opens the day) [ACT-35, ACT-45, ACT-46].',
+  '- Top: "This week" (swipe for earlier weeks; "Month ›" opens the calendar on its own page: Week | Month, ‹ ›, "Today") and the picked day under it, one entry (a tap opens the day) [ACT-35, ACT-45, ACT-46, ACT-34].',
   '- Then "Your revision" with the range chip ("30 days ⌄": 7 days, 30 days, 3 months, All time), then a row per section with its figure: Coverage, Consistency, Weak spots, Recitation, Memorization, Pace. A row opens the section\'s own page; the range chip is in its top bar too (not on Coverage). A section with nothing to say yet has no row (Weak spots until a page is rated weak; Recitation until a take; Memorization until something was memorized in a year; Pace until something is timed). "Edit sections" is the list\'s last row: a switch each, hold to drag [ACT-35, ACT-29, ACT-22].',
   '- A day (tap it): its revisions, memorized, reading, takes and notes; + adds "Revised elsewhere", "Memorized" or "Note" (today and yesterday) [ACT-5].',
   '- Past sessions (once "Recent sessions" on Home): Activity\'s week, and a tap on a day opens its sessions; any month from "Month ›".',
@@ -74,10 +77,11 @@ export const DEV_REFERENCE_WITH_IDS = lines(
   '- A revision day here (and in Gaps) is one with at least one page revised: a session, pages revised ahead, or pages logged as revised elsewhere; reading and memorizing don\'t count [ACT-28].',
   '',
   '## Weak spots, Recitation, Pace',
-  '- Weak spots (needs Smart Tracking, Settings → Revision): pages weak now or skipped twice. Strength comes from rating a page in a session (Pages → "Rate page strength"): 1–2 weak, 3 moderate, 4–5 strong.',
+  '- Weak spots (needs Smart Tracking, Settings → Revision): its page answers "Which pages are weak now, and are they getting stronger?": the pages weak now or skipped twice, week by week, and the page weak most often. Strength comes from rating a page in a session (Pages → "Rate page strength"): 1–2 weak, 3 moderate, 4–5 strong [ACT-39].',
   '- Recitation: the mistakes a page in the range ("0.5 mistakes a page", "↓ from 0.9" against the period before), its takes and their score; each page a take reached counts by the share of its words recited. "Your mistakes, week by week", "Fixed and still slipping", "Your takes" [ACT-44, RINS-2].',
   '- Pace: a sentence on a clock, "Revising Juz 30 takes 50 minutes" "on 3 days in the last 3 months". Revising | Reading | Memorizing (those with minutes); A page | A surah | A juz | "All 80 pages" (while revising with a plan). Its coloured words change the thing, the days and the period (last 3 months, this week, last week, a month back). All of it: a page\'s time over the plan\'s pages and what it asks a day ("at 10 pages a day, 25 minutes a day, for 8 days"); the amount a day opens others (a quarter to four times theirs), and nothing there changes the schedule. The Pace row: a usual day\'s minutes of what they do most ("25 min a day") [ACT-63].',
-  '- Asked how long revising everything, a juz or a surah takes them: Activity → Pace ("All N pages", A juz, A surah), from their own times. Don\'t work it out from pages a day: that is how many days, not how long.',
+  '- Asked how long revising everything takes them: the answer is Pace\'s "All N pages" (Activity → Pace, then "All N pages" under the clock: their whole plan in minutes, and what it asks a day). Name that chip. A juz or a surah: Pace\'s "A juz" or "A surah". Never work it out from pages a day: that is how many days, not how long.',
+  '- How time is counted at all: Settings → Revision → "Count my time" (off at first) counts the time a page is in front in a revision or on the memorizing page, page by page; off, only the timer counts. A timer run in a revision is revising time [SET-9, SESS-10, SESS-11, SESS-12].',
   '- Where Pace\'s minutes come from: only time the app kept, over three months at most: revising, one number a day (Count my time or the timer); reading, a timed sitting; memorizing, the page\'s session or the day\'s entry, the larger. A page\'s time is the middle of its own timings; a day\'s minutes shared over its pages say "about"; to 1 minute under 10, to 5 above, to the hour from three hours. With no time kept: "Your time isn\'t counted. Turn on Count my time in Settings, Revision, or use the timer." [ACT-49, ACT-58, ACT-53].',
   '',
   '## How other numbers are worked out',
@@ -102,3 +106,71 @@ export const DEV_SCREEN_HINTS = {
   recitation: 'Activity → Recitation',
   lastRevised: 'Last revised (Coverage\'s list button), longest waiting first',
 } as const;
+
+/** The screens (route names in src/navigation/MainNavigator.tsx) each part of the reference is about (devReference.test.ts). */
+export const REFERENCE_ROUTES: Readonly<Record<string, readonly string[]>> = {
+  'Where Revisely Dev differs from the guide (the guide describes the store app)': ['PlanEdit'],
+  Home: ['Dashboard'],
+  'The two goals (answer both when someone asks about "my goal")': ['PlanEdit', 'ActivitySection'],
+  Memorizing: ['ActivitySection', 'QuranReader', 'Memorization', 'ActivityDay'],
+  'Activity (one tab)': ['Activity', 'ActivityMonth', 'ActivityDay'],
+  'Coverage (Activity → Coverage)': ['ActivitySection', 'LastRevised'],
+  'Consistency (Activity → Consistency)': ['ActivitySection'],
+  'Weak spots, Recitation, Pace': ['ActivitySection', 'Settings'],
+  'How other numbers are worked out': [],
+};
+
+/**
+ * The Revisely Dev rules about Home, Activity, memorizing, time and the beginner path (the kinds a user asks "where is it"
+ * and "how is it worked out" about) that the reference leaves out, each with why: the Dev guide answers it, it is layout
+ * only, or a later rule replaced it. Every other such rule is in the reference (devReference.test.ts).
+ */
+export const REFERENCE_KINDS = ['dev guide:', 'layout:', 'superseded:'] as const;
+export const REFERENCE_INTERNAL: Readonly<Record<string, string>> = {
+  'PATH-1': 'dev guide: setup’s first question, "Starting with nothing or a few surahs"',
+  'BEGIN-1': 'dev guide: the beginner path’s questions, "Starting with nothing or a few surahs"',
+  'BEGIN-2': 'dev guide: a beginner’s Home with nothing memorized, "Starting with nothing or a few surahs"',
+  'BEGIN-4': 'dev guide: today’s ayah with its meaning on a beginner’s Home',
+  'BEGIN-5': 'dev guide: Your surahs',
+  'BEGIN-6': 'dev guide: Learn next',
+  'BEGIN-7': 'dev guide: Learn',
+  'BEGIN-8': 'dev guide: "I can recite it"',
+  'BEGIN-9': 'dev guide: "Choose from all 114"',
+  'BEGIN-10': 'dev guide: a beginner’s Home turning usual',
+  'BEGIN-11': 'dev guide: "Learn new surahs" in Settings → Revision',
+  'ACT-33': 'dev guide: Revised elsewhere’s search and juz',
+  'MEM-8': 'dev guide: "Choose on the page"',
+  'MEM-13': 'dev guide: the memorized pickers by the ayah',
+  'SESS-8': 'dev guide: the rating ask on the end card',
+  'HOME-6': 'layout: Home’s background as one piece',
+  'ACT-37': 'layout: no Activity row cut or wrapped',
+  'ACT-41': 'layout: Insights’ charts tapped one way',
+  'MEM-10': 'superseded: Memorization’s chart, replaced by MEM-14’s timeline',
+  'MEM-12': 'superseded: Memorization’s chart, replaced by MEM-14’s timeline',
+};
+
+/**
+ * Screens the reference leaves to the guides (the guide or the Dev guide names them in its `routes`), navigators, and the
+ * team's own tools (devReference.test.ts).
+ */
+export const REFERENCE_SCREENS_INTERNAL: Readonly<Record<string, string>> = {
+  ActiveRevision: 'guide: a revision session',
+  ActivityAll: 'guide: All activity',
+  ActivityRamadan: 'guide: the Ramadan page',
+  AthanVoice: 'guide: the athan’s voice',
+  Insights: 'navigator: the store app’s Insights tab, where the one Activity tab isn’t',
+  LearnSurah: 'guide: Learn',
+  ListenBack: 'guide: Listen back',
+  PagesByStrength: 'guide: pages by strength',
+  PlanDayEdit: 'guide: a day of the plan',
+  PrayerCalculation: 'guide: prayer times’ calculation',
+  PrayerNotifications: 'guide: prayer notifications',
+  QuranSearch: 'guide: searching the Qur’an',
+  ReadIndex: 'guide: the Read tab',
+  YourSurahs: 'guide: Your surahs',
+  Home: 'navigator: Home’s tab',
+  ActivityTab: 'navigator: Activity’s tab',
+  Read: 'navigator: the Read tab',
+  OnDeviceBench: 'tool: the team’s on-device bench (Settings → Testing)',
+  OnboardingPreview: 'tool: Settings → Testing → Preview onboarding',
+};

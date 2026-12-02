@@ -170,7 +170,9 @@ describe('Revo’s guide names what the app has', () => {
     // Every screen of Revisely Dev, how to reach it and how its numbers are worked out (Majd, Dec 2 2026). About 3,300
     // tokens, cached with the Dev guide: about $0.0003 a question cached, $0.008 on a cache miss. The Dev guide's cap holds
     // for the Dev guide; this is the place for "where is it, and how is it worked out".
-    expect(DEV_REFERENCE.length).toBeLessThan(13_000);
+    // Dec 2 2026: 14,000, for Home's ayah and a beginner's "about N min", Weak spots' point and how time is counted at all
+    // (devReference.test.ts asks for a line per Dev rule about Home, Activity and memorizing), at 13,014.
+    expect(DEV_REFERENCE.length).toBeLessThan(14_000);
     expect(DEV_REFERENCE).not.toMatch(/\b[A-Z]+-\d+\b/);
     expect(DEV_GUIDE_SYSTEM).toContain(DEV_REFERENCE);
     expect(REVO_SYSTEM_PROMPT).not.toContain('dev-reference');
