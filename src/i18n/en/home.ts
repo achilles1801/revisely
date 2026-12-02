@@ -21,6 +21,11 @@ export const home = {
     ringOf_other: 'of {{count}} pages',
     /** Inside the ring on a rest day, and with nothing memorized yet. */
     ringRest: 'Rest',
+    /** The ring is the button (HOME-15): "Today ›" in it, and what VoiceOver hears of it. */
+    ringOpens: 'Today',
+    ringLabel: 'Today: {{what}}',
+    ringHint: 'Opens today',
+    sheetTitle: 'Today',
     ringStart: 'Start here',
     /** Under the ring once today is done. */
     ringDone: 'Done for today',

@@ -42,6 +42,7 @@ import { ReadingSession, RevisionLog } from '../../types';
 import { useRevisionDay } from '../../hooks/useRevisionDay';
 import { useTabBarFootprint } from '../../navigation/TabBar';
 import { useRevoFootprint } from '../../lib/revo/presence';
+import { isDevVariant } from '../../lib/variant';
 import { HEADER_MAX_SCALE, TodayPost } from '../../components/home/feed/TodayPost';
 import { SessionPost } from '../../components/home/feed/SessionPost';
 import { KahfPost } from '../../components/home/feed/KahfPost';
@@ -736,6 +737,8 @@ export default function DashboardScreen() {
             memorizing={memorizing}
             onMemorize={(page) => (memorizing?.onBreak ? endBreak() : navigation.navigate('QuranReader', { pageNumber: page, memorizing: true }))}
             onTimeline={() => navigation.navigate('ActivitySection', { section: 'memorization' })}
+            // The ring is the button (HOME-15): Revisely Dev's alone.
+            ringOpens={isDevVariant()}
           />
         ) : null}
         {homeRing && beginnerKnown && learnNext != null ? (

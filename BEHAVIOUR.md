@@ -809,7 +809,18 @@ current basic sounds". October 2026's version was removed for the voices it offe
   the reader's stopwatch starts, "You usually read for about 35 minutes." Nothing is said until there is enough, when today is done
   or resting, or while the line says which pages came from earlier days.
 
-- **HOME-14.** (Revisely Dev) With memorizing on Home (HOME-11), a hadith stands last under its ring, under the buttons and
+- **HOME-15.** (Revisely Dev) Home's ring is the button (Majd, Dec 2 2026, of a calmer Home: "the hadith on the home page is causing
+  too much clutter now … 6 likes of content now is too much clutter and buttons in ur face on home"; then "we should def explore using the
+  ring itself as a button but it being clear that it's clickable", "what's even the point of having timeline as a button on home", and
+  "“Today ›” inside the ring: Chosen"; `~/Documents/revisely-today-mocks/home-declutter-dec2/a2.html`). "Today ›" stands in the ring
+  under its figure, and a tap on the ring opens Today: the revision's pages and where they start (Change opens Jump to, HOME-3), the
+  goal's place with Memorize (HOME-11), the catch-up with Add to today (HOME-5), the next day's pages ahead, and the goal's offer
+  (HOME-12); each acts once the sheet has gone. VoiceOver has the ring as a button, "Today: <the lines>", "Opens today". Under the ring
+  are one title, one line and one button: the revision's button while it isn't done; done with the goal's amount left, the goal's place
+  as the line and Memorize; done with nothing left, a rest day or revised ahead, no button. A beginner's line stays under it. There is no
+  Timeline and no hadith on Home (Timeline is on the memorizing page and in Activity, Memorization); the verse of the day stays at the
+  foot, clear of Revo's button. The store app's Home is as it was.
+- **HOME-14.** (Revisely Dev) With memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), a hadith stands last under its ring, under the buttons and
   Timeline (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original hadith from
   bukhari or muslim … english translation for english and original arabic for arabic phones"). Its words are Majd's, and no one
   else changes them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are small."
