@@ -27,6 +27,7 @@ import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
 import { useGoalMenu } from '../../components/memorizing/useGoalMenu';
 import { onePage, useHowLong } from '../../lib/release/howLong';
 import { memorizingEnabled } from '../../lib/release/memorizing';
+import { isDevVariant } from '../../lib/variant';
 import { useInsightsActions } from './useInsightsActions';
 
 export default function ActivitySectionScreen() {
@@ -52,7 +53,7 @@ export default function ActivitySectionScreen() {
   const time = rings && how === 'time';
   const hour = section === 'pace' && how === 'hour';
   // Pace's page (ACT-63): no range, and the magnifier.
-  const pace = section === 'pace' && !hour;
+  const pace = section === 'pace' && !hour && isDevVariant();
   const plain = shelf || rings || hour || pace;
   const chip = timeline || plain ? null : <InsightsRangeChip firstDay={journalFirstDay(user, [])} testID="section-range" />;
   return (

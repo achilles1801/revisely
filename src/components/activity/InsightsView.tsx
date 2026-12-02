@@ -326,7 +326,7 @@ export function InsightsView({
       : id === 'recitation'
         ? data.recitation != null && onOpenAyahs != null
         : id === 'pace'
-          ? data.pace && times !== 'hour'
+          ? data.pace && times !== 'hour' && times !== 'home' && !onePage(times)
             ? alone || paceDays(data.pace.sources, data.pace.today, data.pace.from) != null
             : times === 'pace'
               ? hasPace
@@ -346,7 +346,7 @@ export function InsightsView({
       if (times === 'rings') return <RingsPage {...data.howLong} today={data.today} />;
       return <TimePage {...data.howLong} memorized={data.howLong.memorized ?? []} plan={data.howLong.plan ?? null} today={data.today} onEditSchedule={onEditSchedule} onGoal={onSetGoal} />;
     }
-    if (alone && id === 'pace' && data.pace && times !== 'hour') return <PaceQuestion {...data.pace} finding={finding} onFound={onFound} />;
+    if (alone && id === 'pace' && data.pace && times !== 'hour' && times !== 'home' && !onePage(times)) return <PaceQuestion {...data.pace} finding={finding} onFound={onFound} />;
     if (alone && data.howLong && id === 'pace' && times === 'hour') return <HourPage {...data.howLong} today={data.today} />;
     switch (id) {
       case 'coverage':

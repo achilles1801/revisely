@@ -2161,7 +2161,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
 - **ACT-63.** (Revisely Dev) Pace's own page on the one tab is a question answered on a clock (Majd, Dec 1 2026, of the time tab: "it's so
   hard to understand what i'm looking at"; their pick, "A: a question, answered on a clock: Chosen", and of its row "i don't think edit
   schedule should be here and also “day” sits awkwardly with juz/page/surah and so “everything” becomes unclear what it's for";
-  `~/Documents/revisely-today-mocks/meaning-dec1/`, time-a). Its name is Pace. It is there with any choice in Testing but "Today on a clock".
+  `~/Documents/revisely-today-mocks/meaning-dec1/`, time-a). Its name is Pace. It is in Revisely Dev alone (the store app's Pace is as it was, the one tab or not), while Testing's How long things take is "Pace, as it is"; with another choice that choice's page is there instead.
   - Over it, Revising | Reading | Memorizing, those they have minutes of in three months. A sentence asks and answers: "Revising Juz 30
     takes 50 minutes", "on 3 days in the last 3 months". Its coloured words are what can be changed: the thing (the magnifier's sheet), the
     days (they open as a month, each day's minutes written in it), the period (the last 3 months, this week, last week, and each month back

@@ -54,6 +54,7 @@ import { smartTrackingOn } from '../../lib/smartTracking';
 import { gapsInsightsEnabled } from '../../lib/insightsGaps';
 import { pushBack } from '../../lib/gapsCycle';
 import { shelfData } from '../../lib/shelf/data';
+import { isDevVariant } from '../../lib/variant';
 import { CONSISTENCY_LOAD_DAYS } from '../../lib/consistencyView';
 import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { lastRevisedDay } from '../../lib/recency';
@@ -230,7 +231,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const times = activityOneTabEnabled() ? chosenTimes : 'pace';
   const timePage = (section === 'consistency' && onePage(times) && !weeks) || (section === 'pace' && times === 'hour');
   // Pace's own page on the one tab (ACT-63): three months, and the months before as far as they were read.
-  const pacePage = section === 'pace' && oneTab && times !== 'hour';
+  const paceDev = oneTab && isDevVariant();
+  const pacePage = section === 'pace' && paceDev && times !== 'hour';
   const range = section === 'coverage' ? 'all' : timePage || pacePage ? 90 : pickedRange;
   // The sections read in full: Insights on show, or always on the one tab (its rows) and a section's page.
   const insightsOn = view === 'insights' || oneTab || section != null;
@@ -526,10 +528,11 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   }, [timePage, user, today, pages, logs, goal, yearOfMemorizing]);
   const timePlan = useMemo(() => (shelf ? { perDay: shelf.perDay, pages: shelf.input.comesRound?.size ?? 0, days: shelf.input.cycleDays } : null), [shelf]);
   const timed = times === 'pace' ? undefined : { mode: times, sources: timeSources, from: counted.revised ?? firstDay, goal, work: todaysWork, counted: timeCounted, weeks, memorized: shelf?.input.memorized, plan: timePlan };
-  // Pace (ACT-63), its row on the one tab and its page: the same minutes, and all they have by their plan.
+  // Pace (ACT-63), its row on the one tab and its page: the same minutes, and all they have by their plan. Revisely Dev's alone: the store
+  // app's Pace is as it was, whatever else of the one tab it has (SET-9).
   const pace = useMemo(
     () =>
-      oneTab
+      paceDev
         ? {
             sources: timeSources,
             today,
@@ -540,7 +543,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
             uid: user?.id ?? null,
           }
         : undefined,
-    [oneTab, timeSources, today, counted.revised, firstDay, shelf, timeCounted, user?.id],
+    [paceDev, timeSources, today, counted.revised, firstDay, shelf, timeCounted, user?.id],
   );
   // The week's minutes, beside its days (ACT-52).
   const weekDaysTimes = useMemo(() => (times === 'hour' ? new Map(dayTimes(timeSources, today, null).map((d) => [d.day, TIME_KINDS.reduce((n, k) => n + d[k].minutes, 0)])) : null), [times, timeSources, today]);
@@ -612,7 +615,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   };
   // Recitation only for an account that recites, Gaps where it is open (on the one tab it is in Coverage's page, ACT-60); Weak
   // spots with Smart Tracking off is its invite.
-  const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn && !oneTab : id === 'pace' ? times === 'pace' || (oneTab && times !== 'hour' && times !== 'home' && !onePage(times)) : true);
+  const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn && !oneTab : id === 'pace' ? times === 'pace' || (paceDev && times !== 'hour' && times !== 'home' && !onePage(times)) : true);
   // The one tab's panel (ACT-45, ACT-46): the week, and the picked day's card under it. The weeks go back to the account's first.
   const firstOnRecord = useMemo(
     () => journalFirstDay(user, [...logs.map((l) => ({ date: l.date })), ...[...revised, ...memorized, ...read].map((i) => ({ date: i.day }))]),
