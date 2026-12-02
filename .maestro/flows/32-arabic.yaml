@@ -1,0 +1,309 @@
+# Revisely in Arabic, right to left (LANG-2, LANG-3), as Revisely Dev draws it: screenshots of the key screens, so the
+# layout can be checked without a phone. It looks; the unit tests and scenarios check the rules. Its screens have no
+# baselines until Majd has seen them (.maestro/README.md, "Screenshots"), so it only reports. Taps are by id.
+# The account is Activity's (seed-activity.js: 305 pages, Smart Tracking on, the mocks' recordings), signed up in English,
+# with Revisely Dev's Home (the ring) and its one Activity tab turned on by links, then switched (subflows/language.yaml).
+# Recite's cards in Arabic are flow 31's (mark-card-board, ar-dark).
+# Screenshots: ar-<screen>.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T20:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/seed-activity.yaml
+- runFlow:
+    file: ../subflows/relaunch-recordings.yaml
+    env:
+      SET: activity
+- runFlow: ../subflows/backup-notice.yaml
+# Revo's functions once each first: a function's first call in the emulator is slow on a CI macOS runner (09-revo).
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: warm
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+# Revisely Dev's Home (v3 and the ring) and its one Activity tab: links' switches are the app's memory, so after the language.
+- runFlow: ../subflows/arabic-dev-links.yaml
+
+# Home: the ring and today's lines, and its help.
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-home
+- tapOn:
+    id: help-button-home
+- extendedWaitUntil:
+    visible:
+      id: help-sheet-home
+    timeout: 10000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-help-home
+- runFlow: ../subflows/close-sheet.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: help-sheet-home
+    timeout: 10000
+
+# Activity: the calendar and its rows, then each page from its row (Coverage's shelf, Consistency, Gaps, Weak spots,
+# Memorization, Pace; a page whose row isn't there is skipped). Screenshots 09-insights-…-ar.
+- runFlow:
+    file: ../subflows/insights-pages.yaml
+    env:
+      THEME: ar
+- tapOn:
+    id: tab-Home
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 15000
+
+# Today's session: its quiet page, then its controls.
+- runFlow:
+    file: ../subflows/open-session.yaml
+    env:
+      QUIET: ".*"
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-session-quiet
+- runFlow: ../subflows/show-controls.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-session-controls
+- tapOn:
+    id: session-back
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 15000
+
+# Read: the index, and a surah in the reader (E2E builds load no page images: "page-missing").
+- tapOn:
+    id: tab-Read
+- extendedWaitUntil:
+    visible:
+      id: read-index-v2
+    timeout: 15000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-read
+- tapOn:
+    id: surah-2
+- extendedWaitUntil:
+    visible:
+      id: "page-(image|missing)"
+    timeout: 20000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-reader
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              id: reader-back
+          commands:
+            - tapOn:
+                point: 50%, 30%
+      - extendedWaitUntil:
+          visible:
+            id: reader-back
+          timeout: 5000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-reader-controls
+- tapOn:
+    id: reader-back
+- extendedWaitUntil:
+    visible:
+      id: read-index-v2
+    timeout: 15000
+- tapOn:
+    id: tab-Home
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 15000
+
+# Settings, top to bottom.
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: back
+    timeout: 10000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-settings
+- repeat:
+    times: 3
+    commands:
+      - scroll
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-settings-2
+- repeat:
+    times: 3
+    commands:
+      - scroll
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-settings-3
+
+# The verse sheet over the app (E2ERoot's link): an English translation, which starts at the left, and an Urdu one, at the
+# right; the ayah at the right in both (LANG-3).
+- runFlow:
+    file: ../subflows/verse-link.yaml
+    env:
+      THEME: light
+      T: en.sahih
+      CREDIT: "Saheeh International, issued by Noor International Center.*"
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-verse-english
+- runFlow:
+    file: ../subflows/verse-link.yaml
+    env:
+      THEME: light
+      T: qe.urdu_junagarhi
+      CREDIT: ".*1[.٫]1[.٫]3.*"
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-verse-urdu
+- openLink:
+    link: revisely://e2e/verse?close=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: verse-translation
+    timeout: 15000
+
+# Search, typed in Arabic (iPhone only: Android's input takes no Arabic): the results' ayahs and their translations.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: back
+          optional: true
+      - tapOn:
+          id: tab-Read
+      - extendedWaitUntil:
+          visible:
+            id: read-search
+          timeout: 15000
+      - tapOn:
+          id: read-search
+      - extendedWaitUntil:
+          visible:
+            id: search-input
+          timeout: 10000
+      - tapOn:
+          id: search-input
+      - inputText: "قل هو الله أحد"
+      # Search runs when the query is sent (QuranSearchScreen's onSubmitEditing), not as it is typed.
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible:
+            id: "search-verse-.*"
+          timeout: 20000
+      - hideKeyboard
+      - runFlow:
+          file: ../subflows/shot.yaml
+          env:
+            NAME: ar-search
+      - tapOn:
+          id: search-back
+      - tapOn:
+          id: tab-Home
+      - extendedWaitUntil:
+          visible:
+            id: today-post
+          timeout: 15000
+
+# Revo: its opt-in, its first line (lib/revo/openers.ar.ts), then an answer in Arabic to a question asked in English, with a
+# card and a chip in English: each starts where its own language does (LANG-3).
+- tapOn:
+    id: back
+    optional: true
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: revo-button
+      OPENS: "whats-new-moment-skip|whats-new-revo-moment|revo-optin"
+- runFlow: ../subflows/revo-moment-skip.yaml
+- extendedWaitUntil:
+    visible:
+      id: revo-optin
+    timeout: 40000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-revo-optin
+- tapOn:
+    id: revo-turn-on
+- extendedWaitUntil:
+    visible:
+      id: revo-greeting
+    timeout: 30000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-revo
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: reply
+      REPLY: '{"text": "راجعت ٢٠ صفحة كل يوم هذا الأسبوع، إلا يومًا واحدًا. ابدأ غدًا بنهاية سورة الحشر، فقد ضعفت مرتين هذا الشهر.", "chart": {"kind": "pageRatings", "title": "نهاية الحشر وبداية الممتحنة", "pages": [548, 549]}, "action": {"kind": "reviseFirst", "title": "The end of Al-Hashr first, tomorrow", "detail": "Then the start of Al-Mumtahanah, before the rest", "pages": [548, 549]}, "title": "أسبوعك", "chips": ["How is my pace?"]}'
+- tapOn:
+    id: revo-input
+- inputText: "How was my week?"
+- tapOn:
+    id: revo-send
+- extendedWaitUntil:
+    visible:
+      id: revo-plan
+    timeout: 30000
+# No hideKeyboard here: on an iPhone Maestro can't put Revo's composer's keyboard away (run 46918212360); the answer shows above it.
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: ar-revo-answer
+- runFlow: ../subflows/revo-close.yaml
+
+# Gaps: its row shows once there is a gap (two days or more without revising), and the seeded account revises up to the
+# flow's day. Three days later there is one (a page whose row isn't there is skipped). Last, as it moves the clock.
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-06T20:00
+- runFlow: ../subflows/arabic-dev-links.yaml
+- tapOn:
+    id: tab-ActivityTab
+- extendedWaitUntil:
+    visible:
+      id: activity-sections-list
+    timeout: 20000
+- runFlow:
+    file: ../subflows/insights-page.yaml
+    env:
+      SECTION: gaps
+      THEME: ar
