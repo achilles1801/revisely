@@ -1986,16 +1986,6 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   at the foot. The lighter red is this page's alone: a day, a juz's sheet and Pages by strength keep moderate grey, and
   Recite's amber means a wrong haraka or letter. (Majd, Nov 29 2026, the redesign audit's board 5, "Build it".) Without
   Smart Tracking it is ACT-12's line, as before.
-- **ACT-40.** (Revisely Dev) Pace's own page (ACT-35) starts from its point, "Am I getting quicker, and when am I
-  sharpest?" (same board). First minutes a page ("1.8 min a page") with its trend against the same length before ("↓ from
-  2.1", green when quicker; none over All time or when they read the same), over "24 timed revisions, against the 3 months
-  before ›", which lists each one (ACT-23); with nothing before to be against (a young account), its span instead ("10 timed
-  revisions in 30 days ›"). Then a card, "Minutes a page, week by week" (the range's weeks, 4 at least and
-  26 at most, from the first with a timed revision): the line over the chart is the newest week ("This week · 1.7 min a
-  page", or "no timed revisions") or the week tapped (ACT-41). Last, when they're quickest: the timed revisions in the range
-  by the part of the day each began (before 7 AM, 7 AM to noon, noon to 5 PM, 5 to 9 PM, after 9 PM, on the phone's clock),
-  from two parts with three each at least 0.2 min a page apart: "Quickest at dawn" over "1.6 min a page before 7 AM, 2.2
-  after 9 PM." Pace still needs ten timed items (ACT-4); the two tiles and "A 20-page day" are the two tabs' only.
 - **ACT-43.** (Revisely Dev) Consistency's own page answers "how steady am I, and am I getting steadier?" (Majd, Nov 27
   2026: "i can't even see how my consistent is the last month or two weeks ago or what my trend is ... what about
   consistency is completing our cycles? or consistency in terms of reading a page ... i can't even click on an hour on that
@@ -2095,7 +2085,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     is going over it, and says nothing of reading. Memorizing is all the time, the days with nothing marked too, over the pages marked.
   - It is said once there is enough: ten days revised, five sittings, three days memorized. Before, it says what is missing.
 - **ACT-50.** (Revisely Dev) Settings, Testing, "How long things take" picks which of the Pace options is on (Majd, Nov 30 2026:
-  "make a toggle for me to pick one in dev"): "Pace, as it is" (ACT-40; the default), "Consistency and Pace as one" (ACT-59), "A ring a
+  "make a toggle for me to pick one in dev"): "Pace, as it is" (ACT-63, the clock, which took the place of the page by week on Dec 2 2026; the default), "Consistency and Pace as one" (ACT-59), "A ring a
   day" (ACT-51), "Today on a clock" (ACT-52) or "On Home" (HOME-13). Each says where it is. A choice shows at once, with no restart, and is kept on the phone. With
   any but the first, Activity has no Pace row, Edit sections and the line for what shows later don't name it, and the help doesn't
   explain it. The App Store app has Pace, whatever the phone kept.
