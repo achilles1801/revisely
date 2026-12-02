@@ -85,10 +85,11 @@ interface Found {
 /** Every place the text names, in order, each screen once (Revisely Dev's places too when `dev`). */
 function placesInText(text: string, dev: boolean): Found[] {
   const found: Found[] = [];
-  const settings = SETTINGS.exec(text);
-  if (settings) {
+  // Every Settings page the text names (two pages are two places).
+  for (const settings of text.matchAll(new RegExp(SETTINGS.source, 'g'))) {
     const section = settings[1] === 'Day boundary' ? 'prayer' : REVO_SETTINGS_SECTIONS.find((s) => SECTION_NAMES[s] === settings[1])!;
-    found.push({ at: settings.index, action: { kind: 'openScreen', title: `Settings → ${SECTION_NAMES[section]}`, detail: '', screen: 'settings', section } });
+    if (found.some((f) => f.action.kind === 'openScreen' && f.action.section === section)) continue;
+    found.push({ at: settings.index ?? 0, action: { kind: 'openScreen', title: `Settings → ${SECTION_NAMES[section]}`, detail: '', screen: 'settings', section } });
   }
   const devAt = new Set<number>();
   if (dev) {
