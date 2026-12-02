@@ -119,7 +119,13 @@ classic default), and a fresh install starts in light.
     A line that must not be cut or wrapped is `activity/FittingLine` with a ladder of whole phrases (`lib/fittingLine`), the
     shortest fitting 320 pt at 1.4×: weekPanel.property measures every one in English and Arabic. Gold as text is
     `ramadanV2().goldText`; `gold` alone is a decoration (3.6:1 in light).
-  - **The sun** (ACT-47, ACT-48, Revisely Dev; Majd's pick of `~/Documents/revisely-today-mocks/gaps-nov30-4/`, Nov 30 2026, after
+  - **The shelf** (ACT-60, ACT-61, Revisely Dev; Majd's pick of `~/Documents/revisely-today-mocks/meaning-dec1/`, Dec 1 2026, in the
+    sun's place: "it's so hard to understand what i'm looking at and what each thing is telling me"). A drawing here says what it is
+    with no help: every mark that stands for an amount has the amount written on it, the sentence over it says what it shows, and the
+    coloured words in a sentence are what can be changed. `lib/shelf/books` is what each book is, `lib/shelf/layout` where it stands (as
+    many shelves as keep its words readable: never a smaller word), `activity/Shelf` draws it with views (30 Svgs redraw slowly on
+    Android). A cloth's words are white or black, whichever reads better (`theme` `bookInk`).
+  - **The sun** (ACT-47, the time tab's drawing until Pace's own; Majd's pick of `~/Documents/revisely-today-mocks/gaps-nov30-4/`, Nov 30 2026, after
     "just seems like a lazy design" of a list of surahs with a value each). Coverage's page is one drawing, one title with its
     sentence, one action. `lib/sunView` is where everything is and what it says, `lib/sunDrawing` its paths, `activity/QuranSun`
     draws them: each part an Svg of its own, since react-native-svg on Android redraws a whole Svg into a bitmap, so a finger

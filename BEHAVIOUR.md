@@ -958,7 +958,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
 Activity → Insights for every account, from the mistake detection release (`gapsInsightsEnabled`); Revo's main guide
 has them.
 
-- **ACT-28.** Insights' Gaps (the two tabs'; on the one tab it is in Coverage's page, ACT-47), after Consistency, says how long the user goes without revising. A revision day is a
+- **ACT-28.** Insights' Gaps (the two tabs'; on the one tab it is in Coverage's page, ACT-60), after Consistency, says how long the user goes without revising. A revision day is a
   revision day (DAY-2, DAY-9) with at least one page revised: a session, pages revised ahead (on the day they were
   done) or pages logged as revised elsewhere; reading and memorizing don't count. A gap is 2 days or more in a row
   without a revision day, counted as the calendar shows them (Monday, then Thursday, is a 2-day gap: Tuesday and
@@ -1007,8 +1007,8 @@ has them.
 
 - **ACT-30.** Last revised says when each memorized surah, juz, hizb or page was last revised. It opens from Gaps'
   "When did I last revise…?" at the section's end and from its full revision line (ACT-28), which opens it longest
-  waiting first for that visit; in Revisely Dev from the list button on Coverage's page, as its sun is cut, longest waiting first for
-  that visit (ACT-47, ACT-54). Three chips at its top choose what it shows (Majd, Nov 16 2026: "showing recents with
+  waiting first for that visit; in Revisely Dev from the list button on Coverage's page, by juz, longest waiting first for
+  that visit (ACT-60). Three chips at its top choose what it shows (Majd, Nov 16 2026: "showing recents with
   either surah/juz/hizb/page depending on what makes the most sense for each user then there should be a filter and
   sort options like by date"):
   - the unit ("Surahs", "Juz", "Hizbs", "Pages"). Until the user picks one, it is the one that suits the account
@@ -1811,7 +1811,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   range chip in the top bar (one range: a change there is the list's too; Back and help on the other side, so the name has
   the middle; it shrinks to 80% before it would be cut, and where even that wouldn't fit beside the chip, with large text,
   the chip goes to the top of the page: the name is never cut, on any iPhone at any text size), then the section as Insights drew it, starting at
-  its figure with no title or subtitle of its own (board A4); its own controls (Ask) stay. Coverage's page is the sun (ACT-47): no
+  its figure with no title or subtitle of its own (board A4); its own controls (Ask) stay. Coverage's page is the shelf (ACT-60): no
   range chip there, the list button in its place, and Gaps is in it, so it has no row and no page. A section with nothing
   to say yet has no row: Weak spots until a page is rated weak (none without Smart
   Tracking), Recitation until a take, Memorization until a page was memorized in the last twelve months, Pace until ten timed
@@ -1827,7 +1827,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   out, does nothing: it is kept for the account that asked or not at all, never for the next one. What is kept goes from the phone when
   the account signs out, is deleted, or its data is reset or replaced by a test scenario, here or on another phone, and an answer still
   on the way never puts it back. Before anything is kept (a first start, another account) it
-  loads as before. A figure is never drawn from items that aren't in: Coverage (but not the one tab's sun, ACT-47, which needs none
+  loads as before. A figure is never drawn from items that aren't in: Coverage (but not the one tab's shelf, ACT-60, which needs none
   but for its number, nor its row), Consistency, Gaps and Pace are drawn only from
   items that reach back over every day they count, read or kept, and until there are some a row has its name alone, and a
   section's page and Insights are blank ("Check your connection and try again." with no connection; it reads again once there
@@ -1847,7 +1847,36 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   when is on its page; before, "of the last 7 days · 8 of 9 since 19 November"). In Arabic two of something is its one word («أسبوعان», «صفحتان»), never the digit and the word, and
   every number is in Arabic-Indic digits; the name starts at the right, as the row does. The Ramadan row (THEME-6) is one of
   them, as wide as they are: its moons share the row's width, at most 3.2 pt apart.
-- **ACT-47.** (Revisely Dev) Coverage's own page (the one Activity tab, ACT-35) is one drawing, the sun, and Gaps' page is in it
+- **ACT-60.** (Revisely Dev) Coverage's own page (the one Activity tab, ACT-35) is a shelf with a book for each juz there is something
+  memorized of, and Gaps' page is in it (Majd, Dec 1 2026, of the sun in Dev: "it's so hard to understand what i'm looking at and what
+  each thing is telling me"; their pick, "A: your juz as books on a shelf: Chosen"; `~/Documents/revisely-today-mocks/meaning-dec1/`,
+  revised-a). A book says what it is: how long since it was revised along its spine ("40 days", "today", "not yet", "never"; Last
+  revised's days, ACT-30: those of its least recently revised page) and its juz at the foot. It goes darker as it waits, from the
+  accent's light the day it was revised to none when it has waited as long as the plan takes to go round (ACT-28's days). Longer than
+  that is late: pulled out, dark, with an edge and "late" at its head. One not revised yet (ACT-25) that isn't late has a plain cover.
+  With no plan nothing is late, and the longest wait is the darkest. A juz memorized in part is a thinner book, and no book is too thin
+  for its words: there are as many shelves as that takes, at any width from 320 pt and any text size, and the page scrolls.
+  - Over it one sentence: "3 juz are late", "Juz 18 has waited longest, 40 days."; one is named, with how long it has waited and when it
+    comes round, or that it isn't in the plan; "Nothing is late" and the longest wait; "12 of 43 pages so far" and when the first time
+    round ends while over a fifth isn't revised yet (months in, when the rest come round); with no plan "Nothing is in your plan"; one
+    juz alone says when it was revised. Under it at most one action, where nothing is picked: Revise these first tomorrow (ACT-24;
+    "First tomorrow ✓" after) while the late pages are at most two days' worth of the plan's, or 20 where that is more; or Start with
+    today's pages when over half is late and today has some.
+  - A tap picks a book, and a finger slid along them each in turn, a tick a book: the others dim and the sentence is its own ("Juz 18 was
+    revised 40 days ago", "Late. It comes round on Friday 4 December."; "3 of its 20 pages are late."; "You have 10 of its 20 pages.").
+    Its surahs are under it, each with its own days; a tap on one names it, and every book it is in stays lit. The same book again, the
+    sentence or the empty ground puts it back. The shelf doesn't move as the words change. VoiceOver has each book and each surah as a
+    button that says the same.
+  - Coverage's row on the list says the title in short, from the account's pages alone, so it waits for no items and follows no range:
+    "3 juz late", "None late", "12 of 43 pages"; its name alone with nothing memorized or in the plan. The list button in the top bar
+    opens Last revised by juz, longest waiting first, for that visit. There is no range, no tiles, no juz sheet and no Gaps on the one
+    tab. The store app's two tabs have Coverage and Gaps as ACT-4, ACT-21 to ACT-28 say.
+- **ACT-61.** (Revisely Dev) The magnifier in the top bar of Coverage's page goes to any juz or surah (Majd, Dec 1 2026: "how to quickly
+  go to a specific juz or surah"). It opens a sheet with the thirty juz, those they have nothing of faded, and under them each surah they
+  have something of with its days. Typing finds a juz by its number or a surah by its name or number, in either language, the names that
+  begin with it first. A tap picks it on the shelf.
+- **ACT-47.** (Revisely Dev) The sun. It was Coverage's page until ACT-60, and the time tab's drawing (ACT-59) is still made with its
+  parts; ACT-54, ACT-56 and ACT-57 too. It was one drawing, the sun, and Gaps' page was in it
   (Majd, Nov 30 2026, of the pages before: "isn't the whole point just to show the gaps in a person schedule like how long since
   they revised something?", "redesign all 3 to be more cohesive rather than it clearly looking like we're copy pasting different
   segments and stitching them together"; their pick: "The sun: Chosen"; boards `~/Documents/revisely-today-mocks/gaps-nov30-4/`).
@@ -1880,11 +1909,6 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   (ACT-30), so the two never disagree; the list button in the top bar opens Last revised by surah, longest waiting first, for that
   visit. There is no range, no tiles, no juz sheet and no Gaps on the one tab. The store app's two tabs have Coverage and Gaps as
   ACT-4, ACT-21 to ACT-28 say.
-- **ACT-48.** (Revisely Dev) The sun opens once, from the first page round to the last, over about 0.7 s, and rests where it is laid
-  out whatever the animation did (SCHED-9); a finger, or another cut, ends the opening. With Reduce Motion it is simply there, and
-  nothing grows, fades or turns. Nothing in it is told by colour alone, and no word of the page is cut at any width from 320 pt and any
-  text size: the number's words are the longest that fit the middle. The numbers quoted in ACT-39 to ACT-44 and MEM-11 are examples, most
-  of them the boards' invented ones (`insights-v2/NOTE.md`): never expected values, and never a page's own.
 - **ACT-54.** (Revisely Dev) Under the sun, Juz | Surah | Page cuts it (Majd, Nov 30 2026, of the sun in Dev: "the dots r so small that
   it's basically impossible to easily click through and navigate through the different surahs and what about juz vs surah vs page
   granularity?"; boards and sketches `gaps-nov30-4`, `reach/`). Page is for 40 memorized pages or fewer (Majd, Dec 1 2026: "a sun for
@@ -1901,7 +1925,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   - Another cut carries it over by its first memorized page, and back again lights the same one. From nothing lit, the first step goes
     to the one the sentence names first; after that in the mushaf's order, the memorized ones only, round past the end.
   - The list button opens Last revised at the same cut, longest waiting first. VoiceOver has the sun as one adjustable, a unit at a
-    time from what is lit, with its place ("Al-Kahf, revised 10 days ago, 18 of 114") and "Next late part" while there is one. It opens as ACT-48 says.
+    time from what is lit, with its place ("Al-Kahf, revised 10 days ago, 18 of 114") and "Next late part" while there is one.
 - **ACT-56.** (Revisely Dev) The sun turns under a mark at 6 o'clock (Majd, Dec 1 2026, of the two ways tried: "turning is def better
   than arrows"). A sideways drag anywhere under the header, but on the capsule or the button, turns it: right is on (in Arabic left),
   one unit for 36, 24 or 14 points, so a thin unit and a wide one take the same thumb. What is at the mark is lit and named. Let go, it
@@ -1936,6 +1960,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   view drew one bar at the far right with nothing else): each empty slot, and each bar of nothing, has a faint mark on
   the baseline as wide as a bar, and the first slot and the last are labelled, the first slot before any bar by what it
   stands for (the month, the day's number, the week's first day).
+  The numbers quoted in ACT-39 to ACT-44 and MEM-11 are examples, most of them the boards' invented ones (`insights-v2/NOTE.md`):
+  never expected values, and never a page's own.
 - **ACT-39.** (Revisely Dev) Weak spots' own page (ACT-35) starts from its point, "Which pages are weak now, and are they
   getting stronger?" (Majd, Nov 27 2026: "yes build all seven screens"; board
   `~/Documents/revisely-today-mocks/insights-v2/board-rest.png`). First the memorized pages weak now (last rated 1–2), "4
@@ -2122,8 +2148,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     changed for them, and nothing says fast or slow.
   - No range. The list button opens Consistency as it is (ACT-43). Nothing counted and nothing kept: ACT-53's line, alone. VoiceOver has
     it as one adjustable, from today or the first part, with its place ("2 of 30"), and says what the middle's days are ("Revised on 48 of the
-    last 56 days"). It opens as the sun does (ACT-48); with Reduce Motion
-    nothing turns and there is no mark. In Arabic it goes round the other way. The App Store app has none of it.
+    last 56 days"). It opens once, from the first to the last, over about 0.7 s, and rests where it is laid out whatever the animation
+    did (SCHED-9); a finger, or another cut, ends the opening. With Reduce Motion it is simply there, nothing turns and there is no mark. In Arabic it goes round the other way. The App Store app has none of it.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency
   stands in where it reads well: when a part was last revised and how often. With Smart Tracking on,
@@ -2133,7 +2159,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Smart Tracking, or else what the strip shows ("18 revised · 2 skipped"). A tap on a page opens it in the
   reader over the day, and back returns to the day; a weak spot in Insights opens the reader the same way.
   (Majd, Nov 8 2026: "you'd think u can atleast click on it".)
-- **ACT-21.** One juz opens in a sheet from its Coverage tile (the store app's; the one tab's Coverage has none, ACT-47), from the untouched row (whose Plan it stays its
+- **ACT-21.** One juz opens in a sheet from its Coverage tile (the store app's; the one tab's Coverage has none, ACT-60), from the untouched row (whose Plan it stays its
   own button), and from a day's Revised block (the juz most of its pages were in). It names the juz by its
   surahs and says when a memorized page of it was last revised and on how many days in the last 30. A strip
   of its pages and a row per surah follow: strength with Smart Tracking ("Last page weak", "Strong ·
@@ -2143,7 +2169,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   (Majd, Nov 7 2026: "not being able to click on anything in coverage"; mocks i5 and i6.)
 - **ACT-22.** Insights read one range for the whole tab: 7 days, 30 days (at first), 3 months or All time, from a
   chip at the end of the Overview | Insights row ("30 days ⌄", on Insights only; in Revisely Dev on the sections' list and each
-  section's page but Coverage's, ACT-35, ACT-47) that opens the four (All time
+  section's page but Coverage's, ACT-35, ACT-60) that opens the four (All time
   names its start, "Since 9 September"); the choice is kept on the phone. Coverage's figure, Consistency's days and hours, Weak spots' counts, Memorization's
   "+N" and Pace (against the same length before it) follow it, and so does the juz sheet's "times"; the juz
   tiles always show where each juz stands now. A range longer than the account counts from its first day,
@@ -2189,7 +2215,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   last on Monday") until it lets go. (Majd, Nov 7 2026: "why's none of the activity screen interactive?";
   mocks i7, i8, i10 and i11.)
 
-- **ACT-24.** "Revise these first tomorrow" (Weak spots, and the one tab's Coverage, ACT-47), Plan it (the untouched juz, on every plan),
+- **ACT-24.** "Revise these first tomorrow" (Weak spots, and the one tab's Coverage, ACT-60), Plan it (the untouched juz, on every plan),
   the juz sheet's "Plan it for tomorrow first" and the Day's "Revise them tomorrow" put the pages in front of
   tomorrow's session (Insights' carry). They come in addition to tomorrow's scheduled pages, never in place
   of any: nothing shifts, whatever Keep daily amount says, and tomorrow is done (for the streak and Home's
@@ -2220,7 +2246,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   23 pages revised, the rest not revised yet" for VoiceOver. After 30 days on record it is 30+ days, as a page
   revised 30 or more days ago is. Revo's juz map draws the same. (Majd, Nov 8 2026: a new account with Juz 30
   memorized and five pages revised showed Juz 30 red a day after it began.)
-- **ACT-26.** On the two tabs (the one tab's is the sun, ACT-47) Coverage shows the memorized pages three ways, Juz | Surah | Page (small pills under the
+- **ACT-26.** On the two tabs (the one tab's is the shelf, ACT-60) Coverage shows the memorized pages three ways, Juz | Surah | Page (small pills under the
   figure; the choice is kept on the phone, like Week | Month), each coloured by ACT-25's recency, with the
   same legend, figure and untouched row (always juz). A juz tile, a juz's header and a surah chip fill from
   the left by the share of its memorized pages revised this week (dark) then this month (light), like
@@ -2247,7 +2273,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   still) lifts it to drag to another place, and VoiceOver has Move up and Move down. Every change shows at once.
   Overview's month header stays on top; under it the month's totals, the calendar (always shown), its key and the
   picked day's summary. Insights: Coverage, Consistency, Gaps (where it is open, ACT-28; not on the one tab, where it keeps its
-  slot, ACT-47), Weak spots (its Smart
+  slot, ACT-60), Weak spots (its Smart
   Tracking invite when that is off), Recitation (for an account that recites), Memorization, Pace; a section added
   later comes in after the one it follows in the usual order. A section the account can't have keeps its place;
   the first one shown has no hairline above it; with every Insights section hidden, one line says so with Edit
@@ -2844,7 +2870,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - Until then Edit opened Memorized pages at the entry: Save stayed there, a page added went to today's entry or to none
     ("Before"), and the entry itself took only what was unmarked.
 - **MEM-16.** (Revisely Dev) With a goal, Memorize on Home, Pick up on Memorization's page and a juz's Continue (MEM-7, on a
-  day; the one tab's Coverage has no juz sheet, ACT-47) open the memorizing page: the reader
+  day; the one tab's Coverage has no juz sheet, ACT-60) open the memorizing page: the reader
   as it is everywhere, with its own controls (Majd, Nov 30 2026: "just make sure that page that opens up has the same controls on
   the bottom as a normal mushaf page"), and Mark in its header. It opens with its controls showing. Opened any other way the
   reader has no Mark, and is exactly as it was.

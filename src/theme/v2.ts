@@ -918,6 +918,51 @@ export function sunV2(isDark: boolean, accent: AccentName = DEFAULT_ACCENT): Sun
 }
 
 /**
+ * The shelf's colours (Coverage's own page, Revisely Dev; ACT-60; Majd picked the drawing on Dec 1 2026, `meaning-dec1/revised-a`): a
+ * book's cloth goes from the accent's light the day it was revised, through the accent, to dark when it has waited as long as the plan
+ * takes, the same on both grounds. A late one is darker than any, with a rim. Its words are white or black, whichever reads better
+ * (4.58:1 at least, whatever the cloth).
+ */
+export interface ShelfTokens {
+  fresh: string;
+  mid: string;
+  old: string;
+  late: string;
+  /** A late book's edge (≥ 3:1 on both grounds). */
+  rim: string;
+  ink: string;
+  inkDark: string;
+}
+
+const SHELF_CLOTH: Record<AccentName, Pick<ShelfTokens, 'fresh' | 'mid' | 'old' | 'late' | 'rim'>> = {
+  crimson: { fresh: '#FF8A9C', mid: '#E02848', old: '#9A1230', late: '#310914', rim: '#E0284A' },
+  indigo: { fresh: '#B9ACFF', mid: '#6A52E6', old: '#3A23A8', late: '#150A45', rim: '#7B66EA' },
+  jade: { fresh: '#6FE0BF', mid: '#1B9E7C', old: '#0B5C48', late: '#062A21', rim: '#1B9678' },
+};
+
+export function shelfV2(accent: AccentName = DEFAULT_ACCENT): ShelfTokens {
+  return { ...SHELF_CLOTH[ACCENTS.includes(accent) ? accent : DEFAULT_ACCENT], ink: '#FFFFFF', inkDark: '#000000' };
+}
+
+/** A book's cloth: 1 the day it was revised, 0 when it has waited as long as the plan takes. */
+export function bookCloth(tokens: ShelfTokens, light: number): string {
+  const t = 1 - Math.max(0, Math.min(1, light));
+  return t < 0.5 ? mixColors(tokens.fresh, tokens.mid, t * 2) : mixColors(tokens.mid, tokens.old, (t - 0.5) * 2);
+}
+
+/** Whichever of the two reads better on it. */
+export function bookInk(tokens: ShelfTokens, cloth: string): string {
+  const of = (hex: string) => {
+    const [r, g, b] = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const y = of(cloth);
+  return 1.05 / (y + 0.05) >= (y + 0.05) / 0.05 ? tokens.ink : tokens.inkDark;
+}
+
+/**
  * The badges for pages revised (Settings → Account, ACCOUNT-5; Majd approved the boards on Nov 26 2026, their soft
  * two-colour materials an exception to the no-gradient rule): one material a tier, the same in light and dark. Each is a
  * gradient from `light` (top left) to `deep`, edged in `rim`, with the milestone in `ink`. A badge not won yet is drawn in

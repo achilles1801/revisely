@@ -170,15 +170,15 @@ describe('[ACT-35] one Activity tab', () => {
     expect(screen.queryByText('Consistency')).toBeNull();
   });
 
-  it('[ACT-47] Coverage’s own page is the sun: no juz tiles, no views, no range, no title of its own', async () => {
+  it('[ACT-60] Coverage’s own page is the shelf: no juz tiles, no views, no range, no title of its own', async () => {
     render(<ActivityBlocksViews {...props()} section="coverage" />);
-    expect(await screen.findByTestId('quran-sun')).toBeTruthy();
+    expect(await screen.findByTestId('shelf')).toBeTruthy();
     expect(screen.getByTestId('insights-coverage')).toBeTruthy();
     for (const id of ['juz-tile-30', 'coverage-views', 'insights-coverage-figure', 'insights-range', 'insights-rows', 'calendar-month']) expect(screen.queryByTestId(id)).toBeNull();
     expect(screen.queryByText('Coverage')).toBeNull();
   });
 
-  it('[ACT-47] Gaps has no row, though the account has Gaps, and the grey line doesn’t promise it', async () => {
+  it('[ACT-60] Gaps has no row, though the account has Gaps, and the grey line doesn’t promise it', async () => {
     render(<ActivityBlocksViews {...props()} />);
     await screen.findByTestId('insights-row-coverage');
     expect(screen.queryByTestId('insights-row-gaps')).toBeNull();
@@ -265,7 +265,7 @@ describe('[ACT-36] until the items are in, nothing is said of them', () => {
     render(<ActivityBlocksViews {...p} />);
     const row = await screen.findByTestId('insights-row-coverage');
     expect(within(row).getByText('Coverage')).toBeTruthy();
-    // Coverage's says what its page does, from the account's pages alone (ACT-47); the others wait.
+    // Coverage's says what its page does, from the account's pages alone (ACT-60); the others wait.
     expect(words('insights-row-consistency')).toBe(0);
     expect(screen.getByTestId('insights-row-coverage-figure')).toHaveTextContent(/late$/);
     expect(screen.queryByTestId('insights-rows-later')).toBeNull();
@@ -277,12 +277,11 @@ describe('[ACT-36] until the items are in, nothing is said of them', () => {
     expect(p.onOpenSection).toHaveBeenCalledWith('coverage');
   });
 
-  it('[ACT-47] Coverage’s page doesn’t wait: every ray and the sentence, and only the number in the middle is still to come', async () => {
+  it('[ACT-60] Coverage’s page doesn’t wait: every book and the sentence are there', async () => {
     service().getActivityItemsBetween.mockImplementation(never);
     render(<ActivityBlocksViews {...props()} section="coverage" />);
-    expect(await screen.findByTestId('quran-sun')).toBeTruthy();
-    expect(screen.getByTestId('sun-words')).toBeTruthy();
-    expect(screen.queryByTestId('quran-sun-number', { includeHiddenElements: true })).toBeNull();
+    expect(await screen.findByTestId('shelf')).toBeTruthy();
+    expect(screen.getByTestId('shelf-words')).toBeTruthy();
     expect(screen.queryByTestId('insights-waiting')).toBeNull();
   });
 

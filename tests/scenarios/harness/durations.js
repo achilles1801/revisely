@@ -2,7 +2,7 @@
 // Refreshes tests/scenarios/durations.json (what harness/sequencer.js balances the shards by) from
 // a CI run's scenario shard logs: each file's time as Jest printed it ("PASS scenarios/x.tsx (40.8 s)";
 // files Jest printed no time for took under 5 s and count 3). A run that ran the suite twice (a PR that
-// changes the harness) gives each file its mean.
+// changes the harness) gives each file its mean; its logs are about 50 MB a shard.
 //   node tests/scenarios/harness/durations.js <run id>      (gh, signed in)
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -13,7 +13,7 @@ if (!run) {
   console.error('Usage: node tests/scenarios/harness/durations.js <run id>');
   process.exit(64);
 }
-const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
 const jobs = JSON.parse(gh('run', 'view', run, '--json', 'jobs')).jobs.filter((j) => /Scenario tests \(\d\/\d\)/.test(j.name));
 if (jobs.length === 0) throw new Error(`run ${run} has no scenario shards`);
 const times = {};

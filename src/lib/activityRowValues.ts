@@ -8,8 +8,7 @@ import { t } from '../i18n';
 import { formatAccuracy } from './reciteLive/score';
 import { formatPace } from './insightsView';
 import { NATURAL_FROM_DAYS } from './insightsGaps';
-import type { SunSays } from './sunView';
-import { isBack } from './sunWords';
+import type { ShelfSays } from './shelf/books';
 
 export interface RowValue {
   /** The number or word in bold ("91%", "7", "Today"). */
@@ -24,29 +23,22 @@ export interface RowValue {
  * A count as a row's figure: its digits, but two in a language with a word for it («أسبوعان», «صفحتان»): the word alone,
  * never the digit and the word («٢ أسبوعان»; the Arabic glossary: 0, 1 and 2 are words).
  */
-export function countFigure(n: number, of: 'days' | 'weeks' | 'months' | 'years' | 'pages' | 'surahs'): string {
+export function countFigure(n: number, of: 'days' | 'weeks' | 'months' | 'years' | 'pages' | 'juz'): string {
   return n === 2 ? t(`activity.oneTab.two.${of}`) : String(n);
 }
 
 /**
- * Coverage: what its page's title says, in short, so the number tapped is the number the page opens on (ACT-47): "3" "surahs
- * late", "None" "late", "5" "weeks away", or revised today or yesterday "20" "pages on time", the first time round "12" "of 43 pages". Null, the name
- * alone, with nothing revised, nothing in the plan or nothing memorized. From the account's pages alone: no range, no items.
+ * Coverage: what its page's title says, in short, so the number tapped is the number the page opens on (ACT-60): "3" "juz late",
+ * "None" "late", the first time round "12" "of 43 pages". Null, the name alone, with nothing in the plan or nothing memorized. From the
+ * account's pages alone: no range, no items. Never red: it says how they stand, it doesn't scold.
  */
-export function sunRow(says: SunSays): RowValue | null {
+export function shelfRow(says: ShelfSays): RowValue | null {
   switch (says.kind) {
     case 'late':
-      return { figure: countFigure(says.surahs.length, 'surahs'), unit: t('activity.oneTab.surahsLate', { count: says.surahs.length }) };
-    case 'away':
-      if (says.days == null) return null;
-      if (isBack(says.days)) {
-        const n = says.of - says.late.length;
-        const figure = countFigure(n, 'pages');
-        return { figure, unit: t('activity.oneTab.onTime', { count: n }) };
-      }
-      return awayRow(says.days);
+      return { figure: countFigure(says.books.length, 'juz'), unit: t('activity.oneTab.juzLate', { count: says.books.length }) };
     case 'first':
       return { figure: String(says.done), unit: t('activity.oneTab.ofPages', { count: says.of }) };
+    case 'one':
     case 'onTime':
       return says.plan ? { figure: t('activity.oneTab.none'), unit: t('activity.oneTab.late') } : null;
     case 'empty':

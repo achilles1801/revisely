@@ -38,6 +38,7 @@ import { reminders } from './reminders';
 import { revision } from './revision';
 import { revo } from './revo';
 import { settings } from './settings';
+import { shelf } from './shelf';
 import { sun } from './sun';
 import { timer } from './timer';
 import { updates } from './updates';
@@ -84,6 +85,7 @@ export const en = {
   revision,
   revo,
   settings,
+  shelf,
   sun,
   timer,
   updates,

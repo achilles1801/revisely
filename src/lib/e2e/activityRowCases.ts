@@ -6,7 +6,7 @@
 import { formatNumeral, t } from '../../i18n';
 import { ramadanRowValue } from '../../components/ramadan/RamadanRow';
 import type { RamadanMonth } from '../../components/ramadan/useRamadanMonth';
-import type { SunSays } from '../sunView';
+import type { Book, ShelfSays } from '../shelf/books';
 import {
   consistencyRow,
   FIGURE_GAP,
@@ -18,7 +18,7 @@ import {
   recitationRow,
   rowInside,
   rowStacks,
-  sunRow,
+  shelfRow,
   type RowValue,
 } from '../activityRowValues';
 
@@ -105,19 +105,19 @@ const at = (row: keyof typeof NAMES, value: RowValue | null, unit?: string): Row
   red: value?.red,
 });
 
-/** Coverage's row, every kind of title its page has (ACT-47), over the counts that change its length. */
-const SUN: SunSays[] = [
+/** Coverage's row, every kind of title its page has (ACT-60), over the counts that change its length. */
+const book = (number: number): Book => ({ of: 'juz', number, pages: 20, total: 20, juz: [number], oldest: { page: 1, last: null, state: 'never', wait: 1 }, fresh: 0, late: 1, next: null, light: 0 });
+const SHELF: ShelfSays[] = [
   { kind: 'empty' },
-  ...[1, 2, 3, 10, 11, 88, 100, 114].map((n): SunSays => ({ kind: 'late', surahs: Array.from({ length: n }, (_, i) => ({ surah: i + 1, days: 1, state: 'dated', next: null })), late: [], by: null, outside: [] })),
-  ...[null, 0, 2, 3, 10, 11, 13, 14, 21, 41, 42, 61, 100, 304, 340, 364, 365, 730, 1100, 3650].map((days): SunSays => ({ kind: 'away', days, surahs: [], late: Array.from({ length: 604 - 288 }, (_, i) => i + 1), of: 604, by: null, outside: [] })),
-  ...[1, 2, 3, 11, 43, 100, 604].flatMap((of) => [0, 1, 2, Math.floor(of * 0.8)].map((done): SunSays => ({ kind: 'first', done: Math.min(done, of), of, ends: null }))),
-  ...[true, false].map((plan): SunSays => ({ kind: 'onTime', plan, longest: { surah: 2, days: 1, state: 'dated', next: null } })),
+  ...Array.from({ length: 30 }, (_, i): ShelfSays => ({ kind: 'late', books: Array.from({ length: i + 1 }, (_x, n) => book(n + 1)) })),
+  ...[1, 2, 3, 11, 43, 100, 604].flatMap((of) => [0, 1, 2, Math.floor(of * 0.8)].map((done): ShelfSays => ({ kind: 'first', done: Math.min(done, of), of, until: null }))),
+  ...[true, false].flatMap((plan): ShelfSays[] => [{ kind: 'onTime', plan, longest: book(2) }, { kind: 'one', plan, book: book(30) }]),
 ];
 
 /** Everything the rows can show, over the values that change their length. */
 export function everyRowCase(): RowCase[] {
   const out: RowCase[] = [];
-  for (const says of SUN) out.push(at('coverage', sunRow(says)));
+  for (const says of SHELF) out.push(at('coverage', shelfRow(says)));
   for (const of of [1, 2, 3, 7, 11, 30, 90, 365, 1826, 1888]) for (const done of new Set([0, 1, 2, of])) out.push(at('consistency', consistencyRow(done, of)));
   for (const n of [0, 1, 2, 3, 11, 88, 100, 403, 604]) out.push(at('weak', pagesRow(n)));
   for (const score of [0, 0.888, 0.988, 1]) out.push(at('recitation', recitationRow(score)));
@@ -133,8 +133,8 @@ export function everyRowCase(): RowCase[] {
 /** The few the board draws, the longest of each part among them (rowValuesFit.test checks that), and Majd's own rows. */
 export function longestRowCases(): RowCase[] {
   return [
-    // "114 surahs late", "None late", the longest away, back, and the first time round.
-    ...SUN.filter((x) => (x.kind === 'late' && [2, 11, 114].includes(x.surahs.length)) || (x.kind === 'away' && [0, 2, 13, 14, 41, 340, 1100].includes(x.days ?? -1)) || (x.kind === 'first' && x.of === 604 && x.done === 483) || (x.kind === 'onTime' && x.plan)).map((x) => at('coverage', sunRow(x))),
+    // "30 juz late" (in Arabic three are the longest), "None late", and the first time round.
+    ...SHELF.filter((x) => (x.kind === 'late' && [2, 3, 11, 30].includes(x.books.length)) || (x.kind === 'first' && ((x.of === 1 && x.done === 1) || (x.of === 604 && x.done === 483))) || (x.kind === 'onTime' && x.plan)).map((x) => at('coverage', shelfRow(x))),
     at('consistency', consistencyRow(1888, 1888)),
     at('consistency', consistencyRow(2, 2)),
     at('weak', pagesRow(604)),

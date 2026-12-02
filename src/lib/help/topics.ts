@@ -44,7 +44,7 @@ export type HelpScreen =
 /**
  * When a topic shows: only with Smart Tracking on, only with it off, only with Recite (the one mic, in the reader and
  * sessions, on a phone and print that have it) or only without it, only where Insights has Gaps and Last revised
- * (`gapsTab`: gapsInsightsEnabled, everyone's from 1.0.5, on the two tabs; the one tab has the sun, ACT-47), or only where Activity's sections can be arranged; only where
+ * (`gapsTab`: gapsInsightsEnabled, everyone's from 1.0.5, on the two tabs; the one tab has the shelf, ACT-60), or only where Activity's sections can be arranged; only where
  * Home has the memorized line, or only where it is in Settings instead (MEM-9); only where there is memorizing (MEM-17),
  * without a goal, with one, or with one that Home shows.
  */
@@ -632,14 +632,14 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         when: 'twoTabs',
       },
       {
-        // Coverage's own page on the one Activity tab: the sun, with Gaps in it.
-        id: 'insights.sun',
-        icon: 'sunny-outline',
+        // Coverage's own page on the one Activity tab: the shelf, with Gaps in it.
+        id: 'insights.shelf',
+        icon: 'library-outline',
         title: 'Coverage',
         text:
-          'A ray for every page: full the day you revise it, shorter as it waits, gone once late. ' +
-          'By {{Juz}} or {{Surah}}: drag sideways to turn it, or tap one.',
-        covers: ['ACT-47', 'ACT-48', 'ACT-54', 'ACT-56', 'ACT-57'],
+          'A book for each juz, with how long since you revised it. It goes darker as it waits, and late ones are pulled out. ' +
+          'Tap one for its surahs.',
+        covers: ['ACT-60'],
         when: 'oneTab',
       },
       {
@@ -733,16 +733,15 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'time-outline',
         title: 'Last revised',
         text: 'The list button on Coverage says when you last revised what you’ve memorized, longest waiting first. Choose surahs, juz, hizbs or pages, the order, and a filter.',
-        covers: ['ACT-30', 'ACT-47'],
+        covers: ['ACT-30', 'ACT-60'],
         when: 'oneTab',
       },
       {
-        // Where the sun is cut by surah, a short one isn't as wide as its share (ACT-54).
-        id: 'insightsMore.sunSizes',
-        icon: 'sunny-outline',
-        title: 'Coverage by surah',
-        text: 'By {{Surah}}, short surahs are drawn wide enough to see, so how wide one is isn’t its share of the pages. How long its ray is always says how long it has waited.',
-        covers: ['ACT-54'],
+        id: 'insightsMore.find',
+        icon: 'search-outline',
+        title: 'Find a juz or surah',
+        text: 'The magnifier on Coverage goes to any juz or surah you have: tap a juz, or type a name. A thinner book is a juz you have part of.',
+        covers: ['ACT-61', 'ACT-60'],
         when: 'oneTab',
       },
       {

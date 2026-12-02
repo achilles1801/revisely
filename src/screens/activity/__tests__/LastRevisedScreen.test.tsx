@@ -161,7 +161,7 @@ describe('Last revised', () => {
     expect(await AsyncStorage.getItem(lastRevisedPrefsKey('u1'))).toBeNull();
   });
 
-  it('[ACT-47] Coverage’s list button opens it by surah, whatever suits or was picked, for that visit alone; a unit picked there is kept', async () => {
+  it('[ACT-60] Coverage’s list button opens it by the unit it asks for, whatever suits or was picked, for that visit alone; a unit picked there is kept', async () => {
     mockApp.user = { ...user, scheduleMode: 'juz' };
     await AsyncStorage.setItem(lastRevisedPrefsKey('u1'), JSON.stringify({ view: 'page', sort: 'recent' }));
     mockParams = { sort: 'waiting', view: 'surah' };
