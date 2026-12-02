@@ -7,10 +7,10 @@ import {
   AccessibilityInfo,
   AppState,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Text } from '../../components/v2/Text';
 import { SafeAreaView } from '../../components/SafeAreaView';
 import { RouteProp, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';

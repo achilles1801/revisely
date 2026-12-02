@@ -4,9 +4,9 @@ import {
   LayoutChangeEvent,
   PanResponder,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from './v2/Text';
 import { hapticOf } from '../design/haptics';
 import { ReadPalette } from '../theme/readPalette';
 import { typography } from '../theme/typography';
