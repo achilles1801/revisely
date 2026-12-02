@@ -5,9 +5,9 @@ import {
   LayoutChangeEvent,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../v2/Text';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   AnimatedRef,
