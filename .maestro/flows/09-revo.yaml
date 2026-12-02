@@ -73,10 +73,22 @@ appId: com.revisionbuddy.app
       NAME: r4-sheet
 
 # + : Add to chat (09-revo-attach takes each of its screens): today added from Days, as a chip.
+# The sheet slides up first: a tap while it moves lands where Days was a moment before (CI run 46939911919, Dec 2
+# 2026: the tap meant for Days hit Al-Ma'idah's row, 283 pt lower, and revo-add-day was never shown).
 - tapOn:
     id: revo-plus
+- extendedWaitUntil:
+    visible:
+      id: revo-add-surah-1
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: pill-days
+- extendedWaitUntil:
+    visible:
+      id: revo-add-day
+    timeout: 5000
 - tapOn:
     id: revo-add-day
 - tapOn:
