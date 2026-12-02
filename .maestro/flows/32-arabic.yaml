@@ -51,8 +51,9 @@ appId: com.revisionbuddy.app
       id: help-sheet-home
     timeout: 10000
 
-# Activity: the calendar and its rows, then each page from its row (Coverage's shelf, Consistency, Gaps, Weak spots,
-# Memorization, Pace; a page whose row isn't there is skipped). Screenshots 09-insights-…-ar.
+# Activity: the calendar and its rows, then each page from its row (Coverage's shelf, Consistency, Weak spots,
+# Memorization, Pace; a page whose row isn't there is skipped). Screenshots 09-insights-…-ar. Gaps has no row or page on
+# the one Activity tab: it is in Coverage's shelf (ACT-60).
 - runFlow:
     file: ../subflows/insights-pages.yaml
     env:
@@ -288,22 +289,3 @@ appId: com.revisionbuddy.app
     env:
       NAME: ar-revo-answer
 - runFlow: ../subflows/revo-close.yaml
-
-# Gaps: its row shows once there is a gap (two days or more without revising), and the seeded account revises up to the
-# flow's day. Three days later there is one (a page whose row isn't there is skipped). Last, as it moves the clock.
-- runFlow:
-    file: ../subflows/set-clock-and-relaunch.yaml
-    env:
-      AT: 2026-11-06T20:00
-- runFlow: ../subflows/arabic-dev-links.yaml
-- tapOn:
-    id: tab-ActivityTab
-- extendedWaitUntil:
-    visible:
-      id: activity-sections-list
-    timeout: 20000
-- runFlow:
-    file: ../subflows/insights-page.yaml
-    env:
-      SECTION: gaps
-      THEME: ar
