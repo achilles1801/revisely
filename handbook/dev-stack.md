@@ -592,14 +592,19 @@ owner's `on-device-release.md`).
 - **Recite's pack on the phone** (Settings → Downloads and storage, BEHAVIOUR.md ONDEV-2, ONDEV-3; design in the shared
   notes, `on-device-a3-pack.md`):
   - **Server:** `functions/src/recitePack/` (the gated callable, the `.rcpk` format).
-  - **A new pack** (after any file in `golden/pack-v4` or `pack-strict`, or a model, changes; a pack folder is never remade in place, and `manifest.json` travels in the core part): from `functions/`, after
+  - **A new pack** (after any file in `golden/pack-v6` or `pack-strict`, or a model, changes; a pack folder is never remade in place, and `manifest.json` travels in the core part): from `functions/`, after
     `npm ci && npm run build`, `GOOGLE_APPLICATION_CREDENTIALS=~/secrets/revisely-dev-admin.json node
     scripts/recite-pack-make.js --lab` (`--dry` first; `--hold` uploads it without offering it to phones, and `--make-current <id>` offers it later). It refuses a table that isn't its manifest's and a model without its
     ownership mark, and the id comes from the files' hashes, so a changed file is a new version and nothing is ever
     overwritten. Phones move to it at their next daily check; the app only fetches the version the callable names.
-  - **Parts:** `core` (48.9 MB: `v7.graph.onnx`, `v7.weights.f16`, `v7.weights.json`, `v7.check`, the engine's load-time self-check, and the tables) and `strict` (from pack-v4, 42.8 MB:
+  - **Parts:** `core` (`v7.graph.onnx`, `v7.weights.f16`, `v7.weights.json`, `v7.check`, the engine's load-time self-check, and the tables) and `strict` (from pack-v4, 42.8 MB:
     `v5.graph.onnx`, `v5.weights.f16` and `v5.weights.json`, the marked full-precision v5, with `v5.check` and `strict.bin`). Only marked models leave the Mac (hashes in the private
     repo's `checker/marks.json`). The names are `rc_blob`'s (`recite_core.h`). Tables are deflated; the weights stay stored.
+  - **The words ear** goes under the `v7.*` names whichever ear it is, with that ear's own `v7.check`. From `golden/pack-v6`
+    (engine 0.2.3: Dev's server's switches, protocol 10) it is v9e, Dev's server's ear (`v9em-any.*`), and the script refuses
+    tables whose `config.json` names another ear. A pack-v6 pack is for engine 0.2.3: upload it with `--hold` and offer it
+    with `--make-current` once Revisely Dev's build carries 0.2.3 (the engine before it would run it without the join fix,
+    reading times and the corrected score).
   - **Phone:** `RecitePackReader` (Swift, Java) checks every chunk and blob; `RecitePackKey` holds the device key;
     `src/lib/onDevice/packRun.ts` is the download. `warmEngine()` (`lib/onDevice/engine.ts`) opens it through the module's `enginePackOpen`, on the engine's thread; RC_ERR_DATA drops the pack (`dropBadPack`). `v7.weights.f16` gets
     a 64-byte aligned buffer of its `room` (fp32 size), and `rc_blob.size` is `room`.

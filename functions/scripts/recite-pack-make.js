@@ -9,7 +9,7 @@
  *
  * The usual way, one command from the functions/ directory, after `npm run build`:
  *   GOOGLE_APPLICATION_CREDENTIALS=~/secrets/revisely-dev-admin.json node scripts/recite-pack-make.js --lab [--dry]
- * It takes the lab's standard files (runs/mobile/models, golden/pack-v5, golden/pack-strict), refuses a table that isn't
+ * It takes the lab's standard files (runs/mobile/models, golden/pack-v6, golden/pack-strict), refuses a table that isn't
  * its manifest's or a model that isn't in the private checker/marks.json, and works the id out from the files' hashes:
  * a changed file is a new version, and the same files are "already current". Phones move to it at their next daily check.
  *
@@ -30,8 +30,11 @@
  * Either way every table must be the one manifest.json names, and manifest.json travels in the core part: the engine
  * reports its version and content in rc_info.
  *
- * Only marked models leave the Mac: v7m-* and v5m.* (their hashes are in the private checker/marks.json). From pack-v4 the
- * phone's v5 is full precision, held as v7 is: the signed 8-bit file computed something else on a real iPhone.
+ * Only marked models leave the Mac: v7m-*, v9em-* and v5m.* (their hashes are in the private checker/marks.json). From pack-v4 the
+ * phone's v5 is full precision, held as the words ear is: the signed 8-bit file computed something else on a real iPhone.
+ *
+ * The words ear goes under the v7.* names whichever ear it is (rc_open's names); the tables' config.json says which ear and
+ * v7.check is that ear's own self-check. From pack-v6 the ear is v9e, Dev's server's (engine 0.2.3).
  *
  *   --lab       the standard files, as above (--marks FILE: another marks.json, instead of the private repo's)
  *   --dry       seal and check only: no credentials, nothing uploaded or written
@@ -52,16 +55,18 @@ const CORE_NEEDS = ['v7.graph.onnx', 'v7.weights.f16', 'v7.weights.json', 'v7.ch
 const STRICT_NEEDS = ['v5.graph.onnx', 'v5.weights.f16', 'v5.weights.json', 'v5.check', 'strict.bin'];
 const BLOB_NAMES = new Set([...CORE_NEEDS, ...STRICT_NEEDS]);
 /** The lab's tables. A pack folder is never remade in place: a new one sits beside the others under its own name. */
-const TABLES_FOLDER = 'golden/pack-v5';  // pack-v4 with the off-script switches on (engine 0.2.2)
+const TABLES_FOLDER = 'golden/pack-v6';  // engine 0.2.3: Dev's server's switches and protocol 10, the v9e ear (pack-v5: engine 0.2.2, v7)
+/** The words ear MODEL_FILES' v7.* files are: the tables' config.json must say the same (its env.RECITE_WORDS_EAR). */
+const LAB_EAR = 'v9e';
 
 /** Revisely Dev's iOS and Android apps (handbook/dev-stack.md): the App Check ids a --lab pack is for. */
 const DEV_APPS = ['1:433792838929:ios:854e01f457f27d29bbf0b0', '1:433792838929:android:5c8c71d0893a4fe3bbf0b0'];
 /** Where the private repo keeps checker/marks.json, newest branch first. */
 const MARK_REFS = ['origin/recite-core/main', 'origin/checker/teacher-speed', 'origin/main'];
 const MODEL_FILES = {
-  'v7.graph.onnx': 'v7m-any.graph.onnx',
-  'v7.weights.f16': 'v7m-any.weights.f16',
-  'v7.weights.json': 'v7m-any.weights.json',
+  'v7.graph.onnx': 'v9em-any.graph.onnx',
+  'v7.weights.f16': 'v9em-any.weights.f16',
+  'v7.weights.json': 'v9em-any.weights.json',
   'v5.graph.onnx': 'v5m.graph.onnx',
   'v5.weights.f16': 'v5m.weights.f16',
   'v5.weights.json': 'v5m.weights.json',
@@ -164,6 +169,14 @@ function labParts(marksFile) {
     return name === 'strict.bin' ? path.join(lab, 'golden/pack-strict/strict.bin') : path.join(tables, name);
   };
   const manifest = readManifest(path.join(tables, 'manifest.json'));
+  // one ear's model with another ear's tables would open and judge with the other ear's bars
+  let ear;
+  try {
+    ear = JSON.parse(fs.readFileSync(path.join(tables, 'config.json'), 'utf8')).env?.RECITE_WORDS_EAR;
+  } catch {
+    fail(`${TABLES_FOLDER}/config.json isn't readable`);
+  }
+  if (ear !== LAB_EAR) fail(`${TABLES_FOLDER} is for the ${ear} ear, and the models are ${LAB_EAR}'s`);
   const marked = markedFiles(marksFile);
   const hashes = [];
   const part = (name, needs) =>
@@ -247,7 +260,7 @@ async function main() {
   }
   const lab = o.lab ? labParts(o.marks) : null;
   if (lab) {
-    o.id = contentPackId(lab.hashes);
+    o.id = contentPackId(lab.hashes, `${LAB_EAR}m`);
     o.apps = o.apps ?? DEV_APPS.join(',');
     console.log(`pack id: ${o.id}`);
   }
