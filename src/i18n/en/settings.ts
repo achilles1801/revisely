@@ -402,22 +402,6 @@ export const settings = {
   testing: {
     /** Revisely Dev: try any part of Ramadan (THEME-2). */
     ramadanDates: 'Ramadan dates',
-    /** Revisely Dev: which of the Pace options is on, and where it is (ACT-50). */
-    howLong: 'How long things take',
-    howLongModes: {
-      pace: 'Pace, as it is',
-      time: 'Consistency and Pace as one',
-      rings: 'A ring a day',
-      hour: 'Today on a clock',
-      home: 'On Home',
-    },
-    howLongWhere: {
-      pace: 'Activity, Pace',
-      time: 'Activity, Consistency',
-      rings: 'Activity, Consistency',
-      hour: 'Activity, the line under This week',
-      home: 'Home, the memorizing goal and the reader’s timer',
-    },
     /** Revisely Dev's list of the revision reminders this phone will show (components/settings/ScheduledRemindersRow). */
     reminders: 'Scheduled reminders',
     remindersSub: 'What this phone will show, and when',

@@ -1,17 +1,16 @@
 // How long things take (BEHAVIOUR.md ACT-49, Revisely Dev; Majd, Nov 30 2026: "it should be easy to open the page and figure out
-// how long they typically spend on x"): revising a page, reading one, memorizing a goal. Pure: the screens pass in what Activity
-// read. Boards, what the app keeps of time and why each rule is as it is: ~/Documents/revisely-today-mocks/pace-nov30/NOTE.md.
+// how long they typically spend on x"): revising, reading and memorizing, as Pace (ACT-63) and a part's time (ACT-58) say it. Pure: the
+// screens pass in what Activity read. Boards, what the app keeps of time and why each rule is as it is: ~/Documents/revisely-today-mocks/pace-nov30/NOTE.md.
 //
 // Every minute said here, drawn or counted comes in through minutesOf and no other way. What counts as a minute is being decided
 // (only with the timer, or by itself with a switch; asked Nov 30 2026), and whichever it is changes that function and its callers here
 // alone.
 //
 // What is kept, and so all that can be said: revising, one number a day, and rough; reading, a timed sitting's; memorizing, a
-// session's. No page has a time of its own. So what is usual is the middle of many days, never the sum of them: one day left open
-// for hours doesn't move it.
+// session's, and a page's own where it was kept (SESS-12). What is usual is the middle of many days, never the sum of them: one day
+// left open for hours doesn't move it.
 
 import { memorizedItemAyahs, memorizedItemShare } from '../memorizedAyahs';
-import type { MemorizingGoal } from '../memorizing/goal';
 import { daysBetween, shiftDay } from '../dayKeys';
 import type { PageSecs } from '../time/pageSecs';
 
@@ -20,8 +19,6 @@ export const TIME_KINDS: readonly TimeKind[] = ['revise', 'read', 'memorize'];
 
 /** The days looked at: three months of weeks, today's the last. */
 export const TIME_DAYS = 91;
-/** Before a page's time is said: this many days revised with minutes, sittings read, days memorized. */
-export const ENOUGH: Record<TimeKind, number> = { revise: 10, read: 5, memorize: 3 };
 /** A sitting on one page is going over it, not reading on: it says nothing of how long a page takes. */
 export const SITTING_PAGES = 2;
 
@@ -57,9 +54,6 @@ export interface DayTime extends Record<TimeKind, Spent> {
   sittings: readonly Spent[];
   ayahs: number;
 }
-
-/** Whether the day has any of the kind: for revising, pages logged by hand too. */
-export const did = (d: DayTime, kind: TimeKind): boolean => d[kind].minutes > 0 || (kind === 'revise' && d.revised) || (kind === 'memorize' && d.memorize.pages > 0);
 
 const NOTHING: Spent = { minutes: 0, pages: 0 };
 
@@ -139,49 +133,6 @@ export function middle(values: readonly number[]): number | null {
   const s = [...values].sort((a, b) => a - b);
   const k = s.length >> 1;
   return s.length % 2 === 1 ? s[k] : (s[k - 1] + s[k]) / 2;
-}
-
-export interface Usual {
-  kind: TimeKind;
-  /** Minutes a page; null until there is enough of it. */
-  aPage: number | null;
-  /** Minutes an ayah memorized, for a goal in ayahs. */
-  anAyah: number | null;
-  /** Minutes of a day that had any. */
-  aDay: number | null;
-  /** The pages of a usual sitting read, or of a usual day revised. */
-  pages: number | null;
-  /** How many there are (ENOUGH counts them). */
-  of: number;
-  /** The days with any of it, of the days looked at. */
-  days: number;
-}
-
-export function usual(kind: TimeKind, days: readonly DayTime[]): Usual {
-  const timed = days.filter((d) => d[kind].minutes > 0);
-  const base = { kind, aDay: middle(timed.map((d) => d[kind].minutes)), days: days.filter((d) => did(d, kind)).length };
-  if (kind === 'memorize') {
-    // A page is learned over days, some of them with nothing marked: all the time, over all that was marked.
-    const marked = days.filter((d) => d.memorize.pages > 0 && d.memorize.minutes > 0);
-    // Pages marked by hand with no minutes took time nobody kept: those days' pages aren't counted, the days worked on are.
-    const minutes = days.filter((d) => d.memorize.pages === 0 || d.memorize.minutes > 0).reduce((n, d) => n + d.memorize.minutes, 0);
-    const pages = marked.reduce((n, d) => n + d.memorize.pages, 0);
-    const ayahs = marked.reduce((n, d) => n + d.ayahs, 0);
-    const enough = marked.length >= ENOUGH.memorize;
-    return { ...base, aPage: enough && pages > 0 ? minutes / pages : null, anAyah: enough && ayahs > 0 ? minutes / ayahs : null, pages: null, of: marked.length };
-  }
-  const spent: readonly Spent[] = kind === 'read' ? days.flatMap((d) => d.sittings.filter((s) => s.pages >= SITTING_PAGES)) : timed.map((d) => d.revise).filter((s) => s.pages > 0);
-  const enough = spent.length >= ENOUGH[kind];
-  return { ...base, aPage: enough ? middle(spent.map((s) => s.minutes / s.pages)) : null, anAyah: null, pages: middle(spent.map((s) => s.pages)), of: spent.length };
-}
-
-export const usuals = (days: readonly DayTime[]): Record<TimeKind, Usual> => ({ revise: usual('revise', days), read: usual('read', days), memorize: usual('memorize', days) });
-
-/** What a goal takes, in minutes: an amount at the usual page or ayah. A goal in minutes is its own answer (null). */
-export function goalMinutes(goal: MemorizingGoal | null, memorize: Usual): number | null {
-  if (goal == null || goal.kind === 'minutes') return null;
-  const each = goal.kind === 'pages' ? memorize.aPage : memorize.anAyah;
-  return each == null ? null : each * goal.n;
 }
 
 // ── What is said ─────────────────────────────────────────────────────────

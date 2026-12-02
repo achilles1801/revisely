@@ -15,7 +15,7 @@ import { layoutV2, ramadanV2, typeV2 } from '../../theme/v2';
 import { formatDayLong } from '../../lib/activityFormat';
 import { dayMarks } from '../../lib/activityInsights';
 import { spokenText } from '../../lib/passages';
-import { countedDays, dateNames, placeNames, weekBack, weekLines, weekNames, weekTimeLines, type startNames } from '../../lib/weekPanel';
+import { countedDays, dateNames, placeNames, weekBack, weekLines, weekNames, type startNames } from '../../lib/weekPanel';
 import type { SpotTestsDay } from '../../lib/spotTests';
 import { formatNumber, t, weekdayLetters } from '../../i18n';
 import { forwardIcon, START_TEXT } from '../../i18n/direction';
@@ -76,13 +76,10 @@ export interface WeekPanelProps {
   start?: { total: number; lines: ReturnType<typeof startNames> } | null;
   recited?: Map<string, RecitedDay>;
   spotTests?: Map<string, SpotTestsDay>;
-  /** The minutes of some days, and the page they open (ACT-52, Revisely Dev); without them the line is as it was. */
-  minutesOn?: (days: readonly string[]) => number;
-  onTime?: () => void;
 }
 
 export function WeekPanel(props: WeekPanelProps) {
-  const { today, day, back, most, onBack, onToday, onPick, onOpen, onMonth, data, countedFrom, minutesOn, onTime } = props;
+  const { today, day, back, most, onBack, onToday, onPick, onOpen, onMonth, data, countedFrom } = props;
   const { palette } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const narrow = panelNarrow(width, fontScale);
@@ -143,28 +140,12 @@ export function WeekPanel(props: WeekPanelProps) {
         ) : null}
       </View>
       <View style={styles.count}>
-        {onTime && minutesOn && !data.waiting ? (
-          // The week's time, and how long today takes (ACT-52): the whole line, 44 pt to the touch.
-          <Tap
-            onPress={onTime}
-            accessibilityRole="button"
-            accessibilityLabel={spokenText(weekTimeLines(done, counted.length, minutesOn(week))[0])}
-            accessibilityHint={t('howLong.weekHint')}
-            hitSlop={{ top: 12, bottom: 14, left: 0, right: 0 }}
-            style={styles.time}
-            testID="calendar-week-time"
-          >
-            <FittingLine lines={weekTimeLines(done, counted.length, minutesOn(week))} color={palette.secondary} containerStyle={styles.shrink} testID="calendar-week-line" />
-            <Ionicons name={forwardIcon()} size={13} color={palette.secondary} />
-          </Tap>
-        ) : (
-          <FittingLine
-            lines={data.waiting ? [' '] : weekLines(done, counted.length, readMinutes)}
-            color={palette.secondary}
-            containerStyle={styles.grow}
-            testID="calendar-week-line"
-          />
-        )}
+        <FittingLine
+          lines={data.waiting ? [' '] : weekLines(done, counted.length, readMinutes)}
+          color={palette.secondary}
+          containerStyle={styles.grow}
+          testID="calendar-week-line"
+        />
         {narrow ? todayChip : null}
       </View>
       <GestureDetector gesture={pan}>
@@ -437,7 +418,6 @@ function DayCard({
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  time: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 3 },
   shrink: { flexShrink: 1, minWidth: 0 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 38, paddingTop: 8, paddingHorizontal: layoutV2.gutter },
   title: { fontSize: 20, lineHeight: 25, fontWeight: '700', letterSpacing: -0.4 },

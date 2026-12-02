@@ -176,19 +176,6 @@
   "insights.consistencyPage": {
     "ACT-43": "b936334664939575"
   },
-  "insights.rings": {
-    "ACT-49": "9ae0209091352a8e",
-    "ACT-51": "3fb24dce897ae689",
-    "ACT-53": "6c16ebcf25c3a881",
-    "SET-9": "437bbd7e584befe4"
-  },
-  "insights.time": {
-    "ACT-49": "9ae0209091352a8e",
-    "ACT-53": "6c16ebcf25c3a881",
-    "ACT-58": "44de8339987f796f",
-    "ACT-59": "a4e7495f8b9280ca",
-    "SET-9": "437bbd7e584befe4"
-  },
   "insights.weak": {
     "ACT-12": "7646aee12139e593",
     "ACT-8": "17530ba6416770ba",
@@ -200,13 +187,7 @@
     "ACT-23": "43460228c488f899"
   },
   "insights.paceClock": {
-    "ACT-63": "5759f32fe5e74546"
-  },
-  "insights.hour": {
-    "ACT-49": "9ae0209091352a8e",
-    "ACT-52": "08f89220e5545e2e",
-    "ACT-53": "6c16ebcf25c3a881",
-    "SET-9": "437bbd7e584befe4"
+    "ACT-63": "e1711bd9fea5c4f4"
   },
   "insightsMore.gaps": {
     "ACT-28": "9644a878daa07469"

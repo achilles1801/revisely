@@ -46,6 +46,6 @@ export function useGoalOffer(uid: string | undefined, today: string, due: boolea
     /** The line: the offer, or the goal once set. */
     text: kept ? t('activity.memorizing.goal.kept', { goal: kept }) : t('activity.memorizing.goal.offer'),
     link: kept ? null : { label: t('activity.memorizing.goal.set'), onPress: () => setSheet(true) },
-    sheet: <GoalSheet visible={sheet} onClose={() => setSheet(false)} goal={prefs?.goal ?? null} rest={was?.rest ?? []} onSave={keep} takes={(goal) => goalNote(goal, null, counting(user) !== 'off')} />,
+    sheet: <GoalSheet visible={sheet} onClose={() => setSheet(false)} goal={prefs?.goal ?? null} rest={was?.rest ?? []} onSave={keep} takes={(goal) => goalNote(goal, counting(user) !== 'off')} />,
   };
 }

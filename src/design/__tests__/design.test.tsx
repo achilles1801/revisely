@@ -545,7 +545,7 @@ describe('v2 palette (white and black grounds, no accent tint)', () => {
   });
 });
 
-describe('the sun (ACT-47)', () => {
+describe('the sun’s colours, Pace’s clock’s now (ACT-63)', () => {
   const lum = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
     const f = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);

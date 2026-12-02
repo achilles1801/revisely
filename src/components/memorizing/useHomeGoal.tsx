@@ -8,7 +8,6 @@ import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useMemorizing } from '../../hooks/useMemorizing';
 import { loadMemorizingYear } from '../../hooks/useMemorizingYear';
-import { useUsual } from '../../hooks/useUsual';
 import { t } from '../../i18n';
 import { goalNote } from '../../lib/howLong/words';
 import { counting } from '../../lib/release/countTime';
@@ -47,8 +46,7 @@ export function useHomeGoal(today: string, bottomInset: number) {
   // Drawn from the first tap until it has closed: the goal is kept, and the line gone, while it still closes.
   const [sheet, setSheet] = useState<'none' | 'open' | 'closing'>('none');
   const [said, setSaid] = useState<{ text: string; undo?: () => void } | null>(null);
-  const usual = useUsual();
-  const takes = (goal: MemorizingGoal) => goalNote(goal, usual?.memorize ?? null, counting(user) !== 'off');
+  const takes = (goal: MemorizingGoal) => goalNote(goal, counting(user) !== 'off');
   const offered = on && offeredOnHome(kept);
   // As it is kept when Undo is tapped: a goal set meanwhile (another phone, Memorization's page) stays.
   const latest = useRef(kept);

@@ -364,12 +364,11 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
 export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     title: 'Revised elsewhere, a day’s entry and Home',
-    covers: ['ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-39', 'ACT-41', 'ACT-43', 'ACT-45', 'ACT-46', 'ACT-47', 'ACT-49', 'ACT-50', 'ACT-51', 'ACT-52', 'ACT-53', 'ACT-54', 'ACT-56', 'ACT-57', 'ACT-58', 'ACT-59', 'ACT-60', 'ACT-61', 'ACT-62', 'ACT-63', 'SET-9', 'SESS-10', 'SESS-11', 'SESS-12', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10', 'HOME-13', 'HOME-15'],
+    covers: ['ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-39', 'ACT-41', 'ACT-43', 'ACT-45', 'ACT-46', 'ACT-49', 'ACT-53', 'ACT-58', 'ACT-60', 'ACT-61', 'ACT-62', 'ACT-63', 'SET-9', 'SESS-10', 'SESS-11', 'SESS-12', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10', 'HOME-15'],
     routes: ['Dashboard', 'Activity'],
     text: lines(
       '- A day’s + → “Revised elsewhere”: a search for a surah or juz, then the 30 juz. Tap a juz (hold: parts). Extras never change the schedule.',
       '- Activity is one tab: “This week” (swipe: earlier weeks; “Today”; “Month”: the calendar), the picked day (tap opens it), then “Your revision”: a row per section (none if empty), “Edit sections” last. Pages: figure, ↑/↓. Coverage (no Gaps): a shelf, a book a juz with its days since revised, darker as it waits, pulled out if late; tap or slide for its surahs; magnifier: any juz or surah; “As of today”: an earlier day; list: every date. Pace: how long a page, surah, juz or all takes, on a clock; tap a red word. Weak spots by week, the page weak most often; Consistency’s “Revising”, “Full cycles”, “Reading”: tap a week or hour. Spot tests: own line, block, filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
-      '- Settings → Testing → “How long things take” swaps Pace: “Consistency and Pace as one” (in Consistency: how long a day, juz or surah takes; drag sideways; at rest, what their plan or goal takes), “A ring a day” (there too), “Today on a clock” (the line under “This week”) or “On Home” (time left by the juz).',
       '- Settings → Revision → “Count my time” (off at first): counts revising and memorizing while a page is open. Off, only the timer counts; in a revision it is revising time.',
       '- Home: a ring of today’s pages; tap it for the range, Change, the goal, catch-up, ahead. “Recent sessions” is in Activity.',
     ),

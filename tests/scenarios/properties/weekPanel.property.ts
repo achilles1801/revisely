@@ -6,7 +6,7 @@ import { arabicWidth } from '../../../jest/arabicWidth';
 import { textWidth, type ChromeStyle } from '../../../jest/textWidth';
 import { ROW_MAX_SCALE } from '../../../src/lib/activityRowValues';
 import { fittingLine, type Ladder } from '../../../src/lib/fittingLine';
-import { countedDays, dateNames, landedDay, placeNames, startNames, weekBack, weekLines, weekNames, weeksBack, weekTimeLines } from '../../../src/lib/weekPanel';
+import { countedDays, dateNames, landedDay, placeNames, startNames, weekBack, weekLines, weekNames, weeksBack } from '../../../src/lib/weekPanel';
 import { hijriLabel } from '../../../src/lib/ramadanDates';
 import { daysBetween, shiftDay } from '../../../src/lib/dayKeys';
 import { CARD_PAD, FACT_GAP, FACT_MARK, PANEL_MARGIN, panelNarrow, RING } from '../../../src/components/activity/WeekPanel';
@@ -109,8 +109,6 @@ describe('[ACT-45] no line of the panel is cut or wraps', () => {
           fits(weekNames('2026-11-30', 0), 'figure@20', scale, width - 32 - 12 - month, 'this week');
           for (let back = 1; back < 120; back++) fits(weekNames('2026-11-30', back), 'figure@20', scale, head, `${back} weeks back at ${width} ×${scale}`);
           for (const [done, of, read] of [[0, 1, 0], [1, 1, 5], [2, 2, 779], [3, 3, 65], [7, 7, 779], [6, 7, 0]]) fits(weekLines(done, of, read), 'meta@13', scale, width - 32 - (narrow ? 12 + today : 0), `the count at ${width} ×${scale}`);
-          // With the week's time, and the › that opens how long today takes (ACT-52).
-          for (const [done, of, spent] of [[0, 1, 0], [1, 1, 5], [2, 2, 779], [3, 3, 65], [7, 7, 1439], [6, 7, 0]]) fits(weekTimeLines(done, of, spent), 'meta@13', scale, width - 32 - 16 - (narrow ? 12 + today : 0), `the week's time at ${width} ×${scale}`);
         });
       });
 

@@ -23,7 +23,6 @@ const EXTRACTED: string[] = [
   'components/coach',
   'components/help',
   'components/home',
-  'components/howLong',
   'components/insights',
   'components/memorization',
   'components/memorizing',

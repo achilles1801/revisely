@@ -18,7 +18,7 @@ import { surahName } from '../../lib/passages';
 import { useRevoFootprint } from '../../lib/revo/presence';
 import { useTabBarFootprint } from '../../navigation/TabBar';
 import { layoutV2, typeV2 } from '../../theme/v2';
-import { BAR } from '../activity/sunPageParts';
+import { BAR } from '../activity/pageParts';
 import { ChromeText } from '../activity/ChromeText';
 import { FindSheet, type FindItem } from '../activity/FindSheet';
 import { ActionSheet } from '../v2/ActionSheet';
