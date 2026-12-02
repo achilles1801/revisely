@@ -53,13 +53,13 @@ appId: com.revisionbuddy.app
 
 # REVO-20: the greeting, from today's plan, and suggestions, once revoSetOptions has answered. By
 # surah, never page numbers (lib/passages; no-break hyphens and spaces inside, so "." between words).
-# 30 s, as for answers: on an iOS runner revoSetOptions has taken 14 s and 20 s (#328's run
+# 90 s, as for answers (below): on an iOS runner revoSetOptions has taken 14 s and 20 s (#328's run
 # 42498597405; the greeting showed just after these waits ran out at 10 s).
 - extendedWaitUntil:
     visible:
       id: revo-greeting
       text: "Assalamu alaikum.* 6 pages into today, and Al.Hashr.to.Al.Mumtahanah is next\\. It.s rated weak.*"
-    timeout: 30000
+    timeout: 90000
 # The first suggestion is about them, by surah.
 - assertVisible:
     id: "revo-chip-Plan Al-Hashr to Al-Mumtahanah"
@@ -121,11 +121,15 @@ appId: com.revisionbuddy.app
 - tapOn:
     id: revo-send
 # The answer's plan card, once revoAsk has answered (a few seconds on a CI runner, after the warm-up).
-# Every answer waits up to 30 s: on a loaded macOS runner one took over 20 (run 42444458733).
+# Every answer waits up to 90 s, as long as Revo's functions may run (timeoutSeconds in functions/src/index.ts), as long
+# as the app itself waits: this flow checks what Revo answers, not how fast a CI runner is. The Firestore emulator on a
+# loaded macOS runner stops answering for 5 to 20 s at a time (the app's own listener falls back to its cache meanwhile),
+# and an answer waits through each stall: one took over 20 s (run 42444458733), and in the nightly run 46812910532
+# (Dec 2 2026) revoAsk took 56 s, then 34 s on the retry, both right, both shown just after a 30 s wait had run out.
 - extendedWaitUntil:
     visible:
       id: revo-plan
-    timeout: 30000
+    timeout: 90000
 - assertVisible:
     id: revo-chart-pageRatings
 # The chart answers a touch (REVO-7): a tap on a row picks it, and its panel leads to the passage
@@ -185,7 +189,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-chart-dailyPages
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-chart-tap.yaml
     env:
@@ -229,7 +233,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-chart-juzMap
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-chart-tap.yaml
     env:
@@ -273,7 +277,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-chart-timeline
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-chart-tap.yaml
     env:
@@ -317,7 +321,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-chart-weeks
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-chart-tap.yaml
     env:
@@ -372,7 +376,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-chart-table
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-chart-tap.yaml
     env:
@@ -411,7 +415,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-chart-memorized-plot
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-chart-tap.yaml
     env:
@@ -557,7 +561,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-greeting
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/shot.yaml
     env:
@@ -588,7 +592,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-plan
-    timeout: 30000
+    timeout: 90000
 # The keyboard away: a tap on the chart picks a row (or only puts the keyboard away), and one more
 # leaves the conversation as the mock shows it.
 - runFlow:
