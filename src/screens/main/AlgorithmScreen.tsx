@@ -2,11 +2,11 @@ import React, { useMemo, useState, useRef } from 'react';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import {
   View,
-  Text,
   StyleSheet,
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
+import { Text } from '../../components/v2/Text';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
 // Gesture Handler's, so a sideways swipe on it can move to the next tab
 // (navigation/PagerTabs).

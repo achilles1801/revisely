@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { LayoutChangeEvent, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';
 import { ACCENT_LABELS, ACCENTS, AccentName, paletteV2, radiusV2, typeV2 } from '../../theme/v2';

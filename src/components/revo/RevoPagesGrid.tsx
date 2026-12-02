@@ -3,7 +3,8 @@
 // the pick is named by its surahs ("Al-Hashr, ayahs 17–24") with its line of the user's data.
 
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { describePassage, pagesNote, plainText } from '../../lib/passages';

@@ -8,7 +8,8 @@
 // cross-fade. VoiceOver: the end at once, read as one line.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../v2/Text';
 import Animated, {
   Easing,
   cancelAnimation,

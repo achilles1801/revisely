@@ -5,7 +5,9 @@
 // the user's own data (lib/revo/facts), the same figures the attachment sends.
 
 import React, { useMemo, useRef, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { startInput } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { describePassage, pagesNote, plainText } from '../../lib/passages';
@@ -224,7 +226,7 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
           onChangeText={setQ}
           placeholder={t('revo.add.search')}
           placeholderTextColor={palette.secondary}
-          style={[styles.searchInput, { color: palette.text }]}
+          style={[styles.searchInput, startInput(), { color: palette.text }]}
           returnKeyType="search"
           autoCorrect={false}
           accessibilityLabel={t('revo.add.searchLabel')}

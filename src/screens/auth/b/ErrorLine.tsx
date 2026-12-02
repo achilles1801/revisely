@@ -3,7 +3,8 @@
 // (onTextLayout). Working it out from the style's line height doesn't do: on Android at font scale 2 it was 3.8 pt off.
 
 import React, { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '../../../components/v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
 import { typeV2 } from '../../../theme/v2';

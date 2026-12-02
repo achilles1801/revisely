@@ -4,7 +4,9 @@
 // page stays static (Majd, Nov 28 2026). A field at fault turns the group's edge and its label red (AUTH-4).
 
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { StyleSheet, TextInput, TextInputProps, View } from 'react-native';
+import { Text } from '../../../components/v2/Text';
+import { startInput } from '../../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { Tap } from '../../../components/v2/Tap';
 import { useTheme } from '../../../context/ThemeContext';
@@ -41,7 +43,7 @@ function Row({ spec, wrong, last }: { spec: FieldSpec; wrong: boolean; last: boo
       <View style={styles.value}>
         <TextInput
           {...input}
-          style={[typeV2.menu, styles.input, { color: palette.text }]}
+          style={[typeV2.menu, styles.input, startInput(), { color: palette.text }]}
           placeholderTextColor={palette.secondary}
           secureTextEntry={secret ? !shown : undefined}
           accessibilityLabel={label}

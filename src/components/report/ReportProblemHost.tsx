@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { startInput } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sheet } from '../v2/Sheet';
@@ -92,7 +94,7 @@ export function ReportProblemHost() {
             multiline
             textAlignVertical="top"
             selectionColor={palette.accentText}
-            style={[typeV2.body, styles.input, { color: palette.text, backgroundColor: palette.fill }]}
+            style={[typeV2.body, styles.input, startInput(), { color: palette.text, backgroundColor: palette.fill }]}
             accessibilityLabel={t('settings.report.title')}
             testID="report-sheet-input"
           />
