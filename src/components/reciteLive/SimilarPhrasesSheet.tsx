@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../v2/Text';
+import { rtlWordsStart } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { arabicFullV2, layoutV2, markV2, typeV2 } from '../../theme/v2';
@@ -113,5 +114,5 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center' },
   note: { marginLeft: 6 },
   spacer: { flex: 1 },
-  ar: { writingDirection: 'rtl', textAlign: 'right', marginTop: 2 },
+  ar: { writingDirection: 'rtl', ...rtlWordsStart(), marginTop: 2 },
 });
