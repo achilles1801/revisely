@@ -84,14 +84,14 @@ export function wordsDirection(words: string): 'rtl' | 'ltr' | undefined {
 }
 
 /**
- * Where words that aren't the app's own start: a note, a translation, Revo's answer, a tafsir. Right to left, they start
- * where their own language does, Arabic at the right and English at the left (React Native turns 'left' and 'right'
- * round in a right-to-left layout, so 'right' here is the screen's left); words with no letters start where the app's
- * do. In English nothing: an English app's text is placed as it always was (on an iPhone, Arabic words in it start at
- * the left, as the app's language does).
+ * Where words that aren't the app's own start: a note, a translation, Revo's answer, a tafsir. They start where their own
+ * language does, Arabic at the right and English at the left, in either app (LANG-3, LANG-5). Right to left, React
+ * Native turns 'left' and 'right' round, so 'right' there is the screen's left; words with no letters start where the
+ * app's do. In English only Arabic words move: an iPhone put them at the left, as the app's language does, until
+ * December 2026. English words, and words with no letters, are placed as they always were (null).
  */
 export function startOfDirection(direction: 'rtl' | 'ltr' | undefined, rtl: boolean = I18nManager.isRTL): { textAlign: 'left' | 'right' } | null {
-  if (!rtl) return null;
+  if (!rtl) return direction === 'rtl' ? { textAlign: 'right' } : null;
   return direction === 'ltr' ? { textAlign: 'right' } : START_TEXT;
 }
 
