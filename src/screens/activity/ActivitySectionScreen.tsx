@@ -25,14 +25,13 @@ import { layoutV2 } from '../../theme/v2';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
 import { useGoalMenu } from '../../components/memorizing/useGoalMenu';
-import { onePage, useHowLong } from '../../lib/release/howLong';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { isDevVariant } from '../../lib/variant';
 import { useInsightsActions } from './useInsightsActions';
 
 export default function ActivitySectionScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList, 'ActivitySection'>>();
-  const { section, weeks = false } = useRoute<RouteProp<HomeStackParamList, 'ActivitySection'>>().params;
+  const { section } = useRoute<RouteProp<HomeStackParamList, 'ActivitySection'>>().params;
   const { user } = useApp();
   const { palette } = useTheme();
   const bottom = useTabBarFootprint() + useRevoFootprint();
@@ -47,14 +46,9 @@ export default function ActivitySectionScreen() {
   const shelf = section === 'coverage';
   // The magnifier's sheet, Coverage's or Pace's.
   const [finding, setFinding] = useState(false);
-  // How long things take (ACT-51, ACT-52, Revisely Dev's Testing): no range either; the rings' list button is Consistency as it is.
-  const how = useHowLong();
-  const rings = section === 'consistency' && onePage(how) && !weeks;
-  const time = rings && how === 'time';
-  const hour = section === 'pace' && how === 'hour';
   // Pace's page (ACT-63): no range, and the magnifier.
-  const pace = section === 'pace' && !hour && isDevVariant();
-  const plain = shelf || rings || hour || pace;
+  const pace = section === 'pace' && isDevVariant();
+  const plain = shelf || pace;
   const chip = timeline || plain ? null : <InsightsRangeChip firstDay={journalFirstDay(user, [])} testID="section-range" />;
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]} testID="activity-section">
@@ -62,7 +56,7 @@ export default function ActivitySectionScreen() {
           150 pt) it had 70 pt on a 402 pt iPhone and every name was cut ("Memo…", "Cover…"; the iOS E2E shots, Nov 28).
           With large text the range goes to the top of the page instead (sectionBar). */}
       <TopBar
-        center={<BarTitle title={hour ? t('common.today') : SECTION_LABELS.insights[section]} fit />}
+        center={<BarTitle title={SECTION_LABELS.insights[section]} fit />}
         left={
           <>
             <IconButton icon={backIcon()} onPress={() => navigation.goBack()} label={t('common.back')} size={26} testID="back" />
@@ -77,8 +71,6 @@ export default function ActivitySectionScreen() {
             </>
           ) : pace ? (
             <IconButton icon="search" onPress={() => setFinding(true)} label={t('shelf.find.title')} testID="pace-find" />
-          ) : rings ? (
-            <IconButton icon="list" onPress={() => navigation.push('ActivitySection', { section: 'consistency', weeks: true })} label={t('howLong.weeks')} size={25} testID="how-long-weeks" />
           ) : timeline ? (
             goal.button ?? undefined
           ) : bar.chipInBar ? (
@@ -97,7 +89,6 @@ export default function ActivitySectionScreen() {
         <ActivityBlocksViews
           {...props}
           section={section}
-          weeks={weeks}
           noteDays={new Set()}
           onOpenDay={(date) => navigation.navigate('ActivityDay', { date })}
           // Consistency's figure and a gap (ACT-23, ACT-28): the full calendar, at that month, the gap marked.
@@ -106,14 +97,13 @@ export default function ActivitySectionScreen() {
           onStartToday={() => navigation.navigate('ActiveRevision')}
           finding={finding}
           onFound={() => setFinding(false)}
-          onSetGoal={time ? goal.edit : timeline ? goal.open : undefined}
-          onEditSchedule={time ? () => navigation.navigate('PlanEdit') : undefined}
+          onSetGoal={timeline ? goal.open : undefined}
           // Pick up, and a juz's Continue, open the memorizing page once there is a goal (MEM-16); before, the reader as ever.
           onPickUp={goal.on ? (pageNumber) => navigation.navigate('QuranReader', { pageNumber, memorizing: true }) : undefined}
         />
       </ScrollView>
       {toast}
-      {timeline || time ? goal.sheets : null}
+      {timeline ? goal.sheets : null}
       {goal.on ? <MemorizedToast bottomInset={bottom} onView={(date) => navigation.navigate('ActivityDay', { date })} /> : null}
     </TopSafeAreaView>
   );

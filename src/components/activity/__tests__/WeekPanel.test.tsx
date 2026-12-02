@@ -241,31 +241,6 @@ describe('[ACT-45] the week opens into the day', () => {
     expect(text('calendar-week-line')).toBe('7 of 7 days revised');
   });
 
-  it('[ACT-52] where it opens how long today takes, the line says the week’s time of every kind and the whole of it is one button', () => {
-    const onTime = jest.fn();
-    const minutesOn = (days: readonly string[]) => days.length * 10;
-    show({ onTime, minutesOn, data: { revised: [revised(TODAY, 5, 5)], read: [{ day: TODAY, pages: [1], minutes: 65 }] } });
-    expect(text('calendar-week-line')).toBe('1 of 4 days revised · 1 h 10 min');
-    const line = screen.getByTestId('calendar-week-time');
-    expect(line.props).toMatchObject({ accessibilityRole: 'button', accessibilityLabel: '1 of 4 days revised · 1 h 10 min', accessibilityHint: 'Opens how long today takes' });
-    const { top, bottom } = line.props.hitSlop;
-    expect(top + bottom + 18).toBeGreaterThanOrEqual(44);
-    fireEvent.press(line);
-    expect(onTime).toHaveBeenCalledTimes(1);
-    screen.unmount();
-    // No minutes that week: the days alone, and it opens all the same.
-    show({ onTime, minutesOn: () => 0 });
-    expect(text('calendar-week-line')).toBe('0 of 4 days revised');
-    expect(screen.getByTestId('calendar-week-time')).toBeTruthy();
-    screen.unmount();
-    // Until the items are in, it says nothing (ACT-36); without it, the line is as it was.
-    show({ onTime, minutesOn, data: { waiting: true } });
-    expect([text('calendar-week-line'), screen.queryByTestId('calendar-week-time')]).toEqual([' ', null]);
-    screen.unmount();
-    show({ data: { revised: [revised(TODAY, 5, 5)] } });
-    expect(screen.queryByTestId('calendar-week-time')).toBeNull();
-  });
-
   it('in Ramadan the Hijri date is beside the date, or with little room one of the quiet facts; off, there is none', () => {
     mockHijri = '23 Ramadan';
     show({ data: { revised: [revised(TODAY, 9, 20, 15)] } });

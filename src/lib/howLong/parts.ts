@@ -11,7 +11,7 @@
 import { ayahSharesOnPage, suraOf } from '../ayahKeys';
 import { getMushafEdition, type MushafEditionId } from '../mushafEdition';
 import { getJuzForPage } from '../quranData';
-import { SUN_PAGES } from '../sunView';
+import { TOTAL_QURAN_PAGES } from '../../types/firestore';
 import { anyPageSecs, pageSecsOf, type PageSecs } from '../time/pageSecs';
 import { middle, SITTING_PAGES, type DayTime, type TimeKind, type TimeSources, minutesOf } from './times';
 
@@ -149,7 +149,7 @@ export function surahPages(surah: number): number {
   let all = allOfSurahs.get(edition);
   if (!all) {
     all = new Map();
-    for (let p = 1; p <= SUN_PAGES; p++) for (const [n, share] of surahsOnPage(p)) all.set(n, (all.get(n) ?? 0) + share);
+    for (let p = 1; p <= TOTAL_QURAN_PAGES; p++) for (const [n, share] of surahsOnPage(p)) all.set(n, (all.get(n) ?? 0) + share);
     allOfSurahs.set(edition, all);
   }
   return all.get(surah) ?? 0;

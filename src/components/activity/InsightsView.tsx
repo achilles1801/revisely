@@ -75,11 +75,6 @@ import {
   type SurahCoverage,
 } from '../../lib/coverageViews';
 import { PaceSheet } from './PaceSheet';
-import { HourPage, RingsPage, type TodayWork } from '../howLong/HowLongPage';
-import { TimePage, type TimePlan } from '../howLong/TimePage';
-import { onePage, type HowLong } from '../../lib/release/howLong';
-import type { TimeSources } from '../../lib/howLong/times';
-import type { MemorizingGoal } from '../../lib/memorizing/goal';
 import { ShelfPage } from './ShelfPage';
 import { PacePage as PaceQuestion, type PaceData } from '../pace/PacePage';
 import { paceDays } from '../../lib/pace/answer';
@@ -125,22 +120,6 @@ const GRID_GAP = 3;
 const GRID_CELL_MAX = 18;
 /** Its rows' weekday initials (Sunday first, as weeksGrid) and their column's width. */
 const GRID_LABEL_W = 12;
-
-/** How long things take (ACT-49 to ACT-52, Revisely Dev). */
-export interface HowLongData {
-  mode: HowLong;
-  sources: TimeSources;
-  from: string | null;
-  goal: MemorizingGoal | null;
-  work: TodayWork;
-  /** Time is counted by itself (SET-9). */
-  counted: boolean;
-  /** Consistency as it is, behind the rings' list button. */
-  weeks?: boolean;
-  /** The pages memorized, and what the plan has of them a day (the time tab, ACT-59). */
-  memorized?: readonly number[];
-  plan?: TimePlan | null;
-}
 
 export interface InsightsData {
   today: string;
@@ -198,8 +177,6 @@ export interface InsightsData {
   activeFrom?: string | null;
   /** The full revision against the plan (Gaps, ACT-28; lib/gapsCycle). */
   pushBack?: PushBack | null;
-  /** How long things take, as Revisely Dev's Testing has it (ACT-50), and what its pages draw from; absent: Pace, as it is. */
-  howLong?: HowLongData;
   /** Time is counted (SET-9, Revisely Dev); false: only the timer counts, and a page about time with none says so. Absent: it is. */
   counted?: boolean;
   /** Coverage's row and its page, the shelf (ACT-60, the one Activity tab): the account's pages and its plan. */
@@ -242,7 +219,6 @@ export function InsightsView({
   onSetGoal,
   onPickUp,
   onStartToday,
-  onEditSchedule,
   finding,
   onFound,
   mode = 'page',
@@ -274,14 +250,12 @@ export function InsightsView({
   onOpenLastRevised?: (sort?: 'waiting') => void;
   /** Memorization's "Edit memorized pages" (MEM-10, Revisely Dev): the memorized pages, ready to edit. */
   onEditMemorized?: () => void;
-  /** Memorization's "Set a memorizing goal" (MEM-17, Revisely Dev); the time tab's goal button, set or changed (ACT-59). */
+  /** Memorization's "Set a memorizing goal" (MEM-17, Revisely Dev). */
   onSetGoal?: () => void;
   /** Memorization's Pick up (MEM-16, Revisely Dev); without it, the reader as onOpenPage opens it. */
   onPickUp?: (page: number) => void;
   /** The shelf's "Start with today's pages" (ACT-60): today's session. */
   onStartToday?: () => void;
-  /** The time tab's Edit schedule (ACT-59). */
-  onEditSchedule?: () => void;
   /** The top bar's magnifier is open (ACT-61), and closed again. */
   finding?: boolean;
   onFound?: () => void;
@@ -318,19 +292,15 @@ export function InsightsView({
       gapsView({ revised: data.revised, today: data.today, window: gapsSpan.window, firstDay: gapsFrom, knownSince: data.itemsFrom, lastRevisedOn: data.lastRevisedOn }) != null,
     [data.gaps, oneTab, data.revised, data.today, gapsSpan.window, gapsFrom, data.itemsFrom, data.lastRevisedOn],
   );
-  // How long things take (ACT-50): Pace as it is, or in its place the rings, the hour, or nothing here at all.
-  const times = data.howLong?.mode ?? 'pace';
   const has = (id: InsightsSection) =>
     id === 'weak'
       ? data.smartTracking !== false || onTurnOnSmartTracking != null
       : id === 'recitation'
         ? data.recitation != null && onOpenAyahs != null
         : id === 'pace'
-          ? data.pace && times !== 'hour' && times !== 'home' && !onePage(times)
+          ? data.pace
             ? alone || paceDays(data.pace.sources, data.pace.today, data.pace.from) != null
-            : times === 'pace'
-              ? hasPace
-              : alone && times === 'hour'
+            : hasPace
           : id === 'gaps'
             ? hasGaps
             : true;
@@ -342,12 +312,7 @@ export function InsightsView({
       return <ShelfPage data={data.shelf} firstTomorrow={data.firstTomorrow} onReviseTomorrow={onReviseTomorrow} onAddToPlan={onAddToPlan} onStartToday={onStartToday} revised={data.waiting == null ? data.revised : null} finding={finding} onFound={onFound} />;
     }
     if (alone && waits(id)) return <InsightsWaiting why={data.waiting} />;
-    if (alone && data.howLong && !data.howLong.weeks && id === 'consistency' && onePage(times)) {
-      if (times === 'rings') return <RingsPage {...data.howLong} today={data.today} />;
-      return <TimePage {...data.howLong} memorized={data.howLong.memorized ?? []} plan={data.howLong.plan ?? null} today={data.today} onEditSchedule={onEditSchedule} onGoal={onSetGoal} />;
-    }
-    if (alone && id === 'pace' && data.pace && times !== 'hour' && times !== 'home' && !onePage(times)) return <PaceQuestion {...data.pace} finding={finding} onFound={onFound} />;
-    if (alone && data.howLong && id === 'pace' && times === 'hour') return <HourPage {...data.howLong} today={data.today} />;
+    if (alone && id === 'pace' && data.pace) return <PaceQuestion {...data.pace} finding={finding} onFound={onFound} />;
     switch (id) {
       case 'coverage':
         return <Coverage data={data} onPlanIt={onPlanIt} onAddToPlan={onAddToPlan} onOpenJuz={openJuz} onOpenPage={onOpenPage} />;
@@ -420,7 +385,7 @@ export function InsightsView({
     // The sections this account can have at all (Recitation once it recites, Gaps where open, Weak spots with Smart Tracking):
     // one of them without a row is still to come, and a grey line says so.
     const could = (id: InsightsSection) =>
-      id === 'recitation' ? data.recitation != null && onOpenAyahs != null : id === 'gaps' ? data.gaps === true && !oneTab : id === 'pace' ? times === 'pace' : id === 'weak' ? data.smartTracking !== false : true;
+      id === 'recitation' ? data.recitation != null && onOpenAyahs != null : id === 'gaps' ? data.gaps === true && !oneTab : id === 'weak' ? data.smartTracking !== false : true;
     const open = (id: InsightsSection) => () => onOpenSection?.(id);
     const rowOf = (id: InsightsSection, last: boolean): React.ReactNode => {
       const row = { row: open(id), last };

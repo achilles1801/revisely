@@ -2,11 +2,9 @@
 // and where they left off go in; words come out.
 
 import { formatPercentage, formatNumber, t } from '../../i18n';
-import { between } from '../../i18n/between';
 import { pageOfAyah, ayahsOnPage, suraOf, type AyahKey } from '../ayahKeys';
 import { ayahsOfItem, memorizedItemAyahs, memorizedItemShare, shareTenths, type MemorizationItemLike } from '../memorizedAyahs';
 import { describeAyahs, firstWordsOfPage, spokenText, NBSP } from '../passages';
-import { aboutWords } from '../howLong/words';
 import { amountMid, amountWords, type MemorizingGoal, type Weekday } from './goal';
 import { heldOn, type MemorizingPrefs } from './prefs';
 import { minutesWithSessions, type MemorizingSession } from './session';
@@ -82,10 +80,8 @@ export function memorizingToday(input: {
   leftOff: AyahKey | null;
   lastDay: string | null;
   today: string;
-  /** What the goal usually takes, in minutes, where Home says so (HOME-13, Revisely Dev). */
-  takes?: number | null;
 }): MemorizingToday | null {
-  const { prefs, items, sessions = [], streak, leftOff, lastDay, today, takes } = input;
+  const { prefs, items, sessions = [], streak, leftOff, lastDay, today } = input;
   if (!prefs || prefs.hidden || leftOff == null) return null;
   const { goal } = prefs;
   const done = doneToday(items, goal.kind, sessions);
@@ -116,7 +112,7 @@ export function memorizingToday(input: {
       : worked && !started
         ? t('home.memorizing.worked')
         : !started
-          ? [t('home.memorizing.goal', { amount: amountWords(goal) }), takes ? aboutWords(takes).split(' ').join(NBSP) : null].filter(Boolean).join(between())
+          ? t('home.memorizing.goal', { amount: amountWords(goal) })
           : reached && done <= goal.n + slack
             ? t('home.memorizing.done', { amount: amountWords(goal) })
             : reached

@@ -39,7 +39,7 @@ export function GoalSheet({
   rest: readonly Weekday[];
   onSave: (goal: MemorizingGoal, rest: Weekday[]) => void;
   onHidden?: () => void;
-  /** What a goal usually takes, in words (HOME-13, Revisely Dev); null when it isn't known. */
+  /** A line under the goal being chosen: for one in minutes, that time isn't counted (ACT-53); null for nothing. */
   takes?: (goal: MemorizingGoal) => string | null;
 }) {
   const { palette } = useTheme();

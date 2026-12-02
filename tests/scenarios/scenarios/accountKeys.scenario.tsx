@@ -76,7 +76,7 @@ it.each(['signed out', 'deleted'] as const)('[ACCOUNT-10] [ACT-36] the account i
 
 it.each(['reset', 'scenario'] as const)('[ACCOUNT-10] [ACT-36] the account’s data is replaced here (%s): Activity’s copy of the old goes, and an answer on the way doesn’t bring it back', async (what) => {
   const did = ACCOUNT_KEYS.filter((k) => k.reset === 'goes');
-  const choices = ACCOUNT_KEYS.filter((k) => /sunCutPref|audioOptions|translationFavorites/.test(k.file));
+  const choices = ACCOUNT_KEYS.filter((k) => /audioOptions|translationFavorites/.test(k.file));
   expect(did.length).toBeGreaterThan(7);
   const { app, uid } = await reader([...did, ...choices]);
   expect((await left(app, ACTIVITY(uid))).length).toBeGreaterThanOrEqual(4);

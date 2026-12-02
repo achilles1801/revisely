@@ -1,4 +1,4 @@
-// Pace, a question answered on a clock (BEHAVIOUR.md ACT-63; Majd, Dec 1 2026: "A: a question, answered on a clock: Chosen"): the real
+// Pace, a question answered on a clock (BEHAVIOUR.md ACT-63, with a part's time ACT-58 and SESS-12; Majd, Dec 1 2026: "A: a question, answered on a clock: Chosen"): the real
 // Activity and Pace's page of a Revisely Dev phone, against the emulators. How it is drawn and touched: PacePage.test; what it says:
 // lib/pace.
 
@@ -19,7 +19,6 @@ jest.mock('../../../src/lib/release/activityOneTab', () => ({ ...jest.requireAct
 jest.mock('../../../src/lib/release/journalDesign', () => ({ ...jest.requireActual('../../../src/lib/release/journalDesign'), journalDesignEnabled: () => true }));
 
 const TODAY = '2026-11-25';
-const KEY = '@revisely_how_long:v1';
 const ago = (k: number) => new Date(Date.UTC(2026, 10, 25 - k)).toISOString().slice(0, 10);
 
 const stack =
@@ -70,16 +69,6 @@ async function tap(app: OpenApp, id: string): Promise<void> {
   await app.act(async () => void app.mods.rtl.fireEvent.press(all[all.length - 1]));
   await app.idle(50);
 }
-/** The sheet acts once iOS reports it gone (SHEET-1), which the harness's Modal leaves to the test. */
-async function choose(app: OpenApp, mode: string): Promise<void> {
-  await tap(app, 'settings-how-long');
-  await tap(app, `sheet-action-${mode}`);
-  await app.act(async () => {
-    const { Modal } = app.mods.require<any>('react-native');
-    app.screen.UNSAFE_queryAllByType(Modal).forEach((m: { props: { onDismiss?: () => void } }) => m.props.onDismiss?.());
-  });
-  await app.idle(50);
-}
 
 /** Juz 30, five pages a day; for twelve days before today five pages in ten minutes each, but one day missed and one by hand. */
 async function account(): Promise<{ phone: Phone; uid: string }> {
@@ -121,10 +110,6 @@ const activity = async (app: OpenApp) => {
   await go(app, (n) => n.navigate('Activity'));
   await app.until(() => has(app, 'insights-row-consistency-figure'), 'Activity’s rows, with their figures');
   await app.until(() => (text(app, 'calendar-week-line') ?? ' ') !== ' ', 'the week');
-};
-const settings = async (app: OpenApp) => {
-  await go(app, (n) => n.navigate('Settings', { page: 'testing' }));
-  await app.until(() => has(app, 'settings-how-long'), 'Testing');
 };
 
 
@@ -200,5 +185,69 @@ it('[ACT-63] another period is that period’s days; the days open as a month wi
   app = await open(phone);
   await pace(app);
   await says(app, /^Revising /);
+  await app.close();
+});
+
+it('[ACT-58] [SESS-12] with each page’s own time kept, a juz says its time and no "about"; read from the sessions, offline too; the store app reads none of it', async () => {
+  const { phone, uid } = await account();
+  // Juz 30 over five days, each page two minutes by itself, but the last day's three: the phone that counted them has them on the session.
+  const juz = pagesRange(582, 604);
+  for (let k = 13; k >= 9; k--) {
+    const day = ago(k);
+    const at = `${day}T18:00:00.000Z`;
+    const pages = juz.slice((13 - k) * 5, (13 - k) * 5 + 5);
+    const secs = Object.fromEntries(pages.map((p) => [p, k === 9 ? 180 : 120]));
+    await setServerDoc(`users/${uid}/sessions/${day}`, {
+      id: day, date: day, state: 'COMPLETED', createdAt: timestamp(at), updatedAt: timestamp(at), completedAt: timestamp(at), durationMinutes: 10,
+      assignedPages: pages, totalAssignedPages: pages.length, pagesRevised: pages, pagesSkipped: [], weaknessUpdates: [], completionPercentage: 100, pageSecs: { aPhone: secs, another: { 9999: 5, [pages[0]]: -3 } },
+    });
+    await setServerDoc(`users/${uid}/revisions/${day}`, {
+      id: day, uid, day, occurredAt: Date.parse(at), countsFor: day, source: 'session', pages, skipped: [], assigned: pages, minutes: 10, recordings: [], pageSecs: secs,
+    });
+  }
+  let app = await open(phone);
+  await pace(app);
+  await tap(app, 'pace-chip-juz');
+  // 20 pages of two minutes and 3 of three, and the later days' five (no times of their own) change nothing of them.
+  await says(app, /^Revising Juz 30 takes 50 minutes\. /);
+  await app.close();
+  await phone.goOffline();
+  app = await phone.open(stack('dev'));
+  await new Home(app).ready();
+  await pace(app);
+  await tap(app, 'pace-chip-juz');
+  await says(app, /^Revising Juz 30 takes 50 minutes\. /);
+  await app.close();
+  await phone.goOnline();
+  app = await open(phone, null);
+  expect(app.app.logs.some((l) => 'pageSecs' in l)).toBe(false);
+  await app.close();
+});
+
+it('[ACT-58] [SESS-12] reading and memorizing have their pages’ own times too: a sitting’s, and all a page was given up to its mark', async () => {
+  const { phone, uid } = await account();
+  for (let k = 5; k >= 1; k--) {
+    const day = ago(k);
+    const at = Date.parse(`${day}T20:00:00.000Z`);
+    // Ten minutes on two pages: six and two of them in front of them, whatever the ten divided would say.
+    await setServerDoc(`users/${uid}/reads/r${k}`, { id: `r${k}`, uid, day, occurredAt: at, source: 'auto', pages: [293, 294], minutes: 10, recordings: [], readingSessionId: `r${k}`, pageSecs: { 293: 360, 294: 120 } });
+  }
+  for (const [k, page] of [[12, 590], [10, 591], [8, 592]] as const) {
+    const day = ago(k);
+    const at = Date.parse(`${day}T20:00:00.000Z`);
+    await setServerDoc(`users/${uid}/memorizations/${day}`, { id: day, uid, day, occurredAt: at, source: 'auto', pages: [page], minutes: 30, recordings: [] });
+    // The page was worked on the day before as well.
+    for (const [d, secs] of [[ago(k + 1), 900], [day, 1500]] as const)
+      await setServerDoc(`users/${uid}/memorizing/s${d}`, { v: 1, day: d, startedAt: at, endedAt: at + secs * 1000, timedSecs: 0, heldSecs: secs, pages: [page], ayahs: [], recordings: [], takes: [], listened: null, pageSecs: { [String(page)]: secs }, updatedAt: timestamp(`${d}T20:00:00.000Z`) });
+  }
+  const app = await open(phone);
+  await pace(app);
+  await tap(app, 'pace-kind-read');
+  await tap(app, 'pace-chip-juz');
+  await says(app, /^Reading Juz 15 takes 8 minutes\. /);
+  await tap(app, 'pace-kind-memorize');
+  await tap(app, 'pace-chip-juz');
+  // 40 minutes for each of the three: fifteen the day before and twenty-five the day it was marked.
+  await says(app, /^Memorizing Juz 30 takes 2 hours\. /);
   await app.close();
 });

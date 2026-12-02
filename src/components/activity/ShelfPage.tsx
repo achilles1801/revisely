@@ -27,7 +27,7 @@ import { ChromeText } from './ChromeText';
 import { FindSheet, type FindItem } from './FindSheet';
 import { FirstTomorrowDone } from './FirstTomorrowDone';
 import { Shelf } from './Shelf';
-import { Action, BAR, Words } from './sunPageParts';
+import { Action, BAR, Words } from './pageParts';
 
 /** Beside the shelf: its books have the width. */
 const SIDE = 8;

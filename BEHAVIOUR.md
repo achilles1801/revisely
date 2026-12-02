@@ -803,12 +803,6 @@ current basic sounds". October 2026's version was removed for the voices it offe
     exactly as HOME-10 has it. Dismissed, the offer on a day (MEM-17) isn't made either; a goal can still be set from Memorization's
     page, and shows on Home.
   - A beginner's Home and an account with all 604 pages memorized never have it.
-- **HOME-13.** (Revisely Dev) With "On Home" (ACT-50), how long things take (ACT-49) is said where they start, in lines already there,
-  from what the phone holds, with nothing read for it: beside the juz under Home's ring, "about 40 min" before anything and "about
-  25 min left" after; beside the memorizing goal before anything is marked, "Half a page today · about 25 min"; in the goal's sheet
-  under the choice, "Half a page takes you about 25 minutes.", and for a goal in minutes how much that usually comes to; and before
-  the reader's stopwatch starts, "You usually read for about 35 minutes." Nothing is said until there is enough, when today is done
-  or resting, or while the line says which pages came from earlier days.
 
 - **HOME-15.** (Revisely Dev) Home's ring is the button (Majd, Dec 2 2026, of a calmer Home: "the hadith on the home page is causing
   too much clutter now … 6 likes of content now is too much clutter and buttons in ur face on home"; then "we should def explore using the
@@ -1895,73 +1889,6 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   late or comes round, and it has no action. It is told only from what was really revised: until that is in, or where it isn't all of it
   (a page whose own last day isn't in it, a day either side being the same revision), there is no other day. With a book picked today
   it isn't shown. Leaving the page is today again.
-- **ACT-47.** (Revisely Dev) The sun. It was Coverage's page until ACT-60, and the time tab's drawing (ACT-59) is still made with its
-  parts; ACT-54, ACT-56 and ACT-57 too. It was one drawing, the sun, and Gaps' page was in it
-  (Majd, Nov 30 2026, of the pages before: "isn't the whole point just to show the gaps in a person schedule like how long since
-  they revised something?", "redesign all 3 to be more cohesive rather than it clearly looking like we're copy pasting different
-  segments and stitching them together"; their pick: "The sun: Chosen"; boards `~/Documents/revisely-today-mocks/gaps-nov30-4/`).
-  The 604 pages go round a circle from the top, in the mushaf's order (in Arabic the other way round), and a memorized page is a
-  ray: full length the day it is revised, shorter every day after, the shortest when it has waited as long as the plan takes to go
-  round (ACT-28's days, so a 2-day and a 60-day plan both fill it). Only days are known: every page of a day has one length, and
-  the pages next to each other revised on one day are a petal. Longer than the plan takes is late: the page has no ray, and up to 8
-  late parts, under half of what is memorized, are slices taken out of the sun and the middle's rim, 11 degrees each at least. More
-  than that, and late pages are faint shapes where their rays were. A page not revised yet (ACT-25) that isn't late is a grey dot
-  at the rim (none when they are under 3%); never revised and waiting longer than the plan takes, it is late. Pages not memorized
-  are faint dots in a seventh of the circle at most. In the middle is how many times round (All time's page revisions over the
-  memorized pages): "3.5" "times round", under the first "28%" "of the first round", with an arc for the round in hand; until the
-  items are in there is no number, and the rays, which need only the account's pages and its plan, don't wait for them, offline too
-  (ACT-36). A dot past the last page of the latest day is where they are. With no plan nothing is late, and the longest wait is the
-  shortest ray.
-  Under it one title, its sentence and at most one action. "Nothing is late", with the surah that has waited longest, how long, and
-  when that part comes round. "3 surahs are late", with each one's own days, the longest first, four at most ("and 2 more"), when
-  they all come round, and Revise these first tomorrow (ACT-24; "First tomorrow ✓" after); one is named ("Yusuf is late"). A surah is
-  late by a page of its own, or by one it shares when it has no memorized page of its own; when that names nobody for a late page,
-  the surah the app names the page by is, and a finger on that slice finds the same. One never revised is said as Last revised says
-  it ("not revised yet", "never revised"). The button is there while the late pages are at most two days' worth of the plan's, or 20
-  where that is more: past that tomorrow would be another day. Over half late: "36 days since you revised" (once something was
-  revised, today or yesterday, what is on time: "20 of 453 pages are on time"; nothing ever revised, "Not revised yet"), when the plan has
-  brought everything round, and Start with today's pages while today has some. Over a fifth not revised yet: "12 of 43 pages so far" and when the first time round ends (or, months in, when the
-  rest come round). Late surahs the plan doesn't hold come first ("Luqman isn't in your plan. The others come round by 20
-  December."), and nothing says they come round; with no plan at all, "Nothing is in your plan" and the longest wait alone.
-  Coverage's row on the list says the title in short, from the account's pages alone, so it waits for no items and follows no range:
-  "3 surahs late", "None late", "5 weeks away", "20 pages on time", "12 of 43 pages"; its name alone with nothing revised, memorized or in
-  the plan. Every day it says is Last revised's
-  (ACT-30), so the two never disagree; the list button in the top bar opens Last revised by surah, longest waiting first, for that
-  visit. There is no range, no tiles, no juz sheet and no Gaps on the one tab. The store app's two tabs have Coverage and Gaps as
-  ACT-4, ACT-21 to ACT-28 say.
-- **ACT-54.** (Revisely Dev) Under the sun, Juz | Surah | Page cuts it (Majd, Nov 30 2026, of the sun in Dev: "the dots r so small that
-  it's basically impossible to easily click through and navigate through the different surahs and what about juz vs surah vs page
-  granularity?"; boards and sketches `gaps-nov30-4`, `reach/`). Page is for 40 memorized pages or fewer (Majd, Dec 1 2026: "a sun for
-  just pages is just too much … it's only relevant to people who only have a few pages"): each is 24 points wide at the rim then, the
-  least a target may be. Juz until they choose, or Page where there is Page, kept on the phone for the account. Every page
-  keeps its length and colour at all three, and the sentence never changes; only where the circle is cut does. Page is the sun of
-  ACT-47 exactly. At Juz and Surah a unit is a petal (a petal a day in it) with a gap to the next, 6 and 1.3 degrees at least, so each
-  of Juz 30's 37 surahs is there, and a page three surahs share is three rays. A late part is whole at every cut, 11 degrees at least.
-  - What is lit stays lit after the finger lifts: the rest dims, its own rays stand out, and its full length is behind them, 4 degrees
-    wide at least, so the thinnest, shortest one is found at once and shows how far it has gone down; a late one is that length alone,
-    stronger. The words become its name ("Juz 15", "Al-Kahf", "Al-Kahf, 3rd page") and its Last revised row's days (ACT-30) once it
-    rests, and over them nothing moves. A tap on it, the middle, the words or the empty ground puts the sentence back. One not
-    memorized only says so. Nothing renders while it moves; a tick a unit, 20 a second at most.
-  - Another cut carries it over by its first memorized page, and back again lights the same one. From nothing lit, the first step goes
-    to the one the sentence names first; after that in the mushaf's order, the memorized ones only, round past the end.
-  - The list button opens Last revised at the same cut, longest waiting first. VoiceOver has the sun as one adjustable, a unit at a
-    time from what is lit, with its place ("Al-Kahf, revised 10 days ago, 18 of 114") and "Next late part" while there is one.
-- **ACT-56.** (Revisely Dev) The sun turns under a mark at 6 o'clock (Majd, Dec 1 2026, of the two ways tried: "turning is def better
-  than arrows"). A sideways drag anywhere under the header, but on the capsule or the button, turns it: right is on (in Arabic left),
-  one unit for 36, 24 or 14 points, so a thin unit and a wide one take the same thumb. What is at the mark is lit and named. Let go, it
-  comes to the nearest; a flick goes on by its speed, so many units at most. A tap on the sun brings what is there to the mark the
-  short way round; a finger resting on it lights what is at the mark; a drag up or down scrolls the page. Back to rest, it turns home.
-  The middle, its number and its arc never turn. With Reduce Motion nothing turns and there is no mark: the drag moves the light. Who
-  can't drag has the taps, and VoiceOver and Switch Control the adjustable (ACT-54).
-- **ACT-57.** (Revisely Dev) A few words on the sun say what it is (Majd, Dec 1 2026: "some sort of subtle labels on the sun would be
-  helpful to know what i'm looking at"), small and grey, with no legend. Juz numbers stand just outside their own rays, the first as
-  "Juz 1": where the Qur'an begins and which way it goes round; the first and the last there are, then the tens and the fives where there
-  is room. Each is by a ray of its own, however few there are. They go round with the sun, upright, and one near the mark, beside what is
-  lit or where it would leave the sun's box isn't there. At rest there are words on the light itself: "Today" by the latest day's dot
-  ("4 days ago" when that was it), "24 days ago" at the shortest ray's tip, "Late" in the widest slice, "Not yet" by the
-  dots of pages not revised yet. Each is there only where it touches nothing (no ray, dot, mark or other label, and inside the sun's
-  box); otherwise it is left out. They are gone while anything is lit or turned, when the page's words say it. VoiceOver doesn't stop
-  on them. A slice goes through the middle's rim by a notch of 11 degrees at its middle, however wide it is.
 - **ACT-41.** (Revisely Dev) Insights' charts are one chart, tapped one way (Majd, Nov 27 2026: "i can't even click on an
   hour on that chart i need to hold it down like what bro"; "yes build all seven screens" from the Insights v2 boards).
   Its bars sit side by side, each a button. A tap picks a bar: the line above the chart becomes that bar's value, and the
@@ -2086,39 +2013,16 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   tabs (TAB-2). Right to left, earlier weeks are to the right. With VoiceOver the week's name steps the weeks by its actions. A
   week whose items aren't in yet says nothing of its days until they are (ACT-36).
 - **ACT-49.** (Revisely Dev) How long things take (Majd, Nov 30 2026: "it should be easy to open the page and figure out how long
-  they typically spend on x"): revising a page, reading one, and memorizing one or the goal's amount (MEM-17).
-  - Every minute said, drawn or counted for it comes in through one function (`lib/howLong/times` minutesOf): what the app kept, and
-    nothing where it kept none. It looks at three months, from the first day that counts (ACT-31).
+  they typically spend on x"): the minutes Pace (ACT-63) and a part's time (ACT-58) are made of, for revising, reading and memorizing.
+  - Every minute said or counted for it comes in through one function (`lib/howLong/times` minutesOf): what the app kept, and
+    nothing where it kept none. It looks at three months at most, from the first day that counts (ACT-31).
   - What is kept: revising, one number a day; reading, a timed sitting's; memorizing, a session's (MEM-19) or its day's entry's, the
-    larger of the two, since a timed session's minutes join the entry. No page has a time of its own, so each time is "about", to 1
-    minute under 10 and to 5 from there, and nothing praises being quick.
-  - A page's time is the middle one of the days revised (or of the sittings read), so a day left open for hours moves nothing; of the
-    pages the minutes went into: the day's own and those revised ahead that day, never those logged by hand. A sitting on one page
-    is going over it, and says nothing of reading. Memorizing is all the time, the days with nothing marked too, over the pages marked.
-  - It is said once there is enough: ten days revised, five sittings, three days memorized. Before, it says what is missing.
-- **ACT-50.** (Revisely Dev) Settings, Testing, "How long things take" picks which of the Pace options is on (Majd, Nov 30 2026:
-  "make a toggle for me to pick one in dev"): "Pace, as it is" (ACT-63, the clock, which took the place of the page by week on Dec 2 2026; the default), "Consistency and Pace as one" (ACT-59), "A ring a
-  day" (ACT-51), "Today on a clock" (ACT-52) or "On Home" (HOME-13). Each says where it is. A choice shows at once, with no restart, and is kept on the phone. With
-  any but the first, Activity has no Pace row, Edit sections and the line for what shows later don't name it, and the help doesn't
-  explain it. The App Store app has Pace, whatever the phone kept.
-- **ACT-51.** (Revisely Dev) With "A ring a day", Consistency's page is Pace's too. First, large, how long each thing takes there is
-  enough of (ACT-49), side by side: "2 min to revise a page", "3 min to read a page", "40 min to memorize a page". A tap shows that
-  one's days; one alone has nothing to tap. Under them, one kind at a time, a ring a day round a clock, today outside, as long as
-  its minutes: a day with none is a groove, one logged by hand a dot. Once round is an hour, or two or three when a fifth of the
-  days are longer. In the middle, the days with any of the days counted; under it, how long on a usual day. Today is in it at once,
-  offline too, as the sessions on this phone have it.
-  - Dragged across, a day every four points lights, with a tick, and its date and minutes take the line's place; let go, the line is
-    back. A drag up or down scrolls. VoiceOver has it as one adjustable, a day at a time. It sweeps round once as it opens, never
-    with Reduce Motion. A clock runs the same way in Arabic.
-  - No range. The list button opens Consistency as it is (ACT-43), with its range.
-- **ACT-52.** (Revisely Dev) With "Today on a clock", there is no Pace row: the line under "This week" says the week's time of every
-  kind beside its days and opens how long today takes. The figures are ACT-51's; under them today's pages round a clock, a petal a
-  page as wide as a page usually takes, what is done in full colour, and "Today's 20 pages take about 40 minutes. About 20 minutes
-  left." Tapped, memorizing shows the goal (or a page) and reading a usual sitting. Longer than three hours, or with nothing to
-  revise, there is no clock, only the words. No range.
+    larger of the two, since a timed session's minutes join the entry. A day's minutes are of the pages they went into: the day's own
+    and those revised ahead that day, never those logged by hand. A sitting on one page is going over it, and says nothing of reading.
+  - A time is said to 1 minute under 10 and to 5 from there, never as none, and nothing praises being quick.
 - **ACT-53.** (Revisely Dev) Where a time would be and nothing is counted (SET-9 off, and no minutes kept from before or by the timer), one
   plain line says so and how to have it: "Your time isn't counted. Turn on Count my time in Settings, Revision, or use the timer."
-  Never an empty chart, and never a zero. It is said where time was looked for: on the rings', the hour's and the turned page (ACT-51, ACT-52, ACT-59), on Consistency's in place of the
+  Never an empty chart, and never a zero. It is said where time was looked for: on Pace's page (ACT-63), on Consistency's in place of the
   hours, on Ramadan's page, and in the goal's sheet when the goal is in minutes (MEM-17). A day says its pages and no time, and nothing is said on
   Home: not everyone cares. Minutes there are show as before, the switch off too.
 - **ACT-58.** (Revisely Dev) How long a part of the Qur'an takes (Majd, Dec 1 2026: "maybe someone is revising juz 25 and they want to see
@@ -2136,34 +2040,10 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     nothing.
   - A part is what they have of it: revising, its memorized pages; reading and memorizing, the pages timed. Where that isn't all of it,
     it says so ("7 of its 20 pages, timed on 3 days"); all of it, "20 pages, timed on 3 days"; a surah under a page, the days alone.
-- **ACT-59.** (Revisely Dev) With "Consistency and Pace as one", Consistency's page is Pace's too, and Activity has no Pace row (Majd,
-  Dec 1 2026: both on one tab; the rings were "very beautiful" but with "no way to easily click on one of those rings"; "turning is def
-  better than arrows"). First the figures of ACT-49, for each thing there is enough of. Under them one drawing of the thing picked: a
-  petal a day, a juz or a surah, as long as its time (a surah as its root: they run from an hour to a minute), all equally wide, so
-  which is under the thumb never depends on how long it takes. Its room is the same for all three things.
-  - Day | Juz | Surah under it, only those with a time, and none with one alone. Days are every day since the first (91 at most), today
-    at the mark and the past to its left; one with nothing has no petal, one logged by hand a dot. Parts begin at 12 o'clock, as
-    Coverage's do; fewer than fifteen keep together at the mark. Nobody has a petal a page.
-  - It turns as the sun does (ACT-56), by the same control: a sideways drag anywhere below the figures but on the capsule or the button,
-    14 points a day, 36 a juz, 24 a surah, right is on; a flick; a tap; a press; home again at rest. What is lit stays lit, its full
-    length behind it, and says itself over the sentence: a day's date, minutes and pages; a part's name, time and pages (ACT-58). Nothing
-    renders while it moves. Another cut lights the same part (a day is none), and back again what was lit. A tap on it, on the middle, on
-    ground with no petal or on the words puts the sentence back.
-  - In the middle, the days with any of it, of the days there are, and round it their share. A few words on it, as ACT-57's: the juz
-    numbers, a month by its first day (not one that has just begun, beside Today), Today by the mark, and how long the longest is ("1 h 5
-    min", else "65 min"), each only where it touches nothing.
-  - At rest it says what everything they set takes ("how long everything they set takes", to raise or lower it): revising, the day's
-    pages and the whole round of those in the plan, to the hour from three hours, with Edit schedule; memorizing, the goal, with the
-    goal's sheet (or Set a goal); reading, a usual day of it. Until a page's time is known, or with no plan, a usual day. Nothing is
-    changed for them, and nothing says fast or slow.
-  - No range. The list button opens Consistency as it is (ACT-43). Nothing counted and nothing kept: ACT-53's line, alone. VoiceOver has
-    it as one adjustable, from today or the first part, with its place ("2 of 30"), and says what the middle's days are ("Revised on 48 of the
-    last 56 days"). It opens once, from the first to the last, over about 0.7 s, and rests where it is laid out whatever the animation
-    did (SCHED-9); a finger, or another cut, ends the opening. With Reduce Motion it is simply there, nothing turns and there is no mark. In Arabic it goes round the other way. The App Store app has none of it.
 - **ACT-63.** (Revisely Dev) Pace's own page on the one tab is a question answered on a clock (Majd, Dec 1 2026, of the time tab: "it's so
   hard to understand what i'm looking at"; their pick, "A: a question, answered on a clock: Chosen", and of its row "i don't think edit
   schedule should be here and also “day” sits awkwardly with juz/page/surah and so “everything” becomes unclear what it's for";
-  `~/Documents/revisely-today-mocks/meaning-dec1/`, time-a). Its name is Pace. It is in Revisely Dev alone (the store app's Pace is as it was, the one tab or not), while Testing's How long things take is "Pace, as it is"; with another choice that choice's page is there instead.
+  `~/Documents/revisely-today-mocks/meaning-dec1/`, time-a). Its name is Pace. It is in Revisely Dev alone (the store app's Pace is as it was, the one tab or not).
   - Over it, Revising | Reading | Memorizing, those they have minutes of in three months. A sentence asks and answers: "Revising Juz 30
     takes 50 minutes", "on 3 days in the last 3 months". Its coloured words are what can be changed: the thing (the magnifier's sheet), the
     days (they open as a month, each day's minutes written in it), the period (the last 3 months, this week, last week, and each month back

@@ -60,9 +60,6 @@ export type HelpWhen =
   | 'consistencyPage'
   | 'paceShown'
   | 'paceClock'
-  | 'rings'
-  | 'time'
-  | 'hour'
   | 'beginner'
   | 'notBeginner'
   | 'memorizedOnHome'
@@ -84,8 +81,6 @@ export interface HelpOpts {
   sections?: boolean;
   /** Activity as one tab (ACT-35): its sections' own pages, Consistency's as ACT-43 draws it. */
   oneTab?: boolean;
-  /** How long things take, as Revisely Dev's Testing has it (ACT-50); absent: Pace, as it is. */
-  howLong?: 'pace' | 'time' | 'rings' | 'hour' | 'home';
   /** On the beginner path (PATH-1, Revisely Dev): Home tells how they start in place of missed days. */
   beginner?: boolean;
 }
@@ -661,24 +656,6 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         when: 'consistencyPage',
       },
       {
-        // Consistency and Pace as one page, as Revisely Dev's Testing can have it (ACT-51).
-        id: 'insights.rings',
-        icon: 'ellipse-outline',
-        title: 'Consistency',
-        text: 'How long things take you, then your days, a ring each. Drag across for a day; the list button has every week. Time counts with {{Count my time}} on, or the timer.',
-        covers: ['ACT-49', 'ACT-51', 'ACT-53', 'SET-9'],
-        when: 'rings',
-      },
-      {
-        // Consistency and Pace as one page, turned (ACT-58, ACT-59).
-        id: 'insights.time',
-        icon: 'ellipse-outline',
-        title: 'Consistency',
-        text: 'How long things take by {{Day}}, {{Juz}} or {{Surah}}; in the middle, the days you did it. Drag sideways to turn it. Time counts with {{Count my time}} on, or the timer.',
-        covers: ['ACT-49', 'ACT-53', 'ACT-58', 'ACT-59', 'SET-9'],
-        when: 'time',
-      },
-      {
         id: 'insights.weak',
         icon: 'alert-circle-outline',
         title: 'Weak spots',
@@ -702,15 +679,6 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         text: 'How long revising, reading or memorizing takes you, on a clock. Tap a red word to change what it asks: a juz, the days, the period.',
         covers: ['ACT-63'],
         when: 'paceClock',
-      },
-      {
-        // In Pace's place, as Revisely Dev's Testing can have it (ACT-52).
-        id: 'insights.hour',
-        icon: 'speedometer-outline',
-        title: 'How long today takes',
-        text: 'From the line under {{This week}}: how long things take you, then today’s pages round a clock. Time counts with {{Count my time}} on, or the timer.',
-        covers: ['ACT-49', 'ACT-52', 'ACT-53', 'SET-9'],
-        when: 'hour',
       },
     ],
     more: ['insightsMore'],
@@ -842,10 +810,9 @@ export function topicsFor(screen: HelpScreen, opts: HelpOpts): HelpTopic[] {
     if (t.when === 'sections') return opts.sections === true;
     if (t.when === 'oneTab') return opts.oneTab === true;
     if (t.when === 'twoTabs') return opts.oneTab !== true;
-    if (t.when === 'consistencyPage') return opts.oneTab === true && opts.howLong !== 'rings' && opts.howLong !== 'time';
-    if (t.when === 'paceShown') return (opts.howLong ?? 'pace') === 'pace' && opts.oneTab !== true;
-    if (t.when === 'paceClock') return opts.oneTab === true && opts.howLong !== 'hour';
-    if (t.when === 'rings' || t.when === 'hour' || t.when === 'time') return opts.oneTab === true && opts.howLong === t.when;
+    if (t.when === 'consistencyPage') return opts.oneTab === true;
+    if (t.when === 'paceShown') return opts.oneTab !== true;
+    if (t.when === 'paceClock') return opts.oneTab === true;
     if (t.when === 'memorizing') return opts.memorizing != null;
     if (t.when === 'memorizingNoGoal') return opts.memorizing === 'none';
     if (t.when === 'memorizingGoal') return opts.memorizing === 'goal' || opts.memorizing === 'hidden';

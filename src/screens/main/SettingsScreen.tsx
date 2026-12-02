@@ -136,7 +136,6 @@ import { LANGUAGE_NAMES } from '../../i18n/language';
 import { isDevVariant } from '../../lib/variant';
 import { RAMADAN_CHOICES, ramadanThemeOffered, setRamadanChoice, useRamadanChoice, useRamadanTheme, type RamadanChoice } from '../../lib/ramadanTheme';
 import { HOME_BACKGROUNDS, homeBackgroundOffered, setHomeBackground, useHomeBackground } from '../../lib/homeBackground';
-import { HOW_LONG, setHowLong, useHowLong } from '../../lib/release/howLong';
 import { RAMADAN_TESTS, ramadanDates, ramadanTestLabel, ramadanWindow, setRamadanTest, useRamadanTest } from '../../lib/ramadanDates';
 import { localDay } from '../../lib/fajrBoundary';
 import { WithCrescent } from '../../components/ramadan/WithCrescent';
@@ -246,8 +245,6 @@ export default function SettingsScreen() {
   const ramadanShows = useRamadanTheme();
   const ramadanTest = useRamadanTest();
   const [ramadanTestSheet, setRamadanTestSheet] = useState(false);
-  const howLong = useHowLong();
-  const [howLongSheet, setHowLongSheet] = useState(false);
   // Activity is a tab (TAB-2): its rows here go to it.
   const openActivity = () => navigation.getParent()?.navigate('ActivityTab', { screen: 'Activity' });
   const tabFootprint = useTabBarFootprint();
@@ -1651,18 +1648,6 @@ export default function SettingsScreen() {
                 />
               </Section>
             ) : null}
-            {/* Revisely Dev: which of the Pace options is on (ACT-50). */}
-            {isDevVariant() ? (
-              <Section>
-                <Row
-                  icon="time-outline"
-                  label={t('settings.testing.howLong')}
-                  value={t(`settings.testing.howLongModes.${howLong}`)}
-                  onPress={() => setHowLongSheet(true)}
-                  testID="settings-how-long"
-                />
-              </Section>
-            ) : null}
             {firebaseUser && showsResetMyData(user) && (
               <Section>
                 <View testID="reset-data-row">
@@ -1823,19 +1808,6 @@ export default function SettingsScreen() {
           },
         ]}
         testID="check-level-sheet"
-      />
-      <ActionSheet
-        visible={howLongSheet}
-        onClose={() => setHowLongSheet(false)}
-        title={t('settings.testing.howLong')}
-        actions={HOW_LONG.map((each) => ({
-          key: each,
-          label: t(`settings.testing.howLongModes.${each}`),
-          subtitle: t(`settings.testing.howLongWhere.${each}`),
-          selected: howLong === each,
-          onPress: () => void setHowLong(each),
-        }))}
-        testID="how-long-sheet"
       />
       <ActionSheet
         visible={ramadanTestSheet}

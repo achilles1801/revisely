@@ -861,7 +861,7 @@ export function ramadanV2(isDark: boolean, accent: AccentName = DEFAULT_ACCENT):
 }
 
 /**
- * The sun's colours (Coverage's own page, Revisely Dev; ACT-47; handbook/design.md): a ray's light from the middle outwards, in
+ * The sun's colours (once Coverage's own page; now Pace's clock, ACT-63, Revisely Dev; handbook/design.md): a ray's light from the middle outwards, in
  * the accent, a gradient Majd allowed by picking the drawing (Nov 30 2026, "The sun: Chosen"; the values are its board's,
  * gaps-nov30-4/BUILD.md). Colour goes by how far out a ray reaches. Not on the board: light's `in` for Crimson, deepened so a
  * short ray and the slices beside it read on white (the board's note asks for it), and Indigo and Jade in light.
