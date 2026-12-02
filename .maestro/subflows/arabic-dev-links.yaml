@@ -1,13 +1,14 @@
 # Revisely Dev's Home (v3, the ring) and its one Activity tab in an E2E build (lib/e2e/homeV3, homeRing, insightsPages), for
 # flow 32-arabic. Sent after language.yaml's relaunch: the switches are the app's memory. Home draws the ring only once
 # they have taken (run 46906237493's iPhone never did in time, and the shot had today's post), so it waits for the ring and
-# sends them again until it shows.
+# sends them again until it shows. It waits for the ring's header: the ring itself is hidden from VoiceOver, so an iPhone's
+# Maestro never sees it (run 46927144860, where it was drawn).
 appId: com.revisionbuddy.app
 ---
 - repeat:
     while:
       notVisible:
-        id: today-ring
+        id: today-ring-header
     times: 4
     commands:
       - openLink:
@@ -24,10 +25,10 @@ appId: com.revisionbuddy.app
       - runFlow: open-link-prompt.yaml
       - extendedWaitUntil:
           visible:
-            id: today-ring
+            id: today-ring-header
           timeout: 8000
           optional: true
 - extendedWaitUntil:
     visible:
-      id: today-ring
+      id: today-ring-header
     timeout: 15000
