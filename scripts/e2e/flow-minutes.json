@@ -41,7 +41,7 @@
     "30-learn-dark": 6,
     "30-learn-light": 8,
     "31-mark-card": 11,
-    "32-arabic": 13
+    "32-arabic": 14
   },
   "android": {
     "01-onboarding": 3,
@@ -84,6 +84,6 @@
     "30-learn-dark": 4,
     "30-learn-light": 3.5,
     "31-mark-card": 8,
-    "32-arabic": 9
+    "32-arabic": 10
   }
 }
