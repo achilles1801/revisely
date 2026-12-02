@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { MushafScrubber } from '../MushafScrubber';
 import { getReadPalette } from '../../theme/readPalette';
@@ -54,6 +55,11 @@ function renderScrubber(page = 1) {
 }
 
 describe('<MushafScrubber />', () => {
+  it('[LANG-2] lays its track out left to right in either language, so `left` places the thumb where a drag reads it', () => {
+    render(<MushafScrubber page={1} onJump={jest.fn()} palette={getReadPalette(false)} />);
+    expect(StyleSheet.flatten(screen.getByTestId('mushaf-scrubber').props.style)).toMatchObject({ direction: 'ltr' });
+  });
+
   it('reports the current page to accessibility', () => {
     const { track } = renderScrubber(293);
     expect(track.props.accessibilityValue).toMatchObject({ min: 1, max: 604, now: 293 });

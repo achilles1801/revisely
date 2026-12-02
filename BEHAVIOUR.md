@@ -3037,8 +3037,10 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
 - **LANG-2.** (Revisely Dev) In Arabic (right to left), the mushaf still reads like a printed one: page 1 on the
   right, the next page coming from the left (a swipe from left to right turns forward), the same as in English. A
   page is never mirrored: its image, verse highlights, a hidden page's covers and Recite's marks stay on their words,
-  and a swipe credits the page it left (SESS-1). A held verse's menu opens beside the verse. (Until Nov 21 2026 the
-  pager was pinned left to right while React Native's list measured from the right, and the page came out black.)
+  and a swipe credits the page it left (SESS-1). A held verse's menu opens beside the verse. The reader's page slider runs
+  from page 1 at the right, as in English, and a drag moves the way it shows. (Until Nov 21 2026 the pager was pinned
+  left to right while React Native's list measured from the right, and the page came out black. Until Dec 2 2026 the
+  slider was drawn mirrored, page 1 at the left, while a drag still read it from the right.)
 - **LANG-3.** (Revisely Dev) In Arabic a screen's words start at the right, as its rows do, unless they are centred: the
   prayer alert's sheet, Athan voice, Prayer notifications, Calculation, the schedule's editor, the Memorized sheets and their
   picker, Note's and Revised elsewhere's, and Revo's Memory, History and first page, and from December 2026 every screen.

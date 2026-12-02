@@ -165,7 +165,11 @@ export function MushafScrubber({
 const makeStyles = (palette: ReadPalette) =>
   StyleSheet.create({
     wrap: { alignSelf: 'stretch', alignItems: 'center' },
+    // Left to right inside, as the mushaf's pages are (LANG-2): the thumb and the fill are placed with `left`, which React
+    // Native swaps in a right-to-left layout, while a drag reads locationX, which it doesn't. Without this the Arabic app drew
+    // page 1 at the left and a drag moved the other way (flow 32's pictures, Dec 2 2026).
     hitArea: {
+      direction: 'ltr',
       alignSelf: 'stretch',
       height: HIT_HEIGHT,
       paddingHorizontal: TRACK_INSET,
