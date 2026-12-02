@@ -3,7 +3,8 @@
 // of 604), and what was revised and read. Its figures are lib/ramadanStats', the same as the row's and the end card's.
 
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/v2/Text';
 import { useNavigation } from '@react-navigation/native';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
 import { TopBar } from '../../components/v2/TopBar';

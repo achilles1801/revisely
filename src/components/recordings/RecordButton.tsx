@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import type { RecorderPhase, useVoiceRecorder } from '../../hooks/useVoiceRecorder';
 import { formatRecordingTime } from '../../lib/recordingFormat';

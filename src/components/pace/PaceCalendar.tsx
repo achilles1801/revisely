@@ -1,7 +1,8 @@
 // The days an answer comes from (ACT-63), as a month has them: each day's minutes written in it. A sheet, opened from "24 days".
 
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { dayMonth, formatNumber, monthName, t, weekdayLetters } from '../../i18n';

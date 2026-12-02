@@ -5,7 +5,8 @@
 // The marks are the day blocks' own (BlockMark, RevisedMark), so a row looks like the block it adds to.
 
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { Sheet } from '../v2/Sheet';
 import { Tap } from '../v2/Tap';

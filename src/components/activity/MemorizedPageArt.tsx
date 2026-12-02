@@ -3,7 +3,8 @@
 // shares nothing with it but the page files: no audio, no recording, no verse menu.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { useTheme } from '../../context/ThemeContext';
 import { ayahRects, versesOnPage, type Rect } from '../../lib/ayahBounds';
 import { ayahKey, type AyahKey } from '../../lib/ayahKeys';

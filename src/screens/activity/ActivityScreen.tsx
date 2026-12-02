@@ -3,9 +3,9 @@ import {
   ActivityIndicator,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../../components/v2/Text';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
 import { useNavigation, useScrollToTop } from '@react-navigation/native';
 // Gesture Handler's: the tab pager's swipe must be able to start on this screen (over React Native's own, the pager's
