@@ -115,13 +115,15 @@ const HADITH_ARABIC = 16;
 const HADITH_SIDE = { usual: 72 - 24, large: 14 - 24 };
 
 /**
- * The hadith on small, steady deeds (HOME-14), last under the ring: whole at any text size (no cap, no line limit), the Arabic in
+ * The hadith on small, steady deeds (HOME-14), last under the store app's ring, and in Revisely Dev in the goal's sheet and on the end
+ * card (HOME-15): whole at any text size (no cap, no line limit), the Arabic in
  * Arabic's own font and room, the English as text. One element to VoiceOver, read in its own language.
  */
-export function MemorizingHadith() {
+export function MemorizingHadith({ inline = false }: { inline?: boolean } = {}) {
   const { palette } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const side = fontScale <= 1.36 ? HADITH_SIDE.usual : HADITH_SIDE.large;
+  // In a sheet or on the end card (HOME-15) it has the width it is given.
+  const side = inline ? 0 : fontScale <= 1.36 ? HADITH_SIDE.usual : HADITH_SIDE.large;
   const arabic = currentLanguage() === 'ar';
   const words = t('home.memorizing.hadith');
   const reference = t('home.memorizing.hadithRef');

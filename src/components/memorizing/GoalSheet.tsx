@@ -13,6 +13,8 @@ import { ChromeText } from '../activity/ChromeText';
 import { Segmented } from '../activity/AddSheetParts';
 import { PillButton } from '../v2/PillButton';
 import { Sheet } from '../v2/Sheet';
+import { ringOpensEnabled } from '../../lib/release/ringOpens';
+import { MemorizingHadith } from './HomeMemorizing';
 import { Tap } from '../v2/Tap';
 
 type Kind = 'amount' | 'time';
@@ -163,12 +165,19 @@ export function GoalSheet({
           })}
         </View>
         <ChromeText style={[typeV2.meta, styles.never, { color: palette.secondary }]}>{t('activity.memorizing.goal.never')}</ChromeText>
+        {/* The hadith on small, steady deeds, off Home where the ring is the button (HOME-15, Revisely Dev): here, where the goal is chosen. */}
+        {ringOpensEnabled() ? (
+          <View style={styles.hadith}>
+            <MemorizingHadith inline />
+          </View>
+        ) : null}
       </View>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
+  hadith: { marginTop: 18 },
   body: { paddingHorizontal: layoutV2.gutter, paddingBottom: 4 },
   label: { marginTop: 18, marginBottom: 8 },
   rows: { gap: 8 },
