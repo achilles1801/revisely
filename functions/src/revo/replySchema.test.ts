@@ -239,4 +239,24 @@ describe('Revo’s reply schema', () => {
     // The store's answers never get a second card.
     expect(parseReply(reply('Edit schedule, or Activity → Memorization → ⋯ → Goal.', plan), new Set(), { firstTurn: true })?.also).toBeUndefined();
   });
+
+  it('[REVO-50] the store app’s requests are byte for byte what they were before Revisely Dev’s reference (develop 039c604d9)', () => {
+    // Hashed on develop 039c604d9, before REVO-50, with the same input: the question and the day in review as the store app
+    // sends them. The Dev reference, Revisely Dev's places and the second card change nothing in them.
+    const context = {
+      totals: { memorizedPages: 60, revisedWithin7Days: 50, revisedWithin30Days: 60, daysWithSession30: 20, streakDays: 5, sessions30: 20, weakPages: 1, moderatePages: 5, strongPages: 50, weakRevisedLast7Days: 1, pagesPerDay7: 10, pagesPerDay30: 10, plannedPerDay: 10 },
+      today: { plannedPages: 10, revisedPages: 2, carriedPages: 0, doneEarlier: 0, otherPages: 0, minutes: 5, memorizedPages: 0, nextPages: [550, 551], weakNext: [], done: false },
+      weakPages: [],
+      week: [],
+      streak: { days: 5, atRisk: null },
+      localTime: '09:00',
+    } as unknown as RevoContext;
+    const h = (o: unknown) => createHash('sha256').update(JSON.stringify(o)).digest('hex').slice(0, 16);
+    const ask = buildAskRequest({ day: '2026-11-05', question: 'Where do I edit my goal?', context, attached: [], memory: [], history: [] });
+    expect(h(ask.system)).toBe('7a0a243984e345e3');
+    expect(h(ask.output_config)).toBe('ca725b35345fa9d4');
+    expect(h(ask)).toBe('df4a7062f5cb7d59');
+    expect(h(buildReviewRequest({ day: '2026-11-05', context, memory: [] }))).toBe('8d7d7582b3c9949e');
+  });
 });
+
