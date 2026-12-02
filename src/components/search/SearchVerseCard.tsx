@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../v2/Text';
-import { rtlWordsStart, startOfDirection } from '../../i18n/direction';
+import { rtlWordsStart, startOfDirection, wordsStart } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
@@ -198,7 +198,7 @@ export function SearchVerseCard({
               </View>
             );
           })}
-          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="search-verse-credit">
+          <Text style={[typeV2.meta, wordsStart(creditLine(tr, shown[0]?.version)), { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="search-verse-credit">
             {`${creditLine(tr, shown[0]?.version)}${between()}`}
             <Text
               style={{ color: palette.link }}
