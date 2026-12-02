@@ -161,7 +161,7 @@
   "scenarios/memorizingPage.scenario.tsx": 191,
   "scenarios/memorizingStreak.scenario.tsx": 165,
   "scenarios/onboarding.scenario.tsx": 45,
-  "scenarios/pace.scenario.tsx": 90,
+  "scenarios/pace.scenario.tsx": 30,
   "scenarios/pastTakeSummary.scenario.tsx": 16,
   "scenarios/plans.scenario.tsx": 134,
   "scenarios/playerColours.scenario.tsx": 17,
