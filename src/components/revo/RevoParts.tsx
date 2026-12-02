@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { plainText } from '../../lib/passages';
-import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useReduceMotion } from '../../design/motion';
@@ -11,7 +12,7 @@ import { Sparkle } from '../ramadan/art';
 import { useRamadanDecor } from '../ramadan/quiet';
 import { ramadanV2 } from '../../theme/v2';
 import { t, formatTime } from '../../i18n';
-import { forwardIcon, backIcon } from '../../i18n/direction';
+import { forwardIcon, backIcon, wordsStart } from '../../i18n/direction';
 
 /** Revo's header: the "Revo" capsule, then History and Memory. */
 export function RevoHeader({ onHistory, onMemory }: { onHistory: () => void; onMemory: () => void }) {
@@ -76,7 +77,7 @@ export function RevoSubHeader({
 export function RevoText({ text, greeting = false, testID }: { text: string; greeting?: boolean; testID?: string }) {
   const { palette } = useTheme();
   return (
-    <Text style={[greeting ? styles.greeting : styles.answer, { color: palette.text }]} selectable testID={testID}>
+    <Text style={[greeting ? styles.greeting : styles.answer, wordsStart(text), { color: palette.text }]} selectable testID={testID}>
       {text}
     </Text>
   );
@@ -138,7 +139,7 @@ export function UserBubble({ text, attached = [], testID }: { text: string; atta
         </View>
       ) : null}
       <View style={[styles.userBubble, { backgroundColor: palette.primary }]} testID={testID}>
-        <Text style={[styles.userText, { color: palette.onPrimary }]}>{text}</Text>
+        <Text style={[styles.userText, wordsStart(text), { color: palette.onPrimary }]}>{text}</Text>
       </View>
     </View>
   );
@@ -192,7 +193,7 @@ export function Chips({ chips, onPick, disabled }: { chips: string[]; onPick: (c
           accessibilityLabel={t('revo.parts.ask', { chip: c })}
           testID={`revo-chip-${plainText(c)}`}
         >
-          <Text style={[styles.chipText, { color: palette.text }]} maxFontSizeMultiplier={1.3}>
+          <Text style={[styles.chipText, wordsStart(c), { color: palette.text }]} maxFontSizeMultiplier={1.3}>
             {c}
           </Text>
         </Tap>

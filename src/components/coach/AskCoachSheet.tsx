@@ -3,7 +3,9 @@
 // go; the server checks them and refuses anything else (C6).
 
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { wordsStart } from '../../i18n/direction';
 import { Sheet } from '../v2/Sheet';
 import { Tap } from '../v2/Tap';
 import { PillButton } from '../v2/PillButton';
@@ -112,7 +114,7 @@ export function AskCoachSheet({
             <Text style={[typeV2.meta, { color: palette.secondary }]}>{WHAT_IS_SENT(insight)}</Text>
             {answer ? (
               <View style={styles.answer}>
-                <Text style={[typeV2.body, { color: palette.text }]} testID="ask-coach-answer">
+                <Text style={[typeV2.body, wordsStart(answer.answer), { color: palette.text }]} testID="ask-coach-answer">
                   {answer.answer}
                 </Text>
                 <Text style={[typeV2.meta, { color: palette.secondary }]}>

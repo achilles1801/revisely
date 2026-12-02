@@ -3041,7 +3041,12 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   pager was pinned left to right while React Native's list measured from the right, and the page came out black.)
 - **LANG-3.** (Revisely Dev) In Arabic a screen's words start at the right, as its rows do, unless they are centred: the
   prayer alert's sheet, Athan voice, Prayer notifications, Calculation, the schedule's editor, the Memorized sheets and their
-  picker, Note's and Revised elsewhere's, and Revo's Memory, History and first page. The prayer sheet's Hijri date and the
+  picker, Note's and Revised elsewhere's, and Revo's Memory, History and first page, and from December 2026 every screen.
+  Words that aren't the app's own start where their own language does, by their first letter, Arabic at the right and
+  English at the left: a note, Revo's answers, chips, cards and charts' titles, what was asked, a chat's title, a fact Revo
+  keeps, a tafsir's English, a meaning on a beginner's screens; a translation by its own direction. A line of Arabic
+  script in a box of its own (the ayah in the verse sheet and in search, a tafsir's Arabic, a right-to-left translation)
+  is at the right; until December 2026 the Arabic app drew those at the left. The prayer sheet's Hijri date and the
   minutes of those sheets have Arabic's digits (typed in either), the minutes at the right and their unit at the other end,
   and the athan's choices have their words. Revo's glow is at the
   right, the mirror of English's, and fades to nothing at both its sides on every phone, as Home's does. English is as it

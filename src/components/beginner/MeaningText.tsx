@@ -1,5 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { StyleSheet, View, type TextStyle } from 'react-native';
+import { Text } from '../v2/Text';
+import { wordsStart } from '../../i18n/direction';
 import { useTheme } from '../../context/ThemeContext';
 import { meaningText, type Meaning } from '../../lib/beginner/learn';
 import { typeV2 } from '../../theme/v2';
@@ -12,7 +14,7 @@ export function MeaningText({ meaning, style, testID }: { meaning: Meaning; styl
   const { palette } = useTheme();
   return (
     <>
-      <Text style={style} accessibilityLabel={meaningText(meaning)} testID={testID}>
+      <Text style={[style, wordsStart(meaningText(meaning))]} accessibilityLabel={meaningText(meaning)} testID={testID}>
         {meaning.segments.map((seg, i) =>
           'footnote' in seg ? (
             <Text key={i} style={styles.mark}>
@@ -26,7 +28,7 @@ export function MeaningText({ meaning, style, testID }: { meaning: Meaning; styl
       {meaning.footnotes.length > 0 ? (
         <View style={styles.footnotes} testID={testID ? `${testID}-footnotes` : undefined}>
           {meaning.footnotes.map((f, i) => (
-            <Text key={i} style={[typeV2.meta, { color: palette.secondary }]}>
+            <Text key={i} style={[typeV2.meta, wordsStart(f.text), { color: palette.secondary }]}>
               {f.mark ? <Text style={styles.mark}>{`${f.mark} `}</Text> : null}
               {f.text}
             </Text>

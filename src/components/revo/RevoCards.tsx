@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { wordsStart } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../../context/AppContext';
 import { journalFirstDay } from '../../lib/journal';
@@ -152,13 +154,13 @@ export function PlanCard({
     <View style={[styles.plan, { borderColor: palette.outline }]} testID={testID}>
       <View style={styles.planHead}>
         <Ionicons name={ACTION_ICON[action.kind]} size={22} color={palette.text} />
-        <Text style={[styles.planTitle, { color: palette.text }]} maxFontSizeMultiplier={1.3}>
+        <Text style={[styles.planTitle, action.kind === 'draftSchedule' ? null : wordsStart(action.title), { color: palette.text }]} maxFontSizeMultiplier={1.3}>
           {/* A drafted schedule is always "A new schedule" (REVO-43, the board); its detail says what changes. */}
           {action.kind === 'draftSchedule' ? t('revo.card.newSchedule') : action.title}
         </Text>
       </View>
       {action.detail ? (
-        <Text style={[styles.planDetail, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
+        <Text style={[styles.planDetail, wordsStart(action.detail), { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
           {action.detail}
         </Text>
       ) : null}

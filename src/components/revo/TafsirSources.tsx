@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { rtlWordsStart, wordsStart } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { t } from '../../i18n';
@@ -85,7 +87,7 @@ export function TafsirSources({ sources }: { sources: readonly TafsirSource[] })
               )}
               {english || s.said ? (
                 <>
-                  <Text style={[typeV2.body, { color: palette.text }]} selectable>
+                  <Text style={[typeV2.body, wordsStart(english ? quote : s.said), { color: palette.text }]} selectable>
                     {english ? `“${quote}”` : s.said}
                   </Text>
                   <Text style={[typeV2.meta, styles.note, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
@@ -106,7 +108,7 @@ export function TafsirSources({ sources }: { sources: readonly TafsirSource[] })
 function Passage({ source }: { source: TafsirSource }) {
   const { palette } = useTheme();
   const english = source.book === 'ibnKathirEn';
-  const style = english ? [typeV2.body, { color: palette.text }] : [arabicForV2(source.quote, 17), styles.arabic, { color: palette.text }];
+  const style = english ? [typeV2.body, wordsStart(source.quote), { color: palette.text }] : [arabicForV2(source.quote, 17), styles.arabic, { color: palette.text }];
   return (
     <View style={[styles.passage, { borderColor: palette.separator }]} testID="revo-tafsir-passage">
       <Text style={style} selectable>
@@ -131,7 +133,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, minWidth: 0 },
   title: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   flex: { flex: 1 },
-  arabic: { writingDirection: 'rtl', textAlign: 'right', marginTop: 2 },
+  arabic: { writingDirection: 'rtl', ...rtlWordsStart(), marginTop: 2 },
   note: { marginTop: 4 },
   passage: { marginTop: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
 });

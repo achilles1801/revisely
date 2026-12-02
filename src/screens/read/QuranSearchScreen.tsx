@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Share, StyleSheet, Text, TextInput, View, ViewToken } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Share, StyleSheet, TextInput, View, ViewToken } from 'react-native';
+import { Text } from '../../components/v2/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlatList } from 'react-native-gesture-handler';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
@@ -31,7 +32,7 @@ import { reciteLiveEnabled } from '../../lib/reciteLive/availability';
 import { useMushafEdition } from '../../lib/mushafEdition';
 import { logger } from '../../lib/logger';
 import { t } from '../../i18n';
-import { forwardIcon, backIcon } from '../../i18n/direction';
+import { forwardIcon, backIcon, rtlWordsStart, startInput } from '../../i18n/direction';
 
 type NavigationProp = NativeStackNavigationProp<ReadStackParamList, 'QuranSearch'>;
 type RouteProps = RouteProp<ReadStackParamList, 'QuranSearch'>;
@@ -319,7 +320,7 @@ export default function QuranSearchScreen() {
           onSubmitEditing={() => run(text, words)}
           placeholder={t('read.search.placeholder')}
           placeholderTextColor={palette.secondary}
-          style={[typeV2.body, styles.input, { color: palette.text }]}
+          style={[typeV2.body, styles.input, startInput(), { color: palette.text }]}
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
@@ -621,5 +622,5 @@ const styles = StyleSheet.create({
     borderBottomWidth: layoutV2.hairline,
   },
   main: { flex: 1, minWidth: 0 },
-  arabic: { textAlign: 'right', writingDirection: 'rtl' },
+  arabic: { ...rtlWordsStart(), writingDirection: 'rtl' },
 });

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../v2/Text';
+import { wordsStart } from '../../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
 import type { RatingBand } from '../../../lib/revo/charts';
@@ -16,7 +18,7 @@ export function useBandColor(): (band: RatingBand | null) => string {
 export function DetailTitle({ text, note, testID }: { text: string; note?: string; testID?: string }) {
   const { palette } = useTheme();
   return (
-    <Text style={[styles.title, { color: palette.text }]} maxFontSizeMultiplier={CHART_TEXT_MAX} testID={testID}>
+    <Text style={[styles.title, wordsStart(text), { color: palette.text }]} maxFontSizeMultiplier={CHART_TEXT_MAX} testID={testID}>
       {text}
       {note ? <Text style={[styles.note, { color: palette.secondary }]}>{`  ${note}`}</Text> : null}
     </Text>
@@ -26,7 +28,7 @@ export function DetailTitle({ text, note, testID }: { text: string; note?: strin
 export function DetailLine({ text, testID }: { text: string; testID?: string }) {
   const { palette } = useTheme();
   return (
-    <Text style={[styles.line, { color: palette.secondary }]} maxFontSizeMultiplier={CHART_TEXT_MAX} testID={testID}>
+    <Text style={[styles.line, wordsStart(text), { color: palette.secondary }]} maxFontSizeMultiplier={CHART_TEXT_MAX} testID={testID}>
       {text}
     </Text>
   );
@@ -87,7 +89,7 @@ export function Legend({ items }: { items: { color: string; label: string; round
       {items.map((it) => (
         <View key={it.label} style={styles.count}>
           <View style={[it.round ? styles.dot : styles.swatch, it.outline ? { borderWidth: 1.5, borderColor: it.color } : { backgroundColor: it.color }]} />
-          <Text style={[styles.line, { color: palette.secondary }]} maxFontSizeMultiplier={CHART_TEXT_MAX}>
+          <Text style={[styles.line, wordsStart(it.label), { color: palette.secondary }]} maxFontSizeMultiplier={CHART_TEXT_MAX}>
             {it.label}
           </Text>
         </View>

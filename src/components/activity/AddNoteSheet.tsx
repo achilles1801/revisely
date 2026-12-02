@@ -4,7 +4,9 @@
 // entry's text and minutes. Its id, kind and time stay.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { startInput } from '../../i18n/direction';
 import { Sheet } from '../v2/Sheet';
 import { useTheme } from '../../context/ThemeContext';
 import { queueChange } from '../../lib/offline/queue';
@@ -212,7 +214,7 @@ export function AddNoteSheet({
           autoFocus
           keyboardAppearance={isDark ? 'dark' : 'light'}
           accessibilityLabel={t('activity.add.note')}
-          style={[styles.input, { color: palette.text }]}
+          style={[styles.input, startInput(), { color: palette.text }]}
         />
 
         {/* An older Revised or Memorized log entry keeps its minutes. */}

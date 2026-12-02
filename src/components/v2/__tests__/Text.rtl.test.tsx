@@ -23,6 +23,8 @@ import { UndoToast } from '../../revision/UndoToast';
 import { SectionFooter, SectionHeader, GroupedRow } from '../../plan/Grouped';
 import { PrayerAlertSheet } from '../../prayer/PrayerAlertSheet';
 import { RevoHistory, RevoMemory, RevoOptIn } from '../../revo/RevoPages';
+import { RevoText, UserBubble } from '../../revo/RevoParts';
+import { MeaningText } from '../../beginner/MeaningText';
 import { __setRevoBackendForTests } from '../../../lib/revo/backend';
 import { createMemoryRevoBackend } from '../../../lib/revo/memoryBackend';
 
@@ -132,4 +134,22 @@ it('[LANG-3] a menu’s rows and their lines, and the bar that says what was don
   screen.unmount();
   render(<UndoToast visible message="Copied" onDismiss={() => undefined} />);
   start('Copied');
+});
+
+it('[LANG-3] words that aren’t the app’s own start where their own language does: Revo’s answer, what was asked, a meaning', () => {
+  const align = (text: string) => lines().find((l) => l.text === text)?.align;
+  render(
+    <View>
+      <RevoText text="Start with Juz 29. It’s been 12 days." />
+      <RevoText text="ابدأ بالجزء ٢٩، مضى عليه ١٢ يومًا." />
+      <UserBubble text="What should I revise first?" />
+      <MeaningText meaning={{ version: '1', segments: [{ text: 'All praise is for Allah' }], footnotes: [{ mark: '1', text: 'The Lord of all worlds.' }] }} style={{}} />
+    </View>,
+  );
+  // 'right' is the screen's left right to left (React Native turns it round): English at the left, Arabic at the right.
+  expect(align('Start with Juz 29. It’s been 12 days.')).toBe('right');
+  expect(align('ابدأ بالجزء ٢٩، مضى عليه ١٢ يومًا.')).toBe('left');
+  expect(align('What should I revise first?')).toBe('right');
+  expect(align('All praise is for Allah')).toBe('right');
+  expect(align('1 The Lord of all worlds.')).toBe('right');
 });

@@ -62,6 +62,54 @@ export function startInput(rtl: boolean = I18nManager.isRTL): { textAlign: 'righ
 }
 
 /**
+ * Letters of the scripts written right to left: Hebrew, Arabic (with its supplements), Syriac, Thaana, N'Ko, and Arabic's
+ * presentation forms. Not Arabic's digits, its comma and number signs, or the harakat and the Qur'an's small marks: like
+ * 0–9, they take the direction of what is around them.
+ */
+const RTL_LETTER = /[\u05D0-\u05FF\u0608\u060B\u060D\u061B-\u064A\u066D-\u066F\u0671-\u06D5\u06E5\u06E6\u06EE\u06EF\u06FA-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+/** Letters of the scripts written left to right: cased letters (Latin, Greek, Cyrillic, Armenian), then Indic to Tibetan, Georgian to Ethiopic, the Far East. */
+const LTR_LETTER = /[\u0900-\u0FFF\u10A0-\u1FFF\u3040-\u9FFF\uAC00-\uD7AF]/;
+
+/**
+ * Which way some words read, by the first letter that says (Unicode's first strong character, as a phone decides a
+ * paragraph's direction): right to left for Hebrew or Arabic script, left to right for any other letter, and undefined
+ * when there is none (digits, punctuation, emoji).
+ */
+export function wordsDirection(words: string): 'rtl' | 'ltr' | undefined {
+  for (const ch of words) {
+    if (RTL_LETTER.test(ch)) return 'rtl';
+    if (ch.toLowerCase() !== ch.toUpperCase() || LTR_LETTER.test(ch)) return 'ltr';
+  }
+  return undefined;
+}
+
+/**
+ * Where words that aren't the app's own start: a note, a translation, Revo's answer, a tafsir. Right to left, they start
+ * where their own language does, Arabic at the right and English at the left (React Native turns 'left' and 'right'
+ * round in a right-to-left layout, so 'right' here is the screen's left); words with no letters start where the app's
+ * do. In English nothing: an English app's text is placed as it always was (on an iPhone, Arabic words in it start at
+ * the left, as the app's language does).
+ */
+export function startOfDirection(direction: 'rtl' | 'ltr' | undefined, rtl: boolean = I18nManager.isRTL): { textAlign: 'left' | 'right' } | null {
+  if (!rtl) return null;
+  return direction === 'ltr' ? { textAlign: 'right' } : START_TEXT;
+}
+
+/**
+ * A line of Arabic script in a box of its own (an ayah, a word of the Qur'an, a tafsir's text, a right-to-left
+ * translation): at the right in either app. Told 'right', React Native drew it at the left in the Arabic app, which turns
+ * left and right round (the verse sheet's ayah, Nov 30 2026), so right to left it is told 'left'.
+ */
+export function rtlWordsStart(rtl: boolean = I18nManager.isRTL): { textAlign: 'left' | 'right' } {
+  return { textAlign: rtl ? 'left' : 'right' };
+}
+
+/** startOfDirection for the words themselves (wordsDirection). */
+export function wordsStart(words: string | null | undefined, rtl: boolean = I18nManager.isRTL): { textAlign: 'left' | 'right' } | null {
+  return startOfDirection(wordsDirection(words ?? ''), rtl);
+}
+
+/**
  * The › that ends a line leading somewhere ("Starts at Al-Mujadila ›"), pointing the way the
  * language reads: ‹ right to left. Text in src/i18n/en never holds one; the code adds it.
  */

@@ -3,7 +3,8 @@
 // note last when there is one, are one button that opens the day. With no note, "Add a note" is the entry's one other action.
 
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { Tap } from '../v2/Tap';
 import { ProgressRing } from './DayParts';
@@ -12,7 +13,7 @@ import { DottedRing } from '../memorizing/DottedRing';
 import { useTheme } from '../../context/ThemeContext';
 import { ramadanV2, typeV2 } from '../../theme/v2';
 import { Crescent } from '../ramadan/art';
-import { forwardIcon } from '../../i18n/direction';
+import { forwardIcon, wordsStart } from '../../i18n/direction';
 import { between, formatNumber, t } from '../../i18n';
 
 /** Chrome text stops growing here, as the calendar's does. */
@@ -182,7 +183,7 @@ export function DayEntry({
             <Text style={label} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>
               {t('activity.calendar.note')}
             </Text>
-            <Text style={value} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE} testID="preview-value-notes">
+            <Text style={[value, wordsStart(shownNote)]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE} testID="preview-value-notes">
               {shownNote}
             </Text>
           </View>
