@@ -7,7 +7,7 @@ import { Tap } from '../v2/Tap';
 import { useTheme } from '../../context/ThemeContext';
 import { summarizeDay } from '../../lib/planDisplay';
 import { layoutV2, typeV2 } from '../../theme/v2';
-import { formatDate } from '../../i18n';
+import { formatDate, formatNumber } from '../../i18n';
 import { t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 import { shrinkToFit } from '../v2/shrinkToFit';
@@ -52,7 +52,7 @@ export function DateBadge({ index, today }: { index: number; today: Date }) {
         style={[styles.dateV2, typeV2.numeral, { color: isToday ? palette.accentText : palette.text }]}
         maxFontSizeMultiplier={1.3}
       >
-        {date.getDate()}
+        {formatNumber(date.getDate())}
       </Text>
     </View>
   );

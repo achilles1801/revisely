@@ -31,10 +31,10 @@ import {
 } from '../../lib/prayer/times';
 import { usePrayerTimes } from '../../components/prayer/usePrayerTimes';
 import { usePrayerLocation } from '../../components/prayer/usePrayerLocation';
-import { t } from '../../i18n';
+import { formatNumber, t } from '../../i18n';
 
 export const adjustLabel = (v: number) =>
-  t('prayer.calculation.adjustValue', { value: v === 0 ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v)}` });
+  t('prayer.calculation.adjustValue', { value: v === 0 ? formatNumber(0) : `${v > 0 ? '+' : '−'}${formatNumber(Math.abs(v))}` });
 
 /**
  * Settings → Prayer → Calculation: where times are worked out for, the method
