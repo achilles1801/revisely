@@ -5,7 +5,8 @@
 // as a parallel row. Shown with the Activity blocks (lib/activityBlocks: every account since Nov 2026).
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import * as firestoreService from '../../services/firestoreService';
@@ -77,7 +78,7 @@ import { juzOfPages } from '../../lib/juzSheet';
 import { PillButton } from '../v2/PillButton';
 import type { UserPage } from '../../types';
 import { between, formatDate, formatTime, t, formatNumber } from '../../i18n';
-import { chevron } from '../../i18n/direction';
+import { chevron, wordsStart } from '../../i18n/direction';
 
 const EMPTY_DAY: DayItems = { revisions: [], memorized: [], reads: [], doneAhead: [] };
 
@@ -545,7 +546,7 @@ export function DayBlocks({
       n,
       <ItemLine icon="document-text-outline">
         <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.day.noteAt', { time: timeOf(n.at) })}</Text>
-        <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]}>{n.text.trim()}</Text>
+        <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, wordsStart(n.text), { color: palette.text }]}>{n.text.trim()}</Text>
       </ItemLine>,
     );
   // A hand entry (a revision or memorization line written in the log): its text, then time · minutes.
@@ -556,7 +557,7 @@ export function DayBlocks({
         icon="create-outline"
         right={[timeOf(n.at), n.minutes != null && n.minutes > 0 ? formatMinutesLong(n.minutes) : null].filter(Boolean).join(between())}
       >
-        <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]}>{n.text.trim()}</Text>
+        <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, wordsStart(n.text), { color: palette.text }]}>{n.text.trim()}</Text>
       </ItemLine>,
     );
   const lineItem = (key: string, text: string, testID?: string) => (

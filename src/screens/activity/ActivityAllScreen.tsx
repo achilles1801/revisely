@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../../components/v2/Text';
+import { startInput } from '../../i18n/direction';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -173,7 +175,7 @@ export default function ActivityAllScreen() {
           onChangeText={setQuery}
           placeholder={t('activity.all.searchPlaceholder')}
           placeholderTextColor={palette.secondary}
-          style={[typeV2.body, styles.input, { color: palette.text }]}
+          style={[typeV2.body, styles.input, startInput(), { color: palette.text }]}
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"

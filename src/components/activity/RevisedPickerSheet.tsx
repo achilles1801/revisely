@@ -4,7 +4,8 @@
 // page on the day's schedule ticks it off, and any other never changes the schedule or "N of 20".
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { Sheet } from '../v2/Sheet';
 import { PillButton } from '../v2/PillButton';
@@ -35,7 +36,7 @@ import { radiusV2, typeV2 } from '../../theme/v2';
 import type { RevisionLog } from '../../types';
 import { dayWords } from './AddSheetParts';
 import { revisedOnDay, useDayRead } from './useDayItems';
-import { backIcon } from '../../i18n/direction';
+import { backIcon, startInput } from '../../i18n/direction';
 import { t } from '../../i18n';
 
 export function RevisedPickerSheet({
@@ -230,7 +231,7 @@ export function RevisedPickerSheet({
             autoCapitalize="none"
             returnKeyType="search"
             accessibilityLabel={t('activity.picker.search')}
-            style={[typeV2.body, styles.input, { color: palette.text }]}
+            style={[typeV2.body, styles.input, startInput(), { color: palette.text }]}
             testID="elsewhere-search"
           />
           {query ? (

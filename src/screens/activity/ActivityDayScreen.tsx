@@ -6,9 +6,10 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../../components/v2/Text';
+import { wordsStart } from '../../i18n/direction';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -436,7 +437,7 @@ export default function ActivityDayScreen() {
             mark: <Mark size="reply" icon={JOURNAL_KIND_ICONS[n.kind]} />,
             name: JOURNAL_KIND_LABELS[n.kind],
             meta: n.minutes != null ? `${time}${between()}${formatMinutes(n.minutes)}` : time,
-            body: text ? <RowText numberOfLines={4}>{text}</RowText> : undefined,
+            body: text ? <RowText numberOfLines={4} style={wordsStart(text) ?? undefined}>{text}</RowText> : undefined,
             onPress: () => setEditingNote(n),
             a11y: t('activity.dayScreen.logA11y', { kind: JOURNAL_KIND_LABELS[n.kind], time }),
           };

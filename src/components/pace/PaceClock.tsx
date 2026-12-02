@@ -2,7 +2,8 @@
 // clock runs the same way in Arabic. VoiceOver reads what it says in the sentence over it, so the clock itself is one quiet element.
 
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useTheme } from '../../context/ThemeContext';
 import { t } from '../../i18n';

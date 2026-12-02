@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { startInput } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { PressableScale } from '../PressableScale';
 import { summarizeRevisedPages } from '../../lib/journal';
@@ -61,7 +63,7 @@ export function ReadingPagesSheet({
           placeholderTextColor={theme.textMuted}
           keyboardType="numbers-and-punctuation"
           autoFocus={session.pages.length === 0 && session.pagesVisited.length === 0}
-          style={styles.input}
+          style={[styles.input, startInput()]}
           returnKeyType="done"
           onSubmitEditing={save}
         />

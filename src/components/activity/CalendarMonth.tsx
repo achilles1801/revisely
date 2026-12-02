@@ -8,7 +8,8 @@
 // the same control as Insights' range chip, so both tabs read alike.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../v2/Text';
 import Svg, { Circle } from 'react-native-svg';
 import { GestureDetector, type GestureType } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';

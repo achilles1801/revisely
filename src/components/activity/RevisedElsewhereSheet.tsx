@@ -4,7 +4,8 @@
 // off; any other never changes the schedule or "N of 20". Today and yesterday only (ACT-17). No strength and no minutes.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { Sheet } from '../v2/Sheet';
 import { PillButton } from '../v2/PillButton';

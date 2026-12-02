@@ -2,7 +2,8 @@
 // sentence as one, with each coloured word as an action on it.
 
 import React from 'react';
-import { StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
+import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { currentLanguage, t } from '../../i18n';
