@@ -50,11 +50,11 @@ appId: com.revisionbuddy.app
     timeout: 40000
 - tapOn:
     id: revo-turn-on
-# Once revoSetOptions has answered: 30 s, as in 09-revo.
+# Once revoSetOptions has answered: 90 s, as in 09-revo (as long as Revo's functions may run).
 - extendedWaitUntil:
     visible:
       id: revo-greeting
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-attach-screens.yaml
     env:
