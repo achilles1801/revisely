@@ -50,9 +50,9 @@ import { resolveVoice, voiceLabel } from '../../lib/recitation';
 import { ReciterList } from './ReciterList';
 import { TranslationPicker } from './TranslationPicker';
 import { AyahRef } from '../../lib/ayahBounds';
-import { between, t } from '../../i18n';
+import { between, formatNumber, t } from '../../i18n';
 import { openWebPage } from '../../lib/openWebPage';
-import { forwardIcon, backIcon, rtlWordsStart, startOfDirection } from '../../i18n/direction';
+import { forwardIcon, backIcon, rtlWordsStart, startOfDirection, wordsStart } from '../../i18n/direction';
 import { AyahArabic } from '../home/feed/AyahArabic';
 
 interface VerseSheetProps {
@@ -656,7 +656,7 @@ export function VerseSheet({
                         style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]}
                         maxFontSizeMultiplier={CHROME_TEXT_SCALE}
                       >
-                        {shown.sura}:{shown.ayah}
+                        {formatNumber(shown.sura)}:{formatNumber(shown.ayah)}
                       </Text>
                     </View>
                     {/* The Arabic grows to twice its size; the translation as far as the reader's setting goes. */}
@@ -719,7 +719,7 @@ export function VerseSheet({
               {view.status === 'ready' && (
                 // Pinned under the verse, however long it is: always in view.
                 <View style={styles.credit} testID="translation-credit">
-                  <Text style={styles.creditText} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
+                  <Text style={[styles.creditText, wordsStart(creditLine(translation, view.text.version))]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
                     {creditLine(translation, view.text.version)}
                   </Text>
                   <Text

@@ -72,6 +72,7 @@ import { DEFAULT_ACCENT, paletteV2 } from '../../../theme/v2';
 import { arabicLines, clippedArabic } from '../../../../jest/arabicLines';
 import { touchHandlingAncestor } from '../../../../jest/scrollable';
 import { VerseSheet } from '../VerseSheet';
+import { i18n } from '../../../i18n';
 import { VerseMenu } from '../VerseMenu';
 import { ReciterList } from '../ReciterList';
 import { useVerseActions } from '../useVerseActions';
@@ -349,4 +350,17 @@ describe('useVerseActions in the new design', () => {
     expect(screen.getByTestId('reciter-list')).toBeTruthy();
     expect(touchHandlingAncestor(screen.getByTestId('reciter-list'))).toBeNull();
   });
+});
+
+it('[LANG-3] the verse’s chip in the app’s digits: 2:6 in English, ٢:٦ in Arabic', async () => {
+  render(v2(<VerseSheet {...props({ page: 3, sura: 2, ayah: 6 })} />));
+  expect(await screen.findByText('2:6')).toBeTruthy();
+  screen.unmount();
+  await i18n.changeLanguage('ar');
+  try {
+    render(v2(<VerseSheet {...props({ page: 3, sura: 2, ayah: 6 })} />));
+    expect(await screen.findByText('٢:٦')).toBeTruthy();
+  } finally {
+    await i18n.changeLanguage('en');
+  }
 });

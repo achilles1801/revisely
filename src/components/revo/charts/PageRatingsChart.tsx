@@ -153,7 +153,7 @@ export function PageRatingsChart({
         </View>
       </ChartPlot>
       <Legend
-        items={(['weak', 'moderate', 'strong'] as const).map((b) => ({ color: color(b), label: b, round: true }))}
+        items={(['weak', 'moderate', 'strong'] as const).map((b) => ({ color: color(b), label: t(`revo.bands.${b}`), round: true }))}
       />
     </ChartFrame>
   );

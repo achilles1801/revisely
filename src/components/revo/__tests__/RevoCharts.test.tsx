@@ -7,6 +7,7 @@ import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { ThemeProvider } from '../../../context/ThemeContext';
 import { plainText } from '../../../lib/passages';
+import { i18n } from '../../../i18n';
 import type { RevisionLog, UserPage } from '../../../types';
 import { DailyPagesChart } from '../charts/DailyPagesChart';
 import { JuzMapChart } from '../charts/JuzMapChart';
@@ -209,6 +210,20 @@ describe('page ratings', () => {
     fireEvent(a, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 310, height: 45 } } });
     fireEvent(b, 'layout', { nativeEvent: { layout: { x: 0, y: 45, width: 310, height: 45 } } });
   };
+
+  it('[LANG-3] its legend names the bands in the app’s language: weak, moderate, strong; in Arabic their Arabic', async () => {
+    await ratings();
+    for (const w of ['weak', 'moderate', 'strong']) expect(screen.getByText(w, { includeHiddenElements: true })).toBeTruthy();
+    screen.unmount();
+    await i18n.changeLanguage('ar');
+    try {
+      await ratings();
+      for (const w of ['ضعيفة', 'متوسطة', 'متينة']) expect(screen.getByText(w, { includeHiddenElements: true })).toBeTruthy();
+      expect(screen.queryByText('weak', { includeHiddenElements: true })).toBeNull();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
 
   it('a tap on a dot: its rating, its day and the gap before it; the panel names the passage', async () => {
     await ratings();
