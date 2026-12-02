@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { ScreenSafeAreaView } from '../SafeAreaView';
 import { IconButton } from '../v2/TopBar';
 import { useTheme } from '../../context/ThemeContext';

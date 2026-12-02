@@ -9,11 +9,11 @@ import {
   ScrollView,
   StyleProp,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
   ViewStyle,
 } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Reanimated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';

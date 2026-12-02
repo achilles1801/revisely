@@ -6,7 +6,8 @@
 // a status colour (weak red, strong green whatever the accent; moderate grey).
 
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { useTheme } from '../../context/ThemeContext';
 import { getSurahForPage } from '../../lib/quranData';
 import { getQuranPageImageUrl, pageImageProps } from '../../lib/quranImages';

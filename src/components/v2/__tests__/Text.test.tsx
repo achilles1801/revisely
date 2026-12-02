@@ -20,7 +20,24 @@ const WITH_IT = [
   'screens/prayer/AthanVoiceScreen.tsx',
   'screens/prayer/PrayerNotificationsScreen.tsx',
   'screens/prayer/PrayerCalculationScreen.tsx',
+  // The Arabic text sweep, one folder a PR (Dec 2026): shared pieces.
+  'components/v2/ContextMenu.tsx',
+  'components/v2/Sheet.tsx',
+  'components/v2/SwipeRow.tsx',
+  'components/v2/ThreadRow.tsx',
+  'components/ProgressBar.tsx',
+  'components/plan/DayRow.tsx',
+  'components/plan/ListPickerSheet.tsx',
+  'components/plan/ReorderableDayList.tsx',
+  'components/onboarding/ChoiceRow.tsx',
+  'components/onboarding/QuestionScreen.tsx',
+  'components/activity/DayBlockFrame.tsx',
+  'components/activity/DayParts.tsx',
+  'components/insights/InsightsV2.tsx',
 ];
+
+/** The import of v2/Text from a file anywhere under src (./Text inside v2 itself). */
+const IMPORTS_IT = /import \{ Text \} from (['"])(?:\.\/|(?:\.\.\/)+(?:components\/)?v2\/|\.\/v2\/)Text\1;/;
 
 it('[LANG-3] in English it is React Native’s own Text: the same component, so the same place', () => {
   expect(I18nManager.isRTL).toBe(false);
@@ -31,7 +48,7 @@ it('[LANG-3] in English it is React Native’s own Text: the same component, so 
 
 it.each(WITH_IT)('[LANG-3] %s has it, and React Native’s Text nowhere', (file) => {
   const code = readFileSync(join(SRC, file), 'utf8');
-  expect(code).toMatch(/import \{ Text \} from '(\.|\.\.\/v2|\.\.\/\.\.\/components\/v2)\/Text';/);
-  const native = [...code.matchAll(/import \{([^}]*)\} from 'react-native';/g)].flatMap((m) => m[1].split(',').map((n) => n.trim()));
+  expect(code).toMatch(IMPORTS_IT);
+  const native = [...code.matchAll(/import \{([^}]*)\} from ['"]react-native['"];/g)].flatMap((m) => m[1].split(',').map((n) => n.trim()));
   expect(native).not.toContain('Text');
 });

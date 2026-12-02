@@ -10,7 +10,8 @@
 // don't fit, and at large text the sub-line and an item's time wrap under what they belong to.
 
 import React from 'react';
-import { LayoutChangeEvent, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { CHROME_SCALE, NameValue, useLargeText } from '../v2/NameValue';
