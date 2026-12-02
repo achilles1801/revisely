@@ -1,12 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   Modal,
   Alert,
   StatusBar,
 } from 'react-native';
+import { Text } from './v2/Text';
 import { SafeAreaView } from './SafeAreaView';
 import { useTheme } from '../context/ThemeContext';
 import { useApp } from '../context/AppContext';

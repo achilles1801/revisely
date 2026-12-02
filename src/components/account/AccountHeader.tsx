@@ -3,7 +3,8 @@
 // the latest badge, the Premium pill, "Revising since …", the bar to the next badge (a tap opens the Badges sheet) and
 // three figures: pages revised, the longest streak, time in Revisely. No email under the name.
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';

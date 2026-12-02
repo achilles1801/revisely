@@ -3,10 +3,10 @@ import {
   LayoutAnimation,
   Platform,
   StyleSheet,
-  Text,
   UIManager,
   View,
 } from 'react-native';
+import { Text } from './v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useHaptics } from '../design/haptics';

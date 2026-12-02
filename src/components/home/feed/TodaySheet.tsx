@@ -4,7 +4,8 @@
 // once the sheet has gone (SHEET-1).
 
 import React, { useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
 import { between, t } from '../../../i18n';

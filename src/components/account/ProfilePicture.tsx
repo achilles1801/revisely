@@ -3,7 +3,8 @@
 // (palette.premium, the gradient Recite's mic badge has). Optionally the latest badge at its lower corner (Home) and a
 // camera at the same corner (Account, where the picture can be changed).
 import React, { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';

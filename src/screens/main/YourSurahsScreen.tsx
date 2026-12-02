@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/v2/Text';
 import { useNavigation } from '@react-navigation/native';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
 import { ShortSurahList } from '../../components/beginner/ShortSurahList';
