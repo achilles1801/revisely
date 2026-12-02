@@ -2516,8 +2516,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   when opened from Edit schedule: a change or a new plan asked there (each starter too) is answered with the card. Those
   questions go with a reply format that has the draft and, of the charts, only a day's pages, the weeks and the juz map,
   one the model's service compiles (Nov 26 2026: with the draft beside every chart it refused every question from
-  Revisely Dev as too big, so Revo answered in words only and never showed the card). Every other question, and the
-  store app's, goes with exactly the reply format it went with before the draft, and never shows a draft. Drafting never
+  Revisely Dev as too big, so Revo answered in words only and never showed the card). Every other question goes without the
+  draft and never shows one: the store app's with exactly the reply format it went with before the draft, Revisely Dev's
+  with that format and Revisely Dev's places for a card (REVO-50). Drafting never
   costs an answer: if the model's service refuses the schedule's format, Revo asks again with the store app's and
   answers, with no draft.
 - **REVO-44.** (Revisely Dev) A question about the Qur'an (what an ayah means, what happens in a passage, who someone in
