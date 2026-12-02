@@ -173,6 +173,7 @@ export const settings: NonNullable<ArStrings['settings']> = {
   prayer: {
     times: 'مواقيت الصلاة',
     notifications: 'إشعارات الصلاة',
+    athanVoice: 'صوت الأذان',
     nOn: 'المفعّلة: {{count}}',
     calculation: 'الحساب',
     qibla: 'القبلة',

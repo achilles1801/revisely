@@ -27,14 +27,18 @@ import { PillTabs } from '../v2/PillTabs';
 import { Sheet } from '../v2/Sheet';
 import { WheelItem, WheelPicker } from '../v2/WheelPicker';
 import { ReciterList } from './ReciterList';
-import { between, t } from '../../i18n';
+import { between, currentLanguage, formatNumber, t } from '../../i18n';
+import { surahNameIn } from '../../lib/passages';
 import { backIcon } from '../../i18n/direction';
 
 /** Slowest first, for the stepper's − and +. */
 const SPEEDS_UP = [...SPEEDS].sort((a, b) => a - b);
 
+/** From's and To's verse: "Al-Fātiḥah 1:1"; in Arabic its Arabic name and digits, «الفاتحة ١:١». */
 export const verseLabel = (v: VerseKey) =>
-  `${getSurahDisplay(v.sura)?.nameDisplay ?? t('common.surahN', { n: v.sura })} ${v.sura}:${v.ayah}`;
+  currentLanguage() === 'ar'
+    ? `${surahNameIn(v.sura)} ${formatNumber(v.sura)}:${formatNumber(v.ayah)}`
+    : `${getSurahDisplay(v.sura)?.nameDisplay ?? t('common.surahN', { n: v.sura })} ${v.sura}:${v.ayah}`;
 
 const SURAHS: WheelItem[] = Array.from({ length: 114 }, (_, i) => {
   const s = getSurahDisplay(i + 1);

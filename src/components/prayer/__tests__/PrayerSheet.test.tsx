@@ -36,6 +36,7 @@ jest.mock('../useChosenAthanVoice', () => ({ useChosenAthanVoice: () => ({ id: '
 jest.mock('../../../lib/prayer/soundPreview', () => ({ previewPrayerSound: jest.fn(async () => undefined) }));
 
 import { PrayerSheet } from '../PrayerSheet';
+import { i18n } from '../../../i18n';
 import { DEFAULT_PRAYER_PREFS, getPrayerPrefs, resetPrayerPrefsForTests } from '../../../lib/prayer/prefs';
 import { countdown, dayTimes, formatTime } from '../../../lib/prayer/times';
 import { paletteLight } from '../../../theme/v2';
@@ -65,6 +66,23 @@ function open(tab: 'times' | 'qibla' = 'times') {
 }
 
 describe('<PrayerSheet /> Times', () => {
+  it('[LANG-3] each prayer is named once: in English with its Arabic beside it, in Arabic just its Arabic name', async () => {
+    open();
+    await act(async () => {});
+    expect(within(screen.getByTestId('prayer-row-fajr')).getByText('Fajr')).toBeTruthy();
+    expect(within(screen.getByTestId('prayer-row-fajr')).getAllByText('الفجر')).toHaveLength(1);
+    screen.unmount();
+    await i18n.changeLanguage('ar');
+    try {
+      open();
+      await act(async () => {});
+      expect(within(screen.getByTestId('prayer-row-fajr')).getAllByText('الفجر')).toHaveLength(1);
+      expect(within(screen.getByTestId('prayer-row-isha')).getAllByText('العشاء')).toHaveLength(1);
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
   it('the next prayer and its countdown, the dates, and the place', async () => {
     open();
     await act(async () => {});

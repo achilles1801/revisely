@@ -15,7 +15,7 @@ import { usePrayerTimes, PrayerTimesNow } from './usePrayerTimes';
 import { usePrayerLocation } from './usePrayerLocation';
 import { usePrayerNotifyPermission } from './usePrayerNotifyPermission';
 import { alertSummary, PrayerAlertSheet } from './PrayerAlertSheet';
-import { between, t } from '../../i18n';
+import { between, currentLanguage, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 
 export type PrayerTab = 'times' | 'qibla';
@@ -226,9 +226,12 @@ function TimeRow({
         <Text style={[typeV2.body, styles.name, highlight && styles.bold, { color: ink }]} maxFontSizeMultiplier={1.4}>
           {label.en}
         </Text>
-        <Text style={[arabicV2(17, 1.3), styles.arabic, { color: ink }]} maxFontSizeMultiplier={1.3}>
-          {label.ar}
-        </Text>
+        {/* In Arabic the name above is already this one. */}
+        {currentLanguage() === 'ar' ? null : (
+          <Text style={[arabicV2(17, 1.3), styles.arabic, { color: ink }]} maxFontSizeMultiplier={1.3}>
+            {label.ar}
+          </Text>
+        )}
       </View>
       {sub ? (
         <Text style={[typeV2.meta, { color: highlight ? palette.subtleText : palette.secondary }]} maxFontSizeMultiplier={1.4}>
