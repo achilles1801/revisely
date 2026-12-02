@@ -635,6 +635,11 @@ export const activity = {
     /** Two of something as a row's figure. Arabic has a word for it (the digit and the word say two twice). */
     two: { days: '2', weeks: '2', months: '2', years: '2', pages: '2', juz: '2' },
     /** Coverage's row, its page's title in short (ACT-60): "3" "juz late", "None" "late", "12" "of 43 pages". */
+    /** Pace's row (ACT-63): "25" "min a day", "1 h 5" "a day". */
+    minADay: 'min a day',
+    aDay: 'a day',
+    hours: '{{n}} h',
+    hoursMinutes: '{{h}} h {{m}}',
     juzLate_one: 'juz late',
     juzLate_other: 'juz late',
     late: 'late',

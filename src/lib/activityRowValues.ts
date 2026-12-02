@@ -9,6 +9,7 @@ import { formatAccuracy } from './reciteLive/score';
 import { formatPace } from './insightsView';
 import { NATURAL_FROM_DAYS } from './insightsGaps';
 import type { ShelfSays } from './shelf/books';
+import { saidMinutes } from './howLong/times';
 
 export interface RowValue {
   /** The number or word in bold ("91%", "7", "Today"). */
@@ -76,6 +77,14 @@ export function pagesRow(pages: number): RowValue {
 /** Pace: minutes a page ("1.8" "min a page"). */
 export function paceRow(minutesPerPage: number): RowValue {
   return { figure: formatPace(minutesPerPage), unit: t('activity.insights.minAPage') };
+}
+
+/** Pace on the one tab (ACT-63): a usual day's minutes ("25" "min a day"; from an hour "1 h 5" "a day"). */
+export function paceDayRow(minutes: number): RowValue {
+  const said = saidMinutes(minutes);
+  const [h, m] = [Math.floor(said / 60), said % 60];
+  if (h === 0) return { figure: String(m), unit: t('activity.oneTab.minADay') };
+  return { figure: m === 0 ? t('activity.oneTab.hours', { n: h }) : t('activity.oneTab.hoursMinutes', { h, m }), unit: t('activity.oneTab.aDay') };
 }
 
 /** Recitation: the score by the page ("98.8%"), or nothing before a take has one. */

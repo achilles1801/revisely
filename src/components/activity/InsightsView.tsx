@@ -81,6 +81,8 @@ import { onePage, type HowLong } from '../../lib/release/howLong';
 import type { TimeSources } from '../../lib/howLong/times';
 import type { MemorizingGoal } from '../../lib/memorizing/goal';
 import { ShelfPage } from './ShelfPage';
+import { PacePage as PaceQuestion, type PaceData } from '../pace/PacePage';
+import { paceDays } from '../../lib/pace/answer';
 import type { ShelfData } from '../../lib/shelf/data';
 import { shelfOf, shelfSays } from '../../lib/shelf/books';
 import { InsightAdvice, InsightCard, InsightHero, type Trend } from './InsightPageParts';
@@ -95,7 +97,7 @@ import { InsightsWaiting } from './InsightsWaiting';
 import { ChartPills, LABELS_ALL_UP_TO, MEM_CHART, TapChart } from './TapChart';
 import { ConsistencyPage } from './ConsistencyPage';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
-import { consistencyRow, pagesRow, paceRow, shelfRow } from '../../lib/activityRowValues';
+import { consistencyRow, pagesRow, paceDayRow, paceRow, shelfRow } from '../../lib/activityRowValues';
 import { DEFAULT_SECTIONS, sectionsToShow, type InsightsSection, type TabLayout, SECTION_LABELS } from '../../lib/activitySections';
 import { stillMarkedWords } from '../../lib/reciteInsights/insights';
 import type { Recitation } from '../../lib/reciteInsights/useRecitation';
@@ -202,6 +204,8 @@ export interface InsightsData {
   counted?: boolean;
   /** Coverage's row and its page, the shelf (ACT-60, the one Activity tab): the account's pages and its plan. */
   shelf?: ShelfData | null;
+  /** Pace, the one tab's (ACT-63): its row and its page. */
+  pace?: PaceData;
   /** The takes with Mark mistakes (Revisely Dev, an account that recites): the Recitation section (RINS-2). */
   recitation?: Recitation | null;
   /**
@@ -322,9 +326,11 @@ export function InsightsView({
       : id === 'recitation'
         ? data.recitation != null && onOpenAyahs != null
         : id === 'pace'
-          ? times === 'pace'
-            ? hasPace
-            : alone && times === 'hour'
+          ? data.pace && times !== 'hour'
+            ? alone || paceDays(data.pace.sources, data.pace.today, data.pace.from) != null
+            : times === 'pace'
+              ? hasPace
+              : alone && times === 'hour'
           : id === 'gaps'
             ? hasGaps
             : true;
@@ -340,6 +346,7 @@ export function InsightsView({
       if (times === 'rings') return <RingsPage {...data.howLong} today={data.today} />;
       return <TimePage {...data.howLong} memorized={data.howLong.memorized ?? []} plan={data.howLong.plan ?? null} today={data.today} onEditSchedule={onEditSchedule} onGoal={onSetGoal} />;
     }
+    if (alone && id === 'pace' && data.pace && times !== 'hour') return <PaceQuestion {...data.pace} finding={finding} onFound={onFound} />;
     if (alone && data.howLong && id === 'pace' && times === 'hour') return <HourPage {...data.howLong} today={data.today} />;
     switch (id) {
       case 'coverage':
@@ -448,8 +455,13 @@ export function InsightsView({
           ) : null;
         case 'memorization':
           return <Memorization data={data} {...row} />;
-        case 'pace':
-          return <Pace data={data} {...row} />;
+        case 'pace': {
+          if (!data.pace) return <Pace data={data} {...row} />;
+          // A usual day of what they do most: revising, else reading, else memorizing (ACT-63).
+          const day = paceDays(data.pace.sources, data.pace.today, data.pace.from);
+          const value = day == null ? null : paceDayRow(day);
+          return value ? <SectionRow title={SECTION_LABELS.insights.pace} figure={value.figure} unit={value.unit ?? undefined} onPress={open(id)} separator={!last} testID="insights-row-pace" /> : null;
+        }
       }
     };
     return (

@@ -59,6 +59,7 @@ export type HelpWhen =
   | 'twoTabs'
   | 'consistencyPage'
   | 'paceShown'
+  | 'paceClock'
   | 'rings'
   | 'time'
   | 'hour'
@@ -694,6 +695,15 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         when: 'paceShown',
       },
       {
+        // Pace's own page on the one Activity tab: a question answered on a clock.
+        id: 'insights.paceClock',
+        icon: 'time-outline',
+        title: 'Pace',
+        text: 'How long revising, reading or memorizing takes you, on a clock. Tap a red word to change what it asks: a juz, the days, the period.',
+        covers: ['ACT-63'],
+        when: 'paceClock',
+      },
+      {
         // In Pace's place, as Revisely Dev's Testing can have it (ACT-52).
         id: 'insights.hour',
         icon: 'speedometer-outline',
@@ -833,7 +843,8 @@ export function topicsFor(screen: HelpScreen, opts: HelpOpts): HelpTopic[] {
     if (t.when === 'oneTab') return opts.oneTab === true;
     if (t.when === 'twoTabs') return opts.oneTab !== true;
     if (t.when === 'consistencyPage') return opts.oneTab === true && opts.howLong !== 'rings' && opts.howLong !== 'time';
-    if (t.when === 'paceShown') return (opts.howLong ?? 'pace') === 'pace';
+    if (t.when === 'paceShown') return (opts.howLong ?? 'pace') === 'pace' && opts.oneTab !== true;
+    if (t.when === 'paceClock') return opts.oneTab === true && opts.howLong !== 'hour';
     if (t.when === 'rings' || t.when === 'hour' || t.when === 'time') return opts.oneTab === true && opts.howLong === t.when;
     if (t.when === 'memorizing') return opts.memorizing != null;
     if (t.when === 'memorizingNoGoal') return opts.memorizing === 'none';
