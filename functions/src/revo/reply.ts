@@ -4,9 +4,10 @@
  * action that names a page the model wasn't given is dropped whole. A reply that isn't JSON is
  * its own text, and nothing else (a reply cut off mid-object keeps its text when it arrived whole).
  */
-import { screenFromText } from './screenText';
+import { alsoFromText, narrowedInText, screenFromText } from './screenText';
 import {
   REVO_MEMORIZED_MONTHS,
+  REVO_DEV_SCREENS,
   REVO_SCREENS,
   REVO_SETTINGS_SECTIONS,
   REVO_TABLE_COLUMNS,
@@ -111,7 +112,7 @@ function checkTable(v: Obj, title: string): RevoNewChart | null {
   return hasJuz ? { kind: 'table', title, juz: rows, columns } : { kind: 'table', title, surahs: rows, columns };
 }
 
-export function checkAction(v: unknown, allowed: ReadonlySet<number>, opts: { drafts?: boolean } = {}): RevoAction | null {
+export function checkAction(v: unknown, allowed: ReadonlySet<number>, opts: { drafts?: boolean; dev?: boolean } = {}): RevoAction | null {
   if (!isObj(v)) return null;
   const title = clean(v.title, 80);
   const detail = typeof v.detail === 'string' && v.detail.trim().length <= 100 ? v.detail.trim() : null;
@@ -125,7 +126,7 @@ export function checkAction(v: unknown, allowed: ReadonlySet<number>, opts: { dr
     return typeof page === 'number' && Number.isInteger(page) && allowed.has(page) ? { kind: 'openPage', title, detail, page } : null;
   }
   if (v.kind === 'startRevision') return { kind: 'startRevision', title, detail };
-  if (v.kind === 'openScreen') return checkScreen(v, title, detail);
+  if (v.kind === 'openScreen') return checkScreen(v, title, detail, opts.dev === true);
   if (v.kind === 'draftSchedule') return opts.drafts ? checkDraft(v, title, detail) : null;
   return null;
 }
@@ -156,8 +157,9 @@ const wholeIn = (v: unknown, min: number, max: number): v is number => typeof v 
  * surah or a juz; anything else about it (an unknown section, a surah out of range, both a surah
  * and a juz) drops the action, as a page Revo wasn't given does.
  */
-function checkScreen(v: Obj, title: string, detail: string): RevoAction | null {
-  const screen = REVO_SCREENS.find((s) => s === v.screen);
+function checkScreen(v: Obj, title: string, detail: string, dev: boolean): RevoAction | null {
+  // Revisely Dev's places (REVO-50) only in Revisely Dev's answers.
+  const screen = REVO_SCREENS.find((s) => s === v.screen) ?? (dev ? REVO_DEV_SCREENS.find((s) => s === v.screen) : undefined);
   if (!screen) return null;
   const out: RevoAction = { kind: 'openScreen', title, detail, screen };
   if (screen === 'settings' && v.section != null) {
@@ -277,8 +279,9 @@ function withoutStrength(out: RevoReplyParts): void {
 export function parseReply(
   raw: string,
   allowed: ReadonlySet<number>,
-  opts: { firstTurn: boolean; smartTracking?: boolean; drafts?: boolean },
+  opts: { firstTurn: boolean; smartTracking?: boolean; drafts?: boolean; dev?: boolean },
 ): RevoReplyParts | null {
+  const dev = opts.dev === true;
   const t = unfenced(raw);
   const o = jsonObject(t);
   if (!o || typeof o.text !== 'string' || o.text.trim() === '') {
@@ -286,7 +289,7 @@ export function parseReply(
     // words that name a screen still get its card (REVO-31; how-to answers came back as plain text).
     const text = t.startsWith('{') ? salvageText(t) : raw;
     if (!text || !text.trim()) return null;
-    const found = screenFromText(text);
+    const found = screenFromText(text, dev);
     return found ? { text: cutText(text), remember: [], action: found } : { text: cutText(text), remember: [] };
   }
   const out: RevoReplyParts = { text: cutText(o.text), remember: strings(o.remember, MAX_REMEMBER, MAX_FACT) };
@@ -303,16 +306,23 @@ export function parseReply(
   // One action: an object, or the first valid one of a list.
   const actions = Array.isArray(o.action) ? o.action : [o.action];
   for (const a of actions) {
-    const action = checkAction(a, allowed, { drafts: opts.drafts });
+    const action = checkAction(a, allowed, { drafts: opts.drafts, dev });
     if (action) {
       out.action = action;
       break;
     }
   }
   // An answer that names a screen but suggests nothing gets that screen's card (REVO-31).
+  const words = [out.text, out.textAfter].filter(Boolean).join('\n');
   if (!out.action) {
-    const found = screenFromText([out.text, out.textAfter].filter(Boolean).join('\n'));
+    const found = screenFromText(words, dev);
     if (found) out.action = found;
+  }
+  if (dev) {
+    // REVO-50: Activity's card goes to the page the answer names; a second place named gets a card of its own.
+    if (out.action) out.action = narrowedInText(words, out.action);
+    const also = out.action && out.action.kind !== 'draftSchedule' ? alsoFromText(words, out.action) : null;
+    if (also) out.also = also;
   }
   const chips = strings(o.chips, MAX_CHIPS, MAX_CHIP);
   if (chips.length > 0) out.chips = chips;

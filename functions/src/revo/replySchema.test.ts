@@ -4,8 +4,8 @@ import { buildCoachRequest } from '../coach/prompt';
 import { createHash } from 'crypto';
 import { buildAskRequest, buildReviewRequest, withStoreSchema } from './prompt';
 import { parseReply } from './reply';
-import { ACTION_SCHEMAS, CHART_SCHEMAS, REVO_OUTPUT_CONFIG, REVO_REPLY_SCHEMA, REVO_SCHEDULE_OUTPUT_CONFIG, REVO_SCHEDULE_REPLY_SCHEMA, SCHEDULE_CHARTS } from './replySchema';
-import { REVO_MEMORIZED_MONTHS, REVO_NEW_CHART_KINDS, REVO_SCREENS, REVO_SETTINGS_SECTIONS, REVO_TABLE_COLUMNS, REVO_TIMELINE_DAYS, RevoContext } from './types';
+import { ACTION_SCHEMAS, CHART_SCHEMAS, REVO_DEV_OUTPUT_CONFIG, REVO_DEV_REPLY_SCHEMA, REVO_OUTPUT_CONFIG, REVO_REPLY_SCHEMA, REVO_SCHEDULE_OUTPUT_CONFIG, REVO_SCHEDULE_REPLY_SCHEMA, SCHEDULE_CHARTS } from './replySchema';
+import { REVO_DEV_SCREENS, REVO_MEMORIZED_MONTHS, REVO_NEW_CHART_KINDS, REVO_SCREENS, REVO_SETTINGS_SECTIONS, REVO_TABLE_COLUMNS, REVO_TIMELINE_DAYS, RevoContext } from './types';
 
 type Schema = Record<string, unknown>;
 
@@ -163,6 +163,7 @@ describe('Revo’s reply schema', () => {
   it.each([
     ['the store app’s', REVO_REPLY_SCHEMA],
     ['the schedule’s', REVO_SCHEDULE_REPLY_SCHEMA],
+    ['Revisely Dev’s', REVO_DEV_REPLY_SCHEMA],
   ])('%s stays inside the API’s limits: objects closed, at most 16 unions and 24 optional parameters', (_name, schema) => {
     const objects = walk(schema).filter((s) => s.type === 'object');
     for (const o of objects) {
@@ -189,11 +190,14 @@ describe('Revo’s reply schema', () => {
     } as RevoContext;
     expect(buildAskRequest({ day: '2026-11-05', question: 'How was my week?', context, attached: [], memory: [], history: [] }).output_config).toEqual(REVO_OUTPUT_CONFIG);
     expect(buildReviewRequest({ day: '2026-11-05', context, memory: [] }).output_config).toEqual(REVO_OUTPUT_CONFIG);
-    // Revo opened from Edit schedule in Revisely Dev asks with the schedule schema (the draft); every other Dev question,
-    // and its day in review, with the store's; asked again, the store's. `place` from the store app is never kept (validate.ts).
+    // Revo opened from Edit schedule in Revisely Dev asks with the schedule schema (the draft); every other Dev question
+    // with Revisely Dev's (REVO-50), its day in review with the store's; asked again, the store's. `place` from the store
+    // app is never kept (validate.ts).
     const schedule = buildAskRequest({ day: '2026-11-05', question: 'Make it lighter', context: { ...context, app: 'dev', place: 'schedule' }, attached: [], memory: [], history: [] });
     expect(schedule.output_config).toBe(REVO_SCHEDULE_OUTPUT_CONFIG);
-    expect(buildAskRequest({ day: '2026-11-05', question: 'Make it lighter', context: { ...context, app: 'dev' }, attached: [], memory: [], history: [] }).output_config).toBe(REVO_OUTPUT_CONFIG);
+    const dev = buildAskRequest({ day: '2026-11-05', question: 'Make it lighter', context: { ...context, app: 'dev' }, attached: [], memory: [], history: [] });
+    expect(dev.output_config).toBe(REVO_DEV_OUTPUT_CONFIG);
+    expect(withStoreSchema(dev)).toEqual({ ...dev, output_config: REVO_OUTPUT_CONFIG });
     expect(buildAskRequest({ day: '2026-11-05', question: 'Make it lighter', context: { ...context, place: 'schedule' }, attached: [], memory: [], history: [] }).output_config).toBe(REVO_OUTPUT_CONFIG);
     expect(buildReviewRequest({ day: '2026-11-05', context: { ...context, app: 'dev', place: 'schedule' }, memory: [] }).output_config).toBe(REVO_OUTPUT_CONFIG);
     expect(withStoreSchema(schedule)).toEqual({ ...schedule, output_config: REVO_OUTPUT_CONFIG });
@@ -202,4 +206,57 @@ describe('Revo’s reply schema', () => {
     const coach = buildCoachRequest({ kind: 'coverage' } as never, {} as never) as unknown as Record<string, unknown>;
     expect(coach.output_config).toBeUndefined();
   });
+
+  it('[REVO-50] Revisely Dev’s schema is the store’s with Revisely Dev’s places in openScreen’s list, and nothing else', () => {
+    const screens = (schema: Record<string, unknown>) =>
+      walk(schema).find((x) => Array.isArray((x as { enum?: unknown }).enum) && ((x as { enum: string[] }).enum).includes('planEditor')) as { enum: string[] };
+    expect(screens(REVO_REPLY_SCHEMA).enum).toEqual([...REVO_SCREENS]);
+    expect(screens(REVO_DEV_REPLY_SCHEMA).enum).toEqual([...REVO_SCREENS, ...REVO_DEV_SCREENS]);
+    const withoutScreens = (schema: Record<string, unknown>) => JSON.stringify(schema).replace(/"screen":\{"type":"string","enum":\[[^\]]*\]\}/, '');
+    expect(withoutScreens(REVO_DEV_REPLY_SCHEMA)).toBe(withoutScreens(REVO_REPLY_SCHEMA));
+  });
+
+  it('[REVO-50] Revisely Dev’s places: kept only in Revisely Dev’s answers; Activity’s card goes to the page named; a second place gets a card', () => {
+    const reply = (text: string, action: object | null) => JSON.stringify({ text, chart: null, textAfter: null, action, remember: [], title: 'Goals', chips: [] });
+    const coverage = { kind: 'openScreen', title: 'Coverage', detail: '', screen: 'coverage' };
+    expect(parseReply(reply('Activity → Coverage.', coverage), new Set(), { firstTurn: true, dev: true })?.action).toMatchObject({ screen: 'coverage' });
+    // The store's answers never carry one; the words still get the store's card.
+    expect(parseReply(reply('Activity → Coverage.', coverage), new Set(), { firstTurn: true })?.action).toMatchObject({ screen: 'activity' });
+    // Activity's card, in Revisely Dev, goes to the page the answer names.
+    const activity = { kind: 'openScreen', title: 'Open Activity', detail: '', screen: 'activity' };
+    expect(parseReply(reply('Open Activity → Pace to see it.', activity), new Set(), { firstTurn: true, dev: true })?.action).toMatchObject({ screen: 'pace', title: 'Open Activity' });
+    // Majd's example: both goals, a card each.
+    const plan = { kind: 'openScreen', title: 'Edit schedule', detail: '', screen: 'planEditor' };
+    const both = parseReply(
+      reply('Your revision goal is in Settings → Revision → Schedule (Edit schedule). Your memorizing goal: Activity → Memorization → ⋯ → Goal.', plan),
+      new Set(),
+      { firstTurn: true, dev: true },
+    );
+    expect(both?.action).toMatchObject({ screen: 'planEditor' });
+    expect(both?.also).toMatchObject({ screen: 'memorizingGoal' });
+    // One place, named two ways, is one card.
+    expect(parseReply(reply('Settings → Revision → Schedule opens Edit schedule.', plan), new Set(), { firstTurn: true, dev: true })?.also).toBeUndefined();
+    // The store's answers never get a second card.
+    expect(parseReply(reply('Edit schedule, or Activity → Memorization → ⋯ → Goal.', plan), new Set(), { firstTurn: true })?.also).toBeUndefined();
+  });
+
+  it('[REVO-50] the store app’s requests are byte for byte what they were before Revisely Dev’s reference (develop 039c604d9)', () => {
+    // Hashed on develop 039c604d9, before REVO-50, with the same input: the question and the day in review as the store app
+    // sends them. The Dev reference, Revisely Dev's places and the second card change nothing in them.
+    const context = {
+      totals: { memorizedPages: 60, revisedWithin7Days: 50, revisedWithin30Days: 60, daysWithSession30: 20, streakDays: 5, sessions30: 20, weakPages: 1, moderatePages: 5, strongPages: 50, weakRevisedLast7Days: 1, pagesPerDay7: 10, pagesPerDay30: 10, plannedPerDay: 10 },
+      today: { plannedPages: 10, revisedPages: 2, carriedPages: 0, doneEarlier: 0, otherPages: 0, minutes: 5, memorizedPages: 0, nextPages: [550, 551], weakNext: [], done: false },
+      weakPages: [],
+      week: [],
+      streak: { days: 5, atRisk: null },
+      localTime: '09:00',
+    } as unknown as RevoContext;
+    const h = (o: unknown) => createHash('sha256').update(JSON.stringify(o)).digest('hex').slice(0, 16);
+    const ask = buildAskRequest({ day: '2026-11-05', question: 'Where do I edit my goal?', context, attached: [], memory: [], history: [] });
+    expect(h(ask.system)).toBe('7a0a243984e345e3');
+    expect(h(ask.output_config)).toBe('ca725b35345fa9d4');
+    expect(h(ask)).toBe('df4a7062f5cb7d59');
+    expect(h(buildReviewRequest({ day: '2026-11-05', context, memory: [] }))).toBe('8d7d7582b3c9949e');
+  });
 });
+

@@ -90,6 +90,8 @@ async function schemasAsked(uid: string): Promise<string[]> {
 
 /** The store app's reply schema, the one every answer before the draft was given with (replySchema.test.ts). */
 const STORE_SCHEMA = 'ca725b35345fa9d4316a6e08e45b7f3a3c7c7833def4ea0b669b4c4d39dfba1e';
+// Revisely Dev's other questions (REVO-50): the store's with Revisely Dev's places for openScreen, and no draft.
+const DEV_SCHEMA = '99217a031e7b0bf1b1c1b14e5cb5b4f7e65299f4b42c8d5a6b6837df88e07673';
 
 /** 108 pages (or these), 10 a day (every page comes round every 11 days), on Wednesday 25 Nov; Revo opened from Edit schedule. */
 async function openFromEditSchedule(memorized: number[] = pagesRange(1, 108)): Promise<{ app: OpenApp; uid: string }> {
@@ -253,7 +255,7 @@ it('[REVO-43] a request typed to Revo on Edit schedule goes with a reply format 
   await app.close();
 });
 
-it('[REVO-43] Revo opened anywhere but Edit schedule asks with the store app’s format and never shows a draft', async () => {
+it('[REVO-43] [REVO-50] Revo opened anywhere but Edit schedule asks with Revisely Dev’s format, which has no draft, and never shows one', async () => {
   setZone(ZONES.amman);
   setNow('2026-11-25 10:00');
   const phone = new Phone('phone');
@@ -283,7 +285,7 @@ it('[REVO-43] Revo opened anywhere but Edit schedule asks with the store app’s
   });
   await tap(app, 'revo-send');
   await app.until(() => app.screen.queryByText('6 pages a day fits.') != null, 'Revo’s answer');
-  expect(await schemasAsked(uid)).toEqual([STORE_SCHEMA]);
+  expect(await schemasAsked(uid)).toEqual([DEV_SCHEMA]);
   expect((await lastAsked(uid)).question).not.toContain('Asked from Edit schedule');
   expect(app.screen.queryByTestId('revo-plan')).toBeNull();
   await app.close();

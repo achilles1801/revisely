@@ -2379,6 +2379,21 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   first one it names. Nothing opens until the user taps the card's button, and an app that doesn't know an action shows
   no card for it.
 
+- **REVO-50.** (Revisely Dev) Revo is a domain expert of Revisely Dev (Majd, Dec 2 2026: "revo should be a complete domain
+  expert of revisely ... asking revo where to edit a goal revo should give them two options, one to edit schedule for their
+  revision and one that takes them directly to the memorization goal screen with the tab open").
+  - Its answers come from a reference of Revisely Dev sent with every question asked there (never with the store app's): each
+    screen, how to reach it, what is on it and how each number on it is worked out, said in plain words. Where Revisely Dev's
+    screens differ from the store app's (Home's ring, the one Activity tab, Coverage's shelf, Pace's clock, memorizing and
+    its goal, Test me), it answers for Revisely Dev's.
+  - Its cards can also open Activity's own pages (Memorization, Coverage, Pace, Consistency, Weak spots, Recitation), Last
+    revised, and Memorization's page with the memorizing goal's sheet open. An Activity card for an answer that names one of
+    those pages opens that page.
+  - When an answer names two places, the second gets a card of its own, which just opens it (no Not now): asked where to
+    edit "my goal", Edit schedule and the memorizing goal. Two names for one place (Edit schedule and Settings → Revision)
+    are one card.
+  - The store app's Revo is as REVO-31 has it: none of these places, one card.
+
 - **REVO-32.** A surah, a juz or pages attached with + go with what the app shows for them, worked out on the phone
   from the sources Insights, Activity and the streak read, the way they read them: how many of its pages are
   memorized; its strength as Insights counts it (memorized pages revised at least once: weak, moderate, strong, the
@@ -2501,8 +2516,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   when opened from Edit schedule: a change or a new plan asked there (each starter too) is answered with the card. Those
   questions go with a reply format that has the draft and, of the charts, only a day's pages, the weeks and the juz map,
   one the model's service compiles (Nov 26 2026: with the draft beside every chart it refused every question from
-  Revisely Dev as too big, so Revo answered in words only and never showed the card). Every other question, and the
-  store app's, goes with exactly the reply format it went with before the draft, and never shows a draft. Drafting never
+  Revisely Dev as too big, so Revo answered in words only and never showed the card). Every other question goes without the
+  draft and never shows one: the store app's with exactly the reply format it went with before the draft, Revisely Dev's
+  with that format and Revisely Dev's places for a card (REVO-50). Drafting never
   costs an answer: if the model's service refuses the schedule's format, Revo asks again with the store app's and
   answers, with no draft.
 - **REVO-44.** (Revisely Dev) A question about the Qur'an (what an ayah means, what happens in a passage, who someone in

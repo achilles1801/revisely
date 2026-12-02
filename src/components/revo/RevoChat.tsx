@@ -324,6 +324,10 @@ export function RevoChat({
                   onDismiss={() => chatId && void backend.setActionState(uid, chatId, m.id, 'dismissed')}
                 />
               ) : null}
+              {/* (Revisely Dev, REVO-50) A second place the answer names: a second card that just opens it. */}
+              {m.also && m.also.kind === 'openScreen' && knownAction(m.also) ? (
+                <PlanCard action={m.also} onDo={() => onAction(m.also!)} testID="revo-also" />
+              ) : null}
               <FeedbackRow
                 feedback={m.feedback}
                 onCopy={() => copy([m.text, m.textAfter].filter(Boolean).join('\n\n'))}

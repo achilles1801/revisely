@@ -23,7 +23,8 @@
  * Name parts of the Qur'an by surah and juz here too (the owner's rule); page numbers only where
  * the app itself shows them. Mark what only testers (previewTester accounts) see.
  */
-import { REVO_SCREENS, RevoScreen } from './types';
+import { DEV_REFERENCE, DEV_SCREEN_HINTS } from './devReference';
+import { REVO_DEV_SCREENS, REVO_SCREENS, RevoScreen } from './types';
 
 export interface GuideSection {
   title: string;
@@ -435,7 +436,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Mistake detection reached the store app with 1.0.5 (its lines are in GUIDE_SECTIONS). Strict stays Revisely Dev's
     // until it has a release of its own (Majd, Nov 17 2026).
     title: 'Only in Revisely Dev',
-    covers: ['SESS-8', 'LANG-2', 'LANG-3', 'LANG-4', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-33', 'RECITE-38', 'SET-5', 'ONBOARD-5'],
+    covers: ['SESS-8', 'LANG-2', 'LANG-3', 'LANG-4', 'REVO-50', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-33', 'RECITE-38', 'SET-5', 'ONBOARD-5'],
     routes: ['Settings'],
     text: lines(
       '- Settings → Testing → “Preview onboarding”: the first setup on a blank account, saving nothing.',
@@ -694,6 +695,16 @@ export const DEV_GUIDE_SYSTEM = [
   '<dev-guide>',
   DEV_GUIDE,
   '</dev-guide>',
+  '',
+  // REVO-50: Revisely Dev as a reference, every screen and every number, and where it differs from the guide.
+  'The Revisely Dev reference:',
+  '- It says, screen by screen, how to reach each place, what is on it and how each number there is worked out. Where it and the guide differ, it is right: the guide describes the store app. Explain a number from it in plain words (what is counted, over what span), never as a formula.',
+  '- When two places answer a question (asked where to edit "my goal": the revision schedule and the memorizing goal), give both, each with its path in one short sentence; each place named gets its own card.',
+  `- In Revisely Dev, openScreen's "screen" can also be: ${REVO_DEV_SCREENS.map((k) => `"${k}" (${DEV_SCREEN_HINTS[k]})`).join('; ')}. Use the most exact one: "coverage" for Coverage, not "activity" or "insights"; "memorizingGoal" for setting or changing the memorizing goal or its days.`,
+  '',
+  '<dev-reference>',
+  DEV_REFERENCE,
+  '</dev-reference>',
 ].join('\n');
 
 /** What each screen of an `openScreen` action opens, for the prompt (REVO-31). */

@@ -4,7 +4,7 @@
     "ca725b35345fa9d4316a6e08e45b7f3a3c7c7833def4ea0b669b4c4d39dfba1e": {
       "name": "every question but the schedule's",
       "model": "claude-sonnet-5-5",
-      "checkedAt": "2026-11-26T08:25:46.440Z",
+      "checkedAt": "2026-12-02T10:21:01.437Z",
       "compiled": true
     },
     "92170616e6499a469616b58daad4001a35f49d1b413ff7884d54778f6e3c20b7": {
@@ -17,15 +17,20 @@
     "31df6350f6027c8932108cf68350f3d0ff854cf1e37426bd3385d4eb64f07079": {
       "name": "Edit schedule in Revisely Dev",
       "model": "claude-sonnet-5-5",
-      "checkedAt": "2026-11-26T08:25:50.118Z",
+      "checkedAt": "2026-12-02T10:21:05.490Z",
       "compiled": true
     },
     "685c4ff5473466b261c2db1c8ddbaf696aba07bc341f598ae61860f520856abe": {
       "name": "is it about the Qur’an (tafsir/locate.ts)",
       "model": "claude-haiku-5-5",
-      "checkedAt": "2026-11-26T07:22:24.880Z",
-      "compiled": true,
-      "how": "the real API's 200 reply with this schema in revo-locate.json (scripts/tafsir/record-replies.js)"
+      "checkedAt": "2026-12-02T10:21:11.059Z",
+      "compiled": true
+    },
+    "99217a031e7b0bf1b1c1b14e5cb5b4f7e65299f4b42c8d5a6b6837df88e07673": {
+      "name": "every other question from Revisely Dev",
+      "model": "claude-sonnet-5-5",
+      "checkedAt": "2026-12-02T10:21:09.318Z",
+      "compiled": true
     }
   }
 }

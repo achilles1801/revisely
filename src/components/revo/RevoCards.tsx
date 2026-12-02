@@ -138,15 +138,18 @@ export function PlanCard({
   state,
   onDo,
   onDismiss,
+  testID = 'revo-plan',
 }: {
   action: RevoAction;
   state?: 'added' | 'dismissed';
   onDo: () => void;
-  onDismiss: () => void;
+  /** Absent for a card that only opens a place (REVO-50's second card): its button alone, no Not now. */
+  onDismiss?: () => void;
+  testID?: string;
 }) {
   const { palette } = useTheme();
   return (
-    <View style={[styles.plan, { borderColor: palette.outline }]} testID="revo-plan">
+    <View style={[styles.plan, { borderColor: palette.outline }]} testID={testID}>
       <View style={styles.planHead}>
         <Ionicons name={ACTION_ICON[action.kind]} size={22} color={palette.text} />
         <Text style={[styles.planTitle, { color: palette.text }]} maxFontSizeMultiplier={1.3}>
@@ -170,7 +173,7 @@ export function PlanCard({
       ) : state === 'dismissed' ? null : (
         <View style={styles.planButtons}>
           <PillButton title={actionButton(action)} onPress={onDo} size="sm" testID="revo-plan-do" style={styles.planPrimary} />
-          <PillButton title={t('common.notNow')} onPress={onDismiss} size="sm" variant="outline" testID="revo-plan-not-now" />
+          {onDismiss ? <PillButton title={t('common.notNow')} onPress={onDismiss} size="sm" variant="outline" testID="revo-plan-not-now" /> : null}
         </View>
       )}
     </View>
