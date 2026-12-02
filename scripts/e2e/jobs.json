@@ -4,7 +4,8 @@
     {"name": "01 04 07 09-revo-attach 14 15 22 24", "flows": ".maestro/flows/0[147]-*.yaml .maestro/flows/09-revo-attach.yaml .maestro/flows/1[45]-*.yaml .maestro/flows/22-*.yaml .maestro/flows/24-*.yaml"},
     {"name": "10 09-activity-dark 09-activity-light 09-insights-history 19 23 25", "flows": ".maestro/flows/10-*.yaml .maestro/flows/09-activity-*.yaml .maestro/flows/09-insights-history.yaml .maestro/flows/19-*.yaml .maestro/flows/23-*.yaml .maestro/flows/25-*.yaml"},
     {"name": "05 06 09-revo 11 18 21 26", "flows": ".maestro/flows/0[56]-*.yaml .maestro/flows/09-revo.yaml .maestro/flows/11-*.yaml .maestro/flows/18-*.yaml .maestro/flows/21-*.yaml .maestro/flows/26-*.yaml"},
-    {"name": "27 28 29-learn-new-surahs-arabic 29-learn-new-surahs-dark 29-learn-new-surahs-light 30-learn-arabic 30-learn-dark 30-learn-light 31", "flows": ".maestro/flows/27-*.yaml .maestro/flows/28-*.yaml .maestro/flows/29-*.yaml .maestro/flows/30-*.yaml .maestro/flows/31-*.yaml"}
+    {"name": "27 28 29-learn-new-surahs-arabic 29-learn-new-surahs-dark 29-learn-new-surahs-light 30-learn-arabic 30-learn-dark 30-learn-light 31", "flows": ".maestro/flows/27-*.yaml .maestro/flows/28-*.yaml .maestro/flows/29-*.yaml .maestro/flows/30-*.yaml .maestro/flows/31-*.yaml"},
+    {"name": "32", "flows": ".maestro/flows/32-*.yaml"}
   ],
   "smoke_android": [
     {"name": "smoke: 02 05", "flows": ".maestro/flows/0[25]-*.yaml"},

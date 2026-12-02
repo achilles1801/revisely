@@ -1,0 +1,20 @@
+# Revisely Dev's Home (v3, the ring) and its one Activity tab in an E2E build (lib/e2e/homeV3, homeRing, insightsPages), for
+# flow 32-arabic. Sent after language.yaml's relaunch: the switches are the app's memory.
+appId: com.revisionbuddy.app
+---
+- openLink:
+    link: revisely://e2e/home-v3?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/home-ring?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/insights-pages?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
