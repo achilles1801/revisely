@@ -27,6 +27,7 @@ import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
 import { useGoalMenu } from '../../components/memorizing/useGoalMenu';
 import { onePage, useHowLong } from '../../lib/release/howLong';
 import { memorizingEnabled } from '../../lib/release/memorizing';
+import { isDevVariant } from '../../lib/variant';
 import { useInsightsActions } from './useInsightsActions';
 
 export default function ActivitySectionScreen() {
@@ -44,13 +45,16 @@ export default function ActivitySectionScreen() {
   const goal = useGoalMenu(props.today, bottom);
   // Coverage is the shelf (ACT-60): no range; the magnifier, and the list of every juz and its date, in the chip's place.
   const shelf = section === 'coverage';
+  // The magnifier's sheet, Coverage's or Pace's.
   const [finding, setFinding] = useState(false);
   // How long things take (ACT-51, ACT-52, Revisely Dev's Testing): no range either; the rings' list button is Consistency as it is.
   const how = useHowLong();
   const rings = section === 'consistency' && onePage(how) && !weeks;
   const time = rings && how === 'time';
   const hour = section === 'pace' && how === 'hour';
-  const plain = shelf || rings || hour;
+  // Pace's page (ACT-63): no range, and the magnifier.
+  const pace = section === 'pace' && !hour && isDevVariant();
+  const plain = shelf || rings || hour || pace;
   const chip = timeline || plain ? null : <InsightsRangeChip firstDay={journalFirstDay(user, [])} testID="section-range" />;
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]} testID="activity-section">
@@ -71,6 +75,8 @@ export default function ActivitySectionScreen() {
               <IconButton icon="list" onPress={() => navigation.navigate('LastRevised', { sort: 'waiting', view: 'juz' })} label={t('shelf.list')} size={25} testID="shelf-list" />
               <IconButton icon="search" onPress={() => setFinding(true)} label={t('shelf.find.title')} testID="shelf-find" />
             </>
+          ) : pace ? (
+            <IconButton icon="search" onPress={() => setFinding(true)} label={t('shelf.find.title')} testID="pace-find" />
           ) : rings ? (
             <IconButton icon="list" onPress={() => navigation.push('ActivitySection', { section: 'consistency', weeks: true })} label={t('howLong.weeks')} size={25} testID="how-long-weeks" />
           ) : timeline ? (

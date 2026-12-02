@@ -1986,16 +1986,6 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   at the foot. The lighter red is this page's alone: a day, a juz's sheet and Pages by strength keep moderate grey, and
   Recite's amber means a wrong haraka or letter. (Majd, Nov 29 2026, the redesign audit's board 5, "Build it".) Without
   Smart Tracking it is ACT-12's line, as before.
-- **ACT-40.** (Revisely Dev) Pace's own page (ACT-35) starts from its point, "Am I getting quicker, and when am I
-  sharpest?" (same board). First minutes a page ("1.8 min a page") with its trend against the same length before ("↓ from
-  2.1", green when quicker; none over All time or when they read the same), over "24 timed revisions, against the 3 months
-  before ›", which lists each one (ACT-23); with nothing before to be against (a young account), its span instead ("10 timed
-  revisions in 30 days ›"). Then a card, "Minutes a page, week by week" (the range's weeks, 4 at least and
-  26 at most, from the first with a timed revision): the line over the chart is the newest week ("This week · 1.7 min a
-  page", or "no timed revisions") or the week tapped (ACT-41). Last, when they're quickest: the timed revisions in the range
-  by the part of the day each began (before 7 AM, 7 AM to noon, noon to 5 PM, 5 to 9 PM, after 9 PM, on the phone's clock),
-  from two parts with three each at least 0.2 min a page apart: "Quickest at dawn" over "1.6 min a page before 7 AM, 2.2
-  after 9 PM." Pace still needs ten timed items (ACT-4); the two tiles and "A 20-page day" are the two tabs' only.
 - **ACT-43.** (Revisely Dev) Consistency's own page answers "how steady am I, and am I getting steadier?" (Majd, Nov 27
   2026: "i can't even see how my consistent is the last month or two weeks ago or what my trend is ... what about
   consistency is completing our cycles? or consistency in terms of reading a page ... i can't even click on an hour on that
@@ -2095,7 +2085,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     is going over it, and says nothing of reading. Memorizing is all the time, the days with nothing marked too, over the pages marked.
   - It is said once there is enough: ten days revised, five sittings, three days memorized. Before, it says what is missing.
 - **ACT-50.** (Revisely Dev) Settings, Testing, "How long things take" picks which of the Pace options is on (Majd, Nov 30 2026:
-  "make a toggle for me to pick one in dev"): "Pace, as it is" (ACT-40; the default), "Consistency and Pace as one" (ACT-59), "A ring a
+  "make a toggle for me to pick one in dev"): "Pace, as it is" (ACT-63, the clock, which took the place of the page by week on Dec 2 2026; the default), "Consistency and Pace as one" (ACT-59), "A ring a
   day" (ACT-51), "Today on a clock" (ACT-52) or "On Home" (HOME-13). Each says where it is. A choice shows at once, with no restart, and is kept on the phone. With
   any but the first, Activity has no Pace row, Edit sections and the line for what shows later don't name it, and the help doesn't
   explain it. The App Store app has Pace, whatever the phone kept.
@@ -2158,6 +2148,27 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     it as one adjustable, from today or the first part, with its place ("2 of 30"), and says what the middle's days are ("Revised on 48 of the
     last 56 days"). It opens once, from the first to the last, over about 0.7 s, and rests where it is laid out whatever the animation
     did (SCHED-9); a finger, or another cut, ends the opening. With Reduce Motion it is simply there, nothing turns and there is no mark. In Arabic it goes round the other way. The App Store app has none of it.
+- **ACT-63.** (Revisely Dev) Pace's own page on the one tab is a question answered on a clock (Majd, Dec 1 2026, of the time tab: "it's so
+  hard to understand what i'm looking at"; their pick, "A: a question, answered on a clock: Chosen", and of its row "i don't think edit
+  schedule should be here and also “day” sits awkwardly with juz/page/surah and so “everything” becomes unclear what it's for";
+  `~/Documents/revisely-today-mocks/meaning-dec1/`, time-a). Its name is Pace. It is in Revisely Dev alone (the store app's Pace is as it was, the one tab or not), while Testing's How long things take is "Pace, as it is"; with another choice that choice's page is there instead.
+  - Over it, Revising | Reading | Memorizing, those they have minutes of in three months. A sentence asks and answers: "Revising Juz 30
+    takes 50 minutes", "on 3 days in the last 3 months". Its coloured words are what can be changed: the thing (the magnifier's sheet), the
+    days (they open as a month, each day's minutes written in it), the period (the last 3 months, this week, last week, and each month back
+    to the first day, six at most; each says how many days it has), and for all of it the amount a day. A day that was exactly it "took";
+    a division is "about"; a part with under half of it timed says how much was, and no time. The minutes are ACT-49's and ACT-58's and no
+    others: one day's own as it was kept, else to 5 minutes, and a division of three hours or more to the hour.
+  - The answer is on a clock with a clock's marks: an hour round, twelve from three hours, a day over twelve; the sweep goes from 12 to the
+    minutes it says and no further, past a whole round on a darker one, with the number in its middle. It runs the same way in Arabic.
+  - Under it what can be asked: A page, A surah, A juz, and "All 80 pages" while they revise and have a plan. All of it is a page's time
+    over the plan's pages, with what it asks of a day: "at 10 pages a day, 25 minutes a day, for 8 days". The amount a day opens others,
+    from a quarter of theirs to four times it, each with what it would be; their schedule stays as it is, and nothing here changes it.
+    There is no Edit schedule and no day among them.
+  - A juz or a surah has a strip of all thirty (or 114) under the chips, bright where there is a time: a thumb slid along it asks the
+    nearest with a time, a tick each; VoiceOver has it as an adjustable. The magnifier in the top bar has every juz and surah with a time.
+  - It opens on the one looked at last while the app runs, else the juz timed most lately, else a surah, else a page. With nothing timed
+    it says so and how to have it; with time not counted, ACT-53's line. VoiceOver hears the sentence as one, each coloured word an action.
+  - Activity's Pace row says a usual day's minutes of what they do most ("25 min a day", "1 h 5 a day").
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency
   stands in where it reads well: when a part was last revised and how often. With Smart Tracking on,

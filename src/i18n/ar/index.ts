@@ -18,6 +18,7 @@ import { memorization } from './memorization';
 import { mushaf } from './mushaf';
 import { offline } from './offline';
 import { onboarding } from './onboarding';
+import { pace } from './pace';
 import { plan } from './plan';
 import { player } from './player';
 import { prayer } from './prayer';
@@ -66,6 +67,7 @@ export const ar: ArStrings = {
   mushaf,
   offline,
   onboarding,
+  pace,
   plan,
   player,
   prayer,

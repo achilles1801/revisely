@@ -512,7 +512,7 @@ it('[ACCOUNT-1] [SESS-11] the account deleted: the time counted here for it goes
   await app.close();
 });
 
-it('[SET-9] the store app’s Pace, on an account Revisely Dev wrote to, is what it would be without it; Dev’s is of the pages the time went into', async () => {
+it('[SET-9] [ACT-63] the store app’s Pace, on an account Revisely Dev wrote to, is what it would be without it; Dev’s is a usual day’s minutes', async () => {
   const { phone, uid } = await account();
   // Twelve days of twenty pages, five of them timed: ten minutes.
   const twenty = pagesRange(582, 601);
@@ -546,7 +546,7 @@ it('[SET-9] the store app’s Pace, on an account Revisely Dev wrote to, is what
   await pace(null, '0.5 min a page');
   await write({ timedPages: twenty.slice(0, 5) });
   await pace(null, '0.5 min a page');
-  await pace('dev', '2 min a page');
+  await pace('dev', '10 min a day');
 });
 
 it('[ACT-53] off with nothing timed: Consistency’s page and the rings say so in one line that says how to turn it on; on, neither does', async () => {

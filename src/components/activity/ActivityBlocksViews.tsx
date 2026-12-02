@@ -54,6 +54,7 @@ import { smartTrackingOn } from '../../lib/smartTracking';
 import { gapsInsightsEnabled } from '../../lib/insightsGaps';
 import { pushBack } from '../../lib/gapsCycle';
 import { shelfData } from '../../lib/shelf/data';
+import { isDevVariant } from '../../lib/variant';
 import { CONSISTENCY_LOAD_DAYS } from '../../lib/consistencyView';
 import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { lastRevisedDay } from '../../lib/recency';
@@ -229,7 +230,10 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const chosenTimes = useHowLong();
   const times = activityOneTabEnabled() ? chosenTimes : 'pace';
   const timePage = (section === 'consistency' && onePage(times) && !weeks) || (section === 'pace' && times === 'hour');
-  const range = section === 'coverage' ? 'all' : timePage ? 90 : pickedRange;
+  // Pace's own page on the one tab (ACT-63): three months, and the months before as far as they were read.
+  const paceDev = oneTab && isDevVariant();
+  const pacePage = section === 'pace' && paceDev && times !== 'hour';
+  const range = section === 'coverage' ? 'all' : timePage || pacePage ? 90 : pickedRange;
   // The sections read in full: Insights on show, or always on the one tab (its rows) and a section's page.
   const insightsOn = view === 'insights' || oneTab || section != null;
   const [loaded, setLoaded] = useState<ItemsCopy | null>(null);
@@ -488,7 +492,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   }, [gapsOn, insightsOn, strip, section, user, pages, today, coverageSinceByPage]);
   // The shelf (ACT-60), Coverage's row and its own page: from the account's pages and its plan alone, so it waits for no items.
   // The time tab says what the plan takes (ACT-59).
-  const shelfOn = strip || section === 'coverage' || (timePage && times === 'time');
+  const shelfOn = strip || section === 'coverage' || section === 'pace' || (timePage && times === 'time');
   const shelf = useMemo(() => (shelfOn && user ? shelfData(user, pages, logs, today) : null), [shelfOn, user, pages, logs, today]);
 
   const revised: Revised[] = useMemo(() => (shownData?.revisions ?? []).map((r) => ({ day: r.day, countsFor: r.countsFor, pages: r.pages, assigned: r.assigned, minutes: r.minutes, timedPages: r.timedPages })), [shownData]);
@@ -524,6 +528,23 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   }, [timePage, user, today, pages, logs, goal, yearOfMemorizing]);
   const timePlan = useMemo(() => (shelf ? { perDay: shelf.perDay, pages: shelf.input.comesRound?.size ?? 0, days: shelf.input.cycleDays } : null), [shelf]);
   const timed = times === 'pace' ? undefined : { mode: times, sources: timeSources, from: counted.revised ?? firstDay, goal, work: todaysWork, counted: timeCounted, weeks, memorized: shelf?.input.memorized, plan: timePlan };
+  // Pace (ACT-63), its row on the one tab and its page: the same minutes, and all they have by their plan. Revisely Dev's alone: the store
+  // app's Pace is as it was, whatever else of the one tab it has (SET-9).
+  const pace = useMemo(
+    () =>
+      paceDev
+        ? {
+            sources: timeSources,
+            today,
+            from: counted.revised ?? firstDay,
+            memorized: shelf?.input.memorized ?? [],
+            plan: shelf && shelf.perDay > 0 && (shelf.input.comesRound?.size ?? 0) > 0 ? { pages: shelf.input.comesRound!.size, perDay: shelf.perDay } : null,
+            counted: timeCounted,
+            uid: user?.id ?? null,
+          }
+        : undefined,
+    [paceDev, timeSources, today, counted.revised, firstDay, shelf, timeCounted, user?.id],
+  );
   // The week's minutes, beside its days (ACT-52).
   const weekDaysTimes = useMemo(() => (times === 'hour' ? new Map(dayTimes(timeSources, today, null).map((d) => [d.day, TIME_KINDS.reduce((n, k) => n + d[k].minutes, 0)])) : null), [times, timeSources, today]);
   const minutesOn = weekDaysTimes ? (days: readonly string[]) => days.reduce((n, d) => n + (weekDaysTimes.get(d) ?? 0), 0) : undefined;
@@ -559,6 +580,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     pushBack: fullRevision,
     shelf,
     howLong: timed,
+    pace,
     counted: timeCounted,
     itemsFrom,
     revisedFrom: counted.revised,
@@ -593,7 +615,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   };
   // Recitation only for an account that recites, Gaps where it is open (on the one tab it is in Coverage's page, ACT-60); Weak
   // spots with Smart Tracking off is its invite.
-  const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn && !oneTab : id === 'pace' ? times === 'pace' : true);
+  const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn && !oneTab : id === 'pace' ? times === 'pace' || (paceDev && times !== 'hour' && times !== 'home' && !onePage(times)) : true);
   // The one tab's panel (ACT-45, ACT-46): the week, and the picked day's card under it. The weeks go back to the account's first.
   const firstOnRecord = useMemo(
     () => journalFirstDay(user, [...logs.map((l) => ({ date: l.date })), ...[...revised, ...memorized, ...read].map((i) => ({ date: i.day }))]),
