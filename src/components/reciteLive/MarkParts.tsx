@@ -2,7 +2,9 @@
 // memory): an Arabic phrase with the mark's word highlighted, a labelled row, a small outlined pill.
 
 import React from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { rtlWordsStart } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
@@ -82,7 +84,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, marginTop: 6 },
   label: { width: 66 },
   rowStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 2 },
-  ar: { writingDirection: 'rtl', textAlign: 'right' },
+  ar: { writingDirection: 'rtl', ...rtlWordsStart() },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

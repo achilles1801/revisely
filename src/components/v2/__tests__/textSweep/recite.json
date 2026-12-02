@@ -1,0 +1,18 @@
+[
+  "components/reciteCheck/ReciteCheckNotice.tsx",
+  "components/reciteLive/BarNotePopup.tsx",
+  "components/reciteLive/CheckIntroPage.tsx",
+  "components/reciteLive/HasbukNote.tsx",
+  "components/reciteLive/MarkCard.tsx",
+  "components/reciteLive/MarkParts.tsx",
+  "components/reciteLive/ReciteBar.tsx",
+  "components/reciteLive/ReciteModeMenu.tsx",
+  "components/reciteLive/SimilarPhrasesSheet.tsx",
+  "components/reciteLive/TakeActivity.tsx",
+  "components/reciteLive/TakeSummarySheet.tsx",
+  "components/reciteLive/TestMeSheets.tsx",
+  "components/reciteMemory/PassageProgressSheet.tsx",
+  "components/reciteMemory/RecitedSheet.tsx",
+  "components/reciteMemory/TakeRows.tsx",
+  "components/reciteMemory/WordHistoryCard.tsx"
+]

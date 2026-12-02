@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, LayoutChangeEvent, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { TakeClock, useTakeSeconds } from '../../lib/reciteLive/takeClock';

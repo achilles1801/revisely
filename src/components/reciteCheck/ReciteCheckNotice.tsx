@@ -1,5 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { rtlWordsStart } from '../../i18n/direction';
 import { useTheme } from '../../context/ThemeContext';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
 import { t } from '../../i18n';
@@ -35,5 +37,5 @@ export function ReciteCheckNotice() {
 
 const styles = StyleSheet.create({
   wrap: { gap: 14, paddingHorizontal: layoutV2.gutter, paddingVertical: 8 },
-  ar: { writingDirection: 'rtl', textAlign: 'right' },
+  ar: { writingDirection: 'rtl', ...rtlWordsStart() },
 });
