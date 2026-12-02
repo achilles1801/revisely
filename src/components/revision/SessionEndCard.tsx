@@ -16,6 +16,8 @@ import { Crescent } from '../ramadan/art';
 import { EndCardDecor } from '../ramadan/EndCardDecor';
 import { useRamadanEndCard } from '../ramadan/useRamadanEndCard';
 import { ramadanV2 } from '../../theme/v2';
+import { ringOpensEnabled } from '../../lib/release/ringOpens';
+import { MemorizingHadith } from '../memorizing/HomeMemorizing';
 
 /**
  * After a revision session's last page, as one more page: swiping onto it
@@ -141,6 +143,12 @@ export function SessionEndCard({
           </View>
         ) : null}
       </View>
+      {/* The hadith on small, steady deeds, off Home where the ring is the button (HOME-15, Revisely Dev): here, as a day's revision is done. */}
+      {complete && ringOpensEnabled() ? (
+        <View style={styles.hadith}>
+          <MemorizingHadith inline />
+        </View>
+      ) : null}
       {complete && newBadge ? <NewBadgeRow milestone={newBadge} /> : null}
       {complete && next && onKeepGoing ? (
         <View style={styles.keep}>
@@ -192,6 +200,7 @@ export function SessionEndCard({
 }
 
 const styles = StyleSheet.create({
+  hadith: { alignSelf: 'stretch', paddingHorizontal: 28, marginTop: 12 },
   card: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 28 },
   body: { alignItems: 'center', gap: 8 },
   keep: { alignItems: 'center', gap: 12 },

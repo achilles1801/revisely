@@ -22,6 +22,9 @@ jest.mock('../../ramadan/EndCardDecor', () => {
   return { EndCardDecor: ({ khatmah }: { khatmah: boolean }) => <View testID={khatmah ? 'decor-khatmah' : 'decor'} /> };
 });
 
+let mockOpens = false;
+jest.mock('../../../lib/release/ringOpens', () => ({ ...jest.requireActual('../../../lib/release/ringOpens'), ringOpensEnabled: () => mockOpens }));
+
 async function show(props: React.ComponentProps<typeof SessionEndCard>) {
   render(
     <DesignProvider initial={{}}>
@@ -90,5 +93,23 @@ describe('SessionEndCard in Ramadan (THEME-7)', () => {
     await show({ total: 3, done: 3, celebrate: 1 });
     expect(screen.getByTestId('confetti')).toBeTruthy();
     expect(screen.queryByTestId('decor')).toBeNull();
+  });
+});
+
+describe('[HOME-15] [HOME-14] the hadith on the end card', () => {
+  afterEach(() => {
+    mockOpens = false;
+  });
+  it('where the ring is the button (Revisely Dev), once the revision is done; never while it isn’t, and never where the ring is a picture', async () => {
+    mockOpens = true;
+    await show({ done: 9, total: 9, complete: true, onClose: jest.fn() } as never);
+    expect(screen.getByTestId('memorizing-hadith')).toBeTruthy();
+    screen.unmount();
+    await show({ done: 4, total: 9, complete: false, onClose: jest.fn() } as never);
+    expect(screen.queryByTestId('memorizing-hadith')).toBeNull();
+    screen.unmount();
+    mockOpens = false;
+    await show({ done: 9, total: 9, complete: true, onClose: jest.fn() } as never);
+    expect(screen.queryByTestId('memorizing-hadith')).toBeNull();
   });
 });

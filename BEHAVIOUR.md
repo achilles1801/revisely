@@ -821,7 +821,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   as the line and Memorize; done with nothing left, a rest day or revised ahead, no button. A beginner's line stays under it. There is no
   Timeline and no hadith on Home (Timeline is on the memorizing page and in Activity, Memorization); the verse of the day stays at the
   foot, clear of Revo's button. The store app's Home is as it was.
-- **HOME-14.** (Revisely Dev) With memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), a hadith stands last under its ring, under the buttons and
+- **HOME-14.** (Revisely Dev) The hadith on small, steady deeds: where the ring is the button (HOME-15, Revisely Dev), in the memorizing goal's sheet, under its days, and on the end card of a revision that is done, and not on Home; with memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), it stands last under its ring, under the buttons and
   Timeline (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original hadith from
   bukhari or muslim … english translation for english and original arabic for arabic phones"). Its words are Majd's, and no one
   else changes them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are small."

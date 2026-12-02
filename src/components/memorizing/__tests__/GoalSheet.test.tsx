@@ -35,6 +35,9 @@ const SIZES = { largest: 3.12, usual: 1 } as const;
 const onSave = jest.fn<void, [MemorizingGoal, Weekday[]]>();
 const onClose = jest.fn();
 
+let mockOpens = false;
+jest.mock('../../../lib/release/ringOpens', () => ({ ...jest.requireActual('../../../lib/release/ringOpens'), ringOpensEnabled: () => mockOpens }));
+
 async function open(phone: keyof typeof PHONES, fontScale: number, goal: MemorizingGoal | null = null, rest: Weekday[] = []) {
   jest.spyOn(Dimensions, 'get').mockReturnValue({ ...PHONES[phone], scale: 3, fontScale });
   const ui = (visible: boolean) => (
@@ -181,4 +184,14 @@ describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[MEM-17] its word
       if (size === 'usual') expect(heightOf(sheet, width, scale)).toBeLessThanOrEqual(height * 0.9);
     });
   });
+});
+
+it('[HOME-15] [HOME-14] the hadith is under the goal’s days where the ring is the button (Revisely Dev), and not where it is a picture', async () => {
+  mockOpens = true;
+  await open('Pro Max', 1);
+  expect(screen.getByTestId('memorizing-hadith')).toBeTruthy();
+  screen.unmount();
+  mockOpens = false;
+  await open('Pro Max', 1);
+  expect(screen.queryByTestId('memorizing-hadith')).toBeNull();
 });
