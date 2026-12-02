@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type AccessibilityActionEvent, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View, type AccessibilityActionEvent, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../../v2/Text';
+import { wordsStart } from '../../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useTheme } from '../../../context/ThemeContext';
@@ -42,7 +44,7 @@ export function ChartFrame({
     <View style={styles.frame} testID={testID}>
       <View style={styles.head}>
         <View style={styles.headText}>
-          <Text style={[styles.title, { color: palette.text }]} maxFontSizeMultiplier={CHART_TEXT_MAX} testID={`${testID}-title`}>
+          <Text style={[styles.title, wordsStart(readout ? readout.title : title), { color: palette.text }]} maxFontSizeMultiplier={CHART_TEXT_MAX} testID={`${testID}-title`}>
             {readout ? readout.title : title}
           </Text>
           <Text

@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { rtlWordsStart, startOfDirection } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
@@ -173,7 +175,7 @@ export function SearchVerseCard({
             const rtl = v.translation.direction === 'rtl';
             return (
               <View key={key} style={styles.ayahTranslation}>
-                <Text style={[typeV2.body, rtl && styles.rtl, { color: palette.text }]} accessibilityLanguage={v.translation.languageCode}>
+                <Text style={[typeV2.body, rtl ? styles.rtl : startOfDirection('ltr'), { color: palette.text }]} accessibilityLanguage={v.translation.languageCode}>
                   {ayahs.length > 1 ? <Text style={{ color: palette.secondary }}>{`${ayahOf(key)}. `}</Text> : null}
                   {(v.translation.id === CLEAR_QURAN_ID ? clearQuranSegments(v.text) : saheehSegments(v.text, v.footnotes ?? '')).map((seg, i) =>
                     'footnote' in seg ? (
@@ -187,7 +189,7 @@ export function SearchVerseCard({
                 </Text>
                 {v.footnotes
                   ? saheehFootnotes(v.footnotes).map((f, i) => (
-                      <Text key={i} style={[typeV2.meta, rtl && styles.rtl, { color: palette.secondary }]} accessibilityLanguage={v.translation.languageCode}>
+                      <Text key={i} style={[typeV2.meta, rtl ? styles.rtl : startOfDirection('ltr'), { color: palette.secondary }]} accessibilityLanguage={v.translation.languageCode}>
                         {f.mark ? <Text style={styles.footnote}>{`${f.mark} `}</Text> : null}
                         {f.text}
                       </Text>
@@ -236,10 +238,10 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   title: { flex: 1, minWidth: 0 },
-  arabic: { textAlign: 'right', writingDirection: 'rtl' },
+  arabic: { ...rtlWordsStart(), writingDirection: 'rtl' },
   translation: { gap: 6 },
   ayahTranslation: { gap: 4 },
-  rtl: { textAlign: 'right', writingDirection: 'rtl' },
+  rtl: { ...rtlWordsStart(), writingDirection: 'rtl' },
   footnote: { fontSize: 11, lineHeight: 14 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

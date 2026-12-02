@@ -14,7 +14,7 @@ import { RevoMark } from './RevoMark';
 import { RevoSubHeader } from './RevoParts';
 import { t, formatDate } from '../../i18n';
 import { openWebPage } from '../../lib/openWebPage';
-import { forwardIcon } from '../../i18n/direction';
+import { forwardIcon, wordsStart, startInput } from '../../i18n/direction';
 
 export const REVO_PRIVACY_URL = 'https://revisely.app/privacy/#revo';
 
@@ -50,7 +50,7 @@ export function RevoHistory({
             onChangeText={setQ}
             placeholder={t('revo.historyPage.search')}
             placeholderTextColor={palette.secondary}
-            style={[styles.searchInput, { color: palette.text }]}
+            style={[styles.searchInput, startInput(), { color: palette.text }]}
             returnKeyType="search"
             accessibilityLabel={t('revo.historyPage.search')}
             testID="revo-history-search"
@@ -79,7 +79,7 @@ export function RevoHistory({
               >
                 <Ionicons name={c.kind === 'review' ? 'moon-outline' : 'chatbubble-ellipses-outline'} size={24} color={palette.secondary} />
                 <View style={styles.rowText}>
-                  <Text style={[styles.rowTitle, { color: palette.text }]} numberOfLines={2}>
+                  <Text style={[styles.rowTitle, wordsStart(chatTitle(c)), { color: palette.text }]} numberOfLines={2}>
                     {chatTitle(c)}
                   </Text>
                   <Text style={[styles.rowLine, { color: palette.secondary }]}>{historyLine(c)}</Text>
@@ -160,7 +160,7 @@ export function RevoMemory({ uid, settings, today, onBack }: { uid: string; sett
         {(items ?? []).map((m, i) => (
           <View key={m.id} style={[styles.memoryRow, i > 0 && { borderTopColor: palette.separator, borderTopWidth: StyleSheet.hairlineWidth }]} testID={`revo-memory-${m.id}`}>
             <View style={styles.rowText}>
-              <Text style={[styles.memoryText, { color: palette.text }]}>{m.text}</Text>
+              <Text style={[styles.memoryText, wordsStart(m.text), { color: palette.text }]}>{m.text}</Text>
               <Text style={[styles.rowLine, { color: palette.secondary }]}>{sourceLine(m, today)}</Text>
             </View>
             <Tap

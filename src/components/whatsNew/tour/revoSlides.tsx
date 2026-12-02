@@ -5,6 +5,7 @@
 
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { rtlWordsStart } from '../../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
 import { RevoMark } from '../../revo/RevoMark';
@@ -609,7 +610,7 @@ const styles = StyleSheet.create({
   orbiter: { position: 'absolute', left: 0, top: 0, width: 52, alignItems: 'center', transformOrigin: '0 0' },
   bookName: { marginTop: 4, width: 110, textAlign: 'center', fontSize: 13, lineHeight: 18, fontWeight: '600' },
   card: { borderRadius: 14, padding: 12, borderWidth: StyleSheet.hairlineWidth, gap: 6 },
-  rtl: { textAlign: 'right', writingDirection: 'rtl' },
+  rtl: { ...rtlWordsStart(), writingDirection: 'rtl' },
   passageHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10 },
   passage: { fontSize: 15, lineHeight: 22, marginTop: 8 },
   savePill: { height: 30, paddingHorizontal: 14, borderRadius: 15, justifyContent: 'center' },

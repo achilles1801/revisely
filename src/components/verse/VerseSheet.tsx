@@ -5,10 +5,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Text } from '../v2/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Reanimated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -52,7 +52,7 @@ import { TranslationPicker } from './TranslationPicker';
 import { AyahRef } from '../../lib/ayahBounds';
 import { between, t } from '../../i18n';
 import { openWebPage } from '../../lib/openWebPage';
-import { forwardIcon, backIcon } from '../../i18n/direction';
+import { forwardIcon, backIcon, rtlWordsStart, startOfDirection } from '../../i18n/direction';
 import { AyahArabic } from '../home/feed/AyahArabic';
 
 interface VerseSheetProps {
@@ -664,7 +664,7 @@ export function VerseSheet({
                     {view.status === 'ready' ? (
                       <>
                         <Text
-                          style={[styles.translation, rtl && styles.rtlText]}
+                          style={[styles.translation, rtl ? styles.rtlText : startOfDirection('ltr')]}
                           accessibilityLanguage={translation.languageCode}
                           testID="verse-translation"
                         >
@@ -686,7 +686,7 @@ export function VerseSheet({
                           // A QuranEnc translation's footnotes, as given (its terms: nothing cut).
                           <View style={styles.footnotes} testID="verse-footnotes">
                             {saheehFootnotes(view.text.footnotes).map((f, i) => (
-                              <Text key={i} style={[styles.footnoteText, rtl && styles.rtlFootnote]} accessibilityLanguage={translation.languageCode}>
+                              <Text key={i} style={[styles.footnoteText, rtl ? styles.rtlFootnote : startOfDirection('ltr')]} accessibilityLanguage={translation.languageCode}>
                                 {f.mark ? <Text style={styles.footnote}>{`${f.mark} `}</Text> : null}
                                 {f.text}
                               </Text>
@@ -820,14 +820,14 @@ const makeStylesV2 = (p: PaletteV2) =>
     // the last's bottom, and until Nov 30 2026 a pause mark on the first line had lost its top half).
     arabic: {
       color: p.text,
-      textAlign: 'right',
+      ...rtlWordsStart(),
       marginBottom: layoutV2.gutter,
     },
     // Reading text: grows with Dynamic Type, uncapped.
     translation: { ...typeV2.body, fontSize: 18, lineHeight: 27, color: p.text },
     // A right-to-left translation: laid out from the right, with room for its script's marks.
-    rtlText: { writingDirection: 'rtl', textAlign: 'right', lineHeight: 34 },
-    rtlFootnote: { writingDirection: 'rtl', textAlign: 'right', lineHeight: 26 },
+    rtlText: { writingDirection: 'rtl', ...rtlWordsStart(), lineHeight: 34 },
+    rtlFootnote: { writingDirection: 'rtl', ...rtlWordsStart(), lineHeight: 26 },
     // The picker of every translation: fills the sheet under the header.
     pickerPanel: {
       position: 'absolute',

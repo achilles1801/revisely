@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../v2/Text';
 import { useTheme } from '../../../context/ThemeContext';
 import { useHaptics } from '../../../design/haptics';
 import type { RevisionLog } from '../../../types';

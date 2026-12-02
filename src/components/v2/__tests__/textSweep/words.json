@@ -1,0 +1,22 @@
+[
+  "components/activity/AddNoteSheet.tsx",
+  "components/activity/DayEntry.tsx",
+  "components/beginner/MeaningText.tsx",
+  "components/coach/AskCoachSheet.tsx",
+  "components/revo/RevoCards.tsx",
+  "components/revo/RevoChat.tsx",
+  "components/revo/RevoParts.tsx",
+  "components/revo/TafsirSources.tsx",
+  "components/revo/charts/ChartFrame.tsx",
+  "components/revo/charts/ChartParts.tsx",
+  "components/revo/charts/DailyPagesChart.tsx",
+  "components/revo/charts/JuzMapChart.tsx",
+  "components/revo/charts/MemorizedChart.tsx",
+  "components/revo/charts/PageRatingsChart.tsx",
+  "components/revo/charts/TableChart.tsx",
+  "components/revo/charts/TimelineChart.tsx",
+  "components/search/SearchVerseCard.tsx",
+  "components/verse/VerseMenu.tsx",
+  "components/verse/VerseSheet.tsx",
+  "screens/read/QuranSearchScreen.tsx"
+]
