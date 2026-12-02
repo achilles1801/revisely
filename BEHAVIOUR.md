@@ -105,9 +105,9 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   opens Learn on it (BEGIN-7). Under it, "Know some surahs already? Mark them" opens Your surahs (BEGIN-5). Never
   "Nothing to revise yet" or "Mark memorized pages".
 - **BEGIN-3.** (Revisely Dev) A beginner's Home with surahs memorized is today's ring and lines (HOME-10), with about
-  how long the pages still to revise take after the second line ("about 4 min": two minutes a page of text, a partly
-  memorized page by its ayahs' share, the first two pages as half pages), none once today is done or on a rest day. Under
-  it, "Learned another surah? Add it" opens Your surahs.
+  how long the pages still to revise take at the end of the line under the ring ("about 4 min": two minutes a page of text, a
+  partly memorized page by its ayahs' share, the first two pages as half pages), and in Today, before its "Change" (HOME-15);
+  none once today is done or on a rest day. Under it, "Learned another surah? Add it" opens Your surahs.
 - **BEGIN-4.** (Revisely Dev) Today's ayah on a beginner's Home (HOME-7) keeps its meaning: Saheeh International's
   English under the Arabic, in English, when that surah is already on the phone (the offline mushaf, the reader, Learn),
   exactly as given (TRANS-1: a footnote's number raised and the footnote under it), then "Al-Qamar 54:17" and what QuranEnc's
@@ -721,7 +721,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   2026: "yes jump to should be option 3 the 'change' one"). There is no menu: Edit schedule is in Settings → Revision
   (SET-1). Once today is done the word goes, as the › did, and a tap on the line still opens Jump to. Today's page numbers,
   which only that menu showed ("pp. 542–551"), are gone from Home (Majd, Nov 26 2026: "yeah drop them"). (Before: a › that
-  opened a menu of Jump to… and Edit schedule, under today's exact pages.)
+  opened a menu of Jump to… and Edit schedule, under today's exact pages.) In Revisely Dev, where the ring is the button (HOME-15),
+  "Change" is in Today, the sheet the ring opens, and the one line under the ring has none.
 - **HOME-4.** (Revisely Dev) Home is today: the next prayer, the Today post and, on Fridays, Al-Kahf. There is no
   "Today's journal" row and no "Recent sessions" (Majd, Nov 26 2026: "the todays journal honestly looks terrible on the
   home screen", and Recent sessions "literally takes up half the screen when its not even the main thing going on").
@@ -809,7 +810,18 @@ current basic sounds". October 2026's version was removed for the voices it offe
   the reader's stopwatch starts, "You usually read for about 35 minutes." Nothing is said until there is enough, when today is done
   or resting, or while the line says which pages came from earlier days.
 
-- **HOME-14.** (Revisely Dev) With memorizing on Home (HOME-11), a hadith stands last under its ring, under the buttons and
+- **HOME-15.** (Revisely Dev) Home's ring is the button (Majd, Dec 2 2026, of a calmer Home: "the hadith on the home page is causing
+  too much clutter now … 6 likes of content now is too much clutter and buttons in ur face on home"; then "we should def explore using the
+  ring itself as a button but it being clear that it's clickable", "what's even the point of having timeline as a button on home", and
+  "“Today ›” inside the ring: Chosen"; `~/Documents/revisely-today-mocks/home-declutter-dec2/a2.html`). "Today ›" stands in the ring
+  under its figure, and a tap on the ring opens Today: the revision's pages and where they start (Change opens Jump to, HOME-3), the
+  goal's place with Memorize (HOME-11), the catch-up with Add to today (HOME-5), the next day's pages ahead, and the goal's offer
+  (HOME-12); each acts once the sheet has gone. VoiceOver has the ring as a button, "Today: <the lines>", "Opens today". Under the ring
+  are one title, one line and one button: the revision's button while it isn't done; done with the goal's amount left, the goal's place
+  as the line and Memorize; done with nothing left, a rest day or revised ahead, no button. A beginner's line stays under it. There is no
+  Timeline and no hadith on Home (Timeline is on the memorizing page and in Activity, Memorization); the verse of the day stays at the
+  foot, clear of Revo's button. The store app's Home is as it was.
+- **HOME-14.** (Revisely Dev) With memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), a hadith stands last under its ring, under the buttons and
   Timeline (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original hadith from
   bukhari or muslim … english translation for english and original arabic for arabic phones"). Its words are Majd's, and no one
   else changes them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are small."

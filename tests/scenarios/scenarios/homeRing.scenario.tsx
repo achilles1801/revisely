@@ -6,7 +6,7 @@ import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange, saveCustomPlan } from '../harness/account';
 import { flatText, Home, homeStack } from '../harness/screens';
 import { catchUpWhat, plain } from '../harness/words';
-import { OpenApp, Phone } from '../harness/phone';
+import { OpenApp, Phone, type Booted } from '../harness/phone';
 
 jest.mock('../../../src/lib/release/homeV3', () => ({
   ...jest.requireActual('../../../src/lib/release/homeV3'),
@@ -175,4 +175,33 @@ describe('Home as a ring (Revisely Dev)', () => {
     expect(solid(app, 'today-cta')).toBe(true);
     await app.close();
   });
+});
+
+/** Home as Revisely Dev has it: the ring is the button (HOME-15's switch, off under Jest unless a test turns it on). */
+const devHome = (mods: Booted) => {
+  mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+  mods.require<typeof import('../../../src/lib/release/ringOpens')>('src/lib/release/ringOpens').setRingOpensForTests(true);
+  return homeStack(mods);
+};
+
+it('[HOME-15] in Revisely Dev the ring is the button: “Today ›” in it opens Today, and under it are one title, one line and one button; the store app’s Home is as it was', async () => {
+  const phone = await account();
+  setNow(`${MONDAY} 20:00`);
+  let app = await phone.open(devHome);
+  await new Home(app).ready();
+  const button = app.screen.getByTestId('today-ring-button');
+  expect(button.props.accessibilityRole).toBe('button');
+  expect(button.props.accessibilityLabel).toMatch(/^Today: /);
+  expect(app.screen.queryByTestId('today-ring-opens', HIDDEN)).not.toBeNull();
+  expect(app.mods.rtl.within(app.screen.getByTestId('today-post')).queryAllByTestId(/^today-(title|detail|cta|memorize|timeline|carry-over|ahead)$/).map((el) => el.props.testID)).toEqual(['today-title', 'today-detail', 'today-cta']);
+  await app.act(async () => void app.mods.rtl.fireEvent.press(button));
+  await app.until(() => app.screen.queryByTestId('today-sheet-revision') != null, 'Today, opened from the ring');
+  await app.close();
+  // The store app: the ring is a picture, and its lines and button are where they were.
+  app = await phone.open(homeStack);
+  await new Home(app).ready();
+  expect(app.screen.queryByTestId('today-ring-button')).toBeNull();
+  expect(app.screen.queryByTestId('today-ring-opens', HIDDEN)).toBeNull();
+  expect(order(app)).toEqual(['today-ring', 'today-summary', 'today-cta']);
+  await app.close();
 });

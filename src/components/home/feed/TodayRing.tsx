@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,10 +12,11 @@ import { PillButton } from '../../v2/PillButton';
 import { ThreadRow } from '../../v2/ThreadRow';
 import { Tap } from '../../v2/Tap';
 import { between, formatNumber, t } from '../../../i18n';
-import { forwardIcon } from '../../../i18n/direction';
+import { chevron, forwardIcon } from '../../../i18n/direction';
 import { InnerCircle, MemorizingHadith, MemorizingLines, TimelineLink, TodayButtons } from '../../memorizing/HomeMemorizing';
 import type { InnerRing, MemorizingToday } from '../../../lib/memorizing/today';
 import { HEADER_MAX_SCALE } from './TodayPost';
+import { TodaySheet } from './TodaySheet';
 import { shrinkToFit } from '../../v2/shrinkToFit';
 
 /** The ring's size and stroke (Majd's pick of the Home revision boards, direction C). */
@@ -44,7 +45,7 @@ export function ringState(lines: TodayLines, status: TodayStatus, done: Readonly
 }
 
 /** The ring itself: empty, filling, full in the done colour; dashed on a rest day and with nothing memorized. */
-function Ring({ state, inner }: { state: RingState; inner?: InnerRing }) {
+function Ring({ state, inner, opens = false }: { state: RingState; inner?: InnerRing; opens?: boolean }) {
   const { palette } = useTheme();
   const r = (RING_SIZE - STROKE) / 2;
   const c = 2 * Math.PI * r;
@@ -130,9 +131,18 @@ function Ring({ state, inner }: { state: RingState; inner?: InnerRing }) {
         {inner ? <InnerCircle size={RING_SIZE} state={inner} /> : null}
       </Svg>
       {inside}
+      {opens ? (
+        // It opens Today (HOME-15): said in the ring itself, so a first look knows to tap it.
+        <Text style={[styles.opens, { color: palette.accentText }]} maxFontSizeMultiplier={1} numberOfLines={1} testID="today-ring-opens">
+          {`${t('home.today.ringOpens')}${NBSP}${chevron()}`}
+        </Text>
+      ) : null}
     </View>
   );
 }
+
+/** Done with the goal's amount (HOME-15): nothing of memorizing is left today. */
+const goalMet = (m: MemorizingToday): boolean => m.ring.kind === 'rest' || ((m.ring.kind === 'arc' || m.ring.kind === 'line') && m.ring.fraction >= 1);
 
 /**
  * Today on Home as a ring (HOME-10, Revisely Dev; Majd's pick of the Home revision boards, direction C): the name line as
@@ -165,6 +175,7 @@ export function TodayRing({
   memorizing,
   onMemorize,
   onTimeline,
+  ringOpens = false,
 }: {
   name: string;
   initial: string;
@@ -198,6 +209,11 @@ export function TodayRing({
   memorizing?: MemorizingToday | null;
   onMemorize?: (page: number) => void;
   onTimeline?: () => void;
+  /**
+   * The ring is the button (HOME-15, Revisely Dev; Majd, Dec 2 2026: "“Today ›” inside the ring: Chosen"): it opens Today, and under it
+   * are one title, one line and one button. No Timeline and no hadith on Home.
+   */
+  ringOpens?: boolean;
 }) {
   const { palette } = useTheme();
   const grace = streakGrace ?? null;
@@ -207,6 +223,7 @@ export function TodayRing({
       ? t('home.today.streak', { days: streak })
       : t('common.today');
   const state = ringState(lines, status, done);
+  const [open, setOpen] = useState(false);
   const fit = (style: StyleProp<TextStyle>) => ({ ...shrinkToFit(style), numberOfLines: 2, minimumFontScale: 0.7, maxFontSizeMultiplier: LINES_MAX_SCALE });
   const title = state.kind === 'done' ? t('home.today.ringDone') : lines.title.text;
   const change = lines.title.chevron;
@@ -269,6 +286,19 @@ export function TodayRing({
         >
           {null}
         </ThreadRow>
+        {ringOpens ? (
+          <RingOpens
+            state={state}
+            title={title}
+            lines={lines}
+            status={status}
+            memorizing={memorizing ?? null}
+            onPrimary={onPrimary}
+            onMemorize={onMemorize}
+            onOpen={() => setOpen(true)}
+            footer={footer}
+          />
+        ) : (
         <View style={[styles.body, (memorizing && onTimeline) || goalLine ? styles.bodyFlush : null]} testID="today-ring-body">
           <Ring state={state} inner={memorizing?.ring} />
           {lines.empty ? (
@@ -351,8 +381,93 @@ export function TodayRing({
           {goalLine}
           {memorizing && onMemorize ? <MemorizingHadith /> : null}
         </View>
+        )}
       </View>
+      {ringOpens ? (
+        <TodaySheet
+          visible={open}
+          onClose={() => setOpen(false)}
+          lines={lines}
+          title={title}
+          status={status}
+          memorizing={memorizing ?? null}
+          onMemorize={onMemorize}
+          onJump={onJump}
+          catchUp={catchUp}
+          onCarryOver={onCarryOver}
+          carrying={carrying}
+          ahead={ahead && status === 'completed' && !lines.rest ? aheadLine(ahead.lead, ahead.first, partial) : null}
+          onAhead={onAhead}
+          goalLine={goalLine}
+        />
+      ) : null}
       {separator ? <View style={[styles.separator, { backgroundColor: palette.separator }]} testID="today-post-separator" /> : null}
+    </View>
+  );
+}
+
+/** Under the ring that opens Today (HOME-15): one title, one line, one button, and a beginner's line where there is one. */
+function RingOpens({
+  state,
+  title,
+  lines,
+  status,
+  memorizing,
+  onPrimary,
+  onMemorize,
+  onOpen,
+  footer,
+}: {
+  state: RingState;
+  title: string;
+  lines: TodayLines;
+  status: TodayStatus;
+  memorizing: MemorizingToday | null;
+  onPrimary: () => void;
+  onMemorize?: (page: number) => void;
+  onOpen: () => void;
+  footer?: React.ReactNode;
+}) {
+  const { palette } = useTheme();
+  const revised = status === 'completed';
+  // Once the revision is done, what is left is the goal: its place is the line, and Memorize the button.
+  const goalLeft = revised && memorizing != null && onMemorize != null && !goalMet(memorizing);
+  const line = goalLeft ? `${memorizing.place}, ${memorizing.status}` : lines.brief;
+  const fit = (style: StyleProp<TextStyle>) => ({ ...shrinkToFit(style), numberOfLines: 2, minimumFontScale: 0.7, maxFontSizeMultiplier: LINES_MAX_SCALE });
+  return (
+    <View style={styles.body} testID="today-ring-body">
+      <Tap
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={t('home.today.ringLabel', { what: lines.label })}
+        accessibilityHint={t('home.today.ringHint')}
+        pressedOpacity={0.7}
+        testID="today-ring-button"
+      >
+        <Ring state={state} inner={memorizing?.ring} opens />
+      </Tap>
+      <View style={styles.lines} testID="today-summary">
+        <Text {...fit([styles.title, { color: palette.text }])} testID="today-title">
+          {title}
+        </Text>
+        {line ? (
+          <Text {...fit([typeV2.body, styles.center, { color: palette.secondary }])} testID="today-detail">
+            {line}
+          </Text>
+        ) : null}
+      </View>
+      {!revised && lines.cta ? (
+        <PillButton title={lines.cta} onPress={onPrimary} variant={lines.solid ? 'solid' : 'outline'} style={styles.cta} testID="today-cta" />
+      ) : goalLeft ? (
+        <PillButton
+          title={memorizing.button}
+          onPress={() => onMemorize(memorizing.page)}
+          accessibilityLabel={`${memorizing.button}, ${memorizing.spoken}`}
+          style={styles.cta}
+          testID="today-memorize"
+        />
+      ) : null}
+      {footer}
     </View>
   );
 }
@@ -378,4 +493,5 @@ const styles = StyleSheet.create({
   quiet: { marginTop: 14, alignSelf: 'stretch' },
   add: { fontWeight: '600' },
   separator: { height: StyleSheet.hairlineWidth },
+  opens: { fontSize: 13, lineHeight: 17, fontWeight: '600', marginTop: 2 },
 });

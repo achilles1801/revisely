@@ -1,0 +1,191 @@
+// Home's ring as the button (BEHAVIOUR.md HOME-15, Revisely Dev; Majd, Dec 2 2026: "“Today ›” inside the ring: Chosen"): for each kind
+// of user, what is under the ring (one title, one line, one button) and what the ring opens; VoiceOver; Arabic; and the store app's ring
+// as it was.
+import React from 'react';
+import { Dimensions } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Modal } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+jest.mock('@expo/vector-icons', () => {
+  const { Text } = jest.requireActual('react-native');
+  return { Ionicons: ({ name, testID }: { name: string; testID?: string }) => <Text testID={testID ?? `icon-${name}`}>{name}</Text> };
+});
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+jest.mock('../../../../context/AppContext', () => ({ useApp: () => ({ user: null }) }));
+
+import { DesignProvider } from '../../../../design/DesignContext';
+import { ThemeProvider } from '../../../../context/ThemeContext';
+import { i18n } from '../../../../i18n';
+import { ayahsOnPage } from '../../../../lib/ayahKeys';
+import { memorizingToday, type TodaysItem } from '../../../../lib/memorizing/today';
+import type { MemorizingPrefs } from '../../../../lib/memorizing/prefs';
+import type { MemorizingSession } from '../../../../lib/memorizing/session';
+import { todayLines, type TodayStatus } from '../../../../lib/todayLines';
+import { amiriRoom, arabicFullV2 } from '../../../../theme/v2';
+import { allOf, find, flatStyle, heightOf, lineWidth, tooWide, type HostNode } from '../../../../../jest/staticFit';
+import { INNER_INSET, INNER_STROKE } from '../../../memorizing/HomeMemorizing';
+import { RING_SIZE, TodayRing } from '../TodayRing';
+
+const PHONES = { SE: { width: 375, height: 667 }, 'Pro Max': { width: 440, height: 956 } } as const;
+const SIZES = { usual: 1, largest: 3.12 } as const;
+const HIDDEN = { includeHiddenElements: true } as const;
+const MONDAY = '2026-11-30';
+const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const PREFS: MemorizingPrefs = { goal: { kind: 'pages', n: 0.5 }, rest: [], hidden: false, pausedOn: null, past: [] };
+const whole = (...pages: number[]): TodaysItem => ({ day: MONDAY, pages });
+const SESSION: MemorizingSession = { v: 1, id: 'a', day: MONDAY, startedAt: 1, endedAt: 2, timedSecs: 0, heldSecs: 240, pages: [378], ayahs: [], recordings: [], takes: [], listened: null };
+/** Nothing, one ayah, a few, many; worked on, nothing marked (and the most minutes a goal can be); a rest day; back after weeks (first words and all). */
+const STATES: Record<string, Partial<Parameters<typeof memorizingToday>[0]>> = {
+  zero: {},
+  one: { items: [{ day: MONDAY, pages: [2], verses: ayahsOnPage(2).slice(0, 1) }] },
+  few: { prefs: { ...PREFS, goal: { kind: 'ayahs', n: 100 } }, items: [{ day: MONDAY, pages: [578], verses: ayahsOnPage(578).slice(0, 7) }] },
+  many: { prefs: { ...PREFS, goal: { kind: 'pages', n: 20 } }, items: [whole(...range(1, 40))] },
+  over: { items: [whole(578)] },
+  worked: { sessions: [SESSION] },
+  workedMinutes: { prefs: { ...PREFS, goal: { kind: 'minutes', n: 480 } }, sessions: [SESSION, { ...SESSION, id: 'b', timedSecs: 460 * 60 }] },
+  workedStreak: { sessions: [SESSION], streak: { days: 365, longest: 400, waiting: false } },
+  overStreak: { items: [whole(...range(1, 19))], streak: { days: 400, longest: 400, waiting: false } },
+  waits: { streak: { days: 400, longest: 400, waiting: true } },
+  onBreak: { prefs: { ...PREFS, pausedOn: MONDAY, past: [{ to: '2026-11-29', rest: [], paused: false }] }, streak: { days: 400, longest: 400, waiting: false } },
+  rest: { prefs: { ...PREFS, rest: [1] } },
+  back: { lastDay: '2026-11-01' },
+};
+// Al-Muddaththir's 2nd page and Al-Mutaffifin: among the longest places there are.
+const LONGEST = ayahsOnPage(576)[0];
+const mem = (state: keyof typeof STATES, leftOff = LONGEST) => memorizingToday({ prefs: PREFS, items: [], leftOff, lastDay: '2026-11-29', today: MONDAY, ...STATES[state] })!;
+
+async function ring(over: Partial<React.ComponentProps<typeof TodayRing>> = {}, status: TodayStatus = 'not_started', pages = range(562, 581), done: number[] = []) {
+  const doneSet = new Set(done);
+  const props: React.ComponentProps<typeof TodayRing> = {
+    name: 'Maryam', initial: 'M', status, done: doneSet, streak: 12, onPrimary: jest.fn(), onJump: jest.fn(), catchUp: null, onCarryOver: jest.fn(), carrying: false,
+    lines: todayLines(status, pages, doneSet, 0, 0, undefined, 0), onMemorize: jest.fn(), onTimeline: jest.fn(), ...over,
+  };
+  const r = render(
+    <DesignProvider initial={{}}>
+      <ThemeProvider>
+        <TodayRing {...props} />
+      </ThemeProvider>
+    </DesignProvider>,
+  );
+  await act(async () => {});
+  return { props, tree: r.toJSON() as unknown as HostNode };
+}
+const ids = () => screen.queryAllByTestId(/^(today-(ring|summary|cta|buttons|memorize|timeline|carry-over|ahead)|memorizing-(lines|hadith))$/, HIDDEN).map((el) => el.props.testID as string);
+
+
+beforeEach(() => AsyncStorage.setItem('@revisely_theme_v2', 'dark'));
+afterEach(async () => {
+  await i18n.changeLanguage('en');
+});
+
+const opens = (over: Partial<React.ComponentProps<typeof TodayRing>> = {}, status: TodayStatus = 'not_started', pages = range(562, 581), done: number[] = []) =>
+  ring({ ringOpens: true, ...over }, status, pages, done);
+/** What is under the ring, in order. */
+const under = () => screen.queryAllByTestId(/^(today-(ring-button|title|detail|cta|memorize|buttons|timeline|carry-over|ahead)|memorizing-(lines|hadith))$/).map((el) => el.props.testID as string);
+const text = (id: string) => (screen.queryByTestId(id)?.props.children ?? null) as unknown;
+const openSheet = () => fireEvent.press(screen.getByTestId('today-ring-button'));
+const gone = () => act(() => screen.UNSAFE_getAllByType(Modal).forEach((m: { props: { onDismiss?: () => void } }) => m.props.onDismiss?.()));
+
+describe('[HOME-15] for each kind of user: one title, one line, one button, and the ring that opens Today', () => {
+  it('first day: Start revision', async () => {
+    await opens({ streak: 0 }, 'not_started', range(582, 586));
+    expect(under()).toEqual(['today-ring-button', 'today-title', 'today-detail', 'today-cta']);
+    expect(screen.getByTestId('today-ring-opens', HIDDEN)).toBeTruthy();
+  });
+  it('no goal, and a goal not yet begun: the revision’s button alone; the goal is in Today', async () => {
+    await opens();
+    expect(under()).toEqual(['today-ring-button', 'today-title', 'today-detail', 'today-cta']);
+    screen.unmount();
+    await opens({ memorizing: mem('zero') });
+    expect(under()).toEqual(['today-ring-button', 'today-title', 'today-detail', 'today-cta']);
+  });
+  it('mid-revision, and all 30 juz: Continue', async () => {
+    await opens({ memorizing: mem('zero') }, 'partial', range(562, 570), [562, 563, 564, 565]);
+    expect(under()).toEqual(['today-ring-button', 'today-title', 'today-detail', 'today-cta']);
+    screen.unmount();
+    await opens({}, 'partial', range(102, 121), range(102, 113));
+    expect(under()).toEqual(['today-ring-button', 'today-title', 'today-detail', 'today-cta']);
+  });
+  it('done with the goal left: the goal’s place is the line and Memorize the button', async () => {
+    const m = mem('zero');
+    await opens({ memorizing: m }, 'completed', range(562, 570), range(562, 570));
+    expect(under()).toEqual(['today-ring-button', 'today-title', 'today-detail', 'today-memorize']);
+    expect(text('today-detail')).toBe(`${m.place}, ${m.status}`);
+  });
+  it('done with nothing left, a rest day, and revising ahead: no button', async () => {
+    await opens({ memorizing: mem('over') }, 'completed', range(562, 570), range(562, 570));
+    expect(under().filter((id) => /cta|memorize/.test(id))).toEqual([]);
+    screen.unmount();
+    await opens({ memorizing: mem('rest') }, 'completed', range(562, 570), range(562, 570));
+    expect(under().filter((id) => /cta|memorize/.test(id))).toEqual([]);
+    screen.unmount();
+    await opens({ ahead: { lead: 'tomorrow', first: 571 }, onAhead: jest.fn() }, 'completed', range(562, 570), range(562, 570));
+    expect(under()).toEqual(['today-ring-button', 'today-title', 'today-detail']);
+  });
+  it('back after days: the catch-up is in Today, not under the ring', async () => {
+    const { props } = await opens({ catchUp: { title: '40 pages from 2 days', label: '40 pages from 2 days' } });
+    expect(under()).not.toContain('today-carry-over');
+    openSheet();
+    fireEvent.press(screen.getByTestId('today-sheet-carry-over'));
+    gone();
+    expect(props.onCarryOver).toHaveBeenCalledTimes(1);
+  });
+  it('a beginner’s line stays under it', async () => {
+    const { Text } = jest.requireActual('react-native');
+    await opens({ footer: <Text testID="beginner-line">Learn Al-Ikhlas next</Text> });
+    expect(screen.getByTestId('beginner-line')).toBeTruthy();
+  });
+  it('no Timeline and no hadith on Home', async () => {
+    await opens({ memorizing: mem('zero') }, 'completed', range(562, 570), range(562, 570));
+    expect(screen.queryByTestId('today-timeline')).toBeNull();
+    expect(screen.queryByTestId('memorizing-hadith')).toBeNull();
+    expect(screen.queryByTestId('today-buttons')).toBeNull();
+  });
+});
+
+describe('[HOME-15] what the ring opens', () => {
+  it('the revision with Change (Jump to), the goal with Memorize, the next day ahead; each acts once the sheet has gone', async () => {
+    const m = mem('zero');
+    const { props } = await opens({ memorizing: m, ahead: { lead: 'tomorrow', first: 571 }, onAhead: jest.fn() }, 'completed', range(562, 570), range(562, 570));
+    openSheet();
+    expect(screen.getByTestId('today-sheet')).toBeTruthy();
+    for (const id of ['today-sheet-revision', 'today-sheet-memorizing', 'today-sheet-ahead']) expect(screen.getByTestId(id)).toBeTruthy();
+    fireEvent.press(screen.getByTestId('today-sheet-revision'));
+    expect(props.onJump).not.toHaveBeenCalled();
+    gone();
+    expect(props.onJump).toHaveBeenCalledTimes(1);
+    openSheet();
+    fireEvent.press(screen.getByTestId('today-sheet-memorize'));
+    gone();
+    expect(props.onMemorize).toHaveBeenCalledWith(m.page);
+  });
+  it('VoiceOver: the ring is a button that says today and that it opens it', async () => {
+    const { props } = await opens();
+    const button = screen.getByTestId('today-ring-button');
+    expect(button.props.accessibilityRole).toBe('button');
+    expect(button.props.accessibilityLabel).toBe(`Today: ${props.lines.label}`);
+    expect(button.props.accessibilityHint).toBe('Opens today');
+  });
+  it('in Arabic, right to left: its words are Arabic', async () => {
+    await i18n.changeLanguage('ar');
+    await opens();
+    expect(screen.getByTestId('today-ring-opens', HIDDEN).props.children).toMatch(/^اليوم/);
+    expect(screen.getByTestId('today-ring-button').props.accessibilityHint).toBe('يفتح اليوم');
+  });
+  it('light and dark draw the same parts', async () => {
+    await opens();
+    const dark = under();
+    screen.unmount();
+    await AsyncStorage.setItem('@revisely_theme_v2', 'light');
+    await opens();
+    expect(under()).toEqual(dark);
+  });
+});
+
+it('[HOME-15] the store app’s ring is as it was: no Today in it, the two buttons, Timeline and the hadith with a goal', async () => {
+  await ring({ memorizing: mem('zero') }, 'not_started');
+  expect(screen.queryByTestId('today-ring-button')).toBeNull();
+  expect(screen.queryByTestId('today-ring-opens', HIDDEN)).toBeNull();
+  for (const id of ['today-buttons', 'today-timeline', 'memorizing-hadith']) expect(screen.getByTestId(id)).toBeTruthy();
+});
