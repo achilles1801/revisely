@@ -5,7 +5,8 @@
 // the app names a page by its place in its surah). Drafts until Save (MemorizedPagesScreen).
 
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';

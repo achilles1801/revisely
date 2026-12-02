@@ -1,7 +1,7 @@
 // A memorizing session in its day (MEM-19, Revisely Dev): when, how long, and what was listened to, recorded and recited in it.
 
 import React from 'react';
-import { Text } from 'react-native';
+import { Text } from '../v2/Text';
 import { useTheme } from '../../context/ThemeContext';
 import { between, formatTime, t } from '../../i18n';
 import { formatMinutesLong } from '../../lib/activityFormat';

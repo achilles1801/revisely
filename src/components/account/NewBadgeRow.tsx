@@ -1,6 +1,7 @@
 // A badge just won, on the session's end card (ACCOUNT-6): one quiet row under the totals, this once.
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { useTheme } from '../../context/ThemeContext';
 import { formatNumber, t } from '../../i18n';
 import { badgeName, type Milestone } from '../../lib/badges';
