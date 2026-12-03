@@ -63,19 +63,43 @@ appId: com.revisionbuddy.app
       id: reader-background
     timeout: 20000
     optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    when:
+      visible:
+        id: recite-notice-agree
+    commands:
+      - tapOn:
+          id: recite-notice-agree
+          waitToSettleTimeoutMs: 500
 - runFlow: ../subflows/reader-controls.yaml
 - tapOn:
     id: recite-mic
     optional: true
 - extendedWaitUntil:
     visible:
+      id: recite-notice-agree
+    timeout: 4000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: recite-notice-agree
+    commands:
+      - tapOn:
+          id: recite-notice-agree
+          waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
       id: recite-words
     timeout: 15000
     optional: true
-- tapOn:
-    id: recite-pause
+- extendedWaitUntil:
+    visible:
+      id: live-mark-word
+    timeout: 15000
     optional: true
-- runFlow: ../subflows/reader-controls.yaml
 - tapOn:
     id: help-button-reader
     optional: true
@@ -138,19 +162,43 @@ appId: com.revisionbuddy.app
       id: reader-background
     timeout: 20000
     optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    when:
+      visible:
+        id: recite-notice-agree
+    commands:
+      - tapOn:
+          id: recite-notice-agree
+          waitToSettleTimeoutMs: 500
 - runFlow: ../subflows/reader-controls.yaml
 - tapOn:
     id: recite-mic
     optional: true
 - extendedWaitUntil:
     visible:
+      id: recite-notice-agree
+    timeout: 4000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: recite-notice-agree
+    commands:
+      - tapOn:
+          id: recite-notice-agree
+          waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
       id: recite-words
     timeout: 15000
     optional: true
-- tapOn:
-    id: recite-pause
+- extendedWaitUntil:
+    visible:
+      id: live-mark-word
+    timeout: 15000
     optional: true
-- runFlow: ../subflows/reader-controls.yaml
 - tapOn:
     id: help-button-reader
     optional: true
