@@ -772,7 +772,7 @@ export function BadgesSlide({ t }: { t: Clock }) {
         (Majd, Nov 27 2026: "it should update maryams badge to emerald").
       */}
       <Screen t={t} place={home}>
-        <HomeSketch v3 photo />
+        <HomeSketch v3 ring photo />
         <Anim t={t} box={at(TODAY_BADGE.x - 10.5, TODAY_BADGE.y - 10.5, 21, 21)} style={(now) => {
           'worklet';
           const k = seg(now, LANDED - 0.03, LANDED + 0.4);
@@ -803,9 +803,9 @@ export function BadgesSlide({ t }: { t: Clock }) {
 const MONTH_DAYS = 30;
 const TODAY = 12;
 const MOTES = 18;
-/** Revo's button on Home (HomeSketch) and Start revision's middle, for the taps. */
+/** Revo's button on Home (HomeSketch) and the middle of the button under the ring, for the taps. */
 const REVO_AT = { x: 340, y: 728, size: 44 } as const;
-const START_AT = [130, 216] as const;
+const START_AT = [RING_BUTTON.left + RING_BUTTON.width / 2, RING_BUTTON.top + RING_BUTTON.height / 2] as const;
 const RAMADAN_ROW_TOP = DAY_TOP + 186;
 
 /** A lantern hanging from the top bar's wire, dropping in at `at` and swinging to rest (or still, with `at` null). */
@@ -988,6 +988,7 @@ export function RamadanSlide({ t }: { t: Clock }) {
       {/* Home, then dressed for the month: the crescent by the greeting, lanterns, the tab bar's lights, falling light. */}
       <HomeSketch
         v3
+        ring
         clean
         photo
         decor={false}
@@ -1050,7 +1051,7 @@ export function RamadanSlide({ t }: { t: Clock }) {
           return [[60, 84, 104][k], [372, 362, 376][k], on ? ((now - 3.3) * 1.25 + k * 0.3) % 1 : 0];
         }} />
       ))}
-      {/* Start revision; at its end, gold light where the confetti was, and the day of Ramadan (THEME-7). */}
+      {/* The revision, from the button under the ring; at its end, gold light where the confetti was, and the day of Ramadan (THEME-7). */}
       <Ripple t={t} color={palette.onPrimary} r={26} where={(now) => {
         'worklet';
         return [START_AT[0], START_AT[1], seg(now, 4.5, 4.95)];
