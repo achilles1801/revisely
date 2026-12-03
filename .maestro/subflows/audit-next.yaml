@@ -1,0 +1,52 @@
+# The audit's next step (branch audit/redesign only): the corner's button until it says N; if a sheet or a modal covers
+# it, closed, and at worst the app again (the walk keeps its place).
+#   env N
+appId: com.revisionbuddy.app
+---
+- evalScript: ${output.auditOk = false}
+- tapOn:
+    id: audit-next
+    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    when:
+      visible:
+        id: audit-next
+        text: "audit ${N}"
+    commands:
+      - evalScript: ${output.auditOk = true}
+- runFlow:
+    when:
+      true: ${output.auditOk !== true}
+    commands:
+      - tapOn:
+          point: "50%,8%"
+      - tapOn:
+          id: audit-next
+          optional: true
+          retryTapIfNoChange: false
+          waitToSettleTimeoutMs: 300
+      - runFlow:
+          when:
+            visible:
+              id: audit-next
+              text: "audit ${N}"
+          commands:
+            - evalScript: ${output.auditOk = true}
+- runFlow:
+    when:
+      true: ${output.auditOk !== true}
+    commands:
+      - takeScreenshot: "audit-stuck-${N}"
+      - runFlow: relaunch.yaml
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - openLink:
+          link: revisely://e2e/audit?step=${N - 1}
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - tapOn:
+          id: audit-next
+          optional: true
+          retryTapIfNoChange: false

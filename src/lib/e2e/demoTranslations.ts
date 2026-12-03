@@ -48,6 +48,19 @@ export function installDemoTranslations(): void {
       file.create();
       file.write(JSON.stringify({ key, version, sura, verses }));
     }
+    // Capture-only: page 3's Arabic (the app's own words) with a placeholder translation, for the small meem's pictures.
+    const meem = require('./fixtures/meemPage.json') as { page: number; sura: number; arabic: Fixtures['arabic'] };
+    const meemFile = new File(cache, `${meem.page}.json`);
+    if (!meemFile.exists) {
+      meemFile.create();
+      meemFile.write(JSON.stringify(meem.arabic));
+    }
+    const dir2 = new Directory(Paths.document, 'translations', 'english_saheeh');
+    const file2 = new File(dir2, '002-1.1.2.json');
+    if (!file2.exists) {
+      file2.create();
+      file2.write(JSON.stringify({ key: 'english_saheeh', version: '1.1.2', sura: 2, verses: Array.from({ length: 286 }, () => ['(A placeholder: this picture is of the Arabic.)', '']) }));
+    }
     // eslint-disable-next-line no-console
     console.log(`[e2e] translations: ${Object.keys(fx.suras).length} of sura ${fx.sura} on the phone`);
   } catch (err) {

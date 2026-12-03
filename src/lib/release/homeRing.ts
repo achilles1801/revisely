@@ -22,8 +22,8 @@ export function homeRingEnabled(): boolean {
   if (forTests !== undefined) return forTests;
   // Under Jest only where a test turns it on, so the tests of today's post keep testing it.
   if (process.env.NODE_ENV === 'test') return HOME_RING_RELEASED;
-  // E2E builds keep today's post (its flows and screenshots); 29-learn-new-surahs's link turns the ring on (with Home v3).
-  if (process.env.EXPO_PUBLIC_E2E === '1') {
+  // E2E builds keep today's post, but in the audit's Dev look (capture-only) or with the ring's own link.
+  if (process.env.EXPO_PUBLIC_E2E === '1' && !isDevVariant()) {
     return (require('../e2e/homeRing') as typeof import('../e2e/homeRing')).e2eHomeRingOn() && homeV3Enabled();
   }
   return (HOME_RING_RELEASED || isDevVariant()) && homeV3Enabled();

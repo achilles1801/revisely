@@ -322,7 +322,8 @@ export default function AuthScreen() {
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
-                  autoComplete="email"
+                  autoComplete="off"
+                  textContentType="none"
                   testID="auth-email"
                 />
                 {mode !== 'reset' && (
@@ -331,7 +332,8 @@ export default function AuthScreen() {
                     value={password}
                     onChangeText={setPassword}
                     placeholder="••••••••"
-                    autoComplete="password"
+                    autoComplete="off"
+                    textContentType="oneTimeCode"
                     reveal={{ shown: showPassword, toggle: () => setShowPassword(!showPassword) }}
                     testID="auth-password"
                   />
@@ -342,7 +344,8 @@ export default function AuthScreen() {
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
                     placeholder="••••••••"
-                    autoComplete="password"
+                    autoComplete="off"
+                    textContentType="oneTimeCode"
                     reveal={{ shown: showConfirmPassword, toggle: () => setShowConfirmPassword(!showConfirmPassword) }}
                     testID="auth-confirm-password"
                   />

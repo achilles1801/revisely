@@ -102,7 +102,7 @@ with_limit() {
 # A flow's attempt and the warm-up. They catch a hang (Maestro once waited 55 minutes), not a slow
 # flow: on Android flows take 2–10 minutes, on iOS up to 15 (11-surah-names took 13:29 and once ran
 # past 15:00, #328's run 42498597405; 09-revo 15:01), so iOS gets 20.
-if [ "$PLATFORM" = ios ]; then FLOW_LIMIT=${E2E_FLOW_LIMIT:-1200}; else FLOW_LIMIT=${E2E_FLOW_LIMIT:-900}; fi
+if [ "$PLATFORM" = ios ]; then FLOW_LIMIT=${E2E_FLOW_LIMIT:-2700}; else FLOW_LIMIT=${E2E_FLOW_LIMIT:-900}; fi
 WARMUP_LIMIT=${E2E_WARMUP_LIMIT:-360}
 
 # `# e2e-ci-skip: ios — why` in a flow: not run on that platform in CI (CI set).

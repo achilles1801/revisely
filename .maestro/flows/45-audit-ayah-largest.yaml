@@ -1,0 +1,121 @@
+# Home's ayah at the largest text: pause marks (#1134: 2:153, 3:8) and no small meem (WORD-2: 33:41, 2:201). Run with text=largest
+# (branch audit/small-meem only, never merged).
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-06T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-memorized.js
+    env:
+      PAGES: '334,335,379'
+- runScript:
+    file: ../scripts/server-plan.js
+    env:
+      DAYS: '334,335'
+      START: '2026-11-06'
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-07T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: big-home-2-153
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 20%
+          duration: 400
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: big-ayah-2-153
+- swipe:
+    start: 50%, 40%
+    end: 50%, 62%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: big-ayah-up-2-153
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-13T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: big-home-33-41
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 20%
+          duration: 400
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: big-ayah-33-41
+- swipe:
+    start: 50%, 40%
+    end: 50%, 62%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: big-ayah-up-33-41
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-24T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: big-home-3-8
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 20%
+          duration: 400
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: big-ayah-3-8
+- swipe:
+    start: 50%, 40%
+    end: 50%, 62%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: big-ayah-up-3-8
+- runFlow:
+    file: ../subflows/set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-11-26T12:00
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: big-home-2-201
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 20%
+          duration: 400
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: big-ayah-2-201
+- swipe:
+    start: 50%, 40%
+    end: 50%, 62%
+    duration: 900
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: big-ayah-up-2-201
