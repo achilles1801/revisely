@@ -470,5 +470,6 @@ const styles = StyleSheet.create({
   reciteBar: { marginTop: 14 },
   markCard: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingVertical: 14 },
   markActions: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
-  ringScreen: { alignItems: 'center', gap: 12, paddingTop: 22 },
+  // In the middle of the window where it has room, from its top where it hasn't (small phones, larger text).
+  ringScreen: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 12, paddingVertical: 22 },
 });
