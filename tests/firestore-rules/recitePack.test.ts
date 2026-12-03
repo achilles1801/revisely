@@ -5,8 +5,10 @@ import { getTestEnv, cleanupTestEnv } from './setup';
 
 // Recite's pack for the phone (functions recitePack): the key and the limits are the function's alone. A client that
 // could read recitePackKeys would have the pack's key, and one that could write recitePackLimits could lift its limit.
+// recitePacks/r2 holds the key that signs links to the R2 bucket.
 const DOCS: [string, Record<string, unknown>][] = [
   ['recitePacks/current', { packId: 'v7m-1', apps: [], claim: 'onDeviceBench' }],
+  ['recitePacks/r2', { account: 'a', bucket: 'b', accessKeyId: 'c', secretAccessKey: 'd' }],
   ['recitePackKeys/v7m-1', { key: 'AAAA' }],
   ['recitePackLimits/alice', { day: '2026-11-23', calls: 6, keys: ['k'] }],
 ];

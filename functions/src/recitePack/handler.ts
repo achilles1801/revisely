@@ -6,7 +6,8 @@
  * Android apps, not the web app), carrying the pack's custom claim when it names one (on Dev: `onDeviceBench`, as
  * Storage models/recite/ does), within the daily limits (calls, and distinct device keys).
  *
- * What it answers: short-lived signed URLs for the pack's sealed parts in the private bucket, and the pack's key
+ * What it answers: short-lived signed URLs for the pack's sealed parts (in the private Storage bucket, or in R2 when
+ * recitePacks/current says `host: 'r2'`: r2.ts), and the pack's key
  * wrapped to the caller's device key (RSA-OAEP, SHA-1 for OAEP and MGF1: the one form Node, iOS's Keychain and the
  * Android Keystore all take from Android 6 on). The device key's private half never leaves that phone's Keychain or
  * Keystore, so JS only ever holds ciphertext, and the tokens of an account aren't enough to read the pack.
@@ -38,8 +39,12 @@ export class PackError extends Error {
   }
 }
 
+/** Where the sealed parts are fetched from: the default Storage bucket, or Cloudflare R2 (r2.ts; the same object names). */
+export type PackHost = 'storage' | 'r2';
+export const PACK_HOSTS: readonly PackHost[] = ['storage', 'r2'];
+
 export interface PackPartInfo {
-  /** The sealed part's object in the default bucket. */
+  /** The sealed part's object name, the same in the default bucket and in R2. */
   path: string;
   /** Its size in bytes (the sealed file's). */
   bytes: number;
@@ -58,6 +63,8 @@ export interface PackConfig {
   claim: string | null;
   dailyCalls: number;
   dailyKeys: number;
+  /** Where phones download the parts. Absent: Storage. */
+  host: PackHost;
 }
 
 /** recitePackLimits/{uid} (closed to clients): today's calls and the device keys seen today. */
@@ -92,8 +99,8 @@ export interface PackDeps {
   key(packId: string): Promise<Buffer | null>;
   /** Applies `update` to recitePackLimits/{uid} in a transaction; writes `next` unless refused. */
   limits(uid: string, update: (prev: PackLimits | null) => { next: PackLimits; refused: 'calls' | 'keys' | null }): Promise<'calls' | 'keys' | null>;
-  /** A v4 signed read URL for an object of the default bucket. */
-  signedUrl(path: string, expiresAt: number): Promise<string>;
+  /** A signed read URL for a part's object, from `host` (admin.ts falls back to Storage when R2 can't sign). */
+  signedUrl(path: string, expiresAt: number, host: PackHost): Promise<string>;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -101,7 +108,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 /** recitePacks/current, checked; null when absent or malformed (both mean: no pack to give). */
 export function parseConfig(raw: unknown): PackConfig | null {
   if (!isObj(raw)) return null;
-  const { packId, format, parts, apps, claim, dailyCalls, dailyKeys } = raw;
+  const { packId, format, parts, apps, claim, dailyCalls, dailyKeys, host } = raw;
   if (typeof packId !== 'string' || !PACK_ID.test(packId)) return null;
   if (typeof format !== 'number' || !Number.isInteger(format) || format < 1) return null;
   if (!isObj(parts)) return null;
@@ -118,6 +125,7 @@ export function parseConfig(raw: unknown): PackConfig | null {
   if (!out.core) return null;
   if (!Array.isArray(apps) || !apps.every((a) => typeof a === 'string' && a.length > 0)) return null;
   if (claim !== null && claim !== undefined && (typeof claim !== 'string' || !claim)) return null;
+  if (host !== undefined && !PACK_HOSTS.includes(host as PackHost)) return null;
   const limit = (v: unknown, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 100 ? v : d);
   return {
     packId,
@@ -127,6 +135,7 @@ export function parseConfig(raw: unknown): PackConfig | null {
     claim: (claim as string | null | undefined) ?? null,
     dailyCalls: limit(dailyCalls, DEFAULT_DAILY_CALLS),
     dailyKeys: limit(dailyKeys, DEFAULT_DAILY_KEYS),
+    host: (host as PackHost | undefined) ?? 'storage',
   };
 }
 
@@ -220,7 +229,7 @@ export async function handleRecitePack(req: PackCaller, deps: PackDeps): Promise
   const signed = await Promise.all(
     parts.map(async (part) => {
       const info = config.parts[part]!;
-      return { part, url: await deps.signedUrl(info.path, expiresAt), bytes: info.bytes, sha256: info.sha256 };
+      return { part, url: await deps.signedUrl(info.path, expiresAt, config.host), bytes: info.bytes, sha256: info.sha256 };
     }),
   );
   return {

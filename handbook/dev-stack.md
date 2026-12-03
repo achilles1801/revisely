@@ -608,6 +608,26 @@ owner's `on-device-release.md`).
   - **Phone:** `RecitePackReader` (Swift, Java) checks every chunk and blob; `RecitePackKey` holds the device key;
     `src/lib/onDevice/packRun.ts` is the download. `warmEngine()` (`lib/onDevice/engine.ts`) opens it through the module's `enginePackOpen`, on the engine's thread; RC_ERR_DATA drops the pack (`dropBadPack`). `v7.weights.f16` gets
     a 64-byte aligned buffer of its `room` (fp32 size), and `rc_blob.size` is `room`.
+  - **Recite's pack on R2** (Majd, Dec 3 2026: "yes, just double check R2 is the best option out there for us"; the
+    comparison of hosts is in the shared notes, `pack-hosting.md`). Phones download the sealed parts from Cloudflare R2,
+    which charges nothing for downloads. Storage charges for each GB after its free 100 GB a month: ~$430 a month at
+    10,000 daily users.
+    - The bucket is `revisely-dev-packs`, on the account that holds `revisely-athan`. It has the same object names as
+      Storage (`packs/recite/<id>/…`).
+    - `recitePacks/current` says `host: 'r2'`. The callable then signs a 15-minute S3 link
+      (`functions/src/recitePack/r2.ts`, plain SigV4) with the read-only key in `recitePacks/r2`
+      (`{ account, bucket, accessKeyId, secretAccessKey }`, closed to clients like every `recitePacks` doc).
+    - Anything wrong on the R2 side (no settings, a bad key, Firestore unreadable) falls back to Storage's signed URL,
+      so Storage keeps every part.
+    - Moving a pack: `node scripts/recite-pack-make.js --host r2 <id>` from `functions/`, with the dev admin key. It
+      copies each part from Storage, uploading with the `cf` CLI's own login, so the script holds no R2 key. It reads
+      each part back through a link signed with the callable's key and checks its sha256, then sets `host`.
+      `--host storage <id>` goes back.
+    - The callable's key is an R2 API token: Object Read only, on `revisely-dev-packs` alone (dashboard → R2 → Manage
+      API tokens). Its access key id and secret go into `recitePacks/r2` with the account id and the bucket.
+    - The app is unchanged: it downloads whatever URL the callable gives.
+    - Before the store app: presigned R2 links aren't cached at the edge. Pick the production bucket's location with
+      users in mind, or serve through a custom domain with a Worker that checks the same signature (`pack-hosting.md`).
   - **Check the readers** against the server's format, on a Mac with no simulator: `scripts/recite-pack-check/run.sh`.
   - Android keeps it out of backups through `plugins/withDevModules` (Dev only), so the store fingerprints don't move.
 - **Firebase Test Lab** (Majd, Nov 23: "yes let's use google test lab") times mid-range Android phones with no account:

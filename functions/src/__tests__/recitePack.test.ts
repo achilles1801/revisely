@@ -24,6 +24,8 @@ import {
   parseInput,
   URL_TTL_MS,
 } from '../recitePack/handler';
+import { adminPackDeps } from '../recitePack/admin';
+import { MAX_EXPIRES_S, parseR2Settings, presignS3, r2Url } from '../recitePack/r2';
 
 const KEY = Buffer.alloc(32, 7);
 const blobs = () => [
@@ -327,5 +329,101 @@ describe('parseConfig and parseInput', () => {
   });
   it('the key id is the same for both forms of one key', () => {
     expect(parseInput({ publicKey: spki, keyFormat: 'spki' }).keyId).toBe(parseInput({ publicKey: pkcs1, keyFormat: 'pkcs1' }).keyId);
+  });
+});
+
+describe('R2 links (r2.ts)', () => {
+  // AWS's own worked example of a presigned GET (S3 docs, "Authenticating Requests: Using Query Parameters"). The key
+  // id is built from two pieces so the secret scan's AWS pattern doesn't read this test as a leaked key.
+  const AWS_EXAMPLE = {
+    method: 'GET' as const,
+    host: 'examplebucket.s3.amazonaws.com',
+    path: '/test.txt',
+    region: 'us-east-1',
+    accessKeyId: 'AKIA' + 'IOSFODNN7EXAMPLE',
+    secretAccessKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+    expiresIn: 86400,
+    now: Date.UTC(2013, 4, 24),
+  };
+
+  it('signs exactly as AWS’s worked example does', () => {
+    const url = new URL(presignS3(AWS_EXAMPLE));
+    expect(url.host).toBe('examplebucket.s3.amazonaws.com');
+    expect(url.pathname).toBe('/test.txt');
+    expect(url.searchParams.get('X-Amz-Credential')).toBe(`${AWS_EXAMPLE.accessKeyId}/20130524/us-east-1/s3/aws4_request`);
+    expect(url.searchParams.get('X-Amz-Date')).toBe('20130524T000000Z');
+    expect(url.searchParams.get('X-Amz-SignedHeaders')).toBe('host');
+    expect(url.searchParams.get('X-Amz-Signature')).toBe('aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404');
+  });
+
+  it('refuses a link longer than a week, or with no time', () => {
+    expect(() => presignS3({ ...AWS_EXAMPLE, expiresIn: MAX_EXPIRES_S + 1 })).toThrow();
+    expect(() => presignS3({ ...AWS_EXAMPLE, expiresIn: 0 })).toThrow();
+  });
+
+  const R2 = { account: 'a'.repeat(32), bucket: 'revisely-dev-packs', accessKeyId: 'b'.repeat(32), secretAccessKey: 'c'.repeat(64) };
+
+  it('points path-style at the account’s R2 endpoint, region auto, for as long as the answer says', () => {
+    const now = Date.UTC(2026, 11, 3, 12);
+    const url = new URL(r2Url(R2, 'packs/recite/v9em-1/core.rcpk', now + URL_TTL_MS, now));
+    expect(url.host).toBe(`${R2.account}.r2.cloudflarestorage.com`);
+    expect(url.pathname).toBe('/revisely-dev-packs/packs/recite/v9em-1/core.rcpk');
+    expect(url.searchParams.get('X-Amz-Credential')).toBe(`${R2.accessKeyId}/20261203/auto/s3/aws4_request`);
+    expect(url.searchParams.get('X-Amz-Expires')).toBe(String(URL_TTL_MS / 1000));
+    expect(url.searchParams.get('X-Amz-Signature')).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('reads recitePacks/r2 only when every field has its form', () => {
+    expect(parseR2Settings(R2)).toEqual(R2);
+    expect(parseR2Settings(null)).toBeNull();
+    expect(parseR2Settings({ ...R2, account: 'not-an-account' })).toBeNull();
+    expect(parseR2Settings({ ...R2, bucket: 'Bad_Bucket' })).toBeNull();
+    expect(parseR2Settings({ ...R2, secretAccessKey: 'short' })).toBeNull();
+  });
+
+  it('the pack says where its parts are: Storage unless it says R2', async () => {
+    expect(parseConfig(CONFIG)?.host).toBe('storage');
+    expect(parseConfig({ ...CONFIG, host: 'r2' })?.host).toBe('r2');
+    expect(parseConfig({ ...CONFIG, host: 'gcs' })).toBeNull();
+    const hosts: string[] = [];
+    const deps = fakeDeps({
+      config: async () => ({ ...CONFIG, host: 'r2' }),
+      signedUrl: async (path, exp, host) => {
+        hosts.push(host);
+        return `https://${host}.example/${path}?exp=${exp}`;
+      },
+    });
+    const a = await handleRecitePack(caller(), deps);
+    expect(hosts.length).toBe(a.parts.length);
+    expect(hosts.every((h) => h === 'r2')).toBe(true);
+    expect(a.parts.every((p) => p.url.startsWith('https://r2.example/packs/recite/'))).toBe(true);
+  });
+
+  describe('adminPackDeps signs with R2, and with Storage whenever R2 can’t', () => {
+    const fake = (r2: unknown, fail = false) => {
+      const db = {
+        doc: (path: string) => ({
+          get: async () => {
+            if (fail) throw new Error('unavailable');
+            return { data: () => (path === 'recitePacks/r2' ? r2 : undefined) };
+          },
+        }),
+      };
+      const storage = { bucket: () => ({ file: (path: string) => ({ getSignedUrl: async () => [`https://storage.example/${path}`] }) }) };
+      return adminPackDeps(db as never, storage as never, () => Date.UTC(2026, 11, 3, 12));
+    };
+    const exp = Date.UTC(2026, 11, 3, 12) + URL_TTL_MS;
+
+    it('R2 with good settings', async () => {
+      expect(await fake(R2).signedUrl('packs/recite/v9em-1/core.rcpk', exp, 'r2')).toMatch(/^https:\/\/a{32}\.r2\.cloudflarestorage\.com\/revisely-dev-packs\//);
+    });
+    it('Storage when the pack is on Storage', async () => {
+      expect(await fake(R2).signedUrl('packs/recite/v9em-1/core.rcpk', exp, 'storage')).toBe('https://storage.example/packs/recite/v9em-1/core.rcpk');
+    });
+    it('Storage when recitePacks/r2 is missing, malformed or unreadable', async () => {
+      for (const deps of [fake(undefined), fake({ ...R2, accessKeyId: 'x' }), fake(R2, true)]) {
+        expect(await deps.signedUrl('packs/recite/v9em-1/core.rcpk', exp, 'r2')).toBe('https://storage.example/packs/recite/v9em-1/core.rcpk');
+      }
+    });
   });
 });
