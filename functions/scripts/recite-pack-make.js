@@ -40,6 +40,11 @@
  *   --dry       seal and check only: no credentials, nothing uploaded or written
  *   --hold      upload the pack and keep its key, and leave recitePacks/current where it is: no phone is offered it
  *   --make-current ID   point recitePacks/current at a pack uploaded with --hold, once its files are checked
+ *   --host r2 ID        copy a pack's sealed parts from Storage to Cloudflare R2 (the `cf` CLI's own login uploads),
+ *                       read each back through a link signed with the callable's read-only key (recitePacks/r2) and
+ *                       check its sha256, then have phones download that pack from R2 (`host: 'r2'` on
+ *                       recitePacks/current and its held record). Storage keeps its copy: the callable falls back to it.
+ *   --host storage ID   back to Storage (R2's copies stay)
  *   --no-claim  any signed-in account of the listed apps (the default claim is onDeviceBench)
  */
 const crypto = require('crypto');
@@ -48,6 +53,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { PACK_ID, RCPK_FORMAT, KEY_BYTES, contentPackId, open, packContainer, seal, unpackContainer } = require('../lib/recitePack/format');
+const { parseR2Settings, r2Url } = require('../lib/recitePack/r2');
 
 /** The names recite-core's rc_open takes (recite_core.h). */
 const CORE_NEEDS = ['v7.graph.onnx', 'v7.weights.f16', 'v7.weights.json', 'v7.check', 'words.rcwt', 'ayahs.bin', 'norms.bin',
@@ -88,6 +94,10 @@ function args(argv) {
     else if (a === '--make-current') {
       if (argv[i + 1] === undefined) fail(`${a} needs a pack id`);
       out.makeCurrent = argv[++i];
+    } else if (a === '--host') {
+      if (!['r2', 'storage'].includes(argv[i + 1]) || argv[i + 2] === undefined) fail('--host takes r2 or storage, then a pack id');
+      out.host = argv[++i];
+      out.hostId = argv[++i];
     } else if (['--id', '--core', '--strict', '--apps', '--claim', '--marks'].includes(a)) {
       if (argv[i + 1] === undefined) fail(`${a} needs a value`);
       out[a.slice(2)] = argv[++i];
@@ -251,8 +261,60 @@ async function makeCurrent(id) {
   console.log(`recitePacks/current → ${id}`);
 }
 
+/** The pack's records: recitePacks/current when it is that pack, and its held record when it has one. */
+async function packRecords(db, id) {
+  const refs = [];
+  const current = db.doc('recitePacks/current');
+  if ((await current.get()).data()?.packId === id) refs.push(current);
+  const held = db.doc(heldDoc(id));
+  if ((await held.get()).exists) refs.push(held);
+  return refs;
+}
+
+/** --host: where phones download pack `id` from. To R2, its parts are copied there and checked first. */
+async function setHost(host, id) {
+  if (!PACK_ID.test(id)) fail('--host: not a pack id');
+  const { admin, db } = devBackend();
+  const refs = await packRecords(db, id);
+  if (refs.length === 0) fail(`${id} is neither the current pack nor a held one`);
+  if (host === 'r2') {
+    const r2 = parseR2Settings((await db.doc('recitePacks/r2').get()).data());
+    if (!r2) fail('recitePacks/r2 (the callable\'s read-only R2 key) is missing or malformed: phones would get Storage links');
+    const { parts } = (await refs[0].get()).data();
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'recite-pack-r2-'));
+    try {
+      for (const info of Object.values(parts)) {
+        const [data] = await admin.storage().bucket().file(info.path).download();
+        if (data.length !== info.bytes || sha256(data) !== info.sha256) fail(`${info.path} in Storage isn't the file the pack names`);
+        const file = path.join(tmp, 'part');
+        fs.writeFileSync(file, data);
+        execFileSync('cf', ['r2', 'buckets', 'objects', 'upload', info.path, '--bucket-name', r2.bucket, '--file', file,
+          '--content-type', 'application/octet-stream', '--quiet'], {
+          stdio: ['ignore', 'ignore', 'inherit'],
+          env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: r2.account },
+        });
+        const res = await fetch(r2Url(r2, info.path, Date.now() + 15 * 60_000, Date.now()));
+        const back = Buffer.from(await res.arrayBuffer());
+        if (!res.ok || back.length !== info.bytes || sha256(back) !== info.sha256) {
+          fail(`${info.path} didn't come back from R2 through the callable's key (${res.status})`);
+        }
+        console.log(`R2: ${info.path} (${info.bytes} bytes, read back through the callable's key, sha256 checked)`);
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+  for (const ref of refs) await ref.update({ host, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+  console.log(`${id}: phones download it from ${host === 'r2' ? 'R2' : 'Storage'} (${refs.map((r) => r.path).join(', ')})`);
+}
+
 async function main() {
   const o = args(process.argv.slice(2));
+  if (o.host) {
+    if (o.lab || o.hold || o.dry || o.core || o.makeCurrent) fail('--host takes only r2 or storage and the pack id');
+    await setHost(o.host, o.hostId);
+    return;
+  }
   if (o.makeCurrent) {
     if (o.lab || o.hold || o.dry || o.core) fail('--make-current takes only the pack id');
     await makeCurrent(o.makeCurrent);
