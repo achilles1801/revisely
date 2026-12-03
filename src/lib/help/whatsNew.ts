@@ -37,10 +37,12 @@ export type WhatsNewNeed =
   | 'activityTab'
   | 'homeToday'
   | 'account'
-  | 'ramadan';
+  | 'ramadan'
+  | 'memorizing'
+  | 'athan';
 
 /** The pictures (components/whatsNew/pictures): a part of the screen the card is about. */
-export type WhatsNewPicture = 'activity' | 'elsewhere' | 'ayah' | 'marks' | 'again' | 'gaps';
+export type WhatsNewPicture = 'activity' | 'elsewhere' | 'ayah' | 'marks' | 'again' | 'gaps' | 'memorizing';
 
 /**
  * A card that plays as a full-screen moment instead of a picture over words (components/whatsNew):
@@ -263,13 +265,43 @@ export const CURRENT_RELEASE: WhatsNewRelease = RELEASES[RELEASES.length - 1];
  * features' gates in the same change, and sets this back to null.
  */
 export const NEXT_RELEASE: WhatsNewRelease | null = {
-  // The tour (Majd, Nov 26 2026: "one "ultimate" what's new guide/slides that are out of this world in terms of animation
-  // and basically showing off all the new features"; the orchestrator's picks: nine slides, two for the tafsir, Ramadan
-  // last). Each card is a slide that plays by itself (components/whatsNew/tour); a slide whose feature isn't open to the
-  // account drops out (its `needs`). Boards: ~/Documents/revisely-whatsnew-mocks/ultimate/.
+  // Everything Revisely Dev has that the store app doesn't (Majd, Dec 3 2026: "update the what's new slides with what's currently in
+  // dev now, baseline being what's in prod now"). The store app shows 2026-11, and only the current release ever shows, so this is
+  // what an account from before sees next: Recite from 1.0.5 too. A card whose feature isn't open to the account drops out (its
+  // `needs`), a card behind a switch of Revisely Dev's own (lib/release/*) until its release. Mistake detection's three cards come first, as
+  // 1.0.5 has them. The slides are Nov 26's (Majd: "one "ultimate" what's new"; boards ~/Documents/revisely-whatsnew-mocks/ultimate/)
+  // less "Recite keeps up" (from the store app, it is Recite itself: the first card); Home's now ends on the ring (HOME-15).
   id: '1.0.6',
   live: false,
   cards: [
+    {
+      id: 'recite',
+      title: 'Recite, and see your mistakes',
+      text:
+        'Tap [[mic]] in the reader and recite from memory. The page follows you, and with {{Mark mistakes}} on, ' +
+        'each mistake is highlighted as you go.',
+      moment: 'recite',
+      covers: ['RECITE-1', 'RECITE-2'],
+      needs: 'recite',
+    },
+    {
+      id: 'marks',
+      title: 'Every mistake, explained',
+      text:
+        'Tap a highlight to see what was expected, hear the ayah, and hear yourself there. ' +
+        '{{Not clear}} never counts, and {{Not a mistake}} takes one off.',
+      picture: 'marks',
+      covers: ['RECITE-3', 'RECITE-4'],
+      needs: 'recite',
+    },
+    {
+      id: 'again',
+      title: 'Until it sticks',
+      text: 'A mistake stays marked on the page until you say it right on two different days.',
+      picture: 'again',
+      covers: ['RMEM-2', 'RMEM-3'],
+      needs: 'recite',
+    },
     {
       id: 'ask',
       title: 'Ask about any page',
@@ -301,14 +333,6 @@ export const NEXT_RELEASE: WhatsNewRelease | null = {
       needs: 'revoDev',
     },
     {
-      id: 'recite',
-      title: 'Recite keeps up',
-      text: 'Finish a page and the next one is there, waiting for you. A stumble is marked on the word you were reaching for.',
-      moment: 'reciteUp',
-      covers: ['RECITE-30', 'RECITE-2', 'RECITE-31'],
-      needs: 'recitePage',
-    },
-    {
       // Majd, Nov 26 2026: the feature is spot testing, not the word Hasbuk.
       id: 'spot',
       title: 'Spot test yourself',
@@ -333,11 +357,22 @@ export const NEXT_RELEASE: WhatsNewRelease | null = {
       id: 'home',
       title: 'A calmer Home',
       text:
-        'Just today: where you start, one button to begin, and an ayah to carry with you. Past sessions and notes now ' +
-        'live in Activity.',
+        'Just today, in a ring: how much is left, {{Today}} to see where it starts, and one button to begin. Past sessions and ' +
+        'notes now live in Activity.',
       moment: 'homeToday',
-      covers: ['HOME-4', 'HOME-5', 'HOME-6', 'HOME-7'],
+      covers: ['HOME-4', 'HOME-5', 'HOME-10', 'HOME-15'],
       needs: 'homeToday',
+    },
+    {
+      // MEM-17, HOME-11 (Revisely Dev, lib/release/memorizing): memorizing comes with a goal.
+      id: 'memorizing',
+      title: 'Memorize with a goal',
+      text:
+        'Choose a little each day: a few ayahs, a page, or minutes. Home’s ring gets a ring inside it that fills as you memorize. ' +
+        'Start from {{Set a memorizing goal}}.',
+      picture: 'memorizing',
+      covers: ['MEM-17', 'HOME-11', 'HOME-12'],
+      needs: 'memorizing',
     },
     {
       // Majd, Nov 26 2026: "the main take away is users feel inclined to come back and keep revising pages so they can
@@ -350,6 +385,44 @@ export const NEXT_RELEASE: WhatsNewRelease | null = {
       moment: 'badges',
       covers: ['ACCOUNT-4', 'ACCOUNT-5', 'ACCOUNT-7', 'ACCOUNT-8'],
       needs: 'account',
+    },
+    {
+      id: 'more',
+      title: 'Also new',
+      covers: [],
+      rows: [
+        {
+          id: 'premium',
+          icon: 'star-outline',
+          title: 'Premium, in early access',
+          text: '{{Mark mistakes}} and {{Test me}} are part of Premium: free for everyone during early access, and yours for life.',
+          covers: ['PREM-1'],
+          needs: 'recite',
+        },
+        {
+          id: 'gaps',
+          icon: 'calendar-clear-outline',
+          title: 'Gaps, in Insights',
+          text: 'See each time you went 2 days or more without revising, and with {{Last revised}}, when you last revised each surah and juz.',
+          covers: ['ACT-28', 'ACT-30'],
+          needs: 'insights',
+        },
+        {
+          id: 'kahf',
+          icon: 'book-outline',
+          title: 'Al-Kahf on Fridays',
+          text: 'From Thursday’s maghrib, Home offers Al-Kahf, and {{Read}} opens its first page. {{Not today}} hides it until Friday’s maghrib.',
+          covers: ['KAHF-1', 'KAHF-2', 'KAHF-3'],
+        },
+        {
+          id: 'athan',
+          icon: 'musical-notes-outline',
+          title: 'The athan',
+          text: 'A prayer’s notification can play the athan: choose a voice in Settings, under {{Athan voice}}.',
+          covers: ['ATHAN-1', 'ATHAN-2'],
+          needs: 'athan',
+        },
+      ],
     },
     {
       id: 'ramadan',

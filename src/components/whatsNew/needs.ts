@@ -20,6 +20,8 @@ import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
 import { homeV3Enabled } from '../../lib/release/homeV3';
 import { accountDesignEnabled } from '../../lib/release/accountDesign';
 import { ramadanThemeOffered } from '../../lib/ramadanTheme';
+import { memorizingEnabled } from '../../lib/release/memorizing';
+import { athanEnabled } from '../../lib/athan';
 
 type Who = Pick<User, 'previewTester'> | null | undefined;
 
@@ -68,6 +70,10 @@ export function needOpen(need: WhatsNewNeed, user: Who, revo: RevoRelease, tafsi
       return accountDesignEnabled();
     case 'ramadan':
       return ramadanThemeOffered();
+    case 'memorizing':
+      return memorizingEnabled();
+    case 'athan':
+      return athanEnabled();
   }
 }
 

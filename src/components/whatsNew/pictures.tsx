@@ -30,6 +30,7 @@ import DEMO_TAKE from '../../data/whatsNewTake.json';
 import { forwardIcon } from '../../i18n/direction';
 import { t } from '../../i18n';
 import { drawnArabic } from '../../lib/recite/drawn';
+import { Ring } from '../home/feed/TodayRing';
 
 /**
  * The words the pictures show: the screens' own (AddToDaySheet's for today, the take summary's button), in the app's
@@ -379,6 +380,19 @@ function GapsPicture() {
   );
 }
 
+/** Home's ring with a memorizing goal (HOME-11): the revision outside, today's memorizing filling the inner ring. */
+function MemorizingPicture() {
+  const { palette } = useTheme();
+  return (
+    <View style={[styles.screen, styles.ringScreen]}>
+      <Ring state={{ kind: 'partial', done: 6, total: 20 }} inner={{ kind: 'arc', fraction: 2 / 3 }} opens />
+      <Text style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
+        {t('activity.memorizing.goal.title')}
+      </Text>
+    </View>
+  );
+}
+
 export function pictureFor(picture: WhatsNewPicture): React.ReactNode {
   switch (picture) {
     case 'activity':
@@ -417,6 +431,12 @@ export function pictureFor(picture: WhatsNewPicture): React.ReactNode {
           <GapsPicture />
         </Window>
       );
+    case 'memorizing':
+      return (
+        <Window anchor="top" testID="whats-new-picture-memorizing">
+          <MemorizingPicture />
+        </Window>
+      );
   }
 }
 
@@ -450,4 +470,5 @@ const styles = StyleSheet.create({
   reciteBar: { marginTop: 14 },
   markCard: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingVertical: 14 },
   markActions: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
+  ringScreen: { alignItems: 'center', gap: 12, paddingTop: 22 },
 });

@@ -51,6 +51,7 @@ import {
   MonthRow,
   OverviewInsights,
   RECENT_AT,
+  RING_BUTTON,
   ROW_H,
   RecentSessions,
   TAB_X,
@@ -526,6 +527,7 @@ export function HomeSlide({ t }: { t: Clock }) {
         }}>
           <HomeSketch
             v3
+            ring
             clean
             foot={
               // An ayah at its foot, one a day (HOME-7).
@@ -544,8 +546,8 @@ export function HomeSlide({ t }: { t: Clock }) {
         'worklet';
         return [201, 562, seg(now, 4.5, 5.1)];
       }} />
-      {/* One solid button: a light passes over it (HOME-5). */}
-      <View style={[at(70, 200, 124, 33), styles.shine]}>
+      {/* One solid button, under the ring that opens today: a light passes over it (HOME-5, HOME-15). */}
+      <View style={[at(RING_BUTTON.left, RING_BUTTON.top, RING_BUTTON.width, RING_BUTTON.height), styles.shine]}>
         <Anim t={t} box={[at(0, -14, 26, 62), { backgroundColor: palette.onPrimary }]} style={(now) => {
           'worklet';
           const s = seg(now, 5.2, 5.9);

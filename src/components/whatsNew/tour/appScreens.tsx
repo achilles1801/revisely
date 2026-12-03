@@ -13,6 +13,7 @@ import type { Milestone } from '../../../lib/badges';
 import { EXAMPLE_PHOTO, arabicV2, ramadanV2 } from '../../../theme/v2';
 import { HomeGround } from '../../home/HomeGround';
 import { Crescent, Lantern } from '../../ramadan/art';
+import { Ring, RING_SIZE } from '../../home/feed/TodayRing';
 import { T, at } from './parts';
 
 export const TAB_Y = 790;
@@ -203,6 +204,10 @@ function HomeDecor() {
   );
 }
 
+/** Today's ring on the Home sketch (HOME-10, HOME-15): where it sits, and the one button under it. */
+const RING_TOP = 168;
+export const RING_BUTTON = { left: 128, top: RING_TOP + RING_SIZE + 68, width: 146, height: 33 } as const;
+
 /**
  * Home: the Today post, then (as it was) Add to today, Today's journal and Recent sessions; now today alone (HOME-4/5).
  * `clean`: as it is now by default, its glow carried down with an ayah at its foot (HOME-6, HOME-7) and, in Ramadan, its
@@ -216,8 +221,11 @@ export function HomeSketch({
   greetingEnd,
   badge = 100,
   foot,
+  ring = false,
 }: {
   v3: boolean;
+  /** With `v3`: today as Home draws it now, a ring that is the button (HOME-10, HOME-15). */
+  ring?: boolean;
   photo?: boolean;
   clean?: boolean;
   /** With `clean`: Ramadan's decorations (off for a slide that brings them in itself). */
@@ -251,12 +259,29 @@ export function HomeSketch({
         <T style={[styles.meta, { color: palette.secondary }]}>
           <T style={[styles.name, { color: palette.text }]}>{name}</T> Today · 12-day streak
         </T>
-        <T style={[styles.name, { color: palette.text }]}>
-          Starts at Al-Mulk <T style={{ color: palette.link }}>Change</T>
-        </T>
-        <T style={[styles.body, { color: palette.secondary }]}>20 pages · to Al-Mursalat · Juz 29</T>
+        {ring ? null : (
+          <>
+            <T style={[styles.name, { color: palette.text }]}>
+              Starts at Al-Mulk <T style={{ color: palette.link }}>Change</T>
+            </T>
+            <T style={[styles.body, { color: palette.secondary }]}>20 pages · to Al-Mursalat · Juz 29</T>
+          </>
+        )}
       </View>
-      {v3 ? (
+      {ring ? (
+        <>
+          <View style={at((402 - RING_SIZE) / 2, RING_TOP)}>
+            <Ring state={{ kind: 'partial', done: 6, total: 20 }} opens />
+          </View>
+          <T style={[styles.name, styles.centred, at(0, RING_TOP + RING_SIZE + 14, 402), { color: palette.text }]}>Starts at Al-Mulk</T>
+          <T style={[styles.body, styles.centred, at(0, RING_TOP + RING_SIZE + 38, 402), { color: palette.secondary }]}>
+            to Al-Mursalat · Juz 29 · <T style={{ color: palette.link }}>Change</T>
+          </T>
+          <View style={[at(RING_BUTTON.left, RING_BUTTON.top), styles.solid, { backgroundColor: palette.primary }]}>
+            <T style={[styles.button, { color: palette.onPrimary }]}>Continue revision</T>
+          </View>
+        </>
+      ) : v3 ? (
         <>
           <View style={[at(70, 200), styles.solid, { backgroundColor: palette.primary }]}>
             <T style={[styles.button, { color: palette.onPrimary }]}>Start revision</T>
@@ -556,6 +581,7 @@ const styles = StyleSheet.create({
   markBadge: { position: 'absolute', right: -4, bottom: -4, padding: 1.5, borderRadius: 11 },
   markBadgeFree: { padding: 1.5, borderRadius: 11 },
   solid: { height: 33, paddingHorizontal: 16, borderRadius: 17, justifyContent: 'center' },
+  centred: { textAlign: 'center' },
   outline: { borderWidth: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   journal: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
   recentHead: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 },

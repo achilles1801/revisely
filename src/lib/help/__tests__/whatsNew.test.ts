@@ -54,11 +54,11 @@ describe("What's new: its releases", () => {
     expect(CURRENT_RELEASE).toBe(RELEASES[RELEASES.length - 1]);
   });
 
-  it('a release is short: at most five cards (a tour, one card a slide: its nine), the last with at most four rows', () => {
+  it('a release is short: at most five cards (a tour, one card a slide, with mistake detection’s three and Also new), rows at most four', () => {
     for (const r of ALL_RELEASES) {
-      const tour = r.cards.every((c) => isTourMoment(c.moment));
+      const tour = r.cards.some((c) => isTourMoment(c.moment));
       expect(r.cards.length).toBeGreaterThan(0);
-      expect(r.cards.length).toBeLessThanOrEqual(tour ? TOUR_MOMENTS.length : 5);
+      expect(r.cards.length).toBeLessThanOrEqual(tour ? TOUR_MOMENTS.length + 4 : 5);
       for (const c of r.cards) if (c.rows) expect(c.rows.length).toBeLessThanOrEqual(4);
     }
   });
@@ -204,12 +204,18 @@ describe('the cards an account sees', () => {
     for (const mode of ['required', 'replay', 'forced'] as const) expect(releaseFor(mode, false)).toBe(CURRENT_RELEASE);
   });
 
-  it('the tour: nine slides in order, two for the tafsir, Ramadan last; each covers its rules', () => {
+  it('the tour: mistake detection first, the slides in order, two for the tafsir, Ramadan last; each covers its rules', () => {
     const tour = NEXT_RELEASE!;
-    expect(tour.cards.map((c) => c.moment)).toEqual([...TOUR_MOMENTS]);
+    // Everything Revisely Dev has that the store app doesn't (Majd, Dec 3 2026), 1.0.5's cards included.
+    expect(tour.cards.map((c) => c.id)).toEqual([
+      'recite', 'marks', 'again', 'ask', 'books', 'schedule', 'spot', 'activity', 'home', 'memorizing', 'badges', 'more', 'ramadan',
+    ]);
+    const slides = tour.cards.map((c) => c.moment).filter(isTourMoment);
+    expect(slides).toEqual(TOUR_MOMENTS.filter((m) => slides.includes(m)));
     expect(tour.cards.filter((c) => c.needs === 'tafsir')).toHaveLength(2);
     expect(tour.cards[tour.cards.length - 1].id).toBe('ramadan');
-    for (const c of tour.cards) expect(c.covers.length).toBeGreaterThan(0);
+    // Also new's rows each cover their own (the card itself covers none, as 1.0.5's).
+    for (const c of tour.cards) expect(c.rows ? c.rows.every((r) => r.covers.length > 0) : c.covers.length > 0).toBe(true);
   });
 
   it('the mistake detection release, live: an App Store account sees every card, mistake detection first', () => {
