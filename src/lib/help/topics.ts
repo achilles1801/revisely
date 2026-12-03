@@ -384,9 +384,9 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'color-palette-outline',
         title: 'The highlights',
         text:
-          'Red: a word skipped, wrong or hesitated at. Amber: a wrong haraka or letter, a mistake too, or {{Not clear}} (never counted). ' +
-          'Violet: tajweed, with {{Strict (Beta)}}.',
-        covers: ['RECITE-2', 'RECITE-3'],
+          'Red: a word wrong, skipped or hesitated at. Amber: a wrong haraka or letter, or {{Not clear}} (not counted). ' +
+          'Violet: tajweed. Green: corrected at once, not counted.',
+        covers: ['RECITE-2', 'RECITE-3', 'RECITE-33'],
         when: 'liveRecite',
       },
       {
@@ -394,9 +394,9 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'chatbox-ellipses-outline',
         title: 'A mistake',
         text:
-          '{{Hear it}} plays the reciter there and pauses your take; {{Your recitation}} plays you. ' +
-          '{{Not a mistake}} takes it off, and {{Undo}} or {{Put back}} brings it back.',
-        covers: ['RECITE-4'],
+          'Its line from your page, enlarged, with {{Heard}} and {{Should be}}. ' +
+          '{{Hear it}} plays the reciter on the words {{Your recitation}} plays; {{Not a mistake}} takes it off.',
+        covers: ['RECITE-4', 'RECITE-36', 'RECITE-37'],
         when: 'liveRecite',
       },
       {
@@ -404,9 +404,9 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'repeat-outline',
         title: 'After the take',
         text:
-          'A slip into a similar ayah gets its own line. ' +
+          'A slip into a similar ayah gets its own line, and {{Put back}} returns a mark you took off. ' +
           '[[more]] → {{Delete this take}} deletes it.',
-        covers: ['RMEM-6'],
+        covers: ['RMEM-6', 'RECITE-4'],
         when: 'liveRecite',
       },
     ],
@@ -585,6 +585,18 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
           "A day's ring fills as you revise its pages; dots show memorizing, reading and notes. " +
           'Tap a day, then its summary, to open it.',
         covers: ['ACT-3', 'ACT-18'],
+        when: 'twoTabs',
+      },
+      {
+        // The one tab (ACT-35): the week and the picked day's card on top, the month a page of its own.
+        id: 'activity.week',
+        icon: 'calendar-outline',
+        title: 'This week',
+        text:
+          "Each day's ring fills as you revise its pages. Tap a day for its card, and the card to open the day. " +
+          'Swipe for earlier weeks; {{Month}} shows the whole month.',
+        covers: ['ACT-35', 'ACT-45', 'ACT-46'],
+        when: 'oneTab',
       },
       {
         id: 'activity.day',

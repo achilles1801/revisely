@@ -190,6 +190,8 @@ describe('the help stays short and plain', () => {
       // Nov 16: the page put away, peeked words, past mistakes, a passage's progress, Activity's takes, Test me, voice search.
       'header and the bar away', 'grey', '{{Clear now}}', '{{Your progress}}', '{{Recited}}', '{{Show on the page}}',
       '{{Test me}}', '{{Test me again}}', 'Search by voice',
+      // Nov 29: the card's line from the page (Heard, Should be) and Corrected's green.
+      '{{Heard}}', '{{Should be}}', 'Green',
     ]) {
       expect(text).toContain(said);
     }
