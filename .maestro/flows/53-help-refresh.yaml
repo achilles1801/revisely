@@ -1,0 +1,176 @@
+# The changed help sheets, English and Arabic (branch shots/help-refresh only, never merged).
+# e2e-zone: America/Chicago
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-14T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/warm-premium.js
+- runScript:
+    file: ../scripts/server-memorized.js
+    env:
+      PAGES: '334,335,379'
+- runScript:
+    file: ../scripts/server-plan.js
+    env:
+      DAYS: '334,335'
+      START: '2026-11-14'
+- runFlow:
+    file: ../subflows/audit-dev.yaml
+    env:
+      STEP: "94"
+      CHOICE: light
+      RAMADAN: "off"
+- openLink:
+    link: revisely://e2e/audit?tab=ActivityTab
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2500
+- tapOn:
+    id: help-button-activity
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: help-sheet
+    timeout: 8000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: help-activity-en
+- scroll
+- takeScreenshot: help-activity-en-2
+- tapOn:
+    id: help-done
+    optional: true
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=379
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: reader-background
+    timeout: 20000
+    optional: true
+- runFlow: ../subflows/reader-controls.yaml
+- tapOn:
+    id: recite-mic
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: recite-pause
+    optional: true
+- runFlow: ../subflows/reader-controls.yaml
+- tapOn:
+    id: help-button-reader
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: help-sheet
+    timeout: 8000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: help-recite-en
+- scroll
+- takeScreenshot: help-recite-en-2
+- tapOn:
+    id: help-done
+    optional: true
+- tapOn:
+    id: recite-stop
+    optional: true
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- openLink:
+    link: revisely://e2e/audit?tab=ActivityTab
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- waitForAnimationToEnd:
+    timeout: 2500
+- tapOn:
+    id: help-button-activity
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: help-sheet
+    timeout: 8000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: help-activity-ar
+- scroll
+- takeScreenshot: help-activity-ar-2
+- tapOn:
+    id: help-done
+    optional: true
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=379
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: reader-background
+    timeout: 20000
+    optional: true
+- runFlow: ../subflows/reader-controls.yaml
+- tapOn:
+    id: recite-mic
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: recite-pause
+    optional: true
+- runFlow: ../subflows/reader-controls.yaml
+- tapOn:
+    id: help-button-reader
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: help-sheet
+    timeout: 8000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: help-recite-ar
+- scroll
+- takeScreenshot: help-recite-ar-2
+- tapOn:
+    id: help-done
+    optional: true
+- tapOn:
+    id: recite-stop
+    optional: true
+- openLink:
+    link: revisely://e2e/audit?tab=Home
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
