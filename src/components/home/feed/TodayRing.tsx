@@ -46,7 +46,8 @@ export function ringState(lines: TodayLines, status: TodayStatus, done: Readonly
 }
 
 /** The ring itself: empty, filling, full in the done colour; dashed on a rest day and with nothing memorized. */
-function Ring({ state, inner, opens = false }: { state: RingState; inner?: InnerRing; opens?: boolean }) {
+/** The ring alone: what's new's pictures draw it too (components/whatsNew). */
+export function Ring({ state, inner, opens = false }: { state: RingState; inner?: InnerRing; opens?: boolean }) {
   const { palette } = useTheme();
   const r = (RING_SIZE - STROKE) / 2;
   const c = 2 * Math.PI * r;

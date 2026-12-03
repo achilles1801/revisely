@@ -9,6 +9,7 @@ import { NEXT_RELEASE, cardsFor } from '../../../lib/help/whatsNew';
 import { needOpen } from '../needs';
 import { setActivityOneTabForTests } from '../../../lib/release/activityOneTab';
 import { setHomeV3ForTests } from '../../../lib/release/homeV3';
+import { setMemorizingForTests } from '../../../lib/release/memorizing';
 
 const tester = { previewTester: true };
 
@@ -16,15 +17,18 @@ afterEach(() => {
   mockDev = true;
   setActivityOneTabForTests(undefined);
   setHomeV3ForTests(undefined);
+  setMemorizingForTests(undefined);
 });
 
 describe("the tour's slides and their features", () => {
-  it('Revisely Dev, Revo on for testers: all nine slides', () => {
-    // Under Jest the Activity and Home switches read their release line; in the Dev app they are on.
+  it('Revisely Dev, Revo on for testers: every card and row', () => {
+    // Under Jest the Activity, Home and memorizing switches read their release line; in the Dev app they are on.
     setActivityOneTabForTests(true);
     setHomeV3ForTests(true);
+    setMemorizingForTests(true);
     const shown = cardsFor(NEXT_RELEASE!, (n) => needOpen(n, tester, 'testers'));
     expect(shown.map((c) => c.id)).toEqual(NEXT_RELEASE!.cards.map((c) => c.id));
+    expect(shown.find((c) => c.id === 'more')?.rows?.map((r) => r.id)).toEqual(['premium', 'gaps', 'kahf', 'athan']);
   });
 
   it('[REVO-48] answers from the tafsir switched off: the two slides about them drop out, Revo’s other one stays', () => {
@@ -33,10 +37,11 @@ describe("the tour's slides and their features", () => {
     expect(ids(false)).toContain('schedule');
   });
 
-  it('the store app: none until each feature is released', () => {
+  it('the store app: only what it already has open (mistake detection, Gaps, Al-Kahf); each slide waits for its release', () => {
     mockDev = false;
     const shown = cardsFor(NEXT_RELEASE!, (n) => needOpen(n, { previewTester: false }, 'everyone'));
-    expect(shown).toEqual([]);
+    expect(shown.map((c) => c.id)).toEqual(['recite', 'marks', 'again', 'more']);
+    expect(shown[3].rows?.map((r) => r.id)).toEqual(['premium', 'gaps', 'kahf']);
   });
 
   it('Revo not open to the account: the three Revo slides drop out, the rest stay', () => {

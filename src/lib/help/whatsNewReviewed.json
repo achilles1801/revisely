@@ -60,6 +60,18 @@
   "1.0.5/more.search": {
     "SEARCH-1": "25d3ce6d14ad81fe"
   },
+  "1.0.6/recite": {
+    "RECITE-1": "c93d694c7ccaddb2",
+    "RECITE-2": "be2190fc0fbb9a87"
+  },
+  "1.0.6/marks": {
+    "RECITE-3": "b634371d6a67ec19",
+    "RECITE-4": "513d0ce716bbf002"
+  },
+  "1.0.6/again": {
+    "RMEM-2": "d099ae1a78157e30",
+    "RMEM-3": "0acdad49f616daa5"
+  },
   "1.0.6/ask": {
     "REVO-45": "920f0f7fef096aa6",
     "REVO-44": "44ba2ffa8f28e490"
@@ -72,11 +84,6 @@
     "REVO-43": "2414075cda155dd7",
     "REVO-42": "2059a677a7cd54a4"
   },
-  "1.0.6/recite": {
-    "RECITE-30": "10614446cab8b6af",
-    "RECITE-2": "be2190fc0fbb9a87",
-    "RECITE-31": "a3165a58481f1565"
-  },
   "1.0.6/spot": {
     "RECITE-8": "90988ad7296586ed",
     "ACT-34": "b533223d410ce91c",
@@ -88,14 +95,35 @@
   "1.0.6/home": {
     "HOME-4": "dbc21650e36f7c97",
     "HOME-5": "d99ff89d61f095df",
-    "HOME-6": "9f328fbc05b55707",
-    "HOME-7": "93126a9cb9b24f3e"
+    "HOME-10": "89526bfd2a3017e2",
+    "HOME-15": "a9a47e89e19ef273"
+  },
+  "1.0.6/memorizing": {
+    "MEM-17": "404857ab069ca85a",
+    "HOME-11": "ba298c35f9227743",
+    "HOME-12": "d731441e4d6eaefd"
   },
   "1.0.6/badges": {
     "ACCOUNT-4": "c614707f6c66b6aa",
     "ACCOUNT-5": "6729758881340022",
     "ACCOUNT-7": "b2ad86257aab398f",
     "ACCOUNT-8": "9ca980aae46bfded"
+  },
+  "1.0.6/more.premium": {
+    "PREM-1": "d8265178a91e50af"
+  },
+  "1.0.6/more.gaps": {
+    "ACT-28": "9644a878daa07469",
+    "ACT-30": "0b4944a64ea87545"
+  },
+  "1.0.6/more.kahf": {
+    "KAHF-1": "96fcb647b00e77f8",
+    "KAHF-2": "596e6bbf8614f944",
+    "KAHF-3": "9d7405a929caa856"
+  },
+  "1.0.6/more.athan": {
+    "ATHAN-1": "65d9dbecfc9ae200",
+    "ATHAN-2": "b4393780c9202933"
   },
   "1.0.6/ramadan": {
     "THEME-2": "98d1e56d6d7b12b5",

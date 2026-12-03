@@ -2909,8 +2909,9 @@ shows up once and they must go through it and complete it … just the main stuf
   (REVO-21), or Later, which goes on and turns nothing on. While it plays, Skip in its top corner takes it
   to that end and a touch anywhere else does nothing; past 1.6× text it is words and Next like any card.
   A swipe right or Android's back goes to the card before. Leaving the app part way (or a restart) reopens
-  it on the card it was on, on that phone. The tour (1.0.6, Revisely Dev's until released) is nine cards, each a slide
-  that plays by itself (a screen of the app with what's new moving over it), then its words and Next; Skip, in the top
+  it on the card it was on, on that phone. The tour (1.0.6, Revisely Dev's until released) is everything Revisely Dev has
+  that the store app doesn't (Majd, Dec 3 2026): mistake detection's three cards as 1.0.5 has them, eight slides, Also new's rows,
+  and Ramadan's slide last. Each slide plays by itself (a screen of the app with what's new moving over it), then its words and Next; Skip, in the top
   corner while it plays, jumps that slide to its words, and Watch again then plays it again. A slide whose feature isn't
   open to the account is left out (NEW-1). Reduce Motion and VoiceOver go to each slide's words at once.
 - **NEW-3.** Settings → About → What's new shows the release's cards again, with a ✕, and changes nothing
