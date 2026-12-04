@@ -7,6 +7,7 @@ import AlgorithmScreen from '../screens/main/AlgorithmScreen';
 import SettingsScreen from '../screens/main/SettingsScreen';
 import MemorizationScreen from '../screens/main/MemorizationScreen';
 import YourSurahsScreen from '../screens/main/YourSurahsScreen';
+import SurahSetsScreen from '../screens/activity/SurahSetsScreen';
 import LearnSurahScreen from '../screens/main/LearnSurahScreen';
 import PlanEditScreen from '../screens/main/PlanEditScreen';
 import PlanDayEditScreen from '../screens/main/PlanDayEditScreen';
@@ -77,6 +78,8 @@ export type HomeStackParamList = {
   Memorization: { edit?: boolean; focusPages?: number[] } | undefined;
   /** A beginner's surahs to tick (BEGIN-5, Revisely Dev), from their Home. */
   YourSurahs: undefined;
+  /** Your surahs (SEAL-4, SEAL-5, Revisely Dev): cards, sets and seals; `view` a juz's set, all sets or the seals. */
+  SurahSets: { view?: 'main' | 'set' | 'sets' | 'seals'; juz?: number } | undefined;
   /** Learn a surah on the beginner path (BEGIN-7, Revisely Dev), from a beginner's Home. */
   LearnSurah: { sura: number };
   // editedDay is set by PlanDayEdit when navigating back, so PlanEdit can
@@ -213,6 +216,7 @@ function sharedScreens() {
       <HomeStack.Screen name="Settings" component={SettingsScreen} />
       <HomeStack.Screen name="Memorization" component={MemorizationScreen} />
       <HomeStack.Screen name="YourSurahs" component={YourSurahsScreen} />
+      <HomeStack.Screen name="SurahSets" component={SurahSetsScreen} />
       <HomeStack.Screen name="LearnSurah" component={LearnSurahScreen} />
       <HomeStack.Screen name="PlanEdit" component={PlanEditScreen} />
       <HomeStack.Screen name="PlanDayEdit" component={PlanDayEditScreen} />

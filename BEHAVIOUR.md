@@ -2881,6 +2881,17 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
 - **SEAL-3.** (Revisely Dev) There is no order to set (Majd, Dec 3 2026: "id just kinda pick one memorize it then pick the next one
   once im done"). A pick gets a number once something of it is memorized: 1, 2, 3… by the day its first ayah was marked (the
   account's memorization items); one memorized before any item has a day comes first. A pick not started has none.
+- **SEAL-4.** (Revisely Dev) Your surahs leads with one thing: the set holding the pick under way ("One surah from Juz 18", "6 ayahs
+  left in An-Nur"), else the juz his picks are closest to sealing, else his smallest set; with three picks or fewer, the cards stand side
+  by side. Under it the seal shelf (his seals, the next one dashed, "3 of 30 juz · 21% of the Qur'an"), one button, and All sets. A
+  set's page has the juz's seal, its percent now and with the set, its cards, and what else in the juz would seal it, each with Add.
+  All sets go smallest first. Edit lists all 114 by juz, a search over names and numbers; a surah memorized whole is shown memorized
+  and can't be picked. What's next suggests the set closest to done. With no picks: an invitation, the shelf and Choose surahs.
+- **SEAL-5.** (Revisely Dev) Your seals: the thirty juz in a cabinet, gold where whole, traced in gold as far round as each is
+  memorized; the count of 30; the Qur'an seal under them, open at thirty, else how many seals are left; badges at 1, 5, 10, 15 (half the
+  Qur'an), 20 and 30 seals. A seal of a juz his picks touch opens its set. VoiceOver says each juz sealed, or its percent.
+- **SEAL-7.** (Revisely Dev) Memorization's page has Your surahs' way in under where they left off: the juz his picks are closest to
+  sealing, or how many surahs are in his sets, or "Pick the surahs you love", and his seals, small.
 
 ## Help
 
