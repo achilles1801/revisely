@@ -16,6 +16,9 @@ import { memorizingEnabled } from '../../lib/release/memorizing';
 import { surahSetsEnabled } from '../../lib/release/surahSets';
 import { readActive } from '../../lib/surahSets/picks';
 import { activeAyah } from '../../lib/surahSets/start';
+import { useMemorizedKept, withChanges } from '../../lib/memorizing/todayKept';
+import { memorizingToday } from '../../lib/memorizing/today';
+import { pendingEntries } from '../../lib/offline/outbox';
 import { counting } from '../../lib/release/countTime';
 import { withSessions } from '../../lib/howLong/sources';
 import { workedDays, type YearSession } from '../../lib/memorizing/session';
@@ -398,6 +401,16 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     from: loadedYear || keptOne ? (loadedYear ? shiftDays(today, -SESSION_DAYS) : keptOne!.from) : null,
     ready: !offline && getAuth().currentUser?.uid === user?.id,
   });
+  // Today's memorizing ring on its card, as Home draws it (HOME-11): from the copy of today Home keeps, with what is waiting laid over it.
+  const keptToday = useMemorizedKept(user?.id ?? null, today);
+  const todayInner = useMemo(() => {
+    const uid = user?.id;
+    if (!memorizingEnabled() || !uid || !keptToday || !memorizing.prefs || memorizing.prefs.hidden) return null;
+    const { items, sessions } = withChanges(keptToday, pendingEntries(uid), today, uid);
+    return memorizingToday({ prefs: streakOf?.held ?? memorizing.prefs, items, sessions, streak: streakOf?.streak ?? null, leftOff, lastDay: null, today })?.ring ?? null;
+    // A change that joins the outbox changes the year's items too.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keptToday, memorizing.prefs, streakOf, leftOff, today, user?.id, yearOfMemorizing]);
   const streakNow = useMemo(() => (streakOf?.streak ? { kept: streakOf.held, streak: streakOf.streak, onBreak: streakOf.held.pausedOn != null } : null), [streakOf]);
   // Older than the year, on Memorization's page, when its timeline gets there.
   const oldestHere = useMemo(() => [...yearOfMemorizing, ...yearOfSessions].reduce<string | null>((n, i) => (n == null || i.day < n ? i.day : n), null), [yearOfMemorizing, yearOfSessions]);
@@ -487,7 +500,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const shelf = useMemo(() => (shelfOn && user ? shelfData(user, pages, logs, today) : null), [shelfOn, user, pages, logs, today]);
 
   const revised: Revised[] = useMemo(() => (shownData?.revisions ?? []).map((r) => ({ day: r.day, countsFor: r.countsFor, pages: r.pages, assigned: r.assigned, minutes: r.minutes, timedPages: r.timedPages })), [shownData]);
-  const memorized: Memorized[] = useMemo(() => (shownData?.memorized ?? []).map((m) => ({ day: m.day, pages: m.pages })), [shownData]);
+  const memorized: Memorized[] = useMemo(() => (shownData?.memorized ?? []).map((m) => ({ day: m.day, pages: m.pages, verses: m.verses })), [shownData]);
   // Days worked on with nothing marked (MEM-19, Revisely Dev), for the calendar, the week and the day's card.
   const worked = useMemo(
     () => (yearOfSessions.length > 0 ? workedDays(yearOfSessions, new Set([...memorized, ...yearOfMemorizing].filter((m) => m.pages.length > 0).map((m) => m.day))) : undefined),
@@ -632,6 +645,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         data={{ revised, memorized, read, noteDays, worked, waiting: calendarWaiting }}
         countedFrom={counted.revised ?? firstDay}
         start={startToday}
+        todayInner={todayInner}
         recited={recited}
         spotTests={spotTests}
       />

@@ -64,7 +64,9 @@ import { previousIsoDay } from '../../lib/streak';
 import { REVISED_ICON } from './BlockMark';
 import { isManualRevisionId } from '../../lib/manualRevision';
 import { describeAyahs } from '../../lib/passages';
-import { ayahsOnPage, sortedAyahs } from '../../lib/ayahKeys';
+import { ayahOf, ayahsOnPage, pageOfAyah, sortedAyahs, suraOf } from '../../lib/ayahKeys';
+import { amountWords } from '../../lib/memorizing/goal';
+import { memorizedLineEnabled } from '../../lib/release/memorizedLine';
 import { ayahsOfItem, memorizedAyahsOnPage, memorizedPageShare, revisablePages } from '../../lib/memorizedAyahs';
 import { customPlanAfterUnmemorizing } from '../../lib/memorizationChanges';
 import { scheduledDaysFrom } from '../../lib/algorithm';
@@ -117,7 +119,8 @@ interface Props {
   /** A memorization item's Edit (ACT-6): the screen opens the entry itself (MEM-15), or the memorized pages at its pages. */
   onEditMemorized?: (item: MemorizedEntry) => void;
   /** A page of the strip: the reader at it, over the day (ACT-20). */
-  onOpenPage?: (page: number) => void;
+  /** A page opened from the day; `highlight`: the ayahs marked on it that day (the Memorized entry's line, MEM-5, Revisely Dev). */
+  onOpenPage?: (page: number, highlight?: { sura: number; ayah: number; last?: { sura: number; ayah: number } }) => void;
   /** With a memorizing goal: the memorizing page, for the juz sheet's Continue (MEM-16). */
   onMemorize?: (page: number) => void;
   /** Opened at a block (a row of Overview's picked day, ACT-18): where that block sits, once laid out. */
@@ -591,6 +594,24 @@ export function DayBlocks({
         return rest.length > 0 ? t('activity.day.finishesPage', { page: pageNameOfAyah(rest[0]) }) : null;
       })()
     : null;
+  // Revisely Dev: the Memorized entry is one line, a chip for each run of pages, where and how much (MEM-5).
+  const oneLine = memorizedLineEnabled();
+  const memorizedRuns = pageRuns(memorizedPages).map((run) => {
+    const runPages = Array.from({ length: run.last - run.first + 1 }, (_, k) => run.first + k);
+    const inRun = new Set(runPages);
+    const ayahs = dayAyahs.filter((k) => inRun.has(pageOfAyah(k)));
+    const whole = ayahs.length === 0 || runPages.every((p) => ayahsOnPage(p).every((k) => ayahs.includes(k)));
+    const first = ayahs[0];
+    const last = ayahs[ayahs.length - 1];
+    const label = whole
+      ? `${describePassage(runPages, { form: 'short' })}${between()}${pagesWord(runPages.length)}`
+      : `${describeAyahs(ayahs, { form: 'compact' })}${between()}${amountWords({ kind: 'ayahs', n: ayahs.length })}`;
+    // Part of a page: those ayahs highlighted where it opens (Majd, Dec 4 2026: "i expected to see that one verse that i memorized
+    // highlited"). A whole page is all of it.
+    const highlight =
+      !whole && first != null ? { sura: suraOf(first), ayah: ayahOf(first), ...(last !== first ? { last: { sura: suraOf(last), ayah: ayahOf(last) } } : {}) } : undefined;
+    return { ...run, label, highlight };
+  });
   // A sitting whose pages were memorized that day stands under Memorized, not Read.
   const nestsUnderMemorized = (i: { pages: number[] }) => memorized.items.length > 0 && i.pages.length > 0 && i.pages.every((p) => dayPageSet.has(p));
   const nested = readItems.items.filter(nestsUnderMemorized);
@@ -887,20 +908,48 @@ export function DayBlocks({
         <DayBlock
           mark={<BlockMark kind="memorized" />}
           title={t('activity.day.memorized')}
+          // Revisely Dev: said with the title, drawn in the one line (MEM-5).
+          spokenFigure={
+            !oneLine || memorized.items.length === 0
+              ? undefined
+              : dayAyahs.length > 0 && memorizedRuns.some((r) => r.highlight)
+                ? amountWords({ kind: 'ayahs', n: dayAyahs.length })
+                : pagesWord(memorizedPages.length)
+          }
           // In ayahs when part of a page was memorized (MEM-1), else in pages.
           figure={
-            memorized.items.length === 0
+            oneLine || memorized.items.length === 0
               ? undefined
               : dayAyahs.length > 0 && partlyHere.length > 0
                 ? `${dayAyahs.length} ${dayAyahs.length === 1 ? 'ayah' : 'ayahs'}`
                 : pagesWord(memorizedPages.length)
           }
-          subline={subline([
-            dayAyahs.length > 0 ? describeAyahs(dayAyahs, { form: 'compact' }) : memorizedPages.length > 0 ? describePassage(memorizedPages, { form: 'compact' }) : null,
-            memorizedMinutes > 0 ? formatMinutesLong(memorizedMinutes) : null,
-          ])}
+          subline={
+            oneLine
+              ? // Its time, where no row under it says it; what and where is the one line under it (Majd, Dec 4 2026: "it should rly
+                // just be one line saying what i memorized and where").
+                memorizedMinutes > 0 && markedSessions.length === 0 && nested.length === 0
+                ? formatMinutesLong(memorizedMinutes)
+                : undefined
+              : subline([
+                  dayAyahs.length > 0 ? describeAyahs(dayAyahs, { form: 'compact' }) : memorizedPages.length > 0 ? describePassage(memorizedPages, { form: 'compact' }) : null,
+                  memorizedMinutes > 0 ? formatMinutesLong(memorizedMinutes) : null,
+                ])
+          }
           summary={
-            memorized.items.length > 0 ? (
+            memorized.items.length > 0 && oneLine ? (
+              <View style={styles.chips}>
+                {/* Where and how much, by the ayah where part of a page was (MEM-1); it opens the page with that day's ayahs highlighted. */}
+                {memorizedRuns.map((run) => (
+                  <PageChip
+                    key={`${run.first}-${run.last}`}
+                    onPress={onOpenPage ? () => onOpenPage(run.first, run.highlight) : undefined}
+                    testID={`activity-memorized-chip-${run.first}`}
+                    label={run.label}
+                  />
+                ))}
+              </View>
+            ) : memorized.items.length > 0 ? (
               <View style={styles.chips}>
                 {/* By surah, not page (Majd, Nov 7 2026): "Start of Al-Mulk". */}
                 {pageRuns(memorizedPages).map((run) => (

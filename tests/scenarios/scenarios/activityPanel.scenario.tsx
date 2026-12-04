@@ -161,6 +161,50 @@ it('[ACT-45] today before anything is revised says how many pages it has and whe
   await app.close();
 });
 
+it('[ACT-45] today before anything is revised: the ring dashed, never an empty circle; one ayah memorized says "1 ayah memorized", never "1 page"', async () => {
+  // Majd, Dec 4 2026: "the empty circle is bad ui tbh if i haven't started yet"; the card said "1 page memorized" for one ayah.
+  const phone = await account('2026-11-02', ['2026-11-23'], '2026-11-27 08:00');
+  const first = await phone.open(devActivity);
+  const uid = first.uid;
+  await first.close();
+  await setServerDoc(`users/${uid}/memorizations/2026-11-27`, { day: '2026-11-27', pages: [282], verses: [17001], occurredAt: 0, updatedAt: 0, v: 1 });
+  const app = await openActivity(phone);
+  await app.until(() => shows(app, 'preview-ring'), 'today’s plan on the card');
+  expect(text(app, 'preview-ring-figure')).toBe('0 of 5 revised');
+  expect(shows(app, 'progress-ring-dashed')).toBe(true);
+  expect(shows(app, 'progress-ring-arc')).toBe(false);
+  await app.until(() => /1 ayah memorized/.test(text(app, 'activity-calendar') ?? ''), 'one ayah memorized');
+  expect(text(app, 'activity-calendar')).not.toMatch(/1 page memorized/);
+  await app.close();
+});
+
+it('[MEM-5] Revisely Dev: the day’s Memorized is one line, where and how much, and it opens the page with that ayah highlighted', async () => {
+  // Majd, Dec 4 2026: "it should rly just be one line saying what i memorized and where"; "i expected to see that one verse that i
+  // memorized highlited".
+  const phone = await account('2026-11-02', ['2026-11-23'], '2026-11-27 08:00');
+  const first = await phone.open(devActivity);
+  const uid = first.uid;
+  await first.close();
+  await setServerDoc(`users/${uid}/memorizations/2026-11-27`, { day: '2026-11-27', pages: [282], verses: [17001], occurredAt: 0, updatedAt: 0, v: 1 });
+  const app = await phone.open((mods) => {
+    mods.require<{ setMemorizedLineForTests: (on: boolean) => void }>('src/lib/release/memorizedLine').setMemorizedLineForTests(true);
+    return devActivity(mods);
+  });
+  await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
+  const nav = app.mods.require<{ navigation: { current: any } }>('./navRef').navigation;
+  await app.act(async () => {
+    nav.current.navigate('ActivityDay', { date: '2026-11-27' });
+  });
+  await app.until(() => shows(app, 'activity-memorized-chip-282'), 'the Memorized entry');
+  expect(text(app, 'activity-memorized-chip-282')).toBe('Al-Isra, 1st page · start · 1 ayah');
+  expect(text(app, 'activity-block-memorized')).not.toMatch(/of the Quran in all|memorized in all|to go/);
+  expect(label(app, 'activity-block-memorized-header')).toBe('Memorized, 1 ayah');
+  await tap(app, 'activity-memorized-chip-282');
+  await app.until(() => nav.current.getCurrentRoute()?.name === 'QuranReader', 'the page');
+  expect(nav.current.getCurrentRoute().params).toMatchObject({ pageNumber: 282, highlight: { sura: 17, ayah: 1 } });
+  await app.close();
+});
+
 it('[ACT-46] the days swipe back week by week to the account’s first and never past this one; the same weekday is picked; Today comes back', async () => {
   // Made on Monday 2 November, revised every day of the week of the 15th and on two of this week's.
   const days = ['2026-11-04', '2026-11-11', '2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-23', '2026-11-25'];

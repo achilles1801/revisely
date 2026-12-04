@@ -29,10 +29,11 @@ export const INNER_INSET = 9 + 6 + INNER_STROKE / 2;
 const LINE_STROKE = 2.6;
 
 /** The inner circle, inside the ring's own drawing. Filled in ink, the revision's in the accent: two rings, never one colour. */
-export function InnerCircle({ size, state }: { size: number; state: InnerRing }) {
+/** The inner ring (HOME-11): Home's at its size; a smaller ring (the day card's) gives its own inset and stroke. */
+export function InnerCircle({ size, state, inset = INNER_INSET, stroke = INNER_STROKE }: { size: number; state: InnerRing; inset?: number; stroke?: number }) {
   const { palette } = useTheme();
   const mid = size / 2;
-  const r = mid - INNER_INSET;
+  const r = mid - inset;
   const c = 2 * Math.PI * r;
   const at = { cx: mid, cy: mid, r, fill: 'none' } as const;
   if (state.kind === 'rest') {
@@ -40,12 +41,12 @@ export function InnerCircle({ size, state }: { size: number; state: InnerRing })
   }
   return (
     <>
-      <Circle {...at} stroke={palette.track} strokeWidth={INNER_STROKE} testID="today-inner-track" />
+      <Circle {...at} stroke={palette.track} strokeWidth={stroke} testID="today-inner-track" />
       {state.kind === 'arc' || state.kind === 'line' ? (
         <Circle
           {...at}
           stroke={palette.text}
-          strokeWidth={state.kind === 'arc' ? INNER_STROKE : LINE_STROKE}
+          strokeWidth={state.kind === 'arc' ? stroke : Math.min(stroke, LINE_STROKE)}
           strokeDasharray={`${c * state.fraction} ${c}`}
           // A round end only while there is one to see.
           strokeLinecap={state.fraction < 1 ? 'round' : 'butt'}

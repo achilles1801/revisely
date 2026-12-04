@@ -41,6 +41,7 @@ export function DayBlock({
   mark,
   title,
   figure,
+  spokenFigure,
   subline,
   summary,
   items,
@@ -53,6 +54,8 @@ export function DayBlock({
   mark: React.ReactNode;
   title: string;
   figure?: string;
+  /** Said with the title to VoiceOver where the figure isn't drawn (the Memorized block's amount is in its one line, MEM-5). */
+  spokenFigure?: string;
   subline?: string;
   /** The block's own content under the header ("summary": the page strip, the chips). */
   summary?: React.ReactNode;
@@ -84,7 +87,7 @@ export function DayBlock({
         disabled={!onPress && !header?.onLongPress && !header?.a11yActions}
         accessibilityHint={pressHint}
         accessibilityRole="button"
-        accessibilityLabel={figure ? `${title}, ${figure}` : title}
+        accessibilityLabel={figure ?? spokenFigure ? `${title}, ${figure ?? spokenFigure}` : title}
         accessibilityActions={header?.a11yActions}
         onAccessibilityAction={(e) => header?.onA11yAction?.(e.nativeEvent.actionName)}
         style={[styles.header, !subline && styles.headerCentred]}

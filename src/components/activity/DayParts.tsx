@@ -30,6 +30,8 @@ export function ProgressRing({
   stroke = 3,
   color,
   bareAtZero = false,
+  dashedAtZero = false,
+  children,
 }: {
   fraction: number;
   done: boolean;
@@ -38,6 +40,11 @@ export function ProgressRing({
   color?: string;
   /** Nothing over the track at 0: an arc of no length still draws its round ends, a dot at the top (seen on Android). */
   bareAtZero?: boolean;
+  /** At 0, its track dashed: nothing done yet, never an empty circle (Majd, Dec 4 2026: "the empty circle is bad ui tbh if i haven't
+   *  started yet"). */
+  dashedAtZero?: boolean;
+  /** Drawn inside it, in its frame (the day card's memorizing ring, HOME-11). */
+  children?: React.ReactNode;
 }) {
   const { palette } = useTheme();
   const ink = color ?? palette.primary;
@@ -51,8 +58,18 @@ export function ProgressRing({
       testID="progress-ring"
     >
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={palette.track} strokeWidth={stroke} fill="none" />
-        {bareAtZero && f === 0 ? null : (
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={dashedAtZero && f === 0 ? palette.secondary : palette.track}
+          strokeWidth={dashedAtZero && f === 0 ? Math.max(1.5, stroke / 3) : stroke}
+          strokeDasharray={dashedAtZero && f === 0 ? '3 5' : undefined}
+          fill="none"
+          testID={dashedAtZero && f === 0 ? 'progress-ring-dashed' : undefined}
+        />
+        {children}
+        {(bareAtZero || dashedAtZero) && f === 0 ? null : (
           <Circle
             testID="progress-ring-arc"
             cx={size / 2}

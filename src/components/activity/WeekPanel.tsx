@@ -4,6 +4,8 @@
 // day's card, which the day's column runs straight down into. The days swipe back week by week (useWeekSwipe); while they move
 // the card lets go of its day and dims. Everything here is chrome: it stops growing at 1.4×, and no line wraps or is cut.
 
+import { InnerCircle } from '../memorizing/HomeMemorizing';
+import type { InnerRing } from '../../lib/memorizing/today';
 import React, { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
@@ -72,6 +74,8 @@ export interface WeekPanelProps {
   data: CalendarData;
   /** The first day that counts (the first revision, ACT-31). */
   countedFrom?: string | null;
+  /** Today's memorizing ring, as Home's (HOME-11): inside today's ring, with a goal. */
+  todayInner?: InnerRing | null;
   /** Today before anything is revised: how many pages it has and where it starts. */
   start?: { total: number; lines: ReturnType<typeof startNames> } | null;
   recited?: Map<string, RecitedDay>;
@@ -279,6 +283,7 @@ function DayCard({
   today,
   data,
   start,
+  todayInner,
   recited,
   spotTests,
   onOpen,
@@ -377,7 +382,11 @@ function DayCard({
           </View>
           {ring ? (
             <View style={styles.ringRow} testID="preview-ring">
-              <ProgressRing fraction={ring.share} done={ring.share >= 1} size={RING.size} stroke={RING.stroke} color={palette.doneText} bareAtZero />
+              <ProgressRing fraction={ring.share} done={ring.share >= 1} size={RING.size} stroke={RING.stroke} color={palette.doneText} dashedAtZero>
+                {/* Today's memorizing inside it, as on Home (Majd, Dec 4 2026: "shouldn't it have the same inner circle or whatever for the
+                    memorized goal?"). */}
+                {day === today && todayInner ? <InnerCircle size={RING.size} state={todayInner} inset={RING.stroke + 8} stroke={5} /> : null}
+              </ProgressRing>
               <View style={styles.grow}>
                 {/* One line: it shrinks before it would be cut (an SE at its largest text). */}
                 <Text

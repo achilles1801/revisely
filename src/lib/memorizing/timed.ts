@@ -129,7 +129,8 @@ export function onTimedHeld(listener: (seconds: number) => void): () => void {
 /** Whole minutes of it, a minute at least once there is any. */
 export function timedMinutes(readings: readonly TimedReading[]): number {
   const seconds = readings.reduce((n, r) => n + r.session.durationSeconds, 0);
-  return seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0;
+  // To the nearest minute, as a session's (lib/memorizing/session): a few seconds go with a mark as no minutes.
+  return seconds > 0 ? Math.round(seconds / 60) : 0;
 }
 
 /** Tests only. */
