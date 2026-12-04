@@ -6,6 +6,8 @@ export const surahSets = {
   /** The way in, on Memorization's page (SEAL-7). */
   row: {
     none: 'Pick the surahs you love',
+    /** The surah he is memorizing (SEAL-3). */
+    memorizing: 'Memorizing {{surah}}',
     sealsLeft_one: 'One surah from sealing Juz {{juz}}',
     sealsLeft_other: '{{count}} surahs from sealing Juz {{juz}}',
     sets_one: '{{count}} surah in your sets',
@@ -42,6 +44,8 @@ export const surahSets = {
     ofAyahs: '{{done}} of {{count}} ayahs',
     a11yDone: '{{surah}}, memorized',
     a11yNow: '{{surah}}, {{done}} of {{count}} ayahs memorized',
+    /** The surah he is memorizing (SEAL-3). */
+    a11yActive: '{{surah}}, memorizing now, {{done}} of {{count}} ayahs memorized',
     a11yOff_one: '{{surah}}, {{n}} page, not started',
     a11yOff_other: '{{surah}}, {{n}} pages, not started',
   },

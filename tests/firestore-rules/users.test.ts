@@ -314,6 +314,41 @@ describe('users/{userId}', () => {
       await assertFails(updateDoc(doc(bob, `users/${ALICE}`), { memorizingPicks: [24] }));
     });
 
+    it('[SEAL-3] owner keeps the one surah they are memorizing (1–114), or none (null); nothing else', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      for (const ok of [17, 1, 114, null]) await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { activeSurah: ok }));
+      // With his picks in the same change, as choosing a surah not yet picked writes them.
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { activeSurah: 18, memorizingPicks: [17, 18] }));
+      for (const bad of [0, 115, 1.5, '17', [17], { s: 17 }, true]) {
+        await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { activeSurah: bad } as any));
+      }
+      const bob = env.authenticatedContext(BOB).firestore();
+      await assertFails(updateDoc(doc(bob, `users/${ALICE}`), { activeSurah: 17 }));
+    });
+
+    it('[SEAL-3] a full account (a goal, all 114 picked, 30 seals) still updates: its lists are checked when they change', async () => {
+      // Every update checked both lists, written out 1 to 114, and a choice went over the rules' 1,000 expressions (Dec 4 2026).
+      const all = Array.from({ length: 114 }, (_, i) => i + 1);
+      const juz = Array.from({ length: 30 }, (_, i) => i + 1);
+      const past = Array.from({ length: 60 }, (_, i) => ({ to: `2026-${String(1 + (i % 12)).padStart(2, '0')}-01`, rest: [5, 6], paused: false }));
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        await updateDoc(doc(ctx.firestore(), `users/${ALICE}`), {
+          memorizing: { goal: { kind: 'pages', n: 2 }, rest: [5], hidden: false, pausedOn: null, past },
+          memorizingPicks: all,
+          sealsSeen: juz,
+          countTime: true,
+        });
+      });
+      const alice = env.authenticatedContext(ALICE).firestore();
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { activeSurah: 17 }));
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { theme: 'light' }));
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { activeSurah: null, memorizingPicks: all.slice(1) }));
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { sealsSeen: juz }));
+      // A list that changes is still checked.
+      await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { memorizingPicks: [0] } as any));
+      await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { sealsSeen: [31] } as any));
+    });
+
     describe('memorizing: the goal, the days off, a break, hidden', () => {
       const prefs = (over: Record<string, unknown> = {}) => ({ goal: { kind: 'pages', n: 0.5 }, rest: [5], hidden: false, pausedOn: null, past: [], ...over });
       const stretch = (i: number) => ({ to: `2026-${String(1 + (i % 12)).padStart(2, '0')}-01`, rest: [5, 6], paused: i % 2 === 1 });

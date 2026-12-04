@@ -102,6 +102,8 @@ export interface User {
   memorizing?: import('../lib/memorizing/prefs').MemorizingKept;
   /** The surahs he chooses to memorize (SEAL-1, lib/surahSets; Revisely Dev); absent: none. */
   memorizingPicks?: number[];
+  /** The one surah he is memorizing (SEAL-3); null or absent: none chosen. */
+  activeSurah?: number | null;
   /** The juz whose sealing has been shown (SEAL-6); each is shown once, ever. */
   sealsSeen?: number[];
   // Pages carried into one revision day. They go first that day and replace its

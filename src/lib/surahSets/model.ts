@@ -76,9 +76,12 @@ export interface SurahSets {
   total: number;
   /** Badges, by seals: earned or not. */
   badges: { at: number; earned: boolean }[];
-  /** The pick under way: started, not done, the latest started. */
+  /** The surah he is memorizing (SEAL-3; Majd, Dec 4 2026: "users can only memorize one surah at a time"): the one he chose, while
+   * it is one of his picks and not memorized whole. None otherwise. */
   current: SurahCard | null;
-  /** What Your surahs leads with (SEAL-4): the set under way, else the juz closest to a seal, else the smallest set. */
+  /** The juz he is memorizing in: the one holding the current surah's first ayah not memorized. Its seal glows (SEAL-4, SEAL-5). */
+  currentJuz: number | null;
+  /** What Your surahs leads with (SEAL-4): the set holding the surah he is memorizing, else the juz closest to a seal, else the smallest set. */
   featured: PickSet | null;
 }
 
@@ -123,6 +126,8 @@ export function surahSets(
   picks: readonly number[],
   firstMarked: ReadonlyMap<number, string> = new Map(),
   edition: MushafEditionId = getMushafEdition(),
+  /** The surah he chose to memorize (`activeSurah`), if any. */
+  active: number | null = null,
 ): SurahSets {
   const len = lengthsFor(edition);
   const mem = new Set(memorizedAyahs(pages, edition));
@@ -188,14 +193,16 @@ export function surahSets(
     for (let a = 1; a <= ayahCount(s) && all; a++) if (!mem.has(s * 1000 + a)) all = false;
     if (all) wholeSurahs.push(s);
   }
-  const current = cards.filter((c) => c.started && !c.done).sort((a, b) => (b.no ?? 0) - (a.no ?? 0))[0] ?? null;
+  const current = (active != null && cards.find((c) => c.surah === active && !c.done)) || null;
+  let currentJuz: number | null = null;
+  if (current) for (let a = 1; a <= current.ayahs && currentJuz == null; a++) if (!mem.has(current.surah * 1000 + a)) currentJuz = juzOfAyah(current.surah * 1000 + a);
   const open = sets.filter((s) => !s.done);
   const sealable = open.filter((s) => juz[s.juz - 1].sealable).sort((a, b) => a.left - b.left || a.juz - b.juz);
   const featured = (current && sets.find((s) => s.cards.includes(current))) || sealable[0] || [...open].sort((a, b) => a.left - b.left || a.juz - b.juz)[0] || null;
   const total = juz.reduce((n, j) => n + j.memorized, 0) / juz.reduce((n, j) => n + j.pages, 0);
   return {
     cards, sets, juz, sealed, wholeSurahs, quran: sealed.length === 30, total,
-    badges: BADGES.map((at) => ({ at, earned: sealed.length >= at })), current, featured,
+    badges: BADGES.map((at) => ({ at, earned: sealed.length >= at })), current, currentJuz, featured,
   };
 }
 

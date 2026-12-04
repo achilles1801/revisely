@@ -2,7 +2,7 @@
 // sets by juz, his seals, and the Qur'an seal. One screen, four views by its params: Your surahs (the set it leads with, the seal shelf),
 // a juz's set, all sets, and Your seals. Edit (his picks) and What's next are sheets over it.
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -25,7 +25,7 @@ import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { juzAyahs } from '../../lib/surahSets/juz';
 import { firstOpenAyah } from '../../lib/surahSets/start';
 import { BADGES, surahLength, type JuzPart, type PickSet, type SurahCard, type SurahSets } from '../../lib/surahSets/model';
-import { togglePick } from '../../lib/surahSets/picks';
+import { logger } from '../../lib/logger';
 import { useTabBarFootprint } from '../../navigation/TabBar';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { typeV2 } from '../../theme/v2';
@@ -34,11 +34,20 @@ type Nav = NativeStackNavigationProp<HomeStackParamList>;
 type View_ = 'main' | 'set' | 'sets' | 'seals';
 const M = 16;
 
+/** A juz's seal: gold when whole; dashed for the juz he is memorizing in (SEAL-4), else, with none chosen, the one his picks would seal. */
 function sealState(m: SurahSets, juz: number): { state: SealState; frac: number } {
   const j = m.juz[juz - 1];
+  const frac = j.pages > 0 ? j.memorized / j.pages : 0;
   if (j.sealed) return { state: 'gold', frac: 1 };
+  if (m.currentJuz != null) return { state: juz === m.currentJuz ? 'next' : 'part', frac };
   if (j.sealable) return { state: 'next', frac: 0 };
-  return { state: 'part', frac: j.pages > 0 ? j.memorized / j.pages : 0 };
+  return { state: 'part', frac };
+}
+
+/** The seal the shelf shows after his: the juz he is memorizing in, else the one his picks would seal soonest. */
+function nextJuz(m: SurahSets): number | null {
+  if (m.currentJuz != null && !m.juz[m.currentJuz - 1].sealed) return m.currentJuz;
+  return m.sets.filter((s) => m.juz[s.juz - 1].sealable).sort((a, b) => a.left - b.left)[0]?.juz ?? null;
 }
 
 export default function SurahSetsScreen() {
@@ -47,16 +56,30 @@ export default function SurahSetsScreen() {
   const view: View_ = route.params?.view ?? 'main';
   const { palette } = useTheme();
   const footprint = useTabBarFootprint();
-  const { model, picks, savePicks } = useSurahSets();
+  const { model, picks, togglePick, choose } = useSurahSets();
   const [sheet, setSheet] = useState<'edit' | 'next' | null>(null);
+  // Home's "Choose a surah" and a finished surah's moment (SEAL-9, SEAL-6) open here with What's next, or Edit with nothing left to start.
+  const choosing = route.params?.choose === true;
+  useEffect(() => {
+    if (!choosing) return;
+    setSheet(model.cards.some((c) => !c.done) ? 'next' : 'edit');
+    navigation.setParams({ choose: undefined });
+    // Once for each time it is asked.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [choosing]);
   const open = (v: View_, juz?: number) => navigation.push('SurahSets', { view: v, juz });
   const { pages } = useApp();
   const memorized = useMemo(() => new Set(memorizedAyahs(pages)), [pages]);
-  // A card starts its surah (SEAL-8): the memorizing page at its first open ayah; one memorized whole opens at its start to read.
-  const start = (card: SurahCard) =>
-    card.done
-      ? navigation.navigate('QuranReader', { pageNumber: pageOfAyah(ayahKey(card.surah, 1)) })
-      : navigation.navigate('QuranReader', { pageNumber: pageOfAyah(firstOpenAyah(card.surah, memorized)), memorizing: true });
+  // A card chooses its surah (SEAL-8): it is the one he is memorizing, and the memorizing page opens at its first open ayah. One
+  // memorized whole opens at its start, to read.
+  const start = (card: SurahCard) => {
+    if (card.done) {
+      navigation.navigate('QuranReader', { pageNumber: pageOfAyah(ayahKey(card.surah, 1)) });
+      return;
+    }
+    choose(card.surah).catch((err) => logger.warn('Could not choose the surah to memorize', err));
+    navigation.navigate('QuranReader', { pageNumber: pageOfAyah(firstOpenAyah(card.surah, memorized)), memorizing: true });
+  };
   const title = view === 'seals' ? t('surahSets.seals.title') : view === 'sets' ? t('surahSets.sets.title') : view === 'set' ? t('surahSets.set.juz', { juz: formatNumber(route.params?.juz ?? 1) }) : t('surahSets.title');
   const edit = view === 'main' ? <Tap onPress={() => setSheet('edit')} accessibilityRole="button" testID="surah-sets-edit"><Text style={[typeV2.body, { color: palette.accentText }]} maxFontSizeMultiplier={1.4}>{t('surahSets.editAction')}</Text></Tap> : undefined;
   return (
@@ -64,11 +87,11 @@ export default function SurahSetsScreen() {
       <TopBar title={title} onBack={() => navigation.goBack()} right={edit} />
       <ScrollView contentContainerStyle={{ paddingBottom: footprint + 40 }} testID={`surah-sets-${view}`}>
         {view === 'main' ? <Main model={model} picks={picks} onOpen={open} onSheet={setSheet} onStart={start} /> : null}
-        {view === 'set' ? <SetPage model={model} juz={route.params?.juz ?? model.sets[0]?.juz ?? 1} onAdd={(s) => savePicks(togglePick(picks, s))} onStart={start} /> : null}
+        {view === 'set' ? <SetPage model={model} juz={route.params?.juz ?? model.sets[0]?.juz ?? 1} onAdd={(s) => togglePick(s)} onStart={start} /> : null}
         {view === 'sets' ? <AllSets model={model} onOpen={(j) => open('set', j)} /> : null}
         {view === 'seals' ? <Seals model={model} onOpen={(j) => open('set', j)} /> : null}
       </ScrollView>
-      <EditSheet visible={sheet === 'edit'} picks={picks} model={model} onClose={() => setSheet(null)} onToggle={(s) => savePicks(togglePick(picks, s))} />
+      <EditSheet visible={sheet === 'edit'} picks={picks} model={model} onClose={() => setSheet(null)} onToggle={(s) => togglePick(s)} />
       <NextSheet visible={sheet === 'next'} model={model} onClose={() => setSheet(null)} onStart={(c) => { setSheet(null); start(c); }} />
     </TopSafeAreaView>
   );
@@ -121,7 +144,7 @@ function SetPanel({ model, set, onOpen, onStart }: { model: SurahSets; set: Pick
     <View style={styles.block} testID={`surah-set-${set.juz}`}>
       {onOpen ? <Tap onPress={onOpen} accessibilityRole="button">{head}</Tap> : head}
       <View style={styles.cards}>
-        {set.cards.map((c) => <SurahCardView key={c.surah} card={c} width={cardW} onPress={() => onStart(c)} testID={`surah-card-${c.surah}`} />)}
+        {set.cards.map((c) => <SurahCardView key={c.surah} card={c} width={cardW} active={c.surah === model.current?.surah} onPress={() => onStart(c)} testID={`surah-card-${c.surah}`} />)}
       </View>
     </View>
   );
@@ -129,7 +152,8 @@ function SetPanel({ model, set, onOpen, onStart }: { model: SurahSets; set: Pick
 
 function SealShelf({ model, onSeeAll, onOpenJuz }: { model: SurahSets; onSeeAll: () => void; onOpenJuz: (juz: number) => void }) {
   const { palette } = useTheme();
-  const next = model.sets.filter((s) => model.juz[s.juz - 1].sealable).sort((a, b) => a.left - b.left)[0];
+  const nextAt = nextJuz(model);
+  const next = nextAt != null ? { juz: nextAt, ...sealState(model, nextAt) } : null;
   return (
     <View style={styles.block} testID="surah-sets-shelf">
       <Label text={t('surahSets.seals.label')} right={<Tap onPress={onSeeAll} accessibilityRole="button" testID="surah-sets-see-all"><Text style={[typeV2.meta, styles.strong, { color: palette.accentText }]} maxFontSizeMultiplier={1.4}>{t('surahSets.seals.seeAll')}</Text></Tap>} />
@@ -141,7 +165,7 @@ function SealShelf({ model, onSeeAll, onOpenJuz }: { model: SurahSets; onSeeAll:
         ))}
         {next ? (
           <Tap onPress={() => onOpenJuz(next.juz)} accessibilityRole="button" accessibilityLabel={t('surahSets.set.juz', { juz: formatNumber(next.juz) })} testID={`surah-shelf-${next.juz}`}>
-            <Seal juz={next.juz} size={44} state="next" />
+            <Seal juz={next.juz} size={44} state="next" frac={next.frac} />
           </Tap>
         ) : null}
         <View style={styles.shelfWords}>
@@ -193,7 +217,8 @@ function Main({ model, picks, onOpen, onSheet, onStart }: { model: SurahSets; pi
         {sub ? <Text style={[typeV2.body, styles.center, styles.strong, { color: palette.accentText }]}>{sub}</Text> : null}
       </View>
       {/* The one button, first under the headline (SEAL-8; Majd, Dec 4 2026: "i kinda thought the seal thing would have some sort of
-          button to let me start memorizing"): Continue goes to the pick under way; with none, Start a surah opens What's next. */}
+          button to let me start memorizing"): Continue goes on in the surah he is memorizing; with none chosen, Start a surah opens
+          What's next, where a card chooses one. */}
       <Button
         text={cur ? t('surahSets.main.continue', { surah: surahName(cur.surah) }) : model.cards.some((c) => !c.done) ? t('surahSets.main.startOne') : t('surahSets.main.choose')}
         onPress={() => (cur ? onStart(cur) : model.cards.some((c) => !c.done) ? onSheet('next') : onSheet('edit'))}
@@ -202,7 +227,7 @@ function Main({ model, picks, onOpen, onSheet, onStart }: { model: SurahSets; pi
       {few ? (
         <View style={styles.block}>
           <Label text={t('surahSets.main.yours')} />
-          <View style={styles.cards}>{model.cards.map((c) => <SurahCardView key={c.surah} card={c} width={cardW} onPress={() => onStart(c)} testID={`surah-card-${c.surah}`} />)}</View>
+          <View style={styles.cards}>{model.cards.map((c) => <SurahCardView key={c.surah} card={c} width={cardW} active={c.surah === model.current?.surah} onPress={() => onStart(c)} testID={`surah-card-${c.surah}`} />)}</View>
         </View>
       ) : set ? (
         <SetPanel model={model} set={set} onOpen={() => onOpen('set', set.juz)} onStart={onStart} />
@@ -398,7 +423,7 @@ function NextSheet({ visible, model, onClose, onStart }: { visible: boolean; mod
       <View style={styles.nextGrid}>
         {left.map((c) => (
           <View key={c.surah} style={styles.nextCell}>
-            <SurahCardView card={c} width={54} small onPress={() => onStart(c)} testID={`surah-next-${c.surah}`} />
+            <SurahCardView card={c} width={54} small active={c.surah === model.current?.surah} onPress={() => onStart(c)} testID={`surah-next-${c.surah}`} />
             <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.3}>{t('surahSets.next.juz', { juz: formatNumber(c.juz[0]) })}</Text>
           </View>
         ))}

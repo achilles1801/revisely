@@ -13,7 +13,7 @@ import { forwardIcon } from '../../../i18n/direction';
 import type { MemorizingToday } from '../../../lib/memorizing/today';
 import { NBSP, type TodayLines, type TodayStatus } from '../../../lib/todayLines';
 import { typeV2 } from '../../../theme/v2';
-import { MemorizingLines } from '../../memorizing/HomeMemorizing';
+import { ChooseSurahLink, MemorizingLines } from '../../memorizing/HomeMemorizing';
 import { FirstWords } from '../../v2/FirstWords';
 import { PillButton } from '../../v2/PillButton';
 import { Sheet } from '../../v2/Sheet';
@@ -27,6 +27,7 @@ export function TodaySheet({
   status,
   memorizing,
   onMemorize,
+  onChooseSurah,
   onJump,
   catchUp,
   onCarryOver,
@@ -42,6 +43,8 @@ export function TodaySheet({
   status: TodayStatus;
   memorizing: MemorizingToday | null;
   onMemorize?: (page: number) => void;
+  /** "Choose a surah" under Memorize (SEAL-9). */
+  onChooseSurah?: () => void;
   onJump: () => void;
   catchUp: { title: string; label: string } | null;
   onCarryOver: () => void;
@@ -96,6 +99,7 @@ export function TodaySheet({
               style={styles.button}
               testID="today-sheet-memorize"
             />
+            {onChooseSurah ? <ChooseSurahLink onPress={after(onChooseSurah)} /> : null}
           </View>
         ) : null}
         {catchUp ? (

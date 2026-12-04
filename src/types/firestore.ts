@@ -204,6 +204,8 @@ export interface FirestoreUser {
   memorizing?: unknown;
   /** The surahs he chooses to memorize (SEAL-1); as firestore.rules holds it. */
   memorizingPicks?: unknown;
+  /** The one surah he is memorizing (SEAL-3). */
+  activeSurah?: unknown;
   /** The juz whose sealing has been shown (SEAL-6). */
   sealsSeen?: unknown;
   /** Pages carried into one revision day (see User.carryOver). */

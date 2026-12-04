@@ -1,5 +1,6 @@
-// Your surahs' way in (SEAL-7, Revisely Dev): on Memorization's page, under where they left off. What it says: the juz his picks are
-// closest to sealing, or how many surahs are in his sets, or an invitation with none; and his seals, small.
+// Your surahs' way in (SEAL-7, Revisely Dev): on Memorization's page, under where they left off. What it says: the surah he is memorizing,
+// else the juz his picks are closest to sealing, or how many surahs are in his sets, or an invitation with none; and his seals, small,
+// the juz he is memorizing in dashed after them (SEAL-4).
 
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -9,6 +10,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTheme } from '../../context/ThemeContext';
 import { useSurahSets } from '../../hooks/useSurahSets';
 import { formatNumber, t } from '../../i18n';
+import { surahName } from '../../lib/passages';
 import { forwardIcon } from '../../i18n/direction';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { typeV2 } from '../../theme/v2';
@@ -22,11 +24,15 @@ export function SurahSetsRow() {
   const { on, picks, model } = useSurahSets();
   if (!on) return null;
   const next = model.sets.filter((s) => model.juz[s.juz - 1].sealable).sort((a, b) => a.left - b.left)[0];
+  const now = model.currentJuz != null && !model.juz[model.currentJuz - 1].sealed ? model.juz[model.currentJuz - 1] : null;
+  const dashed = now ? { juz: now.juz, frac: now.pages > 0 ? now.memorized / now.pages : 0 } : next ? { juz: next.juz, frac: 0 } : null;
   const line = picks.length === 0
     ? t('surahSets.row.none')
-    : next
-      ? t('surahSets.row.sealsLeft', { count: next.cards.filter((c) => !c.done).length, juz: formatNumber(next.juz) })
-      : t('surahSets.row.sets', { count: picks.length });
+    : model.current
+      ? t('surahSets.row.memorizing', { surah: surahName(model.current.surah) })
+      : next
+        ? t('surahSets.row.sealsLeft', { count: next.cards.filter((c) => !c.done).length, juz: formatNumber(next.juz) })
+        : t('surahSets.row.sets', { count: picks.length });
   return (
     <Tap
       onPress={() => navigation.navigate('SurahSets')}
@@ -42,10 +48,10 @@ export function SurahSetsRow() {
         </View>
         <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />
       </View>
-      {model.sealed.length || next ? (
+      {model.sealed.length || dashed ? (
         <View style={styles.seals} accessible={false}>
           {model.sealed.map((j) => <Seal key={j} juz={j} size={26} state="gold" />)}
-          {next ? <Seal juz={next.juz} size={26} state="next" /> : null}
+          {dashed ? <Seal juz={dashed.juz} size={26} state="next" frac={dashed.frac} /> : null}
         </View>
       ) : null}
       <View style={[styles.edge, { borderColor: GOLD.lo }]} pointerEvents="none" />

@@ -106,6 +106,23 @@ export function TimelineLink({ onPress }: { onPress: () => void }) {
   );
 }
 
+/**
+ * "Choose a surah" (SEAL-9, Revisely Dev's Your surahs): under Memorize while none is chosen, to Your surahs' What's next, where a card
+ * makes one the surah he is memorizing.
+ */
+export function ChooseSurahLink({ onPress }: { onPress: () => void }) {
+  const { palette } = useTheme();
+  return (
+    <Tap onPress={onPress} accessibilityRole="button" style={styles.timeline} testID="today-choose-surah">
+      <Text style={[typeV2.name, { color: palette.link }]} maxFontSizeMultiplier={LINES_MAX_SCALE}>
+        {t('home.memorizing.chooseSurah')}
+        {NBSP}
+        <Ionicons name={forwardIcon()} size={13} color={palette.link} allowFontScaling />
+      </Text>
+    </Tap>
+  );
+}
+
 /** The hadith's Arabic, as large as today's ayah on Home. */
 const HADITH_ARABIC = 16;
 /**

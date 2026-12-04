@@ -1,4 +1,5 @@
-// His picks and the seals he has seen sealed (SEAL-1, SEAL-6), as the account keeps them (firestore.rules memorizingPicks, sealsSeen).
+// His picks, the surah he is memorizing and the seals he has seen sealed (SEAL-1, SEAL-3, SEAL-6), as the account keeps them
+// (firestore.rules memorizingPicks, activeSurah, sealsSeen).
 
 /** Surah numbers, each once, in order; anything else read as nothing. The rules take at most all 114. */
 export function readPicks(value: unknown): number[] {
@@ -6,6 +7,11 @@ export function readPicks(value: unknown): number[] {
   const out = new Set<number>();
   for (const v of value) if (Number.isInteger(v) && v >= 1 && v <= 114) out.add(v);
   return [...out].sort((a, b) => a - b);
+}
+
+/** The one surah he is memorizing (SEAL-3): a surah's number, else none. */
+export function readActive(value: unknown): number | null {
+  return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 114 ? (value as number) : null;
 }
 
 /** Juz numbers whose sealing has been shown (SEAL-6), each once, in order. */
