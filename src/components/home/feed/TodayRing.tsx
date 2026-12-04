@@ -14,7 +14,7 @@ import { ThreadRow } from '../../v2/ThreadRow';
 import { Tap } from '../../v2/Tap';
 import { between, formatNumber, t } from '../../../i18n';
 import { chevron, forwardIcon } from '../../../i18n/direction';
-import { ChooseSurahLink, InnerCircle, MemorizingHadith, MemorizingLines, TimelineLink, TodayButtons } from '../../memorizing/HomeMemorizing';
+import { ActiveSurahLine, ChooseSurahLink, InnerCircle, MemorizingHadith, MemorizingLines, TimelineLink, TodayButtons, type ActiveSurahOnHome } from '../../memorizing/HomeMemorizing';
 import type { InnerRing, MemorizingToday } from '../../../lib/memorizing/today';
 import { HEADER_MAX_SCALE } from './TodayPost';
 import { TodaySheet } from './TodaySheet';
@@ -178,6 +178,7 @@ export function TodayRing({
   onMemorize,
   onTimeline,
   onChooseSurah,
+  activeSurah,
   ringOpens = false,
 }: {
   name: string;
@@ -214,6 +215,8 @@ export function TodayRing({
   onTimeline?: () => void;
   /** With Your surahs and none chosen (SEAL-9): "Choose a surah" under Memorize. */
   onChooseSurah?: () => void;
+  /** With Your surahs, the surah he is memorizing (SEAL-9): under Memorize, its name, how far along, and Switch. */
+  activeSurah?: ActiveSurahOnHome | null;
   /**
    * The ring is the button (HOME-15, Revisely Dev; Majd, Dec 2 2026: "“Today ›” inside the ring: Chosen"): it opens Today, and under it
    * are one title, one line and one button. No Timeline and no hadith on Home.
@@ -301,6 +304,7 @@ export function TodayRing({
             onPrimary={onPrimary}
             onMemorize={onMemorize}
             onChooseSurah={onChooseSurah}
+            activeSurah={activeSurah ?? null}
             onOpen={() => setOpen(true)}
             footer={footer}
           />
@@ -334,7 +338,7 @@ export function TodayRing({
                   lines.cta ? <PillButton title={lines.cta} onPress={onPrimary} variant={lines.solid ? 'solid' : 'outline'} style={styles.ctaBeside} testID="today-cta" /> : null
                 }
               />
-              {onChooseSurah ? <ChooseSurahLink onPress={onChooseSurah} /> : null}
+              {activeSurah ? <ActiveSurahLine active={activeSurah} /> : onChooseSurah ? <ChooseSurahLink onPress={onChooseSurah} /> : null}
               {onTimeline ? <TimelineLink onPress={onTimeline} /> : null}
             </>
           ) : lines.cta ? (
@@ -400,6 +404,7 @@ export function TodayRing({
           memorizing={memorizing ?? null}
           onMemorize={onMemorize}
           onChooseSurah={onChooseSurah}
+          activeSurah={activeSurah ?? null}
           onJump={onJump}
           catchUp={catchUp}
           onCarryOver={onCarryOver}
@@ -424,6 +429,7 @@ function RingOpens({
   onPrimary,
   onMemorize,
   onChooseSurah,
+  activeSurah,
   onOpen,
   footer,
 }: {
@@ -435,6 +441,7 @@ function RingOpens({
   onPrimary: () => void;
   onMemorize?: (page: number) => void;
   onChooseSurah?: () => void;
+  activeSurah: ActiveSurahOnHome | null;
   onOpen: () => void;
   footer?: React.ReactNode;
 }) {
@@ -477,7 +484,12 @@ function RingOpens({
           testID="today-memorize"
         />
       ) : null}
-      {goalLeft && onChooseSurah ? <ChooseSurahLink onPress={onChooseSurah} /> : null}
+      {/* With a goal, the surah he is memorizing is always here, and Choose a surah with none (SEAL-9). */}
+      {memorizing && onMemorize && activeSurah ? (
+        <ActiveSurahLine active={activeSurah} />
+      ) : memorizing && onMemorize && onChooseSurah ? (
+        <ChooseSurahLink onPress={onChooseSurah} />
+      ) : null}
       {footer}
     </View>
   );

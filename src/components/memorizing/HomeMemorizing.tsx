@@ -12,6 +12,7 @@ import { currentLanguage, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 import type { InnerRing, MemorizingToday } from '../../lib/memorizing/today';
 import { NBSP } from '../../lib/todayLines';
+import { SEAL_GOLD } from '../../theme/seal';
 import { typeV2 } from '../../theme/v2';
 import { AyahArabic } from '../home/feed/AyahArabic';
 import { FirstWords } from '../v2/FirstWords';
@@ -123,6 +124,48 @@ export function ChooseSurahLink({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** The surah he is memorizing, on Home (SEAL-9): what it is and how far along, at a glance. */
+export interface ActiveSurahOnHome {
+  /** "Memorizing Al-Isra". */
+  name: string;
+  /** "7 of 111 ayahs · 104 left". */
+  progress: string;
+  /** 0 to 1. */
+  fraction: number;
+  /** Your surahs, where it is tracked. */
+  onOpen: () => void;
+  /** What's next, to choose another. */
+  onSwitch: () => void;
+}
+
+/**
+ * The surah he is memorizing under Memorize (SEAL-9; Majd, Dec 4 2026: "i just want it to be clear what my active surah i'm memorizing
+ * is and it's easy to switch and track"): its name, how far along, a thin gold bar, and Switch, one tap to What's next.
+ */
+export function ActiveSurahLine({ active }: { active: ActiveSurahOnHome }) {
+  const { palette } = useTheme();
+  return (
+    <View style={[styles.active, { backgroundColor: palette.fill }]} testID="today-active-surah">
+      <Tap onPress={active.onOpen} accessibilityRole="button" accessibilityLabel={`${active.name}, ${active.progress}`} style={styles.activeWords}>
+        <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={LINES_MAX_SCALE} testID="today-active-name">
+          {active.name}
+        </Text>
+        <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={LINES_MAX_SCALE} testID="today-active-progress">
+          {active.progress}
+        </Text>
+        <View style={[styles.bar, { backgroundColor: palette.separator }]}>
+          <View style={[styles.barFill, { width: `${Math.round(Math.max(0, Math.min(1, active.fraction)) * 100)}%`, backgroundColor: SEAL_GOLD.mid }]} />
+        </View>
+      </Tap>
+      <Tap onPress={active.onSwitch} accessibilityRole="button" hitSlop={8} style={styles.switch} testID="today-active-switch">
+        <Text style={[typeV2.name, { color: palette.link }]} maxFontSizeMultiplier={LINES_MAX_SCALE}>
+          {t('surahSets.switch')}
+        </Text>
+      </Tap>
+    </View>
+  );
+}
+
 /** The hadith's Arabic, as large as today's ayah on Home. */
 const HADITH_ARABIC = 16;
 /**
@@ -171,5 +214,10 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 12, alignSelf: 'stretch' },
   memorize: { minHeight: 44, paddingHorizontal: 22 },
   timeline: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
+  active: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 12, marginTop: 14, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14 },
+  activeWords: { flex: 1, minWidth: 0, gap: 2 },
+  bar: { height: 4, borderRadius: 2, marginTop: 6, overflow: 'hidden' },
+  barFill: { height: 4, borderRadius: 2 },
+  switch: { minHeight: 44, justifyContent: 'center' },
   hadith: { alignSelf: 'stretch', marginTop: 8, paddingBottom: 12, gap: 2 },
 });

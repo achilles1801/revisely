@@ -37,7 +37,7 @@ export function SurahSetsRow() {
     <Tap
       onPress={() => navigation.navigate('SurahSets')}
       accessibilityRole="button"
-      accessibilityLabel={`${t('surahSets.title')}, ${line}, ${t('surahSets.row.a11ySeals', { count: model.sealed.length })}`}
+      accessibilityLabel={[t('surahSets.title'), line, ...(model.current ? [t('surahSets.progress', { done: formatNumber(model.current.memorizedAyahs), count: formatNumber(model.current.ayahs), left: formatNumber(model.current.ayahs - model.current.memorizedAyahs) })] : []), t('surahSets.row.a11ySeals', { count: model.sealed.length })].join(', ')}
       style={[styles.row, { backgroundColor: palette.fill, borderColor: GOLD.rowEdge }]}
       testID="surah-sets-row"
     >
@@ -45,6 +45,11 @@ export function SurahSetsRow() {
         <View style={styles.flex}>
           <Text style={[typeV2.body, styles.strong, { color: palette.text }]}>{t('surahSets.title')}</Text>
           <Text style={[typeV2.meta, styles.strong, { color: palette.accentText }]}>{line}</Text>
+          {model.current ? (
+            <Text style={[typeV2.meta, { color: palette.secondary }]} testID="surah-sets-row-progress">
+              {t('surahSets.progress', { done: formatNumber(model.current.memorizedAyahs), count: formatNumber(model.current.ayahs), left: formatNumber(model.current.ayahs - model.current.memorizedAyahs) })}
+            </Text>
+          ) : null}
         </View>
         <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />
       </View>
