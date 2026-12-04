@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 're
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
-import { SurahCardView } from '../../components/surahSets/SurahCard';
+import { pageCount, SurahCardView } from '../../components/surahSets/SurahCard';
 import { GOLD, QuranSeal, Seal, type SealState } from '../../components/surahSets/Seal';
 import { Sheet } from '../../components/v2/Sheet';
 import { Tap } from '../../components/v2/Tap';
@@ -32,7 +32,6 @@ import { typeV2 } from '../../theme/v2';
 
 type Nav = NativeStackNavigationProp<HomeStackParamList>;
 type View_ = 'main' | 'set' | 'sets' | 'seals';
-const r1 = (x: number) => (x < 10 ? Math.round(x * 10) / 10 : Math.round(x));
 const M = 16;
 
 function sealState(m: SurahSets, juz: number): { state: SealState; frac: number } {
@@ -183,7 +182,7 @@ function Main({ model, picks, onOpen, onSheet, onStart }: { model: SurahSets; pi
     sub = t('surahSets.main.toGo', { left: formatNumber(model.cards.filter((c) => !c.done).length), count: formatNumber(model.cards.length) });
   } else {
     big = t('surahSets.main.startAny', { count: model.cards.length });
-    sub = set && model.juz[set.juz - 1].sealable ? t('surahSets.main.closestSeal', { juz: formatNumber(set.juz) }) : set ? t('surahSets.main.smallest', { juz: formatNumber(set.juz), pages: formatNumber(r1(set.left)) }) : '';
+    sub = set && model.juz[set.juz - 1].sealable ? t('surahSets.main.closestSeal', { juz: formatNumber(set.juz) }) : set ? t('surahSets.main.smallest', { juz: formatNumber(set.juz), ...pageCount(set.left) }) : '';
   }
   const few = model.cards.length <= 3;
   const cardW = (width - 2 * M - 24) / 3;
@@ -252,7 +251,7 @@ function SetPage({ model, juz, onAdd, onStart }: { model: SurahSets; juz: number
             <View key={p.surah} style={[styles.row, { borderTopColor: palette.separator }]}>
               <View style={styles.flex}>
                 <Text style={[typeV2.body, styles.strong, { color: palette.text }]}>{partName(p)}</Text>
-                <Text style={[typeV2.meta, { color: palette.secondary }]}>{t('surahSets.set.notPicked', { pages: formatNumber(r1(p.pages)) })}</Text>
+                <Text style={[typeV2.meta, { color: palette.secondary }]}>{t('surahSets.set.notPicked', pageCount(p.pages))}</Text>
               </View>
               <Tap onPress={() => onAdd(p.surah)} accessibilityRole="button" style={[styles.add, { backgroundColor: palette.fill }]} testID={`surah-set-add-${p.surah}`}>
                 <Text style={[typeV2.body, styles.strong, { color: palette.text }]} maxFontSizeMultiplier={1.4}>{t('surahSets.set.add')}</Text>
@@ -277,7 +276,7 @@ function AllSets({ model, onOpen }: { model: SurahSets; onOpen: (juz: number) =>
             <Seal juz={s.juz} size={40} state={state} frac={frac} />
             <View style={styles.flex}>
               <Text style={[typeV2.body, styles.strong, { color: palette.text }]}>{t('surahSets.set.juz', { juz: formatNumber(s.juz) })}</Text>
-              <Text style={[typeV2.meta, { color: s.done ? GOLD.lo : palette.secondary }]}>{s.done ? t('surahSets.sets.complete') : t('surahSets.sets.row', { count: s.cards.length, pages: formatNumber(r1(s.left)) })}</Text>
+              <Text style={[typeV2.meta, { color: s.done ? GOLD.lo : palette.secondary }]}>{s.done ? t('surahSets.sets.complete') : `${t('surahSets.sets.surahs', { count: s.cards.length })}${between()}${t('surahSets.sets.pagesLeft', pageCount(s.left))}`}</Text>
             </View>
             <View style={styles.minis}>{s.cards.map((c) => <SurahCardView key={c.surah} card={c} width={40} small />)}</View>
           </Tap>
@@ -371,7 +370,7 @@ function EditSheet({ visible, picks, model, onClose, onToggle }: { visible: bool
                 <Tap key={s} onPress={() => (known ? undefined : onToggle(s))} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: known }} style={[styles.row, { borderTopColor: palette.separator }]} testID={`surah-pick-${s}`}>
                   <View style={styles.flex}>
                     <Text style={[typeV2.body, styles.strong, { color: palette.text }]}>{surahName(s)}</Text>
-                    <Text style={[typeV2.meta, { color: known ? GOLD.lo : palette.secondary }]}>{known ? t('surahSets.edit.memorized') : t('surahSets.edit.pages', { pages: formatNumber(r1(card?.pages ?? surahLength(s))) })}</Text>
+                    <Text style={[typeV2.meta, { color: known ? GOLD.lo : palette.secondary }]}>{known ? t('surahSets.edit.memorized') : t('surahSets.edit.pages', pageCount(card?.pages ?? surahLength(s)))}</Text>
                   </View>
                   <View style={[styles.tick, on ? { backgroundColor: palette.primary } : { borderColor: known ? 'transparent' : palette.secondary, borderWidth: 1.6 }]}>
                     {on ? <Text style={[styles.tickMark, { color: palette.onPrimary }]} allowFontScaling={false}>✓</Text> : known ? <Text style={[styles.tickMark, { color: GOLD.lo }]} allowFontScaling={false}>✓</Text> : null}
@@ -394,7 +393,7 @@ function NextSheet({ visible, model, onClose, onStart }: { visible: boolean; mod
     <Sheet visible={visible} onClose={onClose} title={t('surahSets.next.title')} right={{ label: t('surahSets.done'), onPress: onClose, strong: true }} scroll>
       <View style={styles.hero}>
         <Text style={[typeV2.title, styles.center, { color: palette.text }]}>{t('surahSets.next.what')}</Text>
-        {best ? <Text style={[typeV2.body, styles.center, styles.strong, { color: palette.accentText }]}>{t('surahSets.next.closest', { juz: formatNumber(best.juz), pages: formatNumber(r1(best.left)) })}</Text> : null}
+        {best ? <Text style={[typeV2.body, styles.center, styles.strong, { color: palette.accentText }]}>{t('surahSets.next.closest', { juz: formatNumber(best.juz), ...pageCount(best.left) })}</Text> : null}
       </View>
       <View style={styles.nextGrid}>
         {left.map((c) => (

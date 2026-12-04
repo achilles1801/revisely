@@ -15,6 +15,8 @@ import { Text } from '../v2/Text';
 import { GOLD } from './Seal';
 
 const r1 = (x: number) => (x < 10 ? Math.round(x * 10) / 10 : Math.round(x));
+/** A length in pages for a counted string: `_one` only for exactly 1 page (0.5 and 1.5 take `_other`). */
+export const pageCount = (x: number) => ({ count: r1(x), n: formatNumber(r1(x)) });
 
 export function SurahCardView({ card, width, small, onPress, testID }: { card: Card; width: number; small?: boolean; onPress?: () => void; testID?: string }) {
   const { palette } = useTheme();
@@ -28,7 +30,7 @@ export function SurahCardView({ card, width, small, onPress, testID }: { card: C
     ? t('surahSets.card.a11yDone', { surah: name })
     : now
       ? t('surahSets.card.a11yNow', { surah: name, done: formatNumber(card.memorizedAyahs), count: formatNumber(card.ayahs) })
-      : t('surahSets.card.a11yOff', { surah: name, pages: formatNumber(r1(card.pages)) });
+      : t('surahSets.card.a11yOff', { surah: name, ...pageCount(card.pages) });
   const face = card.done
     ? { backgroundColor: GOLD.card, borderColor: GOLD.frame, borderWidth: 1.5 }
     : now
@@ -64,7 +66,7 @@ export function SurahCardView({ card, width, small, onPress, testID }: { card: C
               ? t('surahSets.card.memorized')
               : now
                 ? t('surahSets.card.ofAyahs', { done: formatNumber(card.memorizedAyahs), count: formatNumber(card.ayahs) })
-                : t('surahSets.card.pages', { pages: formatNumber(r1(card.pages)) })}
+                : t('surahSets.card.pages', pageCount(card.pages))}
           </Text>
         </View>
       )}
