@@ -133,6 +133,10 @@ it('[SEAL-7] [SEAL-4] Memorization’s page leads to Your surahs; picks chosen i
   await app.until(() => has(app, 'surah-sets-main'), 'Your surahs');
   expect(text(app, 'surah-sets-shelf')).toContain('3 of 30 juz');
   await tap(app, 'surah-sets-choose');
+  // A length of exactly one page reads "1 page" (Al-Fatihah; it read "1 pages" in E2E run 47290803937).
+  expect(text(app, 'surah-pick-1')).toContain('1 page');
+  expect(text(app, 'surah-pick-1')).not.toContain('1 pages');
+  expect(text(app, 'surah-pick-2')).toContain('48 pages');
   // The last surahs too, at the end of the list (taken back again).
   for (const s of [61, 66, 61, 66, 23, 24, 25]) await tap(app, `surah-pick-${s}`);
   await app.untilSynced();

@@ -22,7 +22,8 @@ export const surahSets = {
     startAny_one: 'Start with your surah',
     startAny_other: 'Start with any of your {{count}}',
     closestSeal: 'Closest to a seal: Juz {{juz}}',
-    smallest: 'Smallest set: Juz {{juz}}, {{pages}} pages',
+    smallest_one: 'Smallest set: Juz {{juz}}, {{n}} page',
+    smallest_other: 'Smallest set: Juz {{juz}}, {{n}} pages',
     pickNext: 'Pick your next surah',
     toGo: '{{left}} of your {{count}} still to go',
     pickLove: 'Pick the surahs you love',
@@ -36,11 +37,13 @@ export const surahSets = {
   },
   card: {
     memorized: 'memorized',
-    pages: '{{pages}} pages',
+    pages_one: '{{n}} page',
+    pages_other: '{{n}} pages',
     ofAyahs: '{{done}} of {{count}} ayahs',
     a11yDone: '{{surah}}, memorized',
     a11yNow: '{{surah}}, {{done}} of {{count}} ayahs memorized',
-    a11yOff: '{{surah}}, {{pages}} pages, not started',
+    a11yOff_one: '{{surah}}, {{n}} page, not started',
+    a11yOff_other: '{{surah}}, {{n}} pages, not started',
   },
   set: {
     label: 'YOUR JUZ {{juz}} SET',
@@ -53,7 +56,8 @@ export const surahSets = {
     finishSeals: 'Finish your set and Juz {{juz}} is sealed',
     sealedJuz: 'This juz is sealed',
     alsoNeed: 'To seal Juz {{juz}} you’d also need:',
-    notPicked: '{{pages}} pages · not in your picks',
+    notPicked_one: '{{n}} page · not in your picks',
+    notPicked_other: '{{n}} pages · not in your picks',
     add: 'Add',
     already: 'Already yours: {{list}}',
     first_one: '{{surah}}, first page',
@@ -87,8 +91,11 @@ export const surahSets = {
   sets: {
     title: 'Your sets',
     intro: 'Your picks, grouped by the juz they’re in. Smallest first.',
-    row_one: '1 surah · {{pages}} pages left',
-    row_other: '{{count}} surahs · {{pages}} pages left',
+    /** A set's row: "2 surahs · 3.5 pages left", the two joined with between(). */
+    surahs_one: '1 surah',
+    surahs_other: '{{count}} surahs',
+    pagesLeft_one: '{{n}} page left',
+    pagesLeft_other: '{{n}} pages left',
     complete: 'Set complete',
   },
   edit: {
@@ -99,7 +106,8 @@ export const surahSets = {
     none: 'Pick the surahs you love. Each joins its juz’s set.',
     juz: 'JUZ {{juz}}',
     memorized: 'memorized',
-    pages: '{{pages}} pages',
+    pages_one: '{{n}} page',
+    pages_other: '{{n}} pages',
   },
   /** The moments (SEAL-6). */
   moment: {
@@ -117,7 +125,8 @@ export const surahSets = {
   next: {
     title: 'Next',
     what: 'What’s next?',
-    closest: 'Closest to a full set: Juz {{juz}}, {{pages}} pages',
+    closest_one: 'Closest to a full set: Juz {{juz}}, {{n}} page',
+    closest_other: 'Closest to a full set: Juz {{juz}}, {{n}} pages',
     juz: 'Juz {{juz}}',
   },
 };
