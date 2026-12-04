@@ -35,6 +35,8 @@ export const home = {
     memorize: 'Memorize',
     pickUp: 'Pick up',
     timeline: 'Timeline',
+    /** Under Memorize with Your surahs and none chosen (SEAL-9, Revisely Dev). */
+    chooseSurah: 'Choose a surah',
     leftOff: 'Where you left off',
     rest: 'Rest day for memorizing',
     /** "Half a page today", nothing marked yet. */

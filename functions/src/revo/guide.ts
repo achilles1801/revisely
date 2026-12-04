@@ -393,7 +393,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: ['SEAL-1', 'SEAL-2', 'SEAL-3', 'SEAL-4', 'SEAL-5', 'SEAL-6', 'SEAL-7', 'SEAL-8', 'SEAL-9'],
     routes: ['ActivitySection', 'SurahSets'],
     text: lines(
-      '- Activity → “Memorization” → “Your surahs”: “Edit” picks surahs to memorize; tap one to memorize it. A card turns gold when its surah is memorized; a set is the picks in one juz; a seal, a whole juz memorized (un-marking takes it back); 30 seals open the Qur’an seal. “See all 30”: seals, badges. A new seal stamps once.',
+      '- Activity → “Memorization” → “Your surahs”: “Edit” picks surahs; tap one to memorize it: one at a time, Home’s Memorize goes there. A card turns gold when its surah is memorized; a set is the picks in one juz; a seal, a whole juz memorized (un-marking takes it back); 30 seals open the Qur’an seal. “See all 30”: seals, badges. A new seal stamps once.',
     ),
   },
   {

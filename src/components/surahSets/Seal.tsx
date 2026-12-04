@@ -1,5 +1,5 @@
-// A juz's seal (SEAL-2, SEAL-5): an eight-pointed star with the juz's number. Gold once the juz is whole; dashed gold for the one his
-// picks would seal next; an outline traced in gold as far round as the juz is memorized; else a faint outline. The Qur'an seal is
+// A juz's seal (SEAL-2, SEAL-5): an eight-pointed star with the juz's number. Gold once the juz is whole; dashed gold for the one he is
+// memorizing in (with none chosen, the one his picks would seal next), traced as far as it is memorized; an outline traced in gold as far round as the juz is memorized; else a faint outline. The Qur'an seal is
 // sixteen points with «القرآن» in it.
 
 import React from 'react';
@@ -58,7 +58,7 @@ export function Seal({ juz, size, state, frac = 0, testID }: { juz: number; size
           strokeLinejoin="round"
           strokeDasharray={state === 'next' ? '3 3' : undefined}
         />
-        {state === 'part' && frac > 0 ? (
+        {(state === 'part' || state === 'next') && frac > 0 ? (
           <Polygon points={points} fill="none" stroke={`url(#${id})`} strokeWidth={2.2} strokeLinejoin="round" strokeDasharray={`${(length * frac).toFixed(1)} ${length.toFixed(1)}`} />
         ) : null}
         {gold ? <Polygon points={inner} fill="none" stroke={GOLD.inkLine} strokeWidth={0.8} /> : null}

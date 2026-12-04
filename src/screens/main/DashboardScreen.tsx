@@ -104,7 +104,10 @@ import { HelpButton } from '../../components/help/HelpButton';
 import { HelpToast } from '../../components/help/HelpToast';
 import { describeStart, jumpTo, undoJump, type JumpTarget } from '../../lib/jump';
 import type { User } from '../../types';
-import { revisablePages } from '../../lib/memorizedAyahs';
+import { memorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
+import { surahSetsEnabled } from '../../lib/release/surahSets';
+import { readActive } from '../../lib/surahSets/picks';
+import { wholeSurah } from '../../lib/surahSets/start';
 import { t } from '../../i18n';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'Dashboard'>;
@@ -143,6 +146,12 @@ export default function DashboardScreen() {
   // Memorizing on the ring (HOME-11, Revisely Dev): only with a goal; null, and nothing read, without one.
   const { now: memorizing, endBreak } = useMemorizingToday(revisionDay);
   useBreakEnds(revisionDay);
+  // With Your surahs and no surah chosen to memorize (or the one chosen memorized whole), Home offers choosing one (SEAL-9).
+  const noSurahChosen = useMemo(() => {
+    if (!surahSetsEnabled()) return false;
+    const active = readActive(user?.activeSurah);
+    return active == null || wholeSurah(active, new Set(memorizedAyahs(pages)));
+  }, [user?.activeSurah, pages]);
 
   const homePrefs = useHomePrefs();
   // Room for the tab bar (and the mini player) and for Revo's button.
@@ -733,6 +742,7 @@ export default function DashboardScreen() {
             memorizing={memorizing}
             onMemorize={(page) => (memorizing?.onBreak ? endBreak() : navigation.navigate('QuranReader', { pageNumber: page, memorizing: true }))}
             onTimeline={() => navigation.navigate('ActivitySection', { section: 'memorization' })}
+            onChooseSurah={noSurahChosen ? () => navigation.navigate('SurahSets', { choose: true }) : undefined}
             // The ring is the button (HOME-15): Revisely Dev's alone.
             ringOpens={ringOpensEnabled()}
           />

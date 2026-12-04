@@ -38,15 +38,20 @@ describe('surahSets', () => {
     expect(r.juz[20].sealable).toBe(false);
     expect(r.featured?.juz).toBe(18);
   });
-  it('numbers started picks by the day their first ayah was marked, and leads with the one under way', () => {
+  it('numbers started picks by the day their first ayah was marked, and leads with the surah he chose, not the one begun last', () => {
     const pages = [...whole(342, 349), { pageNumber: 350, status: 'in_progress' as const, verses: ayahsOnPage(350, E).slice(0, 2) }];
     const days = new Map([[23, '2026-11-02'], [24, '2026-11-20']]);
-    const r = surahSets(pages, [23, 24, 61], days, E);
+    const r = surahSets(pages, [23, 24, 61], days, E, 61);
     expect(r.cards.find((c) => c.surah === 23)).toMatchObject({ done: true, no: 1 });
     expect(r.cards.find((c) => c.surah === 24)).toMatchObject({ done: false, started: true, no: 2 });
     expect(r.cards.find((c) => c.surah === 61)?.no).toBeNull();
-    expect(r.current?.surah).toBe(24);
-    expect(r.featured?.juz).toBe(18);
+    expect(r.current?.surah).toBe(61);
+    expect(r.currentJuz).toBe(28);
+    expect(r.featured?.juz).toBe(28);
+    // None chosen: none is current, whatever is begun.
+    expect(surahSets(pages, [23, 24, 61], days, E).current).toBeNull();
+    // Chosen and memorized whole: none.
+    expect(surahSets(pages, [23, 24, 61], days, E, 23).current).toBeNull();
   });
   it('earns badges by seals and the Quran seal with all 30', () => {
     const r = surahSets(whole(1, 604), [], new Map(), E);

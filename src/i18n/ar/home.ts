@@ -36,6 +36,7 @@ export const home: NonNullable<ArStrings['home']> = {
     memorize: 'احفظ',
     pickUp: 'متابعة',
     timeline: 'السجل',
+    chooseSurah: 'اختر سورة',
     leftOff: 'حيث توقفت',
     rest: 'يوم راحة من الحفظ',
     goal: '{{amount}} اليوم',

@@ -82,24 +82,40 @@ describe('the moments', () => {
   });
 });
 
-describe('starting a pick', () => {
+describe('the surah he is memorizing', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { firstOpenAyah, underWayAyah } = require('../../../src/lib/surahSets/start') as typeof import('../../../src/lib/surahSets/start');
-  it('[SEAL-9] memorizing goes on at the pick under way, the one marked last; with none under way, where they left off', () => {
-    // Al-Isra (17) begun on page 282, An-Nur (24) on page 350, on different days; left off in Al-Baqarah.
-    const isra = { pageNumber: 282, status: 'in_progress' as const, verses: ayahsOnPage(282, E).slice(0, 2), dateMemorized: '2026-12-02T10:00:00Z' };
-    const nur = { pageNumber: 350, status: 'in_progress' as const, verses: ayahsOnPage(350, E).slice(0, 1), dateMemorized: '2026-12-03T10:00:00Z' };
-    fc.assert(fc.property(fc.boolean(), fc.boolean(), (withIsra, withNur) => {
-      const pages = [...(withIsra ? [isra] : []), ...(withNur ? [nur] : [])];
-      const memorized = new Set(pages.flatMap((p) => p.verses));
-      const baqarah = 2058;
-      const at = underWayAyah(pages, [17, 24, 56], memorized, baqarah);
-      if (withNur) expect(at).toBe(firstOpenAyah(24, memorized));
-      else if (withIsra) expect(at).toBe(firstOpenAyah(17, memorized));
-      else expect(at).toBe(baqarah);
-      // No picks: where they left off, always.
-      expect(underWayAyah(pages, [], memorized, baqarah)).toBe(baqarah);
+  const { activeAyah, firstOpenAyah } = require('../../../src/lib/surahSets/start') as typeof import('../../../src/lib/surahSets/start');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { juzOfAyah } = require('../../../src/lib/surahSets/juz') as typeof import('../../../src/lib/surahSets/juz');
+  // Al-Isra (17) begun on page 282, An-Nur (24) on page 350; Al-Kahf (18) whole. Left off in Al-Baqarah.
+  const isra = { pageNumber: 282, status: 'in_progress' as const, verses: ayahsOnPage(282, E).slice(0, 2) };
+  const nur = { pageNumber: 350, status: 'in_progress' as const, verses: ayahsOnPage(350, E).slice(0, 1) };
+  const kahf = Array.from({ length: 12 }, (_, i) => ({ pageNumber: 293 + i, status: 'memorized' as const }));
+  const baqarah = 2058;
+
+  it('[SEAL-3] [SEAL-9] one surah at a time: the one he chose, while not memorized whole, is where memorizing goes on; none chosen, where he left off', () => {
+    fc.assert(fc.property(fc.constantFrom(null, 17, 18, 24, 56), fc.boolean(), fc.boolean(), (active, withIsra, withNur) => {
+      const pages = [...(withIsra ? [isra] : []), ...(withNur ? [nur] : []), ...kahf];
+      const memorized = new Set(pages.flatMap((p) => ('verses' in p ? p.verses : ayahsOnPage(p.pageNumber, E))));
+      const at = activeAyah(active, memorized, baqarah);
+      // Whatever else is begun (Al-Isra, An-Nur), it is the chosen one, never "the latest begun".
+      if (active == null || active === 18) expect(at).toBe(baqarah);
+      else expect(at).toBe(firstOpenAyah(active, memorized));
+      const model = surahSets(pages, [17, 18, 24, 56], new Map(), E, active);
+      if (active == null || active === 18) {
+        expect(model.current).toBeNull();
+        expect(model.currentJuz).toBeNull();
+      } else {
+        expect(model.current?.surah).toBe(active);
+        expect(model.currentJuz).toBe(juzOfAyah(firstOpenAyah(active, memorized)));
+        // The set it leads with holds it (SEAL-4).
+        expect(model.featured?.cards.some((c) => c.surah === active)).toBe(true);
+      }
     }));
     expect(firstOpenAyah(17, new Set())).toBe(17001);
+  });
+
+  it('[SEAL-3] a surah chosen that is not one of his picks is none', () => {
+    expect(surahSets([], [24], new Map(), E, 17).current).toBeNull();
   });
 });

@@ -2799,7 +2799,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
 - **MEM-16.** (Revisely Dev) With a goal, Memorize on Home, Pick up on Memorization's page and a juz's Continue (MEM-7, on a
   day; the one tab's Coverage has no juz sheet, ACT-60) open the memorizing page: the reader
   as it is everywhere, with its own controls (Majd, Nov 30 2026: "just make sure that page that opens up has the same controls on
-  the bottom as a normal mushaf page"), and Mark in its header. It opens with its controls showing. Opened any other way the
+  the bottom as a normal mushaf page"), and Mark in its header. With Your surahs, Memorize and Pick up open in the surah he chose
+  to memorize (SEAL-3, SEAL-9), and so does choosing one (SEAL-8). It opens with its controls showing. Opened any other way the
   reader has no Mark, and is exactly as it was.
   - Mark asks how far they got: the ayah they reached, chosen on the page (MEM-8), or the whole page. What isn't memorized yet
     becomes memorized today and joins the day's Memorized entry (ACT-5), at once, offline too. Then the page is left for the screen
@@ -2878,12 +2879,21 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   ayah from the juz's first to the next one's (by the ayah, the same in every print; Juz 26 begins at Al-Ahqaf, mid-page in the
   Madani print). A seal follows what is memorized: un-marking any ayah of a sealed juz takes its seal away until the juz is whole
   again (Majd, Dec 4 2026: "goes away"). The Qur'an seal is all thirty. Lengths are pages by each ayah's share of its page (MEM-2).
-- **SEAL-3.** (Revisely Dev) There is no order to set (Majd, Dec 3 2026: "id just kinda pick one memorize it then pick the next one
-  once im done"). A pick gets a number once something of it is memorized: 1, 2, 3… by the day its first ayah was marked (the
-  account's memorization items); one memorized before any item has a day comes first. A pick not started has none.
-- **SEAL-4.** (Revisely Dev) Your surahs leads with one thing: the set holding the pick under way ("One surah from Juz 18", "6 ayahs
-  left in An-Nur"), else the juz his picks are closest to sealing, else his smallest set; with three picks or fewer, the cards stand side
-  by side. Right under it one button (SEAL-8); then the seal shelf (his seals, the next one dashed, "3 of 30 juz · 21% of the Qur'an"), each seal
+- **SEAL-3.** (Revisely Dev) One surah at a time (Majd, Dec 4 2026: "users can only memorize one surah at a time. they choose
+  somewhere a surah to memorize so it becomes the active surah and that's what populates the home and seal/surah glowing stuff. they
+  can choose a different surah later on and it shouldn't be an issue"). The surah he is memorizing is the one he chose (SEAL-8), kept
+  with the account (`activeSurah`), at once, with nothing marked yet; never one the app works out from what was marked. Choosing
+  another switches to it, and the one before keeps what is memorized of it. It is one of his picks (choosing one adds it); taking it out
+  of his picks, or memorizing it whole (SEAL-6), leaves none chosen. There is no order to set (Majd, Dec 3 2026: "id just kinda pick
+  one memorize it then pick the next one once im done"). A pick gets a number once something of it is memorized: 1, 2, 3… by the day
+  its first ayah was marked (the account's memorization items); one memorized before any item has a day comes first. A pick not
+  started has none.
+- **SEAL-4.** (Revisely Dev) Your surahs leads with one thing: the set holding the surah he is memorizing (SEAL-3; "One surah from
+  Juz 18", "6 ayahs left in An-Nur"), else the juz his picks are closest to sealing, else his smallest set; with three picks or fewer,
+  the cards stand side by side. The surah he is memorizing glows, on every card of it (its frame traced in gold as far as it is
+  memorized; another begun shows its trace quietly), and so does its juz's seal, dashed: the juz of its first ayah not memorized, on the
+  shelf, in Your seals and on its set's page; with none chosen, the dashed seal is the juz his picks are closest to sealing. Right under
+  the headline one button (SEAL-8); then the seal shelf (his seals, then the dashed one, "3 of 30 juz · 21% of the Qur'an"), each seal
   opening its juz's page; and All sets. A
   set's page has the juz's seal, its percent now and with the set, its cards, and what else in the juz would seal it, each with Add.
   All sets go smallest first. Edit lists all 114 by juz, a search over names and numbers; a surah memorized whole is shown memorized
@@ -2897,16 +2907,20 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   sealed", "That's 4 of 30"), with a haptic; the thirtieth opens the Qur'an seal ("The whole Qur'an"). A juz's stamp comes once, ever:
   the juz shown sealed are kept with the account (`sealsSeen`), so a seal that goes and comes back (SEAL-2) never stamps again, and
   an account that has never kept them is shown none: what is whole then is kept as shown, quietly. Reduce Motion: the same, still.
-- **SEAL-8.** (Revisely Dev) A pick's card starts it (Majd, Dec 4 2026: "how do i actually start memorizing? i'm gonna start with
-  isra"): a tap on it, on Your surahs, a set's page or What's next, opens the memorizing page (MEM-16, with Mark) at its first ayah
-  not memorized (Al-Isra 17:1, page 282); one memorized whole opens the reader at its start. The one button is "Continue <surah>"
-  with a pick under way, straight to the memorizing page there; with picks and none under way, "Start a surah", which opens What's
-  next; all done, "Choose surahs".
-- **SEAL-9.** (Revisely Dev) With picks, Home's Memorize and Memorization's Pick up go to the pick under way (something of it
-  memorized, not all; the one marked last, by its pages' dates), at its first ayah not memorized; with none under way, where they
-  left off (MEM-14), as before. A pick is under way from its first mark: opened and left with nothing marked, it isn't yet.
-- **SEAL-7.** (Revisely Dev) Memorization's page has Your surahs' way in under where they left off: the juz his picks are closest to
-  sealing, or how many surahs are in his sets, or "Pick the surahs you love", and his seals, small. Activity's Memorization row is always there
+  The surah he is memorizing, memorized whole however it was marked, is no longer chosen (SEAL-3); its moment's button, "Choose your
+  next surah", opens What's next, where a card chooses the next.
+- **SEAL-8.** (Revisely Dev) A pick's card chooses it (Majd, Dec 4 2026: "how do i actually start memorizing? i'm gonna start with
+  isra"): a tap on it, on Your surahs, a set's page (a seal opens it) or What's next, makes it the surah he is memorizing (SEAL-3) and
+  opens the memorizing page (MEM-16, with Mark) at its first ayah not memorized (Al-Isra 17:1, page 282); one memorized whole opens
+  the reader at its start and chooses nothing. The one button is "Continue <surah>" with one chosen, straight to the memorizing page
+  there; with none chosen and picks left, "Start a surah", which opens What's next; all done, "Choose surahs".
+- **SEAL-9.** (Revisely Dev) With a surah chosen (SEAL-3), Home's Memorize, the place its ring names, and Memorization's Pick up go
+  on in it, at its first ayah not memorized, from the moment it is chosen. With none chosen, where they left off (MEM-14), as
+  before, and Home offers "Choose a surah" under Memorize (on the ring, in the Today sheet, and under the ring that opens once the
+  revision is done), which opens What's next.
+- **SEAL-7.** (Revisely Dev) Memorization's page has Your surahs' way in under where they left off: the surah he is memorizing
+  ("Memorizing Al-Isra"), else the juz his picks are closest to sealing, or how many surahs are in his sets, or "Pick the surahs you
+  love", and his seals, small, its juz dashed after them. Activity's Memorization row is always there
   with it, so a new account, and a beginner's with nothing memorized, can reach it.
 
 ## Help

@@ -7,6 +7,7 @@ export const surahSets: NonNullable<ArStrings['surahSets']> = {
   done: 'تم',
   row: {
     none: 'اختر السور التي تحبها',
+    memorizing: 'تحفظ الآن {{surah}}',
     sealsLeft_zero: 'لا سور عن ختم الجزء {{juz}}',
     sealsLeft_one: 'سورة واحدة عن ختم الجزء {{juz}}',
     sealsLeft_two: 'سورتان عن ختم الجزء {{juz}}',
@@ -79,6 +80,7 @@ export const surahSets: NonNullable<ArStrings['surahSets']> = {
     ofAyahs: '{{done}} من {{count}} آية',
     a11yDone: '{{surah}}، محفوظة',
     a11yNow: '{{surah}}، {{done}} من {{count}} آية محفوظة',
+    a11yActive: '{{surah}}، تحفظها الآن، {{done}} من {{count}} آية محفوظة',
     a11yOff_zero: '{{surah}}، {{n}} صفحة، لم تبدأ',
     a11yOff_one: '{{surah}}، صفحة واحدة، لم تبدأ',
     a11yOff_two: '{{surah}}، صفحتان، لم تبدأ',

@@ -81,7 +81,8 @@ export type HomeStackParamList = {
   /** A beginner's surahs to tick (BEGIN-5, Revisely Dev), from their Home. */
   YourSurahs: undefined;
   /** Your surahs (SEAL-4, SEAL-5, Revisely Dev): cards, sets and seals; `view` a juz's set, all sets or the seals. */
-  SurahSets: { view?: 'main' | 'set' | 'sets' | 'seals'; juz?: number } | undefined;
+  /** Your surahs (SEAL-4); `choose`: opened to choose a surah to memorize (Home's Choose a surah, a finished surah's moment). */
+  SurahSets: { view?: 'main' | 'set' | 'sets' | 'seals'; juz?: number; choose?: boolean } | undefined;
   /** Learn a surah on the beginner path (BEGIN-7, Revisely Dev), from a beginner's Home. */
   LearnSurah: { sura: number };
   // editedDay is set by PlanDayEdit when navigating back, so PlanEdit can

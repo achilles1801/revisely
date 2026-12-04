@@ -14,7 +14,7 @@ import { ThreadRow } from '../../v2/ThreadRow';
 import { Tap } from '../../v2/Tap';
 import { between, formatNumber, t } from '../../../i18n';
 import { chevron, forwardIcon } from '../../../i18n/direction';
-import { InnerCircle, MemorizingHadith, MemorizingLines, TimelineLink, TodayButtons } from '../../memorizing/HomeMemorizing';
+import { ChooseSurahLink, InnerCircle, MemorizingHadith, MemorizingLines, TimelineLink, TodayButtons } from '../../memorizing/HomeMemorizing';
 import type { InnerRing, MemorizingToday } from '../../../lib/memorizing/today';
 import { HEADER_MAX_SCALE } from './TodayPost';
 import { TodaySheet } from './TodaySheet';
@@ -177,6 +177,7 @@ export function TodayRing({
   memorizing,
   onMemorize,
   onTimeline,
+  onChooseSurah,
   ringOpens = false,
 }: {
   name: string;
@@ -211,6 +212,8 @@ export function TodayRing({
   memorizing?: MemorizingToday | null;
   onMemorize?: (page: number) => void;
   onTimeline?: () => void;
+  /** With Your surahs and none chosen (SEAL-9): "Choose a surah" under Memorize. */
+  onChooseSurah?: () => void;
   /**
    * The ring is the button (HOME-15, Revisely Dev; Majd, Dec 2 2026: "“Today ›” inside the ring: Chosen"): it opens Today, and under it
    * are one title, one line and one button. No Timeline and no hadith on Home.
@@ -297,6 +300,7 @@ export function TodayRing({
             memorizing={memorizing ?? null}
             onPrimary={onPrimary}
             onMemorize={onMemorize}
+            onChooseSurah={onChooseSurah}
             onOpen={() => setOpen(true)}
             footer={footer}
           />
@@ -330,6 +334,7 @@ export function TodayRing({
                   lines.cta ? <PillButton title={lines.cta} onPress={onPrimary} variant={lines.solid ? 'solid' : 'outline'} style={styles.ctaBeside} testID="today-cta" /> : null
                 }
               />
+              {onChooseSurah ? <ChooseSurahLink onPress={onChooseSurah} /> : null}
               {onTimeline ? <TimelineLink onPress={onTimeline} /> : null}
             </>
           ) : lines.cta ? (
@@ -394,6 +399,7 @@ export function TodayRing({
           status={status}
           memorizing={memorizing ?? null}
           onMemorize={onMemorize}
+          onChooseSurah={onChooseSurah}
           onJump={onJump}
           catchUp={catchUp}
           onCarryOver={onCarryOver}
@@ -417,6 +423,7 @@ function RingOpens({
   memorizing,
   onPrimary,
   onMemorize,
+  onChooseSurah,
   onOpen,
   footer,
 }: {
@@ -427,6 +434,7 @@ function RingOpens({
   memorizing: MemorizingToday | null;
   onPrimary: () => void;
   onMemorize?: (page: number) => void;
+  onChooseSurah?: () => void;
   onOpen: () => void;
   footer?: React.ReactNode;
 }) {
@@ -469,6 +477,7 @@ function RingOpens({
           testID="today-memorize"
         />
       ) : null}
+      {goalLeft && onChooseSurah ? <ChooseSurahLink onPress={onChooseSurah} /> : null}
       {footer}
     </View>
   );

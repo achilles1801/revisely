@@ -1,7 +1,7 @@
 // Maestro runScript (runs in Maestro, on this computer): what Your surahs draws from (33-surah-sets.yaml), replacing what an earlier
 // run of it wrote. Today is Thursday 3 December 2026 (the flow's CLOCK). Writes through the Auth and Firestore emulators as their
 // admin ("Bearer owner"), as seed-memorization.js does. Juz 30, 29 and 17 memorized (sealed and shown before), Juz 18 all but its last
-// page (Al-Mu'minun and An-Nur done, Al-Furqan begun), and his 20 picks (SEAL-1 to SEAL-7).
+// page (Al-Mu'minun and An-Nur done, Al-Furqan begun and the surah he is memorizing, SEAL-3), and his 20 picks (SEAL-1 to SEAL-9).
 
 var AUTH = typeof E2E_AUTH_URL !== 'undefined' && E2E_AUTH_URL ? E2E_AUTH_URL : 'http://127.0.0.1:9099';
 var FIRESTORE = typeof E2E_FIRESTORE_URL !== 'undefined' && E2E_FIRESTORE_URL ? E2E_FIRESTORE_URL : 'http://127.0.0.1:8080';
@@ -79,7 +79,7 @@ for (var p = 1; p <= 604; p++) {
   if (held[p]) page = held[p].verses ? { status: 'learning', verses: held[p].verses } : { status: 'memorized', dateMemorized: held[p].day + 'T18:00:00.000Z' };
   writes.push({ update: { name: NAME + 'users/' + uid + '/pages/' + p, fields: fv(page).mapValue.fields }, updateMask: { fieldPaths: ['status', 'dateMemorized', 'verses'] } });
 }
-merge('users/' + uid, { previewTester: true, dailyPageCapacity: 5, recordingBackup: false, memorizingPicks: PICKS, sealsSeen: [17, 29, 30] });
+merge('users/' + uid, { previewTester: true, dailyPageCapacity: 5, recordingBackup: false, memorizingPicks: PICKS, activeSurah: 25, sealsSeen: [17, 29, 30] });
 
 function pause(ms) {
   var until = Date.now() + ms;

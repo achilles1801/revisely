@@ -14,8 +14,8 @@ import { getRevisionDayForUser } from '../../lib/fajrBoundary';
 import { leftOffAyah } from '../../lib/memorizedPick';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { surahSetsEnabled } from '../../lib/release/surahSets';
-import { readPicks } from '../../lib/surahSets/picks';
-import { underWayAyah } from '../../lib/surahSets/start';
+import { readActive } from '../../lib/surahSets/picks';
+import { activeAyah } from '../../lib/surahSets/start';
 import { counting } from '../../lib/release/countTime';
 import { withSessions } from '../../lib/howLong/sources';
 import { workedDays, type YearSession } from '../../lib/memorizing/session';
@@ -381,10 +381,10 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     if (!memorizingEnabled()) return null;
     const memorized = new Set(memorizedAyahs(pages));
     const at = leftOffAyah(pages, memorized, { items: yearOfMemorizing, dayOf: (iso) => getRevisionDayForUser(user, new Date(iso)) });
-    // With picks, Pick up goes to the pick under way (SEAL-9).
-    return surahSetsEnabled() ? underWayAyah(pages, readPicks(user?.memorizingPicks), memorized, at) : at;
+    // With a surah chosen, Pick up goes on in it (SEAL-9).
+    return surahSetsEnabled() ? activeAyah(readActive(user?.activeSurah), memorized, at) : at;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pages, yearOfMemorizing, user?.fajrBoundaryEnabled, user?.memorizingPicks]);
+  }, [pages, yearOfMemorizing, user?.fajrBoundaryEnabled, user?.activeSurah]);
   const yearOfSessions = useSessionsOver(loadedYear?.sessions ?? keptOne?.sessions ?? NO_SESSIONS, user?.id);
   // The goal with a break that a mark has ended already ended, and the streak (MEM-18): with a goal alone.
   const yearMarked = useMemo(() => markedDays(yearOfMemorizing), [yearOfMemorizing]);

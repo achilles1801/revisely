@@ -1,6 +1,8 @@
 // The moments (SEAL-6, Revisely Dev): what finishing just did, over whatever screen it happened on. A pick done: its card turns gold.
 // A juz whole: its seal stamps down and joins the shelf, once for each juz, ever. The thirtieth: every seal comes into the Qur'an seal.
 // Kept with the account: the juz shown sealed (`sealsSeen`), so a seal that goes and comes back never stamps again (Majd, Dec 4 2026).
+// The surah he was memorizing, memorized whole, is no longer the one: none is chosen until he chooses the next (SEAL-3), which the
+// moment's button asks him to do.
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, StyleSheet, View } from 'react-native';
@@ -25,7 +27,7 @@ import { GOLD, QuranSeal, Seal } from './Seal';
 import { SurahCardView } from './SurahCard';
 
 export function SurahSetsMoments() {
-  const { on, model, seen, saveSeen } = useSurahSets();
+  const { on, model, seen, saveSeen, active, clearActive } = useSurahSets();
   // Whether the account has ever kept its shown seals (useSurahSets reads them as a list, empty when none).
   const { user } = useApp();
   const before = useRef<SurahSets | null>(null);
@@ -43,6 +45,11 @@ export function SurahSetsMoments() {
     // Only a change of what is memorized (or of the account) is a step; `kept` follows from it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, model, user?.id]);
+  // Finished, however it was marked (here, offline, on another phone): none is chosen now.
+  const finished = on && active != null && model.wholeSurahs.includes(active);
+  useEffect(() => {
+    if (finished) clearActive().catch(() => undefined);
+  }, [finished, clearActive]);
   if (!moment) return null;
   return <MomentModal moment={moment.m} after={moment.after} before={moment.before} onClose={() => setMoment(null)} />;
 }
@@ -79,7 +86,8 @@ function MomentModal({ moment, after, before, onClose }: { moment: Moment; after
   const close = (next?: boolean) => {
     setVisible(false);
     onClose();
-    if (next && navigationRef.isReady()) navigationRef.navigate('ActivityTab', { screen: 'SurahSets', params: undefined });
+    // To choose the next surah, unless he is memorizing one still (another pick finished).
+    if (next && navigationRef.isReady()) navigationRef.navigate('ActivityTab', { screen: 'SurahSets', params: after.current ? undefined : { choose: true } });
   };
   let body: React.ReactNode;
   if (moment.kind === 'surah') {

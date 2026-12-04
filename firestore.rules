@@ -174,9 +174,9 @@ service cloud.firestore {
         'memorizing',
         // Time is counted by itself, revising and memorizing (SET-9, src/lib/release/countTime; Revisely Dev); absent: off.
         'countTime',
-        // Your surahs (SEAL-1, SEAL-6, src/lib/surahSets; Revisely Dev): the surahs he chooses to memorize, and the juz whose
-        // sealing has been shown. Absent: none.
-        'memorizingPicks', 'sealsSeen',
+        // Your surahs (SEAL-1, SEAL-3, SEAL-6, src/lib/surahSets; Revisely Dev): the surahs he chooses to memorize, the one he is
+        // memorizing now, and the juz whose sealing has been shown. Absent: none.
+        'memorizingPicks', 'activeSurah', 'sealsSeen',
         // Stat fields — currently client-written; will move server-side later.
         'streak', 'totalMemorizedPages', 'totalLearningPages',
         'totalSessionsCompleted', 'totalPagesRevisedAllTime', 'lastRevisionDate',
@@ -319,8 +319,12 @@ service cloud.firestore {
                        (!hasField('memorizing') || incomingData().memorizing == null ||
                         isValidMemorizingPrefs(incomingData().memorizing)) &&
                        (!hasField('countTime') || incomingData().countTime is bool) &&
-                       (!hasField('memorizingPicks') || isValidPickList(incomingData().memorizingPicks, 114)) &&
-                       (!hasField('sealsSeen') || isValidPickList(incomingData().sealsSeen, 30)) &&
+                       // Your surahs' lists are checked when they change: a list of 1 to 114 written out costs over a hundred of
+                       // the rules' 1,000 expressions, and every update of the document checked them (a choice refused, Dec 4 2026).
+                       (!('memorizingPicks' in changedKeys()) || isValidPickList(incomingData().memorizingPicks, 114)) &&
+                       (!hasField('activeSurah') || incomingData().activeSurah == null ||
+                        (incomingData().activeSurah is int && isInRange(incomingData().activeSurah, 1, 114))) &&
+                       (!('sealsSeen' in changedKeys()) || isValidPickList(incomingData().sealsSeen, 30)) &&
                        (!hasField('whatsNewSeen') ||
                         (incomingData().whatsNewSeen is string &&
                          incomingData().whatsNewSeen.matches('^[a-z0-9.-]{1,20}$'))) &&
