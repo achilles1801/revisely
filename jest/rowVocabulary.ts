@@ -40,9 +40,6 @@ export const ROW_STRINGS = [
   'ramadan.hijri',
   'activity.calendar.entryNothing',
   'activity.calendar.summaryMemorized',
-  // A day's memorized amount in its short line (dayFacts' memorizedWords).
-  'activity.memorizing.goal.ayahs',
-  'activity.memorizing.goal.pages',
   'common.today',
   'activity.insights', 'activity.oneTab', 'activity.recitation', 'activity.unit', 'insights.gaps', 'lib.insights', 'lib.passages', 'reciteInsights', 'reciteLive', 'ramadan.row'];
 

@@ -6,7 +6,6 @@ import { dayPreview, type Memorized, type Read, type Revised } from '../../lib/a
 import { spotTestsTail, type SpotTestsDay } from '../../lib/spotTests';
 import type { Ladder } from '../../lib/fittingLine';
 import { between, formatNumber, t } from '../../i18n';
-import { amountWords } from '../../lib/memorizing/goal';
 
 /** One of the other kinds, as the calendar marks it: memorized and read a dot, worked on an outlined one, recited a mic, a spot test its icon. */
 export interface DayExtra {
@@ -39,11 +38,14 @@ export function workedLines(minutes: number): [string, ...string[]] {
   return time ? [t('activity.oneTab.workedTime', { time }), t('activity.oneTab.worked')] : [t('activity.oneTab.worked')];
 }
 
-/** A day's memorized amount: ayahs under a page's worth, else pages to a tenth (MEM-2): "1 ayah memorized", "1.4 pages memorized". */
+/**
+ * A day's memorized amount: ayahs under a page's worth, else pages to a tenth (MEM-2): "1 ayah memorized", "1.4 pages memorized".
+ * `amount` is the number alone, for the shortest form where the line doesn't fit ("Memorized 604", as before).
+ */
 export function memorizedWords(m: { ayahs: number; share: number }): { line: string; amount: string } {
-  if (m.share < 1) return { line: t('activity.oneTab.memorizedAyahs', { count: m.ayahs, n: formatNumber(m.ayahs) }), amount: amountWords({ kind: 'ayahs', n: m.ayahs }) };
+  if (m.share < 1) return { line: t('activity.oneTab.memorizedAyahs', { count: m.ayahs, n: formatNumber(m.ayahs) }), amount: formatNumber(m.ayahs) };
   const pages = Math.round(m.share * 10) / 10;
-  return { line: t('activity.oneTab.memorizedPages', { count: pages, n: formatNumber(pages) }), amount: amountWords({ kind: 'pages', n: pages }) };
+  return { line: t('activity.oneTab.memorizedPages', { count: pages, n: formatNumber(pages) }), amount: formatNumber(pages) };
 }
 
 export function dayFacts(day: string, data: DayFactsInput, takes: number, tests: SpotTestsDay | undefined): DayFacts {
