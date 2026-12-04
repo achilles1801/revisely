@@ -18,14 +18,27 @@ appId: com.revisionbuddy.app
     visible:
       id: today-post
     timeout: 30000
-- openLink:
-    link: revisely://e2e/surah-sets?on=1&open=main
-    optional: true
-- runFlow: ../subflows/open-link-prompt.yaml
+# Until it has taken: on Android the app's screens can be put up again just after the relaunch (the account's copy
+# from the server), taking away the page the link opened (run 47284743301).
+- repeat:
+    while:
+      notVisible:
+        id: surah-sets-title
+    times: 5
+    commands:
+      - openLink:
+          link: revisely://e2e/surah-sets?on=1&open=main
+          optional: true
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: surah-sets-title
+          timeout: 5000
+          optional: true
 - extendedWaitUntil:
     visible:
       id: surah-sets-title
-    timeout: 20000
+    timeout: 10000
 - runFlow:
     file: ../subflows/shot.yaml
     env:
@@ -45,10 +58,8 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 33-surah-sets-seals
-- openLink:
-    link: revisely://e2e/surah-sets?on=1&open=main
-    optional: true
-- runFlow: ../subflows/open-link-prompt.yaml
+- tapOn:
+    id: back
 - extendedWaitUntil:
     visible:
       id: surah-sets-edit
