@@ -28,8 +28,20 @@ export interface SurahCard {
   no: number | null;
 }
 
+/** A surah's ayahs inside one juz (Al-Kahf's last pages in 16). */
+export interface JuzPart {
+  surah: number;
+  firstAyah: number;
+  lastAyah: number;
+  /** Every ayah of the surah is in this juz. */
+  whole: boolean;
+  pages: number;
+  memorized: number;
+}
+
 export interface JuzState {
   juz: number;
+  parts: JuzPart[];
   pages: number;
   memorized: number;
   /** Every ayah memorized (SEAL-2). */
@@ -56,6 +68,8 @@ export interface SurahSets {
   juz: JuzState[];
   /** The juz sealed, in order. */
   sealed: number[];
+  /** Every surah memorized whole, picked or not. */
+  wholeSurahs: number[];
   /** All 30. */
   quran: boolean;
   /** Of the whole Qur'an, 0 to 1. */
@@ -114,17 +128,27 @@ export function surahSets(
   const mem = new Set(memorizedAyahs(pages, edition));
   const share = (k: AyahKey) => len.share.get(k) ?? 0;
 
-  const juz: JuzState[] = Array.from({ length: 30 }, (_, i) => ({ juz: i + 1, pages: len.juz[i], memorized: 0, sealed: false, withPicks: 0, sealable: false }));
+  const juz: JuzState[] = Array.from({ length: 30 }, (_, i) => ({ juz: i + 1, parts: [], pages: len.juz[i], memorized: 0, sealed: false, withPicks: 0, sealable: false }));
   const picked = new Set(picks);
   for (let j = 1; j <= 30; j++) {
     const st = juz[j - 1];
     let whole = true;
     for (const k of juzAyahs(j)) {
       const v = share(k);
+      const s = suraOf(k);
+      let part = st.parts[st.parts.length - 1];
+      if (!part || part.surah !== s) {
+        part = { surah: s, firstAyah: k % 1000, lastAyah: k % 1000, whole: false, pages: 0, memorized: 0 };
+        st.parts.push(part);
+      }
+      part.lastAyah = k % 1000;
+      part.pages += v;
+      if (mem.has(k)) part.memorized += v;
       if (mem.has(k)) st.memorized += v;
       else whole = false;
       if (mem.has(k) || picked.has(suraOf(k))) st.withPicks += v;
     }
+    for (const part of st.parts) part.whole = part.firstAyah === 1 && part.lastAyah === ayahCount(part.surah);
     st.sealed = whole;
     st.sealable = !whole && st.withPicks >= st.pages - 1e-9;
   }
@@ -158,15 +182,26 @@ export function surahSets(
   }));
 
   const sealed = juz.filter((j) => j.sealed).map((j) => j.juz);
+  const wholeSurahs: number[] = [];
+  for (let s = 1; s <= 114; s++) {
+    let all = true;
+    for (let a = 1; a <= ayahCount(s) && all; a++) if (!mem.has(s * 1000 + a)) all = false;
+    if (all) wholeSurahs.push(s);
+  }
   const current = cards.filter((c) => c.started && !c.done).sort((a, b) => (b.no ?? 0) - (a.no ?? 0))[0] ?? null;
   const open = sets.filter((s) => !s.done);
   const sealable = open.filter((s) => juz[s.juz - 1].sealable).sort((a, b) => a.left - b.left || a.juz - b.juz);
   const featured = (current && sets.find((s) => s.cards.includes(current))) || sealable[0] || [...open].sort((a, b) => a.left - b.left || a.juz - b.juz)[0] || null;
   const total = juz.reduce((n, j) => n + j.memorized, 0) / juz.reduce((n, j) => n + j.pages, 0);
   return {
-    cards, sets, juz, sealed, quran: sealed.length === 30, total,
+    cards, sets, juz, sealed, wholeSurahs, quran: sealed.length === 30, total,
     badges: BADGES.map((at) => ({ at, earned: sealed.length >= at })), current, featured,
   };
+}
+
+/** A surah's length in pages (MEM-2). */
+export function surahLength(surah: number, edition: MushafEditionId = getMushafEdition()): number {
+  return lengthsFor(edition).surah.get(surah) ?? 0;
 }
 
 /** Seals sealed now that haven't been shown sealed before (SEAL-6): each juz's moment comes once, ever. */

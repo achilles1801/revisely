@@ -40,6 +40,7 @@ import { revision } from './revision';
 import { revo } from './revo';
 import { settings } from './settings';
 import { shelf } from './shelf';
+import { surahSets } from './surahSets';
 import { timer } from './timer';
 import { updates } from './updates';
 import { v2 } from './v2';
@@ -87,6 +88,7 @@ export const en = {
   revo,
   settings,
   shelf,
+  surahSets,
   timer,
   updates,
   v2,

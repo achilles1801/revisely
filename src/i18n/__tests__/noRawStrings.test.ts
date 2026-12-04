@@ -44,6 +44,7 @@ const EXTRACTED: string[] = [
   'components/revo',
   'components/search',
   'components/settings',
+  'components/surahSets',
   'components/timer',
   'components/updates',
   'components/v2',

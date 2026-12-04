@@ -56,6 +56,8 @@ import type { MemorizingKept } from '../../lib/memorizing/prefs';
 import type { EarlierMemorizing } from '../../hooks/useEarlierMemorizing';
 import type { MemorizingStreak } from '../../lib/memorizing/streak';
 import { SetGoalRow } from '../memorizing/SetGoalRow';
+import { SurahSetsRow } from '../surahSets/SurahSetsRow';
+import { surahSetsEnabled } from '../../lib/release/surahSets';
 import { coverageRecency } from '../../lib/recency';
 import {
   COVERAGE_OPEN_KEY,
@@ -1599,6 +1601,8 @@ function MemorizationUpgraded({ data, onOpenDay, onEditMemorized, onOpenPage, on
     >
       {/* With no goal, the way to one, first on the page (MEM-17). */}
       {timeline && onSetGoal && data.memorizingGoal?.offered && !data.memorizingGoal.set ? <SetGoalRow onPress={onSetGoal} /> : null}
+      {/* Your surahs' way in (SEAL-7, Revisely Dev): it draws nothing with the switch off. */}
+      {timeline && surahSetsEnabled() ? <SurahSetsRow /> : null}
       {/* Memorizing, kept up (MEM-14): the place and the timeline come first, and stand for the chart. */}
       {timeline && onOpenPage ? (
         <MemorizationTimeline
