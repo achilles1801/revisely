@@ -53,3 +53,31 @@ describe('Your surahs', () => {
     }), { numRuns: 60 });
   });
 });
+
+describe('the moments', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { nextMoment } = require('../../../src/lib/surahSets/moments') as typeof import('../../../src/lib/surahSets/moments');
+  const juzList = [17, 18, 28, 29, 30];
+  const modelOf = (sealed: number[]) => surahSets(sealed.flatMap(pagesOfJuz).map((pageNumber) => ({ pageNumber, status: 'memorized' as const })), [], new Map(), E);
+  it('[SEAL-6] a juz newly whole is shown once, ever; an account that never kept its seals is shown none, and keeps what is whole', () => {
+    fc.assert(fc.property(fc.subarray(juzList), fc.subarray(juzList), fc.option(fc.subarray(juzList), { nil: undefined }), (was, now, seen) => {
+      const before = modelOf(was);
+      const after = modelOf(now);
+      const step = nextMoment(before, after, seen);
+      if (seen === undefined) {
+        expect(step.moment).toBeNull();
+        expect(step.seen).toEqual(after.sealed);
+        return;
+      }
+      const fresh = after.sealed.filter((j) => !seen.includes(j));
+      if (fresh.length) {
+        expect(step.moment).toEqual({ kind: 'juz', juz: fresh[fresh.length - 1] });
+        expect(step.seen).toEqual([...new Set([...seen, ...fresh])].sort((a, b) => a - b));
+        // Shown, it is never shown again.
+        expect(nextMoment(after, after, step.seen ?? []).moment).toBeNull();
+      } else {
+        expect(step.moment?.kind === 'juz').toBe(false);
+      }
+    }), { numRuns: 40 });
+  });
+});

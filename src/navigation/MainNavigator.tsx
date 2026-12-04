@@ -8,6 +8,8 @@ import SettingsScreen from '../screens/main/SettingsScreen';
 import MemorizationScreen from '../screens/main/MemorizationScreen';
 import YourSurahsScreen from '../screens/main/YourSurahsScreen';
 import SurahSetsScreen from '../screens/activity/SurahSetsScreen';
+import { SurahSetsMoments } from '../components/surahSets/SurahSetsMoments';
+import { surahSetsEnabled } from '../lib/release/surahSets';
 import LearnSurahScreen from '../screens/main/LearnSurahScreen';
 import PlanEditScreen from '../screens/main/PlanEditScreen';
 import PlanDayEditScreen from '../screens/main/PlanDayEditScreen';
@@ -387,6 +389,8 @@ export function MainNavigator() {
       <RevoHost />
       {/* Settings → Report a problem: its form, and the bar that captures a screen for it. */}
       <ReportProblemHost />
+      {/* Your surahs' moments (SEAL-6, Revisely Dev): a surah done, a juz sealed, the Qur'an; nothing with the switch off. */}
+      {surahSetsEnabled() ? <SurahSetsMoments /> : null}
     </ReadingTimerProvider>
   );
 }

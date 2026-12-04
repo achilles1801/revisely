@@ -2890,6 +2890,11 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
 - **SEAL-5.** (Revisely Dev) Your seals: the thirty juz in a cabinet, gold where whole, traced in gold as far round as each is
   memorized; the count of 30; the Qur'an seal under them, open at thirty, else how many seals are left; badges at 1, 5, 10, 15 (half the
   Qur'an), 20 and 30 seals. A seal of a juz his picks touch opens its set. VoiceOver says each juz sealed, or its percent.
+- **SEAL-6.** (Revisely Dev) The moments, over whatever screen the finishing happened on: a pick done turns its card gold ("Luqman
+  memorized", how many of its set, the juz's percent before and after); a juz newly whole stamps its seal down onto the shelf ("Juz 18
+  sealed", "That's 4 of 30"), with a haptic; the thirtieth opens the Qur'an seal ("The whole Qur'an"). A juz's stamp comes once, ever:
+  the juz shown sealed are kept with the account (`sealsSeen`), so a seal that goes and comes back (SEAL-2) never stamps again, and
+  an account that has never kept them is shown none: what is whole then is kept as shown, quietly. Reduce Motion: the same, still.
 - **SEAL-7.** (Revisely Dev) Memorization's page has Your surahs' way in under where they left off: the juz his picks are closest to
   sealing, or how many surahs are in his sets, or "Pick the surahs you love", and his seals, small.
 

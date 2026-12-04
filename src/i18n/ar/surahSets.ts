@@ -149,6 +149,18 @@ export const surahSets: NonNullable<ArStrings['surahSets']> = {
     memorized: 'محفوظة',
     pages: '{{pages}} صفحة',
   },
+  moment: {
+    surahDone: 'حفظت {{surah}}',
+    inSet: '{{done}} من {{count}} في مجموعتك بالجزء {{juz}}',
+    juzNow: 'الجزء {{juz}}: {{from}} ← {{to}}',
+    sealed: 'خُتم الجزء {{juz}}',
+    finished: 'أتممت {{surah}}. صار عندك {{count}} من ٣٠.',
+    quran: 'القرآن كله',
+    quranSub: 'حفظت الأجزاء الثلاثين كلها.',
+    quranFoot: '٣٠ من ٣٠ جزءًا، ٦٠٤ صفحات',
+    next: 'اختر سورتك التالية',
+    close: 'تم',
+  },
   next: {
     title: 'التالي',
     what: 'ماذا بعد؟',

@@ -46,10 +46,13 @@ function devStack(mods: Booted): ReactElement {
         h(Stack.Screen, { name: 'Dashboard', component: req<any>('src/screens/main/DashboardScreen').default }),
         h(Stack.Screen, { name: 'ActivitySection', component: req<any>('src/screens/activity/ActivitySectionScreen').default }),
         h(Stack.Screen, { name: 'SurahSets', component: req<any>('src/screens/activity/SurahSetsScreen').default }),
-        ...['ActiveRevision', 'Activity', 'ActivityDay', 'PlanEdit', 'PlanDayEdit', 'ActivityAll', 'Insights', 'QuranReader', 'LastRevised', 'ActivityMonth', 'Memorization', 'Settings'].map(
+        h(Stack.Screen, { name: 'Memorization', component: req<any>('src/screens/main/MemorizationScreen').default }),
+        ...['ActiveRevision', 'Activity', 'ActivityDay', 'PlanEdit', 'PlanDayEdit', 'ActivityAll', 'Insights', 'QuranReader', 'LastRevised', 'ActivityMonth', 'Settings'].map(
           (name) => h(Stack.Screen, { key: name, name, component: Elsewhere }),
         ),
       ),
+      // The moments' host, as MainNavigator mounts it (SEAL-6).
+      h(req<any>('src/components/surahSets/SurahSetsMoments').SurahSetsMoments),
     ),
   );
 }
@@ -72,12 +75,29 @@ async function go(app: OpenApp, how: (nav: any) => void): Promise<void> {
   });
   await app.idle(50);
 }
-async function account(): Promise<Phone> {
+/** "When did you memorize these?" answered with `answer`. */
+function answerWhen(app: OpenApp, answer: string): void {
+  const { Alert } = app.mods.require<typeof import('react-native')>('react-native');
+  (Alert as { alert: unknown }).alert = (title: string, _m?: string, buttons?: { text?: string; onPress?: () => void }[]) => {
+    if (title !== 'When did you memorize these?') return;
+    buttons?.find((b) => b.text === answer)?.onPress?.();
+  };
+}
+async function markPage(app: OpenApp, juz: number, surah: number, page: number): Promise<void> {
+  await go(app, (n) => n.navigate('Memorization'));
+  await app.until(() => has(app, 'memorized-pages'), 'Memorized pages');
+  await tap(app, `memorized-juz-${juz}-open`);
+  await tap(app, `memorized-page-${surah}-${page}`);
+  answerWhen(app, 'Today');
+  await tap(app, 'memorized-save');
+  await app.until(() => !has(app, 'memorized-save'), 'the save to finish');
+}
+async function account(extra: number[] = []): Promise<Phone> {
   setZone(ZONES.chicago);
   setNow(`${MONDAY} 08:00`);
   const phone = new Phone();
   // Juz 17 (pages 322–341), 29 and 30 (562–604): three whole juz.
-  const app = await newAccount(phone, { memorized: [...pagesRange(322, 341), ...pagesRange(562, 604)], user: { dailyPageCapacity: 5 } });
+  const app = await newAccount(phone, { memorized: [...pagesRange(322, 341), ...extra, ...pagesRange(562, 604)], user: { dailyPageCapacity: 5 } });
   const uid = app.uid;
   await app.untilSynced();
   await app.close();
@@ -133,5 +153,42 @@ it('[SEAL-5] Your seals: the whole juz in gold out of 30, the Qur’an seal with
   const label = (id: string) => app.screen.getByTestId(id).props.accessibilityLabel as string;
   expect(label('surah-seal-17')).toBe('Juz 17, sealed');
   expect(label('surah-seal-18')).toBe('Juz 18, 0% memorized');
+  await app.close();
+});
+
+it('[SEAL-6] a juz newly whole stamps its seal, once ever: none for what was whole before, none again after it goes and comes back', async () => {
+  // Juz 18 (pages 342–361) all but its last page.
+  const phone = await account(pagesRange(342, 360));
+  mockOn = true;
+  setNow(`${MONDAY} 09:00`);
+  let app = await phone.open(devStack);
+  await new Home(app).ready();
+  await go(app, (n) => n.navigate('SurahSets'));
+  await app.until(() => has(app, 'surah-sets-main'), 'Your surahs');
+  await app.untilSynced();
+  // Juz 17, 29 and 30 were whole before: kept as shown, never stamped.
+  expect(has(app, 'surah-moment-juz')).toBe(false);
+  await markPage(app, 18, 25, 361);
+  await app.until(() => has(app, 'surah-moment-juz'), 'Juz 18’s seal');
+  expect(text(app, 'surah-moment-juz')).toContain('Juz 18 sealed');
+  await tap(app, 'surah-moment-done');
+  await app.untilSynced();
+  await app.close();
+
+  // Un-marked, the seal goes (SEAL-2); marked again, it comes back without a stamp.
+  setNow(`${MONDAY} 10:00`);
+  app = await phone.open(devStack);
+  await new Home(app).ready();
+  await markPage(app, 18, 25, 361);
+  await app.untilSynced();
+  await go(app, (n) => n.navigate('SurahSets', { view: 'seals' }));
+  await app.until(() => has(app, 'surah-seals-count'), 'Your seals');
+  expect(text(app, 'surah-seals-count')).toBe('3');
+  await markPage(app, 18, 25, 361);
+  await app.untilSynced();
+  await app.idle(300);
+  expect(has(app, 'surah-moment-juz')).toBe(false);
+  await go(app, (n) => n.navigate('SurahSets', { view: 'seals' }));
+  await app.until(() => text(app, 'surah-seals-count') === '4', 'four seals');
   await app.close();
 });
