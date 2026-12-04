@@ -100,6 +100,19 @@ export const surahSets = {
     memorized: 'memorized',
     pages: '{{pages}} pages',
   },
+  /** The moments (SEAL-6). */
+  moment: {
+    surahDone: '{{surah}} memorized',
+    inSet: '{{done}} of {{count}} in your Juz {{juz}} set',
+    juzNow: 'Juz {{juz}}: {{from}} → {{to}}',
+    sealed: 'Juz {{juz}} sealed',
+    finished: 'You finished {{surah}}. That’s {{count}} of 30.',
+    quran: 'The whole Qur’an',
+    quranSub: 'You’ve memorized all 30 juz.',
+    quranFoot: '30 of 30 juz · 604 pages',
+    next: 'Choose your next surah',
+    close: 'Done',
+  },
   next: {
     title: 'Next',
     what: 'What’s next?',
