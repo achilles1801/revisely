@@ -388,6 +388,15 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
+    // Your surahs (Majd, Dec 3 2026: "i like the ideas of seals and badges"): Revisely Dev until lib/release/surahSets is on.
+    title: 'Your surahs',
+    covers: ['SEAL-1', 'SEAL-2', 'SEAL-3'],
+    routes: ['ActivitySection'],
+    text: lines(
+      '- Activity → “Memorization” → “Your surahs”: “Edit” picks surahs to memorize. A card turns gold when its surah is memorized; a set is the picks in one juz; a seal, a whole juz memorized (un-marking takes it back); 30 seals open the Qur’an seal; badges come with seals.',
+    ),
+  },
+  {
     // The beginner path (Majd, Nov 28 2026: "beginner path, middle path (what we have now), and hafz path"): Revisely Dev
     // until lib/release/beginnerPath is on.
     title: 'Starting with nothing or a few surahs',

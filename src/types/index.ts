@@ -100,6 +100,10 @@ export interface User {
   countTime?: boolean;
   /** Memorizing (MEM-17, lib/memorizing; Revisely Dev): the goal and what goes with it; absent, or with a null goal: no goal. */
   memorizing?: import('../lib/memorizing/prefs').MemorizingKept;
+  /** The surahs he chooses to memorize (SEAL-1, lib/surahSets; Revisely Dev); absent: none. */
+  memorizingPicks?: number[];
+  /** The juz whose sealing has been shown (SEAL-6); each is shown once, ever. */
+  sealsSeen?: number[];
   // Pages carried into one revision day. They go first that day and replace its
   // first `skip` scheduled pages (the ones the shift moved back). Only applies
   // while `day` is the revision day.

@@ -2863,6 +2863,25 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - A beginner's Home (BEGIN-2) and an account with all 604 pages memorized aren't offered a goal, and one set before is out of
     sight until that changes.
 
+## Your surahs (Revisely Dev)
+
+The surahs he chooses to memorize, collected as cards in sets by juz, with a seal for every whole juz and the Qur'an seal at thirty
+(Majd, Dec 3 2026, of the surah map rounds: "this def the best one. i like the ideas of seals and badges, we should use these
+concepts to make it satisfying to complete a juz and 'collect' juzs, same idea ... for quran completion"; Dec 4: "let's build it";
+boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/release/surahSets; the model is lib/surahSets.
+
+- **SEAL-1.** (Revisely Dev) His picks are the surahs he chooses to memorize, kept with the account (`memorizingPicks`), each once,
+  in mushaf order, at most all 114. Only he chooses them, in Your surahs' Edit sheet; the app chooses none for him, and what he has
+  memorized is never a pick of itself. Adding a surah and taking it away again gives the list back as it was.
+- **SEAL-2.** (Revisely Dev) A card is one of his picks, gold once every ayah of its surah is memorized. A set is his picks that
+  begin in one juz (Al-Furqan's is 18), complete when all its cards are gold. A seal is a whole juz memorized, picked or not: every
+  ayah from the juz's first to the next one's (by the ayah, the same in every print; Juz 26 begins at Al-Ahqaf, mid-page in the
+  Madani print). A seal follows what is memorized: un-marking any ayah of a sealed juz takes its seal away until the juz is whole
+  again (Majd, Dec 4 2026: "goes away"). The Qur'an seal is all thirty. Lengths are pages by each ayah's share of its page (MEM-2).
+- **SEAL-3.** (Revisely Dev) There is no order to set (Majd, Dec 3 2026: "id just kinda pick one memorize it then pick the next one
+  once im done"). A pick gets a number once something of it is memorized: 1, 2, 3… by the day its first ayah was marked (the
+  account's memorization items); one memorized before any item has a day comes first. A pick not started has none.
+
 ## Help
 
 - **HELP-1.** Screens that need explaining have a ?. Home's sits at the right of the Today

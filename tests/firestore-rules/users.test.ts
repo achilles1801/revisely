@@ -297,6 +297,23 @@ describe('users/{userId}', () => {
       await assertFails(updateDoc(doc(bob, `users/${ALICE}`), { countTime: true }));
     });
 
+    it('[SEAL-1] owner keeps the surahs they pick (1–114, each once) and the juz shown sealed (1–30); nothing else', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const all = Array.from({ length: 114 }, (_, i) => i + 1);
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { memorizingPicks: [24, 56, 31] }));
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { memorizingPicks: [] }));
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { memorizingPicks: all }));
+      for (const bad of [[0], [115], [24, 24], [1.5], ['24'], 24, null, { a: 1 }, [...all, 1]]) {
+        await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { memorizingPicks: bad } as any));
+      }
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { sealsSeen: [17, 18, 29, 30] }));
+      for (const bad of [[31], [0], [18, 18], 'x', null]) {
+        await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { sealsSeen: bad } as any));
+      }
+      const bob = env.authenticatedContext(BOB).firestore();
+      await assertFails(updateDoc(doc(bob, `users/${ALICE}`), { memorizingPicks: [24] }));
+    });
+
     describe('memorizing: the goal, the days off, a break, hidden', () => {
       const prefs = (over: Record<string, unknown> = {}) => ({ goal: { kind: 'pages', n: 0.5 }, rest: [5], hidden: false, pausedOn: null, past: [], ...over });
       const stretch = (i: number) => ({ to: `2026-${String(1 + (i % 12)).padStart(2, '0')}-01`, rest: [5, 6], paused: i % 2 === 1 });
