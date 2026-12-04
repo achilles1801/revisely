@@ -27,7 +27,9 @@ describe('[MEM-19] what a session’s row says', () => {
   it('its time: the timer’s, or on the page; none at all is a session', () => {
     expect(sessionTime(session({ timedSecs: 720, heldSecs: 900 }))).toBe('12 min timed');
     expect(sessionTime(session({ heldSecs: 250 }))).toBe('4 min on the page');
-    expect(sessionTime(session({ heldSecs: 20 }))).toBe('1 min on the page');
+    // To the nearest minute: a few seconds say no time (MEM-19).
+    expect(sessionTime(session({ heldSecs: 20 }))).toBe('Memorizing session');
+    expect(sessionTime(session({ heldSecs: 40 }))).toBe('1 min on the page');
     expect(sessionTime(session({ recordings: ['r'] }))).toBe('Memorizing session');
   });
   it('what was done in it: nothing, one, a few; only what is still here counts', () => {

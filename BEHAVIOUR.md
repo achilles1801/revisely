@@ -2826,7 +2826,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
 - **MEM-19.** (Revisely Dev) Each opening of the memorizing page is a session, kept by itself (Majd, Nov 30 2026: "whatever done from
   that page specially like timing it should all be recorded correctly to that specific memorization “session”"): when, how long it
   was on screen (not with the app away) and timed, the pages on screen a minute or more, what it marked, the recordings and
-  takes made meanwhile, and how long the reciter was listened to and whose. It ends at Mark or as the page is left.
+  takes made meanwhile, and how long the reciter was listened to and whose. It ends at Mark or as the page is left. Its time, and the
+  time a mark carries, are said to the nearest minute: under half a minute is no time, never "1 min" (Majd, Dec 4 2026: he timed a
+  few seconds and the day said "1 min"; as SESS-10 counts, right to half a minute).
   - Left without marking ("Nothing yet", or back) it is kept as worked on, said with View and Undo: after a minute on a page, or
     any timing, recording, take or listening. Less than that is nothing, and nothing is written.
   - Twice in a day are two. The app closed on the page, it is ended at the next start, where it was last seen.

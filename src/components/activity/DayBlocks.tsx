@@ -926,9 +926,9 @@ export function DayBlocks({
           }
           subline={
             oneLine
-              ? // Its time; what and where is the one line under it (Majd, Dec 4 2026: "it should rly just be one line saying what i
-                // memorized and where").
-                memorizedMinutes > 0
+              ? // Its time, where no row under it says it; what and where is the one line under it (Majd, Dec 4 2026: "it should rly
+                // just be one line saying what i memorized and where").
+                memorizedMinutes > 0 && markedSessions.length === 0 && nested.length === 0
                 ? formatMinutesLong(memorizedMinutes)
                 : undefined
               : subline([

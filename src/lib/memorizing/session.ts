@@ -161,7 +161,9 @@ export function readSession(id: string, data: Record<string, unknown>): Memorizi
 /** Whether the day's entry still holds any of what it marked: else it was worked on (MEM-19, never stored). */
 export const isMarked = (s: Pick<MemorizingSession, 'ayahs'>, entry: ReadonlySet<AyahKey>): boolean => s.ayahs.some((k) => entry.has(k));
 
-const minutes = (secs: number): number => (secs > 0 ? Math.max(1, Math.round(secs / 60)) : 0);
+// To the nearest minute: a few seconds is no time to say, never "1 min" (Majd, Dec 4 2026: he waited a few seconds, and the day said
+// "1 min").
+const minutes = (secs: number): number => (secs > 0 ? Math.round(secs / 60) : 0);
 
 /** How long it took, as it is said: the timer's time when one was started on it, else its time on screen. */
 export const minutesOf = (s: Pick<MemorizingSession, 'timedSecs' | 'heldSecs'>): number => minutes(s.timedSecs || s.heldSecs);
