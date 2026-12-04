@@ -8,6 +8,9 @@ import { useAuth } from '../context/AuthContext';
 import { getRevisionDayForUser } from '../lib/fajrBoundary';
 import { memorizedAyahs } from '../lib/memorizedAyahs';
 import { leftOffAyah } from '../lib/memorizedPick';
+import { surahSetsEnabled } from '../lib/release/surahSets';
+import { readPicks } from '../lib/surahSets/picks';
+import { underWayAyah } from '../lib/surahSets/start';
 import { withoutBreak } from '../lib/memorizing/prefs';
 import { memorizingToday, type MemorizingToday } from '../lib/memorizing/today';
 import { markedDays } from '../lib/memorizing/year';
@@ -123,16 +126,21 @@ export function useMemorizingToday(today: string): HomeMemorizingNow {
       items: memorized,
       sessions,
       streak: streak.streak,
-      leftOff: leftOffAyah(pages, new Set(memorizedAyahs(pages)), {
-        // Today's entry from the year too: just after a goal is set, today hasn't been read yet.
-        items: [...(year?.items ?? []), ...memorized],
-        dayOf: (iso) => getRevisionDayForUser(user, new Date(iso)),
-      }),
+      leftOff: (() => {
+        const all = new Set(memorizedAyahs(pages));
+        const at = leftOffAyah(pages, all, {
+          // Today's entry from the year too: just after a goal is set, today hasn't been read yet.
+          items: [...(year?.items ?? []), ...memorized],
+          dayOf: (iso) => getRevisionDayForUser(user, new Date(iso)),
+        });
+        // With picks, Memorize goes to the pick under way (SEAL-9).
+        return surahSetsEnabled() ? underWayAyah(pages, readPicks(user?.memorizingPicks), all, at) : at;
+      })(),
       lastDay: last,
       today,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seen, streak, today, pages, year, user?.fajrBoundaryEnabled]);
+  }, [seen, streak, today, pages, year, user?.fajrBoundaryEnabled, user?.memorizingPicks]);
   const held = streak?.held;
   const endBreak = useCallback(() => {
     if (!held?.pausedOn) return;

@@ -13,14 +13,18 @@ import { Sheet } from '../../components/v2/Sheet';
 import { Tap } from '../../components/v2/Tap';
 import { Text } from '../../components/v2/Text';
 import { TopBar } from '../../components/v2/TopBar';
+import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useSurahSets } from '../../hooks/useSurahSets';
 import { formatNumber, formatPercentage, t } from '../../i18n';
 import { between } from '../../i18n/between';
 import { surahName } from '../../lib/passages';
 import { getSurah } from '../../lib/quranData';
+import { ayahKey, pageOfAyah } from '../../lib/ayahKeys';
+import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { juzAyahs } from '../../lib/surahSets/juz';
-import { BADGES, surahLength, type JuzPart, type PickSet, type SurahSets } from '../../lib/surahSets/model';
+import { firstOpenAyah } from '../../lib/surahSets/start';
+import { BADGES, surahLength, type JuzPart, type PickSet, type SurahCard, type SurahSets } from '../../lib/surahSets/model';
 import { togglePick } from '../../lib/surahSets/picks';
 import { useTabBarFootprint } from '../../navigation/TabBar';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
@@ -47,19 +51,26 @@ export default function SurahSetsScreen() {
   const { model, picks, savePicks } = useSurahSets();
   const [sheet, setSheet] = useState<'edit' | 'next' | null>(null);
   const open = (v: View_, juz?: number) => navigation.push('SurahSets', { view: v, juz });
+  const { pages } = useApp();
+  const memorized = useMemo(() => new Set(memorizedAyahs(pages)), [pages]);
+  // A card starts its surah (SEAL-8): the memorizing page at its first open ayah; one memorized whole opens at its start to read.
+  const start = (card: SurahCard) =>
+    card.done
+      ? navigation.navigate('QuranReader', { pageNumber: pageOfAyah(ayahKey(card.surah, 1)) })
+      : navigation.navigate('QuranReader', { pageNumber: pageOfAyah(firstOpenAyah(card.surah, memorized)), memorizing: true });
   const title = view === 'seals' ? t('surahSets.seals.title') : view === 'sets' ? t('surahSets.sets.title') : view === 'set' ? t('surahSets.set.juz', { juz: formatNumber(route.params?.juz ?? 1) }) : t('surahSets.title');
   const edit = view === 'main' ? <Tap onPress={() => setSheet('edit')} accessibilityRole="button" testID="surah-sets-edit"><Text style={[typeV2.body, { color: palette.accentText }]} maxFontSizeMultiplier={1.4}>{t('surahSets.editAction')}</Text></Tap> : undefined;
   return (
     <TopSafeAreaView style={[styles.fill, { backgroundColor: palette.bg }]}>
       <TopBar title={title} onBack={() => navigation.goBack()} right={edit} />
       <ScrollView contentContainerStyle={{ paddingBottom: footprint + 40 }} testID={`surah-sets-${view}`}>
-        {view === 'main' ? <Main model={model} picks={picks} onOpen={open} onSheet={setSheet} /> : null}
-        {view === 'set' ? <SetPage model={model} juz={route.params?.juz ?? model.sets[0]?.juz ?? 1} onAdd={(s) => savePicks(togglePick(picks, s))} /> : null}
+        {view === 'main' ? <Main model={model} picks={picks} onOpen={open} onSheet={setSheet} onStart={start} /> : null}
+        {view === 'set' ? <SetPage model={model} juz={route.params?.juz ?? model.sets[0]?.juz ?? 1} onAdd={(s) => savePicks(togglePick(picks, s))} onStart={start} /> : null}
         {view === 'sets' ? <AllSets model={model} onOpen={(j) => open('set', j)} /> : null}
         {view === 'seals' ? <Seals model={model} onOpen={(j) => (model.sets.some((s) => s.juz === j) ? open('set', j) : undefined)} /> : null}
       </ScrollView>
       <EditSheet visible={sheet === 'edit'} picks={picks} model={model} onClose={() => setSheet(null)} onToggle={(s) => savePicks(togglePick(picks, s))} />
-      <NextSheet visible={sheet === 'next'} model={model} onClose={() => setSheet(null)} />
+      <NextSheet visible={sheet === 'next'} model={model} onClose={() => setSheet(null)} onStart={(c) => { setSheet(null); start(c); }} />
     </TopSafeAreaView>
   );
 }
@@ -85,7 +96,7 @@ function Button({ text, onPress, testID }: { text: string; onPress: () => void; 
   );
 }
 
-function SetPanel({ model, set, onOpen }: { model: SurahSets; set: PickSet; onOpen?: () => void }) {
+function SetPanel({ model, set, onOpen, onStart }: { model: SurahSets; set: PickSet; onOpen?: () => void; onStart: (card: SurahCard) => void }) {
   const { palette } = useTheme();
   const { width } = useWindowDimensions();
   const n = Math.min(set.cards.length, 3);
@@ -111,7 +122,7 @@ function SetPanel({ model, set, onOpen }: { model: SurahSets; set: PickSet; onOp
     <View style={styles.block} testID={`surah-set-${set.juz}`}>
       {onOpen ? <Tap onPress={onOpen} accessibilityRole="button">{head}</Tap> : head}
       <View style={styles.cards}>
-        {set.cards.map((c) => <SurahCardView key={c.surah} card={c} width={cardW} testID={`surah-card-${c.surah}`} />)}
+        {set.cards.map((c) => <SurahCardView key={c.surah} card={c} width={cardW} onPress={() => onStart(c)} testID={`surah-card-${c.surah}`} />)}
       </View>
     </View>
   );
@@ -135,7 +146,7 @@ function SealShelf({ model, onSeeAll }: { model: SurahSets; onSeeAll: () => void
   );
 }
 
-function Main({ model, picks, onOpen, onSheet }: { model: SurahSets; picks: number[]; onOpen: (v: View_, juz?: number) => void; onSheet: (s: 'edit' | 'next') => void }) {
+function Main({ model, picks, onOpen, onSheet, onStart }: { model: SurahSets; picks: number[]; onOpen: (v: View_, juz?: number) => void; onSheet: (s: 'edit' | 'next') => void; onStart: (card: SurahCard) => void }) {
   const { palette } = useTheme();
   const { width } = useWindowDimensions();
   if (picks.length === 0) {
@@ -177,13 +188,18 @@ function Main({ model, picks, onOpen, onSheet }: { model: SurahSets; picks: numb
       {few ? (
         <View style={styles.block}>
           <Label text={t('surahSets.main.yours')} />
-          <View style={styles.cards}>{model.cards.map((c) => <SurahCardView key={c.surah} card={c} width={cardW} testID={`surah-card-${c.surah}`} />)}</View>
+          <View style={styles.cards}>{model.cards.map((c) => <SurahCardView key={c.surah} card={c} width={cardW} onPress={() => onStart(c)} testID={`surah-card-${c.surah}`} />)}</View>
         </View>
       ) : set ? (
-        <SetPanel model={model} set={set} onOpen={() => onOpen('set', set.juz)} />
+        <SetPanel model={model} set={set} onOpen={() => onOpen('set', set.juz)} onStart={onStart} />
       ) : null}
       <SealShelf model={model} onSeeAll={() => onOpen('seals')} />
-      <Button text={cur ? t('surahSets.main.continue', { surah: surahName(cur.surah) }) : t('surahSets.main.nextSurah')} onPress={() => onSheet('next')} testID="surah-sets-next" />
+      {/* The one button (SEAL-8): Continue goes to the pick under way; with none, Start a surah opens What's next; all done, Edit. */}
+      <Button
+        text={cur ? t('surahSets.main.continue', { surah: surahName(cur.surah) }) : model.cards.some((c) => !c.done) ? t('surahSets.main.startOne') : t('surahSets.main.choose')}
+        onPress={() => (cur ? onStart(cur) : model.cards.some((c) => !c.done) ? onSheet('next') : onSheet('edit'))}
+        testID="surah-sets-next"
+      />
       {!few ? (
         <View style={styles.buttonRow}>
           <Tap onPress={() => onOpen('sets')} accessibilityRole="button" testID="surah-sets-all">
@@ -202,7 +218,7 @@ function partName(part: JuzPart): string {
   return part.firstAyah === 1 ? t('surahSets.set.first', { surah: name, count }) : t('surahSets.set.last', { surah: name, count });
 }
 
-function SetPage({ model, juz, onAdd }: { model: SurahSets; juz: number; onAdd: (surah: number) => void }) {
+function SetPage({ model, juz, onAdd, onStart }: { model: SurahSets; juz: number; onAdd: (surah: number) => void; onStart: (card: SurahCard) => void }) {
   const { palette } = useTheme();
   const j = model.juz[juz - 1];
   const set = model.sets.find((s) => s.juz === juz);
@@ -218,7 +234,7 @@ function SetPage({ model, juz, onAdd }: { model: SurahSets; juz: number; onAdd: 
         <Seal juz={juz} size={92} state={state} frac={frac} testID="surah-set-seal" />
         <Text style={[typeV2.title, styles.center, { color: palette.text }]}>{then > now + 0.5 ? t('surahSets.set.nowThen', { now: formatPercentage(now), then: formatPercentage(then) }) : t('surahSets.set.now', { now: formatPercentage(now) })}</Text>
       </View>
-      {set ? <SetPanel model={model} set={set} /> : null}
+      {set ? <SetPanel model={model} set={set} onStart={onStart} /> : null}
       <View style={styles.block}>
         <Text style={[typeV2.body, styles.strong, { color: j.sealed || j.sealable ? GOLD.lo : palette.text }]}>{sealWords}</Text>
       </View>
@@ -361,7 +377,7 @@ function EditSheet({ visible, picks, model, onClose, onToggle }: { visible: bool
   );
 }
 
-function NextSheet({ visible, model, onClose }: { visible: boolean; model: SurahSets; onClose: () => void }) {
+function NextSheet({ visible, model, onClose, onStart }: { visible: boolean; model: SurahSets; onClose: () => void; onStart: (card: SurahCard) => void }) {
   const { palette } = useTheme();
   const best = [...model.sets].filter((s) => !s.done).sort((a, b) => a.left - b.left)[0];
   const left = model.cards.filter((c) => !c.done);
@@ -374,7 +390,7 @@ function NextSheet({ visible, model, onClose }: { visible: boolean; model: Surah
       <View style={styles.nextGrid}>
         {left.map((c) => (
           <View key={c.surah} style={styles.nextCell}>
-            <SurahCardView card={c} width={54} small />
+            <SurahCardView card={c} width={54} small onPress={() => onStart(c)} testID={`surah-next-${c.surah}`} />
             <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.3}>{t('surahSets.next.juz', { juz: formatNumber(c.juz[0]) })}</Text>
           </View>
         ))}

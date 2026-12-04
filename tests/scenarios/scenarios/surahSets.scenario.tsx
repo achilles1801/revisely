@@ -133,7 +133,8 @@ it('[SEAL-7] [SEAL-4] Memorization’s page leads to Your surahs; picks chosen i
   await app.until(() => has(app, 'surah-sets-main'), 'Your surahs');
   expect(text(app, 'surah-sets-shelf')).toContain('3 of 30 juz');
   await tap(app, 'surah-sets-choose');
-  for (const s of [23, 24, 25]) await tap(app, `surah-pick-${s}`);
+  // The last surahs too, at the end of the list (taken back again).
+  for (const s of [61, 66, 61, 66, 23, 24, 25]) await tap(app, `surah-pick-${s}`);
   await app.untilSynced();
   await app.close();
 
@@ -224,5 +225,36 @@ it('[SEAL-6] a juz newly whole stamps its seal, once ever: none for what was who
   expect(has(app, 'surah-moment-juz')).toBe(false);
   await go(app, (n) => n.navigate('SurahSets', { view: 'seals' }));
   await app.until(() => text(app, 'surah-seals-count') === '4', 'four seals');
+  await app.close();
+});
+
+it('[SEAL-8] a card starts its surah on the memorizing page at its first open ayah; with none under way, Start a surah opens What’s next, whose cards start one', async () => {
+  const phone = await account();
+  mockOn = true;
+  setNow(`${MONDAY} 09:00`);
+  let app = await phone.open(devStack);
+  await new Home(app).ready();
+  await go(app, (n) => n.navigate('SurahSets'));
+  await tap(app, 'surah-sets-choose');
+  for (const s of [17, 24, 56]) await tap(app, `surah-pick-${s}`);
+  await app.untilSynced();
+  await app.close();
+
+  app = await phone.open(devStack);
+  await new Home(app).ready();
+  const route = () => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation.current.getCurrentRoute();
+  await go(app, (n) => n.navigate('SurahSets'));
+  await app.until(() => has(app, 'surah-card-17'), 'his picks');
+  // Nothing under way: the button is Start a surah, and What's next starts one.
+  expect(text(app, 'surah-sets-next')).toBe('Start a surah');
+  await tap(app, 'surah-sets-next');
+  await tap(app, 'surah-next-17');
+  await app.until(() => route()?.name === 'QuranReader', 'the memorizing page');
+  expect(route().params).toEqual({ pageNumber: 282, memorizing: true });
+  await go(app, (n) => n.goBack());
+  // A card starts it too.
+  await tap(app, 'surah-card-24');
+  await app.until(() => route()?.name === 'QuranReader', 'the memorizing page');
+  expect(route().params).toEqual({ pageNumber: 350, memorizing: true });
   await app.close();
 });

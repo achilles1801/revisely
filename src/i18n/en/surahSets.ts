@@ -28,6 +28,7 @@ export const surahSets = {
     pickLove: 'Pick the surahs you love',
     pickLoveSub: 'They join your juz as sets. Finish a juz and you collect its seal.',
     choose: 'Choose surahs',
+    startOne: 'Start a surah',
     nextSurah: 'Choose your next surah',
     allSets_one: 'Your set',
     allSets_other: 'All {{count}} sets',

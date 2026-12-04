@@ -53,6 +53,7 @@ export const surahSets: NonNullable<ArStrings['surahSets']> = {
     pickLove: 'اختر السور التي تحبها',
     pickLoveSub: 'تنضم إلى أجزائك مجموعات، وإذا أتممت جزءًا نلت ختمه.',
     choose: 'اختر سورًا',
+    startOne: 'ابدأ سورة',
     nextSurah: 'اختر سورتك التالية',
     allSets_zero: 'مجموعاتك',
     allSets_one: 'مجموعتك',

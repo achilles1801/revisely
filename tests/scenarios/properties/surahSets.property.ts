@@ -81,3 +81,25 @@ describe('the moments', () => {
     }), { numRuns: 40 });
   });
 });
+
+describe('starting a pick', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { firstOpenAyah, underWayAyah } = require('../../../src/lib/surahSets/start') as typeof import('../../../src/lib/surahSets/start');
+  it('[SEAL-9] memorizing goes on at the pick under way, the one marked last; with none under way, where they left off', () => {
+    // Al-Isra (17) begun on page 282, An-Nur (24) on page 350, on different days; left off in Al-Baqarah.
+    const isra = { pageNumber: 282, status: 'in_progress' as const, verses: ayahsOnPage(282, E).slice(0, 2), dateMemorized: '2026-12-02T10:00:00Z' };
+    const nur = { pageNumber: 350, status: 'in_progress' as const, verses: ayahsOnPage(350, E).slice(0, 1), dateMemorized: '2026-12-03T10:00:00Z' };
+    fc.assert(fc.property(fc.boolean(), fc.boolean(), (withIsra, withNur) => {
+      const pages = [...(withIsra ? [isra] : []), ...(withNur ? [nur] : [])];
+      const memorized = new Set(pages.flatMap((p) => p.verses));
+      const baqarah = 2058;
+      const at = underWayAyah(pages, [17, 24, 56], memorized, baqarah);
+      if (withNur) expect(at).toBe(firstOpenAyah(24, memorized));
+      else if (withIsra) expect(at).toBe(firstOpenAyah(17, memorized));
+      else expect(at).toBe(baqarah);
+      // No picks: where they left off, always.
+      expect(underWayAyah(pages, [], memorized, baqarah)).toBe(baqarah);
+    }));
+    expect(firstOpenAyah(17, new Set())).toBe(17001);
+  });
+});
