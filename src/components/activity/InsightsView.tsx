@@ -381,7 +381,12 @@ export function InsightsView({
             inWords: span.inWords,
           }).length;
     const says = (id: InsightsSection) =>
-      id === 'weak' ? weakCount > 0 : id === 'memorization' ? data.memorizingGoal?.offered === true || data.memorizations.some((m) => m.pages.length > 0) : true;
+      id === 'weak'
+        ? weakCount > 0
+        : id === 'memorization'
+          ? // Your surahs' way in is on this page (SEAL-7): with its switch the row is always there, a new account's and a beginner's too.
+            data.memorizingGoal?.offered === true || data.memorizations.some((m) => m.pages.length > 0) || surahSetsEnabled()
+          : true;
     // Until the items are in, the rows that will come have their names and no figures (Gaps and Pace may not come).
     const rows = shown.filter(says);
     // The sections this account can have at all (Recitation once it recites, Gaps where open, Weak spots with Smart Tracking):

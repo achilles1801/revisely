@@ -17,6 +17,13 @@ jest.mock('../../../src/lib/release/memorizedInSettings', () => ({
   ...jest.requireActual('../../../src/lib/release/memorizedInSettings'),
   memorizedInSettingsEnabled: () => true,
 }));
+// Revisely Dev's one Activity tab (ACT-35), where Memorization is a row of its own.
+jest.mock('../../../src/lib/release/activityOneTab', () => ({ ...jest.requireActual('../../../src/lib/release/activityOneTab'), activityOneTabEnabled: () => true, useActivityOneTab: () => true }));
+let mockBeginner = false;
+jest.mock('../../../src/lib/release/beginnerPath', () => ({
+  ...jest.requireActual('../../../src/lib/release/beginnerPath'),
+  beginnerPathEnabled: () => mockBeginner,
+}));
 jest.mock('../../../src/lib/release/surahSets', () => ({
   ...jest.requireActual('../../../src/lib/release/surahSets'),
   surahSetsEnabled: () => mockOn,
@@ -45,9 +52,10 @@ function devStack(mods: Booted): ReactElement {
         { screenOptions: { headerShown: false, animation: 'none' } },
         h(Stack.Screen, { name: 'Dashboard', component: req<any>('src/screens/main/DashboardScreen').default }),
         h(Stack.Screen, { name: 'ActivitySection', component: req<any>('src/screens/activity/ActivitySectionScreen').default }),
+        h(Stack.Screen, { name: 'Activity', component: req<any>('src/screens/activity/ActivityScreen').default }),
         h(Stack.Screen, { name: 'SurahSets', component: req<any>('src/screens/activity/SurahSetsScreen').default }),
         h(Stack.Screen, { name: 'Memorization', component: req<any>('src/screens/main/MemorizationScreen').default }),
-        ...['ActiveRevision', 'Activity', 'ActivityDay', 'PlanEdit', 'PlanDayEdit', 'ActivityAll', 'Insights', 'QuranReader', 'LastRevised', 'ActivityMonth', 'Settings'].map(
+        ...['ActiveRevision', 'ActivityDay', 'PlanEdit', 'PlanDayEdit', 'ActivityAll', 'Insights', 'QuranReader', 'LastRevised', 'ActivityMonth', 'Settings'].map(
           (name) => h(Stack.Screen, { key: name, name, component: Elsewhere }),
         ),
       ),
@@ -109,6 +117,7 @@ async function account(extra: number[] = []): Promise<Phone> {
 
 afterEach(() => {
   mockOn = false;
+  mockBeginner = false;
 });
 
 it('[SEAL-7] [SEAL-4] Memorization’s page leads to Your surahs; picks chosen in Edit are kept with the account and their set leads', async () => {
@@ -137,6 +146,31 @@ it('[SEAL-7] [SEAL-4] Memorization’s page leads to Your surahs; picks chosen i
   expect(text(app, 'surah-sets-title')).toBe('Start with any of your 3');
   expect(text(app, 'surah-sets-main')).toContain('Closest to a seal: Juz 18');
   for (const s of [23, 24, 25]) expect(has(app, `surah-card-${s}`)).toBe(true);
+  await app.close();
+});
+
+it('[SEAL-7] a new account on the beginner path, nothing memorized, still has Memorization in Activity, and Your surahs on its page', async () => {
+  setZone(ZONES.chicago);
+  setNow(`${MONDAY} 08:00`);
+  const phone = new Phone();
+  mockBeginner = true;
+  const made = await newAccount(phone, { memorized: [], user: { dailyPageCapacity: 5, path: 'beginner' } });
+  const uid = made.uid;
+  await made.untilSynced();
+  await made.close();
+  await markPreviewTester(uid);
+  revoMomentSeen(phone, uid);
+  ramadanIntroSeen(phone);
+  mockOn = true;
+  setNow(`${MONDAY} 09:00`);
+  const app = await phone.open(devStack);
+  await app.until(() => app.app.user != null, 'the account');
+  await go(app, (n) => n.navigate('Activity'));
+  await app.until(() => has(app, 'insights-rows'), 'Activity’s rows');
+  await app.idle(300);
+  await app.until(() => has(app, 'insights-row-memorization'), 'Memorization in Activity');
+  await tap(app, 'insights-row-memorization');
+  await app.until(() => has(app, 'surah-sets-row'), 'Your surahs’ way in');
   await app.close();
 });
 

@@ -2896,7 +2896,8 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   the juz shown sealed are kept with the account (`sealsSeen`), so a seal that goes and comes back (SEAL-2) never stamps again, and
   an account that has never kept them is shown none: what is whole then is kept as shown, quietly. Reduce Motion: the same, still.
 - **SEAL-7.** (Revisely Dev) Memorization's page has Your surahs' way in under where they left off: the juz his picks are closest to
-  sealing, or how many surahs are in his sets, or "Pick the surahs you love", and his seals, small.
+  sealing, or how many surahs are in his sets, or "Pick the surahs you love", and his seals, small. Activity's Memorization row is always there
+  with it, so a new account, and a beginner's with nothing memorized, can reach it.
 
 ## Help
 
