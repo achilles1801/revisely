@@ -3,6 +3,10 @@ export const surahSets = {
   title: 'Your surahs',
   editAction: 'Edit',
   done: 'Done',
+  /** How far along the surah he is memorizing is (SEAL-3), on Home, the way in and Your surahs. */
+  progress: '{{done}} of {{count}} ayahs · {{left}} left',
+  /** To choose another surah to memorize (SEAL-9), beside it on Home. */
+  switch: 'Switch',
   /** The way in, on Memorization's page (SEAL-7). */
   row: {
     none: 'Pick the surahs you love',
@@ -16,11 +20,11 @@ export const surahSets = {
     a11ySeals_other: '{{count}} juz sealed',
   },
   main: {
-    fromJuz_one: 'One surah from Juz {{juz}}',
-    fromJuz_other: '{{count}} surahs from Juz {{juz}}',
-    ayahsLeft_one: '1 ayah left in {{surah}}',
-    ayahsLeft_other: '{{count}} ayahs left in {{surah}}',
     continue: 'Continue {{surah}}',
+    /** Over the surah he is memorizing, Your surahs' headline (SEAL-4). */
+    memorizingNow: 'Memorizing now',
+    /** Under Continue: What's next, to choose another (SEAL-8). */
+    switchSurah: 'Switch surah',
     startAny_one: 'Start with your surah',
     startAny_other: 'Start with any of your {{count}}',
     closestSeal: 'Closest to a seal: Juz {{juz}}',

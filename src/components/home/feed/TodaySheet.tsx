@@ -13,7 +13,7 @@ import { forwardIcon } from '../../../i18n/direction';
 import type { MemorizingToday } from '../../../lib/memorizing/today';
 import { NBSP, type TodayLines, type TodayStatus } from '../../../lib/todayLines';
 import { typeV2 } from '../../../theme/v2';
-import { ChooseSurahLink, MemorizingLines } from '../../memorizing/HomeMemorizing';
+import { ActiveSurahLine, ChooseSurahLink, MemorizingLines, type ActiveSurahOnHome } from '../../memorizing/HomeMemorizing';
 import { FirstWords } from '../../v2/FirstWords';
 import { PillButton } from '../../v2/PillButton';
 import { Sheet } from '../../v2/Sheet';
@@ -28,6 +28,7 @@ export function TodaySheet({
   memorizing,
   onMemorize,
   onChooseSurah,
+  activeSurah,
   onJump,
   catchUp,
   onCarryOver,
@@ -45,6 +46,8 @@ export function TodaySheet({
   onMemorize?: (page: number) => void;
   /** "Choose a surah" under Memorize (SEAL-9). */
   onChooseSurah?: () => void;
+  /** The surah he is memorizing (SEAL-9). */
+  activeSurah?: ActiveSurahOnHome | null;
   onJump: () => void;
   catchUp: { title: string; label: string } | null;
   onCarryOver: () => void;
@@ -99,7 +102,11 @@ export function TodaySheet({
               style={styles.button}
               testID="today-sheet-memorize"
             />
-            {onChooseSurah ? <ChooseSurahLink onPress={after(onChooseSurah)} /> : null}
+            {activeSurah ? (
+              <ActiveSurahLine active={{ ...activeSurah, onOpen: after(activeSurah.onOpen), onSwitch: after(activeSurah.onSwitch) }} />
+            ) : onChooseSurah ? (
+              <ChooseSurahLink onPress={after(onChooseSurah)} />
+            ) : null}
           </View>
         ) : null}
         {catchUp ? (

@@ -144,19 +144,37 @@ it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with n
   await backHome(app);
   await app.until(() => /^Al-Isra/.test(text(app, 'memorizing-place') ?? ''), 'Home on Al-Isra');
   expect(has(app, 'today-choose-surah')).toBe(false);
+  // At a glance: its name and how far along (Majd: "i just want it to be clear what my active surah i'm memorizing is").
+  expect(text(app, 'today-active-name')).toBe('Memorizing Al-Isra');
+  expect(text(app, 'today-active-progress')).toBe('0 of 111 ayahs · 111 left');
   await tap(app, 'today-memorize');
   expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: 282, memorizing: true } });
 
-  // Its first page memorized: Home goes on at the next.
+  // Its first page memorized: Home goes on at the next, and shows how far along it is now.
   await mark(app, 282, MONDAY);
   await backHome(app);
+  const onPage = app.mods.require<typeof import('../../../src/lib/ayahKeys')>('src/lib/ayahKeys').ayahsOnPage(282).length;
+  await app.until(() => text(app, 'today-active-progress') === `${onPage} of 111 ayahs · ${111 - onPage} left`, 'its progress on Home');
   await tap(app, 'today-memorize');
   expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: 283 } });
 
-  // Your surahs leads with it: "Continue Al-Isra", its card glowing.
+  // Your surahs leads with it: "Memorizing now", its name, how far along, Continue and Switch surah; its card glowing.
   await go(app, (n) => n.navigate('SurahSets'));
   await app.until(() => text(app, 'surah-sets-next') === 'Continue Al-Isra', 'Continue Al-Isra');
+  expect([text(app, 'surah-sets-now'), text(app, 'surah-sets-title'), text(app, 'surah-sets-sub')]).toEqual(['Memorizing now', 'Al-Isra', `${onPage} of 111 ayahs · ${111 - onPage} left`]);
   expect(label(app, 'surah-card-17')).toContain('memorizing now');
+  await tap(app, 'surah-sets-switch');
+  await app.until(() => has(app, 'surah-next-24'), 'What’s next, from Switch surah');
+  await tap(app, 'surah-sets-done-next');
+
+  // Switching from Home: one tap to What's next, one to choose.
+  await backHome(app);
+  await tap(app, 'today-active-switch');
+  await tap(app, 'surah-next-56');
+  await app.until(() => app.app.user?.activeSurah === 56, 'Al-Waqi’ah chosen');
+  await backHome(app);
+  await app.until(() => /^Memorizing Al-Waqi/.test(text(app, 'today-active-name') ?? ''), 'Home on Al-Waqi’ah');
+  await go(app, (n) => n.navigate('SurahSets'));
 
   // Another chosen: it is the one now; Al-Isra keeps what is memorized of it, without the glow.
   await tap(app, 'surah-card-24');

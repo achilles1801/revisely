@@ -197,10 +197,11 @@ function Main({ model, picks, onOpen, onSheet, onStart }: { model: SurahSets; pi
   const doneAny = model.cards.some((c) => c.done);
   let big: string;
   let sub: string;
-  if (cur && set) {
-    const leftCards = set.cards.filter((c) => !c.done).length;
-    big = t('surahSets.main.fromJuz', { count: leftCards, juz: formatNumber(set.juz) });
-    sub = t('surahSets.main.ayahsLeft', { count: cur.ayahs - cur.memorizedAyahs, surah: surahName(cur.surah) });
+  if (cur) {
+    // The surah he is memorizing leads, by name, with how far along (SEAL-4; Majd, Dec 4 2026: "i just want it to be clear what my
+    // active surah i'm memorizing is and it's easy to switch and track").
+    big = surahName(cur.surah);
+    sub = t('surahSets.progress', { done: formatNumber(cur.memorizedAyahs), count: formatNumber(cur.ayahs), left: formatNumber(cur.ayahs - cur.memorizedAyahs) });
   } else if (doneAny) {
     big = t('surahSets.main.pickNext');
     sub = t('surahSets.main.toGo', { left: formatNumber(model.cards.filter((c) => !c.done).length), count: formatNumber(model.cards.length) });
@@ -213,8 +214,14 @@ function Main({ model, picks, onOpen, onSheet, onStart }: { model: SurahSets; pi
   return (
     <View>
       <View style={styles.hero}>
+        {cur ? <Text style={[typeV2.meta, styles.caps, { color: palette.accentText }]} maxFontSizeMultiplier={1.3} testID="surah-sets-now">{t('surahSets.main.memorizingNow')}</Text> : null}
         <Text style={[typeV2.largeTitle, styles.center, { color: palette.text }]} testID="surah-sets-title">{big}</Text>
-        {sub ? <Text style={[typeV2.body, styles.center, styles.strong, { color: palette.accentText }]}>{sub}</Text> : null}
+        {sub ? <Text style={[typeV2.body, styles.center, styles.strong, { color: palette.accentText }]} testID="surah-sets-sub">{sub}</Text> : null}
+        {cur ? (
+          <View style={[styles.bar, { backgroundColor: palette.separator }]} accessible={false}>
+            <View style={[styles.barFill, { width: `${Math.round((cur.memorizedAyahs / cur.ayahs) * 100)}%`, backgroundColor: GOLD.mid }]} />
+          </View>
+        ) : null}
       </View>
       {/* The one button, first under the headline (SEAL-8; Majd, Dec 4 2026: "i kinda thought the seal thing would have some sort of
           button to let me start memorizing"): Continue goes on in the surah he is memorizing; with none chosen, Start a surah opens
@@ -224,6 +231,13 @@ function Main({ model, picks, onOpen, onSheet, onStart }: { model: SurahSets; pi
         onPress={() => (cur ? onStart(cur) : model.cards.some((c) => !c.done) ? onSheet('next') : onSheet('edit'))}
         testID="surah-sets-next"
       />
+      {cur ? (
+        <View style={styles.switchRow}>
+          <Tap onPress={() => onSheet('next')} accessibilityRole="button" hitSlop={8} testID="surah-sets-switch">
+            <Text style={[typeV2.body, styles.strong, { color: palette.accentText }]} maxFontSizeMultiplier={1.4}>{t('surahSets.main.switchSurah')}</Text>
+          </Tap>
+        </View>
+      ) : null}
       {few ? (
         <View style={styles.block}>
           <Label text={t('surahSets.main.yours')} />
@@ -415,7 +429,7 @@ function NextSheet({ visible, model, onClose, onStart }: { visible: boolean; mod
   const best = [...model.sets].filter((s) => !s.done).sort((a, b) => a.left - b.left)[0];
   const left = model.cards.filter((c) => !c.done);
   return (
-    <Sheet visible={visible} onClose={onClose} title={t('surahSets.next.title')} right={{ label: t('surahSets.done'), onPress: onClose, strong: true }} scroll>
+    <Sheet visible={visible} onClose={onClose} title={t('surahSets.next.title')} right={{ label: t('surahSets.done'), onPress: onClose, strong: true, testID: 'surah-sets-done-next' }} scroll>
       <View style={styles.hero}>
         <Text style={[typeV2.title, styles.center, { color: palette.text }]}>{t('surahSets.next.what')}</Text>
         {best ? <Text style={[typeV2.body, styles.center, styles.strong, { color: palette.accentText }]}>{t('surahSets.next.closest', { juz: formatNumber(best.juz), ...pageCount(best.left) })}</Text> : null}
@@ -439,6 +453,8 @@ const styles = StyleSheet.create({
   strong: { fontWeight: '600' },
   caps: { fontWeight: '700', letterSpacing: 0.8 },
   hero: { alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, gap: 4 },
+  bar: { alignSelf: 'stretch', height: 6, borderRadius: 3, marginTop: 10, marginHorizontal: 24, overflow: 'hidden' },
+  barFill: { height: 6, borderRadius: 3 },
   block: { paddingTop: 22, paddingHorizontal: M },
   label: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 10, gap: 12 },
   setHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12 },
@@ -446,6 +462,7 @@ const styles = StyleSheet.create({
   shelf: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
   shelfWords: { flex: 1, minWidth: 140 },
   buttonRow: { alignItems: 'center', paddingTop: 26, paddingHorizontal: 20 },
+  switchRow: { alignItems: 'center', paddingTop: 14, paddingHorizontal: 20, minHeight: 44, justifyContent: 'center' },
   button: { minHeight: 46, paddingHorizontal: 24, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   setTop: { alignItems: 'center', paddingTop: 8, paddingHorizontal: 20, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: M, borderTopWidth: StyleSheet.hairlineWidth },

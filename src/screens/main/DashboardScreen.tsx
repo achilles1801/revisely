@@ -107,8 +107,10 @@ import type { User } from '../../types';
 import { memorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { surahSetsEnabled } from '../../lib/release/surahSets';
 import { readActive } from '../../lib/surahSets/picks';
-import { wholeSurah } from '../../lib/surahSets/start';
-import { t } from '../../i18n';
+import { surahProgress, wholeSurah } from '../../lib/surahSets/start';
+import type { ActiveSurahOnHome } from '../../components/memorizing/HomeMemorizing';
+import { formatNumber, t } from '../../i18n';
+import { surahName } from '../../lib/passages';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'Dashboard'>;
 
@@ -146,11 +148,22 @@ export default function DashboardScreen() {
   // Memorizing on the ring (HOME-11, Revisely Dev): only with a goal; null, and nothing read, without one.
   const { now: memorizing, endBreak } = useMemorizingToday(revisionDay);
   useBreakEnds(revisionDay);
-  // With Your surahs and no surah chosen to memorize (or the one chosen memorized whole), Home offers choosing one (SEAL-9).
-  const noSurahChosen = useMemo(() => {
-    if (!surahSetsEnabled()) return false;
+  // With Your surahs (SEAL-9): the surah he is memorizing, its name and how far along, with Switch; with none chosen (or the one
+  // chosen memorized whole), Home offers choosing one.
+  const surahOnHome = useMemo((): { active: Omit<ActiveSurahOnHome, 'onOpen' | 'onSwitch'> | null; none: boolean } => {
+    if (!surahSetsEnabled()) return { active: null, none: false };
     const active = readActive(user?.activeSurah);
-    return active == null || wholeSurah(active, new Set(memorizedAyahs(pages)));
+    const memorized = new Set(memorizedAyahs(pages));
+    if (active == null || wholeSurah(active, memorized)) return { active: null, none: true };
+    const { done, count, left } = surahProgress(active, memorized);
+    return {
+      active: {
+        name: t('surahSets.row.memorizing', { surah: surahName(active) }),
+        progress: t('surahSets.progress', { done: formatNumber(done), count: formatNumber(count), left: formatNumber(left) }),
+        fraction: done / count,
+      },
+      none: false,
+    };
   }, [user?.activeSurah, pages]);
 
   const homePrefs = useHomePrefs();
@@ -742,7 +755,12 @@ export default function DashboardScreen() {
             memorizing={memorizing}
             onMemorize={(page) => (memorizing?.onBreak ? endBreak() : navigation.navigate('QuranReader', { pageNumber: page, memorizing: true }))}
             onTimeline={() => navigation.navigate('ActivitySection', { section: 'memorization' })}
-            onChooseSurah={noSurahChosen ? () => navigation.navigate('SurahSets', { choose: true }) : undefined}
+            onChooseSurah={surahOnHome.none ? () => navigation.navigate('SurahSets', { choose: true }) : undefined}
+            activeSurah={
+              surahOnHome.active
+                ? { ...surahOnHome.active, onOpen: () => navigation.navigate('SurahSets'), onSwitch: () => navigation.navigate('SurahSets', { choose: true }) }
+                : null
+            }
             // The ring is the button (HOME-15): Revisely Dev's alone.
             ringOpens={ringOpensEnabled()}
           />
