@@ -228,7 +228,7 @@ it('[SEAL-6] a juz newly whole stamps its seal, once ever: none for what was who
   await app.close();
 });
 
-it('[SEAL-8] a card starts its surah on the memorizing page at its first open ayah; with none under way, Start a surah opens What’s next, whose cards start one', async () => {
+it('[SEAL-8] [SEAL-5] a card starts its surah on the memorizing page at its first open ayah; Start a surah opens What’s next, whose cards start one; a seal opens its juz', async () => {
   const phone = await account();
   mockOn = true;
   setNow(`${MONDAY} 09:00`);
@@ -256,5 +256,15 @@ it('[SEAL-8] a card starts its surah on the memorizing page at its first open ay
   await tap(app, 'surah-card-24');
   await app.until(() => route()?.name === 'QuranReader', 'the memorizing page');
   expect(route().params).toEqual({ pageNumber: 350, memorizing: true });
+  await go(app, (n) => n.goBack());
+  // A seal opens its juz, on the shelf and in the cabinet, picked or not (SEAL-4, SEAL-5).
+  await tap(app, 'surah-shelf-17');
+  await app.until(() => route()?.params?.view === 'set', 'Juz 17’s page');
+  expect(route().params).toEqual({ view: 'set', juz: 17 });
+  await go(app, (n) => n.navigate('SurahSets', { view: 'seals' }));
+  await tap(app, 'surah-seal-15');
+  await app.until(() => route()?.params?.juz === 15, 'Juz 15’s page');
+  // Juz 15: Al-Isra's card (picked) starts it; Al-Kahf's first pages (not picked) can be added.
+  await app.until(() => has(app, 'surah-card-17') && has(app, 'surah-set-add-18'), 'Al-Isra and Al-Kahf');
   await app.close();
 });
