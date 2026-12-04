@@ -1,0 +1,65 @@
+# Your surahs (Revisely Dev, `e2e/surah-sets`): his 20 picks, Juz 30, 29 and 17 sealed, Juz 18 all but its last page (scripts/
+# seed-surah-sets.js). Your surahs, Your seals and the Edit sheet, light. It looks; the scenarios test the rules. For the other sizes,
+# by hand (.maestro/README.md): -f device=se or promax, -f text=largest.
+# Rules (BEHAVIOUR.md): SEAL-4, SEAL-5
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-12-03T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-surah-sets.js
+- runFlow: ../subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- openLink:
+    link: revisely://e2e/surah-sets?on=1&open=main
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: surah-sets-title
+    timeout: 20000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 33-surah-sets-main
+- scrollUntilVisible:
+    element:
+      id: surah-sets-see-all
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: surah-sets-see-all
+- extendedWaitUntil:
+    visible:
+      id: surah-seals-count
+    timeout: 15000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 33-surah-sets-seals
+- openLink:
+    link: revisely://e2e/surah-sets?on=1&open=main
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: surah-sets-edit
+    timeout: 15000
+- tapOn:
+    id: surah-sets-edit
+- extendedWaitUntil:
+    visible:
+      id: surah-sets-search
+    timeout: 15000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 33-surah-sets-edit
