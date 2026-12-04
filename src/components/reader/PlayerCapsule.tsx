@@ -330,8 +330,9 @@ export function PlayerCapsule({ player, page, record, timer, trailing, compact, 
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  // At the end even once the player's spaces have folded.
-  trail: { flexDirection: 'row', alignItems: 'center', gap: GAP, flexShrink: 0, marginStart: 'auto' },
+  // At the end even once the player's spaces have folded. The capsule's full height, so what is in it is centred exactly as
+  // it was as the capsule's own children (a shorter wrapper moved the mic's glyph a pixel on Android).
+  trail: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: GAP, flexShrink: 0, marginStart: 'auto' },
   // The recorder fills it, with its own padding.
   recorder: { flex: 1, paddingHorizontal: 0, minWidth: 0 },
   capsule: {
