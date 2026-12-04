@@ -10,6 +10,10 @@ import { RecordingSavedToast, SavedRecording } from '../../components/recordings
 import { HELP_ICON, HelpButton } from '../../components/help/HelpButton';
 import { headerIsTight, useMemorizingPage } from '../../components/memorizing/useMemorizingPage';
 import { memorizingEnabled } from '../../lib/release/memorizing';
+import { surahSetsEnabled } from '../../lib/release/surahSets';
+import { readActive } from '../../lib/surahSets/picks';
+import { memorizingMarks } from '../../lib/memorizing/pageMarks';
+import { StoppedHere } from '../../components/memorizing/StoppedHere';
 import { HelpToast } from '../../components/help/HelpToast';
 import { RecordButton, recorderTakesCapsule } from '../../components/recordings/RecordButton';
 import { useVoiceRecorder } from '../../hooks/useVoiceRecorder';
@@ -311,6 +315,29 @@ function QuranReaderScreenBody() {
   });
   // It opens with its controls showing: Mark is among them. A tap on the page puts them away, as anywhere.
   const onMemorizing = memorizing != null;
+  // On the memorizing page, what is memorized of the surah in hand washed, and "You stopped here" where it goes on (MEM-16).
+  const marks = useMemo(
+    () =>
+      onMemorizing
+        ? memorizingMarks(pages, [currentPage - 1, currentPage, currentPage + 1].filter((p) => p >= 1 && p <= 604), surahSetsEnabled() ? readActive(user?.activeSurah) : null)
+        : null,
+    [onMemorizing, pages, currentPage, user?.activeSurah],
+  );
+  const stop = marks?.stop ?? null;
+  const stopKey = stop ? `${stop.page}:${stop.sura}:${stop.ayah}` : '';
+  const reciteAccessories = recite.pager.pageAccessories;
+  const pageAccessories = useMemo(() => {
+    if (!stop) return reciteAccessories;
+    const label = t('activity.memorizing.page.stoppedHereAt', { place: describeAyahs([ayahKey(stop.sura, stop.ayah)]) });
+    return (page: number, scale: number) => (
+      <>
+        {reciteAccessories?.(page, scale)}
+        {page === stop.page ? <StoppedHere rects={ayahRects(page, stop.sura, stop.ayah)} scale={scale} label={label} /> : null}
+      </>
+    );
+    // The stop is its key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reciteAccessories, stopKey]);
   const tight = onMemorizing && headerIsTight(width, fontScale);
   const showChrome = chrome.show;
   useEffect(() => {
@@ -425,15 +452,15 @@ function QuranReaderScreenBody() {
           // (after it, an ayah the take slipped into is highlighted the same way).
           highlightedAyah={
             verseActions.highlightedAyah ??
-            (recite.busy ? null : searchHighlight)
+            (recite.busy ? null : searchHighlight ?? (marks && marks.memorized.length > 0 ? marks.memorized : null))
           }
           onTap={recite.onTap}
           onUserSwipe={chrome.hide}
           pageUnderlay={recite.pager.pageUnderlay}
           pageOverlay={recite.pager.pageOverlay}
-          pageAccessories={recite.pager.pageAccessories}
+          pageAccessories={pageAccessories}
           onTapPoint={recite.pager.onTapPoint}
-          extraData={recite.pager.extraData}
+          extraData={stopKey ? `${recite.pager.extraData ?? ''}|${stopKey}` : recite.pager.extraData}
         />
       </ReaderFrame>
 

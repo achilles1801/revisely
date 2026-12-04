@@ -107,9 +107,11 @@ import type { User } from '../../types';
 import { memorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { surahSetsEnabled } from '../../lib/release/surahSets';
 import { readActive } from '../../lib/surahSets/picks';
-import { surahProgress, wholeSurah } from '../../lib/surahSets/start';
+import { wholeSurah } from '../../lib/surahSets/start';
+import { surahLength, surahMemorizedPages } from '../../lib/surahSets/model';
+import { pagesProgress, progressWords } from '../../components/surahSets/SurahCard';
 import type { ActiveSurahOnHome } from '../../components/memorizing/HomeMemorizing';
-import { formatNumber, t } from '../../i18n';
+import { t } from '../../i18n';
 import { surahName } from '../../lib/passages';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'Dashboard'>;
@@ -155,12 +157,14 @@ export default function DashboardScreen() {
     const active = readActive(user?.activeSurah);
     const memorized = new Set(memorizedAyahs(pages));
     if (active == null || wholeSurah(active, memorized)) return { active: null, none: true };
-    const { done, count, left } = surahProgress(active, memorized);
+    // In pages, by each ayah's share (MEM-2; Majd, Dec 4 2026: "can we track it by pages?").
+    const got = surahMemorizedPages(active, memorized);
+    const length = surahLength(active);
     return {
       active: {
         name: t('surahSets.row.memorizing', { surah: surahName(active) }),
-        progress: t('surahSets.progress', { done: formatNumber(done), count: formatNumber(count), left: formatNumber(left) }),
-        fraction: done / count,
+        progress: progressWords(got, length),
+        fraction: pagesProgress(got, length).fraction,
       },
       none: false,
     };

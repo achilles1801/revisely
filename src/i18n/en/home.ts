@@ -48,6 +48,8 @@ export const home = {
     part: '{{percent}} of today’s goal',
     ayahsOf_one: '{{done}} of {{n}} ayah today',
     ayahsOf_other: '{{done}} of {{n}} ayahs today',
+    /** With a goal of minutes, what was marked, before the minutes ("1 ayah memorized · 0 of 20 minutes today"). */
+    marked: '{{amount}} memorized',
     minutesOf_one: '{{done}} of {{n}} minute today',
     minutesOf_other: '{{done}} of {{n}} minutes today',
     /** On a break (MEM-18), and the button that ends it. */

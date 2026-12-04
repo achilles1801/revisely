@@ -491,6 +491,8 @@ export const activity: NonNullable<ArStrings['activity']> = {
     daysWorked_other: 'عملت عليه {{n}} يوم',
     page: {
       mark: 'تحديد',
+      stoppedHere: 'توقفت هنا',
+      stoppedHereAt: 'توقفت هنا: {{place}}',
       howFar: 'إلى أين وصلت؟',
       reached: 'انقر الآية التي وصلت إليها',
       whole: 'الصفحة كاملة',

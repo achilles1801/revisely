@@ -17,6 +17,7 @@ import { typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import { Text } from '../v2/Text';
 import { GOLD, Seal } from './Seal';
+import { progressWords } from './SurahCard';
 
 export function SurahSetsRow() {
   const { palette } = useTheme();
@@ -37,7 +38,7 @@ export function SurahSetsRow() {
     <Tap
       onPress={() => navigation.navigate('SurahSets')}
       accessibilityRole="button"
-      accessibilityLabel={[t('surahSets.title'), line, ...(model.current ? [t('surahSets.progress', { done: formatNumber(model.current.memorizedAyahs), count: formatNumber(model.current.ayahs), left: formatNumber(model.current.ayahs - model.current.memorizedAyahs) })] : []), t('surahSets.row.a11ySeals', { count: model.sealed.length })].join(', ')}
+      accessibilityLabel={[t('surahSets.title'), line, ...(model.current ? [progressWords(model.current.memorized, model.current.pages)] : []), t('surahSets.row.a11ySeals', { count: model.sealed.length })].join(', ')}
       style={[styles.row, { backgroundColor: palette.fill, borderColor: GOLD.rowEdge }]}
       testID="surah-sets-row"
     >
@@ -47,7 +48,7 @@ export function SurahSetsRow() {
           <Text style={[typeV2.meta, styles.strong, { color: palette.accentText }]}>{line}</Text>
           {model.current ? (
             <Text style={[typeV2.meta, { color: palette.secondary }]} testID="surah-sets-row-progress">
-              {t('surahSets.progress', { done: formatNumber(model.current.memorizedAyahs), count: formatNumber(model.current.ayahs), left: formatNumber(model.current.ayahs - model.current.memorizedAyahs) })}
+              {progressWords(model.current.memorized, model.current.pages)}
             </Text>
           ) : null}
         </View>

@@ -41,7 +41,7 @@ describe('[HOME-11] the ring and its words', () => {
     const ayah = home({ prefs: prefs({ goal: { kind: 'ayahs', n: 3 } }), items: [ayahs(378, 1)] })!;
     expect(ayah.ring).toEqual({ kind: 'arc', fraction: 1 / 3 });
     expect(ayah.status).toBe('1 of 3 ayahs today');
-    expect(said({ prefs: prefs({ goal: { kind: 'minutes', n: 20 } }), items: [ayahs(378, 1, 12)] })).toBe('12 of 20 minutes today');
+    expect(said({ prefs: prefs({ goal: { kind: 'minutes', n: 20 } }), items: [ayahs(378, 1, 12)] })).toBe('1 ayah memorized · 12 of 20 minutes today');
   });
   it('done: full', () => {
     const done = home({ prefs: prefs({ goal: { kind: 'pages', n: 1 } }), items: [whole(378)] })!;
@@ -70,7 +70,9 @@ describe('[HOME-11] the ring and its words', () => {
     const little = home({ prefs: prefs({ goal: { kind: 'pages', n: 20 } }), items: [ayahs(378, 1)] })!;
     expect(little.ring.kind === 'arc' && little.ring.fraction).toBeGreaterThanOrEqual(0.02);
     expect(little.status).toMatch(/^[1-9]\d?% of/);
-    expect(said({ prefs: prefs({ goal: { kind: 'minutes', n: 20 } }), items: [whole(378)] })).toBe('0 of 20 minutes today');
+    // With a goal of minutes, what was marked says itself (Majd, Dec 4 2026: "the home ring didn't update").
+    expect(said({ prefs: prefs({ goal: { kind: 'minutes', n: 20 } }), items: [whole(378)] })).toBe('1 page memorized · 0 of 20 minutes today');
+    expect(said({ prefs: prefs({ goal: { kind: 'minutes', n: 20 } }), items: [ayahs(378, 1)] })).toBe('1 ayah memorized · 0 of 20 minutes today');
   });
   it('two adds in a day are one amount', () => {
     expect(said({ prefs: prefs({ goal: { kind: 'pages', n: 2 } }), items: [whole(378), whole(379)] })).toBe('2 pages today, done');
@@ -127,23 +129,23 @@ describe('[HOME-11] [MEM-17] a goal in minutes', () => {
   it('a mark’s time is in the entry: it counts once, with what was worked on and given by hand beside it', () => {
     const marked = timed(12, { ayahs: ayahsOnPage(378).slice(0, 3) });
     // 12 of the session, in the entry.
-    expect(said({ prefs: goal, items: [ayahs(378, 3, 12)], sessions: [marked] })).toBe('12 of 20 minutes today');
+    expect(said({ prefs: goal, items: [ayahs(378, 3, 12)], sessions: [marked] })).toBe('3 ayahs memorized · 12 of 20 minutes today');
     // 5 worked on beside it.
-    expect(said({ prefs: goal, items: [ayahs(378, 3, 12)], sessions: [marked, timed(5)] })).toBe('17 of 20 minutes today');
+    expect(said({ prefs: goal, items: [ayahs(378, 3, 12)], sessions: [marked, timed(5)] })).toBe('3 ayahs memorized · 17 of 20 minutes today');
     // 4 given by hand too.
-    expect(said({ prefs: goal, items: [ayahs(378, 3, 16)], sessions: [marked, timed(3)] })).toBe('19 of 20 minutes today');
+    expect(said({ prefs: goal, items: [ayahs(378, 3, 16)], sessions: [marked, timed(3)] })).toBe('3 ayahs memorized · 19 of 20 minutes today');
     // Marked with no timer: its time on the page was never in the entry.
-    expect(said({ prefs: goal, items: [ayahs(378, 3)], sessions: [session(7, { ayahs: ayahsOnPage(378).slice(0, 3) })] })).toBe('7 of 20 minutes today');
+    expect(said({ prefs: goal, items: [ayahs(378, 3)], sessions: [session(7, { ayahs: ayahsOnPage(378).slice(0, 3) })] })).toBe('3 ayahs memorized · 7 of 20 minutes today');
   });
   it('undone, deleted or edited, its time is neither lost nor counted twice', () => {
     const first = timed(12, { id: 'a', ayahs: ayahsOnPage(378).slice(0, 3) });
     const second = timed(6, { id: 'b', ayahs: ayahsOnPage(379).slice(0, 2) });
     // The second undone: the entry kept both times, the first's ayahs.
-    expect(said({ prefs: goal, items: [ayahs(378, 3, 18)], sessions: [first, second] })).toBe('18 of 20 minutes today');
+    expect(said({ prefs: goal, items: [ayahs(378, 3, 18)], sessions: [first, second] })).toBe('3 ayahs memorized · 18 of 20 minutes today');
     // The entry deleted.
     expect(said({ prefs: goal, items: [], sessions: [first, second] })).toBe('18 of 20 minutes today');
     // Its minutes edited down to 10.
-    expect(said({ prefs: goal, items: [{ ...ayahs(378, 3, 10), pages: [378, 379], verses: [...ayahsOnPage(378).slice(0, 3), ...ayahsOnPage(379).slice(0, 2)] }], sessions: [first, second] })).toBe('10 of 20 minutes today');
+    expect(said({ prefs: goal, items: [{ ...ayahs(378, 3, 10), pages: [378, 379], verses: [...ayahsOnPage(378).slice(0, 3), ...ayahsOnPage(379).slice(0, 2)] }], sessions: [first, second] })).toBe('5 ayahs memorized · 10 of 20 minutes today');
   });
 });
 

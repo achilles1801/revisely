@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 're
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
-import { pageCount, SurahCardView } from '../../components/surahSets/SurahCard';
+import { pageCount, pagesProgress, progressWords, SurahCardView } from '../../components/surahSets/SurahCard';
 import { GOLD, QuranSeal, Seal, type SealState } from '../../components/surahSets/Seal';
 import { Sheet } from '../../components/v2/Sheet';
 import { Tap } from '../../components/v2/Tap';
@@ -201,7 +201,7 @@ function Main({ model, picks, onOpen, onSheet, onStart }: { model: SurahSets; pi
     // The surah he is memorizing leads, by name, with how far along (SEAL-4; Majd, Dec 4 2026: "i just want it to be clear what my
     // active surah i'm memorizing is and it's easy to switch and track").
     big = surahName(cur.surah);
-    sub = t('surahSets.progress', { done: formatNumber(cur.memorizedAyahs), count: formatNumber(cur.ayahs), left: formatNumber(cur.ayahs - cur.memorizedAyahs) });
+    sub = progressWords(cur.memorized, cur.pages);
   } else if (doneAny) {
     big = t('surahSets.main.pickNext');
     sub = t('surahSets.main.toGo', { left: formatNumber(model.cards.filter((c) => !c.done).length), count: formatNumber(model.cards.length) });
@@ -219,7 +219,7 @@ function Main({ model, picks, onOpen, onSheet, onStart }: { model: SurahSets; pi
         {sub ? <Text style={[typeV2.body, styles.center, styles.strong, { color: palette.accentText }]} testID="surah-sets-sub">{sub}</Text> : null}
         {cur ? (
           <View style={[styles.bar, { backgroundColor: palette.separator }]} accessible={false}>
-            <View style={[styles.barFill, { width: `${Math.round((cur.memorizedAyahs / cur.ayahs) * 100)}%`, backgroundColor: GOLD.mid }]} />
+            <View style={[styles.barFill, { width: `${Math.round(pagesProgress(cur.memorized, cur.pages).fraction * 100)}%`, backgroundColor: GOLD.mid }]} />
           </View>
         ) : null}
       </View>

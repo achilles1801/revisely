@@ -3,8 +3,10 @@ export const surahSets = {
   title: 'Your surahs',
   editAction: 'Edit',
   done: 'Done',
-  /** How far along the surah he is memorizing is (SEAL-3), on Home, the way in and Your surahs. */
-  progress: '{{done}} of {{count}} ayahs · {{left}} left',
+  /** How far along the surah he is memorizing is (SEAL-3), in pages by each ayah's share (MEM-2; Majd, Dec 4 2026: "instead of 0 of
+   * 111 ayahs, can we track it by pages?"), on Home, the way in and Your surahs. Counted by the surah's length. */
+  progress_one: '{{done}} of {{total}} page · {{left}} left',
+  progress_other: '{{done}} of {{total}} pages · {{left}} left',
   /** To choose another surah to memorize (SEAL-9), beside it on Home. */
   switch: 'Switch',
   /** The way in, on Memorization's page (SEAL-7). */
@@ -45,11 +47,14 @@ export const surahSets = {
     memorized: 'memorized',
     pages_one: '{{n}} page',
     pages_other: '{{n}} pages',
-    ofAyahs: '{{done}} of {{count}} ayahs',
+    ofPages_one: '{{done}} of {{total}} page',
+    ofPages_other: '{{done}} of {{total}} pages',
     a11yDone: '{{surah}}, memorized',
-    a11yNow: '{{surah}}, {{done}} of {{count}} ayahs memorized',
+    a11yNow_one: '{{surah}}, {{done}} of {{total}} page memorized',
+    a11yNow_other: '{{surah}}, {{done}} of {{total}} pages memorized',
     /** The surah he is memorizing (SEAL-3). */
-    a11yActive: '{{surah}}, memorizing now, {{done}} of {{count}} ayahs memorized',
+    a11yActive_one: '{{surah}}, memorizing now, {{done}} of {{total}} page memorized',
+    a11yActive_other: '{{surah}}, memorizing now, {{done}} of {{total}} pages memorized',
     a11yOff_one: '{{surah}}, {{n}} page, not started',
     a11yOff_other: '{{surah}}, {{n}} pages, not started',
   },

@@ -146,22 +146,27 @@ it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with n
   expect(has(app, 'today-choose-surah')).toBe(false);
   // At a glance: its name and how far along (Majd: "i just want it to be clear what my active surah i'm memorizing is").
   expect(text(app, 'today-active-name')).toBe('Memorizing Al-Isra');
-  expect(text(app, 'today-active-progress')).toBe('0 of 111 ayahs · 111 left');
+  // In pages, by each ayah's share (Majd, Dec 4 2026: "instead of 0 of 111 ayahs, can we track it by pages?").
+  const israLength = app.mods.require<typeof import('../../../src/lib/surahSets/model')>('src/lib/surahSets/model').surahLength(17);
+  const tenth = (x: number) => (Math.round(x * 10) / 10).toString();
+  expect(text(app, 'today-active-progress')).toBe(`0 of ${tenth(israLength)} pages · ${tenth(israLength)} left`);
   await tap(app, 'today-memorize');
   expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: 282, memorizing: true } });
 
   // Its first page memorized: Home goes on at the next, and shows how far along it is now.
   await mark(app, 282, MONDAY);
   await backHome(app);
-  const onPage = app.mods.require<typeof import('../../../src/lib/ayahKeys')>('src/lib/ayahKeys').ayahsOnPage(282).length;
-  await app.until(() => text(app, 'today-active-progress') === `${onPage} of 111 ayahs · ${111 - onPage} left`, 'its progress on Home');
+  // Its first page, a whole page of Al-Isra's.
+  const share = app.mods.require<typeof import('../../../src/lib/surahSets/model')>('src/lib/surahSets/model').surahMemorizedPages(17, new Set(app.mods.require<typeof import('../../../src/lib/ayahKeys')>('src/lib/ayahKeys').ayahsOnPage(282)));
+  const progress = `${tenth(share)} of ${tenth(israLength)} pages · ${tenth(israLength - share)} left`;
+  await app.until(() => text(app, 'today-active-progress') === progress, 'its progress on Home');
   await tap(app, 'today-memorize');
   expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: 283 } });
 
   // Your surahs leads with it: "Memorizing now", its name, how far along, Continue and Switch surah; its card glowing.
   await go(app, (n) => n.navigate('SurahSets'));
   await app.until(() => text(app, 'surah-sets-next') === 'Continue Al-Isra', 'Continue Al-Isra');
-  expect([text(app, 'surah-sets-now'), text(app, 'surah-sets-title'), text(app, 'surah-sets-sub')]).toEqual(['Memorizing now', 'Al-Isra', `${onPage} of 111 ayahs · ${111 - onPage} left`]);
+  expect([text(app, 'surah-sets-now'), text(app, 'surah-sets-title'), text(app, 'surah-sets-sub')]).toEqual(['Memorizing now', 'Al-Isra', progress]);
   expect(label(app, 'surah-card-17')).toContain('memorizing now');
   await tap(app, 'surah-sets-switch');
   await app.until(() => has(app, 'surah-next-24'), 'What’s next, from Switch surah');
@@ -184,7 +189,7 @@ it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with n
   await app.until(() => text(app, 'surah-sets-next') === 'Continue An-Nur', 'Continue An-Nur');
   expect(label(app, 'surah-card-24')).toContain('memorizing now');
   expect(label(app, 'surah-card-17')).not.toContain('memorizing now');
-  expect(label(app, 'surah-card-17')).toMatch(/Al-Isra, \d+ of 111 ayahs memorized/);
+  expect(label(app, 'surah-card-17')).toBe(`Al-Isra, ${tenth(share)} of ${tenth(israLength)} pages memorized`);
   await backHome(app);
   await app.until(() => /^An-Nur/.test(text(app, 'memorizing-place') ?? ''), 'Home on An-Nur');
   await app.untilSynced();
