@@ -43,7 +43,7 @@ import { counting } from '../../lib/release/countTime';
 import { TimerChip } from '../../components/timer/TimerChip';
 import { ReaderFrame } from '../../components/reader/ReaderFrame';
 import { ReaderActivity } from '../../components/reader/ReaderActivity';
-import { CAPSULE_HEIGHT, PlayerCapsule } from '../../components/reader/PlayerCapsule';
+import { CAPSULE_HEIGHT, PlayerCapsule, capsuleCompact } from '../../components/reader/PlayerCapsule';
 import { useReaderChrome } from '../../components/reader/useReaderChrome';
 import { useTapHint } from '../../components/reader/useTapHint';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -955,7 +955,7 @@ function ActiveRevisionScreenBody() {
   const crowded = recorder.phase !== 'idle' || timer != null;
   // Recording: the recorder is the whole capsule, the timer beside it (compact).
   const recordingLive = recorderTakesCapsule(recorder);
-  const compact = (width < 430 && crowded) || (recordingLive && timer != null);
+  const compact = capsuleCompact({ width, crowded, recording: recordingLive, timing: timer != null });
   const recordButton = <RecordButton recorder={recorder} crowded={timer != null} />;
   const timerChip = (
     <TimerChip

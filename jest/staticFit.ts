@@ -115,6 +115,11 @@ function naturalWidth(node: HostNode, room: number, fontScale: number): number {
   return Math.min(room, Math.max(num(s.minWidth), content + inner) + margins);
 }
 
+/** How wide a node is drawn when nothing holds it in: what React Native's onLayout reports for a row's fixed child. */
+export function widthOf(node: HostNode, fontScale: number): number {
+  return naturalWidth(node, Infinity, fontScale);
+}
+
 /** The height a node takes in a column of `width`, margins included. */
 export function heightOf(node: HostNode, width: number, fontScale: number): number {
   const s = flatStyle(node.props.style);
