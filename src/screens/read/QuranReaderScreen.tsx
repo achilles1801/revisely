@@ -23,7 +23,7 @@ import { useApp } from '../../context/AppContext';
 import { TimerChip } from '../../components/timer/TimerChip';
 import { ReaderFrame } from '../../components/reader/ReaderFrame';
 import { ReaderActivity } from '../../components/reader/ReaderActivity';
-import { CAPSULE_HEIGHT, PlayerCapsule } from '../../components/reader/PlayerCapsule';
+import { CAPSULE_HEIGHT, PlayerCapsule, capsuleCompact } from '../../components/reader/PlayerCapsule';
 import { useReaderChrome } from '../../components/reader/useReaderChrome';
 import { useTapHint } from '../../components/reader/useTapHint';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -294,12 +294,12 @@ function QuranReaderScreenBody() {
     openTestSettings: () => (navigation as { push?: (name: string, params?: object) => void }).push?.('Settings', { page: 'mushaf' }),
   });
 
-  // Previous / next go when the capsule is crowded (a recording, a timer) on
-  // anything narrower than the largest phones.
+  // Previous / next and the timer's icon go when the capsule is crowded (a recording, a timer) on anything narrower than
+  // the largest phones; the capsule folds more for itself when its controls still don't fit (READ-5).
   const crowded = recorder.phase !== 'idle' || timer != null;
   // Recording: the recorder is the whole capsule, the timer beside it (compact).
   const recordingLive = recorderTakesCapsule(recorder);
-  const compact = (width < 430 && crowded) || (recordingLive && timer != null);
+  const compact = capsuleCompact({ width, crowded, recording: recordingLive, timing: timer != null });
 
   // Opened to memorize (MEM-16, Revisely Dev): Mark in the header. Null, and the reader exactly as it was, anywhere else.
   const memorizing = useMemorizingPage({

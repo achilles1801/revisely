@@ -1,5 +1,5 @@
-import React, { ReactNode, useRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import React, { ReactNode, useRef, useState } from 'react';
+import { ActivityIndicator, LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
@@ -17,6 +17,72 @@ export const CAPSULE_HEIGHT = 52;
 export const PLAYER_HEIGHT = 44;
 /** ▶ and the mic, the capsule's filled circles. */
 export const PLAYER_BUTTON = 34;
+
+/** The capsule's own spacing: between its controls, and inside its ends. */
+const GAP = spacing.xs;
+const PAD = spacing.xs + 2;
+/** stop, previous, next and Audio Options. */
+const ICON_BUTTON = 30;
+/** The speed chip at its narrowest. */
+const SPEED_MIN = 40;
+/** The room "Couldn’t play. Check your connection." needs to read on two lines; with less, Retry says it alone. */
+const FAILED_TEXT_MIN = 96;
+/**
+ * The reciter's name, one line ending in "…": its box with its padding and ⌄, so about 40 pt of letters. With less it goes
+ * (the reciter is in Audio Options too).
+ */
+const NAME_MIN = 72;
+
+/**
+ * Before the bar is measured (its first frame), as the screens have always had it: previous / next and the timer's icon go
+ * when the capsule is crowded (a recording, a timer) on anything narrower than the largest phones, and beside a recording.
+ */
+export function capsuleCompact({ width, crowded, recording, timing }: { width: number; crowded: boolean; recording: boolean; timing: boolean }): boolean {
+  return (width < 430 && crowded) || (recording && timing);
+}
+
+export type PlayerShows = 'idle' | 'playing' | 'failed';
+
+/**
+ * What the player folds when the bar is short of room (READ-5; Majd, Dec 4 2026: "bottom right timer gets messed up when u
+ * listen to a reciter or even pause it": on his Pro Max, Recite's eye and mic and the timer pushed the timer off the end).
+ * What comes after the player (Recite's eye and mic, the recorder, a paused recording, the timer) never folds and is never
+ * squeezed, so the timer is always whole: the player gives way, one step at a time, the first that fits.
+ * - Playing or paused: 1 previous / next (a verse is tapped on the page); 2 the room either side of ▶; 3 the speed chip
+ *   (speed is in Audio Options); 4 stop (❚❚ stops the sound).
+ * - Failed: 1 its words (Retry says it); 2 stop.
+ * - Nothing playing: 1 the reciter's name (in Audio Options).
+ * `room` is inside the capsule, `trail` how wide the part after the player is drawn (0: nothing there), `speed` the speed
+ * chip. `floor` folds at least that far (the screen's compact: previous / next).
+ */
+export function capsuleFold({ shows, room, trail, speed, floor = 0 }: { shows: PlayerShows; room: number; trail: number; speed: number; floor?: number }): number {
+  const after = trail > 0 ? GAP + trail : 0;
+  // Each step's controls, by width; a flexible one (a space, the words, the name) at the least it may have.
+  const steps: number[][] =
+    shows === 'playing'
+      ? [
+          [ICON_BUTTON, speed, 0, ICON_BUTTON, PLAYER_BUTTON, ICON_BUTTON, 0, ICON_BUTTON],
+          [ICON_BUTTON, speed, 0, PLAYER_BUTTON, 0, ICON_BUTTON],
+          [ICON_BUTTON, speed, PLAYER_BUTTON, ICON_BUTTON],
+          [ICON_BUTTON, PLAYER_BUTTON, ICON_BUTTON],
+          [PLAYER_BUTTON, ICON_BUTTON],
+        ]
+      : shows === 'failed'
+        ? [
+            [ICON_BUTTON, FAILED_TEXT_MIN, PLAYER_BUTTON, ICON_BUTTON],
+            [ICON_BUTTON, 0, PLAYER_BUTTON, ICON_BUTTON],
+            [PLAYER_BUTTON, ICON_BUTTON],
+          ]
+        : [
+            [PLAYER_BUTTON, NAME_MIN, ICON_BUTTON],
+            [PLAYER_BUTTON, 0, ICON_BUTTON],
+          ];
+  for (let fold = Math.min(floor, steps.length - 1); fold < steps.length; fold++) {
+    const w = steps[fold];
+    if (w.reduce((a, b) => a + b, 0) + GAP * (w.length - 1) + after <= room) return fold;
+  }
+  return steps.length - 1;
+}
 
 /** What the capsule needs from the verse actions (useVerseActions().player). */
 export interface PlayerControls {
@@ -76,6 +142,13 @@ export function PlayerCapsule({ player, page, record, timer, trailing, compact, 
   const glyph = palette.onPrimary;
   // Every hook goes before the early return below, so a recording that starts or stops keeps the hooks in order.
   const chip = useRef<View>(null);
+  // The bar's measures (READ-5): the room inside it, the part after the player, the speed chip. 0 until measured.
+  const [fit, setFit] = useState({ room: 0, trail: 0, speed: SPEED_MIN });
+  const measure = (key: 'room' | 'trail' | 'speed') => (e: LayoutChangeEvent) => {
+    const { width } = e.nativeEvent.layout;
+    const value = key === 'room' ? width - 2 * PAD - 2 * StyleSheet.hairlineWidth : width;
+    setFit((f) => (Math.abs(f[key] - value) < 0.5 ? f : { ...f, [key]: value }));
+  };
   const frame = { backgroundColor: surface.background, borderColor: surface.border, borderWidth: StyleSheet.hairlineWidth };
   if (recording && record) {
     return (
@@ -96,6 +169,18 @@ export function PlayerCapsule({ player, page, record, timer, trailing, compact, 
   const active = state.status !== 'idle' && state.verse != null;
   const playing = state.status === 'playing';
   const failed = state.status === 'error';
+  const after = record || timer || trailing;
+  const shows: PlayerShows = !active ? 'idle' : failed ? 'failed' : 'playing';
+  // Measured: fold what the room asks for (READ-5). Unmeasured (its first frame): as the screen says.
+  const measured = fit.room > 0 && (!after || fit.trail > 0);
+  const floor = shows === 'playing' && compact ? 1 : 0;
+  const fold = measured ? capsuleFold({ shows, room: fit.room, trail: after ? fit.trail : 0, speed: fit.speed, floor }) : floor;
+  const prevNext = fold < 1;
+  const spaced = fold < 2;
+  const speedShown = fold < 3;
+  const stopShown = shows === 'failed' ? fold < 2 : fold < 4;
+  const failedText = fold < 1;
+  const nameShown = fold < 1;
 
   const iconBtn = (
     icon: keyof typeof Ionicons.glyphMap,
@@ -151,42 +236,50 @@ export function PlayerCapsule({ player, page, record, timer, trailing, compact, 
         styles.capsule,
         { backgroundColor: surface.background, borderColor: surface.border, borderWidth: StyleSheet.hairlineWidth },
       ]}
+      onLayout={measure('room')}
       testID="player-capsule"
     >
       {active ? (
         <>
-          {iconBtn('stop', t('reader.player.stop'), player.onStop, 15, 'player-stop')}
+          {stopShown && iconBtn('stop', t('reader.player.stop'), player.onStop, 15, 'player-stop')}
           {failed ? (
-            <Text
-              style={[typography.caption, styles.text, { color: theme.error }]}
-              numberOfLines={2}
-              maxFontSizeMultiplier={1.2}
-              accessibilityLiveRegion="polite"
-            >
-              {t('reader.player.failed')}
-            </Text>
+            failedText ? (
+              <Text
+                style={[typography.caption, styles.text, { color: theme.error }]}
+                numberOfLines={2}
+                maxFontSizeMultiplier={1.2}
+                accessibilityLiveRegion="polite"
+              >
+                {t('reader.player.failed')}
+              </Text>
+            ) : stopShown ? (
+              <View style={styles.spacer} />
+            ) : null
           ) : (
             <>
-              <Pressable
-                ref={chip}
-                onPress={openSpeed}
-                hitSlop={6}
-                style={[styles.speed, { borderColor: theme.border }]}
-                accessibilityRole="button"
-                accessibilityLabel={t('reader.player.speed', { speed: speedLabel(player.speed) })}
-                testID="player-speed"
-              >
-                <Text style={[typography.caption, styles.speedText, { color: theme.textPrimary }]} maxFontSizeMultiplier={1.2}>
-                  {speedLabel(player.speed)}
-                </Text>
-              </Pressable>
-              <View style={styles.spacer} />
-              {!compact && iconBtn('play-back', t('reader.player.previous'), player.onPrevious, 20, 'player-previous')}
+              {speedShown ? (
+                <Pressable
+                  ref={chip}
+                  onPress={openSpeed}
+                  onLayout={measure('speed')}
+                  hitSlop={6}
+                  style={[styles.speed, { borderColor: theme.border }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('reader.player.speed', { speed: speedLabel(player.speed) })}
+                  testID="player-speed"
+                >
+                  <Text style={[typography.caption, styles.speedText, { color: theme.textPrimary }]} maxFontSizeMultiplier={1.2}>
+                    {speedLabel(player.speed)}
+                  </Text>
+                </Pressable>
+              ) : null}
+              {spaced && <View style={styles.spacer} />}
+              {prevNext && iconBtn('play-back', t('reader.player.previous'), player.onPrevious, 20, 'player-previous')}
             </>
           )}
           {playPause}
-          {!failed && !compact && iconBtn('play-forward', t('reader.player.next'), player.onNext, 20, 'player-next')}
-          {!failed && <View style={styles.spacer} />}
+          {!failed && prevNext && iconBtn('play-forward', t('reader.player.next'), player.onNext, 20, 'player-next')}
+          {!failed && spaced && <View style={styles.spacer} />}
           {options}
         </>
       ) : (
@@ -201,40 +294,52 @@ export function PlayerCapsule({ player, page, record, timer, trailing, compact, 
           >
             <Ionicons name="play" size={16} color={glyph} style={styles.playIcon} />
           </Pressable>
-          <Pressable
-            style={styles.text}
-            onPress={player.onPickReciter}
-            accessibilityRole="button"
-            accessibilityLabel={t('reader.player.chooseReciter', { reciter: player.voiceName })}
-          >
-            <View style={styles.voiceRow}>
-              <Text style={[typography.bodySmall, { color: theme.textPrimary, flexShrink: 1 }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-                {player.voiceName}
-              </Text>
-              <Ionicons name="chevron-down" size={12} color={theme.textMuted} />
-            </View>
-          </Pressable>
+          {nameShown ? (
+            <Pressable
+              style={styles.text}
+              onPress={player.onPickReciter}
+              accessibilityRole="button"
+              accessibilityLabel={t('reader.player.chooseReciter', { reciter: player.voiceName })}
+              testID="player-reciter"
+            >
+              <View style={styles.voiceRow}>
+                <Text style={[typography.bodySmall, { color: theme.textPrimary, flexShrink: 1 }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                  {player.voiceName}
+                </Text>
+                <Ionicons name="chevron-down" size={12} color={theme.textMuted} />
+              </View>
+            </Pressable>
+          ) : (
+            <View style={styles.spacer} />
+          )}
           {options}
         </>
       )}
-      {(record || timer || trailing) && <View style={[styles.divider, { backgroundColor: theme.border }]} />}
-      {record}
-      {timer}
-      {trailing}
+      {after ? (
+        // After the player, drawn as wide as it asks: the player folds for it (READ-5).
+        <View style={styles.trail} onLayout={measure('trail')} testID="player-capsule-trail">
+          <View style={[styles.divider, { backgroundColor: theme.border }]} />
+          {record}
+          {timer}
+          {trailing}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  // At the end even once the player's spaces have folded.
+  trail: { flexDirection: 'row', alignItems: 'center', gap: GAP, flexShrink: 0, marginStart: 'auto' },
   // The recorder fills it, with its own padding.
   recorder: { flex: 1, paddingHorizontal: 0, minWidth: 0 },
   capsule: {
     height: PLAYER_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.xs + 2,
+    gap: GAP,
+    paddingHorizontal: PAD,
     borderRadius: radius.full,
     overflow: 'hidden',
   },

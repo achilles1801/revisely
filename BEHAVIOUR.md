@@ -940,6 +940,14 @@ current basic sounds". October 2026's version was removed for the voices it offe
   the usual text, what's under them at 1.4, the Arabic at 1.3, so on an iPhone SE at the largest text every surah's name
   is whole on one line, and "page 50" is never split. (Until then, at that size, الفاتحة lost its last letter to a second
   line and English names read "Al-F…".)
+- **READ-5.** The reader's and a session's controls fit their bar, on every phone and at every text size, whatever plays, records
+  or times (Majd, Dec 4 2026: "bottom right timer gets messed up when u listen to a reciter or even pause it": on his Pro Max a
+  reciter playing, Recite's eye and mic and the timer pushed the timer off the bar's end, "0:0"). What comes after the player (the
+  mic, Recite's eye, a paused recording, the timer) is never cut or squeezed: the player gives way, one step at a time, the first
+  that fits. Playing or paused: previous and next go (as they always did with a timer or a recording on all but the largest
+  phones), then the room either side of ❚❚, then the speed chip (speed is in Audio Options), then stop (❚❚ stops the sound).
+  Failed: its words go (Retry stays), then stop. Nothing playing: the reciter's name goes when only a few letters of it would
+  show (the reciter is in Audio Options). With room, nothing folds.
 - **REC-1.** A sitting in the reader: ending the timer while a recording runs, or is paused,
   ends both. The recording is saved first, then the timed sitting. One note says what was saved, by
   surah and page, and opens its day: "Saved to today: Al-Mulk, first 2 pages, 41 min · Undo · View". Its
