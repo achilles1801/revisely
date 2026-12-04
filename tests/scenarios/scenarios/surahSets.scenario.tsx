@@ -17,6 +17,13 @@ jest.mock('../../../src/lib/release/memorizedInSettings', () => ({
   ...jest.requireActual('../../../src/lib/release/memorizedInSettings'),
   memorizedInSettingsEnabled: () => true,
 }));
+// Revisely Dev's one Activity tab (ACT-35), where Memorization is a row of its own.
+jest.mock('../../../src/lib/release/activityOneTab', () => ({ ...jest.requireActual('../../../src/lib/release/activityOneTab'), activityOneTabEnabled: () => true, useActivityOneTab: () => true }));
+let mockBeginner = false;
+jest.mock('../../../src/lib/release/beginnerPath', () => ({
+  ...jest.requireActual('../../../src/lib/release/beginnerPath'),
+  beginnerPathEnabled: () => mockBeginner,
+}));
 jest.mock('../../../src/lib/release/surahSets', () => ({
   ...jest.requireActual('../../../src/lib/release/surahSets'),
   surahSetsEnabled: () => mockOn,
@@ -45,9 +52,10 @@ function devStack(mods: Booted): ReactElement {
         { screenOptions: { headerShown: false, animation: 'none' } },
         h(Stack.Screen, { name: 'Dashboard', component: req<any>('src/screens/main/DashboardScreen').default }),
         h(Stack.Screen, { name: 'ActivitySection', component: req<any>('src/screens/activity/ActivitySectionScreen').default }),
+        h(Stack.Screen, { name: 'Activity', component: req<any>('src/screens/activity/ActivityScreen').default }),
         h(Stack.Screen, { name: 'SurahSets', component: req<any>('src/screens/activity/SurahSetsScreen').default }),
         h(Stack.Screen, { name: 'Memorization', component: req<any>('src/screens/main/MemorizationScreen').default }),
-        ...['ActiveRevision', 'Activity', 'ActivityDay', 'PlanEdit', 'PlanDayEdit', 'ActivityAll', 'Insights', 'QuranReader', 'LastRevised', 'ActivityMonth', 'Settings'].map(
+        ...['ActiveRevision', 'ActivityDay', 'PlanEdit', 'PlanDayEdit', 'ActivityAll', 'Insights', 'QuranReader', 'LastRevised', 'ActivityMonth', 'Settings'].map(
           (name) => h(Stack.Screen, { key: name, name, component: Elsewhere }),
         ),
       ),
@@ -109,6 +117,7 @@ async function account(extra: number[] = []): Promise<Phone> {
 
 afterEach(() => {
   mockOn = false;
+  mockBeginner = false;
 });
 
 it('[SEAL-7] [SEAL-4] Memorization’s page leads to Your surahs; picks chosen in Edit are kept with the account and their set leads', async () => {
@@ -124,7 +133,8 @@ it('[SEAL-7] [SEAL-4] Memorization’s page leads to Your surahs; picks chosen i
   await app.until(() => has(app, 'surah-sets-main'), 'Your surahs');
   expect(text(app, 'surah-sets-shelf')).toContain('3 of 30 juz');
   await tap(app, 'surah-sets-choose');
-  for (const s of [23, 24, 25]) await tap(app, `surah-pick-${s}`);
+  // The last surahs too, at the end of the list (taken back again).
+  for (const s of [61, 66, 61, 66, 23, 24, 25]) await tap(app, `surah-pick-${s}`);
   await app.untilSynced();
   await app.close();
 
@@ -137,6 +147,31 @@ it('[SEAL-7] [SEAL-4] Memorization’s page leads to Your surahs; picks chosen i
   expect(text(app, 'surah-sets-title')).toBe('Start with any of your 3');
   expect(text(app, 'surah-sets-main')).toContain('Closest to a seal: Juz 18');
   for (const s of [23, 24, 25]) expect(has(app, `surah-card-${s}`)).toBe(true);
+  await app.close();
+});
+
+it('[SEAL-7] a new account on the beginner path, nothing memorized, still has Memorization in Activity, and Your surahs on its page', async () => {
+  setZone(ZONES.chicago);
+  setNow(`${MONDAY} 08:00`);
+  const phone = new Phone();
+  mockBeginner = true;
+  const made = await newAccount(phone, { memorized: [], user: { dailyPageCapacity: 5, path: 'beginner' } });
+  const uid = made.uid;
+  await made.untilSynced();
+  await made.close();
+  await markPreviewTester(uid);
+  revoMomentSeen(phone, uid);
+  ramadanIntroSeen(phone);
+  mockOn = true;
+  setNow(`${MONDAY} 09:00`);
+  const app = await phone.open(devStack);
+  await app.until(() => app.app.user != null, 'the account');
+  await go(app, (n) => n.navigate('Activity'));
+  await app.until(() => has(app, 'insights-rows'), 'Activity’s rows');
+  await app.idle(300);
+  await app.until(() => has(app, 'insights-row-memorization'), 'Memorization in Activity');
+  await tap(app, 'insights-row-memorization');
+  await app.until(() => has(app, 'surah-sets-row'), 'Your surahs’ way in');
   await app.close();
 });
 
@@ -190,5 +225,46 @@ it('[SEAL-6] a juz newly whole stamps its seal, once ever: none for what was who
   expect(has(app, 'surah-moment-juz')).toBe(false);
   await go(app, (n) => n.navigate('SurahSets', { view: 'seals' }));
   await app.until(() => text(app, 'surah-seals-count') === '4', 'four seals');
+  await app.close();
+});
+
+it('[SEAL-8] [SEAL-5] a card starts its surah on the memorizing page at its first open ayah; Start a surah opens What’s next, whose cards start one; a seal opens its juz', async () => {
+  const phone = await account();
+  mockOn = true;
+  setNow(`${MONDAY} 09:00`);
+  let app = await phone.open(devStack);
+  await new Home(app).ready();
+  await go(app, (n) => n.navigate('SurahSets'));
+  await tap(app, 'surah-sets-choose');
+  for (const s of [17, 24, 56]) await tap(app, `surah-pick-${s}`);
+  await app.untilSynced();
+  await app.close();
+
+  app = await phone.open(devStack);
+  await new Home(app).ready();
+  const route = () => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation.current.getCurrentRoute();
+  await go(app, (n) => n.navigate('SurahSets'));
+  await app.until(() => has(app, 'surah-card-17'), 'his picks');
+  // Nothing under way: the button is Start a surah, and What's next starts one.
+  expect(text(app, 'surah-sets-next')).toBe('Start a surah');
+  await tap(app, 'surah-sets-next');
+  await tap(app, 'surah-next-17');
+  await app.until(() => route()?.name === 'QuranReader', 'the memorizing page');
+  expect(route().params).toEqual({ pageNumber: 282, memorizing: true });
+  await go(app, (n) => n.goBack());
+  // A card starts it too.
+  await tap(app, 'surah-card-24');
+  await app.until(() => route()?.name === 'QuranReader', 'the memorizing page');
+  expect(route().params).toEqual({ pageNumber: 350, memorizing: true });
+  await go(app, (n) => n.goBack());
+  // A seal opens its juz, on the shelf and in the cabinet, picked or not (SEAL-4, SEAL-5).
+  await tap(app, 'surah-shelf-17');
+  await app.until(() => route()?.params?.view === 'set', 'Juz 17’s page');
+  expect(route().params).toEqual({ view: 'set', juz: 17 });
+  await go(app, (n) => n.navigate('SurahSets', { view: 'seals' }));
+  await tap(app, 'surah-seal-15');
+  await app.until(() => route()?.params?.juz === 15, 'Juz 15’s page');
+  // Juz 15: Al-Isra's card (picked) starts it; Al-Kahf's first pages (not picked) can be added.
+  await app.until(() => has(app, 'surah-card-17') && has(app, 'surah-set-add-18'), 'Al-Isra and Al-Kahf');
   await app.close();
 });
