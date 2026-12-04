@@ -116,6 +116,23 @@ beforeEach(() => {
 });
 afterAll(() => dims?.mockRestore());
 
+describe('[ACT-45] the day’s ring before anything is revised, with today’s memorizing inside it', () => {
+  // Majd, Dec 4 2026: "the empty circle is bad ui tbh if i haven't started yet, and shouldn't it have the same inner circle or
+  // whatever for the memorized goal?"
+  it('dashed while nothing is revised, never a bare circle; today’s memorizing ring inside it, as on Home', () => {
+    show({ start: { total: 10, lines: ['Starts at Yusuf, 3rd page'] }, todayInner: { kind: 'arc', fraction: 0.25 } });
+    expect(screen.getByTestId('progress-ring-dashed', HIDDEN)).toBeTruthy();
+    expect(screen.queryByTestId('progress-ring-arc', HIDDEN)).toBeNull();
+    expect(screen.getByTestId('today-inner-arc', HIDDEN)).toBeTruthy();
+  });
+  it('only today’s card has it; a revised day’s ring is solid', () => {
+    show({ day: '2026-11-24', todayInner: { kind: 'arc', fraction: 0.25 }, data: { revised: [revised('2026-11-24', 2, 4)] } });
+    expect(screen.queryByTestId('today-inner-arc', HIDDEN)).toBeNull();
+    expect(screen.queryByTestId('progress-ring-dashed', HIDDEN)).toBeNull();
+    expect(screen.getByTestId('progress-ring-arc', HIDDEN)).toBeTruthy();
+  });
+});
+
 describe('[ACT-45] the week opens into the day', () => {
   it('the picked day’s column stands on the panel’s grey and runs into the card: the same colour, no gap, the card’s corner square under it', () => {
     show({ day: '2026-11-22' });

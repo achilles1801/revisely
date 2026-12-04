@@ -1993,8 +1993,11 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   the day"; boards `~/Documents/revisely-today-mocks/activity-hierarchy/one-*.png`). First the week and the day as one panel:
   the picked day's column, its letter and its ring, stands on the panel's grey and runs straight down into the day's card, so
   the week and the day read as one thing. With no day picked that is today. In the card: the date (in Ramadan its Hijri date
-  beside it), a ring of the day's plan with a check once full, "9 of 20 revised", where ("Ash-Shuraa to Az-Zukhruf"), then in
-  one quiet line the time revised, the pages memorized, the time read, the takes and the spot tests; never a note (ACT-35). The
+  beside it), a ring of the day's plan with a check once full, dashed while nothing is revised (Majd, Dec 4 2026: "the empty circle is
+  bad ui tbh if i haven't started yet"), with today's memorizing ring inside it as on Home (HOME-11; "shouldn't it have the same inner
+  circle ... for the memorized goal?"), "9 of 20 revised", where ("Ash-Shuraa to Az-Zukhruf"), then in one quiet line the time
+  revised, what was memorized (in ayahs under a page's worth, "1 ayah memorized", else pages to a tenth: one ayah is never "1 page"),
+  the time read, the takes and the spot tests; never a note (ACT-35). The
   whole card opens the day. Today before anything is revised says "0 of 20 revised" and where to start ("Starts at Ash-Shuraa"),
   as Home does; any other day with nothing revised says so. The week's grey line counts from the first revision (ACT-31).
   Nothing in it wraps or is cut, at any width from 320 pt and any text size: the week's name, the date and the place are each
@@ -2635,6 +2638,12 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   sitting's pages too, from the first not yet memorized to its last.
   - After adding, the sitting stands under Memorized. The block counts in ayahs when part of a page was
     memorized ("20 ayahs"), and says what finishes the page ("Rest of Al-Mulk, 2nd page to go").
+  - (Revisely Dev, lib/release/memorizedLine) The block is one line (Majd, Dec 4 2026: "there's like 3 lines basically saying the
+    same thing and the 16.8% quran line is kinda irrelevant ... it should rly just be one line saying what i memorized and where"):
+    for each run of pages, where and how much, by the ayah where part of a page was ("Al-Isra, 1st page · start · 1 ayah"), else by
+    the page ("Al-Mulk, 1st page · 1 page"); its time under the title, its amount said with the title to VoiceOver. A tap opens that
+    page with the day's ayahs on it highlighted ("i expected to see that one verse that i memorized highlited"); a whole page opens
+    as it is.
   - Undo puts every page back as it was and takes the ayahs out of the day (MEM-3).
   - Memorized today, the block says where the pages stand in the plan. On an automatic plan it says when
     they first come up, with Revise them tomorrow and Edit schedule. On a custom plan, which doesn't

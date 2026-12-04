@@ -676,8 +676,11 @@ export const activity = {
     weekRead: '{{time}} read',
     /** The day in C2's form: "20 of 20 revised", then the other kinds in one grey line. */
     revised: 'revised',
-    memorizedPages_one: '{{count}} page memorized',
-    memorizedPages_other: '{{count}} pages memorized',
+    memorizedPages_one: '{{n}} page memorized',
+    memorizedPages_other: '{{n}} pages memorized',
+    /** Under a page's worth, in ayahs (MEM-2): one ayah is never "1 page". */
+    memorizedAyahs_one: '{{n}} ayah memorized',
+    memorizedAyahs_other: '{{n}} ayahs memorized',
     readTime: '{{time}} read',
   },
   blocks: {

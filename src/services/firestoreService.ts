@@ -1345,7 +1345,7 @@ export async function getActivityItemsBetween(
     pageSecs?: PageSecs;
     occurredAt: number | null;
   }[];
-  memorized: { id: string; day: string; pages: number[]; minutes?: number | null }[];
+  memorized: { id: string; day: string; pages: number[]; minutes?: number | null; verses?: number[] }[];
   reads: {
     id: string;
     day: string;
@@ -1392,6 +1392,8 @@ export async function getActivityItemsBetween(
       day: d.data().day,
       pages: d.data().pages ?? [],
       minutes: d.data().minutes ?? null,
+      // Added by the ayah: its ayahs (MEM-2), so a day of one ayah is never "1 page" (ACT-45).
+      ...(Array.isArray(d.data().verses) ? { verses: d.data().verses as number[] } : {}),
     })),
     reads: read.docs.map((d) => {
       const x = d.data();

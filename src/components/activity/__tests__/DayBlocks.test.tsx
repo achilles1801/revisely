@@ -1,8 +1,9 @@
 // The threaded sub-rows of the Activity day view carry no actions (editing happens in the log):
 // no swipe, no Delete, and no empty thread item (Majd's TestFlight report).
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { DayBlocks, timeRange } from '../DayBlocks';
+import { setMemorizedLineForTests } from '../../../lib/release/memorizedLine';
 import * as firestoreService from '../../../services/firestoreService';
 import type { JournalNote } from '../../../types';
 import { describePassage, plainText } from '../../../lib/passages';
@@ -103,6 +104,29 @@ describe('the blocks as mock d1 and d2 read them', () => {
     expect(await screen.findByText('Al-Mulk, 1st page', { normalizer: plainText })).toBeTruthy();
     expect(screen.getByText('Al-Mulk, 1st page · 25 min', { normalizer: plainText })).toBeTruthy();
     expect(screen.queryByText(/p\. 562|Page 562/)).toBeNull();
+  });
+
+  describe('[MEM-5] Revisely Dev: the Memorized entry as one line', () => {
+    beforeEach(() => setMemorizedLineForTests(true));
+    afterEach(() => setMemorizedLineForTests(undefined));
+    it('[MEM-5] Memorized: one line, what and where ("Al-Mulk, 1st page · 1 page"), its time under the title', async () => {
+      items.mockResolvedValueOnce({ revisions: [], memorized: [{ id: '2026-11-03', day: '2026-11-03', pages: [562], minutes: 25 }], reads: [], doneAhead: [] });
+      render(<DayBlocks {...base} day="2026-11-03" today="2026-11-03" />);
+      expect(await screen.findByText('Al-Mulk, 1st page · 1 page', { normalizer: plainText })).toBeTruthy();
+      expect(screen.getByText('25 min', { normalizer: plainText })).toBeTruthy();
+      expect(screen.queryByText(/p\. 562|Page 562|of the Quran in all|memorized in all/)).toBeNull();
+    });
+
+    it('[MEM-5] Memorized, part of a page: by the ayah, with how many, and it opens the page with them highlighted', async () => {
+      // Majd, Dec 4 2026: "it should rly just be one line saying what i memorized and where"; "i expected to see that one verse that i
+      // memorized highlited".
+      items.mockResolvedValueOnce({ revisions: [], memorized: [{ id: '2026-11-03', day: '2026-11-03', pages: [282], verses: [17001] }], reads: [], doneAhead: [] });
+      const onOpenPage = jest.fn();
+      render(<DayBlocks {...base} day="2026-11-03" today="2026-11-03" onOpenPage={onOpenPage} />);
+      expect(await screen.findByText('Al-Isra, 1st page · start · 1 ayah', { normalizer: plainText })).toBeTruthy();
+      fireEvent.press(screen.getByTestId('activity-memorized-chip-282'));
+      expect(onOpenPage).toHaveBeenCalledWith(282, { sura: 17, ayah: 1 });
+    });
   });
 
   it('[REC-2] a timed sitting is named by the pages it held; one with no pages, "Timed in Read"', async () => {

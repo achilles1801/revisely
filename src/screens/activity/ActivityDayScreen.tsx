@@ -582,7 +582,7 @@ export default function ActivityDayScreen() {
                 memorizedEntryEditEnabled() ? entryEdit.open(item) : navigation.navigate('Memorization', { edit: true, focusPages: item.pages })
               }
               // The reader over the day, so back returns here (ACT-20).
-              onOpenPage={(pageNumber) => navigation.navigate('QuranReader', { pageNumber })}
+              onOpenPage={(pageNumber, highlight) => navigation.navigate('QuranReader', highlight ? { pageNumber, highlight } : { pageNumber })}
               onMemorize={memorizing.prefs ? (pageNumber) => navigation.navigate('QuranReader', { pageNumber, memorizing: true }) : undefined}
               // Opened at a block (ACT-18): scrolled to it once it is laid out.
               focusBlock={focusBlock}

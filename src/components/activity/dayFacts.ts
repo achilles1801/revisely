@@ -5,7 +5,8 @@ import { formatMinutesLong } from '../../lib/activityFormat';
 import { dayPreview, type Memorized, type Read, type Revised } from '../../lib/activityInsights';
 import { spotTestsTail, type SpotTestsDay } from '../../lib/spotTests';
 import type { Ladder } from '../../lib/fittingLine';
-import { between, t } from '../../i18n';
+import { between, formatNumber, t } from '../../i18n';
+import { amountWords } from '../../lib/memorizing/goal';
 
 /** One of the other kinds, as the calendar marks it: memorized and read a dot, worked on an outlined one, recited a mic, a spot test its icon. */
 export interface DayExtra {
@@ -38,13 +39,23 @@ export function workedLines(minutes: number): [string, ...string[]] {
   return time ? [t('activity.oneTab.workedTime', { time }), t('activity.oneTab.worked')] : [t('activity.oneTab.worked')];
 }
 
+/** A day's memorized amount: ayahs under a page's worth, else pages to a tenth (MEM-2): "1 ayah memorized", "1.4 pages memorized". */
+export function memorizedWords(m: { ayahs: number; share: number }): { line: string; amount: string } {
+  if (m.share < 1) return { line: t('activity.oneTab.memorizedAyahs', { count: m.ayahs, n: formatNumber(m.ayahs) }), amount: amountWords({ kind: 'ayahs', n: m.ayahs }) };
+  const pages = Math.round(m.share * 10) / 10;
+  return { line: t('activity.oneTab.memorizedPages', { count: pages, n: formatNumber(pages) }), amount: amountWords({ kind: 'pages', n: pages }) };
+}
+
 export function dayFacts(day: string, data: DayFactsInput, takes: number, tests: SpotTestsDay | undefined): DayFacts {
   const preview = dayPreview(day, data);
   const r = preview.revised;
   const planned = r != null && r.assigned > 0;
   const extras: DayExtra[] = [];
   const add = (key: DayExtra['key'], ...lines: string[]) => extras.push({ key, text: lines[0], lines });
-  if (preview.memorizedPages > 0) add('memorized', t('activity.oneTab.memorizedPages', { count: preview.memorizedPages }), t('activity.calendar.summaryMemorized', { n: preview.memorizedPages }));
+  if (preview.memorizedPages > 0 && preview.memorized) {
+    const { line, amount } = memorizedWords(preview.memorized);
+    add('memorized', line, t('activity.calendar.summaryMemorized', { n: amount }));
+  }
   if (preview.workedMinutes != null) add('worked', ...workedLines(preview.workedMinutes));
   if (preview.readPages > 0) {
     const time = minutesText(preview.readMinutes) ?? t('common.pages', { count: preview.readPages });

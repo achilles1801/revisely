@@ -2,10 +2,12 @@
 // Pure: the screens pass in items and get the figures. Days are YYYY-MM-DD revision days.
 
 import { timedPageCount } from './time/timed';
+import { memorizedItemAyahs, memorizedItemShare } from './memorizedAyahs';
 import { dayNumber, daysBetween } from './dayKeys';
 
 export interface Revised { day: string; pages: number[]; assigned?: number[]; minutes: number | null; timedPages?: number[]; countsFor: string; }
-export interface Memorized { day: string; pages: number[]; }
+/** A day's memorized entry: its pages, and the ayahs marked where only part of a page was (MEM-1). */
+export interface Memorized { day: string; pages: number[]; verses?: number[]; }
 export interface Read { day: string; pages: number[]; minutes: number | null; }
 
 /** Pace shows only when at least this many items carry minutes (suggested; open point). */
@@ -133,10 +135,15 @@ export function dayMarks(
 }
 
 /** What a calendar day previews under the grid: the blocks it holds, with their figures. */
+function memorizedOn(items: readonly Memorized[]): { ayahs: number; share: number } | null {
+  if (items.length === 0) return null;
+  return { ayahs: items.reduce((n, m) => n + memorizedItemAyahs(m), 0), share: items.reduce((n, m) => n + memorizedItemShare(m), 0) };
+}
+
 export function dayPreview(
   day: string,
   input: { revised: Revised[]; memorized: Memorized[]; read: Read[]; noteDays: Set<string>; worked?: ReadonlyMap<string, number> },
-): { workedMinutes?: number; revised: { done: number; assigned: number; pages: number[]; minutes: number | null } | null; memorizedPages: number; readPages: number; readMinutes: number | null; notes: boolean } {
+): { workedMinutes?: number; revised: { done: number; assigned: number; pages: number[]; minutes: number | null } | null; memorizedPages: number; memorized: { ayahs: number; share: number } | null; readPages: number; readMinutes: number | null; notes: boolean } {
   const own = input.revised.filter((r) => r.day === day && r.countsFor === day);
   const counted = revisedAgainstPlan(own);
   const minutes = own.reduce<number | null>((n, r) => (r.minutes == null ? n : (n ?? 0) + r.minutes), null);
@@ -147,6 +154,8 @@ export function dayPreview(
     // None: not worked on, or something is marked.
     workedMinutes: dayMarks(day, input).worked ? (input.worked?.get(day) ?? 0) : undefined,
     memorizedPages: input.memorized.filter((m) => m.day === day).reduce((n, m) => n + m.pages.length, 0),
+    // How much, by each ayah's share (MEM-2): one ayah is never "1 page".
+    memorized: memorizedOn(input.memorized.filter((m) => m.day === day)),
     readPages: reads.reduce((n, r) => n + r.pages.length, 0),
     readMinutes,
     notes: input.noteDays.has(day),
