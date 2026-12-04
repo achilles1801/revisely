@@ -202,6 +202,10 @@ export interface FirestoreUser {
   countTime?: boolean;
   /** Memorizing (MEM-17): the goal and what goes with it, as firestore.rules holds it; absent, null, or a null goal: no goal. */
   memorizing?: unknown;
+  /** The surahs he chooses to memorize (SEAL-1); as firestore.rules holds it. */
+  memorizingPicks?: unknown;
+  /** The juz whose sealing has been shown (SEAL-6). */
+  sealsSeen?: unknown;
   /** Pages carried into one revision day (see User.carryOver). */
   /** Who put the pages there: 'insights' for "Revise these first tomorrow" (absent: the schedule's own). */
   carryOver?: {

@@ -43,6 +43,7 @@ import { removeAheadPages } from '../lib/aheadCredit';
 import { CURRENT_RELEASE } from '../lib/help/whatsNew';
 import { homeSwitch, isBeginnerHomeField } from '../lib/paths';
 import { readMemorizing } from '../lib/memorizing/prefs';
+import { readPicks, readSealsSeen } from '../lib/surahSets/picks';
 import { counting, readsTimedPages } from '../lib/release/countTime';
 import { phonesTogether } from '../lib/time/pageSecs';
 
@@ -99,6 +100,9 @@ function firestoreUserToLocal(fsUser: FirestoreUser): User {
     ...(typeof fsUser.countTime === 'boolean' ? { countTime: fsUser.countTime } : {}),
     // Memorizing (MEM-17), where something is kept; written by a change of its own, never by saveUser.
     ...memorizingOf(fsUser.memorizing),
+    // Your surahs (SEAL-1, SEAL-6), each written by a change of its own; absent where nothing is kept.
+    ...(fsUser.memorizingPicks !== undefined ? { memorizingPicks: readPicks(fsUser.memorizingPicks) } : {}),
+    ...(fsUser.sealsSeen !== undefined ? { sealsSeen: readSealsSeen(fsUser.sealsSeen) } : {}),
   };
 }
 

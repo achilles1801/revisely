@@ -16,6 +16,7 @@ import { handleThemeLink, pinFreshTheme } from './theme';
 import { handleUpdateLink } from './updates';
 import { handleJournalDesignLink } from './journalDesign';
 import { handleHomeRingLink } from './homeRing';
+import { handleSurahSetsLink } from './surahSets';
 import { handleHomeV3Link } from './homeV3';
 import { handleInsightsPagesLink } from './insightsPages';
 import { handleMemorizedPickerLink } from './memorizedPicker';
@@ -38,6 +39,7 @@ function handle(url: string | null | undefined): void {
   if (handleJournalDesignLink(url)) return;
   if (handleInsightsPagesLink(url)) return;
   if (handleHomeRingLink(url)) return;
+  if (handleSurahSetsLink(url)) return;
   if (handleHomeV3Link(url)) return;
   if (handleVoiceSearchLink(url)) return;
   if (handleBeginnerPathLink(url)) return;
