@@ -9,14 +9,6 @@ export function firstOpenAyah(surah: number, memorized: ReadonlySet<AyahKey>): A
   return ayahKey(surah, 1);
 }
 
-/** How far along a surah is: its ayahs memorized, of how many, and how many are left (SEAL-3's progress, wherever it shows). */
-export function surahProgress(surah: number, memorized: ReadonlySet<AyahKey>): { done: number; count: number; left: number } {
-  const count = ayahCount(surah);
-  let done = 0;
-  for (let a = 1; a <= count; a++) if (memorized.has(ayahKey(surah, a))) done++;
-  return { done, count, left: count - done };
-}
-
 /** Whether every ayah of a surah is memorized. */
 export function wholeSurah(surah: number, memorized: ReadonlySet<AyahKey>): boolean {
   for (let a = 1; a <= ayahCount(surah); a++) if (!memorized.has(ayahKey(surah, a))) return false;

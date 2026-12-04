@@ -1,7 +1,7 @@
 // Memorizing on Home (HOME-11): what the inner ring shows today and what is said under it. Pure: today's memorized items, the goal
 // and where they left off go in; words come out.
 
-import { formatPercentage, formatNumber, t } from '../../i18n';
+import { between, formatPercentage, formatNumber, t } from '../../i18n';
 import { pageOfAyah, ayahsOnPage, suraOf, type AyahKey } from '../ayahKeys';
 import { ayahsOfItem, memorizedItemAyahs, memorizedItemShare, shareTenths, type MemorizationItemLike } from '../memorizedAyahs';
 import { describeAyahs, firstWordsOfPage, spokenText, NBSP } from '../passages';
@@ -48,6 +48,12 @@ export interface MemorizingToday {
 export function doneToday(items: readonly TodaysItem[], kind: MemorizingGoal['kind'], sessions: readonly MemorizingSession[] = []): number {
   if (kind === 'minutes') return minutesWithSessions(items.reduce((n, i) => n + (i.minutes ?? 0), 0), sessions, new Set(items.flatMap((i) => ayahsOfItem(i))));
   return items.reduce((n, i) => n + (kind === 'ayahs' ? memorizedItemAyahs(i) : memorizedItemShare(i)), 0);
+}
+
+/** What was marked today, in words: ayahs under a page's worth, else pages to a tenth (MEM-2). */
+export function markedWords(items: readonly TodaysItem[]): string {
+  const share = doneToday(items, 'pages');
+  return share < 1 ? amountWords({ kind: 'ayahs', n: doneToday(items, 'ayahs') }) : amountWords({ kind: 'pages', n: shareTenths(share) });
 }
 
 const weekday = (day: string): Weekday => new Date(`${day}T00:00:00Z`).getUTCDay() as Weekday;
@@ -119,7 +125,11 @@ export function memorizingToday(input: {
               ? t('home.memorizing.over', { amount: amountWords({ kind: goal.kind, n: goal.kind === 'pages' ? shareTenths(done) : done }), goal: amountMid(goal) })
               : goal.kind === 'pages'
                 ? t('home.memorizing.part', { percent: formatPercentage(Math.max(1, Math.min(99, Math.round((done / goal.n) * 100)))) })
-                : t(`home.memorizing.${goal.kind}Of`, { count: goal.n, done: formatNumber(done), n: formatNumber(goal.n) });
+                : goal.kind === 'minutes' && any
+                  ? // Time is the goal, and what was marked says itself too: a first ayah marked in a few seconds is never "0 of 20
+                    // minutes" alone (Majd, Dec 4 2026: "the home ring didn't update").
+                    `${t('home.memorizing.marked', { amount: markedWords(items) })}${between()}${t('home.memorizing.minutesOf', { count: goal.n, done: formatNumber(done), n: formatNumber(goal.n) })}`
+                  : t(`home.memorizing.${goal.kind}Of`, { count: goal.n, done: formatNumber(done), n: formatNumber(goal.n) });
   const fraction = reached ? 1 : Math.max(0.02, done / goal.n);
   // Kept whole: at large text a line breaks before it, never inside it (a number apart from its days).
   const inARow = back ? null : streakWords(streak, onBreak)?.split(' ').join(NBSP);

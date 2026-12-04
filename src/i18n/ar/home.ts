@@ -50,6 +50,7 @@ export const home: NonNullable<ArStrings['home']> = {
     ayahsOf_few: '{{done}} من {{n}} آيات اليوم',
     ayahsOf_many: '{{done}} من {{n}} آية اليوم',
     ayahsOf_other: '{{done}} من {{n}} آية اليوم',
+    marked: 'حفظت {{amount}}',
     minutesOf_zero: 'لا دقائق',
     minutesOf_one: '{{done}} من دقيقة واحدة اليوم',
     minutesOf_two: '{{done}} من دقيقتين اليوم',

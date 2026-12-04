@@ -387,6 +387,10 @@ export const activity = {
     /** The memorizing page (MEM-16): the reader with Mark in its header. */
     page: {
       mark: 'Mark',
+      /** Over the first ayah not memorized after the ones that are (MEM-16). */
+      stoppedHere: 'You stopped here',
+      /** Its words to VoiceOver. */
+      stoppedHereAt: 'You stopped here: {{place}}',
       howFar: 'How far did you get?',
       reached: 'Tap the ayah I reached',
       whole: 'The whole page',

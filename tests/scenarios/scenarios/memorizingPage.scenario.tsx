@@ -168,6 +168,35 @@ it('[MEM-16] the ayah they reached: what is before it on the page is marked, and
   await app.close();
 });
 
+it('[MEM-16] back on the memorizing page, what is memorized of the surah in hand is washed, and “You stopped here” is at the next ayah', async () => {
+  // Majd, Dec 4 2026: "clicking memorize would take me to the page with the ayah(s) i memorized already highlighted with the you stopped
+  // here mark".
+  const { phone } = await account();
+  const app = await memorizingPage(phone);
+  // Al-Baqarah is memorized to the end of page 20: it stopped at page 21's first ayah, and nothing on it is washed.
+  const stopped = () => app.screen.getByTestId('memorizing-stopped-here').props.accessibilityLabel as string;
+  await app.until(() => has(app, 'memorizing-stopped-here'), 'You stopped here');
+  const before = stopped();
+  await tap(app, 'memorizing-mark');
+  await press(app, 'Tap the ayah I reached');
+  await app.until(() => has(app, 'memorized-picker-cancel'), 'the picker');
+  const picker = app.screen.UNSAFE_root.findAll((n: any) => typeof n.props?.onDone === 'function' && typeof n.props?.openPage === 'number')[0];
+  await app.act(async () => {
+    picker.props.onDone({ from: PAGE[0], to: PAGE[2] }, null);
+    picker.props.onClose();
+  });
+  await app.until(() => route(app) === 'Dashboard', 'back on Home');
+  await tap(app, 'today-memorize');
+  await app.until(() => has(app, 'memorizing-stopped-here'), 'You stopped here');
+  // Three ayahs further on.
+  await app.until(() => stopped() !== before, 'the stop moved on');
+  expect(stopped()).toMatch(/^You stopped here: Al.Baqarah/);
+  const pager = app.screen.UNSAFE_root.findAll((n: any) => Array.isArray(n.props?.pages) && 'highlightedAyah' in (n.props ?? {}))[0];
+  const washed = (pager.props.highlightedAyah ?? []).filter((h: { page: number }) => h.page === 21).map((h: { sura: number; ayah: number }) => h.sura * 1000 + h.ayah);
+  expect(washed).toEqual(PAGE.slice(0, 3));
+  await app.close();
+});
+
 it('[MEM-16] [MEM-19] time kept on the page goes with the mark and its session, not to a reading; undone, the session is worked on by itself', async () => {
   const { phone, uid } = await account();
   const app = await memorizingPage(phone);
@@ -493,7 +522,8 @@ it('[HOME-11] [MEM-17] a goal in minutes fills with the time on the page, marked
   await time(app, 6, `${MONDAY} 09:10`);
   await tap(app, 'memorizing-mark');
   await press(app, 'The whole page');
-  await app.until(() => text(app, 'memorizing-status') === '13 of 20 minutes today', 'and what was marked');
+  // What was marked says itself before the time (Majd, Dec 4 2026: "the home ring didn't update").
+  await app.until(() => text(app, 'memorizing-status') === '1 page memorized · 13 of 20 minutes today', 'and what was marked');
   expect(has(app, 'today-inner-arc')).toBe(true);
   await app.untilSynced();
   expect(await entry(uid)).toMatchObject({ pages: [21], minutes: 6 });

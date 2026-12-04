@@ -206,6 +206,14 @@ export function surahSets(
   };
 }
 
+/** How much of a surah is memorized, in pages by each ayah's share (MEM-2). */
+export function surahMemorizedPages(surah: number, memorized: ReadonlySet<AyahKey>, edition: MushafEditionId = getMushafEdition()): number {
+  const share = lengthsFor(edition).share;
+  let n = 0;
+  for (let a = 1; a <= ayahCount(surah); a++) if (memorized.has(surah * 1000 + a)) n += share.get(surah * 1000 + a) ?? 0;
+  return n;
+}
+
 /** A surah's length in pages (MEM-2). */
 export function surahLength(surah: number, edition: MushafEditionId = getMushafEdition()): number {
   return lengthsFor(edition).surah.get(surah) ?? 0;

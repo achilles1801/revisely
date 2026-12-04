@@ -784,8 +784,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   - Worked on with nothing marked (MEM-19), it is a thin line, whole; for a goal in minutes, as far as the minutes go.
   - Under the revision's lines: where they left off, by its page (MEM-14), over today in words: "Half a page today", then "40% of
     today's goal" or "1 of 3 ayahs today", "Half a page today, done", or over it "1 page today, goal half a page", with no +; worked on
-    and nothing marked, "Worked on today, nothing marked yet" (a goal in minutes says its minutes); on a day off, "Rest day for
-    memorizing". From the third day with nothing marked it says "Where you left off", with the page's first words
+    and nothing marked, "Worked on today, nothing marked yet" (a goal in minutes says its minutes); a goal in minutes with something
+    marked says what before the time, "1 ayah memorized · 0 of 20 minutes today" (Majd, Dec 4 2026: "i turned on the timer, waited a
+    few seconds and marked the first ayah as memorized. the home ring didn't update"); on a day off, "Rest day for memorizing". From the third day with nothing marked it says "Where you left off", with the page's first words
     when that is the page's top, and nothing about the days between.
   - Memorize ("Pick up", coming back) is an outline beside the revision's button, under it where the two don't fit, and opens
     that page. Timeline opens Memorization's page. The rings are a picture: VoiceOver reads the lines.
@@ -2799,7 +2800,10 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
 - **MEM-16.** (Revisely Dev) With a goal, Memorize on Home, Pick up on Memorization's page and a juz's Continue (MEM-7, on a
   day; the one tab's Coverage has no juz sheet, ACT-60) open the memorizing page: the reader
   as it is everywhere, with its own controls (Majd, Nov 30 2026: "just make sure that page that opens up has the same controls on
-  the bottom as a normal mushaf page"), and Mark in its header. With Your surahs, Memorize and Pick up open in the surah he chose
+  the bottom as a normal mushaf page"), and Mark in its header. What is memorized of the surah in hand is washed on the page, and
+  "You stopped here" sits over the first ayah after it not memorized yet (Majd, Dec 4 2026: "clicking memorize would take me to the
+  page with the ayah(s) i memorized already highlighted with the you stopped here mark"): the surah in hand is the one he chose to
+  memorize (SEAL-3), else any begun and not memorized whole; one memorized whole is left as printed. With Your surahs, Memorize and Pick up open in the surah he chose
   to memorize (SEAL-3, SEAL-9), and so does choosing one (SEAL-8). It opens with its controls showing. Opened any other way the
   reader has no Mark, and is exactly as it was.
   - Mark asks how far they got: the ayah they reached, chosen on the page (MEM-8), or the whole page. What isn't memorized yet
@@ -2890,7 +2894,8 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   started has none.
 - **SEAL-4.** (Revisely Dev) Your surahs leads with one thing: the surah he is memorizing (SEAL-3; Majd, Dec 4 2026: "i just want it
   to be clear what my active surah i'm memorizing is and it's easy to switch and track"), "Memorizing now" over its name, how far
-  along ("7 of 111 ayahs · 104 left") and a gold bar, then Continue and Switch surah (What's next), then the set holding it; with none
+  along, in pages by each ayah's share (MEM-2; Majd, Dec 4 2026: "instead of 0 of 111 ayahs, can we track it by pages?"; "0.1 of 11.7
+  pages · 11.6 left", anything begun or left at least 0.1) and a gold bar, then Continue and Switch surah (What's next), then the set holding it; with none
   chosen, the juz his picks are closest to sealing, else his smallest set. With three picks or fewer, the cards stand side by side. The surah he is memorizing glows, on every card of it (its frame traced in gold as far as it is
   memorized; another begun shows its trace quietly), and so does its juz's seal, dashed: the juz of its first ayah not memorized, on the
   shelf, in Your seals and on its set's page; with none chosen, the dashed seal is the juz his picks are closest to sealing. Right under
@@ -2917,7 +2922,8 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   there; with none chosen and picks left, "Start a surah", which opens What's next; all done, "Choose surahs".
 - **SEAL-9.** (Revisely Dev) With a surah chosen (SEAL-3), Home's Memorize, the place its ring names, and Memorization's Pick up go
   on in it, at its first ayah not memorized, from the moment it is chosen. With a goal, Home shows it under Memorize, on the ring, in
-  the Today sheet and under the ring that opens: "Memorizing Al-Isra", how far along ("0 of 111 ayahs · 111 left") with a gold bar,
+  the Today sheet and under the ring that opens: "Memorizing Al-Isra", how far along in pages ("0 of 11.7 pages · 11.7 left", as
+  SEAL-4) with a gold bar,
   which opens Your surahs, and Switch, which opens What's next, where one tap chooses another. With none chosen, where they left
   off (MEM-14), as before, and "Choose a surah" in its place, which opens What's next.
 - **SEAL-7.** (Revisely Dev) Memorization's page has Your surahs' way in under where they left off: the surah he is memorizing

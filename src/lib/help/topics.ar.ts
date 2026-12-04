@@ -79,8 +79,8 @@ export const HELP_TOPICS_AR: Readonly<Record<string, ArabicHelpText>> = {
   },
   'memorizing.marking': {
     title: 'التحديد',
-    text: 'في الصفحة التي تحفظ منها يسألك {{تحديد}} إلى أين وصلت، فيصير محفوظًا اليوم. و{{لا شيء بعد}} يُبقي اليوم يومَ عمل.',
-    from: 'e812cad240774bc3',
+    text: 'ما حفظته يظهر مظلَّلًا، و{{توقفت هنا}} عند الآية التالية. يسألك {{تحديد}} إلى أين وصلت، و{{لا شيء بعد}} يُبقي اليوم يومَ عمل.',
+    from: '5a190a51840f2d9f',
   },
   'memorizing.timeline': {
     title: 'السجل',

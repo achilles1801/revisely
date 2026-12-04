@@ -18,6 +18,25 @@ const r1 = (x: number) => (x < 10 ? Math.round(x * 10) / 10 : Math.round(x));
 /** A length in pages for a counted string: `_one` only for exactly 1 page (0.5 and 1.5 take `_other`). */
 export const pageCount = (x: number) => ({ count: r1(x), n: formatNumber(r1(x)) });
 
+const tenth = (x: number) => Math.round(x * 10) / 10;
+/**
+ * How far along a surah is, in pages to a tenth (SEAL-3; Majd, Dec 4 2026: "can we track it by pages?"): anything memorized is at least
+ * 0.1, and so is anything left. Counted by the surah's length; `fraction` is for a bar.
+ */
+export function pagesProgress(memorized: number, total: number): { done: string; total: string; left: string; count: number; fraction: number } {
+  const whole = memorized >= total - 1e-9;
+  const t1 = Math.max(0.1, tenth(total));
+  const done = memorized <= 1e-9 ? 0 : whole ? t1 : Math.min(tenth(t1 - 0.1), Math.max(0.1, tenth(memorized)));
+  const left = whole ? 0 : Math.max(0.1, tenth(t1 - done));
+  return { done: formatNumber(done), total: formatNumber(t1), left: formatNumber(left), count: t1, fraction: total > 0 ? Math.min(1, memorized / total) : 0 };
+}
+
+/** "0.1 of 11.7 pages · 11.6 left". */
+export const progressWords = (memorized: number, total: number) => {
+  const p = pagesProgress(memorized, total);
+  return t('surahSets.progress', { count: p.count, done: p.done, total: p.total, left: p.left });
+};
+
 /**
  * A pick's card (SEAL-2): gold once memorized; the surah he is memorizing (`active`, SEAL-3) glows, its frame traced in gold as far as
  * it is memorized; another started shows its trace quietly.
@@ -34,9 +53,9 @@ export function SurahCardView({ card, width, small, active, onPress, testID }: {
   const label = card.done
     ? t('surahSets.card.a11yDone', { surah: name })
     : now
-      ? t('surahSets.card.a11yActive', { surah: name, done: formatNumber(card.memorizedAyahs), count: formatNumber(card.ayahs) })
+      ? t('surahSets.card.a11yActive', { surah: name, count: pagesProgress(card.memorized, card.pages).count, done: pagesProgress(card.memorized, card.pages).done, total: pagesProgress(card.memorized, card.pages).total })
       : traced
-        ? t('surahSets.card.a11yNow', { surah: name, done: formatNumber(card.memorizedAyahs), count: formatNumber(card.ayahs) })
+        ? t('surahSets.card.a11yNow', { surah: name, count: pagesProgress(card.memorized, card.pages).count, done: pagesProgress(card.memorized, card.pages).done, total: pagesProgress(card.memorized, card.pages).total })
         : t('surahSets.card.a11yOff', { surah: name, ...pageCount(card.pages) });
   const face = card.done
     ? { backgroundColor: GOLD.card, borderColor: GOLD.frame, borderWidth: 1.5 }
@@ -72,7 +91,7 @@ export function SurahCardView({ card, width, small, active, onPress, testID }: {
             {card.done
               ? t('surahSets.card.memorized')
               : traced
-                ? t('surahSets.card.ofAyahs', { done: formatNumber(card.memorizedAyahs), count: formatNumber(card.ayahs) })
+                ? t('surahSets.card.ofPages', { count: pagesProgress(card.memorized, card.pages).count, done: pagesProgress(card.memorized, card.pages).done, total: pagesProgress(card.memorized, card.pages).total })
                 : t('surahSets.card.pages', pageCount(card.pages))}
           </Text>
         </View>
