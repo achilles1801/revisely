@@ -9,6 +9,11 @@ jest.mock('../../../lib/reciteMemory/store', () => ({ remember: (...a: [string, 
 const mockDeleteRecording = jest.fn(async (_id: string) => 1);
 jest.mock('../../../lib/recordings', () => ({ deleteRecording: (id: string) => mockDeleteRecording(id) }));
 
+let mockRevisionOpen = false;
+const mockTakeEnded = jest.fn(async (..._a: unknown[]) => undefined);
+jest.mock('../../../lib/time/revising', () => ({ revisionOpen: () => mockRevisionOpen, takeEnded: (...a: unknown[]) => mockTakeEnded(...a) }));
+jest.mock('../../../lib/variant', () => ({ ...jest.requireActual('../../../lib/variant'), isDevVariant: () => true }));
+
 import { LiveTakeView, useRememberTake } from '../useRememberTake';
 
 const words = quranWords();
@@ -55,6 +60,26 @@ afterEach(() => jest.useRealTimers());
 const settle = () => act(() => jest.advanceTimersByTime(1000));
 const connecting: LiveState = { ...LIVE_IDLE, status: 'connecting' };
 const listening: LiveState = { ...LIVE_IDLE, status: 'listening' };
+
+describe('[SESS-11] a take made in a revision is its time', () => {
+  beforeEach(() => {
+    mockTakeEnded.mockClear();
+  });
+  it('with the revision open, its stretch goes to the revision’s time, once for its id; elsewhere, not', () => {
+    for (const open of [true, false]) {
+      mockRevisionOpen = open;
+      mockTakeEnded.mockClear();
+      mockRemember.mockClear();
+      const h = setup({ live: view(connecting), hidden: false, enabled: true });
+      h.rerender({ live: view(done([mark])), hidden: false, enabled: true });
+      settle();
+      const r = mockRemember.mock.calls[0][1];
+      expect(mockTakeEnded.mock.calls).toEqual(open ? [['u1', '2026-11-15', { id: r.id, from: r.createdAt, to: r.createdAt + 60_000 }]] : []);
+      h.unmount();
+    }
+    mockRevisionOpen = false;
+  });
+});
 
 describe('remembering a take', () => {
   it('a take with Mark mistakes is kept once its final answer is in, and again after Not a mistake and Put back', () => {

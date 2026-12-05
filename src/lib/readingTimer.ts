@@ -54,6 +54,8 @@ export interface ActiveReadingTimer {
   sign?: number;
   /** Stopped by itself, nobody having been there (SESS-13): when, and the time it kept. `said`: its note has been seen. */
   away?: { at: number; ms: number; said?: boolean } | null;
+  /** When it ran (ms): each start or resume to its pause, the last open while it runs. A revision counts a take under it once (SESS-11). */
+  runs?: Array<[number, number | null]>;
 }
 
 export const TIMER_PRESET_MINUTES = [10, 15, 20, 30, 45, 60, 90, 120];
@@ -79,6 +81,7 @@ export function startTimer(
     purpose,
     pagesRevised: [],
     sign: now,
+    runs: [[now, null]],
   };
 }
 
@@ -92,7 +95,21 @@ export function elapsedMs(timer: ActiveReadingTimer, now: number): number {
 
 export function pauseTimer(timer: ActiveReadingTimer, now: number): ActiveReadingTimer {
   if (timer.runningSince == null) return timer;
-  return { ...timer, accumulatedMs: elapsedMs(timer, now), runningSince: null, pageTimes: pageTimesAt(timer, now), ...(timer.front ? { frontTimes: frontTimesAt(timer, now) } : {}) };
+  return {
+    ...timer,
+    accumulatedMs: elapsedMs(timer, now),
+    runningSince: null,
+    pageTimes: pageTimesAt(timer, now),
+    ...(timer.front ? { frontTimes: frontTimesAt(timer, now) } : {}),
+    ...(timer.runs ? { runs: timerRuns(timer, now) ?? undefined } : {}),
+  };
+}
+
+/** When it ran, closed at `now` (a timed one at its own end): null for a timer kept before runs were. */
+export function timerRuns(timer: ActiveReadingTimer, now: number): Array<[number, number]> | null {
+  if (!timer.runs) return null;
+  const end = until(timer, now);
+  return timer.runs.map(([from, to]): [number, number] => [from, to ?? Math.max(from, end)]);
 }
 
 export function resumeTimer(timer: ActiveReadingTimer, now: number): ActiveReadingTimer {
@@ -102,6 +119,7 @@ export function resumeTimer(timer: ActiveReadingTimer, now: number): ActiveReadi
     runningSince: now,
     sign: now,
     away: null,
+    ...(timer.runs ? { runs: [...timer.runs, [now, null] as [number, number | null]] } : {}),
     onPage: timer.onPage ? { page: timer.onPage.page, since: now } : timer.onPage,
     ...(timer.front ? { front: { page: timer.front.page, since: now } } : {}),
   };

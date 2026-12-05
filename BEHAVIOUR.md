@@ -305,6 +305,11 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   whether time is counted or not. Where it is, the timer's number is the one kept for its stretch, pauses and all; thrown away (Discard),
   what was counted stays. Ended before a page of the day is marked, it waits for the mark; left with none marked, it is the reading it would
   have been. A timer started elsewhere is the revision's once pages are marked while it runs.
+  - A take with Mark mistakes made in the revision is revising time too, timer or not, counted or not (Majd, Dec 5 2026: "i did mistake
+    detection for my revision session which already accounts for the time i spent ... id imagine it'd be additive so it'd just add up all
+    the time spent ... and it'd be mindful of duplicates"). Each moment counts once: a take under the timer adds nothing, and the timer adds
+    only its time outside the takes, whichever ends first; time counted by itself while a take ran is counted once. Before Dec 5 2026 a
+    take's time never reached the revision, and a forgotten timer's did, whole.
 - **SESS-12.** (Revisely Dev) How long each page took is kept, wherever time is counted or timed (Majd, Dec 1 2026, of how long reading,
   revising and memorizing take "broken down by page, surah, juz and day"): whole seconds, by the page. It is the time the page was in
   front, as SESS-10 has it: not with the app away or another screen over it. Nothing is written for it alone. What is shown of it: ACT-58.
@@ -695,7 +700,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **SET-9.** (Revisely Dev) Time is something to turn on (Majd, Nov 30 2026: "i'm sure some people don't care about time so it should
   be treated as an optional feature", then "the default should be that the switch is turned off by default"). Settings → Revision → Count
   my time, off until it is turned on, kept with the account, so every phone does the same. Off, nothing counts by itself: a revision keeps its
-  pages and no minutes, and a memorizing session (MEM-19) its pages, marks and no time, "Kept as worked on". The timer counts either
+  pages and no minutes but the timer's and its takes' (SESS-11), and a memorizing session (MEM-19) its pages, marks and no time, "Kept as worked on". The timer counts either
   way, for what they are doing (SESS-11, MEM-16; reading, as ever). The store app has no switch and counts as it always has.
 - **SET-8.** Mushaf and Recite says who hears a take once, in its footer ("Recordings are checked by software; nobody
   listens."). Spot tests' rows have icons like every other row's, their chosen pill is the accent's, and on an iPhone SE

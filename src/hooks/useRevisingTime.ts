@@ -8,7 +8,7 @@ import { useReadingTimer } from '../context/ReadingTimerContext';
 import { counting } from '../lib/release/countTime';
 import { logger } from '../lib/logger';
 import { queueChange } from '../lib/offline/queue';
-import { MAX_STILL, pauseClock, resumeClock, signOn, startClock, takeFrom, type Clock } from '../lib/time/clock';
+import { MAX_STILL, countedUpTo, pauseClock, resumeClock, signOn, startClock, takeFrom, type Clock } from '../lib/time/clock';
 import { addCounted, addTimedPages, flushTime, revisionOpened, saveHeldReadings } from '../lib/time/revising';
 import { notePresence } from '../lib/time/presence';
 
@@ -56,9 +56,12 @@ export function useRevisingTime({
   const bank = useCallback((underTimer = now.current.timerOn) => {
     const { uid: who, day: of, counts } = now.current;
     if (!clock.current || !who || !of) return;
-    const taken = takeFrom(clock.current, Date.now(), STILL);
+    const at = Date.now();
+    // Where the stretch it counted ends: no later than the last sign plus STILL (SESS-11 counts overlaps by it).
+    const end = countedUpTo(clock.current, at, STILL);
+    const taken = takeFrom(clock.current, at, STILL);
     clock.current = taken.clock;
-    void addCounted(who, of, taken.ms, underTimer, { page: timing.current, counts });
+    void addCounted(who, of, taken.ms, underTimer, { page: timing.current, counts, at: end });
   }, []);
 
   useEffect(() => (on ? revisionOpened(bank) : undefined), [on, bank]);

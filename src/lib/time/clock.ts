@@ -24,6 +24,9 @@ export const startClock = (now: number): Clock => ({ ms: 0, since: now, sign: no
 /** Up to when it counts, at `now`: not past MAX_STILL after the last sign. A phone's clock set back counts nothing. */
 const upTo = (c: Clock, now: number, still: number): number => Math.max(c.since ?? now, Math.min(now, c.sign + still));
 
+/** Up to when it has counted, at `now` (for the stretch it counted: SESS-11's overlaps). Paused, `now`. */
+export const countedUpTo = (c: Clock, now: number, still: number): number => (c.since == null ? now : upTo(c, now, still));
+
 /** How long in all (ms). */
 export const counted = (c: Clock, now: number, still: number): number => (c.since == null ? c.ms : c.ms + (upTo(c, now, still) - c.since));
 
