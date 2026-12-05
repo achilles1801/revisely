@@ -103,7 +103,7 @@ export function TodaySheet({
               testID="today-sheet-memorize"
             />
             {activeSurah ? (
-              <ActiveSurahLine active={{ ...activeSurah, onOpen: after(activeSurah.onOpen), onSwitch: after(activeSurah.onSwitch) }} />
+              <ActiveSurahLine active={{ ...activeSurah, onOpen: after(activeSurah.onOpen), onContinue: after(activeSurah.onContinue) }} />
             ) : onChooseSurah ? (
               <ChooseSurahLink onPress={after(onChooseSurah)} />
             ) : null}

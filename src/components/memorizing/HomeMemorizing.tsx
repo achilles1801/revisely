@@ -135,13 +135,14 @@ export interface ActiveSurahOnHome {
   fraction: number;
   /** Your surahs, where it is tracked. */
   onOpen: () => void;
-  /** What's next, to choose another. */
-  onSwitch: () => void;
+  /** The memorizing page where he stopped ("You stopped here", MEM-16). */
+  onContinue: () => void;
 }
 
 /**
- * The surah he is memorizing under Memorize (SEAL-9; Majd, Dec 4 2026: "i just want it to be clear what my active surah i'm memorizing
- * is and it's easy to switch and track"): its name, how far along, a thin gold bar, and Switch, one tap to What's next.
+ * The memorize card (SEAL-9; Majd, Dec 4 2026: "i just want it to be clear what my active surah i'm memorizing is and it's easy to switch
+ * and track"): its name, how far along and a thin gold bar, which open Your surahs (where Switch lives), and Continue, to the page where
+ * he stopped (Dec 5: "i dont think the button should be "switch" cuz thats not what users are most likely gonna do").
  */
 export function ActiveSurahLine({ active }: { active: ActiveSurahOnHome }) {
   const { palette } = useTheme();
@@ -158,9 +159,9 @@ export function ActiveSurahLine({ active }: { active: ActiveSurahOnHome }) {
           <View style={[styles.barFill, { width: `${Math.round(Math.max(0, Math.min(1, active.fraction)) * 100)}%`, backgroundColor: SEAL_GOLD.mid }]} />
         </View>
       </Tap>
-      <Tap onPress={active.onSwitch} accessibilityRole="button" hitSlop={8} style={styles.switch} testID="today-active-switch">
-        <Text style={[typeV2.name, { color: palette.link }]} maxFontSizeMultiplier={LINES_MAX_SCALE}>
-          {t('surahSets.switch')}
+      <Tap onPress={active.onContinue} accessibilityRole="button" hitSlop={8} style={[styles.continue, { backgroundColor: palette.primary }]} testID="today-active-continue">
+        <Text style={[typeV2.name, { color: palette.onPrimary }]} maxFontSizeMultiplier={LINES_MAX_SCALE}>
+          {t('surahSets.continueShort')}
         </Text>
       </Tap>
     </View>
@@ -219,6 +220,6 @@ const styles = StyleSheet.create({
   activeWords: { flex: 1, minWidth: 0, gap: 2 },
   bar: { height: 4, borderRadius: 2, marginTop: 6, overflow: 'hidden' },
   barFill: { height: 4, borderRadius: 2 },
-  switch: { minHeight: 44, justifyContent: 'center' },
+  continue: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center' },
   hadith: { alignSelf: 'stretch', marginTop: 8, paddingBottom: 12, gap: 2 },
 });

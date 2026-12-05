@@ -772,7 +772,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   and a tap on the lines does too. The button is the post's (HOME-5), and "Add to today" and "Tomorrow starts at …" stay
   quiet lines under it (CARRY-1). The ring is a picture: VoiceOver reads the lines. (Before: the Today post's lines
   beside the picture, with its button under them.)
-- **HOME-11.** (Revisely Dev) With a memorizing goal (MEM-17), Home's ring has an inner ring for memorizing today (Majd, Nov 30
+- **HOME-11.** (Revisely Dev) With Your surahs (SEAL-9) memorizing has no ring of its own, on Home or in Activity's day card: the
+  memorize card's bar carries it (Majd, Dec 5 2026: "is it rly needed to have memorize have its own ring? there's already the progress
+  bar on home in the memorize card right"). Without it: with a memorizing goal (MEM-17), Home's ring has an inner ring for memorizing today (Majd, Nov 30
   2026: "i like the inner ring idea", and of the boards "i like this design"). Without a goal, hidden from Home, for a beginner's
   Home or with all 604 pages memorized, Home is exactly as HOME-10 has it but for HOME-12's line, and nothing of memorizing is read
   for it.
@@ -2002,7 +2004,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   the picked day's column, its letter and its ring, stands on the panel's grey and runs straight down into the day's card, so
   the week and the day read as one thing. With no day picked that is today. In the card: the date (in Ramadan its Hijri date
   beside it), a ring of the day's plan with a check once full, dashed while nothing is revised (Majd, Dec 4 2026: "the empty circle is
-  bad ui tbh if i haven't started yet"), with today's memorizing ring inside it as on Home (HOME-11; "shouldn't it have the same inner
+  bad ui tbh if i haven't started yet"), with today's memorizing ring inside it as on Home where Home has one (HOME-11; "shouldn't it have the same inner
   circle ... for the memorized goal?"), "9 of 20 revised", where ("Ash-Shuraa to Az-Zukhruf"), then in one quiet line the time
   revised, what was memorized (in ayahs under a page's worth, "1 ayah memorized", else pages to a tenth: one ayah is never "1 page"),
   the time read, the takes and the spot tests; never a note (ACT-35). The
@@ -2949,7 +2951,9 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   on in it, at its first ayah not memorized, from the moment it is chosen. With a goal, Home shows it under Memorize, on the ring, in
   the Today sheet and under the ring that opens: "Memorizing Al-Isra", how far along in pages ("0 of 11.7 pages · 11.7 left", as
   SEAL-4) with a gold bar,
-  which opens Your surahs, and Switch, which opens What's next, where one tap chooses another. With none chosen, where they left
+  which opens Your surahs (where Switch is), and Continue, which opens the memorizing page where he stopped ("You stopped here",
+  MEM-16; Majd, Dec 5 2026: "i dont think the button should be "switch" cuz thats not what users are most likely gonna do -- switching
+  is just an additive feature not the main thing people do on a daily basis"). With none chosen, where they left
   off (MEM-14), as before, and "Choose a surah" in its place, which opens What's next.
 - **SEAL-7.** (Revisely Dev) Memorization's page has Your surahs' way in under where they left off: the surah he is memorizing
   ("Memorizing Al-Isra", and how far along), else the juz his picks are closest to sealing, or how many surahs are in his sets, or "Pick the surahs you

@@ -18,6 +18,7 @@ export const surahSets: NonNullable<ArStrings['surahSets']> = {
     switch: 'انتقال',
     cancel: 'إلغاء',
   },
+  continueShort: 'أكمل',
   row: {
     none: 'اختر السور التي تحبها',
     memorizing: 'تحفظ الآن {{surah}}',
