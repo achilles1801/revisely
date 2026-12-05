@@ -14,6 +14,7 @@ import { ThreadRow } from '../../v2/ThreadRow';
 import { Tap } from '../../v2/Tap';
 import { between, formatNumber, t } from '../../../i18n';
 import { chevron, forwardIcon } from '../../../i18n/direction';
+import { surahSetsEnabled } from '../../../lib/release/surahSets';
 import { ActiveSurahLine, ChooseSurahLink, InnerCircle, MemorizingHadith, MemorizingLines, TimelineLink, TodayButtons, type ActiveSurahOnHome } from '../../memorizing/HomeMemorizing';
 import type { InnerRing, MemorizingToday } from '../../../lib/memorizing/today';
 import { HEADER_MAX_SCALE } from './TodayPost';
@@ -310,7 +311,7 @@ export function TodayRing({
           />
         ) : (
         <View style={[styles.body, (memorizing && onTimeline) || goalLine ? styles.bodyFlush : null]} testID="today-ring-body">
-          <Ring state={state} inner={memorizing?.ring} />
+          <Ring state={state} inner={surahSetsEnabled() ? undefined : memorizing?.ring} />
           {lines.empty ? (
             <View style={styles.lines} testID="today-summary">
               {words}
@@ -461,7 +462,7 @@ function RingOpens({
         pressedOpacity={0.7}
         testID="today-ring-button"
       >
-        <Ring state={state} inner={memorizing?.ring} opens />
+        <Ring state={state} inner={surahSetsEnabled() ? undefined : memorizing?.ring} opens />
       </Tap>
       <View style={styles.lines} testID="today-summary">
         <Text {...fit([styles.title, { color: palette.text }])} testID="today-title">

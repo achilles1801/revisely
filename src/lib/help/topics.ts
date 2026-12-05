@@ -231,8 +231,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'radio-button-on-outline',
         title: 'On Home',
         text:
-          'The inner ring fills with what you mark today; worked on and nothing marked, it is a thin line. ' +
-          '{{Memorize}} opens your page, {{Timeline}} your days.',
+          'Where Home has an inner ring, it fills with what you mark today, a thin line if only worked on. {{Memorize}} opens your page, {{Timeline}} your days.',
         covers: ['HOME-11'],
         when: 'memorizingOnHome',
       },

@@ -142,6 +142,9 @@ async function backHome(app: OpenApp): Promise<void> {
 it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with nothing marked; Home goes on in it; choosing another switches, and the first keeps what is memorized', async () => {
   const { phone, uid } = await account([17, 24, 56]);
   let app = await home(phone);
+  // With Your surahs, memorizing has no ring of its own on Home: the memorize card's bar carries it (Majd, Dec 5 2026: "is it rly needed
+  // to have memorize have its own ring? there's already the progress bar on home in the memorize card right").
+  expect([has(app, 'today-inner-track'), has(app, 'today-inner-arc')]).toEqual([false, false]);
   // None chosen: Home goes on where he left off, and offers choosing one.
   expect(text(app, 'memorizing-place')).toBe('Juz 1, last page');
   await tap(app, 'today-choose-surah');
@@ -184,11 +187,18 @@ it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with n
   await app.until(() => has(app, 'surah-next-24'), 'What’s next, from Switch surah');
   await tap(app, 'surah-sets-done-next');
 
-  // Switching from Home: one tap to What's next, one to choose.
+  // Home's memorize card (Majd, Dec 5 2026: "i dont think the button should be "switch" cuz thats not what users are most likely gonna
+  // do"): Continue opens the memorizing page where he stopped; the card itself opens Your surahs, where Switch is.
   await backHome(app);
+  expect(has(app, 'today-active-switch')).toBe(false);
+  await tap(app, 'today-active-continue');
+  expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: 283, memorizing: true } });
+  await backHome(app);
+  await tap(app, 'today-active-name');
+  await app.until(() => nav(app).getCurrentRoute()?.name === 'SurahSets', 'Your surahs, from the card');
   // Another surah asks first (Majd, Dec 5 2026: "shouldn't automatically switch my surah there should be some confirmation pop up
   // thing"): Cancel keeps Al-Isra, Switch switches.
-  await tap(app, 'today-active-switch');
+  await tap(app, 'surah-sets-switch');
   const kept = answerAlert(app, 'Cancel');
   await tap(app, 'surah-next-56');
   expect(kept).toEqual([expect.stringMatching(/^Switch to Al-Waqi.ah\?$/)]);

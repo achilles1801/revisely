@@ -645,7 +645,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         data={{ revised, memorized, read, noteDays, worked, waiting: calendarWaiting }}
         countedFrom={counted.revised ?? firstDay}
         start={startToday}
-        todayInner={todayInner}
+        // With Your surahs the memorize card's bar carries memorizing (HOME-11): no ring of its own.
+        todayInner={surahSetsEnabled() ? null : todayInner}
         recited={recited}
         spotTests={spotTests}
       />

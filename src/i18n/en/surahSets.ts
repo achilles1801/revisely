@@ -16,6 +16,8 @@ export const surahSets = {
     switch: 'Switch',
     cancel: 'Cancel',
   },
+  /** The memorize card's button on Home (SEAL-9). */
+  continueShort: 'Continue',
   /** The way in, on Memorization's page (SEAL-7). */
   row: {
     none: 'Pick the surahs you love',
