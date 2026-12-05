@@ -187,7 +187,11 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
     if (!saved) return;
     // Held by the memorizing page, which says so itself.
     if (running.purpose === 'memorizing' && memorizingPageOpen()) return;
-    alertSessionSaved(running.date, running.targetSeconds ?? 0, t('timer.sessionComplete'), { pages: [], sessionId: saved.sessionId, into: saved.into });
+    alertSessionSaved(running.date, running.targetSeconds ?? 0, t('timer.sessionComplete'), {
+      pages: [],
+      sessionId: saved.sessionId,
+      into: saved.into,
+    });
   }, [finish]);
 
   // A restart for an update waits while a timer is on (lib/updates/busy).
