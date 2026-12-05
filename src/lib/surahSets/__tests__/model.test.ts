@@ -38,6 +38,19 @@ describe('surahSets', () => {
     expect(r.juz[20].sealable).toBe(false);
     expect(r.featured?.juz).toBe(18);
   });
+  it('[SEAL-4] the next seal: of the juz what is memorized and his picks make whole, the one with least left, and the picks it needs', () => {
+    // Majd, Dec 5 2026: "the closest to a full set thing should be based off what i currently already have memorized".
+    // Juz 15 is Al-Isra and Al-Kahf to 18:74; Juz 18 is Al-Mu'minun, An-Nur and Al-Furqan to 25:20, all but Al-Furqan memorized here.
+    const pages = [...whole(342, 359)];
+    const r = surahSets(pages, [17, 18, 25], new Map(), E);
+    expect(r.nextSeal?.juz).toBe(18);
+    expect(r.nextSeal?.picks).toEqual([25]);
+    expect(r.nextSeal!.left).toBeCloseTo(r.juz[17].pages - r.juz[17].memorized, 6);
+    // Nothing memorized: Juz 15, with both its picks.
+    expect(surahSets([], [17, 18], new Map(), E).nextSeal).toMatchObject({ juz: 15, picks: [17, 18] });
+    // Picks that seal no juz: none.
+    expect(surahSets([], [17, 24], new Map(), E).nextSeal).toBeNull();
+  });
   it('numbers started picks by the day their first ayah was marked, and leads with the surah he chose, not the one begun last', () => {
     const pages = [...whole(342, 349), { pageNumber: 350, status: 'in_progress' as const, verses: ayahsOnPage(350, E).slice(0, 2) }];
     const days = new Map([[23, '2026-11-02'], [24, '2026-11-20']]);

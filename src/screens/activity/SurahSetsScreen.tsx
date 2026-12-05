@@ -3,7 +3,7 @@
 // a juz's set, all sets, and Your seals. Edit (his picks) and What's next are sheets over it.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
@@ -34,6 +34,13 @@ type Nav = NativeStackNavigationProp<HomeStackParamList>;
 type View_ = 'main' | 'set' | 'sets' | 'seals';
 const M = 16;
 
+/** "Al-Kahf seals Juz 16: 2.9 pages to go" (SEAL-4): what is memorized and his picks, the pick that seals a juz soonest. */
+function sealWords(s: { juz: number; left: number; picks: number[] }): string {
+  const at = { juz: formatNumber(s.juz), ...pageCount(s.left) };
+  if (s.picks.length <= 1) return t('surahSets.next.seals', { surah: surahName(s.picks[0] ?? 1), ...at });
+  return t('surahSets.next.sealsWith', { surah: surahName(s.picks[0]), more: formatNumber(s.picks.length - 1), ...at });
+}
+
 /** A juz's seal: gold when whole; dashed for the juz he is memorizing in (SEAL-4), else, with none chosen, the one his picks would seal. */
 function sealState(m: SurahSets, juz: number): { state: SealState; frac: number } {
   const j = m.juz[juz - 1];
@@ -47,7 +54,7 @@ function sealState(m: SurahSets, juz: number): { state: SealState; frac: number 
 /** The seal the shelf shows after his: the juz he is memorizing in, else the one his picks would seal soonest. */
 function nextJuz(m: SurahSets): number | null {
   if (m.currentJuz != null && !m.juz[m.currentJuz - 1].sealed) return m.currentJuz;
-  return m.sets.filter((s) => m.juz[s.juz - 1].sealable).sort((a, b) => a.left - b.left)[0]?.juz ?? null;
+  return m.nextSeal?.juz ?? null;
 }
 
 export default function SurahSetsScreen() {
@@ -72,13 +79,28 @@ export default function SurahSetsScreen() {
   const memorized = useMemo(() => new Set(memorizedAyahs(pages)), [pages]);
   // A card chooses its surah (SEAL-8): it is the one he is memorizing, and the memorizing page opens at its first open ayah. One
   // memorized whole opens at its start, to read.
-  const start = (card: SurahCard) => {
+  // Another surah while one is chosen asks first (SEAL-8; Majd, Dec 5 2026: "clicking a different surah ... shouldn't automatically
+  // switch my surah there should be some confirmation pop up thing"). `first` runs before it goes (What's next closes).
+  const start = (card: SurahCard, first?: () => void) => {
     if (card.done) {
+      first?.();
       navigation.navigate('QuranReader', { pageNumber: pageOfAyah(ayahKey(card.surah, 1)) });
       return;
     }
-    choose(card.surah).catch((err) => logger.warn('Could not choose the surah to memorize', err));
-    navigation.navigate('QuranReader', { pageNumber: pageOfAyah(firstOpenAyah(card.surah, memorized)), memorizing: true });
+    const go = () => {
+      first?.();
+      choose(card.surah).catch((err) => logger.warn('Could not choose the surah to memorize', err));
+      navigation.navigate('QuranReader', { pageNumber: pageOfAyah(firstOpenAyah(card.surah, memorized)), memorizing: true });
+    };
+    const now = model.current;
+    if (!now || now.surah === card.surah) {
+      go();
+      return;
+    }
+    Alert.alert(t('surahSets.switchAsk.title', { surah: surahName(card.surah) }), t('surahSets.switchAsk.body', { surah: surahName(now.surah) }), [
+      { text: t('surahSets.switchAsk.cancel'), style: 'cancel' },
+      { text: t('surahSets.switchAsk.switch'), onPress: go },
+    ]);
   };
   const title = view === 'seals' ? t('surahSets.seals.title') : view === 'sets' ? t('surahSets.sets.title') : view === 'set' ? t('surahSets.set.juz', { juz: formatNumber(route.params?.juz ?? 1) }) : t('surahSets.title');
   const edit = view === 'main' ? <Tap onPress={() => setSheet('edit')} accessibilityRole="button" testID="surah-sets-edit"><Text style={[typeV2.body, { color: palette.accentText }]} maxFontSizeMultiplier={1.4}>{t('surahSets.editAction')}</Text></Tap> : undefined;
@@ -92,7 +114,7 @@ export default function SurahSetsScreen() {
         {view === 'seals' ? <Seals model={model} onOpen={(j) => open('set', j)} /> : null}
       </ScrollView>
       <EditSheet visible={sheet === 'edit'} picks={picks} model={model} onClose={() => setSheet(null)} onToggle={(s) => togglePick(s)} />
-      <NextSheet visible={sheet === 'next'} model={model} onClose={() => setSheet(null)} onStart={(c) => { setSheet(null); start(c); }} />
+      <NextSheet visible={sheet === 'next'} model={model} onClose={() => setSheet(null)} onStart={(c) => start(c, () => setSheet(null))} />
     </TopSafeAreaView>
   );
 }
@@ -207,7 +229,7 @@ function Main({ model, picks, onOpen, onSheet, onStart }: { model: SurahSets; pi
     sub = t('surahSets.main.toGo', { left: formatNumber(model.cards.filter((c) => !c.done).length), count: formatNumber(model.cards.length) });
   } else {
     big = t('surahSets.main.startAny', { count: model.cards.length });
-    sub = set && model.juz[set.juz - 1].sealable ? t('surahSets.main.closestSeal', { juz: formatNumber(set.juz) }) : set ? t('surahSets.main.smallest', { juz: formatNumber(set.juz), ...pageCount(set.left) }) : '';
+    sub = model.nextSeal ? sealWords(model.nextSeal) : set ? t('surahSets.main.smallest', { juz: formatNumber(set.juz), ...pageCount(set.left) }) : '';
   }
   const few = model.cards.length <= 3;
   const cardW = (width - 2 * M - 24) / 3;
@@ -427,12 +449,18 @@ function EditSheet({ visible, picks, model, onClose, onToggle }: { visible: bool
 function NextSheet({ visible, model, onClose, onStart }: { visible: boolean; model: SurahSets; onClose: () => void; onStart: (card: SurahCard) => void }) {
   const { palette } = useTheme();
   const best = [...model.sets].filter((s) => !s.done).sort((a, b) => a.left - b.left)[0];
-  const left = model.cards.filter((c) => !c.done);
+  // The picks that seal a juz soonest first (SEAL-4).
+  const sealing = new Set(model.nextSeal?.picks ?? []);
+  const left = model.cards.filter((c) => !c.done).sort((a, b) => Number(sealing.has(b.surah)) - Number(sealing.has(a.surah)));
   return (
     <Sheet visible={visible} onClose={onClose} title={t('surahSets.next.title')} right={{ label: t('surahSets.done'), onPress: onClose, strong: true, testID: 'surah-sets-done-next' }} scroll>
       <View style={styles.hero}>
         <Text style={[typeV2.title, styles.center, { color: palette.text }]}>{t('surahSets.next.what')}</Text>
-        {best ? <Text style={[typeV2.body, styles.center, styles.strong, { color: palette.accentText }]}>{t('surahSets.next.closest', { juz: formatNumber(best.juz), ...pageCount(best.left) })}</Text> : null}
+        {model.nextSeal || best ? (
+          <Text style={[typeV2.body, styles.center, styles.strong, { color: palette.accentText }]} testID="surah-next-suggest">
+            {model.nextSeal ? sealWords(model.nextSeal) : t('surahSets.next.closest', { juz: formatNumber(best!.juz), ...pageCount(best!.left) })}
+          </Text>
+        ) : null}
       </View>
       <View style={styles.nextGrid}>
         {left.map((c) => (

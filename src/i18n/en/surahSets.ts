@@ -9,6 +9,13 @@ export const surahSets = {
   progress_other: '{{done}} of {{total}} pages · {{left}} left',
   /** To choose another surah to memorize (SEAL-9), beside it on Home. */
   switch: 'Switch',
+  /** Choosing another surah while one is chosen (SEAL-8). */
+  switchAsk: {
+    title: 'Switch to {{surah}}?',
+    body: '{{surah}} keeps what you’ve memorized.',
+    switch: 'Switch',
+    cancel: 'Cancel',
+  },
   /** The way in, on Memorization's page (SEAL-7). */
   row: {
     none: 'Pick the surahs you love',
@@ -138,6 +145,11 @@ export const surahSets = {
   next: {
     title: 'Next',
     what: 'What’s next?',
+    /** What is memorized and his picks: the pick that seals a juz soonest (SEAL-4). */
+    seals_one: '{{surah}} seals Juz {{juz}}: {{n}} page to go',
+    seals_other: '{{surah}} seals Juz {{juz}}: {{n}} pages to go',
+    sealsWith_one: '{{surah}} and {{more}} more seal Juz {{juz}}: {{n}} page to go',
+    sealsWith_other: '{{surah}} and {{more}} more seal Juz {{juz}}: {{n}} pages to go',
     closest_one: 'Closest to a full set: Juz {{juz}}, {{n}} page',
     closest_other: 'Closest to a full set: Juz {{juz}}, {{n}} pages',
     juz: 'Juz {{juz}}',

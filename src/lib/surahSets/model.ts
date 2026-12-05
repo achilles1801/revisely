@@ -81,6 +81,12 @@ export interface SurahSets {
   current: SurahCard | null;
   /** The juz he is memorizing in: the one holding the current surah's first ayah not memorized. Its seal glows (SEAL-4, SEAL-5). */
   currentJuz: number | null;
+  /**
+   * The juz his picks would seal soonest (SEAL-4; Majd, Dec 5 2026: "the closest to a full set thing should be based off what i currently
+   * already have memorized ... which would make me closer to a seal"): of the juz what is memorized and his picks would make whole, the
+   * one with the least left to memorize, and the picks still to memorize in it.
+   */
+  nextSeal: { juz: number; left: number; picks: number[] } | null;
   /** What Your surahs leads with (SEAL-4): the set holding the surah he is memorizing, else the juz closest to a seal, else the smallest set. */
   featured: PickSet | null;
 }
@@ -200,9 +206,13 @@ export function surahSets(
   const sealable = open.filter((s) => juz[s.juz - 1].sealable).sort((a, b) => a.left - b.left || a.juz - b.juz);
   const featured = (current && sets.find((s) => s.cards.includes(current))) || sealable[0] || [...open].sort((a, b) => a.left - b.left || a.juz - b.juz)[0] || null;
   const total = juz.reduce((n, j) => n + j.memorized, 0) / juz.reduce((n, j) => n + j.pages, 0);
+  const seal = juz.filter((j) => j.sealable).sort((a, b) => a.pages - a.memorized - (b.pages - b.memorized) || a.juz - b.juz)[0];
+  const nextSeal = seal
+    ? { juz: seal.juz, left: seal.pages - seal.memorized, picks: [...new Set(seal.parts.filter((p) => picked.has(p.surah) && p.memorized < p.pages - 1e-9).map((p) => p.surah))] }
+    : null;
   return {
     cards, sets, juz, sealed, wholeSurahs, quran: sealed.length === 30, total,
-    badges: BADGES.map((at) => ({ at, earned: sealed.length >= at })), current, currentJuz, featured,
+    badges: BADGES.map((at) => ({ at, earned: sealed.length >= at })), current, currentJuz, nextSeal, featured,
   };
 }
 

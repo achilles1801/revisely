@@ -149,7 +149,8 @@ it('[SEAL-7] [SEAL-4] Memorization’s page leads to Your surahs; picks chosen i
   // Three picks or fewer stand side by side as cards (SEAL-4).
   await app.until(() => has(app, 'surah-card-23'), 'his picks');
   expect(text(app, 'surah-sets-title')).toBe('Start with any of your 3');
-  expect(text(app, 'surah-sets-main')).toContain('Closest to a seal: Juz 18');
+  // What is memorized and his picks: the three seal Juz 18 (SEAL-4).
+  expect(text(app, 'surah-sets-main')).toMatch(/Al.Mu'minun and 2 more seal Juz 18: [\d.]+ pages to go/);
   for (const s of [23, 24, 25]) expect(has(app, `surah-card-${s}`)).toBe(true);
   await app.close();
 });
@@ -257,6 +258,9 @@ it('[SEAL-8] [SEAL-5] a card starts its surah on the memorizing page at its firs
   expect(route().params).toEqual({ pageNumber: 282, memorizing: true });
   await go(app, (n) => n.goBack());
   // A card starts it too.
+  // Al-Isra is the one chosen: An-Nur asks first, and Switch goes on (SEAL-8).
+  const { Alert } = app.mods.require<typeof import('react-native')>('react-native');
+  (Alert as { alert: unknown }).alert = (_t: string, _m?: string, buttons?: { text?: string; onPress?: () => void }[]) => buttons?.find((b) => b.text === 'Switch')?.onPress?.();
   await tap(app, 'surah-card-24');
   await app.until(() => route()?.name === 'QuranReader', 'the memorizing page');
   expect(route().params).toEqual({ pageNumber: 350, memorizing: true });
