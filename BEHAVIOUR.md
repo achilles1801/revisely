@@ -2922,7 +2922,11 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   opening its juz's page; and All sets. A
   set's page has the juz's seal, its percent now and with the set, its cards, and what else in the juz would seal it, each with Add.
   All sets go smallest first. Edit lists all 114 by juz, a search over names and numbers; a surah memorized whole is shown memorized
-  and can't be picked. What's next suggests the set closest to done. With no picks: an invitation, the shelf and Choose surahs.
+  and can't be picked. What's next, and the headline with none chosen, suggest the pick that seals a juz soonest, by what is
+  memorized and his picks (Majd, Dec 5 2026: "the closest to a full set thing should be based off what i currently already have
+  memorized and it'd see from the ones i picked, which would make me closer to a seal"): of the juz the two make whole, the one with
+  the least left, "Al-Kahf seals Juz 16: 2.9 pages to go" (or "Al-Isra and 1 more seal Juz 15"), its picks first; the shelf's dashed
+  seal and the way in say the same juz. With none to seal, the set closest to done. With no picks: an invitation, the shelf and Choose surahs.
 - **SEAL-5.** (Revisely Dev) Your seals: the thirty juz in a cabinet, gold where whole, traced in gold as far round as each is
   memorized; the count of 30; the Qur'an seal under them, open at thirty, else how many seals are left; badges at 1, 5, 10, 15 (half the
   Qur'an), 20 and 30 seals. Every seal opens its juz's page: its set's cards start memorizing (SEAL-8), and what isn't picked can be
@@ -2937,7 +2941,9 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
 - **SEAL-8.** (Revisely Dev) A pick's card chooses it (Majd, Dec 4 2026: "how do i actually start memorizing? i'm gonna start with
   isra"): a tap on it, on Your surahs, a set's page (a seal opens it) or What's next, makes it the surah he is memorizing (SEAL-3) and
   opens the memorizing page (MEM-16, with Mark) at its first ayah not memorized (Al-Isra 17:1, page 282); one memorized whole opens
-  the reader at its start and chooses nothing. The one button is "Continue <surah>" with one chosen, straight to the memorizing page
+  the reader at its start and chooses nothing. Another surah while one is chosen asks first (Majd, Dec 5 2026: "clicking a different
+  surah ... shouldn't automatically switch my surah there should be some confirmation pop up thing"): "Switch to Al-Kahf?", "Al-Isra
+  keeps what you've memorized", Switch or Cancel; with none chosen it asks nothing. The one button is "Continue <surah>" with one chosen, straight to the memorizing page
   there; with none chosen and picks left, "Start a surah", which opens What's next; all done, "Choose surahs".
 - **SEAL-9.** (Revisely Dev) With a surah chosen (SEAL-3), Home's Memorize, the place its ring names, and Memorization's Pick up go
   on in it, at its first ayah not memorized, from the moment it is chosen. With a goal, Home shows it under Memorize, on the ring, in

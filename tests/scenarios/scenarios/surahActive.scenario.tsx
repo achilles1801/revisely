@@ -75,6 +75,16 @@ async function tap(app: OpenApp, testID: string): Promise<void> {
   });
   await app.idle(50);
 }
+/** The next Alert answered with `answer`; what it asked is kept. */
+function answerAlert(app: OpenApp, answer: string): string[] {
+  const asked: string[] = [];
+  const { Alert } = app.mods.require<typeof import('react-native')>('react-native');
+  (Alert as { alert: unknown }).alert = (title: string, _m?: string, buttons?: { text?: string; onPress?: () => void }[]) => {
+    asked.push(title.replace(/\u2011/g, '-'));
+    buttons?.find((b) => b.text === answer)?.onPress?.();
+  };
+  return asked;
+}
 async function go(app: OpenApp, how: (n: any) => void): Promise<void> {
   await app.act(async () => how(nav(app)));
   await app.idle(50);
@@ -136,8 +146,10 @@ it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with n
   expect(text(app, 'memorizing-place')).toBe('Juz 1, last page');
   await tap(app, 'today-choose-surah');
   expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'SurahSets' });
-  // Choosing opens What's next; a card there chooses it and opens the memorizing page at its first ayah.
+  // Choosing opens What's next; a card there chooses it and opens the memorizing page at its first ayah. None was chosen: nothing asked.
+  const none = answerAlert(app, 'Switch');
   await tap(app, 'surah-next-17');
+  expect(none).toEqual([]);
   expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: 282, memorizing: true } });
   await app.until(() => app.app.user?.activeSurah === 17, 'Al-Isra chosen');
 
@@ -174,7 +186,14 @@ it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with n
 
   // Switching from Home: one tap to What's next, one to choose.
   await backHome(app);
+  // Another surah asks first (Majd, Dec 5 2026: "shouldn't automatically switch my surah there should be some confirmation pop up
+  // thing"): Cancel keeps Al-Isra, Switch switches.
   await tap(app, 'today-active-switch');
+  const kept = answerAlert(app, 'Cancel');
+  await tap(app, 'surah-next-56');
+  expect(kept).toEqual([expect.stringMatching(/^Switch to Al-Waqi.ah\?$/)]);
+  expect(app.app.user?.activeSurah).toBe(17);
+  answerAlert(app, 'Switch');
   await tap(app, 'surah-next-56');
   await app.until(() => app.app.user?.activeSurah === 56, 'Al-Waqi’ah chosen');
   await backHome(app);
@@ -182,6 +201,7 @@ it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with n
   await go(app, (n) => n.navigate('SurahSets'));
 
   // Another chosen: it is the one now; Al-Isra keeps what is memorized of it, without the glow.
+  answerAlert(app, 'Switch');
   await tap(app, 'surah-card-24');
   expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: 350, memorizing: true } });
   await app.until(() => app.app.user?.activeSurah === 24, 'An-Nur chosen');
@@ -229,5 +249,18 @@ it('[SEAL-3] taking the surah he is memorizing out of his picks leaves none chos
   await tap(app, 'surah-sets-edit');
   await tap(app, 'surah-pick-17');
   await app.until(() => app.app.user?.activeSurah == null && !(app.app.user?.memorizingPicks ?? []).includes(17), 'Al-Isra unpicked, none chosen');
+  await app.close();
+});
+
+it('[SEAL-4] What’s next suggests the pick that seals a juz soonest, from what is memorized and his picks', async () => {
+  // Majd, Dec 5 2026: "the closest to a full set thing should be based off what i currently already have memorized and it'd see from
+  // the ones i picked, which would make me closer to a seal". Al-Isra and Al-Kahf make Juz 15 whole.
+  const { phone } = await account([17, 18, 24]);
+  const app = await home(phone);
+  await go(app, (n) => n.navigate('SurahSets'));
+  await app.until(() => /^Al-Isra and 1 more seal Juz 15: [\d.]+ pages to go$/.test(text(app, 'surah-sets-sub') ?? ''), 'the next seal under the headline');
+  await tap(app, 'surah-sets-next');
+  await app.until(() => has(app, 'surah-next-suggest'), 'What’s next');
+  expect(text(app, 'surah-next-suggest')).toMatch(/^Al-Isra and 1 more seal Juz 15: [\d.]+ pages to go$/);
   await app.close();
 });

@@ -24,7 +24,8 @@ export function SurahSetsRow() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const { on, picks, model } = useSurahSets();
   if (!on) return null;
-  const next = model.sets.filter((s) => model.juz[s.juz - 1].sealable).sort((a, b) => a.left - b.left)[0];
+  // The juz what is memorized and his picks would seal soonest (SEAL-4).
+  const next = model.nextSeal;
   const now = model.currentJuz != null && !model.juz[model.currentJuz - 1].sealed ? model.juz[model.currentJuz - 1] : null;
   const dashed = now ? { juz: now.juz, frac: now.pages > 0 ? now.memorized / now.pages : 0 } : next ? { juz: next.juz, frac: 0 } : null;
   const line = picks.length === 0
@@ -32,7 +33,7 @@ export function SurahSetsRow() {
     : model.current
       ? t('surahSets.row.memorizing', { surah: surahName(model.current.surah) })
       : next
-        ? t('surahSets.row.sealsLeft', { count: next.cards.filter((c) => !c.done).length, juz: formatNumber(next.juz) })
+        ? t('surahSets.row.sealsLeft', { count: next.picks.length, juz: formatNumber(next.juz) })
         : t('surahSets.row.sets', { count: picks.length });
   return (
     <Tap
