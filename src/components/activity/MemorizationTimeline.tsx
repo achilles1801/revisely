@@ -1,5 +1,8 @@
 // Memorization's page in Revisely Dev (MEM-14): where they left off, then one line from today backwards (lib/memorizing/timeline).
 // Majd, Nov 30 2026: "a continuous timeline that's easy to distinguish the months/days on it and it visually shows those "breaks"".
+// Dec 5 2026: "id wanna know how much i memorized in those days ie i did 4 ayahs yesterday and today i did 1 ayah so far": a stretch is
+// its surah and how much, then a row for each day with how much that day; the streak and when they last memorized stand with where
+// they left off, above the months.
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
@@ -7,6 +10,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { formatDate, formatNumber, t } from '../../i18n';
 import { durationWords, gapDate, gapDates } from '../../lib/insightsGaps';
+import { amountWords } from '../../lib/memorizing/goal';
+import { shareTenths } from '../../lib/memorizedAyahs';
+import { previousIsoDay } from '../../lib/streak';
 import { ayahsOnPage, pageOfAyah, type AyahKey } from '../../lib/ayahKeys';
 import { firstDayOf, monthsAtFirst, timelineMonths, type TimelineBlock, type TimelineItem, type TimelineSession } from '../../lib/memorizing/timeline';
 import type { MemorizingKept } from '../../lib/memorizing/prefs';
@@ -18,7 +24,7 @@ import { threadParts, THREAD_WIDTH, type ThreadBlock } from '../../lib/memorizin
 import type { EarlierMemorizing } from '../../hooks/useEarlierMemorizing';
 import { DottedRing } from '../memorizing/DottedRing';
 import { MemorizingThread } from './MemorizingThread';
-import { layoutV2, typeV2 } from '../../theme/v2';
+import { typeV2 } from '../../theme/v2';
 import { FirstWords } from '../v2/FirstWords';
 import { PillButton } from '../v2/PillButton';
 import { Tap } from '../v2/Tap';
@@ -32,8 +38,9 @@ const monthWords = (month: string, today: string): string =>
 const dayWords = (day: string, today: string): string =>
   day.slice(0, 4) === today.slice(0, 4) ? gapDate(day, 'long') : formatDate(new Date(`${day}T00:00:00Z`), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }, 'en-GB');
 
-const CELL = 26;
-const CELL_MAX_SCALE = 1.25;
+/** How much, in words: ayahs under a page's worth, else pages to a tenth (MEM-2). */
+const amountOf = (ayahs: number, share: number): string =>
+  share < 1 ? amountWords({ kind: 'ayahs', n: ayahs }) : amountWords({ kind: 'pages', n: shareTenths(share) });
 /** A break's line: longer for a longer break, up to this. */
 const BREAK_MAX = 170;
 const NO_SESSIONS: readonly TimelineSession[] = [];
@@ -113,50 +120,53 @@ export function MemorizationTimeline({
           <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.memorizing.none', { time: durationWords(b.days) })}</ChromeText>
         </View>
       );
-    const size = CELL * Math.min(fontScale, CELL_MAX_SCALE);
-    const counts: string[] = [
-      b.pages > 0 ? t('activity.memorizing.pages', { count: b.pages, n: formatNumber(b.pages) }) : null,
-      b.worked > 0 ? t('activity.memorizing.daysWorked', { count: b.worked, n: formatNumber(b.worked) }) : null,
-      b.off > 0 ? t('activity.memorizing.daysOff', { count: b.off, n: formatNumber(b.off) }) : null,
-    ].flatMap((x) => (x == null ? [] : [String(x)]));
+    const ayahs = b.days.reduce((n, d) => n + (d.ayahs ?? 0), 0);
+    const share = b.days.reduce((n, d) => n + (d.share ?? 0), 0);
+    const yesterday = previousIsoDay(today);
+    const dayName = (day: string): string => (day === today ? t('common.today') : day === yesterday ? t('common.yesterday') : dayWords(day, today));
     return (
       <View key={b.key} onLayout={place_(b.key)} style={styles.block} testID={`memorizing-stretch-${b.first}`}>
-        <ChromeText style={[typeV2.barTitle, { color: palette.text }]}>{b.label ?? t('activity.memorizing.workedOn')}</ChromeText>
-        {/* Its dates, then how much: each whole, on another line where they don't fit on one. */}
-        <View style={styles.facts}>
-          <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{dates(b.first, b.last)}</ChromeText>
-          {counts.map((c) => (
-            <ChromeText key={c} style={[typeV2.meta, { color: palette.secondary }]}>
-              {c}
-            </ChromeText>
-          ))}
+        {/* Its surah, and how much in all. */}
+        <View style={styles.stretchHead}>
+          <ChromeText style={[typeV2.barTitle, styles.shrink, { color: palette.text }]}>{b.label ?? t('activity.memorizing.workedOn')}</ChromeText>
+          {ayahs > 0 ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{amountOf(ayahs, share)}</ChromeText> : null}
         </View>
-        <View style={styles.cells}>
-          {b.days.map((d) => (
-            <Tap
-              key={d.day}
-              onPress={() => onOpenDay?.(d.day)}
-              disabled={(d.state !== 'marked' && d.state !== 'worked') || !onOpenDay}
-              hitSlop={{ top: 9, bottom: 9, left: 2, right: 2 }}
-              accessibilityRole={d.state === 'marked' || d.state === 'worked' ? 'button' : undefined}
-              accessibilityLabel={t(`activity.memorizing.${dayLabel[d.state]}`, { day: gapDate(d.day, 'long') })}
-              style={[styles.cell, { width: size, height: size, borderRadius: size / 2 }, d.state === 'marked' && { backgroundColor: palette.done }]}
-              testID={`memorizing-day-${d.day}`}
-            >
-              {d.state === 'worked' ? (
-                <View style={StyleSheet.absoluteFill} pointerEvents="none">
-                  <DottedRing size={size} color={palette.done} testID={`memorizing-dots-${d.day}`} />
-                </View>
-              ) : null}
-              <ChromeText
-                style={[typeV2.meta, (d.state === 'marked' || d.state === 'worked') && styles.markedNumber, { color: d.state === 'marked' ? palette.onDone : d.state === 'worked' ? palette.text : palette.secondary }]}
-                maxFontSizeMultiplier={CELL_MAX_SCALE}
+        {/* A row for each day, newest first: the day, and how much that day ("1 ayah so far" today). */}
+        {[...b.days]
+          .reverse()
+          .filter((d) => d.state !== 'empty')
+          .map((d) => {
+            const amount =
+              d.state === 'marked'
+                ? d.day === today
+                  ? t('activity.memorizing.soFar', { amount: amountOf(d.ayahs ?? 0, d.share ?? 0) })
+                  : amountOf(d.ayahs ?? 0, d.share ?? 0)
+                : d.state === 'worked'
+                  ? t('activity.memorizing.workedOn')
+                  : t('activity.memorizing.offDay');
+            const opens = (d.state === 'marked' || d.state === 'worked') && !!onOpenDay;
+            return (
+              <Tap
+                key={d.day}
+                onPress={() => onOpenDay?.(d.day)}
+                disabled={!opens}
+                accessibilityRole={opens ? 'button' : undefined}
+                accessibilityLabel={
+                  d.state === 'marked'
+                    ? t('activity.memorizing.dayMarkedHow', { day: gapDate(d.day, 'long'), amount: amountOf(d.ayahs ?? 0, d.share ?? 0) })
+                    : t(`activity.memorizing.${dayLabel[d.state]}`, { day: gapDate(d.day, 'long') })
+                }
+                style={styles.dayRow}
+                testID={`memorizing-day-${d.day}`}
               >
-                {formatNumber(Number(d.day.slice(8)))}
-              </ChromeText>
-            </Tap>
-          ))}
-        </View>
+                <View style={[styles.dot, d.state === 'marked' ? { backgroundColor: palette.done } : null]}>
+                  {d.state === 'worked' ? <DottedRing size={10} color={palette.done} testID={`memorizing-dots-${d.day}`} /> : null}
+                </View>
+                <ChromeText style={[typeV2.name, styles.shrink, { color: d.state === 'off' ? palette.secondary : palette.text }]}>{dayName(d.day)}</ChromeText>
+                <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{amount}</ChromeText>
+              </Tap>
+            );
+          })}
       </View>
     );
   };
@@ -176,13 +186,19 @@ export function MemorizationTimeline({
           ) : (
             <ChromeText style={[typeV2.name, { color: palette.accentText }]}>{t('activity.memorizing.today')}</ChromeText>
           )}
-          {todays?.kind === 'today' && todays.last ? (
-            <ChromeText style={[typeV2.meta, { color: palette.secondary }]} testID="memorizing-last">
-              {t('activity.memorizing.last', { day: gapDate(todays.last, 'long') })}
-            </ChromeText>
+          {/* The header's facts, together: when they last memorized and the streak (Majd, Dec 5 2026: "it feels like streak is in a
+              weird place"). */}
+          {(todays?.kind === 'today' && todays.last) || (goal && goal.streak.longest > 0) ? (
+            <View style={styles.headFacts}>
+              {goal && goal.streak.longest > 0 ? <StreakLine {...goal} /> : null}
+              {todays?.kind === 'today' && todays.last ? (
+                <ChromeText style={[typeV2.meta, { color: palette.secondary }]} testID="memorizing-last">
+                  {t('activity.memorizing.last', { day: gapDate(todays.last, 'long') })}
+                </ChromeText>
+              ) : null}
+            </View>
           ) : null}
           {stacked && button ? <View style={styles.under}>{button}</View> : null}
-          {goal && goal.streak.longest > 0 ? <StreakLine {...goal} /> : null}
         </View>
         {stacked ? null : button}
       </View>
@@ -241,17 +257,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   // The words stand beside the line's column, all of them from the same edge.
   end: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingStart: THREAD_WIDTH + 8, paddingBottom: 10, minHeight: 40 },
-  streak: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2, marginTop: 8 },
+  streak: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2 },
+  headFacts: { marginTop: 8, gap: 4 },
+  stretchHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 },
+  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 },
+  dot: { width: 10, height: 10, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
   streakNow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   shrink: { flexShrink: 1 },
   under: { marginTop: 10, alignItems: 'flex-start' },
   monthHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12, paddingStart: THREAD_WIDTH + 8, marginTop: 14, marginBottom: 2 },
   block: { paddingVertical: 8, paddingStart: THREAD_WIDTH + 8, gap: 1 },
   breakBlock: { justifyContent: 'center' },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 },
-  cells: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 8 },
-  cell: { alignItems: 'center', justifyContent: 'center' },
-  markedNumber: { fontWeight: '600' },
   foot: { paddingStart: THREAD_WIDTH + 8, minHeight: 44, justifyContent: 'center' },
   show: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
 });

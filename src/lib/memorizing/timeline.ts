@@ -4,7 +4,8 @@
 
 import { suraOf, type AyahKey } from '../ayahKeys';
 import { ayahsOfItem, memorizedItemShare, shareTenths, type MemorizationItemLike } from '../memorizedAyahs';
-import { describeAyahs, describePassage } from '../passages';
+import { between } from '../../i18n/between';
+import { describePassage, surahName } from '../passages';
 import { nextIsoDay, previousIsoDay } from '../streak';
 
 export interface TimelineItem extends MemorizationItemLike {
@@ -22,6 +23,10 @@ export interface TimelineSession {
 export interface TimelineDay {
   day: string;
   state: 'marked' | 'worked' | 'off' | 'empty';
+  /** A day marked: its ayahs, and their pages by each one's share (MEM-2), so each day says how much (Majd, Dec 5 2026: "id wanna know
+   * how much i memorized in those days ie i did 4 ayahs yesterday and today i did 1 ayah so far"). */
+  ayahs?: number;
+  share?: number;
 }
 
 export type TimelineBlock =
@@ -133,8 +138,11 @@ export function timelineMonths(
       j--;
     }
     const days: TimelineDay[] = [];
-    const held = new Map(run.map((d) => [d.day, d.ayahs.length > 0 ? ('marked' as const) : ('worked' as const)]));
-    for (let day = run[0].day; day <= run[run.length - 1].day; day = nextIsoDay(day)) days.push({ day, state: held.get(day) ?? (isOff(day) ? 'off' : 'empty') });
+    const held = new Map(run.map((d) => [d.day, d]));
+    for (let day = run[0].day; day <= run[run.length - 1].day; day = nextIsoDay(day)) {
+      const d = held.get(day);
+      days.push(d ? (d.ayahs.length > 0 ? { day, state: 'marked', ayahs: d.ayahs.length, share: d.share } : { day, state: 'worked' }) : { day, state: isOff(day) ? 'off' : 'empty' });
+    }
     const pages = run.reduce((n, d) => n + d.share, 0);
     const ayahs = new Set(run.flatMap((d) => d.ayahs));
     const on = [...new Set(run.flatMap((d) => d.pages))].sort((a, b) => a - b);
@@ -145,7 +153,8 @@ export function timelineMonths(
       first: run[0].day,
       last: run[run.length - 1].day,
       days,
-      label: ayahs.size > 0 ? describeAyahs(ayahs, { max: 2 }) : on.length > 0 ? describePassage(on) : null,
+      // By its surahs, not where on the page (Majd, Dec 5 2026: "the 1st page start and 1st page end isnt rly telling me anything").
+      label: ayahs.size > 0 ? [...new Set([...ayahs].map(suraOf))].sort((a, b) => a - b).map((s) => surahName(s)).join(between()) : on.length > 0 ? describePassage(on) : null,
       pages: shareTenths(pages),
       worked: days.filter((d) => d.state === 'worked').length,
       off: days.filter((d) => d.state === 'off').length,

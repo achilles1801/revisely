@@ -2771,19 +2771,25 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   timeline that's easy to distinguish the months/days on it and it visually shows those "breaks""; "Stretches, with their
   days" chosen). The place is the first ayah to go after their latest Memorized entry (MEM-8), named by its page, and Pick up
   opens that page. Under it one line from today backwards, in months:
+  - Read at a glance (Majd, Dec 5 2026: "isnt that formatting kinda confusing, it feels like streak is in a weird place, feels like
+    december is also at a weird place ... id wanna know how much i memorized in those days ie i did 4 ayahs yesterday and today i did
+    1 ayah so far"): the streak and when they last memorized stand with the place, above the months; each month's heading is above its
+    days, never between them.
   - It is drawn as one thread down the page: its living end at the top, a ring beside the place, Pick up and when they last memorized;
     thick where they memorized, hollow and dotted where they only worked on it, thin where one stretch meets the next, loose and dotted
     through a break, and a dot where it begins. It draws itself up to today once as the page opens, and is simply there with
     Reduce Motion. The words beside it say all of it, so VoiceOver doesn't meet it. Memorized today, the first stretch is today's.
-  - A stretch is days in a row in one surah, named by what it holds, with its dates, its pages (by their share, MEM-2) and its
-    days as numbers, the marked ones filled; a tap opens that day. One empty day between two of them stays in it, unfilled.
+  - A stretch is days in a row in one surah, named by its surah ("Al-Isra", never where on the page) with how much in all, then a row
+    for each day, newest first: "Today", "Yesterday" or its date, and how much that day, in ayahs under a page's worth, else pages by
+    their share (MEM-2): "4 ayahs", today "1 ayah so far". A marked day's dot is filled; a tap opens that day, and VoiceOver hears
+    "4 December, 4 ayahs memorized". One empty day between two of them stays in the stretch, with no row.
   - A day worked on with nothing marked (MEM-19; Majd, Nov 30 2026: "even if u worked on it and didnt finish that should still
-    count and show as irs own thing") is a ring of dots, opens that day too, and is said: "1 day worked on". It belongs to the stretch
+    count and show as irs own thing") is a ring of dots, opens that day too, and its row says "Worked on". It belongs to the stretch
     beside it and is never part of a break; with no marked day beside it, it is a stretch of its own, named by the pages it was on,
     its line's edge dotted. "Last memorized" stays the last day marked.
   - A break is the days between two stretches, with its dates and "No memorizing for 3 weeks", drawn longer when it is longer.
     It is said once, whole, in the newest month it reaches; a month that is all break has no heading.
-  - A day off stays in its stretch whichever it is, said as "1 rest day", and is never counted in a break: a break of days off alone
+  - A day off stays in its stretch whichever it is, its row "Day off" (not to open), and is never counted in a break: a break of days off alone
     isn't one. Both by the days off that held then (MEM-17); with no goal there are none.
   - A change still waiting on this phone (a mark, an edit, a delete) is in it at once (ACT-13).
   - It starts with this month, and on to the first with something memorized; "Show October" goes further down, month by month (a
