@@ -353,6 +353,12 @@ export const activity = {
     /** At the foot of the timeline: nothing older. */
     began: 'First logged {{day}}',
     dayMarked: '{{day}}, memorized',
+    /** A day's row on the timeline, to VoiceOver: "4 December, 4 ayahs memorized" (MEM-14). */
+    dayMarkedHow: '{{day}}, {{amount}} memorized',
+    /** Today's row: "1 ayah so far". */
+    soFar: '{{amount}} so far',
+    /** A day off inside a stretch (MEM-18). */
+    offDay: 'Day off',
     dayWorked: '{{day}}, worked on',
     dayEmpty: '{{day}}, nothing memorized',
     /** A stretch or a day's block with nothing marked, when it isn't known where. */

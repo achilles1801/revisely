@@ -231,17 +231,17 @@ it('[MEM-14] a mark, a delete and an edit still waiting on the phone are in the 
   sync.holdSync(uid);
   expect(label(app, MONDAY)).toBeUndefined();
   await mark(app, 21, MONDAY);
-  await app.until(() => label(app, MONDAY) === '2 November, memorized', 'today marked');
+  await app.until(() => /^2 November, .+ memorized$/.test(label(app, MONDAY) ?? ''), 'today marked');
   expect(has(app, 'memorizing-last')).toBe(false);
   await queue(app, { kind: 'memorization.delete', day: MONDAY, id: MONDAY });
   await app.until(() => label(app, MONDAY) === undefined && has(app, 'memorizing-last'), 'today taken back');
   // An edit that leaves an entry with nothing (MEM-15).
   await queue(app, { kind: 'memorization.unmark', day: '2026-10-28', pages: [1], verses: [] });
   await app.until(() => label(app, '2026-10-28') === undefined, 'that day is gone');
-  expect(label(app, '2026-10-29')).toBe('29 October, memorized');
+  expect(label(app, '2026-10-29')).toMatch(/^29 October, .+ memorized$/);
   sync.releaseSync(uid);
   await app.untilSynced();
-  await app.until(() => label(app, '2026-10-28') === undefined && label(app, '2026-10-29') === '29 October, memorized', 'and once it is sent');
+  await app.until(() => label(app, '2026-10-28') === undefined && /^29 October, .+ memorized$/.test(label(app, '2026-10-29') ?? ''), 'and once it is sent');
   await app.close();
 });
 
@@ -365,7 +365,7 @@ it('[MEM-14] older than the year kept: the same tap reads it, a part at a time, 
   await app.until(() => app.screen.queryByText('Show March 2025') != null, 'what is before the year');
   expect(label(app, '2025-03-20')).toBeUndefined();
   await tap(app, 'memorizing-show-earlier');
-  await app.until(() => label(app, '2025-03-20') === '20 March, memorized', 'March 2025');
+  await app.until(() => /^20 March, .+ memorized$/.test(label(app, '2025-03-20') ?? ''), 'March 2025');
   expect(label(app, '2025-03-19')).toBe('19 March, worked on');
   expect(app.screen.queryByText('March 2025')).not.toBeNull();
   await app.until(() => has(app, 'memorizing-start'), 'its beginning');

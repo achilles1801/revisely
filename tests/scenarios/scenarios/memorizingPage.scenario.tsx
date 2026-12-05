@@ -453,7 +453,8 @@ it('[MEM-19] [HOME-11] [MEM-14] worked on with nothing marked shows at once, bef
   await goTo(app, 'ActivitySection', { section: 'memorization' });
   await app.until(() => has(app, 'memorizing-timeline'), 'the timeline');
   expect(dayLabel(app, MONDAY)).toMatch(/worked on$/);
-  expect(app.screen.queryByText('1 day worked on')).not.toBeNull();
+  // Its row says it (MEM-14).
+  expect(app.screen.queryAllByText('Worked on').length).toBeGreaterThan(0);
   await home(app);
   await goTo(app, 'ActivityAll');
   await app.until(() => app.screen.queryByTestId(/^item-memorizing-/) != null, 'All activity');

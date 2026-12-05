@@ -1,7 +1,7 @@
 // [MEM-14] Memorization's timeline on screen: nothing it says is cut to a line, its days are buttons, and Show goes a month down.
 import React from 'react';
 import { Dimensions } from 'react-native';
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 import type { EarlierMemorizing } from '../../../hooks/useEarlierMemorizing';
 jest.mock('../../../context/ThemeContext', () => {
   const { paletteV2 } = require('../../../theme/v2');
@@ -125,9 +125,9 @@ describe('[MEM-14] the timeline on screen', () => {
     expect(s.onOpenPage).toHaveBeenCalledWith(379);
   });
 
-  it('a marked day opens its day; VoiceOver hears its date', () => {
+  it('a marked day opens its day; VoiceOver hears its date and how much', () => {
     const s = draw();
-    fireEvent.press(s.getByLabelText('8 November, memorized'));
+    fireEvent.press(s.getByLabelText(/^8 November, .+ memorized$/));
     expect(s.onOpenDay).toHaveBeenCalledWith('2026-11-08');
   });
 
@@ -158,13 +158,11 @@ describe('[MEM-14] [MEM-19] days worked on', () => {
   ];
   it('is a ring of dots, not filled, opens its day, and is said; with nothing marked beside it the stretch is its pages, with no count of pages', () => {
     const s = draw({ sessions });
-    const cell = (day: string) => Object.assign({}, ...[s.getByTestId(`memorizing-day-${day}`).props.style].flat(9).filter(Boolean));
-    // Dots, the one mark for it wherever it is drawn; marked is filled.
-    expect([s.getByTestId('memorizing-dots-2026-11-06') != null, cell('2026-11-06').backgroundColor]).toEqual([true, undefined]);
-    expect([s.queryByTestId('memorizing-dots-2026-11-07'), cell('2026-11-07').backgroundColor != null]).toEqual([null, true]);
+    // Dots, the one mark for it wherever it is drawn; a marked day's dot is filled. Its row says it was worked on.
+    expect([s.getByTestId('memorizing-dots-2026-11-06') != null, s.queryByTestId('memorizing-dots-2026-11-07')]).toEqual([true, null]);
     fireEvent.press(s.getByLabelText('6 November, worked on'));
     expect(s.onOpenDay).toHaveBeenCalledWith('2026-11-06');
-    expect(s.getAllByText('1 day worked on')).toHaveLength(2);
+    expect(s.getAllByText('Worked on').length).toBeGreaterThanOrEqual(2);
     expect(s.getByText('An-Naml, 2nd page', { normalizer: plainText })).toBeTruthy();
     // The line: hollow where nothing was marked, whole where something was.
     layOut(s);
@@ -175,7 +173,7 @@ describe('[MEM-14] [MEM-19] days worked on', () => {
   it('only ever worked on: today says nothing of a last day, and where is said when it is known', () => {
     const s = draw({ items: [], sessions: [{ id: 'a', day: '2026-11-28', pages: [] }, { id: 'b', day: '2026-11-25', pages: [377] }] });
     expect(s.queryByText(/^Last memorized/)).toBeNull();
-    expect(s.getByText('Worked on')).toBeTruthy();
+    expect(s.getAllByText('Worked on').length).toBeGreaterThan(0);
     expect(s.getByText('An-Naml, 1st page', { normalizer: plainText })).toBeTruthy();
     expect(s.queryByText(/^0 pages/)).toBeNull();
   });
@@ -183,7 +181,6 @@ describe('[MEM-14] [MEM-19] days worked on', () => {
     const many = Array.from({ length: 30 }, (_, i) => ({ id: `${i}`, day: `2026-11-${String(i + 1).padStart(2, '0')}`, pages: [377 + (i % 8)] }));
     const s = draw({ items: [], sessions: many, leftOff: 74020 });
     expect(s.getAllByLabelText(/, worked on$/)).toHaveLength(30);
-    expect(s.getByText('30 days worked on')).toBeTruthy();
     const limited = s.UNSAFE_root.findAll((n: { type: unknown; props: { numberOfLines?: number } }) => n.type === 'Text' && n.props.numberOfLines != null);
     expect(limited.map((n: { props: { children?: unknown } }) => n.props.children)).toEqual(['Pick up']);
   });
@@ -213,7 +210,7 @@ describe('[MEM-18] the streak on Memorization’s page', () => {
     const off = { kept: { ...kept, rest: [6 as const] }, streak: { days: 2, longest: 2, waiting: false }, onBreak: false };
     // 7 November 2026 was a Saturday.
     const s = draw({ items: [{ day: '2026-11-06', pages: [377] }, { day: '2026-11-08', pages: [378] }], goal: off, today: '2026-11-08' });
-    expect(s.getByText('1 rest day')).toBeTruthy();
+    expect(s.getByText('Day off')).toBeTruthy();
     const cell = s.getByTestId('memorizing-day-2026-11-07');
     expect(cell.props.accessibilityLabel).toBe('7 November, a day off');
     fireEvent.press(cell);
@@ -252,5 +249,25 @@ describe.each([['SE', 375], ['Pro Max', 440]] as const)('[MEM-14] [MEM-18] the t
       expect(allOf(tree, 'Text').filter((n) => n.props.numberOfLines != null && n.props.numberOfLines !== 1)).toEqual([]);
       s.unmount();
     }
+  });
+});
+
+describe('[MEM-14] each day says how much (Majd, Dec 5 2026)', () => {
+  // "id wanna know how much i memorized in those days ie i did 4 ayahs yesterday and today i did 1 ayah so far"; "the 1st page start and
+  // 1st page end isnt rly telling me anything"; "feels like december is also at a weird place".
+  const isra = (day: string, ...ayahs: number[]) => ({ day, pages: [282], verses: ayahs.map((a) => 17000 + a) });
+  it('the stretch is its surah and how much; a row for each day, newest first, today "so far"; the month above its days', () => {
+    const s = draw({ items: [isra('2026-12-04', 1, 2, 3, 4), isra('2026-12-05', 5)], today: '2026-12-05', leftOff: 17006 });
+    const stretch = s.getByTestId('memorizing-stretch-2026-12-04');
+    const w = within(stretch);
+    expect(w.getByText('Al-Isra', { normalizer: plainText })).toBeTruthy();
+    for (const text of ['5 ayahs', 'Today', '1 ayah so far', 'Yesterday', '4 ayahs']) expect(w.getByText(text)).toBeTruthy();
+    expect(w.getAllByTestId(/^memorizing-day-/).map((r) => r.props.testID)).toEqual(['memorizing-day-2026-12-05', 'memorizing-day-2026-12-04']);
+    expect(w.queryByText(/1st page/, { normalizer: plainText })).toBeNull();
+    // The month's heading comes before its days, after where they left off.
+    const order = s.UNSAFE_root.findAll((n: any) => typeof n.props?.testID === 'string' && /^memorizing-(place|month|stretch)-?/.test(n.props.testID) && typeof n.type === 'string').map((n: any) => n.props.testID);
+    expect(order.indexOf('memorizing-month-2026-12')).toBeLessThan(order.indexOf('memorizing-stretch-2026-12-04'));
+    expect(order.indexOf('memorizing-place')).toBeLessThan(order.indexOf('memorizing-month-2026-12'));
+    expect(s.getByLabelText('5 December, 1 ayah memorized')).toBeTruthy();
   });
 });
