@@ -2,6 +2,7 @@ import { ReadingSession, ReadingTimerMode } from '../types';
 import { westernDigits } from '../i18n/digits';
 import { formatNumber, t } from '../i18n';
 import { anyPageSecs, pageSecsFromMs } from './time/pageSecs';
+import { MAX_STILL } from './time/clock';
 
 /** What a timer was started for. Kept on the persisted timer for
  *  compatibility; since there is one floating timer, both behave the same
@@ -49,6 +50,10 @@ export interface ActiveReadingTimer {
   front?: { page: number; since: number | null } | null;
   /** The account's data it was started on (offline/reset): one reset since, it goes. Absent on one started before that was kept. */
   made?: { mark?: number | null; at: number };
+  /** The last sign that someone was there (a touch, a page turned, a sound), while it ran (SESS-13, Revisely Dev). */
+  sign?: number;
+  /** Stopped by itself, nobody having been there (SESS-13): when, and the time it kept. `said`: its note has been seen. */
+  away?: { at: number; ms: number; said?: boolean } | null;
 }
 
 export const TIMER_PRESET_MINUTES = [10, 15, 20, 30, 45, 60, 90, 120];
@@ -73,6 +78,7 @@ export function startTimer(
     pagesVisited: [],
     purpose,
     pagesRevised: [],
+    sign: now,
   };
 }
 
@@ -94,9 +100,35 @@ export function resumeTimer(timer: ActiveReadingTimer, now: number): ActiveReadi
   return {
     ...timer,
     runningSince: now,
+    sign: now,
+    away: null,
     onPage: timer.onPage ? { page: timer.onPage.page, since: now } : timer.onPage,
     ...(timer.front ? { front: { page: timer.front.page, since: now } } : {}),
   };
+}
+
+/**
+ * How long a stopwatch runs with no sign that someone is there (SESS-13): as long as time counted by itself does (SESS-10), 10 minutes,
+ * and 20 when it was started on the memorizing page, where a page is said over and over with no touch.
+ */
+export const timerStill = (timer: Pick<ActiveReadingTimer, 'purpose'>): number => (timer.purpose === 'memorizing' ? MAX_STILL.memorize : MAX_STILL.revise);
+
+/** A sign that someone is there, while it runs. */
+export const signTimer = (timer: ActiveReadingTimer, now: number): ActiveReadingTimer =>
+  timer.runningSince == null || (timer.sign ?? 0) >= now ? timer : { ...timer, sign: now };
+
+/**
+ * A stopwatch left running with nobody there stops by itself (SESS-13; Majd, Dec 5 2026: "i left and forgot to end the timer so when i
+ * came back it was still going"): at the last sign plus timerStill, with what it had then, and says so (`away`). A timer of a set length
+ * ends by itself at its length, as it always has.
+ */
+export function stopIfAway(timer: ActiveReadingTimer, now: number): ActiveReadingTimer {
+  if (timer.runningSince == null || timer.targetSeconds != null) return timer;
+  const sign = Math.max(timer.sign ?? timer.runningSince, timer.runningSince);
+  const stopAt = sign + timerStill(timer);
+  if (now <= stopAt) return timer;
+  const stopped = pauseTimer(timer, stopAt);
+  return { ...stopped, away: { at: stopAt, ms: stopped.accumulatedMs } };
 }
 
 /** A timed session's own end, where it has one: nothing after it is its time. */

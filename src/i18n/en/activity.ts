@@ -571,6 +571,8 @@ export const activity = {
   },
   /** Revised elsewhere's search and juz grid (ACT-33). */
   picker: {
+    /** A timed sitting's minutes go with the pages added (SESS-14): "With your timer's 25 min". */
+    withTimer: 'With your timer’s {{time}}',
     search: 'Search a surah or juz',
     clearSearch: 'Clear the search',
     orTap: 'Or tap a juz · hold for part of it',

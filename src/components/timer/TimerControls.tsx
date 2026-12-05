@@ -21,6 +21,7 @@ import { PillTabs } from '../v2/PillTabs';
 import { Tap } from '../v2/Tap';
 import { t } from '../../i18n';
 import type { SittingEnded } from '../../lib/sitting';
+import { formatMinutesLong } from '../../lib/activityFormat';
 import { westernDigits } from '../../i18n/digits';
 import { shrinkToFit } from '../v2/shrinkToFit';
 
@@ -149,7 +150,9 @@ function useTimerControls({ onClose, onSaved, beforeEnd, visible = true }: Timer
     // The outcome is marked (taps don't buzz).
     haptics.success();
     onClose();
-    if (seconds >= MIN_SESSION_SECONDS) onSaved?.(date, seconds, { pages, sessionId: saved.sessionId ?? null });
+    // Stopped by itself (SESS-13): what it kept, not the time since.
+    const kept = timer.away && timer.runningSince == null ? Math.round(timer.away.ms / 1000) : seconds;
+    if (kept >= MIN_SESSION_SECONDS) onSaved?.(date, kept, { pages, sessionId: saved.sessionId ?? null, into: saved.into });
   };
 
   const handleDiscard = () => {
@@ -238,7 +241,9 @@ export function TimerControls(props: TimerControlsProps) {
   // One line under the clock: what it does, or where it is.
   const caption = timer
     ? !running
-      ? t('timer.caption.paused')
+      ? timer.away
+        ? t('timer.away.caption', { time: formatMinutesLong(timer.away.ms / 60_000) })
+        : t('timer.caption.paused')
       : targetSeconds != null
         ? t(mode === 'countDown' ? 'timer.caption.remainingOf' : 'timer.caption.of', {
             length: lengthLabel(Math.round(targetSeconds / 60)),

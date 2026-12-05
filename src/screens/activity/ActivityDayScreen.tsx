@@ -59,6 +59,7 @@ import { RecordingsList } from '../../components/recordings/RecordingsList';
 import { deleteRecordings, isReadingRecordingDuring } from '../../lib/recordings';
 import { IconButton, TopBar } from '../../components/v2/TopBar';
 import { AddToDaySheet } from '../../components/activity/AddToDaySheet';
+import { RevisedPickerSheet } from '../../components/activity/RevisedPickerSheet';
 import { dayTitle } from '../../lib/activityFormat';
 import { Mark } from '../../components/v2/Mark';
 import { PillButton } from '../../components/v2/PillButton';
@@ -190,6 +191,15 @@ export default function ActivityDayScreen() {
     const opening = setTimeout(() => setAddOpen(true), 350);
     return () => clearTimeout(opening);
   }, [addNote, navigation]);
+  // A timed sitting just ended, its Add pages tapped (SESS-14, Revisely Dev): the Revised sheet at once, its minutes with the pages.
+  const [sittingToRevise, setSittingToRevise] = useState<{ id: string; minutes: number } | null>(null);
+  const addRevised = route.params.addRevised;
+  useEffect(() => {
+    if (!addRevised) return;
+    // Opened at once: the sheet waits its turn for the screen (v2/modalTurn). Clearing the param doesn't close it.
+    setSittingToRevise({ id: addRevised.sitting, minutes: addRevised.minutes });
+    navigation.setParams({ addRevised: undefined });
+  }, [addRevised, navigation]);
 
   // Only the newest load's answer is shown: loads overlap when a note joins the outbox and then
   // reaches the server, and an older read could land last without it.
@@ -691,6 +701,14 @@ export default function ActivityDayScreen() {
           noteCount={shownNotes.length}
         />
       )}
+      <RevisedPickerSheet
+        visible={sittingToRevise != null}
+        onClose={() => setSittingToRevise(null)}
+        day={date}
+        dayName={date === today ? 'today' : date === previousIsoDay(today) ? 'yesterday' : heading.title}
+        logs={logs}
+        sitting={sittingToRevise}
+      />
       {blocks && memorizedEntryEditEnabled() ? <EditMemorizedSheet {...entryEdit.sheet} dayName={`${heading.title}${between()}${heading.subtitle}`} /> : null}
       {/* A note being edited; and, without the blocks (which have the +), a new one. */}
       <AddNoteSheet

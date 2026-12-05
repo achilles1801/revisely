@@ -365,7 +365,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
 export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     title: 'Revised elsewhere, a day’s entry and Home',
-    covers: ['ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-39', 'ACT-41', 'ACT-43', 'ACT-45', 'ACT-46', 'ACT-49', 'ACT-53', 'ACT-58', 'ACT-60', 'ACT-61', 'ACT-62', 'ACT-63', 'SET-9', 'SESS-10', 'SESS-11', 'SESS-12', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10', 'HOME-15'],
+    covers: ['ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-39', 'ACT-41', 'ACT-43', 'ACT-45', 'ACT-46', 'ACT-49', 'ACT-53', 'ACT-58', 'ACT-60', 'ACT-61', 'ACT-62', 'ACT-63', 'SET-9', 'SESS-10', 'SESS-11', 'SESS-12', 'SESS-13', 'SESS-14', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10', 'HOME-15'],
     routes: ['Dashboard', 'Activity'],
     text: lines(
       '- A day’s + → “Revised elsewhere”: a search for a surah or juz, then the 30 juz. Tap a juz (hold: parts). Extras never change the schedule.',

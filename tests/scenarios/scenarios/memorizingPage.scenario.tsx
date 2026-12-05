@@ -318,6 +318,9 @@ it('[SESS-12] each page of a session has its own time, counted or timed; a readi
   setNow(`${MONDAY} 09:10`);
   await app.act(async () => nav(app).navigate('Settings'));
   await app.idle(50);
+  // Touching Settings meanwhile: someone is there, so the stopwatch runs on (SESS-13).
+  setNow(`${MONDAY} 09:15`);
+  await app.act(async () => app.mods.require<{ notePresence: () => void }>('src/lib/time/presence').notePresence());
   setNow(`${MONDAY} 09:20`);
   await app.act(async () => nav(app).goBack());
   await app.idle(50);

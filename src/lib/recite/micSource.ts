@@ -48,7 +48,35 @@ export function decodePcm(base64: string): Int16Array {
 }
 
 /** Start the microphone (the audio session must already be in recording mode). */
+/** Mic streams open now: someone is reciting, a sign that they are there (SESS-13). */
+let streams = 0;
+export const isMicStreaming = (): boolean => streams > 0;
+
 export async function startMicStream(handlers: AudioSourceHandlers): Promise<AudioSource> {
+  let open = false;
+  const close = () => {
+    if (!open) return;
+    open = false;
+    streams = Math.max(0, streams - 1);
+  };
+  const source = await openMicStream({
+    ...handlers,
+    onStop: (reason) => {
+      close();
+      handlers.onStop(reason);
+    },
+  });
+  open = true;
+  streams += 1;
+  return {
+    async stop() {
+      close();
+      await source.stop();
+    },
+  };
+}
+
+async function openMicStream(handlers: AudioSourceHandlers): Promise<AudioSource> {
   if (__DEV__) {
     const test = await testFileSource(handlers);
     if (test) return test;

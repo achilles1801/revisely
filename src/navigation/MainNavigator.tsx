@@ -38,6 +38,8 @@ import type { InsightsSection } from '../lib/activitySections';
 import { activityBlocksEnabled } from '../components/activity/DayBlocks';
 import type { ActivityKind } from '../lib/activityItems';
 import { ReadingTimerProvider } from '../context/ReadingTimerContext';
+import { TimerAwayNote } from '../components/timer/TimerAwayNote';
+import { notePresence } from '../lib/time/presence';
 import { useAppUsageTracking } from '../lib/appUsage';
 import { useWarmCheckerOnFront } from '../components/reciteLive/useKeepCheckerWarm';
 import { reciteLiveForAccount } from '../lib/reciteLive/availability';
@@ -55,6 +57,8 @@ import { SmartTrackingPreviewScreen } from '../screens/preview/SmartTrackingPrev
 import { useApp } from '../context/AppContext';
 import type { RevoSettingsSection } from '../lib/revo/types';
 import type { SettingsPage } from '../lib/settingsPages';
+
+const onTouchStartPresence = () => notePresence();
 
 export type MainTabParamList = {
   // Non-screen code (the timer) opens a day of Activity on the Home stack.
@@ -105,7 +109,14 @@ export type HomeStackParamList = {
   // date is a revision day, YYYY-MM-DD.
   /** focusRecordingId: scroll to that recording and highlight it. focusBlock: scroll to that block
    *  (a row of Overview's picked day, ACT-18). */
-  ActivityDay: { date: string; focusRecordingId?: string; focusBlock?: 'revised' | 'memorized' | 'read' | 'notes' | 'recited'; addNote?: boolean };
+  ActivityDay: {
+    date: string;
+    focusRecordingId?: string;
+    focusBlock?: 'revised' | 'memorized' | 'read' | 'notes' | 'recited';
+    addNote?: boolean;
+    /** A timed sitting just ended: its pages are added as revised, with its minutes (SESS-14, Revisely Dev). */
+    addRevised?: { sitting: string; minutes: number };
+  };
   // The reader over Activity (a page of a day's strip, a weak spot): back returns to where it was
   // opened (ACT-20), unlike the Read tab's reader.
   // `highlight`: ayahs highlighted until the page is turned (Insights' Recitation rows, RINS-2), as the Read tab's.
@@ -364,7 +375,8 @@ export function MainNavigator() {
 
   return (
     <ReadingTimerProvider>
-      <View style={{ flex: 1 }}>
+      {/* Every touch is a sign that someone is there: a stopwatch with nobody there stops by itself (SESS-13). */}
+      <View style={{ flex: 1 }} onTouchStart={onTouchStartPresence}>
         <Tab.Navigator
           tabBar={(props) => (
             <TabBarArea bar={props} showInsightsTab={showInsightsTab} onInsightsTabPress={glowInsightsTab ? openPreview : undefined} />
@@ -390,6 +402,7 @@ export function MainNavigator() {
       <RevoHost />
       {/* Settings → Report a problem: its form, and the bar that captures a screen for it. */}
       <ReportProblemHost />
+      <TimerAwayNote />
       {/* Your surahs' moments (SEAL-6, Revisely Dev): a surah done, a juz sealed, the Qur'an; nothing with the switch off. */}
       {surahSetsEnabled() ? <SurahSetsMoments /> : null}
     </ReadingTimerProvider>
