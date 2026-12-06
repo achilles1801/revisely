@@ -68,3 +68,27 @@ describe('what is drawn', () => {
     expect(partPages('surah', 78)).toEqual({ first: 582, last: 583 });
   });
 });
+
+describe('[ACT-67] a part with some of it timed', () => {
+  const { keptIn } = jest.requireActual('../answer') as typeof import('../answer');
+  const { touchAnswer } = jest.requireActual('../touch') as typeof import('../touch');
+  const { getPagesForSurah } = jest.requireActual('../../quranData') as typeof import('../../quranData');
+  const baqarah = getPagesForSurah(2);
+  const day = (d: string, pages: number[], minutes: number) => ({ day: d, countsFor: d, pages, minutes });
+  const sources = { revised: [day('2026-12-01', baqarah.slice(0, 4), 12)], read: [], memorized: [], sessions: [] };
+  const kept = keptIn(sources as never, 'revise', { from: '2026-09-01', to: '2026-12-06' }, baqarah);
+
+  it('answers from the pages timed, for the pages they have of it: about, never exact, saying how many were timed', () => {
+    const a = touchAnswer(kept, { of: 'surah', n: 2 }, null);
+    expect(a.about).toBe(true);
+    expect(a.fromSome?.timed).toBeCloseTo(4, 0);
+    expect(a.fromSome?.have).toBeGreaterThan(40);
+    // Three minutes a page, for all they have of it.
+    expect(a.minutes).toBeCloseTo((12 / 4) * (a.fromSome?.have ?? 0), 0);
+  });
+
+  it('with none of it timed it still isn’t known', () => {
+    const none = keptIn({ revised: [], read: [], memorized: [], sessions: [] } as never, 'revise', { from: '2026-09-01', to: '2026-12-06' }, baqarah);
+    expect(touchAnswer(none, { of: 'surah', n: 2 }, null)).toMatchObject({ minutes: null, fromSome: null });
+  });
+});

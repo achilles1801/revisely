@@ -13,7 +13,8 @@ import { useHaptics } from '../../design/haptics';
 import { formatNumber, t } from '../../i18n';
 import type { PartCut } from '../../lib/howLong/parts';
 import { TIME_KINDS, type TimeKind } from '../../lib/howLong/times';
-import { anyOf, answer, keptIn, opening, things, type Thing } from '../../lib/pace/answer';
+import { anyOf, keptIn, opening, things, type Thing } from '../../lib/pace/answer';
+import { touchAnswer } from '../../lib/pace/touch';
 import { along, arcPath, bowLayout, onBow, pageAt, partAt, partPages, runs } from '../../lib/pace/bow';
 import { periodOf, periods } from '../../lib/pace/periods';
 import { clockWords, minutesWords, saidOf, shortTime, spokenLine, thingWords, title, under } from '../../lib/pace/words';
@@ -48,7 +49,8 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
   const [asked, setAsked] = useState<Thing | null>(null);
   const resting: Thing = can.all ? { of: 'all' } : opening(kept, plan, null);
   const thing = asked ?? resting;
-  const a = useMemo(() => answer(kept, thing, plan), [kept, thing, plan]);
+  // A surah or juz answers once any of it has time (lib/pace/touch): about, from how many of its pages were timed.
+  const a = useMemo(() => touchAnswer(kept, thing, plan), [kept, thing, plan]);
   const memorizedSet = useMemo(() => new Set(memorized), [memorized]);
   const timedSet = useMemo(() => new Set(kept.list.flatMap((s) => [...s.pages])), [kept]);
   const drawn = useMemo(() => runs(memorizedSet, timedSet), [memorizedSet, timedSet]);
@@ -105,7 +107,7 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
   const items: FindItem[] = useMemo(
     () =>
       [...can.juz.map((n) => ({ of: 'juz' as const, n })), ...[...can.surah].sort((x, y) => x - y).map((n) => ({ of: 'surah' as const, n }))].map(({ of, n }) => {
-        const p = answer(kept, { of, n }, plan);
+        const p = touchAnswer(kept, { of, n }, plan);
         const name = of === 'juz' ? t('common.juzN', { n: formatNumber(n) }) : surahName(n);
         return { of, number: n, name, value: shortTime(p), label: `${name}, ${minutesWords(saidOf(p))}` };
       }),
@@ -133,7 +135,9 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
   const part = thing.of === 'juz' || thing.of === 'surah' ? partPages(thing.of, thing.n) : null;
   const time = a.minutes == null ? null : clockWords(a);
   const lines = title(shown, thing, a, plan).map(spokenLine);
-  const below = under(thing, a, { period, today, plan, rate: plan?.perDay ?? 1 }).map(spokenLine);
+  const below = a.fromSome
+    ? [t('pace.touch.fromSome', { timed: formatNumber(Math.max(1, Math.round(a.fromSome.timed))), count: Math.max(1, Math.round(a.fromSome.have)), have: formatNumber(Math.max(1, Math.round(a.fromSome.have))) })]
+    : under(thing, a, { period, today, plan, rate: plan?.perDay ?? 1 }).map(spokenLine);
   const middle = [lines.join(' '), time ? `${time.hours ?? ''} ${time.minutes ?? ''} ${time.unit ?? ''}`.trim() : '', below.join(' ')].filter(Boolean).join('. ');
 
   return (
@@ -159,6 +163,11 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
             <AnimatedCircle animatedProps={knobProps} r={bow.stroke / 2 + 7} fill={palette.bg} stroke={palette.text} strokeWidth={3} />
           </Svg>
           <View style={[styles.middle, { top: bow.cy - bow.r * 0.62, left: bow.cx - bow.r * 0.78, width: bow.r * 1.56 }]} pointerEvents="none">
+            {time && a.about ? (
+              <ChromeText style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={MIDDLE_MAX} testID="pace-touch-about">
+                {t('pace.touch.about')}
+              </ChromeText>
+            ) : null}
             {time ? (
               <ChromeText style={[styles.figure, typeV2.numeral, { color: palette.text }]} maxFontSizeMultiplier={1.2} numberOfLines={1} testID="pace-touch-time">
                 {time.hours ? `${time.hours}${t('pace.h')}${time.minutes ? ` ${time.minutes}${t('pace.m')}` : ''}` : `${time.minutes} ${time.unit}`}

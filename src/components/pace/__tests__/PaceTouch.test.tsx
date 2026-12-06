@@ -81,8 +81,17 @@ it('[ACT-67] a finger on Juz 30 asks about the surah under it, then the juz with
   expect(text('pace-touch-from')).toMatch(/3 days in the last 3 months/);
 });
 
-it('[ACT-67] a juz with too little timed says it isn’t known, and gives no time', () => {
-  draw(data({ sources: { ...none, revised: [rev(1, 9, [582])] }, memorized: juz(30) }));
+it('[ACT-67] a juz with some of it timed answers at once: about, from how many of its pages were timed', () => {
+  draw(data({ sources: { ...none, revised: [rev(1, 9, [582, 583, 584])] }, memorized: juz(30) }));
+  fireEvent.press(screen.getByTestId('pace-touch-cut-juz'));
+  touch(590);
+  expect(text('pace-touch-question')).toBe('Revising Juz 30');
+  expect(screen.getByTestId('pace-touch-about')).toBeTruthy();
+  expect(text('pace-touch-from')).toBe('from 3 of 23 pages timed');
+});
+
+it('[ACT-67] a juz with none of it timed says it isn’t known, and gives no time', () => {
+  draw(data({ sources: { ...none, revised: [rev(1, 9, [1, 2])] }, memorized: [1, 2, ...juz(30)] }));
   fireEvent.press(screen.getByTestId('pace-touch-cut-juz'));
   touch(590);
   expect(screen.queryByTestId('pace-touch-time')).toBeNull();
