@@ -2972,8 +2972,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     joined in gold. Seven days or more with nothing between two are one gap that says how long ("2 weeks").
   - One line under the days, today's until another is tapped: its date, how much ("so far" today) and where, page first, as the
     week bars say it; it opens a day with anything in it. A gap says its dates and "No memorizing for 2 weeks".
-  - At the foot: his last three seals and the juz he is memorizing in, dashed and traced (Your surahs' own), "3 of 30 juz · 113
-    pages" and the share of the Qur'an, opening Your seals; and ✎, Edit memorized pages.
+  - At the foot: his last four seals and the juz he is memorizing in, dashed and traced (Your surahs' own), and under them, on
+    lines of their own, "3 of 30 juz · 113 pages" and the share of the Qur'an, all opening Your seals; and ✎, Edit memorized pages.
 
 ## Your surahs (Revisely Dev)
 

@@ -54,8 +54,8 @@ const MARKS = 52;
 /** A day's width at the usual text size; it grows with the text as far as its label does. */
 const CELL = 54;
 const LABEL_MAX_SCALE = 1.3;
-/** Seals shown before the next one. */
-const SEALS = 3;
+/** Seals shown before the next one (two at large text, where a narrow phone has no room for more). */
+const SEALS = 4;
 
 /** The card's width: about half the page, never so wide its height crowds the days off an SE. */
 export const cardWidth = (window: number) => Math.max(132, Math.min(220, Math.round(window * 0.48)));
@@ -362,18 +362,19 @@ export function MemorizationCollect({
         {opens ? <Ionicons name={forwardIcon()} size={16} color={palette.secondary} /> : null}
       </Tap>
 
-      <View style={[styles.foot, { borderTopColor: palette.separator }, stacked && styles.footStacked]} testID="collect-foot">
+      {/* The foot: the seals with ✎ at the end, and under them, on a line of their own, how much (a narrow phone wrapped it beside them). */}
+      <View style={[styles.foot, { borderTopColor: palette.separator }]} testID="collect-foot">
         <Tap
           onPress={() => navigation.navigate('SurahSets', { view: 'seals' })}
           disabled={!surahSets.on}
           accessibilityRole="button"
           accessibilityLabel={[figure, share].filter(Boolean).join(', ')}
-          style={[styles.sealsRow, stacked && styles.sealsStacked]}
+          style={styles.sealsTap}
           testID="collect-seals"
         >
           {sealed.length > 0 || next != null ? (
             <View style={styles.seals}>
-              {sealed.slice(-SEALS).map((j) => (
+              {sealed.slice(-(stacked ? 2 : SEALS)).map((j) => (
                 <Seal key={j} juz={j} size={36} state="gold" />
               ))}
               {next != null && nextState ? <Seal juz={next} size={36} state="next" frac={nextState.pages > 0 ? nextState.memorized / nextState.pages : 0} testID="collect-next-seal" /> : null}
@@ -385,9 +386,11 @@ export function MemorizationCollect({
             </ChromeText>
             {share ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{capital(share)}</ChromeText> : null}
           </View>
-          {surahSets.on && !stacked ? <Ionicons name={forwardIcon()} size={16} color={palette.secondary} /> : null}
         </Tap>
-        {onEditMemorized ? <IconButton icon="create-outline" onPress={onEditMemorized} label={t('activity.insights.editMemorized')} testID="collect-edit" /> : null}
+        <View style={styles.footEnd}>
+          {surahSets.on ? <Ionicons name={forwardIcon()} size={16} color={palette.secondary} /> : null}
+          {onEditMemorized ? <IconButton icon="create-outline" onPress={onEditMemorized} label={t('activity.insights.editMemorized')} testID="collect-edit" /> : null}
+        </View>
       </View>
     </View>
   );
@@ -424,10 +427,9 @@ const styles = StyleSheet.create({
   gapDot: { width: 3, height: 3, borderRadius: 1.5 },
   label: { textAlign: 'center', marginTop: 2 },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, marginTop: 8 },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
-  footStacked: { alignItems: 'flex-start' },
-  sealsRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
-  sealsStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 6 },
+  foot: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
+  sealsTap: { flex: 1, minWidth: 0, gap: 8 },
+  footEnd: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 },
   seals: { flexDirection: 'row', gap: 6 },
-  figure: { flex: 1, minWidth: 0, gap: 1 },
+  figure: { gap: 1 },
 });
