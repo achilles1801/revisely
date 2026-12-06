@@ -23,6 +23,7 @@ import { radiusV2, typeV2 } from '../../theme/v2';
 import { ChromeText } from '../activity/ChromeText';
 import { NameValue } from '../v2/NameValue';
 import { Sheet } from '../v2/Sheet';
+import { shrinkToFit } from '../v2/shrinkToFit';
 import { Tap } from '../v2/Tap';
 import { Text } from '../v2/Text';
 import type { PaceData } from './PacePage';
@@ -86,9 +87,8 @@ export function AnswerFirst({ sources, today, from, memorized, plan, counted, ui
         <Ionicons name="chevron-down" size={18} color={palette.secondary} />
       </Tap>
       <Text
-        style={[styles.answer, { color: said ? palette.text : palette.secondary, fontSize: said ? big : big * 0.5, lineHeight: (said ? big : big * 0.5) * 1.15 }]}
+        {...shrinkToFit([styles.answer, { color: said ? palette.text : palette.secondary, fontSize: said ? big : big * 0.5, lineHeight: (said ? big : big * 0.5) * 1.15 }])}
         maxFontSizeMultiplier={1.3}
-        adjustsFontSizeToFit
         numberOfLines={1}
         accessibilityRole="header"
         testID="pace-answer-time"
