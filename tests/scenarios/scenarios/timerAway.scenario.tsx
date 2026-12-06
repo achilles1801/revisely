@@ -8,7 +8,7 @@ import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester } from '../harness/admin';
 import { Home, flatText } from '../harness/screens';
-import { listServerDocs } from '../harness/serverDocs';
+import { getServerDoc, listServerDocs } from '../harness/serverDocs';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
 
 jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
@@ -188,5 +188,26 @@ it('[SESS-14] [SESS-13] a timer in a revision session: its time is the revision\
   expect(clock(app).timer.accumulatedMs).toBe(16 * 60_000);
   const saved = await app.act(async () => clock(app).finish());
   expect(saved.into).toBe('revision');
+  await app.close();
+});
+
+it('[SESS-14] a timer ended under 30 seconds is not kept: no reading, no minutes for the revision (its End says so: TimerControls.v2.test)', async () => {
+  const { phone, uid } = await account();
+  setNow(`${DAY} 09:00`);
+  const app = await phone.open(devStack);
+  const home = new Home(app);
+  await home.ready();
+  const session = await home.startSession();
+  await app.act(async () => clock(app).start('stopwatch', null));
+  // About 5 seconds (Majd, Dec 5 2026: "i just timed a revision page for like 5 seconds").
+  setNow(`${DAY} 09:00:05`);
+  const saved = await app.act(async () => clock(app).finish());
+  expect(saved).toEqual({ sessionId: null, into: 'none' });
+  await session.swipe();
+  await session.back();
+  await app.untilSynced();
+  await app.until(() => app.app.pendingChanges === 0, 'sent');
+  expect(await listServerDocs(`users/${uid}/readingSessions`)).toEqual([]);
+  expect((await getServerDoc(`users/${uid}/sessions/${DAY}`))?.durationMinutes ?? null).toBeNull();
   await app.close();
 });

@@ -11,6 +11,7 @@ import {
   formatDuration,
   isTimerComplete,
   MIN_SESSION_SECONDS,
+  KEEP_SECONDS,
   notePageVisited,
   noteRevisedPages as addRevisedPages,
   pauseTimer,
@@ -126,6 +127,14 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
       const session = readingSessionFromTimer(t, end, { pagesHeld: holdPages, pageSecs: how !== 'before' });
       const { durationSeconds } = session;
       if (durationSeconds < MIN_SESSION_SECONDS) return { sessionId: null, into: 'none' };
+      // Too short to show anywhere (Revisely Dev): not kept, and End says so. In a revision, the clock's count under it is the day's again.
+      if (how !== 'before' && durationSeconds < KEEP_SECONDS) {
+        if (uid) {
+          bankRevising(true);
+          await timerDiscarded(uid, t.date);
+        }
+        return { sessionId: null, into: 'none' };
+      }
       // Saved on the phone at once; it reaches the server when it can.
       const id = autoId();
       // Started on the memorizing page and ended there: held for what they mark (MEM-16), not a reading of its own yet.

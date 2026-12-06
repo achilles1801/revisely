@@ -334,6 +334,9 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   that day's Revised sheet (the + menu's) saying "With your timer's 12 min": the pages added are revised in those minutes, and the timed
   reading goes, so the time counts once. Closed without adding, the timed reading stays, with its own Add pages. The store app's Add pages
   opens the day, as before.
+  - Under 30 seconds nothing is kept, and End says so where it was ended: "Not saved. Under 30 seconds isn't kept." (Majd, Dec 5 2026: "i
+    just timed a revision page for like 5 seconds then when it took me to today's journal i don't see it anywhere": minutes are whole, so
+    it showed nowhere, while End said it was added). In a revision, the time counted by itself under it is the day's again.
 - **SESS-8.** (Revisely Dev) Asking for a rating, never annoying and never every time (Majd, Nov 21 2026). When a swipe
   finishes a day's revision and the streak is 7 days or more (the day just finished counted), the end card adds one
   quiet line, "Enjoying Revisely? Rate it ›", with a ✕ ("Don't ask again"). The line opens the App Store's Write a

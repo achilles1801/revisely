@@ -63,6 +63,12 @@ export const TIMER_PRESET_MINUTES = [10, 15, 20, 30, 45, 60, 90, 120];
 /** Sessions shorter than this aren't saved — almost certainly a mis-tap. */
 export const MIN_SESSION_SECONDS = 5;
 
+/**
+ * In Revisely Dev, a timing shorter than this is not kept (SESS-14; Majd, Dec 5 2026: "i just timed a revision page for like 5 seconds
+ * then when it took me to today's journal i don't see it anywhere"): minutes are whole (#1297), so under half a minute showed nowhere.
+ */
+export const KEEP_SECONDS = 30;
+
 export function startTimer(
   mode: ReadingTimerMode,
   targetSeconds: number | null,
