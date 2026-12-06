@@ -35,6 +35,11 @@ export const pace = {
     sheetTitle: 'How long it takes',
     search: 'A surah or a juz',
     none: 'Nothing timed by that name',
+    /** A surah or juz with under half of it timed: its time is the rest at the pace of these. */
+    fromSome_one: 'From {{n}} of its {{count}} page timed',
+    fromSome_other: 'From {{n}} of its {{count}} pages timed',
+    fromYours_one: 'From {{n}} of your {{count}} page timed',
+    fromYours_other: 'From {{n}} of your {{count}} pages timed',
   },
   allPages_one: 'your {{n}} page',
   allPages_other: 'all {{n}} pages',

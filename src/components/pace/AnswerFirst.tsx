@@ -11,11 +11,13 @@ import { useTheme } from '../../context/ThemeContext';
 import { formatNumber, t } from '../../i18n';
 import { startInput } from '../../i18n/direction';
 import type { TimeKind } from '../../lib/howLong/times';
-import { answer, keptIn, things, type Kept, type PacePlan, type Thing } from '../../lib/pace/answer';
-import { kindsWith, nowDoing } from '../../lib/pace/answerFirst';
+import { keptIn, type Kept, type PacePlan, type Thing } from '../../lib/pace/answer';
+import { answerSome, canAsk, kindsWith, nowDoing } from '../../lib/pace/answerFirst';
 import { periods } from '../../lib/pace/periods';
 import { saidOf, shortTime, spokenLine, thingWords, title, under } from '../../lib/pace/words';
 import { surahName } from '../../lib/passages';
+import { surahPages } from '../../lib/howLong/parts';
+import { getPageCountForJuz } from '../../lib/quranData';
 import { findPlaces, type Place } from '../../lib/shelf/find';
 import { radiusV2, typeV2 } from '../../theme/v2';
 import { ChromeText } from '../activity/ChromeText';
@@ -31,7 +33,7 @@ const KIND_WORDS: Record<TimeKind, 'pace.revising' | 'pace.reading' | 'pace.memo
 const lastAsked = new Map<string, { kind: TimeKind; thing: Thing }>();
 
 /** The answer in a few words: "about 12 min", "1 h 5 min"; null when it isn't known. */
-export function answerWords(a: ReturnType<typeof answer>): string | null {
+export function answerWords(a: ReturnType<typeof answerSome>): string | null {
   if (a.minutes == null) return null;
   const time = shortTime(a);
   return a.about || a.days.length !== 1 ? t('pace.answer.about', { time }) : t('pace.answer.exact', { time });
@@ -51,7 +53,7 @@ export function AnswerFirst({ sources, today, from, memorized, plan, counted, ui
     if (uid) lastAsked.set(uid, { kind, thing });
   }, [uid, kind, thing]);
   const [sheet, setSheet] = useState(false);
-  const a = useMemo(() => answer(kept, thing, plan), [kept, thing, plan]);
+  const a = useMemo(() => answerSome(kept, thing, plan), [kept, thing, plan]);
 
   if (kinds.length === 0) {
     return (
@@ -66,9 +68,7 @@ export function AnswerFirst({ sources, today, from, memorized, plan, counted, ui
 
   const question = spokenLine(title(kind, thing, a, plan)[0]);
   const said = answerWords(a);
-  const where = under(thing, a, { period, today, plan, rate: plan?.perDay ?? 1 })
-    .map(spokenLine)
-    .join('\n');
+  const where = whereFrom(thing, a, { period, today, plan, rate: plan?.perDay ?? 1 });
   const big = width >= 400 ? 64 : width >= 360 ? 56 : 48;
   return (
     <View style={styles.page} testID="pace-answer-page">
@@ -116,10 +116,24 @@ export function AnswerFirst({ sources, today, from, memorized, plan, counted, ui
   );
 }
 
-/** Whether a thing has an answer to ask for here: a page and all of it while there is one, a part while it has a time. */
+/** Whether a thing has an answer to ask for here: a page and all of it while there is one, a part while any of it was timed. */
 function askable(k: Kept, plan: PacePlan | null, thing: Thing): boolean {
-  const can = things(k, plan);
-  return thing.of === 'page' ? can.page : thing.of === 'all' ? can.all : k.parts[thing.of].has(thing.n);
+  const can = canAsk(k, plan);
+  return thing.of === 'page' ? can.page : thing.of === 'all' ? can.all : can[thing.of].includes(thing.n);
+}
+
+/**
+ * Where the answer comes from, in a line or two. A part with under half of it timed says so first, "From 4 of its 48 pages timed": its time
+ * is the rest at the pace of those (ACT-68).
+ */
+export function whereFrom(thing: Thing, a: ReturnType<typeof answerSome>, o: Parameters<typeof under>[2]): string {
+  const lines = under(thing, a, o).map(spokenLine);
+  if (!a.some || a.pages == null || (thing.of !== 'surah' && thing.of !== 'juz')) return lines.join('\n');
+  const all = thing.of === 'juz' ? getPageCountForJuz(thing.n) : surahPages(thing.n);
+  const [have, timed] = [Math.max(1, Math.round(a.pages.have)), Math.max(1, Math.round(a.pages.timed))];
+  const from = t(have < Math.round(all) ? 'pace.answer.fromYours' : 'pace.answer.fromSome', { count: have, n: formatNumber(timed) });
+  // "N of its M pages" is in the line already said; the days and the period stay.
+  return [from, lines[lines.length - 1]].join('\n');
 }
 
 type Row = Place & { name: string; value: string };
@@ -147,13 +161,13 @@ function AskSheet({
   useEffect(() => {
     if (visible) setQuery('');
   }, [visible]);
-  const can = useMemo(() => things(kept, plan), [kept, plan]);
+  const can = useMemo(() => canAsk(kept, plan), [kept, plan]);
   const rows: Row[] = useMemo(
     () =>
       [...can.surah.map((n) => ({ of: 'surah' as const, number: n })), ...can.juz.map((n) => ({ of: 'juz' as const, number: n }))].map((p) => ({
         ...p,
         name: p.of === 'juz' ? t('common.juzN', { n: formatNumber(p.number) }) : surahName(p.number),
-        value: shortTime(answer(kept, { of: p.of, n: p.number }, plan)),
+        value: shortTime(answerSome(kept, { of: p.of, n: p.number }, plan)),
       })),
     [can, kept, plan],
   );
@@ -166,8 +180,8 @@ function AskSheet({
   const whole: { key: string; thing: Thing; name: string; value: string }[] = typed
     ? []
     : [
-        ...(can.page ? [{ key: 'page', thing: { of: 'page' } as Thing, name: t('pace.chipPage'), value: shortTime(answer(kept, { of: 'page' }, plan)) }] : []),
-        ...(can.all && plan ? [{ key: 'all', thing: { of: 'all' } as Thing, name: thingWords({ of: 'all' }, plan), value: shortTime(answer(kept, { of: 'all' }, plan)) }] : []),
+        ...(can.page ? [{ key: 'page', thing: { of: 'page' } as Thing, name: t('pace.chipPage'), value: shortTime(answerSome(kept, { of: 'page' }, plan)) }] : []),
+        ...(can.all && plan ? [{ key: 'all', thing: { of: 'all' } as Thing, name: thingWords({ of: 'all' }, plan), value: shortTime(answerSome(kept, { of: 'all' }, plan)) }] : []),
       ];
   const line = (key: string, name: string, value: string, onPress: () => void, first: boolean) => (
     <Tap

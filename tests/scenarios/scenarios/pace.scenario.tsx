@@ -330,3 +330,38 @@ it('[ACT-68] Answer first with nothing timed says so; with one page timed, its s
   expect(said(app, 'pace-answer-time')).toBe('about 3 min');
   await app.close();
 });
+
+it('[ACT-68] Answer first gives a surah and a juz with only a few of their pages timed, from those pages, and says so', async () => {
+  setZone(ZONES.chicago);
+  setNow(`${ago(2)} 08:00`);
+  const phone = new Phone();
+  // Al-Baqarah's first 20 pages memorized (Juz 1 less Al-Fatihah); 4 of them revised, 20 minutes.
+  const first = await newAccount(phone, { memorized: pagesRange(2, 21), user: { dailyPageCapacity: 5 } });
+  const uid = first.uid;
+  await first.untilSynced();
+  await first.close();
+  await markPreviewTester(uid);
+  revoMomentSeen(phone, uid);
+  ramadanIntroSeen(phone);
+  const day = ago(1);
+  await setServerDoc(`users/${uid}/revisions/${day}`, { id: day, uid, day, occurredAt: Date.parse(`${day}T18:00:00.000Z`), countsFor: day, source: 'session', pages: [2, 3, 4, 5], skipped: [], assigned: [2, 3, 4, 5], minutes: 20, recordings: [] });
+  setNow(`${TODAY} 09:00`);
+  const app = await phone.open(stack('dev'));
+  await new Home(app).ready();
+  await app.until(() => app.app.user?.previewTester === true, 'the account');
+  await app.act(async () => answerFirst(app));
+  await go(app, (n) => n.navigate('ActivitySection', { section: 'pace' }));
+  await app.until(() => has(app, 'pace-answer-time'), 'an answer');
+  // Not hidden for being under half timed: the 20 pages at the 4's pace, never exact.
+  expect(said(app, 'pace-answer-question')).toBe('Revising Al-Baqarah');
+  expect(said(app, 'pace-answer-time')).toBe('about 1 h 40 min');
+  expect(said(app, 'pace-answer-where')).toMatch(/^From 4 of your 20 pages timed ?on \d+ \w+ in the last 3 months$/);
+  await tap(app, 'pace-answer-question');
+  await app.until(() => has(app, 'pace-answer-row-juz-1'), 'the juz in the sheet');
+  expect(has(app, 'pace-answer-row-surah-2')).toBe(true);
+  await tap(app, 'pace-answer-row-juz-1');
+  await app.until(() => said(app, 'pace-answer-question') === 'Revising Juz 1', 'the juz');
+  expect(said(app, 'pace-answer-time')).toBe('about 1 h 40 min');
+  expect(said(app, 'pace-answer-where')).toMatch(/^From 4 of your 20 pages timed/);
+  await app.close();
+});
