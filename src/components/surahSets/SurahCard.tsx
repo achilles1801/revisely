@@ -1,10 +1,12 @@
 // A pick as a card (SEAL-2): gold once its surah is memorized; the one under way with its frame traced in gold as far as it has come,
 // and its ayahs counted; one not started, an outline with its name. Small ones (in a row of a set) show only the Arabic name.
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '../../context/ThemeContext';
+import { useReduceMotion } from '../../design/motion';
 import { formatNumber, t } from '../../i18n';
 import { surahName } from '../../lib/passages';
 import { getSurah } from '../../lib/quranData';
@@ -13,6 +15,10 @@ import { arabicV2, typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import { Text } from '../v2/Text';
 import { GOLD } from './Seal';
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
+/** How long the frame takes to fill to where it is (`fills`). */
+const FILL_MS = 700;
 
 const r1 = (x: number) => (x < 10 ? Math.round(x * 10) / 10 : Math.round(x));
 /** A length in pages for a counted string: `_one` only for exactly 1 page (0.5 and 1.5 take `_other`). */
@@ -39,9 +45,10 @@ export const progressWords = (memorized: number, total: number) => {
 
 /**
  * A pick's card (SEAL-2): gold once memorized; the surah he is memorizing (`active`, SEAL-3) glows, its frame traced in gold as far as
- * it is memorized; another started shows its trace quietly.
+ * it is memorized; another started shows its trace quietly. `fills` (Memorization's "Collect and seal", MEM-21): the trace runs to where
+ * it is as the card appears and as more is memorized, on the UI thread; at once with Reduce Motion.
  */
-export function SurahCardView({ card, width, small, active, onPress, testID }: { card: Card; width: number; small?: boolean; active?: boolean; onPress?: () => void; testID?: string }) {
+export function SurahCardView({ card, width, small, active, fills, onPress, testID }: { card: Card; width: number; small?: boolean; active?: boolean; fills?: boolean; onPress?: () => void; testID?: string }) {
   const { palette } = useTheme();
   const height = Math.round(width * 1.36);
   const now = !!active && !card.done;
@@ -50,6 +57,12 @@ export function SurahCardView({ card, width, small, active, onPress, testID }: {
   const arabic = getSurah(card.surah)?.nameArabic ?? '';
   const frac = card.pages > 0 ? card.memorized / card.pages : 0;
   const per = 2 * (width - 16 + height - 16);
+  const reduce = useReduceMotion();
+  const shown = useSharedValue(fills ? 0 : frac);
+  useEffect(() => {
+    shown.value = fills && !reduce ? withTiming(frac, { duration: FILL_MS, easing: Easing.out(Easing.cubic) }) : frac;
+  }, [frac, fills, reduce, shown]);
+  const filling = useAnimatedProps(() => ({ strokeDashoffset: per * (1 - shown.value) }), [per]);
   const label = card.done
     ? t('surahSets.card.a11yDone', { surah: name })
     : now
@@ -76,7 +89,13 @@ export function SurahCardView({ card, width, small, active, onPress, testID }: {
             </LinearGradient>
           </Defs>
           <Rect x={8} y={8} width={width - 16} height={height - 16} rx={7} fill="none" stroke={palette.outline} strokeWidth={1.4} />
-          <Rect x={8} y={8} width={width - 16} height={height - 16} rx={7} fill="none" stroke={`url(#trace${card.surah})`} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${(per * frac).toFixed(1)} ${per}`} />
+          {fills ? (
+            frac > 0 ? (
+              <AnimatedRect x={8} y={8} width={width - 16} height={height - 16} rx={7} fill="none" stroke={`url(#trace${card.surah})`} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${per} ${per}`} animatedProps={filling} />
+            ) : null
+          ) : (
+            <Rect x={8} y={8} width={width - 16} height={height - 16} rx={7} fill="none" stroke={`url(#trace${card.surah})`} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${(per * frac).toFixed(1)} ${per}`} />
+          )}
         </Svg>
       ) : null}
       <Text style={[arabicV2(small ? Math.min(13, (width - 6) / Math.max(arabic.length * 0.5, 1)) : width > 110 ? 28 : 22, 1.2), styles.center, { color: nameColor }]} maxFontSizeMultiplier={1.2} accessible={false}>

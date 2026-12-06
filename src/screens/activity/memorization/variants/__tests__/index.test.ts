@@ -1,5 +1,6 @@
-// The week bars' page itself (and the app around it) isn't needed to test the list.
+// The built pages themselves (and the app around them) aren't needed to test the list.
 jest.mock('../weekBars', () => ({ component: () => null }));
+jest.mock('../collectSeal', () => ({ component: () => null }));
 
 import { MEMORIZATION_PAGES } from '../../../../../lib/release/memorizationPage';
 import { memorizationPageLabel, memorizationVersion, VERSIONS } from '..';

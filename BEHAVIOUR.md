@@ -2958,6 +2958,23 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     - At the foot: the pages memorized and their share of the Qur'an ("102 pages · 17%"), the seals (Your surahs', opening Your
       seals) and ✎, Edit memorized pages. Without a goal, "Set a memorizing goal" stays first on the page (MEM-17).
 
+- **MEM-21.** (Revisely Dev) "Collect and seal", one of the Memorization page's versions (MEM-20): everything earned is gold.
+  - First, with Your surahs, his picks as cards in the mushaf's order, one in the middle: the surah he is memorizing, else the first
+    not memorized. They swipe one at a time, moving with the finger, and a card beside the middle one comes to the middle when
+    tapped; the one in the middle opens Your surahs. A card is Your surahs' own (SEAL-2), its frame filled in gold as far as its
+    surah is memorized, filling as the page opens and as more is memorized (at once with Reduce Motion).
+  - One button under them, for the card in the middle: Continue for the surah he is memorizing, the memorizing page at its first
+    ayah not memorized; "Switch to …" for another while one is chosen, asking first as Your surahs does (SEAL-8), and "Start …"
+    with none chosen; "Read …" for one memorized whole, at its start. With no picks, "Pick the surahs you love" and Choose surahs.
+  - Then the days as one line, the earliest first, opening at today, at least a week of them. A day with something memorized is a
+    gold coin with its ayahs; a day a surah was finished on, a gold card with a tick; a day worked on with nothing marked (MEM-19),
+    a small ring; a day with nothing, a dot; today with nothing yet, a dashed ring. Two days in a row with something memorized are
+    joined in gold. Seven days or more with nothing between two are one gap that says how long ("2 weeks").
+  - One line under the days, today's until another is tapped: its date, how much ("so far" today) and where, page first, as the
+    week bars say it; it opens a day with anything in it. A gap says its dates and "No memorizing for 2 weeks".
+  - At the foot: his last three seals and the juz he is memorizing in, dashed and traced (Your surahs' own), "3 of 30 juz · 113
+    pages" and the share of the Qur'an, opening Your seals; and ✎, Edit memorized pages.
+
 ## Your surahs (Revisely Dev)
 
 The surahs he chooses to memorize, collected as cards in sets by juz, with a seal for every whole juz and the Qur'an seal at thirty
