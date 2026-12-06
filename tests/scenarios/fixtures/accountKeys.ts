@@ -108,6 +108,8 @@ export const PHONE_FILES: readonly string[] = [
   'src/lib/ramadanDates.ts',
   'src/lib/ramadanTheme.ts',
   'src/lib/rateAsk.ts',
+  // Revisely Dev's switch for Memorization's version B (MEM-20): the phone's.
+  'src/lib/release/memorizationWeeks.ts',
   'src/lib/reciteLive/stopTrace.ts',
   'src/lib/reciteLive/whereSettings.ts',
   'src/lib/revo/release.ts',
