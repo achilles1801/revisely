@@ -133,6 +133,7 @@ export const REFERENCE_ROUTES: Readonly<Record<string, readonly string[]>> = {
 export const REFERENCE_KINDS = ['dev guide:', 'layout:', 'superseded:'] as const;
 export const REFERENCE_INTERNAL: Readonly<Record<string, string>> = {
   'PATH-1': 'dev guide: setup’s first question, "Starting with nothing or a few surahs"',
+  'ACT-65': 'dev guide: Settings › Testing › Pace, its “One number” version',
   'ACT-66': 'dev guide: Settings › Testing › Pace, a tester’s choice of Pace’s page',
   'ACT-67': 'dev guide: Settings › Testing › Pace, a tester’s choice of Pace’s page',
   'ACT-68': 'dev guide: Pace’s version Answer first, picked in Settings › Testing',
