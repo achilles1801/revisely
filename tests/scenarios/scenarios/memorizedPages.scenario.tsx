@@ -340,8 +340,9 @@ it('[MEM-20] Memorization, the week bars picked in Settings › Testing: the wee
       'settings-memorization-page-weekBarsPolished',
     ]);
     expect(app.screen.getByTestId('settings-memorization-page-weekBars').props.accessibilityState).toMatchObject({ selected: true, disabled: false });
-    expect(app.screen.getByTestId('settings-memorization-page-surahHero').props.accessibilityState).toMatchObject({ selected: false, disabled: true });
-    expect(text(app, 'settings-memorization-page-surahHero')).toContain('Coming');
+    expect(app.screen.getByTestId('settings-memorization-page-surahHero').props.accessibilityState).toMatchObject({ selected: false, disabled: false });
+    expect(app.screen.getByTestId('settings-memorization-page-weekBarsPolished').props.accessibilityState).toMatchObject({ selected: false, disabled: true });
+    expect(text(app, 'settings-memorization-page-weekBarsPolished')).toContain('Coming');
     await app.close();
   } finally {
     mockMemorizing = false;

@@ -210,7 +210,7 @@ export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, 
               start={sweep.get(r) ?? 0}
               len={Math.max(1, r.x1 - r.x0)}
               writing={writing}
-              testID={`hero-gold-${a.key}`}
+              testID={i === 0 ? `hero-gold-${a.key}` : undefined}
             />
           ));
         })}
