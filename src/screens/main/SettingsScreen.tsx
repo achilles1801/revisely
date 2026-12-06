@@ -135,6 +135,8 @@ import {
 import { LANGUAGE_NAMES } from '../../i18n/language';
 import { MEMORIZATION_PAGES, setMemorizationPage, useMemorizationPage } from '../../lib/release/memorizationPage';
 import { memorizationPageLabel, memorizationVersion } from '../activity/memorization/variants';
+import { setPaceVariant, usePaceVariant } from '../../lib/release/paceVariant';
+import { PACE_VARIANTS, paceVariantOf } from '../activity/pace/variants';
 import { isDevVariant } from '../../lib/variant';
 import { RAMADAN_CHOICES, ramadanThemeOffered, setRamadanChoice, useRamadanChoice, useRamadanTheme, type RamadanChoice } from '../../lib/ramadanTheme';
 import { HOME_BACKGROUNDS, homeBackgroundOffered, setHomeBackground, useHomeBackground } from '../../lib/homeBackground';
@@ -327,6 +329,8 @@ export default function SettingsScreen() {
   const revoTafsir = useRevoTafsirOn() && isDevVariant();
   // Revisely Dev: which version of Memorization's page this phone shows (MEM-20).
   const memorizationPage = useMemorizationPage();
+  // Revisely Dev: which version of Pace's page this phone shows (ACT-66).
+  const paceVersion = paceVariantOf(usePaceVariant()).id;
   const revoSettings = useRevoSettings(!!user);
   const revoShown = revoOpen || revoSettings?.optIn === true;
   // Settings → Revo AI → What Revo can do: Revo's moment again, any time (REVO-39).
@@ -1654,6 +1658,24 @@ export default function SettingsScreen() {
                       onPress={built ? () => setMemorizationPage(id) : undefined}
                       accessibilityState={{ selected: picked, disabled: !built }}
                       testID={`settings-memorization-page-${id}`}
+                    />
+                  );
+                })}
+              </Section>
+            ) : null}
+            {/* Revisely Dev: the versions of Pace's page, one row each (ACT-66); Current until Majd picks one. */}
+            {isDevVariant() ? (
+              <Section title={t('settings.testing.pace')}>
+                {PACE_VARIANTS.map((v) => {
+                  const picked = paceVersion === v.id;
+                  return (
+                    <Row
+                      key={v.id}
+                      icon={picked ? 'checkmark-circle' : 'ellipse-outline'}
+                      label={v.label}
+                      onPress={() => setPaceVariant(v.id)}
+                      accessibilityState={{ selected: picked }}
+                      testID={`settings-pace-${v.id}`}
                     />
                   );
                 })}
