@@ -1,0 +1,93 @@
+# Memorization, "The line you scrub" (MEM-20's picker: `e2e/memorization-page?v=lineScrub`), dark, on Majd's account as of Saturday
+# 5 December 2026 with a heavier history before it (scripts/seed-memorization-weeks.js, flow 34's): the page now, the line dragged
+# back a few days, November and October (a tap on each month), and Today again.
+# It looks; the scenarios test the rules. For the other sizes, by hand (.maestro/README.md): -f device=se or promax, -f text=largest.
+# Rules (BEHAVIOUR.md): MEM-20
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-12-05T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-memorization-weeks.js
+# Dark from the next cold start.
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+# The links' switches are the app's memory: after the cold start. Your surahs first, then the version (memorizing with it).
+- openLink:
+    link: revisely://e2e/surah-sets?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+# Until it has taken: the app's screens can be put up again just after the relaunch (flow 33, run 47284743301).
+- repeat:
+    while:
+      notVisible:
+        id: memorization-scrub
+    times: 5
+    commands:
+      - openLink:
+          link: revisely://e2e/memorization-page?v=lineScrub&open=1
+          optional: true
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: memorization-scrub
+          timeout: 6000
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: scrub-stage
+    timeout: 10000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-scrub-now
+# The line under the finger: a drag to the right brings earlier days under the bead, and Today shows.
+- swipe:
+    from:
+      id: scrub-stage
+    direction: RIGHT
+    duration: 900
+- extendedWaitUntil:
+    visible:
+      id: scrub-today
+    timeout: 6000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-scrub-dragged
+# A month: November's last stop.
+- tapOn:
+    id: scrub-month-2026-11
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-scrub-november
+# The first month on the line: the big days of an account's start.
+- tapOn:
+    id: scrub-month-2026-10
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-scrub-october
+- tapOn:
+    id: scrub-today
+- extendedWaitUntil:
+    notVisible:
+      id: scrub-today
+    timeout: 6000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-scrub-today

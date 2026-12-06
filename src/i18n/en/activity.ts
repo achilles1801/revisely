@@ -414,6 +414,18 @@ export const activity = {
       /** VoiceOver, Continue: where it starts ("Continue from Al-Isra 8"). */
       continueFrom: 'Continue from {{place}}',
     },
+    /** Memorization, "The line you scrub" (MEM-20): the words on and under the line. */
+    scrub: {
+      /** A break on the line, and under the bead: "14 days off". */
+      off_one: '{{n}} day off',
+      off_other: '{{n}} days off',
+      /** The day a surah's last ayah was memorized: "Thu 3 Dec · Finished Al-Kahf". */
+      finished: 'Finished {{surah}}',
+      /** VoiceOver: the line's name, and its two moves. */
+      line: 'Your memorizing, day by day',
+      earlier: 'Earlier',
+      later: 'Later',
+    },
     /** A session's row in its day (MEM-19). */
     session: {
       one: 'Memorizing session',
