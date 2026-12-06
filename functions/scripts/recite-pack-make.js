@@ -37,6 +37,9 @@
  * v7.check is that ear's own self-check. From pack-v6 the ear is v9e, Dev's server's (engine 0.2.3).
  *
  *   --lab       the standard files, as above (--marks FILE: another marks.json, instead of the private repo's)
+ *   --small     with --lab: a third part, `small`, the small check's two ears (fast, final marks; ~82 MB). An engine
+ *               without the small check never opens it (the app's engine.ts), and the tables' config.json says whether
+ *               the switches are on
  *   --dry       seal and check only: no credentials, nothing uploaded or written
  *   --hold      upload the pack and keep its key, and leave recitePacks/current where it is: no phone is offered it
  *   --make-current ID   point recitePacks/current at a pack uploaded with --hold, once its files are checked
@@ -59,7 +62,12 @@ const { parseR2Settings, r2Url } = require('../lib/recitePack/r2');
 const CORE_NEEDS = ['v7.graph.onnx', 'v7.weights.f16', 'v7.weights.json', 'v7.check', 'words.rcwt', 'ayahs.bin', 'norms.bin',
   'stops.bin', 'lexicon.bin', 'letters.bin', 'mel.bin', 'config.json', 'manifest.json'];
 const STRICT_NEEDS = ['v5.graph.onnx', 'v5.weights.f16', 'v5.weights.json', 'v5.check', 'strict.bin'];
-const BLOB_NAMES = new Set([...CORE_NEEDS, ...STRICT_NEEDS]);
+/** The small check's two ears (fast, final marks; recite-core #108's small-v7 and small-v10b), each with its self-check. */
+const SMALL_NEEDS = ['small-v7.graph.onnx', 'small-v7.weights.f16', 'small-v7.weights.json', 'small-v7.check',
+  'small-v10b.graph.onnx', 'small-v10b.weights.f16', 'small-v10b.weights.json', 'small-v10b.check'];
+const BLOB_NAMES = new Set([...CORE_NEEDS, ...STRICT_NEEDS, ...SMALL_NEEDS]);
+/** The models whose fp16 weights the engine widens in place (each `<model>.weights.f16` with its `.weights.json`). */
+const WIDENED = ['v7', 'v5', 'small-v7', 'small-v10b'];
 /** The lab's tables. A pack folder is never remade in place: a new one sits beside the others under its own name. */
 const TABLES_FOLDER = 'golden/pack-v6';  // engine 0.2.3: Dev's server's switches and protocol 10, the v9e ear (pack-v5: engine 0.2.2, v7)
 /** The words ear MODEL_FILES' v7.* files are: the tables' config.json must say the same (its env.RECITE_WORDS_EAR). */
@@ -76,7 +84,16 @@ const MODEL_FILES = {
   'v5.graph.onnx': 'v5m.graph.onnx',
   'v5.weights.f16': 'v5m.weights.f16',
   'v5.weights.json': 'v5m.weights.json',
+  // the small check's ears (--small): v7m-server-r16 and v10bm-server-r16 apart (runs/mobile/apart.py), full precision
+  'small-v7.graph.onnx': 'v7m-server.graph.onnx',
+  'small-v7.weights.f16': 'v7m-server.weights.f16',
+  'small-v7.weights.json': 'v7m-server.weights.json',
+  'small-v10b.graph.onnx': 'v10bm-server.graph.onnx',
+  'small-v10b.weights.f16': 'v10bm-server.weights.f16',
+  'small-v10b.weights.json': 'v10bm-server.weights.json',
 };
+/** The small ears' self-checks: beside their models in runs/mobile/models (pack.check_file on the r16 files). */
+const SMALL_CHECKS = { 'small-v7.check': 'v7m-server.check', 'small-v10b.check': 'v10bm-server.check' };
 
 function fail(message) {
   console.error(`ERROR: ${message}`);
@@ -89,6 +106,7 @@ function args(argv) {
     const a = argv[i];
     if (a === '--dry') out.dry = true;
     else if (a === '--lab') out.lab = true;
+    else if (a === '--small') out.small = true;
     else if (a === '--no-claim') out.claim = null;
     else if (a === '--hold') out.hold = true;
     else if (a === '--make-current') {
@@ -134,7 +152,7 @@ function readManifest(file) {
 
 /** A table must be the file the manifest names. Models have their marks, strict.bin isn't listed, and the manifest can't vouch for itself. */
 function checkTable(manifest, from, name, data) {
-  if (MODEL_FILES[name] || name === 'strict.bin' || name === 'manifest.json') return;
+  if (MODEL_FILES[name] || SMALL_CHECKS[name] || name === 'strict.bin' || name === 'manifest.json') return;
   const row = manifest[name];
   if (!row || row.sha256 !== sha256(data) || row.bytes !== data.length) fail(`${name} isn't the file ${from} names`);
 }
@@ -168,14 +186,15 @@ function markedFiles(file) {
   return out;
 }
 
-/** The lab's standard files, each checked: tables against their manifest, models against the marks. */
-function labParts(marksFile) {
+/** The lab's standard files, each checked: tables against their manifest, models against the marks. small: the small part too. */
+function labParts(marksFile, small) {
   const lab = process.env.RECITE_LAB || path.join(os.homedir(), 'revisely-mistake-lab');
   const models = path.join(lab, 'runs/mobile/models');
   const tables = path.join(lab, TABLES_FOLDER);
   if (!fs.existsSync(path.join(tables, 'manifest.json'))) fail(`no ${TABLES_FOLDER}/manifest.json`);
   const where = (name) => {
     if (MODEL_FILES[name]) return path.join(models, MODEL_FILES[name]);
+    if (SMALL_CHECKS[name]) return path.join(models, SMALL_CHECKS[name]);
     return name === 'strict.bin' ? path.join(lab, 'golden/pack-strict/strict.bin') : path.join(tables, name);
   };
   const manifest = readManifest(path.join(tables, 'manifest.json'));
@@ -203,13 +222,13 @@ function labParts(marksFile) {
       hashes.push({ part: name, name: blob, sha256: hash });
       return { name: blob, path: file };
     });
-  return { core: part('core', CORE_NEEDS), strict: part('strict', STRICT_NEEDS), hashes };
+  return { core: part('core', CORE_NEEDS), strict: part('strict', STRICT_NEEDS), small: small ? part('small', SMALL_NEEDS) : null, hashes };
 }
 
 /** One part sealed, and opened again with the key before anything leaves this machine. */
 function makePart(packId, part, list, key) {
   const blobs = list.map(({ name, path }) => ({ name, data: fs.readFileSync(path) }));
-  for (const model of ['v7', 'v5']) {
+  for (const model of WIDENED) {
     const weights = blobs.find((b) => b.name === `${model}.weights.f16`);
     if (!weights) continue;
     // the engine widens them in place: the phone's buffer for them is the fp32 size (recite_core.h)
@@ -320,7 +339,8 @@ async function main() {
     await makeCurrent(o.makeCurrent);
     return;
   }
-  const lab = o.lab ? labParts(o.marks) : null;
+  if (o.small && !o.lab) fail('--small goes with --lab');
+  const lab = o.lab ? labParts(o.marks, o.small) : null;
   if (lab) {
     o.id = contentPackId(lab.hashes, `${LAB_EAR}m`);
     o.apps = o.apps ?? DEV_APPS.join(',');
@@ -357,6 +377,7 @@ async function main() {
   const key = crypto.randomBytes(KEY_BYTES);
   const parts = { core: makePart(o.id, 'core', core, key) };
   if (strict) parts.strict = makePart(o.id, 'strict', strict, key);
+  if (lab?.small) parts.small = makePart(o.id, 'small', lab.small, key);
   if (o.dry) {
     console.log('Dry run: sealed and checked; nothing uploaded or written.');
     return;

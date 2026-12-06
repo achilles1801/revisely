@@ -253,6 +253,16 @@ describe('recitePack', () => {
     expect(unwrap(a.wrappedKey).equals(PACK_KEY)).toBe(true);
   });
 
+  it('[ONDEV-2] a pack with the small check’s part answers it too, and only the parts asked for', async () => {
+    const small = { ...CONFIG, parts: { ...CONFIG.parts, small: { path: 'packs/recite/v7m-1/small.rcpk', bytes: 83_200_000, sha256: SHA } } };
+    const a = await handleRecitePack(caller(), fakeDeps({ config: async () => small }));
+    expect(a.parts.map((p) => p.part)).toEqual(['core', 'strict', 'small']);
+    expect(a.parts[2]).toEqual({ part: 'small', url: `https://signed.example/packs/recite/v7m-1/small.rcpk?exp=${NOW + URL_TTL_MS}`, bytes: 83_200_000, sha256: SHA });
+    const b = await handleRecitePack(caller({ data: { publicKey: spki, keyFormat: 'spki', parts: ['core', 'small'] } }), fakeDeps({ config: async () => small }));
+    expect(b.parts.map((p) => p.part)).toEqual(['core', 'small']);
+    expect(await code(handleRecitePack(caller({ data: { publicKey: spki, keyFormat: 'spki', parts: ['tiny'] } }), fakeDeps()))).toBe('invalid-argument');
+  });
+
   it('only the parts asked for', async () => {
     const a = await handleRecitePack(caller({ data: { publicKey: spki, keyFormat: 'spki', parts: ['core'] } }), fakeDeps());
     expect(a.parts.map((p) => p.part)).toEqual(['core']);

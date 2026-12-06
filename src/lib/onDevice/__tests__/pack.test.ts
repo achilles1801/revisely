@@ -45,6 +45,28 @@ describe('parsePackAnswer', () => {
     expect(parsePackAnswer(r)).toBeNull();
   });
 
+  it('[ONDEV-3] reads the small check’s part', () => {
+    const r = raw();
+    const a = parsePackAnswer({ ...r, parts: [...r.parts, { part: 'small', url: url('small'), bytes: 83_200_000, sha256: SHA_A }] })!;
+    expect(a.parts.map((p) => p.part)).toEqual(['core', 'strict', 'small']);
+  });
+
+  it('[ONDEV-2] takes a link signed for the dev account’s R2 bucket', () => {
+    const r = raw();
+    r.parts[0].url = `https://${'0123456789abcdef'.repeat(2)}.r2.cloudflarestorage.com/revisely-dev-packs/packs/recite/v7m-1/core.rcpk?X-Amz-Signature=abc`;
+    expect(parsePackAnswer(r)?.parts[0].url).toContain('.r2.cloudflarestorage.com/');
+  });
+
+  it.each([
+    ['an R2 host that isn’t an account id', 'https://evil.r2.cloudflarestorage.com/x'],
+    ['a host that only starts like R2', `https://${'a'.repeat(32)}.r2.cloudflarestorage.com.evil.example/x`],
+    ['R2’s public dev URLs', 'https://pub-abc.r2.dev/x'],
+  ])('refuses %s', (_name, bad) => {
+    const r = raw();
+    r.parts[0].url = bad;
+    expect(parsePackAnswer(r)).toBeNull();
+  });
+
   it('refuses a repeated part, an unknown part, or no core', () => {
     const r = raw();
     expect(parsePackAnswer({ ...r, parts: [r.parts[0], r.parts[0]] })).toBeNull();

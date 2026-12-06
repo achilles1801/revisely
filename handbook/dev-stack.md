@@ -623,6 +623,16 @@ owner's `on-device-release.md`).
       copies each part from Storage, uploading with the `cf` CLI's own login, so the script holds no R2 key. It reads
       each part back through a link signed with the callable's key and checks its sha256, then sets `host`.
       `--host storage <id>` goes back.
+    - The app takes a part's link only from Storage or from `<account>.r2.cloudflarestorage.com` (`SIGNED_URL` in
+      `src/lib/onDevice/pack.ts`). Until Dec 6 it took Storage alone, so `--host r2` would have stopped every download.
+      Move a pack to R2 only once the app update with that change is on the phones.
+  - **The small check's part** (fast, final marks, Dec 6 2026). `--lab --small` adds a third part, `small`: recite-core
+    #108's `small-v7` and `small-v10b` (v7m-server-r16 and v10bm-server-r16 apart, fp16-stored, computed in fp32), each
+    with its `.check`. It is 83.2 MB sealed, against core 48.9 MB and strict 42.8 MB. The files are in
+    `runs/mobile/models` as `v7m-server.*` and `v10bm-server.*`, and must be in the private `checker/marks.json`. The app
+    downloads it like the others and hands it only to an engine from 0.2.4 on (`takesSmallPart` in
+    `src/lib/onDevice/engine.ts`). The engine opens the ears only when the tables' config.json turns RECITE_HOLD_HEARD and
+    RECITE_SMALL_CHECK on and carries `small_check`.
     - The callable's key is an R2 API token: Object Read only, on `revisely-dev-packs` alone (dashboard → R2 → Manage
       API tokens). Its access key id and secret go into `recitePacks/r2` with the account id and the bucket.
     - The app is unchanged: it downloads whatever URL the callable gives.

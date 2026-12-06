@@ -596,7 +596,7 @@ export function packForEngine(): { dir: string; packId: string; parts: PackPartN
   return {
     dir: new Directory(root(), have.packId).uri,
     packId: have.packId,
-    parts: (['core', 'strict'] as const).filter((p) => !!have.parts[p]),
+    parts: (['core', 'strict', 'small'] as const).filter((p) => !!have.parts[p]),
   };
 }
 
