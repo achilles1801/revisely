@@ -628,6 +628,13 @@ current basic sounds". October 2026's version was removed for the voices it offe
   written stays in the account as it was written until an answer from the server has it: Firestore's first answer comes
   without a page whose write it acknowledged before it (603 pages, then 604), and what was done to the page in between was
   lost (Nov 29 2026, seen in CI; it took a change being sent in the first second or two after a cold start).
+- **SYNC-9.** A revision session finished shows in Activity at once, as on Home: the day's ring and the week, the sections,
+  and the day's own page (its Revised block), offline too, and whatever waits ahead of it in the outbox (a take's record
+  that can't get through, however long the take). Activity reads the items the server writes beside each session, so it
+  lays the session as this phone holds it, with its changes still waiting, over what it read, until a read has the
+  server's (Majd, Dec 6 2026: "it was SUPER slow to update in activity and in today's journal like i literally had to
+  close out and reopen revisely just to see it … it should never be this slow"; his last take's record waited 1 min 45 s
+  in the outbox, and the session's writes behind it).
 - **AUTH-2.** When the app finds the phone signed out at launch, though a sign-in was saved on it (the
   account's sign-ins were ended on the server, or it was disabled or deleted), the sign-in screen says "You were
   signed out. Sign in again to carry on." until the next sign-in, and Sentry hears of it once, with no account

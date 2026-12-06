@@ -8,6 +8,8 @@ import type { OutboxEntry, OutboxOp } from './ops';
 import { ayahsOfPages, pageOfAyah, sortedAyahs } from '../ayahKeys';
 import { entryAfterEdit } from '../memorizedEntry';
 import { sessionsWith, type MemorizingSession } from '../memorizing/session';
+import { isSessionItem, sessionDaysIn, type SessionOf } from './sessionItems';
+import { revisionItemsFor } from '../revisionItems';
 
 export interface DayItems {
   revisions: {
@@ -114,8 +116,14 @@ export function dayChangesKey(entries: readonly OutboxEntry[], day: string): str
  * a Revised item added by hand (or deleted), pages memorized (merged into the day's item, as the server merges
  * them), a memorization removed, pages un-memorized, and timed reads added, edited or deleted.
  */
-export function overlayDayItems(items: DayItems, entries: readonly OutboxEntry[], day: string, uid: string): DayItems {
-  let { revisions, memorized, reads, sessions } = items;
+export function overlayDayItems(
+  items: DayItems,
+  entries: readonly OutboxEntry[],
+  day: string,
+  uid: string,
+  sessionOf?: SessionOf,
+): DayItems {
+  let { revisions, memorized, reads, sessions, doneAhead } = items;
   const seen = new Set<string>();
   for (const e of entries) {
     // A change taken by the server and still in the outbox is listed twice: once is enough.
@@ -189,10 +197,29 @@ export function overlayDayItems(items: DayItems, entries: readonly OutboxEntry[]
       sessions = sessionsWith(sessions, [op], day);
     }
   }
+  // A revision session with a change here: its items as it will write them (SYNC-9), from the session as this phone holds
+  // it. The day's own session gives its Revised items; an earlier day's gives the pages it revised ahead of this one.
+  if (sessionOf) {
+    for (const from of sessionDaysIn(entries)) {
+      const session = sessionOf(from);
+      if (session === undefined) continue;
+      const written = session ? revisionItemsFor(session, uid) : [];
+      if (from === day) {
+        revisions = [
+          ...revisions.filter((r) => !isSessionItem(r, day)),
+          ...written.map(({ id, countsFor, pages, skipped, assigned, minutes }) => ({ id, day, countsFor, pages, skipped, assigned, minutes })),
+        ];
+      } else {
+        const ahead = written.filter((i) => i.countsFor === day).map((i) => ({ fromDay: from, pages: i.pages }));
+        if (ahead.length > 0 || doneAhead.some((d) => d.fromDay === from)) doneAhead = [...doneAhead.filter((d) => d.fromDay !== from), ...ahead];
+      }
+    }
+  }
   return revisions === items.revisions &&
     memorized === items.memorized &&
     reads === items.reads &&
-    sessions === items.sessions
+    sessions === items.sessions &&
+    doneAhead === items.doneAhead
     ? items
-    : { ...items, revisions, memorized, reads, ...(sessions ? { sessions } : {}) };
+    : { ...items, revisions, memorized, reads, doneAhead, ...(sessions ? { sessions } : {}) };
 }

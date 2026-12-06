@@ -21,6 +21,7 @@ import { memorizingToday } from '../../lib/memorizing/today';
 import { pendingEntries } from '../../lib/offline/outbox';
 import { counting } from '../../lib/release/countTime';
 import { withSessions } from '../../lib/howLong/sources';
+import { useWaitingSessions } from './useWaitingSessions';
 import { workedDays, type YearSession } from '../../lib/memorizing/session';
 import { loadMemorizingYear, SESSION_DAYS, useItemsOver, useSessionsOver } from '../../hooks/useMemorizingYear';
 import { useMemorizingStreak } from '../../hooks/useMemorizingStreak';
@@ -250,14 +251,18 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const stripFrom = strip ? weekBack(today, back + WEEKS_AHEAD)[0] : earliest;
   const rangeFrom = stripFrom < earliest ? shiftDays(today, -STRIP_READ_DAYS * Math.ceil(daysBetween(stripFrom, today) / STRIP_READ_DAYS)) : earliest;
   const rangeTo = [today, ...shown].sort().reverse()[0];
+  // A revision session changed on this phone shows at once, before the server has its items (SYNC-9).
+  const { lay, answered } = useWaitingSessions();
   const load = useCallback(() => {
     const owner = getAuth().currentUser?.uid;
     const ask = owner ? askActivity(owner) : null;
+    const asked = Date.now();
     return firestoreService
       .getActivityItemsBetween(rangeFrom, rangeTo, undefined, true)
       .then((got) => {
         // As useActivitySources: the answer is the account's that asked, whoever is signed in when it comes.
         if (owner !== getAuth().currentUser?.uid) return;
+        answered(asked);
         const copy = { from: rangeFrom, to: rangeTo, data: got };
         setLoaded(copy);
         setFailed(false);
@@ -267,17 +272,23 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         setFailed(true);
         logger.warn('Could not load the Activity items for the calendar', err);
       });
-  }, [rangeFrom, rangeTo]);
+  }, [rangeFrom, rangeTo, answered]);
   // Until the server's answer is in, the items the phone kept from the last read (ACT-36): no outlines.
   const kept = useActivityKept(user?.id);
-  const shownData = useMemo(() => loaded?.data ?? keptItemsFrom(kept, rangeFrom), [loaded, kept, rangeFrom]);
+  const shownData = useMemo(() => {
+    const data = loaded?.data ?? keptItemsFrom(kept, rangeFrom);
+    return data ? lay(data, rangeFrom, rangeTo) : data;
+  }, [loaded, kept, rangeFrom, rangeTo, lay]);
   // The sections draw only from items that reach back over all they count, read now or kept; until there are some they say
   // nothing, never a zero (ACT-36; Consistency read "0 of 1 day" at every tap until the server answered, Nov 29 2026).
   // Consistency's year is for Full cycles: what the range needs does for the rest of the page.
   const calendarWaiting = itemsToDraw([loaded, kept?.items], [strip ? weekBack(today, back)[0] : shown[0]]) == null;
   const sectionsFrom = shiftDays(today, -loadDays);
   const baseFrom = shiftDays(today, -rangeDays);
-  const items = useMemo(() => itemsToDraw([loaded, kept?.items], [sectionsFrom, baseFrom]), [loaded, kept, sectionsFrom, baseFrom]);
+  const items = useMemo(() => {
+    const drawn = itemsToDraw([loaded, kept?.items], [sectionsFrom, baseFrom]);
+    return drawn ? { ...drawn, data: lay(drawn.data, drawn.from, rangeTo) } : drawn;
+  }, [loaded, kept, sectionsFrom, baseFrom, rangeTo, lay]);
   // Also when the outbox sends a change: a session saved before the screen opened shows once the server
   // has it, without leaving the screen (ACT-27).
   useActivityReload(load, undefined, true);

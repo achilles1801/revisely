@@ -188,6 +188,11 @@ interface AppContextType extends AppState {
   ) => Promise<void>;
   /** The minutes the day's session has, changes still waiting included; null when nothing of the day is revised (SET-9). */
   sessionMinutes: (day: string) => number | null;
+  /**
+   * The day's session as this phone holds it, changes still waiting included (SYNC-9: Activity lays it over what it read);
+   * null when it has none, undefined when it can't tell (the account not loaded, or a day past the sessions it holds).
+   */
+  sessionFor: (day: string) => FirestoreSession | null | undefined;
   updateLog: (log: RevisionLog & { checked?: number[] }) => Promise<void>;
   deleteLog: (logId: string) => Promise<void>;
   deleteLogs: (logIds: string[]) => Promise<void>;
@@ -1314,6 +1319,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return session.durationMinutes ?? 0;
   }, []);
 
+  const sessionFor = useCallback((day: string): FirestoreSession | null | undefined => {
+    const b = baseRef.current;
+    if (!b || b.uid !== uidRef.current || !b.sessions) return undefined;
+    const waiting = pendingEntries(b.uid);
+    // Only the newest sessions are held: an older day's can't be told, unless a change here makes it.
+    if (!b.sessions.some((s) => s.id === day) && !waiting.some((e) => e.op.kind === 'session.add' && e.op.date === day)) return undefined;
+    return overlaySessions(b.sessions, waiting).find((s) => s.id === day) ?? null;
+  }, []);
+
   const deleteLogs = useCallback(
     async (logIds: string[]) => {
       if (logIds.length === 0) return;
@@ -1367,6 +1381,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updatePages,
         addLog,
         sessionMinutes,
+        sessionFor,
         updateLog,
         deleteLog,
         deleteLogs,

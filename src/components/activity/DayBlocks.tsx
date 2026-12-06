@@ -218,7 +218,7 @@ export function DayBlocks({
   onAddToPlan,
   onUndoOffer,
 }: Props) {
-  const { pages, user, updatePages, saveUser, refreshPageStates } = useApp();
+  const { pages, user, updatePages, saveUser, refreshPageStates, sessionFor } = useApp();
   const userNow = useRef(user);
   userNow.current = user;
   // Undo runs seconds after the add: it reads the pages as they are then.
@@ -285,13 +285,13 @@ export function DayBlocks({
   const load = useCallback(() => {
     const n = ++loads.current;
     // What the server has, with the changes still waiting on this phone laid over it (ACT-13): an
-    // add shows at once, offline too.
+    // add shows at once, offline too; a revision session as this phone holds it (SYNC-9).
     const uid = currentAccount();
     const pending = uid ? pendingEntries(uid) : [];
     const withPending = (items: DayItems) => {
       const now = currentAccount();
       const kept = taken.current.day === day ? taken.current.entries : [];
-      return now ? overlayDayItems(items, [...kept, ...pendingEntries(now)], day, now) : items;
+      return now ? overlayDayItems(items, [...kept, ...pendingEntries(now)], day, now, sessionFor) : items;
     };
     // At once, from the last answer, when a change has just joined: an add shows without waiting for
     // the read below. (One that left is in what's shown already.)
@@ -316,7 +316,7 @@ export function DayBlocks({
       .then(() => listRecordings())
       .then((all) => setRecs(all.filter((r) => r.day === day)))
       .catch((err) => logger.warn('Could not list the day’s recordings', err));
-  }, [day]);
+  }, [day, sessionFor]);
   // Recite's memory (Revisely Dev): the day's recitation takes have a block of their own, with their recordings.
   const memoryRecords = useMemoryRecords(user?.id, reciteLiveForAccount(user));
   const dayTakes = useMemo(
