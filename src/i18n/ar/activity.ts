@@ -476,6 +476,11 @@ export const activity: NonNullable<ArStrings['activity']> = {
       streak_many: '{{n}} يومًا متتاليًا',
       streak_other: '{{n}} يوم متتالٍ',
     },
+    collect: {
+      switchTo: 'الانتقال إلى {{surah}}',
+      start: 'ابدأ {{surah}}',
+      read: 'اقرأ {{surah}}',
+    },
     session: {
       one: 'جلسة حفظ',
       timed: '{{time}} بالمؤقت',

@@ -382,6 +382,12 @@ export const activity = {
       streak_one: '{{n}} day in a row',
       streak_other: '{{n}} days in a row',
     },
+    /** Memorization, "Collect and seal" (MEM-21): the button under the card in the middle, when it isn't the surah being memorized. */
+    collect: {
+      switchTo: 'Switch to {{surah}}',
+      start: 'Start {{surah}}',
+      read: 'Read {{surah}}',
+    },
     /** A session's row in its day (MEM-19). */
     session: {
       one: 'Memorizing session',

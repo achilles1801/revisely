@@ -3,7 +3,7 @@
 // a juz's set, all sets, and Your seals. Edit (his picks) and What's next are sheets over it.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
@@ -13,19 +13,15 @@ import { Sheet } from '../../components/v2/Sheet';
 import { Tap } from '../../components/v2/Tap';
 import { Text } from '../../components/v2/Text';
 import { TopBar } from '../../components/v2/TopBar';
-import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useStartSurah } from '../../hooks/useStartSurah';
 import { useSurahSets } from '../../hooks/useSurahSets';
 import { formatNumber, formatPercentage, t } from '../../i18n';
 import { between } from '../../i18n/between';
 import { surahName } from '../../lib/passages';
 import { getSurah } from '../../lib/quranData';
-import { ayahKey, pageOfAyah } from '../../lib/ayahKeys';
-import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { juzAyahs } from '../../lib/surahSets/juz';
-import { firstOpenAyah } from '../../lib/surahSets/start';
 import { BADGES, surahLength, type JuzPart, type PickSet, type SurahCard, type SurahSets } from '../../lib/surahSets/model';
-import { logger } from '../../lib/logger';
 import { useTabBarFootprint } from '../../navigation/TabBar';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { typeV2 } from '../../theme/v2';
@@ -75,33 +71,8 @@ export default function SurahSetsScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [choosing]);
   const open = (v: View_, juz?: number) => navigation.push('SurahSets', { view: v, juz });
-  const { pages } = useApp();
-  const memorized = useMemo(() => new Set(memorizedAyahs(pages)), [pages]);
-  // A card chooses its surah (SEAL-8): it is the one he is memorizing, and the memorizing page opens at its first open ayah. One
-  // memorized whole opens at its start, to read.
-  // Another surah while one is chosen asks first (SEAL-8; Majd, Dec 5 2026: "clicking a different surah ... shouldn't automatically
-  // switch my surah there should be some confirmation pop up thing"). `first` runs before it goes (What's next closes).
-  const start = (card: SurahCard, first?: () => void) => {
-    if (card.done) {
-      first?.();
-      navigation.navigate('QuranReader', { pageNumber: pageOfAyah(ayahKey(card.surah, 1)) });
-      return;
-    }
-    const go = () => {
-      first?.();
-      choose(card.surah).catch((err) => logger.warn('Could not choose the surah to memorize', err));
-      navigation.navigate('QuranReader', { pageNumber: pageOfAyah(firstOpenAyah(card.surah, memorized)), memorizing: true });
-    };
-    const now = model.current;
-    if (!now || now.surah === card.surah) {
-      go();
-      return;
-    }
-    Alert.alert(t('surahSets.switchAsk.title', { surah: surahName(card.surah) }), t('surahSets.switchAsk.body', { surah: surahName(now.surah) }), [
-      { text: t('surahSets.switchAsk.cancel'), style: 'cancel' },
-      { text: t('surahSets.switchAsk.switch'), onPress: go },
-    ]);
-  };
+  // A card chooses its surah, asking first when another is chosen (SEAL-8; hooks/useStartSurah).
+  const start = useStartSurah({ current: model.current, choose });
   const title = view === 'seals' ? t('surahSets.seals.title') : view === 'sets' ? t('surahSets.sets.title') : view === 'set' ? t('surahSets.set.juz', { juz: formatNumber(route.params?.juz ?? 1) }) : t('surahSets.title');
   const edit = view === 'main' ? <Tap onPress={() => setSheet('edit')} accessibilityRole="button" testID="surah-sets-edit"><Text style={[typeV2.body, { color: palette.accentText }]} maxFontSizeMultiplier={1.4}>{t('surahSets.editAction')}</Text></Tap> : undefined;
   return (

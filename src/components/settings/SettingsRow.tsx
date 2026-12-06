@@ -148,6 +148,13 @@ export function SettingsRow({
       </View>
     );
   }
+  // A row that can't be pressed but says why (a version still to come, MEM-20): one element to VoiceOver, with its state.
+  if (!onPress && accessibilityState)
+    return (
+      <View testID={testID} accessible accessibilityLabel={accessibilityLabel ?? [label, value ?? subtitle].filter(Boolean).join(', ')} accessibilityState={accessibilityState}>
+        {row}
+      </View>
+    );
   if (!onPress) return testID ? <View testID={testID}>{row}</View> : row;
   return (
     <Tap

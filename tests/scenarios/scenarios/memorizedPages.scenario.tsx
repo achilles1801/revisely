@@ -15,12 +15,12 @@ jest.mock('../../../src/lib/release/memorizing', () => ({
   ...jest.requireActual('../../../src/lib/release/memorizing'),
   memorizingEnabled: () => mockMemorizing,
 }));
-// Memorization's version B (MEM-20), Settings › Testing's switch on this phone: off but where a test turns it on.
-let mockWeeks = false;
-jest.mock('../../../src/lib/release/memorizationWeeks', () => ({
-  ...jest.requireActual('../../../src/lib/release/memorizationWeeks'),
-  memorizationWeeksOn: () => mockWeeks,
-  useMemorizationWeeks: () => mockWeeks,
+// The version of Memorization's page (MEM-20), Settings › Testing's pick on this phone: Current but where a test picks another.
+let mockPage = 'current';
+jest.mock('../../../src/lib/release/memorizationPage', () => ({
+  ...jest.requireActual('../../../src/lib/release/memorizationPage'),
+  memorizationPage: () => mockPage,
+  useMemorizationPage: () => mockPage,
 }));
 jest.mock('../../../src/lib/release/memorizedInSettings', () => ({
   ...jest.requireActual('../../../src/lib/release/memorizedInSettings'),
@@ -265,7 +265,7 @@ it('[MEM-14] Memorization opens on where they left off and the timeline: the str
   }
 });
 
-it('[MEM-20] Memorization, version B behind its Testing switch: the week bars, a tapped day in one line, a run of weeks with nothing as one page; off, the timeline as before', async () => {
+it('[MEM-20] Memorization, the week bars picked in Settings › Testing: the week bars, a tapped day in one line, a run of weeks with nothing as one page; off, the timeline as before', async () => {
   const phone = await account('2026-10-12');
   mockMemorizing = true;
   try {
@@ -285,7 +285,7 @@ it('[MEM-20] Memorization, version B behind its Testing switch: the week bars, a
       await app.close();
     }
 
-    // The switch off: the timeline, as before.
+    // Current: the timeline, as before.
     setNow('2026-11-05 10:00');
     const before = await phone.open(devStack);
     await new Home(before).ready();
@@ -294,7 +294,7 @@ it('[MEM-20] Memorization, version B behind its Testing switch: the week bars, a
     expect(has(before, 'memorization-weeks')).toBe(false);
     await before.close();
 
-    mockWeeks = true;
+    mockPage = 'weekBars';
     const app = await phone.open(devStack);
     await new Home(app).ready();
     await go(app, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
@@ -327,9 +327,24 @@ it('[MEM-20] Memorization, version B behind its Testing switch: the week bars, a
     // The foot: the pages in all and ✎.
     expect(text(app, 'weeks-figure')).toMatch(/^45\s*pages/);
     expect(has(app, 'weeks-edit')).toBe(true);
+    // The picker in Settings › Testing: Current and each version, the one picked ticked, one not built yet Coming.
+    await go(app, (n) => n.navigate('Settings', { page: 'testing' }));
+    await app.until(() => has(app, 'settings-memorization-page-weekBars'), 'the picker');
+    expect(order(app, /^settings-memorization-page-[A-Za-z]+$/)).toEqual([
+      'settings-memorization-page-current',
+      'settings-memorization-page-weekBars',
+      'settings-memorization-page-surahHero',
+      'settings-memorization-page-pageYoureOn',
+      'settings-memorization-page-collectSeal',
+      'settings-memorization-page-lineScrub',
+      'settings-memorization-page-weekBarsPolished',
+    ]);
+    expect(app.screen.getByTestId('settings-memorization-page-weekBars').props.accessibilityState).toMatchObject({ selected: true, disabled: false });
+    expect(app.screen.getByTestId('settings-memorization-page-surahHero').props.accessibilityState).toMatchObject({ selected: false, disabled: true });
+    expect(text(app, 'settings-memorization-page-surahHero')).toContain('Coming');
     await app.close();
   } finally {
     mockMemorizing = false;
-    mockWeeks = false;
+    mockPage = 'current';
   }
 });

@@ -1,0 +1,98 @@
+# Memorization's "Collect and seal" (`e2e/memorization-page?v=collectSeal`, one of Revisely Dev's versions in Settings › Testing), dark,
+# on Majd's account as of Saturday 5 December 2026 with a heavier history before it (scripts/seed-memorization-weeks.js, then
+# seed-memorization-collect.js for the cards beside his): the page now, Friday tapped, the days further back with the two weeks with
+# nothing as one gap, and the next card in the middle ("Switch to …"). It looks; the scenarios test the rules. For the other sizes, by
+# hand (.maestro/README.md): -f device=se or promax, -f text=largest.
+# Rules (BEHAVIOUR.md): MEM-21
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-12-05T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-memorization-weeks.js
+- runScript:
+    file: ../scripts/seed-memorization-collect.js
+# Dark from the next cold start.
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+# The links' switches are the app's memory: after the cold start. Your surahs first, then the page's version (memorizing with it).
+- openLink:
+    link: revisely://e2e/surah-sets?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+# Until it has taken: the app's screens can be put up again just after the relaunch (flow 33, run 47284743301).
+- repeat:
+    while:
+      notVisible:
+        id: memorization-collect
+    times: 5
+    commands:
+      - openLink:
+          link: revisely://e2e/memorization-page?v=collectSeal&open=1
+          optional: true
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: memorization-collect
+          timeout: 6000
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: collect-button
+    timeout: 10000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-collect-now
+- tapOn:
+    id: collect-day-2026-12-04
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-collect-day
+# The days further back: the week of 22 November, then the two weeks with nothing as one gap.
+- swipe:
+    from:
+      id: collect-days
+    direction: RIGHT
+    duration: 800
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-collect-back
+- swipe:
+    from:
+      id: collect-days
+    direction: RIGHT
+    duration: 800
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-collect-further
+# The next card to the middle: the button offers the switch.
+- swipe:
+    from:
+      id: collect-deck
+    direction: LEFT
+    duration: 600
+- extendedWaitUntil:
+    visible:
+      id: collect-card-17
+    timeout: 6000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-collect-next-card
