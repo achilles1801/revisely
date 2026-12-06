@@ -211,6 +211,8 @@ service cloud.firestore {
         'timedPages',
         // How long each page took, by the phone that counted it: each phone puts its own whole (SESS-12).
         'pageSecs',
+        // The timers run in it, each its own row in the day (ACT-64).
+        'timed',
         'updatedAt'
       ];
     }
@@ -470,6 +472,10 @@ service cloud.firestore {
                          (!hasField('pageSecs') ||
                           (incomingData().pageSecs is map &&
                            incomingData().pageSecs.size() <= 20)) &&
+                         // The timers run in it, a row each (ACT-64)
+                         (!hasField('timed') ||
+                          (incomingData().timed is list &&
+                           incomingData().timed.size() <= 100)) &&
                          // Duration must be positive if set
                          (!hasField('durationMinutes') ||
                           incomingData().durationMinutes == null ||
@@ -505,15 +511,19 @@ service cloud.firestore {
       // ======================================================================
       // READING SESSION RULES (reading timer)
       // ======================================================================
-      // Finished timed reading sessions. Only `pages` (+ updatedAt) can be
-      // edited afterwards — timing is immutable once logged.
+      // Finished timed reading sessions. Their pages, and their minutes (ACT-64: the
+      // seconds and the end with them), can be edited afterwards; the start can't.
 
       match /readingSessions/{sessionId} {
         allow read, delete: if isOwner(userId);
         allow create: if isOwner(userId) && accountThere(userId) && isValidReadingSession();
         allow update: if isOwner(userId) &&
-                         changedKeys().hasOnly(['pages', 'updatedAt']) &&
-                         isValidPageList(incomingData().pages);
+                         changedKeys().hasOnly(['pages', 'durationSeconds', 'endedAt', 'updatedAt']) &&
+                         isValidPageList(incomingData().pages) &&
+                         incomingData().durationSeconds is int &&
+                         isInRange(incomingData().durationSeconds, 0, 86400) &&
+                         incomingData().endedAt is timestamp &&
+                         incomingData().endedAt >= incomingData().startedAt;
       }
 
       // ======================================================================

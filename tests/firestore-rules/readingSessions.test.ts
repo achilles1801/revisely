@@ -81,11 +81,16 @@ describe('users/{userId}/readingSessions/{id}', () => {
     );
   });
 
-  it('rejects timing edits after the fact', async () => {
+  it('[ACT-64] its minutes can be edited, with its end after its start; its start never, and nothing out of range', async () => {
     const alice = env.authenticatedContext(ALICE).firestore();
     const ref = doc(alice, `users/${ALICE}/readingSessions/s1`);
     await assertSucceeds(setDoc(ref, validSession()));
+    const started = Timestamp.fromMillis(1_790_000_000_000);
+    await assertSucceeds(updateDoc(ref, { durationSeconds: 1200, endedAt: Timestamp.fromMillis(started.toMillis() + 1_200_000), updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { durationSeconds: 99999 }));
+    await assertFails(updateDoc(ref, { durationSeconds: 600, endedAt: Timestamp.fromMillis(started.toMillis() - 1000) }));
+    await assertFails(updateDoc(ref, { startedAt: Timestamp.fromMillis(1_789_000_000_000) }));
+    await assertFails(updateDoc(ref, { durationSeconds: 'long' }));
   });
 
   it('rejects bad shapes', async () => {

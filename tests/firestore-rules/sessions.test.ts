@@ -172,6 +172,20 @@ describe('users/{userId}/sessions/{sessionId}', () => {
       await assertFails(updateDoc(doc(bob, `users/${ALICE}/sessions/2026-11-02`), { pageSecs: { phoneA: { 1: 5 } }, updatedAt: serverTimestamp() }));
     });
 
+    it('[ACT-64] the timers run in it, a row each: a list of 100 at most, with the minutes or alone', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const ref = doc(alice, `users/${ALICE}/sessions/2026-11-02`);
+      await assertSucceeds(setDoc(ref, full()));
+      const t = (id: string) => ({ id, from: 1, to: 2, minutes: 25, added: 25 });
+      await assertSucceeds(updateDoc(ref, { durationMinutes: 25, timed: [t('t1')], updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(ref, { timed: [], updatedAt: serverTimestamp() }));
+      for (const timed of [{ t1: 1 }, 'x', 3, null, Array.from({ length: 101 }, (_, i) => t(`t${i}`))]) {
+        await assertFails(updateDoc(ref, { timed, updatedAt: serverTimestamp() } as any));
+      }
+      const bob = env.authenticatedContext('bob').firestore();
+      await assertFails(updateDoc(doc(bob, `users/${ALICE}/sessions/2026-11-02`), { timed: [t('t1')], updatedAt: serverTimestamp() }));
+    });
+
     it('rejects ahead credit that is not a map', async () => {
       const alice = env.authenticatedContext(ALICE).firestore();
       const ref = doc(alice, `users/${ALICE}/sessions/2026-11-02`);
