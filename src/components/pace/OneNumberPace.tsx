@@ -25,6 +25,7 @@ import { layoutV2, typeV2 } from '../../theme/v2';
 import { BAR } from '../activity/pageParts';
 import { ChromeText } from '../activity/ChromeText';
 import { FindSheet, type FindExtra, type FindItem } from '../activity/FindSheet';
+import { shrinkToFit } from '../v2/shrinkToFit';
 import { Tap } from '../v2/Tap';
 import { PaceCalendar } from './PaceCalendar';
 import type { PaceData } from './PacePage';
@@ -144,7 +145,7 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
             {'–' /* i18n-ignore (a dash, not words) */}
           </ChromeText>
         ) : (
-          <ChromeText style={[styles.center, { color: palette.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} testID="pace-one-number">
+          <ChromeText {...shrinkToFit([styles.center, { color: palette.text }])} numberOfLines={1} minimumFontScale={0.6} maxFontSizeMultiplier={1.15} testID="pace-one-number">
             {bigTime(said).map((p, i) => (
               <React.Fragment key={i}>
                 {i > 0 ? ' ' : ''}
