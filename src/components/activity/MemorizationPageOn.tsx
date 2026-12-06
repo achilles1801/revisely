@@ -42,6 +42,7 @@ import { SEAL_GOLD } from '../../theme/seal';
 import { typeV2 } from '../../theme/v2';
 import { ChooseSurahLink } from '../memorizing/HomeMemorizing';
 import { IconButton } from '../v2/TopBar';
+import { shrinkToFit } from '../v2/shrinkToFit';
 import { Tap } from '../v2/Tap';
 import { ChromeText } from './ChromeText';
 import { usePageImageUri } from './MemorizedPageArt';
@@ -169,9 +170,8 @@ function Day({ d, letter, today, picked, onPress }: { d: WeekDay; letter: string
       <View style={[styles.disc, n > 0 && { backgroundColor: picked ? palette.text : palette.fill }, n === 0 && picked && { backgroundColor: palette.fill }]}>
         {n > 0 ? (
           <Text
-            style={[styles.count, { color: picked ? palette.bg : palette.text }]}
+            {...shrinkToFit([styles.count, { color: picked ? palette.bg : palette.text }])}
             numberOfLines={1}
-            adjustsFontSizeToFit
             minimumFontScale={0.6}
             maxFontSizeMultiplier={1.2}
             testID={`pageon-day-count-${d.day}`}
