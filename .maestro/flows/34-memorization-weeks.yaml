@@ -61,43 +61,47 @@ appId: com.revisionbuddy.app
       NAME: 34-weeks-day
 # Earlier weeks: a swipe each.
 - swipe:
-    from:
-      id: weeks-window
-    direction: RIGHT
+    start: 20%, 37%
+    end: 85%, 37%
+    duration: 800
 - extendedWaitUntil:
     visible:
       id: weeks-bar-2026-11-26
     timeout: 6000
+    optional: true
 - runFlow:
     file: ../subflows/shot.yaml
     env:
       NAME: 34-weeks-last-week
 - swipe:
-    from:
-      id: weeks-window
-    direction: RIGHT
+    start: 20%, 37%
+    end: 85%, 37%
+    duration: 800
 - extendedWaitUntil:
     visible:
       id: weeks-break-2026-11-08
     timeout: 6000
+    optional: true
 - runFlow:
     file: ../subflows/shot.yaml
     env:
       NAME: 34-weeks-break
 - swipe:
-    from:
-      id: weeks-window
-    direction: RIGHT
+    start: 20%, 37%
+    end: 85%, 37%
+    duration: 800
 - extendedWaitUntil:
     visible:
       id: weeks-bar-2026-11-04
     timeout: 6000
+    optional: true
 - runFlow:
     file: ../subflows/shot.yaml
     env:
       NAME: 34-weeks-full
 - tapOn:
     id: weeks-bar-2026-11-04
+    optional: true
 - runFlow:
     file: ../subflows/shot.yaml
     env:

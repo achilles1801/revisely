@@ -5,7 +5,7 @@
 // chart Memorization already draws (TapChart, the ring's colours) and one line under it that a tapped day changes, and at the foot the
 // pages, the seals Your surahs draws and ✎. A run of weeks with nothing is one page that says so (lib/memorizing/weeks).
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
@@ -52,6 +52,12 @@ const DOTS = 7;
 /** How much, in words: ayahs under a page's worth, else pages to a tenth (MEM-2), as the timeline says it. */
 const amountOf = (ayahs: number, share: number): string =>
   share < 1 ? amountWords({ kind: 'ayahs', n: ayahs }) : amountWords({ kind: 'pages', n: shareTenths(share) });
+
+/** E2E builds trace the page's life, its picks and its weeks landed (flow 34); every other build drops this (the variable is inlined). */
+function trace(what: string): void {
+  // eslint-disable-next-line no-console
+  if (process.env.EXPO_PUBLIC_E2E === '1') console.log(`[e2e] weeks ${what}`);
+}
 
 /** "Thu 3 Dec"; Today, Yesterday. */
 function dayShort(day: string, today: string): string {
@@ -117,9 +123,14 @@ export function MemorizationWeeks({
   const back = Math.min(at, weeks.length - 1);
   const most = weeks.length - 1;
   const land = (b: number) => {
+    trace(`land ${b}`);
     setAt(b);
     setPicked(null);
   };
+  useEffect(() => {
+    trace('mount');
+    return () => trace('unmount');
+  }, []);
   const { pan, position, dir } = useWeekSwipe({ back, most, width, onLand: land });
   const drawn = weeksDrawn(back, most);
   const first = drawn[0];
@@ -171,7 +182,10 @@ export function MemorizationWeeks({
         })}
         picked={shown ? picked : null}
         // A day still to come has nothing to say.
-        onPick={(key) => (key == null || key <= today ? setPicked(key) : undefined)}
+        onPick={(key) => {
+          trace(`pick ${key}`);
+          if (key == null || key <= today) setPicked(key);
+        }}
         colours={[a]}
         gradient={[a, b]}
         max={unit === 'pages' ? 1 : 3}
