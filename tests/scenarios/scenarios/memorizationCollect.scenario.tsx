@@ -53,8 +53,8 @@ const text = (app: OpenApp, testID: string) => {
   const el = app.screen.queryByTestId(testID);
   return el ? flatText(el).replace(/ /g, ' ') : null;
 };
-/** The testIDs matching `pattern`, in the order drawn. */
-const order = (app: OpenApp, pattern: RegExp) => [...new Set(app.screen.queryAllByTestId(pattern).map((n) => n.props.testID as string))];
+/** The testIDs matching `pattern`, the earliest first (the line is drawn newest first and mirrored, as an inverted list is). */
+const order = (app: OpenApp, pattern: RegExp) => [...new Set(app.screen.queryAllByTestId(pattern).map((n) => n.props.testID as string))].reverse();
 async function tap(app: OpenApp, testID: string): Promise<void> {
   await app.until(() => app.screen.queryByTestId(testID) != null, testID);
   await app.act(async () => {
