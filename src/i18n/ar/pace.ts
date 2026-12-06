@@ -127,4 +127,12 @@ export const pace: NonNullable<ArStrings['pace']> = {
   stripLabelSurah: 'كل السور',
   stripHint: 'اسحب لأعلى أو لأسفل لكل واحد',
   kindsLabel: 'المراجعة أو القراءة أو الحفظ',
+  touch: {
+    hint: 'المس مصحفك لتسأل',
+    back: 'اضغط الوسط لترى كل ما حفظته',
+    surah: 'سورة',
+    juz: 'جزء',
+  },
+  h: ' س',
+  m: ' د',
 };

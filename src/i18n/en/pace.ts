@@ -92,4 +92,12 @@ export const pace = {
   stripLabelSurah: 'Every surah',
   stripHint: 'Swipe up or down for each one',
   kindsLabel: 'Revising, reading or memorizing',
+  touch: {
+    hint: 'Touch your Qur’an to ask',
+    back: 'Tap the middle for all you have',
+    surah: 'Surah',
+    juz: 'Juz',
+  },
+  h: ' h',
+  m: ' min',
 } as const;
