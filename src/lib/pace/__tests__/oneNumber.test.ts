@@ -58,10 +58,19 @@ describe('oneNumber', () => {
     expect(oneNumber(input(), { kind: 'memorize', thing: null }).kind).toBe('revise');
   });
 
-  it('a juz under half timed: no number, how much was timed', () => {
+  it('a juz under half timed: its time spread from the pages that were, "about", and how many were', () => {
     const v = oneNumber(input({ sources: { ...none, revised: [rev(1, 52, juz(30)), rev(2, 9, juz(29).slice(0, 5))] } }), { kind: 'revise', thing: { of: 'juz', n: 29 } });
-    expect(v.answer.minutes).toBeNull();
-    expect(v.answer.pages).toEqual({ have: 20, timed: 5 });
+    // Nine minutes over five pages, for its twenty.
+    expect(v.answer.minutes).toBeCloseTo(36, 5);
+    expect(v.answer).toMatchObject({ about: true, spread: true, pages: { have: 20, timed: 5 } });
+  });
+
+  it('a surah with one page of its many timed still has a time, spread and marked as such', () => {
+    // Al-Baqarah is pages 2–49; one of them timed at 3 minutes.
+    const v = oneNumber(input({ sources: { ...none, revised: [rev(1, 3, [10])] }, memorized: Array.from({ length: 48 }, (_, i) => i + 2) }), { kind: 'revise', thing: { of: 'surah', n: 2 } });
+    expect(v.answer.spread).toBe(true);
+    expect(v.answer.pages?.timed).toBe(1);
+    expect(v.answer.minutes).toBeGreaterThan(100);
   });
 });
 

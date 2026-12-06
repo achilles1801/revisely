@@ -13,8 +13,8 @@ import { dayMonth, formatNumber, t } from '../../i18n';
 import { chevron } from '../../i18n/direction';
 import type { TimeKind } from '../../lib/howLong/times';
 import { timeWords } from '../../lib/howLong/words';
-import { answer, atRate, type Thing } from '../../lib/pace/answer';
-import { bigTime, oneNumber } from '../../lib/pace/oneNumber';
+import { atRate, type Thing } from '../../lib/pace/answer';
+import { askOf, bigTime, oneNumber } from '../../lib/pace/oneNumber';
 import { minutesWords, saidOf, shortTime, spokenLine, thingWords, title } from '../../lib/pace/words';
 import { getPageCountForJuz } from '../../lib/quranData';
 import { surahPages } from '../../lib/howLong/parts';
@@ -60,7 +60,7 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
   const items: FindItem[] = useMemo(
     () =>
       [...places.juz.map((n) => ({ of: 'juz' as const, n })), ...places.surah.map((n) => ({ of: 'surah' as const, n }))].map(({ of, n }) => {
-        const p = answer(kept, { of, n }, plan);
+        const p = askOf(kept, { of, n }, plan);
         const name = of === 'juz' ? t('common.juzN', { n: formatNumber(n) }) : surahName(n);
         const value = p.minutes == null ? t('pace.one.notTimed') : shortTime(p);
         return { of, number: n, name, value, label: `${name}, ${p.minutes == null ? value : minutesWords(saidOf(p))}` };
@@ -70,7 +70,7 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
   const extra: FindExtra[] = useMemo(() => {
     const out: FindExtra[] = [];
     const add = (key: string, th: Thing, name: string) => {
-      const p = answer(kept, th, plan);
+      const p = askOf(kept, th, plan);
       const value = p.minutes == null ? t('pace.one.notTimed') : shortTime(p);
       out.push({ key, name, value, label: `${name}, ${p.minutes == null ? value : minutesWords(saidOf(p))}`, onPress: () => setAsked((s) => ({ ...s, thing: th })) });
     };
@@ -93,7 +93,7 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
   const pill = thing.of === 'page' ? t('pace.chipPage') : thing.of === 'all' && plan ? t('pace.chipAll', { count: plan.pages, n: formatNumber(plan.pages) }) : thingWords(thing, plan);
   const said = a.minutes == null ? null : saidOf(a);
   const once = a.days.length === 1 && (thing.of === 'juz' || thing.of === 'surah');
-  const over = said == null ? null : a.about ? (once ? t('pace.one.tookAbout') : t('pace.one.about')) : once ? t('pace.one.took') : null;
+  const over = said == null ? null : a.spread ? t('pace.one.about') : a.about ? (once ? t('pace.one.tookAbout') : t('pace.one.about')) : once ? t('pace.one.took') : null;
   const spoken = spokenLine(title(kind, thing, a, plan).flat());
 
   // The one line under it: how much of it the time is of (a juz or surah not all theirs), then the days; all of it, what a day of theirs takes.
@@ -103,7 +103,8 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
   }
   if ((thing.of === 'juz' || thing.of === 'surah') && a.pages) {
     const all = thing.of === 'juz' ? getPageCountForJuz(thing.n) : surahPages(thing.n);
-    if (a.minutes == null) {
+    if (a.spread) lines.push(t('pace.one.fromSome', { count: whole(a.pages.have), n: formatNumber(Math.max(1, Math.round(a.pages.timed))) }));
+    else if (a.minutes == null) {
       lines.push(a.pages.timed <= 0 ? t('pace.one.noneTimed', { count: whole(a.pages.have), n: formatNumber(whole(a.pages.have)) }) : t('pace.onlySome', { count: whole(a.pages.have), n: formatNumber(whole(a.pages.timed)) }));
     }
     else if (all >= 1 && whole(a.pages.have) < whole(all)) lines.push(t('pace.someOf', { count: whole(all), n: formatNumber(whole(a.pages.have)) }));
@@ -128,7 +129,7 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
         </Tap>
       </View>
 
-      <View style={styles.middle} accessible accessibilityLabel={said == null ? (lines[0] ?? spoken) : spoken} testID="pace-one-answer">
+      <View style={styles.middle} accessible accessibilityLabel={said == null ? (lines[0] ?? spoken) : a.spread ? `${spoken}, ${lines[lines.length - 1]}` : spoken} testID="pace-one-answer">
         {over ? (
           <ChromeText style={[typeV2.menu, styles.center, { color: palette.secondary }]} testID="pace-one-over">
             {over}

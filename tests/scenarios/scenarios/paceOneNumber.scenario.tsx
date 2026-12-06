@@ -121,10 +121,10 @@ it('[ACT-65] One number, as time comes in: nothing timed says how to have it; on
   app = await pace(phone, 3);
   await says(app, /^Revising An-Naba takes /);
   expect(last(app, 'pace-one-number')).toBeTruthy();
-  // Juz 30 can be asked though little of it was timed: it says how much was.
+  // Juz 30 can be asked though little of it was timed: its time spread from those two pages, "about", and how many they were.
   await tap(app, 'pace-one-pick');
   await tap(app, 'find-juz-30');
-  await says(app, /^Only 2 of its 23 pages were timed$/);
+  await says(app, /^Revising Juz 30 (takes|took) about \d+ (minutes|hours?)( \d+ minutes)?, from 2 of its 23 pages timed$/);
   await app.close();
 
   // The whole juz on two days, and memorizing besides: the juz, its time, and each way's own time for it.

@@ -126,6 +126,9 @@ export const pace = {
     tookAbout: 'took about',
     /** A way with no time for what is asked. */
     notTimed: 'not timed',
+    /** A juz or surah only partly timed: its time spread from those pages, and how many. */
+    fromSome_one: 'from {{n}} of its {{count}} page timed',
+    fromSome_other: 'from {{n}} of its {{count}} pages timed',
     noneTimed_one: 'Its {{n}} page wasn’t timed',
     noneTimed_other: 'None of its {{n}} pages were timed',
     /** Where it comes from (opens the days). */

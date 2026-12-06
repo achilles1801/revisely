@@ -4,17 +4,24 @@
 // reading, memorizing). Pure: every minute is Pace's own (lib/pace/answer over lib/howLong), so it never says anything Pace wouldn't.
 
 import { getJuzForPage } from '../quranData';
-import { surahsOnPage } from '../howLong/parts';
+import { pageTimes, surahsOnPage } from '../howLong/parts';
 import { TIME_KINDS, type TimeKind, type TimeSources } from '../howLong/times';
 import { anyOf, answer, keptIn, opening, things, type Answer, type Kept, type PacePlan, type Thing } from './answer';
 import { periodOf, periods, type Period } from './periods';
+
+/**
+ * Pace's answer, and one thing more: a juz or surah with only some of its pages timed (under the half ACT-58 asks for) still has a time,
+ * spread from those pages to the pages they have of it, always "about" and always with how many were timed (`spread`). Majd asked about
+ * Al-Baqarah and Yusuf by name, and Al-Baqarah would need some 24 pages timed before Pace said anything (orchestrator, Dec 6 2026).
+ */
+export type OneAnswer = Answer & { spread?: boolean };
 
 /** One way of doing it, and its time for the thing asked; null minutes: not known for it. */
 export interface Way {
   kind: TimeKind;
   /** It can be asked of this kind at all (all of it is revising's alone). */
   can: boolean;
-  answer: Answer;
+  answer: OneAnswer;
 }
 
 export interface OneNumber {
@@ -26,7 +33,7 @@ export interface OneNumber {
   kind: TimeKind;
   thing: Thing;
   /** The number's answer: `ways`' entry for `kind`. */
-  answer: Answer;
+  answer: OneAnswer;
   /** What can be asked of `kind`. */
   can: ReturnType<typeof things>;
   /** Every juz and surah it can be asked of: any it has a page of (revising, what is memorized), timed or not. */
@@ -58,6 +65,29 @@ export function placesOf(kept: Kept): Places {
   return { juz: [...juz].sort((a, b) => a - b), surah: [...surah].sort((a, b) => a - b) };
 }
 
+/** How much of a page is the juz's or surah's. */
+const shareOf = (of: 'juz' | 'surah', n: number, page: number): number => (of === 'juz' ? (getJuzForPage(page) === n ? 1 : 0) : (surahsOnPage(page).get(n) ?? 0));
+
+/** Pace's answer to a thing; a juz or surah it has no time for, but some of its pages timed, spread from those pages. */
+export function askOf(kept: Kept, thing: Thing, plan: PacePlan | null): OneAnswer {
+  const a = answer(kept, thing, plan);
+  if (a.minutes != null || (thing.of !== 'juz' && thing.of !== 'surah')) return a;
+  const times = pageTimes(kept.list);
+  let [have, timed, known] = [0, 0, 0];
+  for (const p of kept.pages) {
+    const share = shareOf(thing.of, thing.n, p);
+    if (share === 0) continue;
+    have += share;
+    const time = times.get(p);
+    if (time) {
+      timed += share;
+      known += time.minutes * share;
+    }
+  }
+  if (timed <= 0 || known <= 0) return a;
+  return { ...a, minutes: (known / timed) * have, about: true, pages: { have, timed }, spread: true };
+}
+
 /** Whether a thing can be asked of a kind: a page or all of it where `things` offers it, a juz or surah it has a page of. */
 export function canAsk(can: ReturnType<typeof things>, places: Places, thing: Thing): boolean {
   if (thing.of === 'page') return can.page;
@@ -81,9 +111,9 @@ export function oneNumber(input: OneNumberInput, asked: { kind: TimeKind | null;
   const ways: Way[] = kepts.map(({ kind: k, kept: kk }) => ({
     kind: k,
     can: thing.of === 'juz' || thing.of === 'surah' ? true : canAsk(things(kk, input.plan), placesOf(kk), thing),
-    answer: answer(kk, thing, input.plan),
+    answer: askOf(kk, thing, input.plan),
   }));
-  const shown = ways.find((w) => w.kind === kind)?.answer ?? answer(kept, thing, input.plan);
+  const shown = ways.find((w) => w.kind === kind)?.answer ?? askOf(kept, thing, input.plan);
   return { period, ways, kind, thing, answer: shown, can, places, kept };
 }
 

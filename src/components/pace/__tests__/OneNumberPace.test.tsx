@@ -97,13 +97,14 @@ it('one day of it: "took", and the day itself', () => {
   expect(screen.getByTestId('pace-one-days')).toHaveTextContent(/^From \S+ \S+ ›$/);
 });
 
-it('a juz under half timed: no number, a dash, and how much was timed', () => {
+it('a juz under half timed: a number all the same, "about", from how many of its pages', () => {
   draw(data({ sources: { ...none, revised: [rev(1, 52, juz(30)), rev(2, 9, juz(29).slice(0, 5))] } }));
   tap('pace-one-pick');
   act(() => void fireEvent.press(screen.getByTestId('find-juz-29')));
-  expect(screen.getByTestId('pace-one-unknown')).toBeTruthy();
-  expect(screen.queryByTestId('pace-one-number')).toBeNull();
-  expect(said('pace-one-answer')).toBe('Only 5 of its 20 pages were timed');
+  expect(text('pace-one-over')).toBe('about');
+  expect(screen.getByTestId('pace-one-number')).toHaveTextContent(/^35 min$/);
+  expect(screen.getByText('from 5 of its 20 pages timed')).toBeTruthy();
+  expect(said('pace-one-answer')).toBe('Revising Juz 29 took about 35 minutes, from 5 of its 20 pages timed');
 });
 
 it('a juz they have with none of it timed: asked from the magnifier, it says so', () => {
