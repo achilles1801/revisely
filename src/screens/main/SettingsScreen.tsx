@@ -133,6 +133,7 @@ import {
   type LanguageChoice,
 } from '../../i18n/choice';
 import { LANGUAGE_NAMES } from '../../i18n/language';
+import { setMemorizationWeeks, useMemorizationWeeks } from '../../lib/release/memorizationWeeks';
 import { isDevVariant } from '../../lib/variant';
 import { RAMADAN_CHOICES, ramadanThemeOffered, setRamadanChoice, useRamadanChoice, useRamadanTheme, type RamadanChoice } from '../../lib/ramadanTheme';
 import { HOME_BACKGROUNDS, homeBackgroundOffered, setHomeBackground, useHomeBackground } from '../../lib/homeBackground';
@@ -323,6 +324,8 @@ export default function SettingsScreen() {
   const revoOpen = useRevoAvailable(user);
   // Revo's answers from the tafsir: Revisely Dev's, and not switched off (REVO-48).
   const revoTafsir = useRevoTafsirOn() && isDevVariant();
+  // Revisely Dev: Memorization's version B, on this phone (MEM-20).
+  const memorizationWeeks = useMemorizationWeeks();
   const revoSettings = useRevoSettings(!!user);
   const revoShown = revoOpen || revoSettings?.optIn === true;
   // Settings → Revo AI → What Revo can do: Revo's moment again, any time (REVO-39).
@@ -1635,6 +1638,24 @@ export default function SettingsScreen() {
         ) : null}
         {page === 'testing' ? (
           <>
+            {/* Revisely Dev: Memorization's version B, the week bars (MEM-20), off until Majd picks it. */}
+            {isDevVariant() ? (
+              <Section>
+                <Row
+                  icon="bar-chart-outline"
+                  label={t('settings.testing.memorizationWeeks')}
+                  subtitle={t('settings.testing.memorizationWeeksSub')}
+                  rightSlot={
+                    <SettingSwitch
+                      value={memorizationWeeks}
+                      onValueChange={setMemorizationWeeks}
+                      accessibilityLabel={t('settings.testing.memorizationWeeks')}
+                      testID="settings-memorization-weeks"
+                    />
+                  }
+                />
+              </Section>
+            ) : null}
             {/* Revisely Dev: try any part of Ramadan (THEME-2); the dates are set around today. */}
             {isDevVariant() && ramadanThemeOffered() ? (
               <Section>

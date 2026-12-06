@@ -24,6 +24,7 @@ import { handleReciteLiveLink } from './reciteLive';
 import { handleVoiceSearchLink } from './voiceSearch';
 import { handleBeginnerPathLink } from './beginnerPath';
 import { handleSurahPicksLink } from './surahPicks';
+import { handleMemorizationWeeksLink } from './memorizationWeeks';
 
 let installed = false;
 let ready: Promise<void> = Promise.resolve();
@@ -44,6 +45,7 @@ function handle(url: string | null | undefined): void {
   if (handleVoiceSearchLink(url)) return;
   if (handleBeginnerPathLink(url)) return;
   if (handleSurahPicksLink(url)) return;
+  if (handleMemorizationWeeksLink(url)) return;
   if (handleThemeLink(url)) return;
   if (handleLanguageLink(url)) return;
   if (handleActivityRowsLink(url)) return;

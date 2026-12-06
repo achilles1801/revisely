@@ -15,6 +15,13 @@ jest.mock('../../../src/lib/release/memorizing', () => ({
   ...jest.requireActual('../../../src/lib/release/memorizing'),
   memorizingEnabled: () => mockMemorizing,
 }));
+// Memorization's version B (MEM-20), Settings › Testing's switch on this phone: off but where a test turns it on.
+let mockWeeks = false;
+jest.mock('../../../src/lib/release/memorizationWeeks', () => ({
+  ...jest.requireActual('../../../src/lib/release/memorizationWeeks'),
+  memorizationWeeksOn: () => mockWeeks,
+  useMemorizationWeeks: () => mockWeeks,
+}));
 jest.mock('../../../src/lib/release/memorizedInSettings', () => ({
   ...jest.requireActual('../../../src/lib/release/memorizedInSettings'),
   memorizedInSettingsEnabled: () => true,
@@ -95,9 +102,9 @@ function order(app: OpenApp, re: RegExp): string[] {
     .filter((id: string, i: number, all: string[]) => all.indexOf(id) === i);
 }
 
-async function account(): Promise<Phone> {
+async function account(start = MONDAY): Promise<Phone> {
   setZone(ZONES.chicago);
-  setNow(`${MONDAY} 08:00`);
+  setNow(`${start} 08:00`);
   const phone = new Phone();
   // Juz 29 and 30 (43 pages), five pages a day.
   const app = await newAccount(phone, { memorized: pagesRange(562, 604), user: { dailyPageCapacity: 5 } });
@@ -255,5 +262,74 @@ it('[MEM-14] Memorization opens on where they left off and the timeline: the str
     await app.close();
   } finally {
     mockMemorizing = false;
+  }
+});
+
+it('[MEM-20] Memorization, version B behind its Testing switch: the week bars, a tapped day in one line, a run of weeks with nothing as one page; off, the timeline as before', async () => {
+  const phone = await account('2026-10-12');
+  mockMemorizing = true;
+  try {
+    // At-Tahrim's last page on Tuesday 13 October, its first on Thursday 5 November: two weeks with nothing between.
+    for (const [at, page] of [['2026-10-13 09:00', 561], ['2026-11-05 09:00', 560]] as const) {
+      setNow(at);
+      const app = await phone.open(devStack);
+      await new Home(app).ready();
+      await go(app, (n) => n.navigate('Memorization'));
+      await app.until(() => has(app, 'memorized-pages'), 'Memorized pages');
+      await tap(app, 'memorized-juz-28-open');
+      await tap(app, `memorized-page-66-${page}`);
+      answerWhen(app, 'Today');
+      await tap(app, 'memorized-save');
+      await app.until(() => !has(app, 'memorized-save'), 'the save to finish');
+      await app.untilSynced();
+      await app.close();
+    }
+
+    // The switch off: the timeline, as before.
+    setNow('2026-11-05 10:00');
+    const before = await phone.open(devStack);
+    await new Home(before).ready();
+    await go(before, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
+    await before.until(() => has(before, 'memorizing-timeline'), 'the timeline');
+    expect(has(before, 'memorization-weeks')).toBe(false);
+    await before.close();
+
+    mockWeeks = true;
+    const app = await phone.open(devStack);
+    await new Home(app).ready();
+    await go(app, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
+    await app.until(() => has(app, 'memorization-weeks'), 'version B');
+    expect(has(app, 'memorizing-timeline')).toBe(false);
+    expect(text(app, 'weeks-title')).toBe('This week');
+    // Before a day is tapped: the week's surah and its days.
+    expect(text(app, 'weeks-line-text')).toMatch(/Tahrim · 1 day$/);
+    // A day tapped: when, how much and where, in the one line.
+    await tap(app, 'weeks-bar-2026-11-05');
+    expect(text(app, 'weeks-line-text')).toMatch(/^Today · .+ so far · .*Tahrim/);
+    // A day still to come changes nothing.
+    await tap(app, 'weeks-bar-2026-11-07');
+    expect(text(app, 'weeks-line-text')).toMatch(/^Today · /);
+    // A week back: the two weeks with nothing, one page that says so.
+    const back = async () => {
+      await app.act(async () => {
+        app.mods.rtl.fireEvent(app.screen.getByTestId('weeks-title'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+      });
+      await app.idle(50);
+    };
+    await back();
+    await app.until(() => has(app, 'weeks-break-2026-10-18'), 'the break');
+    expect(text(app, 'weeks-break-2026-10-18')).toContain('No memorizing');
+    expect(text(app, 'weeks-break-2026-10-18')).toContain('2 weeks');
+    expect(has(app, 'weeks-line')).toBe(false);
+    // And the week before it, with its day.
+    await back();
+    await app.until(() => text(app, 'weeks-line-text')?.endsWith('1 day') === true, 'the week of 13 October');
+    // The foot: the pages in all and ✎.
+    expect(text(app, 'weeks-figure')).toMatch(/^45\s*pages/);
+    expect(has(app, 'weeks-edit')).toBe(true);
+    await app.close();
+  } finally {
+    mockMemorizing = false;
+    mockWeeks = false;
   }
 });

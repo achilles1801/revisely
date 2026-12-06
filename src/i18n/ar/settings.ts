@@ -359,6 +359,8 @@ export const settings: NonNullable<ArStrings['settings']> = {
     resetSub: 'البدء من جديد كحساب جديد',
     whatsNewAtLaunch: 'إظهار «الجديد في ريفايزلي» عند الفتح',
     whatsNewAtLaunchSub: 'كما سيراه مستخدمو ⁨App Store⁩ بعد التحديث',
+    memorizationWeeks: 'الحفظ: أعمدة الأسابيع',
+    memorizationWeeksSub: 'النسخة «ب» من صفحة الحفظ، على هذا الهاتف',
     previewOnboarding: 'معاينة خطوات البدء',
     previewOnboardingSub: 'الشاشات الحقيقية، ولا يُحفظ شيء',
     model: 'نموذج تحديد الأخطاء',
