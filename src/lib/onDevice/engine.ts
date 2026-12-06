@@ -16,7 +16,7 @@ import { reachedWord, recitedEnough } from '../reciteLive/takeEnough';
 import type { EngineBridge } from '../reciteLive/localFeed';
 import { clipSender } from '../reciteLive/clipSender';
 import { routedFeed } from '../reciteLive/route';
-import { chooseWhere, EngineInfo, isReplayEngine, parseEngineInfo, WhereAnswer } from '../reciteLive/where';
+import { EngineInfo, isReplayEngine, NotOpen, parseEngineInfo, wantedWhere } from '../reciteLive/where';
 import { reciteWhere } from '../reciteLive/whereSettings';
 import { benchRunning } from './benchBusy';
 import { runSpeedCheck, speedKeeper, type SpeedRun } from './speedCheck';
@@ -130,6 +130,53 @@ function openNow(): Promise<void> {
 /** Opens the engine in the background if there is something to open it with. Never throws. */
 export function warmEngine(): void {
   void openNow();
+}
+
+/**
+ * The reader has opened (packTrigger): the engine opens now, while the reciter finds the place, when takes may run on
+ * the phone. Before, only a take opened it, so the first take after every cold start went to the server (Majd, Dec 6
+ * 2026: "i'll set it as my phone model and next thing i know it says server").
+ */
+export function warmForReader(): void {
+  if (wantedWhere(reciteWhere()) !== 'server') warmEngine();
+}
+
+/** How long a take that wants the phone waits for the engine to open before the server takes it, whole. */
+export const OPEN_WAIT_MS = 8000;
+
+/** The engine's rc_info once it has opened, or null: nothing to open, or not open within OPEN_WAIT_MS. */
+export function engineOpened(): Promise<EngineInfo | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(openEngineInfo()), OPEN_WAIT_MS);
+    void openNow().then(() => {
+      clearTimeout(timer);
+      resolve(openEngineInfo());
+    });
+  });
+}
+
+/** Why no engine is open now, for a take's summary line (ONDEV-5). */
+export function whyNotOpen(): NotOpen {
+  const m = native();
+  const core = m ? coreLine(m) : null;
+  if (!m || !core || core.stub || core.replay || core.failed) return 'no-engine';
+  if (opening) return 'opening';
+  const phase = (require('./packRun') as typeof import('./packRun')).getPackStatus().phase;
+  switch (phase) {
+    case 'downloading':
+    case 'waiting-for-wifi':
+    case 'offline':
+    case 'no-space':
+    case 'removed':
+      return phase;
+    case 'unavailable':
+    case 'error':
+      return 'unavailable';
+    case 'ready':
+      return 'not-opened';
+    default:
+      return 'not-downloaded';
+  }
 }
 
 /**
@@ -287,18 +334,6 @@ export function engineOptions(): string {
   return JSON.stringify({ threads: ENGINE_THREADS, ...(hop ? { hop } : {}) });
 }
 
-/** The take every phone can be asked about: Mark mistakes, anywhere on a page (Settings' line). */
-const TYPICAL: StartFrame = {
-  type: 'start', s: 2, a: 6, s2: null, a2: null, mon: 4, mot: 4, aar: 0, letters: true, tajweed: false, keep: false,
-  namesAfter: true, startBy: [2, 16], startIn: 'quran', guess: true,
-};
-
-/** Where a typical take would run now, and why (Settings → Testing). */
-export function whereNow(): WhereAnswer {
-  loadSpeed();
-  return chooseWhere({ ...reciteWhere(), engine: openEngineInfo(), fastEnough: speed.fastEnough(), demoted: speed.demoted(), start: TYPICAL });
-}
-
 /** Revisely Dev's takes: each to the phone or the server. */
 export function deviceConnect(server: LiveConnect): LiveConnect {
   loadSpeed();
@@ -313,6 +348,8 @@ export function deviceConnect(server: LiveConnect): LiveConnect {
       warmEngine();
       speed.schedule();
     },
+    opened: engineOpened,
+    notOpen: whyNotOpen,
     canClip: () => !knownOffline() && !!getAuth().currentUser,
     clips: (hooks) =>
       clipSender({

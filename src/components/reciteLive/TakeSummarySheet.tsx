@@ -137,8 +137,14 @@ export function TakeSummarySheet({
   when = null,
   recitedToday = true,
   unfinished = false,
+  serverLine = null,
   during = false,
 }: {
+  /**
+   * Revisely Dev: the take was checked on the server instead of the phone, and why (ONDEV-5; lib/reciteLive/whereLine):
+   * "Checked on the server: the model is still downloading to this phone." Absent: no such line.
+   */
+  serverLine?: string | null;
   /**
    * No final answer came (late, or the connection was lost; lib/reciteLive/state `settleUnfinished`): the summary is what
    * the take found before its end, and says so in one line.
@@ -241,6 +247,7 @@ export function TakeSummarySheet({
     check && score ? `${score.text}, ${mistakesLabel(mistakes)}` : '', // i18n-ignore (two texts joined as a list)
     peekedCount ? peekedLine(peekedCount) : '',
     unfinished ? unfinishedLine() : '',
+    serverLine ?? '',
   ]
     .filter(Boolean)
     .join('. ');
@@ -346,6 +353,11 @@ export function TakeSummarySheet({
         {unfinished ? (
           <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-unfinished">
             {unfinishedLine()}
+          </Text>
+        ) : null}
+        {serverLine ? (
+          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-server">
+            {serverLine}
           </Text>
         ) : null}
       </View>

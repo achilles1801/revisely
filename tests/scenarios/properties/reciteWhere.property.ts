@@ -1,9 +1,10 @@
-// Where a take runs (BEHAVIOUR.md ONDEV-4): on the phone's engine or on the server, and the server taking over a take
-// the engine refuses with everything said so far.
+// Where a take runs (BEHAVIOUR.md ONDEV-4): on the phone's engine or on the server, the phone with nothing set, and the
+// server taking over a take the engine refuses with everything said so far; a take on the server says why (ONDEV-5).
 import fc from 'fast-check';
 import type { LiveConnection, StartFrame } from '../../../src/lib/reciteLive/feed';
 import { EngineBridge, localFeed } from '../../../src/lib/reciteLive/localFeed';
-import { chooseWhere, EngineInfo, RunsOn, WhereSetting } from '../../../src/lib/reciteLive/where';
+import { chooseWhere, EngineInfo, RunsOn, WHERE_WHYS, WhereSetting, type NotOpen, type WhereWhy } from '../../../src/lib/reciteLive/where';
+import { serverTakeLine } from '../../../src/lib/reciteLive/whereLine';
 
 const START: StartFrame = {
   type: 'start', s: 2, a: 6, s2: null, a2: null, mon: 4, mot: 4, aar: 0, letters: true, tajweed: false, keep: false,
@@ -32,17 +33,17 @@ describe('where a take runs', () => {
       { ...READY_ENGINE, can: { ...READY_ENGINE.can, startBy: false } },
     );
     fc.assert(
-      fc.property(pin, pin, config, engine, fc.option(fc.boolean()), (testing, p, c, e, fast) => {
-        expect(chooseWhere({ testing, pin: p, config: c, engine: e, fastEnough: fast, start: START }).on).toBe('server');
+      fc.property(pin, config, engine, fc.option(fc.boolean()), (p, c, e, fast) => {
+        expect(chooseWhere({ pin: p, config: c, engine: e, fastEnough: fast, start: START }).on).toBe('server');
       }),
     );
   });
 
-  it('[ONDEV-4] the nearest choice wins: this phone, then the account, then config/app, else the server', () => {
+  it('[ONDEV-4] the account wins, then config/app, else the phone (Majd, Dec 6 2026)', () => {
     fc.assert(
-      fc.property(pin, pin, config, (testing, p, c) => {
-        const wanted = testing ?? p ?? c ?? 'server';
-        const got = chooseWhere({ testing, pin: p, config: c, engine: READY_ENGINE, fastEnough: true, start: START }).on;
+      fc.property(pin, config, fc.option(fc.boolean()), (p, c, fast) => {
+        const wanted = p ?? c ?? 'phone';
+        const got = chooseWhere({ pin: p, config: c, engine: READY_ENGINE, fastEnough: wanted === 'auto' ? true : fast, start: START }).on;
         expect(got).toBe(wanted === 'server' ? 'server' : 'phone');
       }),
     );
@@ -52,8 +53,9 @@ describe('where a take runs', () => {
     fc.assert(
       fc.property(fc.option(fc.boolean()), (fast) => {
         const at = (c: WhereSetting) =>
-          chooseWhere({ testing: null, pin: null, config: c, engine: READY_ENGINE, fastEnough: fast, start: START }).on;
+          chooseWhere({ pin: null, config: c, engine: READY_ENGINE, fastEnough: fast, start: START }).on;
         expect(at('phone')).toBe('phone');
+        expect(chooseWhere({ pin: null, config: null, engine: READY_ENGINE, fastEnough: fast, start: START }).on).toBe('phone');
         expect(at('auto')).toBe(fast === true ? 'phone' : 'server');
       }),
     );
@@ -99,5 +101,25 @@ describe('where a take runs', () => {
       }),
       { numRuns: 60 },
     );
+  });
+
+  it('[ONDEV-5] a take on the server says so and why, in a sentence; a take on the phone says nothing', () => {
+    const why = fc.constantFrom<WhereWhy>(...WHERE_WHYS);
+    const notOpen = fc.option(
+      fc.constantFrom<NotOpen>(
+        'no-engine', 'downloading', 'waiting-for-wifi', 'offline', 'no-space', 'not-downloaded', 'removed', 'unavailable', 'opening', 'not-opened',
+      ),
+    );
+    fc.assert(
+      fc.property(why, notOpen, (w, d) => {
+        const line = serverTakeLine({ on: 'server', why: w, ...(d ? { detail: d } : {}) });
+        expect(line).toMatch(/^Checked on the server\b.*\.$/);
+        expect(serverTakeLine({ on: 'phone', why: w })).toBeNull();
+      }),
+    );
+    expect(serverTakeLine({ on: 'server', why: 'no-pack', detail: 'downloading' })).toBe(
+      'Checked on the server: the model is still downloading to this phone.',
+    );
+    expect(serverTakeLine(null)).toBeNull();
   });
 });

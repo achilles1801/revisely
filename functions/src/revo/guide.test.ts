@@ -174,7 +174,8 @@ describe('Revo’s guide names what the app has', () => {
     // for the Dev guide; this is the place for "where is it, and how is it worked out".
     // Dec 2 2026: 14,000, for Home's ayah and a beginner's "about N min", Weak spots' point and how time is counted at all
     // (devReference.test.ts asks for a line per Dev rule about Home, Activity and memorizing), at 13,014.
-    expect(DEV_REFERENCE.length).toBeLessThan(14_000);
+    // Dec 6 2026: 14,300, for where a take is checked (the phone, else the server, and its summary says why), at 14,183.
+    expect(DEV_REFERENCE.length).toBeLessThan(14_300);
     expect(DEV_REFERENCE).not.toMatch(/\b[A-Z]+-\d+\b/);
     expect(DEV_GUIDE_SYSTEM).toContain(DEV_REFERENCE);
     expect(REVO_SYSTEM_PROMPT).not.toContain('dev-reference');

@@ -3311,24 +3311,38 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   closing at the end. No other launch does it. The store app has none of it: the native module is linked into
   Revisely Dev's builds only.
 - **ONDEV-4.** A take runs on the phone's engine or on the checker's server, one pipeline in two places with the same
-  frames, chosen per take: this phone's choice (Settings → Testing → Recite runs on: Automatic, This phone, The server),
-  else the account's pin (`entitlements/{uid}.reciteWhere`, which no client can write), else `config/app.recite.where`
-  (phone, server or auto), else the server. `auto` also needs the phone to have passed its speed check. Whatever asks
-  for the phone, a take goes to the server when this build has no engine, no pack is open, the engine failed its
-  self-check or can't run that take's level or features, and when the engine refuses the take at its start: the server
-  then gets the take whole, its audio and controls in order, and the reciter sees nothing of it. Once the engine has
-  said `ready`, a failure ends the take as an error. The engine's `clip` and `health` frames never reach the take's
-  state. Every take's record says where it ran and why (`ranOn`, `ranWhy`: who chose, or what kept it off the phone), and a take
-  on the server tells its take line why. A take on the phone sends one health line after it ends, numbers only, and
-  with Keep my recitations as test data on, its audio and result once its final answer has come; a failure there is
-  never shown and never retried. `auto` uses the phone only after its speed check: one model call at a live take's pace,
-  warmed up, on an idle, cool phone with no power saving, kept per pack, engine, device and threads. Under 250 ms
-  at p95 it runs the 0.5 s hop, up to about 400 ms the 1 s hop, over that the server. A take that falls behind (over 5%
-  of its hops late, or over 2 s of lag) is never changed itself: the next take runs one step slower, until a clean check
-  on a later launch. An engine that asks for it gets the teacher's second opinion as marks appear: its clips go to the
-  server a few at a time, and each verdict goes back to the engine. A clip not answered, for any reason, leaves the
-  phone's mark standing, and offline nothing is sent. At Stop no new clip goes: the take waits at most 1 s for the
-  verdicts already on their way, then ends. Revisely Dev only.
+  frames, chosen per take: the account's pin (`entitlements/{uid}.reciteWhere`, which no client can write), else
+  `config/app.recite.where` (phone, server or auto), else the phone (Majd, Dec 6 2026: "shouldn't the default now just be
+  the on the phone model since that's what we're gonna release"). No setting on the phone chooses (Majd: "the automatic
+  checker thing in settings is kinda flaky sometimes … do we even need this anymore?"): Settings → Testing → Recite runs
+  on is gone, and a choice a phone kept from it is forgotten at launch. `auto` also needs the phone to have passed its
+  speed check. Whatever asks for the phone, a take goes to the server when this build has no engine, no pack is on the
+  phone, the engine failed its self-check or can't run that take's level or features, and when the engine refuses the
+  take at its start: the server then gets the take whole, its audio and controls in order, and the reciter sees nothing of
+  it until its summary (ONDEV-5). The engine opens when the reader opens and at a take's start; a take that starts before
+  it has opened (after a cold start) waits for it, up to 8 s, its audio and controls held, then runs on the phone, or goes
+  to the server whole if it doesn't open or can't run the take. Once the engine has said `ready`, a failure ends the take
+  as an error. The engine's `clip` and `health` frames never reach the take's state. Every take's record says where it
+  ran and why (`ranOn`, `ranWhy`: who chose, or what kept it off the phone), and a take on the server tells its take line
+  why. A take on the phone sends one health line after it ends, numbers only, and with Keep my recitations as test data
+  on, its audio and result once its final answer has come; a failure there is never shown and never retried. `auto` uses
+  the phone only after its speed check: one model call at a live take's pace, warmed up, on an idle, cool phone with no
+  power saving, kept per pack, engine, device and threads. Under 250 ms at p95 it runs the 0.5 s hop, up to about 400 ms
+  the 1 s hop, over that the server. A take that falls behind (over 5% of its hops late, or over 2 s of lag) is never
+  changed itself: the next take runs one step slower, until a clean check on a later launch. An engine that asks for it
+  gets the teacher's second opinion as marks appear: its clips go to the server a few at a time, and each verdict goes
+  back to the engine. A clip not answered, for any reason, leaves the phone's mark standing, and offline nothing is sent.
+  At Stop no new clip goes: the take waits at most 1 s for the verdicts already on their way, then ends. Revisely Dev
+  only.
+- **ONDEV-5.** A take checked on the server instead of the phone says so on its summary, under the take, in one plain
+  sentence with what kept it off the phone (Majd, Dec 6 2026: "next thing i know it says server and there's no way to rly
+  know"): "Checked on the server: the model is still downloading to this phone." The reasons: the model downloading,
+  waiting for Wi-Fi, not downloaded yet (or no connection), no room, removed from the phone, couldn't download, still
+  opening, didn't open, no model in this build, failed its check, can't check this kind of take yet, the phone too slow
+  or its speed not checked yet, couldn't start the take, the account set to the server, Revisely Dev set to the server.
+  The summary reads it aloud with the rest. A past take's summary says the same from its record (its `ranWhy`; a model
+  that wasn't ready, without the detail). A take on the phone has no such line, nor has the store app. Revisely Dev
+  only.
 
 - **ONDEV-2.** Recite's pack (the model and its tables, sealed) reaches a phone only through the server's `recitePack`:
   signed in, App Check from the Revisely Dev app, the pack's access claim, at most 6 calls and 3 device keys an account a

@@ -14,12 +14,13 @@ const ENGINE: EngineInfo = {
   self_check: { ...({ ran: true, ok: true, models: { v7: { ran: true, ok: true }, v5: { ran: true, ok: true } } }), max_diff: 0 },
 };
 const input = (over: Partial<WhereInput> = {}): WhereInput => ({
-  testing: null, pin: null, config: null, engine: ENGINE, fastEnough: true, start: MARK, ...over,
+  pin: null, config: null, engine: ENGINE, fastEnough: true, start: MARK, ...over,
 });
 
 describe('chooseWhere', () => {
-  it('stays on the server with nothing set', () => {
-    expect(chooseWhere(input())).toEqual({ on: 'server', why: 'config' });
+  it('runs on the phone with nothing set (Majd, Dec 6 2026)', () => {
+    expect(chooseWhere(input())).toEqual({ on: 'phone', why: 'config' });
+    expect(chooseWhere(input({ fastEnough: null })).on).toBe('phone');
   });
 
   it('config/app moves everyone', () => {
@@ -28,16 +29,12 @@ describe('chooseWhere', () => {
     expect(chooseWhere(input({ config: 'server' })).on).toBe('server');
   });
 
-  it('the account pin beats config/app, and this phone beats both', () => {
+  it('the account pin beats config/app', () => {
     expect(chooseWhere(input({ config: 'phone', pin: 'server' })).on).toBe('server');
     expect(chooseWhere(input({ config: 'server', pin: 'phone' })).on).toBe('phone');
-    expect(chooseWhere(input({ config: 'phone', pin: 'phone', testing: 'server' })).on).toBe('server');
-    expect(chooseWhere(input({ config: 'server', pin: 'server', testing: 'phone' })).on).toBe('phone');
   });
 
   it('says who chose', () => {
-    expect(chooseWhere(input({ testing: 'phone' }))).toEqual({ on: 'phone', why: 'forced' });
-    expect(chooseWhere(input({ testing: 'server', config: 'phone' }))).toEqual({ on: 'server', why: 'forced' });
     expect(chooseWhere(input({ pin: 'phone' }))).toEqual({ on: 'phone', why: 'pin' });
     expect(chooseWhere(input({ pin: 'server', config: 'phone' }))).toEqual({ on: 'server', why: 'pin' });
     expect(chooseWhere(input({ config: 'auto' }))).toEqual({ on: 'phone', why: 'config' });
@@ -51,7 +48,7 @@ describe('chooseWhere', () => {
     ['a level it does not run', { engine: { ...ENGINE, levels: ['recite'] } }, 'lacks', 'level:harakat'],
     ['a feature it lacks', { engine: { ...ENGINE, can: { ...ENGINE.can, names: false } } }, 'lacks', 'names'],
   ])('falls back to the server on %s, even when asked for the phone', (_n, over, why, detail) => {
-    for (const asked of [{ testing: 'phone' as const }, { pin: 'phone' as const }, { config: 'phone' as const }]) {
+    for (const asked of [{}, { pin: 'phone' as const }, { config: 'phone' as const }]) {
       expect(chooseWhere(input({ ...asked, ...over }))).toEqual({ on: 'server', why, ...(detail ? { detail } : {}) });
     }
   });
@@ -63,8 +60,8 @@ describe('chooseWhere', () => {
       can: { ...ENGINE.can, tajweed: true },
       self_check: { ran: true, ok: false, models: { v7: { ran: true, ok: true }, v5: { ran: true, ok: false } } },
     };
-    expect(chooseWhere(input({ testing: 'phone', engine: v5Failed })).on).toBe('phone');
-    expect(chooseWhere(input({ testing: 'phone', engine: v5Failed, start: { ...MARK, tajweed: true } }))).toEqual({ on: 'server', why: 'self-check' });
+    expect(chooseWhere(input({ engine: v5Failed })).on).toBe('phone');
+    expect(chooseWhere(input({ engine: v5Failed, start: { ...MARK, tajweed: true } }))).toEqual({ on: 'server', why: 'self-check' });
   });
 
   it('only `auto` asks whether the phone is fast enough', () => {
@@ -72,12 +69,12 @@ describe('chooseWhere', () => {
     expect(chooseWhere(input({ config: 'auto', fastEnough: false }))).toEqual({ on: 'server', why: 'slow' });
     expect(chooseWhere(input({ config: 'phone', fastEnough: false })).on).toBe('phone');
     expect(chooseWhere(input({ config: 'auto', fastEnough: false, demoted: true }))).toEqual({ on: 'server', why: 'demoted' });
-    expect(chooseWhere(input({ testing: 'phone', fastEnough: false, demoted: true })).on).toBe('phone');
+    expect(chooseWhere(input({ fastEnough: false, demoted: true })).on).toBe('phone');
   });
 
-  it('the replay stand-in runs only on this phone Testing choice', () => {
+  it('no take goes to the replay stand-in', () => {
     const engine: EngineInfo = { version: 'recite-core replay 0.1.0', levels: ['recite', 'harakat'] };
-    expect(chooseWhere(input({ engine, testing: 'phone' }))).toEqual({ on: 'phone', why: 'replay' });
+    expect(chooseWhere(input({ engine }))).toEqual({ on: 'server', why: 'replay' });
     expect(chooseWhere(input({ engine, pin: 'phone' }))).toEqual({ on: 'server', why: 'replay' });
     expect(chooseWhere(input({ engine, config: 'phone' }))).toEqual({ on: 'server', why: 'replay' });
     expect(chooseWhere(input({ engine, config: 'auto' }))).toEqual({ on: 'server', why: 'replay' });

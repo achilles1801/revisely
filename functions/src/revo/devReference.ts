@@ -24,6 +24,7 @@ export const DEV_REFERENCE_WITH_IDS = lines(
   '- Memorizing has a goal, its own page, a streak, breaks and sessions [MEM-14 to MEM-19].',
   '- Test me (hold the mic) is one spot test, not five places.',
   '- Edit schedule: Settings → Revision → "Schedule" (also a day\'s "Edit schedule" in Activity) [SET-1, HOME-3].',
+  '- Mark mistakes checks takes on the phone (its model downloads when the reader opens, on Wi-Fi). A take checked on the server says so on its summary, and why. No setting chooses where [ONDEV-4, ONDEV-5].',
   '',
   '## Home',
   '- The ring: today\'s revision. It holds today\'s count ("20 pages today") and fills as those pages are revised ("6 of 20 pages"); done, full in the done colour with a check ("Done for today"); a rest day, dashed "Rest"; nothing memorized, dashed "Start here" [HOME-10].',
