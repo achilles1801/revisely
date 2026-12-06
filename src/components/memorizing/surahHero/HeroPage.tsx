@@ -97,7 +97,7 @@ function GoldBox({
   );
 }
 
-/** The next ayah's start: a thin bar in the accent, breathing. */
+/** The next ayah's start: a thin bar in the accent just inside it (clear of the marker before it), breathing. */
 function Cursor({ r, zoom, inkW, color }: { r: Rect; zoom: number; inkW: number; color: string }) {
   const reduce = useReduceMotion();
   const breathe = useSharedValue(1);
@@ -111,7 +111,7 @@ function Cursor({ r, zoom, inkW, color }: { r: Rect; zoom: number; inkW: number;
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.cursor, { left: Math.min(inkW - 2, r.x1 * zoom + 1), top: r.y0 * zoom + h * 0.1, height: h * 0.8, backgroundColor: color }, style]}
+      style={[styles.cursor, { left: Math.max(0, Math.min(inkW - 2.5, r.x1 * zoom - 3.5)), top: r.y0 * zoom + h * 0.1, height: h * 0.8, backgroundColor: color }, style]}
       testID="hero-cursor"
     />
   );
