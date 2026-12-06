@@ -99,11 +99,12 @@ export function scrubLine(
     finishedOn.set(day, [...(finishedOn.get(day) ?? []), sura].sort((a, b) => a - b));
   }
 
-  // A full hill: the most memorized in a day, but never more than three times a usual day, so one day of a whole juz (or an
-  // account's first entry of everything it had memorized) doesn't flatten every other day.
+  // A full hill: the most memorized in a day, but never more than one and a half times a usual day, so one day of a whole juz
+  // (or an account's first entry of everything it had memorized) doesn't flatten every other day. At three times, a usual day
+  // of a page stood a third of the height on a Pro Max, with most of the stage empty above it (E2E run 47705639269).
   const shares = [...byDay.values()].map((d) => d.share).filter((s) => s > 0).sort((a, b) => a - b);
   const most = shares.length > 0 ? shares[shares.length - 1] : 0;
-  const full = Math.max(LEAST_FULL, Math.min(most, 3 * median(shares)));
+  const full = Math.max(LEAST_FULL, Math.min(most, 1.5 * median(shares)));
 
   const first = [...byDay.keys()].sort()[0] ?? today;
   const stops: ScrubStop[] = [];

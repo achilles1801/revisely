@@ -71,10 +71,10 @@ describe('the line of memorizing', () => {
     const one = scrubLine([ayahs('2026-12-03', 17, 1, 1)], '2026-12-03');
     expect(one.heights[0]).toBeGreaterThanOrEqual(LEAST_HILL);
     expect(one.heights[0]).toBeLessThan(0.5);
-    // Forty pages on one day among days of a page: that day is a full hill, a usual day still a third of one.
+    // Forty pages on one day among days of a page: that day is a full hill, a usual day still two thirds of one.
     const big = scrubLine([page('2026-12-01', 377), page('2026-12-02', 378), page('2026-12-03', ...Array.from({ length: 40 }, (_, i) => 400 + i)), page('2026-12-04', 379)], '2026-12-04');
     expect(big.heights[2]).toBe(1);
-    expect(big.heights[0]).toBeGreaterThan(0.3);
+    expect(big.heights[0]).toBeCloseTo(2 / 3);
   });
 });
 
