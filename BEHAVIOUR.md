@@ -2119,6 +2119,14 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   with a few options in testing settings for me to try out"). Settings › Testing › "Pace" lists "Current" (ACT-63's page) and each
   version, and Pace's page shows the one picked, kept on this phone; Current until another is picked, and for a version that is gone.
   The store app has no row and always shows Current.
+- **ACT-67.** (Revisely Dev) Pace's version "Touch to ask" (ACT-66; Majd, Dec 6 2026: "i rly just wanna how long it takes me to x on y
+  thing in a simple manner"). One drawing: the Qur'an as a bow, Al-Fatihah at one end and An-Nas at the other (at the left in English, at
+  the right in Arabic), what they have memorized thick on it, solid where time was kept and faint where it never was. A finger on the bow
+  asks about the surah under it, or the juz with "Juz", with a tick when it changes; the answer stands in the bow's middle: the time, the
+  question and the days it comes from. A tap in the middle goes back to all they have; the magnifier picks a surah or juz the same way.
+  Unlike ACT-58's half, a surah or juz answers as soon as any of it has time: under half, the timed pages' minutes stand for the pages
+  they have of it, always "about" and with how many were timed ("from 4 of 48 pages timed"); with none, it says it isn't known. With
+  nothing timed it says so, and how to count. Revising, reading or memorizing are offered only when they have minutes.
 - **ACT-64.** (Revisely Dev) Every timed sitting is a row in its day, its minutes editable and deletable (Majd, Dec 5 2026: "aside from
   not even seeing the timed session, i don't believe there's a way to edit it either"). A timer run in a revision is a line in the day's
   Revised block, "8:05 – 8:25 AM · 20 min" (SESS-11): a tap opens its minutes; changed, the revision's minutes change by as much; Delete

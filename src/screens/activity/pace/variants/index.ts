@@ -5,6 +5,7 @@
 import type { ComponentType } from 'react';
 import { PacePage, type PaceData } from '../../../../components/pace/PacePage';
 import { CURRENT_PACE } from '../../../../lib/release/paceVariant';
+import { PaceTouch } from '../../../../components/pace/PaceTouch';
 
 export interface PaceVariantProps extends PaceData {
   /** The magnifier in the page's top bar was tapped: open your find, then call onFound when it closes. */
@@ -22,6 +23,7 @@ export interface PaceVariant {
 
 export const PACE_VARIANTS: readonly PaceVariant[] = [
   { id: CURRENT_PACE, label: 'Current', component: PacePage }, // i18n-ignore (a tester's row in Settings › Testing)
+  { id: 'touch', label: 'Touch to ask', component: PaceTouch }, // i18n-ignore (a tester's row in Settings › Testing)
   // One line per version, its label marked as Current's is, e.g. { id: 'answer', label: 'Answer first', component: AnswerFirst },
 ];
 
