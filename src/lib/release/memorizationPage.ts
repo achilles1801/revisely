@@ -22,8 +22,9 @@ let forTests: MemorizationPageId | undefined;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-AsyncStorage.multiGet([MEMORIZATION_PAGE_KEY, WEEKS_SWITCH_KEY])
-  .then(([[, page], [, weeks]]) => {
+// Two reads, not multiGet: some tests' AsyncStorage stands in without it.
+Promise.all([AsyncStorage.getItem(MEMORIZATION_PAGE_KEY), AsyncStorage.getItem(WEEKS_SWITCH_KEY)])
+  .then(([page, weeks]) => {
     if (touched) return;
     const next = isPage(page) ? page : weeks === '1' ? 'weekBars' : 'current';
     if (next !== chosen) {
