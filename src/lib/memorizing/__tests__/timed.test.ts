@@ -55,8 +55,8 @@ describe('[MEM-16] time held for a mark', () => {
     await AsyncStorage.setItem('@revisely_memorizing_timed:v1:u3', '{not json');
     expect(await take('u3')).toEqual([]);
   });
-  it('[MEM-19] to the nearest minute: a few seconds are no minutes, never "1 min"', () => {
-    expect([[], [20], [29], [30], [89], [300, 45], [12 * 60]].map((list) => timedMinutes(list.map((s, i) => reading(String(i), s))))).toEqual([0, 0, 0, 1, 1, 6, 12]);
+  it('[MEM-19] under 15 seconds are no minutes; from 15 a minute at least, then to the nearest minute (Majd, Dec 5 2026)', () => {
+    expect([[], [14], [15], [20], [30], [89], [300, 45], [12 * 60]].map((list) => timedMinutes(list.map((s, i) => reading(String(i), s))))).toEqual([0, 0, 1, 1, 1, 1, 6, 12]);
   });
   it('a page is open until each that opened has closed, once each', () => {
     const a = memorizingPageOpened();

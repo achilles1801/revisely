@@ -108,7 +108,8 @@ describe('[SESS-12] as a revision is counted', () => {
     expect(new Set(sent.map((o) => (o as { pageSecs?: { phone: string } }).pageSecs?.phone)).size).toBe(1);
   });
   it('nothing is written for it alone: it goes with the next whole minute', async () => {
-    await addCounted(UID, DAY, 20 * S, false, { page: 1 });
+    // Under 15 seconds is no minute yet (lib/time/minutes).
+    await addCounted(UID, DAY, 10 * S, false, { page: 1 });
     await flush();
     expect(sent).toEqual([]);
   });

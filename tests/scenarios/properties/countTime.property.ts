@@ -1,4 +1,5 @@
 // How a revision's time is counted (BEHAVIOUR.md SESS-10, SESS-11): whatever they do, and whenever it is saved or the app closes.
+import { minutesShown } from '../../../src/lib/time/minutes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import fc from 'fast-check';
 import { applySessionTime, mergeSessionAdd, overlaySessions, type OutboxEntry, type OutboxOp } from '../../../src/lib/offline/ops';
@@ -54,7 +55,7 @@ it('[SESS-10] the clock: what is taken is the time in front, at most ten minutes
   );
 });
 
-it('[SESS-10] whatever is counted, however it is saved and wherever the app closes, the day has its minutes to half a minute, once', async () => {
+it('[SESS-10] [SESS-14] whatever is counted, however it is saved and wherever the app closes, the day has its whole minutes, once', async () => {
   await fc.assert(
     fc.asyncProperty(fc.array(fc.record({ secs: fc.integer({ min: 0, max: 400 }), then: fc.constantFrom('flush', 'closed', 'closedInside', 'nothing') }), { maxLength: 25 }), fc.integer({ min: 0, max: 300 }), async (parts, before) => {
       await AsyncStorage.clear();
@@ -77,7 +78,8 @@ it('[SESS-10] whatever is counted, however it is saved and wherever the app clos
         if (p.then !== 'nothing' && p.then !== 'flush') resetRevisingForTests();
       }
       await flushTime('u', DAY, () => has, queue);
-      expect(Math.abs((has - before) * 60 - total)).toBeLessThanOrEqual(30);
+      // Its whole minutes (lib/time/minutes): none under 15 seconds, a minute at least from 15, then to the nearest (Majd, Dec 5 2026).
+      expect(has - before).toBe(minutesShown(total));
     }),
     { numRuns: runs(80) },
   );

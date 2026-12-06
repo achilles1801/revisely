@@ -191,23 +191,37 @@ it('[SESS-14] [SESS-13] a timer in a revision session: its time is the revision\
   await app.close();
 });
 
-it('[SESS-14] a timer ended under 30 seconds is not kept: no reading, no minutes for the revision (its End says so: TimerControls.v2.test)', async () => {
+it('[SESS-14] under 15 seconds is not kept and says so once; 15 seconds is kept, as a minute (Majd, Dec 5 2026)', async () => {
   const { phone, uid } = await account();
   setNow(`${DAY} 09:00`);
   const app = await phone.open(devStack);
   const home = new Home(app);
   await home.ready();
   const session = await home.startSession();
+  const { Alert } = app.mods.require<typeof import('react-native')>('react-native');
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const tooShort = () => app.act(async () => app.mods.require<any>('src/components/timer/sessionSavedAlert').sayTooShortOnce());
+
+  // 14 seconds in the revision: not kept; End says so (TimerControls.v2.test), the first time only.
   await app.act(async () => clock(app).start('stopwatch', null));
-  // About 5 seconds (Majd, Dec 5 2026: "i just timed a revision page for like 5 seconds").
-  setNow(`${DAY} 09:00:05`);
-  const saved = await app.act(async () => clock(app).finish());
-  expect(saved).toEqual({ sessionId: null, into: 'none' });
+  setNow(`${DAY} 09:00:14`);
+  expect(await app.act(async () => clock(app).finish())).toEqual({ sessionId: null, into: 'none' });
+  await tooShort();
+  await tooShort();
+  expect(alert.mock.calls.map((c) => c.slice(0, 2))).toEqual([['Not saved', 'Under 15 seconds isn’t kept.']]);
+  alert.mockRestore();
+
+  // 15 seconds: kept, the revision's, and a minute in its day once a page is marked.
+  setNow(`${DAY} 09:01:00`);
+  await app.act(async () => clock(app).start('stopwatch', null));
+  setNow(`${DAY} 09:01:15`);
+  expect((await app.act(async () => clock(app).finish())).into).toBe('held');
   await session.swipe();
   await session.back();
   await app.untilSynced();
   await app.until(() => app.app.pendingChanges === 0, 'sent');
   expect(await listServerDocs(`users/${uid}/readingSessions`)).toEqual([]);
-  expect((await getServerDoc(`users/${uid}/sessions/${DAY}`))?.durationMinutes ?? null).toBeNull();
+  const day = (await getServerDoc(`users/${uid}/sessions/${DAY}`)) as { durationMinutes?: number | null; timed?: { minutes: number }[] };
+  expect([day.durationMinutes, day.timed?.map((x) => x.minutes)]).toEqual([1, [1]]);
   await app.close();
 });

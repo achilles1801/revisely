@@ -213,18 +213,24 @@ describe('<TimerControls /> in the new design', () => {
     expect(screen.getByTestId('timer-progress')).toBeTruthy();
   });
 
-  it('[SESS-14] Revisely Dev: ended too short to keep, End says so there, and nothing else is said', async () => {
+  it('[SESS-14] Revisely Dev: ended too short to keep, End says so the first time only, and nothing else is said', async () => {
     mockDev = true;
-    mockTimer.timer = running();
+    await AsyncStorage.clear();
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    mockActions.finish.mockResolvedValueOnce({ sessionId: null, into: 'none' } as never);
     const onSaved = jest.fn();
-    v2(<TimerControls onClose={jest.fn()} onSaved={onSaved} onOpenQuran={jest.fn()} />);
-    await act(async () => {});
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText('Stop and save timer'));
-    });
-    expect(alert.mock.calls.map((c) => c.slice(0, 2))).toEqual([['Not saved', 'Under 30 seconds isn’t kept.']]);
+    for (let i = 0; i < 2; i++) {
+      mockTimer.timer = running();
+      mockActions.finish.mockResolvedValueOnce({ sessionId: null, into: 'none' } as never);
+      const view = v2(<TimerControls onClose={jest.fn()} onSaved={onSaved} onOpenQuran={jest.fn()} />);
+      await act(async () => {});
+      await act(async () => {
+        fireEvent.press(screen.getByLabelText('Stop and save timer'));
+      });
+      await act(async () => {});
+      view.unmount();
+    }
+    // Said once (Majd, Dec 5 2026: "just seeing it once is enough"); the second time, quietly not kept.
+    expect(alert.mock.calls.map((c) => c.slice(0, 2))).toEqual([['Not saved', 'Under 15 seconds isn’t kept.']]);
     expect(onSaved).not.toHaveBeenCalled();
     alert.mockRestore();
     mockDev = false;

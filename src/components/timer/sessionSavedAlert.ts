@@ -1,4 +1,6 @@
 import { Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { currentAccount } from '../../lib/offline/queue';
 import { formatDuration } from '../../lib/readingTimer';
 import { navigateToActivityDay } from '../../navigation/navigationRef';
 import { isDevVariant } from '../../lib/variant';
@@ -31,4 +33,20 @@ export function alertSessionSaved(date: string, seconds: number, title: string =
     { text: t('common.done'), style: 'cancel' },
     { text: t('timer.saved.addPages'), onPress: () => navigateToActivityDay(date) },
   ]);
+}
+
+/**
+ * A timing too short to keep (SESS-14, Revisely Dev): said the first time, for this account on this phone, and quietly after (Majd, Dec 5
+ * 2026: "this text doesn't need to be spammed all the time just seeing it once is enough").
+ */
+export async function sayTooShortOnce(): Promise<void> {
+  const uid = currentAccount() ?? 'none';
+  const key = `@revisely_timer_short_said:v1:${uid}`;
+  try {
+    if (await AsyncStorage.getItem(key)) return;
+    await AsyncStorage.setItem(key, '1');
+  } catch {
+    return;
+  }
+  Alert.alert(t('timer.short.title'), t('timer.short.body'));
 }

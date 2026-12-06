@@ -1,6 +1,7 @@
 // Time kept on the memorizing page (MEM-16): a timer started there and ended there isn't a reading of its own yet. It is held, on
 // the phone, for what they mark; left without marking, it is saved as a timed reading, as the reader saves it, so no time is lost.
 
+import { minutesShown } from '../time/minutes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logger } from '../logger';
 import type { OutboxOp } from '../offline/ops';
@@ -129,8 +130,8 @@ export function onTimedHeld(listener: (seconds: number) => void): () => void {
 /** Whole minutes of it, a minute at least once there is any. */
 export function timedMinutes(readings: readonly TimedReading[]): number {
   const seconds = readings.reduce((n, r) => n + r.session.durationSeconds, 0);
-  // To the nearest minute, as a session's (lib/memorizing/session): a few seconds go with a mark as no minutes.
-  return seconds > 0 ? Math.round(seconds / 60) : 0;
+  // As a session's (lib/memorizing/session, lib/time/minutes): under 15 seconds go with a mark as no minutes.
+  return minutesShown(seconds);
 }
 
 /** Tests only. */
