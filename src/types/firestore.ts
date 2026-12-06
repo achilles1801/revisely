@@ -466,6 +466,15 @@ export interface WeaknessUpdate {
  * Constraint: Maximum one session per day per user
  * The date field should be used for uniqueness checking
  */
+/** A timer run in a revision, as its day lists it (ACT-64): its minutes as timed (edited by hand, as edited), and what it added. */
+export interface TimedSitting {
+  id: string;
+  from: number;
+  to: number;
+  minutes: number;
+  added: number;
+}
+
 export interface FirestoreSession {
   /** Unique session ID */
   id: string;
@@ -499,6 +508,8 @@ export interface FirestoreSession {
   timedPages?: number[];
   /** How long each page was in front, by the phone that counted it (SESS-12): phone → page → seconds. */
   pageSecs?: Record<string, Record<string, number>>;
+  /** The timers run in it, each its own row in the day (ACT-64, Revisely Dev): when, its minutes, and the minutes it added (SESS-11). */
+  timed?: TimedSitting[];
   /** Weakness ratings updated during this session */
   weaknessUpdates: WeaknessUpdate[];
   /**

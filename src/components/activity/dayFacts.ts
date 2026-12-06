@@ -19,6 +19,11 @@ export interface DayFacts {
   /** The revision, or none: of the day's plan 0–1 (1 for pages logged with no plan), "20 of 20" (or "5 pages"), its pages. */
   revised: { share: number; figure: string; pages: number[]; minutes: string | null } | null;
   extras: DayExtra[];
+  /**
+   * The day's time, by the clock (ACT-64): the revision's (its takes in it, each moment once, SESS-11), the timed readings' and the
+   * memorizing worked on, added up. Null with none, or when it is only one kind's, which says its own time on its line.
+   */
+  time: string | null;
 }
 
 export interface DayFactsInput {
@@ -65,7 +70,14 @@ export function dayFacts(day: string, data: DayFactsInput, takes: number, tests:
   }
   if (takes > 0) add('recited', t('activity.day.takes', { count: takes }));
   if (tests && tests.tests > 0) add('spot', `${t('activity.day.spotTest')}${between()}${spotTestsTail(tests)}`, t('activity.day.spotTest'));
+  // The day's time: every kind that has minutes, added up (Majd, Dec 5 2026: "it'd be additive so it'd just add up all the time spent
+  // from today's journal and it'd be mindful of duplicates"). A revision's minutes already count its takes and timer once each.
+  const parts = [r?.minutes ?? 0, preview.readMinutes ?? 0, preview.workedMinutes ?? 0];
+  const total = parts.reduce((a, b) => a + b, 0);
+  const kinds = parts.filter((m) => m > 0).length;
+  const time = total > 0 && ((r?.minutes ?? 0) > 0 || kinds > 1) ? (minutesText(total) ?? null) : null;
   return {
+    time,
     revised: r
       ? {
           share: planned ? r.done / r.assigned : 1,

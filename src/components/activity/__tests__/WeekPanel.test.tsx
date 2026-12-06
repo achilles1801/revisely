@@ -186,8 +186,9 @@ describe('[ACT-45] the week opens into the day', () => {
       spotTests: new Map([[TODAY, { tests: 3, stopped: 1, pages: [] }]]),
     });
     expect(screen.getByTestId('progress-ring-check')).toBeTruthy();
+    // The day's time: the revision's 41 and the reading's 22 (ACT-64).
     expect(['preview-time-text', 'preview-extra-memorized-text', 'preview-extra-read-text', 'preview-extra-recited-text', 'preview-extra-spot-text'].map(text)).toEqual([
-      '41 min',
+      '1 h 3 min',
       '2 pages memorized',
       '22 min read',
       '4 takes',

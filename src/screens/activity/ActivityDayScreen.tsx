@@ -273,11 +273,16 @@ export default function ActivityDayScreen() {
     [logs, date],
   );
 
-  const savePages = async (session: ReadingSession, pages: number[]) => {
-    setReadings((prev) => prev.map((s) => (s.id === session.id ? { ...s, pages } : s)));
+  const savePages = async (session: ReadingSession, pages: number[], minutes: number | null = null) => {
+    // Its minutes edited (ACT-64): its seconds, and its end its start plus them.
+    const seconds = minutes == null ? null : minutes * 60;
+    setReadings((prev) =>
+      prev.map((s) => (s.id === session.id ? { ...s, pages, ...(seconds != null ? { durationSeconds: seconds, endedAt: s.startedAt + seconds * 1000 } : {}) } : s)),
+    );
     setEditingReading(null);
     try {
       await queueChange({ kind: 'reading.pages', id: session.id, pages });
+      if (seconds != null) await queueChange({ kind: 'reading.time', id: session.id, seconds });
     } catch (err) {
       logger.error('Failed to update session pages', err);
       Alert.alert(t('activity.dayScreen.couldntSavePages'), t('common.pleaseTryAgain'));

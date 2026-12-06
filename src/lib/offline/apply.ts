@@ -9,6 +9,7 @@ import {
   applySessionAssigned,
   applySessionEdit,
   applySessionTime,
+  applySessionTimed,
   mergeSessionAdd,
   pageUpdateData,
   sessionUpdateData,
@@ -108,7 +109,17 @@ export async function applyEntry(uid: string, entry: OutboxEntry): Promise<void>
           durationMinutes: s.durationMinutes,
           ...(s.timedPages ? { timedPages: s.timedPages } : {}),
           ...(s.pageSecs ? { pageSecs: s.pageSecs } : {}),
+          ...(s.timed ? { timed: s.timed } : {}),
         }),
+        uid,
+      );
+      return session ? mirrorRevisionItems(uid, op.id, session) : undefined;
+    }
+    case 'session.timed': {
+      const session = await firestoreService.mergeSessionOnServer(
+        op.id,
+        (existing) => applySessionTimed(existing, op),
+        (s) => ({ durationMinutes: s.durationMinutes, timed: s.timed ?? [] }),
         uid,
       );
       return session ? mirrorRevisionItems(uid, op.id, session) : undefined;
@@ -136,6 +147,9 @@ export async function applyEntry(uid: string, entry: OutboxEntry): Promise<void>
     case 'reading.delete':
       await firestoreService.deleteReadingSession(op.id, uid);
       return mirrorReadItem(uid, () => firestoreService.deleteReadItem(op.id, uid));
+    case 'reading.time':
+      await firestoreService.updateReadingSessionTime(op.id, op.seconds, uid);
+      return mirrorReadItem(uid, () => firestoreService.patchReadItemMinutes(op.id, Math.round(op.seconds / 60), uid));
     case 'revision.add':
       return firestoreService.addRevisionItem(op.item, uid);
     case 'revision.delete':

@@ -201,6 +201,8 @@ export interface RevisionLog {
   timedPages?: number[];
   // How long each page was in front, every phone's together (SESS-12), where that is kept.
   pageSecs?: Record<string, number>;
+  // The timers run in it, each its own row in the day (ACT-64, Revisely Dev).
+  timed?: import('./firestore').TimedSitting[];
 }
 
 // One day in the user's personal memorization/revision journal. Free-form text

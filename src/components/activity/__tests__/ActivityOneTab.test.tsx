@@ -210,7 +210,8 @@ describe('[ACT-35] one Activity tab', () => {
       render(<ActivityBlocksViews {...props()} />);
       expect(await screen.findByTestId('preview-ring-figure')).toHaveTextContent('3 of 4 revised');
       expect(screen.getByTestId('preview-place')).toHaveTextContent(/^An.Naba to An.Nazi.at$/);
-      expect(screen.getByTestId('preview-time-text')).toHaveTextContent('12 min');
+      // The day's time: the revision's 12 and the reading's 22 (ACT-64).
+      expect(screen.getByTestId('preview-time-text')).toHaveTextContent('34 min');
       expect(screen.getByTestId('preview-extra-memorized-text')).toHaveTextContent('1 page memorized');
       expect(screen.getByTestId('preview-extra-read-text')).toHaveTextContent('22 min read');
       // No chip backgrounds: plain lines, and no note or Add a note.

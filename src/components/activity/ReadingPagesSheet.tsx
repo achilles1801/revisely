@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
+import { isDevVariant } from '../../lib/variant';
 import { Text } from '../v2/Text';
 import { startInput } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,25 +25,32 @@ export function ReadingPagesSheet({
 }: {
   session: ReadingSession | null;
   onClose: () => void;
-  onSave: (session: ReadingSession, pages: number[]) => void;
+  /** Its pages, and in Revisely Dev its minutes, edited (ACT-64): null when they stay as they were. */
+  onSave: (session: ReadingSession, pages: number[], minutes: number | null) => void;
   onDelete: (session: ReadingSession) => void;
   theme: ThemeColors;
 }) {
   const styles = useMemo(() => makeSheetStyles(theme), [theme]);
   const [text, setText] = useState('');
+  const [minutesText, setMinutesText] = useState('');
   const [lastId, setLastId] = useState<string | null>(null);
+  const editsTime = isDevVariant();
 
-  // Reset the field whenever a different session is opened.
+  // Reset the fields whenever a different session is opened.
   if (session && session.id !== lastId) {
     setLastId(session.id);
     setText(formatPageRanges(session.pages));
+    setMinutesText(String(Math.round(session.durationSeconds / 60)));
   }
   if (!session && lastId !== null) setLastId(null);
 
   const parsed = parsePageRanges(text);
   const suggestion = session ? formatPageRanges(session.pagesVisited) : '';
+  const typed = /^\d{1,4}$/.test(minutesText.trim()) ? Number(minutesText.trim()) : null;
+  const minutesOk = !editsTime || (typed != null && typed >= 1 && typed <= MAX_MINUTES);
+  const minutes = session && editsTime && typed != null && typed !== Math.round(session.durationSeconds / 60) ? typed : null;
 
-  const save = () => session && parsed && onSave(session, parsed);
+  const save = () => session && parsed && minutesOk && onSave(session, parsed, minutes);
   const body = session ? (
     <>
       <Text style={styles.meta}>
@@ -54,6 +62,21 @@ export function ReadingPagesSheet({
           day: 'numeric',
         }, 'device')}
       </Text>
+
+      {editsTime ? (
+        <View style={styles.minutesRow}>
+          <Text style={styles.minutesLabel}>{t('activity.readingPages.minutes')}</Text>
+          <TextInput
+            value={minutesText}
+            onChangeText={setMinutesText}
+            keyboardType="number-pad"
+            maxLength={4}
+            style={[styles.minutesInput, !minutesOk && { color: theme.error }]}
+            accessibilityLabel={t('activity.readingPages.minutes')}
+            testID="reading-minutes"
+          />
+        </View>
+      ) : null}
 
       <View style={styles.inputWrap}>
         <TextInput
@@ -109,7 +132,7 @@ export function ReadingPagesSheet({
       onClose={onClose}
       title={t('activity.readingPages.title')}
       left={{ label: t('common.cancel'), onPress: onClose }}
-      right={{ label: t('common.done'), onPress: save, strong: true, disabled: !parsed }}
+      right={{ label: t('common.done'), onPress: save, strong: true, disabled: !parsed || !minutesOk }}
       keyboard
       testID="reading-pages-sheet"
     >
@@ -118,8 +141,14 @@ export function ReadingPagesSheet({
   );
 }
 
+/** A timed reading's longest (firestore.rules: a day). */
+const MAX_MINUTES = 1440;
+
 const makeSheetStyles = (theme: ThemeColors) =>
   StyleSheet.create({
+    minutesRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
+    minutesLabel: { ...typography.bodyMedium, color: theme.textPrimary },
+    minutesInput: { ...typography.bodyMedium, color: theme.textPrimary, minWidth: 64, textAlign: 'right', paddingVertical: spacing.xs },
     meta: {
       ...typography.caption,
       color: theme.textMuted,

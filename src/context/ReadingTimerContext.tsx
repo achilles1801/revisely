@@ -21,6 +21,7 @@ import {
   notePageOnScreen,
   signTimer,
   stopIfAway,
+  timerRuns,
   noteAway,
   noteBack,
   noteInFront,
@@ -138,7 +139,7 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
       if (how !== 'before' && uid && (revised.length > 0 || t.purpose === 'revision')) {
         const reading = { id, session };
         bankRevising(true);
-        await timerEnded(uid, t.date, reading, revised);
+        await timerEnded(uid, t.date, reading, revised, timerRuns(t, end));
         const taken = await flushTime(uid, t.date, sessionMinutes, async (op, at) => void (await queueChange(op, at)));
         // Ended away from the revision, with nothing of it marked: the reading it would have been.
         if (!taken && !revisionOpen()) {

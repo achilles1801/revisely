@@ -210,7 +210,10 @@ describe('the timer (SESS-11)', () => {
     await addCounted(UID, DAY, M, false);
     await flush();
     expect(has).toBe(10);
-    expect(sent).toEqual([{ kind: 'session.time', id: DAY, minutes: 10, atLeast: 10, pages: [582, 583] }]);
+    // The timer goes with the time as its row in the day (ACT-64): its six minutes, all of them added.
+    expect(sent).toEqual([
+      { kind: 'session.time', id: DAY, minutes: 10, atLeast: 10, pages: [582, 583], timed: [{ id: 't', from: 2 - 6 * M, to: 2, minutes: 6, added: 6 }] },
+    ]);
   });
 
   it('discarded, what the clock counted under it stays, with its pages', async () => {

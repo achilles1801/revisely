@@ -13,6 +13,8 @@ import { hearPhraseEnabled } from '../../lib/release/hearPhrase';
 import { memoryId, MemoryRecord, TakeLevel, TakeRecord } from '../../lib/reciteMemory/record';
 import { remember } from '../../lib/reciteMemory/store';
 import { deleteRecording } from '../../lib/recordings';
+import { revisionOpen, takeEnded } from '../../lib/time/revising';
+import { isDevVariant } from '../../lib/variant';
 
 /** "Not a mistake" and Put back come in bursts: one write for them. */
 const SETTLE_MS = 800;
@@ -107,6 +109,8 @@ export function useRememberTake({
     if (!r || !forUid) return;
     sent.current.add(r.id);
     remember(forUid, r).catch((err) => logger.warn('Recite memory: the take was not kept', err));
+    // Made in a revision (Revisely Dev): its time is the revision's, counted once with the clock's and the timer's (SESS-11).
+    if (isDevVariant() && revisionOpen()) void takeEnded(forUid, r.day, { id: r.id, from: r.createdAt, to: r.createdAt + r.secs * 1000 });
   }, []);
 
   // The take before (Recite again starts the next one before the last one's recording is saved).

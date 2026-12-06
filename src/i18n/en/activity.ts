@@ -610,7 +610,20 @@ export const activity = {
     memorizedSubtitle: 'New pages you learned {{day}}',
     noteSubtitle: 'A thought, or a mistake to watch',
   },
+  /** A timer run in a revision, its row in the day (ACT-64). */
+  timedSitting: {
+    title: 'Timer',
+    inRevision: 'in your revision',
+    hint: 'The revision’s time changes with it.',
+    delete: 'Delete this timer',
+    deleteTitle: 'Delete this timer?',
+    deleteBody: 'Its {{time}} come off the revision’s time.',
+    /** VoiceOver: "Timer, 35 min, from 8:05 AM". */
+    a11y: 'Timer, {{time}}, from {{from}}',
+  },
   readingPages: {
+    /** A timed reading's minutes, edited (ACT-64). */
+    minutes: 'Minutes',
     placeholder: 'e.g. 45–52, 60',
     hintInvalid: 'Use page numbers 1–604, like 45–52, 60',
     hintEmpty: 'Page numbers or ranges, separated by commas',

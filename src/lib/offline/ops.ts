@@ -9,6 +9,7 @@
 // apply it on the server (sync.ts, inside a transaction for sessions), so what
 // the user sees is what the server ends up with.
 
+import type { TimedSitting } from '../../types/firestore';
 import type { FirestorePage, FirestoreSession, FirestoreUser, PageStatus, WeaknessRating } from '../../types/firestore';
 import type { JournalEntry, JournalNote } from '../../types';
 import { journalDayFromEntries, LEGACY_NOTE_ID, legacyJournalNotes } from '../journal';
@@ -135,6 +136,15 @@ export type OutboxOp =
       pages: number[];
       /** How long each page was in front today on the phone that sends it (SESS-12): all of its day so far, never a part. */
       pageSecs?: { phone: string; secs: PageSecs };
+      /** Timers that ended in the revision, each its own row (ACT-64): added by id, so sent twice changes nothing. */
+      timed?: TimedSitting[];
+    }
+  | {
+      /** A timer of a revision, its minutes edited, or deleted (null) by hand (ACT-64): the revision's minutes change with it. */
+      kind: 'session.timed';
+      id: string;
+      entry: string;
+      minutes: number | null;
     }
   | {
       kind: 'reading.add';
@@ -153,6 +163,8 @@ export type OutboxOp =
       };
     }
   | { kind: 'reading.pages'; id: string; pages: number[] }
+  /** A timed reading's minutes, edited by hand (ACT-64): its seconds, and its end as its start plus them. */
+  | { kind: 'reading.time'; id: string; seconds: number }
   | { kind: 'reading.delete'; id: string }
   // A note in a day's log. Values are absolute, so each op is repeatable.
   | { kind: 'journal.entry.add'; date: string; entry: JournalNote }
@@ -281,6 +293,7 @@ function addedMinutes(current: number, op: SessionAdd): number {
 type SessionEdit = Extract<OutboxOp, { kind: 'session.edit' }>;
 type SessionAssigned = Extract<OutboxOp, { kind: 'session.assigned' }>;
 type SessionTime = Extract<OutboxOp, { kind: 'session.time' }>;
+type SessionTimed = Extract<OutboxOp, { kind: 'session.timed' }>;
 
 /** The session with a stretch of its time in it, once (session.time). A session that's gone stays gone. */
 export function applySessionTime(existing: FirestoreSession | null, op: SessionTime): FirestoreSession | null {
@@ -290,12 +303,46 @@ export function applySessionTime(existing: FirestoreSession | null, op: SessionT
   const pages = union(existing.timedPages ?? [], op.pages);
   // Left out with the rules' most phones there already: refused, the minutes would go with it.
   const pageSecs = op.pageSecs ? withPhone(existing.pageSecs, op.pageSecs.phone, op.pageSecs.secs) : null;
+  const had2 = existing.timed ?? [];
+  const timed =
+    op.timed && op.timed.length > 0
+      ? [...had2, ...op.timed.filter((x) => !had2.some((y) => y.id === x.id))].slice(-MAX_TIMED)
+      : null;
   return {
     ...existing,
     // The rules take minutes above 0, or none.
     durationMinutes: minutes > 0 ? minutes : null,
     ...(pages.length > 0 ? { timedPages: pages } : {}),
     ...(pageSecs ? { pageSecs: pageSecs as FirestoreSession['pageSecs'] } : {}),
+    ...(timed ? { timed } : {}),
+  };
+}
+
+/** The most timers a revision lists (firestore.rules). */
+export const MAX_TIMED = 100;
+
+/** A timer's minutes edited, or the timer deleted (ACT-64): the revision's minutes go up or down by what changed, never below none. */
+export function applySessionTimed(existing: FirestoreSession | null, op: SessionTimed): FirestoreSession | null {
+  const entry = existing?.timed?.find((x) => x.id === op.entry);
+  if (!existing || !entry) return existing;
+  const had = existing.durationMinutes ?? 0;
+  if (op.minutes == null) {
+    const minutes = Math.max(0, had - entry.added);
+    return {
+      ...existing,
+      durationMinutes: minutes > 0 ? minutes : null,
+      timed: (existing.timed ?? []).filter((x) => x.id !== op.entry),
+    };
+  }
+  const delta = op.minutes - entry.minutes;
+  if (delta === 0) return existing;
+  const minutes = Math.max(0, had + delta);
+  return {
+    ...existing,
+    durationMinutes: minutes > 0 ? minutes : null,
+    timed: (existing.timed ?? []).map((x) =>
+      x.id === op.entry ? { ...x, minutes: op.minutes!, added: Math.max(0, x.added + delta) } : x,
+    ),
   };
 }
 
@@ -480,6 +527,9 @@ export function overlaySessions(sessions: FirestoreSession[], entries: OutboxEnt
     } else if (op.kind === 'session.time') {
       const timed = applySessionTime(list.find((s) => s.id === op.id) ?? null, op);
       if (timed) list = list.map((s) => (s.id === op.id ? timed : s));
+    } else if (op.kind === 'session.timed') {
+      const edited = applySessionTimed(list.find((s) => s.id === op.id) ?? null, op);
+      if (edited) list = list.map((s) => (s.id === op.id ? edited : s));
     }
   }
   return list;
