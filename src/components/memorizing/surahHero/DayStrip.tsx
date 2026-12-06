@@ -180,7 +180,8 @@ export function DayStrip({
         key={`g${g.from}`}
         {...shrinkToFit([typeV2.meta, styles.abs, styles.center, { start: mid - room / 2, width: room, top: BASE - line - 4, color: palette.secondary }])}
         numberOfLines={1}
-        minimumFontScale={0.7}
+        // Whole in the gap, however long the words (Arabic's "over 2 weeks" at the largest text on an SE).
+        minimumFontScale={0.45}
         testID={`strip-break-${days[g.from].day}`}
       >
         {t('activity.memorizing.hero.off', { time: durationWords(g.days) })}
