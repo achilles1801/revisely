@@ -1,6 +1,7 @@
 // The built pages themselves (and the app around them) aren't needed to test the list.
 jest.mock('../weekBars', () => ({ component: () => null }));
 jest.mock('../collectSeal', () => ({ component: () => null }));
+jest.mock('../surahHero', () => ({ component: () => null }));
 
 import { MEMORIZATION_PAGES } from '../../../../../lib/release/memorizationPage';
 import { memorizationPageLabel, memorizationVersion, VERSIONS } from '..';

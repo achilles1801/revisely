@@ -177,7 +177,8 @@ describe('Revo’s guide names what the app has', () => {
     // Dec 6 2026: 14,300, for where a take is checked (the phone, else the server, and its summary says why), at 14,183.
     // Dec 6 2026: 14,600, for Memorization's version B behind its Testing switch (MEM-20), at about 14,470.
     // Dec 6 2026: 14,800, for Memorization's "Collect and seal" (MEM-21, a line of about 190 characters), at about 14,760.
-    expect(DEV_REFERENCE.length).toBeLessThan(14_800);
+    // Dec 6 2026: 15,100, for the picker's Surah as hero (MEM-20, a line of about 300 characters), at about 15,060.
+    expect(DEV_REFERENCE.length).toBeLessThan(15_100);
     expect(DEV_REFERENCE).not.toMatch(/\b[A-Z]+-\d+\b/);
     expect(DEV_GUIDE_SYSTEM).toContain(DEV_REFERENCE);
     expect(REVO_SYSTEM_PROMPT).not.toContain('dev-reference');

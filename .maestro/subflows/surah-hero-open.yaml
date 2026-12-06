@@ -1,0 +1,32 @@
+# "Surah as hero" (MEM-20's picker) on the screen: Your surahs and the version are links' switches, the app's memory, so after every
+# cold start; again until it has taken (the app's screens can be put up again just after a relaunch: flow 33, run 47284743301).
+appId: com.revisionbuddy.app
+---
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+    optional: true
+- openLink:
+    link: revisely://e2e/surah-sets?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- repeat:
+    while:
+      notVisible:
+        id: surah-hero
+    times: 5
+    commands:
+      - openLink:
+          link: revisely://e2e/memorization-page?v=surahHero&open=1
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: surah-hero
+          timeout: 6000
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: hero-continue
+    timeout: 10000

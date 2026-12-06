@@ -1,0 +1,127 @@
+# Memorization, "Surah as hero" (MEM-20's picker, `e2e/memorization-page?v=surahHero`), on Majd's account as of Saturday 5 December
+# 2026 (scripts/seed-memorization-weeks.js: Al-Isra, 17:1–5 marked on Friday 4 December): the page now, a day picked, the next page
+# swiped to; then more of Al-Isra marked while it is on the screen (scripts/seed-surah-hero-more.js), written in and five pages gilt;
+# the same in light and in Arabic, and the last ayah closing it into its gold card. It looks; the scenarios test the rules
+# (surahHero.scenario). Other sizes by hand (.maestro/README.md): -f device=se or promax, -f text=largest.
+# Rules (BEHAVIOUR.md): MEM-20
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-12-05T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-memorization-weeks.js
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- runFlow: ../subflows/surah-hero-open.yaml
+- extendedWaitUntil:
+    visible:
+      id: hero-gold-17005
+    timeout: 15000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-hero-now
+# A day picked: Tuesday 24 November (a page of At-Tahrim): its amount over it and its date under it; the page stays Al-Isra's.
+- tapOn:
+    id: strip-bar-2026-11-24
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-hero-day
+# The next page, swiped to as in a mushaf (to the right), and back.
+- swipe:
+    from:
+      id: hero-page-turner
+    direction: RIGHT
+    duration: 500
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-hero-next-page
+- swipe:
+    from:
+      id: hero-page-turner
+    direction: LEFT
+    duration: 500
+- extendedWaitUntil:
+    visible:
+      id: hero-gold-17005
+    timeout: 6000
+    optional: true
+# Marked while the page is on the screen: 17:6–49, pages 282 to 286 whole. It is written in, page by page, then 287 with its edges.
+- runScript:
+    file: ../scripts/seed-surah-hero-more.js
+    env:
+      UPTO: 49
+- extendedWaitUntil:
+    visible:
+      id: hero-gold-17006
+    timeout: 15000
+    optional: true
+- takeScreenshot: 34-hero-writing
+- extendedWaitUntil:
+    visible:
+      id: hero-cursor
+    timeout: 40000
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: hero-gold-17049
+    timeout: 5000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-hero-gilt
+# Light, from the next cold start.
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- runFlow: ../subflows/surah-hero-open.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-hero-gilt-light
+# Arabic (right to left), still light.
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- runFlow: ../subflows/surah-hero-open.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-hero-gilt-arabic
+# The rest of Al-Isra: written in, and the last ayah closes it into its gold card. Your surahs' moment ("Al-Isra memorized",
+# SEAL-6) comes up over it first, as it does wherever the last ayah is marked: Done, then the card.
+- runScript:
+    file: ../scripts/seed-surah-hero-more.js
+    env:
+      UPTO: 111
+- extendedWaitUntil:
+    visible:
+      id: surah-moment-done
+    timeout: 90000
+    optional: true
+- tapOn:
+    id: surah-moment-done
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: hero-gold-card
+    timeout: 60000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-hero-card-arabic
