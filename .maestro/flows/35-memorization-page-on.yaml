@@ -49,26 +49,24 @@ appId: com.revisionbuddy.app
       NAME: 35-page-on-day
 - tapOn:
     id: pageon-day-2026-12-04
-# The next page of the surah: a printed mushaf's order, the finger moving right.
+# The next page of the surah: a printed mushaf's order, the finger moving right. By the screen's own places, as flow 34's swipes
+# (on a Pro and a Pro Max the page is at 45% of the height and the week at 78%).
 - swipe:
-    from:
-      id: pageon-window
-    direction: RIGHT
+    start: 20%, 45%
+    end: 85%, 45%
     duration: 800
 - runFlow:
     file: ../subflows/shot.yaml
     env:
       NAME: 35-page-on-next-page
 - swipe:
-    from:
-      id: pageon-window
-    direction: LEFT
+    start: 85%, 45%
+    end: 20%, 45%
     duration: 800
 # Earlier weeks: a swipe each. Last week, the two weeks with nothing, a full week.
 - swipe:
-    from:
-      id: pageon-weeks
-    direction: RIGHT
+    start: 20%, 78%
+    end: 85%, 78%
     duration: 800
 - extendedWaitUntil:
     visible:
@@ -80,9 +78,8 @@ appId: com.revisionbuddy.app
     env:
       NAME: 35-page-on-last-week
 - swipe:
-    from:
-      id: pageon-weeks
-    direction: RIGHT
+    start: 20%, 78%
+    end: 85%, 78%
     duration: 800
 - extendedWaitUntil:
     visible:
@@ -94,9 +91,8 @@ appId: com.revisionbuddy.app
     env:
       NAME: 35-page-on-break
 - swipe:
-    from:
-      id: pageon-weeks
-    direction: RIGHT
+    start: 20%, 78%
+    end: 85%, 78%
     duration: 800
 - extendedWaitUntil:
     visible:
@@ -143,9 +139,8 @@ appId: com.revisionbuddy.app
     env:
       NAME: 35-page-on-arabic
 - swipe:
-    from:
-      id: pageon-window
-    direction: RIGHT
+    start: 20%, 45%
+    end: 85%, 45%
     duration: 800
 - runFlow:
     file: ../subflows/shot.yaml

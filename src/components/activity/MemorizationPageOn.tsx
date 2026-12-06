@@ -33,6 +33,7 @@ import { ayahBoxes, nextInSurah, nextMark, pageFor, pageLines, pageState, subjec
 import { memorizingWeeks, type WeekDay } from '../../lib/memorizing/weeks';
 import { fitPage, type PageSize } from '../../lib/pageFit';
 import { placeOfAyah, spokenText, surahName } from '../../lib/passages';
+import { REVO_BUTTON_SIZE } from '../../lib/revo/presence';
 import { pageImageProps } from '../../lib/quranImages';
 import { weekNames } from '../../lib/weekPanel';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
@@ -497,5 +498,6 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingTop: 8 },
   weekDot: { width: 6, height: 6, borderRadius: 3 },
   weekDotOn: { width: 16 },
-  go: { minHeight: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 12, marginTop: 16 },
+  // It ends short of Revo's button, which rests over this corner of the page (a Pro Max shows the whole page without scrolling).
+  go: { minHeight: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 12, marginTop: 16, marginEnd: REVO_BUTTON_SIZE + 10 },
 });
