@@ -304,7 +304,7 @@ export function SurahHero({ items, sessions, today, onEditMemorized, onOpenDay }
   const cardStyle = useAnimatedStyle(() => ({ opacity: cardIn.value, transform: [{ scale: 0.85 + 0.15 * cardIn.value }] }));
 
   // Sizes: the page as tall as the screen allows with Continue and the days in view, and the edges' room either side.
-  const most = Math.max(220, Math.min(440, Math.round(screen * 0.46)));
+  const most = Math.max(200, Math.min(440, Math.round(screen * 0.42)));
   const size = pageSize(pageHeightFor(avail, most));
   const pageX = Math.round((avail - size.width) / 2);
 

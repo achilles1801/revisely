@@ -4,7 +4,7 @@
 // picked. A tap picks a day, a second tap opens it.
 
 import React, { useEffect, useMemo, useRef } from 'react';
-import { I18nManager, StyleSheet, View } from 'react-native';
+import { I18nManager, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../../../context/ThemeContext';
@@ -26,11 +26,17 @@ const SHOWN = SHOWN_WEEKS * 7;
 /** Right to left, earlier days are to the right: the finger's travel and the row's shift are multiplied by this. */
 const DIR = I18nManager.isRTL ? -1 : 1;
 const SPRING = { damping: 30, stiffness: 300, mass: 1, overshootClamping: true } as const;
-/** Where the bars stand, and the tallest. */
-const BASE = 50;
+/** The tallest bar. */
 const TALL = 26;
-/** The strip's height: the amount over the bars, the bars, the date and months under them. */
-export const STRIP_HEIGHT = 84;
+/** Its text grows as Insights' chrome does (ChromeText), up to this. */
+const TEXT_SCALE = 1.4;
+
+/** The strip's rows for a text size: the amount over the bars, where the bars stand, the date and months under them. */
+export function stripRows(fontScale: number): { line: number; base: number; under: number; height: number } {
+  const line = Math.ceil(18 * Math.min(TEXT_SCALE, Math.max(1, fontScale)));
+  const base = line + 4 + TALL + 6;
+  return { line, base, under: base + 8, height: base + 8 + line + 2 };
+}
 
 /** How much, in words: ayahs under a page's worth, else pages to a tenth (MEM-2). */
 export function stripAmount(d: StripDay): string {
@@ -70,6 +76,8 @@ export function DayStrip({
   onOpenDay?: (day: string) => void;
 }) {
   const { palette, isDark } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const { line, base: BASE, under, height: STRIP_HEIGHT } = stripRows(fontScale);
   const gold = isDark ? SEAL_GOLD.mid : SEAL_GOLD.lo;
   const n = days.length;
   const most = stripWeeks(days, SHOWN_WEEKS);
@@ -155,7 +163,7 @@ export function DayStrip({
     // The first of a month, named under its day, unless the picked day's date is there.
     if (d.day.endsWith('-01') && !(picked != null && Math.abs(i - picked) * sw < 44)) {
       items.push(
-        <ChromeText key={`m${i}`} style={[typeV2.meta, styles.abs, styles.under, { start: cx - 2, color: palette.secondary }]} numberOfLines={1}>
+        <ChromeText key={`m${i}`} style={[typeV2.meta, styles.abs, { top: under }, { start: cx - 2, color: palette.secondary }]} numberOfLines={1}>
           {monthShort(d.day)}
         </ChromeText>,
       );
@@ -169,7 +177,7 @@ export function DayStrip({
     items.push(
       <ChromeText
         key={`g${g.from}`}
-        style={[typeV2.meta, styles.abs, styles.center, { start: mid - room / 2, width: room, top: BASE - 24, color: palette.secondary }]}
+        style={[typeV2.meta, styles.abs, styles.center, { start: mid - room / 2, width: room, top: BASE - line - 4, color: palette.secondary }]}
         numberOfLines={1}
         adjustsFontSizeToFit
         testID={`strip-break-${days[g.from].day}`}
@@ -180,12 +188,14 @@ export function DayStrip({
   }
   const p = picked != null ? days[picked] : null;
   if (p && picked != null) {
-    const cx = x(picked);
+    // Over and under its day, kept inside the strip at its ends (the row is `back` weeks along).
+    const off = back * step;
+    const cx = Math.max(60, Math.min(width - 60, x(picked) + off)) - off;
     items.push(
-      <ChromeText key="amount" style={[typeV2.meta, styles.abs, styles.center, styles.strong, { start: cx - 60, width: 120, top: 0, color: palette.text }]} numberOfLines={1} testID="strip-amount">
+      <ChromeText key="amount" style={[typeV2.meta, styles.abs, styles.center, styles.strong, { start: cx - 60, width: 120, top: 0, color: palette.text }]} numberOfLines={1} adjustsFontSizeToFit testID="strip-amount">
         {stripAmount(p)}
       </ChromeText>,
-      <ChromeText key="date" style={[typeV2.meta, styles.abs, styles.center, styles.under, { start: cx - 60, width: 120, color: palette.secondary }]} numberOfLines={1} testID="strip-date">
+      <ChromeText key="date" style={[typeV2.meta, styles.abs, styles.center, { top: under }, { start: cx - 60, width: 120, color: palette.secondary }]} numberOfLines={1} adjustsFontSizeToFit testID="strip-date">
         {dayShort(p.day, today)}
       </ChromeText>,
     );
@@ -224,7 +234,7 @@ export function DayStrip({
         <View style={[styles.window, { width, height: STRIP_HEIGHT }]} collapsable={false}>
           <Animated.View style={[styles.row, row]}>{items}</Animated.View>
           {!named && startDay ? (
-            <ChromeText style={[typeV2.meta, styles.abs, styles.under, { start: 0, color: palette.secondary, backgroundColor: palette.bg }]} numberOfLines={1} testID="strip-month">
+            <ChromeText style={[typeV2.meta, styles.abs, { top: under }, { start: 0, color: palette.secondary, backgroundColor: palette.bg }]} numberOfLines={1} testID="strip-month">
               {monthShort(startDay.day)}
             </ChromeText>
           ) : null}
@@ -241,7 +251,6 @@ const styles = StyleSheet.create({
   abs: { position: 'absolute' },
   center: { textAlign: 'center' },
   strong: { fontWeight: '600' },
-  under: { top: BASE + 10 },
   dot: { width: 3, height: 3, borderRadius: 1.5 },
   ring: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1.4 },
   today: { width: 6, height: 6, borderRadius: 3 },
