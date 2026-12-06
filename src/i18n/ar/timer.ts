@@ -15,6 +15,7 @@ export const timer: NonNullable<ArStrings['timer']> = {
     revisionBody: '{{duration}} من وقت المراجعة، مع الصفحات التي علّمتها.',
     view: 'عرض',
   },
+  short: { title: 'لم يُحفظ', body: 'ما دون ١٥ ثانية لا يُحفظ.' },
   away: {
     caption: 'توقّف عند {{time}}: كنت بعيدًا',
     note: 'توقّف المؤقّت عند {{time}}: كنت بعيدًا.',

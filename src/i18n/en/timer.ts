@@ -18,6 +18,8 @@ export const timer = {
     view: 'View',
   },
   /** A stopwatch that stopped by itself, nobody having been there (SESS-13). */
+  /** A timing too short to keep (SESS-14, Revisely Dev). */
+  short: { title: 'Not saved', body: 'Under 15 seconds isn’t kept.' },
   away: {
     /** Under the clock in the timer's card: "Stopped at 14 min: you'd been away". */
     caption: 'Stopped at {{time}}: you’d been away',

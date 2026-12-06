@@ -28,7 +28,9 @@ describe('[MEM-19] what a session’s row says', () => {
     expect(sessionTime(session({ timedSecs: 720, heldSecs: 900 }))).toBe('12 min timed');
     expect(sessionTime(session({ heldSecs: 250 }))).toBe('4 min on the page');
     // To the nearest minute: a few seconds say no time (MEM-19).
-    expect(sessionTime(session({ heldSecs: 20 }))).toBe('Memorizing session');
+    // Under 15 seconds is no time; from 15 a minute (Majd, Dec 5 2026: "should be under 15 seconds isn't saved").
+    expect(sessionTime(session({ heldSecs: 10 }))).toBe('Memorizing session');
+    expect(sessionTime(session({ heldSecs: 20 }))).toBe('1 min on the page');
     expect(sessionTime(session({ heldSecs: 40 }))).toBe('1 min on the page');
     expect(sessionTime(session({ recordings: ['r'] }))).toBe('Memorizing session');
   });

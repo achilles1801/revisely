@@ -2,6 +2,7 @@
 // and the record of it (users/{uid}/memorizing/{id}, firestore.rules isValidMemorizingSession). What is memorized stays in the pages
 // and the day's entry: a session says only how, and whether a day was marked or worked on is read from the entry, never from here.
 
+import { minutesShown } from '../time/minutes';
 import type { AyahKey } from '../ayahKeys';
 import { MAX_STILL } from '../time/clock';
 import { anyPageSecs, pageSecsFromMs, pageSecsOf, type PageSecs } from '../time/pageSecs';
@@ -163,7 +164,7 @@ export const isMarked = (s: Pick<MemorizingSession, 'ayahs'>, entry: ReadonlySet
 
 // To the nearest minute: a few seconds is no time to say, never "1 min" (Majd, Dec 4 2026: he waited a few seconds, and the day said
 // "1 min").
-const minutes = (secs: number): number => (secs > 0 ? Math.round(secs / 60) : 0);
+const minutes = (secs: number): number => minutesShown(secs);
 
 /** How long it took, as it is said: the timer's time when one was started on it, else its time on screen. */
 export const minutesOf = (s: Pick<MemorizingSession, 'timedSecs' | 'heldSecs'>): number => minutes(s.timedSecs || s.heldSecs);

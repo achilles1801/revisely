@@ -10,6 +10,7 @@ import { madeBeforeReset, madeNow, type Made } from '../offline/reset';
 import type { TimedReading } from '../memorizing/timed';
 import { anyPageSecs, pageSecsFromMs } from './pageSecs';
 import { thisPhone } from './phone';
+import { minutesShown } from './minutes';
 import type { TimedSitting } from '../../types/firestore';
 
 const MINUTE = 60_000;
@@ -197,8 +198,8 @@ export const timerEnded = (uid: string, day: string, reading: TimedReading, page
       id: reading.id,
       from: Math.min(...own.map((x) => x.from)),
       to: Math.max(...own.map((x) => x.to)),
-      minutes: Math.round(msOf(reading) / MINUTE),
-      added: Math.round(next.added / MINUTE),
+      minutes: minutesShown(msOf(reading) / 1000),
+      added: minutesShown(next.added / 1000),
     };
     return {
       ...k,
@@ -259,7 +260,7 @@ export function flushTime(
     const k = on(await read(uid), day);
     const has = minutesNow(day);
     if (has == null) return false;
-    const minutes = Math.max(0, Math.round(k.ms / MINUTE) - k.added);
+    const minutes = Math.max(0, minutesShown(k.ms / 1000) - k.added);
     const rows = k.timed ?? [];
     if (minutes === 0 && k.pages.length === 0 && k.held.length === 0 && rows.length === 0) return true;
     // Another day's timers aren't this one's: they stay for their reading.

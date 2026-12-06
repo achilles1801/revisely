@@ -19,6 +19,8 @@ jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 // Any glass card the controls render shows up as this.
 jest.mock('../../../navigation/navigationRef', () => ({ navigateToActivityDay: jest.fn() }));
+let mockDev = false;
+jest.mock('../../../lib/variant', () => ({ ...jest.requireActual('../../../lib/variant'), isDevVariant: () => mockDev }));
 
 const mockTimer: { timer: ActiveReadingTimer | null } = { timer: null };
 const mockActions = {
@@ -209,6 +211,29 @@ describe('<TimerControls /> in the new design', () => {
     await act(async () => {});
     expect(screen.getByTestId('timer-caption').props.children).toBe('remaining of 30 min');
     expect(screen.getByTestId('timer-progress')).toBeTruthy();
+  });
+
+  it('[SESS-14] Revisely Dev: ended too short to keep, End says so the first time only, and nothing else is said', async () => {
+    mockDev = true;
+    await AsyncStorage.clear();
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const onSaved = jest.fn();
+    for (let i = 0; i < 2; i++) {
+      mockTimer.timer = running();
+      mockActions.finish.mockResolvedValueOnce({ sessionId: null, into: 'none' } as never);
+      const view = v2(<TimerControls onClose={jest.fn()} onSaved={onSaved} onOpenQuran={jest.fn()} />);
+      await act(async () => {});
+      await act(async () => {
+        fireEvent.press(screen.getByLabelText('Stop and save timer'));
+      });
+      await act(async () => {});
+      view.unmount();
+    }
+    // Said once (Majd, Dec 5 2026: "just seeing it once is enough"); the second time, quietly not kept.
+    expect(alert.mock.calls.map((c) => c.slice(0, 2))).toEqual([['Not saved', 'Under 15 seconds isn’t kept.']]);
+    expect(onSaved).not.toHaveBeenCalled();
+    alert.mockRestore();
+    mockDev = false;
   });
 
   it('running: Pause (outline) and End (solid); End saves, marks it with a haptic and closes', async () => {

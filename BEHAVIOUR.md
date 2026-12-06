@@ -289,7 +289,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
 - **SESS-10.** (Revisely Dev) What is counted of a revision's and of memorizing's time is the time its pages were in front, when
   time is counted (SET-9; Majd, Nov 30 2026, of "counted automatically, but right": "Chosen"):
   - in seconds, kept on the phone through the day, so twenty pages of half a minute are ten minutes (they were twenty: each save
-    counted a minute at least), and twenty short openings add up to their time. A day's minutes are right to half a minute;
+    counted a minute at least), and twenty short openings add up to their time. A day's minutes are whole: none under 15 seconds, a minute at least from 15, then to the nearest (SESS-14);
   - not while the app is away or another screen is over the page, and not on the end card. It stops when nobody seems to be there: 10
     minutes after the last touch, page turned or sound (a recitation, a recording, a take) in a revision, 20 while memorizing, where a
     page is said over and over without a touch. The screen is kept awake on a page, so a phone put down on one used to count for hours;
@@ -334,6 +334,12 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   that day's Revised sheet (the + menu's) saying "With your timer's 12 min": the pages added are revised in those minutes, and the timed
   reading goes, so the time counts once. Closed without adding, the timed reading stays, with its own Add pages. The store app's Add pages
   opens the day, as before.
+  - Under 15 seconds nothing is kept (Majd, Dec 5 2026: "i just timed a revision page for like 5 seconds then when it took me to today's
+    journal i don't see it anywhere", then "should be under 15 seconds isn't saved, also this text doesn't need to be spammed all the
+    time just seeing it once is enough"). The first time, End says so where it was ended, "Not saved. Under 15 seconds isn't kept.";
+    after that, for that account on that phone, it quietly isn't kept. From 15 seconds it is kept and says a minute at least (20 seconds
+    is "1 min"), then to the nearest minute (lib/time/minutes), the same for a timer, a timed reading, a revision's and a memorizing
+    session's time. In a revision, the time counted by itself under a timing not kept is the day's again.
 - **SESS-8.** (Revisely Dev) Asking for a rating, never annoying and never every time (Majd, Nov 21 2026). When a swipe
   finishes a day's revision and the streak is 7 days or more (the day just finished counted), the end card adds one
   quiet line, "Enjoying Revisely? Rate it ›", with a ✕ ("Don't ask again"). The line opens the App Store's Write a
@@ -2871,8 +2877,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   that page specially like timing it should all be recorded correctly to that specific memorization “session”"): when, how long it
   was on screen (not with the app away) and timed, the pages on screen a minute or more, what it marked, the recordings and
   takes made meanwhile, and how long the reciter was listened to and whose. It ends at Mark or as the page is left. Its time, and the
-  time a mark carries, are said to the nearest minute: under half a minute is no time, never "1 min" (Majd, Dec 4 2026: he timed a
-  few seconds and the day said "1 min"; as SESS-10 counts, right to half a minute).
+  time a mark carries, are said in whole minutes: under 15 seconds is no time, from 15 seconds a minute at least, then to the nearest
+  minute (Majd, Dec 4 2026: he timed a few seconds and the day said "1 min"; Dec 5: "should be under 15 seconds isn't saved"; SESS-14).
   - Left without marking ("Nothing yet", or back) it is kept as worked on, said with View and Undo: after a minute on a page, or
     any timing, recording, take or listening. Less than that is nothing, and nothing is written.
   - Twice in a day are two. The app closed on the page, it is ended at the next start, where it was last seen.
