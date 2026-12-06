@@ -26,7 +26,7 @@ afterEach(() => {
   dims = null;
 });
 
-function show({ fontScale = 1, to = A23 + 20, marks = [wrong(A23 + 3, [27, 23])], check = true } = {}) {
+function show({ fontScale = 1, to = A23 + 20, marks = [wrong(A23 + 3, [27, 23])], check = true, serverLine = null as string | null } = {}) {
   dims = jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 375, height: 667, scale: 2, fontScale });
   render(
     <SafeAreaProvider initialMetrics={METRICS}>
@@ -44,6 +44,7 @@ function show({ fontScale = 1, to = A23 + 20, marks = [wrong(A23 + 3, [27, 23])]
       onCheck={() => undefined}
       onAgain={() => undefined}
       onDone={() => undefined}
+      serverLine={serverLine}
     />
     </SafeAreaProvider>,
   );
@@ -333,5 +334,25 @@ describe('[RMEM-8] a finished take’s summary opened again from its card', () =
     show();
     expect(screen.queryByTestId('take-summary-when')).toBeNull();
     expect(screen.getByTestId('take-summary-again')).toBeTruthy();
+  });
+});
+
+describe('[ONDEV-5] a take checked on the server says so, and why (Majd, Dec 6 2026: "there\'s no way to rly know")', () => {
+  const LINE = 'Checked on the server: the model is still downloading to this phone.';
+
+  it('shows the line under the take, and speaks it with the summary', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => undefined);
+    show({ serverLine: LINE });
+    expect(screen.getByTestId('take-summary-server')).toHaveTextContent(LINE);
+    await act(async () => {
+      screen.UNSAFE_getByType(Modal).props.onShow?.();
+    });
+    expect(announce.mock.calls.map((c) => c[0]).join(' ')).toContain(LINE);
+    announce.mockRestore();
+  });
+
+  it('a take on the phone has no such line', () => {
+    show();
+    expect(screen.queryByTestId('take-summary-server')).toBeNull();
   });
 });

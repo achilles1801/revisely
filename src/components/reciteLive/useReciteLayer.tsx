@@ -82,6 +82,7 @@ import { ReciteNoticeSheet } from './ReciteNoticeSheet';
 import { MarkCard } from './MarkCard';
 import { SimilarPhrasesSheet } from './SimilarPhrasesSheet';
 import { TakeSummarySheet } from './TakeSummarySheet';
+import { serverTakeLine } from '../../lib/reciteLive/whereLine';
 import { say, undoMs, useScreenReaderOn } from './a11y';
 import { navigateToActivityDay } from '../../navigation/navigationRef';
 import { markTitle } from '../../lib/reciteLive/describe';
@@ -1512,6 +1513,7 @@ export function useReciteLayer({
           score={checkTake && qw ? scorePill(live.state, qw, live.startWord) : null}
           removed={removedMarks(live.state)}
           unfinished={isUnfinished(live.state)}
+          serverLine={serverTakeLine(live.ranWhere)}
           onPutBack={(id) => {
             if (undoFor === id) setUndoFor(null);
             const m = live.state.removed[id]?.mark;
@@ -1617,6 +1619,7 @@ export function useReciteLayer({
           checkOwned
           when={past?.when ?? null}
           unfinished={past?.take.unfinished === true}
+          serverLine={past?.take.ranOn ? serverTakeLine({ on: past.take.ranOn, why: past.take.ranWhy }) : null}
           spotTest={past?.take.spotTest ?? null}
           onFinding={(m) => {
             setPastOpen(false);

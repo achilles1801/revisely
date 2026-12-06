@@ -146,6 +146,31 @@ export const reciteLive = {
     unclear_one: '{{count}} not clear',
     unclear_other: '{{count}} not clear',
     unfinished: 'The end of this take wasn’t checked. What it found before then is kept.',
+    /**
+     * Revisely Dev: a take checked on the server instead of the phone says so, and why (ONDEV-5; Majd, Dec 6 2026:
+     * "there's no way to rly know"). By what kept it off the phone (lib/reciteLive/where's WhereWhy and NotOpen).
+     */
+    server: {
+      downloading: 'Checked on the server: the model is still downloading to this phone.',
+      waitingForWifi: 'Checked on the server: the model downloads to this phone on Wi-Fi.',
+      offline: 'Checked on the server: the model hasn’t downloaded to this phone yet (no connection).',
+      noSpace: 'Checked on the server: this phone has no room for the model.',
+      notDownloaded: 'Checked on the server: the model hasn’t downloaded to this phone yet.',
+      removed: 'Checked on the server: the model was removed from this phone.',
+      unavailable: 'Checked on the server: the model couldn’t download to this phone.',
+      opening: 'Checked on the server: the model on this phone was still opening.',
+      notOpened: 'Checked on the server: the model didn’t open on this phone.',
+      noEngine: 'Checked on the server: this build has no model on the phone.',
+      notReady: 'Checked on the server: the model wasn’t ready on this phone.',
+      selfCheck: 'Checked on the server: the model failed its check on this phone.',
+      lacks: 'Checked on the server: the model on this phone can’t check this kind of take yet.',
+      slow: 'Checked on the server: this phone was too slow for the model.',
+      speedUnknown: 'Checked on the server: this phone’s speed for the model wasn’t checked yet.',
+      refused: 'Checked on the server: the model on this phone couldn’t start this take.',
+      pin: 'Checked on the server: your account is set to use it.',
+      config: 'Checked on the server: Revisely Dev was set to use it.',
+      other: 'Checked on the server.',
+    },
     deleteTitle: 'Delete this take?',
     deleteBody: 'Its marks and its recording are deleted. This can’t be undone.',
     title: 'Your recitation',

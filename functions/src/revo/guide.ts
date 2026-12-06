@@ -574,18 +574,19 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: ['ONDEV-2', 'ONDEV-3'],
     routes: ['Settings'],
     text: lines(
-      '- Settings → Downloads and storage → “Recite on the phone” downloads what lets Recite check on the phone (about 50 MB), encrypted and out of backups. A build with the engine uses it for takes Settings → Testing sends to this phone.',
+      '- Settings → Downloads and storage → “Recite on the phone” downloads what lets Recite check on the phone (about 90 MB), encrypted and out of backups. Takes are checked with it once it is on the phone.',
       '- It starts when they open the reader, on Wi-Fi unless “Download over mobile data” is on. Its menu has Download now and Remove. Some accounts don’t have it yet; when it isn’t available the row says why, and Download now shows only if trying again can help.',
     ),
   },
   {
-    // Nov 23 2026: one pipeline in two places (on-device-plan.md §12).
-    title: 'Where Recite runs (Settings → Testing)',
-    covers: ['ONDEV-4'],
+    // Nov 23 2026: one pipeline in two places (on-device-plan.md §12). Dec 6 2026: the phone with nothing set, and no
+    // setting for it (Majd: "shouldn't the default now just be the on the phone model since that's what we're gonna release").
+    title: 'Where Recite checks a take',
+    covers: ['ONDEV-4', 'ONDEV-5'],
     routes: ['Settings'],
     text: lines(
-      '- “Recite runs on”: Automatic (the team’s setting, the server for now), This phone or The server. The line under it says where the next take runs and why.',
-      '- A take the engine can’t run goes to the server by itself. Automatic needs a short speed check while idle; a take that falls behind slows the next ones.',
+      '- Takes are checked on the phone; no setting chooses where (“Recite runs on” is gone from Settings → Testing).',
+      '- A take the phone can’t check goes to the server, and its summary says why, e.g. “Checked on the server: the model is still downloading to this phone.” (It downloads when the reader opens, on Wi-Fi.)',
     ),
   },
   {

@@ -1,10 +1,12 @@
 // Where a take runs: on the phone (the engine, lib/reciteLive/localFeed) or on the checker's server (lib/reciteLive/socket).
 // One pipeline in two places, chosen per take (on-device-plan.md §12; Revisely Dev only until the release):
+// - the phone, with nothing set (Majd, Dec 6 2026: "shouldn't the default now just be the on the phone model since
+//   that's what we're gonna release");
 // - config/app's `recite.where` (phone, server or auto) moves everyone with no app release;
-// - `entitlements/{uid}.reciteWhere`, which no client can write, pins one account to either;
-// - Settings → Testing pins this phone, for trying either on a real take.
-// The nearest wins: this phone, then the account, then config/app. Whatever asks for the phone, a take the engine can't
-// do goes to the server, silently: no engine in this build, no pack, a failed self-check, a level it doesn't run.
+// - `entitlements/{uid}.reciteWhere`, which no client can write, pins one account to either.
+// The account wins over config/app. Whatever asks for the phone, a take the engine can't do goes to the server: no engine
+// in this build, no pack, a failed self-check, a level it doesn't run. The take's summary then says so and why (ONDEV-5).
+// This phone's own choice (Settings → Testing → Recite runs on) is gone: it said "server" with no way to tell why.
 
 import type { StartFrame } from './feed';
 
@@ -66,10 +68,7 @@ export function wherePin(raw: unknown): RunsOn | null {
   return raw === 'phone' || raw === 'server' ? raw : null;
 }
 
-/**
- * The stand-in that plays a recorded take's frames (the private repo's replay engine). It judges nothing, so only this
- * phone's Testing choice may send a take to it: never an account's pin, config/app or `auto`.
- */
+/** The stand-in that plays a recorded take's frames (the private repo's replay engine). It judges nothing: no take goes to it. */
 export const isReplayEngine = (info: EngineInfo): boolean => /replay/.test(info.version ?? '');
 
 /** The take's level, as the engine's `levels` name it. */
@@ -94,9 +93,20 @@ export function engineLacks(start: StartFrame, info: EngineInfo): string | null 
   return null;
 }
 
+/** What a take runs on when nothing is set (BEHAVIOUR.md ONDEV-4). */
+export const WHERE_DEFAULT: RunsOn = 'phone';
+
+/** Who asks for where takes run: the account's pin, else config/app. */
+export interface WhereSettings {
+  pin: RunsOn | null;
+  /** config/app's `recite.where`; null while unset. */
+  config: WhereSetting | null;
+}
+
+/** What the settings ask for: the account, then config/app, else the phone. */
+export const wantedWhere = (s: WhereSettings): WhereSetting => s.pin ?? s.config ?? WHERE_DEFAULT;
+
 export interface WhereInput {
-  /** Settings → Testing on this phone (null: Automatic). */
-  testing: RunsOn | null;
   pin: RunsOn | null;
   /** config/app's `recite.where`; null while unset. */
   config: WhereSetting | null;
@@ -111,8 +121,8 @@ export interface WhereInput {
 
 /**
  * Why a take ran where it did, so the share of takes on the server can be counted with its reasons (plan §12). Who
- * chose (`forced`: this phone's Testing row; `pin`: the account; `config`: config/app, or nothing set), or what kept it
- * off the phone. A closed list: firestore.rules holds the same one.
+ * chose (`pin`: the account; `config`: config/app, or nothing set; `forced`: this phone's Testing row, gone since Dec 6
+ * 2026 and kept for older records), or what kept it off the phone. A closed list: firestore.rules holds the same one.
  */
 export type WhereWhy =
   | 'forced'
@@ -133,17 +143,33 @@ export const WHERE_WHYS: ReadonlySet<WhereWhy> = new Set<WhereWhy>([
 export interface WhereAnswer {
   on: RunsOn;
   why: WhereWhy;
-  /** For the log only: what the engine lacks, or how it refused. */
+  /**
+   * What the engine lacks, how it refused, or (`no-pack`) why no engine is open: the pack's state (NotOpen). For the
+   * take's summary line and the log; never kept in its record.
+   */
   detail?: string;
 }
 
-/** Where this take runs. With nothing set it stays on the server, until config/app says otherwise. */
+/** Why no engine is open for a take that wanted the phone (`no-pack`'s detail; lib/onDevice/engine). */
+export type NotOpen =
+  | 'no-engine'
+  | 'downloading'
+  | 'waiting-for-wifi'
+  | 'offline'
+  | 'no-space'
+  | 'not-downloaded'
+  | 'removed'
+  | 'unavailable'
+  | 'opening'
+  | 'not-opened';
+
+/** Where this take runs. With nothing set, on the phone, when it can. */
 export function chooseWhere(i: WhereInput): WhereAnswer {
-  const wanted: WhereSetting = i.testing ?? i.pin ?? i.config ?? 'server';
-  const chose: WhereWhy = i.testing ? 'forced' : i.pin ? 'pin' : 'config';
+  const wanted = wantedWhere(i);
+  const chose: WhereWhy = i.pin ? 'pin' : 'config';
   if (wanted === 'server') return { on: 'server', why: chose };
   if (!i.engine) return { on: 'server', why: 'no-pack' };
-  if (isReplayEngine(i.engine)) return i.testing === 'phone' ? { on: 'phone', why: 'replay' } : { on: 'server', why: 'replay' };
+  if (isReplayEngine(i.engine)) return { on: 'server', why: 'replay' };
   if (!selfCheckPasses(i.start, i.engine)) return { on: 'server', why: 'self-check' };
   const lacks = engineLacks(i.start, i.engine);
   if (lacks) return { on: 'server', why: 'lacks', detail: lacks };

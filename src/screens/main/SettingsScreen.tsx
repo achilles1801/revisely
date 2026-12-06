@@ -140,7 +140,6 @@ import { RAMADAN_TESTS, ramadanDates, ramadanTestLabel, ramadanWindow, setRamada
 import { localDay } from '../../lib/fajrBoundary';
 import { WithCrescent } from '../../components/ramadan/WithCrescent';
 import { CheckerModelRow } from '../../components/settings/CheckerModelRow';
-import { ReciteWhereRow } from '../../components/settings/ReciteWhereRow';
 import { ScheduledRemindersRow } from '../../components/settings/ScheduledRemindersRow';
 import { useNotificationPermission } from '../../hooks/useNotificationPermission';
 import { ensureNotificationsPermission } from '../../lib/notifications';
@@ -1677,8 +1676,6 @@ export default function SettingsScreen() {
                 {isDevVariant() ? <ScheduledRemindersRow /> : null}
                 {/* Revisely Dev only: which model its checker runs for each level (Majd, Nov 18 2026). */}
                 {reciteCheck && isDevVariant() ? <CheckerModelRow /> : null}
-                {/* Revisely Dev only: where this phone's takes run, the phone or the server (ONDEV-4). */}
-                {reciteCheck && isDevVariant() ? <ReciteWhereRow /> : null}
                 {/* Revisely Dev only: the onboarding screens, saving nothing (ONBOARD-5). */}
                 {isDevVariant() ? (
                   <Row
