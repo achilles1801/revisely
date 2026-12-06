@@ -10,6 +10,15 @@ export const timer: NonNullable<ArStrings['timer']> = {
     title: 'حُفظت الجلسة',
     body: 'سُجّلت {{duration}}. يمكنك إضافة الصفحات التي قرأتها في النشاط.',
     addPages: 'إضافة الصفحات',
+    bodyRevised: 'سُجّلت {{duration}}. أضف الصفحات التي راجعتها ويُحسب الوقت معها.',
+    revisionTitle: 'أُضيف إلى مراجعتك',
+    revisionBody: '{{duration}} من وقت المراجعة، مع الصفحات التي علّمتها.',
+    view: 'عرض',
+  },
+  away: {
+    caption: 'توقّف عند {{time}}: كنت بعيدًا',
+    note: 'توقّف المؤقّت عند {{time}}: كنت بعيدًا.',
+    dismiss: 'إغلاق',
   },
   sittingSaved: {
     view: 'عرض',

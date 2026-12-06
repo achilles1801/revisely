@@ -10,6 +10,20 @@ export const timer = {
     /** "20 min logged. You can add the pages you read in Activity." */
     body: '{{duration}} logged. You can add the pages you read in Activity.',
     addPages: 'Add pages',
+    /** A timed reading in Revisely Dev (SESS-14): Add pages opens the Revised sheet with its minutes. */
+    bodyRevised: '{{duration}} logged. Add the pages you revised and the time goes with them.',
+    /** A timer run in a revision (SESS-11, SESS-14): its time is the revision's. */
+    revisionTitle: 'Added to your revision',
+    revisionBody: '{{duration}} of revising time, with the pages you marked.',
+    view: 'View',
+  },
+  /** A stopwatch that stopped by itself, nobody having been there (SESS-13). */
+  away: {
+    /** Under the clock in the timer's card: "Stopped at 14 min: you'd been away". */
+    caption: 'Stopped at {{time}}: you’d been away',
+    /** The note when they come back: "Timer stopped at 14 min: you'd been away." */
+    note: 'Timer stopped at {{time}}: you’d been away.',
+    dismiss: 'Dismiss',
   },
   /** The note after a sitting in the reader (REC-1): "Saved to today: Al-Mulk, ayahs 1–26, 41 min · Undo · View". */
   sittingSaved: {

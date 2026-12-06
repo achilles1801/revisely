@@ -316,6 +316,19 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
     counted, the timer's alone. A timer thrown away takes its pages' times with it, unless time was being counted.
   - What reads a page's time takes only what can be one: whole seconds, a second to a day, of pages 1 to 604. Anything else there says
     nothing, rather than a wrong time. The App Store app writes none of it and reads none.
+- **SESS-13.** (Revisely Dev) A stopwatch left running with nobody there stops by itself (Majd, Dec 5 2026: "i did part of my revision but
+  then i left and forgot to end the timer so when i came back it was still going"). It runs on the signs time counted by itself waits for
+  (SESS-10): a touch anywhere in the app, a page turned, a sound playing or made (a recitation, a recording, Recite's mic). With none for 10
+  minutes, 20 when it was started on the memorizing page, it stops at the last sign plus those minutes, keeping what it had then, the app
+  open, away or closed alike. A touch after that never starts it again: it says "Timer stopped at 14 min: you'd been away." at the top until
+  a few seconds after they're back, or tapped, and its card says "Stopped at 14 min: you'd been away"; Resume goes on from there, End saves
+  the 14 minutes, ended where it stopped. A timer of a set length ends at its length, as it always has. The store app's timer runs as before.
+- **SESS-14.** (Revisely Dev) Ending a timer says where its time went (Majd, Dec 5 2026: "i ended the timer and clicked add pages so it
+  took me to today's journal but there was no where to do that"). Run in a revision (SESS-11), it is "Added to your revision: 25m of
+  revising time, with the pages you marked." with View (its day), never Add pages. Otherwise it is a timed reading, and its Add pages opens
+  that day's Revised sheet (the + menu's) saying "With your timer's 12 min": the pages added are revised in those minutes, and the timed
+  reading goes, so the time counts once. Closed without adding, the timed reading stays, with its own Add pages. The store app's Add pages
+  opens the day, as before.
 - **SESS-8.** (Revisely Dev) Asking for a rating, never annoying and never every time (Majd, Nov 21 2026). When a swipe
   finishes a day's revision and the streak is 7 days or more (the day just finished counted), the end card adds one
   quiet line, "Enjoying Revisely? Rate it ›", with a ✕ ("Don't ask again"). The line opens the App Store's Write a

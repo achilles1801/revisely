@@ -10,6 +10,7 @@ import { logger } from '../lib/logger';
 import { queueChange } from '../lib/offline/queue';
 import { MAX_STILL, pauseClock, resumeClock, signOn, startClock, takeFrom, type Clock } from '../lib/time/clock';
 import { addCounted, addTimedPages, flushTime, revisionOpened, saveHeldReadings } from '../lib/time/revising';
+import { notePresence } from '../lib/time/presence';
 
 /** What is counted is kept on the phone this often, so an app closed on a page loses half a minute at most. */
 const KEEP_MS = 30_000;
@@ -102,7 +103,11 @@ export function useRevisingTime({
   }, []);
   // A page turned: what came before it is the page's that was there. Then that, and a sound starting or ending, is a sign.
   useEffect(() => {
-    if (timing.current !== page) bank();
+    if (timing.current !== page) {
+      bank();
+      // A page turned is a sign that someone is there for the timer too (SESS-13), however it turned.
+      if (timing.current != null) notePresence();
+    }
     timing.current = page;
     touched();
   }, [page, sound, touched, bank]);

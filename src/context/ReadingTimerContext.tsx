@@ -19,6 +19,8 @@ import {
   resumeTimer,
   startTimer,
   notePageOnScreen,
+  signTimer,
+  stopIfAway,
   noteAway,
   noteBack,
   noteInFront,
@@ -44,20 +46,27 @@ import {
   timerEnded,
 } from '../lib/time/revising';
 import { setBusy } from '../lib/updates/busy';
+import { onPresence, soundNow } from '../lib/time/presence';
 import { REMINDER_CHANNEL_ID } from '../lib/notificationChannels';
 import { ReadingTimerMode } from '../types';
 import { t } from '../i18n';
 
 const NOTIFICATION_ID = 'reading-timer-complete';
+/** A sign is kept on the phone at most this often (each touch is one): an app closed meanwhile is off by this much at most. */
+const SIGN_KEPT_MS = 30_000;
+
+/** Where a timer's time went as it ended: a timed reading (its id), the revision's time (SESS-11), held for a mark, or nothing (too short). */
+export type TimerSaved = { sessionId: string | null; into: 'reading' | 'revision' | 'held' | 'none' };
 
 interface ReadingTimerContextValue {
   timer: ActiveReadingTimer | null;
   start: (mode: ReadingTimerMode, targetSeconds: number | null, purpose?: ReadingTimerPurpose) => void;
   pause: () => void;
   resume: () => void;
-  /** Stop and save. Resolves false if saving failed (timer is kept). */
-  /** Saves the timer: the session saved (its id; null when too short to keep), or null if saving failed. */
-  finish: () => Promise<{ sessionId: string | null } | null>;
+  /** Saves the timer: where its time went (a reading's id; null when too short to keep, or not a reading), or null if saving failed. */
+  finish: () => Promise<TimerSaved | null>;
+  /** The note that a stopwatch stopped by itself has been seen (SESS-13). */
+  sawAway: () => void;
   /** Stop without saving. */
   discard: () => void;
   /** Record that the reader showed `page` while the timer ran. */
@@ -110,16 +119,18 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
   // A sitting in the reader is saved with the pages it held (REC-2).
   const holdPages = sittingsEnabled(user);
   const save = useCallback(
-    async (t: ActiveReadingTimer, now: number) => {
-      const session = readingSessionFromTimer(t, now, { pagesHeld: holdPages, pageSecs: how !== 'before' });
+    async (t: ActiveReadingTimer, now: number): Promise<TimerSaved> => {
+      // Stopped by itself (SESS-13): it ended then, whenever End is tapped.
+      const end = t.away && t.runningSince == null ? Math.min(now, t.away.at) : now;
+      const session = readingSessionFromTimer(t, end, { pagesHeld: holdPages, pageSecs: how !== 'before' });
       const { durationSeconds } = session;
-      if (durationSeconds < MIN_SESSION_SECONDS) return null;
+      if (durationSeconds < MIN_SESSION_SECONDS) return { sessionId: null, into: 'none' };
       // Saved on the phone at once; it reaches the server when it can.
       const id = autoId();
       // Started on the memorizing page and ended there: held for what they mark (MEM-16), not a reading of its own yet.
       if (t.purpose === 'memorizing' && memorizingPageOpen() && uid) {
         await holdTimed(uid, { id, session });
-        return null;
+        return { sessionId: null, into: 'held' };
       }
       // A timer run in a revision is revising time, not a reading beside it (SESS-11): into the day's session, or, ended before a page
       // of it is marked, held for the mark.
@@ -130,21 +141,23 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
         await timerEnded(uid, t.date, reading, revised);
         const taken = await flushTime(uid, t.date, sessionMinutes, async (op, at) => void (await queueChange(op, at)));
         // Ended away from the revision, with nothing of it marked: the reading it would have been.
-        if (!taken && !revisionOpen())
+        if (!taken && !revisionOpen()) {
           await saveHeldReadings(
             uid,
             (d) => sessionMinutes(d) == null,
             async (op, at) => void (await queueChange(op, at)),
           );
-        return null;
+          return { sessionId: id, into: 'reading' };
+        }
+        return { sessionId: null, into: taken ? 'revision' : 'held' };
       }
       await queueChange({ kind: 'reading.add', id, session });
-      return id;
+      return { sessionId: id, into: 'reading' };
     },
     [holdPages, uid, how, sessionMinutes],
   );
 
-  const finish = useCallback(async (): Promise<{ sessionId: string | null } | null> => {
+  const finish = useCallback(async (): Promise<TimerSaved | null> => {
     const running = timerRef.current;
     if (!running || finishingRef.current) return null;
     finishingRef.current = true;
@@ -153,7 +166,7 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
       setTimer(null);
       Notifications.cancelScheduledNotificationAsync(NOTIFICATION_ID).catch(() => {});
       // Its id: "Saved to today · Undo" takes it back (REC-1).
-      return { sessionId: await save(running, now) };
+      return await save(running, now);
     } catch (err) {
       logger.error('Failed to save reading session', err);
       Alert.alert(t('timer.saveFailed'), t('common.pleaseTryAgain'));
@@ -170,10 +183,15 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
     const running = timerRef.current;
     if (!running || finishingRef.current) return;
     hapticOf('success').catch(() => {});
-    if (!(await finish())) return;
+    const saved = await finish();
+    if (!saved) return;
     // Held by the memorizing page, which says so itself.
     if (running.purpose === 'memorizing' && memorizingPageOpen()) return;
-    alertSessionSaved(running.date, running.targetSeconds ?? 0, t('timer.sessionComplete'));
+    alertSessionSaved(running.date, running.targetSeconds ?? 0, t('timer.sessionComplete'), {
+      pages: [],
+      sessionId: saved.sessionId,
+      into: saved.into,
+    });
   }, [finish]);
 
   // A restart for an update waits while a timer is on (lib/updates/busy).
@@ -301,8 +319,15 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
       if (!t || t.runningSince == null) return;
       // The first time it is seen, and how long each page stays on screen (REC-1).
       const now = Date.now();
+      // Back after nobody was there: it stopped by itself, and says so (SESS-13).
+      const stopped = how === 'before' ? t : stopIfAway(t, now);
+      if (stopped !== t) {
+        setTimer(stopped);
+        return;
+      }
       const seen = notePageOnScreen(notePageVisited(t, page), page, now);
-      const next = how === 'before' ? seen : noteInFront(seen, page, now);
+      // A page turned is a sign that someone is there (SESS-13).
+      const next = how === 'before' ? seen : signTimer(noteInFront(seen, page, now), now);
       if (next !== t) setTimer(next);
     },
     [setTimer, how],
@@ -325,6 +350,58 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [setTimer, how]);
 
+  // A stopwatch left running with nobody there stops by itself (SESS-13, Revisely Dev): at the last sign plus the same minutes time counted
+  // by itself waits (SESS-10). Each touch, page turned and sound is a sign; one is kept on the phone every half minute at most.
+  const keptSign = useRef(0);
+  const checkAway = useCallback(() => {
+    const t = timerRef.current;
+    if (!t || how === 'before') return;
+    const now = Date.now();
+    const signed = soundNow() ? signTimer(t, now) : t;
+    const next = stopIfAway(signed, now);
+    if (next !== t) {
+      keptSign.current = next.sign ?? 0;
+      setTimer(next);
+    }
+  }, [how, setTimer]);
+  useEffect(() => {
+    if (how === 'before') return undefined;
+    return onPresence((at) => {
+      const t = timerRef.current;
+      if (!t || t.runningSince == null) return;
+      // Back after it stopped by itself: it says so first (the sign doesn't start it again).
+      const stopped = stopIfAway(t, at);
+      if (stopped !== t) {
+        keptSign.current = stopped.sign ?? 0;
+        setTimer(stopped);
+        return;
+      }
+      const next = signTimer(t, at);
+      if (next === t) return;
+      if (at - keptSign.current >= SIGN_KEPT_MS) {
+        keptSign.current = at;
+        setTimer(next);
+      } else timerRef.current = next;
+    });
+  }, [how, setTimer]);
+  const ticking = timer != null && timer.runningSince != null && timer.targetSeconds == null && how !== 'before';
+  useEffect(() => {
+    if (!ticking) return undefined;
+    checkAway();
+    const interval = setInterval(checkAway, SIGN_KEPT_MS);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') checkAway();
+    });
+    return () => {
+      clearInterval(interval);
+      sub.remove();
+    };
+  }, [ticking, checkAway]);
+  const sawAway = useCallback(() => {
+    const t = timerRef.current;
+    if (t?.away && !t.away.said) setTimer({ ...t, away: { ...t.away, said: true } });
+  }, [setTimer]);
+
   const noteRevisedPages = useCallback(
     (pages: number[]) => {
       const t = timerRef.current;
@@ -337,7 +414,7 @@ export function ReadingTimerProvider({ children }: { children: ReactNode }) {
 
   return (
     <ReadingTimerContext.Provider
-      value={{ timer, start, pause, resume, finish, discard, notePage, leavePage, noteRevisedPages }}
+      value={{ timer, start, pause, resume, finish, discard, notePage, leavePage, noteRevisedPages, sawAway }}
     >
       {children}
     </ReadingTimerContext.Provider>

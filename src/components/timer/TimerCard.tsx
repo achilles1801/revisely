@@ -256,7 +256,7 @@ export function TimerCard({
               <TimerControls
                 visible={visible}
                 onClose={onClose}
-                onSaved={onSaved ?? ((date, seconds) => alertSessionSaved(date, seconds))}
+                onSaved={onSaved ?? ((date, seconds, ended) => alertSessionSaved(date, seconds, undefined, ended))}
                 beforeEnd={beforeEnd}
                 onOpenQuran={onOpenQuran}
               />

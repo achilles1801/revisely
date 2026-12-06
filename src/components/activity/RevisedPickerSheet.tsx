@@ -38,6 +38,7 @@ import { dayWords } from './AddSheetParts';
 import { revisedOnDay, useDayRead } from './useDayItems';
 import { backIcon, startInput } from '../../i18n/direction';
 import { t } from '../../i18n';
+import { formatMinutesLong } from '../../lib/activityFormat';
 
 export function RevisedPickerSheet({
   visible,
@@ -45,6 +46,7 @@ export function RevisedPickerSheet({
   day,
   dayName,
   logs,
+  sitting,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -52,6 +54,11 @@ export function RevisedPickerSheet({
   /** "today" or "yesterday". */
   dayName: string;
   logs: RevisionLog[];
+  /**
+   * A timed sitting just ended (SESS-14, Revisely Dev): the pages added are revised in its minutes, and the sitting, a timed reading
+   * until now, goes, so its time is counted once.
+   */
+  sitting?: { id: string; minutes: number } | null;
 }) {
   const { user, pages, refreshPageStates } = useApp();
   const { palette } = useTheme();
@@ -90,7 +97,8 @@ export function RevisedPickerSheet({
     if (!canAdd || !user) return;
     setSaving(true);
     try {
-      await queueChange({ kind: 'revision.add', item: manualRevisionItem({ uid: user.id, day, now: Date.now(), pages: logging, minutes: null }) });
+      await queueChange({ kind: 'revision.add', item: manualRevisionItem({ uid: user.id, day, now: Date.now(), pages: logging, minutes: sitting?.minutes ?? null }) });
+      if (sitting) await queueChange({ kind: 'reading.delete', id: sitting.id });
       onClose();
       // Each page's last revised day and count take the log at once (ACT-16), not at the next launch.
       refreshPageStates?.().catch((err) => logger.warn('Could not re-derive the pages after a log', err));
@@ -121,6 +129,11 @@ export function RevisedPickerSheet({
       <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={1.4} testID="elsewhere-summary">
         {footTitle}
       </Text>
+      {sitting && openJuz == null ? (
+        <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="elsewhere-sitting-minutes">
+          {t('activity.picker.withTimer', { time: formatMinutesLong(sitting.minutes) })}
+        </Text>
+      ) : null}
       {(openJuz != null ? inJuz?.detail : footDetail) ? (
         <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="elsewhere-summary-detail">
           {openJuz != null ? inJuz?.detail : footDetail}

@@ -704,6 +704,7 @@ export const activity: NonNullable<ArStrings['activity']> = {
     otherNone: 'لا صفحات محفوظة متبقية لتسجيلها هنا.',
   },
   picker: {
+    withTimer: 'مع {{time}} من مؤقّتك',
     search: 'ابحث عن سورة أو جزء',
     clearSearch: 'امسح البحث',
     orTap: 'أو اضغط على جزء · اضغط مطوّلًا لجزء منه',

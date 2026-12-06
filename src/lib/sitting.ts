@@ -11,6 +11,8 @@ import { RecordingUndo, undoRecording } from './recordings';
 export interface SittingEnded {
   pages: number[];
   sessionId?: string | null;
+  /** Where its time went (ReadingTimerContext's TimerSaved). */
+  into?: 'reading' | 'revision' | 'held' | 'none';
 }
 
 /** A sitting just saved, as its note knows it: the session, and the recording that ended with it, if one did. */
