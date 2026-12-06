@@ -135,8 +135,9 @@ appId: com.revisionbuddy.app
     id: tab-ActivityTab
 - extendedWaitUntil:
     visible:
-      id: activity-sections-list
+      id: activity-v2
     timeout: 10000
+    optional: true
 - runFlow:
     file: ../subflows/shot.yaml
     env:

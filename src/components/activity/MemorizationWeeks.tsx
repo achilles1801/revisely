@@ -152,7 +152,7 @@ export function MemorizationWeeks({
             {amount && streak ? <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{between().trim()}</ChromeText> : null}
             {streak ? (
               <View style={styles.streak} accessible accessibilityLabel={t('activity.memorizing.weeks.streak', { count: streak, n: formatNumber(streak) })} testID="weeks-streak">
-                <Ionicons name="flame" size={15} color={palette.accentText} />
+                <Ionicons name="flame-outline" size={15} color={palette.accentText} />
                 <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{formatNumber(streak)}</ChromeText>
               </View>
             ) : null}
