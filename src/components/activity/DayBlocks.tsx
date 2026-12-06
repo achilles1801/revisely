@@ -44,6 +44,8 @@ import { describeSurahRuns, describeSurahs, pageRuns } from '../../lib/pageRange
 import { logger } from '../../lib/logger';
 import { parseTag, tagFor } from '../../lib/noteTags';
 import type { JournalNote, ReadingSession, RevisionLog } from '../../types';
+import type { TimedSitting } from '../../types/firestore';
+import { TimedSittingSheet } from './TimedSittingSheet';
 import { CHROME_SCALE } from '../v2/NameValue';
 import { Tap } from '../v2/Tap';
 import { ContextMenu, type ContextMenuAction } from '../v2/ContextMenu';
@@ -224,6 +226,8 @@ export function DayBlocks({
   pagesNow.current = pages;
   // A sitting's Add to memorized (MEM-1): the sheet, opened on its pages, and the add's Undo.
   const [sittingToAdd, setSittingToAdd] = useState<SittingToAdd | null>(null);
+  // A timer of the revision being edited (ACT-64).
+  const [editingTimer, setEditingTimer] = useState<TimedSitting | null>(null);
   // Mounted from the first Add on (so it can slide away after), never before: it loads the day's reads.
   const [sheetUsed, setSheetUsed] = useState(false);
   // A sitting's Add to revised while it saves (REC-3): one tap logs it once.
@@ -569,7 +573,24 @@ export function DayBlocks({
     </Text>
   );
 
+  // The timers run in the revision, a row each (ACT-64): when, and their minutes; a tap edits them or deletes one.
+  const timerItems = (revisedLog?.timed ?? []).map((x) => (
+    <Tap
+      key={`timer-${x.id}`}
+      onPress={() => setEditingTimer(x)}
+      accessibilityRole="button"
+      accessibilityLabel={t('activity.timedSitting.a11y', { time: formatMinutesLong(x.minutes), from: formatTime(new Date(x.from)) })}
+      testID={`activity-timer-${x.id}`}
+    >
+      <ItemLine icon="stopwatch-outline" right={formatMinutesLong(x.minutes)}>
+        <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]}>
+          {`${formatTime(new Date(x.from))} – ${formatTime(new Date(x.to))}`}
+        </Text>
+      </ItemLine>
+    </Tap>
+  ));
   const revisedItems: React.ReactNode[] = [
+    ...timerItems,
     ...(revRecs.length > 0
       ? [<RecordingsList key="recordings" day={day} kind="revision" emptyText={null} variant="block" onOpen={(r) => onOpenRecording(r.id)} />]
       : []),
@@ -1066,6 +1087,22 @@ export function DayBlocks({
           testID="activity-block-spot"
         />
       )}
+      {(revisedLog?.timed?.length ?? 0) > 0 ? (
+      <TimedSittingSheet
+        sitting={editingTimer}
+        onClose={() => setEditingTimer(null)}
+        onSave={(x, minutes) => {
+          setEditingTimer(null);
+          if (revisedLog) queueChange({ kind: 'session.timed', id: revisedLog.id, entry: x.id, minutes }).catch((err) => logger.warn('Could not change the timer', err));
+        }}
+        onDelete={(x) =>
+          confirmDelete(t('activity.timedSitting.deleteTitle'), t('activity.timedSitting.deleteBody', { time: formatMinutesLong(x.added) }), () => {
+            setEditingTimer(null);
+            if (revisedLog) queueChange({ kind: 'session.timed', id: revisedLog.id, entry: x.id, minutes: null }).catch((err) => logger.warn('Could not delete the timer', err));
+          })
+        }
+      />
+      ) : null}
       {dayTakes.length > 0 ? (
         <ActionSheet
           visible={heldTake != null}

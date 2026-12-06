@@ -742,7 +742,17 @@ export const activity: NonNullable<ArStrings['activity']> = {
     memorizedSubtitle: 'صفحات جديدة حفظتها {{day}}',
     noteSubtitle: 'فكرة، أو خطأ تنتبه له',
   },
+  timedSitting: {
+    title: 'المؤقّت',
+    inRevision: 'في مراجعتك',
+    hint: 'يتغيّر وقت المراجعة معه.',
+    delete: 'حذف هذا المؤقّت',
+    deleteTitle: 'حذف هذا المؤقّت؟',
+    deleteBody: 'تُطرح {{time}} منه من وقت المراجعة.',
+    a11y: 'المؤقّت، {{time}}، من {{from}}',
+  },
   readingPages: {
+    minutes: 'الدقائق',
     placeholder: 'مثل ٤٥–٥٢، ٦٠',
     hintInvalid: 'استخدم أرقام الصفحات من ١ إلى ٦٠٤، مثل ٤٥–٥٢، ٦٠',
     hintEmpty: 'أرقام صفحات أو نطاقات، تفصل بينها فواصل',

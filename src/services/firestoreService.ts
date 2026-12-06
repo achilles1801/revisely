@@ -1316,6 +1316,13 @@ export async function patchReadItemPages(id: string, pages: number[], userId: st
   await updateDoc(doc(collection(db, 'users', userId, 'reads'), id), { pages });
 }
 
+/** A timed reading's minutes edited (ACT-64): its Read item's with it. */
+export async function patchReadItemMinutes(id: string, minutes: number, userId: string): Promise<void> {
+  await updateDoc(doc(collection(db, 'users', userId, 'reads'), id), {
+    minutes: Math.max(0, Math.min(1440, Math.round(minutes))),
+  });
+}
+
 /** A session was deleted: its Read item goes with it. */
 export async function deleteReadItem(id: string, userId: string): Promise<void> {
   await deleteDoc(doc(collection(db, 'users', userId, 'reads'), id));
@@ -1563,6 +1570,20 @@ export async function putReadingSession(
 export async function updateReadingSessionPages(sessionId: string, pages: number[], userId?: string): Promise<void> {
   await updateDoc(doc(getReadingSessionsRef(userId), sessionId), {
     pages,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/** A timed reading's minutes edited by hand (ACT-64): its seconds, its end its start plus them. Gone already: nothing. */
+export async function updateReadingSessionTime(sessionId: string, seconds: number, userId?: string): Promise<void> {
+  const ref = doc(getReadingSessionsRef(userId), sessionId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const started = snap.data().startedAt as Timestamp | undefined;
+  const durationSeconds = Math.max(0, Math.min(86_400, Math.round(seconds)));
+  await updateDoc(ref, {
+    durationSeconds,
+    ...(started ? { endedAt: Timestamp.fromMillis(started.toMillis() + durationSeconds * 1000) } : {}),
     updatedAt: serverTimestamp(),
   });
 }

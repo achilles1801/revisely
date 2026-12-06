@@ -8,7 +8,16 @@ import { useReadingTimer } from '../context/ReadingTimerContext';
 import { counting } from '../lib/release/countTime';
 import { logger } from '../lib/logger';
 import { queueChange } from '../lib/offline/queue';
-import { MAX_STILL, countedUpTo, pauseClock, resumeClock, signOn, startClock, takeFrom, type Clock } from '../lib/time/clock';
+import {
+  MAX_STILL,
+  countedUpTo,
+  pauseClock,
+  resumeClock,
+  signOn,
+  startClock,
+  takeFrom,
+  type Clock,
+} from '../lib/time/clock';
 import { addCounted, addTimedPages, flushTime, revisionOpened, saveHeldReadings } from '../lib/time/revising';
 import { notePresence } from '../lib/time/presence';
 

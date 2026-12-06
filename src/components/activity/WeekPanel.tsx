@@ -312,7 +312,7 @@ function DayCard({
   const said = [
     hijri ? `${formatDayLong(day)}, ${hijri}` : formatDayLong(day),
     ring ? `${ring.figure} ${t('activity.oneTab.revised')}${ring.lines[0] ? `, ${spokenText(ring.lines[0])}` : ''}` : null,
-    revised?.minutes ?? null,
+    waiting ? null : facts.time,
     ...extras.map((e) => e.text),
     !ring && extras.length === 0 && !waiting ? t('activity.calendar.entryNothing') : null,
   ]
@@ -350,7 +350,8 @@ function DayCard({
     );
   const quiet = [
     hijri && narrow ? fact('hijri', moon, [hijri], 'preview-hijri') : null,
-    revised?.minutes ? fact('time', <Ionicons name="time-outline" size={15} color={palette.secondary} />, [revised.minutes], 'preview-time') : null,
+    // The day's time, everything timed added up (ACT-64).
+    !waiting && facts.time ? fact('time', <Ionicons name="time-outline" size={15} color={palette.secondary} />, [facts.time], 'preview-time') : null,
     ...extras.map((e) => fact(e.key, extraMark(e.key), e.lines, `preview-extra-${e.key}`)),
   ].filter(Boolean);
   const quietLine =

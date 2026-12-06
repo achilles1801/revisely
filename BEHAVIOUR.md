@@ -2093,6 +2093,16 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   - It opens on the one looked at last while the app runs, else the juz timed most lately, else a surah, else a page. With nothing timed
     it says so and how to have it; with time not counted, ACT-53's line. VoiceOver hears the sentence as one, each coloured word an action.
   - Activity's Pace row says a usual day's minutes of what they do most ("25 min a day", "1 h 5 a day").
+- **ACT-64.** (Revisely Dev) Every timed sitting is a row in its day, its minutes editable and deletable (Majd, Dec 5 2026: "aside from
+  not even seeing the timed session, i don't believe there's a way to edit it either"). A timer run in a revision is a line in the day's
+  Revised block, "8:05 – 8:25 AM · 20 min" (SESS-11): a tap opens its minutes; changed, the revision's minutes change by as much; Delete
+  takes off what it added. A timed reading's sheet (its Read row) has its minutes beside its pages; changed, the reading's end is its start
+  plus them, and its Activity item takes them. Before Dec 5 2026 a revision's timer had no row at all, and a timed reading's minutes
+  could not be changed.
+  - The day's card (Activity's picked day) says the day's time by its clock: the revision's (its takes and timer each moment once,
+    SESS-11), the timed readings' and the memorizing worked on, added up ("the time shown on today's card should've been that time spent
+    in my recording, id imagine it'd be additive"). A day with one kind of time other than a revision says it on that kind's line alone.
+    Until Dec 5 2026 the card's time was the revision's alone.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency
   stands in where it reads well: when a part was last revised and how often. With Smart Tracking on,

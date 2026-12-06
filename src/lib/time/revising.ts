@@ -10,6 +10,7 @@ import { madeBeforeReset, madeNow, type Made } from '../offline/reset';
 import type { TimedReading } from '../memorizing/timed';
 import { anyPageSecs, pageSecsFromMs } from './pageSecs';
 import { thisPhone } from './phone';
+import type { TimedSitting } from '../../types/firestore';
 
 const MINUTE = 60_000;
 const key = (uid: string) => `@revisely_revising_time:v1:${uid}`;
@@ -32,6 +33,8 @@ interface Kept {
    * added to `ms` is only what they don't cover already, so a take under the timer, or the timer over a take, counts once.
    */
   spans?: Span[];
+  /** Timers ended in the revision, waiting to go with the day's time as its rows (ACT-64). */
+  timed?: TimedSitting[];
   /** On its way to the outbox: written before it is queued, so closing on it neither loses it nor sends it as another. */
   sending: SessionTime | null;
   /** Timers ended before a page of the day was marked (their time is in `ms`): a reading each if none is. Any day's. */
@@ -187,8 +190,26 @@ export const timerSpans = (reading: TimedReading, runs?: ReadonlyArray<readonly 
 export const timerEnded = (uid: string, day: string, reading: TimedReading, pages: readonly number[], runs?: ReadonlyArray<readonly [number, number]> | null): Promise<void> =>
   change(uid, day, (k) => {
     if (k.held.some((r) => r.id === reading.id)) return k;
-    const next = withSpans(k.spans ?? [], timerSpans(reading, runs));
-    return { ...k, ms: k.ms + next.added, spans: next.spans, pages: union(k.pages, pages), pageMs: together(k.pageMs, k.under.pageMs), under: nothingUnder(), held: [...k.held, reading] };
+    const own = timerSpans(reading, runs);
+    const next = withSpans(k.spans ?? [], own);
+    // Its row in the day: when, its minutes as timed, and the minutes it added.
+    const row: TimedSitting = {
+      id: reading.id,
+      from: Math.min(...own.map((x) => x.from)),
+      to: Math.max(...own.map((x) => x.to)),
+      minutes: Math.round(msOf(reading) / MINUTE),
+      added: Math.round(next.added / MINUTE),
+    };
+    return {
+      ...k,
+      ms: k.ms + next.added,
+      spans: next.spans,
+      pages: union(k.pages, pages),
+      pageMs: together(k.pageMs, k.under.pageMs),
+      under: nothingUnder(),
+      held: [...k.held, reading],
+      timed: row.minutes > 0 ? [...(k.timed ?? []), row] : k.timed,
+    };
   });
 
 /** A take made in the revision (SESS-11): its time is the revision's, less what is counted already (the timer over it, the clock). */
@@ -239,17 +260,26 @@ export function flushTime(
     const has = minutesNow(day);
     if (has == null) return false;
     const minutes = Math.max(0, Math.round(k.ms / MINUTE) - k.added);
-    if (minutes === 0 && k.pages.length === 0 && k.held.length === 0) return true;
+    const rows = k.timed ?? [];
+    if (minutes === 0 && k.pages.length === 0 && k.held.length === 0 && rows.length === 0) return true;
     // Another day's timers aren't this one's: they stay for their reading.
     const held = k.held.filter((r) => r.session.date !== day);
-    const next: Kept = { ...k, added: k.added + minutes, pages: [], held };
-    if (minutes === 0 && k.pages.length === 0) {
+    const next: Kept = { ...k, added: k.added + minutes, pages: [], held, timed: [] };
+    if (minutes === 0 && k.pages.length === 0 && rows.length === 0) {
       if (held.length !== k.held.length) await write(uid, next);
       return true;
     }
     const secs = pageSecsFromMs(k.pageMs);
     const phone = anyPageSecs(secs) ? await thisPhone(uid) : null;
-    const op: SessionTime = { kind: 'session.time', id: day, minutes, atLeast: has + minutes, pages: k.pages, ...(phone ? { pageSecs: { phone, secs } } : {}) };
+    const op: SessionTime = {
+      kind: 'session.time',
+      id: day,
+      minutes,
+      atLeast: has + minutes,
+      pages: k.pages,
+      ...(phone ? { pageSecs: { phone, secs } } : {}),
+      ...(rows.length > 0 ? { timed: rows } : {}),
+    };
     await write(uid, { ...next, sending: op });
     await queue(op);
     await write(uid, { ...next, sending: null });
@@ -273,7 +303,7 @@ export function saveHeldReadings(uid: string, unmarked: (day: string) => boolean
       const own = spans.filter((x) => x.id === reading.id);
       const left = spans.filter((x) => x.id !== reading.id);
       const mine = reading.session.date !== k.day ? 0 : own.length > 0 ? Math.max(0, covered(own) - overlap(own, left.filter(isTake))) : msOf(reading);
-      await write(uid, { ...k, ms: Math.max(0, k.ms - mine), spans: left, held: k.held.filter((r) => r.id !== reading.id) });
+      await write(uid, { ...k, ms: Math.max(0, k.ms - mine), spans: left, held: k.held.filter((r) => r.id !== reading.id), timed: (k.timed ?? []).filter((x) => x.id !== reading.id) });
     }
   });
 }

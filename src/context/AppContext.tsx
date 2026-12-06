@@ -143,6 +143,9 @@ function firestoreSessionToLog(fsSession: FirestoreSession): RevisionLog {
       ? { timedPages: fsSession.timedPages }
       : {}),
     ...(readsTimedPages() && fsSession.pageSecs ? { pageSecs: phonesTogether(fsSession.pageSecs) } : {}),
+    ...(readsTimedPages() && Array.isArray(fsSession.timed) && fsSession.timed.length > 0
+      ? { timed: fsSession.timed }
+      : {}),
   };
 }
 
