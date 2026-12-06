@@ -35,7 +35,7 @@ import { pagesProgress } from '../surahSets/SurahCard';
 import { Seal } from '../surahSets/Seal';
 import { IconButton } from '../v2/TopBar';
 import { Tap } from '../v2/Tap';
-import { ChromeText } from './ChromeText';
+import { ChromeText, STACK_AT_SCALE } from './ChromeText';
 import { FittingLine } from './FittingLine';
 import { TapChart } from './TapChart';
 import { useWeekSwipe, weeksDrawn } from './useWeekSwipe';
@@ -113,7 +113,9 @@ export function MemorizationWeeks({
 }) {
   const { palette } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
-  const { width: window } = useWindowDimensions();
+  const { width: window, fontScale } = useWindowDimensions();
+  // Large text: the figure on a line of its own, the seals and ✎ under it (an SE at the largest size cut the share to "17…").
+  const stacked = fontScale >= STACK_AT_SCALE;
   const weeks = useMemo(() => memorizingWeeks(items, today, sessions), [items, today, sessions]);
   const [at, setAt] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -294,29 +296,31 @@ export function MemorizationWeeks({
       </View>
 
       {/* The foot: what is memorized in all, the seals (Your surahs' own, each opening Your seals) and ✎. */}
-      <View style={styles.foot} testID="weeks-foot">
-        <View style={styles.figure} accessible testID="weeks-figure">
+      <View style={[styles.foot, stacked && styles.footStacked]} testID="weeks-foot">
+        <View style={[styles.figure, stacked && styles.figureStacked]} accessible testID="weeks-figure">
           <ChromeText style={[styles.big, { color: palette.text }]} numberOfLines={1}>
             {formatNumber(pages)}
           </ChromeText>
-          <ChromeText style={[typeV2.body, styles.shrink, { color: palette.secondary }]} numberOfLines={1}>
+          <ChromeText style={[typeV2.body, styles.shrink, { color: palette.secondary }]} numberOfLines={stacked ? undefined : 1}>
             {[t('activity.insights.pagesWord', { count: pages }), share].filter(Boolean).join(between())}
           </ChromeText>
         </View>
-        {surahSets.on && surahSets.model.sealed.length > 0 ? (
-          <Tap
-            onPress={() => navigation.navigate('SurahSets', { view: 'seals' })}
-            accessibilityRole="button"
-            accessibilityLabel={t('surahSets.row.a11ySeals', { count: surahSets.model.sealed.length })}
-            style={styles.seals}
-            testID="weeks-seals"
-          >
-            {surahSets.model.sealed.slice(0, 5).map((j) => (
-              <Seal key={j} juz={j} size={28} state="gold" />
-            ))}
-          </Tap>
-        ) : null}
-        {onEditMemorized ? <IconButton icon="create-outline" onPress={onEditMemorized} label={t('activity.insights.editMemorized')} testID="weeks-edit" /> : null}
+        <View style={styles.footEnd}>
+          {surahSets.on && surahSets.model.sealed.length > 0 ? (
+            <Tap
+              onPress={() => navigation.navigate('SurahSets', { view: 'seals' })}
+              accessibilityRole="button"
+              accessibilityLabel={t('surahSets.row.a11ySeals', { count: surahSets.model.sealed.length })}
+              style={styles.seals}
+              testID="weeks-seals"
+            >
+              {surahSets.model.sealed.slice(0, 5).map((j) => (
+                <Seal key={j} juz={j} size={28} state="gold" />
+              ))}
+            </Tap>
+          ) : null}
+          {onEditMemorized ? <IconButton icon="create-outline" onPress={onEditMemorized} label={t('activity.insights.editMemorized')} testID="weeks-edit" /> : null}
+        </View>
       </View>
     </View>
   );
@@ -339,7 +343,10 @@ const styles = StyleSheet.create({
   dotOn: { width: 16 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingTop: 12, minHeight: 44, borderTopWidth: StyleSheet.hairlineWidth },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18 },
+  footStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
   figure: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  figureStacked: { flex: 0, flexWrap: 'wrap' },
+  footEnd: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   big: { fontSize: 28, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
   seals: { flexDirection: 'row', gap: 4, minHeight: 44, alignItems: 'center' },
 });
