@@ -11,7 +11,7 @@ import { SafeAreaView } from '../../components/SafeAreaView';
 import Animated, { useAnimatedRef, useScrollOffset, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { usePreventRemove, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BottomSheetModal, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
@@ -207,31 +207,32 @@ export default function PlanEditScreen() {
   };
 
   // ---- Leaving with unsaved edits ------------------------------------------
-  // Native swipe-back can't be intercepted, so it's disabled while dirty; the
-  // back button / Android back go through the confirm below.
+  // The swipe back is off while there are edits, and any way out goes through the confirm below. usePreventRemove, not a
+  // 'beforeRemove' listener: the native stack then refuses a removal it can't otherwise stop (a back swipe) itself
+  // (TAB-4). A listener couldn't: the screen went natively while navigation kept it in front, every swipe out of
+  // Settings after it left Edit schedule "in front" of Home, and the tab bar stayed faded out (Majd, Dec 6 2026: "weird
+  // bug where my tabs disappear after leaving settings").
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: !isDirty });
   }, [navigation, isDirty]);
 
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (e) => {
-        if (!isDirty || leavingRef.current) return;
-        e.preventDefault();
-        Alert.alert(t('plan.edit.discardTitle'), t('plan.edit.discardBody'), [
-          { text: t('plan.edit.keepEditing'), style: 'cancel' },
-          {
-            text: t('plan.edit.discard'),
-            style: 'destructive',
-            onPress: () => {
-              leavingRef.current = true;
-              navigation.dispatch(e.data.action);
-            },
-          },
-        ]);
-      }),
-    [navigation, isDirty],
-  );
+  usePreventRemove(isDirty, ({ data }) => {
+    if (leavingRef.current) {
+      navigation.dispatch(data.action);
+      return;
+    }
+    Alert.alert(t('plan.edit.discardTitle'), t('plan.edit.discardBody'), [
+      { text: t('plan.edit.keepEditing'), style: 'cancel' },
+      {
+        text: t('plan.edit.discard'),
+        style: 'destructive',
+        onPress: () => {
+          leavingRef.current = true;
+          navigation.dispatch(data.action);
+        },
+      },
+    ]);
+  });
 
   const leave = useCallback(() => {
     leavingRef.current = true;
