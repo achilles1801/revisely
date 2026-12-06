@@ -11,7 +11,7 @@ jest.mock('../../../lib/recordings', () => ({ deleteRecording: (id: string) => m
 
 let mockRevisionOpen = false;
 const mockTakeEnded = jest.fn(async (..._a: unknown[]) => undefined);
-jest.mock('../../../lib/time/revising', () => ({ revisionOpen: () => mockRevisionOpen, takeEnded: (...a: unknown[]) => mockTakeEnded(...a) }));
+jest.mock('../../../lib/time/revising', () => ({ revisionOpen: () => mockRevisionOpen, bankNow: () => undefined, takeEnded: (...a: unknown[]) => mockTakeEnded(...a) }));
 jest.mock('../../../lib/variant', () => ({ ...jest.requireActual('../../../lib/variant'), isDevVariant: () => true }));
 
 import { LiveTakeView, useRememberTake } from '../useRememberTake';
@@ -74,7 +74,7 @@ describe('[SESS-11] a take made in a revision is its time', () => {
       h.rerender({ live: view(done([mark])), hidden: false, enabled: true });
       settle();
       const r = mockRemember.mock.calls[0][1];
-      expect(mockTakeEnded.mock.calls).toEqual(open ? [['u1', '2026-11-15', { id: r.id, from: r.createdAt, to: r.createdAt + 60_000 }]] : []);
+      expect(mockTakeEnded.mock.calls.map((c) => c.slice(0, 3))).toEqual(open ? [['u1', '2026-11-15', { id: r.id, from: r.createdAt, to: r.createdAt + 60_000 }]] : []);
       h.unmount();
     }
     mockRevisionOpen = false;

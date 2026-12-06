@@ -95,13 +95,21 @@ async function reader(phone: Phone): Promise<OpenApp> {
 }
 
 const presence = (app: OpenApp) => app.act(async () => app.mods.require<any>('src/lib/time/presence').notePresence());
-const takeIn = (app: OpenApp, uid: string, id: string, from: string, to: string) =>
-  app.act(async () =>
-    app.mods.require<any>('src/lib/time/revising').takeEnded(uid, DAY, { id, from: Date.parse(`${DAY}T${from}:00-06:00`), to: Date.parse(`${DAY}T${to}:00-06:00`) }),
-  );
+const takeIn = (app: OpenApp, uid: string, id: string, from: string, to: string, pageMs: Record<string, number> = {}) =>
+  app.act(async () => {
+    // As its record does when kept (useRememberTake): the clock's stretch first, then the take.
+    app.mods.require<any>('src/lib/time/revising').bankNow();
+    return app.mods.require<any>('src/lib/time/revising').takeEnded(uid, DAY, { id, from: Date.parse(`${DAY}T${from}:00-06:00`), to: Date.parse(`${DAY}T${to}:00-06:00`) }, pageMs);
+  });
+/** Each page's seconds the day has, every phone's together (SESS-12). */
+const pageSecs = async (uid: string) =>
+  Object.values(((await getServerDoc(`users/${uid}/sessions/${DAY}`))?.pageSecs ?? {}) as Record<string, Record<string, number>>).reduce<Record<string, number>>((all, one) => {
+    for (const [p, n] of Object.entries(one)) all[p] = (all[p] ?? 0) + n;
+    return all;
+  }, {});
 const minutes = async (uid: string) => (await getServerDoc(`users/${uid}/sessions/${DAY}`))?.durationMinutes ?? null;
 
-it('[SESS-11] a take made under the timer counts once: the timer adds only the time outside it', async () => {
+it('[SESS-11] [SESS-12] a take made under the timer counts once: the timer adds only the time outside it, and its pages nothing on top', async () => {
   const { phone, uid } = await account();
   setNow(`${DAY} 09:00`);
   const app = await phone.open(devStack);
@@ -111,9 +119,10 @@ it('[SESS-11] a take made under the timer counts once: the timer adds only the t
   await app.act(async () => clock(app).start('stopwatch', null));
   setNow(`${DAY} 09:08`);
   await presence(app);
-  // A take with Mark mistakes from 09:02 to 09:12, under the timer.
-  setNow(`${DAY} 09:12`);
-  await takeIn(app, uid, 'k1', '09:02', '09:12');
+  // A take with Mark mistakes from 09:02 to 09:09, under the timer, of pages 9 and 10 (the clock runs under the timer through it: on a
+  // phone the take's voice keeps it going; here nothing else is a sign after 09:00, so it is inside its 10 minutes).
+  setNow(`${DAY} 09:09`);
+  await takeIn(app, uid, 'k1', '09:02', '09:09', { 9: 3 * 60_000, 10: 4 * 60_000 });
   setNow(`${DAY} 09:18`);
   await session.swipe();
   setNow(`${DAY} 09:25`);
@@ -121,12 +130,15 @@ it('[SESS-11] a take made under the timer counts once: the timer adds only the t
   await session.back();
   await app.untilSynced();
   await app.until(() => app.app.pendingChanges === 0, 'sent');
-  // 09:00 to 09:25 is 25 minutes, the take inside it once (before: 35).
+  // 09:00 to 09:25 is 25 minutes, the take inside it once (before: 32).
   expect(await minutes(uid)).toBe(25);
+  // [SESS-12] The clock gave the pages in front their time under the timer: the take's pages get none on top of it.
+  const secs = await pageSecs(uid);
+  expect([secs[9], secs[10]]).toEqual([undefined, undefined]);
   await app.close();
 });
 
-it('[SESS-11] with the timer off and time not counted, a take made in the revision is its time', async () => {
+it('[SESS-11] [SESS-12] with the timer off and time not counted, a take made in the revision is its time, and its pages’', async () => {
   const { phone, uid } = await account();
   setNow(`${DAY} 09:00`);
   const app = await phone.open(devStack);
@@ -134,11 +146,13 @@ it('[SESS-11] with the timer off and time not counted, a take made in the revisi
   await home.ready();
   const session = await home.startSession();
   setNow(`${DAY} 09:12`);
-  await takeIn(app, uid, 'k2', '09:00', '09:12');
+  await takeIn(app, uid, 'k2', '09:00', '09:12', { 1: 5 * 60_000, 2: 7 * 60_000 });
   await session.swipe();
   await session.back();
   await app.untilSynced();
   await app.until(() => app.app.pendingChanges === 0, 'sent');
   expect(await minutes(uid)).toBe(12);
+  // [SESS-12] Its pages have their seconds, for Pace (Majd, Dec 6 2026: "pace is still messed up seems like it wasn't fixed").
+  expect(await pageSecs(uid)).toMatchObject({ 1: 300, 2: 420 });
   await app.close();
 });

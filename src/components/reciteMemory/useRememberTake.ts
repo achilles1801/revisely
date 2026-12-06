@@ -13,7 +13,8 @@ import { hearPhraseEnabled } from '../../lib/release/hearPhrase';
 import { memoryId, MemoryRecord, TakeLevel, TakeRecord } from '../../lib/reciteMemory/record';
 import { remember } from '../../lib/reciteMemory/store';
 import { deleteRecording } from '../../lib/recordings';
-import { revisionOpen, takeEnded } from '../../lib/time/revising';
+import { bankNow, revisionOpen, takeEnded } from '../../lib/time/revising';
+import { takePageMs } from '../../lib/time/takePages';
 import { isDevVariant } from '../../lib/variant';
 
 /** "Not a mistake" and Put back come in bursts: one write for them. */
@@ -110,7 +111,14 @@ export function useRememberTake({
     sent.current.add(r.id);
     remember(forUid, r).catch((err) => logger.warn('Recite memory: the take was not kept', err));
     // Made in a revision (Revisely Dev): its time is the revision's, counted once with the clock's and the timer's (SESS-11).
-    if (isDevVariant() && revisionOpen()) void takeEnded(forUid, r.day, { id: r.id, from: r.createdAt, to: r.createdAt + r.secs * 1000 });
+    if (isDevVariant() && revisionOpen()) {
+      // Its pages' own seconds too, by when it reached each (SESS-12): Pace knows a page by them.
+      const words = liveRef.current.words;
+      const pages = words ? takePageMs(words, r.from, r.to, r.secs, liveRef.current.wordTime) : {};
+      // The clock's stretch so far first, so the take's pages get only what it didn't give them (SESS-11).
+      bankNow();
+      void takeEnded(forUid, r.day, { id: r.id, from: r.createdAt, to: r.createdAt + r.secs * 1000 }, pages);
+    }
   }, []);
 
   // The take before (Recite again starts the next one before the last one's recording is saved).

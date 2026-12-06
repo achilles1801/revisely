@@ -313,7 +313,11 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
 - **SESS-12.** (Revisely Dev) How long each page took is kept, wherever time is counted or timed (Majd, Dec 1 2026, of how long reading,
   revising and memorizing take "broken down by page, surah, juz and day"): whole seconds, by the page. It is the time the page was in
   front, as SESS-10 has it: not with the app away or another screen over it. Nothing is written for it alone. What is shown of it: ACT-58.
-  - Revising: counted, by the clock; not counted, while a timer runs (the minutes stay the timer's, SESS-11). Each phone puts its own whole day
+  - Revising: counted, by the clock; not counted, while a timer runs (the minutes stay the timer's, SESS-11). A take with Mark mistakes in a
+    revision gives the pages it recited their seconds, by when it reached each (else by their words), counted or not, for the part of it
+    the clock wasn't giving its pages already, so each moment counts once (Majd, Dec 6 2026: "pace is still messed up seems like it
+    wasn't fixed": with "Count my time" off and no timer, takes gave their pages nothing, and Pace knew only the pages under a timer). Time
+    spent reciting is kept like the timer's: "Count my time" turns off only the time counted by itself. Each phone puts its own whole day
     beside the others', so one sent twice or late changes nothing and two phones never write over each other; the day's item has them
     together. A phone is a number made up on it, another for each account there, gone with the account's data. With twenty on a day already, a new one's times are left out and its minutes and pages are
     not: a write refused for one would lose the other.
