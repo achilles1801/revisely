@@ -1324,7 +1324,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!b || b.uid !== uidRef.current || !b.sessions) return undefined;
     const waiting = pendingEntries(b.uid);
     // Only the newest sessions are held: an older day's can't be told, unless a change here makes it.
-    if (!b.sessions.some((s) => s.id === day) && !waiting.some((e) => e.op.kind === 'session.add' && e.op.date === day)) return undefined;
+    if (!b.sessions.some((s) => s.id === day) && !waiting.some((e) => e.op.kind === 'session.add' && e.op.date === day))
+      return undefined;
     return overlaySessions(b.sessions, waiting).find((s) => s.id === day) ?? null;
   }, []);
 

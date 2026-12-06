@@ -207,11 +207,20 @@ export function overlayDayItems(
       if (from === day) {
         revisions = [
           ...revisions.filter((r) => !isSessionItem(r, day)),
-          ...written.map(({ id, countsFor, pages, skipped, assigned, minutes }) => ({ id, day, countsFor, pages, skipped, assigned, minutes })),
+          ...written.map(({ id, countsFor, pages, skipped, assigned, minutes }) => ({
+            id,
+            day,
+            countsFor,
+            pages,
+            skipped,
+            assigned,
+            minutes,
+          })),
         ];
       } else {
         const ahead = written.filter((i) => i.countsFor === day).map((i) => ({ fromDay: from, pages: i.pages }));
-        if (ahead.length > 0 || doneAhead.some((d) => d.fromDay === from)) doneAhead = [...doneAhead.filter((d) => d.fromDay !== from), ...ahead];
+        if (ahead.length > 0 || doneAhead.some((d) => d.fromDay === from))
+          doneAhead = [...doneAhead.filter((d) => d.fromDay !== from), ...ahead];
       }
     }
   }
