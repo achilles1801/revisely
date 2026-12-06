@@ -2,6 +2,7 @@
 jest.mock('../weekBars', () => ({ component: () => null }));
 jest.mock('../collectSeal', () => ({ component: () => null }));
 jest.mock('../surahHero', () => ({ component: () => null }));
+jest.mock('../pageYoureOn', () => ({ component: () => null }));
 
 import { MEMORIZATION_PAGES } from '../../../../../lib/release/memorizationPage';
 import { memorizationPageLabel, memorizationVersion, VERSIONS } from '..';

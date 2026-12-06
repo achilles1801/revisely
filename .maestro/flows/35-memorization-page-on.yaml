@@ -1,0 +1,153 @@
+# Memorization's "The page you're on" (`e2e/memorization-page?v=pageYoureOn`, Revisely Dev's pick in Settings › Testing), on Majd's
+# account as of Saturday 5 December 2026 with a heavier history before it (scripts/seed-memorization-weeks.js, as flow 34): dark, the
+# page now, Friday tapped, the next page, the week before, the two weeks with nothing and a full week; then light, and Arabic.
+# It looks; the scenarios test the rules. For the other sizes, by hand (.maestro/README.md): -f device=se or promax, -f text=largest.
+# Rules (BEHAVIOUR.md): MEM-20
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-12-05T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-memorization-weeks.js
+# Dark from the next cold start.
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- runFlow: ../subflows/memorization-page-on-open.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-page-on-now
+# The rest of it, under the page on a small phone.
+- scrollUntilVisible:
+    element:
+      id: pageon-continue
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-page-on-foot
+# Friday: its ayahs washed on the page, the line says the day.
+- tapOn:
+    id: pageon-day-2026-12-04
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-page-on-day
+- tapOn:
+    id: pageon-day-2026-12-04
+# The next page of the surah: a printed mushaf's order, the finger moving right.
+- swipe:
+    from:
+      id: pageon-window
+    direction: RIGHT
+    duration: 800
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-page-on-next-page
+- swipe:
+    from:
+      id: pageon-window
+    direction: LEFT
+    duration: 800
+# Earlier weeks: a swipe each. Last week, the two weeks with nothing, a full week.
+- swipe:
+    from:
+      id: pageon-weeks
+    direction: RIGHT
+    duration: 800
+- extendedWaitUntil:
+    visible:
+      id: pageon-day-2026-11-26
+    timeout: 6000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-page-on-last-week
+- swipe:
+    from:
+      id: pageon-weeks
+    direction: RIGHT
+    duration: 800
+- extendedWaitUntil:
+    visible:
+      id: pageon-break-2026-11-08
+    timeout: 6000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-page-on-break
+- swipe:
+    from:
+      id: pageon-weeks
+    direction: RIGHT
+    duration: 800
+- extendedWaitUntil:
+    visible:
+      id: pageon-day-2026-11-04
+    timeout: 6000
+    optional: true
+- tapOn:
+    id: pageon-day-2026-11-04
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-page-on-full-week-day
+# Light.
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- runFlow: ../subflows/memorization-page-on-open.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-page-on-light
+- tapOn:
+    id: pageon-day-2026-12-04
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-page-on-light-day
+# Arabic, right to left: the week's days from the right, the page in a printed mushaf's order as before.
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- runFlow: ../subflows/memorization-page-on-open.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-page-on-arabic
+- swipe:
+    from:
+      id: pageon-window
+    direction: RIGHT
+    duration: 800
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-page-on-arabic-next-page

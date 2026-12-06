@@ -25,6 +25,32 @@ const FADED = 0.6;
 /** A small copy decodes at its own size on Android too (the reader's pages are drawn as decoded). */
 const thumbImageProps = () => (Platform.OS === 'android' ? ({ resizeMethod: 'resize' } as const) : {});
 
+/**
+ * A page's image, for a drawing of the page outside the reader: the phone's copy when it has one, else it is fetched (and kept);
+ * `onMissing` when it can't be had (not on the phone and no connection).
+ */
+export function usePageImageUri(page: number, onMissing?: () => void): string | null {
+  const edition = getMushafEdition();
+  const [uri, setUri] = useState<string | null>(() => getCachedPageUri(page, edition));
+
+  useEffect(() => {
+    if (uri) return;
+    let live = true;
+    cachePage(page, edition)
+      .catch(() => null)
+      .then((local) => {
+        if (!live) return;
+        if (local) setUri(local);
+        else if (knownOffline()) onMissing?.();
+        else setUri(nativeRequestUrl(getQuranPageImageUrl(page, undefined, edition)));
+      });
+    return () => {
+      live = false;
+    };
+  }, [page, edition, uri, onMissing]);
+  return uri;
+}
+
 export function MemorizedPageArt({
   page,
   size,
@@ -50,23 +76,7 @@ export function MemorizedPageArt({
   // The big page sits on the sheet itself (in dark, a black page was a box on it); a preview is a small page of its own.
   const paper = thumb ? read.pageBg : palette.sheet;
   const edition = getMushafEdition();
-  const [uri, setUri] = useState<string | null>(() => getCachedPageUri(page, edition));
-
-  useEffect(() => {
-    if (uri) return;
-    let live = true;
-    cachePage(page, edition)
-      .catch(() => null)
-      .then((local) => {
-        if (!live) return;
-        if (local) setUri(local);
-        else if (knownOffline()) onMissing?.();
-        else setUri(nativeRequestUrl(getQuranPageImageUrl(page, undefined, edition)));
-      });
-    return () => {
-      live = false;
-    };
-  }, [page, edition, uri, onMissing]);
+  const uri = usePageImageUri(page, onMissing);
 
   const { chosenRects, fadedRects, lines, marginX, leftOffRect } = useMemo(() => {
     const on: Rect[] = [];

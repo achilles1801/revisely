@@ -398,6 +398,22 @@ export const activity = {
       pageA11y_one: '{{surah}}, page {{n}} of {{of}}: {{done}} of {{total}} ayah memorized',
       pageA11y_other: '{{surah}}, page {{n}} of {{of}}: {{done}} of {{total}} ayahs memorized',
     },
+    /** Memorization, "The page you're on" (MEM-20): the surah's pages, what is memorized lit, the week under them. */
+    pageOn: {
+      /** Under the surah's name, for the page shown: "Page 1 of 12". */
+      pageOf: 'Page {{n}} of {{of}}',
+      left_one: '{{n}} ayah left on it',
+      left_other: '{{n}} ayahs left on it',
+      whole: 'All memorized',
+      /** A run of weeks with nothing: "2 weeks off". */
+      off: '{{time}} off',
+      nextPage: 'Next page',
+      previousPage: 'Previous page',
+      /** VoiceOver, the surah's name: it opens Your surahs. */
+      opens: 'Opens your surahs',
+      /** VoiceOver, Continue: where it starts ("Continue from Al-Isra 8"). */
+      continueFrom: 'Continue from {{place}}',
+    },
     /** A session's row in its day (MEM-19). */
     session: {
       one: 'Memorizing session',

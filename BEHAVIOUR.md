@@ -3030,6 +3030,30 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
       at a time, a swipe picking the latest day with something there; a tap picks a day and a second opens it. A day picked turns the
       page to its ayahs of the surah, bright, the rest of the gold quieter.
     - At the foot, the foot every version shares: the pages memorized and their share, the seals (Your seals) and ✎.
+  - The page you're on is the surah being memorized as its mushaf pages (with none chosen, the surah of what was marked last; with
+    nothing ever marked, "Choose a surah" and the week alone):
+    - First the surah's name, which opens Your surahs, with ✎ (Edit memorized pages) beside it; under it the page shown and what it
+      still needs ("Page 1 of 12 · 2 ayahs left on it", or "All memorized"), by the surah's ayahs on that page.
+    - A dash for each of the surah's pages, gold as far as it is memorized; the page shown stands taller.
+    - The page itself, the reader's own image: what is memorized in full ink and everything else faint. Gold in its margin beside
+      the lines the next ayah begins (under it, when it sits inside one line) is where Continue starts; a page whose ayahs of the
+      surah are all memorized has a gold frame. It opens on the page Continue starts on (a surah memorized whole: its last) and
+      swipes through the surah's pages in a printed mushaf's order, the next page to the left in either language (LANG-2);
+      VoiceOver turns it with its actions. Without the page's image (not on the phone, no connection), each ayah is a bar in its
+      place.
+    - One line: the week and how much was memorized in it ("29 Nov – 5 Dec · 5 ayahs"; this week with nothing, "Nothing memorized
+      yet this week"); a tapped day's date, how much and where, opening the day (as Week bars' line); a run of weeks with nothing,
+      how long and its dates ("2 weeks off · 8–21 Nov").
+    - The week's days, Sunday to Saturday, swiped a week at a time as Week bars' are, with the same pages and dots: a day with
+      something memorized is a disc with its number of ayahs; a memorizing session with nothing marked (MEM-19), a ring with a dot;
+      nothing, a small dot. The week drives the page: a swipe to an earlier week turns to the page that week's last ayah of the
+      surah is on, back to this week to where Continue starts, and a tapped day washes that day's ayahs on the page, turning to its
+      first. A tapped day tapped again is let go; a day still to come can't be tapped.
+    - Continue, with a surah chosen and not memorized whole: the memorizing page at its first ayah not memorized (MEM-16). With none
+      chosen, "Choose a surah".
+    - Coming back with the page finished (memorizing has moved on from a page now whole): that page shows, gold comes over it, and
+      it turns to the page Continue starts on. With Reduce Motion it turns without the gold.
+    - It leaves out the streak, the pages memorized in all and the seals: Your surahs, one tap away, has them.
 
 - **MEM-21.** (Revisely Dev) "Collect and seal", one of the Memorization page's versions (MEM-20): everything earned is gold.
   - First, with Your surahs, his picks as cards in the mushaf's order, one in the middle: the surah he is memorizing, else the first
