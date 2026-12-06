@@ -81,6 +81,8 @@ const mockRoute: { key: string; params: Record<string, unknown> | undefined } = 
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => mockNavigation,
   useRoute: () => mockRoute,
+  // Leaving with changes is refused by the native stack (TAB-4): nothing leaves in these tests.
+  usePreventRemove: () => undefined,
 }));
 
 const mockApp: Record<string, unknown> = {};

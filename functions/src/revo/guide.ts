@@ -653,6 +653,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'TAB-1': 'layout: a sideways swipe never presses the row under the finger; nothing for Revo to explain',
   'READ-3': 'layout: the player’s Play and the mic are one colour; nothing to do',
   'TAB-3': 'layout: coming back from a pushed screen moves nothing on the screen beneath, and the tab bar and Revo’s button are there at once; nothing for Revo to explain',
+  'TAB-4': 'layout: leaving Settings any way brings the tab bar back; a screen with unsaved changes asks before a swipe takes it away; nothing for Revo to explain',
   'ACT-32': 'layout: how the calendar’s preview words a day’s Revised figure; nothing for Revo to explain',
   'READ-4': 'layout: the Read list’s rows at every text size; nothing for Revo to explain',
   'READ-5': 'layout: the reader’s and a session’s controls fit their bar, folding previous/next, the speed chip and stop when crowded; the player line in the guide stands',

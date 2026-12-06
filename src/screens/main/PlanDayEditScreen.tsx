@@ -7,7 +7,7 @@ import {
 import { Text } from '../../components/v2/Text';
 import { SafeAreaView } from '../../components/SafeAreaView';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { usePreventRemove, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
@@ -139,15 +139,15 @@ export default function PlanDayEditScreen() {
     navigation.setOptions({ gestureEnabled: !isDirty });
   }, [navigation, isDirty]);
 
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (e) => {
-        if (!isDirty || committingRef.current) return;
-        e.preventDefault();
-        commit();
-      }),
-    [navigation, isDirty, commit],
-  );
+  // usePreventRemove, not a 'beforeRemove' listener: the native stack refuses a back swipe itself, so the screen can't go
+  // natively while navigation keeps it (TAB-4).
+  usePreventRemove(isDirty, ({ data }) => {
+    if (committingRef.current) {
+      navigation.dispatch(data.action);
+      return;
+    }
+    commit();
+  });
 
   // ---- Picker ---------------------------------------------------------------
   const openPicker = () => {

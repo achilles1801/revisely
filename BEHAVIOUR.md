@@ -743,6 +743,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
   hides the tab bar (a session, today's or ahead, the reader, Edit schedule and a day's edit, Memorized, search, Listen
   back) and for every one that hides Revo's button (Settings and its pages). (Before: Home lost Revo's room while the
   pushed screen was in front, and the tab bar and Revo came back only after the swipe ended, so today's ayah jumped up.)
+- **TAB-4.** Leaving Settings any way (its Back arrow, a back swipe, from a page of it, or from Edit schedule with changes)
+  brings the tab beneath back with its tab bar and Revo's button where they belong (Majd, Dec 6 2026: "weird bug where my
+  tabs disappear after leaving settings"). A screen with unsaved changes (Edit schedule, a day of it) refuses a back swipe
+  itself and asks, so it never goes from the screen while the app still has it in front: Edit schedule did, and every swipe
+  out of Settings after it left Home without its tab bar.
 - **HOME-1.** Home's top bar is the timer chip while a timer runs (on the left) and Settings (on the right), nothing else
   (Majd, Nov 23 2026: "i say we remove the qibla button/icon completely. that way opening the prayer sheet stays and the
   qibla is next to it on the sheet if users wanna use it and it also makes the home page way cleaner"). The Prayer sheet
