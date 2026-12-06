@@ -414,9 +414,18 @@ export const settings = {
     resetSub: 'Start again as a new account',
     whatsNewAtLaunch: 'Show What’s new at launch',
     whatsNewAtLaunchSub: 'As App Store users will see it after the update',
-    /** Revisely Dev: Memorization's version B (MEM-20). */
-    memorizationWeeks: 'Memorization: week bars',
-    memorizationWeeksSub: 'Version B of Memorization’s page, on this phone',
+    /** Revisely Dev: the versions of Memorization's page, picked here (MEM-20). */
+    memorizationPage: {
+      title: 'Memorization page',
+      current: 'Current',
+      weekBars: 'Week bars',
+      surahHero: 'Surah as hero',
+      pageYoureOn: 'The page you’re on',
+      collectSeal: 'Collect and seal',
+      lineScrub: 'The line you scrub',
+      weekBarsPolished: 'Week bars, polished',
+      coming: 'Coming',
+    },
     /** Revisely Dev: the onboarding screens on a blank account (ONBOARD-5). */
     previewOnboarding: 'Preview onboarding',
     previewOnboardingSub: 'The real screens. Nothing is saved',

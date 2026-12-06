@@ -21,7 +21,7 @@ export function setMemorizingForTests(on: boolean | undefined): void {
 export function memorizingEnabled(): boolean {
   if (forTests !== undefined) return forTests;
   if (process.env.NODE_ENV === 'test') return MEMORIZING_RELEASED;
-  // An E2E build: where Memorization's version B link turns it on (e2e/memorizationWeeks, MEM-20).
-  if (process.env.EXPO_PUBLIC_E2E === '1') return MEMORIZING_RELEASED || (require('../e2e/memorizationWeeks') as typeof import('../e2e/memorizationWeeks')).e2eMemorizationWeeksOn();
+  // An E2E build: where a link picks a version of Memorization's page other than Current (e2e/memorizationPage, MEM-20).
+  if (process.env.EXPO_PUBLIC_E2E === '1') return MEMORIZING_RELEASED || (require('../e2e/memorizationPage') as typeof import('../e2e/memorizationPage')).e2eMemorizationPage() !== 'current';
   return (MEMORIZING_RELEASED || isDevVariant()) && memorizedInSettingsEnabled();
 }

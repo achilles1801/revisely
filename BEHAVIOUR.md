@@ -2936,22 +2936,27 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - A beginner's Home (BEGIN-2) and an account with all 604 pages memorized aren't offered a goal, and one set before is out of
     sight until that changes.
 
-- **MEM-20.** (Revisely Dev) Memorization's version B, behind Settings › Testing's "Memorization: week bars" (kept on the phone,
-  off until Majd picks it; off, the page is MEM-14's). Majd's layout of the week bars (Dec 5 2026: "the weeks should be swipable and
-  subsequently updating some section that acc gives some more detail ... less words that are able to provide the same meaning"),
-  drawn from the app's own parts (Dec 6: "doesn't match the rest of revisely at all"):
-  - First, with Your surahs, Home's memorize card: the surah he is memorizing, how far in pages ("0.7 of 11.7 pages"), the gold bar,
-    its name opening Your surahs and Continue the memorizing page at its first ayah not memorized. With none chosen, "Choose a surah".
-  - Then one card of weeks, Sunday to Saturday, this week first: its name, and beside it how much that week and, this week with a
-    goal, the streak (MEM-18). A bar a day, by ayahs, or by pages where a day holds a page or more. The weeks swipe one at a time,
-    as Activity's week does; VoiceOver moves them with the title's actions. Under them, dots for where you are (at most 7).
-  - One line under the bars: before a day is tapped, the week's surahs and its days with something memorized ("Al-Isra · 1 day");
-    a tapped day says its date, how much ("so far" today) and where, page first ("Thu 3 Dec · 12 ayahs · Maryam, 6th page · end"),
-    and opens the day. A day still to come changes nothing; a new week starts with its own line.
-  - This week is always a page; an earlier week is one when anything was memorized or worked on in it (MEM-19). A run of weeks with
-    nothing between two is one page: its dates, "No memorizing" and how long ("2 weeks"), no bars and no line.
-  - At the foot: the pages memorized and their share of the Qur'an ("102 pages · 17%"), the seals (Your surahs', opening Your
-    seals) and ✎, Edit memorized pages. Without a goal, "Set a memorizing goal" stays first on the page (MEM-17).
+- **MEM-20.** (Revisely Dev) Memorization's page comes in versions, picked in Settings › Testing › Memorization page (Majd, Dec 6
+  2026: "can we just build all the mocks into dev with a toggle in settings for me to pick? it's hard to see it just from a mock
+  itself especially when it comes to functionality and ease of use"). One row each: Current (MEM-14's page, the default), Week
+  bars, Surah as hero, The page you're on, Collect and seal, The line you scrub, Week bars, polished; the one picked is ticked, and
+  one not built yet says Coming and can't be picked. The pick is kept on the phone. Each version is its own file
+  (screens/activity/memorization/variants); "Set a memorizing goal" stays above whichever is shown (MEM-17).
+  - Week bars is Majd's layout of the week bars (Dec 5 2026: "the weeks should be swipable and
+    subsequently updating some section that acc gives some more detail ... less words that are able to provide the same meaning"),
+    drawn from the app's own parts (Dec 6: "doesn't match the rest of revisely at all"):
+    - First, with Your surahs, Home's memorize card: the surah he is memorizing, how far in pages ("0.7 of 11.7 pages"), the gold bar,
+      its name opening Your surahs and Continue the memorizing page at its first ayah not memorized. With none chosen, "Choose a surah".
+    - Then one card of weeks, Sunday to Saturday, this week first: its name, and beside it how much that week and, this week with a
+      goal, the streak (MEM-18). A bar a day, by ayahs, or by pages where a day holds a page or more. The weeks swipe one at a time,
+      as Activity's week does; VoiceOver moves them with the title's actions. Under them, dots for where you are (at most 7).
+    - One line under the bars: before a day is tapped, the week's surahs and its days with something memorized ("Al-Isra · 1 day");
+      a tapped day says its date, how much ("so far" today) and where, page first ("Thu 3 Dec · 12 ayahs · Maryam, 6th page · end"),
+      and opens the day. A day still to come changes nothing; a new week starts with its own line.
+    - This week is always a page; an earlier week is one when anything was memorized or worked on in it (MEM-19). A run of weeks with
+      nothing between two is one page: its dates, "No memorizing" and how long ("2 weeks"), no bars and no line.
+    - At the foot: the pages memorized and their share of the Qur'an ("102 pages · 17%"), the seals (Your surahs', opening Your
+      seals) and ✎, Edit memorized pages. Without a goal, "Set a memorizing goal" stays first on the page (MEM-17).
 
 ## Your surahs (Revisely Dev)
 

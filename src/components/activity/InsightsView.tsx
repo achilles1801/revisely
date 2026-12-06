@@ -52,8 +52,8 @@ import { shareTenths } from '../../lib/memorizedAyahs';
 import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
 import { memorizingEnabled } from '../../lib/release/memorizing';
 import { MemorizationTimeline } from './MemorizationTimeline';
-import { MemorizationWeeks } from './MemorizationWeeks';
-import { useMemorizationWeeks } from '../../lib/release/memorizationWeeks';
+import { useMemorizationPage } from '../../lib/release/memorizationPage';
+import { memorizationVersion, type MemorizationVariantComponent } from '../../screens/activity/memorization/variants';
 import type { MemorizingKept } from '../../lib/memorizing/prefs';
 import type { EarlierMemorizing } from '../../hooks/useEarlierMemorizing';
 import type { MemorizingStreak } from '../../lib/memorizing/streak';
@@ -1545,9 +1545,9 @@ function WeakSpotsPage({
 // ── Memorization ─────────────────────────────────────────────────────────
 
 function Memorization({ data, onOpenDay, onEditMemorized, onOpenPage, onSetGoal, row, last }: { data: InsightsData; onOpenDay?: (day: string) => void; onEditMemorized?: () => void; onOpenPage?: (page: number) => void; onSetGoal?: () => void } & AsRow) {
-  // Revisely Dev's version B, behind Settings › Testing (MEM-20): its own page, the timeline's place.
-  const weeks = useMemorizationWeeks();
-  if (!row && weeks) return <MemorizationB data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} onSetGoal={onSetGoal} />;
+  // Revisely Dev's versions of the page, picked in Settings › Testing (MEM-20): the one picked, in the timeline's place.
+  const Version = memorizationVersion(useMemorizationPage());
+  if (!row && Version) return <MemorizationVersion Version={Version} data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} onOpenPage={onOpenPage} onSetGoal={onSetGoal} />;
   // Revisely Dev (MEM-10): the section opens the memorized pages, and its chart goes by month or by day.
   if (!row && memorizedInSettingsEnabled()) return <MemorizationUpgraded data={data} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} onOpenPage={onOpenPage} onSetGoal={onSetGoal} />;
   return <MemorizationClassic data={data} onOpenDay={onOpenDay} row={row} last={last} />;
@@ -1565,23 +1565,13 @@ function memorizedPages(data: InsightsData): number {
   return memorizedInSettingsEnabled() && data.memorizedShare != null ? shareTenths(data.memorizedShare) : data.memorized.size;
 }
 
-/** Memorization, version B (MEM-20): the surah being memorized, the week bars and their line, the pages and seals (MemorizationWeeks). */
-function MemorizationB({ data, onOpenDay, onEditMemorized, onSetGoal }: { data: InsightsData; onOpenDay?: (day: string) => void; onEditMemorized?: () => void; onSetGoal?: () => void }) {
+/** A version of Memorization's page (MEM-20, screens/activity/memorization/variants), with "Set a memorizing goal" above it (MEM-17). */
+function MemorizationVersion({ Version, data, onOpenDay, onEditMemorized, onOpenPage, onSetGoal }: { Version: MemorizationVariantComponent; data: InsightsData; onOpenDay?: (day: string) => void; onEditMemorized?: () => void; onOpenPage?: (page: number) => void; onSetGoal?: () => void }) {
   const inAll = memorizedPages(data);
   return (
     <Section title={t('activity.insights.memorization')} detail={t('activity.insights.memorizationDetailDays')} testID="insights-memorization">
-      {/* With no goal, the way to one, first on the page (MEM-17). */}
       {memorizingEnabled() && onSetGoal && data.memorizingGoal?.offered && !data.memorizingGoal.set ? <SetGoalRow onPress={onSetGoal} /> : null}
-      <MemorizationWeeks
-        items={data.memorizations}
-        sessions={data.memorizingSessions}
-        today={data.today}
-        goal={data.memorizingStreak}
-        pages={inAll}
-        share={quranShare(inAll)}
-        onEditMemorized={onEditMemorized}
-        onOpenDay={onOpenDay}
-      />
+      <Version data={data} pages={inAll} share={quranShare(inAll)} onOpenDay={onOpenDay} onEditMemorized={onEditMemorized} onOpenPage={onOpenPage} />
     </Section>
   );
 }
