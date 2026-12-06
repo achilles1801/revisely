@@ -103,15 +103,24 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 34-hero-gilt-arabic
-# The rest of Al-Isra: written in, and the last ayah closes it into its gold card.
+# The rest of Al-Isra: written in, and the last ayah closes it into its gold card. Your surahs' moment ("Al-Isra memorized",
+# SEAL-6) comes up over it first, as it does wherever the last ayah is marked: Done, then the card.
 - runScript:
     file: ../scripts/seed-surah-hero-more.js
     env:
       UPTO: 111
 - extendedWaitUntil:
     visible:
-      id: hero-gold-card
+      id: surah-moment-done
     timeout: 90000
+    optional: true
+- tapOn:
+    id: surah-moment-done
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: hero-gold-card
+    timeout: 60000
 - runFlow:
     file: ../subflows/shot.yaml
     env:

@@ -2959,8 +2959,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
       seals) and ✎, Edit memorized pages. Without a goal, "Set a memorizing goal" stays first on the page (MEM-17).
   - Surah as hero (Majd, Dec 4 2026: "i just want it to be clear what my active surah i'm memorizing is and it's easy to switch and
     track"): the surah he is memorizing as its own mushaf pages.
-    - Its name, opening Your surahs, how far along in pages ("0.7 of 11.7 pages"), and ⋯: Switch surah (What's next), Your seals,
-      Edit memorized pages.
+    - Its name, opening Your surahs (where Switch is), and how far along in pages ("0.7 of 11.7 pages").
     - One page of it, the print's own: its ayahs in grey, the ones memorized in gold, the next one marked where it starts, another
       surah sharing the page set back. It opens on the page holding the next ayah and swipes as a mushaf does (right: the next page;
       VoiceOver: the page's actions). The pages before it stand on its right and the pages after it on its left as edges (at most 12 a
@@ -2975,6 +2974,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
       its gap ("2 weeks off"). The latest day with something is picked: its amount over it and its date under it. The weeks swipe one
       at a time, a swipe picking the latest day with something there; a tap picks a day and a second opens it. A day picked turns the
       page to its ayahs of the surah, bright, the rest of the gold quieter.
+    - At the foot, the foot every version shares: the pages memorized and their share, the seals (Your seals) and ✎.
 
 - **MEM-21.** (Revisely Dev) "Collect and seal", one of the Memorization page's versions (MEM-20): everything earned is gold.
   - First, with Your surahs, his picks as cards in the mushaf's order, one in the middle: the surah he is memorizing, else the first

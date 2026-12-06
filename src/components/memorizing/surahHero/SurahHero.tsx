@@ -5,7 +5,8 @@
 //
 // What was marked since the page was last shown is written in, in gold, from where it starts, as he comes back to it (from the
 // memorizing page, MEM-16, or an edit); a page finished turns onto the gilt pile, and the last ayah closes the surah into its gold card
-// (Your surahs' own, SEAL-2). The page swipes like a mushaf's (right: the next page). Reduce Motion: the same, still.
+// (Your surahs' own, SEAL-2). The page swipes like a mushaf's (right: the next page). Reduce Motion: the same, still. At the foot, the
+// foot every version shares (MemorizationFoot).
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -43,12 +44,11 @@ import { juzOfSurah } from '../../../lib/surahSets/juz';
 import { surahLength, surahMemorizedPages } from '../../../lib/surahSets/model';
 import type { HomeStackParamList } from '../../../navigation/MainNavigator';
 import { SEAL_GOLD } from '../../../theme/seal';
+import { MemorizationFoot } from '../../activity/MemorizationFoot';
 import { typeV2 } from '../../../theme/v2';
 import { pagesProgress, SurahCardView } from '../../surahSets/SurahCard';
-import { ActionSheet } from '../../v2/ActionSheet';
 import { Tap } from '../../v2/Tap';
 import { Text } from '../../v2/Text';
-import { IconButton } from '../../v2/TopBar';
 import { DayStrip, SHOWN_WEEKS } from './DayStrip';
 import { HeroPage, pageHeightFor, pageSize, PageEdges } from './HeroPage';
 
@@ -85,11 +85,14 @@ export interface SurahHeroProps {
   items: readonly { day: string; pages: readonly number[]; verses?: readonly number[] | null }[];
   sessions?: readonly { day: string }[];
   today: string;
+  /** The pages memorized (a part of a page by its share) and their share of the Qur'an, for the foot. */
+  pages: number;
+  share: string | null;
   onEditMemorized?: () => void;
   onOpenDay?: (day: string) => void;
 }
 
-export function SurahHero({ items, sessions, today, onEditMemorized, onOpenDay }: SurahHeroProps) {
+export function SurahHero({ items, sessions, today, pages: inAll, share, onEditMemorized, onOpenDay }: SurahHeroProps) {
   const { palette, isDark } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const focused = useIsFocused();
@@ -115,7 +118,6 @@ export function SurahHero({ items, sessions, today, onEditMemorized, onOpenDay }
   });
   const [fresh, setFresh] = useState<readonly AyahKey[]>([]);
   const [busy, setBusy] = useState(false);
-  const [menu, setMenu] = useState(false);
   const gild = useSharedValue(0);
   const turnX = useSharedValue(0);
   const turnFade = useSharedValue(1);
@@ -323,7 +325,7 @@ export function SurahHero({ items, sessions, today, onEditMemorized, onOpenDay }
 
   return (
     <View onLayout={(e) => setMeasured(e.nativeEvent.layout.width)} testID="surah-hero">
-      {/* The surah: its name opens Your surahs (where Switch is), how far along under it, and ⋯. */}
+      {/* The surah: its name opens Your surahs (where Switch is), how far along under it. */}
       {surah ? (
         <View style={styles.head}>
           <Tap
@@ -345,7 +347,6 @@ export function SurahHero({ items, sessions, today, onEditMemorized, onOpenDay }
               </Text>
             ) : null}
           </Tap>
-          <IconButton icon="ellipsis-horizontal" onPress={() => setMenu(true)} label={t('common.more')} testID="hero-more" />
         </View>
       ) : null}
 
@@ -428,17 +429,8 @@ export function SurahHero({ items, sessions, today, onEditMemorized, onOpenDay }
         />
       </View>
 
-      <ActionSheet
-        visible={menu}
-        onClose={() => setMenu(false)}
-        title={surah ? surahName(surah) : undefined}
-        actions={[
-          { key: 'switch', label: t('surahSets.main.switchSurah'), icon: 'swap-horizontal-outline', onPress: () => navigation.navigate('SurahSets', { choose: true }) },
-          { key: 'seals', label: t('surahSets.seals.title'), icon: 'ribbon-outline', onPress: () => navigation.navigate('SurahSets', { view: 'seals' }) },
-          ...(onEditMemorized ? [{ key: 'edit', label: t('activity.insights.editMemorized'), icon: 'create-outline' as const, onPress: onEditMemorized }] : []),
-        ]}
-        testID="hero-menu"
-      />
+      {/* The foot every version shares: the pages memorized and their share, the seals (Your seals) and ✎. */}
+      <MemorizationFoot pages={inAll} share={share} onEditMemorized={onEditMemorized} />
     </View>
   );
 }
