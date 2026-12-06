@@ -150,7 +150,7 @@ it('[ACT-67] a juz and a surah timed: it opens on all they have; a finger on An-
   await app.close();
 });
 
-it('[ACT-67] nothing timed: it says so and how to count; one page timed: it answers for it', async () => {
+it('[ACT-67] nothing timed: it says so and how to count; one page timed: it answers for all they have from it, about', async () => {
   setZone(ZONES.chicago);
   setNow(`${ago(3)} 08:00`);
   const phone = new Phone();
@@ -177,6 +177,7 @@ it('[ACT-67] nothing timed: it says so and how to count; one page timed: it answ
   await activity(one);
   await PACE(one);
   await one.until(() => has(one, 'pace-touch-time'), 'a time');
-  expect(text(one, 'pace-touch-time')).toMatch(/4/);
+  // All five pages they have, at that one page's 4 minutes: about 20.
+  expect([text(one, 'pace-touch-question'), text(one, 'pace-touch-time'), has(one, 'pace-touch-about')]).toEqual(['Revising all 5 pages', '20 minutes', true]);
   await one.close();
 });
