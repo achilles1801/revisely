@@ -26,6 +26,16 @@ export const pace = {
     none: 'How long memorizing {{thing}}\ntakes isn’t known',
   },
   aPage: 'a page',
+  /** "Answer first" (ACT-68): the question, its answer, where it comes from, and the sheet that changes the question. */
+  answer: {
+    about: 'about {{time}}',
+    exact: '{{time}}',
+    unknown: 'Not known yet',
+    change: 'Change what you ask',
+    sheetTitle: 'How long it takes',
+    search: 'A surah or a juz',
+    none: 'Nothing timed by that name',
+  },
   allPages_one: 'your {{n}} page',
   allPages_other: 'all {{n}} pages',
   /** Where it comes from. */

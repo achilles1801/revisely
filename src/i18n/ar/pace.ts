@@ -3,6 +3,15 @@
 import type { ArStrings } from './types';
 
 export const pace: NonNullable<ArStrings['pace']> = {
+  answer: {
+    about: 'نحو {{time}}',
+    exact: '{{time}}',
+    unknown: 'غير معروف بعد',
+    change: 'غيّر سؤالك',
+    sheetTitle: 'كم يستغرق',
+    search: 'سورة أو جزء',
+    none: 'لا شيء موقوت بهذا الاسم',
+  },
   revising: 'المراجعة',
   reading: 'القراءة',
   memorizing: 'الحفظ',
