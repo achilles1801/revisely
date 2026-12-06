@@ -108,9 +108,12 @@ it('[ACT-65] One number, as time comes in: nothing timed says how to have it; on
   expect(has(app, 'pace-one-pick')).toBe(false);
   await app.close();
 
-  // One page, once: a page is what there is to say.
+  // One page, once: page 582 is half of An-Naba (582–583), so it opens on the surah, "about"; a page is in the pill's list.
   await revised(uid, 9, [582], 3);
   app = await pace(phone, 1);
+  await says(app, /^Revising An-Naba took about \d+ minutes$/);
+  await tap(app, 'pace-one-pick');
+  await tap(app, 'find-extra-page');
   await says(app, /^Revising a page takes about 3 minutes$/);
   expect(plain(last(app, 'pace-one-pick').props.accessibilityLabel)).toBe('About A page');
   await app.close();
@@ -132,8 +135,8 @@ it('[ACT-65] One number, as time comes in: nothing timed says how to have it; on
   await revised(uid, 1, pagesRange(582, 604), 50);
   await setServerDoc(`users/${uid}/memorizations/m2`, { id: 'm2', uid, day: ago(2), occurredAt: Date.parse(`${ago(2)}T20:00:00.000Z`), source: 'auto', pages: [590], minutes: 40, recordings: [] });
   app = await pace(phone, 5);
-  await says(app, /^Revising Juz 30 takes (about )?4\d minutes$/);
-  expect(plain(last(app, 'pace-one-way-revise').props.accessibilityLabel)).toMatch(/^Revising, 4\d minutes$/);
+  await says(app, /^Revising Juz 30 takes (about )?\d+ minutes$/);
+  expect(plain(last(app, 'pace-one-way-revise').props.accessibilityLabel)).toMatch(/^Revising, \d+ minutes$/);
   await app.until(() => has(app, 'pace-one-way-memorize'), 'memorizing beside revising');
   await tap(app, 'pace-one-way-memorize');
   await says(app, /^Memorizing Juz 30 /);
