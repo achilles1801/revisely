@@ -35,6 +35,7 @@ import { typeV2 } from '../../theme/v2';
 import { Seal } from '../surahSets/Seal';
 import { SurahCardView } from '../surahSets/SurahCard';
 import { PillButton } from '../v2/PillButton';
+import { shrinkToFit } from '../v2/shrinkToFit';
 import { IconButton } from '../v2/TopBar';
 import { Tap } from '../v2/Tap';
 import { ChromeText, STACK_AT_SCALE } from './ChromeText';
@@ -186,7 +187,7 @@ function Mark({ cell, today, chosen }: { cell: StrandDay; today: string; chosen:
           {done ? (
             <Ionicons name="checkmark" size={20} color={SEAL_GOLD.ink} />
           ) : (
-            <ChromeText style={[styles.coinText, { color: SEAL_GOLD.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} allowFontScaling={false}>
+            <ChromeText {...shrinkToFit([styles.coinText, { color: SEAL_GOLD.ink }])} numberOfLines={1} minimumFontScale={0.6} allowFontScaling={false}>
               {formatNumber(cell.ayahs.length)}
             </ChromeText>
           )}

@@ -176,7 +176,8 @@ describe('Revo’s guide names what the app has', () => {
     // (devReference.test.ts asks for a line per Dev rule about Home, Activity and memorizing), at 13,014.
     // Dec 6 2026: 14,300, for where a take is checked (the phone, else the server, and its summary says why), at 14,183.
     // Dec 6 2026: 14,600, for Memorization's version B behind its Testing switch (MEM-20), at about 14,470.
-    expect(DEV_REFERENCE.length).toBeLessThan(14_600);
+    // Dec 6 2026: 14,800, for Memorization's "Collect and seal" (MEM-21, a line of about 190 characters), at about 14,760.
+    expect(DEV_REFERENCE.length).toBeLessThan(14_800);
     expect(DEV_REFERENCE).not.toMatch(/\b[A-Z]+-\d+\b/);
     expect(DEV_GUIDE_SYSTEM).toContain(DEV_REFERENCE);
     expect(REVO_SYSTEM_PROMPT).not.toContain('dev-reference');
