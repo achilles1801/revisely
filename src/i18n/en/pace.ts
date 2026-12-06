@@ -129,6 +129,8 @@ export const pace = {
     /** A juz or surah only partly timed: its time spread from those pages, and how many. */
     fromSome_one: 'from {{n}} of its {{count}} page timed',
     fromSome_other: 'from {{n}} of its {{count}} pages timed',
+    fromYours_one: 'from {{n}} of your {{count}} page timed',
+    fromYours_other: 'from {{n}} of your {{count}} pages timed',
     noneTimed_one: 'Its {{n}} page wasn’t timed',
     noneTimed_other: 'None of its {{n}} pages were timed',
     /** Where it comes from (opens the days). */

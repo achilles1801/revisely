@@ -103,7 +103,11 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
   }
   if ((thing.of === 'juz' || thing.of === 'surah') && a.pages) {
     const all = thing.of === 'juz' ? getPageCountForJuz(thing.n) : surahPages(thing.n);
-    if (a.spread) lines.push(t('pace.one.fromSome', { count: whole(a.pages.have), n: formatNumber(Math.max(1, Math.round(a.pages.timed))) }));
+    if (a.spread) {
+      // "of its" while they have all of it; "of your" when they have only some of it.
+      const o = { count: whole(a.pages.have), n: formatNumber(whole(a.pages.timed)) };
+      lines.push(whole(a.pages.have) < whole(all) ? t('pace.one.fromYours', o) : t('pace.one.fromSome', o));
+    }
     else if (a.minutes == null) {
       lines.push(a.pages.timed <= 0 ? t('pace.one.noneTimed', { count: whole(a.pages.have), n: formatNumber(whole(a.pages.have)) }) : t('pace.onlySome', { count: whole(a.pages.have), n: formatNumber(whole(a.pages.timed)) }));
     }

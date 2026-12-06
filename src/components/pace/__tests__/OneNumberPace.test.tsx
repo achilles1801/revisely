@@ -91,6 +91,14 @@ it('the pill opens the magnifier: a page, all of it with what a day of theirs ta
   expect(said('pace-one-pick')).toBe('About Juz 29');
 });
 
+it('a juz only partly theirs and partly timed: "of your" pages, not "of its"', () => {
+  // Ten of Juz 30's 23 pages memorized, two of them timed.
+  draw(data({ sources: { ...none, revised: [rev(1, 6, juz(30).slice(0, 2))] }, memorized: juz(30).slice(0, 10) }));
+  tap('pace-one-pick');
+  act(() => void fireEvent.press(screen.getByTestId('find-juz-30')));
+  expect(screen.getByText('from 2 of your 10 pages timed')).toBeTruthy();
+});
+
 it('one day of it: "took", and the day itself', () => {
   draw(data({ sources: { ...none, revised: [rev(2, 44, juz(30))] }, memorized: juz(30) }));
   expect(text('pace-one-over')).toBe('took');
