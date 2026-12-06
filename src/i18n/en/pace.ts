@@ -118,4 +118,25 @@ export const pace = {
   },
   h: ' h',
   m: ' min',
+  /** "One number" (ACT-65): one pill, one number, each way with its time, one line of where it comes from. */
+  one: {
+    /** Over the number: a division, or one day's own. */
+    about: 'about',
+    took: 'took',
+    tookAbout: 'took about',
+    /** A way with no time for what is asked. */
+    notTimed: 'not timed',
+    noneTimed_one: 'Its {{n}} page wasn’t timed',
+    noneTimed_other: 'None of its {{n}} pages were timed',
+    /** Where it comes from (opens the days). */
+    days_one: 'From {{n}} day in the last 3 months',
+    days_other: 'From {{n}} days in the last 3 months',
+    day: 'From {{day}}',
+    /** All of it: what their amount a day takes. */
+    yourDay_one: 'Your {{n}} page a day takes {{time}}',
+    yourDay_other: 'Your {{n}} pages a day take {{time}}',
+    /** VoiceOver. */
+    wayLabel: '{{kind}}, {{time}}',
+    pickLabel: 'About {{thing}}',
+  },
 } as const;
