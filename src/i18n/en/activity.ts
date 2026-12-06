@@ -363,6 +363,25 @@ export const activity = {
     dayEmpty: '{{day}}, nothing memorized',
     /** A stretch or a day's block with nothing marked, when it isn't known where. */
     workedOn: 'Worked on',
+    /** Memorization, version B (MEM-20): the week bars and their one line. */
+    weeks: {
+      /** A week's surahs: "Maryam and Ta-Ha". */
+      two: '{{a}} and {{b}}',
+      /** "Maryam and 2 more". */
+      more_one: '{{a}} and {{n}} more',
+      more_other: '{{a}} and {{n}} more',
+      /** The days with something memorized: "Al-Isra · 3 days". */
+      days_one: '{{n}} day',
+      days_other: '{{n}} days',
+      nothingYet: 'Nothing memorized yet this week',
+      nothingWeek: 'Nothing memorized this week',
+      nothingDay: 'Nothing memorized',
+      /** A run of weeks with nothing, over how long ("2 weeks"). */
+      none: 'No memorizing',
+      /** VoiceOver, for the flame and its number. */
+      streak_one: '{{n}} day in a row',
+      streak_other: '{{n}} days in a row',
+    },
     /** A session's row in its day (MEM-19). */
     session: {
       one: 'Memorizing session',

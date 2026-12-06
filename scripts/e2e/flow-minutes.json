@@ -42,7 +42,8 @@
     "30-learn-light": 8,
     "31-mark-card": 11,
     "32-arabic": 14,
-    "33-surah-sets": 6
+    "33-surah-sets": 6,
+    "34-memorization-weeks": 5
   },
   "android": {
     "01-onboarding": 3,
@@ -86,6 +87,7 @@
     "30-learn-light": 3.5,
     "31-mark-card": 8,
     "32-arabic": 10,
-    "33-surah-sets": 4
+    "33-surah-sets": 4,
+    "34-memorization-weeks": 4
   }
 }

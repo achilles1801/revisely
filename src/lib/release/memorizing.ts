@@ -20,6 +20,8 @@ export function setMemorizingForTests(on: boolean | undefined): void {
 /** Everyone's once released, Revisely Dev's until then; E2E builds keep today's page until a flow's link turns it on. */
 export function memorizingEnabled(): boolean {
   if (forTests !== undefined) return forTests;
-  if (process.env.NODE_ENV === 'test' || process.env.EXPO_PUBLIC_E2E === '1') return MEMORIZING_RELEASED;
+  if (process.env.NODE_ENV === 'test') return MEMORIZING_RELEASED;
+  // An E2E build: where Memorization's version B link turns it on (e2e/memorizationWeeks, MEM-20).
+  if (process.env.EXPO_PUBLIC_E2E === '1') return MEMORIZING_RELEASED || (require('../e2e/memorizationWeeks') as typeof import('../e2e/memorizationWeeks')).e2eMemorizationWeeksOn();
   return (MEMORIZING_RELEASED || isDevVariant()) && memorizedInSettingsEnabled();
 }

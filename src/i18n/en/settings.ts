@@ -414,6 +414,9 @@ export const settings = {
     resetSub: 'Start again as a new account',
     whatsNewAtLaunch: 'Show What’s new at launch',
     whatsNewAtLaunchSub: 'As App Store users will see it after the update',
+    /** Revisely Dev: Memorization's version B (MEM-20). */
+    memorizationWeeks: 'Memorization: week bars',
+    memorizationWeeksSub: 'Version B of Memorization’s page, on this phone',
     /** Revisely Dev: the onboarding screens on a blank account (ONBOARD-5). */
     previewOnboarding: 'Preview onboarding',
     previewOnboardingSub: 'The real screens. Nothing is saved',

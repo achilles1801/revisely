@@ -3,7 +3,7 @@
 // there.
 
 import React from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '../v2/Text';
 import { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -144,10 +144,10 @@ export interface ActiveSurahOnHome {
  * and track"): its name, how far along and a thin gold bar, which open Your surahs (where Switch lives), and Continue, to the page where
  * he stopped (Dec 5: "i dont think the button should be "switch" cuz thats not what users are most likely gonna do").
  */
-export function ActiveSurahLine({ active }: { active: ActiveSurahOnHome }) {
+export function ActiveSurahLine({ active, style }: { active: ActiveSurahOnHome; style?: StyleProp<ViewStyle> }) {
   const { palette } = useTheme();
   return (
-    <View style={[styles.active, { backgroundColor: palette.fill }]} testID="today-active-surah">
+    <View style={[styles.active, { backgroundColor: palette.fill }, style]} testID="today-active-surah">
       <Tap onPress={active.onOpen} accessibilityRole="button" accessibilityLabel={`${active.name}, ${active.progress}`} style={styles.activeWords}>
         <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={LINES_MAX_SCALE} testID="today-active-name">
           {active.name}
