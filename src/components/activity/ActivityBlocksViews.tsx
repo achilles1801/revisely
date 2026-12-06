@@ -252,11 +252,11 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const rangeFrom = stripFrom < earliest ? shiftDays(today, -STRIP_READ_DAYS * Math.ceil(daysBetween(stripFrom, today) / STRIP_READ_DAYS)) : earliest;
   const rangeTo = [today, ...shown].sort().reverse()[0];
   // A revision session changed on this phone shows at once, before the server has its items (SYNC-9).
-  const { lay, answered } = useWaitingSessions();
+  const { lay, asking, answered } = useWaitingSessions();
   const load = useCallback(() => {
     const owner = getAuth().currentUser?.uid;
     const ask = owner ? askActivity(owner) : null;
-    const asked = Date.now();
+    const asked = asking();
     return firestoreService
       .getActivityItemsBetween(rangeFrom, rangeTo, undefined, true)
       .then((got) => {
@@ -272,7 +272,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         setFailed(true);
         logger.warn('Could not load the Activity items for the calendar', err);
       });
-  }, [rangeFrom, rangeTo, answered]);
+  }, [rangeFrom, rangeTo, asking, answered]);
   // Until the server's answer is in, the items the phone kept from the last read (ACT-36): no outlines.
   const kept = useActivityKept(user?.id);
   const shownData = useMemo(() => {
