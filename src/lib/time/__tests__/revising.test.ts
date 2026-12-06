@@ -294,7 +294,7 @@ describe('the timer (SESS-11)', () => {
 
   it('a revision on screen is told when a timer starts or ends over it, and no longer once left', () => {
     const asked: boolean[] = [];
-    const left = revisionOpened((under) => void asked.push(under));
+    const left = revisionOpened((under) => void asked.push(under === true));
     expect(revisionOpen()).toBe(true);
     bankRevising(false);
     bankRevising(true);

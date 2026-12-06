@@ -162,12 +162,13 @@ export const addCounted = (
   const pageMs = page == null ? {} : { [String(page)]: ms };
   const minutes = counts ? ms : 0;
   // The stretch it counted, up to now.
-  const span: Span[] = counts ? [{ id: CLOCK, from: at - ms, to: at }] : [];
+  const span: Span[] = [{ id: CLOCK, from: at - ms, to: at }];
   return change(uid, day, (k) => {
     if (underTimer) {
       return { ...k, under: { ...k.under, ms: k.under.ms + minutes, pageMs: together(k.under.pageMs, pageMs), spans: [...(k.under.spans ?? []), ...span] } };
     }
-    const next = withSpans(k.spans ?? [], span);
+    // Not counting, nothing of the clock's is time: its stretch isn't kept either.
+    const next = counts ? withSpans(k.spans ?? [], span) : { spans: k.spans ?? [], added: 0 };
     return { ...k, ms: k.ms + next.added, spans: next.spans, pageMs: together(k.pageMs, pageMs) };
   });
 };
@@ -213,13 +214,24 @@ export const timerEnded = (uid: string, day: string, reading: TimedReading, page
     };
   });
 
-/** A take made in the revision (SESS-11): its time is the revision's, less what is counted already (the timer over it, the clock). */
-export const takeEnded = (uid: string, day: string, take: Span): Promise<void> =>
+/**
+ * A take made in the revision (SESS-11): its time is the revision's, less what is counted already (the timer over it, the clock). Its
+ * pages' own seconds (SESS-12, `pageMs`: takePages) too, for the part of it the clock wasn't giving its pages already (the clock runs with
+ * "Count my time" on, or under a timer), so a page's moment counts once.
+ */
+export const takeEnded = (uid: string, day: string, take: Span, pageMs: Record<string, number> = {}): Promise<void> =>
   change(uid, day, (k) => {
     const id = `${TAKE}${take.id}`;
     if ((k.spans ?? []).some((x) => x.id === id)) return k;
-    const next = withSpans(k.spans ?? [], [{ ...take, id }]);
-    return { ...k, ms: k.ms + next.added, spans: next.spans };
+    const span = { ...take, id };
+    const next = withSpans(k.spans ?? [], [span]);
+    const clock = [...(k.spans ?? []).filter((x) => x.id === CLOCK), ...(k.under.spans ?? [])];
+    const length = Math.max(1, take.to - take.from);
+    const share = Math.max(0, 1 - overlap([span], clock) / length);
+    const own: Record<string, number> = {};
+    for (const [page, ms] of Object.entries(pageMs)) if (ms * share >= 1) own[page] = Math.round(ms * share);
+    const pages = Object.keys(own).map(Number);
+    return { ...k, ms: k.ms + next.added, spans: next.spans, pageMs: together(k.pageMs, own), pages: union(k.pages, pages) };
   });
 
 /** Discarded: what the clock counted under it, if it was counting, counts. */
@@ -227,7 +239,8 @@ export const timerDiscarded = (uid: string, day: string): Promise<void> =>
   change(uid, day, (k) => {
     // Its milliseconds (some kept before stretches were), less what a take made meanwhile covers.
     const under = k.under.spans ?? [];
-    const next = { spans: withSpans(k.spans ?? [], under).spans, added: Math.max(0, k.under.ms - overlap(under, (k.spans ?? []).filter(isTake))) };
+    // Not counting, the clock's stretches under it were no time: they don't join the day's.
+    const next = { spans: k.under.ms > 0 ? withSpans(k.spans ?? [], under).spans : (k.spans ?? []), added: Math.max(0, k.under.ms - overlap(under, (k.spans ?? []).filter(isTake))) };
     return {
       ...k,
       ms: k.ms + next.added,
@@ -318,7 +331,7 @@ export const forgetRevising = (uid: string): Promise<void> =>
 
 // ── The revision that is open ────────────────────────────────────────────
 
-type Bank = (underTimer: boolean) => void;
+type Bank = (underTimer?: boolean) => void;
 const banks = new Set<Bank>();
 /** A revision is on screen; the function it returns says it has gone. A timer started meanwhile is for it. */
 export function revisionOpened(bank: Bank): () => void {
@@ -328,6 +341,8 @@ export function revisionOpened(bank: Bank): () => void {
 export const revisionOpen = (): boolean => banks.size > 0;
 /** What the clock has so far goes to the day's count: asked as a timer starts (its own) and as one ends (the timer's). */
 export const bankRevising = (underTimer: boolean): void => banks.forEach((bank) => bank(underTimer));
+/** What the clock has so far goes to the day's count now, as it stands (a timer running or not): before a take's time joins it. */
+export const bankNow = (): void => banks.forEach((bank) => bank());
 
 /** Tests only. */
 export function resetRevisingForTests(): void {
