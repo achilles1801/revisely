@@ -42,6 +42,9 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
   const kept = useMemo(() => keptIn(sources, shown, period, memorized), [sources, shown, period, memorized]);
   const can = useMemo(() => things(kept, plan), [kept, plan]);
   const [cut, setCut] = useState<PartCut>('surah');
+  // The gesture's callbacks read what is chosen now, whenever they were made.
+  const cutNow = useRef(cut);
+  cutNow.current = cut;
   const [asked, setAsked] = useState<Thing | null>(null);
   const resting: Thing = can.all ? { of: 'all' } : opening(kept, plan, null);
   const thing = asked ?? resting;
@@ -71,6 +74,7 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
   }, [cut, shown]);
   const geo = { cx: bow.cx, cy: bow.cy, r: bow.r, rtl };
   const pan = Gesture.Pan()
+    .withTestId('pace-touch-pan')
     .minDistance(0)
     .onBegin((e) => {
       'worklet';
@@ -83,7 +87,7 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
       runOnJS(askFromTouch)(e.x, e.y);
     });
   function askFromTouch(x: number, y: number) {
-    askAt(pageAt(bow, x, y, rtl), cut);
+    askAt(pageAt(bow, x, y, rtl), cutNow.current);
   }
   const tap = Gesture.Tap().onEnd((e) => {
     'worklet';

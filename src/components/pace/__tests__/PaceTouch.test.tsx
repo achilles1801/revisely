@@ -1,0 +1,128 @@
+// Pace's "Touch to ask" (ACT-67), as rendered: the bow, a finger on it asking about the surah or juz under it, the answer in its middle,
+// what it says with nothing, one page, a surah or a juz timed, and that its words fit an SE and a Pro Max at the largest text, in Arabic too.
+import React from 'react';
+import { Dimensions, Modal, StyleSheet } from 'react-native';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
+
+jest.mock('react-native-reanimated', () => {
+  const mock = require('react-native-reanimated/mock');
+  const { useRef } = require('react');
+  return { ...mock, useSharedValue: (v: unknown) => useRef({ value: v }).current, runOnJS: (fn: unknown) => fn };
+});
+require('react-native-gesture-handler/jestSetup');
+jest.mock('../../../context/ThemeContext', () => {
+  const palette = jest.requireActual('../../../theme/v2').paletteV2(true, 'crimson');
+  return { useTheme: () => ({ palette, theme: palette, isDark: true }) };
+});
+jest.mock('../../../navigation/TabBar', () => ({ useTabBarFootprint: () => 86 }));
+jest.mock('../../../lib/revo/presence', () => ({ useRevoFootprint: () => 72 }));
+jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 62, bottom: 34, left: 0, right: 0 }) }));
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+const mockTick = jest.fn();
+jest.mock('../../../design/haptics', () => ({ ...jest.requireActual('../../../design/haptics'), useHaptics: () => ({ selection: mockTick }) }));
+
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import { i18n } from '../../../i18n/instance';
+import { shiftDay } from '../../../lib/dayKeys';
+import type { TimeSources } from '../../../lib/howLong/times';
+import { plainText } from '../../../lib/passages';
+import { getPagesForJuz } from '../../../lib/quranData';
+import type { PaceData } from '../PacePage';
+import { PaceTouch } from '../PaceTouch';
+import { bowLayout, pointAt, along } from '../../../lib/pace/bow';
+import { allOf, find, lineWidth, type HostNode } from '../../../../jest/staticFit';
+
+const TODAY = '2026-12-02';
+const ago = (k: number) => shiftDay(TODAY, -k);
+const juz = (...n: number[]) => n.flatMap(getPagesForJuz);
+const rev = (k: number, minutes: number, pages: number[]) => ({ day: ago(k), countsFor: ago(k), pages, minutes });
+const none: TimeSources = { revised: [], read: [], memorized: [], sessions: [] };
+const sources: TimeSources = {
+  ...none,
+  revised: [rev(1, 52, juz(30)), rev(18, 47, juz(30)), rev(40, 49, juz(30)), rev(5, 41, juz(29)), rev(33, 46, juz(29))],
+  read: [{ day: ago(12), pages: juz(15).slice(0, 12), minutes: 30 }],
+};
+let uid = 0;
+const data = (o: Partial<PaceData> = {}): PaceData => ({ sources, today: TODAY, from: '2026-06-01', memorized: juz(29, 30), plan: { pages: 43, perDay: 10 }, counted: true, uid: `u${(uid += 1)}`, ...o });
+let dims: jest.SpyInstance | undefined;
+const phone = (width: number, height = 956, fontScale = 1) => {
+  dims?.mockRestore();
+  dims = jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 3, fontScale });
+};
+const draw = (d: PaceData = data(), o: { finding?: boolean; onFound?: () => void } = {}) => render(<PaceTouch {...d} {...o} />);
+const text = (id: string) => plainText(String((screen.getByTestId(id).props.children as unknown[] | string) instanceof Array ? (screen.getByTestId(id).props.children as unknown[]).join('') : screen.getByTestId(id).props.children));
+const touch = (page: number) => {
+  // The bow as drawn: its own width.
+  const bow = bowLayout(StyleSheet.flatten(screen.getByTestId('pace-touch-bow').props.style).width as number);
+  const at = pointAt(bow, along(page - 0.5), false);
+  act(() => fireGestureHandler(getByGestureTestId('pace-touch-pan'), [{ state: State.BEGAN, x: at.x, y: at.y }, { state: State.ACTIVE, x: at.x, y: at.y }, { state: State.END, x: at.x, y: at.y }]));
+};
+
+it('[ACT-67] opens on all they have, the bow drawn: memorized and timed solid, memorized and never timed faint, the rest a hairline', () => {
+  draw(data({ memorized: juz(28, 29, 30) }));
+  expect(text('pace-touch-question')).toBe('Revising all 43 pages');
+  expect(screen.getByTestId('pace-touch-time')).toBeTruthy();
+  const ids = screen.UNSAFE_root.findAll((n: { props: { testID?: string } }) => /^pace-touch-run-/.test(n.props.testID ?? '')).map((n: { props: { testID: string } }) => n.props.testID);
+  expect(ids).toEqual(expect.arrayContaining(['pace-touch-run-none-1', 'pace-touch-run-faint-542', 'pace-touch-run-solid-562']));
+});
+
+it('[ACT-67] a finger on Juz 30 asks about the surah under it, then the juz with the Juz choice, with a tick each time it changes', () => {
+  draw();
+  touch(582);
+  expect(text('pace-touch-question')).toBe('Revising An-Naba');
+  expect(mockTick).toHaveBeenCalledTimes(1);
+  touch(582);
+  expect(mockTick).toHaveBeenCalledTimes(1);
+  fireEvent.press(screen.getByTestId('pace-touch-cut-juz'));
+  touch(590);
+  expect(text('pace-touch-question')).toBe('Revising Juz 30');
+  expect(screen.getByTestId('pace-touch-part')).toBeTruthy();
+  expect(text('pace-touch-from')).toMatch(/3 days in the last 3 months/);
+});
+
+it('[ACT-67] a juz with too little timed says it isn’t known, and gives no time', () => {
+  draw(data({ sources: { ...none, revised: [rev(1, 9, [582])] }, memorized: juz(30) }));
+  fireEvent.press(screen.getByTestId('pace-touch-cut-juz'));
+  touch(590);
+  expect(screen.queryByTestId('pace-touch-time')).toBeNull();
+  expect(text('pace-touch-question')).toBe('How long revising Juz 30 takes isn’t known');
+});
+
+it('[ACT-67] one page timed: it answers for a page and for all', () => {
+  draw(data({ sources: { ...none, revised: [rev(1, 4, [604])] }, memorized: [604] }));
+  expect(screen.getByTestId('pace-touch-time')).toBeTruthy();
+});
+
+it('[ACT-67] nothing timed: it says so, and how to count', () => {
+  const first = draw(data({ sources: none }));
+  expect(text('pace-touch-empty-line')).toMatch(/timer/);
+  first.unmount();
+  draw(data({ sources: none, counted: false }));
+  expect(text('pace-touch-empty-line')).toMatch(/Count my time/);
+});
+
+it('[ACT-67] the magnifier picks a juz the same way', () => {
+  const found = jest.fn();
+  draw(data(), { finding: true, onFound: found });
+  fireEvent.press(screen.getByTestId('find-juz-29'));
+  expect(text('pace-touch-question')).toBe('Revising Juz 29');
+});
+
+describe.each([[375, 667], [440, 956]])('[ACT-67] on a %s pt phone', (width, height) => {
+  it.each([[1, 'en'], [3.12, 'en'], [1, 'ar'], [3.12, 'ar']] as const)('at text ×%s in %s: the middle’s words fit inside the bow, nothing cut', async (scale, lang) => {
+    await i18n.changeLanguage(lang);
+    phone(width, height, scale);
+    const { toJSON } = draw();
+    const tree = toJSON() as unknown as HostNode;
+    const bow = bowLayout(StyleSheet.flatten(screen.getByTestId('pace-touch-bow').props.style).width as number);
+    expect(bow.width).toBe(width - 32);
+    for (const id of ['pace-touch-question', 'pace-touch-from']) {
+      const node = find(tree, id)!;
+      expect(node.props.numberOfLines ?? null).toBeNull();
+      const cap = Math.min(scale, node.props.maxFontSizeMultiplier ?? 9);
+      for (const word of plainText(String(([] as unknown[]).concat(node.children ?? []).join(''))).split(/\s+/)) expect(lineWidth(word, 15 * cap)).toBeLessThanOrEqual(bow.r * 1.56);
+    }
+    void allOf;
+  });
+});
