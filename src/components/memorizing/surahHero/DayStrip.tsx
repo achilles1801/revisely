@@ -18,6 +18,7 @@ import { previousIsoDay } from '../../../lib/streak';
 import { SEAL_GOLD } from '../../../theme/seal';
 import { typeV2 } from '../../../theme/v2';
 import { ChromeText } from '../../activity/ChromeText';
+import { shrinkToFit } from '../../v2/shrinkToFit';
 import { dayLine } from '../../activity/MemorizationWeeks';
 
 /** Weeks in view. */
@@ -177,9 +178,9 @@ export function DayStrip({
     items.push(
       <ChromeText
         key={`g${g.from}`}
-        style={[typeV2.meta, styles.abs, styles.center, { start: mid - room / 2, width: room, top: BASE - line - 4, color: palette.secondary }]}
+        {...shrinkToFit([typeV2.meta, styles.abs, styles.center, { start: mid - room / 2, width: room, top: BASE - line - 4, color: palette.secondary }])}
         numberOfLines={1}
-        adjustsFontSizeToFit
+        minimumFontScale={0.7}
         testID={`strip-break-${days[g.from].day}`}
       >
         {t('activity.memorizing.hero.off', { time: durationWords(g.days) })}
@@ -192,10 +193,10 @@ export function DayStrip({
     const off = back * step;
     const cx = Math.max(60, Math.min(width - 60, x(picked) + off)) - off;
     items.push(
-      <ChromeText key="amount" style={[typeV2.meta, styles.abs, styles.center, styles.strong, { start: cx - 60, width: 120, top: 0, color: palette.text }]} numberOfLines={1} adjustsFontSizeToFit testID="strip-amount">
+      <ChromeText key="amount" {...shrinkToFit([typeV2.meta, styles.abs, styles.center, styles.strong, { start: cx - 60, width: 120, top: 0, color: palette.text }])} numberOfLines={1} minimumFontScale={0.7} testID="strip-amount">
         {stripAmount(p)}
       </ChromeText>,
-      <ChromeText key="date" style={[typeV2.meta, styles.abs, styles.center, { top: under }, { start: cx - 60, width: 120, color: palette.secondary }]} numberOfLines={1} adjustsFontSizeToFit testID="strip-date">
+      <ChromeText key="date" {...shrinkToFit([typeV2.meta, styles.abs, styles.center, { top: under }, { start: cx - 60, width: 120, color: palette.secondary }])} numberOfLines={1} minimumFontScale={0.7} testID="strip-date">
         {dayShort(p.day, today)}
       </ChromeText>,
     );
