@@ -2106,6 +2106,10 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   - It opens on the one looked at last while the app runs, else the juz timed most lately, else a surah, else a page. With nothing timed
     it says so and how to have it; with time not counted, ACT-53's line. VoiceOver hears the sentence as one, each coloured word an action.
   - Activity's Pace row says a usual day's minutes of what they do most ("25 min a day", "1 h 5 a day").
+- **ACT-66.** (Revisely Dev) Pace's versions (Majd, Dec 6 2026: "the same thing u did for memorizations redesign, let's do that for pace
+  with a few options in testing settings for me to try out"). Settings › Testing › "Pace" lists "Current" (ACT-63's page) and each
+  version, and Pace's page shows the one picked, kept on this phone; Current until another is picked, and for a version that is gone.
+  The store app has no row and always shows Current.
 - **ACT-64.** (Revisely Dev) Every timed sitting is a row in its day, its minutes editable and deletable (Majd, Dec 5 2026: "aside from
   not even seeing the timed session, i don't believe there's a way to edit it either"). A timer run in a revision is a line in the day's
   Revised block, "8:05 – 8:25 AM · 20 min" (SESS-11): a tap opens its minutes; changed, the revision's minutes change by as much; Delete

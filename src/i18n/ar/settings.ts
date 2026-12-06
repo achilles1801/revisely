@@ -370,6 +370,7 @@ export const settings: NonNullable<ArStrings['settings']> = {
       weekBarsPolished: 'أعمدة الأسابيع، مصقولة',
       coming: 'قريبًا',
     },
+    pace: 'صفحة الوتيرة',
     previewOnboarding: 'معاينة خطوات البدء',
     previewOnboardingSub: 'الشاشات الحقيقية، ولا يُحفظ شيء',
     model: 'نموذج تحديد الأخطاء',

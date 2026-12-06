@@ -80,8 +80,10 @@ import {
 } from '../../lib/coverageViews';
 import { PaceSheet } from './PaceSheet';
 import { ShelfPage } from './ShelfPage';
-import { PacePage as PaceQuestion, type PaceData } from '../pace/PacePage';
+import type { PaceData } from '../pace/PacePage';
 import { paceDays } from '../../lib/pace/answer';
+import { usePaceVariant } from '../../lib/release/paceVariant';
+import { paceVariantOf } from '../../screens/activity/pace/variants';
 import type { ShelfData } from '../../lib/shelf/data';
 import { shelfOf, shelfSays } from '../../lib/shelf/books';
 import { InsightAdvice, InsightCard, InsightHero, type Trend } from './InsightPageParts';
@@ -316,7 +318,7 @@ export function InsightsView({
       return <ShelfPage data={data.shelf} firstTomorrow={data.firstTomorrow} onReviseTomorrow={onReviseTomorrow} onAddToPlan={onAddToPlan} onStartToday={onStartToday} revised={data.waiting == null ? data.revised : null} finding={finding} onFound={onFound} />;
     }
     if (alone && waits(id)) return <InsightsWaiting why={data.waiting} />;
-    if (alone && id === 'pace' && data.pace) return <PaceQuestion {...data.pace} finding={finding} onFound={onFound} />;
+    if (alone && id === 'pace' && data.pace) return <PaceOnPage data={data.pace} finding={finding} onFound={onFound} />;
     switch (id) {
       case 'coverage':
         return <Coverage data={data} onPlanIt={onPlanIt} onAddToPlan={onAddToPlan} onOpenJuz={openJuz} onOpenPage={onOpenPage} />;
@@ -2204,3 +2206,9 @@ const styles = StyleSheet.create({
   reviseDone: { marginTop: 16, alignItems: 'flex-start' },
   weekLine: { height: 40 },
 });
+
+/** Pace's page: Current, or the version picked in Settings › Testing (ACT-66). */
+function PaceOnPage({ data, finding, onFound }: { data: PaceData; finding?: boolean; onFound?: () => void }) {
+  const Version = paceVariantOf(usePaceVariant()).component;
+  return <Version {...data} finding={finding} onFound={onFound} />;
+}

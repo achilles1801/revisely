@@ -72,6 +72,8 @@ export const ACCOUNT_KEYS: readonly AccountKey[] = [
 
 /** Files that use AsyncStorage and keep nothing of an account's: the phone's own settings, what it has shown, and copies of what is public. */
 export const PHONE_FILES: readonly string[] = [
+  // Which of Pace's versions this phone shows (ACT-66): a tester's choice for the phone.
+  'src/lib/release/paceVariant.ts',
   'src/components/activity/ActivityBlocksViews.tsx',
   'src/components/activity/ActivityCalendar.tsx',
   'src/components/activity/GapsParts.tsx',
