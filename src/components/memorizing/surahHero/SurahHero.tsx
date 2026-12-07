@@ -23,6 +23,7 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  FadeIn,
   withSpring,
   withTiming,
   type SharedValue,
@@ -50,14 +51,12 @@ import {
   gildPlan,
   giltPages,
   lastFinished,
-  lightMs,
   memorizingDays,
   nextAyah,
   openingPage,
   pageWhole,
   portionEnd,
   portionSteps,
-  portionUnits,
   surahAyahsOnPage,
   surahPages,
   sweepMs,
@@ -80,7 +79,8 @@ import { DayCardFrame, WeekDays, type DayLook } from '../../activity/WeekPanel';
 import { pagesProgress, SurahCardView } from '../../surahSets/SurahCard';
 import { Tap } from '../../v2/Tap';
 import { Text } from '../../v2/Text';
-import { HeroPage, pageHeightFor, pageSize, PageEdges } from './HeroPage';
+import { HeroPage, lightId, pageHeightFor, pageSize, PageEdges, type LightControls, type LightRegistry } from './HeroPage';
+import { SurahTitlePage } from './SurahTitlePage';
 
 /** Chrome text grows this far with Dynamic Type (the page's own size is set by the screen). */
 const MAX_SCALE = 1.6;
@@ -102,7 +102,9 @@ const FLICK = 200;
 const LEAN = 3;
 const PRELOAD_WAIT = 350;
 /** Between one page of a day's portion lit and the turn to the next. */
-const STEP_PAUSE = 110;
+const STEP_PAUSE = 90;
+/** How long a run waits for a page, or a page's light, to be on the screen before it goes on without it. */
+const DRAWN_WAIT = 1500;
 
 /** A page of a surah, as the book shows it. */
 interface Spot {
@@ -211,12 +213,15 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
   // The day picked (null: where he ended), and the week shown (null: the picked day's).
   const [pick, setPick] = useState<string | null>(null);
   const [backChosen, setBack] = useState<number | null>(null);
+  // The day whose portion is being played: its lights are made unlit, to light in turn. Any other is made lit.
+  const [playing, setPlayingState] = useState<string | null>(null);
+  const playingRef = useRef<string | null>(null);
+  const setPlaying = useCallback((day: string | null) => {
+    playingRef.current = day;
+    setPlayingState(day);
+  }, []);
 
   const gild = useSharedValue(0);
-  // The page whose portion is lighting up (none: -1, every page lit) and how far along: on the UI thread, so a page lit and the next
-  // to light change in the same frame, with nothing rendered.
-  const light = useSharedValue(0);
-  const lightPage = useSharedValue(-1);
   const position = useSharedValue(state.book.at);
   const swipeFrom = useSharedValue(0);
   const lo = useSharedValue(0);
@@ -235,12 +240,77 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
   mineRef.current = mine;
   const homeRef = useRef(home);
   homeRef.current = home;
+  const homeDayRef = useRef(homeDay);
+  homeDayRef.current = homeDay;
+  /** The surah's own page is showing (a day with nothing picked). */
+  const emptyRef = useRef(false);
   /**
    * Where the page last landed by itself (where he ended), and whether it has moved before his eyes since it opened: he turned it or
    * picked a day, or gold was written in.
    */
   const landed = useRef<Spot | null>(null);
   const touched = useRef(false);
+  /** The turn in flight: the next one waits for it, so a turn always starts from the page the book has. */
+  const turning = useRef<Promise<unknown>>(Promise.resolve());
+
+  // The pages and the lights on the screen, by name, and who waits for them (HeroPage, PageSlot).
+  const lights = useRef(new Map<string, LightControls>());
+  const drawn = useRef(new Set<string>());
+  const waiting = useRef(new Map<string, (() => void)[]>());
+  /** Lights whose run went on without them: lit as soon as they are on the screen. */
+  const litWhenShown = useRef(new Set<string>());
+  const arrived = useCallback((name: string) => {
+    const list = waiting.current.get(name);
+    if (!list) return;
+    waiting.current.delete(name);
+    for (const f of list) f();
+  }, []);
+  const registry = useMemo<LightRegistry>(
+    () => ({
+      add: (id, controls) => {
+        lights.current.set(id, controls);
+        // Only the day being played waits to light; any other light, or one its run went on without, is lit as it comes.
+        if (litWhenShown.current.has(id) || id.slice(0, id.lastIndexOf(':')) !== playingRef.current) controls.finish();
+        arrived(`light ${id}`); // i18n-ignore (a name the waits use, never shown)
+      },
+      remove: (id, controls) => {
+        if (lights.current.get(id) === controls) lights.current.delete(id);
+      },
+    }),
+    [arrived],
+  );
+  const pageDrawn = useCallback(
+    (index: number, page: number, on: boolean) => {
+      const name = `page ${index}:${page}`; // i18n-ignore (a name the waits use, never shown)
+      if (on) {
+        drawn.current.add(name);
+        arrived(name);
+      } else drawn.current.delete(name);
+    },
+    [arrived],
+  );
+  /** Waits for a page or a light to be on the screen; false if it isn't within `ms`. */
+  const until = useCallback((name: string, ready: () => boolean, ms: number) => {
+    if (ready()) return Promise.resolve(true);
+    return new Promise<boolean>((resolve) => {
+      const list = waiting.current.get(name) ?? [];
+      const go = () => {
+        clearTimeout(timer);
+        resolve(true);
+      };
+      const timer = setTimeout(() => {
+        const now = waiting.current.get(name);
+        if (now) waiting.current.set(name, now.filter((f) => f !== go));
+        resolve(false);
+      }, ms);
+      list.push(go);
+      waiting.current.set(name, list);
+    });
+  }, []);
+  /** Every light on the screen, lit at once (a run cut short leaves nothing half lit). */
+  const lightAll = useCallback(() => {
+    for (const c of lights.current.values()) c.finish();
+  }, []);
   useEffect(
     () => () => {
       live.current = false;
@@ -255,7 +325,7 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
     stateRef.current = next;
     setPick(null);
     setBack(null);
-    lightPage.value = -1;
+    setPlaying(null);
   }
   useLayoutEffect(() => {
     position.value = stateRef.current.book.at;
@@ -290,18 +360,22 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
   /** Anything playing stops where it is: what was being written is all in, and the portion being lit is lit. */
   const interrupt = useCallback(() => {
     run.current += 1;
-    lightPage.value = -1;
+    lightAll();
+    setPlaying(null);
     if (writing.current) {
       const shown = mineRef.current;
       stateRef.current = { ...stateRef.current, shown };
       setState((s) => ({ ...s, shown }));
       setFresh([]);
     }
-  }, [lightPage]);
+  }, [lightAll, setPlaying]);
 
   /** The page turns to another: off onto the pile to the right for a later one, back from it for an earlier. True once it has. */
   const turnTo = useCallback(
     async (spot: Spot, of: number): Promise<boolean> => {
+      // After the turn in flight, whoever started it: the book has landed by then.
+      await turning.current;
+      if (of !== run.current) return false;
       const b = stateRef.current.book;
       if (sameSpot(b.cur, spot)) return true;
       // The same page in another surah (a page two share), or Reduce Motion: there at once.
@@ -316,18 +390,43 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
         // Further than the page beside: it is drawn there first, out of sight, its image in if it comes quickly.
         setBook({ ...b, [dir > 0 ? 'next' : 'prev']: { ...spot, index: b.at + dir } });
         await Promise.race([cachePage(spot.page), pause(PRELOAD_WAIT)]);
-        await frame();
-        await frame();
+        const name = `page ${b.at + dir}:${spot.page}`; // i18n-ignore (a name the waits use, never shown)
+        await until(name, () => drawn.current.has(name), DRAWN_WAIT);
         if (of !== run.current) return false;
       }
       const began = Date.now();
-      if (!(await animate(position, b.at + dir, { duration: TURN_MS, easing: TURN_EASE }))) return false;
+      const turn = animate(position, b.at + dir, { duration: TURN_MS, easing: TURN_EASE });
+      turning.current = turn;
+      if (!(await turn)) return false;
       commit(b.at + dir);
       trace(`turned ${spot.page} in ${Date.now() - began} ms`);
       await frame();
       return of === run.current;
     },
-    [reduce, setBook, commit, position],
+    [reduce, setBook, commit, position, until],
+  );
+
+  /** One page's light for a day, played once it is on the screen; true once it is lit, false if the run was stopped. */
+  const lightUp = useCallback(
+    async (day: string, page: number, of: number, pages: number): Promise<boolean> => {
+      const id = lightId(day, page);
+      litWhenShown.current.delete(id);
+      // A light can go as soon as it came (its page drawn again): the run waits for the one that comes next.
+      for (let tries = 0; tries < 3; tries++) {
+        // i18n-ignore (a name the waits use, never shown)
+        if (!(await until(`light ${id}`, () => lights.current.has(id), DRAWN_WAIT))) break;
+        if (of !== run.current) return false;
+        const controls = lights.current.get(id);
+        if (!controls) continue;
+        const lit = await controls.play();
+        trace(`lit ${page} of ${pages}`);
+        return lit && of === run.current;
+      }
+      // Not on the screen in time: lit as soon as it is, and the run goes on.
+      litWhenShown.current.add(id);
+      return of === run.current;
+    },
+    [until],
   );
 
   /** What was marked since, written in: a page at a time, the surah closed when it is whole, else the page where he ended. */
@@ -374,7 +473,21 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
         if (end && of === run.current) {
           landed.current = end;
           await pause(200);
-          await turnTo(end, of);
+          if (!(await turnTo(end, of))) return;
+          // Then where he ended lights up, as a day tapped does.
+          const day = homeDayRef.current;
+          if (day && !reduce) {
+            setPlaying(day);
+            writing.current = false;
+            setBusy(false);
+            setFresh([]);
+            await lightUp(day, end.page, of, 1);
+            // The rest of the portion, on the pages either side: lit, never left to light.
+            if (of === run.current) {
+              lightAll();
+              setPlaying(null);
+            }
+          }
         }
       } finally {
         writing.current = false;
@@ -386,7 +499,7 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
         trace('settled');
       }
     },
-    [turnTo, gild, haptics, closing, cardIn, locked],
+    [turnTo, gild, haptics, closing, cardIn, locked, reduce, lightUp, lightAll, setPlaying],
   );
 
   // Back on the page with something new: write it in, with the page where he ended picked. Something taken away goes at once.
@@ -430,9 +543,10 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
   }, [interrupt]);
 
   /**
-   * A day picked: the page turns to where its memorizing began, and its portion lights up page by page, ending on the last ayah he
-   * stopped at. A day with nothing says so, and the page is where he ended, that portion lit (Majd: "the default (if someone does
-   * something weird ig) should be that it lands on where the user ended"): it turns only if it had gone elsewhere.
+   * A day picked: the page turns to where its memorizing began, and its portion lights up line by line, top down, a page at a time,
+   * ending on the last ayah he stopped at (Majd, Dec 7 2026). Each light is played once it is on the screen; another day tapped,
+   * this one tapped again or a swipe stops it, and what was showing is lit at once. A day with nothing: the surah's own page, with
+   * Last memorized (SurahTitlePage).
    */
   const playDay = useCallback(
     async (day: string) => {
@@ -440,44 +554,41 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
       const of = run.current;
       setPick(day);
       const d = days.get(day);
-      if (!surah) return;
-      if (!d || d.ayahs.length === 0) {
-        const end = homeRef.current;
-        if (end && !stateRef.current.closed) await turnTo(end, of);
-        return;
-      }
+      if (!surah || !d || d.ayahs.length === 0) return;
       const steps = portionSteps(d.ayahs, surah);
       for (const s of steps) void cachePage(s.page);
+      setPlaying(day);
       if (stateRef.current.closed) setState((st) => ({ ...st, closed: false }));
       trace(`day ${day}: ${steps.map((s) => s.page).join(' ')}`);
+      // From the surah's own page (a day with nothing was showing): to the first page at once, with nothing to turn from.
+      if (emptyRef.current) setBook(around(stateRef.current.book.at, steps[0]));
       if (reduce) {
         await turnTo(steps[steps.length - 1], of);
+        lightAll();
+        setPlaying(null);
         return;
       }
-      // The new portion drawn before anything turns.
-      await frame();
-      await frame();
-      try {
-        for (let i = 0; i < steps.length; i++) {
-          const step = steps[i];
-          if (of !== run.current) return;
-          // The page to light, unlit, while it is still out of sight (under the page shown, or off to the side); the one lit before
-          // stays lit.
-          light.value = 0;
-          lightPage.value = step.page;
-          if (!(await turnTo(step, of))) return;
-          const units = portionUnits(step);
-          await animate(light, units, { duration: lightMs(units, steps.length), easing: Easing.inOut(Easing.quad) });
-          if (!live.current || of !== run.current) return;
-          if (i < steps.length - 1) await pause(STEP_PAUSE);
-        }
-        trace(`day ${day} lit`);
-      } finally {
-        if (of === run.current) lightPage.value = -1;
+      for (let i = 0; i < steps.length; i++) {
+        if (!(await turnTo(steps[i], of))) return;
+        if (!(await lightUp(day, steps[i].page, of, steps.length))) return;
+        if (i < steps.length - 1) await pause(STEP_PAUSE);
       }
+      if (of === run.current) {
+        lightAll();
+        setPlaying(null);
+      }
+      trace(`day ${day} lit`);
     },
-    [grab, days, surah, reduce, turnTo, light, lightPage],
+    [grab, days, surah, reduce, turnTo, setBook, lightAll, lightUp, setPlaying],
   );
+
+  /** Last memorized, from the surah's own page: the latest day with his ayahs of it, picked below and played. */
+  const lastMemorized = useCallback(() => {
+    const day = homeDayRef.current;
+    if (!day) return;
+    setBack(null);
+    void playDay(day);
+  }, [playDay]);
 
   // The page's swipe, as a mushaf's: to the right for the next page (the one shown goes onto the pile), to the left for the one
   // before (it comes back off the pile); 1:1 with the finger, a rubber band at the surah's ends, a fling goes on.
@@ -540,11 +651,21 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
   const first = firstDayOf(days);
   const mostBack = first ? weeksBack(first, today) : 0;
   const back = Math.min(mostBack, backChosen ?? weeksBack(stripDay, today));
-  const glowDay = pick != null && (days.get(pick)?.ayahs.length ?? 0) > 0 ? pick : homeDay;
-  const glow = useMemo(() => {
+  // A day picked with nothing memorized: the surah's own page (Majd, Dec 7 2026: "if nothing was memorized on a day it should show a
+  // custom page with the surah i'm currently memorizing").
+  const empty = surah != null && pick != null && !((days.get(pick)?.ayahs.length ?? 0) > 0);
+  emptyRef.current = empty;
+  // The portion shown: the day picked, else where he ended; none while gold is being written in. Lit as it is made, unless it is the
+  // day being played.
+  const glowDay = pick != null ? (empty ? null : pick) : homeDay;
+  const glowAyahs = useMemo(() => {
     const d = glowDay ? days.get(glowDay) : undefined;
     return d && d.ayahs.length > 0 ? new Set(d.ayahs) : null;
   }, [glowDay, days]);
+  const glow = useMemo(
+    () => (glowDay && glowAyahs && !busy ? { day: glowDay, ayahs: glowAyahs, lit: playing !== glowDay } : null),
+    [glowDay, glowAyahs, busy, playing],
+  );
   const week = weekBack(today, back);
   const marked = week.filter((d) => (days.get(d)?.ayahs.length ?? 0) > 0);
   const weekSurahs = [...new Set(marked.flatMap((d) => days.get(d)!.ayahs.map(suraOf)))].sort((a, b) => a - b);
@@ -622,8 +743,15 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
               testID="hero-gold-card"
             />
           </Animated.View>
+        ) : surah && empty ? (
+          <Animated.View entering={reduce ? undefined : FadeIn.duration(200)} style={StyleSheet.absoluteFill} testID="hero-title-book">
+            <PageEdges gilt={gilt} at={cur.page - curBounds.first} x={pageX} y={4} width={size.width} height={size.height} />
+            <View style={[styles.pages, { start: pageX, width: size.width, height: size.height }]}>
+              <SurahTitlePage surah={surah} width={size.width} height={size.height} onLast={homeDay ? lastMemorized : undefined} />
+            </View>
+          </Animated.View>
         ) : surah ? (
-          <Animated.View style={[StyleSheet.absoluteFill, bookStyle]}>
+          <Animated.View entering={reduce ? undefined : FadeIn.duration(160)} style={[StyleSheet.absoluteFill, bookStyle]}>
             <PageEdges gilt={gilt} at={cur.page - curBounds.first} x={pageX} y={4} width={size.width} height={size.height} />
             <GestureDetector gesture={pan}>
               <View
@@ -650,8 +778,18 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
                 {/* Later pages under earlier ones: the one after lies under the one shown, the one before is off on the pile. */}
                 {[book.next, book.cur, book.prev].map((slot) =>
                   slot ? (
-                    <PageSlot key={`p${slot.index}`} index={slot.index} at={book.at} position={position} travel={travel} testID={slot.index === book.at ? 'hero-page-shown' : `hero-page-${slot.page}`}>
+                    <PageSlot
+                      key={`p${slot.index}`}
+                      index={slot.index}
+                      page={slot.page}
+                      at={book.at}
+                      position={position}
+                      travel={travel}
+                      onDrawn={pageDrawn}
+                      testID={slot.index === book.at ? 'hero-page-shown' : `hero-page-${slot.page}`}
+                    >
                       <HeroPage
+                        key={slot.page}
                         page={slot.page}
                         surah={slot.surah}
                         width={size.width}
@@ -660,8 +798,7 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
                         fresh={slot.index === book.at ? fresh : []}
                         gild={gild}
                         glow={glow}
-                        light={light}
-                        lightPage={lightPage}
+                        registry={registry}
                         cursor={busy || slot.surah !== surah ? null : next}
                       />
                     </PageSlot>
@@ -713,20 +850,32 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
 /** A page drawn in the book: still while it is the one shown or a later one, off to the right as far as the book has gone past it. */
 function PageSlot({
   index,
+  page,
   at,
   position,
   travel,
+  onDrawn,
   testID,
   children,
 }: {
   index: number;
+  page: number;
   at: number;
   position: SharedValue<number>;
   travel: SharedValue<number>;
+  /** It is on the screen (a frame after it is made, for each page it holds), or gone. */
+  onDrawn: (index: number, page: number, on: boolean) => void;
   testID: string;
   children: React.ReactNode;
 }) {
   const { palette } = useTheme();
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => onDrawn(index, page, true));
+    return () => {
+      cancelAnimationFrame(frame);
+      onDrawn(index, page, false);
+    };
+  }, [index, page, onDrawn]);
   const style = useAnimatedStyle(() => {
     const gone = Math.min(1, Math.max(0, position.value - index));
     return {

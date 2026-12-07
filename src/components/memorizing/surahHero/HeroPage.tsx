@@ -1,18 +1,32 @@
 // "Surah as hero" (Revisely Dev, the Memorization page picker): one page of the surah as the mushaf prints it, the ink of every ayah
 // in quiet grey and the ayahs memorized in gold, the next one marked, the pages memorized whole stacked either side as gilt edges.
 // The page is the reader's own image, drawn twice: tinted grey, and tinted gold inside each memorized ayah's boxes (lib/ayahBounds).
-// A box being written sweeps in from its start (the right: the mushaf reads right to left), on the UI thread, from one shared value;
-// a picked day's portion lights up the same way (Majd, Dec 7 2026), a wash behind its lines and its gold brightening as it goes.
+// A box being written sweeps in from its start (the right: the mushaf reads right to left), on the UI thread, from one shared value.
+//
+// A day's portion is lit by its own layer (PortionLight): a wash behind each of its lines, coming in top down, line after line (Majd,
+// Dec 7 2026: "a smooth animation that quickly highlights the verses top down"). The layer is made for one day on one page, starts
+// unlit or lit as it is made, and is played only once it is on the screen: nothing it draws depends on a value left over from another
+// day, another page or a run that was cut short (a value shared by every page left Friday's light stuck after two ayahs).
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import Svg, { Rect as SvgRect } from 'react-native-svg';
 import { useTheme } from '../../../context/ThemeContext';
 import { useReduceMotion } from '../../../design/motion';
 import { pageAspect, type Rect } from '../../../lib/ayahBounds';
 import type { AyahKey } from '../../../lib/ayahKeys';
-import { edgesOf, pageAyahs, sweepOf } from '../../../lib/memorizing/surahHero';
+import { edgesOf, LINE_MS, lightingMs, lineStagger, pageAyahs, portionLines, sweepOf } from '../../../lib/memorizing/surahHero';
 import { pageImageProps } from '../../../lib/quranImages';
 import { SEAL_GOLD } from '../../../theme/seal';
 import { usePageImage } from '../../reciteLive/usePageImage';
@@ -24,13 +38,12 @@ export const EDGE = 3;
 export const MOST_EDGES = 12;
 /** The page's corner. */
 const CORNER = 6;
-/** Gold that isn't the picked day's, while a day's portion is lit; the portion's own before it lights. */
+/** Gold that isn't the portion's, while a portion is lit. */
 const QUIET = 0.5;
 /** The wash behind a lit portion's lines. */
-const WASH = { dark: 0.2, light: 0.16 } as const;
-
-/** How a box of gold is drawn: whole; written in as `gild` passes it; or lit up as `light` passes it. */
-type BoxMode = 'still' | 'write' | 'light';
+const WASH = { dark: 0.22, light: 0.17 } as const;
+/** Lit for good: past any line's start. */
+const ALL_LIT = 1e9;
 
 /** The page card's size for a height: the print's shape inside its margin. */
 export function pageSize(height: number): { width: number; height: number } {
@@ -49,10 +62,105 @@ const clamp01 = (x: number) => {
   return x < 0 ? 0 : x > 1 ? 1 : x;
 };
 
+/** A portion's light on one page: played (it resolves true once lit, false if it was cut short), or lit at once. */
+export interface LightControls {
+  play: () => Promise<boolean>;
+  finish: () => void;
+}
+
+/** Where a page's lights say they are on the screen and ready, and where they go. */
+export interface LightRegistry {
+  add: (id: string, controls: LightControls) => void;
+  remove: (id: string, controls: LightControls) => void;
+}
+
+/** A light's name: the day (or where he ended) and the page. */
+export const lightId = (day: string, page: number) => `${day}:${page}`;
+
+/** One line of a portion's light: a wash behind it, coming in from where the line starts, after the lines above it. */
+function LineWash({ r, i, zoom, t, stagger, color, opacity }: { r: Rect; i: number; zoom: number; t: SharedValue<number>; stagger: number; color: string; opacity: number }) {
+  const w = (r.x1 - r.x0) * zoom;
+  const style = useAnimatedStyle(() => {
+    const f = clamp01((t.value - i * stagger) / LINE_MS);
+    const e = 1 - (1 - f) * (1 - f) * (1 - f);
+    // In from where the line starts (the right: the mushaf reads right to left), fading as it comes.
+    return { opacity: opacity * e, transform: [{ translateX: ((1 - e) * w) / 2 }, { scaleX: 0.0001 + e * 0.9999 }] };
+  });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.wash, { left: r.x0 * zoom - 2, top: r.y0 * zoom, width: w + 4, height: (r.y1 - r.y0) * zoom, backgroundColor: color }, style]}
+    />
+  );
+}
+
 /**
- * One box of an ayah in gold: its part of the page tinted gold. Being written, it comes in from its start as `sweep` passes it; a
- * picked day's, it has a wash behind it, and lit, the wash and the gold's brightness come in from its start the same way.
+ * A day's portion on one page, lit line by line, top down. It is made unlit (to be played) or lit, and tells the registry once it is
+ * on the screen, a frame after it is made, so it is never played before its views are there.
  */
+function PortionLight({
+  id,
+  page,
+  ayahs,
+  zoom,
+  lit,
+  registry,
+}: {
+  id: string;
+  page: number;
+  ayahs: readonly AyahKey[];
+  zoom: number;
+  lit: boolean;
+  registry: LightRegistry;
+}) {
+  const { isDark } = useTheme();
+  const lines = useMemo(() => portionLines(page, ayahs), [page, ayahs]);
+  const stagger = lineStagger(lines.length);
+  const total = lightingMs(lines.length);
+  const t = useSharedValue(lit ? ALL_LIT : 0);
+  // The light's own value, made with it and kept for its life (registered once, so a run never meets a second copy of it).
+  const value = useRef(t).current;
+  const [done, setDone] = useState(lit);
+  useEffect(() => {
+    const controls: LightControls = {
+      play: () =>
+        new Promise<boolean>((resolve) => {
+          setDone(false);
+          value.value = 0;
+          value.value = withTiming(total, { duration: total, easing: Easing.linear }, (finished) => {
+            if (finished) value.value = ALL_LIT;
+            runOnJS(resolve)(finished === true);
+          });
+        }).then((ok) => {
+          if (ok) setDone(true);
+          return ok;
+        }),
+      finish: () => {
+        cancelAnimation(value);
+        value.value = ALL_LIT;
+        setDone(true);
+      },
+    };
+    // On the screen a frame after it is made: its views, and the styles that move them, are there by then.
+    const frame = requestAnimationFrame(() => registry.add(id, controls));
+    return () => {
+      cancelAnimationFrame(frame);
+      registry.remove(id, controls);
+    };
+  }, [id, registry, value, total]);
+  const color = isDark ? SEAL_GOLD.mid : SEAL_GOLD.lo;
+  const first = ayahs[0];
+  const last = ayahs[ayahs.length - 1];
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" testID={`hero-${done ? 'lit' : 'lighting'}-${first}-${last}`}>
+      {lines.map((r, i) => (
+        <LineWash key={`${r.y0}`} r={r} i={i} zoom={zoom} t={value} stagger={stagger} color={color} opacity={isDark ? WASH.dark : WASH.light} />
+      ))}
+    </View>
+  );
+}
+
+/** One box of an ayah in gold: its part of the page tinted gold, written in from its start as `gild` passes it when it is new. */
 function GoldBox({
   r,
   zoom,
@@ -60,15 +168,11 @@ function GoldBox({
   inkH,
   uri,
   tint,
-  base,
-  glowing,
-  wash,
-  mode,
-  sweep,
+  opacity,
+  gild,
   start,
   len,
-  page,
-  lightPage,
+  writing,
   testID,
 }: {
   r: Rect;
@@ -77,42 +181,24 @@ function GoldBox({
   inkH: number;
   uri: string | null;
   tint: string;
-  /** Its opacity when still: quieter while another portion is lit. */
-  base: number;
-  /** One of the picked day's: the wash behind it. */
-  glowing: boolean;
-  wash: number;
-  mode: BoxMode;
-  sweep: SharedValue<number>;
+  opacity: number;
+  gild: SharedValue<number>;
   start: number;
   len: number;
-  /** Its page, and the page lighting up now (lit unless it is this one). */
-  page: number;
-  lightPage?: SharedValue<number>;
+  /** Being written now: drawn as far as `gild` has come; otherwise whole. */
+  writing: boolean;
   testID?: string;
 }) {
   const w = (r.x1 - r.x0) * zoom;
   const h = (r.y1 - r.y0) * zoom;
-  /** How far in it is: 1 when still, or lit while another page lights. */
-  const reach = (): number => {
-    'worklet';
-    if (mode === 'still' || (mode === 'light' && lightPage?.value !== page)) return 1;
-    return clamp01((sweep.value - start) / len);
-  };
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: mode === 'write' ? (1 - reach()) * w : 0 }] }));
-  const back = useAnimatedStyle(() => ({ transform: [{ translateX: mode === 'write' ? -(1 - reach()) * w : 0 }] }));
-  const box = useAnimatedStyle(() => ({ opacity: mode === 'light' ? QUIET + (1 - QUIET) * reach() : base }));
-  const washIn = useAnimatedStyle(() => {
-    const f = reach();
-    return { transform: [{ translateX: ((1 - f) * w) / 2 }, { scaleX: f }] };
-  });
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: writing ? (1 - clamp01((gild.value - start) / len)) * w : 0 }] }));
+  const back = useAnimatedStyle(() => ({ transform: [{ translateX: writing ? -(1 - clamp01((gild.value - start) / len)) * w : 0 }] }));
   const pen = useAnimatedStyle(() => {
-    const f = reach();
+    const f = writing ? clamp01((gild.value - start) / len) : 1;
     return { opacity: f > 0 && f < 1 ? 1 : 0, transform: [{ translateX: (1 - f) * w - 1 }] };
   });
   return (
-    <Animated.View style={[styles.box, { left: r.x0 * zoom, top: r.y0 * zoom, width: w, height: h }, box]} pointerEvents="none" testID={testID}>
-      {glowing ? <Animated.View style={[StyleSheet.absoluteFill, styles.wash, { backgroundColor: tint, opacity: wash }, washIn]} testID={testID ? `${testID}-wash` : undefined} /> : null}
+    <View style={[styles.box, { left: r.x0 * zoom, top: r.y0 * zoom, width: w, height: h, opacity }]} pointerEvents="none" testID={testID}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.clip, slide]}>
         <Animated.View style={[styles.box, { left: -r.x0 * zoom, top: -r.y0 * zoom, width: inkW, height: inkH }, back]}>
           {uri != null ? (
@@ -123,8 +209,8 @@ function GoldBox({
           )}
         </Animated.View>
       </Animated.View>
-      <Animated.View style={[styles.pen, { height: h * 0.7, top: h * 0.15, backgroundColor: SEAL_GOLD.hi }, pen]} />
-    </Animated.View>
+      {writing ? <Animated.View style={[styles.pen, { height: h * 0.7, top: h * 0.15, backgroundColor: SEAL_GOLD.hi }, pen]} /> : null}
+    </View>
   );
 }
 
@@ -159,17 +245,15 @@ export interface HeroPageProps {
   /** Being written now, in order, as far as `gild` (bounds units along their boxes) has come. */
   fresh: readonly AyahKey[];
   gild: SharedValue<number>;
-  /** A picked day's portion (or, with none picked, the latest): a wash behind it, and the rest of the gold quieter. */
-  glow: ReadonlySet<AyahKey> | null;
-  /** The portion lights up on this page, while `lightPage` is it, as far as `light` (bounds units along its boxes) has come. */
-  light?: SharedValue<number>;
-  lightPage?: SharedValue<number>;
+  /** The portion shown (a day picked, or with none picked the latest): its gold whole, the rest quieter, and its light. */
+  glow: { day: string; ayahs: ReadonlySet<AyahKey>; lit: boolean } | null;
+  registry: LightRegistry;
   /** The next ayah to memorize, marked where it starts. */
   cursor: AyahKey | null;
 }
 
-/** The page card: the print's ink, grey and gold. */
-export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, light, lightPage, cursor }: HeroPageProps) {
+/** The page card: the print's ink, grey and gold, and the portion's light. */
+export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, registry, cursor }: HeroPageProps) {
   const { palette, isDark } = useTheme();
   const { uri, missing } = usePageImage(page);
   const [failed, setFailed] = useState<string | null>(null);
@@ -190,23 +274,18 @@ export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, 
     rects.forEach((x, i) => at.set(x.r, starts[i]));
     return at;
   }, [fresh, ayahs]);
-  // The portion's boxes on this page, in reading order, and where each starts as it lights.
-  const lit = useMemo(() => {
-    const rects = glow ? ayahs.filter((a) => glow.has(a.key)).flatMap((a) => a.rects) : [];
-    const { starts } = sweepOf(rects);
-    const at = new Map<Rect, number>();
-    rects.forEach((r, i) => at.set(r, starts[i]));
-    return at;
-  }, [glow, ayahs]);
+  const glowing = glow?.ayahs;
+  // The portion's ayahs on this page, in order: its light.
+  const lightAyahs = useMemo(() => (glowing ? ayahs.filter((a) => glowing.has(a.key) && gold.has(a.key)).map((a) => a.key) : []), [glowing, ayahs, gold]);
   const next = cursor != null ? ayahs.find((a) => a.key === cursor && a.rects.length > 0) : undefined;
   // Another surah's ayah of the portion, on a page two share: in gold with it, not set back.
-  const golden = (a: (typeof ayahs)[number]) => a.state === 'gold' || (a.state === 'other' && glow?.has(a.key) === true && gold.has(a.key));
+  const golden = (a: (typeof ayahs)[number]) => a.state === 'gold' || (a.state === 'other' && glowing?.has(a.key) === true && gold.has(a.key));
   return (
-    <View
-      style={[styles.page, { width, height, backgroundColor: palette.fill, borderColor: palette.outline }]}
-      testID="hero-page"
-    >
+    <View style={[styles.page, { width, height, backgroundColor: palette.fill, borderColor: palette.outline }]} testID="hero-page">
       <View style={[styles.ink, { left: INK_PAD, top: INK_PAD, width: inkW, height: inkH }]}>
+        {glow && lightAyahs.length > 0 ? (
+          <PortionLight key={lightId(glow.day, page)} id={lightId(glow.day, page)} page={page} ayahs={lightAyahs} zoom={zoom} lit={glow.lit} registry={registry} />
+        ) : null}
         {image ? (
           <Image
             source={{ uri: image }}
@@ -218,21 +297,26 @@ export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, 
           />
         ) : (
           // No image (not downloaded, no connection): every line of every ayah as a quiet bar.
-          ayahs.flatMap((a) => a.rects.map((r, i) => (
-            <View key={`g${a.key}-${i}`} style={[styles.bar, { left: r.x0 * zoom + 1, top: r.y0 * zoom + (r.y1 - r.y0) * zoom * 0.36, width: Math.max(1, (r.x1 - r.x0) * zoom - 2), height: (r.y1 - r.y0) * zoom * 0.28, backgroundColor: greyInk, opacity: 0.5 }]} />
-          )))
+          ayahs.flatMap((a) =>
+            a.rects.map((r, i) => (
+              <View
+                key={`g${a.key}-${i}`}
+                style={[styles.bar, { left: r.x0 * zoom + 1, top: r.y0 * zoom + (r.y1 - r.y0) * zoom * 0.36, width: Math.max(1, (r.x1 - r.x0) * zoom - 2), height: (r.y1 - r.y0) * zoom * 0.28, backgroundColor: greyInk, opacity: 0.5 }]}
+              />
+            )),
+          )
         )}
         {/* Another surah sharing the page, set back. */}
         {ayahs
           .filter((a) => a.state === 'other' && !golden(a))
-          .flatMap((a) => a.rects.map((r, i) => (
-            <View key={`o${a.key}-${i}`} style={[styles.box, { left: r.x0 * zoom, top: r.y0 * zoom, width: (r.x1 - r.x0) * zoom, height: (r.y1 - r.y0) * zoom, backgroundColor: palette.fill, opacity: 0.6 }]} />
-          )))}
+          .flatMap((a) =>
+            a.rects.map((r, i) => (
+              <View key={`o${a.key}-${i}`} style={[styles.box, { left: r.x0 * zoom, top: r.y0 * zoom, width: (r.x1 - r.x0) * zoom, height: (r.y1 - r.y0) * zoom, backgroundColor: palette.fill, opacity: 0.6 }]} />
+            )),
+          )}
         {ayahs.flatMap((a) => {
           const writing = freshSet.has(a.key);
           if (!golden(a) && !writing) return [];
-          const glowing = glow?.has(a.key) === true;
-          const mode: BoxMode = writing ? 'write' : glowing && light && lightPage ? 'light' : 'still';
           return a.rects.map((r, i) => (
             <GoldBox
               key={`${a.key}-${i}`}
@@ -242,15 +326,11 @@ export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, 
               inkH={inkH}
               uri={image}
               tint={goldInk}
-              base={glow && !glowing ? QUIET : 1}
-              glowing={glowing}
-              wash={isDark ? WASH.dark : WASH.light}
-              mode={mode}
-              sweep={mode === 'light' && light ? light : gild}
-              page={page}
-              lightPage={lightPage}
-              start={(mode === 'light' ? lit.get(r) : sweep.get(r)) ?? 0}
+              opacity={glowing && !glowing.has(a.key) && !writing ? QUIET : 1}
+              gild={gild}
+              start={sweep.get(r) ?? 0}
               len={Math.max(1, r.x1 - r.x0)}
+              writing={writing}
               testID={i === 0 ? `hero-gold-${a.key}` : undefined}
             />
           ));
@@ -306,7 +386,7 @@ const styles = StyleSheet.create({
   box: { position: 'absolute' },
   clip: { overflow: 'hidden' },
   bar: { position: 'absolute', borderRadius: 2 },
-  wash: { borderRadius: 4 },
+  wash: { position: 'absolute', borderRadius: 5 },
   pen: { position: 'absolute', left: 0, width: 2, borderRadius: 1 },
   cursor: { position: 'absolute', width: 2.5, borderRadius: 1.25 },
 });

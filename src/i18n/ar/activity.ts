@@ -494,6 +494,9 @@ export const activity: NonNullable<ArStrings['activity']> = {
       read: 'اقرأ {{surah}}',
     },
     hero: {
+      surahTitle: 'سورة {{surah}}',
+      lastMemorized: 'آخر ما حفظت',
+      lastHint: 'يعرض آخر ما حفظت من الآيات ويومه',
       pageA11y_zero: '{{surah}}، الصفحة {{n}} من {{of}}: لا آيات',
       pageA11y_one: '{{surah}}، الصفحة {{n}} من {{of}}: حُفظت {{done}} من آية واحدة',
       pageA11y_two: '{{surah}}، الصفحة {{n}} من {{of}}: حُفظت {{done}} من آيتين',

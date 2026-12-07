@@ -390,6 +390,10 @@ export const activity = {
     },
     /** Memorization, "Surah as hero" (the Memorization page picker, Revisely Dev): the surah as its pages, Activity's week under it. */
     hero: {
+      /** A day with nothing memorized shows the surah's own page: its name, and the button to the last ayahs memorized. */
+      surahTitle: 'Surah {{surah}}',
+      lastMemorized: 'Last memorized',
+      lastHint: 'Shows the last ayahs you memorized, and their day',
       /** VoiceOver, the page: "Al-Isra, page 1 of 12: 5 of 7 ayahs memorized". */
       pageA11y_one: '{{surah}}, page {{n}} of {{of}}: {{done}} of {{total}} ayah memorized',
       pageA11y_other: '{{surah}}, page {{n}} of {{of}}: {{done}} of {{total}} ayahs memorized',

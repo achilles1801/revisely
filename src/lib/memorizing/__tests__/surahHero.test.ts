@@ -5,19 +5,23 @@ import {
   gildPlan,
   giltPages,
   lastFinished,
-  lightMs,
+  lightingMs,
+  lineStagger,
   memorizingDays,
   nextAyah,
   openingPage,
   pageAyahs,
   portionEnd,
   portionSteps,
-  portionUnits,
+  portionLines,
   surahPages,
   sweepMs,
   sweepOf,
 } from '../surahHero';
 import { ayahKey, ayahsOnPage, suraOf } from '../../ayahKeys';
+import { ayahRects } from '../../ayahBounds';
+
+const ayahRectsOf = (page: number, ayah: number) => ayahRects(page, 17, ayah);
 
 // Al-Isra (17) is pages 282 to 293 in the Madani print: 17:1–7 on 282, the last ayahs on 293 with Al-Kahf's start. Al-Kawthar (108) is
 // three ayahs on page 602, with Al-Kafirun and An-Nasr.
@@ -156,12 +160,40 @@ describe('[MEM-20] Surah as hero: a day’s portion', () => {
     expect(portionEnd([], 17)).toBeNull();
   });
 
-  it('lighting a page: a third of a second a line within bounds, quicker a page on a day of many pages', () => {
-    expect(lightMs(900, 1)).toBe(330);
-    expect(lightMs(10, 1)).toBe(300);
-    expect(lightMs(100000, 1)).toBe(1100);
-    expect(lightMs(100000, 10)).toBe(260);
-    expect(lightMs(100000, 40)).toBe(220);
-    expect(portionUnits({ page: 282, surah: 17, ayahs: isra(6, 7) })).toBeGreaterThan(0);
+  it('his days (Dec 4–5 2026): Friday 17:1–5 is page 282 alone; Saturday 17:6–15 is the rest of 282, then 283 to ayah 15', () => {
+    expect(portionSteps(isra(1, 5), 17)).toEqual([{ page: 282, surah: 17, ayahs: isra(1, 5) }]);
+    expect(portionSteps(isra(6, 15), 17)).toEqual([
+      { page: 282, surah: 17, ayahs: isra(6, 7) },
+      { page: 283, surah: 17, ayahs: isra(8, 15) },
+    ]);
+    expect(portionEnd(isra(6, 15), 17)?.page).toBe(283);
+  });
+
+  it('the lines a portion lights, top down: one a line of the print, an ayah ending mid-line and the next joined', () => {
+    // Friday: 17:1–5 is nine lines of page 282, the last ending mid-line where 17:6 starts.
+    const friday = portionLines(282, isra(1, 5));
+    expect(friday).toHaveLength(9);
+    expect(friday.every((l, i) => i === 0 || l.y0 > friday[i - 1].y1 - 1)).toBe(true);
+    // 17:1 ends and 17:2 starts on the third line: one stretch across both.
+    expect(friday[2].x1 - friday[2].x0).toBeGreaterThan(800);
+    // The last line is 17:5's end only, from where 17:6 starts.
+    const saturday = portionLines(282, isra(6, 7));
+    expect(saturday).toHaveLength(5);
+    expect(friday[8].y0).toBe(saturday[0].y0);
+    expect(friday[8].x0).toBeGreaterThanOrEqual(saturday[0].x1 - 2);
+    // Every box of the portion is inside one of its lines.
+    for (const a of [1, 2, 3, 4, 5]) {
+      for (const r of ayahRectsOf(282, a)) expect(friday.some((l) => l.x0 <= r.x0 && l.x1 >= r.x1 && l.y0 <= r.y0 && l.y1 >= r.y1)).toBe(true);
+    }
+    expect(portionLines(282, [])).toEqual([]);
+  });
+
+  it('lighting a page: each line a quarter second, starting 70 ms after the one above, under a second for a whole page', () => {
+    expect(lightingMs(0)).toBe(0);
+    expect(lightingMs(1)).toBe(240);
+    expect(lineStagger(4)).toBe(70);
+    expect(lightingMs(4)).toBe(450);
+    expect(lineStagger(15)).toBe(50);
+    expect(lightingMs(15)).toBeLessThan(1000);
   });
 });

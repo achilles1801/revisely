@@ -3044,12 +3044,19 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
       swipe back a week at a time to the first memorizing, landing on that week's latest day with something (else the same weekday);
       Today comes back. Under the days the picked day's card: its date, how much ("so far" today) and where, page first ("3 ayahs ·
       Al-Isra, 1st page · middle"), or "Nothing memorized"; it opens the day.
-    - A day tapped turns the page to where that day's memorizing began and lights its portion up from where it starts, page by page,
-      ending on the last ayah he stopped at: the 2nd half of one page and the 1st of the next light in turn (Majd: "clicking tuesday
-      should essentially show me an animation of those two half pages being highlighted"). A day of many pages lights quicker a page.
-      A day in another surah turns to that surah's page. A day with nothing says so, and the page is where he ended, that portion
-      lit (it turns only if it had gone elsewhere). With the surah closed, a day tapped opens the book again. A swipe or another tap
-      takes over. Reduce Motion: the last page, lit.
+    - A day tapped turns the page to where that day's memorizing began and lights its portion line by line, top down, a page at a
+      time, ending on the last ayah he stopped at: the 2nd half of one page lights, the page turns, the 1st half of the next lights
+      (Majd, Dec 7 2026: "a smooth animation that quickly highlights the verses top down moving to the next page and doing the same
+      when i click that day"). A line's light comes in over a quarter second, 70 ms after the one above (less on a page of many
+      lines: a whole page in under a second). It is right on the first tap, every time: the portion lit whole, nothing half lit, a
+      page never lit before it is on the screen; the same day tapped again plays it again; another day tapped, or a swipe, stops it
+      and lights at once what was showing. A day in another surah turns to that surah's page. With the surah closed, a day tapped
+      opens the book again. Reduce Motion: the last page, lit.
+    - A day picked with nothing memorized shows the surah's own page in place of the print (Majd, Dec 7: "a custom page with the
+      surah i'm currently memorizing like "surah isra" in like a beautiful yet subtle manner on a page with a last memorized button"):
+      a thin gold frame, "سورة الإسراء" in a cartouche as the mushaf heads a surah, "Surah Al-Isra" under it (not in Arabic, where the
+      cartouche says it), and Last memorized, which picks the latest day with the surah's ayahs in the week below and plays it. With
+      nothing of the surah memorized yet there is no Last memorized.
     - At the foot, the foot every version shares: the pages memorized and their share, the seals (Your seals) and ✎.
 
 - **MEM-21.** (Revisely Dev) "Collect and seal", one of the Memorization page's versions (MEM-20): everything earned is gold.

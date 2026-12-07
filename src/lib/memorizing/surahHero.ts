@@ -198,17 +198,35 @@ export function portionEnd(ayahs: readonly AyahKey[], surah: number): PortionSte
 }
 
 /**
- * How long a page of a day's portion takes to light up: about a third of a second a line, from 0.3 s to 1.1 s; quicker a page
- * when the day is many pages, so the whole of it stays under about 2.6 s of lighting.
+ * A day's portion on a page as the lines it lights, top down (Majd, Dec 7 2026: "a smooth animation that quickly highlights the
+ * verses top down"): its ayahs' boxes (bounds space), those on the same line of the print joined into one, so an ayah ending
+ * mid-line and the next starting there light as one stretch.
  */
-export function lightMs(units: number, steps: number, lineUnits = 900): number {
-  const own = Math.max(300, Math.min(1100, (units / lineUnits) * 330));
-  return Math.round(Math.min(own, Math.max(220, 2600 / Math.max(1, steps))));
+export function portionLines(page: number, ayahs: readonly AyahKey[]): Rect[] {
+  const boxes = ayahs.flatMap((k) => ayahRects(page, suraOf(k), ayahOf(k)));
+  const lines: Rect[] = [];
+  for (const r of [...boxes].sort((a, b) => a.y0 - b.y0 || b.x1 - a.x1)) {
+    // The same line: the two overlap by more than half the shorter's height.
+    const line = lines.find((l) => Math.min(l.y1, r.y1) - Math.max(l.y0, r.y0) > 0.5 * Math.min(l.y1 - l.y0, r.y1 - r.y0));
+    if (line) {
+      line.x0 = Math.min(line.x0, r.x0);
+      line.x1 = Math.max(line.x1, r.x1);
+      line.y0 = Math.min(line.y0, r.y0);
+      line.y1 = Math.max(line.y1, r.y1);
+    } else lines.push({ ...r });
+  }
+  return lines.sort((a, b) => a.y0 - b.y0);
 }
 
-/** How far into the portion's boxes on a page: their total width (bounds units), the sweep's length. */
-export function portionUnits(step: PortionStep): number {
-  return step.ayahs.reduce((n, k) => n + ayahRects(step.page, suraOf(k), ayahOf(k)).reduce((m, r) => m + Math.max(1, r.x1 - r.x0), 0), 0);
+/** One line's light comes in over this long, and each starts this long after the one above it (less on a page of many lines). */
+export const LINE_MS = 240;
+export function lineStagger(lines: number): number {
+  return lines <= 1 ? 0 : Math.round(Math.min(70, 700 / (lines - 1)));
+}
+
+/** How long a page's lines take to light, top down: under a second for a whole page. */
+export function lightingMs(lines: number): number {
+  return lines <= 0 ? 0 : (lines - 1) * lineStagger(lines) + LINE_MS;
 }
 
 /**
