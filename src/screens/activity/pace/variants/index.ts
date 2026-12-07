@@ -3,6 +3,7 @@
 // account's timed minutes and what it has memorized (PaceData, components/pace/PacePage), and the magnifier in the top bar.
 
 import type { ComponentType } from 'react';
+import { AnswerFirst } from '../../../../components/pace/AnswerFirst';
 import { PacePage, type PaceData } from '../../../../components/pace/PacePage';
 import { CURRENT_PACE } from '../../../../lib/release/paceVariant';
 import { PaceTouch } from '../../../../components/pace/PaceTouch';
@@ -24,7 +25,8 @@ export interface PaceVariant {
 export const PACE_VARIANTS: readonly PaceVariant[] = [
   { id: CURRENT_PACE, label: 'Current', component: PacePage }, // i18n-ignore (a tester's row in Settings › Testing)
   { id: 'touch', label: 'Touch to ask', component: PaceTouch }, // i18n-ignore (a tester's row in Settings › Testing)
-  // One line per version, its label marked as Current's is, e.g. { id: 'answer', label: 'Answer first', component: AnswerFirst },
+  { id: 'answer', label: 'Answer first', component: AnswerFirst }, // i18n-ignore (a tester's row in Settings › Testing)
+  // One line per version, its label marked as Current's is.
 ];
 
 /** The version with this id; Current for one that isn't here (a version taken out, or none picked). */

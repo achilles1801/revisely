@@ -135,6 +135,7 @@ export const REFERENCE_INTERNAL: Readonly<Record<string, string>> = {
   'PATH-1': 'dev guide: setup’s first question, "Starting with nothing or a few surahs"',
   'ACT-66': 'dev guide: Settings › Testing › Pace, a tester’s choice of Pace’s page',
   'ACT-67': 'dev guide: Settings › Testing › Pace, a tester’s choice of Pace’s page',
+  'ACT-68': 'dev guide: Pace’s version Answer first, picked in Settings › Testing',
   'BEGIN-1': 'dev guide: the beginner path’s questions, "Starting with nothing or a few surahs"',
   'BEGIN-2': 'dev guide: a beginner’s Home with nothing memorized, "Starting with nothing or a few surahs"',
   'BEGIN-4': 'dev guide: today’s ayah with its meaning on a beginner’s Home',

@@ -251,3 +251,117 @@ it('[ACT-58] [SESS-12] reading and memorizing have their pages’ own times too:
   await says(app, /^Memorizing Juz 30 takes 2 hours\. /);
   await app.close();
 });
+
+// "Answer first" (ACT-68): Pace's version picked in Settings › Testing.
+const answerFirst = (app: OpenApp) => app.mods.require<{ setPaceVariantForTests: (id: string | undefined) => void }>('src/lib/release/paceVariant').setPaceVariantForTests('answer');
+const said = (app: OpenApp, id: string) => {
+  const all = app.screen.queryAllByTestId(id, HIDDEN);
+  const el = all[all.length - 1];
+  return el ? plain(flatText(el)) : null;
+};
+
+it('[ACT-68] Answer first opens on the surah being revised, says how long in one line, and one sheet changes what is asked', async () => {
+  const { phone } = await account();
+  const app = await open(phone);
+  await app.act(async () => answerFirst(app));
+  await pace(app).catch(() => undefined);
+  await app.until(() => has(app, 'pace-answer-page'), 'Answer first');
+  await app.until(() => /^Revising An-Naba$/.test(said(app, 'pace-answer-question') ?? ''), 'the surah being revised');
+  expect(said(app, 'pace-answer-time')).toMatch(/^about \d+ min$/);
+  expect(said(app, 'pace-answer-where')).toBe('on 11 days in the last 3 months');
+  // One sheet: a page, all of it, and the search.
+  await tap(app, 'pace-answer-question');
+  await app.until(() => has(app, 'pace-answer-sheet'), 'the sheet');
+  expect(has(app, 'pace-answer-kind-revise')).toBe(false);
+  await tap(app, 'pace-answer-row-page');
+  await app.until(() => said(app, 'pace-answer-question') === 'Revising a page', 'a page');
+  expect(said(app, 'pace-answer-time')).toBe('about 2 min');
+  await tap(app, 'pace-answer-question');
+  await tap(app, 'pace-answer-row-all');
+  await app.until(() => said(app, 'pace-answer-question') === 'Revising all 23 pages', 'all of it');
+  expect(said(app, 'pace-answer-time')).toBe('about 45 min');
+  await tap(app, 'pace-answer-question');
+  await app.act(async () => app.mods.rtl.fireEvent.changeText(app.screen.getAllByTestId('pace-answer-search').pop()!, 'nazi'));
+  expect(has(app, 'pace-answer-row-surah-79')).toBe(true);
+  expect(has(app, 'pace-answer-row-surah-78')).toBe(false);
+  await tap(app, 'pace-answer-row-surah-79');
+  await app.until(() => said(app, 'pace-answer-question') === "Revising An-Nazi'at", 'a surah found');
+  // Nothing written.
+  expect(app.app.user?.dailyPageCapacity).toBe(5);
+  await app.close();
+});
+
+it('[ACT-68] Answer first with nothing timed says so; with one page timed, its surah’s share and the page', async () => {
+  setZone(ZONES.chicago);
+  setNow(`${ago(2)} 08:00`);
+  const phone = new Phone();
+  const first = await newAccount(phone, { memorized: pagesRange(582, 604), user: { dailyPageCapacity: 5 } });
+  const uid = first.uid;
+  await first.untilSynced();
+  await first.close();
+  await markPreviewTester(uid);
+  revoMomentSeen(phone, uid);
+  ramadanIntroSeen(phone);
+  setNow(`${TODAY} 09:00`);
+  let app = await phone.open(stack('dev'));
+  await new Home(app).ready();
+  await app.until(() => app.app.user?.previewTester === true, 'the account');
+  await app.act(async () => answerFirst(app));
+  await go(app, (n) => n.navigate('ActivitySection', { section: 'pace' }));
+  await app.until(() => has(app, 'pace-answer-empty'), 'nothing timed');
+  await app.close();
+  // One page, one day: that day's own minutes, no "about".
+  const day = ago(1);
+  const at = `${day}T18:00:00.000Z`;
+  await setServerDoc(`users/${uid}/revisions/${day}`, { id: day, uid, day, occurredAt: Date.parse(at), countsFor: day, source: 'session', pages: [604], skipped: [], assigned: [604], minutes: 3, recordings: [] });
+  app = await phone.open(stack('dev'));
+  await new Home(app).ready();
+  await app.act(async () => answerFirst(app));
+  await go(app, (n) => n.navigate('ActivitySection', { section: 'pace' }));
+  await app.until(() => has(app, 'pace-answer-time'), 'an answer');
+  // Page 604 is three short surahs: the one it opens on has its share of the day's 3 minutes; the page, all 3.
+  expect(said(app, 'pace-answer-question')).toMatch(/^Revising (Al-Ikhlas|Al-Falaq|An-Nas)$/);
+  expect(said(app, 'pace-answer-time')).toBe('about 1 min');
+  // One day is named.
+  expect(said(app, 'pace-answer-where')).toBe('on 24 November in the last 3 months');
+  await tap(app, 'pace-answer-question');
+  await tap(app, 'pace-answer-row-page');
+  await app.until(() => said(app, 'pace-answer-question') === 'Revising a page', 'a page');
+  expect(said(app, 'pace-answer-time')).toBe('about 3 min');
+  await app.close();
+});
+
+it('[ACT-68] Answer first gives a surah and a juz with only a few of their pages timed, from those pages, and says so', async () => {
+  setZone(ZONES.chicago);
+  setNow(`${ago(2)} 08:00`);
+  const phone = new Phone();
+  // Al-Baqarah's first 20 pages memorized (Juz 1 less Al-Fatihah); 4 of them revised, 20 minutes.
+  const first = await newAccount(phone, { memorized: pagesRange(2, 21), user: { dailyPageCapacity: 5 } });
+  const uid = first.uid;
+  await first.untilSynced();
+  await first.close();
+  await markPreviewTester(uid);
+  revoMomentSeen(phone, uid);
+  ramadanIntroSeen(phone);
+  const day = ago(1);
+  await setServerDoc(`users/${uid}/revisions/${day}`, { id: day, uid, day, occurredAt: Date.parse(`${day}T18:00:00.000Z`), countsFor: day, source: 'session', pages: [2, 3, 4, 5], skipped: [], assigned: [2, 3, 4, 5], minutes: 20, recordings: [] });
+  setNow(`${TODAY} 09:00`);
+  const app = await phone.open(stack('dev'));
+  await new Home(app).ready();
+  await app.until(() => app.app.user?.previewTester === true, 'the account');
+  await app.act(async () => answerFirst(app));
+  await go(app, (n) => n.navigate('ActivitySection', { section: 'pace' }));
+  await app.until(() => has(app, 'pace-answer-time'), 'an answer');
+  // Not hidden for being under half timed: the 20 pages at the 4's pace, never exact.
+  expect(said(app, 'pace-answer-question')).toBe('Revising Al-Baqarah');
+  expect(said(app, 'pace-answer-time')).toBe('about 1 h 40 min');
+  expect(said(app, 'pace-answer-where')).toMatch(/^From 4 of your 20 pages timed ?on \d+ \w+ in the last 3 months$/);
+  await tap(app, 'pace-answer-question');
+  await app.until(() => has(app, 'pace-answer-row-juz-1'), 'the juz in the sheet');
+  expect(has(app, 'pace-answer-row-surah-2')).toBe(true);
+  await tap(app, 'pace-answer-row-juz-1');
+  await app.until(() => said(app, 'pace-answer-question') === 'Revising Juz 1', 'the juz');
+  expect(said(app, 'pace-answer-time')).toBe('about 1 h 40 min');
+  expect(said(app, 'pace-answer-where')).toMatch(/^From 4 of your 20 pages timed/);
+  await app.close();
+});

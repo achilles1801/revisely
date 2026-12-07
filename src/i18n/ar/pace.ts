@@ -3,6 +3,27 @@
 import type { ArStrings } from './types';
 
 export const pace: NonNullable<ArStrings['pace']> = {
+  answer: {
+    about: 'نحو {{time}}',
+    exact: '{{time}}',
+    unknown: 'غير معروف بعد',
+    change: 'غيّر سؤالك',
+    sheetTitle: 'كم يستغرق',
+    search: 'سورة أو جزء',
+    none: 'لا شيء موقوت بهذا الاسم',
+    fromSome_zero: 'مقدّر من وقت {{n}} من {{count}} صفحة',
+    fromSome_one: 'مقدّر من وقت {{n}} من صفحة واحدة',
+    fromSome_two: 'مقدّر من وقت {{n}} من صفحتين',
+    fromSome_few: 'مقدّر من وقت {{n}} من {{count}} صفحات',
+    fromSome_many: 'مقدّر من وقت {{n}} من {{count}} صفحة',
+    fromSome_other: 'مقدّر من وقت {{n}} من {{count}} صفحة',
+    fromYours_zero: 'مقدّر من وقت {{n}} من {{count}} صفحة لديك',
+    fromYours_one: 'مقدّر من وقت {{n}} من صفحة واحدة لديك',
+    fromYours_two: 'مقدّر من وقت {{n}} من صفحتين لديك',
+    fromYours_few: 'مقدّر من وقت {{n}} من {{count}} صفحات لديك',
+    fromYours_many: 'مقدّر من وقت {{n}} من {{count}} صفحة لديك',
+    fromYours_other: 'مقدّر من وقت {{n}} من {{count}} صفحة لديك',
+  },
   revising: 'المراجعة',
   reading: 'القراءة',
   memorizing: 'الحفظ',

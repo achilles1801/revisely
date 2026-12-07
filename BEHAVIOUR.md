@@ -2127,6 +2127,14 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Unlike ACT-58's half, a surah or juz answers as soon as any of it has time: under half, the timed pages' minutes stand for the pages
   they have of it, always "about" and with how many were timed ("from 4 of 48 pages timed"); with none, it says it isn't known. With
   nothing timed it says so, and how to count. Revising, reading or memorizing are offered only when they have minutes.
+- **ACT-68.** (Revisely Dev) Pace's version "Answer first" (ACT-66's picker; Majd, Dec 6 2026: "i rly just wanna how long it takes me
+  to x on y thing in a simple manner"). It opens on what they are doing now, the surah timed most lately (else the juz, else a page),
+  revising when there is any: the question in one line ("Revising An-Naba"), the answer big ("about 12 min"), where it comes from in
+  one quiet line ("on 11 days in the last 3 months"). A surah or juz is never hidden for having too little of it timed (unlike ACT-63's
+  half; orchestrator, Dec 6 2026, after Majd asked of Al-Baqarah): with any of its pages timed, its time is the rest of what they have of
+  it at the pace of those, always "about", and the line says from how many ("about 4 h", "From 4 of its 48 pages timed"). A tap on the
+  question opens one sheet: what they do (only those with minutes), a search, then a page, all their pages (with a plan), and each surah
+  and juz with any of it timed. Nothing timed: what Current says. The last 3 months; no dates, no clock; nothing is written.
 - **ACT-64.** (Revisely Dev) Every timed sitting is a row in its day, its minutes editable and deletable (Majd, Dec 5 2026: "aside from
   not even seeing the timed session, i don't believe there's a way to edit it either"). A timer run in a revision is a line in the day's
   Revised block, "8:05 – 8:25 AM · 20 min" (SESS-11): a tap opens its minutes; changed, the revision's minutes change by as much; Delete
