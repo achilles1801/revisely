@@ -14,7 +14,7 @@ import { radiusV2, typeV2 } from '../../theme/v2';
 import { juzCellSize } from '../onboarding/JuzGrid';
 import { NameValue } from '../v2/NameValue';
 import { Sheet } from '../v2/Sheet';
-import { Tap } from '../v2/Tap';
+import { PickTap } from '../v2/PickTap';
 import { ChromeText } from './ChromeText';
 
 export interface FindItem extends Place {
@@ -71,15 +71,15 @@ export function FindSheet({ visible, items, onPick, onClose, extra = [] }: { vis
             testID="find-input"
           />
           {query ? (
-            <Tap onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel={t('activity.picker.clearSearch')} hitSlop={12} testID="find-clear">
+            <PickTap onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel={t('activity.picker.clearSearch')} hitSlop={12} testID="find-clear">
               <Ionicons name="close-circle" size={18} color={palette.secondary} />
-            </Tap>
+            </PickTap>
           ) : null}
         </View>
         {typed
           ? null
           : extra.map((e, i) => (
-              <Tap
+              <PickTap
                 key={e.key}
                 onPress={() => {
                   e.onPress();
@@ -94,7 +94,7 @@ export function FindSheet({ visible, items, onPick, onClose, extra = [] }: { vis
                   <ChromeText style={[typeV2.body, { color: palette.text }]}>{e.name}</ChromeText>
                   <ChromeText style={[typeV2.body, { color: palette.secondary }]}>{e.value}</ChromeText>
                 </NameValue>
-              </Tap>
+              </PickTap>
             ))}
         {typed ? null : (
           <View style={styles.grid} testID="find-juz">
@@ -104,7 +104,7 @@ export function FindSheet({ visible, items, onPick, onClose, extra = [] }: { vis
                   const n = r * COLUMNS + c + 1;
                   const item = juz.get(n);
                   return (
-                    <Tap
+                    <PickTap
                       key={n}
                       onPress={() => item && pick(item)}
                       disabled={!item}
@@ -117,7 +117,7 @@ export function FindSheet({ visible, items, onPick, onClose, extra = [] }: { vis
                       <Text style={[typeV2.button, typeV2.numeral, { color: palette.text }]} maxFontSizeMultiplier={1.2}>
                         {formatNumber(n)}
                       </Text>
-                    </Tap>
+                    </PickTap>
                   );
                 })}
               </View>
@@ -125,7 +125,7 @@ export function FindSheet({ visible, items, onPick, onClose, extra = [] }: { vis
           </View>
         )}
         {listed.map((item, i) => (
-          <Tap
+          <PickTap
             key={`${item.of}-${item.number}`}
             onPress={() => pick(item)}
             accessibilityRole="button"
@@ -137,7 +137,7 @@ export function FindSheet({ visible, items, onPick, onClose, extra = [] }: { vis
               <ChromeText style={[typeV2.body, { color: palette.text }]}>{item.name}</ChromeText>
               <ChromeText style={[typeV2.body, { color: palette.secondary }]}>{item.value}</ChromeText>
             </NameValue>
-          </Tap>
+          </PickTap>
         ))}
         {listed.length === 0 && typed ? (
           <ChromeText style={[typeV2.body, styles.none, { color: palette.secondary }]} testID="find-none">

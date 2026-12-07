@@ -7,7 +7,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable as NativePress, ScrollView } from 'react-native-gesture-handler';
+import { ScrollView } from 'react-native-gesture-handler';
 import { useTheme } from '../../context/ThemeContext';
 import { formatNumber, t } from '../../i18n';
 import { startInput } from '../../i18n/direction';
@@ -23,6 +23,7 @@ import { findPlaces, type Place } from '../../lib/shelf/find';
 import { radiusV2, typeV2 } from '../../theme/v2';
 import { ChromeText } from '../activity/ChromeText';
 import { NameValue } from '../v2/NameValue';
+import { PickTap } from '../v2/PickTap';
 import { Sheet } from '../v2/Sheet';
 import { shrinkToFit } from '../v2/shrinkToFit';
 import { Tap } from '../v2/Tap';
@@ -187,23 +188,21 @@ function AskSheet({
         ...(can.page ? [{ key: 'page', thing: { of: 'page' } as Thing, name: t('pace.chipPage'), value: shortTime(answerSome(kept, { of: 'page' }, plan)) }] : []),
         ...(can.all && plan ? [{ key: 'all', thing: { of: 'all' } as Thing, name: asRow(thingWords({ of: 'all' }, plan)), value: shortTime(answerSome(kept, { of: 'all' }, plan)) }] : []),
       ];
-  // Gesture Handler's press, not React Native's responder: with the keyboard up, a row's first tap reached it and never pressed (touch
-  // start and end on the row, no press-in, the keyboard put away), and only a second tap picked it; with Gesture Handler's, the first
-  // picks it (the E2E app log, runs 47729379814 and 47737791990, Dec 7 2026). Its scroll view below lets a scroll win over a press.
+  // PickTap: a row takes the first tap with the keyboard up (SHEET-4). Gesture Handler's scroll view below lets a scroll win over a press.
   const line = (key: string, name: string, value: string, onPress: () => void, first: boolean) => (
-    <NativePress
+    <PickTap
       key={key}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${value}`}
-      style={({ pressed }) => [styles.row, first ? null : { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.separator }, pressed && styles.held]}
+      style={[styles.row, first ? null : { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.separator }]}
       testID={`pace-answer-row-${key}`}
     >
       <NameValue gap={12}>
         <ChromeText style={[typeV2.body, { color: palette.text }]}>{name}</ChromeText>
         <ChromeText style={[typeV2.body, { color: palette.secondary }]}>{value}</ChromeText>
       </NameValue>
-    </NativePress>
+    </PickTap>
   );
   return (
     <Sheet visible={visible} onClose={onClose} title={t('pace.answer.sheetTitle')} headerRule="full" keyboard testID="pace-answer-sheet">
@@ -212,7 +211,7 @@ function AskSheet({
           {kinds.length > 1 ? (
             <View style={styles.kinds} accessibilityRole="tablist">
               {kinds.map((k) => (
-                <Tap
+                <PickTap
                   key={k}
                   onPress={() => onAsk({ kind: k, thing: null })}
                   accessibilityRole="tab"
@@ -223,7 +222,7 @@ function AskSheet({
                   <ChromeText style={[typeV2.button, { color: k === kind ? palette.bg : palette.text }]} numberOfLines={1}>
                     {t(KIND_WORDS[k])}
                   </ChromeText>
-                </Tap>
+                </PickTap>
               ))}
             </View>
           ) : null}
@@ -277,7 +276,6 @@ const styles = StyleSheet.create({
   top: { rowGap: 10, paddingBottom: 10 },
   rows: { flexGrow: 0, flexShrink: 1 },
   rowsIn: { paddingBottom: 12 },
-  held: { opacity: 0.55 },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   kind: { minHeight: 44, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: radiusV2.media, paddingHorizontal: 12 },
