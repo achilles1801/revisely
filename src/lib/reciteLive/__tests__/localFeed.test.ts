@@ -263,6 +263,16 @@ describe('[ONDEV-4] localFeed: what a finished take leaves for the server', () =
     expect(t.ends[0].how).toBe('done');
   });
 
+  it('a take whose engine names none (0.2.3’s `ready`) gets the phone’s own name, in the take and its report (RECITE-26)', async () => {
+    const t = setup(undefined, { ...START, keep: true });
+    await t.answerStart();
+    t.emit([JSON.stringify({ type: 'ready', v: 2, engine: 'recite-core 0.2.3', protocol: 9, from: 0 }), DONE]);
+    const ready = t.events.find((e) => e.type === 'ready');
+    expect(ready?.type === 'ready' && ready.take).toMatch(/^phone-/);
+    t.conn.close();
+    expect(t.ends[0].take).toBe(ready?.type === 'ready' ? ready.take : 'none');
+  });
+
   it('holds the frames, labels and hints only for a kept take', async () => {
     const kept = setup(undefined, { ...START, keep: true });
     await kept.answerStart();
