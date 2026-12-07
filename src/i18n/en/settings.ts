@@ -403,6 +403,9 @@ export const settings = {
     /** Revisely Dev: Right or Wrong on Recite's marks, for the model's truth set (RECITE-39). */
     truthMarks: 'Grade Recite’s marks',
     truthMarksSub: 'After a take: Right or Wrong on each mark, and Missed one here on a word. Kept for the model’s truth set.',
+    /** Revisely Dev: the summary at Stop's B, offered once the phone's engine has the small check (ONDEV-6). */
+    stopCheck: 'Check again at Stop',
+    stopCheckSub: 'A mark held back while you recited stays out of the summary unless it passes a second check at Stop.',
     /** Revisely Dev: try any part of Ramadan (THEME-2). */
     ramadanDates: 'Ramadan dates',
     /** Revisely Dev's list of the revision reminders this phone will show (components/settings/ScheduledRemindersRow). */

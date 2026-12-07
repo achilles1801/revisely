@@ -3495,6 +3495,14 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   The summary reads it aloud with the rest. A past take's summary says the same from its record (its `ranWhy`; a model
   that wasn't ready, without the detail). A take on the phone has no such line, nor has the store app. Revisely Dev
   only.
+- **ONDEV-6.** (Revisely Dev) Settings → Testing → "Check again at Stop" chooses the summary at Stop with the fast final
+  marks (Majd, Dec 6 2026: "i thought im just gonna test stuff out in dev?"). With the fast final marks the phone's small
+  check holds a mark back while the reciter recites, and the pass over the whole take at Stop can find it again. Off (A,
+  the default): that mark goes in the summary. On (B, the start frame's `stopCheck: true`, Mark mistakes takes only): it
+  is checked again at Stop and stays out if held back again. Either way nothing shown during the take changes, and the
+  marks shown live, and when, are the same. The row shows only when the phone's engine has the small check (its
+  `can.small`); an engine or a server without it ignores the field. Kept with Recite's settings on this phone. The store
+  app has no row and never sends it.
 
 - **ONDEV-2.** Recite's pack (the model and its tables, sealed) reaches a phone only through the server's `recitePack`:
   signed in, App Check from the Revisely Dev app, the pack's access claim, at most 6 calls and 3 device keys an account a

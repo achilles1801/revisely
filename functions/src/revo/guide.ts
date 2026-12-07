@@ -584,11 +584,12 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Nov 23 2026: one pipeline in two places (on-device-plan.md §12). Dec 6 2026: the phone with nothing set, and no
     // setting for it (Majd: "shouldn't the default now just be the on the phone model since that's what we're gonna release").
     title: 'Where Recite checks a take',
-    covers: ['ONDEV-4', 'ONDEV-5'],
+    covers: ['ONDEV-4', 'ONDEV-5', 'ONDEV-6'],
     routes: ['Settings'],
     text: lines(
       '- Takes are checked on the phone; no setting chooses where (“Recite runs on” is gone from Settings → Testing).',
       '- A take the phone can’t check goes to the server, and its summary says why, e.g. “Checked on the server: the model is still downloading to this phone.” (It downloads when the reader opens, on Wi-Fi.)',
+      '- Testing → “Check again at Stop” (off at first; only when the phone’s model has it): a mark held back while reciting stays out of the summary unless it passes a second check at Stop. What shows while reciting is the same either way.',
     ),
   },
   {

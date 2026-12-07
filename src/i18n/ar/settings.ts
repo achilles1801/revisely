@@ -349,6 +349,8 @@ export const settings: NonNullable<ArStrings['settings']> = {
     version: 'ريفايزلي · ⁨v{{version}}⁩',
   },
   testing: {
+    stopCheck: 'تحقّق مرة أخرى عند الإيقاف',
+    stopCheckSub: 'العلامة التي حُجبت أثناء تلاوتك لا تدخل الملخص إلا إذا اجتازت تحققًا ثانيًا عند الإيقاف.',
     ramadanDates: 'تواريخ رمضان',
     reminders: 'التذكيرات المجدولة',
     remindersSub: 'ما سيُظهره هذا الهاتف، ومتى',

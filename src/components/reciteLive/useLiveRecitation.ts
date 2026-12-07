@@ -14,7 +14,7 @@ import { AudioSource, decodePcm, startMicStream } from '../../lib/recite/micSour
 import { SAMPLE_RATE } from '../../lib/recite/segmenter';
 import { wordLineOn } from '../../lib/reciteLive/wordLine';
 import { getQuranWords, loadQuranWords, QuranWords } from '../../lib/recite/quranWords';
-import { checkLevel, keepsTakes, type ReciteCheckSettings } from '../../lib/reciteCheck/settings';
+import { checkLevel, checksAgainAtStop, keepsTakes, type ReciteCheckSettings } from '../../lib/reciteCheck/settings';
 import { sendLabel, warmUpReciteCheck } from '../../lib/reciteCheck/service';
 import type { LiveEvent, Mark } from '../../lib/reciteLive/contract';
 import type { ClientFrame, LiveConnect, LiveConnection, StartFrame } from '../../lib/reciteLive/feed';
@@ -185,6 +185,8 @@ export function startFrameFor(
     follow: mode === 'recite',
     // Mark mistakes: the summary at once, where a slip went a moment later (contract draft 8)
     ...(mode === 'check' ? { namesAfter: true } : {}),
+    // Revisely Dev's "Check again at Stop" (ONDEV-6): the summary at Stop's B; off, A.
+    ...(checksAgainAtStop(mode, settings) ? { stopCheck: true } : {}),
     ...(startBy ? { startBy } : {}),
     ...(startBy && !span && START_IN_QURAN ? { startIn: 'quran' as const } : {}),
     // The checker's guess before it's sure (protocol 9; older checkers ignore the field).

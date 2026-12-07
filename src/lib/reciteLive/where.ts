@@ -27,6 +27,8 @@ export interface EngineInfo {
     startIn?: boolean;
     controls?: boolean;
     clips?: boolean;
+    /** The fast final marks' small check is on, with its three ears (engine 0.2.4): stopCheck can change a summary. */
+    small?: boolean;
   };
   self_check?: { ran?: boolean; ok?: boolean; max_diff?: number; models?: { v7?: ModelCheck; v5?: ModelCheck } };
 }
@@ -92,6 +94,9 @@ export function engineLacks(start: StartFrame, info: EngineInfo): string | null 
   }
   return null;
 }
+
+/** Whether "Check again at Stop" is offered (ONDEV-6): the phone's engine has the small check, so B can change a summary. */
+export const stopCheckOffered = (info: EngineInfo | null | undefined): boolean => info?.can?.small === true;
 
 /** What a take runs on when nothing is set (BEHAVIOUR.md ONDEV-4). */
 export const WHERE_DEFAULT: RunsOn = 'phone';

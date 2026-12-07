@@ -67,6 +67,12 @@ export interface ReciteCheckSettings {
    * one here on a word without one, kept for the lab's truth set. On unless turned off.
    */
   truthMarks: boolean;
+  /**
+   * "Check again at Stop" (ONDEV-6, Revisely Dev; Settings → Testing): the summary at Stop's B, the start frame's
+   * `stopCheck`. A mark the final pass finds on a word whose live mark the small check refused is checked again, and left
+   * out if refused again. Off (A) unless turned on.
+   */
+  stopCheck: boolean;
 }
 
 /**
@@ -95,6 +101,7 @@ export const RECITE_CHECK_DEFAULTS: ReciteCheckSettings = {
   testJuz: null,
   testProgress: true,
   truthMarks: true,
+  stopCheck: false,
 };
 
 /**
@@ -111,6 +118,13 @@ export const keepsTakes = (s: Pick<ReciteCheckSettings, 'keep' | 'keepSet'>): bo
 
 /** Whether a finished take's marks can be graded (RECITE-39): Revisely Dev only, with its Testing switch on. */
 export const gradesMarks = (s: Pick<ReciteCheckSettings, 'truthMarks'>): boolean => isDevVariant() && s.truthMarks;
+
+/**
+ * Whether a take asks for the summary at Stop's B (ONDEV-6): Revisely Dev only, a Mark mistakes take (Recite marks nothing),
+ * with "Check again at Stop" on. An engine or checker without the small check ignores the field: A.
+ */
+export const checksAgainAtStop = (mode: 'recite' | 'check', s: Pick<ReciteCheckSettings, 'stopCheck'>): boolean =>
+  mode === 'check' && isDevVariant() && s.stopCheck;
 
 /** Whether Strict is offered: Revisely Dev's, until its own switch is on (lib/release/mistakeDetection). */
 export const strictOffered = (): boolean => isDevVariant() || strictReleased();
@@ -160,6 +174,7 @@ export function parseReciteCheckSettings(raw: string | null): ReciteCheckSetting
     testJuz: typeof s.testJuz === 'number' && Number.isInteger(s.testJuz) && s.testJuz >= 1 && s.testJuz <= 30 ? s.testJuz : null,
     testProgress: typeof s.testProgress === 'boolean' ? s.testProgress : d.testProgress,
     truthMarks: typeof s.truthMarks === 'boolean' ? s.truthMarks : d.truthMarks,
+    stopCheck: s.stopCheck === true,
   };
 }
 

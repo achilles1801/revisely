@@ -45,6 +45,12 @@ export interface StartFrame {
   words?: boolean;
   /** Send the audio as IMA-ADPCM blocks if the checker's `ready` agrees (contract "ADPCM uplink"); raw PCM otherwise. */
   audio?: 'adpcm';
+  /**
+   * The summary at Stop's B (ONDEV-6, Revisely Dev's "Check again at Stop"): a mark the final pass finds on a word whose
+   * live mark the small check refused is checked again, and left out if refused again. Absent: A. Only with the fast final
+   * marks (RECITE_HOLD_HEARD, RECITE_SMALL_CHECK); an engine or checker without them ignores it.
+   */
+  stopCheck?: boolean;
   /** The engine's own key (recite_core.h): emit `clip` frames for the teacher. Never sent to the server. */
   clips?: boolean;
   /** Why this take came to the server and not the phone (ONDEV-4), for its take line. A checker without it ignores it. */

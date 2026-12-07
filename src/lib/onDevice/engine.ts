@@ -16,7 +16,7 @@ import { reachedWord, recitedEnough } from '../reciteLive/takeEnough';
 import type { EngineBridge } from '../reciteLive/localFeed';
 import { clipSender } from '../reciteLive/clipSender';
 import { routedFeed } from '../reciteLive/route';
-import { EngineInfo, isReplayEngine, NotOpen, parseEngineInfo, wantedWhere } from '../reciteLive/where';
+import { EngineInfo, isReplayEngine, NotOpen, parseEngineInfo, stopCheckOffered, wantedWhere } from '../reciteLive/where';
 import { reciteWhere } from '../reciteLive/whereSettings';
 import { benchRunning } from './benchBusy';
 import { runSpeedCheck, speedKeeper, type SpeedRun } from './speedCheck';
@@ -167,6 +167,16 @@ export function engineOpened(): Promise<EngineInfo | null> {
       resolve(openEngineInfo());
     });
   });
+}
+
+/**
+ * Whether the phone's engine has the small check, for Settings › Testing's "Check again at Stop" (ONDEV-6). It opens the
+ * engine as the reader does (warmForReader), unless takes are pinned to the server.
+ */
+export async function engineHasSmallCheck(): Promise<boolean> {
+  if (!native()) return false;
+  const info = openEngineInfo() ?? (wantedWhere(reciteWhere()) !== 'server' ? await engineOpened() : null);
+  return stopCheckOffered(info);
 }
 
 /** Why no engine is open now, for a take's summary line (ONDEV-5). */
