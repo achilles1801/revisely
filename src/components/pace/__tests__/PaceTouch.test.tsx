@@ -31,7 +31,7 @@ import { getPagesForJuz } from '../../../lib/quranData';
 import type { PaceData } from '../PacePage';
 import { PaceTouch } from '../PaceTouch';
 import { bowLayout, pointAt, along } from '../../../lib/pace/bow';
-import { allOf, find, lineWidth, type HostNode } from '../../../../jest/staticFit';
+import { allOf, find, heightOf, lineWidth, type HostNode } from '../../../../jest/staticFit';
 
 const TODAY = '2026-12-02';
 const ago = (k: number) => shiftDay(TODAY, -k);
@@ -176,5 +176,20 @@ describe.each([[375, 667], [440, 956]])('[ACT-67] on a %s pt phone', (width, hei
       for (const word of plainText(String(([] as unknown[]).concat(node.children ?? []).join(''))).split(/\s+/)) expect(lineWidth(word, 15 * cap)).toBeLessThanOrEqual(bow.r * 1.56);
     }
     void allOf;
+  });
+
+  it.each([[1, 'en'], [3.12, 'en'], [1, 'ar'], [3.12, 'ar']] as const)('at text ×%s in %s: the bow’s box holds the middle’s words, so nothing is drawn over the hint or the choices', async (scale, lang) => {
+    await i18n.changeLanguage(lang);
+    phone(width, height, scale);
+    const { toJSON } = draw();
+    // Asked about a juz: the middle at its tallest (about, the number, the question, the days).
+    fireEvent.press(screen.getByTestId('pace-touch-cut-juz'));
+    touch(590);
+    const tree = toJSON() as unknown as HostNode;
+    const bow = bowLayout(width - 32);
+    const middle = find(tree, 'pace-touch-middle')!;
+    const kids = (middle.children ?? []).filter((k): k is HostNode => typeof k !== 'string');
+    const words = kids.reduce((h, k) => h + heightOf(k, bow.r * 1.56, scale), 0) + 2 * (kids.length - 1);
+    expect(heightOf(find(tree, 'pace-touch-bow')!, bow.width, scale)).toBeGreaterThanOrEqual(bow.cy - bow.r * 0.62 + words - 1);
   });
 });

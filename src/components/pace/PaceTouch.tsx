@@ -155,8 +155,16 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
   return (
     <View style={styles.page} testID="pace-touch">
       <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
-        <View style={{ width: bow.width, height: bow.height }} accessible accessibilityRole="adjustable" accessibilityLabel={middle} testID="pace-touch-bow">
-          <Svg width={bow.width} height={bow.height}>
+        {/* The middle's words are in the page's flow, under the bow's top: at a large text size the box grows to hold them, and the hint
+            and the choices move down, never under them. */}
+        <View
+          style={{ width: bow.width, minHeight: bow.height, paddingTop: bow.cy - bow.r * 0.62, alignItems: 'center' }}
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={middle}
+          testID="pace-touch-bow"
+        >
+          <Svg width={bow.width} height={bow.height} style={styles.drawing}>
             {drawn.map((run) => (
               <Path
                 key={`${run.first}-${run.ink}`}
@@ -174,7 +182,7 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
             ) : null}
             <AnimatedCircle animatedProps={knobProps} r={bow.stroke / 2 + 7} fill={palette.bg} stroke={palette.text} strokeWidth={3} />
           </Svg>
-          <View style={[styles.middle, { top: bow.cy - bow.r * 0.62, left: bow.cx - bow.r * 0.78, width: bow.r * 1.56 }]} pointerEvents="none">
+          <View style={[styles.middle, { width: bow.r * 1.56 }]} pointerEvents="none" testID="pace-touch-middle">
             {time ? (
               // Its line is kept when it isn't "about", so the number stays where it is, clear of the bow.
               <ChromeText style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={MIDDLE_MAX} testID={a.about ? 'pace-touch-about' : 'pace-touch-about-room'}>
@@ -248,7 +256,8 @@ function bowPoint(g: { cx: number; cy: number; r: number; rtl: boolean }, tAlong
 
 const styles = StyleSheet.create({
   page: { alignItems: 'center', paddingHorizontal: layoutV2.gutter, paddingTop: 24, gap: 14 },
-  middle: { position: 'absolute', alignItems: 'center', gap: 2 },
+  drawing: { position: 'absolute', top: 0, left: 0 },
+  middle: { alignItems: 'center', gap: 2 },
   figure: { fontSize: 44, lineHeight: 50, fontWeight: '700', letterSpacing: -1 },
   center: { textAlign: 'center' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
