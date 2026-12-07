@@ -420,3 +420,61 @@ describe('grading the checker in the summary (Revisely Dev’s Testing) [RECITE-
     expect(grows(1.4).filter((s) => s === 'Right' || s === 'Wrong')).toEqual([]);
   });
 });
+
+describe('[RECITE-11] after Stop, “Checking your recitation…” in the summary’s own sheet (Majd, Dec 7 2026)', () => {
+  const sheet = (checking: { since: number; budgetMs: number } | null, onSkip = jest.fn(), onDone = jest.fn()) => (
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <TakeSummarySheet
+        visible
+        checking={checking}
+        onSkip={onSkip}
+        check
+        words={words}
+        from={A23}
+        to={A23 + 20}
+        seconds={102}
+        marks={[wrong(A23 + 3, [27, 23])]}
+        score={{ text: '96%', level: 'good' }}
+        checkOwned
+        onFinding={() => undefined}
+        onCheck={() => undefined}
+        onDone={onDone}
+      />
+    </SafeAreaProvider>
+  );
+
+  it('says what is happening, what was recited and where the summary waits; Skip, or closing it, is Skip, never Done', async () => {
+    const onSkip = jest.fn();
+    const onDone = jest.fn();
+    render(sheet({ since: Date.now(), budgetMs: 5000 }, onSkip, onDone));
+    expect(screen.getByTestId('take-checking-title')).toHaveTextContent('Checking your recitation…');
+    expect(plainText(String(screen.getByTestId('take-checking-passage').props.children))).toMatch(/^An-Naml, 3rd page · start · 1:42$/);
+    expect(screen.getByTestId('take-checking-later')).toHaveTextContent('It waits in the bar, and in today’s Recited.');
+    // Nothing of the summary yet: no score, no findings, no ⋯.
+    expect(screen.queryByTestId('take-summary-score')).toBeNull();
+    expect(screen.queryByTestId('take-summary-more')).toBeNull();
+    expect(screen.getByLabelText('Skip. See the summary later')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('take-summary-skip'));
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      screen.UNSAFE_getByType(Modal).props.onRequestClose?.();
+    });
+    expect(onSkip).toHaveBeenCalledTimes(2);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it('is said once as it comes up, and the summary is said when it takes its place', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => undefined);
+    render(sheet({ since: Date.now(), budgetMs: 5000 }));
+    await act(async () => {
+      screen.UNSAFE_getByType(Modal).props.onShow?.();
+    });
+    expect(announce.mock.calls.map((c) => c[0])).toEqual(['Checking your recitation…']);
+    screen.rerender(sheet(null));
+    await act(async () => undefined);
+    expect(screen.getByTestId('take-summary-score')).toHaveTextContent('96%');
+    expect(announce.mock.calls).toHaveLength(2);
+    expect(announce.mock.calls[1][0]).toMatch(/^Your recitation\. An-Naml, 3rd page · start\. 1 minute 42 seconds\. 96%, 1 mistake$/);
+    announce.mockRestore();
+  });
+});

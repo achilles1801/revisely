@@ -80,6 +80,10 @@ let stopBudgetMs = STOP_BUDGET_MS;
 export function setStopBudgetForTests(ms: number = STOP_BUDGET_MS): void {
   stopBudgetMs = ms;
 }
+/** How long Stop waits for the final answer at most: the checking sheet's line fills over it (RECITE-11). */
+export function stopBudget(): number {
+  return stopBudgetMs;
+}
 
 /**
  * What a re-check sends again from the take's start (a resume the checker didn't hold: another instance, `ready.from`
