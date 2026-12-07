@@ -1273,7 +1273,9 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   word shown is covered, in any reading state, on any page, in any image set (Majd, Nov 26 2026, of page 316's hamzat wasl
   sign beside أنت: "we should do a full run through of every page and ensure that never happens again"): a shown word's
   opening is its box, no wider, and where a straight edge can't part two words' ink, the hidden one's takes a patch and the
-  shown one's a notch, each holding that word's ink and no other's. The newest word's following ink is its box in its line's
+  shown one's a notch, each holding that word's ink and no other's. Where two covers meet, nothing shows between them,
+  wherever the page sits on the screen's pixels (Majd, Dec 7 2026: "i see a bunch of white spots coming up in the line to
+  come": a notch's cut left a pixel's row open along the rest of its line). The newest word's following ink is its box in its line's
   own rows. Nothing of it fills in afterwards (Majd's Dev take, Nov 22 2026: "it should just appear ready
   from the start like it was before"). During a take the newest word shown is in the following colour (green, the same as the word being
   newest word in the bar) and the words before it in the page's own ink; it moves on with each word shown, never to a word

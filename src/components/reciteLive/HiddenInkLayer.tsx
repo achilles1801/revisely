@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, PixelRatio, StyleSheet, View } from 'react-native';
 import type { Rect } from '../../lib/ayahBounds';
 import { pageImageProps } from '../../lib/quranImages';
 import type { QuranWords } from '../../lib/recite/quranWords';
@@ -187,11 +187,27 @@ export function shownOnHiddenPage(words: QuranWords, follow: WordFollow, reveale
   return (w: number) => follow.shown(w) || revealed.has(verseKey(words.ref(w)));
 }
 
+/**
+ * A rect in bounds space where it lands on the screen's pixels: each edge rounded to the nearest pixel on its own, so two
+ * covers that meet in bounds space meet on the screen. Laid out at `rect × scale`, an edge two covers share came out a
+ * pixel apart wherever the page sat between pixels: the layout rounds each view's position from its parent's and its size
+ * from the screen's, so a cover cut at a notch (lib/recite/hiddenInk) left a pixel's row open across the rest of its line,
+ * and the hidden words' strokes on it showed through as white specks (Majd, Dec 7 2026: "i see a bunch of white spots
+ * coming up in the line to come"). Edges already on the pixels stay where they are, however the page sits.
+ */
+export function onPixels(r: Rect, scale: number, ratio: number = PixelRatio.get()): { left: number; top: number; width: number; height: number } {
+  const px = (v: number) => Math.round(v * scale * ratio) / ratio;
+  const left = px(r.x0);
+  const top = px(r.y0);
+  return { left, top, width: px(r.x1) - left, height: px(r.y1) - top };
+}
+
 function PageInk({ box, scale, image, tint, testID }: { box: Rect; scale: number; image: { uri: string; width: number; height: number }; tint: { colour: string | null; opacity?: number }; testID: string }) {
-  const left = box.x0 * scale;
-  const top = box.y0 * scale;
+  // On the pixels as the covers beside it are, so it meets them; the image drawn from the same corner keeps the page's ink
+  // in place.
+  const { left, top, width, height } = onPixels(box, scale);
   return (
-    <View testID={testID} pointerEvents="none" style={{ position: 'absolute', left, top, width: (box.x1 - box.x0) * scale, height: (box.y1 - box.y0) * scale, overflow: 'hidden' }}>
+    <View testID={testID} pointerEvents="none" style={{ position: 'absolute', left, top, width, height, overflow: 'hidden' }}>
       <Image
         testID={`${testID}-image`}
         source={{ uri: image.uri }}
@@ -242,7 +258,7 @@ export function HiddenInkLayer({
           <View
             key={`cover-${l.line}-${i}`}
             testID="hidden-cover"
-            style={[styles.abs, { backgroundColor: colors.cover, left: c.x0 * scale, top: c.y0 * scale, width: (c.x1 - c.x0) * scale, height: (c.y1 - c.y0) * scale }]}
+            style={[styles.abs, { backgroundColor: colors.cover }, onPixels(c, scale)]}
           />
         )),
       )}
@@ -266,7 +282,7 @@ export function HiddenInkLayer({
             <View
               key={`patch-${i}`}
               testID="hidden-patch"
-              style={[styles.abs, { backgroundColor: colors.cover, left: c.x0 * scale, top: c.y0 * scale, width: (c.x1 - c.x0) * scale, height: (c.y1 - c.y0) * scale }]}
+              style={[styles.abs, { backgroundColor: colors.cover }, onPixels(c, scale)]}
             />
           ))
         : null}
