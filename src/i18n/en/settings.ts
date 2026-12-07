@@ -423,7 +423,7 @@ export const settings = {
     /** Revisely Dev: the versions of Memorization's page, picked here (MEM-20). */
     memorizationPage: {
       title: 'Memorization page',
-      current: 'Current',
+      current: 'Original',
       weekBars: 'Week bars',
       surahHero: 'Surah as hero',
       pageYoureOn: 'The page you’re on',

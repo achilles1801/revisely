@@ -2139,9 +2139,11 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     it says so and how to have it; with time not counted, ACT-53's line. VoiceOver hears the sentence as one, each coloured word an action.
   - Activity's Pace row says a usual day's minutes of what they do most ("25 min a day", "1 h 5 a day").
 - **ACT-66.** (Revisely Dev) Pace's versions (Majd, Dec 6 2026: "the same thing u did for memorizations redesign, let's do that for pace
-  with a few options in testing settings for me to try out"). Settings › Testing › "Pace" lists "Current" (ACT-63's page) and each
-  version, and Pace's page shows the one picked, kept on this phone; Current until another is picked, and for a version that is gone.
-  The store app has no row and always shows Current.
+  with a few options in testing settings for me to try out"). Settings › Testing › "Pace" lists "Original" (ACT-63's page) and each
+  version, and Pace's page shows the one picked, kept on this phone. One number (ACT-65) shows until another is picked, and for a
+  version that is gone (Majd, Dec 7 2026: "yes Surah as hero (Memorization) and One number pace should be the default now"); a pick
+  kept before then is dropped, so every Dev phone shows it, and the others stay in the list to switch back. The store app has no row
+  and always shows ACT-63's page.
 - **ACT-65.** (Revisely Dev) Pace, "One number", one of ACT-66's versions (Majd, Dec 6 2026: "i rly just wanna how long it takes me to x
   on y thing in a simple manner"), answered the way a map says how long a trip takes. One pill says what it is about (a page, a juz, a
   surah, all of their pages); a tap opens the magnifier with a page and all of it above every juz and surah they have, each with its time.
@@ -3007,9 +3009,11 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
 
 - **MEM-20.** (Revisely Dev) Memorization's page comes in versions, picked in Settings › Testing › Memorization page (Majd, Dec 6
   2026: "can we just build all the mocks into dev with a toggle in settings for me to pick? it's hard to see it just from a mock
-  itself especially when it comes to functionality and ease of use"). One row each: Current (MEM-14's page, the default), Week
-  bars, Surah as hero, The page you're on, Collect and seal, The line you scrub, Week bars, polished; the one picked is ticked, and
-  one not built yet says Coming and can't be picked. The pick is kept on the phone. Each version is its own file
+  itself especially when it comes to functionality and ease of use"). One row each: Original (MEM-14's page), Week bars, Surah as
+  hero, The page you're on, Collect and seal, The line you scrub, Week bars, polished; the one picked is ticked, and one not built yet
+  says Coming and can't be picked. The pick is kept on the phone. Surah as hero shows until another is picked (Majd, Dec 7 2026: "yes
+  Surah as hero (Memorization) and One number pace should be the default now"); a pick kept before then is dropped, so every Dev
+  phone shows it, and the others stay in the list to switch back. Each version is its own file
   (screens/activity/memorization/variants); "Set a memorizing goal" stays above whichever is shown (MEM-17).
   - Week bars is Majd's layout of the week bars (Dec 5 2026: "the weeks should be swipable and
     subsequently updating some section that acc gives some more detail ... less words that are able to provide the same meaning"),
