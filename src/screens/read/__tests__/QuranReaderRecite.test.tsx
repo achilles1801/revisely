@@ -870,14 +870,19 @@ describe('mistakes are highlights (Majd, Nov 15 2026: “only things we should s
     // Majd, Nov 22 2026: "i dont see the words being a different color as its recited with page hidden". The page's own
     // image, tinted, seen through the newest word's box only (the word before it isn't inked), no wider: a unit more showed
     // the next word's edge, still hidden, in green (Majd, Nov 26 2026; BEHAVIOUR.md RECITE-20).
+    // On the screen's pixels, as the covers beside it are (onPixels: Majd, Dec 7 2026, the white specks), the image drawn
+    // from the same corner so the page's ink stays in place.
+    const { onPixels } = require('../../../components/reciteLive/HiddenInkLayer');
     const ink = flatStyle(screen.getByTestId('live-follow-ink'));
     const box = wordBox(words, A23 + 2);
-    expect(ink.left).toBeCloseTo(box.x0 * 0.38);
-    expect(ink.width).toBeCloseTo((box.x1 - box.x0) * 0.38);
+    const at = onPixels(box, 0.38);
+    expect(ink.left).toBeCloseTo(at.left);
+    expect(ink.width).toBeCloseTo(at.width);
+    expect(Math.abs((ink.left as number) - box.x0 * 0.38)).toBeLessThanOrEqual(0.25);
     expect(ink.overflow).toBe('hidden');
     const image = screen.getByTestId('live-follow-ink-image');
     expect(image.props.source).toEqual({ uri: 'file:///379.png' });
-    expect(flatStyle(image)).toMatchObject({ tintColor: p.followInk, width: 389, height: 629, left: -box.x0 * 0.38 });
+    expect(flatStyle(image)).toMatchObject({ tintColor: p.followInk, width: 389, height: 629, left: -at.left });
     expect(screen.queryAllByTestId('live-follow-ink')).toHaveLength(1);
     expect(screen.queryByTestId('live-word-box')).toBeNull();
     expect(screen.queryAllByTestId('live-ayah-band')).toHaveLength(0);
@@ -888,7 +893,7 @@ describe('mistakes are highlights (Majd, Nov 15 2026: “only things we should s
     expect(bg('live-highlight-word')).toBe(p.markWord);
     // The next word said: it takes the ink.
     await event({ type: 'said', upTo: A23 + 3 });
-    expect(flatStyle(screen.getByTestId('live-follow-ink')).left).toBeCloseTo(wordBox(words, A23 + 3).x0 * 0.38);
+    expect(flatStyle(screen.getByTestId('live-follow-ink')).left).toBeCloseTo(onPixels(wordBox(words, A23 + 3), 0.38).left);
     // The page shown: no ink, only the band.
     fireEvent.press(screen.getByTestId('recite-eye'));
     expect(screen.queryByTestId('live-follow-ink')).toBeNull();
@@ -1134,13 +1139,16 @@ describe('the hidden view (the eye on the bar)', () => {
     await open();
     fireEvent.press(screen.getByTestId('reader-eye'));
     const { pageLines } = require('../../../lib/recite/pageLines');
+    const { onPixels } = require('../../../components/reciteLive/HiddenInkLayer');
     const covers = screen.getAllByTestId('hidden-cover').map(flatStyle);
     for (const l of pageLines(379)) {
       for (const [a, b] of l.markers as [number, number][]) {
         const y = ((l.y0 + l.y1) / 2) * 0.38;
+        // The opening on the screen's pixels, as the covers are (onPixels).
+        const hole = onPixels({ x0: a, x1: b, y0: l.y0, y1: l.y1 }, 0.38);
         for (const c of covers) {
           const inRow = (c.top as number) <= y && y <= (c.top as number) + (c.height as number);
-          const overlap = Math.min((c.left as number) + (c.width as number), b * 0.38) - Math.max(c.left as number, a * 0.38);
+          const overlap = Math.min((c.left as number) + (c.width as number), hole.left + hole.width) - Math.max(c.left as number, hole.left);
           // A cover may meet a marker's opening at its edge (to a rounding), never reach into it at its middle row.
           if (inRow) expect(overlap).toBeLessThanOrEqual(1e-9);
         }
