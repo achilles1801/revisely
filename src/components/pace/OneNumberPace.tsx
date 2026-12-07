@@ -149,8 +149,9 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
             {bigTime(said).map((p, i) => (
               <React.Fragment key={i}>
                 {i > 0 ? ' ' : ''}
-                <ChromeText style={[styles.number, typeV2.numeral, { fontSize: big, lineHeight: big * 1.1 }]}>{formatNumber(p.n)}</ChromeText>
-                <ChromeText style={[styles.unit, { fontSize: big * 0.36, color: palette.secondary }]}>{` ${t(p.unit === 'h' ? 'pace.hoursShort' : 'pace.minutesShort')}`}</ChromeText>
+                {/* Centred too: ChromeText starts every text at the start edge, and on iOS a piece's own alignment wins over its line's. */}
+                <ChromeText style={[styles.number, styles.center, typeV2.numeral, { fontSize: big, lineHeight: big * 1.1 }]}>{formatNumber(p.n)}</ChromeText>
+                <ChromeText style={[styles.unit, styles.center, { fontSize: big * 0.36, color: palette.secondary }]}>{` ${t(p.unit === 'h' ? 'pace.hoursShort' : 'pace.minutesShort')}`}</ChromeText>
               </React.Fragment>
             ))}
           </ChromeText>
