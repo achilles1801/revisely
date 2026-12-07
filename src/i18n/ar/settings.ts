@@ -363,7 +363,7 @@ export const settings: NonNullable<ArStrings['settings']> = {
     whatsNewAtLaunchSub: 'كما سيراه مستخدمو ⁨App Store⁩ بعد التحديث',
     memorizationPage: {
       title: 'صفحة الحفظ',
-      current: 'الحالية',
+      current: 'الأصلية',
       weekBars: 'أعمدة الأسابيع',
       surahHero: 'السورة أولًا',
       pageYoureOn: 'الصفحة التي أنت فيها',
