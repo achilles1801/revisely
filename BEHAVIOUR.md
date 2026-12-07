@@ -3438,12 +3438,15 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
 - **ONDEV-2.** Recite's pack (the model and its tables, sealed) reaches a phone only through the server's `recitePack`:
   signed in, App Check from the Revisely Dev app, the pack's access claim, at most 6 calls and 3 device keys an account a
   day. Its key comes wrapped to a key only that phone's Keychain or Keystore holds, so the app's JavaScript never sees
-  it; the parts come only from Cloud Storage. A part counts once its size, its checksum, every sealed chunk and every
+  it; the parts come only from Cloud Storage or the dev account's R2 bucket, by short-lived signed links (a link to any other
+  host is refused). A part counts once its size, its checksum, every sealed chunk and every
   file inside have checked out; anything else is deleted and fetched again. Production has no pack and refuses.
 - **ONDEV-3.** In Revisely Dev, Settings → Downloads and storage → "Recite on the phone" shows the pack's status and size,
   with Download now and Remove from this phone. It starts when a signed-in account opens the reader, in the foreground,
   under the offline mushaf's rules: Wi-Fi unless "Download over mobile data" is on or one Download now allowed it. It
-  stays sealed on disk and out of iCloud and Android backups. A new pack comes beside the old one, which stays in use
+  stays sealed on disk and out of iCloud and Android backups. A pack may carry a third part, the small check's two ears
+  (fast, final marks; about 83 MB), downloaded under the same rules; only an engine that has the small check (0.2.4 on) is
+  handed it, so an older one never decrypts what it can't use. A new pack comes beside the old one, which stays in use
   until the new one's core part is whole. Remove deletes it all and keeps it off until Download now. An account the
   team hasn't given access is told it isn't available yet. Once the core part is whole, a build with the real engine
   opens it for takes that may run on the phone (ONDEV-4): decrypted only in native memory, wiped when the engine closes;

@@ -76,6 +76,18 @@ const RC_ERR_DATA = -2;
 /** enginePackOpen: the sealed files failed the reader's checks before rc_open (a damaged file, a lost key). */
 const PACK_DAMAGED = -20;
 
+/** The first engine with the small check (recite-core #107 and #108: RECITE_SMALL_CHECK's ears, the pack's `small` part). */
+const SMALL_FROM = [0, 2, 4] as const;
+
+/** Whether an engine of this version ("recite-core 0.2.4") opens the pack's small part. */
+export function takesSmallPart(version: string): boolean {
+  const m = /(\d+)\.(\d+)\.(\d+)/.exec(version);
+  if (!m) return false;
+  const v = [Number(m[1]), Number(m[2]), Number(m[3])];
+  for (let i = 0; i < 3; i++) if (v[i] !== SMALL_FROM[i]) return v[i] > SMALL_FROM[i];
+  return true;
+}
+
 /** Opens the engine from the pack when it is here. True once it is open. */
 async function openFromPack(m: Native): Promise<boolean> {
   if (!m.enginePackOpen) return false;
@@ -86,7 +98,9 @@ async function openFromPack(m: Native): Promise<boolean> {
   await run.preparePack();
   const pack = run.packForEngine();
   if (!pack || pack.packId === refusedPack) return false;
-  const r = await m.enginePackOpen(pack.dir, pack.packId, pack.parts, engineOptions());
+  // the small check's ears only for an engine that has it: an older one would decrypt and widen 164 MB it never reads
+  const parts = pack.parts.filter((p) => p !== 'small' || takesSmallPart(core.version));
+  const r = await m.enginePackOpen(pack.dir, pack.packId, parts, engineOptions());
   lastPackOpen = { packId: pack.packId, opened: r };
   if (r.ok) return true;
   logger.warn(`Recite engine: the pack didn't open (${r.code}): ${r.error ?? ''}`);

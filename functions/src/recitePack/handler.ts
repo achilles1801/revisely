@@ -147,7 +147,7 @@ export interface PackInput {
   parts: PackPart[] | null;
 }
 
-/** The caller's payload: `{ publicKey: base64 DER, keyFormat: 'spki' | 'pkcs1', parts?: ['core', 'strict'] }`. */
+/** The caller's payload: `{ publicKey: base64 DER, keyFormat: 'spki' | 'pkcs1', parts?: ['core', 'strict', 'small'] }`. */
 export function parseInput(data: unknown): PackInput {
   if (!isObj(data)) throw new PackError('invalid-argument', 'Expected an object.');
   const { publicKey, keyFormat, parts } = data;

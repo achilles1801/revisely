@@ -37,8 +37,11 @@ export const TAG_BYTES = 16;
 export const KEY_BYTES = 32;
 export const NONCE_PREFIX_BYTES = 8;
 
-/** The parts a pack downloads in: Recite and Mark mistakes need `core`, Strict needs `strict` too. */
-export const PACK_PARTS = ['core', 'strict'] as const;
+/**
+ * The parts a pack downloads in: Recite and Mark mistakes need `core`, Strict needs `strict` too, and the small check (fast,
+ * final marks: RECITE_SMALL_CHECK's two ears) needs `small`.
+ */
+export const PACK_PARTS = ['core', 'strict', 'small'] as const;
 export type PackPart = (typeof PACK_PARTS)[number];
 
 /** A pack's id: a new one for every new model, table or engine data version, and so a new key. */

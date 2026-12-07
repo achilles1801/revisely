@@ -1,6 +1,6 @@
 // The engine opening from Recite's pack (ONDEV-3, ONDEV-4): only a real engine decrypts it, and a pack it refuses isn't
 // decrypted again. The native side (decrypting, aligned buffers, wiping after release) runs on a phone.
-import { __resetEngineForTests, deviceConnect, engineSelfCheck, engineStrictTest, engineTests, warmEngine } from '../engine';
+import { __resetEngineForTests, deviceConnect, engineSelfCheck, engineStrictTest, engineTests, takesSmallPart, warmEngine } from '../engine';
 import { routedFeed } from '../../reciteLive/route';
 
 const mockModule = {
@@ -38,7 +38,7 @@ jest.mock('../../logger', () => ({ logger: { warn: jest.fn(), log: jest.fn() } }
 jest.mock('../../reciteLive/route', () => ({ routedFeed: jest.fn() }));
 jest.mock('../../reciteLive/whereSettings', () => ({ reciteWhere: () => ({}) }));
 
-const PACK = { dir: 'file:///docs/recite-pack/v7m-1', packId: 'v7m-1', parts: ['core', 'strict'] };
+const PACK: { dir: string; packId: string; parts: string[] } = { dir: 'file:///docs/recite-pack/v7m-1', packId: 'v7m-1', parts: ['core', 'strict'] };
 let mockPack: typeof PACK | null = PACK;
 const mockDrop = jest.fn(async (_id: string) => undefined);
 const mockRefetch = jest.fn(async (_id: string) => undefined);
@@ -69,6 +69,21 @@ describe('warmEngine', () => {
     await settle();
     expect(mockModule.enginePackOpen).toHaveBeenCalledWith(PACK.dir, 'v7m-1', ['core', 'strict'], JSON.stringify({ threads: 2 }));
     expect(mockModule.engineOpenFiles).not.toHaveBeenCalled();
+  });
+
+  it('[ONDEV-3] the small check’s part goes only to an engine that has the small check', async () => {
+    mockPack = { ...PACK, parts: ['core', 'strict', 'small'] };
+    warmEngine();
+    await settle();
+    expect(mockModule.enginePackOpen).toHaveBeenLastCalledWith(PACK.dir, 'v7m-1', ['core', 'strict'], JSON.stringify({ threads: 2 }));
+  });
+
+  it('[ONDEV-3] an engine with the small check gets that part too', async () => {
+    mockPack = { ...PACK, parts: ['core', 'strict', 'small'] };
+    mockModule.coreInfo.mockReturnValue(JSON.stringify({ version: 'recite-core 0.2.4', abi: 1, headerAbi: 1, stub: false, selfTest: 'passed' }));
+    warmEngine();
+    await settle();
+    expect(mockModule.enginePackOpen).toHaveBeenLastCalledWith(PACK.dir, 'v7m-1', ['core', 'strict', 'small'], JSON.stringify({ threads: 2 }));
   });
 
   it('with no pack, a build with the replay stand-in opens that', async () => {
@@ -252,5 +267,16 @@ describe('[ONDEV-1] engineStrictTest', () => {
     mockModule.engineInfo.mockReturnValue(JSON.stringify({ version: 'recite-core replay 0.1.0' }));
     expect(await engineStrictTest(new Int16Array(1600), () => true)).toBeNull();
     expect(mockModule.engineStart).not.toHaveBeenCalled();
+  });
+});
+
+describe('takesSmallPart', () => {
+  it('from engine 0.2.4 on', () => {
+    expect(takesSmallPart('recite-core 0.2.3')).toBe(false);
+    expect(takesSmallPart('0.2.0')).toBe(false);
+    expect(takesSmallPart('recite-core 0.2.4')).toBe(true);
+    expect(takesSmallPart('recite-core 0.3.0 (abc1234)')).toBe(true);
+    expect(takesSmallPart('1.0.0')).toBe(true);
+    expect(takesSmallPart('stub')).toBe(false);
   });
 });

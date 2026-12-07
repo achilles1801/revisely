@@ -8,8 +8,12 @@ import { onUnmeteredNetwork, type NetworkState } from '../networkState';
 export const PACK_FORMAT = 1;
 export const PACK_WRAP = 'RSA-OAEP-SHA1';
 
-export type PackPartName = 'core' | 'strict';
-const PART_NAMES: readonly PackPartName[] = ['core', 'strict'];
+/**
+ * core: the words ear and the tables; strict: Strict's ear; small: the small check's two ears (fast, final marks; only an
+ * engine that has the small check opens it, engine.ts).
+ */
+export type PackPartName = 'core' | 'strict' | 'small';
+const PART_NAMES: readonly PackPartName[] = ['core', 'strict', 'small'];
 
 export interface PackPartAnswer {
   part: PackPartName;
@@ -29,8 +33,11 @@ export interface PackAnswer {
   expiresAt: number;
 }
 
-/** Signed URLs come from Cloud Storage: anything else in an answer is refused rather than fetched. */
-const SIGNED_URL = /^https:\/\/storage\.googleapis\.com\/[^\s]+$/;
+/**
+ * Signed URLs come from Cloud Storage, or from Cloudflare R2's S3 endpoint for the dev account's bucket (functions/src/
+ * recitePack/r2.ts, `host: 'r2'`): anything else in an answer is refused rather than fetched.
+ */
+const SIGNED_URL = /^https:\/\/(storage\.googleapis\.com|[0-9a-f]{32}\.r2\.cloudflarestorage\.com)\/[^\s]+$/;
 const PACK_ID = /^[a-z0-9][a-z0-9.-]{0,39}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
