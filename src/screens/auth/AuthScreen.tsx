@@ -33,6 +33,15 @@ import { t } from '../../i18n';
 type AuthMode = 'login' | 'signup' | 'reset';
 
 /**
+ * E2E builds only (the variable is inlined: every other build drops it): a tap on a field selects its text, so the E2E
+ * sign-up's retype (.maestro/subflows/type-in-field.yaml: tap, erase, type) replaces all of it. On iOS a tap puts the
+ * caret where it lands, mid-text in a long address, and erasing deletes only what is before it. In #1354's run
+ * (34-memorization-collect) the first typing of the email went wrong, and each retype left the tail after the caret:
+ * "…@example.com.com.com.com" never matched, and the flow failed its first attempt.
+ */
+const selectsOnFocus = (): boolean => process.env.EXPO_PUBLIC_E2E === '1';
+
+/**
  * A text field in the new design: a label over a filled field (the quiet
  * fill, a hairline that turns ink while focused), the placeholder in the
  * secondary colour; a password field has a show / hide eye.
@@ -64,6 +73,7 @@ function FieldV2({
           style={[typeV2.body, v2.input, startInput(), { color: palette.text }]}
           placeholderTextColor={palette.secondary}
           secureTextEntry={reveal ? !reveal.shown : undefined}
+          selectTextOnFocus={selectsOnFocus() || input.selectTextOnFocus}
           onFocus={(e) => {
             setFocused(true);
             input.onFocus?.(e);

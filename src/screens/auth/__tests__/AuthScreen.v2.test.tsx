@@ -229,6 +229,29 @@ describe('<AuthScreen /> in the new design: sign up', () => {
   });
 });
 
+describe('<AuthScreen /> in an E2E build', () => {
+  const was = process.env.EXPO_PUBLIC_E2E;
+  afterEach(() => {
+    if (was === undefined) delete process.env.EXPO_PUBLIC_E2E;
+    else process.env.EXPO_PUBLIC_E2E = was;
+  });
+  const FIELDS = ['auth-name', 'auth-email', 'auth-password', 'auth-confirm-password'];
+
+  it('a tap on a sign-up field selects its text, so the E2E retype replaces all of it; never in any other build', async () => {
+    // #1354's run: on iOS a tap left the caret mid-address and erasing kept what was after it ("…@example.com.com.com").
+    delete process.env.EXPO_PUBLIC_E2E;
+    await showV2();
+    fireEvent.press(screen.getByTestId('auth-switch-mode'));
+    for (const id of FIELDS) expect([id, screen.getByTestId(id).props.selectTextOnFocus ?? false]).toEqual([id, false]);
+    screen.unmount();
+
+    process.env.EXPO_PUBLIC_E2E = '1';
+    await showV2();
+    fireEvent.press(screen.getByTestId('auth-switch-mode'));
+    for (const id of FIELDS) expect([id, screen.getByTestId(id).props.selectTextOnFocus]).toEqual([id, true]);
+  });
+});
+
 describe('<AuthScreen /> in the new design: password reset', () => {
   it('email only, with a subtitle; sent is a done check, a line and a way back', async () => {
     await showV2();

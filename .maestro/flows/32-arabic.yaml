@@ -35,8 +35,13 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: ar-home
-- tapOn:
-    id: help-button-home
+# Through tap-to-open (README, "Writing a flow" 5): in #1354's run (iOS) the tap reached the help button and iOS cancelled it
+# 96 ms later, while the app's main thread stalled for 100 ms; onPress never ran and the sheet never came.
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: help-button-home
+      OPENS: help-sheet-home
 - extendedWaitUntil:
     visible:
       id: help-sheet-home
@@ -79,8 +84,11 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: ar-session-controls
-- tapOn:
-    id: session-back
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: session-back
+      OPENS: today-post
 - extendedWaitUntil:
     visible:
       id: today-post
@@ -97,8 +105,11 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: ar-read
-- tapOn:
-    id: surah-2
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: surah-2
+      OPENS: "page-(image|missing)"
 - extendedWaitUntil:
     visible:
       id: "page-(image|missing)"
@@ -125,8 +136,11 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: ar-reader-controls
-- tapOn:
-    id: reader-back
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: reader-back
+      OPENS: read-index-v2
 - extendedWaitUntil:
     visible:
       id: read-index-v2
@@ -139,8 +153,11 @@ appId: com.revisionbuddy.app
     timeout: 15000
 
 # Settings, top to bottom.
-- tapOn:
-    id: open-settings
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: open-settings
+      OPENS: back
 - extendedWaitUntil:
     visible:
       id: back
@@ -211,8 +228,11 @@ appId: com.revisionbuddy.app
           visible:
             id: read-search
           timeout: 15000
-      - tapOn:
-          id: read-search
+      - runFlow:
+          file: ../subflows/tap-to-open.yaml
+          env:
+            ID: read-search
+            OPENS: search-input
       - extendedWaitUntil:
           visible:
             id: search-input
