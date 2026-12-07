@@ -64,5 +64,7 @@ export function shelfOn(input: ShelfInput, revised: readonly RevisedOn[], day: s
     since: input.since,
     today: day,
     cycleDays: null,
+    // Which surahs a shared page is (MEM-24), as today: what was memorized of it then isn't kept.
+    partial: input.partial,
   };
 }

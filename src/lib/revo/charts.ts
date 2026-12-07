@@ -13,8 +13,9 @@ import { lastRevisedByPage } from '../activityInsights';
 import { juzTiles, memorizationMonths, monthName, type JuzTile } from '../insightsView';
 import { ayahsOfPages } from '../ayahKeys';
 import { shiftDay } from '../journal';
-import { describeAyahs, describePageRange, describePassage, firstVerseOfPage, lastVerseOfPage, NBSP, pagesNote, surahName } from '../passages';
+import { describeAyahs, describePageRange, describePassage, firstVerseOfPage, lastVerseOfPage, NBSP, pagesNote, surahName, type PartialPages } from '../passages';
 import { getJuzRange, getSurah } from '../quranData';
+import { countsFor } from '../pageSurahs';
 import { revisedItems } from './context';
 import type { FactSources } from './facts';
 import type { RevoDayFacts, RevoPassageFacts, RevoTableColumn, RevoVisual } from './types';
@@ -353,11 +354,15 @@ export function juzSummary(tiles: readonly JuzTile[]): string {
 // Timeline
 // ---------------------------------------------------------------------------------------------
 
-/** A surah's pages or a juz's, in the chosen print's page numbers. */
-export function passagePagesOf(c: { surah?: number; juz?: number }): number[] {
+/**
+ * A surah's pages or a juz's, in the chosen print's page numbers. A page a surah shares is its only by its own memorized ayahs there
+ * (`partial`, the partly memorized pages; MEM-24).
+ */
+export function passagePagesOf(c: { surah?: number; juz?: number }, partial?: PartialPages): number[] {
   const range = c.surah != null ? getSurah(c.surah) : null;
   const { start, end } = range ? { start: range.startPage, end: range.endPage } : c.juz != null ? getJuzRange(c.juz) : { start: 0, end: -1 };
-  return Array.from({ length: Math.max(0, end - start + 1) }, (_, i) => start + i);
+  const all = Array.from({ length: Math.max(0, end - start + 1) }, (_, i) => start + i);
+  return range ? all.filter((p) => countsFor(p, range.number, partial)) : all;
 }
 
 export interface TimelineMark {
@@ -586,10 +591,10 @@ export interface TableRow {
 }
 
 /** A table's rows, in the order Revo gave them: each juz or surah with what the app shows for it. */
-export function tableRows(c: { juz?: number[]; surahs?: number[] }, factsOf: (pages: number[], name: string) => RevoPassageFacts): TableRow[] {
+export function tableRows(c: { juz?: number[]; surahs?: number[] }, factsOf: (pages: number[], name: string) => RevoPassageFacts, partial?: PartialPages): TableRow[] {
   const juz = c.juz != null;
   return (c.juz ?? c.surahs ?? []).map((n) => {
-    const pages = passagePagesOf(juz ? { juz: n } : { surah: n });
+    const pages = passagePagesOf(juz ? { juz: n } : { surah: n }, partial);
     const name = juz ? `Juz${NBSP}${n}` : surahName(n);
     return { key: n, name, pages, facts: factsOf(pages, name) };
   });

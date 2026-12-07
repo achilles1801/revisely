@@ -14,7 +14,7 @@ import { TIME_KINDS } from '../../lib/howLong/times';
 import { anyOf, answer, keptIn, opening, rates, things, type PacePlan, type Thing } from '../../lib/pace/answer';
 import { periodOf, periods } from '../../lib/pace/periods';
 import { clockWords, minutesWords, periodWords, rateRow, saidOf, shortTime, thingWords, title, under, type Slot } from '../../lib/pace/words';
-import { surahName } from '../../lib/passages';
+import { surahName, type PartialPages } from '../../lib/passages';
 import { useRevoFootprint } from '../../lib/revo/presence';
 import { useTabBarFootprint } from '../../navigation/TabBar';
 import { layoutV2, typeV2 } from '../../theme/v2';
@@ -35,6 +35,8 @@ export interface PaceData {
   from: string | null;
   /** The pages memorized: revising's parts are what they have of each. */
   memorized: readonly number[];
+  /** The partly memorized pages and their memorized ayahs: a page two surahs share is a surah's only by them (MEM-24). */
+  partial?: PartialPages;
   /** Their plan, for all they have; null with none. */
   plan: PacePlan | null;
   /** Time is counted by itself, or as the store app does (SET-9); false: only the timer counts. */
@@ -47,17 +49,17 @@ const lastAsked = new Map<string, { kind: TimeKind; thing: Thing }>();
 
 const KIND_WORDS: Record<TimeKind, 'pace.revising' | 'pace.reading' | 'pace.memorizing'> = { revise: 'pace.revising', read: 'pace.reading', memorize: 'pace.memorizing' };
 
-export function PacePage({ sources, today, from, memorized, plan, counted, uid, finding = false, onFound }: PaceData & { finding?: boolean; onFound?: () => void }) {
+export function PacePage({ sources, today, from, memorized, partial, plan, counted, uid, finding = false, onFound }: PaceData & { finding?: boolean; onFound?: () => void }) {
   const { palette } = useTheme();
   const all = useMemo(() => periods(today, from), [today, from]);
   const [periodKey, setPeriodKey] = useState('3m');
   const period = periodOf(all, periodKey);
   // Only what they do: a kind with no minutes in three months isn't offered.
-  const kinds = useMemo(() => TIME_KINDS.filter((k) => anyOf(keptIn(sources, k, all[0], memorized).days, k)), [sources, all, memorized]);
+  const kinds = useMemo(() => TIME_KINDS.filter((k) => anyOf(keptIn(sources, k, all[0], memorized, partial).days, k)), [sources, all, memorized, partial]);
   const last = uid ? lastAsked.get(uid) : undefined;
   const [kind, setKind] = useState<TimeKind>(last?.kind && kinds.includes(last.kind) ? last.kind : (kinds[0] ?? 'revise'));
   const shown = kinds.includes(kind) ? kind : (kinds[0] ?? 'revise');
-  const kept = useMemo(() => keptIn(sources, shown, period, memorized), [sources, shown, period, memorized]);
+  const kept = useMemo(() => keptIn(sources, shown, period, memorized, partial), [sources, shown, period, memorized, partial]);
   const can = useMemo(() => things(kept, plan), [kept, plan]);
   const [asked, setAsked] = useState<Thing | null>(last?.thing ?? null);
   const thing = useMemo(() => {
@@ -172,7 +174,7 @@ export function PacePage({ sources, today, from, memorized, plan, counted, uid, 
         onClose={() => setSheet(null)}
         title={t('pace.periodTitle')}
         actions={all.map((p) => {
-          const n = answer(keptIn(sources, shown, p, memorized), thing, plan).days.length;
+          const n = answer(keptIn(sources, shown, p, memorized, partial), thing, plan).days.length;
           return { key: p.key, label: periodWords(p, today, true), detail: n ? t('pace.days', { count: n, n: formatNumber(n) }) : t('pace.nothing'), selected: p.key === period.key, onPress: () => setPeriodKey(p.key) };
         })}
         testID="pace-period-sheet"

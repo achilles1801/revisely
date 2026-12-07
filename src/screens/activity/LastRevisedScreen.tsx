@@ -33,7 +33,7 @@ import { useRevoFootprint } from '../../lib/revo/presence';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { layoutV2, markV2, typeV2 } from '../../theme/v2';
 import { t } from '../../i18n';
-import { revisablePages } from '../../lib/memorizedAyahs';
+import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { partOfSurah, describePassage, pagesNote, spokenText } from '../../lib/passages';
 import {
   lastRevisedInput,
@@ -115,7 +115,7 @@ export default function LastRevisedScreen() {
 
   const memorized = useMemo(() => revisablePages(pages), [pages]);
   const suggested = useMemo(
-    () => suggestedView({ memorized: memorized.map((p) => p.pageNumber), juzPlan: user?.scheduleMode === 'juz' }),
+    () => suggestedView({ memorized: memorized.map((p) => p.pageNumber), juzPlan: user?.scheduleMode === 'juz', partial: partlyMemorizedAyahs(memorized) }),
     [memorized, user?.scheduleMode],
   );
   const view = viewThisVisit ?? prefs.view ?? suggested;

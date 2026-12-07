@@ -3,7 +3,9 @@
 // reader starts reading, at the left in English and at the right in Arabic. A finger on it asks about the surah or juz under it. Pure.
 
 import { getJuzForPage, getPagesForJuz, getPagesForSurah } from '../quranData';
-import { surahsOnPage, type PartCut } from '../howLong/parts';
+import { type PartCut } from '../howLong/parts';
+import { surahSharesOfPage } from '../pageSurahs';
+import type { PartialPages } from '../passages';
 
 export const PAGES = 604;
 
@@ -85,12 +87,12 @@ export function runs(memorized: ReadonlySet<number>, timed: ReadonlySet<number>)
   return out;
 }
 
-/** The surah a touch on a page asks about: the one with most of the page; the juz is the page's. */
-export function partAt(page: number, cut: PartCut): number {
+/** The surah a touch on a page asks about: the one with most of the page (of what is memorized of it, MEM-24); the juz is the page's. */
+export function partAt(page: number, cut: PartCut, partial?: PartialPages): number {
   if (cut === 'juz') return getJuzForPage(page);
   let best = 0;
   let most = -1;
-  for (const [surah, share] of surahsOnPage(page)) if (share > most) [best, most] = [surah, share];
+  for (const [surah, share] of surahSharesOfPage(page, partial)) if (share > most) [best, most] = [surah, share];
   return best;
 }
 

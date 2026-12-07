@@ -6,6 +6,8 @@
 
 import { getAllSurahs, getJuzRange, getSurah } from '../quranData';
 import { plainText, surahNameIn } from '../passages';
+import { partlyMemorizedAyahs, type PageMemorization } from '../memorizedAyahs';
+import { countsFor } from '../pageSurahs';
 import type { RecordingMeta } from '../recordings';
 import { dayFacts, type DayExtras, passageFacts, type Prepared } from './facts';
 import { juzOf, passageShort } from './words';
@@ -32,6 +34,15 @@ export function surahPages(surahNumber: number): number[] {
   return Array.from({ length: s.endPage - s.startPage + 1 }, (_, i) => s.startPage + i);
 }
 
+/**
+ * A surah's pages as the account has them (MEM-24): a page it shares is its only by its own memorized ayahs there, so what Revo is told of
+ * Hud never counts page 235 when only Yusuf's start is memorized on it.
+ */
+export function ownSurahPages(surahNumber: number, pages: readonly PageMemorization[]): number[] {
+  const partial = partlyMemorizedAyahs(pages);
+  return surahPages(surahNumber).filter((p) => countsFor(p, surahNumber, partial));
+}
+
 export function juzPages(juz: number): number[] {
   const { start, end } = getJuzRange(juz);
   return Array.from({ length: end - start + 1 }, (_, i) => start + i);
@@ -39,7 +50,7 @@ export function juzPages(juz: number): number[] {
 
 export function surahAttachment(surah: number, prepared: Prepared): RevoAttachment {
   const name = plainText(getSurah(surah) ? surahNameIn(surah) : t('common.surahN', { n: surah }));
-  const pages = surahPages(surah);
+  const pages = ownSurahPages(surah, prepared.src.pages);
   // Named by the surah itself ("Yusuf · Juz 12–13"): its first page may end the surah before.
   return { kind: 'surah', label: name, surah, facts: passageFacts(pages, prepared, `${name}${between()}${plainText(juzOf(pages))}`) };
 }

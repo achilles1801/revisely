@@ -12,13 +12,14 @@
 // days (ACT-25), "Never revised" after.
 
 import { t } from '../i18n';
-import { describePassage } from './passages';
+import { describePassage, type PartialPages } from './passages';
 import { getAllSurahs, getPagesForHizb, getPagesForJuz } from './quranData';
 import { surahName } from './passages';
 import { COVERAGE_STALE_DAYS, coverageSince, daysSince, lastRevisedDay } from './recency';
 import { gapDate } from './insightsGaps';
 import { journalFirstDay } from './journal';
-import { revisablePages } from './memorizedAyahs';
+import { partlyMemorizedAyahs, revisablePages } from './memorizedAyahs';
+import { countsFor } from './pageSurahs';
 import type { User, UserPage } from '../types';
 
 export type LastRevisedView = 'surah' | 'juz' | 'hizb' | 'page';
@@ -65,11 +66,12 @@ export const JUZ_FROM_PAGES = 200;
  * about 10 juz memorized or more; Page while everything memorized is in one surah (its pages are what changes);
  * otherwise Surah, as most memorize.
  */
-export function suggestedView({ memorized, juzPlan }: { memorized: readonly number[]; juzPlan: boolean }): LastRevisedView {
+export function suggestedView({ memorized, juzPlan, partial }: { memorized: readonly number[]; juzPlan: boolean; partial?: PartialPages }): LastRevisedView {
   if (juzPlan || memorized.length >= JUZ_FROM_PAGES) return 'juz';
   const surahs = new Set<number>();
   for (const s of getAllSurahs()) {
-    if (memorized.some((p) => p >= s.startPage && p <= s.endPage)) surahs.add(s.number);
+    // A page it shares counts for it only by its own memorized ayahs (MEM-24).
+    if (memorized.some((p) => p >= s.startPage && p <= s.endPage && countsFor(p, s.number, partial))) surahs.add(s.number);
     if (surahs.size > 1) return 'surah';
   }
   return surahs.size === 1 ? 'page' : 'surah';
@@ -105,6 +107,11 @@ export interface LastRevisedInput {
   /** A never-revised page's first day on record (lib/recency coverageSince). */
   since: (page: number) => string | null;
   today: string;
+  /**
+   * The partly memorized pages, with their memorized ayahs (lib/memorizedAyahs partlyMemorizedAyahs): a page two surahs share counts for
+   * a surah only by that surah's own memorized ayahs on it (MEM-24). Without it every memorized page is whole.
+   */
+  partial?: PartialPages;
 }
 
 /** An account's pages as the rows read them: Last revised, the shelf and what the words say of it all start here (ACT-30, ACT-60). */
@@ -118,6 +125,7 @@ export function lastRevisedInput(user: User | null, pages: readonly UserPage[], 
     last: (p) => last.get(p) ?? null,
     since: (p) => since.get(p) ?? null,
     today,
+    partial: partlyMemorizedAyahs(memorized),
   };
 }
 
@@ -185,7 +193,13 @@ export function lastRevisedRows(
         ? Array.from({ length: 30 }, (_, i) => row(i + 1, getPagesForJuz(i + 1)))
         : view === 'hizb'
           ? Array.from({ length: 60 }, (_, i) => row(i + 1, getPagesForHizb(i + 1)))
-          : getAllSurahs().map((s) => row(s.number, Array.from({ length: s.endPage - s.startPage + 1 }, (_, k) => s.startPage + k)));
+          : getAllSurahs().map((s) =>
+              row(
+                s.number,
+                // A page it shares with the surah before or after is its only by its own memorized ayahs there (MEM-24).
+                Array.from({ length: s.endPage - s.startPage + 1 }, (_, k) => s.startPage + k).filter((p) => countsFor(p, s.number, input.partial)),
+              ),
+            );
   return rows.filter((r): r is LastRevisedRow => r != null).sort(rowOrder(sort));
 }
 

@@ -31,17 +31,17 @@ const KIND_WORDS: Record<TimeKind, 'pace.revising' | 'pace.reading' | 'pace.memo
 /** The middle's words grow with the text size, to a point: the bow's middle is their room. */
 const MIDDLE_MAX = 1.4;
 
-export function PaceTouch({ sources, today, from, memorized, plan, counted, finding = false, onFound }: PaceData & { finding?: boolean; onFound?: () => void }) {
+export function PaceTouch({ sources, today, from, memorized, partial, plan, counted, finding = false, onFound }: PaceData & { finding?: boolean; onFound?: () => void }) {
   const { palette } = useTheme();
   const haptics = useHaptics();
   const rtl = I18nManager.isRTL;
   const { width } = useWindowDimensions();
   const bow = useMemo(() => bowLayout(width - 2 * layoutV2.gutter), [width]);
   const period = useMemo(() => periodOf(periods(today, from), '3m'), [today, from]);
-  const kinds = useMemo(() => TIME_KINDS.filter((k) => anyOf(keptIn(sources, k, period, memorized).days, k)), [sources, period, memorized]);
+  const kinds = useMemo(() => TIME_KINDS.filter((k) => anyOf(keptIn(sources, k, period, memorized, partial).days, k)), [sources, period, memorized, partial]);
   const [kind, setKind] = useState<TimeKind>(kinds[0] ?? 'revise');
   const shown = kinds.includes(kind) ? kind : (kinds[0] ?? 'revise');
-  const kept = useMemo(() => keptIn(sources, shown, period, memorized), [sources, shown, period, memorized]);
+  const kept = useMemo(() => keptIn(sources, shown, period, memorized, partial), [sources, shown, period, memorized, partial]);
   const can = useMemo(() => things(kept, plan), [kept, plan]);
   const [cut, setCut] = useState<PartCut>('surah');
   // The gesture's callbacks read what is chosen now, whenever they were made.
@@ -65,7 +65,7 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
   // The page under the knob, so that Surah or Juz asks again about what is under it.
   const knobPage = useRef<number | null>(null);
   const askAt = (page: number, cutNow: PartCut) => {
-    const n = partAt(page, cutNow);
+    const n = partAt(page, cutNow, kept.partial);
     const key = `${cutNow}:${n}`;
     if (key === lastPart.current) return;
     lastPart.current = key;

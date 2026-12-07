@@ -21,7 +21,7 @@ import { useGoalOffer } from '../memorizing/useGoalOffer';
 import { SessionRow, sessionTime } from '../memorizing/SessionRow';
 import { isMarked, type MemorizingSession } from '../../lib/memorizing/session';
 import { dropSession } from '../../lib/memorizing/sessionStore';
-import { describePassage, pageNameOfAyah } from '../../lib/passages';
+import { describePassage, pageNameOfAyah, type PartialPages } from '../../lib/passages';
 import { RecordingsList } from '../recordings/RecordingsList';
 import { RecitedMark, TakeDayRow, dayTakeLine, useQuranWordsWhen, type TakeMenuAction } from '../reciteMemory/TakeRows';
 import { ActionSheet } from '../v2/ActionSheet';
@@ -69,7 +69,7 @@ import { describeAyahs } from '../../lib/passages';
 import { ayahOf, ayahsOnPage, pageOfAyah, sortedAyahs, suraOf } from '../../lib/ayahKeys';
 import { amountWords } from '../../lib/memorizing/goal';
 import { memorizedLineEnabled } from '../../lib/release/memorizedLine';
-import { ayahsOfItem, memorizedAyahsOnPage, memorizedPageShare, revisablePages } from '../../lib/memorizedAyahs';
+import { ayahsOfItem, memorizedAyahsOnPage, memorizedPageShare, partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { customPlanAfterUnmemorizing } from '../../lib/memorizationChanges';
 import { scheduledDaysFrom } from '../../lib/algorithm';
 import { allFirstTomorrow, firstTomorrowPages } from '../../lib/weakSpotActions';
@@ -173,8 +173,8 @@ const sittingName = (pages: number[]) => (pages.length > 0 ? describePassage(pag
 
 /** "1 page", "18 pages", in the app's language. */
 const pagesWord = (n: number) => t('common.pages', { count: n });
-/** The surahs the pages fall in ("Al-Mulk 1–12"), or nothing. */
-const surahsOf = (pages: number[]) => (pages.length > 0 ? describeSurahRuns(pageRuns(pages)) : null);
+/** The surahs the pages fall in ("Al-Mulk 1–12"), or nothing; revised pages two surahs share by what is memorized of them (MEM-24). */
+const surahsOf = (pages: number[], partial?: PartialPages) => (pages.length > 0 ? describeSurahRuns(pageRuns(pages), partial) : null);
 /** The sub-line of a block: its parts joined with " · ". */
 const subline = (parts: (string | null | undefined)[]) => {
   const text = parts.filter((p): p is string => !!p).join(between());
@@ -860,10 +860,12 @@ export function DayBlocks({
   const readPagesCount = readItems.items.reduce((n, i) => n + i.pages.length, 0);
   // The sub-line names the assignment's surahs, first to last ("Al-Mujadila to At-Tahrim"), as it
   // names its juz: the figure says how much of it was revised.
+  // A page two surahs share is named by what is memorized of it (MEM-24): a day that starts on Yusuf's first page isn't "Hud to Yusuf".
+  const partialPages = partlyMemorizedAyahs(pages);
   const assignedSurahs =
     revised.assigned.length > 0
-      ? describeSurahs({ first: Math.min(...revised.assigned), last: Math.max(...revised.assigned) })
-      : surahsOf(revised.revised);
+      ? describeSurahs({ first: Math.min(...revised.assigned), last: Math.max(...revised.assigned) }, partialPages)
+      : surahsOf(revised.revised, partialPages);
   // A day that is over with pages left says how many, in the surahs' place (mock d2: "Juz 27 · 9 min ·
   // 14 not revised"); today, the strip shows what is left.
   const revisedSet = new Set(revised.revised);

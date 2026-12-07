@@ -41,7 +41,7 @@ export function answerWords(a: ReturnType<typeof answerSome>): string | null {
   return a.about || a.days.length !== 1 ? t('pace.answer.about', { time }) : t('pace.answer.exact', { time });
 }
 
-export function AnswerFirst({ sources, today, from, memorized, plan, counted, uid, finding = false, onFound }: PaceData & { finding?: boolean; onFound?: () => void }) {
+export function AnswerFirst({ sources, today, from, memorized, partial, plan, counted, uid, finding = false, onFound }: PaceData & { finding?: boolean; onFound?: () => void }) {
   const { palette } = useTheme();
   const { width } = useWindowDimensions();
   const period = useMemo(() => periods(today, from)[0], [today, from]);
@@ -49,7 +49,7 @@ export function AnswerFirst({ sources, today, from, memorized, plan, counted, ui
   const last = uid ? lastAsked.get(uid) : undefined;
   const [asked, setAsked] = useState<{ kind: TimeKind; thing: Thing | null }>(last ?? { kind: kinds[0] ?? 'revise', thing: null });
   const kind = kinds.includes(asked.kind) ? asked.kind : (kinds[0] ?? 'revise');
-  const kept = useMemo(() => keptIn(sources, kind, period, memorized), [sources, kind, period, memorized]);
+  const kept = useMemo(() => keptIn(sources, kind, period, memorized, partial), [sources, kind, period, memorized, partial]);
   const thing = useMemo(() => (asked.thing && askable(kept, plan, asked.thing) ? asked.thing : nowDoing(kept, plan)), [asked.thing, kept, plan]);
   useEffect(() => {
     if (uid) lastAsked.set(uid, { kind, thing });

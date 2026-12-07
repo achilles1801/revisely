@@ -29,7 +29,7 @@ import { WorkedOutline } from './BlockMark';
 import { DottedRing } from '../memorizing/DottedRing';
 import { spotTestsTail, type SpotTestsDay } from '../../lib/spotTests';
 import { formatDayLong, formatMinutesLong } from '../../lib/activityFormat';
-import { describePassage, fewPlaces } from '../../lib/passages';
+import { describePassage, fewPlaces, type PartialPages } from '../../lib/passages';
 import { describeSurahRuns, pageRuns } from '../../lib/pageRanges';
 import { typeV2 } from '../../theme/v2';
 import { RecitedMark } from '../reciteMemory/TakeRows';
@@ -114,6 +114,7 @@ export function CalendarMonth({
   sections = DEFAULT_SECTIONS.overview,
   gap = null,
   gridSwipe,
+  partial,
 }: {
   /** 'YYYY-MM' (the month shown, and the grid's days). */
   month: string;
@@ -149,6 +150,8 @@ export function CalendarMonth({
   /** The swipe between months or weeks, on the days alone (Activity is a tab, TAB-2: the tab pager has the rest).
    *  Without it, only the arrows step. */
   gridSwipe?: GestureType;
+  /** The partly memorized pages and their memorized ayahs: a revised page two surahs share is named by them (MEM-24). */
+  partial?: PartialPages;
 }) {
   const { palette } = useTheme();
   const journalDesign = useJournalDesign();
@@ -203,7 +206,7 @@ export function CalendarMonth({
     const figure =
       preview.revised.assigned > 0
         ? t('common.nOfTotal', { n: preview.revised.done, total: preview.revised.assigned })
-        : `${describeSurahRuns(pageRuns(preview.revised.pages))}${between()}${t('common.pages', { count: preview.revised.pages.length })}`;
+        : `${describeSurahRuns(pageRuns(preview.revised.pages), partial)}${between()}${t('common.pages', { count: preview.revised.pages.length })}`;
     previewRows.push({ key: 'revised', kind: 'revised', label: t('activity.day.revised'), value: `${figure}${minutes}`, mics: recs?.revision });
   }
   // What was memorized and read, by surah (Majd, Nov 7 2026: surahs and juz first, pages almost never).

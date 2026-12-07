@@ -243,7 +243,9 @@ export function juzSheetModel(input: JuzSheetInput): JuzSheetModel {
       return { ...base, firstPage: toGo.length > 0 ? pageOfAyah(toGo[0]) : base.firstPage, text, alert: false, state: 'learning' as const };
     }
     if (mine.length === 0) {
-      const partly = pages.some((p) => byNumber.get(p)?.status === 'in_progress');
+      // A page in progress is this surah's by its own ayahs there (MEM-24): Yusuf begun on page 235 isn't Hud being learned. One with
+      // no ayahs saved can't say whose it is, so it is each surah's on it, as before.
+      const partly = pages.some((p) => byNumber.get(p)?.status === 'in_progress' && (ayahsHere(p).length === 0 || ayahsHere(p).some((k) => suraOf(k) === sura)));
       return { ...base, text: t('lib.juzSheet.notMemorized'), alert: false, state: partly ? ('learning' as const) : ('not-memorized' as const) };
     }
     if (smartTracking) {

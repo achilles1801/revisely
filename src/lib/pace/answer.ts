@@ -5,7 +5,9 @@
 
 import { getJuzForPage } from '../quranData';
 import { dayTimes, middle, SITTING_PAGES, TIME_KINDS, type DayTime, type Spent, type TimeKind, type TimeSources } from '../howLong/times';
-import { pageTimes, parts, stretches, surahsOnPage, type Part, type PartCut, type Stretch } from '../howLong/parts';
+import { pageTimes, parts, stretches, type Part, type PartCut, type Stretch } from '../howLong/parts';
+import { surahSharesOfPage } from '../pageSurahs';
+import type { PartialPages } from '../passages';
 import type { Period } from './periods';
 
 export type Thing = { of: 'page' } | { of: PartCut; n: number } | { of: 'all' };
@@ -47,15 +49,27 @@ export interface Kept {
   parts: Record<PartCut, ReadonlyMap<number, Part>>;
   /** What they have of the Qur'an for the kind: revising, what is memorized; reading and memorizing, what was timed. */
   pages: readonly number[];
+  /**
+   * Revising's partly memorized pages and their memorized ayahs: a page two surahs share is a surah's only by its own memorized ayahs
+   * (MEM-24). Reading and memorizing go through every ayah of a page, so theirs is none.
+   */
+  partial?: PartialPages;
 }
 
-export function keptIn(sources: TimeSources, kind: TimeKind, period: Pick<Period, 'from' | 'to'> & { every?: boolean }, memorized: readonly number[]): Kept {
+export function keptIn(
+  sources: TimeSources,
+  kind: TimeKind,
+  period: Pick<Period, 'from' | 'to'> & { every?: boolean },
+  memorized: readonly number[],
+  partial?: PartialPages,
+): Kept {
   // `every`: every day of the period, however long (One number's all time, ACT-65); else three months of it at most.
   const days = dayTimes(sources, period.to, period.from, period.every ? null : undefined);
   const list = stretches(sources, kind, days);
   const pages = kind === 'revise' ? memorized : [...pageTimes(list).keys()].sort((a, b) => a - b);
-  const of = (cut: PartCut) => new Map(parts(cut, list, pages).map((p) => [p.n, p]));
-  return { kind, days, list, parts: { juz: of('juz'), surah: of('surah') }, pages };
+  const mine = kind === 'revise' ? partial : undefined;
+  const of = (cut: PartCut) => new Map(parts(cut, list, pages, mine).map((p) => [p.n, p]));
+  return { kind, days, list, parts: { juz: of('juz'), surah: of('surah') }, pages, ...(mine ? { partial: mine } : {}) };
 }
 
 /** Whether there is any of the kind at all: what there is none of isn't offered. */
@@ -76,15 +90,17 @@ function aPage(k: Kept): number | null {
   return middle(spent.map((s) => s.minutes / s.pages));
 }
 
-/** How much of a page is the part's. */
-const shareOf = (cut: PartCut, n: number, page: number): number => (cut === 'juz' ? (getJuzForPage(page) === n ? 1 : 0) : (surahsOnPage(page).get(n) ?? 0));
+/** How much of a page is the part's: a partly memorized page's, by its memorized ayahs (MEM-24). Every Pace version asks here. */
+export const partShare = (cut: PartCut, n: number, page: number, partial?: PartialPages): number =>
+  cut === 'juz' ? (getJuzForPage(page) === n ? 1 : 0) : (surahSharesOfPage(page, partial).get(n) ?? 0);
+const shareOf = partShare;
 
 /** A part's days, and what each gave it: its pages' own times, else their share of that day's. */
 function partDays(k: Kept, cut: PartCut, n: number): DayOf[] {
   const by = new Map<string, number>();
   for (const s of k.list) {
     for (const p of s.pages) {
-      const share = shareOf(cut, n, p);
+      const share = shareOf(cut, n, p, k.partial);
       if (share === 0) continue;
       const minutes = s.own?.get(p) ?? (!s.own || s.divides ? s.minutes / s.share : 0);
       if (minutes > 0) by.set(s.day, (by.get(s.day) ?? 0) + minutes * share);
@@ -102,11 +118,11 @@ export function answer(k: Kept, thing: Thing, plan: PacePlan | null): Answer {
   }
   const part = k.parts[thing.of].get(thing.n);
   const days = partDays(k, thing.of, thing.n);
-  const of = k.pages.filter((p) => shareOf(thing.of, thing.n, p) > 0);
-  const have = of.reduce((sum, p) => sum + shareOf(thing.of, thing.n, p), 0);
+  const of = k.pages.filter((p) => shareOf(thing.of, thing.n, p, k.partial) > 0);
+  const have = of.reduce((sum, p) => sum + shareOf(thing.of, thing.n, p, k.partial), 0);
   if (!part) {
     const timed = new Set(k.list.flatMap((s) => [...s.pages]));
-    return { minutes: null, about: false, days, pages: { have, timed: of.filter((p) => timed.has(p)).reduce((sum, p) => sum + shareOf(thing.of, thing.n, p), 0) } };
+    return { minutes: null, about: false, days, pages: { have, timed: of.filter((p) => timed.has(p)).reduce((sum, p) => sum + shareOf(thing.of, thing.n, p, k.partial), 0) } };
   }
   return { minutes: part.minutes, about: part.about, days, pages: { have: part.pages, timed: part.timed } };
 }

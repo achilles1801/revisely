@@ -39,7 +39,7 @@ import {
 import { getPagesForJuz } from '../../lib/quranData';
 import { allFirstTomorrow } from '../../lib/weakSpotActions';
 import { openRevo } from '../../lib/revo/open';
-import { describePassage, firstWordsOfPage, spokenText } from '../../lib/passages';
+import { describePassage, firstWordsOfPage, spokenText, type PartialPages } from '../../lib/passages';
 import { FirstWords } from '../v2/FirstWords';
 import { JuzSheet } from './JuzSheet';
 import { Sheet } from '../v2/Sheet';
@@ -131,6 +131,8 @@ export interface InsightsData {
   today: string;
   memorized: Set<number>;
   learning: Set<number>;
+  /** The partly memorized pages and their memorized ayahs: a page two surahs share is named by them (MEM-24). */
+  partial?: PartialPages;
   rating: (page: number) => number | undefined;
   /** Times each page was rated weak in the range (lib/insightsView ratedWeakCounts). */
   ratedWeak: Map<number, number>;
@@ -383,6 +385,7 @@ export function InsightsView({
             today: data.today,
             window: span.window,
             inWords: span.inWords,
+            partial: data.partial,
           }).length;
     const says = (id: InsightsSection) =>
       id === 'weak'
@@ -1299,6 +1302,7 @@ function WeakSpots({
     today: data.today,
     window: rangeSpan(data.range ?? 30, data.today, data.firstDay).window,
     inWords: rangeSpan(data.range ?? 30, data.today, data.firstDay).inWords,
+    partial: data.partial,
   });
   const pages = rows.flatMap((r) => r.pages);
   // Words Recite still marks on each page (Revisely Dev, RINS-2): said on the weak spot's row.

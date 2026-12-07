@@ -12,7 +12,7 @@ import { screenButton } from '../../lib/revo/screens';
 import { smartTrackingOn } from '../../lib/smartTracking';
 import type { RevoAction, RevoVisual } from '../../lib/revo/types';
 import { draftRows, type ScheduleDraft } from '../../lib/revo/scheduleDraft';
-import { revisablePages } from '../../lib/memorizedAyahs';
+import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { getRevisionDateForUser } from '../../lib/fajrBoundary';
 import { PillButton } from '../v2/PillButton';
 import { DailyPagesChart } from './charts/DailyPagesChart';
@@ -60,8 +60,10 @@ export function ChartCard({ chart, day, sources, ...handlers }: { chart: RevoVis
       passage: (pages: number[], name: string) => passageFacts(pages, prepared, name),
     };
   }, [sources, smart]);
-  const passage = useMemo(() => (chart.kind === 'timeline' && knownChart(chart) ? passagePagesOf(chart) : []), [chart]);
-  const rows = useMemo(() => (chart.kind === 'table' && knownChart(chart) && reads ? tableRows(chart, reads.passage) : null), [chart, reads]);
+  // A page a surah shares is its only by its own memorized ayahs there (MEM-24).
+  const partial = useMemo(() => partlyMemorizedAyahs(pages), [pages]);
+  const passage = useMemo(() => (chart.kind === 'timeline' && knownChart(chart) ? passagePagesOf(chart, partial) : []), [chart, partial]);
+  const rows = useMemo(() => (chart.kind === 'table' && knownChart(chart) && reads ? tableRows(chart, reads.passage, partial) : null), [chart, reads, partial]);
   if (!knownChart(chart)) return null;
   if (chart.kind === 'memorized') {
     return <MemorizedChart title={chart.title} months={chart.months} today={day} onOpenDay={handlers.onOpenDay} />;

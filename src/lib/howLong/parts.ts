@@ -11,6 +11,8 @@
 import { ayahSharesOnPage, suraOf } from '../ayahKeys';
 import { getMushafEdition, type MushafEditionId } from '../mushafEdition';
 import { getJuzForPage } from '../quranData';
+import { surahSharesOfPage } from '../pageSurahs';
+import type { PartialPages } from '../passages';
 import { TOTAL_QURAN_PAGES } from '../../types/firestore';
 import { anyPageSecs, pageSecsOf, type PageSecs } from '../time/pageSecs';
 import { middle, SITTING_PAGES, type DayTime, type TimeKind, type TimeSources, minutesOf } from './times';
@@ -155,13 +157,16 @@ export function surahPages(surah: number): number {
   return all.get(surah) ?? 0;
 }
 
-/** Each part's pages, with the share of each that is the part's. */
-function partsOf(cut: PartCut, pages: readonly number[]): Map<number, Map<number, number>> {
+/**
+ * Each part's pages, with the share of each that is the part's. A partly memorized page (`partial`, revising's) is a surah's only by its
+ * memorized ayahs there (MEM-24): Yusuf begun on page 235 gives Hud none of it.
+ */
+function partsOf(cut: PartCut, pages: readonly number[], partial?: PartialPages): Map<number, Map<number, number>> {
   const out = new Map<number, Map<number, number>>();
   const add = (n: number, page: number, share: number) => (out.get(n) ?? out.set(n, new Map()).get(n)!).set(page, share);
   for (const page of pages) {
     if (cut === 'juz') add(getJuzForPage(page), page, 1);
-    else for (const [surah, share] of surahsOnPage(page)) add(surah, page, share);
+    else for (const [surah, share] of surahSharesOfPage(page, partial)) add(surah, page, share);
   }
   return out;
 }
@@ -172,10 +177,10 @@ const same = (a: readonly number[], b: ReadonlySet<number>) => a.length === b.si
  * How long each part takes, in the mushaf's order: those with enough of them timed. `pages`: what they have of the Qur'an for the kind
  * (revising, the pages memorized; reading and memorizing, the pages ever timed): a part is what they have of it.
  */
-export function parts(cut: PartCut, list: readonly Stretch[], pages: readonly number[]): Part[] {
+export function parts(cut: PartCut, list: readonly Stretch[], pages: readonly number[], partial?: PartialPages): Part[] {
   const times = pageTimes(list);
   const out: Part[] = [];
-  for (const [n, of] of [...partsOf(cut, pages)].sort(([a], [b]) => a - b)) {
+  for (const [n, of] of [...partsOf(cut, pages, partial)].sort(([a], [b]) => a - b)) {
     const whole = [...of.values()].reduce((sum, s) => sum + s, 0);
     const timed = [...of].filter(([p]) => times.has(p));
     const timedShare = timed.reduce((sum, [, s]) => sum + s, 0);
