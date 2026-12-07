@@ -34,6 +34,20 @@ worktree path); the harness reads them from the environment the script sets. The
 npx jest --config tests/scenarios/jest.config.js properties
 ```
 
+**More than one file at a time: give each its own emulators.** CI runs two files at a time, each Jest worker on its own
+set (`harness/perWorker.sh` starts the second set inside the first, `harness/workerSet.js` hands them out):
+
+```bash
+REVISELY_EMU_PORT_BASE=auto REVISELY_EMU_SECOND_PORT_BASE=21000 scripts/emulators.sh exec auth,firestore,functions,storage demo-revisely 'tests/scenarios/harness/perWorker.sh bash -c "cd tests/scenarios && npx jest --config jest.config.js --maxWorkers=2 --forceExit"'
+```
+
+Files sharing one Firestore emulator can stop it. A listener added while a BulkWriter's batch writes are in flight
+deadlocks it: the listener holds its ListenStreamManager while it waits for the writes, and the writes need the
+ListenStreamManager to finish. Every write then waits until that phone closes. Our account deletion, tester reset and Load
+test scenario all delete with BulkWriter. Beside another file's phone, an account deletion stopped for 55 s (Dec 7 2026,
+#1339's thread dumps). Run alone, a 20,000-document bulk delete takes 0.8 s; with another client adding listeners it
+stalls past 30 s. With more workers than sets, the workers take turns on the sets, and those sharing a set can still meet it.
+
 `PROPERTY_SCALE=10` makes every property search ten times longer. `node tests/scenarios/check-spec.js`
 checks that `BEHAVIOUR.md` and the tests agree.
 

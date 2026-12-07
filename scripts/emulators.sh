@@ -26,6 +26,7 @@
 #                                 Firestore websocket +5, Functions +6
 #   REVISELY_EMU_FIRESTORE_PORT / REVISELY_EMU_AUTH_PORT / REVISELY_EMU_STORAGE_PORT /
 #   REVISELY_EMU_FUNCTIONS_PORT   one port each (hub, logging and functions go beside Auth)
+#   REVISELY_EMU_BUILT=1          functions/lib is built already (a second set inside a first)
 #
 # Lock: one run per Firestore port, a folder in /tmp (REVISELY_EMU_LOCK_DIR) holding the
 # owner's pid. A run waits for it (REVISELY_EMU_LOCK_WAIT seconds, default 1800), takes
@@ -142,8 +143,12 @@ if [ "$WITH_FUNCTIONS" = true ]; then
     echo "emulators: functions need their packages first: (cd functions && npm ci)" >&2
     exit 64
   fi
-  echo "emulators: building functions/" >&2
-  npm --prefix "$ROOT/functions" run --silent build >&2
+  # REVISELY_EMU_BUILT=1: a second set beside one that built them (tests/scenarios/harness/perWorker.sh) runs the same
+  # build; building again would rewrite functions/lib under the first set's running functions.
+  if [ "${REVISELY_EMU_BUILT:-}" != 1 ]; then
+    echo "emulators: building functions/" >&2
+    npm --prefix "$ROOT/functions" run --silent build >&2
+  fi
   [ -f "$ROOT/functions/.secret.local" ] || echo 'ANTHROPIC_COACH_KEY=emulator-only-recorded-replies' >"$ROOT/functions/.secret.local"
   export REVISELY_FUNCTIONS_EMULATOR="127.0.0.1:$FUNCTIONS"
 fi

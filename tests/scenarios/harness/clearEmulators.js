@@ -23,10 +23,16 @@ async function clear(name, host, path, method = 'DELETE') {
 }
 
 (async () => {
-  await clear('Firestore', process.env.FIRESTORE_EMULATOR_HOST, `/emulator/v1/projects/${PROJECT}/databases/(default)/documents`);
-  await clear('Auth', process.env.FIREBASE_AUTH_EMULATOR_HOST, `/emulator/v1/projects/${PROJECT}/accounts`);
-  // Every file and upload; the rules stay loaded.
-  await clear('Storage', process.env.FIREBASE_STORAGE_EMULATOR_HOST, '/internal/reset', 'POST');
+  // Every set (harness/perWorker.sh: each Jest worker its own), or the one emulators.sh exec started.
+  const { sets } = require('./workerSet');
+  const all = sets().map((set) => set.split('|'));
+  if (all.length === 0) all.push([process.env.FIRESTORE_EMULATOR_HOST, process.env.FIREBASE_AUTH_EMULATOR_HOST, process.env.FIREBASE_STORAGE_EMULATOR_HOST]);
+  for (const [firestore, auth, storage] of all) {
+    await clear('Firestore', firestore, `/emulator/v1/projects/${PROJECT}/databases/(default)/documents`);
+    await clear('Auth', auth, `/emulator/v1/projects/${PROJECT}/accounts`);
+    // Every file and upload; the rules stay loaded.
+    await clear('Storage', storage, '/internal/reset', 'POST');
+  }
 })().catch((err) => {
   console.error(err.message);
   process.exit(1);

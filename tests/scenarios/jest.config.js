@@ -15,7 +15,8 @@ module.exports = {
   roots: ['<rootDir>/tests/scenarios', '<rootDir>/src'],
   testMatch: ['<rootDir>/tests/scenarios/**/*.(scenario|property).ts?(x)'],
   testPathIgnorePatterns: ['/node_modules/'],
-  setupFiles: [...base.setupFiles, '<rootDir>/tests/scenarios/harness/firebaseSetup.ts'],
+  // workerSet first: each Jest worker's own emulators (harness/perWorker.sh), before anything reads their addresses.
+  setupFiles: ['<rootDir>/tests/scenarios/harness/workerSet.js', ...base.setupFiles, '<rootDir>/tests/scenarios/harness/firebaseSetup.ts'],
   setupFilesAfterEnv: ['<rootDir>/tests/scenarios/harness/afterEnv.ts'],
   moduleNameMapper: {
     ...base.moduleNameMapper,
