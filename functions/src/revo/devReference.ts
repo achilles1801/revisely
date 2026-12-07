@@ -82,6 +82,7 @@ export const DEV_REFERENCE_WITH_IDS = lines(
   '- Revising: the days with a revision out of the range\'s days ("85 of 90 days"), with "↑ from 76" against as many days just before; "6 or 7 days most weeks"; "Days revised, week by week" (tap a week); "When you revise", the 24 hours once timed revisions fall on 3 days (tap an hour) [ACT-43].',
   '- Full cycles: a cycle runs from its first day until every page memorized by then is revised once; the figure is the cycles finished in the range on time against the plan\'s days for one ("3 of 4 on time"), and "Your plan goes round all 305 pages every 16 days" [ACT-43].',
   '- Reading: the days read in the range [ACT-43].',
+  '- Settings → Testing → "Consistency page" picks the version: "Current" (above) or "Week rings": this week as a ring of its 7 days (each day revised filled, today in the accent, its number in the middle; a day opens it), "2 days in a row" or "Last revised 9 days ago", "Most weeks, 5 days", and the weeks before as small rings (tap one) [ACT-69, ACT-70].',
   '- A revision day here (and in Gaps) is one with at least one page revised: a session, pages revised ahead, or pages logged as revised elsewhere; reading and memorizing don\'t count [ACT-28].',
   '',
   '## Weak spots, Recitation, Pace',

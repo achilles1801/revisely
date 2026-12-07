@@ -795,6 +795,39 @@ export const activity = {
   },
   /** Consistency's own page (ACT-43, Revisely Dev): Revising | Full cycles | Reading. */
   consistency: {
+    /** Consistency, "Week rings" (ACT-70, Revisely Dev): a week as a ring of its days, in plain words. */
+    rings: {
+      thisWeek: 'This week',
+      weekOf: 'Week of {{day}}',
+      /** Under the number in the ring. */
+      days_one: 'day',
+      days_other: 'days',
+      inARow_one: '{{n}} day in a row',
+      inARow_other: '{{n}} days in a row',
+      revisedToday: 'Revised today',
+      revisedYesterday: 'Revised yesterday',
+      readToday: 'Read today',
+      readYesterday: 'Read yesterday',
+      /** "Last revised 9 days ago". */
+      lastRevised: 'Last revised {{time}} ago',
+      lastRead: 'Last read {{time}} ago',
+      nothingRevised: 'Nothing revised yet',
+      nothingRead: 'Nothing read yet',
+      usual_one: 'Most weeks, {{n}} day',
+      usual_other: 'Most weeks, {{n}} days',
+      /** VoiceOver, a day of the ring. */
+      dayRevised: '{{day}}, revised',
+      dayNotRevised: '{{day}}, not revised',
+      dayRead: '{{day}}, read',
+      dayNotRead: '{{day}}, not read',
+      dayLater: '{{day}}, still to come',
+      dayBefore: '{{day}}, before you began',
+      /** VoiceOver, a week's small ring. */
+      weekRevised_one: '{{week}}, {{n}} day revised',
+      weekRevised_other: '{{week}}, {{n}} days revised',
+      weekRead_one: '{{week}}, {{n}} day read',
+      weekRead_other: '{{week}}, {{n}} days read',
+    },
     revising: 'Revising',
     cycles: 'Full cycles',
     reading: 'Reading',

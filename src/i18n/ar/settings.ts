@@ -373,6 +373,7 @@ export const settings: NonNullable<ArStrings['settings']> = {
       coming: 'قريبًا',
     },
     pace: 'صفحة الوتيرة',
+    consistency: 'صفحة الانتظام',
     previewOnboarding: 'معاينة خطوات البدء',
     previewOnboardingSub: 'الشاشات الحقيقية، ولا يُحفظ شيء',
     model: 'نموذج تحديد الأخطاء',

@@ -28,6 +28,7 @@ import { handleSurahPicksLink } from './surahPicks';
 import { handleMemorizationPageLink } from './memorizationPage';
 import { handlePaceVariantLink } from './paceVariant';
 import { handleOneClockLink } from './oneClock';
+import { handleConsistencyVariantLink } from './consistencyVariant';
 
 let installed = false;
 let ready: Promise<void> = Promise.resolve();
@@ -51,6 +52,7 @@ function handle(url: string | null | undefined): void {
   if (handleMemorizationPageLink(url)) return;
   if (handlePaceVariantLink(url)) return;
   if (handleOneClockLink(url)) return;
+  if (handleConsistencyVariantLink(url)) return;
   if (handleThemeLink(url)) return;
   if (handleLanguageLink(url)) return;
   if (handleActivityRowsLink(url)) return;

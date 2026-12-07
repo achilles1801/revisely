@@ -2242,6 +2242,22 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   it at the pace of those, always "about", and the line says from how many ("about 4 h", "From 4 of its 48 pages timed"). A tap on the
   question opens one sheet: what they do (only those with minutes), a search, then a page, all their pages (with a plan), and each surah
   and juz with any of it timed. Nothing timed: what Current says. The last 3 months; no dates, no clock; nothing is written.
+- **ACT-69.** (Revisely Dev) Consistency's versions (Majd, Dec 7 2026: "can whoever made memorization look good do the same for
+  consistency?"): Settings › Testing › "Consistency page" lists Current (ACT-43's page, the default) and each version, one row each,
+  the one picked ticked and kept on this phone; Consistency's page shows it. The store app is always Current.
+- **ACT-70.** (Revisely Dev) Consistency's version "Week rings" (ACT-69; Majd, Dec 7 2026: "idek what 2 of 2 days even means that's so
+  confusing -- like is that just my revision streak? ... there's 29 then next to it a 6 like who's gonna sit there and figure out what
+  days those were"). Revising | Full cycles | Reading as before; Full cycles is ACT-43's.
+  - This week is one ring of its seven days, Sunday first, clockwise (right to left: the other way): a day revised (read, on
+    Reading) is filled; a day missed is the track; a day still to come, or before the first one counted (ACT-31), is faint. Each
+    day's letter is outside its arc, today's in the accent and its arc outlined until it is done. The ring's middle says how many days
+    ("4" over "days"); its name above it ("This week", "Week of 4 October"). A day with something opens it.
+  - Under it, in plain words: the days in a row ("2 days in a row", alive until today ends), else "Revised today", "Revised
+    yesterday", "Last revised 9 days ago" or "Nothing revised yet"; then the days most weeks have ("Most weeks, 5 days": the middle
+    of the whole weeks since the first day, once there are two and it isn't 0), else "Since 5 October".
+  - Then the weeks before, as small rings in one row ending with this one, back to the first day counted (at least 4 weeks, a range's
+    worth, all of them for All time); a month's name under its first week, never a date or a count. A tap shows that week in the big
+    ring; this week's ring brings it back. With one week there is no row.
 - **ACT-64.** (Revisely Dev) Every timed sitting is a row in its day, its minutes editable and deletable (Majd, Dec 5 2026: "aside from
   not even seeing the timed session, i don't believe there's a way to edit it either"). A timer run in a revision is a line in the day's
   Revised block, "8:05 – 8:25 AM · 20 min" (SESS-11): a tap opens its minutes; changed, the revision's minutes change by as much; Delete

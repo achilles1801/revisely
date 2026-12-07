@@ -84,6 +84,8 @@ import type { PaceData } from '../pace/PacePage';
 import { paceDays } from '../../lib/pace/answer';
 import { usePaceVariant } from '../../lib/release/paceVariant';
 import { paceVariantOf } from '../../screens/activity/pace/variants';
+import { useConsistencyVariant } from '../../lib/release/consistencyVariant';
+import { consistencyVariantOf } from '../../screens/activity/consistency/variants';
 import type { ShelfData } from '../../lib/shelf/data';
 import { shelfOf, shelfSays } from '../../lib/shelf/books';
 import { InsightAdvice, InsightCard, InsightHero, type Trend } from './InsightPageParts';
@@ -96,7 +98,6 @@ import { FirstSection, SectionAlone, useFirstSection, useSectionAlone } from './
 import { SectionRow } from './SectionRow';
 import { InsightsWaiting } from './InsightsWaiting';
 import { ChartPills, LABELS_ALL_UP_TO, MEM_CHART, TapChart } from './TapChart';
-import { ConsistencyPage } from './ConsistencyPage';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
 import { consistencyRow, pagesRow, paceDayRow, paceRow, shelfRow } from '../../lib/activityRowValues';
 import { DEFAULT_SECTIONS, sectionsToShow, type InsightsSection, type TabLayout, SECTION_LABELS } from '../../lib/activitySections';
@@ -1016,6 +1017,12 @@ function UncoveredLine({ row, separator, onPress }: { row: UncoveredRow; separat
 
 // ── Consistency ──────────────────────────────────────────────────────────
 
+/** Consistency's page as Revisely Dev's picker says (ACT-69): Current (ACT-43's) or a version. */
+function ConsistencyVersion({ data, onOpenDay }: { data: InsightsData; onOpenDay?: (day: string) => void }) {
+  const Version = consistencyVariantOf(useConsistencyVariant()).component;
+  return <Version data={data} onOpenDay={onOpenDay} />;
+}
+
 function Consistency({
   data,
   onOpenDay,
@@ -1106,7 +1113,7 @@ function Consistency({
   if (v2 && alone) {
     return (
       <Section title={t('activity.insights.consistency')} detail={t('activity.insights.consistencyDetail')} testID="insights-consistency">
-        <ConsistencyPage data={data} />
+        <ConsistencyVersion data={data} onOpenDay={onOpenDay} />
       </Section>
     );
   }
