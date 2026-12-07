@@ -2132,7 +2132,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   revising when there is any: the question in one line ("Revising An-Naba"), the answer big ("about 12 min"), where it comes from in
   one quiet line ("on 11 days in the last 3 months"). A surah or juz is never hidden for having too little of it timed (unlike ACT-63's
   half; orchestrator, Dec 6 2026, after Majd asked of Al-Baqarah): with any of its pages timed, its time is the rest of what they have of
-  it at the pace of those, always "about", and the line says from how many ("about 4 h", "From 4 of your 48 pages timed"). A tap on the
+  it at the pace of those, always "about", and the line says from how many ("about 4 h", "From 4 of its 48 pages timed"). A tap on the
   question opens one sheet: what they do (only those with minutes), a search, then a page, all their pages (with a plan), and each surah
   and juz with any of it timed. Nothing timed: what Current says. The last 3 months; no dates, no clock; nothing is written.
 - **ACT-64.** (Revisely Dev) Every timed sitting is a row in its day, its minutes editable and deletable (Majd, Dec 5 2026: "aside from
