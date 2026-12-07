@@ -7,6 +7,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Pressable as NativePress, ScrollView } from 'react-native-gesture-handler';
 import { useTheme } from '../../context/ThemeContext';
 import { formatNumber, t } from '../../i18n';
 import { startInput } from '../../i18n/direction';
@@ -186,65 +187,79 @@ function AskSheet({
         ...(can.page ? [{ key: 'page', thing: { of: 'page' } as Thing, name: t('pace.chipPage'), value: shortTime(answerSome(kept, { of: 'page' }, plan)) }] : []),
         ...(can.all && plan ? [{ key: 'all', thing: { of: 'all' } as Thing, name: asRow(thingWords({ of: 'all' }, plan)), value: shortTime(answerSome(kept, { of: 'all' }, plan)) }] : []),
       ];
+  // Gesture Handler's press, not React Native's responder: with the keyboard up, a row's first tap reached it and never pressed (touch
+  // start and end on the row, no press-in, the keyboard put away), and only a second tap picked it; with Gesture Handler's, the first
+  // picks it (the E2E app log, runs 47729379814 and 47737791990, Dec 7 2026). Its scroll view below lets a scroll win over a press.
   const line = (key: string, name: string, value: string, onPress: () => void, first: boolean) => (
-    <Tap
+    <NativePress
       key={key}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${value}`}
-      style={[styles.row, first ? null : { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.separator }]}
+      style={({ pressed }) => [styles.row, first ? null : { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.separator }, pressed && styles.held]}
       testID={`pace-answer-row-${key}`}
     >
       <NameValue gap={12}>
         <ChromeText style={[typeV2.body, { color: palette.text }]}>{name}</ChromeText>
         <ChromeText style={[typeV2.body, { color: palette.secondary }]}>{value}</ChromeText>
       </NameValue>
-    </Tap>
+    </NativePress>
   );
   return (
-    <Sheet visible={visible} onClose={onClose} title={t('pace.answer.sheetTitle')} headerRule="full" scroll keyboard testID="pace-answer-sheet">
+    <Sheet visible={visible} onClose={onClose} title={t('pace.answer.sheetTitle')} headerRule="full" keyboard testID="pace-answer-sheet">
       <View style={styles.body}>
-        {kinds.length > 1 ? (
-          <View style={styles.kinds} accessibilityRole="tablist">
-            {kinds.map((k) => (
-              <Tap
-                key={k}
-                onPress={() => onAsk({ kind: k, thing: null })}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: k === kind }}
-                style={[styles.kind, k === kind ? { backgroundColor: palette.text } : { backgroundColor: palette.fill }]}
-                testID={`pace-answer-kind-${k}`}
-              >
-                <ChromeText style={[typeV2.button, { color: k === kind ? palette.bg : palette.text }]} numberOfLines={1}>
-                  {t(KIND_WORDS[k])}
-                </ChromeText>
-              </Tap>
-            ))}
+        <View style={styles.top}>
+          {kinds.length > 1 ? (
+            <View style={styles.kinds} accessibilityRole="tablist">
+              {kinds.map((k) => (
+                <Tap
+                  key={k}
+                  onPress={() => onAsk({ kind: k, thing: null })}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: k === kind }}
+                  style={[styles.kind, k === kind ? { backgroundColor: palette.text } : { backgroundColor: palette.fill }]}
+                  testID={`pace-answer-kind-${k}`}
+                >
+                  <ChromeText style={[typeV2.button, { color: k === kind ? palette.bg : palette.text }]} numberOfLines={1}>
+                    {t(KIND_WORDS[k])}
+                  </ChromeText>
+                </Tap>
+              ))}
+            </View>
+          ) : null}
+          <View style={[styles.search, { backgroundColor: palette.fill }]}>
+            <Ionicons name="search" size={18} color={palette.secondary} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('pace.answer.search')}
+              placeholderTextColor={palette.secondary}
+              autoCorrect={false}
+              autoCapitalize="none"
+              returnKeyType="search"
+              accessibilityLabel={t('pace.answer.search')}
+              maxFontSizeMultiplier={1.4}
+              style={[typeV2.body, styles.input, startInput(), { color: palette.text }]}
+              testID="pace-answer-search"
+            />
           </View>
-        ) : null}
-        <View style={[styles.search, { backgroundColor: palette.fill }]}>
-          <Ionicons name="search" size={18} color={palette.secondary} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('pace.answer.search')}
-            placeholderTextColor={palette.secondary}
-            autoCorrect={false}
-            autoCapitalize="none"
-            returnKeyType="search"
-            accessibilityLabel={t('pace.answer.search')}
-            maxFontSizeMultiplier={1.4}
-            style={[typeV2.body, styles.input, startInput(), { color: palette.text }]}
-            testID="pace-answer-search"
-          />
         </View>
-        {whole.map((w, i) => line(w.key, w.name, w.value, () => ask(w.thing), i === 0))}
-        {found.map((r, i) => line(`${r.of}-${r.number}`, r.name, r.value, () => ask({ of: r.of, n: r.number }), i === 0 && whole.length === 0))}
-        {typed && found.length === 0 ? (
-          <ChromeText style={[typeV2.body, styles.none, { color: palette.secondary }]} testID="pace-answer-none">
-            {t('pace.answer.none')}
-          </ChromeText>
-        ) : null}
+        {/* The rows scroll under the search, which stays put. */}
+        <ScrollView
+          style={styles.rows}
+          contentContainerStyle={styles.rowsIn}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          testID="pace-answer-rows"
+        >
+          {whole.map((w, i) => line(w.key, w.name, w.value, () => ask(w.thing), i === 0))}
+          {found.map((r, i) => line(`${r.of}-${r.number}`, r.name, r.value, () => ask({ of: r.of, n: r.number }), i === 0 && whole.length === 0))}
+          {typed && found.length === 0 ? (
+            <ChromeText style={[typeV2.body, styles.none, { color: palette.secondary }]} testID="pace-answer-none">
+              {t('pace.answer.none')}
+            </ChromeText>
+          ) : null}
+        </ScrollView>
       </View>
     </Sheet>
   );
@@ -258,7 +273,11 @@ const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   empty: { paddingHorizontal: 24, paddingTop: 28, alignItems: 'center' },
   emptyLine: { paddingTop: 8 },
-  body: { paddingTop: 12, paddingBottom: 12, rowGap: 10 },
+  body: { flexShrink: 1, paddingTop: 12 },
+  top: { rowGap: 10, paddingBottom: 10 },
+  rows: { flexGrow: 0, flexShrink: 1 },
+  rowsIn: { paddingBottom: 12 },
+  held: { opacity: 0.55 },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   kind: { minHeight: 44, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: radiusV2.media, paddingHorizontal: 12 },
