@@ -1,6 +1,7 @@
 # Home's memorizing card, its versions (HOME-17's picker, `e2e/home-memorizing-card?id=…`), on Majd's account as of Saturday 5
 # December 2026 (scripts/seed-memorization-weeks.js: Al-Isra the surah he is memorizing, 17:1–5 marked, a goal of 3 ayahs a day):
-# Original, Quiet line, Gold thread and Small ring in dark; Gold thread and Small ring in light; Gold thread in Arabic. It looks; the
+# Original, Quiet line, Gold thread and Small ring in dark, then again with the Ramadan theme on; Gold thread and Small ring in
+# light; Gold thread in Arabic. It looks; the
 # scenario tests the rules (surahActive.scenario's HOME-17). Other sizes by hand (.maestro/README.md): -f device=se or promax, -f
 # text=largest. Revisely Dev's Home and memorizing are an E2E build's links (subflows/home-card-open.yaml).
 # Rules (BEHAVIOUR.md): HOME-17
@@ -52,7 +53,44 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 37-home-ring
-# Light, from the next cold start.
+# The Ramadan theme on, as Majd's phone has it (dark): the four again (lib/e2e/ramadanTheme's link).
+- openLink:
+    link: revisely://e2e/ramadan?choice=on
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/home-memorizing-card?id=original
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 37-home-ramadan-original
+- openLink:
+    link: revisely://e2e/home-memorizing-card?id=line
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 37-home-ramadan-line
+- openLink:
+    link: revisely://e2e/home-memorizing-card?id=thread
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 37-home-ramadan-thread
+- openLink:
+    link: revisely://e2e/home-memorizing-card?id=ring
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 37-home-ramadan-ring
+# Light, from the next cold start (the theme is offered by the link alone: off again after it).
 - openLink:
     link: revisely://e2e/theme?choice=light
     optional: true

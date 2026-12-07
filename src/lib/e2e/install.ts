@@ -27,6 +27,7 @@ import { handleBeginnerPathLink } from './beginnerPath';
 import { handleSurahPicksLink } from './surahPicks';
 import { handleMemorizationPageLink } from './memorizationPage';
 import { handlePaceVariantLink } from './paceVariant';
+import { handleRamadanLink } from './ramadanTheme';
 import { handleOneClockLink } from './oneClock';
 import { handleConsistencyVariantLink } from './consistencyVariant';
 import { handleHomeCardLink } from './homeMemorizingCard';
@@ -52,6 +53,7 @@ function handle(url: string | null | undefined): void {
   if (handleSurahPicksLink(url)) return;
   if (handleMemorizationPageLink(url)) return;
   if (handlePaceVariantLink(url)) return;
+  if (handleRamadanLink(url)) return;
   if (handleOneClockLink(url)) return;
   if (handleConsistencyVariantLink(url)) return;
   if (handleHomeCardLink(url)) return;
