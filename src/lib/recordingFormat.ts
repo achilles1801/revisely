@@ -1,6 +1,16 @@
 import { t } from '../i18n';
 import { formatNumeral } from '../i18n';
+import { describePassage } from './passages';
+import type { PageMark } from './recordings';
 // Display helpers for recordings (kept free of native imports for tests).
+
+/**
+ * The place a recording covers, in one line (REC-4): every page it was on, named as the app names pages, page first
+ * ("Yusuf, 3rd to 12th page"), however often it went back and forth between them. '' when it has no pages.
+ */
+export function recordingPlace(marks: readonly Pick<PageMark, 'page'>[]): string {
+  return describePassage(new Set(marks.map((m) => m.page)));
+}
 
 /** 0:07, 1:23, 1:02:05 */
 export function formatRecordingTime(ms: number): string {

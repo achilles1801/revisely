@@ -233,7 +233,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Recording, listening back and the timer',
-    covers: ['AUDIO-4'],
+    covers: ['AUDIO-4', 'REC-4'],
     routes: ['ListenBack', 'ActivityDay'],
     text: lines(
       '- In the reader or a session, the mic records the recitation; pause or stop it there. A recording is saved under its day in Activity. Stopping shows “Recording saved” with “Undo” (deletes just this go, which never uploads; a day’s earlier recording stays) and “View” (its day in Activity).',
