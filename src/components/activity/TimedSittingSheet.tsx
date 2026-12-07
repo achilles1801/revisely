@@ -14,6 +14,8 @@ import { Text } from '../v2/Text';
 
 /** A timer's longest (firestore.rules: a day). */
 const MAX_MINUTES = 1440;
+/** Its lines are a sheet's rows and button: they stop growing here, as other sheets' do (SHEET-3). */
+const CHROME = 1.4;
 
 export function TimedSittingSheet({
   sitting,
@@ -49,15 +51,19 @@ export function TimedSittingSheet({
       left={{ label: t('common.cancel'), onPress: onClose }}
       right={{ label: t('common.done'), onPress: save, strong: true, disabled: !ok }}
       keyboard
+      // On an SE at the largest text it is taller than the room above the keys: it scrolls, so Delete is never under them (SHEET-3).
+      scroll
       testID="timed-sitting-sheet"
     >
       {sitting ? (
         <View style={styles.body}>
-          <Text style={[typeV2.meta, styles.when, { color: palette.secondary }]}>
+          <Text style={[typeV2.meta, styles.when, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME}>
             {`${formatTime(new Date(sitting.from))} – ${formatTime(new Date(sitting.to))}${between()}${t('activity.timedSitting.inRevision')}`}
           </Text>
           <View style={[styles.row, { borderColor: palette.separator }]}>
-            <Text style={[typeV2.body, { color: palette.text }]}>{t('activity.readingPages.minutes')}</Text>
+            <Text style={[typeV2.body, { color: palette.text }]} maxFontSizeMultiplier={CHROME}>
+              {t('activity.readingPages.minutes')}
+            </Text>
             <TextInput
               value={text}
               onChangeText={setText}
@@ -67,13 +73,18 @@ export function TimedSittingSheet({
               maxLength={4}
               autoFocus
               style={[typeV2.body, styles.input, { color: ok ? palette.text : palette.red }]}
+              maxFontSizeMultiplier={CHROME}
               accessibilityLabel={t('activity.readingPages.minutes')}
               testID="timed-sitting-minutes"
             />
           </View>
-          <Text style={[typeV2.meta, { color: palette.secondary }]}>{t('activity.timedSitting.hint')}</Text>
+          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME}>
+            {t('activity.timedSitting.hint')}
+          </Text>
           <Tap onPress={() => onDelete(sitting)} accessibilityRole="button" style={styles.delete} testID="timed-sitting-delete">
-            <Text style={[typeV2.body, { color: palette.red }]}>{t('activity.timedSitting.delete')}</Text>
+            <Text style={[typeV2.body, { color: palette.red }]} maxFontSizeMultiplier={CHROME}>
+              {t('activity.timedSitting.delete')}
+            </Text>
           </Tap>
         </View>
       ) : null}

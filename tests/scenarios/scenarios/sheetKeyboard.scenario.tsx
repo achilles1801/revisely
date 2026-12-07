@@ -113,4 +113,17 @@ describe('a sheet over the keyboard (SHEET-2)', () => {
     keyboard('keyboardWillHide', 0);
     expect(screen.queryByTestId('timed-sitting-sheet-under-keyboard')).toBeNull();
   });
+
+  it('[SHEET-3] the Timer sheet scrolls, so on an SE at the largest text its Delete is never under the keys', async () => {
+    // Majd's 15-minute timer on CI's SE at Dynamic Type's largest (run 47773071741): "Delete this timer" lay under the number pad.
+    const sitting = { id: 't1', from: Date.UTC(2026, 11, 7, 6, 45), to: Date.UTC(2026, 11, 7, 7, 1), minutes: 15, added: 15 };
+    const screen = render(<TimedSittingSheet sitting={sitting} onClose={jest.fn()} onSave={jest.fn()} onDelete={jest.fn()} />);
+    await flush();
+    let node = screen.getByTestId('timed-sitting-delete').parent;
+    let scrolls = false;
+    for (; node && !scrolls; node = node.parent) scrolls = node.props?.keyboardShouldPersistTaps === 'handled' && node.props?.bounces === false;
+    expect(scrolls).toBe(true);
+    // Its lines stop growing at 1.4 times, as a sheet's rows do.
+    expect(screen.getByText('Delete this timer').props.maxFontSizeMultiplier).toBe(1.4);
+  });
 });

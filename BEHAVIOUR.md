@@ -929,6 +929,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   Done was a seventh of the screen.)
   A prayer's reminder sheet scrolls above Done, to Silent and the athan's voice. A session's Pages sheet has its count on
   a line over Mark all revised above 1.35 times the usual text, both stopping at 1.4, so its pages always show under them.
+  A revision timer's sheet and a timed reading's scroll above the keyboard, the timer's lines stopping at 1.4, so Delete
+  and Done stay in reach (Dec 7 2026: on an SE at the largest text, "Delete this timer" lay under the number pad).
   The Memorized picker's note that a page isn't downloaded stops growing at 1.3, and what is under its header gives way, so
   its bar clears the sheet's foot and its list keeps its room (Nov 30 2026: at the largest text on an SE the note took the
   whole list and the bar was cut).

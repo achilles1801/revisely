@@ -16,11 +16,13 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 36-timer-sheet-light
-# Dark from the next cold start.
-- openLink:
-    link: revisely://e2e/sheet-keyboard?on=0
-    optional: true
-- runFlow: ../subflows/open-link-prompt.yaml
+# Dark from the next cold start. The sheet goes by its Cancel first: a link sent while it was up timed out on the Pro Max
+# (run 47773067862's first attempt).
+- tapOn: Cancel
+- extendedWaitUntil:
+    notVisible:
+      id: timed-sitting-minutes
+    timeout: 10000
 - openLink:
     link: revisely://e2e/theme?choice=dark
     optional: true

@@ -134,6 +134,8 @@ export function ReadingPagesSheet({
       left={{ label: t('common.cancel'), onPress: onClose }}
       right={{ label: t('common.done'), onPress: save, strong: true, disabled: !parsed || !minutesOk }}
       keyboard
+      // Its minutes over its pages, at the largest text on an SE, are taller than the room above the keys: it scrolls (SHEET-3).
+      scroll
       testID="reading-pages-sheet"
     >
       {body}
