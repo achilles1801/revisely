@@ -11,7 +11,13 @@ const path = require('path');
 
 const root = path.join(__dirname, '..', '..', '..');
 const workflow = fs.readFileSync(path.join(root, '.github/workflows/e2e.yml'), 'utf8');
-const minutes = require('../flow-minutes.json');
+// The minutes each flow takes, one file a flow (scripts/e2e/flow-minutes/README.md): { ios: { flow: n }, android: { flow: n } }.
+const minutesDir = path.join(__dirname, '..', 'flow-minutes');
+const minutes = { ios: {}, android: {} };
+for (const f of fs.readdirSync(minutesDir).filter((f) => f.endsWith('.json'))) {
+  const each = JSON.parse(fs.readFileSync(path.join(minutesDir, f), 'utf8'));
+  for (const platform of ['ios', 'android']) minutes[platform][path.basename(f, '.json')] = each[platform];
+}
 const jobsFile = require('../jobs.json');
 const flows = fs
   .readdirSync(path.join(root, '.maestro/flows'))
@@ -46,6 +52,21 @@ function short(flow) {
 }
 
 /**
+ * A job's name, from its globs in the order it runs them: `0[238]-*.yaml` is "02 03 08", `34-*.yaml` "34",
+ * `09-activity-*.yaml` "09-activity", a file its name. A new flow that a job's glob already matches changes nothing in
+ * jobs.json (Dec 7 2026: the names listed every file, so each new flow numbered like another, 29, 30 or 34, edited the
+ * same name, and two such PRs clashed).
+ */
+function nameOfGlob(glob) {
+  const stem = glob.replace(/^\.maestro\/flows\//, '').replace(/\.yaml$/, '');
+  const digits = /^(\d)\[(\d+)\]-\*$/.exec(stem);
+  if (digits) return [...digits[2]].map((d) => digits[1] + d).join(' ');
+  if (/[[\]?]/.test(stem) || stem.replace(/-\*$/, '').includes('*')) throw new Error(`${glob}: write it as N[digits]-*, NN-*, NN-words-* or a file`);
+  return stem.replace(/-\*$/, '');
+}
+const nameOf = (job) => job.flows.split(/\s+/).filter(Boolean).map(nameOfGlob).join(' ');
+
+/**
  * The `timeout-minutes` of e2e.yml's job `ios` or `android`: a number, or
  * `${{ inputs.repeat == '2' && <twice> || <once> }}` (each flow run twice, for a change to shared test code).
  */
@@ -70,8 +91,8 @@ it('puts every flow in exactly one job of a full run', () => {
   expect({ missing, twice }).toEqual({ missing: [], twice: [] });
 });
 
-it('names each job by the flows it runs, in the order it runs them', () => {
-  for (const job of fullJobs()) expect(job.name).toBe(flowsOf(job).map(short).join(' '));
+it('names each job by the globs it runs, in the order it runs them', () => {
+  for (const job of fullJobs()) expect(job.name).toBe(nameOf(job));
 });
 
 // e2e.yml reads each list from the file (and none is written in it any more), and the smoke jobs run the
@@ -85,11 +106,11 @@ it('reads the job lists from scripts/e2e/jobs.json', () => {
   const smoke = flows.filter((f) => /\/0[2456]-/.test(f));
   for (const set of ['smoke_android', 'smoke_ios']) {
     expect(jobsFile[set].flatMap(flowsOf).sort()).toEqual(smoke);
-    for (const job of jobsFile[set]) expect(job.name).toBe(`smoke: ${flowsOf(job).map(short).join(' ')}`);
+    for (const job of jobsFile[set]) expect(job.name).toBe(`smoke: ${nameOf(job)}`);
   }
 });
 
-it('knows how long every flow takes on each platform (scripts/e2e/flow-minutes.json)', () => {
+it('knows how long every flow takes on each platform (scripts/e2e/flow-minutes/<flow>.json)', () => {
   const unknown = [];
   for (const platform of ['ios', 'android']) {
     for (const f of flows) if (!(minutes[platform][base(f)] > 0)) unknown.push(`${platform} ${base(f)}`);
@@ -127,6 +148,11 @@ it('reads globs the way the shell does', () => {
   expect(globRegex('.maestro/flows/0?-*.yaml').test('.maestro/flows/09-revo.yaml')).toBe(true);
   expect(short('.maestro/flows/09-revo.yaml')).toBe('09-revo');
   expect(short('.maestro/flows/12-add-to-day.yaml')).toBe('12');
+  expect(nameOf({ flows: '.maestro/flows/0[238]-*.yaml .maestro/flows/09-insights-pages.yaml .maestro/flows/34-*.yaml' })).toBe(
+    '02 03 08 09-insights-pages 34',
+  );
+  expect(nameOf({ flows: '.maestro/flows/09-activity-*.yaml' })).toBe('09-activity');
+  expect(() => nameOf({ flows: '.maestro/flows/0?-*.yaml' })).toThrow('write it as');
 });
 
 it('reads the time limits from e2e.yml', () => {
