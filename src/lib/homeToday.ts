@@ -7,12 +7,12 @@
 // a rest day of a custom plan showed a new account's "Mark memorized pages" to someone with 14.7% memorized (HOME-9).
 
 import { generateDailyAssignment } from './algorithm';
-import { aheadLead, nextRevisionDayPlan, type RevisionDayPlan } from './aheadPlan';
+import { aheadLead, nextRevisionDayPlan, revisionDayAfter, revisionDayPlan, type RevisionDayPlan } from './aheadPlan';
 import { leftoversFor, type Leftovers } from './carryOver';
 import { handLogsOf } from './activityHistory';
 import { computeMemorizationStats } from './memorizationStats';
 import { partlyMemorizedAyahs, revisablePages } from './memorizedAyahs';
-import { aheadLine, catchUpLine, todayLines, type PartialPages, type TodayLines } from './todayLines';
+import { aheadLine, catchUpLine, todayLines, tomorrowLine, type PartialPages, type TodayLines, type TomorrowPlan } from './todayLines';
 import { todaySnapshot, type TodaySnapshot } from './todaySnapshot';
 import type { HistoryItem } from './streakFromItems';
 import type { DailyAssignment, QuranPage, RevisionLog, User, UserPage } from '../types';
@@ -80,6 +80,10 @@ export interface HomeToday {
   catchUp: { title: string; label: string } | null;
   /** The quiet "Tomorrow starts at …" line under the button, once today is done (AHEAD-1); else null. */
   aheadLine: { text: string; label: string } | null;
+  /** Once today's revision is done, tomorrow's (HOME-16); null before, on a rest day, and with nothing to revise. */
+  tomorrow: TomorrowPlan | null;
+  /** Its line under the ring ("Tomorrow · Yusuf, 14th page · 10 pages"). */
+  tomorrowLine: { text: string; label: string } | null;
   /** What the button does; null when there is no button (a rest day with no next revision day). */
   action: HomeAction | null;
 }
@@ -136,6 +140,17 @@ export function homeToday(input: {
     { memorized: memorized.fraction > 0, next: ahead ? { lead: ahead.lead, first: ahead.plan.pages[0] } : null },
   );
 
+  // Done today: what tomorrow holds (HOME-16), from tomorrow's own schedule. Its pages are the ones Revise ahead would open when that
+  // is tomorrow; a day with none is a rest day of the plan; a day whose pages were all revised ahead is passed over by Revise ahead.
+  let tomorrow: TomorrowPlan | null = null;
+  if (snapshot.status === 'completed' && !restDay && revisable.length > 0) {
+    const next = revisionDayAfter(day);
+    const scheduled = revisionDayPlan(user, pages, next).pages;
+    if (scheduled.length === 0) tomorrow = { kind: 'rest' };
+    else if (ahead && ahead.plan.day === next) tomorrow = { kind: 'pages', first: ahead.plan.pages[0], count: ahead.plan.pages.length, left: ahead.plan.pages.length < scheduled.length };
+    else tomorrow = { kind: 'revised' };
+  }
+
   let action: HomeAction | null;
   if (!lines.cta) action = null;
   else if (restDay && ahead) action = { kind: 'ahead', day: ahead.plan.day, round: ahead.plan.round === true };
@@ -155,6 +170,8 @@ export function homeToday(input: {
     lines,
     catchUp: catchUpLine(leftovers, partial, { quiet: input.quiet }),
     aheadLine: ahead && snapshot.status === 'completed' && !lines.rest ? aheadLine(ahead.lead, ahead.plan.pages[0], partial) : null,
+    tomorrow,
+    tomorrowLine: tomorrow ? tomorrowLine(tomorrow, partial) : null,
     action,
   };
 }
@@ -173,6 +190,7 @@ export function homeTodayTexts(home: HomeToday): string[] {
     ...(lines.cta ? [lines.cta] : []),
     ...(home.catchUp ? [home.catchUp.title, home.catchUp.label] : []),
     ...(home.aheadLine ? [home.aheadLine.text, home.aheadLine.label] : []),
+    ...(home.tomorrowLine ? [home.tomorrowLine.text, home.tomorrowLine.label] : []),
     home.memorized.body,
   ];
 }

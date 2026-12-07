@@ -847,6 +847,19 @@ current basic sounds". October 2026's version was removed for the voices it offe
     page, and shows on Home.
   - A beginner's Home and an account with all 604 pages memorized never have it.
 
+- **HOME-16.** (Revisely Dev) Once today's revision is done, Home says what tomorrow holds, and memorizing lives in its card alone
+  (Majd, Dec 7 2026: "that line confused me because i thought it was telling me what's coming for tmr but it's actually for my
+  memorization goal -- the formatting is so bad and confusing. also i don't see an easy way for me to know what im gonna revise
+  tomorrow -- do i rly just have to go to the edit schedule screen to see that?"). Where the ring is the button (HOME-15):
+  - Under "Done for today", one line: "Tomorrow · Yusuf, 14th page · 10 pages", where tomorrow's pages start and how many there are,
+    from tomorrow's own schedule; "· 3 pages left" when some were revised ahead; "Tomorrow · rest day" when the plan has none
+    tomorrow; "Tomorrow · revised ahead" when all were. It always starts with "Tomorrow", and a tap on it opens Today. Nothing is
+    there before today's revision is done, or with nothing memorized; a beginner's Home keeps its own line.
+  - Nothing of memorizing is under the ring: no goal line and no Memorize. The memorizing card holds it: the surah, how far along and
+    Continue, and under its bar today's goal in a few words, "Today's goal: 20 minutes · 2 days in a row" before anything is done
+    (never "20 minutes today", which read as what was done), then as it goes ("5 of 20 minutes today", "20 minutes today, done", a
+    rest day, a break). On a break its button is "I'm back" and ends it. With no surah chosen the same card stands for the goal:
+    "Memorizing", where it left off, the goal's line and Memorize, with Choose a surah under it.
 - **HOME-15.** (Revisely Dev) Home's ring is the button (Majd, Dec 2 2026, of a calmer Home: "the hadith on the home page is causing
   too much clutter now … 6 likes of content now is too much clutter and buttons in ur face on home"; then "we should def explore using the
   ring itself as a button but it being clear that it's clickable", "what's even the point of having timeline as a button on home", and
@@ -854,8 +867,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   under its figure, and a tap on the ring opens Today: the revision's pages and where they start (Change opens Jump to, HOME-3), the
   goal's place with Memorize (HOME-11), the catch-up with Add to today (HOME-5), the next day's pages ahead, and the goal's offer
   (HOME-12); each acts once the sheet has gone. VoiceOver has the ring as a button, "Today: <the lines>", "Opens today". Under the ring
-  are one title, one line and one button: the revision's button while it isn't done; done with the goal's amount left, the goal's place
-  as the line and Memorize; done with nothing left, a rest day or revised ahead, no button. A beginner's line stays under it. There is no
+  are one title, one line and one button: the revision's button while it isn't done; done, tomorrow's line and no button (HOME-16;
+  until Dec 7 2026 the goal's place was the line, with Memorize). A beginner's line stays under it. There is no
   Timeline and no hadith on Home (Timeline is on the memorizing page and in Activity, Memorization); the verse of the day stays at the
   foot, clear of Revo's button. The store app's Home is as it was.
 - **HOME-14.** (Revisely Dev) The hadith on small, steady deeds: where the ring is the button (HOME-15, Revisely Dev), in the memorizing goal's sheet, under its days, and on the end card of a revision that is done, and not on Home; with memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), it stands last under its ring, under the buttons and

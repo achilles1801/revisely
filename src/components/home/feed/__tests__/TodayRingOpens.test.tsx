@@ -21,7 +21,7 @@ import { ayahsOnPage } from '../../../../lib/ayahKeys';
 import { memorizingToday, type TodaysItem } from '../../../../lib/memorizing/today';
 import type { MemorizingPrefs } from '../../../../lib/memorizing/prefs';
 import type { MemorizingSession } from '../../../../lib/memorizing/session';
-import { todayLines, type TodayStatus } from '../../../../lib/todayLines';
+import { todayLines, tomorrowLine, type TodayStatus } from '../../../../lib/todayLines';
 import { amiriRoom, arabicFullV2 } from '../../../../theme/v2';
 import { allOf, find, flatStyle, heightOf, lineWidth, tooWide, type HostNode } from '../../../../../jest/staticFit';
 import { INNER_INSET, INNER_STROKE } from '../../../memorizing/HomeMemorizing';
@@ -107,11 +107,11 @@ describe('[HOME-15] for each kind of user: one title, one line, one button, and 
     await opens({}, 'partial', range(102, 121), range(102, 113));
     expect(under()).toEqual(['today-ring-button', 'today-title', 'today-detail', 'today-cta']);
   });
-  it('done with the goal left: the goal’s place is the line and Memorize the button', async () => {
+  it('[HOME-16] done with the goal left: no goal line and no Memorize under the ring; the goal is in its card', async () => {
     const m = mem('zero');
     await opens({ memorizing: m }, 'completed', range(562, 570), range(562, 570));
-    expect(under()).toEqual(['today-ring-button', 'today-title', 'today-detail', 'today-memorize']);
-    expect(text('today-detail')).toBe(`${m.place}, ${m.status}`);
+    expect(under()).toEqual(['today-ring-button', 'today-title']);
+    expect(screen.getByTestId('today-active-goal')).toHaveTextContent('Today’s goal: Half a page');
   });
   it('done with nothing left, a rest day, and revising ahead: no button', async () => {
     await opens({ memorizing: mem('over') }, 'completed', range(562, 570), range(562, 570));
@@ -121,7 +121,7 @@ describe('[HOME-15] for each kind of user: one title, one line, one button, and 
     expect(under().filter((id) => /cta|memorize/.test(id))).toEqual([]);
     screen.unmount();
     await opens({ ahead: { lead: 'tomorrow', first: 571 }, onAhead: jest.fn() }, 'completed', range(562, 570), range(562, 570));
-    expect(under()).toEqual(['today-ring-button', 'today-title', 'today-detail']);
+    expect(under()).toEqual(['today-ring-button', 'today-title']);
   });
   it('back after days: the catch-up is in Today, not under the ring', async () => {
     const { props } = await opens({ catchUp: { title: '40 pages from 2 days', label: '40 pages from 2 days' } });
@@ -188,4 +188,84 @@ it('[HOME-15] the store app’s ring is as it was: no Today in it, the two butto
   expect(screen.queryByTestId('today-ring-button')).toBeNull();
   expect(screen.queryByTestId('today-ring-opens', HIDDEN)).toBeNull();
   for (const id of ['today-buttons', 'today-timeline', 'memorizing-hadith']) expect(screen.getByTestId(id)).toBeTruthy();
+});
+
+describe('[HOME-16] once today is done: tomorrow under the ring, and memorizing in its card alone (Majd, Dec 7 2026)', () => {
+  const TOMORROW = { text: 'Tomorrow ·\u00a0Yusuf, 14th page ·\u00a010\u00a0pages', label: 'Tomorrow, Yusuf, 14th page, 10 pages' };
+  const ACTIVE = { name: 'Memorizing Al-Isra', progress: '1.8 of 11.7 pages · 9.9 left', fraction: 0.15, onOpen: jest.fn(), onContinue: jest.fn() };
+
+  it('“Done for today”, then tomorrow’s line, which opens Today; no button; before it is done, today as now', async () => {
+    await opens({ tomorrow: TOMORROW }, 'completed', range(562, 570), range(562, 570));
+    expect(screen.getByTestId('today-title')).toHaveTextContent('Done for today');
+    expect(screen.getByTestId('today-tomorrow')).toHaveTextContent(/^Tomorrow · Yusuf, 14th page · 10 pages/);
+    expect(screen.getByTestId('today-tomorrow').props.accessibilityLabel).toBe('Tomorrow, Yusuf, 14th page, 10 pages');
+    expect(screen.queryByTestId('today-cta')).toBeNull();
+    fireEvent.press(screen.getByTestId('today-tomorrow'));
+    await act(async () => {});
+    const sheet = screen.UNSAFE_getAllByType(Modal).find((m: { props: { visible?: boolean } }) => m.props.visible);
+    expect(sheet).toBeTruthy();
+    screen.unmount();
+    await opens({ tomorrow: TOMORROW }, 'partial', range(562, 570), [562, 563]);
+    expect(screen.queryByTestId('today-tomorrow')).toBeNull();
+    expect(under()).toEqual(['today-ring-button', 'today-title', 'today-detail', 'today-cta']);
+  });
+
+  it('the card holds the goal: its line under the bar, Continue to the page; on a break its button is I’m back and ends it', async () => {
+    const m = mem('waits');
+    const { props } = await opens({ memorizing: m, activeSurah: ACTIVE, tomorrow: TOMORROW }, 'completed', range(562, 570), range(562, 570));
+    expect(screen.getByTestId('today-active-name')).toHaveTextContent('Memorizing Al-Isra');
+    expect(screen.getByTestId('today-active-goal')).toHaveTextContent(/^Today’s goal: Half a page · 400 days, waiting for today$/);
+    expect(screen.queryByTestId('today-memorize')).toBeNull();
+    fireEvent.press(screen.getByTestId('today-active-continue'));
+    expect(ACTIVE.onContinue).toHaveBeenCalledTimes(1);
+    expect(props.onMemorize).not.toHaveBeenCalled();
+    screen.unmount();
+    const paused = mem('onBreak');
+    const second = await opens({ memorizing: paused, activeSurah: ACTIVE }, 'completed', range(562, 570), range(562, 570));
+    expect(screen.getByTestId('today-active-continue')).toHaveTextContent(paused.button);
+    fireEvent.press(screen.getByTestId('today-active-continue'));
+    expect(second.props.onMemorize).toHaveBeenCalledWith(paused.page);
+  });
+
+  it('with no surah chosen, the same card for the goal (where it left off, Memorize), and Choose a surah under it', async () => {
+    const m = mem('zero');
+    const { props } = await opens({ memorizing: m, onChooseSurah: jest.fn() }, 'completed', range(562, 570), range(562, 570));
+    expect(screen.getByTestId('today-active-name')).toHaveTextContent('Memorizing');
+    expect(screen.getByTestId('today-active-progress')).toHaveTextContent(m.place);
+    expect(screen.getByTestId('today-active-continue')).toHaveTextContent('Memorize');
+    fireEvent.press(screen.getByTestId('today-active-continue'));
+    expect(props.onMemorize).toHaveBeenCalledWith(m.page);
+    expect(screen.getByTestId('today-choose-surah')).toBeTruthy();
+  });
+
+  it('a goal reached, or a rest day of memorizing, says so in the card', async () => {
+    await opens({ memorizing: mem('over'), activeSurah: ACTIVE }, 'completed', range(562, 570), range(562, 570));
+    expect(String(screen.getByTestId('today-active-goal').props.children)).toMatch(/today, goal/);
+    screen.unmount();
+    await opens({ memorizing: mem('rest'), activeSurah: ACTIVE }, 'completed', range(562, 570), range(562, 570));
+    expect(screen.getByTestId('today-active-goal')).toHaveTextContent('Rest day for memorizing');
+  });
+});
+
+describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[HOME-16] on an %s', (phone) => {
+  describe.each(['en', 'ar'] as const)('in %s', (lang) => {
+    it.each(Object.keys(SIZES) as (keyof typeof SIZES)[])('at the %s text: tomorrow’s line and the card’s goal have no word wider than their line, nothing cut', async (size) => {
+      await i18n.changeLanguage(lang);
+      const { width } = PHONES[phone];
+      jest.spyOn(Dimensions, 'get').mockReturnValue({ ...PHONES[phone], scale: 3, fontScale: SIZES[size] });
+      // Among the longest places there are, what is left of a long day, and the longest goal line (a 400-day streak waiting for today).
+      const tomorrow = tomorrowLine({ kind: 'pages', first: 576, count: 20, left: true });
+      const active = { name: 'Memorizing Al-Muddaththir', progress: '1.8 of 11.7 pages · 9.9 left', fraction: 0.15, onOpen: jest.fn(), onContinue: jest.fn() };
+      const { tree } = await opens({ memorizing: mem('waits'), activeSurah: active, tomorrow }, 'completed', range(562, 570), range(562, 570));
+      const room = width - 48;
+      const line = find(tree, 'today-tomorrow')!;
+      expect(tooWide(line, room, SIZES[size])).toEqual([]);
+      const text = allOf(line, 'Text')[0];
+      // Two lines at most, then it shrinks to fit: never cut, never a word alone off the screen.
+      expect(text.props.numberOfLines).toBe(2);
+      const card = find(tree, 'today-active-surah')!;
+      expect(tooWide(card, room, SIZES[size])).toEqual([]);
+      expect(find(tree, 'today-active-goal')!.props.numberOfLines ?? null).toBeNull();
+    });
+  });
 });

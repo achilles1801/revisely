@@ -149,6 +149,27 @@ export function aheadLine(lead: string, first: number, partial: PartialPages = N
 }
 
 /**
+ * Tomorrow's revision, once today's is done (HOME-16): its pages from where they start, a rest day in the plan, or its
+ * pages all revised ahead already. `left`: some of them were revised ahead, and `count` is what is left of them.
+ */
+export type TomorrowPlan = { kind: 'pages'; first: number; count: number; left: boolean } | { kind: 'rest' } | { kind: 'revised' };
+
+/**
+ * The line under Home's ring once today is done (HOME-16; Majd, Dec 7 2026: "i don't see an easy way for me to know what im gonna
+ * revise tomorrow"): "Tomorrow · Yusuf, 14th page · 10 pages", "Tomorrow · rest day", "Tomorrow · revised already". It always
+ * starts with "Tomorrow", so it is never taken for anything else.
+ */
+export function tomorrowLine(plan: TomorrowPlan, partial: PartialPages = NONE): { text: string; label: string } {
+  const text =
+    plan.kind === 'rest'
+      ? t('lib.today.tomorrowRest')
+      : plan.kind === 'revised'
+        ? t('lib.today.tomorrowRevised')
+        : t(plan.left ? 'lib.today.tomorrowLeft' : 'lib.today.tomorrowPages', { place: placeOf(plan.first, partial), count: plan.count });
+  return { text, label: spoken(text) };
+}
+
+/**
  * Today's two lines from its pages (in session order), those revised today,
  * how many of them were carried in from earlier days, and how many of those
  * are still to revise.

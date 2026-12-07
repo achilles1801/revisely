@@ -506,6 +506,31 @@ export function checkReminders(b: Built, home: HomeToday): PlannedReminder[] {
   return planned;
 }
 
+/**
+ * Once today is done, the line under Home's ring says what tomorrow's Home will hold (HOME-16; Majd, Dec 7 2026: "i don't see an
+ * easy way for me to know what im gonna revise tomorrow"): where its pages start and how many are left of them, a rest day when it
+ * has none, revised ahead when they are all done; nothing before today is done.
+ */
+export function checkTomorrow(b: Built, home: HomeToday): void {
+  if (home.snapshot.status !== 'completed') {
+    expect(home.tomorrow).toBeNull();
+    return;
+  }
+  if (!home.tomorrow) return;
+  expectClean(home.tomorrowLine!.text, 'tomorrow’s line');
+  expect(home.tomorrowLine!.text.startsWith('Tomorrow')).toBe(true);
+  const start = getNextRevisionDayStart(b.user, b.now);
+  const then = new Date(start.getTime() + 60_000);
+  const next = homeToday({ ...homeInput(b), day: getRevisionDayForUser(b.user, then), date: getRevisionDateForUser(b.user, then), now: then.getTime() });
+  const left = next.assignment.pages.filter((p) => !next.snapshot.done.has(p));
+  if (home.tomorrow.kind === 'rest') expect(next.assignment.pages).toEqual([]);
+  else if (home.tomorrow.kind === 'revised') expect(left).toEqual([]);
+  else {
+    expect(left[0]).toBe(home.tomorrow.first);
+    expect(left.length).toBe(home.tomorrow.count);
+  }
+}
+
 /** What Revo is told agrees with Home, and its greeting reads cleanly (lib/revo). */
 export function checkRevo(b: Built, home: HomeToday): void {
   // Ramadan so far, during the month with the theme showing (THEME-8, Revisely Dev); the store app never sends it.

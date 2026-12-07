@@ -1,5 +1,6 @@
 // Today's two lines (option E): the examples are the mocks' own.
-import { juzSpan, NBHY, NBSP, runsInOrder, todayLines } from '../todayLines';
+import { juzSpan, NBHY, NBSP, runsInOrder, todayLines, tomorrowLine } from '../todayLines';
+import { i18n } from '../../i18n';
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 /** No-break spaces and hyphens as plain ones, to read the expectations. */
@@ -173,5 +174,31 @@ describe('Home’s ring (HOME-10): the line without the page count', () => {
     const done = todayLines('completed', range(522, 541), new Set(range(522, 541)));
     expect(done.brief).toBe(done.detail.kind === 'text' ? done.detail.text : '');
     expect(brief('not_started', [], new Set(), 0, 0, undefined, 0, { memorized: true })).toBe('Nothing is scheduled today.');
+  });
+});
+
+describe('[HOME-16] tomorrow’s line under the ring, once today is done (Majd, Dec 7 2026)', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('where its pages start and how many; what is left of them; a rest day; all revised ahead; it always starts with Tomorrow', () => {
+    expect(plain(tomorrowLine({ kind: 'pages', first: 6, count: 5, left: false }).text)).toBe('Tomorrow · Al-Baqarah, 5th page · 5 pages');
+    expect(plain(tomorrowLine({ kind: 'pages', first: 6, count: 1, left: false }).text)).toBe('Tomorrow · Al-Baqarah, 5th page · 1 page');
+    expect(plain(tomorrowLine({ kind: 'pages', first: 8, count: 3, left: true }).text)).toBe('Tomorrow · Al-Baqarah, 7th page · 3 pages left');
+    expect(plain(tomorrowLine({ kind: 'rest' }).text)).toBe('Tomorrow · rest day');
+    expect(plain(tomorrowLine({ kind: 'revised' }).text)).toBe('Tomorrow · revised ahead');
+  });
+
+  it('a line breaks before a dot, never after it, and the count stays with its pages', () => {
+    const line = tomorrowLine({ kind: 'pages', first: 6, count: 10, left: false });
+    expect(line.text).toContain(`·${NBSP}`);
+    expect(line.text).toMatch(new RegExp(`10${NBSP}pages$`));
+  });
+
+  it('in Arabic, Arabic words and its own plurals', async () => {
+    await i18n.changeLanguage('ar');
+    expect(plain(tomorrowLine({ kind: 'pages', first: 6, count: 2, left: false }).text)).toMatch(/^غدًا، .+، صفحتان$/);
+    expect(plain(tomorrowLine({ kind: 'rest' }).text)).toBe('غدًا، يوم راحة');
   });
 });

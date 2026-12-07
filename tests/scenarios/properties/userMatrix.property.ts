@@ -10,7 +10,7 @@
 import fc from 'fast-check';
 import { i18n } from '../../../src/i18n';
 import { restoreZone, runs } from './fixtures';
-import { build, caseArb, checkForward, checkHome, checkReminders, checkRevo, checkWidget, describe_, flightArb, homeFor, landed } from './userMatrixCases';
+import { build, caseArb, checkForward, checkHome, checkReminders, checkRevo, checkTomorrow, checkWidget, describe_, flightArb, homeFor, landed } from './userMatrixCases';
 import { scheduleStartingByToday } from '../../../src/lib/algorithm';
 
 // Revisely Dev or the store app, per generated account (lib/variant).
@@ -36,6 +36,22 @@ describe('Every kind of user (USER-MATRIX.md)', () => {
         const home = homeFor(b);
         try {
           checkHome(home, 'English');
+        } catch (err) {
+          throw new Error(`${(err as Error).message}\n${describe_(c, b, home)}`);
+        }
+      }),
+      { numRuns: runs(400) },
+    );
+  });
+
+  it('[HOME-16] once today is done, the line under the ring says what tomorrow’s Home will hold, for every kind of user', () => {
+    fc.assert(
+      fc.property(caseArb, (c) => {
+        mockApp.dev = c.dev;
+        const b = build(c);
+        const home = homeFor(b);
+        try {
+          checkTomorrow(b, home);
         } catch (err) {
           throw new Error(`${(err as Error).message}\n${describe_(c, b, home)}`);
         }

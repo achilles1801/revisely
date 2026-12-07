@@ -40,6 +40,8 @@ export const home: NonNullable<ArStrings['home']> = {
     leftOff: 'حيث توقفت',
     rest: 'يوم راحة من الحفظ',
     goal: '{{amount}} اليوم',
+    goalToday: 'هدف اليوم: {{amount}}',
+    cardTitle: 'الحفظ',
     worked: 'عملت عليها اليوم ولم تحدد شيئًا بعد',
     done: '{{amount}} اليوم، تمّ',
     over: '{{amount}} اليوم، والهدف {{goal}}',
