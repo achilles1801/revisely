@@ -131,7 +131,7 @@ async function touchPage(app: OpenApp, page: number): Promise<void> {
   await app.idle(50);
 }
 
-it('[ACT-67] a juz and a surah timed: it opens on all they have; a finger on An-Naba asks about it, and with Juz, about Juz 30; each with its time and its days', async () => {
+it('[ACT-67] a juz and a surah timed: it opens on all they have; a finger on An-Naba asks about it, and Juz asks about Juz 30 at once; each with its time and its days', async () => {
   const { phone } = await account();
   const app = await open(phone);
   await activity(app);
@@ -141,8 +141,8 @@ it('[ACT-67] a juz and a surah timed: it opens on all they have; a finger on An-
   await touchPage(app, 582);
   await app.until(() => text(app, 'pace-touch-question') === 'Revising An-Naba', 'An-Naba');
   expect(text(app, 'pace-touch-time')).toMatch(/min/);
+  // Juz asks about the juz under the finger, with no second touch (Dec 6 2026: it kept An-Naba's answer until the next one).
   await tap(app, 'pace-touch-cut-juz');
-  await touchPage(app, 590);
   await app.until(() => text(app, 'pace-touch-question') === 'Revising Juz 30', 'Juz 30');
   // Five of its 23 pages were timed: it answers all the same, about, from those five.
   expect(has(app, 'pace-touch-about')).toBe(true);
