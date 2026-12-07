@@ -40,7 +40,7 @@ type AuthMode = 'login' | 'signup' | 'reset';
  * (34-memorization-collect) the first typing of the email went wrong, and each retype left the tail after the caret:
  * "…@example.com.com.com.com" never matched, and the flow failed its first attempt.
  *
- * Never Android: there Maestro's typing and a field that selects itself on focus fight. In #1357's run every Android
+ * Never Android: there the typing of Maestro and a field that selects itself on focus fight. In PR 1357, every Android
  * flow's first typing of the email came out "…@example.commple.comple.com".
  */
 const selectsOnFocus = (): boolean => Platform.OS === 'ios' && process.env.EXPO_PUBLIC_E2E === '1';
