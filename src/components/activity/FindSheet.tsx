@@ -27,7 +27,16 @@ export interface FindItem extends Place {
 
 const COLUMNS = 6;
 
-export function FindSheet({ visible, items, onPick, onClose }: { visible: boolean; items: readonly FindItem[]; onPick: (place: Place) => void; onClose: () => void }) {
+/** A choice above the juz that isn't a juz or a surah (Pace "One number": a page, all of it). */
+export interface FindExtra {
+  key: string;
+  name: string;
+  value: string;
+  label: string;
+  onPress: () => void;
+}
+
+export function FindSheet({ visible, items, onPick, onClose, extra = [] }: { visible: boolean; items: readonly FindItem[]; onPick: (place: Place) => void; onClose: () => void; extra?: readonly FindExtra[] }) {
   const { palette } = useTheme();
   const { width } = useWindowDimensions();
   const [query, setQuery] = useState('');
@@ -67,6 +76,26 @@ export function FindSheet({ visible, items, onPick, onClose }: { visible: boolea
             </Tap>
           ) : null}
         </View>
+        {typed
+          ? null
+          : extra.map((e, i) => (
+              <Tap
+                key={e.key}
+                onPress={() => {
+                  e.onPress();
+                  onClose();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={e.label}
+                style={[styles.item, i > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.separator } : null]}
+                testID={`find-extra-${e.key}`}
+              >
+                <NameValue gap={12}>
+                  <ChromeText style={[typeV2.body, { color: palette.text }]}>{e.name}</ChromeText>
+                  <ChromeText style={[typeV2.body, { color: palette.secondary }]}>{e.value}</ChromeText>
+                </NameValue>
+              </Tap>
+            ))}
         {typed ? null : (
           <View style={styles.grid} testID="find-juz">
             {Array.from({ length: 30 / COLUMNS }, (_, r) => (
