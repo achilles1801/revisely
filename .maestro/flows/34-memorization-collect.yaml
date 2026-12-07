@@ -1,7 +1,7 @@
 # Memorization's "Collect and seal" (`e2e/memorization-page?v=collectSeal`, one of Revisely Dev's versions in Settings › Testing), dark,
 # on Majd's account as of Saturday 5 December 2026 with a heavier history before it (scripts/seed-memorization-weeks.js, then
 # seed-memorization-collect.js for the cards beside his): the page now, Friday tapped, the days further back with the two weeks with
-# nothing as one gap, and the next card in the middle ("Switch to …"). It looks; the scenarios test the rules. For the other sizes, by
+# nothing as one gap, the next card in the middle ("Switch to …"), and the page in Arabic. It looks; the scenarios test the rules. For the other sizes, by
 # hand (.maestro/README.md): -f device=se or promax, -f text=largest.
 # Rules (BEHAVIOUR.md): MEM-21
 appId: com.revisionbuddy.app
@@ -96,3 +96,50 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 34-collect-next-card
+# In Arabic, right to left: the cards, the days and the foot mirrored, today at the left end of its line.
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- openLink:
+    link: revisely://e2e/surah-sets?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- repeat:
+    while:
+      notVisible:
+        id: memorization-collect
+    times: 5
+    commands:
+      - openLink:
+          link: revisely://e2e/memorization-page?v=collectSeal&open=1
+          optional: true
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: memorization-collect
+          timeout: 6000
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: collect-button
+    timeout: 10000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-collect-arabic
+- tapOn:
+    id: collect-day-2026-12-04
+- swipe:
+    from:
+      id: collect-deck
+    direction: RIGHT
+    duration: 600
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-collect-arabic-next-card

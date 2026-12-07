@@ -4,7 +4,7 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '../../context/ThemeContext';
 import { useReduceMotion } from '../../design/motion';
 import { formatNumber, t } from '../../i18n';
@@ -16,9 +16,38 @@ import { Tap } from '../v2/Tap';
 import { Text } from '../v2/Text';
 import { GOLD } from './Seal';
 
-const AnimatedRect = Animated.createAnimatedComponent(Rect);
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 /** How long the frame takes to fill to where it is (`fills`). */
 const FILL_MS = 700;
+
+/** The frame's inset from the card's edge, and its corner. */
+const INSET = 8;
+const CORNER = 7;
+/**
+ * The frame as one line that starts at the middle of its top and runs clockwise, and its length: a Rect's own start differs by
+ * platform (iOS began mid right edge, Android at a corner going the other way), so the gold filled from different places (Dec 6 2026).
+ */
+export function framePath(width: number, height: number): { d: string; length: number } {
+  const x = INSET;
+  const y = INSET;
+  const w = width - 2 * INSET;
+  const h = height - 2 * INSET;
+  const r = Math.min(CORNER, w / 2, h / 2);
+  const mid = x + w / 2;
+  const d = [
+    `M${mid} ${y}`,
+    `H${x + w - r}`,
+    `A${r} ${r} 0 0 1 ${x + w} ${y + r}`,
+    `V${y + h - r}`,
+    `A${r} ${r} 0 0 1 ${x + w - r} ${y + h}`,
+    `H${x + r}`,
+    `A${r} ${r} 0 0 1 ${x} ${y + h - r}`,
+    `V${y + r}`,
+    `A${r} ${r} 0 0 1 ${x + r} ${y}`,
+    `H${mid}`,
+  ].join(' ');
+  return { d, length: 2 * (w + h) - 8 * r + 2 * Math.PI * r };
+}
 
 const r1 = (x: number) => (x < 10 ? Math.round(x * 10) / 10 : Math.round(x));
 /** A length in pages for a counted string: `_one` only for exactly 1 page (0.5 and 1.5 take `_other`). */
@@ -56,7 +85,7 @@ export function SurahCardView({ card, width, small, active, fills, onPress, test
   const name = surahName(card.surah);
   const arabic = getSurah(card.surah)?.nameArabic ?? '';
   const frac = card.pages > 0 ? card.memorized / card.pages : 0;
-  const per = 2 * (width - 16 + height - 16);
+  const { d: frame, length: per } = framePath(width, height);
   const reduce = useReduceMotion();
   const shown = useSharedValue(fills ? 0 : frac);
   useEffect(() => {
@@ -91,10 +120,10 @@ export function SurahCardView({ card, width, small, active, fills, onPress, test
           <Rect x={8} y={8} width={width - 16} height={height - 16} rx={7} fill="none" stroke={palette.outline} strokeWidth={1.4} />
           {fills ? (
             frac > 0 ? (
-              <AnimatedRect x={8} y={8} width={width - 16} height={height - 16} rx={7} fill="none" stroke={`url(#trace${card.surah})`} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${per} ${per}`} animatedProps={filling} />
+              <AnimatedPath d={frame} fill="none" stroke={`url(#trace${card.surah})`} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${per} ${per}`} animatedProps={filling} />
             ) : null
           ) : (
-            <Rect x={8} y={8} width={width - 16} height={height - 16} rx={7} fill="none" stroke={`url(#trace${card.surah})`} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${(per * frac).toFixed(1)} ${per}`} />
+            <Path d={frame} fill="none" stroke={`url(#trace${card.surah})`} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${(per * frac).toFixed(1)} ${per}`} />
           )}
         </Svg>
       ) : null}

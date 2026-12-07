@@ -213,24 +213,27 @@ function Mark({ cell, today, chosen }: { cell: StrandDay; today: string; chosen:
 
 const keyOf = (c: StrandCell) => (c.kind === 'day' ? c.day : `gap-${c.first}`);
 
-/** The days as one line, the earliest first, ending at today; it opens at today and scrolls back. */
+/**
+ * The days as one line, the earliest first, ending at today; it opens at today and scrolls back. Drawn as an inverted list is (the
+ * newest first, the row and each day mirrored): it then opens on today with no scroll to make, left to right and right to left alike.
+ * A scroll to the end went to the oldest day in Arabic on iOS, where a row's offsets run the other way (Dec 6 2026).
+ */
 function Strand({ cells, today, picked, onPick }: { cells: readonly StrandCell[]; today: string; picked: string; onPick: (key: string) => void }) {
   const { palette } = useTheme();
   const { fontScale } = useWindowDimensions();
   const cell = Math.round(CELL * Math.min(LABEL_MAX_SCALE, Math.max(1, fontScale)));
-  const scroll = useRef<ScrollView>(null);
   const letters = weekdayLetters();
-  // It opens at today, and comes back to it when a day is added.
-  const toEnd = useCallback(() => scroll.current?.scrollToEnd({ animated: false }), []);
+  const newestFirst = useMemo(() => cells.map((_, i) => cells.length - 1 - i), [cells]);
   return (
-    <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={toEnd} onLayout={toEnd} contentContainerStyle={styles.strand} style={styles.strandBleed} testID="collect-days">
-      {cells.map((c, i) => {
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strand} style={[styles.strandBleed, styles.mirrored]} testID="collect-days">
+      {newestFirst.map((i) => {
+        const c = cells[i];
         const key = keyOf(c);
         const next = cells[i + 1];
         const joinedOn = next?.kind === 'day' && next.joined;
         if (c.kind === 'gap') {
           return (
-            <Tap key={key} onPress={() => onPick(key)} accessibilityRole="button" accessibilityLabel={spokenText(gapLine(c))} accessibilityState={{ selected: picked === key }} style={{ width: cell * 2 }} testID={`collect-gap-${c.first}`}>
+            <Tap key={key} onPress={() => onPick(key)} accessibilityRole="button" accessibilityLabel={spokenText(gapLine(c))} accessibilityState={{ selected: picked === key }} style={[styles.mirrored, { width: cell * 2 }]} testID={`collect-gap-${c.first}`}>
               <View style={styles.month} />
               <View style={styles.marks}>
                 <View style={styles.gapDots} pointerEvents="none">
@@ -251,7 +254,7 @@ function Strand({ cells, today, picked, onPick }: { cells: readonly StrandCell[]
         const label = c.day === today ? t('common.today') : `${letters[date.getUTCDay()]} ${formatNumber(date.getUTCDate())}`;
         const here = picked === key;
         return (
-          <Tap key={key} onPress={() => onPick(key)} accessibilityRole="button" accessibilityLabel={spokenText(dayLine(c, today))} accessibilityState={{ selected: here }} style={{ width: cell }} testID={`collect-day-${c.day}`}>
+          <Tap key={key} onPress={() => onPick(key)} accessibilityRole="button" accessibilityLabel={spokenText(dayLine(c, today))} accessibilityState={{ selected: here }} style={[styles.mirrored, { width: cell }]} testID={`collect-day-${c.day}`}>
             <View style={styles.month}>
               {month ? (
                 <ChromeText style={[typeV2.meta, styles.monthText, { color: palette.secondary }]} maxFontSizeMultiplier={LABEL_MAX_SCALE} numberOfLines={1}>
@@ -409,6 +412,7 @@ const styles = StyleSheet.create({
   none: { alignItems: 'center', gap: 6, paddingVertical: 18 },
   strandBleed: { marginHorizontal: -16, marginTop: 22 },
   strand: { paddingHorizontal: 16 },
+  mirrored: { transform: [{ scaleX: -1 }] },
   month: { height: 18, justifyContent: 'center' },
   monthText: { textAlign: 'center', textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 11, lineHeight: 14 },
   marks: { height: MARKS, alignItems: 'center', justifyContent: 'center' },
