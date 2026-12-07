@@ -702,7 +702,7 @@ function PageSlot({
   }, [index]);
   return (
     <Animated.View
-      style={[StyleSheet.absoluteFill, styles.slot, { zIndex: 10 - (index - at), backgroundColor: palette.fill }, style]}
+      style={[StyleSheet.absoluteFill, styles.slot, { zIndex: 10 - (index - at), backgroundColor: palette.fill, shadowColor: palette.shadow }, style]}
       pointerEvents={index === at ? 'auto' : 'none'}
       testID={testID}
     >
@@ -755,7 +755,7 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   book: { marginTop: 14 },
   pages: { position: 'absolute', top: 4 },
-  slot: { borderRadius: 6, shadowColor: '#000', shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+  slot: { borderRadius: 6, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   cardWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute', opacity: 0.12 },
   empty: { position: 'absolute', top: 4, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
