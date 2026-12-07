@@ -1,16 +1,17 @@
 // Pace, "One number" (BEHAVIOUR.md ACT-65, Revisely Dev; one of the Pace versions in Settings › Testing). Majd, Dec 6 2026: "i rly just
 // wanna how long it takes me to x on y thing in a simple manner". The way a map answers "how long to get there": what it's about in one
 // pill (a page, a juz, a surah, all of it; the pill opens the magnifier), the time as one big number, and each way of doing it side by
-// side with its own time, the one the number is of filled. One quiet line says what it comes from and opens those days. No clock, no
-// periods, no sentence to read: the last three months, always.
+// side with its own time, the one the number is of filled. No clock, no periods, no sentence to read. Majd, Dec 7 2026, picking it: all
+// time, always ("shouldn't it just be all time always?"), so no line of days or dates under it; one screen, nothing to scroll ("let's
+// remove the scrolling bar on there"); and a time spread from some pages says what it is for and what it comes from in two short lines
+// ("i dont rly get the '8 of its 21 pages' line").
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
-import { dayMonth, formatNumber, t } from '../../i18n';
-import { chevron } from '../../i18n/direction';
+import { formatNumber, t } from '../../i18n';
 import type { TimeKind } from '../../lib/howLong/times';
 import { timeWords } from '../../lib/howLong/words';
 import { atRate, type Thing } from '../../lib/pace/answer';
@@ -27,7 +28,6 @@ import { ChromeText } from '../activity/ChromeText';
 import { FindSheet, type FindExtra, type FindItem } from '../activity/FindSheet';
 import { shrinkToFit } from '../v2/shrinkToFit';
 import { Tap } from '../v2/Tap';
-import { PaceCalendar } from './PaceCalendar';
 import type { PaceData } from './PacePage';
 
 /** What each account looked at last, while the app runs: it opens there again. */
@@ -35,27 +35,25 @@ const lastAsked = new Map<string, { kind: TimeKind; thing: Thing }>();
 
 const KIND_WORDS: Record<TimeKind, 'pace.revising' | 'pace.reading' | 'pace.memorizing'> = { revise: 'pace.revising', read: 'pace.reading', memorize: 'pace.memorizing' };
 
-const day = (d: string) => {
-  const [y, m, n] = d.split('-').map(Number);
-  return new Date(y, m - 1, n);
-};
 const whole = (n: number) => Math.max(1, Math.round(n));
 
 export function OneNumberPace({ sources, today, from, memorized, plan, counted, uid, finding = false, onFound }: PaceData & { finding?: boolean; onFound?: () => void }) {
   const { palette } = useTheme();
   const last = uid ? lastAsked.get(uid) : undefined;
   const [asked, setAsked] = useState<{ kind: TimeKind | null; thing: Thing | null }>({ kind: last?.kind ?? null, thing: last?.thing ?? null });
-  const [sheet, setSheet] = useState<'find' | 'days' | null>(null);
+  const [sheet, setSheet] = useState<'find' | null>(null);
   const view = useMemo(() => oneNumber({ sources, today, from, memorized, plan }, asked), [sources, today, from, memorized, plan, asked]);
   const { kind, thing, answer: a, ways, can, places, kept } = view;
   useEffect(() => {
     if (uid && ways.length) lastAsked.set(uid, { kind, thing });
   }, [uid, ways.length, kind, thing]);
 
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
   const revo = useRevoFootprint();
-  const page = height - top - BAR - useTabBarFootprint();
+  // The screen under the bar, less what the page's scroll view leaves at its foot (the tab bar, Revo's button, a row's gap: ActivitySection),
+  // and a point for rounding: exactly one screen, so nothing scrolls.
+  const page = height - top - BAR - useTabBarFootprint() - revo - layoutV2.rowPad - 1;
   const big = width >= 400 ? 88 : width >= 360 ? 78 : 66;
 
   const items: FindItem[] = useMemo(
@@ -97,27 +95,30 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
   const over = said == null ? null : a.spread ? t('pace.one.about') : a.about ? (once ? t('pace.one.tookAbout') : t('pace.one.about')) : once ? t('pace.one.took') : null;
   const spoken = spokenLine(title(kind, thing, a, plan).flat());
 
-  // The one line under it: how much of it the time is of (a juz or surah not all theirs), then the days; all of it, what a day of theirs takes.
-  const lines: string[] = [];
+  // The lines under it. All of it: what a day of theirs takes. A juz or surah: what the time is for when it isn't plainly all of it (theirs
+  // only in part, or spread from some of its pages), and then, quieter, what it was spread from.
+  const lines: { text: string; quiet?: boolean }[] = [];
   if (thing.of === 'all' && plan && a.minutes != null) {
-    lines.push(t('pace.one.yourDay', { count: plan.perDay, n: formatNumber(plan.perDay), time: timeWords(atRate(a.minutes, plan.pages, plan.perDay).aDay) }));
+    lines.push({ text: t('pace.one.yourDay', { count: plan.perDay, n: formatNumber(plan.perDay), time: timeWords(atRate(a.minutes, plan.pages, plan.perDay).aDay) }) });
   }
   if ((thing.of === 'juz' || thing.of === 'surah') && a.pages) {
     const all = thing.of === 'juz' ? getPageCountForJuz(thing.n) : surahPages(thing.n);
+    const have = whole(a.pages.have);
+    // "for your 10 pages of it" when they have only some of it; "for all 21 pages" when the time is spread over the whole of it.
+    const forOf = { count: have, n: formatNumber(have) };
+    const partly = all >= 1 && have < whole(all);
     if (a.spread) {
-      // "of its" while they have all of it; "of your" when they have only some of it.
-      const o = { count: whole(a.pages.have), n: formatNumber(whole(a.pages.timed)) };
-      lines.push(whole(a.pages.have) < whole(all) ? t('pace.one.fromYours', o) : t('pace.one.fromSome', o));
+      lines.push({ text: partly ? t('pace.one.forYours', forOf) : t('pace.one.forAll', forOf) });
+      lines.push({ text: t('pace.one.basedOn', { count: whole(a.pages.timed), n: formatNumber(whole(a.pages.timed)) }), quiet: true });
     }
     else if (a.minutes == null) {
-      lines.push(a.pages.timed <= 0 ? t('pace.one.noneTimed', { count: whole(a.pages.have), n: formatNumber(whole(a.pages.have)) }) : t('pace.onlySome', { count: whole(a.pages.have), n: formatNumber(whole(a.pages.timed)) }));
+      lines.push({ text: a.pages.timed <= 0 ? t('pace.one.noneTimed', { count: have, n: formatNumber(have) }) : t('pace.onlySome', { count: have, n: formatNumber(whole(a.pages.timed)) }) });
     }
-    else if (all >= 1 && whole(a.pages.have) < whole(all)) lines.push(t('pace.someOf', { count: whole(all), n: formatNumber(whole(a.pages.have)) }));
+    else if (partly) lines.push({ text: t('pace.one.forYours', forOf) });
   }
-  const daysLine = a.days.length === 0 ? null : a.days.length === 1 ? t('pace.one.day', { day: dayMonth(day(a.days[0].day)) }) : t('pace.one.days', { count: a.days.length, n: formatNumber(a.days.length) });
 
   return (
-    <View style={[styles.page, { minHeight: page - layoutV2.rowPad, paddingBottom: revo }]} testID="pace-page">
+    <View style={[styles.page, { minHeight: page }]} testID="pace-page">
       <View style={styles.top}>
         <Tap
           onPress={() => setSheet('find')}
@@ -134,7 +135,7 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
         </Tap>
       </View>
 
-      <View style={styles.middle} accessible accessibilityLabel={said == null ? (lines[0] ?? spoken) : a.spread ? `${spoken}, ${lines[lines.length - 1]}` : spoken} testID="pace-one-answer">
+      <View style={styles.middle} accessible accessibilityLabel={said == null ? (lines[0]?.text ?? spoken) : [spoken, ...lines.map((l) => l.text)].join(', ')} testID="pace-one-answer">
         {over ? (
           <ChromeText style={[typeV2.menu, styles.center, { color: palette.secondary }]} testID="pace-one-over">
             {over}
@@ -156,9 +157,9 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
             ))}
           </ChromeText>
         )}
-        {lines.map((l) => (
-          <ChromeText key={l} style={[typeV2.body, styles.center, styles.line, { color: palette.secondary }]}>
-            {l}
+        {lines.map((l, i) => (
+          <ChromeText key={l.text} style={[l.quiet ? typeV2.meta : typeV2.body, styles.center, i === 0 ? styles.line : styles.after, { color: palette.secondary }]} testID={l.quiet ? 'pace-one-from' : `pace-one-line-${i}`}>
+            {l.text}
           </ChromeText>
         ))}
       </View>
@@ -190,11 +191,6 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
             );
           })}
         </View>
-        {daysLine ? (
-          <Tap onPress={() => setSheet('days')} accessibilityRole="button" accessibilityHint={t('pace.daysHint')} style={styles.daysTap} testID="pace-one-days">
-            <ChromeText style={[typeV2.meta, styles.center, { color: palette.secondary }]}>{`${daysLine} ${chevron()}`}</ChromeText>
-          </Tap>
-        ) : null}
       </View>
 
       <FindSheet
@@ -204,7 +200,6 @@ export function OneNumberPace({ sources, today, from, memorized, plan, counted, 
         onPick={({ of, number }) => setAsked((s) => ({ ...s, thing: { of, n: number } }))}
         onClose={() => (sheet === 'find' ? setSheet(null) : onFound?.())}
       />
-      <PaceCalendar visible={sheet === 'days'} onClose={() => setSheet(null)} days={a.days} kind={kind} about={a.about} thing={thing.of === 'juz' || thing.of === 'surah' ? thingWords(thing, plan) : undefined} />
     </View>
   );
 }
@@ -219,10 +214,10 @@ const styles = StyleSheet.create({
   unit: { fontWeight: '600' },
   dash: { fontSize: 64, lineHeight: 72, fontWeight: '300' },
   line: { paddingTop: 6 },
-  foot: { gap: 4 },
+  after: { paddingTop: 2 },
+  foot: { paddingBottom: 8 },
   ways: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   way: { minHeight: 56, minWidth: 104, flexGrow: 1, flexBasis: 0, maxWidth: 200, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, justifyContent: 'center', gap: 2 },
-  daysTap: { minHeight: 44, justifyContent: 'center' },
   empty: { paddingHorizontal: 24, paddingTop: 24, alignItems: 'center' },
   emptyTitle: { ...typeV2.title, textAlign: 'center' },
   emptyLine: { textAlign: 'center', paddingTop: 8 },

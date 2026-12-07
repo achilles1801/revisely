@@ -126,17 +126,19 @@ export const pace = {
     tookAbout: 'took about',
     /** A way with no time for what is asked. */
     notTimed: 'not timed',
-    /** A juz or surah only partly timed: its time spread from those pages, and how many. */
-    fromSome_one: 'from {{n}} of its {{count}} page timed',
-    fromSome_other: 'from {{n}} of its {{count}} pages timed',
-    fromYours_one: 'from {{n}} of your {{count}} page timed',
-    fromYours_other: 'from {{n}} of your {{count}} pages timed',
+    /**
+     * Under the number of a juz or surah: what the time is for, when it isn't plainly all of it (Majd, Dec 7 2026: "i dont rly get the '8 of
+     * its 21 pages' line"). All of it, spread from some pages; their pages of it, when only some are theirs.
+     */
+    forAll_one: 'for its {{n}} page',
+    forAll_other: 'for all {{n}} pages',
+    forYours_one: 'for your {{n}} page of it',
+    forYours_other: 'for your {{n}} pages of it',
+    /** Quieter, under that: the pages the time was spread from. */
+    basedOn_one: 'based on the {{n}} page you’ve timed',
+    basedOn_other: 'based on the {{n}} you’ve timed',
     noneTimed_one: 'Its {{n}} page wasn’t timed',
     noneTimed_other: 'None of its {{n}} pages were timed',
-    /** Where it comes from (opens the days). */
-    days_one: 'From {{n}} day in the last 3 months',
-    days_other: 'From {{n}} days in the last 3 months',
-    day: 'From {{day}}',
     /** All of it: what their amount a day takes. */
     yourDay_one: 'Your {{n}} page a day takes {{time}}',
     yourDay_other: 'Your {{n}} pages a day take {{time}}',

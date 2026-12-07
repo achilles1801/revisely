@@ -1,6 +1,7 @@
 // Pace, "One number" (BEHAVIOUR.md ACT-65, one of ACT-66's versions; Majd, Dec 6 2026: "i rly just wanna how long it takes me to x on y
 // thing in a simple manner"): the real Activity and Pace's page of a Revisely Dev phone with this version picked, against the emulators,
-// as time comes in: nothing timed, one page, a surah, a juz. How it is drawn and touched: OneNumberPace.test; what it says: lib/pace.
+// as time comes in: nothing timed, one page, a surah, a juz, and days from months back (all time: Majd, Dec 7 2026, "shouldn't it just be
+// all time always?"). How it is drawn and touched: OneNumberPace.test; what it says: lib/pace.
 
 import type { ReactElement } from 'react';
 import { setNow, setZone, ZONES } from '../harness/clock';
@@ -65,10 +66,10 @@ const answer = (app: OpenApp) => {
 };
 const says = (app: OpenApp, what: RegExp) => app.until(() => what.test(answer(app) ?? ''), `the answer ${what} (it is "${answer(app)}")`);
 
-/** Juz 30 memorized, nothing revised yet. */
+/** Juz 30 memorized, nothing revised yet; the account made 200 days ago, so days months back are its own. */
 async function account(): Promise<{ phone: Phone; uid: string }> {
   setZone(ZONES.chicago);
-  setNow(`${ago(14)} 08:00`);
+  setNow(`${ago(200)} 08:00`);
   const phone = new Phone();
   const app = await newAccount(phone, { memorized: pagesRange(582, 604), user: { dailyPageCapacity: 5 } });
   const uid = app.uid;
@@ -80,11 +81,11 @@ async function account(): Promise<{ phone: Phone; uid: string }> {
   setNow(`${TODAY} 09:00`);
   return { phone, uid };
 }
-/** A revision of these pages k days ago, in these minutes, as a session's and Activity's. */
-async function revised(uid: string, k: number, pages: number[], minutes: number): Promise<void> {
+/** A revision of these pages k days ago, in these minutes, as a session's and Activity's (Activity's alone with `itemOnly`). */
+async function revised(uid: string, k: number, pages: number[], minutes: number, itemOnly = false): Promise<void> {
   const day = ago(k);
   const at = `${day}T18:00:00.000Z`;
-  await setServerDoc(`users/${uid}/sessions/${day}`, {
+  if (!itemOnly) await setServerDoc(`users/${uid}/sessions/${day}`, {
     id: day, date: day, state: 'COMPLETED', createdAt: timestamp(at), updatedAt: timestamp(at), completedAt: timestamp(at), durationMinutes: minutes,
     assignedPages: pages, totalAssignedPages: pages.length, pagesRevised: pages, pagesSkipped: [], weaknessUpdates: [], completionPercentage: 100,
   });
@@ -97,10 +98,18 @@ async function pace(phone: Phone, sessions: number): Promise<OpenApp> {
   await app.act(async () => nav(app).navigate('ActivitySection', { section: 'pace' }));
   await app.idle(50);
   await app.until(() => has(app, 'pace-page'), 'Pace’s page');
+  // One screen, sized to fit: no scroll bar, no bounce (Majd, Dec 7 2026: "let's remove the scrolling bar on there").
+  const scroll = last(app, 'activity-section-scroll');
+  expect(scroll.props.showsVerticalScrollIndicator).toBe(false);
+  expect(scroll.props.alwaysBounceVertical).toBe(false);
   return app;
 }
+const minutesSaid = (said: string | null): number => {
+  const m = /(?:(\d+) hours? ?)?(?:(\d+) minutes)?$/.exec(said ?? '');
+  return Number(m?.[1] ?? 0) * 60 + Number(m?.[2] ?? 0);
+};
 
-it('[ACT-65] One number, as time comes in: nothing timed says how to have it; one page; a surah; a juz, revising beside memorizing', async () => {
+it('[ACT-65] One number, as time comes in: nothing timed says how to have it; one page; a surah; a juz, revising beside memorizing; all time', async () => {
   const { phone, uid } = await account();
   // Nothing timed.
   let app = await pace(phone, 0);
@@ -124,10 +133,12 @@ it('[ACT-65] One number, as time comes in: nothing timed says how to have it; on
   app = await pace(phone, 3);
   await says(app, /^Revising An-Naba takes /);
   expect(last(app, 'pace-one-number')).toBeTruthy();
-  // Juz 30 can be asked though little of it was timed: its time spread from those two pages, "about", and how many they were.
+  // Juz 30 can be asked though little of it was timed: its time spread from those two pages, "about", what it is for and what it came from.
   await tap(app, 'pace-one-pick');
   await tap(app, 'find-juz-30');
-  await says(app, /^Revising Juz 30 (takes|took) about \d+ (minutes|hours?)( \d+ minutes)?, from 2 of its 23 pages timed$/);
+  await says(app, /^Revising Juz 30 (takes|took) about \d+ (minutes|hours?)( \d+ minutes)?, for all 23 pages, based on the 2 you.ve timed$/);
+  expect(plain(String(last(app, 'pace-one-line-0').props.children))).toBe('for all 23 pages');
+  expect(plain(String(last(app, 'pace-one-from').props.children))).toBe('based on the 2 you’ve timed');
   await app.close();
 
   // The whole juz on two days, and memorizing besides: the juz, its time, and each way's own time for it.
@@ -141,6 +152,22 @@ it('[ACT-65] One number, as time comes in: nothing timed says how to have it; on
   await tap(app, 'pace-one-way-memorize');
   await says(app, /^Memorizing Juz 30 /);
   await app.untilSynced();
+  await tap(app, 'pace-one-way-revise');
+  await says(app, /^Revising Juz 30 takes (about )?\d+ minutes$/);
+  const lately = minutesSaid(answer(app));
+  await app.close();
+
+  // All time: two slow days with the whole juz, six months back (past the 180 days Pace's page read before), count with the two of this
+  // week, and nothing says from when.
+  await revised(uid, 190, pagesRange(582, 604), 90, true);
+  await revised(uid, 185, pagesRange(582, 604), 90, true);
+  app = await pace(phone, 5);
+  await tap(app, 'pace-one-way-revise');
+  await app.until(
+    () => /^Revising Juz 30 takes /.test(answer(app) ?? '') && minutesSaid(answer(app)) > lately,
+    `revising Juz 30's time with the days months back (it is "${answer(app)}", was ${lately} minutes)`,
+  );
+  expect(has(app, 'pace-one-days')).toBe(false);
   // Nothing of theirs was changed by looking.
   expect(app.app.user?.dailyPageCapacity).toBe(5);
   await app.close();

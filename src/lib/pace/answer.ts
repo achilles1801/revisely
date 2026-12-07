@@ -49,8 +49,9 @@ export interface Kept {
   pages: readonly number[];
 }
 
-export function keptIn(sources: TimeSources, kind: TimeKind, period: Pick<Period, 'from' | 'to'>, memorized: readonly number[]): Kept {
-  const days = dayTimes(sources, period.to, period.from);
+export function keptIn(sources: TimeSources, kind: TimeKind, period: Pick<Period, 'from' | 'to'> & { every?: boolean }, memorized: readonly number[]): Kept {
+  // `every`: every day of the period, however long (One number's all time, ACT-65); else three months of it at most.
+  const days = dayTimes(sources, period.to, period.from, period.every ? null : undefined);
   const list = stretches(sources, kind, days);
   const pages = kind === 'revise' ? memorized : [...pageTimes(list).keys()].sort((a, b) => a - b);
   const of = (cut: PartCut) => new Map(parts(cut, list, pages).map((p) => [p.n, p]));

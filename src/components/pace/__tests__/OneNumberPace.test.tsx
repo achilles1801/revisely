@@ -1,5 +1,5 @@
-// Pace "One number" (ACT-65), as rendered: the pill, the number, each way with its time, the days line, little or no time, and that it
-// fits a small phone at the largest text, and Arabic.
+// Pace "One number" (ACT-65), as rendered: the pill, the number, each way with its time, all time with no line of days, little or no
+// time and what it is for, that it is one screen (nothing to scroll), that it fits a small phone at the largest text, and Arabic.
 import React from 'react';
 import { Dimensions, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
@@ -24,6 +24,8 @@ import { shiftDay } from '../../../lib/dayKeys';
 import type { TimeSources } from '../../../lib/howLong/times';
 import { plainText } from '../../../lib/passages';
 import { getPagesForJuz } from '../../../lib/quranData';
+import { layoutV2 } from '../../../theme/v2';
+import { BAR } from '../../activity/pageParts';
 import type { PaceData } from '../PacePage';
 import { OneNumberPace } from '../OneNumberPace';
 
@@ -48,6 +50,8 @@ const draw = (d: PaceData = data()) => render(<OneNumberPace {...d} />);
 const said = (id: string) => plainText(screen.getByTestId(id).props.accessibilityLabel ?? '');
 const text = (id: string) => plainText(String(screen.getByTestId(id).props.children ?? ''));
 const tap = (id: string) => fireEvent.press(screen.getByTestId(id));
+const flat = (id: string): Record<string, unknown> =>
+  [screen.getByTestId(id).props.style].flat(3).reduce((a: Record<string, unknown>, s: Record<string, unknown> | null) => ({ ...a, ...(s ?? {}) }), {});
 type Node = ReturnType<typeof screen.getByTestId>;
 
 beforeEach(() => phone(440));
@@ -58,12 +62,39 @@ afterEach(async () => {
   await i18n.changeLanguage('en');
 });
 
-it('opens on the juz timed most lately: one pill, one number, where it comes from', () => {
+it('opens on the juz timed most lately: one pill, one number, and no line of days or dates under it', () => {
   draw();
   expect(said('pace-one-pick')).toBe('About Juz 30');
   expect(said('pace-one-answer')).toBe('Revising Juz 30 takes 50 minutes');
   expect(screen.getByTestId('pace-one-number')).toHaveTextContent(/^50 min$/);
-  expect(screen.getByTestId('pace-one-days')).toHaveTextContent(/^From 3 days in the last 3 months ›$/);
+  expect(screen.queryByTestId('pace-one-days')).toBeNull();
+  expect(screen.queryByText(/months|From /)).toBeNull();
+});
+
+it('all time: a juz timed only five months ago still has its time', () => {
+  // Juz 28 revised 150 days ago, once, beyond the three months the other versions look at.
+  draw(data({ sources: { ...none, revised: [rev(150, 44, juz(28)), rev(1, 52, juz(30))] }, memorized: juz(28, 30) }));
+  tap('pace-one-pick');
+  act(() => void fireEvent.press(screen.getByTestId('find-juz-28')));
+  expect(said('pace-one-answer')).toBe('Revising Juz 28 took 44 minutes');
+});
+
+it('all time: a day four months ago counts in the middle of the days with today’s', () => {
+  draw(data({ sources: { ...none, revised: [rev(1, 40, juz(30)), rev(120, 60, juz(30))] }, memorized: juz(30) }));
+  expect(said('pace-one-answer')).toBe('Revising Juz 30 takes 50 minutes');
+});
+
+it.each([
+  [440, 956],
+  [320, 568],
+])('one screen at %i × %i: the page and what the scroll view leaves under it (tab bar, Revo, a row’s gap) fill the screen, no more', (w, h) => {
+  phone(w, h);
+  draw();
+  const style = flat('pace-page');
+  expect(style.paddingBottom ?? 0).toBe(0);
+  const all = Number(style.minHeight) + 86 + 72 + layoutV2.rowPad;
+  expect(all).toBeLessThanOrEqual(h - 62 - BAR);
+  expect(all).toBeGreaterThanOrEqual(h - 62 - BAR - 2);
 });
 
 it('the number is centred, every piece of it: on iOS a piece aligned to the start edge pulls its whole line there', () => {
@@ -95,35 +126,47 @@ it('the pill opens the magnifier: a page, all of it with what a day of theirs ta
   expect(said('pace-one-answer')).toMatch(/^Revising a page takes about 2 minutes$/);
   tap('pace-one-pick');
   act(() => void fireEvent.press(screen.getByTestId('find-extra-all')));
-  expect(said('pace-one-answer')).toMatch(/^Revising all 43 pages takes about 1 hour 30 minutes$/);
+  expect(said('pace-one-answer')).toMatch(/^Revising all 43 pages takes about 1 hour 30 minutes, Your 10 pages a day take 20 minutes$/);
   expect(screen.getByText('Your 10 pages a day take 20 minutes')).toBeTruthy();
   tap('pace-one-pick');
   act(() => void fireEvent.press(screen.getByTestId('find-juz-29')));
   expect(said('pace-one-pick')).toBe('About Juz 29');
 });
 
-it('a juz only partly theirs and partly timed: "of your" pages, not "of its"', () => {
+it('a juz only partly theirs and partly timed: the time is "for your 10 pages of it", then what it was spread from', () => {
   // Ten of Juz 30's 23 pages memorized, two of them timed.
   draw(data({ sources: { ...none, revised: [rev(1, 6, juz(30).slice(0, 2))] }, memorized: juz(30).slice(0, 10) }));
   tap('pace-one-pick');
   act(() => void fireEvent.press(screen.getByTestId('find-juz-30')));
-  expect(screen.getByText('from 2 of your 10 pages timed')).toBeTruthy();
+  expect(text('pace-one-line-0')).toBe('for your 10 pages of it');
+  expect(text('pace-one-from')).toBe('based on the 2 you’ve timed');
 });
 
-it('one day of it: "took", and the day itself', () => {
+it('a juz partly theirs, all of that timed: what the time is for, and nothing about spreading', () => {
+  draw(data({ sources: { ...none, revised: [rev(1, 30, juz(30).slice(0, 10)), rev(3, 30, juz(30).slice(0, 10))] }, memorized: juz(30).slice(0, 10) }));
+  tap('pace-one-pick');
+  act(() => void fireEvent.press(screen.getByTestId('find-juz-30')));
+  expect(text('pace-one-line-0')).toBe('for your 10 pages of it');
+  expect(screen.queryByTestId('pace-one-from')).toBeNull();
+});
+
+it('one day of it: "took", and no date', () => {
   draw(data({ sources: { ...none, revised: [rev(2, 44, juz(30))] }, memorized: juz(30) }));
   expect(text('pace-one-over')).toBe('took');
-  expect(screen.getByTestId('pace-one-days')).toHaveTextContent(/^From \S+ \S+ ›$/);
+  expect(screen.queryByTestId('pace-one-days')).toBeNull();
 });
 
-it('a juz under half timed: a number all the same, "about", from how many of its pages', () => {
+it('a juz under half timed: "about" a number "for all 20 pages", and quieter, "based on the 5 you’ve timed"', () => {
   draw(data({ sources: { ...none, revised: [rev(1, 52, juz(30)), rev(2, 9, juz(29).slice(0, 5))] } }));
   tap('pace-one-pick');
   act(() => void fireEvent.press(screen.getByTestId('find-juz-29')));
   expect(text('pace-one-over')).toBe('about');
   expect(screen.getByTestId('pace-one-number')).toHaveTextContent(/^35 min$/);
-  expect(screen.getByText('from 5 of its 20 pages timed')).toBeTruthy();
-  expect(said('pace-one-answer')).toBe('Revising Juz 29 took about 35 minutes, from 5 of its 20 pages timed');
+  expect(text('pace-one-line-0')).toBe('for all 20 pages');
+  expect(text('pace-one-from')).toBe('based on the 5 you’ve timed');
+  // The second line is the quieter of the two.
+  expect(Number(flat('pace-one-from').fontSize)).toBeLessThan(Number(flat('pace-one-line-0').fontSize));
+  expect(said('pace-one-answer')).toBe('Revising Juz 29 took about 35 minutes, for all 20 pages, based on the 5 you’ve timed');
 });
 
 it('a juz they have with none of it timed: asked from the magnifier, it says so', () => {
@@ -149,15 +192,19 @@ it('an SE at the largest text: the number may shrink, nothing is cut, every cont
   const n = screen.getByTestId('pace-one-number');
   expect(n.props.numberOfLines).toBe(1);
   expect(n.props.adjustsFontSizeToFit).toBe(true);
-  for (const id of ['pace-one-pick', 'pace-one-days', 'pace-one-way-revise']) {
-    const style = [screen.getByTestId(id).props.style].flat(3).reduce((a: Record<string, unknown>, s: Record<string, unknown> | null) => ({ ...a, ...(s ?? {}) }), {});
-    expect(Number(style.minHeight)).toBeGreaterThanOrEqual(44);
-  }
+  for (const id of ['pace-one-pick', 'pace-one-way-revise']) expect(Number(flat(id).minHeight)).toBeGreaterThanOrEqual(44);
+  // The lines under the number wrap rather than cut.
+  tap('pace-one-pick');
+  act(() => void fireEvent.press(screen.getByTestId('find-juz-29')));
+  for (const id of ['pace-one-line-0', 'pace-one-from']) expect(screen.queryByTestId(id)?.props.numberOfLines ?? 0).toBe(0);
 });
 
 it('in Arabic: the same page, its own words', async () => {
   await act(async () => void (await i18n.changeLanguage('ar')));
-  draw();
-  expect(screen.getByTestId('pace-one-days')).toHaveTextContent(/^من .+ في آخر ٣ أشهر/);
+  draw(data({ sources: { ...none, revised: [rev(1, 52, juz(30)), rev(2, 9, juz(29).slice(0, 5))] } }));
   expect(said('pace-one-way-revise')).toMatch(/^المراجعة، /);
+  tap('pace-one-pick');
+  act(() => void fireEvent.press(screen.getByTestId('find-juz-29')));
+  expect(text('pace-one-line-0')).toBe('لصفحاته كلها، وهي ٢٠ صفحة');
+  expect(text('pace-one-from')).toBe('بناءً على ٥ صفحات حُسب وقتها');
 });

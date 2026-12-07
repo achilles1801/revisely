@@ -2137,11 +2137,15 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   surah, all of their pages); a tap opens the magnifier with a page and all of it above every juz and surah they have, each with its time.
   Under it one big number, "about" over it for a division and "took" for one day's own. Revising, reading and memorizing sit side by side
   with their own times for the same thing (only the ones with any time; "not timed" where one has none for it), the one the number is of
-  filled. One line says what it comes from ("From 3 days in the last 3 months ›", or the day), and opens those days. Always the last three
-  months: no periods, no clock, no amounts to try.
+  filled. All time, always (Majd, Dec 7 2026, picking this version: "shouldn't it just be all time always?"): every day since the first
+  that counts, with no line of days or dates under it and no periods, no clock, no amounts to try. One screen: the page is sized to the
+  screen, so nothing scrolls and there is no scroll bar ("let's remove the scrolling bar on there"); only the largest text on a small phone
+  makes it taller, and then it scrolls.
   - A juz or surah with any of its pages timed has a time, unlike ACT-58's half: the timed pages' time spread over the pages they have of
-    it, always "about", with "from 4 of its 48 pages timed" (or "of your 20 pages" when only part of it is theirs) under the number and in
-    what VoiceOver hears. One they have with none of it timed says so ("None of its 20 pages were timed"), with no number.
+    it, always "about". Two short lines under the number say what it is for and what it comes from ("i dont rly get the '8 of its 21
+    pages' line"): "for all 21 pages" (or "for your 10 pages of it" when only part of it is theirs), then, quieter, "based on the 8
+    you've timed"; VoiceOver hears both. A juz or surah partly theirs and all of that timed says "for your 10 pages of it" alone. One
+    they have with none of it timed says so ("None of its 20 pages were timed"), with no number.
   - All of their pages also says what their own amount a day takes ("Your 10 pages a day take 20 minutes"). Nothing is changed by it.
   - It opens on the one looked at last while the app runs, else what ACT-63 opens on. Nothing timed: ACT-63's line, or ACT-53's.
 - **ACT-67.** (Revisely Dev) Pace's version "Touch to ask" (ACT-66; Majd, Dec 6 2026: "i rly just wanna how long it takes me to x on y

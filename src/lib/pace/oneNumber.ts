@@ -2,12 +2,13 @@
 // just wanna how long it takes me to x on y thing in a simple manner". Built the way a map answers "how long to get there": where to (one
 // pill: a page, a juz, a surah, all of it), the time as one number, and each way of getting there side by side with its own time (revising,
 // reading, memorizing). Pure: every minute is Pace's own (lib/pace/answer over lib/howLong), so it never says anything Pace wouldn't.
+// All time (Majd, Dec 7 2026: "shouldn't it just be all time always?"): every day since the first that counts, not three months.
 
 import { getJuzForPage } from '../quranData';
 import { pageTimes, surahsOnPage } from '../howLong/parts';
 import { TIME_KINDS, type TimeKind, type TimeSources } from '../howLong/times';
 import { anyOf, answer, keptIn, opening, things, type Answer, type Kept, type PacePlan, type Thing } from './answer';
-import { periodOf, periods, type Period } from './periods';
+import type { Period } from './periods';
 
 /**
  * Pace's answer, and one thing more: a juz or surah with only some of its pages timed (under the half ACT-58 asks for) still has a time,
@@ -25,8 +26,8 @@ export interface Way {
 }
 
 export interface OneNumber {
-  /** The period it looks at: always the last three months (or since the first day that counts). */
-  period: Period;
+  /** The period it looks at: all time, every day since the first that counts (or the first with anything). */
+  period: Period & { every: true };
   /** The kinds there is any time of, in Pace's order; empty: nothing timed at all. */
   ways: Way[];
   /** The kind the number is of. */
@@ -99,8 +100,15 @@ export function canAsk(can: ReturnType<typeof things>, places: Places, thing: Th
  * The page's whole state. `kind` and `thing` are what was asked; a kind with no time falls back to the first with some, and a thing that
  * kind can't answer falls back to what Pace opens on (lib/pace/answer's opening) for it.
  */
+/** All time: from the first day that counts, else the first day there is anything of, to today. */
+export function allTime(input: Pick<OneNumberInput, 'sources' | 'today' | 'from'>): Period & { every: true } {
+  const { revised, read, memorized, sessions } = input.sources;
+  const first = input.from?.slice(0, 10) ?? [...revised, ...read, ...memorized, ...sessions].map((d) => d.day).reduce((a, b) => (b < a ? b : a), input.today);
+  return { key: 'all', from: first < input.today ? first : input.today, to: input.today, every: true };
+}
+
 export function oneNumber(input: OneNumberInput, asked: { kind: TimeKind | null; thing: Thing | null }): OneNumber {
-  const period = periodOf(periods(input.today, input.from), '3m');
+  const period = allTime(input);
   const kepts = TIME_KINDS.map((kind) => ({ kind, kept: keptIn(input.sources, kind, period, input.memorized) })).filter(({ kind, kept }) => anyOf(kept.days, kind));
   const kind = kepts.find((k) => k.kind === asked.kind)?.kind ?? kepts[0]?.kind ?? 'revise';
   const kept = kepts.find((k) => k.kind === kind)?.kept ?? keptIn(input.sources, kind, period, input.memorized);
