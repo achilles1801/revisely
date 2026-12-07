@@ -152,16 +152,17 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Memorizing by the ayah',
+    // MEM-24 (a shared page is a surah's only by its memorized ayahs): this section's "names it by its ayahs" says it for the
+    // store app, whose prompt stays byte for byte as pinned (replySchema.test); Revisely Dev's block says it in full.
     covers: ['MEM-1', 'MEM-2', 'MEM-3', 'MEM-4', 'MEM-5', 'MEM-6', 'MEM-7', 'MEM-24', 'REC-1', 'REC-2', 'REC-3'],
     routes: ['ActivityDay', 'QuranReader', 'PlanEdit'],
     text: lines(
-      '- What is memorized is kept by the ayah. A page is memorized when every ayah on it is; a page with some of them is partly memorized. Adding a page’s last ayah makes it memorized.',
+      '- What is memorized is kept by the ayah. A page is memorized when every ayah on it is; a page with some of them is partly memorized (a thin bar in the memorized pages). Adding a page’s last ayah makes it memorized.',
       '- The % memorized and the juz dots count a partly memorized page by the share of the page its memorized ayahs fill (their length, not how many). A partly memorized page is revised like a memorized one, and Home names it by its ayahs (with only An-Nas memorized on the last page, "Starts at An-Nas"). Under 1% reads “under 1%”.',
       '- Add ayahs: Activity → + → “Memorized” → “Ayahs” (From and To), “Whole pages” or “Surah”; “From your reading” offers what was read today. Deleting a Memorized entry takes off only its ayahs.',
-      '- A sitting in the reader: start the timer there (and the mic, to record), recite, then end the timer. Ending it also stops the recording; one note says what was saved, with “Undo” (takes back the sitting and its recording) and “View” (its day in Activity). Stopping only the recording leaves the timer running.',
+      '- A sitting in the reader: start the timer there (and the mic, to record), recite, then end the timer. Ending it also stops the recording; one note says what was saved, e.g. "Saved to today: Al-Mulk, first 2 pages, 41 min", with “Undo” (takes back the sitting and its recording) and “View” (its day in Activity). Stopping only the recording leaves the timer running.',
       '- On that day in Activity the sitting is under Read, named by the pages it held (“Timed in Read” when none are known). If they aren’t all memorized it offers “Add to memorized”: the Memorized sheet opens on Ayahs, inside the sitting’s pages. Afterwards it stands under Memorized and says what finishes the page ("Rest of Al-Mulk, 2nd page to go"); Undo puts everything back.',
-      '- On today or yesterday, a sitting with nothing left to memorize on its pages, that held pages of that day’s revision not revised yet, offers “Add to revised”: it logs those pages for that day, as “Revised elsewhere” does.',
-      '- A page two surahs share is each one’s only by its memorized ayahs: Yusuf begun on Hud’s last page is Yusuf’s, never Hud revised or Hud’s page; one memorized whole is both’s.',
+      '- On today or yesterday, a sitting with nothing left to memorize on its pages, that held pages of that day’s revision not revised yet, offers “Add to revised” (e.g. "At-Taghabun is the 2 pages left of today’s revision"): it logs those pages for that day, as “Revised elsewhere” does.',
       '- The juz sheet shows a juz being learned: a partly memorized page is filled by its memorized share, a surah reads what is memorized and what is to go ("Up to «…» · rest of the page to go"), the sheet says what is learned so far, and its button continues at the first ayah not memorized.',
       '- Memorized today, the block says when the pages first come up in the plan, with “Revise them tomorrow” and “Edit schedule”. A custom plan never adds new pages by itself: “Not in your custom plan yet” with “Add to your plan”, and in “Edit schedule” the list “Not in your plan” with “With tomorrow’s pages” or “As a day of its own, tomorrow” (then Save).',
     ),
@@ -371,6 +372,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     text: lines(
       '- A day’s + → “Revised elsewhere”: a search for a surah or juz, then the 30 juz. Tap a juz (hold: parts). Extras never change the schedule.',
       '- Activity is one tab: “This week” (swipe: earlier weeks; “Today”; “Month”: the calendar), the picked day (tap opens it), then “Your revision”: a row per section (none if empty), “Edit sections” last. Pages: figure, ↑/↓. Coverage (no Gaps): a shelf, a book a juz with its days since revised, darker as it waits, pulled out if late; tap or slide for its surahs; magnifier: any juz or surah; “As of today”: an earlier day; list: every date. Pace: how long a page, surah, juz or all takes, on a clock; tap a red word. Weak spots by week, the page weak most often; Consistency’s “Revising”, “Full cycles”, “Reading”: tap a week or hour. Spot tests: own line, block, filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
+      '- A page two surahs share is each one’s only by its memorized ayahs (Yusuf begun on Hud’s last page is Yusuf’s, not Hud revised or Hud’s page); one memorized whole is both’s. Coverage, Pace and every surah’s days follow it.',
       '- Settings → Revision → “Count my time” (off at first): counts revising and memorizing while a page is open; off, only the timer and takes.',
       '- A timer or timed reading is a row in its day: tap to edit or delete it.',
       '- Testing → “Pace”: a version to try. “One number”: all time, one screen; a juz with few pages timed says the pages its time is for, and the timed ones it is based on.',

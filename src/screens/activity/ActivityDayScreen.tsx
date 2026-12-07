@@ -410,7 +410,7 @@ export default function ActivityDayScreen() {
         meta: log.durationMinutes != null ? formatMinutes(log.durationMinutes) : undefined,
         body: (
           <RowText secondary numberOfLines={2}>
-            {`${describePageRuns(runs)}${between()}${describeRevised(ownRevised(log), { juzPlan, partial: partlyMemorizedAyahs(pages) })}${
+            {`${describePageRuns(runs)}${between()}${describeRevised(ownRevised(log), { juzPlan, partial: partlyMemorizedAyahs(pages ?? []) })}${
               log.pagesSkipped.length > 0 ? `${between()}${t('activity.dayScreen.skipped', { n: log.pagesSkipped.length })}` : ''
             }${ahead ? `${between()}${ahead}` : ''}`}
           </RowText>
