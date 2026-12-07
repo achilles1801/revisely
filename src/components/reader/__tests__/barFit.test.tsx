@@ -188,6 +188,58 @@ describe.each(Object.entries(PHONES))('[READ-5] on an %s', (_, width) => {
   });
 });
 
+// [SESS-15] One clock on screen (Revisely Dev; Majd, Dec 7 2026: "now there's like essentially 2 timers going on"): beside a
+// timer, a paused recording is its mic and stop, and a recording under way says "Recording", with no time of its own. Both fit
+// the bar on every phone, at both sizes, in English and Arabic, the timer's clock whole.
+describe.each(Object.entries(PHONES))('[READ-5][SESS-15] one clock, on an %s', (_, width) => {
+  const { setOneClockForTests } = require('../../../lib/release/oneClock');
+  beforeEach(() => setOneClockForTests(true));
+  afterEach(() => setOneClockForTests(undefined));
+  const room = width - 2 * FOOTER_PADDING;
+  describe.each(SIZES.flatMap((s) => (['en', 'ar'] as const).map((lang) => [lang, s] as const)))('%s at ×%s', (lang, fontScale) => {
+    it.each(Object.keys(AUDIO) as (keyof typeof AUDIO)[])('audio %s, a paused recording beside the timer: it fits, no time of its own', async (audio) => {
+      await i18n.changeLanguage(lang);
+      mockTimer = timerAt(minutes(9) + 51_000, false);
+      const view = render(<Footer width={width} audio={audio} record="a paused recording" speed={1} />);
+      settle(view, room, fontScale);
+      const name = /^(Mishary|Rashid|Alafasy|\(Murattal\)) in (\d+) pt$/;
+      const over = tooWide(find(view.toJSON() as HostNode, 'player-capsule')!, room, fontScale).filter((w) => !(name.test(w) && Number(name.exec(w)![2]) >= NAME_MIN));
+      expect(over).toEqual([]);
+      expect(view.getByTestId('timer-chip-clock').props.children).toBe('9:51');
+      expect(view.queryByTestId('record-pill-time')).toBeNull();
+      expect(view.getByTestId('record-stop')).toBeTruthy();
+      view.unmount();
+    });
+
+    it('a recording under way beside the timer: "Recording", its pause and stop, and the timer whole in its own capsule', async () => {
+      await i18n.changeLanguage(lang);
+      mockTimer = timerAt(minutes(9) + 51_000, true);
+      const live = { ...(recorder('paused') as object), phase: 'recording', segmentStartedAt: Date.now() } as never;
+      const view = render(
+        <View style={{ width, paddingHorizontal: FOOTER_PADDING }}>
+          <PlayerCapsule
+            player={player(AUDIO.off as PlayerControls['state'])}
+            page={282}
+            compact
+            recording
+            surface={{ background: '#111111', border: '#333333' }}
+            record={<RecordButton recorder={live} crowded />}
+            timer={<TimerChip compact />}
+          />
+        </View>,
+      );
+      // The recorder's capsule takes what the timer's leaves (PlayerCapsule's row: a gap of 8 between them).
+      const side = widthOf(find(view.toJSON() as HostNode, 'player-capsule-side')!, fontScale);
+      const recorderRoom = room - side - 8;
+      expect(tooWide(find(view.toJSON() as HostNode, 'player-capsule')!, recorderRoom, fontScale)).toEqual([]);
+      expect(view.getByTestId('recorder-recording').props.children).toBe(lang === 'en' ? 'Recording' : 'يسجّل');
+      expect(view.queryByTestId('recorder-time')).toBeNull();
+      expect(view.getByTestId('timer-chip-clock').props.children).toBe('9:51');
+      view.unmount();
+    });
+  });
+});
+
 describe('[READ-5] his bar (Pro Max, Dec 4 2026: a reciter playing, Recite on, the timer running)', () => {
   it('previous / next fold; stop, the speed, ▶, Audio Options, the eye, the mic and the timer with its icon all show', () => {
     mockTimer = timerAt(7_000, true);

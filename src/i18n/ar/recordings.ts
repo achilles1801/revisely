@@ -20,6 +20,7 @@ export const recordings: NonNullable<ArStrings['recordings']> = {
     resume: 'استئناف التسجيل، المسجَّل {{time}}',
     resumeInterrupted: 'توقف التسجيل مؤقتًا بسبب مقاطعة. استئناف التسجيل، المسجَّل {{time}}',
     stop: 'إيقاف التسجيل',
+    recording: 'يسجّل',
   },
   saved: {
     toast: 'حُفظ التسجيل',

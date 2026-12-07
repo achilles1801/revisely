@@ -960,6 +960,8 @@ function ActiveRevisionScreenBody() {
   const timerChip = (
     <TimerChip
       compact={compact}
+      // A recording on: the card says End leaves it going (SESS-15).
+      recording={recorder.phase !== 'idle'}
       onOpenQuran={() => {
         if (navigationRef.isReady()) navigationRef.navigate('Read');
       }}

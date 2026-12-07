@@ -70,6 +70,8 @@ export const timer: NonNullable<ArStrings['timer']> = {
   resumeTimer: 'استئناف المؤقّت',
   end: 'إنهاء',
   stopAndSave: 'إيقاف المؤقّت وحفظه',
+  endsRecording: 'إنهاء المؤقّت يوقف تسجيلك أيضًا.',
+  keepsRecording: 'إنهاء المؤقّت لا يوقف تسجيلك.',
   start: 'بدء',
   startTimer: 'بدء المؤقّت',
   openQuran: 'فتح المصحف',

@@ -26,6 +26,7 @@ import { formatMinutesLong } from '../../lib/activityFormat';
 import { sayTooShortOnce } from './sessionSavedAlert';
 import { westernDigits } from '../../i18n/digits';
 import { shrinkToFit } from '../v2/shrinkToFit';
+import { oneClockEnabled } from '../../lib/release/oneClock';
 
 type Kind = 'stopwatch' | 'timer';
 type Direction = 'countUp' | 'countDown';
@@ -65,6 +66,8 @@ interface TimerControlsProps {
   onOpenQuran?: () => void;
   /** True while the controls are on screen, so the clock only ticks then. */
   visible?: boolean;
+  /** A recording is on (recording or paused): with one clock on screen (SESS-15), a line says what End does to it. */
+  recording?: boolean;
 }
 
 /**
@@ -431,7 +434,14 @@ export function TimerControls(props: TimerControlsProps) {
             testID="timer-end"
           />
         </View>
-      ) : (
+      ) : null}
+      {timer && props.recording && oneClockEnabled() ? (
+        // What End does to the recording beside it: the reader's sitting ends both (REC-1); a session's leaves it going.
+        <Text style={[typeV2.meta, v2.centred, v2.note, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="timer-recording-note">
+          {t(props.beforeEnd ? 'timer.endsRecording' : 'timer.keepsRecording')}
+        </Text>
+      ) : null}
+      {timer ? null : (
         <View style={v2.row}>
           <PillButton
             title={t('timer.start')}
@@ -495,4 +505,5 @@ const v2 = StyleSheet.create({
   direction: { flex: 1, marginLeft: 4 },
   action: { flex: 1 },
   link: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 6, paddingTop: 12, paddingBottom: 4 },
+  note: { paddingTop: 4, paddingBottom: 2 },
 });

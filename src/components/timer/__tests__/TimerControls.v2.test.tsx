@@ -358,3 +358,43 @@ describe('<TimerChip /> in the new design', () => {
     expect(flat(screen.getByTestId('timer-chip-clock').props.style).color).toBe(palette.text);
   });
 });
+
+// [SESS-15] One clock on screen (Revisely Dev; Majd, Dec 7 2026: "now there's like essentially 2 timers going on"): ending either
+// says what it ends. With a recording on, the timer's card says what End does to it.
+describe('[SESS-15] the timer’s card with a recording on: what End does to it', () => {
+  const { setOneClockForTests } = require('../../../lib/release/oneClock');
+  afterEach(() => setOneClockForTests(undefined));
+
+  it('where End ends both (the reader, REC-1): "Ending the timer stops your recording too."', async () => {
+    setOneClockForTests(true);
+    mockTimer.timer = running();
+    v2(<TimerControls onClose={jest.fn()} recording beforeEnd={async () => undefined} />);
+    expect((await screen.findByTestId('timer-recording-note')).props.children).toBe('Ending the timer stops your recording too.');
+  });
+
+  it('where End leaves it (a revision): "Ending the timer leaves your recording going."', async () => {
+    setOneClockForTests(true);
+    mockTimer.timer = running();
+    v2(<TimerControls onClose={jest.fn()} recording />);
+    expect((await screen.findByTestId('timer-recording-note')).props.children).toBe('Ending the timer leaves your recording going.');
+  });
+
+  it('no recording, no timer yet, or the App Store app: no line', async () => {
+    setOneClockForTests(true);
+    mockTimer.timer = running();
+    v2(<TimerControls onClose={jest.fn()} />);
+    await screen.findByTestId('timer-end');
+    expect(screen.queryByTestId('timer-recording-note')).toBeNull();
+    screen.unmount();
+    mockTimer.timer = null;
+    v2(<TimerControls onClose={jest.fn()} recording />);
+    await screen.findByTestId('timer-start');
+    expect(screen.queryByTestId('timer-recording-note')).toBeNull();
+    screen.unmount();
+    setOneClockForTests(false);
+    mockTimer.timer = running();
+    v2(<TimerControls onClose={jest.fn()} recording />);
+    await screen.findByTestId('timer-end');
+    expect(screen.queryByTestId('timer-recording-note')).toBeNull();
+  });
+});

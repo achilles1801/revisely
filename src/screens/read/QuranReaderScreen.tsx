@@ -404,6 +404,7 @@ function QuranReaderScreenBody() {
                       // On the memorizing page the time is held for what is marked, and the page says so (MEM-16).
                       onSaved={memorizing ? quietSaved : sittings ? onSittingSaved : undefined}
                       beforeEnd={sittings && recordingOn ? endRecordingWithTimer : undefined}
+                      recording={recordingOn}
                     />
                   }
                 />
