@@ -10,14 +10,21 @@ import { newAccount, pagesRange } from '../harness/account';
 import { Home, flatText } from '../harness/screens';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
 
-// The microphone: allowed, and a recorder that takes each stretch as the phone's does, with nothing in it.
+// The microphone: allowed, and a recorder that takes each stretch as the phone's does, with nothing in it. It says it is
+// recording from record() to stop(): the app pauses a recording whose recorder says otherwise for two seconds (an
+// interruption, useVoiceRecorder), which a slow runner reached (CI, Dec 7 2026).
 jest.mock('expo-audio', () => {
+  let recording = false;
   const recorder = {
     uri: 'file:///cache/one-clock.m4a',
     prepareToRecordAsync: async () => undefined,
-    record: () => undefined,
-    stop: async () => undefined,
-    getStatus: () => ({ isRecording: false, metering: -160, durationMillis: 0, canRecord: true }),
+    record: () => {
+      recording = true;
+    },
+    stop: async () => {
+      recording = false;
+    },
+    getStatus: () => ({ isRecording: recording, metering: -160, durationMillis: 0, canRecord: true }),
   };
   return {
     AudioQuality: { MIN: 0, LOW: 32, MEDIUM: 64, HIGH: 96, MAX: 127 },
@@ -162,7 +169,9 @@ it('[SESS-15] a recording, then the timer: the recording’s time is the clock u
   await app.act(async () => timer(app).start('stopwatch', null));
   await app.until(() => has(app, 'timer-chip-running'), 'the timer running');
   setNow(`${DAY} 09:05`);
-  await app.idle(1100);
+  // Past the two seconds after which a recorder that stopped by itself would pause it (useVoiceRecorder): still recording.
+  await app.idle(2500);
+  expect(has(app, 'record-pill-recording')).toBe(true);
   expect(clocks(app)).toEqual(['timer 2:00']);
   expect(text(app, 'recorder-recording')).toBe('Recording');
   await app.close();
