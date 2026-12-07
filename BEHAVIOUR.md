@@ -877,8 +877,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
     doesn't show.
 - **HOME-17.** (Revisely Dev) Home's memorizing card, its versions (Majd, Dec 7 2026: "the memorized card we show on home doesn't fit
   the revisely aesthetic it's kinda displaced like just a random gray box with info in it -- let's get different subtle yet aesthetic
-  ideas going for me to test in testing settings"). Settings › Testing › "Memorizing on Home" lists Original (HOME-16's card, the
-  default) and three versions, the one picked ticked and kept on this phone; the store app is always Original. Each version says what
+  ideas going for me to test in testing settings"). Settings › Testing › "Memorizing on Home" lists Original (HOME-16's card) and three
+  versions, the one picked ticked and kept on this phone. With none picked Revisely Dev shows Gold thread (Majd, Dec 7 2026, asked
+  "should Gold thread become the default?": "yes"); a pick kept before then is dropped, so every Dev phone shows it. The store app is
+  always Original. Each version says what
   Original says (the surah, how far along, today's goal, Continue or "I'm back") with no background or frame of its own; its words
   open Your surahs, Continue the memorizing page:
   - Quiet line: the words centred as Home's lines are, a short hairline of gold for how far, the goal's line, Continue as a link.
