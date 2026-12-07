@@ -116,7 +116,9 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
     complete domain expert of revisely") rides in the Dev block after the Dev guide: every Dev screen, how to reach it, and
     how each number on it is worked out. A Dev change to Home, Activity, memorizing or time updates it in the same PR:
     `devReference.test.ts` fails on a Dev rule or a screen it doesn't account for, and on a covered rule that changed until
-    the lines are read again (`UPDATE_REVO_REFERENCE_REVIEWED=1 npx jest src/revo/devReference` from `functions/`). Its places
+    the lines are read again (`UPDATE_REVO_REFERENCE_REVIEWED=1 npx jest src/revo/devReference` from `functions/`). The
+    review is a file per rule, `functions/src/revo/reviewed/<RULE-ID>.txt` holding the hash of the rule's text, so two PRs
+    that touch different rules never clash on it (Dec 6 2026; the one shared map clashed 15 times in two days). Its places
     for a card (Activity's pages, the memorizing goal) and the second card are in REVO_DEV_REPLY_SCHEMA; a changed reply schema
     needs `node scripts/check-revo-schemas.js` or the emulator refuses it. `functions/scripts/revo-bank.js` asks the real model
     67 Dev questions (about $0.45 a run) to score it.
