@@ -5,9 +5,11 @@
 // All time (Majd, Dec 7 2026: "shouldn't it just be all time always?"): every day since the first that counts, not three months.
 
 import { getJuzForPage } from '../quranData';
-import { pageTimes, surahsOnPage } from '../howLong/parts';
+import { pageTimes } from '../howLong/parts';
+import { surahSharesOfPage } from '../pageSurahs';
+import type { PartialPages } from '../passages';
 import { TIME_KINDS, type TimeKind, type TimeSources } from '../howLong/times';
-import { anyOf, answer, keptIn, opening, things, type Answer, type Kept, type PacePlan, type Thing } from './answer';
+import { anyOf, answer, keptIn, opening, partShare, things, type Answer, type Kept, type PacePlan, type Thing } from './answer';
 import type { Period } from './periods';
 
 /**
@@ -48,6 +50,8 @@ export interface OneNumberInput {
   from: string | null;
   memorized: readonly number[];
   plan: PacePlan | null;
+  /** The partly memorized pages and their memorized ayahs: a page two surahs share is a surah's only by them (MEM-24). */
+  partial?: PartialPages;
 }
 
 export interface Places {
@@ -61,13 +65,13 @@ export function placesOf(kept: Kept): Places {
   const surah = new Set<number>();
   for (const p of kept.pages) {
     juz.add(getJuzForPage(p));
-    for (const n of surahsOnPage(p).keys()) surah.add(n);
+    for (const n of surahSharesOfPage(p, kept.partial).keys()) surah.add(n);
   }
   return { juz: [...juz].sort((a, b) => a - b), surah: [...surah].sort((a, b) => a - b) };
 }
 
-/** How much of a page is the juz's or surah's. */
-const shareOf = (of: 'juz' | 'surah', n: number, page: number): number => (of === 'juz' ? (getJuzForPage(page) === n ? 1 : 0) : (surahsOnPage(page).get(n) ?? 0));
+/** How much of a page is the juz's or surah's (lib/pace/answer partShare, MEM-24). */
+const shareOf = partShare;
 
 /** Pace's answer to a thing; a juz or surah it has no time for, but some of its pages timed, spread from those pages. */
 export function askOf(kept: Kept, thing: Thing, plan: PacePlan | null): OneAnswer {
@@ -76,7 +80,7 @@ export function askOf(kept: Kept, thing: Thing, plan: PacePlan | null): OneAnswe
   const times = pageTimes(kept.list);
   let [have, timed, known] = [0, 0, 0];
   for (const p of kept.pages) {
-    const share = shareOf(thing.of, thing.n, p);
+    const share = shareOf(thing.of, thing.n, p, kept.partial);
     if (share === 0) continue;
     have += share;
     const time = times.get(p);
@@ -109,9 +113,9 @@ export function allTime(input: Pick<OneNumberInput, 'sources' | 'today' | 'from'
 
 export function oneNumber(input: OneNumberInput, asked: { kind: TimeKind | null; thing: Thing | null }): OneNumber {
   const period = allTime(input);
-  const kepts = TIME_KINDS.map((kind) => ({ kind, kept: keptIn(input.sources, kind, period, input.memorized) })).filter(({ kind, kept }) => anyOf(kept.days, kind));
+  const kepts = TIME_KINDS.map((kind) => ({ kind, kept: keptIn(input.sources, kind, period, input.memorized, input.partial) })).filter(({ kind, kept }) => anyOf(kept.days, kind));
   const kind = kepts.find((k) => k.kind === asked.kind)?.kind ?? kepts[0]?.kind ?? 'revise';
-  const kept = kepts.find((k) => k.kind === kind)?.kept ?? keptIn(input.sources, kind, period, input.memorized);
+  const kept = kepts.find((k) => k.kind === kind)?.kept ?? keptIn(input.sources, kind, period, input.memorized, input.partial);
   const can = things(kept, input.plan);
   const places = placesOf(kept);
   const thing = asked.thing && canAsk(can, places, asked.thing) ? asked.thing : opening(kept, input.plan, asked.thing);

@@ -26,6 +26,7 @@ import { dayTimes, type CalcSettings } from '../prayer/times';
 import { streakFromLogs } from '../streak';
 import { dayProgress } from '../todaySnapshot';
 import { streakReadingFromItems, type HistoryItem } from '../streakFromItems';
+import { partlyMemorizedAyahs } from '../memorizedAyahs';
 import type { QuranPage, RevisionLog, User, UserPage } from '../../types';
 import { reminderCopy, type ReminderKind } from './copy';
 
@@ -172,6 +173,8 @@ export function planRevisionReminders(input: PlanReminderInput): PlannedReminder
   // Each day begins where the one before it ends, so no two days' reminders overlap (DAY-8, USER-2).
   const tomorrow = revisionAt(user, today.end, today.end);
   const pagesOf = (rev: Revision) => generateDailyAssignment(input.pages, input.quranData, user, rev.date).pages;
+  // A page two surahs share is named by what is memorized of it (MEM-24).
+  const partial = partlyMemorizedAyahs(input.pages);
   const todayPages = pagesOf(today);
   const tomorrowPages = pagesOf(tomorrow);
 
@@ -221,6 +224,7 @@ export function planRevisionReminders(input: PlanReminderInput): PlannedReminder
       streak,
       tomorrow: tomorrowPages,
       variant: dayOrdinal(rev.day) + index,
+      partial,
     });
     planned.push({
       id: `${REVISION_REMINDER_PREFIX}${rev.day}-${kind}`,

@@ -37,12 +37,12 @@ const KIND_WORDS: Record<TimeKind, 'pace.revising' | 'pace.reading' | 'pace.memo
 
 const whole = (n: number) => Math.max(1, Math.round(n));
 
-export function OneNumberPace({ sources, today, from, memorized, plan, counted, uid, finding = false, onFound }: PaceData & { finding?: boolean; onFound?: () => void }) {
+export function OneNumberPace({ sources, today, from, memorized, partial, plan, counted, uid, finding = false, onFound }: PaceData & { finding?: boolean; onFound?: () => void }) {
   const { palette } = useTheme();
   const last = uid ? lastAsked.get(uid) : undefined;
   const [asked, setAsked] = useState<{ kind: TimeKind | null; thing: Thing | null }>({ kind: last?.kind ?? null, thing: last?.thing ?? null });
   const [sheet, setSheet] = useState<'find' | null>(null);
-  const view = useMemo(() => oneNumber({ sources, today, from, memorized, plan }, asked), [sources, today, from, memorized, plan, asked]);
+  const view = useMemo(() => oneNumber({ sources, today, from, memorized, plan, partial }, asked), [sources, today, from, memorized, plan, partial, asked]);
   const { kind, thing, answer: a, ways, can, places, kept } = view;
   useEffect(() => {
     if (uid && ways.length) lastAsked.set(uid, { kind, thing });

@@ -33,6 +33,7 @@ import {
   memorizedSurahGroups,
   pageCountLabel,
 } from '../../lib/planDisplay';
+import { partlyMemorizedAyahs } from '../../lib/memorizedAyahs';
 import { describePageRange, describePassage, spokenText } from '../../lib/passages';
 import { useApp } from '../../context/AppContext';
 import { useRevisionDay } from '../../hooks/useRevisionDay';
@@ -94,7 +95,8 @@ export const PlanBuilderSheet = forwardRef<PlanBuilderHandle, Props>(function Pl
     [memorizedPages],
   );
   const total = memorizedNumbers.length;
-  const surahGroups = useMemo(() => memorizedSurahGroups(memorizedNumbers), [memorizedNumbers]);
+  // A page two surahs share is listed under a surah only by its own memorized ayahs (MEM-24).
+  const surahGroups = useMemo(() => memorizedSurahGroups(memorizedNumbers, partlyMemorizedAyahs(memorizedPages)), [memorizedNumbers, memorizedPages]);
   const juzGroups = useMemo(() => memorizedJuzGroups(memorizedNumbers), [memorizedNumbers]);
 
   const safeMode = (m: BuilderMode): BuilderMode =>

@@ -2,8 +2,9 @@
 // the surahs they cover ("Pages 537–556 · Al-Hadid to At-Taghabun"), rather
 // than "Juz 27 + 1 more".
 
-import { getJuzForPage, getJuzRange, getSurahsForPage } from './quranData';
-import { surahNameIn } from './passages';
+import { getJuzForPage, getJuzRange } from './quranData';
+import { surahNameIn, type PartialPages } from './passages';
+import { surahsOfPage } from './pageSurahs';
 import { between, formatNumber, t } from '../i18n';
 
 export interface PageRun {
@@ -41,22 +42,25 @@ export function describePageRuns(runs: PageRun[], show = 3): string {
   return label(t('lib.pageRanges.andMoreRanges', { list: runs.slice(0, show - 1).map(span).join(separator), count: rest }));
 }
 
-/** The surahs a run covers: "Al-Mulk", "Al-Hadid to At-Taghabun". */
-export function describeSurahs(run: PageRun): string {
-  const startSurahs = getSurahsForPage(run.first);
-  const endSurahs = getSurahsForPage(run.last);
+/**
+ * The surahs a run covers: "Al-Mulk", "Al-Hadid to At-Taghabun". A first or last page two surahs share is named by the surahs it counts
+ * for (`partial`, the partly memorized pages; MEM-24): pages 235–237 with only Yusuf memorized on 235 are "Yusuf", not "Hud to Yusuf".
+ */
+export function describeSurahs(run: PageRun, partial?: PartialPages): string {
+  const startSurahs = surahsOfPage(run.first, partial);
+  const endSurahs = surahsOfPage(run.last, partial);
   // In the app's language («الملك» in Arabic).
-  const first = startSurahs[0] ? surahNameIn(startSurahs[0].number) : '';
+  const first = startSurahs[0] ? surahNameIn(startSurahs[0]) : '';
   const lastSurah = endSurahs[endSurahs.length - 1];
-  const last = lastSurah ? surahNameIn(lastSurah.number) : first;
+  const last = lastSurah ? surahNameIn(lastSurah) : first;
   return first === last ? first : t('lib.passages.fromTo', { from: first, to: last });
 }
 
 /** Surahs for up to two runs, joined; beyond that, the first and last. */
-export function describeSurahRuns(runs: PageRun[]): string {
+export function describeSurahRuns(runs: PageRun[], partial?: PartialPages): string {
   if (runs.length === 0) return '';
-  if (runs.length <= 2) return runs.map(describeSurahs).join(between());
-  return describeSurahs({ first: runs[0].first, last: runs[runs.length - 1].last });
+  if (runs.length <= 2) return runs.map((r) => describeSurahs(r, partial)).join(between());
+  return describeSurahs({ first: runs[0].first, last: runs[runs.length - 1].last }, partial);
 }
 
 /**
@@ -89,11 +93,11 @@ export function juzRunLabel(run: { first: number; last: number }): string {
  */
 export function describeRevised(
   pages: readonly number[],
-  opts: { juzPlan?: boolean; revised?: readonly number[] } = {},
+  opts: { juzPlan?: boolean; revised?: readonly number[]; partial?: PartialPages } = {},
 ): string {
   if (opts.juzPlan) {
     const run = wholeJuzRun(opts.revised ?? pages);
     if (run) return juzRunLabel(run);
   }
-  return describeSurahRuns(pageRuns(pages));
+  return describeSurahRuns(pageRuns(pages), opts.partial);
 }

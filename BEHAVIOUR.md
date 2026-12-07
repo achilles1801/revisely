@@ -2794,6 +2794,18 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   own after that. Its button is Continue at the first ayah not memorized ("Continue at Al-Mulk, 2nd page · middle").
   A page marked in progress with no ayahs saved has nothing memorized, and reads as not memorized.
 
+- **MEM-24.** A page two or three surahs share counts for each only by that surah's own memorized ayahs on it; a page
+  memorized whole counts for every surah on it (Majd, Dec 7 2026: "i haven't even memorized hud yet and it's saying i
+  revised hud. it's because hud ends on the same page that yusuf starts ... revisely needs to be smarter than this").
+  With Yusuf begun on page 235, where Hud ends, and none of Hud memorized, revising that page is revising Yusuf: nothing
+  says Hud was revised, gives Hud a page ("You have 1 of its 15 pages"), lists it, dates it or brings it round, and a
+  day that starts there is "Yusuf", not "Hud to Yusuf". The same holds for a page of three surahs in Juz 30.
+  - One rule (lib/pageSurahs) for every place that names or counts pages by surah: Last revised and Coverage (its shelf,
+    chips and words), the Juz sheet's surahs being learned, the plan editor's memorized surahs, Activity's day and
+    calendar, Insights' weak spots, reminders, Pace (a surah's pages and minutes; revising's share of a partly memorized
+    page is its memorized ayahs') and Revo (when each surah was last revised, a surah's facts, its timeline, where weak
+    pages mostly are).
+
 - **MEM-8.** (Revisely Dev) The Memorized sheet chooses on the real mushaf page (Majd, Nov 23 2026: "tap where you stopped
   but once the user is done adding their stuff and they go back then i think it should still show the page "preview"
   of what they selected"). Its tabs are On the page, Surah and Juz.

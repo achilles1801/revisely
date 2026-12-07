@@ -169,6 +169,8 @@ const NO_SESSIONS: YearSession[] = [];
 export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpenDay, onReviseTomorrow, onPlanIt, onAddToPlan, onOpenPage, onOpenAyahs, onSeeAllPages, onOpenLastRevised, onTurnOnSmartTracking, onEditMemorized, onSetGoal, onPickUp, onStartToday, finding, onFound, firstTomorrow, onViewChange, onShowTop, refreshRef, section, onOpenSection, onOpenCalendar, calendarAt, onOpenMonth, onOpenRamadan, monthPage }: Props) {
   const { pages, logs, user, offline } = useApp();
   const { juzFractions: memorizedJuz, share: memorizedShare } = useMemo(() => computeMemorizationStats(pages), [pages]);
+  // A revised page two surahs share is named by what is memorized of it (MEM-24).
+  const partialPages = useMemo(() => partlyMemorizedAyahs(pages), [pages]);
   const memorizing = useMemorizing();
   const { palette, isDark } = useTheme();
   // The Ramadan theme (THEME-5, THEME-6): the list's star and its first row.
@@ -544,6 +546,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
             today,
             from: counted.revised ?? firstDay,
             memorized: shelf?.input.memorized ?? [],
+            // A page two surahs share is a surah's only by its own memorized ayahs there (MEM-24).
+            partial: shelf?.input.partial,
             plan: shelf && shelf.perDay > 0 && (shelf.input.comesRound?.size ?? 0) > 0 ? { pages: shelf.input.comesRound!.size, perDay: shelf.perDay } : null,
             counted: timeCounted,
             uid: user?.id ?? null,
@@ -557,6 +561,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     today,
     memorized: memorizedSet,
     learning: learningSet,
+    partial: partialPages,
     rating: (p: number) => ratingByPage.get(p),
     ratedWeak,
     revised: items?.data.revisions ?? [],
@@ -678,6 +683,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         today={today}
         picked={picked}
         data={{ revised, memorized, read, noteDays, worked, waiting: calendarWaiting }}
+        partial={partialPages}
         onStep={(delta) => stepRef.current(delta)}
         onPick={setPicked}
         onOpen={onOpenDay}

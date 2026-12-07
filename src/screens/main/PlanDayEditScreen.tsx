@@ -44,7 +44,7 @@ import { useHaptics } from '../../design/haptics';
 import { arabicV2, layoutV2, typeV2 } from '../../theme/v2';
 import { useRevisionDay } from '../../hooks/useRevisionDay';
 import { arabicLabelLines } from '../../lib/platformUi';
-import { revisablePages } from '../../lib/memorizedAyahs';
+import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { between, t } from '../../i18n';
 import { backIcon } from '../../i18n/direction';
 
@@ -85,7 +85,8 @@ export default function PlanDayEditScreen() {
         .sort((a, b) => a - b),
     [allPages],
   );
-  const surahGroups = useMemo(() => memorizedSurahGroups(memorized), [memorized]);
+  // A page two surahs share is listed under a surah only by its own memorized ayahs (MEM-24).
+  const surahGroups = useMemo(() => memorizedSurahGroups(memorized, partlyMemorizedAyahs(allPages)), [memorized, allPages]);
   const juzGroups = useMemo(() => memorizedJuzGroups(memorized), [memorized]);
 
   const selectable = useMemo<SelectableGroup[]>(

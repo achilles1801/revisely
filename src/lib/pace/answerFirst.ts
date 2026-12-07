@@ -1,17 +1,18 @@
 // Pace, version "Answer first" (ACT-68; Majd, Dec 6 2026: "i rly just wanna how long it takes me to x on y thing in a simple manner").
 // What the page opens on: what they are doing now. Pure.
 
-import { anyOf, answer, keptIn, things, type Answer, type Kept, type PacePlan, type Thing } from './answer';
+import { anyOf, answer, keptIn, partShare, things, type Answer, type Kept, type PacePlan, type Thing } from './answer';
 import { TIME_KINDS, type TimeKind, type TimeSources } from '../howLong/times';
-import { pageTimes, surahsOnPage, type PartCut } from '../howLong/parts';
+import { pageTimes, type PartCut } from '../howLong/parts';
+import { surahSharesOfPage } from '../pageSurahs';
 import { getJuzForPage } from '../quranData';
 
 /** The kinds with minutes, in their order (revising, reading, memorizing). */
 export const kindsWith = (sources: TimeSources, period: { from: string; to: string }, memorized: readonly number[]): TimeKind[] =>
   TIME_KINDS.filter((k) => anyOf(keptIn(sources, k, period, memorized).days, k));
 
-/** A part's share of a page. */
-const shareOf = (cut: PartCut, n: number, page: number): number => (cut === 'juz' ? (getJuzForPage(page) === n ? 1 : 0) : (surahsOnPage(page).get(n) ?? 0));
+/** A part's share of a page (lib/pace/answer partShare: a partly memorized page by its memorized ayahs, MEM-24). */
+const shareOf = (cut: PartCut, n: number, page: number, k: Kept): number => partShare(cut, n, page, k.partial);
 
 /** Each surah or juz with any of its pages they have timed, however few (Majd asked of Al-Baqarah with four pages timed, Dec 6 2026). */
 export function timedParts(k: Kept, cut: PartCut): number[] {
@@ -21,7 +22,7 @@ export function timedParts(k: Kept, cut: PartCut): number[] {
   for (const p of times.keys()) {
     if (!have.has(p)) continue;
     if (cut === 'juz') out.add(getJuzForPage(p));
-    else for (const n of surahsOnPage(p).keys()) out.add(n);
+    else for (const n of surahSharesOfPage(p, k.partial).keys()) out.add(n);
   }
   return [...out].sort((a, b) => a - b);
 }
@@ -34,7 +35,7 @@ export function fromSome(k: Kept, cut: PartCut, n: number): { minutes: number; t
   const times = pageTimes(k.list);
   let [have, timed, known] = [0, 0, 0];
   for (const p of k.pages) {
-    const share = shareOf(cut, n, p);
+    const share = shareOf(cut, n, p, k);
     if (share === 0) continue;
     have += share;
     const t = times.get(p);

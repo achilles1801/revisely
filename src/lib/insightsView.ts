@@ -4,8 +4,9 @@
 // Days are YYYY-MM-DD revision days; definitions follow ACT-4 (lib/activityInsights).
 
 import { timedPageCount } from './time/timed';
-import { getPagesForJuz, getSurahsForPage } from './quranData';
-import { describePassage, pagesNote, surahNameIn } from './passages';
+import { getPagesForJuz } from './quranData';
+import { describePagesToRevise, describePassage, pagesNote, surahNameIn, type PartialPages } from './passages';
+import { firstSurahOfPage } from './pageSurahs';
 import { PACE_MIN_ITEMS } from './activityInsights';
 import { memorizedByMonth, memorizedItemShare, shareTenths, type MemorizationItemLike } from './memorizedAyahs';
 import { coverageRecency, type CoverageRecency } from './recency';
@@ -269,6 +270,8 @@ export function weakSpotRows(input: {
   /** The window in words ("in 30 days", "since 9 September"); `in ${window} days` when not given. */
   inWords?: string;
   limit?: number;
+  /** The partly memorized pages and their memorized ayahs: a page two surahs share is named by them (MEM-24). */
+  partial?: PartialPages;
 }): WeakSpotRow[] {
   const window = input.window ?? 30;
   const span = input.inWords ?? t('lib.insights.inDays', { count: window });
@@ -280,9 +283,10 @@ export function weakSpotRows(input: {
   const flagged = [...input.memorized]
     .filter((p) => (input.rating(p) ?? 5) <= 2 || (skips.get(p) ?? 0) >= 2)
     .sort((a, b) => a - b);
+  // By the surah it counts for (MEM-24): a weak page where Yusuf begins, with none of Hud memorized, is Yusuf's.
   const surahOf = (p: number) => {
-    const s = getSurahsForPage(p)[0];
-    return s ? surahNameIn(s.number) : '';
+    const s = firstSurahOfPage(p, input.partial);
+    return s ? surahNameIn(s) : '';
   };
   const rows: WeakSpotRow[] = [];
   let run: number[] = [];
@@ -299,7 +303,7 @@ export function weakSpotRows(input: {
     rows.push({
       surah: surahOf(run[0]),
       pages: run,
-      label: describePassage(run),
+      label: input.partial ? describePagesToRevise(run, input.partial) : describePassage(run),
       pagesNote: pagesNote(run),
       weakNow,
       ratedWeak,

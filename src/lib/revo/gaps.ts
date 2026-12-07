@@ -9,7 +9,7 @@ import type { User, UserPage } from '../../types';
 import { gapsView } from '../insightsGaps';
 import { pushBack } from '../gapsCycle';
 import { lastRevisedRows } from '../lastRevised';
-import { revisablePages } from '../memorizedAyahs';
+import { partlyMemorizedAyahs, revisablePages } from '../memorizedAyahs';
 import { coverageSince, daysSince, lastRevisedDay } from '../recency';
 import { plainText, surahName } from '../passages';
 import type { RevoGaps } from './types';
@@ -45,6 +45,8 @@ export function revoGaps(input: {
     last: (p) => last.get(p) ?? null,
     since: (p) => since.get(p) ?? null,
     today,
+    // A page two surahs share is a surah's only by its own memorized ayahs (MEM-24): starting Yusuf isn't revising Hud.
+    partial: partlyMemorizedAyahs(memorized),
   }).map((r) => {
     const name = plainText(surahName(r.number));
     return r.oldest.state === 'dated'

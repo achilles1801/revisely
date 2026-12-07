@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { describePassage, pagesNote, plainText } from '../../lib/passages';
 import { getAllSurahs, getJuzForPage } from '../../lib/quranData';
-import { juzPages, surahPages } from '../../lib/revo/attachments';
+import { juzPages, ownSurahPages, surahPages } from '../../lib/revo/attachments';
 import { searchAdd, type AddFound } from '../../lib/revo/addSearch';
 import { buildAttachments, dayName, isChosen, keyId, keyOf, toggleKey, type AddKey } from '../../lib/revo/addSelection';
 import { dayFacts, dayPreview, passageFacts, passagePreview, prepare, type Prepared } from '../../lib/revo/facts';
@@ -105,7 +105,8 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
 
   const surahRow = (n: number, last: boolean) => {
     const s = SURAHS[n - 1];
-    const f = facts(`surah:${n}`, () => surahPages(n));
+    // What it says of a surah counts a page it shares only by its own memorized ayahs there (MEM-24).
+    const f = facts(`surah:${n}`, () => (prepared ? ownSurahPages(n, prepared.src.pages) : surahPages(n)));
     const key: AddKey = { kind: 'surah', surah: n, label: plainText(s.name) };
     return (
       <AddRow

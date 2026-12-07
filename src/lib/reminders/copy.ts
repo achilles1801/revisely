@@ -4,7 +4,9 @@
 // picks up (or the juz, on a juz plan); progress in words; short and warm.
 // Pure: the planner (plan.ts) decides when, this decides what it says.
 
-import { getJuzForPage, getSurah, getSurahsForPage } from '../quranData';
+import { getJuzForPage, getSurah } from '../quranData';
+import { firstSurahOfPage } from '../pageSurahs';
+import type { PartialPages } from '../passages';
 import { describeSurahRuns, pageRuns } from '../pageRanges';
 import { juzLabel } from '../widgets/snapshot';
 import { t } from '../../i18n';
@@ -37,29 +39,32 @@ export interface ReminderCopyInput {
   tomorrow: number[];
   /** Rotates the wording so the same line doesn't come two days running. */
   variant: number;
+  /** The partly memorized pages and their memorized ayahs: a page two surahs share is named by them (MEM-24). */
+  partial?: PartialPages;
 }
 
 type Position = 'first' | 'middle' | 'end';
 
 const pick = <T>(options: T[], n: number): T => options[((n % options.length) + options.length) % options.length];
 
-function surahOf(page: number) {
-  const on = getSurahsForPage(page)[0];
-  const surah = on ? getSurah(on.number) : undefined;
+/** The surah a page is named by: the first it counts for (MEM-24), so Yusuf begun on page 235 is Yusuf, not Hud. */
+function surahOf(page: number, partial?: PartialPages) {
+  const on = firstSurahOfPage(page, partial);
+  const surah = on != null ? getSurah(on) : undefined;
   return surah ?? { number: 0, name: '', startPage: page, endPage: page };
 }
 
 /** Where in its surah the page is: its first page, its last of 3+ pages, or between. */
-function positionOf(page: number): Position {
-  const s = surahOf(page);
+function positionOf(page: number, partial?: PartialPages): Position {
+  const s = surahOf(page, partial);
   if (page === s.startPage) return 'first';
   if (s.endPage - s.startPage >= 2 && page === s.endPage) return 'end';
   return 'middle';
 }
 
 /** Surahs still to revise, counting each once. */
-function surahsLeft(pages: number[]): number {
-  return new Set(pages.map((p) => surahOf(p).number)).size;
+function surahsLeft(pages: number[], partial?: PartialPages): number {
+  return new Set(pages.map((p) => surahOf(p, partial).number)).size;
 }
 
 const juzOf = (page: number) => getJuzForPage(page);
@@ -83,19 +88,19 @@ function greeting(input: ReminderCopyInput): string {
 
 function pageCopy(input: ReminderCopyInput): ReminderCopy {
   const first = input.remaining[0];
-  const surah = surahOf(first).name;
+  const surah = surahOf(first, input.partial).name;
   const progress = progressOf(input);
-  const position = positionOf(first);
+  const position = positionOf(first, input.partial);
 
   if (input.kind === 'morning') {
     if (progress === 0) {
-      const range = describeSurahRuns(pageRuns(input.all));
+      const range = describeSurahRuns(pageRuns(input.all), input.partial);
       const body =
         input.variant % 2 === 0
           ? input.beforeNoon
             ? t('reminders.todayIs', { range })
             : t('reminders.rangeOnly', { range })
-          : t('reminders.startsWith', { place: surahOf(input.all[0]).name });
+          : t('reminders.startsWith', { place: surahOf(input.all[0], input.partial).name });
       return { title: greeting(input), body };
     }
     return {
@@ -131,7 +136,7 @@ function pageCopy(input: ReminderCopyInput): ReminderCopy {
   }
 
   // Evening: an hour before the day ends.
-  return eveningCopy(input, surah, surahsLeft(input.remaining) === 1);
+  return eveningCopy(input, surah, surahsLeft(input.remaining, input.partial) === 1);
 }
 
 function eveningCopy(input: ReminderCopyInput, surah: string, oneLeft: boolean): ReminderCopy {
@@ -202,8 +207,8 @@ function awayCopy(input: ReminderCopyInput): ReminderCopy {
     ];
     return pick(options, input.variant);
   }
-  const range = describeSurahRuns(pageRuns(input.all));
-  const place = surahOf(input.all[0]).name;
+  const range = describeSurahRuns(pageRuns(input.all), input.partial);
+  const place = surahOf(input.all[0], input.partial).name;
   const options: ReminderCopy[] = [
     {
       title: greeting(input),
@@ -230,9 +235,9 @@ function congratulation(input: ReminderCopyInput): ReminderCopy {
   } else {
     options.push({
       title: t('reminders.done.title'),
-      body: t('reminders.done.allRevised', { range: describeSurahRuns(pageRuns(input.all)) }),
+      body: t('reminders.done.allRevised', { range: describeSurahRuns(pageRuns(input.all), input.partial) }),
     });
-    const tomorrowFirst = input.tomorrow.length ? surahOf(input.tomorrow[0]).name : '';
+    const tomorrowFirst = input.tomorrow.length ? surahOf(input.tomorrow[0], input.partial).name : '';
     options.push({
       title: t('reminders.done.forToday'),
       body: tomorrowFirst ? t('reminders.done.tomorrowStarts', { place: tomorrowFirst }) : t('reminders.done.restWell'),

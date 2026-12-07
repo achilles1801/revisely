@@ -8,7 +8,8 @@ import {
   getJuzName,
   getSurahsForPage,
 } from './quranData';
-import { describePassage, placeOfPage, surahNameIn } from './passages';
+import { describePassage, placeOfPage, surahNameIn, type PartialPages } from './passages';
+import { countsFor } from './pageSurahs';
 import { pageRuns } from './pageRanges';
 import { between, formatNumber, t } from '../i18n';
 
@@ -33,14 +34,17 @@ export interface MemorizedJuzGroup {
 
 /**
  * Every surah with at least one memorized page. Uses the surah's full page
- * span, so short surahs sharing a page (e.g. An-Nasr on 603) are listed too.
+ * span, so short surahs sharing a page (e.g. An-Nasr on 603) are listed too;
+ * a page it shares counts for it only by its own memorized ayahs there
+ * (`partial`, the partly memorized pages; MEM-24), so beginning Yusuf on
+ * page 235 doesn't list Hud.
  */
-export function memorizedSurahGroups(memorized: number[]): MemorizedSurahGroup[] {
+export function memorizedSurahGroups(memorized: number[], partial?: PartialPages): MemorizedSurahGroup[] {
   const set = new Set(memorized);
   const out: MemorizedSurahGroup[] = [];
   for (const s of getAllSurahs()) {
     const pages: number[] = [];
-    for (let p = s.startPage; p <= s.endPage; p++) if (set.has(p)) pages.push(p);
+    for (let p = s.startPage; p <= s.endPage; p++) if (set.has(p) && countsFor(p, s.number, partial)) pages.push(p);
     if (pages.length > 0) {
       out.push({
         number: s.number,

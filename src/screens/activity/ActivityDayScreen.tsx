@@ -72,7 +72,7 @@ import { describePageRuns, describeRevised, pageRuns } from '../../lib/pageRange
 import { ownRevised } from '../../lib/activityItems';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { addToPlanParams, putFirstTomorrow } from '../../lib/weakSpotActions';
-import { pagesAfterDeletingItem, revisablePages } from '../../lib/memorizedAyahs';
+import { pagesAfterDeletingItem, partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { customPlanAfterUnmemorizing } from '../../lib/memorizationChanges';
 import { MemorizationItem, memorizationItemsWithWaiting } from '../../lib/offline/memorizationItems';
 import { describePassage } from '../../lib/passages';
@@ -410,7 +410,7 @@ export default function ActivityDayScreen() {
         meta: log.durationMinutes != null ? formatMinutes(log.durationMinutes) : undefined,
         body: (
           <RowText secondary numberOfLines={2}>
-            {`${describePageRuns(runs)}${between()}${describeRevised(ownRevised(log), { juzPlan })}${
+            {`${describePageRuns(runs)}${between()}${describeRevised(ownRevised(log), { juzPlan, partial: partlyMemorizedAyahs(pages ?? []) })}${
               log.pagesSkipped.length > 0 ? `${between()}${t('activity.dayScreen.skipped', { n: log.pagesSkipped.length })}` : ''
             }${ahead ? `${between()}${ahead}` : ''}`}
           </RowText>

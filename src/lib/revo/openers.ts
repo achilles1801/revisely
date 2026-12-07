@@ -5,10 +5,11 @@
 // pages, a juz. A day's and the Overview's line end with today's next part while today isn't done.
 // Opened again from the same place with nothing changed, its second sentence takes turns (REVO-35).
 
-import { surahName, placeOfPage, withoutAmount } from '../passages';
+import { surahName, placeOfPage, withoutAmount, type PartialPages } from '../passages';
 import { shiftDay } from '../journal';
-import { isRevisable, revisablePages } from '../memorizedAyahs';
+import { isRevisable, partlyMemorizedAyahs, revisablePages } from '../memorizedAyahs';
 import { getJuzForPage, getSurahForPage } from '../quranData';
+import { firstSurahOfPage } from '../pageSurahs';
 import { timesWord } from '../recency';
 import { juzPages } from './attachments';
 import { dayFacts, daysBetween, passageFacts, type Prepared } from './facts';
@@ -69,11 +70,11 @@ function weakLeftLongest(ctx: RevoContext): number[] {
   return ctx.weakPages.includes(first + 1) ? [first, first + 1] : [first];
 }
 
-/** The surah most of these pages are in (a tie goes to the earlier one). */
-function mostlyIn(pages: readonly number[]): string | null {
+/** The surah most of these pages are in (a tie goes to the earlier one); a page two surahs share is the one it counts for (MEM-24). */
+function mostlyIn(pages: readonly number[], partial?: PartialPages): string | null {
   const count = new Map<number, number>();
   for (const p of pages) {
-    const s = getSurahForPage(p).number;
+    const s = firstSurahOfPage(p, partial) ?? getSurahForPage(p).number;
     count.set(s, (count.get(s) ?? 0) + 1);
   }
   let best: number | null = null;
@@ -112,7 +113,7 @@ export function placeFacts(place: RevoPlace | null | undefined, prepared: Prepar
     case 'weakSpots':
     case 'strength':
       if (strength) {
-        return { kind: 'weak', from: place.kind, count: ctx.totals.weakPages, mostIn: mostlyIn(ctx.weakPages), longest: weakLeftLongest(ctx) };
+        return { kind: 'weak', from: place.kind, count: ctx.totals.weakPages, mostIn: mostlyIn(ctx.weakPages, partlyMemorizedAyahs(prepared.src.pages)), longest: weakLeftLongest(ctx) };
       }
       return placeFacts({ kind: 'insights' }, prepared, ctx, strength);
     case 'insights': {
