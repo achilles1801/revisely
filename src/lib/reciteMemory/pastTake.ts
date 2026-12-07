@@ -8,6 +8,7 @@ import { formatAccuracy, pageAccuracy, scoreLevel, type ScoreLevel } from '../re
 import { clearedBy } from './memory';
 import { comparableTakes, passageTakes, progressLine } from './progress';
 import { MAX_REMOVED, type MemoryRecord, type TakeRecord } from './record';
+import type { TakeTruth } from './truth';
 import { takeWhen } from './describe';
 import { between, t } from '../../i18n';
 
@@ -101,5 +102,13 @@ export function withMarkBack(take: TakeRecord, id: string, words: QuranWords, no
   };
   if (removed.length) next.removed = removed;
   else delete next.removed;
+  return next;
+}
+
+/** Majd's answers on a kept take's marks changed (RECITE-39): the take kept again with them (none: without `truth`). */
+export function withTruth(take: TakeRecord, truth: TakeTruth | undefined, now: number): TakeRecord {
+  const next: TakeRecord = { ...take, rev: now };
+  if (truth) next.truth = truth;
+  else delete next.truth;
   return next;
 }

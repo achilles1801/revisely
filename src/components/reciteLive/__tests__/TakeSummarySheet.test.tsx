@@ -356,3 +356,67 @@ describe('[ONDEV-5] a take checked on the server says so, and why (Majd, Dec 6 2
     expect(screen.queryByTestId('take-summary-server')).toBeNull();
   });
 });
+
+describe('grading the checker in the summary (Revisely Dev’s Testing) [RECITE-39]', () => {
+  const marks = [wrong(A23 + 3, [27, 23]), skipped(A23 + 6, [27, 23])];
+  function graded({ during = false, onVerdict = jest.fn(), truth = null as import('../../../lib/reciteMemory/truth').TakeTruth | null, fontScale = 1 } = {}) {
+    dims = jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 375, height: 667, scale: 2, fontScale });
+    render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <TakeSummarySheet
+          visible
+          check
+          words={words}
+          from={A23}
+          to={A23 + 20}
+          seconds={102}
+          marks={marks}
+          score={{ text: '96%', level: 'good' }}
+          checkOwned
+          onFinding={() => undefined}
+          onCheck={() => undefined}
+          onAgain={() => undefined}
+          onDone={() => undefined}
+          during={during}
+          truth={truth}
+          onVerdict={onVerdict}
+        />
+      </SafeAreaProvider>,
+    );
+    return onVerdict;
+  }
+
+  it('each finding has Right and Wrong; a tap answers, a tap on the answer given takes it back; the head counts them', () => {
+    const onVerdict = graded({ truth: { marks: [{ id: `m${A23 + 3}`, v: 'right', at: 1 }], missed: [{ w: A23 + 9, kind: 'letter', at: 2 }] } });
+    expect(screen.getAllByTestId('take-summary-truth-pair', { includeHiddenElements: true })).toHaveLength(2);
+    expect(flat(screen.getByTestId('take-summary-graded', { includeHiddenElements: true }).props.children)).toBe(
+      'Graded 1 of 2 · 1 missed noted · Missed one? Tap its word on the page.',
+    );
+    const right = screen.getAllByTestId('take-summary-truth-right', { includeHiddenElements: true });
+    expect(right[0].props.accessibilityState).toEqual({ selected: true });
+    expect(right[0].props.accessibilityLabel).toBe('Right: Wrong word was a real mistake');
+    fireEvent.press(right[0]);
+    expect(onVerdict).toHaveBeenLastCalledWith(`m${A23 + 3}`, null);
+    fireEvent.press(screen.getAllByTestId('take-summary-truth-wrong', { includeHiddenElements: true })[1]);
+    expect(onVerdict).toHaveBeenLastCalledWith(`s${A23 + 6}`, 'wrong');
+    // With VoiceOver the row is one button: Right and Wrong are its actions.
+    const row = screen.getByTestId('take-summary-finding-skipped', { includeHiddenElements: true });
+    expect(row.props.accessibilityActions.map((a: { label: string }) => a.label)).toEqual(['Right', 'Wrong']);
+    fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'right' } });
+    expect(onVerdict).toHaveBeenLastCalledWith(`s${A23 + 6}`, 'right');
+  });
+
+  it('never while the take still runs, and never without a way to answer', () => {
+    graded({ during: true });
+    expect(screen.queryByTestId('take-summary-truth-pair', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId('take-summary-graded', { includeHiddenElements: true })).toBeNull();
+    screen.unmount();
+    show();
+    expect(screen.queryByTestId('take-summary-truth-pair', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('at the largest text its words stop growing with the chrome’s', () => {
+    graded({ fontScale: 3.1 });
+    expect(grows(1.4).filter((s) => s === 'Right' || s === 'Wrong')).toEqual([]);
+  });
+});

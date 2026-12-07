@@ -41,6 +41,36 @@ export const reciteLive = {
     /** A box as VoiceOver reads it: "Heard: Kasra, ت". */
     side: '{{label}}: {{what}}',
   },
+  /**
+   * Grading the checker (RECITE-39, Revisely Dev; Settings → Testing): after a take, each mark Right (a real mistake) or Wrong
+   * (said right), and a word it missed, for the model's truth set.
+   */
+  truth: {
+    right: 'Right',
+    wrong: 'Wrong',
+    /** VoiceOver: "Right: Wrong haraka was a real mistake". */
+    rightLabel: 'Right: {{title}} was a real mistake',
+    wrongLabel: 'Wrong: {{title}} was said right',
+    /** Under the summary's findings: how many have an answer, and how to note a missed one. */
+    graded: 'Graded {{done}} of {{count}}',
+    missedHint: 'Missed one? Tap its word on the page.',
+    /** "2 missed noted". */
+    missedCount_one: '{{count}} missed noted',
+    missedCount_other: '{{count}} missed noted',
+    /** The card on a word with no mark: what kind of mistake the checker missed there. */
+    missedTitle: 'Missed a mistake here?',
+    missedSub: 'Pick what it was. Tap it again to take it back.',
+    kind: {
+      word: 'Wrong word',
+      harakat: 'Wrong haraka',
+      letter: 'Wrong letter',
+      skipped: 'Skipped',
+      tajweed: 'Tajweed',
+    },
+    /** Said when a missed one is noted, or taken back. */
+    missedNoted: '{{kind}} noted as missed',
+    missedCleared: 'Missed mistake taken back',
+  },
   bar: {
     hide: 'Hide the page',
     show: 'Show the page',

@@ -42,6 +42,7 @@ export function MarkLineBlock({
   first,
   place,
   button,
+  truth = null,
 }: {
   mark: Mark;
   words: QuranWords;
@@ -52,6 +53,8 @@ export function MarkLineBlock({
   /** Its place's line. */
   place: string;
   button: HeadButton | null;
+  /** Right and Wrong on it (RECITE-39), last in its part. */
+  truth?: React.ReactNode;
 }) {
   const { palette } = useTheme();
   const fill = markFill(palette, mark);
@@ -71,6 +74,7 @@ export function MarkLineBlock({
           {body.note}
         </Text>
       ) : null}
+      {truth}
     </View>
   );
 }
@@ -87,6 +91,7 @@ export function MarkLineCard({
   version = '',
   clearOf = 0,
   id = 'mark-card',
+  truth,
 }: {
   marks: Mark[];
   words: QuranWords;
@@ -105,6 +110,8 @@ export function MarkLineCard({
   /** Points more to stay off at the screen's foot where the card fits without them (outside a take: the page's slider). */
   clearOf?: number;
   id?: 'mark-card' | 'past-card';
+  /** Right and Wrong under each mark (RECITE-39, Revisely Dev's Testing): absent, none. */
+  truth?: (mark: Mark) => React.ReactNode;
 }) {
   const { palette, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -114,7 +121,7 @@ export function MarkLineCard({
   const bodies = useMemo(() => marks.map((m) => cardBody(words, m)), [marks, words]);
   const { ready, measure } = useWordWidths(bodies.flatMap(wordsOf));
   // What is in the card, at its fullest: its height decides how large it is drawn.
-  const what = `${marks.map((m) => `${m.id}${m.corrected ? 'c' : ''}`).join()}|${frame?.width ?? 0}|${fontScale}|${ready}|${version}`;
+  const what = `${marks.map((m) => `${m.id}${m.corrected ? 'c' : ''}`).join()}|${frame?.width ?? 0}|${fontScale}|${ready}|${version}|${truth ? 't' : ''}`;
   const [full, setFull] = useState<{ of: string; height: number } | null>(null);
   const [drawn, setDrawn] = useState<{ of: string; height: number } | null>(null);
   const boxes = bodies.some((b) => b.kind === 'pair' && b.heard.arabic != null);
@@ -193,7 +200,7 @@ export function MarkLineCard({
         >
           <View ref={inner} onLayout={(e) => onInside(e.nativeEvent.layout.height)} collapsable={false} testID="mark-card-inside">
             {marks.map((m, i) => (
-              <MarkLineBlock key={m.id} mark={m} words={words} fit={fit} width={inside} first={i === 0} place={place(m)} button={button(m)} />
+              <MarkLineBlock key={m.id} mark={m} words={words} fit={fit} width={inside} first={i === 0} place={place(m)} button={button(m)} truth={truth?.(m)} />
             ))}
             {below}
             {actions}

@@ -62,6 +62,11 @@ export interface ReciteCheckSettings {
   testJuz: number | null;
   /** The line under the header that fills as a test goes (on unless turned off). */
   testProgress: boolean;
+  /**
+   * Grade the checker (RECITE-39, Revisely Dev; Settings → Testing): Right and Wrong on a finished take's marks, and Missed
+   * one here on a word without one, kept for the lab's truth set. On unless turned off.
+   */
+  truthMarks: boolean;
 }
 
 /**
@@ -89,6 +94,7 @@ export const RECITE_CHECK_DEFAULTS: ReciteCheckSettings = {
   testPages: DEFAULT_TEST_LENGTH,
   testJuz: null,
   testProgress: true,
+  truthMarks: true,
 };
 
 /**
@@ -102,6 +108,9 @@ export const trainingSwitchOn = (s: Pick<ReciteCheckSettings, 'keep' | 'keepSet'
 /** Whether a take asks the checker to keep it (RECITE-26): the switch is offered here (lib/release/trainingTakes) and on. */
 export const keepsTakes = (s: Pick<ReciteCheckSettings, 'keep' | 'keepSet'>): boolean =>
   trainingTakesOffered() && trainingSwitchOn(s);
+
+/** Whether a finished take's marks can be graded (RECITE-39): Revisely Dev only, with its Testing switch on. */
+export const gradesMarks = (s: Pick<ReciteCheckSettings, 'truthMarks'>): boolean => isDevVariant() && s.truthMarks;
 
 /** Whether Strict is offered: Revisely Dev's, until its own switch is on (lib/release/mistakeDetection). */
 export const strictOffered = (): boolean => isDevVariant() || strictReleased();
@@ -150,6 +159,7 @@ export function parseReciteCheckSettings(raw: string | null): ReciteCheckSetting
     testPages: pick(s.testPages, TEST_LENGTHS, d.testPages),
     testJuz: typeof s.testJuz === 'number' && Number.isInteger(s.testJuz) && s.testJuz >= 1 && s.testJuz <= 30 ? s.testJuz : null,
     testProgress: typeof s.testProgress === 'boolean' ? s.testProgress : d.testProgress,
+    truthMarks: typeof s.truthMarks === 'boolean' ? s.truthMarks : d.truthMarks,
   };
 }
 

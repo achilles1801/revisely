@@ -1437,6 +1437,17 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   the checker, which knows. Leaving the screen first starts nothing. The answer kept on the phone from before counts: only an
   account's first time on a phone waits at all. (Until Nov 30 2026 a tap before it started a take with no marks and said
   nothing, as the store app still does.)
+- **RECITE-39.** (Revisely Dev) A finished take's marks can be graded, for the model's truth set (Majd, Dec 6 2026: "if
+  improving our model to be better than tarteel is an option then why r we not doing that, there's no point in waiting").
+  Each finding in the take's summary, and each mark on its card, has Right (a real mistake) and Wrong (it was said right):
+  one tap answers, a tap on the answer given takes it back. The summary's head says how many are graded ("Graded 1 of 2")
+  and "Missed one? Tap its word on the page." A tap on a word of the take with no mark opens "Missed a mistake here?": the
+  word and its kinds (wrong word, haraka, letter, skipped, and tajweed on a Strict take); one tap notes it and closes the
+  card, a tap on the kind noted takes it back. It works the same right after a take and on a past take shown on its page;
+  never while the take still runs. The answers are kept with the take's record on the account (its `truth`), and change
+  nothing else: the marks, the score and what Recite remembers stay as they were ("Not a mistake" is still how a mark
+  goes). Settings › Testing › Grade Recite's marks turns it off (on by default); off, there is nothing to grade. The lab
+  exports the graded takes with `functions/scripts/recite-truth.js`.
 - **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
   score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the words have its
   place (RECITE-35); with the page shown again the time is back. The amber line (RECITE-31) has that

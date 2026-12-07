@@ -12,6 +12,7 @@ import type { Clip } from '../../lib/reciteLive/phrase';
 import { hearPhraseEnabled } from '../../lib/release/hearPhrase';
 import { memoryId, MemoryRecord, TakeLevel, TakeRecord } from '../../lib/reciteMemory/record';
 import { remember } from '../../lib/reciteMemory/store';
+import type { TakeTruth } from '../../lib/reciteMemory/truth';
 import { deleteRecording } from '../../lib/recordings';
 import { bankNow, revisionOpen, takeEnded } from '../../lib/time/revising';
 import { takePageMs } from '../../lib/time/takePages';
@@ -46,8 +47,9 @@ function localDay(at: number): string {
  * and again whenever its marks change after that ("Not a mistake", Put back) or its recording is saved. A take that
  * never found where the reciter started, a failed one, or a Recite take (following only) leaves nothing.
  *
- * Returns `noteRecording`, for the reader's onRecordingSaved: the take's recording joins its record; and `forget`, the
- * summary's "Delete this take" (RMEM-6): the record goes (a tombstone once it reached the account), with its audio.
+ * Returns `noteRecording`, for the reader's onRecordingSaved: the take's recording joins its record; `forget`, the
+ * summary's "Delete this take" (RMEM-6): the record goes (a tombstone once it reached the account), with its audio; and
+ * `setTruth`, Majd's answers on its marks (RECITE-39): kept with the record, written as its marks' changes are.
  */
 export function useRememberTake({
   uid,
@@ -73,7 +75,12 @@ export function useRememberTake({
   peeked?: ReadonlySet<number> | null;
   /** The spot test this take is (RECITE-8): its length and last word. */
   spotTest?: { pages: number; last: number } | null;
-}): { noteRecording: (saved: { recordingId: string }) => void; forget: () => void; current: TakeRecord | null } {
+}): {
+  noteRecording: (saved: { recordingId: string }) => void;
+  forget: () => void;
+  setTruth: (update: (truth: TakeTruth | undefined) => TakeTruth | undefined) => void;
+  current: TakeRecord | null;
+} {
   const status = live.state.status;
   // This take: its record's id and start, whether the page was hidden, its recording, what was written last.
   // `left`: the screen went before the take's final answer; it's kept unfinished, from what it had found.
@@ -85,6 +92,8 @@ export function useRememberTake({
     written: TakeRecord | null;
     left?: boolean;
     spotTest: { pages: number; last: number } | null;
+    /** Majd's answers on its marks (RECITE-39). */
+    truth?: TakeTruth;
   } | null>(null);
   // The take as last rendered, for the screen's way out (useRememberTake's own cleanup runs after the live take's).
   const liveRef = useRef(live);
@@ -163,6 +172,7 @@ export function useRememberTake({
       peeked,
       ranWhere: view.ranWhere,
       spotTest: t.spotTest ? { pages: t.spotTest.pages, finished: testFinished(words, t.spotTest, state) } : null,
+      truth: t.truth ?? null,
     });
   }, [enabled, live, day, level, records, peeked]);
 
@@ -267,5 +277,15 @@ export function useRememberTake({
     if (t.recordingId) deleteRecording(t.recordingId).catch((err) => logger.warn('Recite memory: a deleted take’s audio stayed', err));
     setCurrent(null);
   }, []);
-  return { noteRecording, forget, current };
+  // Right, Wrong or Missed one here on this take (RECITE-39): its record again, with them, once it has its final answer.
+  const setTruth = useCallback(
+    (update: (truth: TakeTruth | undefined) => TakeTruth | undefined) => {
+      const t = take.current;
+      if (!t) return;
+      t.truth = update(t.truth);
+      schedule();
+    },
+    [schedule],
+  );
+  return { noteRecording, forget, setTruth, current };
 }

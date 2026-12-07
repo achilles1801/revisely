@@ -400,6 +400,9 @@ export const settings = {
     version: 'Revisely · v{{version}}',
   },
   testing: {
+    /** Revisely Dev: Right or Wrong on Recite's marks, for the model's truth set (RECITE-39). */
+    truthMarks: 'Grade Recite’s marks',
+    truthMarksSub: 'After a take: Right or Wrong on each mark, and Missed one here on a word. Kept for the model’s truth set.',
     /** Revisely Dev: try any part of Ramadan (THEME-2). */
     ramadanDates: 'Ramadan dates',
     /** Revisely Dev's list of the revision reminders this phone will show (components/settings/ScheduledRemindersRow). */

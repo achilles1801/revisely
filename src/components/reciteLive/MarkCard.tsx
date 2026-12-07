@@ -35,11 +35,14 @@ export function MarkBlock({
   words,
   onDismiss,
   first,
+  truth = null,
 }: {
   mark: Mark;
   words: QuranWords;
   onDismiss: (id: string) => void;
   first: boolean;
+  /** Right and Wrong on it (RECITE-39), last in its part. */
+  truth?: React.ReactNode;
 }) {
   const { palette } = useTheme();
   const fill = markFill(palette, mark);
@@ -95,6 +98,7 @@ export function MarkBlock({
           ) : null}
         </View>
       )}
+      {truth}
     </View>
   );
 }
@@ -115,6 +119,7 @@ export function MarkCard({
   onSimilar,
   hasSimilar,
   onClose,
+  truth,
 }: {
   marks: Mark[];
   words: QuranWords;
@@ -129,6 +134,8 @@ export function MarkCard({
   onSimilar: (mark: Mark) => void;
   hasSimilar: boolean;
   onClose: () => void;
+  /** Right and Wrong on each mark (RECITE-39, Revisely Dev's Testing): absent, none. */
+  truth?: (mark: Mark) => React.ReactNode;
 }) {
   const { palette, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -162,7 +169,7 @@ export function MarkCard({
   // The page's own line, enlarged (RECITE-37): Revisely Dev's until it is released.
   if (markCardLineEnabled()) {
     const button = (m: Mark) => ({ label: t('reciteLive.card.notMistake'), onPress: () => onDismiss(m.id), testID: 'mark-card-dismiss' });
-    return <MarkLineCard marks={marks} words={words} anchor={anchor} button={button} onClose={onClose} actions={actions} />;
+    return <MarkLineCard marks={marks} words={words} anchor={anchor} button={button} onClose={onClose} actions={actions} truth={truth} />;
   }
   return (
     <View
@@ -199,7 +206,7 @@ export function MarkCard({
         testID="mark-card"
       >
         {marks.map((m, i) => (
-          <MarkBlock key={m.id} mark={m} words={words} onDismiss={onDismiss} first={i === 0} />
+          <MarkBlock key={m.id} mark={m} words={words} onDismiss={onDismiss} first={i === 0} truth={truth?.(m)} />
         ))}
         {actions}
       </View>

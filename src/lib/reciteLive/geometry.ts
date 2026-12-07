@@ -66,3 +66,20 @@ export function markAt(words: QuranWords, marks: Mark[], x: number, y: number, s
   }
   return best?.mark ?? null;
 }
+
+/**
+ * The word under a point on a page (bounds space) among words `from` to `to` (inclusive), if any: the one whose box holds
+ * it, else the nearest within a little slop. "Missed one here" (RECITE-39) asks of the word tapped.
+ */
+export function wordAt(words: QuranWords, page: number, x: number, y: number, from: number, to: number, slop = 6): number | null {
+  const [p0, p1] = words.pageRange(page);
+  let best: { w: number; d: number } | null = null;
+  for (let w = Math.max(p0, from); w < p1 && w <= to; w++) {
+    const box = wordBox(words, w);
+    const b = grow(box, slop, 0);
+    if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) continue;
+    const d = x >= box.x0 && x <= box.x1 ? 0 : Math.min(Math.abs(x - box.x0), Math.abs(x - box.x1));
+    if (!best || d < best.d) best = { w, d };
+  }
+  return best?.w ?? null;
+}
