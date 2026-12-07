@@ -111,6 +111,20 @@ it('[ACT-67] a finger in the middle, or under it on the words, asks nothing and 
     ]),
   );
   expect(text('pace-touch-question')).toBe('Revising An-Naba');
+  // A tap in the middle goes back to all they have; a tap on the bow asks.
+  const tapAt = (x: number, y: number) => act(() => fireGestureHandler(getByGestureTestId('pace-touch-tap'), [{ state: State.BEGAN, x, y }, { state: State.ACTIVE, x, y }, { state: State.END, x, y }]));
+  tapAt(bow.cx, bow.cy - bow.r / 2);
+  expect(text('pace-touch-question')).toBe('Revising all 43 pages');
+  tapAt(on.x, on.y);
+  expect(text('pace-touch-question')).toBe('Revising An-Naba');
+});
+
+it('[ACT-67] the bow’s pan and tap go side by side, so the pan never takes a tap from the middle; a drag is never a tap', () => {
+  draw();
+  const detector = screen.UNSAFE_root.findAll((n: { props: { gesture?: { constructor: { name: string } } } }) => n.props.gesture != null)[0];
+  expect(detector.props.gesture.constructor.name).toBe('SimultaneousGesture');
+  const tap = getByGestureTestId('pace-touch-tap') as unknown as { config: { maxDist?: number } };
+  expect(tap.config.maxDist).toBe(10);
 });
 
 it('[ACT-67] at rest, Surah or Juz changes nothing until a finger asks', () => {

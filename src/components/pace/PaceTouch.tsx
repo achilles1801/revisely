@@ -112,10 +112,14 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
     setCut(c);
     if (asked && knobPage.current != null) askAt(knobPage.current, c);
   };
-  const tap = Gesture.Tap().onEnd((e) => {
-    'worklet';
-    runOnJS(tapAt)(e.x, e.y);
-  });
+  // A tap, not a drag (a finger that moves more than 10 pt is the pan's).
+  const tap = Gesture.Tap()
+    .withTestId('pace-touch-tap')
+    .maxDistance(10)
+    .onEnd((e) => {
+      'worklet';
+      runOnJS(tapAt)(e.x, e.y);
+    });
   function tapAt(x: number, y: number) {
     if (onBow(bow, x, y)) askFromTouch(x, y);
     else toRest();
@@ -164,7 +168,8 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
 
   return (
     <View style={styles.page} testID="pace-touch">
-      <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
+      {/* Side by side, so the pan never takes a tap from the middle (Exclusive let it, on a phone: the tap never went back). */}
+      <GestureDetector gesture={Gesture.Simultaneous(pan, tap)}>
         {/* The middle's words are in the page's flow, under the bow's top: at a large text size the box grows to hold them, and the hint
             and the choices move down, never under them. */}
         <View
