@@ -725,7 +725,8 @@ service cloud.firestore {
              (d.take == null || (d.take is string && d.take.size() <= 100)) &&
              d.level in ['words', 'strict'] &&
              d.hidden is bool &&
-             d.from is int && d.to is int && d.from >= 1 && d.to >= d.from && d.to <= 100000 &&
+             // Words are numbered from 0, Al-Fatihah's بِسْمِ (src/lib/recite/quranWords.ts): a take may start there.
+             d.from is int && d.to is int && d.from >= 0 && d.to >= d.from && d.to <= 100000 &&
              d.secs is int && d.secs >= 0 &&
              d.mistakes is int && d.mistakes >= 0 &&
              d.tajweed is int && d.tajweed >= 0 &&
@@ -762,7 +763,7 @@ service cloud.firestore {
 
     function isValidReciteClear(d) {
       return d.keys().hasOnly(['v', 'kind', 'createdAt', 'rev', 'day', 'w', 'group', 'deleted', 'updatedAt']) &&
-             d.get('w', null) is int && d.w >= 1 && d.w <= 100000 &&
+             d.get('w', null) is int && d.w >= 0 && d.w <= 100000 &&
              d.get('group', '') in ['word', 'slip', 'tajweed'];
     }
 
