@@ -3,7 +3,7 @@
 // as it was.
 import React from 'react';
 import { Dimensions } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Modal } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -145,20 +145,19 @@ describe('[HOME-15] for each kind of user: one title, one line, one button, and 
 });
 
 describe('[HOME-15] what the ring opens', () => {
-  it('the revision with Change (Jump to), the goal with Memorize, the next day ahead; each acts once the sheet has gone', async () => {
-    const m = mem('zero');
-    const { props } = await opens({ memorizing: m, ahead: { lead: 'tomorrow', first: 571 }, onAhead: jest.fn() }, 'completed', range(562, 570), range(562, 570));
+  it('the revision with Change (Jump to), the next day ahead; each acts once the sheet has gone', async () => {
+    const { props } = await opens({ memorizing: mem('zero'), ahead: { lead: 'tomorrow', first: 571 }, onAhead: jest.fn() }, 'completed', range(562, 570), range(562, 570));
     openSheet();
     expect(screen.getByTestId('today-sheet')).toBeTruthy();
-    for (const id of ['today-sheet-revision', 'today-sheet-memorizing', 'today-sheet-ahead']) expect(screen.getByTestId(id)).toBeTruthy();
+    for (const id of ['today-sheet-revision', 'today-sheet-ahead']) expect(screen.getByTestId(id)).toBeTruthy();
     fireEvent.press(screen.getByTestId('today-sheet-revision'));
     expect(props.onJump).not.toHaveBeenCalled();
     gone();
     expect(props.onJump).toHaveBeenCalledTimes(1);
     openSheet();
-    fireEvent.press(screen.getByTestId('today-sheet-memorize'));
+    fireEvent.press(screen.getByTestId('today-sheet-ahead'));
     gone();
-    expect(props.onMemorize).toHaveBeenCalledWith(m.page);
+    expect(props.onAhead).toHaveBeenCalledTimes(1);
   });
   it('VoiceOver: the ring is a button that says today and that it opens it', async () => {
     const { props } = await opens();
@@ -236,6 +235,26 @@ describe('[HOME-16] once today is done: tomorrow under the ring, and memorizing 
     fireEvent.press(screen.getByTestId('today-active-continue'));
     expect(props.onMemorize).toHaveBeenCalledWith(m.page);
     expect(screen.getByTestId('today-choose-surah')).toBeTruthy();
+  });
+
+  it('Today, the sheet the ring opens, has none of memorizing (“it’s redundant since we already show it on home”); the goal’s offer stays', async () => {
+    const { Text } = jest.requireActual('react-native');
+    for (const extra of [{ activeSurah: ACTIVE }, { onChooseSurah: jest.fn() }]) {
+      await opens({ memorizing: mem('waits'), ...extra, ahead: { lead: 'tomorrow', first: 571 }, onAhead: jest.fn(), tomorrow: TOMORROW }, 'completed', range(562, 570), range(562, 570));
+      // Home's card is there.
+      expect(screen.getAllByTestId('today-active-name')).toHaveLength(1);
+      openSheet();
+      const sheet = within(screen.getByTestId('today-sheet'));
+      expect(sheet.queryAllByTestId(/memoriz|active|choose-surah|goal/)).toEqual([]);
+      expect(sheet.queryByText(/Memorize|Today’s goal|Al-Isra/)).toBeNull();
+      for (const id of ['today-sheet-revision', 'today-sheet-ahead']) expect(sheet.getByTestId(id)).toBeTruthy();
+      screen.unmount();
+    }
+    // No goal yet: its offer is in Today (Home doesn't show it).
+    await opens({ goalLine: <Text testID="goal-offer">Set a memorizing goal</Text> }, 'completed', range(562, 570), range(562, 570));
+    expect(screen.queryByTestId('goal-offer')).toBeNull();
+    openSheet();
+    expect(within(screen.getByTestId('today-sheet')).getByTestId('goal-offer')).toBeTruthy();
   });
 
   it('a goal reached, or a rest day of memorizing, says so in the card', async () => {

@@ -139,6 +139,25 @@ async function backHome(app: OpenApp): Promise<void> {
   await app.until(() => has(app, 'memorizing-lines'), 'Home');
 }
 
+it('[HOME-16] Today, the sheet the ring opens, has none of memorizing: Home’s memorizing card has it (Majd, Dec 7 2026: "is the whole memorized stuff even needed on that pop up? it\'s redundant since we already show it on home")', async () => {
+  const { phone } = await account([17], { activeSurah: 17 });
+  setNow(`${MONDAY} 09:00`);
+  // Home as Revisely Dev has it: the ring is the button (HOME-15).
+  const app = await phone.open((mods) => {
+    mods.require<typeof import('../../../src/lib/release/ringOpens')>('src/lib/release/ringOpens').setRingOpensForTests(true);
+    return devStack(mods);
+  });
+  await new Home(app).ready();
+  await app.until(() => /^Memorizing Al-Isra/.test(text(app, 'today-active-name') ?? ''), 'the memorizing card on Home');
+  expect(text(app, 'today-active-continue')).toBe('Continue');
+  await tap(app, 'today-ring-button');
+  await app.until(() => has(app, 'today-sheet-revision'), 'Today, opened from the ring');
+  const sheet = app.screen.getByTestId('today-sheet');
+  expect(app.mods.rtl.within(sheet).queryAllByTestId(/memoriz|active|choose-surah/).map((el) => el.props.testID)).toEqual([]);
+  expect(flatText(sheet)).not.toMatch(/Memoriz|Al-Isra|goal/);
+  await app.close();
+});
+
 it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with nothing marked; Home goes on in it; choosing another switches, and the first keeps what is memorized', async () => {
   const { phone, uid } = await account([17, 24, 56]);
   let app = await home(phone);

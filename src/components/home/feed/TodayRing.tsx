@@ -406,10 +406,6 @@ export function TodayRing({
           lines={lines}
           title={title}
           status={status}
-          memorizing={memorizing ?? null}
-          onMemorize={onMemorize}
-          onChooseSurah={onChooseSurah}
-          activeSurah={activeSurah ?? null}
           onJump={onJump}
           catchUp={catchUp}
           onCarryOver={onCarryOver}

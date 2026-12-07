@@ -376,7 +376,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Settings → Revision → “Count my time” (off at first): counts revising and memorizing while a page is open; off, only the timer and takes.',
       '- A timer or timed reading is a row in its day: tap to edit or delete it.',
       '- Testing → “Pace”: “One number” is the default (others to try): all time, one screen; a juz with few pages timed says the pages its time is for, and the timed ones it is based on.',
-      '- Home: a ring of today’s pages; tap it for the range, Change, the goal, catch-up, ahead. Done today, the line under it is tomorrow’s (“Tomorrow · …”: where its pages start and how many, or a rest day). The memorizing goal is in the memorizing card. “Recent sessions” is in Activity.',
+      '- Home: a ring of today’s pages; tap it for the range, Change, catch-up, ahead (memorizing is in Home’s memorizing card, not there). Done today, the line under it is tomorrow’s (“Tomorrow · …”: where its pages start and how many, or a rest day). The memorizing goal is in the memorizing card. “Recent sessions” is in Activity.',
     ),
   },
   {
