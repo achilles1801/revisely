@@ -78,7 +78,7 @@ on:
         options: [both, ios, android]
         default: both
       flows:
-        description: Only these flows, in this order, in one job (globs in .maestro/flows, e.g. 06-* or '04-* 06-* 11-*'); empty for all
+        description: Only these flows, in this order, in one job (names with or without .yaml, or globs, in .maestro/flows, e.g. 34-memorization-collect, 06-* or '04-* 06-* 11-*'); empty for all
         type: string
         default: ''
       debug:
@@ -171,6 +171,8 @@ jobs:
           ref: ${{ github.event_name == 'schedule' && 'develop' || '' }}
           sparse-checkout: |
             scripts/e2e/jobs.json
+            scripts/e2e/flow-globs.sh
+            .maestro/flows/
             .github/scripts/changed-files.sh
           sparse-checkout-cone-mode: false
       # The jobs and their flows. Every flow: four jobs a platform, balanced by time so
@@ -249,6 +251,9 @@ jobs:
             # Several globs run in one job in the order given, as a full job's do: '06-* 11-*' runs 11
             # after 06 on the same device, which is how order between flows is tried by hand.
             case "$ONLY" in *[!]A-Za-z0-9*?._[\ -]*) echo "::error::flows: globs of flow names, like 06-* or '06-* 11-*'"; exit 1 ;; esac
+            # Each a flow's name with or without .yaml, or a glob; one that matches no flow fails here, before any
+            # runner starts (scripts/e2e/flow-globs.sh: '34-memorization-collect' alone ran nothing, twice, Dec 7 2026).
+            ONLY=$(bash scripts/e2e/flow-globs.sh "$ONLY")
             ios=$(jq -cn --arg n "$ONLY" '[{name: $n, flows: ($n | split(" ") | map(select(. != "") | ".maestro/flows/" + .) | join(" "))}]'); android="$ios"
           elif [ "$SMOKE" = true ]; then
             ios="$smoke_ios"; android="$smoke_android"
