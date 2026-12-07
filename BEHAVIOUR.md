@@ -1009,6 +1009,12 @@ current basic sounds". October 2026's version was removed for the voices it offe
   in the Revised block at once (ACT-13), carry no strength or minutes, and go from its menu (ACT-14).
   A sitting offers one thing: pages not memorized come first (MEM-5). Pages not scheduled that day,
   already revised, or on an older day were reading, and offer nothing.
+- **REC-4.** A recording in a day says one thing under its bubble: the place it covers, named page first as every place
+  is, from every page it was on, however often it went back and forth between them ("Yusuf, 3rd to 12th page"); in a
+  day's block, the time it was made on its right. Never a mark for each page turned to (Majd, Dec 7 2026: "there should
+  never be more than one page listed obviously", of sixteen chips, "Yusuf 31, Yusuf 38, Yusuf 44, Yusuf 38…", one for
+  each turn of the page, that read as page numbers). A recording with no pages shows its time alone. Moving in it is
+  its bars (a tap or a drag), and Listen back (its hold menu) plays it over its pages.
 
 ## Gaps and Last revised
 

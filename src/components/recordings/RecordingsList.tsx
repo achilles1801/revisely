@@ -13,17 +13,16 @@ import { useTheme } from "../../context/ThemeContext";
 import {
   deleteRecording,
   listRecordings,
-  pageAt,
   RecordingKind,
   RecordingMeta,
 } from "../../lib/recordings";
-import { formatRecordingTime } from "../../lib/recordingFormat";
+import { formatRecordingTime, recordingPlace } from "../../lib/recordingFormat";
 import { logger } from "../../lib/logger";
 import { useKeepScreenOn } from "../../hooks/useKeepScreenOn";
 import { useRecordingPlayback } from "../../hooks/useRecordingPlayback";
 import { useHaptics } from "../../design/haptics";
 import { playedFraction } from "../../lib/waveform";
-import { placeOfPage, spokenText } from "../../lib/passages";
+import { spokenText } from "../../lib/passages";
 import { layoutV2, typeV2 } from "../../theme/v2";
 import { Tap } from "../v2/Tap";
 import { ActionSheet } from "../v2/ActionSheet";
@@ -48,8 +47,8 @@ interface RecordingsListProps {
   emptyText?: string | null;
   /**
    * `block`: inside an Activity day block (mock d1, gap audit §4): the bubble across the column with no
-   * name line, no gutter and no "›" (Listen back is in its hold menu), the chips with the time on their
-   * right. `list` (the default): the day's own list, as before.
+   * name line, no gutter and no "›" (Listen back is in its hold menu), the place it covers with the time on
+   * its right. `list` (the default): the day's own list, as before.
    */
   variant?: "list" | "block";
   /** Only the recordings this keeps (a day's Read block leaves out recitation takes, which have a block of their own). */
@@ -69,9 +68,10 @@ const KIND_LABEL: Record<RecordingKind, string> = {
  * A day's recordings as voice bubbles (Variant B): the name and time of day,
  * then a rounded bubble with play / pause, the voice bars (tap or drag to
  * seek) and the time, with "›" beside it to Listen back (the recording over its
- * pages); under it, the pages as chips: a tap plays from where that page was
- * reached, and the page playing is filled. A long press on a recording opens
- * its menu (Delete). None: one quiet line.
+ * pages); under it, one line: the place it covers, page first (REC-4; Majd, Dec 7
+ * 2026: "there should never be more than one page listed obviously", of a chip
+ * for each page turned to, back and forth, that read as a wall of page numbers).
+ * A long press on a recording opens its menu (Delete). None: one quiet line.
  */
 export function RecordingsList({
   day,
@@ -180,7 +180,7 @@ export function RecordingsList({
         const playing = active && !paused;
         const downloading = downloadingId === r.id;
         const at = active ? position : 0;
-        const currentPage = active ? pageAt(r.pageMarks, position) : null;
+        const place = recordingPlace(r.pageMarks);
         const time = formatTime(new Date(r.createdAt));
         const allLocal = r.segments.every((sg) => sg.local);
         const highlighted = r.id === highlightId;
@@ -346,33 +346,17 @@ export function RecordingsList({
               ) : null}
               {block ? (
                 <View style={styles.blockFoot}>
-                  <View style={[styles.chips, styles.blockChips]}>
-                    {r.pageMarks.map((m) => {
-                      const current = currentPage === m.page;
-                      return (
-                        <Tap
-                          key={`${m.atMs}-${m.page}`}
-                          onPress={() => play(r, m.atMs)}
-                          style={[
-                            styles.chip,
-                            current
-                              ? { backgroundColor: palette.text, borderColor: palette.text }
-                              : { backgroundColor: palette.fill, borderColor: palette.separator },
-                          ]}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('recordings.list.playFrom', { place: spokenText(placeOfPage(m.page, { form: 'ayahs' })) })}
-                          accessibilityState={{ selected: current }}
-                          testID={`recording-page-${r.id}-${m.page}`}
-                        >
-                          <Text
-                            style={[styles.chipText, typeV2.numeral, { color: current ? palette.bg : palette.secondary }]}
-                            maxFontSizeMultiplier={1.4}
-                          >
-                            {placeOfPage(m.page, { form: 'ayahsCompact' })}
-                          </Text>
-                        </Tap>
-                      );
-                    })}
+                  <View style={styles.blockPlace}>
+                    {place ? (
+                      <Text
+                        style={[typeV2.meta, { color: palette.secondary }]}
+                        maxFontSizeMultiplier={1.4}
+                        accessibilityLabel={spokenText(place)}
+                        testID={`recording-place-${r.id}`}
+                      >
+                        {place}
+                      </Text>
+                    ) : null}
                   </View>
                   <Text
                     style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]}
@@ -382,45 +366,15 @@ export function RecordingsList({
                     {time}
                   </Text>
                 </View>
-              ) : r.pageMarks.length > 0 ? (
-                <View style={styles.chips}>
-                  {r.pageMarks.map((m) => {
-                    const current = currentPage === m.page;
-                    return (
-                      <Tap
-                        key={`${m.atMs}-${m.page}`}
-                        onPress={() => play(r, m.atMs)}
-                        style={[
-                          styles.chip,
-                          current
-                            ? {
-                                backgroundColor: palette.text,
-                                borderColor: palette.text,
-                              }
-                            : {
-                                backgroundColor: palette.fill,
-                                borderColor: palette.separator,
-                              },
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('recordings.list.playFrom', { place: spokenText(placeOfPage(m.page, { form: 'ayahs' })) })}
-                        accessibilityState={{ selected: current }}
-                        testID={`recording-page-${r.id}-${m.page}`}
-                      >
-                        <Text
-                          style={[
-                            styles.chipText,
-                            typeV2.numeral,
-                            { color: current ? palette.bg : palette.secondary },
-                          ]}
-                          maxFontSizeMultiplier={1.4}
-                        >
-                          {placeOfPage(m.page, { form: 'ayahsCompact' })}
-                        </Text>
-                      </Tap>
-                    );
-                  })}
-                </View>
+              ) : place ? (
+                <Text
+                  style={[typeV2.meta, styles.place, { color: palette.secondary }]}
+                  maxFontSizeMultiplier={1.4}
+                  accessibilityLabel={spokenText(place)}
+                  testID={`recording-place-${r.id}`}
+                >
+                  {place}
+                </Text>
               ) : null}
             </View>
           </HoldRow>
@@ -514,20 +468,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   note: { marginTop: 6 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
-  chip: {
-    minHeight: 26,
-    paddingHorizontal: 10,
-    borderRadius: 13,
-    borderWidth: StyleSheet.hairlineWidth,
-    justifyContent: "center",
-  },
-  chipText: { fontSize: 13, lineHeight: 17 },
+  // The place the recording covers, one line under the bubble (REC-4).
+  place: { marginTop: 8 },
   // The block variant (Activity's day, gap audit §4): no gutter, the bubble across the column,
-  // the chips 8 below it with the time on their right.
+  // the place 8 below it with the time on its right (the time alone at the end when it has no pages).
   blockRow: {},
   blockLine: { flexDirection: "row", alignItems: "center" },
   blockBubble: { maxWidth: undefined },
   blockFoot: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 8 },
-  blockChips: { flex: 1, marginTop: 0 },
+  blockPlace: { flex: 1, minWidth: 0 },
 });

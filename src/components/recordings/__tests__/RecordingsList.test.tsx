@@ -1,5 +1,4 @@
 import React from "react";
-import { placeOfPage, spokenText } from "../../../lib/passages";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { RecordingsList } from "../RecordingsList";
 import { ThemeProvider } from "../../../context/ThemeContext";
@@ -138,9 +137,14 @@ describe("<RecordingsList /> playback", () => {
     expect(p.release).toHaveBeenCalled();
   });
 
-  it("a page chip plays from that moment, seeking once the file has loaded", async () => {
+  it("a tap on the bars in the second part plays from that moment, seeking once the file has loaded", async () => {
     await renderList();
-    fireEvent.press(screen.getByLabelText(`Play from ${spokenText(placeOfPage(6, { form: 'ayahs' }))}`));
+    const wave = screen.getByTestId("recording-waveform-r1");
+    fireEvent(wave, "layout", { nativeEvent: { layout: { width: 200, height: 24, x: 0, y: 0 } } });
+    // The bars span 195 of the 200pt from 2.5: 11 s of 14 is 2.5 + 195 × 11 / 14.
+    const x = 2.5 + (195 * 11) / 14;
+    fireEvent(wave, "responderGrant", { nativeEvent: { locationX: x } });
+    fireEvent(wave, "responderRelease", { nativeEvent: { locationX: x } });
     const p = mockPlayers[0];
     expect(p.replace).toHaveBeenLastCalledWith({ uri: "file:///doc/r1-1.m4a" });
     expect(p.seekTo).not.toHaveBeenCalled(); // not before it has loaded
@@ -148,7 +152,7 @@ describe("<RecordingsList /> playback", () => {
     act(() => p.emit({ isLoaded: true, duration: 10 }));
     expect(p.seekTo).not.toHaveBeenCalled();
     act(() => p.emit({ isLoaded: true, duration: 4 }));
-    expect(p.seekTo).toHaveBeenCalledWith(1); // 11 s on the timeline = 1 s into segment 2
+    expect(p.seekTo.mock.calls[0][0]).toBeCloseTo(1, 1); // 11 s on the timeline = 1 s into segment 2
   });
 
   it("› opens Listen back from the start, stopping what plays here", async () => {

@@ -46,7 +46,6 @@ export const recordings: NonNullable<ArStrings['recordings']> = {
     position: '{{at}} من {{total}}',
     listenBack: 'الاستماع مع الصفحات',
     inBackup: 'في نسختك الاحتياطية · يُنزَّل عند تشغيله',
-    playFrom: 'التشغيل من {{place}}',
     menuTitle: 'التسجيل',
   },
   backupNotice: {
