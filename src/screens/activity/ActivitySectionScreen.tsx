@@ -26,7 +26,7 @@ import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
 import { useGoalMenu } from '../../components/memorizing/useGoalMenu';
 import { memorizingEnabled } from '../../lib/release/memorizing';
-import { isDevVariant } from '../../lib/variant';
+import { paceOwnPage } from '../../lib/release/paceVariant';
 import { useInsightsActions } from './useInsightsActions';
 
 export default function ActivitySectionScreen() {
@@ -54,7 +54,7 @@ export default function ActivitySectionScreen() {
   // The magnifier's sheet, Coverage's or Pace's.
   const [finding, setFinding] = useState(false);
   // Pace's page (ACT-63): no range, and the magnifier.
-  const pace = section === 'pace' && isDevVariant();
+  const pace = section === 'pace' && paceOwnPage();
   const plain = shelf || pace;
   const chip = timeline || plain ? null : <InsightsRangeChip firstDay={journalFirstDay(user, [])} testID="section-range" />;
   return (

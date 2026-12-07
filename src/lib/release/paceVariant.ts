@@ -37,6 +37,15 @@ export function paceVariant(): string {
   return isDevVariant() ? chosen : CURRENT_PACE;
 }
 
+/**
+ * Whether Pace has its own page (ACT-63's and these versions'): Revisely Dev's; an E2E build's once its link has picked a version, so
+ * each version can be photographed (the link was all it had, and the store app's Pace page showed: Dec 6 2026).
+ */
+export function paceOwnPage(): boolean {
+  if (isDevVariant()) return true;
+  return process.env.EXPO_PUBLIC_E2E === '1' ? (require('../e2e/paceVariant') as typeof import('../e2e/paceVariant')).e2ePaceLinked() : false;
+}
+
 /** The picker, from Settings › Testing. */
 export function setPaceVariant(id: string): void {
   chosen = id;

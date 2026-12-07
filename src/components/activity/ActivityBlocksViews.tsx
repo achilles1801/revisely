@@ -58,7 +58,7 @@ import { smartTrackingOn } from '../../lib/smartTracking';
 import { gapsInsightsEnabled } from '../../lib/insightsGaps';
 import { pushBack } from '../../lib/gapsCycle';
 import { shelfData } from '../../lib/shelf/data';
-import { isDevVariant } from '../../lib/variant';
+import { paceOwnPage } from '../../lib/release/paceVariant';
 import { CONSISTENCY_LOAD_DAYS } from '../../lib/consistencyView';
 import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { lastRevisedDay } from '../../lib/recency';
@@ -227,7 +227,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   // Coverage's own page has none (ACT-60): its times round are since the account's first day.
   const [pickedRange] = useInsightsRange();
   // Pace's own page on the one tab (ACT-63): three months, and the months before as far as they were read.
-  const paceDev = oneTab && isDevVariant();
+  const paceDev = oneTab && paceOwnPage();
   const pacePage = section === 'pace' && paceDev;
   const range = section === 'coverage' ? 'all' : pacePage ? 90 : pickedRange;
   // The sections read in full: Insights on show, or always on the one tab (its rows) and a section's page.
