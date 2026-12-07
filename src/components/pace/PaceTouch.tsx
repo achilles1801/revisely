@@ -58,6 +58,9 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
 
   // The knob follows the finger on the UI thread; what is asked changes only when the part under it does.
   const knob = useSharedValue(-1);
+  // Whether the finger came down on the bow: only then does it ask, and follow the bow wherever it slides. A finger in the middle, or on
+  // the words under it, asks nothing (a tap there goes back to all they have).
+  const onTheBow = useSharedValue(false);
   const lastPart = useRef<string | null>(null);
   // The page under the knob, so that Surah or Juz asks again about what is under it.
   const knobPage = useRef<number | null>(null);
@@ -85,13 +88,20 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
     .minDistance(0)
     .onBegin((e) => {
       'worklet';
+      onTheBow.value = nearBow(geo, e.x, e.y);
+      if (!onTheBow.value) return;
       knob.value = touchT(geo, e.x, e.y);
       runOnJS(askFromTouch)(e.x, e.y);
     })
     .onUpdate((e) => {
       'worklet';
+      if (!onTheBow.value) return;
       knob.value = touchT(geo, e.x, e.y);
       runOnJS(askFromTouch)(e.x, e.y);
+    })
+    .onFinalize(() => {
+      'worklet';
+      onTheBow.value = false;
     });
   function askFromTouch(x: number, y: number) {
     knobPage.current = pageAt(bow, x, y, rtl);
@@ -238,6 +248,12 @@ function Choice({ label, on, onPress, testID }: { label: string; on: boolean; on
       </ChromeText>
     </Tap>
   );
+}
+
+/** On the UI thread: whether a touch is on the bow, within a finger of it (lib/pace/bow's onBow). */
+function nearBow(g: { cx: number; cy: number; r: number }, x: number, y: number, finger = 30): boolean {
+  'worklet';
+  return Math.abs(Math.hypot(x - g.cx, y - g.cy) - g.r) <= finger && y <= g.cy + finger;
 }
 
 /** On the UI thread: how far along the bow a touch is (lib/pace/bow's pageAt, as a fraction). */

@@ -131,6 +131,19 @@ async function touchPage(app: OpenApp, page: number): Promise<void> {
   await app.idle(50);
 }
 
+/** A finger in the bow's middle, where the answer is. */
+async function touchMiddle(app: OpenApp): Promise<void> {
+  const { fireGestureHandler, getByGestureTestId } = app.mods.require<any>('react-native-gesture-handler/jest-utils');
+  const { State } = app.mods.require<any>('react-native-gesture-handler');
+  const { bowLayout } = app.mods.require<typeof import('../../../src/lib/pace/bow')>('src/lib/pace/bow');
+  const all = app.screen.getAllByTestId('pace-touch-bow', HIDDEN);
+  const { StyleSheet } = app.mods.require<any>('react-native');
+  const bow = bowLayout(StyleSheet.flatten(all[all.length - 1].props.style).width);
+  const [x, y] = [bow.cx, bow.cy - bow.r / 2];
+  await app.act(async () => fireGestureHandler(getByGestureTestId('pace-touch-pan'), [{ state: State.BEGAN, x, y }, { state: State.ACTIVE, x, y }, { state: State.END, x, y }]));
+  await app.idle(50);
+}
+
 it('[ACT-67] a juz and a surah timed: it opens on all they have; a finger on An-Naba asks about it, and Juz asks about Juz 30 at once; each with its time and its days', async () => {
   const { phone } = await account();
   const app = await open(phone);
@@ -138,6 +151,9 @@ it('[ACT-67] a juz and a surah timed: it opens on all they have; a finger on An-
   await PACE(app);
   await app.until(() => /^Revising all 23 pages$/.test(text(app, 'pace-touch-question') ?? ''), 'all they have');
   expect(has(app, 'pace-touch-time')).toBe(true);
+  // A finger in the middle asks nothing (Dec 6 2026: it asked about the page at the top of the bow, Al-Kahf).
+  await touchMiddle(app);
+  expect(text(app, 'pace-touch-question')).toBe('Revising all 23 pages');
   await touchPage(app, 582);
   await app.until(() => text(app, 'pace-touch-question') === 'Revising An-Naba', 'An-Naba');
   expect(text(app, 'pace-touch-time')).toMatch(/min/);

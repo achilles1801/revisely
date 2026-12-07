@@ -91,6 +91,28 @@ it('[ACT-67] Juz, after a finger on a surah, asks about the juz under it at once
   expect(text('pace-touch-question')).toBe('Revising An-Naba');
 });
 
+it('[ACT-67] a finger in the middle, or under it on the words, asks nothing and gives no tick; a tap there goes back to all they have', () => {
+  mockTick.mockClear();
+  draw();
+  const bow = bowLayout(StyleSheet.flatten(screen.getByTestId('pace-touch-bow').props.style).width as number);
+  for (const [x, y] of [[bow.cx, bow.cy - bow.r / 2], [bow.cx + 20, bow.cy + 40]]) {
+    act(() => fireGestureHandler(getByGestureTestId('pace-touch-pan'), [{ state: State.BEGAN, x, y }, { state: State.ACTIVE, x, y }, { state: State.END, x, y }]));
+    expect(text('pace-touch-question')).toBe('Revising all 43 pages');
+  }
+  expect(mockTick).not.toHaveBeenCalled();
+  // A finger that starts on the bow follows it, even when it slides into the middle.
+  const on = pointAt(bow, along(581.5), false);
+  act(() =>
+    fireGestureHandler(getByGestureTestId('pace-touch-pan'), [
+      { state: State.BEGAN, x: on.x, y: on.y },
+      { state: State.ACTIVE, x: on.x, y: on.y },
+      { state: State.ACTIVE, x: (on.x + bow.cx) / 2, y: (on.y + bow.cy) / 2 },
+      { state: State.END, x: (on.x + bow.cx) / 2, y: (on.y + bow.cy) / 2 },
+    ]),
+  );
+  expect(text('pace-touch-question')).toBe('Revising An-Naba');
+});
+
 it('[ACT-67] at rest, Surah or Juz changes nothing until a finger asks', () => {
   draw();
   fireEvent.press(screen.getByTestId('pace-touch-cut-juz'));
