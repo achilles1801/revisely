@@ -105,7 +105,7 @@ import { HelpToast } from '../../components/help/HelpToast';
 import { describeStart, jumpTo, undoJump, type JumpTarget } from '../../lib/jump';
 import type { User } from '../../types';
 import { memorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
-import { surahSetsEnabled } from '../../lib/release/surahSets';
+import { surahSetsEnabled, useSurahSetsChanges } from '../../lib/release/surahSets';
 import { readActive } from '../../lib/surahSets/picks';
 import { wholeSurah } from '../../lib/surahSets/start';
 import { surahLength, surahMemorizedPages } from '../../lib/surahSets/model';
@@ -152,8 +152,11 @@ export default function DashboardScreen() {
   useBreakEnds(revisionDay);
   // With Your surahs (SEAL-9): the surah he is memorizing, its name and how far along, with Switch; with none chosen (or the one
   // chosen memorized whole), Home offers choosing one.
+  // Read again when an E2E build's link turns Your surahs on after Home is up (HOME-17's flow).
+  const surahSetsChanges = useSurahSetsChanges();
+  const surahSetsOn = surahSetsEnabled();
   const surahOnHome = useMemo((): { active: Omit<ActiveSurahOnHome, 'onOpen' | 'onContinue'> | null; none: boolean } => {
-    if (!surahSetsEnabled()) return { active: null, none: false };
+    if (!surahSetsOn) return { active: null, none: false };
     const active = readActive(user?.activeSurah);
     const memorized = new Set(memorizedAyahs(pages));
     if (active == null || wholeSurah(active, memorized)) return { active: null, none: true };
@@ -169,7 +172,9 @@ export default function DashboardScreen() {
       },
       none: false,
     };
-  }, [user?.activeSurah, pages]);
+    // surahSetsChanges: an E2E link turned the switch, which surahSetsEnabled reads but this list can't see.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.activeSurah, pages, surahSetsOn, surahSetsChanges]);
 
   const homePrefs = useHomePrefs();
   // Room for the tab bar (and the mini player) and for Revo's button.
