@@ -139,6 +139,9 @@ appId: com.revisionbuddy.app
       NAME: 34-hero-gilt
 # Today tapped: its pages, 282 to 286, lit in turn from where it began, ending where he stopped. The page opened again first:
 # Activity's days are read as it opens (the script wrote straight to the server; the memorizing page's Mark updates them itself).
+- tapOn:
+    id: back
+    optional: true
 - runFlow: ../subflows/surah-hero-open.yaml
 - scrollUntilVisible:
     element:
