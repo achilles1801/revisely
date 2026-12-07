@@ -48,6 +48,9 @@ async function take(): Promise<{ app: OpenApp; first: number; words: { uthmani: 
   const app = await phone.open(homeStack);
   const fixture = app.mods.require('src/lib/recite/__fixtures__/quranWords');
   app.mods.require('src/lib/recite/quranWords').setQuranWordsForTests(fixture.wordsData());
+  // A word waits for this scenario's own measurements (frame()), never for the real clock's 150 ms: a slow CI shard
+  // drew one unmeasured between its event and the check (Dec 7 2026). The wait itself is BarWords.test's, on Jest's clock.
+  app.mods.require('src/components/reciteLive/BarWords').setMeasureWaitForTests(null);
   app.mods.require('expo-audio').getRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: false });
   app.mods.require('src/lib/reciteCheck/settings').setReciteCheckSettings(setup.uid, { noticeSeen: true, amberExplained: true });
   const { fireEvent } = app.mods.rtl;
