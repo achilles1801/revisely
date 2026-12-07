@@ -213,7 +213,8 @@ describe('[HOME-16] once today is done: tomorrow under the ring, and memorizing 
     const m = mem('waits');
     const { props } = await opens({ memorizing: m, activeSurah: ACTIVE, tomorrow: TOMORROW }, 'completed', range(562, 570), range(562, 570));
     expect(screen.getByTestId('today-active-name')).toHaveTextContent('Memorizing Al-Isra');
-    expect(screen.getByTestId('today-active-goal')).toHaveTextContent(/^Today’s goal: Half a page · 400 days, waiting for today$/);
+    // The goal alone: never the days in a row (Majd, Dec 7 2026: "we don't need to represent streaks in sentence format").
+    expect(screen.getByTestId('today-active-goal')).toHaveTextContent(/^Today’s goal: Half a page$/);
     expect(screen.queryByTestId('today-memorize')).toBeNull();
     fireEvent.press(screen.getByTestId('today-active-continue'));
     expect(ACTIVE.onContinue).toHaveBeenCalledTimes(1);

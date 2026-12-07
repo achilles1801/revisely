@@ -143,7 +143,9 @@ export function memorizingToday(input: {
   // Nothing of today's goal yet: the card says it is the goal.
   const fresh = !(onBreak && !worked) && !resting && !back && !(worked && !started) && !started;
   const cardSaid = fresh ? t('home.memorizing.goalToday', { amount: amountWords(goal) }) : said;
-  const goalLine = inARow ? t('home.memorizing.withStreak', { said: cardSaid, streak: inARow }) : cardSaid;
+  // The card's line says today's goal alone, never the days in a row (Majd, Dec 7 2026: "isn't that essentially just my streak? we
+  // don't need to represent streaks in sentence format and take up so much clutter and space"; Home's header says the streak).
+  const goalLine = cardSaid;
   const button = onBreak ? t('home.memorizing.imBack') : back ? t('home.memorizing.pickUp') : t('home.memorizing.memorize');
   return {
     ring: any ? { kind: 'arc', fraction } : onBreak && !worked ? { kind: 'rest' } : worked ? { kind: 'line', fraction: started ? fraction : 1 } : resting ? { kind: 'rest' } : { kind: 'track' },
