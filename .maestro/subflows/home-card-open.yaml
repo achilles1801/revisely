@@ -5,10 +5,9 @@
 appId: com.revisionbuddy.app
 ---
 - runFlow: arabic-dev-links.yaml
-- openLink:
-    link: revisely://e2e/surah-sets?on=1
-    optional: true
-- runFlow: open-link-prompt.yaml
+# Memorizing first (its link doesn't redraw Home), then the card's version, then Your surahs, whose link does redraw Home
+# (release/surahSets' useSurahSetsChanges): Home draws the card with all three in. Before, Your surahs came before memorizing, so the
+# card waited for Home's next redraw for anything else and came after the 30 s (iOS, run 47847660162's first attempt).
 - openLink:
     link: revisely://e2e/memorization-page?v=weekBars
     optional: true
@@ -17,10 +16,25 @@ appId: com.revisionbuddy.app
     link: revisely://e2e/home-memorizing-card?id=${CARD}
     optional: true
 - runFlow: open-link-prompt.yaml
+- repeat:
+    while:
+      notVisible:
+        id: today-active-surah
+    times: 3
+    commands:
+      - openLink:
+          link: revisely://e2e/surah-sets?on=1
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: today-active-surah
+          timeout: 10000
+          optional: true
 - extendedWaitUntil:
     visible:
       id: today-active-surah
-    timeout: 30000
+    timeout: 15000
 - scrollUntilVisible:
     element:
       id: today-active-surah
