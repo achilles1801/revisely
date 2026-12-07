@@ -114,8 +114,7 @@ it('[RECITE-39] a take just finished: Right or Wrong on each mark in its summary
   await press(app, 'recite-mic');
   await app.until(() => mockChecker.start != null, 'the take to start');
 
-  // Al-Fatihah 2 (a take from the Qur'an's first word, 1:1's, isn't kept on the account: firestore.rules wants a first word
-  // of 1 or more): its second word said as another word, its third word's kasra as a damma.
+  // Al-Fatihah 2: its second word said as another word, its third word's kasra as a damma.
   const first = words.verseFirstWord(1, 2);
   const wrong: Mark = { id: 'c', w: first + 1, ayah: [1, 2], kind: 'word', detail: 'lookalike', sure: 'clear', heard: 'لِلَّهِ', heardExact: true };
   const haraka: Mark = { id: 'h', w: first + 2, ayah: [1, 2], kind: 'harakat', sure: 'clear', slip: { expected: 'ِ', heard: 'ُ' }, heard: 'رَبُّ', heardExact: false };

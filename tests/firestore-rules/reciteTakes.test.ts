@@ -81,6 +81,15 @@ describe("Recite's memory: users/<uid>/reciteTakes", () => {
     await assertSucceeds(deleteDoc(doc(alice, path(ALICE, 'c1'))));
   });
 
+  it('a take from the Qur’an’s first word (word 0, Al-Fatihah’s بِسْمِ), and Clear now on it, are kept [RMEM-1]', async () => {
+    const alice = env.authenticatedContext(ALICE).firestore();
+    // Words are numbered from 0 (src/lib/recite/quranWords.ts). Until Dec 7 2026 the rules wanted 1 or more, and refused both.
+    await assertSucceeds(setDoc(doc(alice, path(ALICE, 'f1')), take({ from: 0, to: 6, marks: [] })));
+    await assertSucceeds(setDoc(doc(alice, path(ALICE, 'f2')), clear({ w: 0 })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'f3')), take({ from: -1, to: 6, marks: [] })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'f4')), clear({ w: -1 })));
+  });
+
   it('a take kept without its final answer says so (unfinished: true), and only as true', async () => {
     const alice = env.authenticatedContext(ALICE).firestore();
     await assertSucceeds(setDoc(doc(alice, path(ALICE, 't3')), take({ unfinished: true })));
