@@ -7,15 +7,17 @@
  *   the guides (which name it in their routes), a navigator or the team's own tool;
  * - a rule the reference covers that changes fails here until its lines are read against it again and the review is kept:
  *   UPDATE_REVO_REFERENCE_REVIEWED=1 npx jest src/revo/devReference (from functions/).
+ *   The review is a file per rule, reviewed/<RULE-ID>.txt holding the hash of the rule's text it was read against (Dec 6
+ *   2026: one shared map of every rule clashed whenever two PRs added nearby rules, and each clash cost a rebase and a CI run).
  */
 import { createHash } from 'crypto';
-import { readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { DEV_GUIDE_SECTIONS, GUIDE_SECTIONS } from './guide';
 import { DEV_REFERENCE_WITH_IDS, REFERENCE_INTERNAL, REFERENCE_KINDS, REFERENCE_ROUTES, REFERENCE_SCREENS_INTERNAL } from './devReference';
 
 const ROOT = join(__dirname, '..', '..', '..');
-const REVIEWED = join(__dirname, 'referenceReviewed.json');
+const REVIEWED = join(__dirname, 'reviewed');
 /** The rules a user asks "where is it" and "how is it worked out" about. */
 const SCOPE = ['HOME', 'ACT', 'MEM', 'BEGIN', 'PATH', 'SESS', 'SET'];
 
@@ -67,6 +69,27 @@ function parts(): { title: string; covers: string[] }[] {
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 12);
 
+/** The kept review: rule id → the hash of its text when the reference's lines were last read against it. */
+function readReviewed(): Record<string, string> {
+  const kept: Record<string, string> = {};
+  if (!existsSync(REVIEWED)) return kept;
+  for (const f of readdirSync(REVIEWED)) {
+    const m = /^([A-Z]+-\d+)\.txt$/.exec(f);
+    if (m) kept[m[1]] = readFileSync(join(REVIEWED, f), 'utf8').trim();
+  }
+  return kept;
+}
+
+/** Keeps the review: a file per covered rule (an unchanged one is written as it was); a rule no longer covered loses its. */
+function writeReviewed(now: Record<string, string>) {
+  mkdirSync(REVIEWED, { recursive: true });
+  for (const f of readdirSync(REVIEWED)) {
+    const m = /^([A-Z]+-\d+)\.txt$/.exec(f);
+    if (m && !(m[1] in now)) unlinkSync(join(REVIEWED, f));
+  }
+  for (const [id, h] of Object.entries(now)) writeFileSync(join(REVIEWED, `${id}.txt`), `${h}\n`);
+}
+
 describe('Revisely Dev’s reference (REVO-50)', () => {
   const all = rules();
   const byId = new Map(all.map((r) => [r.id, r]));
@@ -111,8 +134,8 @@ describe('Revisely Dev’s reference (REVO-50)', () => {
   it('[REVO-50] a rule the reference covers that has changed is read against it again (the review is kept)', () => {
     const now: Record<string, string> = {};
     for (const id of [...covered].sort()) if (byId.has(id)) now[id] = hash(byId.get(id)!.text);
-    if (process.env.UPDATE_REVO_REFERENCE_REVIEWED === '1') writeFileSync(REVIEWED, `${JSON.stringify(now, null, 2)}\n`);
-    const kept = JSON.parse(readFileSync(REVIEWED, 'utf8')) as Record<string, string>;
+    if (process.env.UPDATE_REVO_REFERENCE_REVIEWED === '1') writeReviewed(now);
+    const kept = readReviewed();
     const changed = Object.keys(now).filter((id) => kept[id] !== now[id]);
     // Changed: read the reference's lines for these rules against BEHAVIOUR.md, fix them, then keep the review with
     // UPDATE_REVO_REFERENCE_REVIEWED=1 npx jest src/revo/devReference (from functions/).
