@@ -111,7 +111,10 @@ app; `askCoach`/`setCoachOptIn` stay as they were until Insights links to Revo. 
       (`- **ACT-28.** (Revisely Dev) …`). The Dev guide covers only such rules: when a feature reaches the store app,
       drop the mark and move its lines to the main guide;
     - the guide names a route or a “label” the app no longer has (curly quotes mean the app's exact text; plain quotes
-      are examples).
+      are examples);
+    - the guide or the Dev block (the Dev guide, the Revisely Dev reference and their instructions) is over its token
+      budget (`BUDGETS`, held in characters). Each has room for many features, so a feature's PR doesn't touch it: trim
+      first, and raise a budget only in a PR of its own with what it costs a question (Dec 7 2026).
   - **The Revisely Dev reference** (`functions/src/revo/devReference.ts`, REVO-50; Majd, Dec 2 2026: "revo should be a
     complete domain expert of revisely") rides in the Dev block after the Dev guide: every Dev screen, how to reach it, and
     how each number on it is worked out. A Dev change to Home, Activity, memorizing or time updates it in the same PR:
