@@ -31,6 +31,7 @@ import { chevron, forwardIcon } from '../../i18n/direction';
 import { drawnArabic } from '../../lib/recite/drawn';
 import { gradedCount, type MarkVerdict, type TakeTruth, verdictOf } from '../../lib/reciteMemory/truth';
 import { TruthPair } from './TruthPair';
+import { TakeChecking, TakeCheckingActions } from './TakeChecking';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /** "1 minute 42 seconds", for VoiceOver. */
@@ -149,7 +150,16 @@ export function TakeSummarySheet({
   during = false,
   truth = null,
   onVerdict,
+  checking = null,
+  onSkip,
 }: {
+  /**
+   * Stop was pressed and the take's answer is on its way (RECITE-11, Revisely Dev): "Checking your recitation…", a line
+   * filling over Stop's wait (`since`, `budgetMs`), and Skip. The sheet becomes the summary when this goes. Absent: none.
+   */
+  checking?: { since: number; budgetMs: number } | null;
+  /** Skip, or the sheet closed, while checking: the summary waits in the bar and in its day's Recited. */
+  onSkip?: () => void;
   /**
    * Revisely Dev's Testing (RECITE-39): Majd's answers on the take's marks so far, and how to give one. With `onVerdict`, each
    * finding has Right and Wrong, and the head says how many are graded and how to note a missed one. Absent: none of it.
@@ -270,11 +280,26 @@ export function TakeSummarySheet({
     .filter(Boolean)
     .join('. ');
   const shown = () => {
+    if (checking) {
+      // Said once as the sheet comes up; the summary is said when it takes its place.
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions(t('reciteLive.checking.title'), { queue: true });
+      else AccessibilityInfo.announceForAccessibility(t('reciteLive.checking.title'));
+      return;
+    }
     if (during) return;
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions(spokenSummary, { queue: true });
     else AccessibilityInfo.announceForAccessibility(spokenSummary);
     onShown?.();
   };
+  // The checking sheet became the summary, on screen all along: said, and the Stop trace ends, as on its own showing.
+  const wasChecking = React.useRef(checking != null);
+  React.useEffect(() => {
+    const was = wasChecking.current;
+    wasChecking.current = checking != null;
+    if (was && checking == null && visible) shown();
+    // Only when checking ends.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checking != null]);
   // Pinned under the findings, always on screen (at the largest text on an SE, or with many findings, they sat at the
   // end of a long scroll).
   const actions = during ? (
@@ -309,6 +334,21 @@ export function TakeSummarySheet({
       ) : null}
     </View>
   );
+  if (checking) {
+    return (
+      <Sheet
+        visible={visible}
+        onClose={() => onSkip?.()}
+        onShow={shown}
+        title={t('reciteLive.summary.title')}
+        scroll
+        pinned={<TakeCheckingActions onSkip={() => onSkip?.()} />}
+        testID="take-summary"
+      >
+        <TakeChecking passage={[passage, clock(seconds)].filter(Boolean).join(between())} since={checking.since} budgetMs={checking.budgetMs} />
+      </Sheet>
+    );
+  }
   return (
     <Sheet
       visible={visible}

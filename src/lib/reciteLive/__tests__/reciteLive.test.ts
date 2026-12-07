@@ -675,7 +675,7 @@ describe('the card’s words', () => {
     expect(tajweedLines(mark({ kind: 'tajweed', rule: 'madd_munfasil', got: 2, expected: 4 }))).toEqual({ main: 'Held about 2 counts', sub: 'Your setting: 4 counts' });
     expect(findingNote(mark({ kind: 'tajweed', rule: 'madd_munfasil', got: 2, expected: 4 }))).toBe('Held about 2 counts · Your setting: 4 counts');
     expect(findingNote(mark({ kind: 'skipped' }))).toBe('Left out');
-    expect(findingNote(mark({}))).toBe('Said as another word');
+    expect(findingNote(mark({}))).toBe('Said as a different word');
     expect(findingNote(mark({ kind: 'harakat', heard: 'شَيٌّ', heardExact: true }))).toBe('Recited ⁨شَيٌّ⁩');
   });
 });

@@ -64,7 +64,7 @@ import {
   wordShown,
 } from '../../lib/reciteLive/view';
 import { NOTHING_PEEKED, Peeked, peekedByAyah } from '../../lib/reciteLive/peeked';
-import { LiveMode, useLiveRecitation } from './useLiveRecitation';
+import { LiveMode, stopBudget, useLiveRecitation } from './useLiveRecitation';
 import { ReciteMic, ReciteMicMode } from './ReciteMic';
 import { ReciteMenuMode, ReciteModeMenu } from './ReciteModeMenu';
 import { BarButton, ReciteBar } from './ReciteBar';
@@ -858,9 +858,20 @@ export function useReciteLayer({
   }, [progressFor, memoryRecords, takeRecord]);
   const similar = useMemo(() => (qw && similarFor != null ? similarPhrases(qw, similarFor) : []), [qw, similarFor]);
   const cardHasSimilar = useMemo(() => (qw && cardAt ? similarPhrases(qw, cardAt.w).length > 0 : false), [qw, cardAt]);
-  // The summary, once a take has its final answer.
-  const takeId = live.state.take;
+  // The summary, once a take has its final answer. A take is known here by its own number, never by the checker's name
+  // for it: the phone's engine names none, and its takes had no summary to open (Majd's Dev take, Dec 7 2026: "i ended
+  // my 5min session and waited like 20seconds and the summary never came"; RECITE-11).
+  const [takeNo, setTakeNo] = useState(0);
+  const takeId = live.state.status === 'idle' ? null : `take-${takeNo}`;
   const [summaryShown, setSummaryShown] = useState<string | null>(null);
+  // After Stop, until the take's answer: "Checking your recitation…" in the summary's sheet, which then becomes the
+  // summary, with Skip (Majd, Dec 7 2026: "shouldn't we show some aesthetic loading screen or something so the users
+  // atleast know that a summary is about to be generated with an option to skip the summary and view it later
+  // somewhere?"). Revisely Dev's until the release. `checkingSince`: when it opened, null once the answer came (or for a take with no sheet).
+  const stopSheet = isDevVariant();
+  const [checkingSince, setCheckingSince] = useState<number | null>(null);
+  // Skip pressed on this take's checking: the sheet goes, the bar says when its summary is ready, nothing opens by itself.
+  const [skipped, setSkipped] = useState(false);
   // The score tapped during the take: what it has found so far (Majd, Nov 21 2026), the take going on.
   const [soFar, setSoFar] = useState(false);
   // A past take from the progress page or the summary's history (RMEM-5, RMEM-7): on its page here, its marks shown until
@@ -895,14 +906,29 @@ export function useReciteLayer({
   // A new take may get the id of the one before (E2E's recorded takes all do): its summary must still show.
   useEffect(() => {
     if (live.state.status === 'connecting') {
+      setTakeNo((n) => n + 1);
       setSummaryFor(null);
       setSoFar(false);
+      setSkipped(false);
     }
+    // Stop: the summary is on its way, said at once, for a take that will have one (a spot test ends in the bar, and a
+    // take whose start was never found, or under an ayah, has no summary: RECITE-27).
+    if (live.state.status === 'checking') {
+      if (stopSheet && !testRef.current && !startNotFound(live.state) && qw && isATake(live.state, qw, live.links)) {
+        setSkipped(false);
+        setCheckingSince(Date.now());
+      }
+    } else if (live.state.status !== 'done') setCheckingSince(null);
+    // Only when the take's status changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live.state.status]);
   useEffect(() => {
     if (live.state.status !== 'done' || !takeId || summaryFor === takeId) return;
     setSummaryFor(takeId);
     setSoFar(false);
+    // The checking sheet was up (not skipped): it becomes the summary, or closes where there's none.
+    const waited = checkingSince != null && !skipped;
+    setCheckingSince(null);
     // A spot test: finished (Hasbuk) or stopped early, in the bar, and its record says which. Under an ayah, or with no
     // start found, there's no test to keep (RECITE-27): it ends, and the take goes the way any such take does.
     const run = testRef.current;
@@ -935,16 +961,19 @@ export function useReciteLayer({
       if (screenReader) say(t('reciteLive.layer.tooShort'));
       return;
     }
-    // Nothing opens by itself (Majd, Nov 22 2026: "nothing pops up in my face at any time"; Tarteel leaves the page as it
-    // was): the bar settles into the take's result, and a tap on it opens the summary. Said once to a screen reader.
-    if (!quietEnd) {
+    // The checking sheet becomes the summary (RECITE-11). Otherwise nothing opens by itself (Majd, Nov 22 2026: "nothing
+    // pops up in my face at any time"; Tarteel leaves the page as it was): the bar settles into the take's result, and a
+    // tap on it opens the summary. Said once to a screen reader.
+    if (!quietEnd || waited) {
       stopTrace.step('summary-asked');
       setSummaryShown(takeId);
       return;
     }
     stopTrace.step('result');
     stopTrace.end();
-    if (screenReader) say(t('reciteLive.bar.resultSpoken', { result: takeResultText(live.state, qw, live.startWord, checkTake) }));
+    if (screenReader) {
+      say(skipped ? t('reciteLive.bar.summaryReadySpoken') : t('reciteLive.bar.resultSpoken', { result: takeResultText(live.state, qw, live.startWord, checkTake) }));
+    }
     // Only when a take finishes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live.state.status, takeId]);
@@ -1288,9 +1317,18 @@ export function useReciteLayer({
           result={
             (quietEnd || test) && barPhase === 'done' && takeId
               ? {
-                  text: test?.finished === false ? t('reciteLive.test.stoppedEarly') : takeResultText(live.state, qw, live.startWord, checkTake),
-                  short: test?.finished === false || !checkTake ? undefined : mistakesLabel(mistakeCount(live.state)),
-                  onPress: () => setSummaryShown(takeId),
+                  // Skipped while it was checked: the bar says plainly that its summary is ready (RECITE-11).
+                  text:
+                    test?.finished === false
+                      ? t('reciteLive.test.stoppedEarly')
+                      : skipped && !test
+                        ? t('reciteLive.bar.summaryReady')
+                        : takeResultText(live.state, qw, live.startWord, checkTake),
+                  short: test?.finished === false || !checkTake || (skipped && !test) ? undefined : mistakesLabel(mistakeCount(live.state)),
+                  onPress: () => {
+                    setSkipped(false);
+                    setSummaryShown(takeId);
+                  },
                 }
               : null
           }
@@ -1316,8 +1354,10 @@ export function useReciteLayer({
           }
           onScore={() => {
             const opens = scoreTapOpens(live.state.status);
-            if (opens === 'summary' && takeId) setSummaryShown(takeId);
-            else if (opens === 'so-far') setSoFar(true);
+            if (opens === 'summary' && takeId) {
+              setSkipped(false);
+              setSummaryShown(takeId);
+            } else if (opens === 'so-far') setSoFar(true);
           }}
           onClose={() => {
             if (test) {
@@ -1568,9 +1608,16 @@ export function useReciteLayer({
         />
         <TakeSummarySheet
           visible={
+            (checkingSince != null && !skipped) ||
             (summaryShown != null && live.state.status === 'done') ||
             (soFar && scoreTapOpens(live.state.status) === 'so-far')
           }
+          checking={checkingSince != null ? { since: checkingSince, budgetMs: stopBudget() } : null}
+          // Skipped: the sheet goes, still saying what it said (its checking stays until the answer, unseen).
+          onSkip={() => {
+            setSkipped(true);
+            say(t('reciteLive.checking.skipped'));
+          }}
           during={live.state.status !== 'done'}
           check={checkTake}
           words={qw}

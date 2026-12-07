@@ -28,6 +28,7 @@ export const reciteLive: NonNullable<ArStrings['reciteLive']> = {
     somethingElse: 'قيل شيء آخر',
     leftOut: 'متروكة',
     anotherWord: 'كلمة أخرى',
+    notCaught: 'الكلمة غير محددة',
     notKnown: 'لم يتبيّن أيّها',
     noSign: 'من دون {{sign}}',
     nothing: 'لا شيء',

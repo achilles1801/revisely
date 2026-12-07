@@ -2995,25 +2995,73 @@ describe('the audio 4:1 (contract "ADPCM uplink", Nov 22 2026)', () => {
   });
 });
 
-describe('after Stop, nothing opens by itself (Majd, Nov 22 2026: "nothing pops up in my face at any time")', () => {
+describe('after Stop, the summary is on its way, and Skip leaves the page as it was (Majd, Dec 7 2026; Nov 22 2026: "nothing pops up in my face at any time")', () => {
   const answer = () =>
     event({
       type: 'done',
       result: { v: 2, take: 't1', from: A23, to: A23 + 10, start: A23, secs: 12, marks: [{ id: 'a', w: UTIYAT, ayah: [27, 23], kind: 'word', sure: 'clear', heard: 'x' }] as never, score: null },
     });
 
-  it('[RECITE-11] Revisely Dev: the bar settles into the take’s result, and only a tap on it opens the summary', async () => {
+  it('[RECITE-11] Revisely Dev: Stop says “Checking your recitation…” at once, and the same sheet becomes the summary', async () => {
     await startTake('check');
     await event({ type: 'said', upTo: A23 + 9 });
     fireEvent.press(screen.getByTestId('recite-stop'));
+    await flush();
+    expect(screen.getByTestId('take-checking')).toBeTruthy();
+    expect(screen.getByText('Checking your recitation…')).toBeTruthy();
+    expect(screen.getByTestId('take-summary-skip')).toBeTruthy();
+    expect(screen.queryByTestId('take-summary-mistakes')).toBeNull();
     await answer();
     await flush();
-    expect(screen.queryByTestId('take-summary')).toBeNull();
+    expect(screen.queryByTestId('take-checking')).toBeNull();
+    expect(screen.getByTestId('take-summary-mistakes')).toHaveTextContent('1 mistake');
+  });
+
+  it('[RECITE-11] Revisely Dev: Skip closes it; nothing opens by itself, the bar says “Summary ready”, and only a tap on it opens the summary', async () => {
+    await startTake('check');
+    await event({ type: 'said', upTo: A23 + 9 });
+    fireEvent.press(screen.getByTestId('recite-stop'));
+    await flush();
+    fireEvent.press(screen.getByTestId('take-summary-skip'));
+    await flush();
+    const sheet = () => screen.UNSAFE_getAllByType(Sheet).find((x) => x.props.testID === 'take-summary');
+    expect(sheet()?.props.visible).toBe(false);
+    // Going, it still says what it said: never the summary's insides for a moment.
+    expect(screen.getByTestId('take-checking')).toBeTruthy();
+    await answer();
+    await flush();
+    expect(sheet()?.props.visible).toBe(false);
     const result = screen.getByTestId('recite-result');
-    expect(result.props.accessibilityLabel).toMatch(/^\d+(\.\d)?% · 1 mistake\. Show your recitation$/);
+    expect(result.props.accessibilityLabel).toBe('Summary ready. Show your recitation');
     fireEvent.press(result);
     await flush();
-    expect(screen.getByTestId('take-summary')).toBeTruthy();
+    expect(screen.getByTestId('take-summary-mistakes')).toHaveTextContent('1 mistake');
+    // Seen: the bar's result is the take's own again.
+    fireEvent.press(screen.getByTestId('take-summary-done'));
+    await flush();
+    expect(screen.getByTestId('recite-result').props.accessibilityLabel).toMatch(/^\d+(\.\d)?% · 1 mistake\. Show your recitation$/);
+  });
+
+  it('[RECITE-11] a take its checker never names (the phone’s engine) still has its summary and its result to tap', async () => {
+    setReciteCheckSettings('u1', { noticeSeen: true, mode: 'recite', markMistakes: true });
+    await open();
+    fireEvent.press(screen.getByTestId('recite-mic'));
+    await flush();
+    await flush();
+    await event({ type: 'ready', take: null, protocol: 6 });
+    await event({ type: 'locked', w: A23, s: 27, a: 23 });
+    await event({ type: 'said', upTo: A23 + 9 });
+    fireEvent.press(screen.getByTestId('recite-stop'));
+    await flush();
+    fireEvent.press(screen.getByTestId('take-summary-skip'));
+    await event({
+      type: 'done',
+      result: { v: 2, take: null, from: A23, to: A23 + 10, start: A23, secs: 12, marks: [{ id: 'a', w: UTIYAT, ayah: [27, 23], kind: 'word', sure: 'clear', heard: 'x' }] as never, score: null },
+    });
+    await flush();
+    fireEvent.press(screen.getByTestId('recite-result'));
+    await flush();
+    expect(screen.getByTestId('take-summary-mistakes')).toHaveTextContent('1 mistake');
   });
 
   it('[RECITE-11] with VoiceOver or TalkBack the result is said once, the microphone already off', async () => {

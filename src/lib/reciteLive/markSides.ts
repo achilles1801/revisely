@@ -102,7 +102,9 @@ export function cardBody(words: QuranWords, mark: Mark): CardBody {
       ? one(side(label, null, drawnArabic(mark.heard), true), note, null, false)
       : one(side(label, t('reciteLive.card.somethingElse')), note);
   }
-  if (mark.kind === 'word') return mark.heard ? wordPair(words, mark, mark.heard, note) : one(heardSide(t('reciteLive.card.anotherWord')), note);
+  // The word heard, whenever the checker says it; else plainly that it isn't known which (Majd, Dec 7 2026: "heard for
+  // another word should show the user what was heard").
+  if (mark.kind === 'word') return mark.heard ? wordPair(words, mark, mark.heard, note) : one(heardSide(t('reciteLive.card.anotherWord')), note, t('reciteLive.card.notCaught'));
   return letterBody(words, mark, note);
 }
 

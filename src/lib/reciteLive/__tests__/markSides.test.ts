@@ -110,7 +110,7 @@ describe('[RECITE-37] words, notes and the rest', () => {
     expect(said(b)).toEqual({ heard: ['Heard', null, points(other)], should: ['Should be', null, points(drawnArabic(words.uthmani(GARDENS)))], note: null });
     expect(said(cardBody(words, mark({ kind: 'word', detail: 'order', heard: other, heardExact: true })))).toMatchObject({ heard: ['Heard', null, points(other)] });
     expect(said(cardBody(words, mark({ kind: 'word', detail: 'sound', heard: other, heardExact: false })))).toMatchObject({ heard: ['By its sound', null, points(other)] });
-    expect(said(cardBody(words, mark({ kind: 'word', detail: 'sound' })))).toEqual({ one: ['Heard', 'Another word', null], sub: null, empty: true, note: null });
+    expect(said(cardBody(words, mark({ kind: 'word', detail: 'sound' })))).toEqual({ one: ['Heard', 'A different word', null], sub: 'Which word wasn’t caught', empty: true, note: null });
   });
 
   it('a small meem the page doesn’t have isn’t drawn, in what was heard or what should be', () => {
@@ -140,7 +140,7 @@ describe('[RECITE-37] words, notes and the rest', () => {
     setCorrectedMarksForTests(true);
     const other = text(0x648, 0x64e, 0x644, 0x64e, 0x62f, 0x64b, 0x627);
     expect(said(cardBody(words, mark({ kind: 'word', heard: other, heardExact: true, corrected: true })))).toMatchObject({ note: 'You corrected it. Not counted in the score.', heard: ['Heard', null, points(other)] });
-    expect(said(cardBody(words, mark({ kind: 'word', corrected: true })))).toMatchObject({ one: ['Heard', 'Another word', null], note: 'You corrected it. Not counted in the score.' });
+    expect(said(cardBody(words, mark({ kind: 'word', corrected: true })))).toMatchObject({ one: ['Heard', 'A different word', null], sub: 'Which word wasn’t caught', note: 'You corrected it. Not counted in the score.' });
     // A haraka it heard well enough only once corrected isn't "Not clear".
     expect(said(cardBody(words, mark({ sure: 'likely', slip: { expected: text(0x64e), heard: text(0x650) }, heard: HEARD, heardExact: false, corrected: true })))).toMatchObject({
       heard: ['Heard', 'Kasra', '62a 650'],

@@ -31,7 +31,9 @@ export const reciteLive = {
     afterThis: 'After this word',
     somethingElse: 'Something else said',
     leftOut: 'Left out',
-    anotherWord: 'Another word',
+    /** A wrong word whose checker didn't say what was heard (RECITE-37): said plainly, never a made-up word. */
+    anotherWord: 'A different word',
+    notCaught: 'Which word wasn’t caught',
     notKnown: 'Not known which',
     /** A sign that wasn't heard: "No shadda", "No fatha". */
     noSign: 'No {{sign}}',
@@ -45,6 +47,18 @@ export const reciteLive = {
    * Grading the checker (RECITE-39, Revisely Dev; Settings → Testing): after a take, each mark Right (a real mistake) or Wrong
    * (said right), and a word it missed, for the model's truth set.
    */
+  /**
+   * After Stop, until the take's answer (RECITE-11, Revisely Dev): the summary's sheet shows this first, then becomes the
+   * summary. Skip closes it; the summary waits in the bar and in the day's Recited.
+   */
+  checking: {
+    title: 'Checking your recitation…',
+    sub: 'Your summary opens here in a few seconds.',
+    skip: 'Skip',
+    skipLabel: 'Skip. See the summary later',
+    later: 'It waits in the bar, and in today’s Recited.',
+    skipped: 'Skipped. Your summary will be in the bar.',
+  },
   truth: {
     right: 'Right',
     wrong: 'Wrong',
@@ -92,6 +106,9 @@ export const reciteLive = {
     undoLabel: '{{text}}. Undo',
     /** Said once to screen reader users when a take ends (the microphone already off). */
     resultSpoken: 'Take done. {{result}}',
+    /** The take's summary came after Skip (RECITE-11): the bar's result, a tap away. */
+    summaryReady: 'Summary ready',
+    summaryReadySpoken: 'Your summary is ready. It’s in the bar.',
     slow: 'Slow connection: checking is behind',
     /** What the bar draws of it; VoiceOver reads the whole sentence (RECITE-34). */
     slowShort: 'Slow connection',
@@ -365,7 +382,7 @@ export const reciteLive = {
     turnsMeem: 'It turns into a meem here',
     noteWithSub: '{{main}} · {{sub}}',
     leftOut: 'Left out',
-    anotherWord: 'Said as another word',
+    anotherWord: 'Said as a different word',
     /** "Recited ⁨وَأُوهِيَتْ⁩". */
     recitedNote: '{{label}} {{word}}',
   },

@@ -1201,9 +1201,17 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   checker that sends a heartbeat is watched: about 8 s without a word from it counts as a dropped connection, and the
   take resumes, so a connection that goes quiet without closing never leaves the page not following. (Majd, Nov 19
   2026: "being able to keep up with longer sessions like 3min+ at least"; his take stopped following for 76 s.)
-- **RECITE-11.** (Revisely Dev) Stop always ends in the take's result within a few seconds: nothing opens by itself, the bar
-  settles into the result (Mark mistakes' score and mistakes, or "Done"), a tap on it opens the summary, and VoiceOver or
-  TalkBack say it once (Majd, Nov 22 2026: "nothing pops up in my face at any time"). If the checker's final answer
+- **RECITE-11.** (Revisely Dev) Stop always ends in the take's summary within a few seconds. Right after Stop the
+  summary's sheet says "Checking your recitation…", with a line that fills over Stop's wait, and it becomes the summary
+  when the take's answer comes (Majd, Dec 7 2026: "shouldn't we show some aesthetic loading screen or something so the
+  users atleast know that a summary is about to be generated with an option to skip the summary and view it later
+  somewhere?"). Skip, or closing the sheet, leaves the page as it was (Majd, Nov 22 2026: "nothing pops up in my face at
+  any time"): the bar says "Summary ready" once it is, a tap on it opens the summary, VoiceOver or TalkBack say it once,
+  and after the take is closed its summary opens from its card (RMEM-8), reached from its day's Recited. A spot test, and
+  a take with no summary (RECITE-27, a start never found), have no checking sheet; they end in the bar as before. Every
+  take has its summary, wherever it was checked: a take checked on the phone, whose engine gives it no name, had none
+  until Dec 7 2026, and its bar had no result to tap (Majd: "i ended my 5min session and waited like 20seconds and the
+  summary never came"). Outside Revisely Dev the summary opens by itself, with no checking sheet. If the checker's final answer
   hasn't come by then, or the connection failed after the take's start was found, the summary shows what the take found, says its end
   wasn't checked, and the take is kept as unfinished with its marks and its recording. A final answer that comes after
   replaces it. An unfinished take never counts in a score or a passage's progress. (Majd, Nov 19 2026: Stop "kept
