@@ -25,7 +25,15 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 36-rings-now
-# The week with nothing: its ring empty, its name over it.
+# The week with nothing: its ring empty, its name over it. (The weeks first scrolled to the middle: on an SE they sit under the tab bar,
+# and a tap there is the tab's, which goes back to Activity's top.)
+- scrollUntilVisible:
+    element:
+      id: rings-weeks
+    direction: DOWN
+    centerElement: true
+    timeout: 8000
+    optional: true
 - tapOn:
     id: rings-week-2026-11-15
     optional: true
@@ -42,6 +50,12 @@ appId: com.revisionbuddy.app
     env:
       NAME: 36-rings-week
 # Reading: nothing read.
+- scrollUntilVisible:
+    element:
+      id: pill-reading
+    direction: UP
+    timeout: 6000
+    optional: true
 - tapOn:
     id: pill-reading
     optional: true
