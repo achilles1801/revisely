@@ -1,9 +1,10 @@
 // Memorization, "Surah as hero" (BEHAVIOUR.md MEM-20's picker; Revisely Dev): the surah he is memorizing as its own pages, the ayahs
 // memorized in gold, Activity's week under it, and Continue. Against the emulators, through Activity's real section page: with none
 // chosen, and with a few days, a week with nothing and a day in another surah. With no day picked the page is where he ended, that
-// portion lit; a day tapped turns the page to its portion and lights it, over two pages ending on the last; a day with nothing turns
-// nothing. What is marked while he is away is written in when he comes back, and the last ayah closes the surah into its gold card,
-// which a day tapped opens again (Majd, Dec 7 2026).
+// portion lit; a day tapped turns the page to its portion and lights it whole, over two pages ending on the last, every time, quick
+// taps and taps again included; a day with nothing shows the surah's own page with Last memorized. What is marked while he is away
+// is written in when he comes back, and the last ayah closes the surah into its gold card, which a day tapped opens again (Majd, Dec 7
+// 2026).
 import type { ReactElement } from 'react';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
@@ -77,8 +78,20 @@ const onPage = (app: OpenApp, testID: string) => {
   const shown = app.screen.queryByTestId('hero-page-shown');
   return shown != null && app.mods.rtl.within(shown).queryByTestId(testID) != null;
 };
-/** Lit: a portion's wash behind the ayah, on the page shown. */
-const lit = (app: OpenApp, ayah: number) => onPage(app, `hero-gold-${ayah}-wash`);
+/** The portion lit on the page shown, whole: its first and last ayah ("17003-17005"), or null. */
+const litOn = (app: OpenApp): string | null => {
+  const shown = app.screen.queryByTestId('hero-page-shown');
+  const el = shown ? app.mods.rtl.within(shown).queryAllByTestId(/^hero-lit-/)[0] : undefined;
+  return el ? String(el.props.testID).slice('hero-lit-'.length) : null;
+};
+/** Lights anywhere in the book still to finish (a portion half lit). */
+const halfLit = (app: OpenApp) => app.screen.queryAllByTestId(/^hero-lighting-/).length;
+/** A day tapped without waiting for anything (quick taps one after another). */
+async function tapAtOnce(app: OpenApp, testID: string): Promise<void> {
+  await app.act(async () => {
+    app.mods.rtl.fireEvent.press(app.screen.getByTestId(testID));
+  });
+}
 const page = (app: OpenApp) => label(app, 'hero-page-turner');
 async function action(app: OpenApp, testID: string, actionName: string): Promise<void> {
   await app.act(async () => {
@@ -176,9 +189,10 @@ it('[MEM-20] Surah as hero with none chosen: the page waiting, Activity’s week
   await app.close();
 });
 
-it('[MEM-20] Surah as hero: where he ended, lit; a day tapped turns to its portion and lights it, over two pages ending on the last; a day with nothing stays where he ended; a day in another surah; what is marked meanwhile written in; the gold card, opened again by a day', async () => {
+it('[MEM-20] Surah as hero: where he ended, lit; a day tapped lights its portion whole, over two pages ending on the last, on quick taps and taps again too; a day with nothing is the surah\'s page with Last memorized; a day in another surah; what is marked meanwhile written in; the gold card, opened again by a day', async () => {
   const phone = await account(true);
-  // Two ayahs on Thursday 15 October, nothing the week after, Al-Kahf's first two on Tuesday 27 October, three more on Friday 30.
+  // As his own (Dec 4–5 2026): two ayahs on Thursday 15 October, nothing the week after, Al-Kahf's first two on Tuesday 27 October,
+  // three more of Al-Isra on Friday 30.
   {
     setNow('2026-10-15 09:00');
     const app = await phone.open(devStack);
@@ -195,13 +209,13 @@ it('[MEM-20] Surah as hero: where he ended, lit; a day tapped turns to its porti
   const app = await memorizationPage(phone, `${MONDAY} 09:00`);
   expect(text(app, 'hero-name-text')).toBe('Al-Isra');
   expect(text(app, 'hero-progress')).toMatch(/^0\.\d of 11\.7 pages$/);
-  // With none picked: where he ended, Friday's three ayahs lit, the next ayah marked; Friday's week, Friday picked.
+  // With none picked: where he ended, Friday's three ayahs lit whole, the next ayah marked; Friday's week, Friday picked.
+  await app.until(() => litOn(app) === '17003-17005', 'Friday lit');
   expect(page(app)).toBe('Al-Isra, page 1 of 12: 5 of 7 ayahs memorized');
   for (const a of [1, 2, 3, 4, 5]) expect(onPage(app, `hero-gold-${17000 + a}`)).toBe(true);
   expect(onPage(app, 'hero-gold-17006')).toBe(false);
-  expect([3, 4, 5].map((a) => lit(app, 17000 + a))).toEqual([true, true, true]);
-  expect([1, 2].map((a) => lit(app, 17000 + a))).toEqual([false, false]);
   expect(onPage(app, 'hero-cursor')).toBe(true);
+  expect(halfLit(app)).toBe(0);
   expect(text(app, 'calendar-strip-title')).toBe('25–31 October');
   expect(text(app, 'calendar-week-line')).toBe('Al-Isra and Al-Kahf · 2 days');
   expect(text(app, 'hero-day-date')).toBe('Friday 30 October');
@@ -209,66 +223,81 @@ it('[MEM-20] Surah as hero: where he ended, lit; a day tapped turns to its porti
   const gold = (day: string) => app.mods.rtl.within(app.screen.getByTestId(`calendar-day-${day}`)).queryByTestId('disc-gold') != null;
   expect(['2026-10-27', '2026-10-29', '2026-10-30'].map(gold)).toEqual([true, false, true]);
 
-  // A day with nothing: said quietly; the page stays where he ended, that portion lit.
+  // A day with nothing: the surah's own page, its name, and Last memorized, which picks Friday below and lights it again.
   await tap(app, 'calendar-day-2026-10-29');
   expect(text(app, 'hero-day-detail')).toBe('Nothing memorized');
-  expect(page(app)).toBe('Al-Isra, page 1 of 12: 5 of 7 ayahs memorized');
-  expect([1, 2, 3, 4, 5].map((a) => lit(app, 17000 + a))).toEqual([false, false, true, true, true]);
+  await app.until(() => has(app, 'hero-title-page'), 'the surah\'s page');
+  expect(text(app, 'hero-title-arabic')).toBe('سورة الإسراء');
+  expect(text(app, 'hero-title-name')).toBe('Surah Al-Isra');
+  expect(has(app, 'hero-page-turner')).toBe(false);
+  await tap(app, 'hero-last-memorized');
+  await app.until(() => litOn(app) === '17003-17005' && text(app, 'hero-day-date') === 'Friday 30 October', 'Friday again');
+  expect(has(app, 'hero-title-page')).toBe(false);
+  expect(halfLit(app)).toBe(0);
 
   // A day in another surah: its page, its portion lit.
   await tap(app, 'calendar-day-2026-10-27');
-  await app.until(() => /^Al-Kahf, page 1 of 12: 2 of \d+ ayahs memorized$/.test(page(app)), 'Al-Kahf’s page');
-  expect(lit(app, 18001) && lit(app, 18002)).toBe(true);
+  await app.until(() => /^Al-Kahf, page 1 of 12: 2 of \d+ ayahs memorized$/.test(page(app)) && litOn(app) === '18001-18002', 'Al-Kahf’s page');
   expect(text(app, 'hero-day-detail')).toMatch(/^2 ayahs · Al-Kahf/);
 
-  // A week back, nothing in it: its weekday, said, and the page back from Al-Kahf to where he ended; two back, the day in it, its
-  // page and its two ayahs lit.
+  // A week back, nothing in it: its weekday, and the surah's page; two back, the day in it, its page and its two ayahs lit.
   await action(app, 'calendar-strip-title', 'decrement');
   expect(text(app, 'calendar-strip-title')).toBe('18–24 October');
   expect(text(app, 'calendar-week-line')).toBe('Nothing memorized this week');
   expect(text(app, 'hero-day-date')).toBe('Tuesday 20 October');
-  expect(text(app, 'hero-day-detail')).toBe('Nothing memorized');
-  await app.until(() => page(app).startsWith('Al-Isra, page 1 of 12') && lit(app, 17005), 'where he ended');
+  await app.until(() => has(app, 'hero-title-page'), 'the surah\'s page');
   await action(app, 'calendar-strip-title', 'decrement');
-  await app.until(() => page(app).startsWith('Al-Isra, page 1 of 12'), 'Thursday’s page');
+  await app.until(() => page(app).startsWith('Al-Isra, page 1 of 12') && litOn(app) === '17001-17002', 'Thursday’s page');
   expect(text(app, 'hero-day-date')).toBe('Thursday 15 October');
   expect(text(app, 'hero-day-detail')).toMatch(/^2 ayahs · Al-Isra, 1st page/);
-  expect([1, 2, 3].map((a) => lit(app, 17000 + a))).toEqual([true, true, false]);
 
-  // Today: this week, today picked, nothing yet.
+  // Today: this week, today picked, nothing yet: the surah's page.
   await tap(app, 'calendar-today');
   expect(text(app, 'calendar-strip-title')).toBe('This week');
   expect(text(app, 'hero-day-date')).toBe('Today');
   expect(text(app, 'hero-day-detail')).toBe('Nothing memorized');
+  await app.until(() => has(app, 'hero-title-page'), 'the surah\'s page');
 
   // Continue: the memorizing page at the next ayah's page.
   await tap(app, 'hero-continue');
   await app.until(() => has(app, 'opened-reader'), 'the memorizing page');
   expect(JSON.parse(text(app, 'opened-reader') ?? '{}')).toEqual({ pageNumber: 282, memorizing: true });
 
-  // Marked there, the 2nd half of the first page and the start of the next: written in when he is back, and the page lands where he
-  // ended, today's portion lit.
+  // Marked there, the 2nd half of the first page and the start of the next (as his Saturday): written in when he is back, and the
+  // page lands where he ended, today's portion there lit.
   await mark(app, 6, 9, MONDAY);
   await go(app, (n) => n.goBack());
-  await app.until(() => /^Al-Isra, page 2 of 12: 2 of \d+ ayahs memorized$/.test(page(app)), 'where he ended');
-  expect(lit(app, 17008) && lit(app, 17009)).toBe(true);
+  await app.until(() => /^Al-Isra, page 2 of 12: 2 of \d+ ayahs memorized$/.test(page(app)) && litOn(app) === '17008-17009', 'where he ended');
   expect(text(app, 'hero-day-date')).toBe('Today');
   expect(text(app, 'hero-day-detail')).toMatch(/^4 ayahs so far · Al-Isra/);
+  expect(halfLit(app)).toBe(0);
 
-  // Today tapped: the two half pages lit in turn, ending on the second.
+  // Today tapped: the two half pages lit in turn, ending on the second, whole.
   await tap(app, `calendar-day-${MONDAY}`);
-  await app.until(() => page(app).startsWith('Al-Isra, page 2 of 12') && lit(app, 17009), 'the last page of it');
-  expect(lit(app, 17008)).toBe(true);
+  await app.until(() => page(app).startsWith('Al-Isra, page 2 of 12') && litOn(app) === '17008-17009' && halfLit(app) === 0, 'the last page of it');
+
+  // Quick taps, one after another before anything settles: the last one wins, whole, nothing left half lit.
+  await action(app, 'calendar-strip-title', 'decrement');
+  await app.until(() => has(app, 'calendar-day-2026-10-30'), 'last week');
+  await tapAtOnce(app, 'calendar-day-2026-10-30');
+  await tapAtOnce(app, 'calendar-day-2026-10-27');
+  await tapAtOnce(app, 'calendar-day-2026-10-30');
+  await app.until(() => page(app).startsWith('Al-Isra, page 1 of 12') && litOn(app) === '17003-17005' && halfLit(app) === 0, 'Friday, whole');
+  // The same day again and again: the same, every time.
+  await tapAtOnce(app, 'calendar-day-2026-10-30');
+  await tapAtOnce(app, 'calendar-day-2026-10-30');
+  await app.until(() => litOn(app) === '17003-17005' && halfLit(app) === 0, 'Friday, whole again');
+  expect(text(app, 'hero-day-date')).toBe('Friday 30 October');
 
   // The page turns by a swipe (right: the next page) and back, and by VoiceOver's actions.
   await swipe(app, 320);
-  await app.until(() => page(app).startsWith('Al-Isra, page 3 of 12'), 'the next page');
+  await app.until(() => page(app).startsWith('Al-Isra, page 2 of 12'), 'the next page');
   await swipe(app, -320);
-  await app.until(() => page(app).startsWith('Al-Isra, page 2 of 12'), 'back');
-  await action(app, 'hero-page-turner', 'decrement');
-  await app.until(() => page(app).startsWith('Al-Isra, page 1 of 12'), 'the page before');
+  await app.until(() => page(app).startsWith('Al-Isra, page 1 of 12'), 'back');
   await action(app, 'hero-page-turner', 'increment');
   await app.until(() => page(app).startsWith('Al-Isra, page 2 of 12'), 'the page after');
+  await action(app, 'hero-page-turner', 'decrement');
+  await app.until(() => page(app).startsWith('Al-Isra, page 1 of 12'), 'the page before');
 
   // The rest of it, then back: the last ayah closes it into its gold card, and Continue chooses the next surah.
   await tap(app, 'hero-continue');

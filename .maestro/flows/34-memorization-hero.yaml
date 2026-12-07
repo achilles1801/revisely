@@ -1,7 +1,7 @@
 # Memorization, "Surah as hero" (MEM-20's picker, `e2e/memorization-page?v=surahHero`), on Majd's account as of Saturday 5 December
 # 2026 (scripts/seed-memorization-weeks.js: Al-Isra, 17:1–5 marked on Friday 4 December): the page where he ended, Friday's portion
 # lit, and Activity's week under it; last week swiped to (its latest day, in another surah, turned to and lit) and a day of it tapped;
-# the next page swiped to; then more of Al-Isra marked while it is on the screen (scripts/seed-surah-hero-more.js), written in and five
+# today, with nothing, the surah's own page, and Last memorized lighting Friday again (a picture mid-way); the next page swiped to; then more of Al-Isra marked while it is on the screen (scripts/seed-surah-hero-more.js), written in and five
 # pages gilt, and today tapped, its five pages lit in turn; the same in light and in Arabic, and the last ayah closing it into its gold
 # card. It looks; the scenarios test the rules (surahHero.scenario). The app's log has each turn's time ("[e2e] hero turned 283 in
 # 241 ms"). Other sizes by hand (.maestro/README.md): -f device=se or promax, -f text=largest.
@@ -78,15 +78,39 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 34-hero-day
-# Today: back to this week, nothing yet today, and the page where he ended.
+# Today: back to this week, nothing yet today: the surah's own page, with Last memorized.
 - tapOn:
     id: calendar-today
     optional: true
 - extendedWaitUntil:
     visible:
-      id: hero-gold-17005
+      id: hero-title-page
     timeout: 6000
     optional: true
+- scrollUntilVisible:
+    element:
+      id: hero-name
+    direction: UP
+    timeout: 6000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-hero-title
+# Last memorized: Friday picked below, its five ayahs lighting top down (a picture while they light), then lit whole.
+- tapOn:
+    id: hero-last-memorized
+    optional: true
+- takeScreenshot: 34-hero-lighting
+- extendedWaitUntil:
+    visible:
+      id: hero-lit-17001-17005
+    timeout: 6000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-hero-last
 # The next page, swiped to as in a mushaf (to the right), and back.
 - scrollUntilVisible:
     element:
@@ -159,7 +183,7 @@ appId: com.revisionbuddy.app
     timeout: 6000
 - extendedWaitUntil:
     visible:
-      id: hero-gold-17049-wash
+      id: hero-lit-17039-17049
     timeout: 8000
     optional: true
 - runFlow:
