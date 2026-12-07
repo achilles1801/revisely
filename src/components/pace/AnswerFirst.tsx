@@ -5,7 +5,7 @@
 // clock, no chips. Every number is lib/pace's, as Current's page has it.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { formatNumber, t } from '../../i18n';
@@ -202,49 +202,61 @@ function AskSheet({
     </Tap>
   );
   return (
-    <Sheet visible={visible} onClose={onClose} title={t('pace.answer.sheetTitle')} headerRule="full" scroll keyboard testID="pace-answer-sheet">
+    <Sheet visible={visible} onClose={onClose} title={t('pace.answer.sheetTitle')} headerRule="full" keyboard testID="pace-answer-sheet">
       <View style={styles.body}>
-        {kinds.length > 1 ? (
-          <View style={styles.kinds} accessibilityRole="tablist">
-            {kinds.map((k) => (
-              <Tap
-                key={k}
-                onPress={() => onAsk({ kind: k, thing: null })}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: k === kind }}
-                style={[styles.kind, k === kind ? { backgroundColor: palette.text } : { backgroundColor: palette.fill }]}
-                testID={`pace-answer-kind-${k}`}
-              >
-                <ChromeText style={[typeV2.button, { color: k === kind ? palette.bg : palette.text }]} numberOfLines={1}>
-                  {t(KIND_WORDS[k])}
-                </ChromeText>
-              </Tap>
-            ))}
+        <View style={styles.top}>
+          {kinds.length > 1 ? (
+            <View style={styles.kinds} accessibilityRole="tablist">
+              {kinds.map((k) => (
+                <Tap
+                  key={k}
+                  onPress={() => onAsk({ kind: k, thing: null })}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: k === kind }}
+                  style={[styles.kind, k === kind ? { backgroundColor: palette.text } : { backgroundColor: palette.fill }]}
+                  testID={`pace-answer-kind-${k}`}
+                >
+                  <ChromeText style={[typeV2.button, { color: k === kind ? palette.bg : palette.text }]} numberOfLines={1}>
+                    {t(KIND_WORDS[k])}
+                  </ChromeText>
+                </Tap>
+              ))}
+            </View>
+          ) : null}
+          <View style={[styles.search, { backgroundColor: palette.fill }]}>
+            <Ionicons name="search" size={18} color={palette.secondary} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('pace.answer.search')}
+              placeholderTextColor={palette.secondary}
+              autoCorrect={false}
+              autoCapitalize="none"
+              returnKeyType="search"
+              accessibilityLabel={t('pace.answer.search')}
+              maxFontSizeMultiplier={1.4}
+              style={[typeV2.body, styles.input, startInput(), { color: palette.text }]}
+              testID="pace-answer-search"
+            />
           </View>
-        ) : null}
-        <View style={[styles.search, { backgroundColor: palette.fill }]}>
-          <Ionicons name="search" size={18} color={palette.secondary} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('pace.answer.search')}
-            placeholderTextColor={palette.secondary}
-            autoCorrect={false}
-            autoCapitalize="none"
-            returnKeyType="search"
-            accessibilityLabel={t('pace.answer.search')}
-            maxFontSizeMultiplier={1.4}
-            style={[typeV2.body, styles.input, startInput(), { color: palette.text }]}
-            testID="pace-answer-search"
-          />
         </View>
-        {whole.map((w, i) => line(w.key, w.name, w.value, () => ask(w.thing), i === 0))}
-        {found.map((r, i) => line(`${r.of}-${r.number}`, r.name, r.value, () => ask({ of: r.of, n: r.number }), i === 0 && whole.length === 0))}
-        {typed && found.length === 0 ? (
-          <ChromeText style={[typeV2.body, styles.none, { color: palette.secondary }]} testID="pace-answer-none">
-            {t('pace.answer.none')}
-          </ChromeText>
-        ) : null}
+        {/* The rows scroll under the search, which stays put: a result takes the first tap with the keyboard up, as in Revo's attach sheet.
+            In one scroll view with the field, the first tap only put the keyboard away (the E2E app log, Dec 7 2026). */}
+        <ScrollView
+          style={styles.rows}
+          contentContainerStyle={styles.rowsIn}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          testID="pace-answer-rows"
+        >
+          {whole.map((w, i) => line(w.key, w.name, w.value, () => ask(w.thing), i === 0))}
+          {found.map((r, i) => line(`${r.of}-${r.number}`, r.name, r.value, () => ask({ of: r.of, n: r.number }), i === 0 && whole.length === 0))}
+          {typed && found.length === 0 ? (
+            <ChromeText style={[typeV2.body, styles.none, { color: palette.secondary }]} testID="pace-answer-none">
+              {t('pace.answer.none')}
+            </ChromeText>
+          ) : null}
+        </ScrollView>
       </View>
     </Sheet>
   );
@@ -258,7 +270,10 @@ const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   empty: { paddingHorizontal: 24, paddingTop: 28, alignItems: 'center' },
   emptyLine: { paddingTop: 8 },
-  body: { paddingTop: 12, paddingBottom: 12, rowGap: 10 },
+  body: { flexShrink: 1, paddingTop: 12 },
+  top: { rowGap: 10, paddingBottom: 10 },
+  rows: { flexGrow: 0, flexShrink: 1 },
+  rowsIn: { paddingBottom: 12 },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   kind: { minHeight: 44, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: radiusV2.media, paddingHorizontal: 12 },
