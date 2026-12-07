@@ -98,6 +98,13 @@ jest.mock('../../../components/settings/CheckerModelRow', () => ({
   },
 }));
 
+// Whether the phone's engine has the small check (ONDEV-6): its own property test covers the engine's answer.
+let mockSmallCheck = false;
+jest.mock('../../../lib/onDevice/engine', () => ({
+  ...jest.requireActual('../../../lib/onDevice/engine'),
+  engineHasSmallCheck: async () => mockSmallCheck,
+}));
+
 // The language picker (src/i18n/choice): Revisely Dev only. Tests run in English, so the real one never offers it.
 const mockChooseLanguage = jest.fn(async (_choice: string) => 'ar');
 const mockRestartForLanguage = jest.fn(async () => undefined);
@@ -397,6 +404,39 @@ describe('Settings: Reset my data (testers)', () => {
     });
     expect(screen.getByTestId('reset-data-input')).toBeTruthy();
     expect(screen.getByTestId('reset-data-confirm').props.accessibilityState).toMatchObject({ disabled: true });
+  });
+});
+
+describe('Settings: Check again at Stop (ONDEV-6)', () => {
+  afterEach(() => {
+    mockDev = false;
+    mockSmallCheck = false;
+    delete mockUser.previewTester;
+  });
+
+  it('Revisely Dev, an engine with the small check: the row is in Testing, off at first', async () => {
+    mockDev = true;
+    mockUser.previewTester = true;
+    mockSmallCheck = true;
+    await renderV2('testing');
+    expect((await screen.findByTestId('settings-stop-check')).props.value).toBe(false);
+    expect(screen.getByText('Check again at Stop')).toBeTruthy();
+  });
+
+  it('Revisely Dev, an engine without it: no row', async () => {
+    mockDev = true;
+    mockUser.previewTester = true;
+    await renderV2('testing');
+    await act(async () => undefined);
+    expect(screen.queryByTestId('settings-stop-check')).toBeNull();
+  });
+
+  it('the store app: no row, whatever the engine says', async () => {
+    mockUser.previewTester = true;
+    mockSmallCheck = true;
+    await renderV2('testing');
+    await act(async () => undefined);
+    expect(screen.queryByTestId('settings-stop-check')).toBeNull();
   });
 });
 

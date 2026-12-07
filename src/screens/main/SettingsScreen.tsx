@@ -144,6 +144,7 @@ import { RAMADAN_TESTS, ramadanDates, ramadanTestLabel, ramadanWindow, setRamada
 import { localDay } from '../../lib/fajrBoundary';
 import { WithCrescent } from '../../components/ramadan/WithCrescent';
 import { CheckerModelRow } from '../../components/settings/CheckerModelRow';
+import { useStopCheckOffered } from '../../components/settings/useStopCheckOffered';
 import { ScheduledRemindersRow } from '../../components/settings/ScheduledRemindersRow';
 import { useNotificationPermission } from '../../hooks/useNotificationPermission';
 import { ensureNotificationsPermission } from '../../lib/notifications';
@@ -329,6 +330,8 @@ export default function SettingsScreen() {
   const revoTafsir = useRevoTafsirOn() && isDevVariant();
   // Revisely Dev: which version of Memorization's page this phone shows (MEM-20).
   const memorizationPage = useMemorizationPage();
+  // Revisely Dev: "Check again at Stop" shows once the phone's engine says it has the small check (ONDEV-6).
+  const stopCheckShown = useStopCheckOffered(reciteCheck && isDevVariant());
   // Revisely Dev: which version of Pace's page this phone shows (ACT-66).
   const paceVersion = paceVariantOf(usePaceVariant()).id;
   const revoSettings = useRevoSettings(!!user);
@@ -1697,6 +1700,22 @@ export default function SettingsScreen() {
                     />
                   }
                 />
+                {/* Revisely Dev: the summary at Stop's B (ONDEV-6), offered once the phone's engine has the small check. Off by default. */}
+                {stopCheckShown ? (
+                  <Row
+                    icon="shield-checkmark-outline"
+                    label={t('settings.testing.stopCheck')}
+                    subtitle={t('settings.testing.stopCheckSub')}
+                    rightSlot={
+                      <SettingSwitch
+                        value={reciteCheckSettings.stopCheck}
+                        onValueChange={(stopCheck) => setReciteCheckSettings(user?.id, { stopCheck })}
+                        accessibilityLabel={t('settings.testing.stopCheck')}
+                        testID="settings-stop-check"
+                      />
+                    }
+                  />
+                ) : null}
               </Section>
             ) : null}
             {/* Revisely Dev: try any part of Ramadan (THEME-2); the dates are set around today. */}
