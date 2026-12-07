@@ -48,6 +48,8 @@ export const recordings = {
     position: '{{at}} of {{total}}',
     listenBack: 'Listen back with the pages',
     inBackup: 'In your backup · downloads when played',
+    /** A page's chip, for VoiceOver: "Play from Yusuf, 3rd page". */
+    playFrom: 'Play from {{place}}',
     menuTitle: 'Recording',
   },
   /** components/RecordingBackupController: the one-time notice before the first upload. */

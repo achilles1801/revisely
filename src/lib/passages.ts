@@ -763,6 +763,27 @@ export function pageRunEnds(first: number, last: number, edition: MushafEditionI
   return [end(first), end(last)];
 }
 
+/**
+ * Each of some pages by itself, page first, for a row of chips under a line that names them all (a recording's pages,
+ * REC-4): without the surah when every page is named by the same one ("3rd page", "Last page"), else with it ("Yusuf,
+ * 12th page"). A page that is a whole surah, or several, is named by them. Page number → its chip's name, and its
+ * whole name with the surah, for VoiceOver ("Yusuf, 7th page").
+ */
+export function pageChipNames(
+  pages: Iterable<number>,
+  edition: MushafEditionId = getMushafEdition(),
+): Map<number, { name: string; full: string }> {
+  const list = [...new Set(pages)].filter(validPage);
+  const suras = new Set(list.map((p) => pageSurah(p, edition)));
+  const one = suras.size === 1 ? [...suras][0] : null;
+  return new Map(
+    list.map((p) => {
+      const words = one != null ? pageWords(one, p, edition) : '';
+      return [p, words && one != null ? { name: upperFirst(words), full: inside(surahName(one), words) } : { name: pageName(p, edition), full: pageName(p, edition) }];
+    }),
+  );
+}
+
 /** The text with ordinary spaces and hyphens (notifications, logs, tests). */
 export function plainText(text: string): string {
   return text.split(NBSP).join(' ').split(NBHY).join('-');
