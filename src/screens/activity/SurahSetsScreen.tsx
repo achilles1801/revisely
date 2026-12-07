@@ -9,6 +9,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
 import { pageCount, pagesProgress, progressWords, SurahCardView } from '../../components/surahSets/SurahCard';
 import { GOLD, QuranSeal, Seal, type SealState } from '../../components/surahSets/Seal';
+import { PickTap } from '../../components/v2/PickTap';
 import { Sheet } from '../../components/v2/Sheet';
 import { Tap } from '../../components/v2/Tap';
 import { Text } from '../../components/v2/Text';
@@ -368,7 +369,7 @@ function Seals({ model, onOpen }: { model: SurahSets; onOpen: (juz: number) => v
   );
 }
 
-function EditSheet({ visible, picks, model, onClose, onToggle }: { visible: boolean; picks: number[]; model: SurahSets; onClose: () => void; onToggle: (surah: number) => void }) {
+export function EditSheet({ visible, picks, model, onClose, onToggle }: { visible: boolean; picks: number[]; model: SurahSets; onClose: () => void; onToggle: (surah: number) => void }) {
   const { palette } = useTheme();
   const [q, setQ] = useState('');
   const picked = useMemo(() => new Set(picks), [picks]);
@@ -385,7 +386,8 @@ function EditSheet({ visible, picks, model, onClose, onToggle }: { visible: bool
   }, []);
   const match = (s: number) => !q.trim() || surahName(s).toLowerCase().includes(q.trim().toLowerCase()) || (getSurah(s)?.nameArabic ?? '').includes(q.trim()) || String(s) === q.trim();
   return (
-    <Sheet visible={visible} onClose={onClose} title={t('surahSets.edit.title')} right={{ label: t('surahSets.done'), onPress: onClose, strong: true }} scroll>
+    // Above the keyboard (SHEET-4): without it, the list narrowed by the search shrank the sheet behind the keyboard (the iOS E2E run, Dec 7 2026).
+    <Sheet visible={visible} onClose={onClose} title={t('surahSets.edit.title')} right={{ label: t('surahSets.done'), onPress: onClose, strong: true }} scroll keyboard testID="surah-sets-edit-sheet">
       <TextInput value={q} onChangeText={setQ} placeholder={t('surahSets.edit.search')} placeholderTextColor={palette.secondary} style={[styles.search, typeV2.body, { backgroundColor: palette.fill, color: palette.text }]} testID="surah-sets-search" />
       <Text style={[typeV2.meta, styles.intro, { color: palette.secondary }]}>{picks.length ? t('surahSets.edit.count', { count: picks.length }) : t('surahSets.edit.none')}</Text>
       {groups.map((g) => {
@@ -399,7 +401,7 @@ function EditSheet({ visible, picks, model, onClose, onToggle }: { visible: bool
               const known = !picked.has(s) && whole.has(s);
               const on = picked.has(s);
               return (
-                <Tap key={s} onPress={() => (known ? undefined : onToggle(s))} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: known }} style={[styles.row, { borderTopColor: palette.separator }]} testID={`surah-pick-${s}`}>
+                <PickTap key={s} onPress={() => (known ? undefined : onToggle(s))} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: known }} style={[styles.row, { borderTopColor: palette.separator }]} testID={`surah-pick-${s}`}>
                   <View style={styles.flex}>
                     <Text style={[typeV2.body, styles.strong, { color: palette.text }]}>{surahName(s)}</Text>
                     <Text style={[typeV2.meta, { color: known ? GOLD.lo : palette.secondary }]}>{known ? t('surahSets.edit.memorized') : t('surahSets.edit.pages', pageCount(card?.pages ?? surahLength(s)))}</Text>
@@ -407,7 +409,7 @@ function EditSheet({ visible, picks, model, onClose, onToggle }: { visible: bool
                   <View style={[styles.tick, on ? { backgroundColor: palette.primary } : { borderColor: known ? 'transparent' : palette.secondary, borderWidth: 1.6 }]}>
                     {on ? <Text style={[styles.tickMark, { color: palette.onPrimary }]} allowFontScaling={false}>✓</Text> : known ? <Text style={[styles.tickMark, { color: GOLD.lo }]} allowFontScaling={false}>✓</Text> : null}
                   </View>
-                </Tap>
+                </PickTap>
               );
             })}
           </View>

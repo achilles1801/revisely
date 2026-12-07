@@ -902,6 +902,12 @@ current basic sounds". October 2026's version was removed for the voices it offe
   its bar clears the sheet's foot and its list keeps its room (Nov 30 2026: at the largest text on an SE the note took the
   whole list and the bar was cut).
   (Nov 29 2026: at the largest text Silent lay under Done, and on an SE the count stood a letter a line and no page showed.)
+- **SHEET-4.** A list under a search box in a sheet takes the first tap while the keyboard is up, and the sheet sits above the
+  keyboard so what the search finds stays in sight. What the list holds (its rows, the find sheet's juz and extras, its Clear) is
+  pressed through Gesture Handler (v2/PickTap). With React Native's press, the first tap got the touch and never pressed: the
+  keyboard went away and only a second tap picked it (the iOS E2E app log, Dec 7 2026, in Answer first's sheet and the find sheet,
+  whose lists shrink as you type). Your surahs' Edit rises above the keyboard: without it, the narrowed list shrank the sheet
+  behind the keyboard. Revised elsewhere's, the translations' and Revo's lists already took the first tap.
 - **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
   amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
   revised. The text there stops growing at
