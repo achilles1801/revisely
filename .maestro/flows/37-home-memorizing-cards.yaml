@@ -58,6 +58,22 @@ appId: com.revisionbuddy.app
     link: revisely://e2e/ramadan?choice=on
     optional: true
 - runFlow: ../subflows/open-link-prompt.yaml
+# Its first showing says what it is, once (What's new): Got it.
+- extendedWaitUntil:
+    visible:
+      id: ramadan-intro-done
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: ramadan-intro-done
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: today-active-surah
+    direction: DOWN
+    centerElement: true
+    timeout: 8000
+    optional: true
 - openLink:
     link: revisely://e2e/home-memorizing-card?id=original
     optional: true
