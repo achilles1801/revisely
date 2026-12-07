@@ -107,6 +107,8 @@ export function QuietLine({ active }: { active: ActiveSurahOnHome }) {
 /** Gold thread: the surah's name in Arabic, gold; a thin thread across with a gold bead where he is; how far, and Continue at its end. */
 export function GoldThread({ active }: { active: ActiveSurahOnHome }) {
   const { palette, isDark } = useTheme();
+  // At large text Continue goes under the words, as the Small ring's does: beside them "11 left" was alone on its line (an SE).
+  const stacked = useWindowDimensions().fontScale > STACK_AT;
   const [width, setWidth] = useState(0);
   const gold = isDark ? SEAL_GOLD.mid : SEAL_GOLD.lo;
   const arabic = active.surah ? getSurah(active.surah)?.nameArabic : undefined;
@@ -164,8 +166,9 @@ export function GoldThread({ active }: { active: ActiveSurahOnHome }) {
           ) : null}
         </View>
       ) : null}
-      <View style={styles.threadFoot}>
-        <View style={styles.grow}>
+      <View style={[styles.threadFoot, stacked && styles.threadFootStacked]}>
+        {/* Beside Continue it takes the room left; under it, its own height (flex there would have none). */}
+        <View style={stacked ? styles.full : styles.grow}>
           <Text
             style={[typeV2.meta, { color: palette.secondary }]}
             maxFontSizeMultiplier={MAX_SCALE}
@@ -288,6 +291,8 @@ const styles = StyleSheet.create({
   threadFill: { position: 'absolute', start: 0, height: 1.5, borderRadius: 1 },
   bead: { position: 'absolute', borderWidth: 1.5 },
   threadFoot: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
+  threadFootStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
+  full: { alignSelf: 'stretch' },
   small: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -55,9 +55,19 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/** Whether this app has the Settings row: every app once released, Revisely Dev before. */
+/** E2E builds only (lib/e2e/ramadanTheme's link): the theme offered as Revisely Dev has it, for a flow's screenshots. */
+let offeredForE2E = false;
+
+/** Whether this app has the Settings row: every app once released, Revisely Dev before (and an E2E build its link turned on). */
 export function ramadanThemeOffered(): boolean {
-  return released || isDevVariant();
+  return released || isDevVariant() || offeredForE2E;
+}
+
+/** E2E builds only: offers the theme, as Revisely Dev has it, and redraws what shows it. */
+export function offerRamadanThemeForE2E(): void {
+  if (process.env.EXPO_PUBLIC_E2E !== '1') return;
+  offeredForE2E = true;
+  listeners.forEach((l) => l());
 }
 
 /** A phone that hasn't chosen: Automatic once released; On in Revisely Dev before that. */
@@ -123,7 +133,9 @@ export function useRamadanChoice(): RamadanChoice {
 /** Whether to draw the decorations: offered, and On or Automatic within its span (the dates kept current too). */
 export function useRamadanTheme(): boolean {
   const choice = useRamadanChoice();
-  useRamadanDatesVersion(ramadanThemeOffered());
+  // Whether it is offered too: an E2E build's link offers it with the choice already On, and nothing redrew (flow 37's Ramadan shots).
+  const offered = useSyncExternalStore(subscribe, ramadanThemeOffered);
+  useRamadanDatesVersion(offered);
   return ramadanThemeShows(localDay(new Date()), choice);
 }
 
