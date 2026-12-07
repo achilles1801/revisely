@@ -24,6 +24,15 @@ const FULL = BAR_WORDS_SIZE;
 
 /** How long a word waits to be measured before it is drawn anyway (a frame or two is usual). */
 export const MEASURE_WAIT_MS = 150;
+let measureWaitMs: number | null = MEASURE_WAIT_MS;
+/**
+ * Scenario tests wait for their own measurements (null: a word is never drawn unmeasured), and put the wait back with no
+ * argument. Their timers are the real clock, so a slow run passed 150 ms between a word and its check and drew it
+ * unmeasured (RECITE-35 on a CI shard, Dec 7 2026); the wait itself is BarWords.test's, on Jest's clock.
+ */
+export function setMeasureWaitForTests(ms: number | null = MEASURE_WAIT_MS): void {
+  measureWaitMs = ms;
+}
 
 /** A text alone, off the screen, with all the room it wants: how wide the phone draws it. */
 export function Measure({ text, style, maxScale, onWidth, testID = 'recite-measure' }: { text: string; style: TextStyle; maxScale: number; onWidth: (text: string, width: number) => void; testID?: string }) {
@@ -87,8 +96,8 @@ export function BarWords({ words, room = 0 }: { words: readonly BarWord[]; /** T
   const [late, setLate] = useState('');
   const waiting = next == null;
   useEffect(() => {
-    if (!waiting) return undefined;
-    const id = setTimeout(() => setLate(line), MEASURE_WAIT_MS);
+    if (!waiting || measureWaitMs == null) return undefined;
+    const id = setTimeout(() => setLate(line), measureWaitMs);
     return () => clearTimeout(id);
   }, [waiting, line]);
 
