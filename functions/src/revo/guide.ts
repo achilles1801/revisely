@@ -664,6 +664,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'ACT-32': 'layout: how the calendar’s preview words a day’s Revised figure; nothing for Revo to explain',
   'READ-4': 'layout: the Read list’s rows at every text size; nothing for Revo to explain',
   'READ-5': 'layout: the reader’s and a session’s controls fit their bar, folding previous/next, the speed chip and stop when crowded; the player line in the guide stands',
+  'READ-6': 'layout: where a mark on a mushaf page is drawn, never over a word or off the screen (a thin bar in the margin); nothing to do',
   'RECITE-35': 'layout: the bar shows both of the last two words when both fit, else the newest; nothing to do',
   'RECITE-34': 'layout: where no word fits in the take’s bar, its time steps aside for the word; nothing to do',
   'RECITE-25': 'layout: nothing a take shows covers the page; its bar, a shown take’s card and its Undo sit under it; nothing for Revo to explain',

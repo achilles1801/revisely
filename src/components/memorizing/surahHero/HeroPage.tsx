@@ -27,6 +27,7 @@ import { useReduceMotion } from '../../../design/motion';
 import { pageAspect, type Rect } from '../../../lib/ayahBounds';
 import type { AyahKey } from '../../../lib/ayahKeys';
 import { edgesOf, LINE_MS, lightingMs, lineStagger, pageAyahs, portionLines, sweepOf } from '../../../lib/memorizing/surahHero';
+import { marginMark } from '../../../lib/pageRoom';
 import { pageImageProps } from '../../../lib/quranImages';
 import { SEAL_GOLD } from '../../../theme/seal';
 import { usePageImage } from '../../reciteLive/usePageImage';
@@ -40,6 +41,8 @@ export const MOST_EDGES = 12;
 const CORNER = 6;
 /** Gold that isn't the portion's, while a portion is lit. */
 const QUIET = 0.5;
+/** The next ayah's mark: its widest, in points. */
+const CURSOR_WIDTH = 2.5;
 /** The wash behind a lit portion's lines. */
 const WASH = { dark: 0.22, light: 0.17 } as const;
 /** Lit for good: past any line's start. */
@@ -214,8 +217,11 @@ function GoldBox({
   );
 }
 
-/** The next ayah's start: a thin bar in the accent just inside it (clear of the marker before it), breathing. */
-function Cursor({ r, zoom, inkW, color }: { r: Rect; zoom: number; inkW: number; color: string }) {
+/**
+ * The next ayah: a thin bar in the accent in the margin beside the line it starts on, breathing. Until Dec 7 2026 it stood just inside
+ * the ayah's start, over its first letter; nothing drawn on a page covers a word (READ-6, lib/pageRoom), as "You stopped here".
+ */
+function Cursor({ page, r, zoom, color }: { page: number; r: Rect; zoom: number; color: string }) {
   const reduce = useReduceMotion();
   const breathe = useSharedValue(1);
   useEffect(() => {
@@ -224,11 +230,13 @@ function Cursor({ r, zoom, inkW, color }: { r: Rect; zoom: number; inkW: number;
     return () => cancelAnimation(breathe);
   }, [reduce, breathe]);
   const style = useAnimatedStyle(() => ({ opacity: breathe.value }));
-  const h = (r.y1 - r.y0) * zoom;
+  const at = marginMark(page, r, zoom, { width: CURSOR_WIDTH, ofLine: 0.8 });
+  if (!at) return null;
+  const width = (at.x1 - at.x0) * zoom;
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.cursor, { left: Math.max(0, Math.min(inkW - 2.5, r.x1 * zoom - 3.5)), top: r.y0 * zoom + h * 0.1, height: h * 0.8, backgroundColor: color }, style]}
+      style={[styles.cursor, { left: at.x0 * zoom, top: at.y0 * zoom, width, height: (at.y1 - at.y0) * zoom, borderRadius: width / 2, backgroundColor: color }, style]}
       testID="hero-cursor"
     />
   );
@@ -335,7 +343,7 @@ export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, 
             />
           ));
         })}
-        {next && fresh.length === 0 ? <Cursor r={next.rects[0]} zoom={zoom} inkW={inkW} color={palette.primary} /> : null}
+        {next && fresh.length === 0 ? <Cursor page={page} r={next.rects[0]} zoom={zoom} color={palette.primary} /> : null}
       </View>
     </View>
   );
@@ -388,5 +396,5 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', borderRadius: 2 },
   wash: { position: 'absolute', borderRadius: 5 },
   pen: { position: 'absolute', left: 0, width: 2, borderRadius: 1 },
-  cursor: { position: 'absolute', width: 2.5, borderRadius: 1.25 },
+  cursor: { position: 'absolute' },
 });

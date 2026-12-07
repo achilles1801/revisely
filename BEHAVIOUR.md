@@ -1023,6 +1023,21 @@ current basic sounds". October 2026's version was removed for the voices it offe
   phones), then the room either side of ❚❚, then the speed chip (speed is in Audio Options), then stop (❚❚ stops the sound).
   Failed: its words go (Retry stays), then stop. Nothing playing: the reciter's name goes when only a few letters of it would
   show (the reciter is in Audio Options). With room, nothing folds.
+- **READ-6.** Nothing drawn over a mushaf page covers a word of the Qur'an or leaves the screen (Majd, Dec 7 2026: "found another
+  bug on the mushaf where the text gets cut off -- please ensure this can never happen anywhere again": on page 284 "You stopped
+  here" ran off the screen's edge, over وَمَنْ أَرَادَ and the end of the line above). Lines sit a few points apart and the margins are
+  4–20 pt, so nothing with words in it fits on a page: a mark there is a thin bar in the margin beside its line, on the line's start
+  (the right) or, where that margin is too narrow, its end, a point clear of every word and inside the page, which always fits the
+  screen (lib/pageRoom). It holds on every line of every page of both prints, from an SE's smallest page to an iPad's, at any text
+  size (a mark has no text).
+  - Placed so: "You stopped here" on the memorizing page (MEM-16) and where they left off in the Memorized picker (MEM-8), each
+    with its words for VoiceOver; the picker's lines; the next ayah on Surah as hero's page and on "The page you're on" (MEM-22).
+  - A word's own colour is drawn on it by design: the reader's highlight, Recite's washes, band, word box, covers and veils, a page's
+    faded and gold ayahs. A line under a word goes behind its ink.
+  - What opens over a page at a touch stays inside the screen and off what it is about: the verse menu, a mark's card (RECITE-37).
+    The reader's own controls sit in rooms kept above and below the page.
+  - A new file that draws on a page is listed in `src/lib/__tests__/pageRoom.test.ts` with what it draws; a mark goes through
+    lib/pageRoom.
 - **REC-1.** A sitting in the reader: ending the timer while a recording runs, or is paused,
   ends both. The recording is saved first, then the timed sitting. One note says what was saved, by
   surah and page, and opens its day: "Saved to today: Al-Mulk, first 2 pages, 41 min · Undo · View". Its
@@ -2994,8 +3009,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   day; the one tab's Coverage has no juz sheet, ACT-60) open the memorizing page: the reader
   as it is everywhere, with its own controls (Majd, Nov 30 2026: "just make sure that page that opens up has the same controls on
   the bottom as a normal mushaf page"), and Mark in its header. What is memorized of the surah in hand is washed on the page, and
-  "You stopped here" sits over the first ayah after it not memorized yet (Majd, Dec 4 2026: "clicking memorize would take me to the
-  page with the ayah(s) i memorized already highlighted with the you stopped here mark"): the surah in hand is the one he chose to
+  "You stopped here" is a mark in the margin beside the line where the first ayah after it not memorized yet begins, its words for
+  VoiceOver (READ-6; Majd, Dec 4 2026: "clicking memorize would take me to the page with the ayah(s) i memorized already highlighted
+  with the you stopped here mark"): the surah in hand is the one he chose to
   memorize (SEAL-3), else any begun and not memorized whole; one memorized whole is left as printed. With Your surahs, Memorize and Pick up open in the surah he chose
   to memorize (SEAL-3, SEAL-9), and so does choosing one (SEAL-8). It opens with its controls showing. Opened any other way the
   reader has no Mark, and is exactly as it was.
@@ -3089,7 +3105,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - Surah as hero (Majd, Dec 4 2026: "i just want it to be clear what my active surah i'm memorizing is and it's easy to switch and
     track"): the surah he is memorizing as its own mushaf pages.
     - Its name, opening Your surahs (where Switch is), and how far along in pages ("0.7 of 11.7 pages").
-    - One page of it, the print's own: its ayahs in grey, the ones memorized in gold, the next one marked where it starts, another
+    - One page of it, the print's own: its ayahs in grey, the ones memorized in gold, the next one marked in the margin beside the line it starts on (READ-6), another
       surah sharing the page set back. The pages before it stand on its right and the pages after it on its left as edges (at most 12 a
       side), gilt for each page memorized whole.
     - With no day picked it is where he ended: the last page of the latest day's portion of the surah, that portion lit (a wash behind
@@ -3171,7 +3187,7 @@ The surahs he chooses to memorize, collected as cards in sets by juz, with a sea
     still needs ("Page 1 of 12 · 2 ayahs left on it", or "All memorized"), by the surah's ayahs on that page.
   - A dash for each of the surah's pages, gold as far as it is memorized; the page shown stands taller.
   - The page itself, the reader's own image: what is memorized in full ink and everything else faint. Gold in its margin beside
-    the lines the next ayah begins (under it, when it sits inside one line) is where Continue starts; a page whose ayahs of the
+    the lines the next ayah begins (under it, behind the ink, when it sits inside one line; READ-6) is where Continue starts; a page whose ayahs of the
     surah are all memorized has a gold frame. It opens on the page Continue starts on (a surah memorized whole: its last) and
     swipes through the surah's pages in a printed mushaf's order, the next page to the left in either language (LANG-2);
     VoiceOver turns it with its actions. Without the page's image (not on the phone, no connection), each ayah is a bar in its
