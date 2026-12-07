@@ -31,23 +31,24 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 34-hero-now
-# The week under it, scrolled to: this week, Friday picked, Today said.
+# The week under it, scrolled to the middle of the screen: this week, Friday picked, Today said.
 - scrollUntilVisible:
     element:
-      id: hero-day-detail
+      id: week-window
     direction: DOWN
+    centerElement: true
     timeout: 8000
     optional: true
 - runFlow:
     file: ../subflows/shot.yaml
     env:
       NAME: 34-hero-week
-# Last week, swiped to: its latest day (Thursday 26 November, a page of another surah) turned to and lit.
+# Last week, swiped to (across most of the screen, as Activity's week wants): its latest day, Thursday 26 November, a page of
+# another surah, turned to and lit.
 - swipe:
-    from:
-      id: week-window
-    direction: RIGHT
-    duration: 400
+    start: 12%, 50%
+    end: 88%, 50%
+    duration: 800
 - extendedWaitUntil:
     visible:
       id: calendar-day-2026-11-24
@@ -60,6 +61,13 @@ appId: com.revisionbuddy.app
     env:
       NAME: 34-hero-week-back
 # A day of it tapped: Tuesday 24 November, its page turned to and lit.
+- scrollUntilVisible:
+    element:
+      id: calendar-day-2026-11-24
+    direction: DOWN
+    centerElement: true
+    timeout: 6000
+    optional: true
 - tapOn:
     id: calendar-day-2026-11-24
     optional: true
@@ -134,6 +142,7 @@ appId: com.revisionbuddy.app
     element:
       id: calendar-day-2026-12-05
     direction: DOWN
+    centerElement: true
     timeout: 6000
     optional: true
 - tapOn:

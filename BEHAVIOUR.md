@@ -3023,8 +3023,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
       be that it lands on where the user ended at with that portion highlighted").
     - It turns as a mushaf does (Majd, Dec 7: "i wish the turning pages was a lot smoother and seamless"): right for the next page,
       which lies ready under it as it goes onto the pile; left for the one before, back off the pile. The page moves with the finger
-      and lands with a spring, a fling going on; a turn by itself takes 240 ms (it was about 0.7 s). The pages either side are drawn
-      ahead, a swipe takes over a turn in flight, and a rubber band holds it at the surah's ends. VoiceOver: the page's actions.
+      and lands with a spring; a quarter of the screen or a flick turns it; a turn by itself takes 240 ms (it was about 0.7 s). The
+      pages either side are drawn ahead, a swipe takes over a turn in flight, and a rubber band holds it at the surah's ends.
+      VoiceOver: the page's actions.
     - What was marked since the page last showed it is written in, in gold, when he is back on it (from the memorizing page or an
       edit), from where each ayah starts, a page at a time; a page finished turns onto the gilt pile and the next comes in. The last
       ayah closes the surah into its gold card (Your surahs', SEAL-2). Reduce Motion: the same, still.

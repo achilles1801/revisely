@@ -70,7 +70,7 @@ import { juzOfSurah } from '../../../lib/surahSets/juz';
 import { surahLength, surahMemorizedPages } from '../../../lib/surahSets/model';
 import { dateNames, landedDay, weekBack, weeksBack } from '../../../lib/weekPanel';
 import type { HomeStackParamList } from '../../../navigation/MainNavigator';
-import { FLING_VELOCITY, pagerAt, snapPage, usePagerGesture } from '../../../navigation/PagerTabs';
+import { pagerAt, snapPage, usePagerGesture } from '../../../navigation/PagerTabs';
 import { SEAL_GOLD } from '../../../theme/seal';
 import { layoutV2, typeV2 } from '../../../theme/v2';
 import { FittingLine } from '../../activity/FittingLine';
@@ -92,6 +92,12 @@ const TURN_MS = 240;
 const TURN_EASE = Easing.out(Easing.cubic);
 /** A swipe let go: the spring the week's swipe and the tabs have, so it lands about as fast, without bouncing. */
 const SPRING = { damping: 32, stiffness: 320, mass: 1, overshootClamping: true } as const;
+/**
+ * A swipe turns the page once it has gone a quarter of the screen, or with a flick of 200 pt/s: a mushaf's page turns with little.
+ * (Activity's week and the tabs want half the screen or 400 pt/s; on the page that felt heavy, and a slow swipe went back.)
+ */
+const TURN_AT = 0.25;
+const FLICK = 200;
 /** How far a page leans as it goes, and how long a turn waits for a page's image before it turns anyway. */
 const LEAN = 3;
 const PRELOAD_WAIT = 350;
@@ -229,6 +235,12 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
   mineRef.current = mine;
   const homeRef = useRef(home);
   homeRef.current = home;
+  /**
+   * Where the page last landed by itself (where he ended), and whether it has moved before his eyes since it opened: he turned it or
+   * picked a day, or gold was written in.
+   */
+  const landed = useRef<Spot | null>(null);
+  const touched = useRef(false);
   useEffect(
     () => () => {
       live.current = false;
@@ -322,6 +334,7 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
   const play = useCallback(
     async (plan: GildPlan, s: number, of: number) => {
       writing.current = true;
+      touched.current = true;
       setBusy(true);
       const cur = new Set(stateRef.current.shown);
       try {
@@ -359,6 +372,7 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
         }
         const end = homeRef.current;
         if (end && of === run.current) {
+          landed.current = end;
           await pause(200);
           await turnTo(end, of);
         }
@@ -390,11 +404,30 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
     setBack(null);
     interrupt();
     if (reduce) {
+      landed.current = home;
       setState((st) => ({ ...st, shown: mine, book: home ? around(st.book.at, home) : st.book }));
       return;
     }
     void play(gildPlan(before, mine, surah), surah, run.current);
   }, [surah, focused, busy, mine, state.shown, reduce, play, interrupt, home]);
+
+  // Where he ended moved with nothing picked (his days came in after the page was first drawn, or marks came from elsewhere): the
+  // page goes there, at once before he has touched it, else turning.
+  useEffect(() => {
+    if (!surah || !home || pick != null || busy || writing.current || stateRef.current.closed) return;
+    if (landed.current == null && sameSpot(stateRef.current.book.cur, home)) landed.current = home;
+    if (sameSpot(landed.current, home)) return;
+    landed.current = home;
+    if (sameSpot(stateRef.current.book.cur, home)) return;
+    if (!touched.current) setBook(around(stateRef.current.book.at, home));
+    else void turnTo(home, run.current);
+  }, [surah, home, pick, busy, turnTo, setBook]);
+
+  /** He turned the page or picked a day: anything playing stops. */
+  const grab = useCallback(() => {
+    touched.current = true;
+    interrupt();
+  }, [interrupt]);
 
   /**
    * A day picked: the page turns to where its memorizing began, and its portion lights up page by page, ending on the last ayah he
@@ -403,7 +436,7 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
    */
   const playDay = useCallback(
     async (day: string) => {
-      interrupt();
+      grab();
       const of = run.current;
       setPick(day);
       const d = days.get(day);
@@ -443,7 +476,7 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
         if (of === run.current) lightPage.value = -1;
       }
     },
-    [interrupt, days, surah, reduce, turnTo, light, lightPage],
+    [grab, days, surah, reduce, turnTo, light, lightPage],
   );
 
   // The page's swipe, as a mushaf's: to the right for the next page (the one shown goes onto the pile), to the left for the one
@@ -457,7 +490,7 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
         if (locked.value) return;
         cancelAnimation(position);
         swipeFrom.value = position.value;
-        runOnJS(interrupt)();
+        runOnJS(grab)();
       })
       .onUpdate((e) => {
         if (locked.value) return;
@@ -468,7 +501,10 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
         const velocity = e.velocityX / travel.value;
         // Where the finger let go: on a busy frame Android hands the last moves over with the release.
         const released = pagerAt(swipeFrom.value + e.translationX / travel.value, lo.value, hi.value);
-        const target = snapPage(swipeFrom.value, released, velocity, FLING_VELOCITY / travel.value, lo.value, hi.value);
+        // Past a quarter of the screen it goes on to the page that way; a flick does too.
+        const moved = released - swipeFrom.value;
+        const nudged = Math.abs(moved) > TURN_AT ? released + Math.sign(moved) * 0.5 : released;
+        const target = snapPage(swipeFrom.value, nudged, velocity, FLICK / travel.value, lo.value, hi.value);
         position.value = withSpring(target, { ...SPRING, velocity }, (finished) => {
           if (finished) runOnJS(commit)(target);
         });
@@ -476,7 +512,7 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
       .withTestId('hero-page-swipe');
     // The tab pager has the rest of the screen, and waits for this one on the page (TAB-2).
     return pager ? g.blocksExternalGesture(pager) : g;
-  }, [pager, interrupt, commit, position, swipeFrom, lo, hi, locked, travel]);
+  }, [pager, grab, commit, position, swipeFrom, lo, hi, locked, travel]);
 
   const bookStyle = useAnimatedStyle(() => ({ opacity: 1 - closing.value, transform: [{ scale: 1 - 0.45 * closing.value }] }));
   const cardStyle = useAnimatedStyle(() => ({ opacity: cardIn.value, transform: [{ scale: 0.85 + 0.15 * cardIn.value }] }));
@@ -606,7 +642,7 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
                 onAccessibilityAction={(e) => {
                   const side = e.nativeEvent.actionName === 'increment' ? book.next : book.prev;
                   if (!side) return;
-                  interrupt();
+                  grab();
                   void turnTo(side, run.current);
                 }}
                 testID="hero-page-turner"
