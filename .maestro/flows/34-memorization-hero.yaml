@@ -43,12 +43,13 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 34-hero-week
-# Last week, swiped to with a flick on the days: its latest day, Thursday 26 November, a page of another surah, turned to and lit.
+# Last week, swiped to from Sunday across the days (the week wants more than half the screen, as Activity's does): its latest day,
+# Thursday 26 November, a page of another surah, turned to and lit.
 - swipe:
     from:
-      id: week-window
+      id: calendar-day-2026-11-29
     direction: RIGHT
-    duration: 250
+    duration: 700
 - extendedWaitUntil:
     visible:
       id: calendar-day-2026-11-24
