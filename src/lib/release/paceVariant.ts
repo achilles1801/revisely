@@ -37,7 +37,10 @@ AsyncStorage.getItem(PACE_VARIANT_KEY)
     }
   })
   .catch(() => undefined);
-AsyncStorage.removeItem(BEFORE).catch(() => undefined);
+// Inside a promise: some tests' AsyncStorage stands in without removeItem.
+Promise.resolve()
+  .then(() => AsyncStorage.removeItem(BEFORE))
+  .catch(() => undefined);
 
 /** For tests: run as if this version were picked; undefined: as the picker says. */
 export function setPaceVariantForTests(id: string | undefined): void {

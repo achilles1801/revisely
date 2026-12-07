@@ -39,7 +39,11 @@ AsyncStorage.getItem(MEMORIZATION_PAGE_KEY)
     }
   })
   .catch(() => undefined);
-for (const key of BEFORE) AsyncStorage.removeItem(key).catch(() => undefined);
+// Inside a promise: some tests' AsyncStorage stands in without removeItem.
+for (const key of BEFORE)
+  Promise.resolve()
+    .then(() => AsyncStorage.removeItem(key))
+    .catch(() => undefined);
 
 /** For tests: run as if this version were picked; undefined: as the phone says. */
 export function setMemorizationPageForTests(id: MemorizationPageId | undefined): void {
