@@ -866,9 +866,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
     tomorrow; "Tomorrow · revised ahead" when all were. It always starts with "Tomorrow", and a tap on it opens Today. Nothing is
     there before today's revision is done, or with nothing memorized; a beginner's Home keeps its own line.
   - Nothing of memorizing is under the ring: no goal line and no Memorize. The memorizing card holds it: the surah, how far along and
-    Continue, and under its bar today's goal in a few words, "Today's goal: 20 minutes · 2 days in a row" before anything is done
-    (never "20 minutes today", which read as what was done), then as it goes ("5 of 20 minutes today", "20 minutes today, done", a
-    rest day, a break). On a break its button is "I'm back" and ends it. With no surah chosen the same card stands for the goal:
+    Continue, and under its bar today's goal in a few words, "Today's goal: 20 minutes" before anything is done (never "20 minutes
+    today", which read as what was done), then as it goes ("5 of 20 minutes today", "20 minutes today, done", a rest day, a break).
+    Never the days in a row (Majd, Dec 7 2026: "isn't that essentially just my streak? we don't need to represent streaks in sentence
+    format and take up so much clutter and space"); Home's header has the streak. On a break its button is "I'm back" and ends it. With no surah chosen the same card stands for the goal:
     "Memorizing", where it left off, the goal's line and Memorize, with Choose a surah under it.
   - Nor is any of it in Today, the sheet the ring opens (Majd, Dec 7 2026: "is the whole memorized stuff even needed on that pop up?
     it's redundant since we already show it on home"): no goal's place, no goal's line, no Memorize and no memorizing card. Today

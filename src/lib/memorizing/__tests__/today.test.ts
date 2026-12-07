@@ -186,6 +186,12 @@ describe('[HOME-11] coming back', () => {
 
 describe('[MEM-18] the streak on Home', () => {
   const streak = (days: number, waiting = false) => ({ days, longest: days, waiting });
+  it('[HOME-16] the memorizing card’s goal line never says the days in a row (Majd, Dec 7 2026: "we don’t need to represent streaks in sentence format")', () => {
+    const card = (over: Parameters<typeof home>[0]) => plainText(home(over)!.goalLine ?? '');
+    expect(card({ streak: streak(3) })).toBe('Today’s goal: Half a page');
+    expect(card({ streak: streak(400), items: [whole(378)] })).toBe('1 page today, goal half a page');
+    expect(said({ streak: streak(3) })).toBe('Half a page today · 3 days in a row');
+  });
   it('after today’s words, from two days; one, or none, says nothing', () => {
     expect(said({ streak: null })).toBe('Half a page today');
     expect(said({ streak: streak(0) })).toBe('Half a page today');
