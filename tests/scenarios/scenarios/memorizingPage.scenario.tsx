@@ -197,6 +197,42 @@ it('[MEM-16] back on the memorizing page, what is memorized of the surah in hand
   await app.close();
 });
 
+it('[READ-6] [MEM-16] “You stopped here” is a mark in the margin beside its line: inside the page, clear of every word (Al-Isra 19, page 284)', async () => {
+  // Majd, Dec 7 2026: "found another bug on the mushaf where the text gets cut off -- please ensure this can never happen anywhere
+  // again". His page: Al-Isra memorized to 17:18, so he stopped at 17:19, which starts at the far end of page 284's second line; the
+  // label ran off the screen over its first words and over the end of the line above.
+  setZone(ZONES.chicago);
+  setNow(`${MONDAY} 08:00`);
+  const phone = new Phone();
+  const first = await newAccount(phone, { memorized: pagesRange(282, 283), user: { dailyPageCapacity: 5 } });
+  const uid = first.uid;
+  await first.untilSynced();
+  await first.close();
+  await markPreviewTester(uid);
+  await setServerDoc(`users/${uid}/pages/284`, { pageNumber: 284, status: 'learning', verses: [17018] });
+  await setServerDoc(`users/${uid}`, { countTime: true, memorizing: goal() });
+  revoMomentSeen(phone, uid);
+  ramadanIntroSeen(phone);
+  const app = await memorizingPage(phone);
+  await app.until(() => has(app, 'memorizing-stopped-here'), 'You stopped here');
+  const mark = app.screen.getByTestId('memorizing-stopped-here', { includeHiddenElements: true });
+  expect(mark.props.accessibilityLabel).toMatch(/^You stopped here: Al.Isra/);
+  // Where it is drawn, in the page's frame and back in the page's own units, at the scale the pager drew the page.
+  const drawn = app.screen.UNSAFE_root.findAll((n: any) => typeof n.props?.scale === 'number' && Array.isArray(n.props?.rects) && typeof n.props?.label === 'string')[0];
+  const scale = drawn.props.scale as number;
+  const style = app.mods.require<any>('react-native').StyleSheet.flatten(mark.props.style) as Record<string, number | undefined>;
+  const width = style.width ?? 0;
+  const x0 = style.left ?? 1024 * scale - (style.right ?? 0) - width;
+  const box = { x0: x0 / scale, y0: (style.top ?? 0) / scale, x1: (x0 + width) / scale, y1: ((style.top ?? 0) + (style.height ?? 0)) / scale };
+  const { clearOfWords } = app.mods.require<{ clearOfWords: (b: typeof box, page: number, scale: number) => boolean }>('src/lib/pageRoom');
+  expect(clearOfWords(box, 284, scale)).toBe(true);
+  // Beside 17:19's first line.
+  const line = app.mods.require<any>('src/lib/ayahBounds').ayahRects(284, 17, 19)[0];
+  expect(box.y0).toBeGreaterThanOrEqual(line.y0);
+  expect(box.y1).toBeLessThanOrEqual(line.y1);
+  await app.close();
+});
+
 it('[MEM-16] [MEM-19] time kept on the page goes with the mark and its session, not to a reading; undone, the session is worked on by itself', async () => {
   const { phone, uid } = await account();
   const app = await memorizingPage(phone);

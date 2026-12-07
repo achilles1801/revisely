@@ -239,7 +239,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         id: 'memorizing.marking',
         icon: 'checkmark-circle-outline',
         title: 'Marking',
-        text: 'What you memorized is highlighted, {{You stopped here}} at the next ayah. {{Mark}} asks how far you got; {{Nothing yet}} keeps the day worked on.',
+        text: 'What you memorized is highlighted, and a mark in the margin is beside the line where you stopped. {{Mark}} asks how far you got; {{Nothing yet}} keeps the day worked on.',
         covers: ['MEM-16', 'MEM-19'],
         when: 'memorizingGoal',
       },

@@ -332,7 +332,7 @@ function QuranReaderScreenBody() {
     return (page: number, scale: number) => (
       <>
         {reciteAccessories?.(page, scale)}
-        {page === stop.page ? <StoppedHere rects={ayahRects(page, stop.sura, stop.ayah)} scale={scale} label={label} /> : null}
+        {page === stop.page ? <StoppedHere page={page} rects={ayahRects(page, stop.sura, stop.ayah)} scale={scale} label={label} /> : null}
       </>
     );
     // The stop is its key.

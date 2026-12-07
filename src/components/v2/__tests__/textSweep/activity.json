@@ -5,7 +5,6 @@
   "components/activity/CalendarMonth.tsx",
   "components/activity/DayBlocks.tsx",
   "components/activity/FindSheet.tsx",
-  "components/activity/MemorizedPageArt.tsx",
   "components/activity/RangeFields.tsx",
   "components/activity/ReadingPagesSheet.tsx",
   "components/activity/RevisedElsewhereSheet.tsx",

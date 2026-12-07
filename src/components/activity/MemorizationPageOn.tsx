@@ -29,6 +29,7 @@ import { pageAspect } from '../../lib/ayahBounds';
 import type { AyahKey } from '../../lib/ayahKeys';
 import { durationWords, gapDates } from '../../lib/insightsGaps';
 import { memorizedAyahs } from '../../lib/memorizedAyahs';
+import { marginMark } from '../../lib/pageRoom';
 import { ayahBoxes, nextInSurah, nextMark, pageFor, pageLines, pageState, subjectSurah, surahPages, veilBoxes, type Box } from '../../lib/memorizing/pageOn';
 import { memorizingWeeks, type WeekDay } from '../../lib/memorizing/weeks';
 import { fitPage, type PageSize } from '../../lib/pageFit';
@@ -111,6 +112,10 @@ function LitPage({
       {washed.map((b, i) => (
         <View key={`d${i}`} style={[styles.abs, box(b), { backgroundColor: palette.primary, opacity: 0.3 }]} testID="pageon-day-box" />
       ))}
+      {/* The next ayah underlined, behind the ink as a highlight is, so the line never crosses a letter (READ-6). */}
+      {mark?.under ? (
+        <View style={[styles.abs, styles.bar, { left: px(mark.under.x0), top: px(mark.under.y1) - 3, width: px(mark.under.x1) - px(mark.under.x0), height: 2, backgroundColor: gold }]} testID="pageon-next-under" />
+      ) : null}
       {uri && !missing ? (
         <Image
           source={{ uri }}
@@ -134,17 +139,12 @@ function LitPage({
         <View key={`v${i}`} style={[styles.abs, box(b), { backgroundColor: palette.fill, opacity: VEIL }]} testID="pageon-veil" />
       ))}
       {mark
-        ? mark.margin.map((m) => (
-            <View
-              key={m.y0}
-              style={[styles.abs, styles.bar, { left: Math.min(size.width - 5, px(mark.right) + 3), top: px(m.y0) + 2, width: 3, height: px(m.y1) - px(m.y0) - 4, backgroundColor: gold }]}
-              testID="pageon-next-margin"
-            />
-          ))
+        ? mark.margin.map((m) => {
+            // Placed by lib/pageRoom: in the margin, inside the page and clear of every word (READ-6).
+            const at = marginMark(page, m, size.scale, { width: 3, ofLine: 0.88 });
+            return at ? <View key={m.y0} style={[styles.abs, styles.bar, box(at), { backgroundColor: gold }]} testID="pageon-next-margin" /> : null;
+          })
         : null}
-      {mark?.under ? (
-        <View style={[styles.abs, styles.bar, { left: px(mark.under.x0), top: px(mark.under.y1) - 3, width: px(mark.under.x1) - px(mark.under.x0), height: 2, backgroundColor: gold }]} testID="pageon-next-under" />
-      ) : null}
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: SEAL_GOLD.mid }, shine]} />
       {whole ? <View style={[StyleSheet.absoluteFill, styles.frame, { borderColor: SEAL_GOLD.frame }]} testID="pageon-whole" /> : null}
     </View>

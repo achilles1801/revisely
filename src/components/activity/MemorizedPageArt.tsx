@@ -1,14 +1,17 @@
 // A real mushaf page for the Memorized picker and its preview (MEM-8): what is chosen in the page's one
 // grey highlight behind the ink, what is already memorized faded. It is not the reader's pager and
-// shares nothing with it but the page files: no audio, no recording, no verse menu.
+// shares nothing with it but the page files: no audio, no recording, no verse menu. Its marks in the
+// margin (a line per line of text, where they left off) are placed by lib/pageRoom: inside the page and
+// clear of every word (READ-6). "You left off here" was a tag over the ayah's start until Dec 7 2026,
+// which ran off the page's edge over the words at the end of a line, as "You stopped here" did.
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image, Platform, StyleSheet, View } from 'react-native';
-import { Text } from '../v2/Text';
 import { useTheme } from '../../context/ThemeContext';
 import { ayahRects, versesOnPage, type Rect } from '../../lib/ayahBounds';
 import { ayahKey, type AyahKey } from '../../lib/ayahKeys';
 import { getMushafEdition } from '../../lib/mushafEdition';
+import { marginMark } from '../../lib/pageRoom';
 import { nativeRequestUrl } from '../../lib/devNetwork';
 import { knownOffline } from '../../lib/networkState';
 import { cachePage, getCachedPageUri } from '../../lib/pageCache';
@@ -17,8 +20,9 @@ import { getQuranPageImageUrl, pageImageProps } from '../../lib/quranImages';
 import { getReadPalette } from '../../theme/readPalette';
 import { t } from '../../i18n';
 
-/** The line in the margin, beside the page's text. */
+/** The line in the margin, beside the page's text: its width in points, and how much of its line's height it spans. */
 const MARGIN_LINE = 2;
+const LINE_SPAN = 0.92;
 /** How much of the sheet's colour lies over an ayah already memorized. */
 const FADED = 0.6;
 
@@ -78,12 +82,11 @@ export function MemorizedPageArt({
   const edition = getMushafEdition();
   const uri = usePageImageUri(page, onMissing);
 
-  const { chosenRects, fadedRects, lines, marginX, leftOffRect } = useMemo(() => {
+  const { chosenRects, fadedRects, lines, leftOffRect } = useMemo(() => {
     const on: Rect[] = [];
     const faded: Rect[] = [];
     // One line in the margin per line of text; a line shared by a memorized ayah and a chosen one is chosen.
     const bands = new Map<number, { y0: number; y1: number; chosen: boolean }>();
-    let right = 0;
     let tag: Rect | null = null;
     const band = (r: Rect, isChosen: boolean) => {
       const y = Math.round(r.y0);
@@ -93,7 +96,6 @@ export function MemorizedPageArt({
     for (const v of versesOnPage(page, edition)) {
       const key = ayahKey(v.sura, v.ayah);
       const rects = ayahRects(page, v.sura, v.ayah);
-      for (const r of rects) right = Math.max(right, r.x1);
       if (key === leftOff) tag = rects[0] ?? null;
       if (chosen.has(key)) {
         on.push(...rects);
@@ -103,8 +105,10 @@ export function MemorizedPageArt({
         rects.forEach((r) => band(r, false));
       }
     }
-    return { chosenRects: on, fadedRects: faded, lines: [...bands.values()], marginX: right, leftOffRect: tag as Rect | null };
+    return { chosenRects: on, fadedRects: faded, lines: [...bands.values()], leftOffRect: tag as Rect | null };
   }, [page, edition, chosen, memorized, leftOff]);
+  // Where they left off, until something is chosen: a mark in the margin beside its line, as "You stopped here" (READ-6).
+  const leftOffMark = !thumb && leftOffRect && chosen.size === 0 ? marginMark(page, leftOffRect, size.scale, { edition }) : null;
 
   const box = (r: Rect) => ({
     left: r.x0 * size.scale,
@@ -133,38 +137,25 @@ export function MemorizedPageArt({
       ))}
       {thumb
         ? null
-        : lines.map((l) => (
-            <View
-              key={l.y0}
-              testID={l.chosen ? 'picker-line-chosen' : 'picker-line-faded'}
-              style={[
-                styles.rect,
-                {
-                  left: Math.min(size.width - MARGIN_LINE, marginX * size.scale + 3),
-                  top: l.y0 * size.scale + 1,
-                  width: MARGIN_LINE,
-                  height: (l.y1 - l.y0) * size.scale - 2,
-                  backgroundColor: l.chosen ? palette.accentText : palette.separator,
-                },
-              ]}
-            />
-          ))}
-      {!thumb && leftOffRect && chosen.size === 0 ? (
+        : lines.map((l) => {
+            // Where they left off takes its line's place in the margin.
+            if (leftOffMark && Math.round(l.y0) === Math.round(leftOffRect?.y0 ?? -1)) return null;
+            const at = marginMark(page, l, size.scale, { width: MARGIN_LINE, ofLine: LINE_SPAN, edition });
+            return at ? (
+              <View
+                key={l.y0}
+                testID={l.chosen ? 'picker-line-chosen' : 'picker-line-faded'}
+                style={[styles.rect, box(at), { backgroundColor: l.chosen ? palette.accentText : palette.separator }]}
+              />
+            ) : null;
+          })}
+      {leftOffMark ? (
         <View
           testID="picker-left-off"
-          style={[
-            styles.tag,
-            {
-              right: Math.max(0, size.width - leftOffRect.x1 * size.scale),
-              top: Math.max(0, leftOffRect.y0 * size.scale - 11),
-              backgroundColor: palette.accentText,
-            },
-          ]}
-        >
-          <Text style={[styles.tagText, { color: palette.sheet }]} maxFontSizeMultiplier={1.1}>
-            {t('activity.pick.leftOffTag')}
-          </Text>
-        </View>
+          accessible
+          accessibilityLabel={t('activity.pick.leftOffTag')}
+          style={[styles.rect, box(leftOffMark), { borderRadius: ((leftOffMark.x1 - leftOffMark.x0) * size.scale) / 2, backgroundColor: palette.accentText }]}
+        />
       ) : null}
     </View>
   );
@@ -174,6 +165,4 @@ const styles = StyleSheet.create({
   // Boxes are measured from the image's left edge, in either language.
   page: { direction: 'ltr', overflow: 'hidden' },
   rect: { position: 'absolute' },
-  tag: { position: 'absolute', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 9 },
-  tagText: { fontSize: 10, lineHeight: 13, fontWeight: '600' },
 });
