@@ -43,12 +43,12 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 34-hero-week
-# Last week, swiped to (across most of the screen, as Activity's week wants): its latest day, Thursday 26 November, a page of
-# another surah, turned to and lit.
+# Last week, swiped to with a flick on the days: its latest day, Thursday 26 November, a page of another surah, turned to and lit.
 - swipe:
-    start: 12%, 50%
-    end: 88%, 50%
-    duration: 800
+    from:
+      id: week-window
+    direction: RIGHT
+    duration: 250
 - extendedWaitUntil:
     visible:
       id: calendar-day-2026-11-24
@@ -137,7 +137,9 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 34-hero-gilt
-# Today tapped: its pages, 282 to 286, lit in turn from where it began, ending where he stopped.
+# Today tapped: its pages, 282 to 286, lit in turn from where it began, ending where he stopped. The page opened again first:
+# Activity's days are read as it opens (the script wrote straight to the server; the memorizing page's Mark updates them itself).
+- runFlow: ../subflows/surah-hero-open.yaml
 - scrollUntilVisible:
     element:
       id: calendar-day-2026-12-05
