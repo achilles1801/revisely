@@ -29,7 +29,6 @@ import { handleMemorizationPageLink } from './memorizationPage';
 import { handlePaceVariantLink } from './paceVariant';
 import { handleRamadanLink } from './ramadanTheme';
 import { handleOneClockLink } from './oneClock';
-import { handleConsistencyVariantLink } from './consistencyVariant';
 import { handleHomeCardLink } from './homeMemorizingCard';
 
 let installed = false;
@@ -55,7 +54,6 @@ function handle(url: string | null | undefined): void {
   if (handlePaceVariantLink(url)) return;
   if (handleRamadanLink(url)) return;
   if (handleOneClockLink(url)) return;
-  if (handleConsistencyVariantLink(url)) return;
   if (handleHomeCardLink(url)) return;
   if (handleThemeLink(url)) return;
   if (handleLanguageLink(url)) return;

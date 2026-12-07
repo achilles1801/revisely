@@ -51,6 +51,8 @@ import { useHomeV3 } from '../../lib/release/homeV3';
 import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
 import { homeRingEnabled } from '../../lib/release/homeRing';
 import { TodayRing } from '../../components/home/feed/TodayRing';
+import { monthRevised, StreakSheet } from '../../components/home/StreakSheet';
+import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
 import { useMemorizingToday } from '../../hooks/useMemorizingToday';
 import { useBreakEnds } from '../../hooks/useBreakEnds';
 import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
@@ -187,6 +189,8 @@ export default function DashboardScreen() {
   const [carrying, setCarrying] = useState(false);
   // "Jump to…": the sheet, and the toast after a jump (with what to put back).
   const [jumpOpen, setJumpOpen] = useState(false);
+  // The streak's sheet (HOME-18): Revisely Dev, where Consistency's page is gone (its month is here now).
+  const [streakOpen, setStreakOpen] = useState(false);
   const [jumped, setJumped] = useState<{ message: string; before: User } | null>(null);
 
   // A schedule that starts after today (an older version's "back a day" on a
@@ -365,6 +369,7 @@ export default function DashboardScreen() {
   // The streak (lib/streak): the same rule and the same answer as the widget.
   const streakNow = snapshot?.streak.reading ?? null;
   const calculatedStreak = streakNow?.streak ?? 0;
+  const streakSheetOn = activityOneTabEnabled();
 
   // Sessions
   const sessionLogs = useMemo(
@@ -749,6 +754,7 @@ export default function DashboardScreen() {
             partial={partial}
             done={donePagesToday}
             streak={calculatedStreak}
+            onStreak={streakSheetOn ? () => setStreakOpen(true) : undefined}
             streakGrace={streakNow?.grace ?? null}
             onPrimary={beginnerHome?.onPrimary ?? handleCtaPress}
             onJump={() => setJumpOpen(true)}
@@ -864,6 +870,16 @@ export default function DashboardScreen() {
       {editModal}
       <UpdateReadySheet />
       <StoreUpdateSheet />
+      {streakSheetOn ? (
+        <StreakSheet
+          visible={streakOpen}
+          onClose={() => setStreakOpen(false)}
+          streak={streakNow?.grace?.previous ?? calculatedStreak}
+          // Days with any revision this month, sessions and pages added by hand alike, by the day each counts for (as the streak
+          // credits them): forgiving, where the streak isn't.
+          month={monthRevised(counted ? counted.filter((i) => i.pages.length > 0).map((i) => i.countsFor) : sessionLogs.map((l) => l.date), revisionDay)}
+        />
+      ) : null}
       <JumpSheet
         visible={jumpOpen}
         onClose={() => setJumpOpen(false)}

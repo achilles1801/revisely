@@ -246,6 +246,16 @@ export const lib = {
     timedDetail_other: '{{day}} · {{count}} pages in {{time}}',
   },
   /** lib/coverageViews: Coverage for VoiceOver. */
+  /** Full cycles, one line on Coverage's page (ACT-71, Revisely Dev; lib/fullCycles cycleLine). */
+  cycles: {
+    underWay: 'This cycle: {{covered}} of {{of}} pages · day {{day}} of {{plan}}',
+    underWayLate_one: 'This cycle: {{covered}} of {{of}} pages · {{over}} day past {{plan}}',
+    underWayLate_other: 'This cycle: {{covered}} of {{of}} pages · {{over}} days past {{plan}}',
+    lastOnTime_one: 'Last cycle: {{n}} day, on time',
+    lastOnTime_other: 'Last cycle: {{n}} days, on time',
+    lastLate_one: 'Last cycle: {{n}} days, {{late}} day late',
+    lastLate_other: 'Last cycle: {{n}} days, {{late}} days late',
+  },
   coverage: {
     of_one: '{{n}} of {{count}} page',
     of_other: '{{n}} of {{count}} pages',

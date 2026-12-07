@@ -136,8 +136,6 @@ import { LANGUAGE_NAMES } from '../../i18n/language';
 import { MEMORIZATION_PAGES, setMemorizationPage, useMemorizationPage } from '../../lib/release/memorizationPage';
 import { memorizationPageLabel, memorizationVersion } from '../activity/memorization/variants';
 import { setPaceVariant, usePaceVariant } from '../../lib/release/paceVariant';
-import { setConsistencyVariant, useConsistencyVariant } from '../../lib/release/consistencyVariant';
-import { CONSISTENCY_VARIANTS, consistencyVariantOf } from '../activity/consistency/variants';
 import { setHomeCard, useHomeCard } from '../../lib/release/homeMemorizingCard';
 import { HOME_CARDS, homeCardOf } from '../../components/memorizing/homeCards';
 import { PACE_VARIANTS, paceVariantOf } from '../activity/pace/variants';
@@ -338,8 +336,6 @@ export default function SettingsScreen() {
   const stopCheckShown = useStopCheckOffered(reciteCheck && isDevVariant());
   // Revisely Dev: which version of Pace's page this phone shows (ACT-66).
   const paceVersion = paceVariantOf(usePaceVariant()).id;
-  // Revisely Dev: which version of Consistency's page this phone shows (ACT-69).
-  const consistencyVersion = consistencyVariantOf(useConsistencyVariant()).id;
   // Revisely Dev: which version of Home's memorizing card this phone shows (HOME-17).
   const homeCardVersion = homeCardOf(useHomeCard()).id;
   const revoSettings = useRevoSettings(!!user);
@@ -1705,24 +1701,6 @@ export default function SettingsScreen() {
                       onPress={() => setPaceVariant(v.id)}
                       accessibilityState={{ selected: picked }}
                       testID={`settings-pace-${v.id}`}
-                    />
-                  );
-                })}
-              </Section>
-            ) : null}
-            {/* Revisely Dev: the versions of Consistency's page, one row each (ACT-69); Current until Majd picks one. */}
-            {isDevVariant() ? (
-              <Section title={t('settings.testing.consistency')}>
-                {CONSISTENCY_VARIANTS.map((v) => {
-                  const picked = consistencyVersion === v.id;
-                  return (
-                    <Row
-                      key={v.id}
-                      icon={picked ? 'checkmark-circle' : 'ellipse-outline'}
-                      label={v.label}
-                      onPress={() => setConsistencyVariant(v.id)}
-                      accessibilityState={{ selected: picked }}
-                      testID={`settings-consistency-${v.id}`}
                     />
                   );
                 })}

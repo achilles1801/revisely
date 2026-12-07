@@ -67,7 +67,7 @@ describe('Revisely Dev’s places on Revo’s cards (REVO-50)', () => {
   const card = (screen: string) => ({ kind: 'openScreen', title: 'x', detail: '', screen }) as RevoAction;
   const target = (screen: string) => screenTarget(card(screen) as Extract<RevoAction, { kind: 'openScreen' }>, '2026-12-02');
   it('Activity’s own pages open in Activity’s tab, so Back comes back to Activity', () => {
-    for (const s of ['coverage', 'pace', 'consistency', 'recitation']) {
+    for (const s of ['coverage', 'pace', 'recitation']) {
       expect(target(s)).toEqual({ name: 'ActivityTab', params: { screen: 'ActivitySection', params: { section: s }, initial: false } });
     }
     expect(target('weakSpots').params).toMatchObject({ screen: 'ActivitySection', params: { section: 'weak' } });
@@ -78,7 +78,7 @@ describe('Revisely Dev’s places on Revo’s cards (REVO-50)', () => {
     expect(target('memorization').params).toEqual({ screen: 'ActivitySection', params: { section: 'memorization' }, initial: false });
   });
   it('each has a button that says where it goes, and the app knows them', () => {
-    for (const s of ['memorization', 'memorizingGoal', 'coverage', 'pace', 'consistency', 'weakSpots', 'recitation', 'lastRevised']) {
+    for (const s of ['memorization', 'memorizingGoal', 'coverage', 'pace', 'weakSpots', 'recitation', 'lastRevised']) {
       expect(knownAction(card(s))).toBe(true);
       expect(screenButton(s as RevoScreen)).not.toMatch(/revo\.screens/);
     }

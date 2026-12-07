@@ -61,7 +61,6 @@ import { gapsInsightsEnabled } from '../../lib/insightsGaps';
 import { pushBack } from '../../lib/gapsCycle';
 import { shelfData } from '../../lib/shelf/data';
 import { ONE_NUMBER_PACE, paceOwnPage, usePaceVariant } from '../../lib/release/paceVariant';
-import { CONSISTENCY_LOAD_DAYS } from '../../lib/consistencyView';
 import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { lastRevisedDay } from '../../lib/recency';
 import { CalendarMonth } from './CalendarMonth';
@@ -249,9 +248,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   );
   // All time reads from the account's first day (its creation; the items go back that far).
   const accountStart = useMemo(() => journalFirstDay(user, []), [user]);
-  // Consistency's own page (ACT-43) reads a year of weeks whatever the range: its weeks chart offers a year.
-  const rangeDays = daysToLoad(range, today, accountStart);
-  const loadDays = section === 'consistency' ? Math.max(rangeDays, CONSISTENCY_LOAD_DAYS) : rangeDays;
+  const loadDays = daysToLoad(range, today, accountStart);
   const earliest = [shiftDays(today, -loadDays), ...shown].sort()[0];
   // A week swiped back to past them (ACT-46) is read with the quarter it is in, so each swipe isn't a read of its own.
   const stripFrom = strip ? weekBack(today, back + WEEKS_AHEAD)[0] : earliest;
@@ -287,10 +284,9 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   }, [loaded, kept, rangeFrom, rangeTo, lay]);
   // The sections draw only from items that reach back over all they count, read now or kept; until there are some they say
   // nothing, never a zero (ACT-36; Consistency read "0 of 1 day" at every tap until the server answered, Nov 29 2026).
-  // Consistency's year is for Full cycles: what the range needs does for the rest of the page.
   const calendarWaiting = itemsToDraw([loaded, kept?.items], [strip ? weekBack(today, back)[0] : shown[0]]) == null;
   const sectionsFrom = shiftDays(today, -loadDays);
-  const baseFrom = shiftDays(today, -rangeDays);
+  const baseFrom = sectionsFrom;
   const items = useMemo(() => {
     const drawn = itemsToDraw([loaded, kept?.items], [sectionsFrom, baseFrom]);
     return drawn ? { ...drawn, data: lay(drawn.data, drawn.from, rangeTo) } : drawn;
@@ -640,7 +636,9 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   };
   // Recitation only for an account that recites, Gaps where it is open (on the one tab it is in Coverage's page, ACT-60); Weak
   // spots with Smart Tracking off is its invite.
-  const sectionsHas = (id: InsightsSection) => (id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn && !oneTab : true);
+  // Edit sections offers only what the tab can have: no Gaps and no Consistency on the one tab (ACT-60; HOME-18, ACT-71).
+  const sectionsHas = (id: InsightsSection) =>
+    id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn && !oneTab : id === 'consistency' ? !oneTab : true;
   // The one tab's panel (ACT-45, ACT-46): the week, and the picked day's card under it. The weeks go back to the account's first.
   const firstOnRecord = useMemo(
     () => journalFirstDay(user, [...logs.map((l) => ({ date: l.date })), ...[...revised, ...memorized, ...read].map((i) => ({ date: i.day }))]),

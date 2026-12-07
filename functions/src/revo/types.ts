@@ -396,7 +396,7 @@ export type RevoScreen = (typeof REVO_SCREENS)[number];
  * (Revisely Dev, REVO-50) The places only Revisely Dev's answers may open: Activity's own pages and the memorizing goal's
  * sheet. Only Revisely Dev's requests carry them (replySchema.ts REVO_DEV_REPLY_SCHEMA); the store's never do.
  */
-export const REVO_DEV_SCREENS = ['memorization', 'memorizingGoal', 'coverage', 'pace', 'consistency', 'weakSpots', 'recitation', 'lastRevised'] as const;
+export const REVO_DEV_SCREENS = ['memorization', 'memorizingGoal', 'coverage', 'pace', 'weakSpots', 'recitation', 'lastRevised'] as const;
 export type RevoDevScreen = (typeof REVO_DEV_SCREENS)[number];
 
 /** The Settings sections `openScreen` may scroll to (with `screen: 'settings'`). */

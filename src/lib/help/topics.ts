@@ -57,7 +57,6 @@ export type HelpWhen =
   | 'sections'
   | 'oneTab'
   | 'twoTabs'
-  | 'consistencyPage'
   | 'paceShown'
   | 'paceClock'
   | 'beginner'
@@ -79,7 +78,7 @@ export interface HelpOpts {
   liveRecite?: boolean;
   devApp?: boolean;
   sections?: boolean;
-  /** Activity as one tab (ACT-35): its sections' own pages, Consistency's as ACT-43 draws it. */
+  /** Activity as one tab (ACT-35): its sections' own pages (no Consistency: HOME-18, ACT-71). */
   oneTab?: boolean;
   /** On the beginner path (PATH-1, Revisely Dev): Home tells how they start in place of missed days. */
   beginner?: boolean;
@@ -658,15 +657,6 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         when: 'twoTabs',
       },
       {
-        // Consistency's own page on the one Activity tab (ACT-43): no day circles there.
-        id: 'insights.consistencyPage',
-        icon: 'ellipse-outline',
-        title: 'Consistency',
-        text: 'How steady you are: the days you revised, week by week, against the days before. Switch to Full cycles or Reading. Tap a week or an hour to see it.',
-        covers: ['ACT-43'],
-        when: 'consistencyPage',
-      },
-      {
         id: 'insights.weak',
         icon: 'alert-circle-outline',
         title: 'Weak spots',
@@ -821,7 +811,6 @@ export function topicsFor(screen: HelpScreen, opts: HelpOpts): HelpTopic[] {
     if (t.when === 'sections') return opts.sections === true;
     if (t.when === 'oneTab') return opts.oneTab === true;
     if (t.when === 'twoTabs') return opts.oneTab !== true;
-    if (t.when === 'consistencyPage') return opts.oneTab === true;
     if (t.when === 'paceShown') return opts.oneTab !== true;
     if (t.when === 'paceClock') return opts.oneTab === true;
     if (t.when === 'memorizing') return opts.memorizing != null;

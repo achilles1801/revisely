@@ -42,6 +42,8 @@ export interface ShelfPageProps {
   onStartToday?: () => void;
   /** What was revised since the account's first day, once it is in: an earlier day is told from it (ACT-62). */
   revised?: readonly RevisedOn[] | null;
+  /** Full cycles in one line (ACT-71): the one under way against the plan's days, else the last. Under the shelf, today only. */
+  cycle?: string | null;
   /** The top bar's magnifier was tapped. */
   finding?: boolean;
   onFound?: () => void;
@@ -51,7 +53,7 @@ export interface ShelfPageProps {
 export const findItems = (parts: readonly Part[], then: boolean): FindItem[] =>
   parts.map((p) => ({ of: p.of, number: p.number, name: partName(p), value: then ? spine(p.oldest) : recencyShort(p.oldest), label: partLabel(p, then) }));
 
-export function ShelfPage({ data, firstTomorrow, onReviseTomorrow, onAddToPlan, onStartToday, revised = null, finding = false, onFound }: ShelfPageProps) {
+export function ShelfPage({ data, firstTomorrow, onReviseTomorrow, onAddToPlan, onStartToday, revised = null, cycle = null, finding = false, onFound }: ShelfPageProps) {
   const { palette } = useTheme();
   const { input, perDay, firstRoundUntil } = data;
   const { today } = input;
@@ -77,7 +79,8 @@ export function ShelfPage({ data, firstTomorrow, onReviseTomorrow, onAddToPlan, 
   // The words keep their room whatever they say, so the shelf never moves under a finger: two lines of a title and two under it.
   const tall = currentLanguage() === 'ar' ? 1.4 : 1.2;
   const words = Math.ceil((title * tall * 2 + 22 * 2) * scale + 6);
-  const foot = Math.ceil(60 * scale);
+  // The cycle's line (ACT-71) has a line of its own in the foot, so the shelf is laid out for it from the start.
+  const foot = Math.ceil((cycle ? 84 : 60) * scale);
   const room = page - revo - words - foot - 2 * GAP - layoutV2.rowPad;
   const layout = useMemo(
     () => shelfLayout(shelf.books, { width: width - 2 * SIDE, height: room, fontScale, letters: spineLetters(shelf.books) }),
@@ -130,6 +133,12 @@ export function ShelfPage({ data, firstTomorrow, onReviseTomorrow, onAddToPlan, 
           <Shelf books={shelf.books} layout={layout} lit={lit} then={then != null} onPick={onPick} />
         </View>
         <View style={[styles.foot, { minHeight: foot, paddingEnd: open == null ? beside : 0 }]}>
+          {/* Full cycles (ACT-71): one quiet line, today's shelf only (not an earlier day's, nor with a book picked). */}
+          {cycle && open == null && then == null ? (
+            <ChromeText style={[typeV2.meta, styles.cycle, { color: palette.secondary }]} numberOfLines={2} testID="shelf-cycle">
+              {cycle}
+            </ChromeText>
+          ) : null}
           {open != null ? (
             <ScrollView
               horizontal
@@ -197,6 +206,7 @@ const styles = StyleSheet.create({
   // What is left over is over it and under it, so a short shelf stands in the middle.
   shelf: { paddingHorizontal: SIDE, paddingTop: GAP, paddingBottom: GAP, flexGrow: 1, justifyContent: 'center' },
   foot: { justifyContent: 'flex-start' },
+  cycle: { textAlign: 'center', marginBottom: 8, paddingHorizontal: 24 },
   action: { alignItems: 'center', paddingHorizontal: 18, paddingTop: 6 },
   surahs: { paddingStart: 12, gap: 8, alignItems: 'flex-start' },
   surah: { minHeight: 48, borderRadius: radiusV2.media, paddingHorizontal: 14, paddingVertical: 7, justifyContent: 'center' },

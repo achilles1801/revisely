@@ -75,7 +75,7 @@ const props = () => ({
   onOpenSection: jest.fn(),
   onOpenMonth: jest.fn(),
 });
-// Juz 30 memorized and revised yesterday: Coverage and Consistency have something to say.
+// Juz 30 memorized and revised yesterday: Coverage has something to say.
 const memorized = (rating = 4) =>
   Array.from({ length: 23 }, (_, i) => ({ pageNumber: 582 + i, status: 'memorized', weaknessRating: rating, lastRevisedDate: '2026-11-04T09:00:00.000Z' }));
 
@@ -125,7 +125,8 @@ describe('[ACT-35] one Activity tab', () => {
     expect(within(list).getByTestId('insights-range')).toBeTruthy();
     const coverage = await screen.findByTestId('insights-row-coverage');
     expect(within(coverage).getByText('Coverage')).toBeTruthy();
-    expect(screen.getByTestId('insights-row-consistency')).toBeTruthy();
+    // No Consistency on the one tab (HOME-18, ACT-71): its month is the streak's sheet on Home, its cycles Coverage's line.
+    expect(screen.queryByTestId('insights-row-consistency')).toBeNull();
     // Rows, not the sections drawn in full.
     expect(screen.queryByTestId('insights-coverage')).toBeNull();
     expect(screen.queryByTestId('juz-tile-30')).toBeNull();
@@ -160,16 +161,6 @@ describe('[ACT-35] one Activity tab', () => {
     expect(screen.queryByTestId('insights-smart-tracking')).toBeNull();
   });
 
-  it('a section’s own page draws that section in full, with no calendar and no rows', async () => {
-    render(<ActivityBlocksViews {...props()} section="consistency" />);
-    expect(await screen.findByTestId('consistency-page')).toBeTruthy();
-    expect(screen.queryByTestId('calendar-month')).toBeNull();
-    expect(screen.queryByTestId('insights-rows')).toBeNull();
-    expect(screen.queryByTestId('insights-coverage')).toBeNull();
-    // The page's top bar names it: the section starts at its figure, with no title of its own (board A4).
-    expect(screen.queryByText('Consistency')).toBeNull();
-  });
-
   it('[ACT-60] Coverage’s own page is the shelf: no juz tiles, no views, no range, no title of its own', async () => {
     render(<ActivityBlocksViews {...props()} section="coverage" />);
     expect(await screen.findByTestId('shelf')).toBeTruthy();
@@ -183,17 +174,17 @@ describe('[ACT-35] one Activity tab', () => {
     await screen.findByTestId('insights-row-coverage');
     expect(screen.queryByTestId('insights-row-gaps')).toBeNull();
     screen.unmount();
-    // Every other section off: with Coverage and Consistency shown, nothing is still to come.
+    // Every other section off: with Coverage shown, nothing is still to come.
     const storage = jest.requireMock('@react-native-async-storage/async-storage') as { getItem: jest.Mock };
     storage.getItem.mockImplementation((key: string) =>
       Promise.resolve(key.startsWith('@revisely_activity_sections') ? JSON.stringify({ insights: { order: [], hidden: ['weak', 'recitation', 'memorization', 'pace'] } }) : null),
     );
     try {
       render(<ActivityBlocksViews {...props()} />);
-      await screen.findByTestId('insights-row-consistency');
+      await screen.findByTestId('insights-row-coverage');
       await act(async () => undefined);
       expect(screen.queryByTestId('insights-rows-later')).toBeNull();
-      expect(screen.getAllByTestId(/^insights-row-[a-z]+$/).map((r) => r.props.testID)).toEqual(['insights-row-coverage', 'insights-row-consistency']);
+      expect(screen.getAllByTestId(/^insights-row-[a-z]+$/).map((r) => r.props.testID)).toEqual(['insights-row-coverage']);
     } finally {
       storage.getItem.mockImplementation(() => Promise.resolve(null));
     }
@@ -239,11 +230,6 @@ describe('[ACT-35] one Activity tab', () => {
     fireEvent.press(await screen.findByTestId('sheet-action-range-90'));
     closeSheets();
     expect(screen.getByTestId('insights-range')).toHaveTextContent(/3 months/);
-    screen.unmount();
-    render(<ActivityBlocksViews {...props()} section="consistency" />);
-    // The range is in the figure's words: the days since the account's first revision, or the range's.
-    await screen.findByTestId('consistency-page');
-    expect(screen.getByTestId('consistency-revising-hero-line')).toHaveTextContent(/3 months/);
   });
 });
 
@@ -267,7 +253,6 @@ describe('[ACT-36] until the items are in, nothing is said of them', () => {
     const row = await screen.findByTestId('insights-row-coverage');
     expect(within(row).getByText('Coverage')).toBeTruthy();
     // Coverage's says what its page does, from the account's pages alone (ACT-60); the others wait.
-    expect(words('insights-row-consistency')).toBe(0);
     expect(screen.getByTestId('insights-row-coverage-figure')).toHaveTextContent(/late$/);
     expect(screen.queryByTestId('insights-rows-later')).toBeNull();
     expect(screen.getByTestId('calendar-week-line')).toHaveTextContent('');
@@ -286,7 +271,7 @@ describe('[ACT-36] until the items are in, nothing is said of them', () => {
     expect(screen.queryByTestId('insights-waiting')).toBeNull();
   });
 
-  it.each(['consistency', 'pace'] as const)('%s’s page is blank, never “every section is hidden” or a zero', async (section) => {
+  it.each(['pace'] as const)('%s’s page is blank, never “every section is hidden” or a zero', async (section) => {
     service().getActivityItemsBetween.mockImplementation(never);
     render(<ActivityBlocksViews {...props()} section={section} />);
     expect(await screen.findByTestId('insights-waiting')).toHaveTextContent('');
@@ -296,12 +281,13 @@ describe('[ACT-36] until the items are in, nothing is said of them', () => {
 
   it('with no connection the page says so', async () => {
     service().getActivityItemsBetween.mockImplementation(() => Promise.reject(new Error('unavailable')));
-    render(<ActivityBlocksViews {...props()} section="consistency" />);
+    render(<ActivityBlocksViews {...props()} section="pace" />);
     expect(await screen.findByText('Check your connection and try again.')).toBeTruthy();
-    // Back online: read again, and the figures are there.
+    // Back online: read again, and the page is there.
     service().getActivityItemsBetween.mockImplementation(() => Promise.resolve({ revisions: [], memorized: [], reads: [] }));
     await act(async () => mockNet?.({ isConnected: true, isInternetReachable: true }));
-    expect(await screen.findByTestId('consistency-page')).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.queryByText('Check your connection and try again.')).toBeNull();
     expect(screen.queryByTestId('insights-waiting')).toBeNull();
     expect(mockNet).toBeNull();
   });
@@ -309,28 +295,8 @@ describe('[ACT-36] until the items are in, nothing is said of them', () => {
   it('with no connection and a read that hangs, the page says so too', async () => {
     mockOffline = true;
     service().getActivityItemsBetween.mockImplementation(never);
-    render(<ActivityBlocksViews {...props()} section="consistency" />);
+    render(<ActivityBlocksViews {...props()} section="pace" />);
     expect(await screen.findByText('Check your connection and try again.')).toBeTruthy();
     mockOffline = false;
-  });
-
-  it('a longer range chosen: no figure from the shorter one’s items', async () => {
-    mockUser = { ...mockUser, createdAt: '2025-01-01T12:00:00.000Z' } as never;
-    let change: ReturnType<typeof useInsightsRange>[1] = () => undefined;
-    function Range() {
-      change = useInsightsRange()[1];
-      return null;
-    }
-    render(
-      <>
-        <Range />
-        <ActivityBlocksViews {...props()} />
-      </>,
-    );
-    await screen.findByTestId('insights-row-consistency-figure');
-    service().getActivityItemsBetween.mockImplementation(never);
-    await act(async () => change('all'));
-    expect(screen.queryByTestId('insights-row-consistency-figure')).toBeNull();
-    expect(screen.getByTestId('insights-row-consistency')).toBeTruthy();
   });
 });

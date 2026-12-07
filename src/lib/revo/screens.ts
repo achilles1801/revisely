@@ -71,7 +71,6 @@ export function screenTarget(a: OpenScreen, today: string): ScreenTarget {
       return { name: 'ActivityTab', params: { screen: 'ActivitySection', params: { section: 'memorization', ...(a.screen === 'memorizingGoal' ? { openGoal: true } : {}) }, initial: false } };
     case 'coverage':
     case 'pace':
-    case 'consistency':
     case 'recitation':
       return { name: 'ActivityTab', params: { screen: 'ActivitySection', params: { section: a.screen }, initial: false } };
     case 'weakSpots':

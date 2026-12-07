@@ -26,6 +26,8 @@ export function ThreadRow({
   nameAfter,
   meta,
   metaBelow = false,
+  onMeta,
+  metaLabel,
   figure,
   headerMaxScale,
   wraps = false,
@@ -52,6 +54,9 @@ export function ThreadRow({
   meta?: string;
   /** The metadata on its own line under the name (the Activity blocks). */
   metaBelow?: boolean;
+  /** A tap on the metadata beside the name opens something (Home's streak, its sheet: HOME-18), named for VoiceOver. */
+  onMeta?: () => void;
+  metaLabel?: string;
   /** A figure on the right of the header ("18 of 20"). */
   figure?: React.ReactNode;
   /** Caps how far the name and metadata grow with Dynamic Type. */
@@ -90,7 +95,7 @@ export function ThreadRow({
       {name}
     </Text>
   );
-  const metaText =
+  const metaWords =
     meta && !metaBelow ? (
       <Text
         style={[typeV2.meta, wraps ? null : styles.meta, { color: palette.secondary }]}
@@ -101,6 +106,14 @@ export function ThreadRow({
         {meta}
       </Text>
     ) : null;
+  const metaText =
+    metaWords && onMeta ? (
+      <Tap onPress={onMeta} hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }} accessibilityRole="button" accessibilityLabel={metaLabel ?? meta} style={styles.metaTap} testID="row-meta-tap">
+        {metaWords}
+      </Tap>
+    ) : (
+      metaWords
+    );
   const headerWords = wraps ? (
     <View style={styles.wrapped} testID="row-words">
       {nameText}
@@ -245,6 +258,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 20, marginBottom: 2 },
   name: { flexShrink: 1 },
   meta: { marginLeft: 6, flexShrink: 0 },
+  metaTap: { flexShrink: 0 },
   // The name, then when it was: side by side where both fit, else under it (TEXT-1). Centred, as the header lines them up, so
   // Home's Recent sessions, the same rows, are to the pixel what they were.
   wrapped: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },

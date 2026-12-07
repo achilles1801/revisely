@@ -5,7 +5,7 @@ import fc from 'fast-check';
 import { gapsNewestFirst, gapsView, MIN_GAP_DAYS, RED_FROM_DAYS } from '../../../src/lib/insightsGaps';
 import { lastRevisedRows, matchesFilter, pageRecency, type LastRevisedFilter, type LastRevisedSort, type LastRevisedView, type PageRecency } from '../../../src/lib/lastRevised';
 import { getPagesForDay } from '../../../src/lib/algorithm';
-import { fullCycles, lateBy } from '../../../src/lib/consistencyView';
+import { fullCycles, lateBy } from '../../../src/lib/fullCycles';
 import { shiftDay } from '../../../src/lib/dayKeys';
 import { pushBack } from '../../../src/lib/gapsCycle';
 import type { User, UserPage } from '../../../src/types';
@@ -136,7 +136,7 @@ describe('Last revised (ACT-30)', () => {
   });
 });
 
-describe('[ACT-28] [ACT-43] the plan’s days: every page it holds comes round within them', () => {
+describe('[ACT-28] [ACT-71] the plan’s days: every page it holds comes round within them', () => {
   const user = { id: 'u1', createdAt: '2026-01-01T12:00:00Z', scheduleMode: 'pages', dailyJuzCount: 1, customPlan: null, fajrBoundaryEnabled: false, scheduleAnchorDate: '2026-01-01T12:00:00Z' };
   const START = '2026-01-09';
 

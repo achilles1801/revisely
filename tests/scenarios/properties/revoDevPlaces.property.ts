@@ -13,7 +13,6 @@ const PATHS: { words: string; place: string }[] = [
   { words: 'Activity → Memorization', place: 'memorization' },
   { words: 'Activity → Coverage', place: 'coverage' },
   { words: 'Activity → Pace', place: 'pace' },
-  { words: 'Activity → Consistency', place: 'consistency' },
   { words: 'Jump to…', place: 'jumpTo' },
   { words: 'Settings → Appearance', place: 'settings:appearance' },
 ];
