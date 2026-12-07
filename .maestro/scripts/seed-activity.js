@@ -119,6 +119,8 @@ for (var m = 0; m < MEMORIZED_JUZ.length; m++) {
   }
 }
 merge('users/' + uid + '/pages/562', { status: 'memorized', weaknessRating: 4, dateMemorized: '2026-11-03T18:00:00.000Z' });
+// Capture only: the rest of Juz 29 memorized, so one revision of five of its pages makes a juz with under half timed.
+for (var c = 563; c <= 581; c++) merge('users/' + uid + '/pages/' + c, { status: 'memorized', weaknessRating: 4, dateMemorized: '2026-01-15T12:00:00.000Z' });
 
 // ── Revisions: an item and its session per day ─────────────────────────────
 /**
@@ -212,6 +214,7 @@ day('2026-10-26', { juz: 26, minutes: 36, at: [21, 5] });
 day('2026-10-27', { juz: 27, minutes: 37, at: [5, 45] });
 day('2026-10-28', { juz: 24, minutes: 31, at: [6, 5] });
 day('2026-10-29', { juz: 28, minutes: 36, at: [21, 5] });
+day('2026-10-30', { juz: 29, revised: 5, minutes: 12, at: [5, 30] });
 day('2026-10-31', { juz: [25, 26], minutes: 72, at: [5, 30] });
 day('2026-11-01', { juz: 27, revised: 6, minutes: 9, at: [5, 50] });
 day('2026-11-02', { juz: 27, minutes: 36, at: [5, 40] });
