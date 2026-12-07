@@ -58,11 +58,11 @@ export interface DayTime extends Record<TimeKind, Spent> {
 const NOTHING: Spent = { minutes: 0, pages: 0 };
 
 /**
- * The days from `from` (the first that counts, ACT-31), TIME_DAYS of them at most, newest first. A day after `today` is never
- * counted, and nothing before `from`.
+ * The days from `from` (the first that counts, ACT-31), `most` of them at most (TIME_DAYS; null: every one since `from`, as Pace's
+ * "One number" reads, ACT-65), newest first. A day after `today` is never counted, and nothing before `from`.
  */
-export function dayTimes(sources: TimeSources, today: string, from: string | null): DayTime[] {
-  const oldest = shiftDay(today, -(TIME_DAYS - 1));
+export function dayTimes(sources: TimeSources, today: string, from: string | null, most: number | null = TIME_DAYS): DayTime[] {
+  const oldest = most == null ? (from?.slice(0, 10) ?? today) : shiftDay(today, -(most - 1));
   const first = from != null && from.slice(0, 10) > oldest ? from.slice(0, 10) : oldest;
   const n = Math.max(0, daysBetween(first, today) + 1);
   const days = Array.from({ length: n }, (_, k): DayTime & { own: Set<number>; ahead: Set<number>; known: boolean; entry: number; held: number } => ({

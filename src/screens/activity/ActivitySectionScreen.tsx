@@ -26,7 +26,7 @@ import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
 import { useGoalMenu } from '../../components/memorizing/useGoalMenu';
 import { memorizingEnabled } from '../../lib/release/memorizing';
-import { paceOwnPage } from '../../lib/release/paceVariant';
+import { ONE_NUMBER_PACE, paceOwnPage, usePaceVariant } from '../../lib/release/paceVariant';
 import { useInsightsActions } from './useInsightsActions';
 
 export default function ActivitySectionScreen() {
@@ -56,6 +56,10 @@ export default function ActivitySectionScreen() {
   // Pace's page (ACT-63): no range, and the magnifier.
   const pace = section === 'pace' && paceOwnPage();
   const plain = shelf || pace;
+  // "One number" (ACT-65) is one screen, sized to fit it: no scroll bar (Majd, Dec 7 2026: "let's remove the scrolling bar on there"),
+  // and no bounce while it fits. Only the largest text on a small phone makes it taller, and then it still scrolls.
+  const paceVersion = usePaceVariant();
+  const onePage = pace && paceVersion === ONE_NUMBER_PACE;
   const chip = timeline || plain ? null : <InsightsRangeChip firstDay={journalFirstDay(user, [])} testID="section-range" />;
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]} testID="activity-section">
@@ -87,7 +91,14 @@ export default function ActivitySectionScreen() {
         sideWidth={plain ? 84 : bar.side}
         separator={!plain}
       />
-      <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: bottom + layoutV2.rowPad }} contentInsetAdjustmentBehavior="never">
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={{ paddingBottom: bottom + layoutV2.rowPad }}
+        contentInsetAdjustmentBehavior="never"
+        showsVerticalScrollIndicator={!onePage}
+        alwaysBounceVertical={!onePage}
+        testID="activity-section-scroll"
+      >
         {bar.chipInBar || timeline || plain ? null : (
           <View style={styles.chipRow} testID="section-range-row">
             {chip}

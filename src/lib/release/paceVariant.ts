@@ -8,6 +8,8 @@ import { isDevVariant } from '../variant';
 
 export const PACE_VARIANT_KEY = '@revisely_pace_variant:v1';
 export const CURRENT_PACE = 'current';
+/** "One number" (ACT-65), the version Majd picked (Dec 7 2026): its page reads all time, and fits the screen without scrolling. */
+export const ONE_NUMBER_PACE = 'one-number';
 
 let chosen: string = CURRENT_PACE;
 let forTests: string | undefined;

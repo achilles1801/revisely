@@ -6,7 +6,7 @@ import type { ComponentType } from 'react';
 import { AnswerFirst } from '../../../../components/pace/AnswerFirst';
 import { OneNumberPace } from '../../../../components/pace/OneNumberPace';
 import { PacePage, type PaceData } from '../../../../components/pace/PacePage';
-import { CURRENT_PACE } from '../../../../lib/release/paceVariant';
+import { CURRENT_PACE, ONE_NUMBER_PACE } from '../../../../lib/release/paceVariant';
 import { PaceTouch } from '../../../../components/pace/PaceTouch';
 
 export interface PaceVariantProps extends PaceData {
@@ -27,7 +27,7 @@ export const PACE_VARIANTS: readonly PaceVariant[] = [
   { id: CURRENT_PACE, label: 'Current', component: PacePage }, // i18n-ignore (a tester's row in Settings › Testing)
   { id: 'touch', label: 'Touch to ask', component: PaceTouch }, // i18n-ignore (a tester's row in Settings › Testing)
   { id: 'answer', label: 'Answer first', component: AnswerFirst }, // i18n-ignore (a tester's row in Settings › Testing)
-  { id: 'one-number', label: 'One number', component: OneNumberPace }, // i18n-ignore (a tester's row in Settings › Testing)
+  { id: ONE_NUMBER_PACE, label: 'One number', component: OneNumberPace }, // i18n-ignore (a tester's row in Settings › Testing)
   // One line per version, its label marked as Current's is.
 ];
 
