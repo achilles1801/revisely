@@ -1,4 +1,4 @@
-# Memorization's page as "The page you're on" (MEM-20's picker), opened by its link, with Your surahs on. The links' switches are
+# Memorization's page as "The page you're on" (MEM-22; picked in MEM-20's picker), opened by its link, with Your surahs on. The links' switches are
 # the app's memory, so this runs again after every cold start. Until it has taken: the app's screens can be put up again just
 # after a relaunch (flow 33, run 47284743301).
 appId: com.revisionbuddy.app

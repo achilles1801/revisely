@@ -1,4 +1,4 @@
-// Memorization, "The page you're on" (BEHAVIOUR.md MEM-20; Revisely Dev, picked in Settings › Testing): the surah being memorized as
+// Memorization, "The page you're on" (BEHAVIOUR.md MEM-22; Revisely Dev, picked in Settings › Testing): the surah being memorized as
 // its mushaf pages, what is memorized lit, the week's days driving the page, and Continue. Against the emulators, through Activity's
 // real section page: with nothing memorized of the surah, with a few days, and across a break.
 import type { ReactElement } from 'react';
@@ -102,7 +102,7 @@ async function memorization(phone: Phone, at: string): Promise<OpenApp> {
   return app;
 }
 
-it("[MEM-20] The page you're on: the surah's page with what is left on it and Continue; a few days light it and name the week; a break is one page, and the week before it turns the page back", async () => {
+it("[MEM-22] The page you're on: the surah's page with what is left on it and Continue; a few days light it and name the week; a break is one page, and the week before it turns the page back", async () => {
   setZone(ZONES.chicago);
   // Monday 12 October 2026. Juz 1's first 20 pages memorized at sign-up; he is memorizing Al-Isra (pages 282 to 293; 17:1–7 on 282).
   setNow('2026-10-12 08:00');

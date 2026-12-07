@@ -1,4 +1,4 @@
-// Memorization, "The page you're on" (MEM-20; Revisely Dev, picked in Settings › Testing). A hafiz holds the Qur'an by the page in
+// Memorization, "The page you're on" (MEM-22; Revisely Dev, picked in Settings › Testing). A hafiz holds the Qur'an by the page in
 // front of him, so the drawing is that page: the reader's own page image and verse boxes, what is memorized in full ink and the rest
 // faint. A page nearly lit is the pull, and the nearest finish is what the words say ("2 ayahs left on it", not the pages still to
 // go). The week is not beside the picture, it drives it: a swipe to another week turns to the page that week reached, a tapped day

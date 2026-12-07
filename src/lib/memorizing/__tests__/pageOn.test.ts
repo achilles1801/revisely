@@ -1,4 +1,4 @@
-// [MEM-20] Memorization, "The page you're on": which surah the page is about, its pages, what a page still needs, where a week or a
+// [MEM-22] Memorization, "The page you're on": which surah the page is about, its pages, what a page still needs, where a week or a
 // day turns it, and the boxes that leave only what is memorized in full ink.
 import { BOUNDS_WIDTH, pageAspect } from '../../ayahBounds';
 import { ayahKey, ayahsOnPage, type AyahKey } from '../../ayahKeys';
@@ -12,7 +12,7 @@ const HEIGHT = BOUNDS_WIDTH / pageAspect('madani1405');
 const area = (b: Box) => (b.x1 - b.x0) * (b.y1 - b.y0);
 const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
 
-describe('[MEM-20] the surah and its pages', () => {
+describe('[MEM-22] the surah and its pages', () => {
   it('is the surah being memorized; with none chosen, the surah of what was marked last; with nothing, none', () => {
     expect(subjectSurah(17, [item('2026-12-04', 19, 1, 5)])).toBe(17);
     expect(subjectSurah(null, [item('2026-12-01', 19, 1, 5), item('2026-12-04', 17, 1, 5), item('2026-11-20', 36, 1, 2)])).toBe(17);
@@ -51,7 +51,7 @@ describe('[MEM-20] the surah and its pages', () => {
   });
 });
 
-describe('[MEM-20] the lit page', () => {
+describe('[MEM-22] the lit page', () => {
   it.each([282, 283, 293, 1, 2, 604, 50])('page %i: with nothing memorized the whole page is veiled, in one box', (page) => {
     expect(veilBoxes(page, new Set(), 'madani1405')).toEqual([{ x0: 0, y0: 0, x1: BOUNDS_WIDTH, y1: HEIGHT }]);
   });

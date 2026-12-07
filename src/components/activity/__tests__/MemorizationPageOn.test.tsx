@@ -1,4 +1,4 @@
-// [MEM-20] Memorization, "The page you're on": the surah being memorized as its pages, what is memorized lit, the week driving the
+// [MEM-22] Memorization, "The page you're on": the surah being memorized as its pages, what is memorized lit, the week driving the
 // page, and Continue. With nothing, a few days, a break, a long surah, a day's large number and none chosen (Majd, Nov 27 2026: the
 // UI is never broken on edge data).
 import React from 'react';
@@ -62,7 +62,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-describe("[MEM-20] The page you're on", () => {
+describe("[MEM-22] The page you're on", () => {
   it('nothing memorized yet: the first page, all of it faint, gold where Continue starts, an empty week, and Continue opens the memorizing page', async () => {
     await show();
     expect(words('pageon-surah')).toMatch(/^Al-Isra/);

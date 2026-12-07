@@ -2,7 +2,7 @@
 # account as of Saturday 5 December 2026 with a heavier history before it (scripts/seed-memorization-weeks.js, as flow 34): dark, the
 # page now, Friday tapped, the next page, the week before, the two weeks with nothing and a full week; then light, and Arabic.
 # It looks; the scenarios test the rules. For the other sizes, by hand (.maestro/README.md): -f device=se or promax, -f text=largest.
-# Rules (BEHAVIOUR.md): MEM-20
+# Rules (BEHAVIOUR.md): MEM-22
 appId: com.revisionbuddy.app
 ---
 - runFlow:
