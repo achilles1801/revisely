@@ -719,7 +719,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['v', 'kind', 'take', 'createdAt', 'rev', 'day', 'level', 'hidden', 'from', 'to',
                                'secs', 'mistakes', 'tajweed', 'unclear', 'accuracy', 'marks', 'passed',
                                'recordingId', 'deleted', 'updatedAt', 'unfinished', 'links', 'peeked', 'removed', 'ranOn', 'ranWhy',
-                               'spotTest']) &&
+                               'spotTest', 'truth']) &&
              d.keys().hasAll(['take', 'level', 'hidden', 'from', 'to', 'secs', 'mistakes', 'tajweed', 'unclear',
                               'accuracy', 'marks', 'passed', 'recordingId']) &&
              (d.take == null || (d.take is string && d.take.size() <= 100)) &&
@@ -750,7 +750,14 @@ service cloud.firestore {
              (!('spotTest' in d) || (d.spotTest is map && d.spotTest.keys().hasOnly(['pages', 'finished']) &&
                                      d.spotTest.keys().hasAll(['pages', 'finished']) &&
                                      d.spotTest.pages is number && d.spotTest.pages > 0 && d.spotTest.pages <= 30 &&
-                                     d.spotTest.finished is bool));
+                                     d.spotTest.finished is bool)) &&
+             // Majd's answers on the checker (RECITE-39, Revisely Dev): each mark right or wrong, the words it missed.
+             // Written only once something is answered; the app keeps one entry per mark and per word.
+             (!('truth' in d) || (d.truth is map && d.truth.keys().hasOnly(['marks', 'missed']) &&
+                                  d.truth.keys().hasAll(['marks', 'missed']) &&
+                                  d.truth.marks is list && d.truth.marks.size() <= 500 &&
+                                  d.truth.missed is list && d.truth.missed.size() <= 300 &&
+                                  d.truth.marks.size() + d.truth.missed.size() >= 1));
     }
 
     function isValidReciteClear(d) {

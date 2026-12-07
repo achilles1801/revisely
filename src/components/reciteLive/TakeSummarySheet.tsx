@@ -29,6 +29,8 @@ import { spotTestLine } from '../../lib/reciteLive/testMe';
 import { between, t } from '../../i18n';
 import { chevron, forwardIcon } from '../../i18n/direction';
 import { drawnArabic } from '../../lib/recite/drawn';
+import { gradedCount, type MarkVerdict, type TakeTruth, verdictOf } from '../../lib/reciteMemory/truth';
+import { TruthPair } from './TruthPair';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /** "1 minute 42 seconds", for VoiceOver. */
@@ -60,6 +62,12 @@ export function passageOf(words: QuranWords, from: number, to: number): string {
   }
   return describeAyahs(keys);
 }
+
+/** Right and Wrong as a finding row's VoiceOver actions (RECITE-39). */
+const TRUTH_ACTIONS = () => [
+  { name: 'right', label: t('reciteLive.truth.right') },
+  { name: 'wrong', label: t('reciteLive.truth.wrong') },
+];
 
 /** "1 marked not a mistake": the Removed list's line. */
 export const removedLine = (n: number) => t('reciteLive.summary.removed', { count: n });
@@ -139,7 +147,15 @@ export function TakeSummarySheet({
   unfinished = false,
   serverLine = null,
   during = false,
+  truth = null,
+  onVerdict,
 }: {
+  /**
+   * Revisely Dev's Testing (RECITE-39): Majd's answers on the take's marks so far, and how to give one. With `onVerdict`, each
+   * finding has Right and Wrong, and the head says how many are graded and how to note a missed one. Absent: none of it.
+   */
+  truth?: TakeTruth | null;
+  onVerdict?: (id: string, v: MarkVerdict | null) => void;
   /**
    * Revisely Dev: the take was checked on the server instead of the phone, and why (ONDEV-5; lib/reciteLive/whereLine):
    * "Checked on the server: the model is still downloading to this phone." Absent: no such line.
@@ -235,6 +251,8 @@ export function TakeSummarySheet({
   const mistakesNote = perPage ? t('reciteLive.mistakesPerPage', { mistakes: mistakesLabel(mistakes), perPage }) : mistakesLabel(mistakes);
   const findings = [...marks.filter((m) => !isUnclear(m) && !isCorrected(m)), ...marks.filter(isCorrected), ...marks.filter(isUnclear)];
   const peekedCount = peeked.reduce((n, p) => n + p.words.length, 0);
+  // Grading the checker (RECITE-39): only once the take is over.
+  const grading = onVerdict != null && !during;
   // Something to recite again: a mistake (not a tajweed note), or a word peeked.
   const scoreColor = score?.level === 'good' ? palette.good : score?.level === 'warn' ? palette.warn : palette.onRedSubtle;
   // Once, when the summary is on screen: what was recited, how long, and (Check) the score. Nothing is spoken while
@@ -345,6 +363,17 @@ export function TakeSummarySheet({
             {findingsLine(marks)}
           </Text>
         ) : null}
+        {grading && check ? (
+          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-graded">
+            {[
+              marks.length ? t('reciteLive.truth.graded', { done: gradedCount(truth, marks.map((m) => m.id)), count: marks.length }) : '',
+              truth?.missed.length ? t('reciteLive.truth.missedCount', { count: truth.missed.length }) : '',
+              t('reciteLive.truth.missedHint'),
+            ]
+              .filter(Boolean)
+              .join(between())}
+          </Text>
+        ) : null}
         {peekedCount ? (
           <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-peeked">
             {peekedLine(peekedCount)}
@@ -405,6 +434,16 @@ export function TakeSummarySheet({
                 style={[styles.row, { borderTopColor: palette.separator }, i === 0 && styles.firstRow]}
                 accessibilityRole="button"
                 accessibilityLabel={t('reciteLive.summary.findingLabel', { title: markTitle(m), place: spokenText(place) })}
+                // The row is one button to VoiceOver, so Right and Wrong are its actions too (RECITE-39).
+                accessibilityActions={grading ? TRUTH_ACTIONS() : undefined}
+                onAccessibilityAction={
+                  grading
+                    ? (e) => {
+                        const v = e.nativeEvent.actionName === 'right' ? 'right' : e.nativeEvent.actionName === 'wrong' ? 'wrong' : null;
+                        if (v) onVerdict?.(m.id, verdictOf(truth, m.id) === v ? null : v);
+                      }
+                    : undefined
+                }
                 testID={`take-summary-finding-${m.kind}`}
               >
                 <View style={styles.rowText} testID="take-summary-finding-text">
@@ -429,6 +468,9 @@ export function TakeSummarySheet({
                     </Text>
                   ) : null}
                   {stacked && !recited ? arabic : null}
+                  {grading ? (
+                    <TruthPair mark={m} verdict={verdictOf(truth, m.id)} onVerdict={(v) => onVerdict?.(m.id, v)} testID="take-summary-truth" />
+                  ) : null}
                 </View>
                 {stacked || recited ? null : arabic}
               </Tap>

@@ -164,7 +164,9 @@ describe('Revo’s guide names what the app has', () => {
     // question cached.
     // Dec 4 2026: 18,200, for SEAL-1 to SEAL-7 (Your surahs: cards, sets, seals and their stamp; ~310 characters), about
     // $0.00001 a question cached.
-    expect(DEV_GUIDE.length).toBeLessThan(18_200);
+    // Dec 6 2026: 18,450, for RECITE-39 (grading Recite's marks for the truth set; ~200 characters), about $0.00001 a
+    // question cached.
+    expect(DEV_GUIDE.length).toBeLessThan(18_450);
     expect(DEV_GUIDE).not.toMatch(/\b[A-Z]+-\d+\b/);
   });
 

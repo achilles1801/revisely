@@ -1681,6 +1681,24 @@ export default function SettingsScreen() {
                 })}
               </Section>
             ) : null}
+            {/* Revisely Dev: Right or Wrong on Recite's marks after a take, for the model's truth set (RECITE-39). On by default. */}
+            {reciteCheck && isDevVariant() ? (
+              <Section>
+                <Row
+                  icon="checkmark-done-outline"
+                  label={t('settings.testing.truthMarks')}
+                  subtitle={t('settings.testing.truthMarksSub')}
+                  rightSlot={
+                    <SettingSwitch
+                      value={reciteCheckSettings.truthMarks}
+                      onValueChange={(truthMarks) => setReciteCheckSettings(user?.id, { truthMarks })}
+                      accessibilityLabel={t('settings.testing.truthMarks')}
+                      testID="settings-truth-marks"
+                    />
+                  }
+                />
+              </Section>
+            ) : null}
             {/* Revisely Dev: try any part of Ramadan (THEME-2); the dates are set around today. */}
             {isDevVariant() && ramadanThemeOffered() ? (
               <Section>

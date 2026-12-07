@@ -128,6 +128,28 @@ describe("Recite's memory: users/<uid>/reciteTakes", () => {
     await assertFails(setDoc(doc(alice, path(ALICE, 'st3')), take({ spotTest: true })));
   });
 
+  it('a take keeps Majd’s answers on the checker (RECITE-39): marks right or wrong, words missed, and nothing else in that field', async () => {
+    const alice = env.authenticatedContext(ALICE).firestore();
+    const right = { id: mark.id, v: 'right', at: 1_763_200_300_000 };
+    const missed = { w: 31450, kind: 'harakat', at: 1_763_200_310_000 };
+    await assertSucceeds(setDoc(doc(alice, path(ALICE, 'tr1')), take({ truth: { marks: [right], missed: [] } })));
+    await assertSucceeds(setDoc(doc(alice, path(ALICE, 'tr2')), take({ truth: { marks: [], missed: [missed] } })));
+    // Written again with more answers, as the outbox sends it whole.
+    await assertSucceeds(setDoc(doc(alice, path(ALICE, 'tr1')), take({ rev: 1_763_200_400_000, truth: { marks: [right], missed: [missed] } })));
+    await assertSucceeds(setDoc(doc(alice, path(ALICE, 'tr3')), take({ truth: { marks: Array.from({ length: 500 }, (_, i) => ({ ...right, id: `m${i}` })), missed: [] } })));
+    // Nothing answered is no field at all; too many, a field it doesn't know, or not a map: refused.
+    await assertFails(setDoc(doc(alice, path(ALICE, 'tr4')), take({ truth: { marks: [], missed: [] } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'tr4')), take({ truth: { marks: Array.from({ length: 501 }, (_, i) => ({ ...right, id: `m${i}` })), missed: [] } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'tr4')), take({ truth: { marks: [], missed: Array.from({ length: 301 }, (_, i) => ({ ...missed, w: i + 1 })) } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'tr4')), take({ truth: { marks: [right], missed: [], note: 'x' } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'tr4')), take({ truth: { marks: [right] } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'tr4')), take({ truth: { marks: 'right', missed: [] } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'tr4')), take({ truth: [right] })));
+    // Nobody else answers on Alice's takes.
+    const bob = env.authenticatedContext(BOB).firestore();
+    await assertFails(setDoc(doc(bob, path(ALICE, 'tr5')), take({ truth: { marks: [right], missed: [] } })));
+  });
+
   it('a take keeps the words peeked (1 to 300) and the marks called Not a mistake (1 to 100), for its summary later', async () => {
     const alice = env.authenticatedContext(ALICE).firestore();
     const removed = [{ ...mark, id: '31450:harakat:fatha', w: 31450, kind: 'harakat' }];

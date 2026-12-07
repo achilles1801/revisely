@@ -32,7 +32,10 @@ import { reciteLiveEnabled } from '../../lib/reciteLive/availability';
 import { isDevVariant } from '../../lib/variant';
 import { premiumErrorText, setDevPremium, supportLinkUrl, usePremium } from '../../lib/premium';
 import { claimEarlyAccess, useEarlyAccess } from '../../lib/earlyAccess';
-import { checkLevel, reciteCheckSettingsLoaded, setReciteCheckSettings, useReciteCheckSettings } from '../../lib/reciteCheck/settings';
+import { checkLevel, gradesMarks, reciteCheckSettingsLoaded, setReciteCheckSettings, useReciteCheckSettings } from '../../lib/reciteCheck/settings';
+import { missedAt, type MarkVerdict, type MissedKind, type TakeTruth, verdictOf, withMissed, withVerdict } from '../../lib/reciteMemory/truth';
+import { TruthPair } from './TruthPair';
+import { MissedCard, missedKindName } from './MissedCard';
 import { loadQuranWords, getQuranWords, QuranWords } from '../../lib/recite/quranWords';
 import {
   furthestWord,
@@ -95,7 +98,7 @@ import { HasbukNote } from './HasbukNote';
 import { TestMeScopeSheet } from './TestMeSheets';
 import { CheckIntroPage } from './CheckIntroPage';
 import { TakeActivity } from './TakeActivity';
-import { markAt, wordBox } from '../../lib/reciteLive/geometry';
+import { markAt, wordAt, wordBox } from '../../lib/reciteLive/geometry';
 import { similarPhrases } from '../../lib/reciteLive/similar';
 import type { Mark } from '../../lib/reciteLive/contract';
 import type { Box } from '../verse/menuPlacement';
@@ -126,7 +129,7 @@ import { takeAttachment } from '../../lib/revo/recitation';
 import { WordHistoryCard } from '../reciteMemory/WordHistoryCard';
 import { ShownTakeBar } from '../reciteMemory/ShownTakeBar';
 import type { TakeRecord } from '../../lib/reciteMemory/record';
-import { pastMemory as pastTakeMemory, pastScore, pastWhen, withMarkBack, withoutMark } from '../../lib/reciteMemory/pastTake';
+import { pastMemory as pastTakeMemory, pastScore, pastWhen, withMarkBack, withoutMark, withTruth } from '../../lib/reciteMemory/pastTake';
 import { deleteTake } from '../../lib/reciteMemory/apart';
 import { mistakesLabel } from '../../lib/reciteLive/score';
 import { sendLabel } from '../../lib/reciteCheck/service';
@@ -751,6 +754,45 @@ export function useReciteLayer({
   useEffect(() => {
     if (live.active && showTakeId) endShowing();
   }, [live.active, showTakeId, endShowing]);
+  // Grading the checker (RECITE-39, Revisely Dev's Testing): Right or Wrong on a finished take's marks (its summary, its
+  // card), and Missed one here on a word of it with no mark (a tap on the word, then its kind). The take just finished, once
+  // it has its record, or a past take shown on its page. Labels only, kept with the take's record.
+  const grading = gradesMarks(reciteSettings);
+  const liveGrade = grading && checkTake && live.state.status === 'done' && takeRecord != null;
+  const shownGrade = grading && showing && shownTake != null;
+  const setTruthOfLive = remembering.setTruth;
+  const setTruthOfShown = useCallback(
+    (update: (truth: TakeTruth | undefined) => TakeTruth | undefined) => {
+      if (!shownTake || !user?.id) return;
+      remember(user.id, withTruth(shownTake, update(shownTake.truth), Date.now())).catch((err) =>
+        logger.warn('Recite memory: an answer on the checker was not kept', err),
+      );
+    },
+    [shownTake, user?.id],
+  );
+  const verdictOnLive = useCallback(
+    (id: string, v: MarkVerdict | null) => setTruthOfLive((truth) => withVerdict(truth, id, v, Date.now())),
+    [setTruthOfLive],
+  );
+  const verdictOnShown = useCallback(
+    (id: string, v: MarkVerdict | null) => setTruthOfShown((truth) => withVerdict(truth, id, v, Date.now())),
+    [setTruthOfShown],
+  );
+  // The word a Missed one here card is open on.
+  const [missedFor, setMissedFor] = useState<{ w: number; anchor: Box } | null>(null);
+  const missedTake = liveGrade ? takeRecord : shownGrade ? shownTake : null;
+  useEffect(() => {
+    if (!liveGrade && !shownGrade) setMissedFor(null);
+  }, [liveGrade, shownGrade]);
+  const pickMissed = (kind: MissedKind | null) => {
+    const at = missedFor;
+    setMissedFor(null);
+    if (!at || !missedTake) return;
+    const update = (truth: TakeTruth | undefined) => withMissed(truth, at.w, kind, Date.now());
+    if (liveGrade) setTruthOfLive(update);
+    else setTruthOfShown(update);
+    say(kind ? t('reciteLive.truth.missedNoted', { kind: missedKindName(kind) }) : t('reciteLive.truth.missedCleared'));
+  };
   const showPast = liveOn && !!qw && reciteSettings.showPast && !hidden && !live.active && !showing;
   // The hidden view keeps mistakes on the covers (Majd, Nov 20 2026; RECITE-13): a take's marks in their colour, and the
   // words Recite's memory still holds, lighter (with Show past mistakes on), during a take and outside one.
@@ -1031,10 +1073,17 @@ export function useReciteLayer({
   const onTapPoint = useMemo(() => {
     if (!qw) return undefined;
     type ToWindow = (r: { x0: number; y0: number; x1: number; y1: number }) => Box;
+    // A word of a finished take with no mark, while grading (RECITE-39): Missed one here.
+    const missedTap = (take: TakeRecord | null, page: number, x: number, y: number, toWindow: ToWindow) => {
+      const w = take ? wordAt(qw, page, x, y, take.from, take.to) : null;
+      if (w == null) return false;
+      setMissedFor({ w, anchor: toWindow(wordBox(qw, w)) });
+      return true;
+    };
     if (showing) {
       return (page: number, x: number, y: number, toWindow: ToWindow) => {
         const m = markAt(qw, shownOnPage(page), x, y);
-        if (!m) return false;
+        if (!m) return shownGrade ? missedTap(shownTake, page, x, y, toWindow) : false;
         setShownCardAt({ w: m.w, anchor: toWindow(wordBox(qw, m.w)) });
         return true;
       };
@@ -1048,6 +1097,7 @@ export function useReciteLayer({
           setCardAt({ w: m.w, anchor: toWindow(wordBox(qw, m.w)) });
           return true;
         }
+        if (liveGrade && missedTap(takeRecord, page, x, y, toWindow)) return true;
       }
       if (!pastTaps) return false;
       // Hidden: exactly the past marks its covers draw (a word already shown has none).
@@ -1059,7 +1109,7 @@ export function useReciteLayer({
       setPastAt({ w: m.w, anchor: toWindow(wordBox(qw, m.w)) });
       return true;
     };
-  }, [liveOn, qw, checkTake, live.state, pastTaps, pastOnCovers, coverMarksOn, pastOnPage, showing, shownOnPage]);
+  }, [liveOn, qw, checkTake, live.state, pastTaps, pastOnCovers, coverMarksOn, pastOnPage, showing, shownOnPage, shownGrade, shownTake, liveGrade, takeRecord]);
   // On a hidden page, the newest word shown, in the following ink (followCues: none for a word with a mark, whose wash
   // says more; Majd, Nov 22 2026: "i dont see the words being a different color as its recited with page hidden").
   const followWord = useMemo(() => {
@@ -1389,6 +1439,11 @@ export function useReciteLayer({
             }}
             hasSimilar={cardHasSimilar}
             onClose={() => setCardAt(null)}
+            truth={
+              liveGrade
+                ? (m) => <TruthPair mark={m} verdict={verdictOf(takeRecord?.truth, m.id)} onVerdict={(v) => verdictOnLive(m.id, v)} testID="mark-card-truth" />
+                : undefined
+            }
           />
         ) : null}
         {qw ? (
@@ -1445,6 +1500,22 @@ export function useReciteLayer({
             }}
             hasSimilar={qw && shownCardAt ? similarPhrases(qw, shownCardAt.w).length > 0 : false}
             onClose={() => setShownCardAt(null)}
+            truth={
+              shownGrade
+                ? (m) => <TruthPair mark={m} verdict={verdictOf(shownTake?.truth, m.id)} onVerdict={(v) => verdictOnShown(m.id, v)} testID="mark-card-truth" />
+                : undefined
+            }
+          />
+        ) : null}
+        {qw && missedTake ? (
+          <MissedCard
+            w={missedFor?.w ?? null}
+            words={qw}
+            anchor={missedFor?.anchor ?? null}
+            noted={missedFor ? missedAt(missedTake.truth, missedFor.w) : null}
+            strict={missedTake.level === 'strict'}
+            onPick={pickMissed}
+            onClose={() => setMissedFor(null)}
           />
         ) : null}
         <PassageProgressSheet
@@ -1514,6 +1585,8 @@ export function useReciteLayer({
           removed={removedMarks(live.state)}
           unfinished={isUnfinished(live.state)}
           serverLine={serverTakeLine(live.ranWhere)}
+          truth={takeRecord?.truth ?? null}
+          onVerdict={liveGrade ? verdictOnLive : undefined}
           onPutBack={(id) => {
             if (undoFor === id) setUndoFor(null);
             const m = live.state.removed[id]?.mark;
@@ -1621,6 +1694,8 @@ export function useReciteLayer({
           unfinished={past?.take.unfinished === true}
           serverLine={past?.take.ranOn ? serverTakeLine({ on: past.take.ranOn, why: past.take.ranWhy }) : null}
           spotTest={past?.take.spotTest ?? null}
+          truth={past?.take.truth ?? null}
+          onVerdict={shownGrade ? verdictOnShown : undefined}
           onFinding={(m) => {
             setPastOpen(false);
             if (!qw) return;

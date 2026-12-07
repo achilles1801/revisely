@@ -7,6 +7,7 @@ import { countsAsMistake, isUnclear, type Mark } from '../reciteLive/contract';
 import type { Clip } from '../reciteLive/phrase';
 import type { WhereAnswer } from '../reciteLive/where';
 import { MAX_LINKS, MAX_MARKS, MAX_PASSED, MAX_PEEKED, MAX_REMOVED, TakeLevel, TakeRecord, type SpotTestRecord } from './record';
+import { isEmptyTruth, type TakeTruth } from './truth';
 
 export interface TakeContext {
   id: string;
@@ -31,6 +32,8 @@ export interface TakeContext {
   ranWhere?: WhereAnswer | null;
   /** The take was a spot test (RECITE-8): its length, and whether it reached it. */
   spotTest?: SpotTestRecord | null;
+  /** Majd's answers on its marks so far (RECITE-39, Revisely Dev): kept with it. */
+  truth?: TakeTruth | null;
 }
 
 /**
@@ -80,6 +83,7 @@ export function recordFromTake(state: LiveState, words: QuranWords, ctx: TakeCon
     ...peekedOf(ctx.peeked),
     ...removedOf(state),
     ...(ctx.spotTest ? { spotTest: ctx.spotTest } : {}),
+    ...(ctx.truth && !isEmptyTruth(ctx.truth) ? { truth: ctx.truth } : {}),
   };
 }
 

@@ -16,6 +16,7 @@ import type { TajweedRule } from '../reciteCheck/result';
 import type { Mark, MarkDetail, MarkGroup, MarkInto, MarkKind } from '../reciteLive/contract';
 import { WHERE_WHYS, type RunsOn, type WhereWhy } from '../reciteLive/where';
 import { correctedMarksEnabled } from '../release/correctedMarks';
+import { storedTruth, truthFromStored, type TakeTruth } from './truth';
 
 export type TakeLevel = 'words' | 'strict';
 
@@ -81,6 +82,11 @@ export interface TakeRecord {
    * stopped early. Absent on an ordinary take.
    */
   spotTest?: SpotTestRecord;
+  /**
+   * Majd's answers on the checker (RECITE-39, Revisely Dev): each mark right or wrong, and the words it missed, for the lab's
+   * truth set (lib/reciteMemory/truth). Labels only: they change no mark. Absent for none.
+   */
+  truth?: TakeTruth;
 }
 
 export interface SpotTestRecord {
@@ -286,6 +292,8 @@ export function toStored(r: MemoryRecord): Record<string, unknown> {
     ...(r.removed?.length ? { removed: r.removed.slice(0, MAX_REMOVED).map(storedMark) } : {}),
     // Only on a spot test (RECITE-8).
     ...(r.spotTest ? { spotTest: { pages: r.spotTest.pages, finished: r.spotTest.finished } } : {}),
+    // Only once something is answered (RECITE-39).
+    ...storedTruth(r.truth),
   };
 }
 
@@ -341,6 +349,7 @@ export function fromStored(id: string, raw: unknown): MemoryRecord | null {
     ...peekedFromStored(d.peeked),
     ...removedFromStored(d.removed),
     ...spotTestFromStored(d.spotTest),
+    ...truthFromStored(d.truth),
   };
 }
 

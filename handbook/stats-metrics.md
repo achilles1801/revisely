@@ -141,6 +141,15 @@ README has the deploy and the undo); never deploy the root `firebase.json`'s hos
     Majd's own recordings (`own`), recordings gathered with the reciter's permission (`permission`). Never the /record
     takes or anyone's Dev takes (`recite-tests/`, the lab's `dev-takes`, `record-raw`, `record-v1`): their consent says
     nobody listens. The script refuses a clip without one of those sources, and audio from those folders.
+  - **Majd's grades in the app** (RECITE-39, Dec 6 2026; a truth from real recitation, not the professionals' planted slips):
+    Revisely Dev's Settings → Testing → "Grade Recite's marks" (on by default) puts Right and Wrong on each mark of a
+    finished take (its summary, its card) and "Missed one here" on a word without one. The answers are the take record's
+    `truth` (`users/<uid>/reciteTakes/<id>`: `marks: [{id, v: right|wrong, at}]`, `missed: [{w, kind, at}]`). The lab
+    exports them with `cd functions && GOOGLE_APPLICATION_CREDENTIALS=~/secrets/revisely-dev-admin.json node
+    scripts/recite-truth.js --uid <uid>` (or `--all`) to `~/revisely-mistake-lab/data/truth/truth.jsonl`: one line per
+    answer with the word, the mark and the kept audio (`recite-tests/<uid>/<take>.wav`, found by the take's id or by the
+    kept JSON naming it); its header has the format. His audio is for scoring and training (Majd, Nov 26 2026); nobody
+    listens to it, and the lines carry a uid, never a name.
 - **Opening fast** (Majd, Nov 16 2026: "it takes so long for it to initially load"): the Overview's numbers come from
   `adminMetrics` (2.3–10 s; for Production it asks production's `consoleMetrics`, cold or not). So the device keeps the
   role from the last visit (`rvc.me.<uid>`) and the last numbers per environment (`rvc.metrics.<uid>.<env>`). The
