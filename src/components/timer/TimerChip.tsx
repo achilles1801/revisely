@@ -24,6 +24,8 @@ interface TimerChipProps {
   /** Passed to the card's controls: how a saved session is told, and what runs before End (REC-1). */
   onSaved?: (date: string, seconds: number, ended: SittingEnded) => void;
   beforeEnd?: () => Promise<void>;
+  /** A recording is on (recording or paused): its card says what End does to it (SESS-15). */
+  recording?: boolean;
 }
 
 /**
@@ -32,7 +34,7 @@ interface TimerChipProps {
  * progress for a timed one). Tapping grows it into the timer's card
  * (TimerCard), which shrinks back into it when closed: the chip is the bubble.
  */
-export function TimerChip({ onOpenQuran, compact, onSaved, beforeEnd }: TimerChipProps) {
+export function TimerChip({ onOpenQuran, compact, onSaved, beforeEnd, recording }: TimerChipProps) {
   const { palette } = useTheme();
   const { timer } = useReadingTimer();
   const [open, setOpen] = useState(false);
@@ -119,6 +121,7 @@ export function TimerChip({ onOpenQuran, compact, onSaved, beforeEnd }: TimerChi
         onHidden={() => setAway(false)}
         onSaved={onSaved}
         beforeEnd={beforeEnd}
+        recording={recording}
         onOpenQuran={
           onOpenQuran
             ? () => {

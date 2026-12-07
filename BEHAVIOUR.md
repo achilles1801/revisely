@@ -344,6 +344,16 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
     after that, for that account on that phone, it quietly isn't kept. From 15 seconds it is kept and says a minute at least (20 seconds
     is "1 min"), then to the nearest minute (lib/time/minutes), the same for a timer, a timed reading, a revision's and a memorizing
     session's time. In a revision, the time counted by itself under a timing not kept is the day's again.
+- **SESS-15.** (Revisely Dev) One clock on screen (Majd, Dec 7 2026: "I was revising, and initially I just put the timer on because
+  I wanted to time it, and then like part way through I was like, actually I kind of want to record ... and now there's like
+  essentially 2 timers going on"). With a timer, running or paused, it is the session's clock and the only time shown, whichever
+  started first: a recording beside it keeps its red dot and says "Recording" where its time was, with its pause and stop, and
+  paused keeps its mic (resume) and stop; a take with Mark mistakes shows the timer's time on its bar and beside the page, with its
+  red dot while it records; with the controls put away, the recording's sign beside the page keeps its dot and bars, and the timer
+  its clock. Without a timer, a recording's or a take's own time is the clock, as before. Ending either says what it ends: the
+  recording's stop ends the recording alone (REC-1); the timer's card, with a recording on, says "Ending the timer stops your
+  recording too." where End ends both (the reader, REC-1) and "Ending the timer leaves your recording going." where it doesn't (a
+  revision). Time is counted once, as SESS-11 has it. The App Store app keeps the recording's time beside the timer's.
 - **SESS-8.** (Revisely Dev) Asking for a rating, never annoying and never every time (Majd, Nov 21 2026). When a swipe
   finishes a day's revision and the streak is 7 days or more (the day just finished counted), the end card adds one
   quiet line, "Enjoying Revisely? Rate it ›", with a ✕ ("Don't ask again"). The line opens the App Store's Write a

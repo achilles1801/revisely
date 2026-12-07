@@ -11,6 +11,7 @@ import { formatRecordingTime } from '../../lib/recordingFormat';
 import type { RecitationState } from '../../lib/recitation';
 import type { RecorderPhase } from '../../hooks/useVoiceRecorder';
 import { typeV2 } from '../../theme/v2';
+import { oneClockEnabled } from '../../lib/release/oneClock';
 import { Tap } from '../v2/Tap';
 import { t } from '../../i18n';
 
@@ -101,9 +102,12 @@ export function ReaderActivity({ recorder, playback, onPress }: ReaderActivityPr
               testID="reader-activity-bars"
             />
           ) : null}
-          <Text style={[text, { color: capturing ? palette.text : palette.secondary }]} maxFontSizeMultiplier={1.2}>
-            {time}
-          </Text>
+          {/* One clock on screen (SESS-15, Revisely Dev): with a timer, the timer's is the time shown. */}
+          {timer && oneClockEnabled() ? null : (
+            <Text style={[text, { color: capturing ? palette.text : palette.secondary }]} maxFontSizeMultiplier={1.2} testID="reader-activity-recording-time">
+              {time}
+            </Text>
+          )}
         </View>
       )}
       {reciting && (

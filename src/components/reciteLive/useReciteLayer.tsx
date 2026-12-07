@@ -98,6 +98,10 @@ import { HasbukNote } from './HasbukNote';
 import { TestMeScopeSheet } from './TestMeSheets';
 import { CheckIntroPage } from './CheckIntroPage';
 import { TakeActivity } from './TakeActivity';
+import { useMirrorClock } from '../../lib/reciteLive/takeClock';
+import { useReadingTimer } from '../../context/ReadingTimerContext';
+import { displayMs } from '../../lib/readingTimer';
+import { oneClockEnabled } from '../../lib/release/oneClock';
 import { markAt, wordAt, wordBox } from '../../lib/reciteLive/geometry';
 import { similarPhrases } from '../../lib/reciteLive/similar';
 import type { Mark } from '../../lib/reciteLive/contract';
@@ -303,6 +307,15 @@ export function useReciteLayer({
     recordingDay: day,
     onRecordingSaved: (saved) => noteTakeRecording.current(saved),
   });
+  // One clock on screen (SESS-15, Revisely Dev): with a timer, the take's bar and its time beside the page show the timer's
+  // time, the session's clock, not the take's own beside it (Majd, Dec 7 2026: "now there's like essentially 2 timers").
+  const { timer: readingTimer } = useReadingTimer();
+  const timerRead = useMemo(
+    () => (readingTimer && oneClockEnabled() ? () => Math.floor(displayMs(readingTimer, Date.now()) / 1000) : null),
+    [readingTimer],
+  );
+  const timerClock = useMirrorClock(timerRead, readingTimer?.runningSince != null);
+  const takeClock = timerClock ?? live.clock;
   // Recite's memory (lib/reciteMemory): every take with Mark mistakes, kept on the account.
   const memoryRecords = useMemoryRecords(user?.id, liveOn);
   const noteTakeRecording = useRef<(saved: { recordingId: string }) => void>(() => undefined);
@@ -1303,7 +1316,7 @@ export function useReciteLayer({
           onWholeAyah={showWholeAyah}
           // A test has no score while it runs: its result comes at the end.
           score={checkTake && !test ? scorePill(live.state, qw, live.startWord) : null}
-          clock={live.clock}
+          clock={takeClock}
           recording={live.recording && live.mic === 'on'}
           // A test, once done, says how it ended in the words' place.
           words={testEnded != null ? [] : barWords(live.state, qw, { check: checkTake, startWord: live.startWord, upTo: hidden ? liveInfo.saidUpTo : undefined, held: heldCursor, now: live.seconds })}
@@ -1392,7 +1405,7 @@ export function useReciteLayer({
       ) : null,
     /** Beside the page's number during a take: its time (a tap brings the controls back). */
     activity: live.active ? (
-      <TakeActivity clock={live.clock} recording={live.recording && live.mic === 'on'} onPress={() => setTakeImmersive(false)} />
+      <TakeActivity clock={takeClock} recording={live.recording && live.mic === 'on'} onPress={() => setTakeImmersive(false)} />
     ) : null,
     /** The cards, sheets and notes, rendered last. */
     sheets: liveOn ? (

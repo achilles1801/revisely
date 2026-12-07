@@ -81,6 +81,9 @@ export const timer = {
   resumeTimer: 'Resume timer',
   end: 'End',
   stopAndSave: 'Stop and save timer',
+  /** Under the timer's buttons while a recording runs (one clock on screen, Revisely Dev): what End does to it. */
+  endsRecording: 'Ending the timer stops your recording too.',
+  keepsRecording: 'Ending the timer leaves your recording going.',
   start: 'Start',
   startTimer: 'Start timer',
   openQuran: 'Open the Quran',

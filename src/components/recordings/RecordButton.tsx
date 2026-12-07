@@ -8,6 +8,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import { LiveWaveform, type LiveLevels } from './LiveWaveform';
+import { oneClockEnabled } from '../../lib/release/oneClock';
 import { t } from '../../i18n';
 
 type Recorder = ReturnType<typeof useVoiceRecorder>;
@@ -20,7 +21,10 @@ interface RecordButtonProps {
    * hidden mode's panel): a pill beside the other controls.
    */
   layout?: 'capsule' | 'inline';
-  /** The timer beside it: no red dot, tighter. */
+  /**
+   * The timer beside it: tighter, and no red dot. With one clock on screen (SESS-15, Revisely Dev) the timer is the clock:
+   * the recording keeps its red dot and says "Recording" where its time was, and paused shows its mic and stop alone.
+   */
   crowded?: boolean;
 }
 
@@ -102,6 +106,8 @@ export function RecordButton({ recorder, layout = 'capsule', crowded = false }: 
   const recording = phase === 'recording';
   const saving = phase === 'finishing';
   const busy = phase === 'starting' || saving;
+  // One clock on screen (SESS-15): with a timer, its time is the only one shown.
+  const timerIsClock = crowded && oneClockEnabled();
 
   // ===== Recording, resuming or saving: the whole capsule =====
   if (layout === 'capsule' && recorderTakesCapsule(recorder)) {
@@ -112,7 +118,7 @@ export function RecordButton({ recorder, layout = 'capsule', crowded = false }: 
       >
         {busy ? (
           <ActivityIndicator size="small" color={palette.text} style={styles.spinner} />
-        ) : crowded ? null : (
+        ) : crowded && !timerIsClock ? null : (
           <View style={styles.dotBox} testID="recorder-dot">
             <View style={[styles.halo, { backgroundColor: palette.red }]} />
             <View style={[styles.dot, { backgroundColor: palette.red }]} />
@@ -121,6 +127,10 @@ export function RecordButton({ recorder, layout = 'capsule', crowded = false }: 
         {saving ? (
           <Text style={[styles.liveTime, { color: palette.secondary }]} maxFontSizeMultiplier={1.2}>
             {t('recordings.button.saving')}
+          </Text>
+        ) : timerIsClock ? (
+          <Text style={[styles.liveWord, { color: palette.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2} testID="recorder-recording">
+            {t('recordings.button.recording')}
           </Text>
         ) : (
           <Text
@@ -216,15 +226,17 @@ export function RecordButton({ recorder, layout = 'capsule', crowded = false }: 
       <Tap
         onPress={recorder.resume}
         hitSlop={{ top: 6, bottom: 6, left: 6 }}
-        style={styles.segment}
+        style={[styles.segment, timerIsClock && styles.segmentAlone]}
         accessibilityRole="button"
         accessibilityLabel={t(interrupted ? 'recordings.button.resumeInterrupted' : 'recordings.button.resume', { time })}
         testID="record-toggle"
       >
         <Ionicons name="mic" size={15} color={palette.red} />
-        <Text style={[typeV2.numeral, styles.pillTime, { color: palette.red }]} maxFontSizeMultiplier={1.2}>
-          {time}
-        </Text>
+        {timerIsClock ? null : (
+          <Text style={[typeV2.numeral, styles.pillTime, { color: palette.red }]} maxFontSizeMultiplier={1.2} testID="record-pill-time">
+            {time}
+          </Text>
+        )}
       </Tap>
       <View style={[styles.pillDivider, { backgroundColor: palette.red }]} />
       <Tap
@@ -259,6 +271,7 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   spinner: { transform: [{ scale: 0.8 }] },
   liveTime: { fontSize: 15, lineHeight: 20, fontWeight: '600', fontVariant: ['tabular-nums'], minWidth: 38 },
+  liveWord: { fontSize: 15, lineHeight: 20, fontWeight: '600', flexShrink: 1 },
   bars: { flex: 1, minWidth: 0 },
   dimBars: { opacity: 0.3 },
   circle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
@@ -268,6 +281,8 @@ const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', height: 34, borderRadius: 17, overflow: 'hidden' },
   pillRing: { ...StyleSheet.absoluteFillObject, borderRadius: 17, borderWidth: 1, opacity: 0.55 },
   segment: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingLeft: 12, paddingRight: 8 },
+  // The mic alone (the timer is the clock): even either side.
+  segmentAlone: { paddingLeft: 11, paddingRight: 9 },
   pillTime: { fontWeight: '700', fontVariant: ['tabular-nums'], fontSize: 14 },
   pillDivider: { width: 1, height: 18, opacity: 0.4 },
   stopBtn: { height: 34, paddingLeft: 9, paddingRight: 12, justifyContent: 'center' },

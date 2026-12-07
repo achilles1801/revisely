@@ -19,6 +19,8 @@ export const recordings = {
     resume: 'Resume recording, {{time}} recorded',
     resumeInterrupted: 'Recording was paused by an interruption. Resume recording, {{time}} recorded',
     stop: 'Stop recording',
+    /** In the recording's place of its time while a timer is the clock (one clock on screen, Revisely Dev). */
+    recording: 'Recording',
   },
   saved: {
     toast: 'Recording saved',

@@ -104,6 +104,8 @@ const mockState: {
   dev: boolean;
   recordStart: jest.Mock;
   pages: { pageNumber: number; status: string }[];
+  /** The reading timer (SESS-15's one clock): none unless a test starts one. */
+  timer?: unknown;
 } = {
   user: null,
   dev: true,
@@ -113,7 +115,7 @@ const mockState: {
 jest.mock('../../../lib/variant', () => ({ ...jest.requireActual('../../../lib/variant'), isDevVariant: () => mockState.dev }));
 jest.mock('../../../context/ReadingTimerContext', () => ({
   useReadingTimer: () => ({
-    timer: null,
+    timer: mockState.timer ?? null,
     start: jest.fn(),
     pause: jest.fn(),
     resume: jest.fn(),
@@ -418,6 +420,32 @@ describe('the one mic (Revisely Dev)', () => {
     await flush();
     // Mark mistakes is on from the start (RECITE-32): the first take checks, it doesn't only follow.
     expect(mockLive.start).toMatchObject({ type: 'start', s: 27, a: 23, follow: false, letters: true, tajweed: false });
+  });
+});
+
+describe('[SESS-15] one clock on screen (Revisely Dev): a take with the timer on shows the timer’s time', () => {
+  // Majd, Dec 7 2026: "now there's like essentially 2 timers going on". The timer is the session's clock: a take's bar (and its
+  // time beside the page) shows the timer's, with its red dot while it records, not the take's own from 0:00.
+  const { setOneClockForTests } = require('../../../lib/release/oneClock');
+  afterEach(() => {
+    setOneClockForTests(undefined);
+    mockState.timer = undefined;
+  });
+
+  it('the timer at 9:51 (paused): the bar says 9:51, not the take’s 0:01 (without a timer it is the take’s: “following along”)', async () => {
+    setOneClockForTests(true);
+    mockState.timer = { mode: 'stopwatch', targetSeconds: null, startedAt: Date.now() - 591_000, runningSince: null, accumulatedMs: 591_000, date: '2026-12-07', pagesVisited: [] };
+    await startTake('recite', null);
+    await act(async () => mockMic!.onAudio(new Int16Array(16000)));
+    expect(screen.getByTestId('recite-time').props.children).toBe('9:51');
+  });
+
+  it('the App Store app, until it ships: the take’s own time', async () => {
+    setOneClockForTests(false);
+    mockState.timer = { mode: 'stopwatch', targetSeconds: null, startedAt: Date.now() - 591_000, runningSince: null, accumulatedMs: 591_000, date: '2026-12-07', pagesVisited: [] };
+    await startTake('recite', null);
+    await act(async () => mockMic!.onAudio(new Int16Array(16000)));
+    expect(screen.getByTestId('recite-time').props.children).toBe('0:01');
   });
 });
 
