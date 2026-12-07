@@ -20,6 +20,8 @@ import { useMemorizedKept, withChanges } from '../../lib/memorizing/todayKept';
 import { memorizingToday } from '../../lib/memorizing/today';
 import { pendingEntries } from '../../lib/offline/outbox';
 import { counting } from '../../lib/release/countTime';
+import { takeMinutes } from '../../lib/time/minutes';
+import { takesAddMinutes } from '../../lib/time/dayTime';
 import { withSessions } from '../../lib/howLong/sources';
 import { useWaitingSessions } from './useWaitingSessions';
 import { workedDays, type YearSession } from '../../lib/memorizing/session';
@@ -364,12 +366,29 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         if (!test.finished) day.stopped += 1;
         tests.set(r.day, day);
       } else {
-        (d as RecitedDay).takes += 1;
-        out.set(r.day, d as RecitedDay);
+        const day = d as RecitedDay;
+        day.takes += 1;
+        // Its stretch and its minutes, for the day's time (ACT-64).
+        day.stretches = [...(day.stretches ?? []), { from: r.createdAt, to: r.createdAt + r.secs * 1000 }];
+        day.minutes = (day.minutes ?? 0) + takeMinutes(r.secs);
+        out.set(r.day, day);
       }
     }
     return { recited: out, spotTests: tests };
   }, [memory, takeWords]);
+  // What each day's takes add to its time (ACT-64), with Count my time off: their minutes, less what of them a timer counted already (the
+  // revision's, a timed reading). With it on, a take made in a revision is in the time it counted, and the day's time adds none of them.
+  const countsOff = counting(user) === 'off';
+  const recitedTime = useMemo(() => {
+    if (!countsOff) return recited;
+    const timed = new Map<string, { from: number; to: number }[]>();
+    const add = (day: string, x: { from: number; to: number }) => timed.set(day, [...(timed.get(day) ?? []), x]);
+    for (const l of logs) for (const x of l.timed ?? []) add(l.date, x);
+    for (const r of shownData?.reads ?? []) if (r.occurredAt != null && r.minutes) add(r.day, { from: r.occurredAt, to: r.occurredAt + r.minutes * 60_000 });
+    const out = new Map<string, RecitedDay>();
+    for (const [day, d] of recited) out.set(day, { ...d, adds: takesAddMinutes(d.stretches ?? [], d.minutes ?? 0, timed.get(day) ?? []) });
+    return out;
+  }, [countsOff, recited, logs, shownData]);
 
   // Swipe between weeks or months (a horizontal drag on the calendar).
   const stepRef = useRef<(delta: number) => void>(() => undefined);
@@ -665,7 +684,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         start={startToday}
         // With Your surahs the memorize card's bar carries memorizing (HOME-11): no ring of its own.
         todayInner={surahSetsEnabled() ? null : todayInner}
-        recited={recited}
+        recited={recitedTime}
         spotTests={spotTests}
       />
     </RNView>
@@ -691,7 +710,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         onAddNote={onAddNote}
         gap={gapMark}
         recordings={recordings}
-        recited={recited}
+        recited={recitedTime}
         spotTests={spotTests}
         // The one tab: the calendar, its key and totals and the day are its basics (Majd, Nov 25 2026), always shown; the day
         // shows no note there (ACT-35).

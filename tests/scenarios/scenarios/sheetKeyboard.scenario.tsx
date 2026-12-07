@@ -3,11 +3,15 @@
 // note scrolls inside its field). Found by a 20-times run of the Note sheet on a CI iOS Simulator
 // (Nov 26 2026, run 45757305984): with the note typed again each time, the tenth opening put Cancel
 // and Add under the clock (Cancel at y 40–61 of 874), where Maestro's tap never reached the app.
+// And it sits on the keys, with nothing of the screen between them: Majd's Timer sheet (Dec 7 2026, "clicking notes opens up some
+// weird ui bug") had a see-through bar with a floating Done over the page, and the journal showing between the sheet and the keys.
 import React from 'react';
 import { DeviceEventEmitter, Dimensions, StyleSheet } from 'react-native';
 import { act, render } from '@testing-library/react-native';
 import fc from 'fast-check';
 import { AddNoteSheet } from '../../../src/components/activity/AddNoteSheet';
+import { TimedSittingSheet } from '../../../src/components/activity/TimedSittingSheet';
+import { layoutV2, paletteDark } from '../../../src/theme/v2';
 import { KEYBOARD_TOP_GAP, sheetMaxHeight } from '../../../src/components/v2/Sheet';
 
 const TOP = 62;
@@ -87,5 +91,26 @@ describe('a sheet over the keyboard (SHEET-2)', () => {
     );
     // No keyboard: 90% of the window, as before.
     expect(sheetMaxHeight(874, 0, TOP)).toBe(874 * 0.9);
+  });
+
+  it('[SHEET-2] the Timer sheet sits on the keyboard: no bar of React Native’s over the page, its colour behind the keys, no room for the home indicator', async () => {
+    const sitting = { id: 't1', from: Date.UTC(2026, 11, 7, 6, 45), to: Date.UTC(2026, 11, 7, 7, 1), minutes: 15, added: 15 };
+    const screen = render(<TimedSittingSheet sitting={sitting} onClose={jest.fn()} onSave={jest.fn()} onDelete={jest.fn()} />);
+    await flush();
+    // A number pad with a return key gets React Native's own bar with a Done, see-through on iOS 26, between the sheet and the keys.
+    expect(screen.getByTestId('timed-sitting-minutes').props.returnKeyType).toBeUndefined();
+    expect(screen.queryByTestId('timed-sitting-sheet-under-keyboard')).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId('timed-sitting-sheet').props.style).paddingBottom).toBe(34);
+
+    keyboard('keyboardWillShow', KEYBOARD);
+    // The sheet's colour runs down behind the keyboard, so nothing of the journal shows between them or round its corners.
+    const under = StyleSheet.flatten(screen.getByTestId('timed-sitting-sheet-under-keyboard').props.style);
+    expect(under).toMatchObject({ position: 'absolute', top: '100%', left: 0, right: 0, backgroundColor: paletteDark.sheet });
+    expect(under.height).toBeGreaterThanOrEqual(KEYBOARD);
+    // The home indicator is under the keys: the sheet keeps only its gutter at its foot.
+    expect(StyleSheet.flatten(screen.getByTestId('timed-sitting-sheet').props.style).paddingBottom).toBe(layoutV2.gutter);
+
+    keyboard('keyboardWillHide', 0);
+    expect(screen.queryByTestId('timed-sitting-sheet-under-keyboard')).toBeNull();
   });
 });

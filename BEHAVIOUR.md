@@ -305,11 +305,11 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   whether time is counted or not. Where it is, the timer's number is the one kept for its stretch, pauses and all; thrown away (Discard),
   what was counted stays. Ended before a page of the day is marked, it waits for the mark; left with none marked, it is the reading it would
   have been. A timer started elsewhere is the revision's once pages are marked while it runs.
-  - A take with Mark mistakes made in the revision is revising time too, timer or not, counted or not (Majd, Dec 5 2026: "i did mistake
-    detection for my revision session which already accounts for the time i spent ... id imagine it'd be additive so it'd just add up all
-    the time spent ... and it'd be mindful of duplicates"). Each moment counts once: a take under the timer adds nothing, and the timer adds
-    only its time outside the takes, whichever ends first; time counted by itself while a take ran is counted once. Before Dec 5 2026 a
-    take's time never reached the revision, and a forgotten timer's did, whole.
+  - A take with Mark mistakes made in the revision is Recited's time, not the revision's: the revision's minutes are its timers' (and, with
+    time counted, the time it counted), and the day's time counts the takes once beside them (ACT-64; Majd, Dec 7 2026: "i dont rly get how
+    the 24min for today's revised is derived ... idk what numbers on there to add up to give me 24"). A take still gives its pages their
+    seconds (SESS-12). From Dec 5 to Dec 7 2026 a take made in the revision was revising time too, each moment once, so the revision said
+    24 minutes over timers of 3 and 15; before Dec 5 a take's time reached no figure, and a forgotten timer's did, whole.
 - **SESS-12.** (Revisely Dev) How long each page took is kept, wherever time is counted or timed (Majd, Dec 1 2026, of how long reading,
   revising and memorizing take "broken down by page, surah, juz and day"): whole seconds, by the page. It is the time the page was in
   front, as SESS-10 has it: not with the app away or another screen over it. Nothing is written for it alone. What is shown of it: ACT-58.
@@ -915,6 +915,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   its header (Cancel, Add, Save) stays on screen and takes taps; its content shrinks instead, and a long note scrolls
   inside its field. (Nov 26 2026: in the Note sheet, a long note put Cancel and Add under the clock, where no tap
   reached them.)
+  It sits on the keys: its colour runs on down behind the keyboard, with no room kept for the home indicator, and a number
+  pad has no return key, so nothing of the screen shows between the sheet and the keys and no Done floats over the page.
+  (Majd, Dec 7 2026, of the Timer sheet: "clicking notes opens up some weird ui bug". Given a return key, React Native
+  put its own bar with a Done above the number pad, and iOS 26 drew it see-through.)
 - **SHEET-3.** Everything on a sheet can be reached, on an iPhone SE and at the largest text. The prayer sheet's times, and
   its Qibla, scroll above Done, with Calculation at their end; on every phone they sit 16 points from the sheet's edge,
   as on board A3. Jump to's note stops growing at 1.4 times the usual text, and its list gives way, so the tabs, some of
@@ -2242,10 +2246,15 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   takes off what it added. A timed reading's sheet (its Read row) has its minutes beside its pages; changed, the reading's end is its start
   plus them, and its Activity item takes them. Before Dec 5 2026 a revision's timer had no row at all, and a timed reading's minutes
   could not be changed.
-  - The day's card (Activity's picked day) says the day's time by its clock: the revision's (its takes and timer each moment once,
-    SESS-11), the timed readings' and the memorizing worked on, added up ("the time shown on today's card should've been that time spent
-    in my recording, id imagine it'd be additive"). A day with one kind of time other than a revision says it on that kind's line alone.
-    Until Dec 5 2026 the card's time was the revision's alone.
+  - Each block's minutes are its rows' added up, to the minute (Majd, Dec 7 2026: "idk what numbers on there to add up to give me 24"):
+    Revised's are its timers' rows (3 and 15 make 18, never 19 from rounding once), Recited's its takes'. With time counted by itself, the
+    revision's minutes also hold what it counted, which has no row.
+  - The day's card (Activity's picked day) says the day's time by its clock: the revision's, the timed readings', the memorizing worked on
+    and, with time not counted by itself, the takes', less what of them lay under a timer already counted (the revision's, a timed
+    reading's), added up ("the time shown on today's card should've been that time spent in my recording, id imagine it'd be additive ...
+    and it'd be mindful of duplicates"). Majd's Dec 6: 18 and 6 make 24. A day with one kind of time, a reading's or the memorizing's, says
+    it on that kind's line alone. Until Dec 5 2026 the card's time was the revision's alone; until Dec 7 the takes reached it only through
+    the revision.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency
   stands in where it reads well: when a part was last revised and how often. With Smart Tracking on,

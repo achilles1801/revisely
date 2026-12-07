@@ -1,0 +1,24 @@
+# The Timer sheet over the keyboard (src/lib/e2e/sheetKeyboard, flow 36), from any screen: the link, again until it takes, then the
+# minutes field and the keyboard up.
+appId: com.revisionbuddy.app
+---
+- repeat:
+    while:
+      notVisible:
+        id: timed-sitting-minutes
+    times: 8
+    commands:
+      - openLink:
+          link: revisely://e2e/sheet-keyboard?on=timer
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: timed-sitting-minutes
+          timeout: 5000
+          optional: true
+- assertVisible:
+    id: timed-sitting-minutes
+# The keyboard comes up with the field's focus; the sheet rides up with it.
+- waitForAnimationToEnd:
+    timeout: 3000

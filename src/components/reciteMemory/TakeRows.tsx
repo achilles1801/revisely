@@ -21,6 +21,7 @@ import { formatMinutesLong } from '../../lib/activityFormat';
 import { between, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 import { drawnArabic } from '../../lib/recite/drawn';
+import { takeMinutes } from '../../lib/time/minutes';
 
 /** At most this many similar-ayah lines under a take; the rest are on the page (Show on the page). */
 const INTO_LINES = 2;
@@ -109,7 +110,7 @@ export function dayTakeLine(take: TakeRecord, cleared: number): string {
   return [
     clockTime(take.createdAt),
     take.spotTest ? spotTestOutcome(take.spotTest) : null,
-    formatMinutesLong(Math.max(1, Math.round(take.secs / 60))),
+    formatMinutesLong(takeMinutes(take.secs)),
     takeResult(take),
     corrected > 0 ? t('reciteMemory.rows.corrected', { count: corrected }) : null,
     take.unclear > 0 ? t('reciteMemory.rows.unclear', { count: take.unclear }) : null,

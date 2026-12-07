@@ -7,3 +7,9 @@ export const KEEP_SECONDS = 15;
 
 /** Whole minutes of `secs`: none under KEEP_SECONDS, one at least from it (20 s is 1 min, 89 s 1 min, 90 s 2 min). */
 export const minutesShown = (secs: number): number => (secs < KEEP_SECONDS ? 0 : Math.max(1, Math.round(secs / 60)));
+
+/**
+ * A Recite take's whole minutes, as its row says them: one at least. Recited's figure is its rows' added up, and the day's time counts
+ * them (ACT-64), so no sum on screen is a minute off its rows.
+ */
+export const takeMinutes = (secs: number): number => Math.max(1, Math.round(secs / 60));

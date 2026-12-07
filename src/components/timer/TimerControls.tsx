@@ -292,8 +292,8 @@ export function TimerControls(props: TimerControlsProps) {
               onChangeText={(text) => setDraft(westernDigits(text).replace(/[^0-9]/g, '').slice(0, 3))}
               onBlur={endEdit}
               onSubmitEditing={() => commitEdit()}
+              // No return key (SHEET-3): React Native's bar for it on a number pad is see-through on iOS 26. Set is beside it.
               keyboardType="number-pad"
-              returnKeyType="done"
               autoFocus
               placeholder={String(minutes)}
               placeholderTextColor={palette.secondary}

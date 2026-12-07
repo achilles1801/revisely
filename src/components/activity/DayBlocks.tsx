@@ -83,6 +83,7 @@ import { PillButton } from '../v2/PillButton';
 import type { UserPage } from '../../types';
 import { between, formatDate, formatTime, t, formatNumber } from '../../i18n';
 import { chevron, wordsStart } from '../../i18n/direction';
+import { takeMinutes } from '../../lib/time/minutes';
 
 const EMPTY_DAY: DayItems = { revisions: [], memorized: [], reads: [], doneAhead: [] };
 
@@ -1033,7 +1034,8 @@ export function DayBlocks({
           figure={t('activity.day.takes', { count: recitedTakes.length })}
           subline={subline([
             takeWords ? surahsOf(recitedTakes.map((t) => takeWords.pageOf(t.from))) : null,
-            formatMinutesLong(Math.max(1, Math.round(recitedTakes.reduce((n, t) => n + t.secs, 0) / 60))),
+            // Its rows' minutes added up (ACT-64): never a minute off what its rows say.
+            formatMinutesLong(recitedTakes.reduce((n, t) => n + takeMinutes(t.secs), 0)),
           ])}
           items={[
             // Newest first, as the take's summary leaves it: the one just recited is at the top.

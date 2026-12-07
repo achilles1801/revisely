@@ -22,6 +22,7 @@ import { e2eTakeStatsLine, onE2ETakeStats } from './reciteLive';
 import { languageStatus } from './language';
 import { e2eActivityRowsOn, onActivityRowsChange } from './activityRows';
 import { e2eMarkCardBoard, onMarkCardBoardChange } from './markCard';
+import { e2eSheetKeyboard, onSheetKeyboardChange } from './sheetKeyboard';
 
 function zoneName(): string {
   try {
@@ -177,6 +178,33 @@ function MarkCardOverlay() {
   );
 }
 
+/** The Timer sheet over the keyboard (SHEET-2, flow 36), over the app, while a link asks for it. */
+function SheetKeyboardOverlay() {
+  const [shown, setShown] = useState(e2eSheetKeyboard);
+  useEffect(() => onSheetKeyboardChange(() => setShown(e2eSheetKeyboard())), []);
+  if (!shown) return null;
+  /* eslint-disable @typescript-eslint/no-var-requires */
+  const { TimedSittingSheet } = require('../../components/activity/TimedSittingSheet') as typeof import('../../components/activity/TimedSittingSheet');
+  const { ThemeProvider } = require('../../context/ThemeContext') as typeof import('../../context/ThemeContext');
+  const { DesignProvider } = require('../../design/DesignContext') as typeof import('../../design/DesignContext');
+  const { SafeAreaProvider, initialWindowMetrics } = require('react-native-safe-area-context') as typeof import('react-native-safe-area-context');
+  /* eslint-enable @typescript-eslint/no-var-requires */
+  // Majd's timer of Dec 7 2026: 12:45 to 1:01 AM, 15 minutes, by the test clock's day.
+  const from = new Date();
+  from.setHours(0, 45, 42, 0);
+  const sitting = { id: 'e2e-timer', from: from.getTime(), to: from.getTime() + 959_000, minutes: 15, added: 15 };
+  const close = () => setShown(null);
+  return (
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <DesignProvider>
+        <ThemeProvider>
+          <TimedSittingSheet sitting={sitting} onClose={close} onSave={close} onDelete={close} />
+        </ThemeProvider>
+      </DesignProvider>
+    </SafeAreaProvider>
+  );
+}
+
 // Every touch that reaches JavaScript on the app's root, in the app's log (./taps, touchLine).
 /* eslint-disable no-console */
 const logTouch = (kind: string) => (e: GestureResponderEvent) => console.log(touchLine(kind, e));
@@ -216,6 +244,7 @@ export function withE2E<P extends object>(App: React.ComponentType<P>): React.Co
         {ready ? <VerseOverlay /> : null}
         {ready ? <RowsOverlay /> : null}
         {ready ? <MarkCardOverlay /> : null}
+        {ready ? <SheetKeyboardOverlay /> : null}
         <Status />
       </View>
     );

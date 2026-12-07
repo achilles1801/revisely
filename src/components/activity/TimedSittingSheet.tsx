@@ -61,11 +61,11 @@ export function TimedSittingSheet({
             <TextInput
               value={text}
               onChangeText={setText}
+              // No return key: on a number pad React Native then adds a bar of its own with a Done, which iOS 26 draws see-through,
+              // over the page (SHEET-3). The sheet's own Done saves.
               keyboardType="number-pad"
               maxLength={4}
               autoFocus
-              returnKeyType="done"
-              onSubmitEditing={save}
               style={[typeV2.body, styles.input, { color: ok ? palette.text : palette.red }]}
               accessibilityLabel={t('activity.readingPages.minutes')}
               testID="timed-sitting-minutes"
