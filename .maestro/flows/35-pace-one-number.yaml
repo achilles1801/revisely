@@ -1,0 +1,188 @@
+# Capture only (a throwaway branch, never merged): Pace's version "One number" (ACT-65, ACT-66's picker) on Activity's account
+# (seed-activity.js) as of Tuesday 3 November 2026: the page, the pill's magnifier, all of it, memorizing; then dark; then Arabic.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T20:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/seed-activity.yaml
+- runFlow:
+    file: ../subflows/relaunch-recordings.yaml
+    env:
+      SET: activity
+- runFlow: ../subflows/backup-notice.yaml
+- repeat:
+    while:
+      notVisible:
+        id: pace-one-pick
+    times: 5
+    commands:
+      # Each section's own page (where Pace's versions are): the E2E build's Activity is the store app's otherwise.
+      - openLink:
+          link: revisely://e2e/insights-pages?on=1
+          optional: true
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - openLink:
+          link: revisely://e2e/pace-variant?id=one-number&open=1
+          optional: true
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: pace-one-pick
+          timeout: 6000
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: pace-one-answer
+    timeout: 10000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-light-page
+- tapOn:
+    id: pace-one-pick
+- extendedWaitUntil:
+    visible:
+      id: find-sheet
+    timeout: 10000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-light-find
+- tapOn:
+    id: find-extra-all
+    optional: true
+- extendedWaitUntil:
+    notVisible:
+      id: find-sheet
+    timeout: 6000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-light-all
+- tapOn:
+    id: pace-one-pick
+- extendedWaitUntil:
+    visible:
+      id: find-sheet
+    timeout: 10000
+- tapOn:
+    id: find-juz-28
+    optional: true
+- extendedWaitUntil:
+    notVisible:
+      id: find-sheet
+    timeout: 6000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-light-juz
+- tapOn:
+    id: pace-one-way-memorize
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-light-memorize
+- tapOn:
+    id: pace-one-days
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-light-days
+- runFlow:
+    when:
+      visible:
+        id: pace-calendar
+    commands:
+      - runFlow: ../subflows/close-sheet.yaml
+# Dark (from Home), then the page again.
+- tapOn:
+    id: tab-Home
+    optional: true
+- tapOn:
+    id: tab-Home
+    optional: true
+- runFlow:
+    file: ../subflows/theme.yaml
+    env:
+      THEME: Dark
+- repeat:
+    while:
+      notVisible:
+        id: pace-one-pick
+    times: 5
+    commands:
+      # Each section's own page (where Pace's versions are): the E2E build's Activity is the store app's otherwise.
+      - openLink:
+          link: revisely://e2e/insights-pages?on=1
+          optional: true
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - openLink:
+          link: revisely://e2e/pace-variant?id=one-number&open=1
+          optional: true
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: pace-one-pick
+          timeout: 6000
+          optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-dark-page
+- tapOn:
+    id: pace-one-pick
+- extendedWaitUntil:
+    visible:
+      id: find-sheet
+    timeout: 10000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-dark-find
+- runFlow: ../subflows/close-sheet.yaml
+# Arabic, from a cold start (subflows/language.yaml); the link's switch again after it.
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- repeat:
+    while:
+      notVisible:
+        id: pace-one-pick
+    times: 5
+    commands:
+      # Each section's own page (where Pace's versions are): the E2E build's Activity is the store app's otherwise.
+      - openLink:
+          link: revisely://e2e/insights-pages?on=1
+          optional: true
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - openLink:
+          link: revisely://e2e/pace-variant?id=one-number&open=1
+          optional: true
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: pace-one-pick
+          timeout: 6000
+          optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-ar-page
+- tapOn:
+    id: pace-one-pick
+- extendedWaitUntil:
+    visible:
+      id: find-sheet
+    timeout: 10000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 35-ar-find
