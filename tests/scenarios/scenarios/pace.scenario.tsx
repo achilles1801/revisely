@@ -273,6 +273,8 @@ it('[ACT-68] Answer first opens on the surah being revised, says how long in one
   await tap(app, 'pace-answer-question');
   await app.until(() => has(app, 'pace-answer-sheet'), 'the sheet');
   expect(has(app, 'pace-answer-kind-revise')).toBe(false);
+  // A row's name starts a line: "All 23 pages", not "all 23 pages" (the iOS pictures, Dec 7 2026).
+  expect(said(app, 'pace-answer-row-all')).toMatch(/^All 23 pages/);
   await tap(app, 'pace-answer-row-page');
   await app.until(() => said(app, 'pace-answer-question') === 'Revising a page', 'a page');
   expect(said(app, 'pace-answer-time')).toBe('about 2 min');

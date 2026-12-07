@@ -138,6 +138,9 @@ export function whereFrom(thing: Thing, a: ReturnType<typeof answerSome>, o: Par
 
 type Row = Place & { name: string; value: string };
 
+/** Words said inside a sentence ("all 305 pages") as a row's name: "All 305 pages". */
+const asRow = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
 /** The one sheet: what they do on top, then the search, then what of. */
 function AskSheet({
   visible,
@@ -181,7 +184,7 @@ function AskSheet({
     ? []
     : [
         ...(can.page ? [{ key: 'page', thing: { of: 'page' } as Thing, name: t('pace.chipPage'), value: shortTime(answerSome(kept, { of: 'page' }, plan)) }] : []),
-        ...(can.all && plan ? [{ key: 'all', thing: { of: 'all' } as Thing, name: thingWords({ of: 'all' }, plan), value: shortTime(answerSome(kept, { of: 'all' }, plan)) }] : []),
+        ...(can.all && plan ? [{ key: 'all', thing: { of: 'all' } as Thing, name: asRow(thingWords({ of: 'all' }, plan)), value: shortTime(answerSome(kept, { of: 'all' }, plan)) }] : []),
       ];
   const line = (key: string, name: string, value: string, onPress: () => void, first: boolean) => (
     <Tap
