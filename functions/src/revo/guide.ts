@@ -237,7 +237,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     routes: ['ListenBack', 'ActivityDay'],
     text: lines(
       '- In the reader or a session, the mic records the recitation; pause or stop it there. A recording is saved under its day in Activity. Stopping shows “Recording saved” with “Undo” (deletes just this go, which never uploads; a day’s earlier recording stays) and “View” (its day in Activity).',
-      '- In Activity a recording has one line under it: the pages it covers. “Listen back” (on the end card, or holding a recording) plays it over them.',
+      '- “Listen back” (on the end card, or a recording in Activity) plays it over the pages it was recorded on.',
       '- Settings → Downloads and storage → “Back up recordings” keeps a copy in the account (Wi-Fi only unless “Back up over mobile data”). Recordings on a phone are deleted only when the user deletes them there.',
       '- The timer is in the reader’s and the session’s bottom bar: a stopwatch, or a timer of a set length (tap the time to type minutes). Pause, end (saved as a timed reading in Activity) or discard. A running timer shows in Home’s top bar.',
     ),
