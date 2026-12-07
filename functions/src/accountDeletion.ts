@@ -74,21 +74,36 @@ export interface AccountStores {
   db: Firestore;
   bucket: { deleteFiles(query: { prefix: string }): Promise<unknown> };
   deleteSignIn: (uid: string) => Promise<unknown>;
+  /**
+   * Each step as it starts, and `done`, with the time since the start: a deletion cut off at the function's limit says which
+   * step it was in. Twice in the scenarios' CI (Dec 1 and Dec 7 2026) one hung for its 60 s while the Firestore emulator
+   * answered nobody, and nothing said where.
+   */
+  onStep?: (step: string, ms: number) => void;
 }
 
 /** Deletes the account and everything it has on the server. Throws where it stops; asked again, it goes on from there. */
-export async function deleteAccount({ db, bucket, deleteSignIn }: AccountStores, uid: string): Promise<void> {
+export async function deleteAccount({ db, bucket, deleteSignIn, onStep }: AccountStores, uid: string): Promise<void> {
   // Paths and prefixes are made of it: an id that isn't one name could reach past the account.
   if (!uid || uid.includes('/')) throw new Error('Not an account id.');
   const user = db.doc(`users/${uid}`);
+  const started = Date.now();
+  const step = (name: string) => onStep?.(name, Date.now() - started);
 
   // The slash keeps each prefix to this account (another's id may start with this one).
+  step('files');
   for (const folder of FILES) await bucket.deleteFiles({ prefix: `${folder}/${uid}/` });
+  step('under the account');
   await deleteUnder(db, user);
+  step('elsewhere');
   await deleteElsewhere(db, uid);
+  step('under the account again');
   await deleteUnder(db, user);
+  step('the account document');
   await user.delete();
+  step('the sign-in');
   await deleteSignIn(uid);
+  step('done');
 }
 
 /**

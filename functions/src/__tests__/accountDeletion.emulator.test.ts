@@ -94,6 +94,38 @@ run('[ACCOUNT-1] account deletion', () => {
     expect(await exists(`entitlements/${uid}`)).toBe(false);
   });
 
+  it('each step is said as it starts, with the time since the start, so one cut off at the limit says where it was', async () => {
+    const times: number[] = [];
+    await deleteAccount(
+      {
+        ...stores(),
+        onStep: (step, ms) => {
+          done.push(`step: ${step}`);
+          times.push(ms);
+        },
+      },
+      uid,
+    );
+    expect(done).toEqual([
+      'step: files',
+      ...FILES.map((f) => `files ${f}/${uid}/`),
+      'step: under the account',
+      'collection a',
+      'collection journal',
+      'collection pages',
+      'collection reads',
+      'step: elsewhere',
+      'step: under the account again',
+      'step: the account document',
+      'the account’s document',
+      'step: the sign-in',
+      'the sign-in',
+      'step: done',
+    ]);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    expect(times[0]).toBeGreaterThanOrEqual(0);
+  });
+
   it('files that can’t be deleted: nothing else is gone', async () => {
     await expect(deleteAccount(stores((s) => s.startsWith('files recite-tests')), uid)).rejects.toThrow('stopped');
     expect(await under()).toEqual(NAMED);

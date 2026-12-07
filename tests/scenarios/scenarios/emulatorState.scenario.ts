@@ -1,5 +1,6 @@
 // The suite's own: what a wait that runs out says of the emulators (harness/emulatorState), so that a stall can be named.
 import { emulatorState, groupThreads, sayEmulatorState, type Run } from '../harness/emulatorState';
+import { SLOW_CALL_MS, watched } from '../harness/functions';
 
 const dump = `2026-12-01 00:44:30
 Full thread dump OpenJDK 64-Bit Server VM (21.0.5+11 mixed mode):
@@ -70,4 +71,24 @@ it('twice at most in a file, and never the reason a test fails', () => {
     }),
   ).not.toThrow();
   g.__emulatorStateSaid = before;
+});
+
+it('a function call still unanswered after its time has the emulators said while it waits; one that answers says nothing', async () => {
+  // A deletion hung for its 60 s while the Firestore emulator answered nobody (Dec 1 and Dec 7 2026), and the app's own error
+  // came first: no wait ran out to say why.
+  expect(SLOW_CALL_MS).toBeLessThan(30_000);
+  const said: string[] = [];
+  const say = (what: string) => said.push(what);
+  let answer!: (v: string) => void;
+  const hung = watched('deleteUserAccount’s answer', new Promise<string>((r) => (answer = r)), 40, say);
+  await new Promise((r) => setTimeout(r, 80));
+  expect(said).toEqual(['deleteUserAccount’s answer']);
+  answer('late');
+  await expect(hung).resolves.toBe('late');
+
+  said.length = 0;
+  await expect(watched('revoAsk’s answer', Promise.resolve('at once'), 40, say)).resolves.toBe('at once');
+  await expect(watched('a refusal', Promise.reject(new Error('refused')), 40, say)).rejects.toThrow('refused');
+  await new Promise((r) => setTimeout(r, 80));
+  expect(said).toEqual([]);
 });
