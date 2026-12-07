@@ -5,9 +5,9 @@
 // clock, no chips. Every number is lib/pace's, as Current's page has it.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable as NativePress } from 'react-native-gesture-handler';
+import { Pressable as NativePress, ScrollView } from 'react-native-gesture-handler';
 import { useTheme } from '../../context/ThemeContext';
 import { formatNumber, t } from '../../i18n';
 import { startInput } from '../../i18n/direction';
@@ -187,8 +187,9 @@ function AskSheet({
         ...(can.page ? [{ key: 'page', thing: { of: 'page' } as Thing, name: t('pace.chipPage'), value: shortTime(answerSome(kept, { of: 'page' }, plan)) }] : []),
         ...(can.all && plan ? [{ key: 'all', thing: { of: 'all' } as Thing, name: asRow(thingWords({ of: 'all' }, plan)), value: shortTime(answerSome(kept, { of: 'all' }, plan)) }] : []),
       ];
-  // Gesture Handler's press, not React Native's responder: with the keyboard up, a row's first tap reached it and never pressed
-  // (touch start and end on the row, no press-in; the E2E app log, Dec 7 2026), and only a second tap picked it.
+  // Gesture Handler's press, not React Native's responder: with the keyboard up, a row's first tap reached it and never pressed (touch
+  // start and end on the row, no press-in, the keyboard put away), and only a second tap picked it; with Gesture Handler's, the first
+  // picks it (the E2E app log, runs 47729379814 and 47737791990, Dec 7 2026). Its scroll view below lets a scroll win over a press.
   const line = (key: string, name: string, value: string, onPress: () => void, first: boolean) => (
     <NativePress
       key={key}
@@ -243,8 +244,7 @@ function AskSheet({
             />
           </View>
         </View>
-        {/* The rows scroll under the search, which stays put: a result takes the first tap with the keyboard up, as in Revo's attach sheet.
-            In one scroll view with the field, the first tap only put the keyboard away (the E2E app log, Dec 7 2026). */}
+        {/* The rows scroll under the search, which stays put. */}
         <ScrollView
           style={styles.rows}
           contentContainerStyle={styles.rowsIn}
