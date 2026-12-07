@@ -1,4 +1,4 @@
-// Memorization, "The line you scrub" (MEM-20's picker): every day of memorizing on one line that slides under a fixed bead, the words
+// Memorization, "The line you scrub" (MEM-23, one of MEM-20's picker's versions): every day of memorizing on one line that slides under a fixed bead, the words
 // under it the day it stands on, with the surah being memorized above and the pages, seals and ✎ below
 // (components/activity/MemorizationScrub). What was loaded from before the year is on the line too.
 

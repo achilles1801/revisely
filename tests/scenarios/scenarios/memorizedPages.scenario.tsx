@@ -357,7 +357,7 @@ it('[MEM-20] Memorization, the week bars picked in Settings › Testing: the wee
   }
 });
 
-it('[MEM-20] Memorization, the line you scrub picked in Settings › Testing: today alone with nothing; each day a stop with its words, a break one stop; a day opens; Continue', async () => {
+it('[MEM-23] Memorization, the line you scrub picked in Settings › Testing: today alone with nothing; each day a stop with its words, a break one stop; a day opens; Continue', async () => {
   const phone = await account('2026-10-12');
   mockMemorizing = true;
   mockPage = 'lineScrub';

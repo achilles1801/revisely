@@ -414,7 +414,7 @@ export const activity = {
       /** VoiceOver, Continue: where it starts ("Continue from Al-Isra 8"). */
       continueFrom: 'Continue from {{place}}',
     },
-    /** Memorization, "The line you scrub" (MEM-20): the words on and under the line. */
+    /** Memorization, "The line you scrub" (MEM-23): the words on and under the line. */
     scrub: {
       /** A break on the line, and under the bead: "14 days off". */
       off_one: '{{n}} day off',
