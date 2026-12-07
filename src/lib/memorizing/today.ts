@@ -31,6 +31,12 @@ export interface MemorizingToday {
   page: number;
   /** Under the place: today against the goal, a rest day, or that this is where they left off. */
   status: string;
+  /**
+   * The same in the memorizing card on Home (HOME-16), where nothing says it is the goal: a goal not started yet reads "Today's goal:
+   * 20 minutes", never "20 minutes today", which read as what was done (Majd, Dec 7 2026: "i thought it was telling me what's coming
+   * for tmr but it's actually for my memorization goal"). Absent: as `status`.
+   */
+  goalLine?: string;
   /** The page's first words, when they're coming back and the place is the page's top. */
   words: string | null;
   /** The button: "Memorize", "Pick up" coming back, or "I'm back" on a break. */
@@ -134,12 +140,17 @@ export function memorizingToday(input: {
   // Kept whole: at large text a line breaks before it, never inside it (a number apart from its days).
   const inARow = back ? null : streakWords(streak, onBreak)?.split(' ').join(NBSP);
   const status = inARow ? t('home.memorizing.withStreak', { said, streak: inARow }) : said;
+  // Nothing of today's goal yet: the card says it is the goal.
+  const fresh = !(onBreak && !worked) && !resting && !back && !(worked && !started) && !started;
+  const cardSaid = fresh ? t('home.memorizing.goalToday', { amount: amountWords(goal) }) : said;
+  const goalLine = inARow ? t('home.memorizing.withStreak', { said: cardSaid, streak: inARow }) : cardSaid;
   const button = onBreak ? t('home.memorizing.imBack') : back ? t('home.memorizing.pickUp') : t('home.memorizing.memorize');
   return {
     ring: any ? { kind: 'arc', fraction } : onBreak && !worked ? { kind: 'rest' } : worked ? { kind: 'line', fraction: started ? fraction : 1 } : resting ? { kind: 'rest' } : { kind: 'track' },
     place,
     page,
     status,
+    goalLine,
     words: back && ayahsOnPage(page)[0] === leftOff ? firstWordsOfPage(page) : null,
     button,
     onBreak,

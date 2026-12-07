@@ -144,9 +144,6 @@ export function Ring({ state, inner, opens = false }: { state: RingState; inner?
   );
 }
 
-/** Done with the goal's amount (HOME-15): nothing of memorizing is left today. */
-const goalMet = (m: MemorizingToday): boolean => m.ring.kind === 'rest' || ((m.ring.kind === 'arc' || m.ring.kind === 'line') && m.ring.fraction >= 1);
-
 /**
  * Today on Home as a ring (HOME-10, Revisely Dev; Majd's pick of the Home revision boards, direction C): the name line as
  * the Today post's, then, centred, a ring of today's pages, where today starts and the rest of the day in two short lines
@@ -181,6 +178,7 @@ export function TodayRing({
   onChooseSurah,
   activeSurah,
   ringOpens = false,
+  tomorrow = null,
 }: {
   name: string;
   initial: string;
@@ -223,6 +221,11 @@ export function TodayRing({
    * are one title, one line and one button. No Timeline and no hadith on Home.
    */
   ringOpens?: boolean;
+  /**
+   * With the ring that opens Today, once today's revision is done: tomorrow's line under "Done for today" (HOME-16; Majd, Dec 7 2026:
+   * "i don't see an easy way for me to know what im gonna revise tomorrow"). It opens Today.
+   */
+  tomorrow?: { text: string; label: string } | null;
 }) {
   const { palette } = useTheme();
   const grace = streakGrace ?? null;
@@ -308,6 +311,7 @@ export function TodayRing({
             activeSurah={activeSurah ?? null}
             onOpen={() => setOpen(true)}
             footer={footer}
+            tomorrow={tomorrow}
           />
         ) : (
         <View style={[styles.body, (memorizing && onTimeline) || goalLine ? styles.bodyFlush : null]} testID="today-ring-body">
@@ -433,6 +437,7 @@ function RingOpens({
   activeSurah,
   onOpen,
   footer,
+  tomorrow,
 }: {
   state: RingState;
   title: string;
@@ -445,12 +450,35 @@ function RingOpens({
   activeSurah: ActiveSurahOnHome | null;
   onOpen: () => void;
   footer?: React.ReactNode;
+  tomorrow?: { text: string; label: string } | null;
 }) {
   const { palette } = useTheme();
   const revised = status === 'completed';
-  // Once the revision is done, what is left is the goal: its place is the line, and Memorize the button.
-  const goalLeft = revised && memorizing != null && onMemorize != null && !goalMet(memorizing);
-  const line = goalLeft ? `${memorizing.place}, ${memorizing.status}` : lines.brief;
+  // Done, the line is tomorrow's, which opens Today (HOME-16). Memorizing is never under the ring: its card holds it, its goal too
+  // (Majd, Dec 7 2026: "that line confused me because i thought it was telling me what's coming for tmr but it's actually for my
+  // memorization goal").
+  const next = revised ? tomorrow ?? null : null;
+  const line = revised ? null : lines.brief;
+  const card: ActiveSurahOnHome | null =
+    memorizing && onMemorize
+      ? activeSurah
+        ? {
+            ...activeSurah,
+            goal: memorizing.goalLine ?? memorizing.status,
+            // On a break the card's button ends it, as Memorize did.
+            ...(memorizing.onBreak ? { button: memorizing.button, onContinue: () => onMemorize(memorizing.page) } : {}),
+          }
+        : // No surah chosen: the same card for the goal, where the memorizing left off.
+          {
+            name: t('home.memorizing.cardTitle'),
+            progress: memorizing.place,
+            fraction: null,
+            goal: memorizing.goalLine ?? memorizing.status,
+            button: memorizing.button,
+            onOpen,
+            onContinue: () => onMemorize(memorizing.page),
+          }
+      : null;
   const fit = (style: StyleProp<TextStyle>) => ({ ...shrinkToFit(style), numberOfLines: 2, minimumFontScale: 0.7, maxFontSizeMultiplier: LINES_MAX_SCALE });
   return (
     <View style={styles.body} testID="today-ring-body">
@@ -473,24 +501,30 @@ function RingOpens({
             {line}
           </Text>
         ) : null}
+        {next ? (
+          <Tap
+            onPress={onOpen}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={next.label}
+            accessibilityHint={t('home.today.ringHint')}
+            style={styles.tomorrow}
+            testID="today-tomorrow"
+          >
+            <Text {...fit([typeV2.body, styles.center, { color: palette.secondary }])}>
+              {next.text}
+              {NBSP}
+              <Ionicons name={forwardIcon()} size={14} color={palette.secondary} allowFontScaling />
+            </Text>
+          </Tap>
+        ) : null}
       </View>
       {!revised && lines.cta ? (
         <PillButton title={lines.cta} onPress={onPrimary} variant={lines.solid ? 'solid' : 'outline'} style={styles.cta} testID="today-cta" />
-      ) : goalLeft ? (
-        <PillButton
-          title={memorizing.button}
-          onPress={() => onMemorize(memorizing.page)}
-          accessibilityLabel={`${memorizing.button}, ${memorizing.spoken}`}
-          style={styles.cta}
-          testID="today-memorize"
-        />
       ) : null}
-      {/* With a goal, the surah he is memorizing is always here, and Choose a surah with none (SEAL-9). */}
-      {memorizing && onMemorize && activeSurah ? (
-        <ActiveSurahLine active={activeSurah} />
-      ) : memorizing && onMemorize && onChooseSurah ? (
-        <ChooseSurahLink onPress={onChooseSurah} />
-      ) : null}
+      {/* With a goal, the memorizing card is always here (the goal's line in it), and Choose a surah with none chosen (SEAL-9). */}
+      {card ? <ActiveSurahLine active={card} /> : null}
+      {memorizing && onMemorize && !activeSurah && onChooseSurah ? <ChooseSurahLink onPress={onChooseSurah} /> : null}
       {footer}
     </View>
   );
@@ -518,4 +552,5 @@ const styles = StyleSheet.create({
   add: { fontWeight: '600' },
   separator: { height: StyleSheet.hairlineWidth },
   opens: { fontSize: 13, lineHeight: 17, fontWeight: '600', marginTop: 2 },
+  tomorrow: { alignSelf: 'stretch', marginTop: 2 },
 });

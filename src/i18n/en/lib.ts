@@ -127,6 +127,18 @@ export const lib = {
     toWord: 'to',
     /** "Tomorrow starts at Al-Baqarah, ayah 142". */
     startsAtAhead: '{{lead}} starts at {{place}}',
+    /**
+     * Under Home's ring once today is done (HOME-16): tomorrow's revision. No-break spaces: a line breaks before a dot, and the count
+     * stays with its pages.
+     */
+    tomorrowPages_one: 'Tomorrow ·\u00a0{{place}} ·\u00a0{{count}}\u00a0page',
+    tomorrowPages_other: 'Tomorrow ·\u00a0{{place}} ·\u00a0{{count}}\u00a0pages',
+    /** Some of tomorrow's pages were revised ahead: what is left of them. */
+    tomorrowLeft_one: 'Tomorrow ·\u00a0{{place}} ·\u00a0{{count}}\u00a0page left',
+    tomorrowLeft_other: 'Tomorrow ·\u00a0{{place}} ·\u00a0{{count}}\u00a0pages left',
+    tomorrowRest: 'Tomorrow ·\u00a0rest day',
+    /** All of tomorrow's pages were revised ahead. */
+    tomorrowRevised: 'Tomorrow ·\u00a0revised ahead',
     nothingTitle: 'Nothing to revise yet',
     nothingDetail: "Start by marking what you've memorized. Most people begin with Juz 30.",
     markCta: 'Mark memorized pages',

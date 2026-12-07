@@ -767,6 +767,8 @@ export default function DashboardScreen() {
             }
             // The ring is the button (HOME-15): Revisely Dev's alone.
             ringOpens={ringOpensEnabled()}
+            // Done today: tomorrow's revision under "Done for today" (HOME-16).
+            tomorrow={beginnerHome ? null : home.tomorrowLine}
           />
         ) : null}
         {homeRing && beginnerKnown && learnNext != null ? (

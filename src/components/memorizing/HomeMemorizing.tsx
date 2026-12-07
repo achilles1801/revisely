@@ -21,6 +21,8 @@ import { Tap } from '../v2/Tap';
 
 /** The lines under the ring grow as the revision's do (TodayRing). */
 const LINES_MAX_SCALE = 1.6;
+/** Past this text size the memorizing card's button goes under its words (as Settings' rows, `useSettingsStacked`). */
+const STACK_AT = 1.35;
 /** The inner ring: its stroke, and how far its middle is from the ring's edge (the outer's stroke, a gap, half its own). */
 export const INNER_STROKE = 8;
 export const INNER_INSET = 9 + 6 + INNER_STROKE / 2;
@@ -131,8 +133,15 @@ export interface ActiveSurahOnHome {
   name: string;
   /** "7 of 111 ayahs · 104 left". */
   progress: string;
-  /** 0 to 1. */
-  fraction: number;
+  /** 0 to 1; null: no bar (the card with no surah chosen). */
+  fraction: number | null;
+  /**
+   * Today's memorizing goal in a few words, under the bar (HOME-16; Majd, Dec 7 2026): "Today's goal: 20 minutes · 2 days in a row".
+   * Memorizing lives in this card alone: nothing of it under the ring. Absent: no such line.
+   */
+  goal?: string | null;
+  /** The button's words, when they aren't Continue (on a break: "I'm back"). */
+  button?: string | null;
   /** Your surahs, where it is tracked. */
   onOpen: () => void;
   /** The memorizing page where he stopped ("You stopped here", MEM-16). */
@@ -146,22 +155,37 @@ export interface ActiveSurahOnHome {
  */
 export function ActiveSurahLine({ active, style }: { active: ActiveSurahOnHome; style?: StyleProp<ViewStyle> }) {
   const { palette } = useTheme();
+  // At large text the button goes under the words, as Settings' rows do (SET-6): beside them a surah's name ("Al-Muddaththir") was
+  // wider than its room on an SE.
+  const stacked = useWindowDimensions().fontScale > STACK_AT;
   return (
-    <View style={[styles.active, { backgroundColor: palette.fill }, style]} testID="today-active-surah">
-      <Tap onPress={active.onOpen} accessibilityRole="button" accessibilityLabel={`${active.name}, ${active.progress}`} style={styles.activeWords}>
+    <View style={[styles.active, stacked && styles.activeStacked, { backgroundColor: palette.fill }, style]} testID="today-active-surah">
+      <Tap
+        onPress={active.onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={[active.name, active.progress, active.goal].filter(Boolean).join(', ')}
+        style={styles.activeWords}
+      >
         <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={LINES_MAX_SCALE} testID="today-active-name">
           {active.name}
         </Text>
         <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={LINES_MAX_SCALE} testID="today-active-progress">
           {active.progress}
         </Text>
-        <View style={[styles.bar, { backgroundColor: palette.separator }]}>
-          <View style={[styles.barFill, { width: `${Math.round(Math.max(0, Math.min(1, active.fraction)) * 100)}%`, backgroundColor: SEAL_GOLD.mid }]} />
-        </View>
+        {active.fraction != null ? (
+          <View style={[styles.bar, { backgroundColor: palette.separator }]}>
+            <View style={[styles.barFill, { width: `${Math.round(Math.max(0, Math.min(1, active.fraction)) * 100)}%`, backgroundColor: SEAL_GOLD.mid }]} />
+          </View>
+        ) : null}
+        {active.goal ? (
+          <Text style={[typeV2.meta, styles.goal, { color: palette.secondary }]} maxFontSizeMultiplier={LINES_MAX_SCALE} testID="today-active-goal">
+            {active.goal}
+          </Text>
+        ) : null}
       </Tap>
-      <Tap onPress={active.onContinue} accessibilityRole="button" hitSlop={8} style={[styles.continue, { backgroundColor: palette.primary }]} testID="today-active-continue">
+      <Tap onPress={active.onContinue} accessibilityRole="button" hitSlop={8} style={[styles.continue, stacked && styles.continueStacked, { backgroundColor: palette.primary }]} testID="today-active-continue">
         <Text style={[typeV2.name, { color: palette.onPrimary }]} maxFontSizeMultiplier={LINES_MAX_SCALE}>
-          {t('surahSets.continueShort')}
+          {active.button ?? t('surahSets.continueShort')}
         </Text>
       </Tap>
     </View>
@@ -218,8 +242,11 @@ const styles = StyleSheet.create({
   timeline: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
   active: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 12, marginTop: 14, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14 },
   activeWords: { flex: 1, minWidth: 0, gap: 2 },
+  activeStacked: { flexDirection: 'column', alignItems: 'stretch' },
+  continueStacked: { alignSelf: 'flex-start', minHeight: 44 },
   bar: { height: 4, borderRadius: 2, marginTop: 6, overflow: 'hidden' },
   barFill: { height: 4, borderRadius: 2 },
+  goal: { marginTop: 6 },
   continue: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center' },
   hadith: { alignSelf: 'stretch', marginTop: 8, paddingBottom: 12, gap: 2 },
 });

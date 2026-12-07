@@ -41,6 +41,10 @@ export const home = {
     rest: 'Rest day for memorizing',
     /** "Half a page today", nothing marked yet. */
     goal: '{{amount}} today',
+    /** The same in Home's memorizing card (HOME-16), where nothing else says it is the goal. */
+    goalToday: 'Today’s goal: {{amount}}',
+    /** The memorizing card's name with no surah chosen (HOME-16). */
+    cardTitle: 'Memorizing',
     /** A session today, nothing marked (MEM-19). */
     worked: 'Worked on today, nothing marked yet',
     done: '{{amount}} today, done',

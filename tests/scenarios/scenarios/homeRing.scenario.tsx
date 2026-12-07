@@ -205,3 +205,66 @@ it('[HOME-15] in Revisely Dev the ring is the button: “Today ›” in it open
   expect(order(app)).toEqual(['today-ring', 'today-summary', 'today-cta']);
   await app.close();
 });
+
+describe('[HOME-16] once today is done, Home says what tomorrow holds (Majd, Dec 7 2026: "i don\'t see an easy way for me to know what im gonna revise tomorrow")', () => {
+  const tomorrowLine = (app: OpenApp) => {
+    const el = app.screen.queryByTestId('today-tomorrow');
+    return el ? plain(flatText(el)) : null;
+  };
+
+  it('“Done for today”, then “Tomorrow · where it starts · how many pages”, which opens Today; revised ahead in part, what is left of it', async () => {
+    const phone = await account();
+    await revise(phone, `${MONDAY} 21:00`, 5);
+    setNow(`${MONDAY} 21:30`);
+    let app = await phone.open(devHome);
+    await new Home(app).ready();
+    expect(app.screen.getByTestId('today-title').props.children).toBe('Done for today');
+    // Tuesday is pages 6–10.
+    expect(tomorrowLine(app)).toMatch(/^Tomorrow · Al-Baqarah, .+ · 5 pages/);
+    expect(app.screen.queryByTestId('today-cta')).toBeNull();
+    expect(app.screen.queryByTestId('today-detail')).toBeNull();
+    await app.act(async () => void app.mods.rtl.fireEvent.press(app.screen.getByTestId('today-tomorrow')));
+    await app.until(() => app.screen.queryByTestId('today-sheet-ahead') != null, 'Today, opened from tomorrow’s line');
+    await app.close();
+
+    // Two of Tuesday's pages revised ahead (the store app's "Tomorrow starts at" line opens them).
+    setNow(`${MONDAY} 21:40`);
+    app = await phone.open(homeStack);
+    const home = new Home(app);
+    await home.ready();
+    const ahead = await home.openAhead();
+    await ahead.swipeThrough(2);
+    await ahead.back();
+    await app.untilSynced();
+    await app.close();
+
+    setNow(`${MONDAY} 21:50`);
+    app = await phone.open(devHome);
+    await new Home(app).ready();
+    await app.until(() => /pages left/.test(tomorrowLine(app) ?? ''), 'what is left of tomorrow');
+    expect(tomorrowLine(app)).toMatch(/^Tomorrow · Al-Baqarah, .+ · 3 pages left/);
+    await app.close();
+  });
+
+  it('a rest day of the plan tomorrow: “Tomorrow · rest day”; before today is done, no such line', async () => {
+    setZone(ZONES.chicago);
+    setNow(`${MONDAY} 20:00`);
+    const phone = new Phone();
+    const first = await newAccount(phone, { memorized: pagesRange(1, 20), user: { dailyPageCapacity: 5 } });
+    // Today 1–5, tomorrow nothing, then 6–10.
+    await saveCustomPlan(first, [pagesRange(1, 5), [], pagesRange(6, 10)]);
+    await first.close();
+    setNow(`${MONDAY} 20:30`);
+    let app = await phone.open(devHome);
+    await new Home(app).ready();
+    expect(tomorrowLine(app)).toBeNull();
+    await app.close();
+    await revise(phone, `${MONDAY} 21:00`, 5);
+    setNow(`${MONDAY} 21:30`);
+    app = await phone.open(devHome);
+    await new Home(app).ready();
+    expect(app.screen.getByTestId('today-title').props.children).toBe('Done for today');
+    expect(tomorrowLine(app)).toMatch(/^Tomorrow · rest day/);
+    await app.close();
+  });
+});
