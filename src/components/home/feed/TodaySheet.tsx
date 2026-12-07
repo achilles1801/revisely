@@ -1,7 +1,8 @@
 // What Home's ring opens (HOME-15, Revisely Dev; Majd, Dec 2 2026: "“Today ›” inside the ring: Chosen"): the rest of today, one tap
 // away so Home itself is one ring, one title, one line and one button. The revision's pages and where they start (Change: Jump to), the
-// memorizing goal's place and Memorize, the catch-up (HOME-5), the next day's pages ahead, and the goal's offer (HOME-12). Each acts
-// once the sheet has gone (SHEET-1).
+// catch-up (HOME-5), the next day's pages ahead, and the goal's offer (HOME-12). Each acts once the sheet has gone (SHEET-1). Nothing of
+// memorizing beyond that offer: Home's memorizing card has it (HOME-16; Majd, Dec 7 2026: "is the whole memorized stuff even needed on
+// that pop up? it's redundant since we already show it on home").
 
 import React, { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -10,12 +11,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
 import { between, t } from '../../../i18n';
 import { forwardIcon } from '../../../i18n/direction';
-import type { MemorizingToday } from '../../../lib/memorizing/today';
 import { NBSP, type TodayLines, type TodayStatus } from '../../../lib/todayLines';
 import { typeV2 } from '../../../theme/v2';
-import { ActiveSurahLine, ChooseSurahLink, MemorizingLines, type ActiveSurahOnHome } from '../../memorizing/HomeMemorizing';
 import { FirstWords } from '../../v2/FirstWords';
-import { PillButton } from '../../v2/PillButton';
 import { Sheet } from '../../v2/Sheet';
 import { Tap } from '../../v2/Tap';
 
@@ -25,10 +23,6 @@ export function TodaySheet({
   lines,
   title,
   status,
-  memorizing,
-  onMemorize,
-  onChooseSurah,
-  activeSurah,
   onJump,
   catchUp,
   onCarryOver,
@@ -42,12 +36,6 @@ export function TodaySheet({
   lines: TodayLines;
   title: string;
   status: TodayStatus;
-  memorizing: MemorizingToday | null;
-  onMemorize?: (page: number) => void;
-  /** "Choose a surah" under Memorize (SEAL-9). */
-  onChooseSurah?: () => void;
-  /** The surah he is memorizing (SEAL-9). */
-  activeSurah?: ActiveSurahOnHome | null;
   onJump: () => void;
   catchUp: { title: string; label: string } | null;
   onCarryOver: () => void;
@@ -91,24 +79,6 @@ export function TodaySheet({
             </Text>
           </Tap>
         )}
-        {memorizing && onMemorize ? (
-          <View style={[styles.row, styles.rule, { borderTopColor: palette.separator }]} testID="today-sheet-memorizing">
-            <MemorizingLines memorizing={memorizing} />
-            <PillButton
-              title={memorizing.button}
-              variant="outline"
-              onPress={after(() => onMemorize(memorizing.page))}
-              accessibilityLabel={`${memorizing.button}, ${memorizing.spoken}`}
-              style={styles.button}
-              testID="today-sheet-memorize"
-            />
-            {activeSurah ? (
-              <ActiveSurahLine active={{ ...activeSurah, onOpen: after(activeSurah.onOpen), onContinue: after(activeSurah.onContinue) }} />
-            ) : onChooseSurah ? (
-              <ChooseSurahLink onPress={after(onChooseSurah)} />
-            ) : null}
-          </View>
-        ) : null}
         {catchUp ? (
           <Tap
             onPress={after(onCarryOver)}
@@ -151,5 +121,4 @@ const styles = StyleSheet.create({
   body: { paddingBottom: 12 },
   row: { paddingVertical: 14, gap: 3, alignItems: 'flex-start' },
   rule: { borderTopWidth: StyleSheet.hairlineWidth },
-  button: { marginTop: 8, minHeight: 44, paddingHorizontal: 22, alignSelf: 'flex-start' },
 });
