@@ -118,7 +118,8 @@ import {
   UPLOAD_HOLD_MS,
   markTakeAudio,
 } from '../recordings';
-import { formatBytes, formatRecordingTime } from '../recordingFormat';
+import { formatBytes, formatRecordingTime, GLANCE_MS, recordingPages, recordingPlace } from '../recordingFormat';
+import { describePassage, plainText } from '../passages';
 
 // A one-segment recording, as a finished session used to be saved.
 async function saveRecording(
@@ -249,6 +250,44 @@ describe('formatting', () => {
     expect(formatBytes(400_000)).toBe('0.4 MB');
     expect(formatBytes(12 * 1024 * 1024)).toBe('12 MB');
     expect(formatBytes(1.5 * 1024 * 1024 * 1024)).toBe('1.5 GB');
+  });
+});
+
+describe('a recording’s pages (REC-4)', () => {
+  it('one a page however often it came back, in page order, each from its longest time on screen', () => {
+    // 10: 0–20 s; 9: 20–26 s; 10 again: 26–60 s; 11: 60–90 s (the end).
+    const marks = [
+      { atMs: 26_000, page: 10 },
+      { atMs: 0, page: 10 },
+      { atMs: 60_000, page: 11 },
+      { atMs: 20_000, page: 9 },
+    ];
+    expect(recordingPages(marks, 90_000)).toEqual([
+      { page: 9, atMs: 20_000 },
+      { page: 10, atMs: 26_000 },
+      { page: 11, atMs: 60_000 },
+    ]);
+  });
+
+  it('two stretches as long: the earlier', () => {
+    expect(recordingPages([{ atMs: 0, page: 4 }, { atMs: 10_000, page: 5 }, { atMs: 20_000, page: 4 }], 30_000)).toEqual([
+      { page: 4, atMs: 0 },
+      { page: 5, atMs: 10_000 },
+    ]);
+  });
+
+  it(`a page never on screen ${GLANCE_MS / 1000} s at a time was turned past: left out, unless all were`, () => {
+    const marks = [{ atMs: 0, page: 4 }, { atMs: 30_000, page: 5 }, { atMs: 34_000, page: 6 }, { atMs: 38_000, page: 5 }];
+    expect(recordingPages(marks, 60_000).map((p) => p.page)).toEqual([4, 5]);
+    expect(recordingPages([{ atMs: 0, page: 4 }, { atMs: 2_000, page: 5 }], 4_000).map((p) => p.page)).toEqual([4, 5]);
+    expect(recordingPages([], 4_000)).toEqual([]);
+  });
+
+  it('names them as the app names pages, page first', () => {
+    expect(plainText(recordingPlace([{ page: 237, atMs: 0 }, { page: 246, atMs: 9 }, { page: 240, atMs: 3 }]))).toBe(
+      plainText(describePassage([237, 240, 246])),
+    );
+    expect(recordingPlace([])).toBe('');
   });
 });
 

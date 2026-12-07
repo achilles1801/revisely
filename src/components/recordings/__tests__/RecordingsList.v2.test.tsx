@@ -11,7 +11,7 @@ import { MIN_BAR_HEIGHT } from "../../v2/AudioWaveform";
 import { ThemeProvider } from "../../../context/ThemeContext";
 import { DesignProvider } from "../../../design/DesignContext";
 import { ACCENTS, AccentName, paletteV2 } from "../../../theme/v2";
-import { plainText } from "../../../lib/passages";
+import { describePassage, plainText } from "../../../lib/passages";
 
 // Icons render their name and colour, so a test can read both.
 jest.mock("@expo/vector-icons", () => {
@@ -102,9 +102,10 @@ const withLevels: any = {
       levels: [25, 100, 45, 5],
     },
   ],
+  // Page 5 for 8 s, then page 6 for 6 s (both read: neither only turned past).
   pageMarks: [
     { atMs: 0, page: 5 },
-    { atMs: 11_000, page: 6 },
+    { atMs: 8_000, page: 6 },
   ],
   sizeBytes: 1000,
   backedUp: false,
@@ -163,6 +164,9 @@ async function renderV2(
 
 /** The place line under a recording, as read (no-break spaces and hyphens undone). */
 const placeText = (id = "r1") => plainText(String(screen.getByTestId(`recording-place-${id}`).props.children));
+/** The page chips' names, in the order shown. */
+const chipNames = (id = "r1") =>
+  screen.queryAllByTestId(new RegExp(`^recording-page-name-${id}-`)).map((c) => plainText(String(c.props.children)));
 
 const bars = (id = "r1") =>
   screen
@@ -204,42 +208,119 @@ describe("<RecordingsList /> as voice bubbles (Variant B)", () => {
       flat(screen.getByTestId("recording-time-r1").props.style).color,
     ).toBe(p.secondary);
     expect(placeText()).toBe("Al-Baqarah, 4th to 5th page");
-    expect(screen.queryByTestId(/^recording-page-/)).toBeNull();
+    expect(chipNames()).toEqual(["4th page", "5th page"]);
     expect(screen.queryByTestId("recording-r1-menu")).toBeNull();
     fireEvent.press(screen.getByTestId("recording-open-r1"));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: "r1" }));
   });
 
-  it("in an Activity block (mock d1): no name line or ›, the bubble across the column, the place with the time on its right", async () => {
+  it("in an Activity block (mock d1): no name line or ›, the bubble across the column, the place with the time on its right, then the chips", async () => {
     await renderV2(<RecordingsList day="2026-10-19" variant="block" onOpen={jest.fn()} />);
     expect(screen.getByTestId("recording-bubble-r1")).toBeTruthy();
     expect(screen.queryByText("Revision")).toBeNull();
     expect(screen.queryByTestId("recording-open-r1")).toBeNull();
     expect(placeText()).toBe("Al-Baqarah, 4th to 5th page");
     expect(screen.getByTestId("recording-when-r1")).toHaveTextContent("9:30 PM");
+    expect(chipNames()).toEqual(["4th page", "5th page"]);
     expect(flat(screen.getByTestId("recording-bubble-r1").props.style).maxWidth).toBeUndefined();
   });
 
-  // REC-4 (Majd, Dec 7 2026: "there should never be more than one page listed obviously"): turning back and forth
-  // gave a chip a turn, sixteen of them under one recording, read as page numbers.
-  it.each(["block", "list"] as const)(
-    "%s: pages turned back and forth are one line, the place it covers, page first; never a mark a turn",
-    async (variant) => {
-      // Yusuf's 5th, 6th, 7th, back to the 3rd, then on to the 12th page (pages 239, 240, 241, 237, 246).
-      const pages = [239, 240, 241, 240, 239, 238, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246];
-      mockListed = [{ ...withLevels, pageMarks: pages.map((page, i) => ({ atMs: i * 10_000, page })) }];
-      await renderV2(<RecordingsList day="2026-10-19" variant={variant} onOpen={jest.fn()} />);
-      expect(placeText()).toBe("Yusuf, 3rd to 12th page");
-      expect(screen.getAllByTestId("recording-place-r1")).toHaveLength(1);
-      expect(screen.queryByText(/Yusuf \d/)).toBeNull();
-      expect(screen.queryByTestId(/^recording-page-/)).toBeNull();
-    },
-  );
+  // REC-4 (Majd, Dec 7 2026): a chip for each turn of the page, sixteen under one recording ("Yusuf 31, Yusuf 38,
+  // Yusuf 44, Yusuf 38…"), read as repeating page numbers; "keep the chips because they're useful to easily jump to a
+  // specific page of ur recording ... and instead fix the turning pages back and forth bug".
+  describe("pages turned back and forth (REC-4)", () => {
+    // Yusuf's 5th, 6th, 7th, back to the 3rd, then on to the 12th page (pages 239–241, 237, 246), seconds on each.
+    const turns: [number, number][] = [
+      [239, 20], [240, 20], [241, 4], [240, 2], [239, 2], [238, 2], [237, 30], [238, 20],
+      [239, 3], [240, 3], [241, 25], [242, 20], [243, 20], [244, 20], [245, 20], [246, 30],
+    ];
+    const recording = (list: [number, number][]) => {
+      let at = 0;
+      const pageMarks = list.map(([page, secs]) => {
+        const m = { atMs: at, page };
+        at += secs * 1000;
+        return m;
+      });
+      const segment = { uri: "file:///doc/r1-0.m4a", durationMs: at, fileName: "r1-0.m4a", local: true, levels: [50, 50] };
+      return { ...withLevels, durationMs: at, segments: [segment], pageMarks };
+    };
 
-  it("with no pages: no place, and in a block the time alone", async () => {
+    it.each(["block", "list"] as const)(
+      "%s: one line, and one chip a page however often it came back, in page order, named page first",
+      async (variant) => {
+        mockListed = [recording(turns)];
+        await renderV2(<RecordingsList day="2026-10-19" variant={variant} onOpen={jest.fn()} />);
+        expect(placeText()).toBe("Yusuf, 3rd to 12th page");
+        expect(chipNames()).toEqual([
+          "3rd page", "4th page", "5th page", "6th page", "7th page", "8th page", "9th page", "10th page", "11th page", "12th page",
+        ]);
+        expect(screen.getAllByTestId(/^recording-page-r1-/).map((c) => c.props.testID)).toEqual(
+          [237, 238, 239, 240, 241, 242, 243, 244, 245, 246].map((p) => `recording-page-r1-${p}`),
+        );
+        expect(screen.queryByText(/Yusuf \d/)).toBeNull();
+        expect(screen.getByTestId("recording-page-r1-241").props.accessibilityLabel).toBe("Play from Yusuf, 7th page");
+      },
+    );
+
+    it("a page's chip plays from its longest time on screen; the page playing is its one chip, filled", async () => {
+      const p = paletteV2(false, "indigo");
+      mockListed = [recording(turns)];
+      await renderV2(<RecordingsList day="2026-10-19" variant="block" onOpen={jest.fn()} />);
+      // The 7th page: 4 s from 0:40, then 25 s from 1:46. Its chip plays from 1:46.
+      fireEvent.press(screen.getByTestId("recording-page-r1-241"));
+      const player = mockPlayers[0];
+      act(() => player.emit({ isLoaded: true, duration: 241 }));
+      expect(player.seekTo).toHaveBeenCalledWith(106);
+      act(() => player.emit({ playing: true, duration: 241, currentTime: 107 }));
+      const chip = screen.getByTestId("recording-page-r1-241");
+      expect(chip.props.accessibilityState).toMatchObject({ selected: true });
+      expect(flat(chip.props.style).backgroundColor).toBe(p.text);
+      const others = screen.getAllByTestId(/^recording-page-r1-/).filter((c) => c !== chip);
+      expect(others.every((c) => flat(c.props.style).backgroundColor === p.fill)).toBe(true);
+      // The 4th page: 2 s from 0:48, then 20 s from 1:20.
+      fireEvent.press(screen.getByTestId("recording-page-r1-238"));
+      act(() => player.emit({ isLoaded: true, duration: 241 }));
+      expect(player.seekTo).toHaveBeenLastCalledWith(80);
+    });
+
+    it("a page only turned past (under 5 s at a time) has no chip and isn't named", async () => {
+      mockListed = [recording([[237, 30], [238, 1], [239, 2], [240, 40], [238, 3]])];
+      await renderV2(<RecordingsList day="2026-10-19" variant="block" onOpen={jest.fn()} />);
+      expect(screen.getAllByTestId(/^recording-page-r1-/).map((c) => c.props.testID)).toEqual([
+        "recording-page-r1-237",
+        "recording-page-r1-240",
+      ]);
+      expect(placeText()).toBe(plainText(describePassage([237, 240])));
+    });
+
+    it("every page only turned past: all of them still", async () => {
+      mockListed = [recording([[237, 2], [238, 2]])];
+      await renderV2(<RecordingsList day="2026-10-19" variant="block" onOpen={jest.fn()} />);
+      expect(placeText()).toBe("Yusuf, 3rd to 4th page");
+      expect(chipNames()).toEqual(["3rd page", "4th page"]);
+    });
+
+    it("across two surahs: each chip says its surah", async () => {
+      mockListed = [recording([[248, 30], [249, 30]])];
+      await renderV2(<RecordingsList day="2026-10-19" variant="block" onOpen={jest.fn()} />);
+      const [a, b] = chipNames();
+      expect(a).toBe("Yusuf, last page");
+      expect(b).toMatch(/^Ar-Ra.d, 1st page$/);
+    });
+
+    it("one page: its line alone, no chip", async () => {
+      mockListed = [recording([[237, 30]])];
+      await renderV2(<RecordingsList day="2026-10-19" variant="block" onOpen={jest.fn()} />);
+      expect(placeText()).toBe("Yusuf, 3rd page");
+      expect(screen.queryByTestId("recording-pages-r1")).toBeNull();
+    });
+  });
+
+  it("with no pages: no place and no chips, and in a block the time alone", async () => {
     mockListed = [{ ...withLevels, pageMarks: [] }];
     await renderV2(<RecordingsList day="2026-10-19" variant="block" onOpen={jest.fn()} />);
     expect(screen.queryByTestId("recording-place-r1")).toBeNull();
+    expect(screen.queryByTestId("recording-pages-r1")).toBeNull();
     expect(screen.getByTestId("recording-when-r1")).toHaveTextContent("9:30 PM");
   });
 
