@@ -9,8 +9,28 @@
 //   - with the scenario's clock (X-Revisely-Test-Now), since a phone's clock and the server's agree.
 // Every other request passes through unchanged.
 
+import { sayEmulatorState } from './emulatorState';
+
 const ORIGIN = `http://${process.env.REVISELY_FUNCTIONS_EMULATOR ?? '127.0.0.1:5001'}`;
 const CLOUD = /^https:\/\/us-central1-([a-z0-9-]+)\.cloudfunctions\.net\/([A-Za-z0-9_]+)$/;
+
+/**
+ * A call still unanswered after this long has the emulators' state written to the log while it waits (harness/emulatorState).
+ * On Dec 1 and Dec 7 2026 the Firestore emulator answered nobody for one to two minutes during an account deletion, the
+ * functions emulator cut the deletion at 60 s, and the app's own error came first, so no wait ran out to say why. When the
+ * emulators are well no call here takes this long (a deletion, the slowest, 1 to 6 s on a runner).
+ */
+export const SLOW_CALL_MS = 20_000;
+
+/** `call`, with the emulators' state said once it has taken `ms`. */
+export async function watched<T>(what: string, call: Promise<T>, ms = SLOW_CALL_MS, say: (what: string) => void = sayEmulatorState): Promise<T> {
+  const timer = setTimeout(() => say(what), ms);
+  try {
+    return await call;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export interface Served {
   /** Calls the app made to this function. */
@@ -66,7 +86,7 @@ export function installFunctionsRoute(): void {
       throw new TypeError('Network request failed');
     }
     const headers = { ...((init?.headers ?? {}) as Record<string, string>), 'X-Revisely-Test-Now': String(Date.now()) };
-    const res = await real(`${ORIGIN}/${project}/us-central1/${name}`, { ...init, headers });
+    const res = await watched(`${name}'s answer (${SLOW_CALL_MS / 1000} s so far)`, real(`${ORIGIN}/${project}/us-central1/${name}`, { ...init, headers }));
     if ((init?.headers as Record<string, string> | undefined)?.Accept === 'text/event-stream' && res.ok && res.body) return streamed(res, record);
     const text = await res.text();
     try {

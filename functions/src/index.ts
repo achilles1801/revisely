@@ -127,6 +127,7 @@ export const deleteUserAccount = onCall(
             throw new HttpsError('internal', `User data deleted but auth deletion failed: ${(err as Error).message}`);
           }
         },
+        onStep: (step, ms) => logger.info('deleteAccount', { step, ms }),
       },
       request.auth.uid,
     );
