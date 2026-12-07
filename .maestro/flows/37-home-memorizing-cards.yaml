@@ -1,0 +1,130 @@
+# Home's memorizing card, its versions (HOME-17's picker, `e2e/home-memorizing-card?id=…`), on Majd's account as of Saturday 5
+# December 2026 (scripts/seed-memorization-weeks.js: Al-Isra the surah he is memorizing, 17:1–5 marked, a goal of 3 ayahs a day):
+# Original, Quiet line, Gold thread and Small ring in dark; Gold thread and Small ring in light; Gold thread in Arabic. It looks; the
+# scenario tests the rules (surahActive.scenario's HOME-17). Other sizes by hand (.maestro/README.md): -f device=se or promax, -f
+# text=largest.
+# Rules (BEHAVIOUR.md): HOME-17
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-12-05T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-memorization-weeks.js
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/surah-sets?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-active-surah
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: today-active-surah
+    direction: DOWN
+    centerElement: true
+    timeout: 8000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 37-home-original
+- openLink:
+    link: revisely://e2e/home-memorizing-card?id=line
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 37-home-line
+- openLink:
+    link: revisely://e2e/home-memorizing-card?id=thread
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 37-home-thread
+- openLink:
+    link: revisely://e2e/home-memorizing-card?id=ring
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 37-home-ring
+# Light, from the next cold start (the links are the app's memory: again after it).
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- openLink:
+    link: revisely://e2e/surah-sets?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/home-memorizing-card?id=thread
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-active-surah
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: today-active-surah
+    direction: DOWN
+    centerElement: true
+    timeout: 8000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 37-home-thread-light
+- openLink:
+    link: revisely://e2e/home-memorizing-card?id=ring
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 37-home-ring-light
+# Arabic (right to left), still light: the Gold thread.
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- openLink:
+    link: revisely://e2e/surah-sets?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/home-memorizing-card?id=thread
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-active-surah
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: today-active-surah
+    direction: DOWN
+    centerElement: true
+    timeout: 8000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 37-home-thread-arabic

@@ -138,6 +138,8 @@ import { memorizationPageLabel, memorizationVersion } from '../activity/memoriza
 import { setPaceVariant, usePaceVariant } from '../../lib/release/paceVariant';
 import { setConsistencyVariant, useConsistencyVariant } from '../../lib/release/consistencyVariant';
 import { CONSISTENCY_VARIANTS, consistencyVariantOf } from '../activity/consistency/variants';
+import { setHomeCard, useHomeCard } from '../../lib/release/homeMemorizingCard';
+import { HOME_CARDS, homeCardOf } from '../../components/memorizing/homeCards';
 import { PACE_VARIANTS, paceVariantOf } from '../activity/pace/variants';
 import { isDevVariant } from '../../lib/variant';
 import { RAMADAN_CHOICES, ramadanThemeOffered, setRamadanChoice, useRamadanChoice, useRamadanTheme, type RamadanChoice } from '../../lib/ramadanTheme';
@@ -338,6 +340,8 @@ export default function SettingsScreen() {
   const paceVersion = paceVariantOf(usePaceVariant()).id;
   // Revisely Dev: which version of Consistency's page this phone shows (ACT-69).
   const consistencyVersion = consistencyVariantOf(useConsistencyVariant()).id;
+  // Revisely Dev: which version of Home's memorizing card this phone shows (HOME-17).
+  const homeCardVersion = homeCardOf(useHomeCard()).id;
   const revoSettings = useRevoSettings(!!user);
   const revoShown = revoOpen || revoSettings?.optIn === true;
   // Settings → Revo AI → What Revo can do: Revo's moment again, any time (REVO-39).
@@ -1665,6 +1669,24 @@ export default function SettingsScreen() {
                       onPress={built ? () => setMemorizationPage(id) : undefined}
                       accessibilityState={{ selected: picked, disabled: !built }}
                       testID={`settings-memorization-page-${id}`}
+                    />
+                  );
+                })}
+              </Section>
+            ) : null}
+            {/* Revisely Dev: the versions of Home's memorizing card, one row each (HOME-17); Original until Majd picks one. */}
+            {isDevVariant() ? (
+              <Section title={t('settings.testing.homeMemorizing')}>
+                {HOME_CARDS.map((v) => {
+                  const picked = homeCardVersion === v.id;
+                  return (
+                    <Row
+                      key={v.id}
+                      icon={picked ? 'checkmark-circle' : 'ellipse-outline'}
+                      label={v.label}
+                      onPress={() => setHomeCard(v.id)}
+                      accessibilityState={{ selected: picked }}
+                      testID={`settings-home-card-${v.id}`}
                     />
                   );
                 })}

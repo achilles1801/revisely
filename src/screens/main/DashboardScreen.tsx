@@ -162,6 +162,7 @@ export default function DashboardScreen() {
     const length = surahLength(active);
     return {
       active: {
+        surah: active,
         name: t('surahSets.row.memorizing', { surah: surahName(active) }),
         progress: progressWords(got, length),
         fraction: pagesProgress(got, length).fraction,
