@@ -3049,6 +3049,22 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - At the foot: his last four seals and the juz he is memorizing in, dashed and traced (Your surahs' own), and under them, on
     lines of their own, "3 of 30 juz · 113 pages" and the share of the Qur'an, all opening Your seals; and ✎, Edit memorized pages.
 
+- **MEM-23.** (Revisely Dev) "The line you scrub", one of the Memorization page's versions (MEM-20): every day of memorizing on
+  one line (components/activity/MemorizationScrub, lib/memorizing/scrubLine).
+  - First, with Your surahs, Home's memorize card, as the week bars have it.
+  - Then the line, from the first day with memorizing to today, where it opens. It slides under a bead that stays in the middle,
+    1:1 with the finger; let go, it rests on the day its speed carries it to, never past either end. A day with something
+    memorized is a hill, as high as its share of a page (one ayah still stands; one day of very much doesn't flatten the
+    others); a day only worked on (MEM-19) is a ring on the ground; five days or more in a row with nothing are one dashed stop
+    ("21 days off"); the day a surah's last ayah was memorized wears a gold star. The bead rides the line. A light tick a day
+    as the finger moves it; a tap on a day, a month or Today glides there with no tick.
+  - Under it, the one detail, for the stop under the bead: how much ("so far" today), then when and where, page first ("5 ayahs",
+    "Fri 4 Dec · Al-Isra, 1st page · start"); "Finished Al-Kahf" in gold on that day; "Worked on"; "Nothing memorized"; a break
+    says "No memorizing", how long and its dates. A day with something opens that day.
+  - Above the line, its months, oldest first, the one under the bead lit; a tap goes to that month's last stop. "Today" shows
+    once the bead has left today. VoiceOver moves a stop at a time (Earlier, Later) and hears the detail.
+  - At the foot, the pages, seals and ✎, as the week bars have them. Right to left the line runs the other way.
+
 ## Your surahs (Revisely Dev)
 
 The surahs he chooses to memorize, collected as cards in sets by juz, with a seal for every whole juz and the Qur'an seal at thirty

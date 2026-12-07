@@ -6,6 +6,7 @@ import type { ReactElement } from 'react';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester } from '../harness/admin';
+import { setServerDoc } from '../harness/serverDocs';
 import { Home, flatText } from '../harness/screens';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
 
@@ -21,6 +22,12 @@ jest.mock('../../../src/lib/release/memorizationPage', () => ({
   ...jest.requireActual('../../../src/lib/release/memorizationPage'),
   memorizationPage: () => mockPage,
   useMemorizationPage: () => mockPage,
+}));
+// Your surahs (SEAL-9), for a version's Continue: off but where a test turns it on.
+let mockSurahSets = false;
+jest.mock('../../../src/lib/release/surahSets', () => ({
+  ...jest.requireActual('../../../src/lib/release/surahSets'),
+  surahSetsEnabled: () => mockSurahSets,
 }));
 jest.mock('../../../src/lib/release/memorizedInSettings', () => ({
   ...jest.requireActual('../../../src/lib/release/memorizedInSettings'),
@@ -347,5 +354,99 @@ it('[MEM-20] Memorization, the week bars picked in Settings › Testing: the wee
   } finally {
     mockMemorizing = false;
     mockPage = 'current';
+  }
+});
+
+it('[MEM-23] Memorization, the line you scrub picked in Settings › Testing: today alone with nothing; each day a stop with its words, a break one stop; a day opens; Continue', async () => {
+  const phone = await account('2026-10-12');
+  mockMemorizing = true;
+  mockPage = 'lineScrub';
+  const nav = (app: OpenApp) => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation.current;
+  const words = (app: OpenApp) => [text(app, 'scrub-much'), text(app, 'scrub-rest')];
+  const move = async (app: OpenApp, to: 'increment' | 'decrement') => {
+    await app.act(async () => {
+      app.mods.rtl.fireEvent(app.screen.getByTestId('scrub-stage'), 'accessibilityAction', { nativeEvent: { actionName: to } });
+    });
+    await app.idle(50);
+  };
+  try {
+    // Nothing memorized by the day yet: the line is today alone.
+    setNow('2026-10-12 09:00');
+    const first = await phone.open(devStack);
+    const uid = first.uid;
+    await new Home(first).ready();
+    await go(first, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
+    await first.until(() => has(first, 'memorization-scrub'), 'the line');
+    expect(has(first, 'memorizing-timeline')).toBe(false);
+    expect(words(first)).toEqual(['Nothing memorized', 'Today']);
+    expect(has(first, 'scrub-today')).toBe(false);
+    expect(first.screen.getByTestId('scrub-stage').props.accessibilityActions).toEqual([]);
+    await first.close();
+
+    // At-Tahrim's last page on Tuesday 13 October, its first on Thursday 5 November: 22 days with nothing between.
+    for (const [at, page] of [['2026-10-13 09:00', 561], ['2026-11-05 09:00', 560]] as const) {
+      setNow(at);
+      const app = await phone.open(devStack);
+      await new Home(app).ready();
+      await go(app, (n) => n.navigate('Memorization'));
+      await app.until(() => has(app, 'memorized-pages'), 'Memorized pages');
+      await tap(app, 'memorized-juz-28-open');
+      await tap(app, `memorized-page-66-${page}`);
+      answerWhen(app, 'Today');
+      await tap(app, 'memorized-save');
+      await app.until(() => !has(app, 'memorized-save'), 'the save to finish');
+      await app.untilSynced();
+      await app.close();
+    }
+
+    // Friday 6 November: 13 Oct | 22 days off | 5 Nov | today. It opens on today.
+    setNow('2026-11-06 10:00');
+    const app = await phone.open(devStack);
+    await new Home(app).ready();
+    await go(app, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
+    await app.until(() => has(app, 'memorization-scrub'), 'the line');
+    expect(words(app)).toEqual(['Nothing memorized', 'Today']);
+    expect(text(app, 'scrub-gap-2026-10-14')).toBe('22 days off');
+    // A stop earlier: yesterday, how much and where. It opens its day.
+    await move(app, 'decrement');
+    expect(words(app)[0]).toBe('1 page');
+    expect(words(app)[1]).toMatch(/^Yesterday · .*Tahrim/);
+    await tap(app, 'scrub-detail');
+    expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'ActivityDay', params: { date: '2026-11-05' } });
+    await go(app, (n) => n.goBack());
+    // The break is one stop: how long and when, and it opens nothing.
+    await move(app, 'decrement');
+    expect(words(app)).toEqual(['No memorizing', '22 days off · 14 Oct – 4 Nov']);
+    expect(app.screen.getByTestId('scrub-detail').props.accessibilityState).toMatchObject({ disabled: true });
+    // The line's first day; its month is the one lit, and a tap on November goes to its last stop, today.
+    await move(app, 'decrement');
+    expect(words(app)[1]).toMatch(/^Tue 13 Oct · .*Tahrim/);
+    expect(app.screen.getByTestId('scrub-month-2026-10').props.accessibilityState).toMatchObject({ selected: true });
+    await tap(app, 'scrub-month-2026-11');
+    expect(words(app)).toEqual(['Nothing memorized', 'Today']);
+    await move(app, 'decrement');
+    await tap(app, 'scrub-today');
+    expect(words(app)).toEqual(['Nothing memorized', 'Today']);
+    expect(has(app, 'scrub-today')).toBe(false);
+    // The foot: the pages in all and ✎.
+    expect(text(app, 'weeks-figure')).toMatch(/^45\s*pages/);
+    expect(has(app, 'weeks-edit')).toBe(true);
+    await app.close();
+
+    // With Your surahs and Al-Isra the one he is memorizing: Home's card first, Continue the memorizing page at its first ayah.
+    await setServerDoc(`users/${uid}`, { memorizingPicks: [17], activeSurah: 17, sealsSeen: [] });
+    mockSurahSets = true;
+    const sets = await phone.open(devStack);
+    await new Home(sets).ready();
+    await sets.until(() => sets.app.user?.activeSurah === 17, 'Al-Isra chosen');
+    await go(sets, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
+    await sets.until(() => has(sets, 'memorization-scrub') && has(sets, 'today-active-continue'), 'the line with the card');
+    await tap(sets, 'today-active-continue');
+    expect(nav(sets).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: 282, memorizing: true } });
+    await sets.close();
+  } finally {
+    mockMemorizing = false;
+    mockPage = 'current';
+    mockSurahSets = false;
   }
 });

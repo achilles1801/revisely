@@ -451,6 +451,18 @@ export const activity: NonNullable<ArStrings['activity']> = {
     dayWorked: '{{day}}، عملت عليه',
     dayEmpty: '{{day}}، بلا حفظ',
     workedOn: 'عملت عليه',
+    scrub: {
+      off_zero: 'بلا انقطاع',
+      off_one: 'يوم واحد بلا حفظ',
+      off_two: 'يومان بلا حفظ',
+      off_few: '{{n}} أيام بلا حفظ',
+      off_many: '{{n}} يومًا بلا حفظ',
+      off_other: '{{n}} يوم بلا حفظ',
+      finished: 'أتممت {{surah}}',
+      line: 'حفظك يومًا بيوم',
+      earlier: 'أقدم',
+      later: 'أحدث',
+    },
     weeks: {
       two: '{{a}} و{{b}}',
       more_zero: '{{a}} و{{n}} غيرها',
