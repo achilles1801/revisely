@@ -238,7 +238,7 @@ function WeeksCard({
 /** The most cycles listed: the one under way and the last ones finished in the range. */
 const CYCLE_ROWS = 6;
 
-function Cycles({ data }: { data: InsightsData }) {
+export function Cycles({ data }: { data: InsightsData }) {
   const { palette } = useTheme();
   const range = data.range ?? 30;
   const firstDay = data.revisedFrom ?? data.firstDay;
