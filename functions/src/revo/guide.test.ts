@@ -49,6 +49,24 @@ function appSource(): string {
   return walk('src').map((f) => uncommented(read(f))).join('\n');
 }
 
+/**
+ * Revo's guides ride in its system prompt on every question, so each block has a budget in tokens, held here in characters
+ * at CHARS_PER_TOKEN (measured on the Dev guide, Nov 16 2026). Each budget leaves room for many features, so a feature's PR
+ * edits nothing here (Dec 7 2026: the Dev caps had been raised a hundred characters at a time, 13 times in ten days,
+ * every PR editing the same line, and each clash cost a rebase and a CI run; their history is in git). At a budget: trim
+ * repeats and wording first; raise it only in a PR of its own, saying what the added tokens cost a question (the model's
+ * cache-read price on each question, its cache-write price on a miss).
+ */
+const CHARS_PER_TOKEN = 3.6;
+const BUDGETS: { name: string; text: () => string; tokens: number }[] = [
+  // Every question from every user, the store app's too, in the cached main prompt (34,994 characters on Dec 7 2026; last
+  // raised Nov 18 2026, for mistake detection reaching the store app). Nearly full: the next store change trims first.
+  { name: 'The guide (REVO_GUIDE)', text: () => REVO_GUIDE, tokens: 9_750 },
+  // Questions from Revisely Dev only, cached as a block of its own: the Dev guide, the Revisely Dev reference (REVO-50)
+  // and their instructions, as sent (35,319 characters on Dec 7 2026, when the two parts' own caps became this one).
+  { name: 'The Dev block (DEV_GUIDE_SYSTEM)', text: () => DEV_GUIDE_SYSTEM, tokens: 14_000 },
+];
+
 describe('Revo’s guide covers BEHAVIOUR.md', () => {
   it('reads the rules', () => {
     expect(rules.length).toBeGreaterThan(50);
@@ -135,52 +153,29 @@ describe('Revo’s guide names what the app has', () => {
     expect(absent).toEqual([]);
   });
 
-  it('stays compact: the prompt carries it on every question', () => {
-    // About 4 characters a token: under ~8,750 tokens. Raised from 24,000 characters on Nov 8 2026 (the interactive
-    // Activity, memorizing by the ayah), and from 30,000 on Nov 18 2026 for mistake detection reaching the store app
-    // (1.0.5): its lines came over from the Dev guide condensed, about 5,000 characters from 14,000, and the Dev block
-    // shrank by as much. On Sonnet 5.5 the 5,000 are about $0.00014 a question cached and $0.0035 on a cache miss. It
-    // rides on every question in the cached system prompt. Trim before raising it again.
-    expect(REVO_GUIDE.length).toBeLessThan(35_000);
-    expect(REVO_GUIDE).not.toMatch(/\b[A-Z]+-\d+\b/);
+  it('fits its token budgets, in characters (see BUDGETS)', () => {
+    const over: string[] = [];
+    for (const b of BUDGETS) {
+      const chars = b.text().length;
+      const cap = Math.floor(b.tokens * CHARS_PER_TOKEN);
+      if (chars >= cap)
+        over.push(
+          `${b.name} is ${chars} characters (about ${Math.round(chars / CHARS_PER_TOKEN)} tokens), over its budget of ` +
+            `${b.tokens} tokens (${cap} characters). Trim repeats and wording first; raise its budget only in a PR of its ` +
+            `own, saying what the added tokens cost a question (BUDGETS in guide.test.ts).`,
+        );
+    }
+    expect(over).toEqual([]);
   });
 
-  it('the Dev guide stays compact too', () => {
-    // It rides on every question from Revisely Dev (never the store app's), cached as a block of its own. Raised from
-    // 12,000 characters on Nov 16 2026, at 11,766 (about 3.6 characters a token), to hold about 5 more Dev features
-    // (a feature has taken 400 to 900 characters). At 16,000 (about 4,450 tokens) on Sonnet 5.5 the block costs about
-    // $0.00045 a question when cached (cache read $0.10 per million tokens) and $0.011 on a cache miss (write $2.50 per
-    // million); the 4,000 characters added are about $0.0001 and $0.003 of that. Trim repeats before raising it again.
-    // Nov 27 2026: 16,500, for MEM-9 and MEM-10 (Memorized pages off Home), at 15,991 with nothing left to trim that wasn't
-    // another feature's knowledge; about $0.00001 a question cached.
-    // Nov 28 2026: 17,000, for PATH-1 and BEGIN-1 to BEGIN-8 (the beginner path and Learn, ~500 characters in two lines),
-    // at about 16,980; about $0.00001 a question cached.
-    // Nov 29 2026: 17,300, for BEGIN-10 and BEGIN-11 (the beginner's Home switching off, "Learn new surahs"; one line of
-    // ~280 characters), at 17,278; about $0.00001 a question cached.
-    // Nov 30 2026: 17,700, for ACT-49 to ACT-52 and HOME-13 (How long things take, four ways to choose between until Majd picks one:
-    // the line goes then; ~200 characters), at about 17,590; about $0.00001 a question cached.
-    // Dec 1 2026: 17,800, for ACT-54 and ACT-56 (the sun by Juz, Surah or Page, turned by a drag; ~110 characters).
-    // Nov 30 2026: 18,100, for SET-9, SESS-10, SESS-11 and ACT-53 (Count my time, ~170 characters), about $0.00001 a
-    // question cached.
-    // Dec 4 2026: 18,200, for SEAL-1 to SEAL-7 (Your surahs: cards, sets, seals and their stamp; ~310 characters), about
-    // $0.00001 a question cached.
-    // Dec 6 2026: 18,450, for RECITE-39 (grading Recite's marks for the truth set; ~200 characters), about $0.00001 a
-    // question cached.
-    expect(DEV_GUIDE.length).toBeLessThan(18_450);
+  it('the guide and the Dev guide name no rule ids', () => {
+    expect(REVO_GUIDE).not.toMatch(/\b[A-Z]+-\d+\b/);
     expect(DEV_GUIDE).not.toMatch(/\b[A-Z]+-\d+\b/);
   });
 
-  it('[REVO-50] the Revisely Dev reference: in the Dev block only, no rule ids, and its own size', () => {
-    // Every screen of Revisely Dev, how to reach it and how its numbers are worked out (Majd, Dec 2 2026). About 3,300
-    // tokens, cached with the Dev guide: about $0.0003 a question cached, $0.008 on a cache miss. The Dev guide's cap holds
-    // for the Dev guide; this is the place for "where is it, and how is it worked out".
-    // Dec 2 2026: 14,000, for Home's ayah and a beginner's "about N min", Weak spots' point and how time is counted at all
-    // (devReference.test.ts asks for a line per Dev rule about Home, Activity and memorizing), at 13,014.
-    // Dec 6 2026: 14,300, for where a take is checked (the phone, else the server, and its summary says why), at 14,183.
-    // Dec 6 2026: 14,600, for Memorization's version B behind its Testing switch (MEM-20), at about 14,470.
-    // Dec 6 2026: 14,800, for Memorization's "Collect and seal" (MEM-21, a line of about 190 characters), at about 14,760.
-    // Dec 6 2026: 15,100, for the picker's Surah as hero (MEM-20, a line of about 300 characters), at about 15,060.
-    expect(DEV_REFERENCE.length).toBeLessThan(15_100);
+  it('[REVO-50] the Revisely Dev reference: in the Dev block only, no rule ids', () => {
+    // Every screen of Revisely Dev, how to reach it and how its numbers are worked out (Majd, Dec 2 2026). The Dev guide
+    // holds what only Revisely Dev has; this is the place for "where is it, and how is it worked out".
     expect(DEV_REFERENCE).not.toMatch(/\b[A-Z]+-\d+\b/);
     expect(DEV_GUIDE_SYSTEM).toContain(DEV_REFERENCE);
     expect(REVO_SYSTEM_PROMPT).not.toContain('dev-reference');
