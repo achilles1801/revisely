@@ -388,12 +388,8 @@ export const activity = {
       start: 'Start {{surah}}',
       read: 'Read {{surah}}',
     },
-    /** Memorization, "Surah as hero" (the Memorization page picker, Revisely Dev): the surah as its pages, the days under it. */
+    /** Memorization, "Surah as hero" (the Memorization page picker, Revisely Dev): the surah as its pages, Activity's week under it. */
     hero: {
-      /** Over a run of a week or more with nothing: "2 weeks off". */
-      off: '{{time}} off',
-      /** VoiceOver, the days with none picked. */
-      days: 'Days memorizing',
       /** VoiceOver, the page: "Al-Isra, page 1 of 12: 5 of 7 ayahs memorized". */
       pageA11y_one: '{{surah}}, page {{n}} of {{of}}: {{done}} of {{total}} ayah memorized',
       pageA11y_other: '{{surah}}, page {{n}} of {{of}}: {{done}} of {{total}} ayahs memorized',

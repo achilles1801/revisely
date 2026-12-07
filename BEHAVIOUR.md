@@ -3016,19 +3016,34 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     track"): the surah he is memorizing as its own mushaf pages.
     - Its name, opening Your surahs (where Switch is), and how far along in pages ("0.7 of 11.7 pages").
     - One page of it, the print's own: its ayahs in grey, the ones memorized in gold, the next one marked where it starts, another
-      surah sharing the page set back. It opens on the page holding the next ayah and swipes as a mushaf does (right: the next page;
-      VoiceOver: the page's actions). The pages before it stand on its right and the pages after it on its left as edges (at most 12 a
+      surah sharing the page set back. The pages before it stand on its right and the pages after it on its left as edges (at most 12 a
       side), gilt for each page memorized whole.
+    - With no day picked it is where he ended: the last page of the latest day's portion of the surah, that portion lit (a wash behind
+      its lines, the rest of the gold quieter); with none, the page holding the next ayah (Majd, Dec 7 2026: "the default ... should
+      be that it lands on where the user ended at with that portion highlighted").
+    - It turns as a mushaf does (Majd, Dec 7: "i wish the turning pages was a lot smoother and seamless"): right for the next page,
+      which lies ready under it as it goes onto the pile; left for the one before, back off the pile. The page moves with the finger
+      and lands with a spring; a quarter of the screen or a flick turns it; a turn by itself takes 240 ms (it was about 0.7 s). The
+      pages either side are drawn ahead, a swipe takes over a turn in flight, and a rubber band holds it at the surah's ends.
+      VoiceOver: the page's actions.
     - What was marked since the page last showed it is written in, in gold, when he is back on it (from the memorizing page or an
       edit), from where each ayah starts, a page at a time; a page finished turns onto the gilt pile and the next comes in. The last
       ayah closes the surah into its gold card (Your surahs', SEAL-2). Reduce Motion: the same, still.
     - Continue opens the memorizing page at the next ayah (MEM-16); with the surah closed, "Choose your next surah" (What's next).
       With none chosen: the surah just finished as its card, else the page's place, empty, and "Choose a surah".
-    - Under it the days, five weeks at a time ending today: a dot a day, a gold bar where ayahs were marked (taller for more), a ring
-      for a day worked on with nothing marked (MEM-19), today's dot in the accent, and a run of a week or more with nothing named over
-      its gap ("2 weeks off"). The latest day with something is picked: its amount over it and its date under it. The weeks swipe one
-      at a time, a swipe picking the latest day with something there; a tap picks a day and a second opens it. A day picked turns the
-      page to its ayahs of the surah, bright, the rest of the gold quieter.
+    - Under it Activity's week, as Activity has it (ACT-45, ACT-46; Majd, Dec 7: "a weekly scrollable thing on the bottom ... clearly
+      labeled what today is and the previous days (essentially what we use on activity) and easy to toggle each one"): the week's
+      name, its surahs and days memorizing ("Al-Isra · 2 days"; "Nothing memorized this week"), and its seven days, a disc each, gold
+      where ayahs were marked, the dotted ring for a day worked on with nothing marked (MEM-19), today's column saying Today. They
+      swipe back a week at a time to the first memorizing, landing on that week's latest day with something (else the same weekday);
+      Today comes back. Under the days the picked day's card: its date, how much ("so far" today) and where, page first ("3 ayahs ·
+      Al-Isra, 1st page · middle"), or "Nothing memorized"; it opens the day.
+    - A day tapped turns the page to where that day's memorizing began and lights its portion up from where it starts, page by page,
+      ending on the last ayah he stopped at: the 2nd half of one page and the 1st of the next light in turn (Majd: "clicking tuesday
+      should essentially show me an animation of those two half pages being highlighted"). A day of many pages lights quicker a page.
+      A day in another surah turns to that surah's page. A day with nothing says so, and the page is where he ended, that portion
+      lit (it turns only if it had gone elsewhere). With the surah closed, a day tapped opens the book again. A swipe or another tap
+      takes over. Reduce Motion: the last page, lit.
     - At the foot, the foot every version shares: the pages memorized and their share, the seals (Your seals) and ✎.
 
 - **MEM-21.** (Revisely Dev) "Collect and seal", one of the Memorization page's versions (MEM-20): everything earned is gold.

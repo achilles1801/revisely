@@ -1,7 +1,8 @@
 // "Surah as hero" (Revisely Dev, the Memorization page picker): one page of the surah as the mushaf prints it, the ink of every ayah
 // in quiet grey and the ayahs memorized in gold, the next one marked, the pages memorized whole stacked either side as gilt edges.
 // The page is the reader's own image, drawn twice: tinted grey, and tinted gold inside each memorized ayah's boxes (lib/ayahBounds).
-// A box being written sweeps in from its start (the right: the mushaf reads right to left), on the UI thread, from one shared value.
+// A box being written sweeps in from its start (the right: the mushaf reads right to left), on the UI thread, from one shared value;
+// a picked day's portion lights up the same way (Majd, Dec 7 2026), a wash behind its lines and its gold brightening as it goes.
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
@@ -23,8 +24,13 @@ export const EDGE = 3;
 export const MOST_EDGES = 12;
 /** The page's corner. */
 const CORNER = 6;
-/** Gold that isn't the picked day's, while a day is picked. */
-const QUIET = 0.42;
+/** Gold that isn't the picked day's, while a day's portion is lit; the portion's own before it lights. */
+const QUIET = 0.5;
+/** The wash behind a lit portion's lines. */
+const WASH = { dark: 0.2, light: 0.16 } as const;
+
+/** How a box of gold is drawn: whole; written in as `gild` passes it; or lit up as `light` passes it. */
+type BoxMode = 'still' | 'write' | 'light';
 
 /** The page card's size for a height: the print's shape inside its margin. */
 export function pageSize(height: number): { width: number; height: number } {
@@ -43,7 +49,10 @@ const clamp01 = (x: number) => {
   return x < 0 ? 0 : x > 1 ? 1 : x;
 };
 
-/** One box of an ayah in gold: its part of the page tinted gold, written in from its start as `gild` passes it. */
+/**
+ * One box of an ayah in gold: its part of the page tinted gold. Being written, it comes in from its start as `sweep` passes it; a
+ * picked day's, it has a wash behind it, and lit, the wash and the gold's brightness come in from its start the same way.
+ */
 function GoldBox({
   r,
   zoom,
@@ -51,11 +60,15 @@ function GoldBox({
   inkH,
   uri,
   tint,
-  opacity,
-  gild,
+  base,
+  glowing,
+  wash,
+  mode,
+  sweep,
   start,
   len,
-  writing,
+  page,
+  lightPage,
   testID,
 }: {
   r: Rect;
@@ -64,24 +77,42 @@ function GoldBox({
   inkH: number;
   uri: string | null;
   tint: string;
-  opacity: number;
-  gild: SharedValue<number>;
+  /** Its opacity when still: quieter while another portion is lit. */
+  base: number;
+  /** One of the picked day's: the wash behind it. */
+  glowing: boolean;
+  wash: number;
+  mode: BoxMode;
+  sweep: SharedValue<number>;
   start: number;
   len: number;
-  /** Being written now: drawn as far as `gild` has come; otherwise whole. */
-  writing: boolean;
+  /** Its page, and the page lighting up now (lit unless it is this one). */
+  page: number;
+  lightPage?: SharedValue<number>;
   testID?: string;
 }) {
   const w = (r.x1 - r.x0) * zoom;
   const h = (r.y1 - r.y0) * zoom;
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: writing ? (1 - clamp01((gild.value - start) / len)) * w : 0 }] }));
-  const back = useAnimatedStyle(() => ({ transform: [{ translateX: writing ? -(1 - clamp01((gild.value - start) / len)) * w : 0 }] }));
+  /** How far in it is: 1 when still, or lit while another page lights. */
+  const reach = (): number => {
+    'worklet';
+    if (mode === 'still' || (mode === 'light' && lightPage?.value !== page)) return 1;
+    return clamp01((sweep.value - start) / len);
+  };
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: mode === 'write' ? (1 - reach()) * w : 0 }] }));
+  const back = useAnimatedStyle(() => ({ transform: [{ translateX: mode === 'write' ? -(1 - reach()) * w : 0 }] }));
+  const box = useAnimatedStyle(() => ({ opacity: mode === 'light' ? QUIET + (1 - QUIET) * reach() : base }));
+  const washIn = useAnimatedStyle(() => {
+    const f = reach();
+    return { transform: [{ translateX: ((1 - f) * w) / 2 }, { scaleX: f }] };
+  });
   const pen = useAnimatedStyle(() => {
-    const f = writing ? clamp01((gild.value - start) / len) : 1;
+    const f = reach();
     return { opacity: f > 0 && f < 1 ? 1 : 0, transform: [{ translateX: (1 - f) * w - 1 }] };
   });
   return (
-    <View style={[styles.box, { left: r.x0 * zoom, top: r.y0 * zoom, width: w, height: h, opacity }]} pointerEvents="none" testID={testID}>
+    <Animated.View style={[styles.box, { left: r.x0 * zoom, top: r.y0 * zoom, width: w, height: h }, box]} pointerEvents="none" testID={testID}>
+      {glowing ? <Animated.View style={[StyleSheet.absoluteFill, styles.wash, { backgroundColor: tint, opacity: wash }, washIn]} testID={testID ? `${testID}-wash` : undefined} /> : null}
       <Animated.View style={[StyleSheet.absoluteFill, styles.clip, slide]}>
         <Animated.View style={[styles.box, { left: -r.x0 * zoom, top: -r.y0 * zoom, width: inkW, height: inkH }, back]}>
           {uri != null ? (
@@ -93,7 +124,7 @@ function GoldBox({
         </Animated.View>
       </Animated.View>
       <Animated.View style={[styles.pen, { height: h * 0.7, top: h * 0.15, backgroundColor: SEAL_GOLD.hi }, pen]} />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -128,14 +159,17 @@ export interface HeroPageProps {
   /** Being written now, in order, as far as `gild` (bounds units along their boxes) has come. */
   fresh: readonly AyahKey[];
   gild: SharedValue<number>;
-  /** A picked day's ayahs: bright, with a wash, and the rest of the gold quieter. */
+  /** A picked day's portion (or, with none picked, the latest): a wash behind it, and the rest of the gold quieter. */
   glow: ReadonlySet<AyahKey> | null;
+  /** The portion lights up on this page, while `lightPage` is it, as far as `light` (bounds units along its boxes) has come. */
+  light?: SharedValue<number>;
+  lightPage?: SharedValue<number>;
   /** The next ayah to memorize, marked where it starts. */
   cursor: AyahKey | null;
 }
 
 /** The page card: the print's ink, grey and gold. */
-export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, cursor }: HeroPageProps) {
+export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, light, lightPage, cursor }: HeroPageProps) {
   const { palette, isDark } = useTheme();
   const { uri, missing } = usePageImage(page);
   const [failed, setFailed] = useState<string | null>(null);
@@ -156,21 +190,23 @@ export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, 
     rects.forEach((x, i) => at.set(x.r, starts[i]));
     return at;
   }, [fresh, ayahs]);
+  // The portion's boxes on this page, in reading order, and where each starts as it lights.
+  const lit = useMemo(() => {
+    const rects = glow ? ayahs.filter((a) => glow.has(a.key)).flatMap((a) => a.rects) : [];
+    const { starts } = sweepOf(rects);
+    const at = new Map<Rect, number>();
+    rects.forEach((r, i) => at.set(r, starts[i]));
+    return at;
+  }, [glow, ayahs]);
   const next = cursor != null ? ayahs.find((a) => a.key === cursor && a.rects.length > 0) : undefined;
+  // Another surah's ayah of the portion, on a page two share: in gold with it, not set back.
+  const golden = (a: (typeof ayahs)[number]) => a.state === 'gold' || (a.state === 'other' && glow?.has(a.key) === true && gold.has(a.key));
   return (
     <View
       style={[styles.page, { width, height, backgroundColor: palette.fill, borderColor: palette.outline }]}
       testID="hero-page"
     >
       <View style={[styles.ink, { left: INK_PAD, top: INK_PAD, width: inkW, height: inkH }]}>
-        {/* A picked day's ayahs: a wash behind their ink. */}
-        {glow
-          ? ayahs
-              .filter((a) => glow.has(a.key))
-              .flatMap((a) => a.rects.map((r, i) => (
-                <View key={`w${a.key}-${i}`} style={[styles.box, styles.wash, { left: r.x0 * zoom, top: r.y0 * zoom, width: (r.x1 - r.x0) * zoom, height: (r.y1 - r.y0) * zoom, backgroundColor: goldInk }]} />
-              )))
-          : null}
         {image ? (
           <Image
             source={{ uri: image }}
@@ -188,14 +224,15 @@ export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, 
         )}
         {/* Another surah sharing the page, set back. */}
         {ayahs
-          .filter((a) => a.state === 'other')
+          .filter((a) => a.state === 'other' && !golden(a))
           .flatMap((a) => a.rects.map((r, i) => (
             <View key={`o${a.key}-${i}`} style={[styles.box, { left: r.x0 * zoom, top: r.y0 * zoom, width: (r.x1 - r.x0) * zoom, height: (r.y1 - r.y0) * zoom, backgroundColor: palette.fill, opacity: 0.6 }]} />
           )))}
         {ayahs.flatMap((a) => {
           const writing = freshSet.has(a.key);
-          if (a.state !== 'gold' && !writing) return [];
-          const opacity = glow && !glow.has(a.key) && !writing ? QUIET : 1;
+          if (!golden(a) && !writing) return [];
+          const glowing = glow?.has(a.key) === true;
+          const mode: BoxMode = writing ? 'write' : glowing && light && lightPage ? 'light' : 'still';
           return a.rects.map((r, i) => (
             <GoldBox
               key={`${a.key}-${i}`}
@@ -205,11 +242,15 @@ export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, 
               inkH={inkH}
               uri={image}
               tint={goldInk}
-              opacity={opacity}
-              gild={gild}
-              start={sweep.get(r) ?? 0}
+              base={glow && !glowing ? QUIET : 1}
+              glowing={glowing}
+              wash={isDark ? WASH.dark : WASH.light}
+              mode={mode}
+              sweep={mode === 'light' && light ? light : gild}
+              page={page}
+              lightPage={lightPage}
+              start={(mode === 'light' ? lit.get(r) : sweep.get(r)) ?? 0}
               len={Math.max(1, r.x1 - r.x0)}
-              writing={writing}
               testID={i === 0 ? `hero-gold-${a.key}` : undefined}
             />
           ));
@@ -265,7 +306,7 @@ const styles = StyleSheet.create({
   box: { position: 'absolute' },
   clip: { overflow: 'hidden' },
   bar: { position: 'absolute', borderRadius: 2 },
-  wash: { opacity: 0.16, borderRadius: 4 },
+  wash: { borderRadius: 4 },
   pen: { position: 'absolute', left: 0, width: 2, borderRadius: 1 },
   cursor: { position: 'absolute', width: 2.5, borderRadius: 1.25 },
 });
