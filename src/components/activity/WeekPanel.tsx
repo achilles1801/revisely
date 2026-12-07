@@ -33,6 +33,7 @@ import { WorkedOutline } from './BlockMark';
 import { useWeekSwipe, weeksDrawn } from './useWeekSwipe';
 import type { CalendarData, RecitedDay } from './CalendarMonth';
 import { shrinkToFit } from '../v2/shrinkToFit';
+import { SEAL_GOLD } from '../../theme/seal';
 
 /** The panel's margin, the space between its days, and a day's disc. */
 export const PANEL_MARGIN = 12;
@@ -83,7 +84,72 @@ export interface WeekPanelProps {
 }
 
 export function WeekPanel(props: WeekPanelProps) {
-  const { today, day, back, most, onBack, onToday, onPick, onOpen, onMonth, data, countedFrom } = props;
+  const { today, data, countedFrom, back } = props;
+  const week = weekBack(today, back);
+  const counted = countedDays(week, today, countedFrom);
+  const done = counted.filter((d) => dayMarks(d, data).ring != null).length;
+  const readMinutes = data.read.filter((r) => week.includes(r.day)).reduce((n, r) => n + (r.minutes ?? 0), 0);
+  const look = (d: string): DayLook => {
+    const m = dayMarks(d, data);
+    return {
+      ring: m.ring ?? (d === today ? 0 : null),
+      worked: m.worked,
+      label: [
+        formatDayLong(d),
+        m.ring != null ? t('activity.calendar.cellRevised', { n: Math.round(m.ring * 100) }) : null,
+        m.memorized ? t('activity.calendar.cellMemorized') : null,
+        m.worked ? t('activity.calendar.cellWorked') : null,
+        m.read ? t('activity.calendar.cellRead') : null,
+        m.note ? t('activity.calendar.cellNote') : null,
+      ]
+        .filter(Boolean)
+        .join(', '),
+    };
+  };
+  return (
+    <WeekDays
+      {...props}
+      count={data.waiting ? [' '] : weekLines(done, counted.length, readMinutes)}
+      look={look}
+      card={({ column, away, narrow, width }) => <DayCard {...props} column={column} away={away} narrow={narrow} width={width} />}
+    />
+  );
+}
+
+/** How a day of the week is drawn: its ring (a share done, 0 for an empty one, null for none), worked on, or gold; what VoiceOver says. */
+export interface DayLook {
+  ring: number | null;
+  worked?: boolean;
+  /** Filled gold (Memorization's "Surah as hero": something memorized that day). */
+  gold?: boolean;
+  label: string;
+}
+
+export interface WeekDaysProps {
+  today: string;
+  /** The day picked, in the week shown. */
+  day: string;
+  back: number;
+  most: number;
+  onBack: (back: number) => void;
+  onToday: () => void;
+  onPick: (day: string) => void;
+  onMonth?: () => void;
+  /** The grey line under the week's name. */
+  count: readonly string[];
+  look: (day: string) => DayLook;
+  /** Today's column says Today over its disc, not its weekday's letter. */
+  todayWord?: boolean;
+  /** The picked day's card, under the days: the picked day's column runs into it. */
+  card: (at: { column: number; away: SharedValue<number>; narrow: boolean; width: number }) => React.ReactNode;
+}
+
+/**
+ * The week, as Activity's panel has it: its name (Today to come back, Month), its grey line, and its seven days, which swipe back
+ * week by week (useWeekSwipe); under them the picked day's card. Memorization's "Surah as hero" has it too, with its own days and
+ * card (Majd, Dec 7 2026: "essentially what we use on activity").
+ */
+export function WeekDays({ today, day, back, most, onBack, onToday, onPick, onMonth, count, look, todayWord, card }: WeekDaysProps) {
   const { palette } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const narrow = panelNarrow(width, fontScale);
@@ -95,9 +161,6 @@ export function WeekPanel(props: WeekPanelProps) {
   const rowBox = { width: drawn.length * width, marginStart: -first * width };
   const row = useAnimatedStyle(() => ({ transform: [{ translateX: -dir * position.value * width }] }));
   const week = weekBack(today, back);
-  const counted = countedDays(week, today, countedFrom);
-  const done = counted.filter((d) => dayMarks(d, data).ring != null).length;
-  const readMinutes = data.read.filter((r) => week.includes(r.day)).reduce((n, r) => n + (r.minutes ?? 0), 0);
   const column = week.indexOf(day);
 
   const actions = [
@@ -144,12 +207,7 @@ export function WeekPanel(props: WeekPanelProps) {
         ) : null}
       </View>
       <View style={styles.count}>
-        <FittingLine
-          lines={data.waiting ? [' '] : weekLines(done, counted.length, readMinutes)}
-          color={palette.secondary}
-          containerStyle={styles.grow}
-          testID="calendar-week-line"
-        />
+        <FittingLine lines={count} color={palette.secondary} containerStyle={styles.grow} testID="calendar-week-line" />
         {narrow ? todayChip : null}
       </View>
       <GestureDetector gesture={pan}>
@@ -170,7 +228,17 @@ export function WeekPanel(props: WeekPanelProps) {
                 >
                   <View style={styles.week} testID={shown ? 'week-days' : undefined}>
                     {days.map((d, i) => (
-                      <DayColumn key={d} day={d} letter={weekdayLetters()[i]} picked={shown && d === day} away={away} today={today} data={data} onPick={onPick} />
+                      <DayColumn
+                        key={d}
+                        day={d}
+                        letter={todayWord && d === today ? t('common.today') : weekdayLetters()[i]}
+                        isToday={d === today}
+                        strong={!!todayWord && d === today}
+                        look={look(d)}
+                        picked={shown && d === day}
+                        away={away}
+                        onPick={onPick}
+                      />
                     ))}
                   </View>
                 </View>
@@ -179,54 +247,51 @@ export function WeekPanel(props: WeekPanelProps) {
           </Animated.View>
         </View>
       </GestureDetector>
-      <DayCard {...props} column={column} away={away} narrow={narrow} width={width} onOpen={onOpen} />
+      {card({ column, away, narrow, width })}
     </View>
   );
 }
 
-/** A day: its letter and its ring, on the panel's grey when it is the one picked. No marks: its card says them, and Month has them. */
+/** A day: its letter and its disc, on the panel's grey when it is the one picked. No marks: its card says them, and Month has them. */
 function DayColumn({
   day,
   letter,
+  isToday,
+  strong,
+  look,
   picked,
   away,
-  today,
-  data,
   onPick,
 }: {
   day: string;
   letter: string;
+  isToday: boolean;
+  /** Its letter in the accent (Today, said). */
+  strong: boolean;
+  look: DayLook;
   picked: boolean;
   away: SharedValue<number>;
-  today: string;
-  data: CalendarData;
   onPick: (day: string) => void;
 }) {
   const { palette } = useTheme();
-  const m = dayMarks(day, data);
   return (
     <Tap
       onPress={() => onPick(day)}
       accessibilityRole="button"
       accessibilityState={{ selected: picked }}
-      accessibilityLabel={[
-        formatDayLong(day),
-        m.ring != null ? t('activity.calendar.cellRevised', { n: Math.round(m.ring * 100) }) : null,
-        m.memorized ? t('activity.calendar.cellMemorized') : null,
-        m.worked ? t('activity.calendar.cellWorked') : null,
-        m.read ? t('activity.calendar.cellRead') : null,
-        m.note ? t('activity.calendar.cellNote') : null,
-      ]
-        .filter(Boolean)
-        .join(', ')}
+      accessibilityLabel={look.label}
       style={styles.day}
       testID={`calendar-day-${day}`}
     >
       {picked ? <Column away={away} color={palette.panel} /> : null}
-      <ChromeText style={[styles.letter, { color: palette.secondary }]} numberOfLines={1}>
+      <ChromeText
+        {...shrinkToFit([styles.letter, { color: strong ? palette.accentText : palette.secondary }, strong && styles.letterStrong])}
+        numberOfLines={1}
+        minimumFontScale={0.6}
+      >
         {letter}
       </ChromeText>
-      <Disc ring={m.ring ?? (day === today ? 0 : null)} isToday={day === today} worked={m.worked} number={Number(day.slice(8))} />
+      <Disc ring={look.ring} isToday={isToday} worked={look.worked} gold={look.gold} number={Number(day.slice(8))} />
     </Tap>
   );
 }
@@ -237,8 +302,11 @@ function Column({ away, color }: { away: SharedValue<number>; color: string }) {
   return <Animated.View pointerEvents="none" style={[styles.column, { backgroundColor: color }, fade]} testID="calendar-column" />;
 }
 
-/** A day's disc: filled once done, its ring for a part, today's empty ring before anything, worked on with none of them the timeline's outline; the number in it. */
-function Disc({ ring, isToday, worked, number }: { ring: number | null; isToday: boolean; worked?: boolean; number: number }) {
+/**
+ * A day's disc: filled once done, its ring for a part, today's empty ring before anything, worked on with none of them the timeline's
+ * outline; filled gold for something memorized ("Surah as hero"); the number in it.
+ */
+function Disc({ ring, isToday, worked, gold, number }: { ring: number | null; isToday: boolean; worked?: boolean; gold?: boolean; number: number }) {
   const { palette } = useTheme();
   const stroke = 2.5;
   const r = (STRIP_DISC - stroke) / 2;
@@ -265,9 +333,16 @@ function Disc({ ring, isToday, worked, number }: { ring: number | null; isToday:
         </Svg>
       ) : null}
       {done ? <View style={[StyleSheet.absoluteFill, styles.full, { backgroundColor: palette.done }]} /> : null}
-      {worked && ring == null ? <WorkedOutline disc={STRIP_DISC} /> : null}
+      {gold ? <View style={[StyleSheet.absoluteFill, styles.full, { backgroundColor: SEAL_GOLD.mid }]} testID="disc-gold" /> : null}
+      {worked && ring == null && !gold ? <WorkedOutline disc={STRIP_DISC} /> : null}
       <ChromeText
-        {...shrinkToFit([styles.number, { color: done ? palette.onDone : isToday ? palette.accentText : ring != null ? palette.doneText : palette.secondary, fontWeight: ring != null ? '600' : '400' }])}
+        {...shrinkToFit([
+          styles.number,
+          {
+            color: gold ? SEAL_GOLD.ink : done ? palette.onDone : isToday ? palette.accentText : ring != null ? palette.doneText : palette.secondary,
+            fontWeight: ring != null || gold ? '600' : '400',
+          },
+        ])}
         numberOfLines={1}
         minimumFontScale={0.6}
       >
@@ -318,12 +393,6 @@ function DayCard({
   ]
     .filter(Boolean)
     .join('. ');
-  const card = useAnimatedStyle(() => {
-    // Under the first or the last day's column the card's corner is square, and round once it has let go.
-    const free = interpolate(away.value, [0, LET_GO], [0, CORNER], Extrapolation.CLAMP);
-    return { borderTopStartRadius: column === 0 ? free : CORNER, borderTopEndRadius: column === 6 ? free : CORNER };
-  }, [column]);
-  const dim = useAnimatedStyle(() => ({ opacity: interpolate(away.value, [0, DIM], [1, DIM], Extrapolation.CLAMP) }));
   const tokens = ramadanV2(isDark, palette.accent);
   // The date's room: the card's inside, less the › and the Hijri date beside it (measured: its words' width is the phone's).
   const [hijriWidth, setHijriWidth] = useState<number | null>(null);
@@ -361,12 +430,7 @@ function DayCard({
       </View>
     ) : null;
   return (
-    <Animated.View
-      style={[styles.card, { backgroundColor: palette.panel }, card]}
-      testID="calendar-preview"
-    >
-      <Tap onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={said} accessibilityHint={t('activity.calendar.openTheDay')} style={styles.open} testID="preview-open">
-        <Animated.View style={dim} testID="preview-dim">
+    <DayCardFrame column={column} away={away} onPress={() => onOpen(day)} label={said}>
           <View style={styles.dateRow}>
             <FittingLine lines={dateNames(day)} color={palette.text} style={styles.date} room={dateRoom} containerStyle={styles.shrink} testID="preview-date" />
             {beside ? (
@@ -420,6 +484,51 @@ function DayCard({
               {quietLine}
             </>
           )}
+    </DayCardFrame>
+  );
+}
+
+/**
+ * The picked day's card as it stands under the days: the panel's grey, its top corner square under the first or the last day's
+ * column until the days move, and dimmed while they do. The whole of it is one button.
+ */
+export function DayCardFrame({
+  column,
+  away,
+  onPress,
+  label,
+  hint = t('activity.calendar.openTheDay'),
+  disabled,
+  children,
+}: {
+  column: number;
+  away: SharedValue<number>;
+  onPress: () => void;
+  label: string;
+  hint?: string;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  const { palette } = useTheme();
+  const card = useAnimatedStyle(() => {
+    // Under the first or the last day's column the card's corner is square, and round once it has let go.
+    const free = interpolate(away.value, [0, LET_GO], [0, CORNER], Extrapolation.CLAMP);
+    return { borderTopStartRadius: column === 0 ? free : CORNER, borderTopEndRadius: column === 6 ? free : CORNER };
+  }, [column]);
+  const dim = useAnimatedStyle(() => ({ opacity: interpolate(away.value, [0, DIM], [1, DIM], Extrapolation.CLAMP) }));
+  return (
+    <Animated.View style={[styles.card, { backgroundColor: palette.panel }, card]} testID="calendar-preview">
+      <Tap
+        onPress={onPress}
+        disabled={disabled}
+        accessibilityRole={disabled ? undefined : 'button'}
+        accessibilityLabel={label}
+        accessibilityHint={disabled ? undefined : hint}
+        style={styles.open}
+        testID="preview-open"
+      >
+        <Animated.View style={dim} testID="preview-dim">
+          {children}
         </Animated.View>
       </Tap>
     </Animated.View>
@@ -445,6 +554,7 @@ const styles = StyleSheet.create({
   day: { flex: 1, alignItems: 'center', paddingTop: 6, paddingBottom: 12 },
   column: { ...StyleSheet.absoluteFillObject, borderTopLeftRadius: TAB_CORNER, borderTopRightRadius: TAB_CORNER },
   letter: { fontSize: 12, lineHeight: 15 },
+  letterStrong: { fontWeight: '700' },
   disc: { width: STRIP_DISC, height: STRIP_DISC, marginTop: 4, alignItems: 'center', justifyContent: 'center' },
   full: { borderRadius: STRIP_DISC / 2 },
   number: { fontSize: 15, lineHeight: 19, fontVariant: ['tabular-nums'] },

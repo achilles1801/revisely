@@ -1,16 +1,18 @@
 import {
-  barHeight,
+  defaultDay,
   edgesOf,
+  firstDayOf,
   gildPlan,
   giltPages,
   lastFinished,
-  latestActive,
+  lightMs,
+  memorizingDays,
   nextAyah,
   openingPage,
   pageAyahs,
-  stripBreaks,
-  stripDays,
-  stripWeeks,
+  portionEnd,
+  portionSteps,
+  portionUnits,
   surahPages,
   sweepMs,
   sweepOf,
@@ -100,36 +102,66 @@ describe('[MEM-20] Surah as hero: what is written in', () => {
 describe('[MEM-20] Surah as hero: the days', () => {
   const today = '2026-12-06';
 
-  it('nothing: five weeks of days ending today, none active, no breaks', () => {
-    const days = stripDays([], today);
-    expect(days).toHaveLength(35);
-    expect(days[0].day).toBe('2026-11-02');
-    expect(days[days.length - 1].day).toBe(today);
-    expect(stripWeeks(days)).toBe(0);
-    expect(latestActive(days, 0, days.length - 1, today)).toBeNull();
-    expect(stripBreaks(days, today)).toEqual([]);
+  it('nothing: no days, no first day, nowhere to land', () => {
+    const days = memorizingDays([], today);
+    expect(days.size).toBe(0);
+    expect(firstDayOf(days)).toBeNull();
+    expect(defaultDay(days, 17)).toBeNull();
   });
 
-  it('a few days: their ayahs, and the latest is the one picked', () => {
-    const days = stripDays([ayahs('2026-12-04', 17, 1, 5), ayahs('2026-12-02', 17, 1, 1)], today, [{ day: '2026-12-03' }]);
-    const at = (d: string) => days.findIndex((x) => x.day === d);
-    expect(days[at('2026-12-04')].ayahs).toHaveLength(5);
-    expect(days[at('2026-12-03')].worked).toBe(true);
-    expect(latestActive(days, 0, days.length - 1, today)).toBe(at('2026-12-04'));
-    expect(barHeight(days[at('2026-12-04')])).toBeGreaterThan(barHeight(days[at('2026-12-02')]));
-    expect(barHeight(days[at('2026-12-03')])).toBe(0);
-  });
-
-  it('a break of two weeks between two days is named; a short one is not; nothing since the last day up to today is', () => {
-    const days = stripDays([ayahs('2026-10-20', 17, 1, 2), ayahs('2026-11-04', 17, 3, 4), ayahs('2026-11-06', 17, 5, 5)], '2026-11-25');
-    const breaks = stripBreaks(days, '2026-11-25').map((b) => [days[b.from].day, days[b.to].day, b.days]);
-    expect(breaks).toEqual([
-      ['2026-10-21', '2026-11-03', 14],
-      ['2026-11-07', '2026-11-25', 19],
+  it('a few days: their ayahs in order, a session with nothing marked, nothing after today; the first of them', () => {
+    const days = memorizingDays([ayahs('2026-12-04', 17, 3, 5), ayahs('2026-12-04', 17, 1, 2), ayahs('2026-12-02', 17, 1, 1), ayahs('2026-12-09', 17, 6, 6)], today, [
+      { day: '2026-12-03' },
     ]);
-    // Whole weeks back to the first memorizing: six of them.
-    expect(days).toHaveLength(42);
-    expect(days[0].day).toBe('2026-10-15');
-    expect(stripWeeks(days)).toBe(1);
+    expect([...days.keys()]).toEqual(['2026-12-02', '2026-12-03', '2026-12-04']);
+    expect(days.get('2026-12-04')!.ayahs).toEqual(isra(1, 5));
+    expect(days.get('2026-12-03')).toMatchObject({ ayahs: [], worked: true });
+    expect(firstDayOf(days)).toBe('2026-12-02');
+  });
+
+  it('with none picked it lands on the latest day with the surah’s ayahs, past a later day in another surah', () => {
+    const days = memorizingDays([ayahs('2026-11-20', 17, 1, 5), ayahs('2026-11-28', 18, 1, 4)], today, [{ day: '2026-12-01' }]);
+    expect(defaultDay(days, 17)).toBe('2026-11-20');
+    expect(defaultDay(days, 18)).toBe('2026-11-28');
+    expect(defaultDay(days, 19)).toBeNull();
+  });
+});
+
+describe('[MEM-20] Surah as hero: a day’s portion', () => {
+  it('the 2nd half of a page and the 1st of the next: two steps, in order, and it ends on the next', () => {
+    const steps = portionSteps(isra(6, 9).reverse(), 17);
+    expect(steps).toEqual([
+      { page: 282, surah: 17, ayahs: isra(6, 7) },
+      { page: 283, surah: 17, ayahs: isra(8, 9) },
+    ]);
+    expect(portionEnd(isra(6, 9), 17)).toEqual({ page: 283, surah: 17, ayahs: isra(8, 9) });
+  });
+
+  it('across three pages and more: a step a page', () => {
+    expect(portionSteps(isra(5, 30), 17).map((s) => s.page)).toEqual([282, 283, 284, 285]);
+  });
+
+  it('a page two surahs share: drawn for the one being memorized where it has some there, else for the last ayah’s', () => {
+    const kahf = Array.from({ length: 4 }, (_, i) => ayahKey(18, i + 1));
+    const both = [...isra(110, 111), ...kahf];
+    const shared = ayahsOnPage(293).filter((k) => both.includes(k));
+    const steps = portionSteps(both, 17);
+    expect(steps[0]).toEqual({ page: 293, surah: 17, ayahs: shared });
+    expect(portionSteps(both, null)[0].surah).toBe(suraOf(shared[shared.length - 1]));
+    // A day in another surah alone: its own pages, drawn for it.
+    expect(portionSteps(kahf, 17).every((s) => s.surah === 18)).toBe(true);
+    // Where it ends, in the surah being memorized; in another when it has none of it.
+    expect(portionEnd(both, 17)).toMatchObject({ page: 293, surah: 17 });
+    expect(portionEnd(kahf, 17)!.surah).toBe(18);
+    expect(portionEnd([], 17)).toBeNull();
+  });
+
+  it('lighting a page: a third of a second a line within bounds, quicker a page on a day of many pages', () => {
+    expect(lightMs(900, 1)).toBe(330);
+    expect(lightMs(10, 1)).toBe(300);
+    expect(lightMs(100000, 1)).toBe(1100);
+    expect(lightMs(100000, 10)).toBe(260);
+    expect(lightMs(100000, 40)).toBe(220);
+    expect(portionUnits({ page: 282, surah: 17, ayahs: isra(6, 7) })).toBeGreaterThan(0);
   });
 });

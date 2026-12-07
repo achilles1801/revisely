@@ -1,11 +1,10 @@
 // Memorization, "Surah as hero" (Revisely Dev, a choice of the Memorization page picker): the surah he is memorizing drawn as its
 // own mushaf pages, the ayahs memorized written in gold, its pages memorized whole as gilt edges, and the days under it. Pure: what
-// the page shows, what is new since it was last shown (the gold written in, a page turned, the surah closed into its card), and the
-// days of the strip.
+// the page shows, what is new since it was last shown (the gold written in, a page turned, the surah closed into its card), the
+// days memorizing, and a day's portion page by page (what a day picked lights up, and where the page lands).
 
-import { ayahCount, ayahKey, ayahsOnPage, pageOfAyah, suraOf, type AyahKey } from '../ayahKeys';
+import { ayahCount, ayahKey, ayahOf, ayahsOnPage, pageOfAyah, suraOf, type AyahKey } from '../ayahKeys';
 import { ayahRects, versesOnPage, type Rect } from '../ayahBounds';
-import { daysBetween, shiftDay } from '../dayKeys';
 import { ayahsOfItem, memorizedItemShare, type MemorizationItemLike } from '../memorizedAyahs';
 
 /** A surah's first and last page in the print chosen. */
@@ -117,8 +116,8 @@ export function edgesOf(gilt: readonly boolean[], at: number, most: number): { b
   return { before: squeeze(gilt.slice(0, at)), after: squeeze(gilt.slice(at + 1)) };
 }
 
-/** A day of the strip. */
-export interface StripDay {
+/** A day of memorizing. */
+export interface MemorizingDay {
   day: string;
   /** What was marked memorized that day, in mushaf order. */
   ayahs: AyahKey[];
@@ -128,13 +127,12 @@ export interface StripDay {
   worked: boolean;
 }
 
-/** The days of the strip, oldest first, in whole weeks ending today: back to the first memorizing, and at least `weeks` weeks. */
-export function stripDays(
+/** The days with something memorized or a memorizing session, up to today. */
+export function memorizingDays(
   items: readonly (MemorizationItemLike & { day: string })[],
   today: string,
   sessions: readonly { day: string }[] = [],
-  weeks = 5,
-): StripDay[] {
+): Map<string, MemorizingDay> {
   const byDay = new Map<string, { ayahs: Set<AyahKey>; share: number; worked: boolean }>();
   const dayOf = (day: string) => {
     let d = byDay.get(day);
@@ -150,64 +148,67 @@ export function stripDays(
     d.share += memorizedItemShare(item);
   }
   for (const s of sessions) if (s.day <= today) dayOf(s.day).worked = true;
-  // Whole weeks ending today, so each swipe back is seven days and the latest view ends on today.
-  const earliest = [...byDay.keys()].sort()[0];
-  const span = earliest ? daysBetween(earliest, today) + 1 : 0;
-  const start = shiftDay(today, -(Math.max(weeks, Math.ceil(span / 7)) * 7 - 1));
-  const out: StripDay[] = [];
-  for (let day = start; day <= today; day = shiftDay(day, 1)) {
-    const d = byDay.get(day);
-    out.push({ day, ayahs: d ? [...d.ayahs].sort((a, b) => a - b) : [], share: d?.share ?? 0, worked: d?.worked ?? false });
+  const out = new Map<string, MemorizingDay>();
+  for (const day of [...byDay.keys()].sort()) {
+    const d = byDay.get(day)!;
+    out.set(day, { day, ayahs: [...d.ayahs].sort((a, b) => a - b), share: d.share, worked: d.worked });
   }
   return out;
 }
 
-/** Something happened that day: marked, or worked on. */
-export const active = (d: StripDay): boolean => d.ayahs.length > 0 || d.worked;
+/** The first day with anything, or null. */
+export const firstDayOf = (days: ReadonlyMap<string, MemorizingDay>): string | null => days.keys().next().value ?? null;
 
-/** Runs of at least `min` days with nothing, between two days with something (or up to today): the breaks the strip names. */
-export function stripBreaks(days: readonly StripDay[], today: string, min = 7): { from: number; to: number; days: number }[] {
-  const out: { from: number; to: number; days: number }[] = [];
-  let seen = false;
-  let run: number | null = null;
-  for (let i = 0; i < days.length && days[i].day <= today; i++) {
-    if (active(days[i])) {
-      if (run != null && seen && i - run >= min) out.push({ from: run, to: i - 1, days: i - run });
-      seen = true;
-      run = null;
-    } else if (run == null) run = i;
-  }
-  const last = days.findIndex((d) => d.day === today);
-  if (run != null && seen && last >= run && last - run + 1 >= min) out.push({ from: run, to: last, days: last - run + 1 });
-  return out;
-}
-
-/** The latest day with something in days [from, to] up to today, or null. */
-export function latestActive(days: readonly StripDay[], from: number, to: number, today: string): number | null {
-  for (let i = Math.min(to, days.length - 1); i >= Math.max(0, from); i--) if (days[i].day <= today && active(days[i])) return i;
+/** Where the page lands with no day picked: the latest day with ayahs of the surah memorized, or null (Majd, Dec 7 2026). */
+export function defaultDay(days: ReadonlyMap<string, MemorizingDay>, surah: number): string | null {
+  const list = [...days.values()];
+  for (let i = list.length - 1; i >= 0; i--) if (list[i].ayahs.some((k) => suraOf(k) === surah)) return list[i].day;
   return null;
 }
 
-/** A day's bar: taller for more, by the square root, so a big day doesn't flatten the rest (0 to 1). */
-export function barHeight(d: StripDay): number {
-  const n = d.share >= 1 ? d.share * 15 : d.ayahs.length;
-  return n <= 0 ? 0 : Math.min(1, Math.sqrt(n / 20));
+/** A page of a day's portion: the page, the surah it is drawn for, and the portion's ayahs on it in order. */
+export interface PortionStep {
+  page: number;
+  surah: number;
+  ayahs: AyahKey[];
 }
 
-/** The weeks back the strip can go: the whole weeks before the last `shown` weeks. */
-export function stripWeeks(days: readonly StripDay[], shown = 5): number {
-  return Math.max(0, Math.floor(days.length / 7) - shown);
+/**
+ * A day's portion a page at a time, in mushaf order: the 2nd half of a page and the 1st of the next are two steps (Majd, Dec 7
+ * 2026: "clicking tuesday should essentially show me an animation of those two half pages being highlighted"). Each page is drawn
+ * for `prefer` (the surah being memorized) where the portion has some of it there, else for the surah of its last ayah there.
+ */
+export function portionSteps(ayahs: readonly AyahKey[], prefer: number | null): PortionStep[] {
+  const steps: PortionStep[] = [];
+  for (const k of [...ayahs].sort((a, b) => a - b)) {
+    const page = pageOfAyah(k);
+    const last = steps[steps.length - 1];
+    if (last && last.page === page) last.ayahs.push(k);
+    else steps.push({ page, surah: suraOf(k), ayahs: [k] });
+  }
+  for (const s of steps) s.surah = prefer != null && s.ayahs.some((k) => suraOf(k) === prefer) ? prefer : suraOf(s.ayahs[s.ayahs.length - 1]);
+  return steps;
 }
 
-/** Days from the strip's first to `day`. */
-export function stripIndex(days: readonly StripDay[], day: string): number {
-  return days.length > 0 ? daysBetween(days[0].day, day) : -1;
+/** Where a portion ends: its last page, in the surah being memorized where it has some of it (the page the hero lands on). */
+export function portionEnd(ayahs: readonly AyahKey[], surah: number): PortionStep | null {
+  const own = ayahs.filter((k) => suraOf(k) === surah);
+  const steps = portionSteps(own.length > 0 ? own : ayahs, surah);
+  return steps[steps.length - 1] ?? null;
 }
 
-/** The surah to draw a day's ayahs in: its first ayah's, when it is the hero's (the page turns to it), else null. */
-export function dayPageIn(d: StripDay, surah: number): number | null {
-  const mine = d.ayahs.find((k) => suraOf(k) === surah);
-  return mine != null ? pageOfAyah(mine) : null;
+/**
+ * How long a page of a day's portion takes to light up: about a third of a second a line, from 0.3 s to 1.1 s; quicker a page
+ * when the day is many pages, so the whole of it stays under about 2.6 s of lighting.
+ */
+export function lightMs(units: number, steps: number, lineUnits = 900): number {
+  const own = Math.max(300, Math.min(1100, (units / lineUnits) * 330));
+  return Math.round(Math.min(own, Math.max(220, 2600 / Math.max(1, steps))));
+}
+
+/** How far into the portion's boxes on a page: their total width (bounds units), the sweep's length. */
+export function portionUnits(step: PortionStep): number {
+  return step.ayahs.reduce((n, k) => n + ayahRects(step.page, suraOf(k), ayahOf(k)).reduce((m, r) => m + Math.max(1, r.x1 - r.x0), 0), 0);
 }
 
 /**

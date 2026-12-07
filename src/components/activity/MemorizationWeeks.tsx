@@ -66,7 +66,7 @@ function dayShort(day: string, today: string): string {
 }
 
 /** The surahs of a week, in words: "Al-Isra", "Maryam and Ta-Ha", "Maryam and 2 more". */
-function surahsWords(surahs: readonly number[]): string {
+export function surahsWords(surahs: readonly number[]): string {
   if (surahs.length === 0) return '';
   if (surahs.length === 1) return surahName(surahs[0]);
   if (surahs.length === 2) return t('activity.memorizing.weeks.two', { a: surahName(surahs[0]), b: surahName(surahs[1]) });

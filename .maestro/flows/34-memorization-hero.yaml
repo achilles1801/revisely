@@ -1,8 +1,10 @@
 # Memorization, "Surah as hero" (MEM-20's picker, `e2e/memorization-page?v=surahHero`), on Majd's account as of Saturday 5 December
-# 2026 (scripts/seed-memorization-weeks.js: Al-Isra, 17:1–5 marked on Friday 4 December): the page now, a day picked, the next page
-# swiped to; then more of Al-Isra marked while it is on the screen (scripts/seed-surah-hero-more.js), written in and five pages gilt;
-# the same in light and in Arabic, and the last ayah closing it into its gold card. It looks; the scenarios test the rules
-# (surahHero.scenario). Other sizes by hand (.maestro/README.md): -f device=se or promax, -f text=largest.
+# 2026 (scripts/seed-memorization-weeks.js: Al-Isra, 17:1–5 marked on Friday 4 December): the page where he ended, Friday's portion
+# lit, and Activity's week under it; last week swiped to (its latest day, in another surah, turned to and lit) and a day of it tapped;
+# the next page swiped to; then more of Al-Isra marked while it is on the screen (scripts/seed-surah-hero-more.js), written in and five
+# pages gilt, and today tapped, its five pages lit in turn; the same in light and in Arabic, and the last ayah closing it into its gold
+# card. It looks; the scenarios test the rules (surahHero.scenario). The app's log has each turn's time ("[e2e] hero turned 283 in
+# 241 ms"). Other sizes by hand (.maestro/README.md): -f device=se or promax, -f text=largest.
 # Rules (BEHAVIOUR.md): MEM-20
 appId: com.revisionbuddy.app
 ---
@@ -29,15 +31,60 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 34-hero-now
-# A day picked: Tuesday 24 November (a page of At-Tahrim): its amount over it and its date under it; the page stays Al-Isra's.
-- tapOn:
-    id: strip-bar-2026-11-24
+# The week under it, scrolled to: this week, Friday picked, Today said.
+- scrollUntilVisible:
+    element:
+      id: hero-day-detail
+    direction: DOWN
+    timeout: 8000
     optional: true
 - runFlow:
     file: ../subflows/shot.yaml
     env:
+      NAME: 34-hero-week
+# Last week, swiped to: its latest day (Thursday 26 November, a page of another surah) turned to and lit.
+- swipe:
+    from:
+      id: week-window
+    direction: RIGHT
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      id: calendar-day-2026-11-24
+    timeout: 6000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-hero-week-back
+# A day of it tapped: Tuesday 24 November, its page turned to and lit.
+- tapOn:
+    id: calendar-day-2026-11-24
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
       NAME: 34-hero-day
+# Today: back to this week, nothing yet today, and the page where he ended.
+- tapOn:
+    id: calendar-today
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: hero-gold-17005
+    timeout: 6000
+    optional: true
 # The next page, swiped to as in a mushaf (to the right), and back.
+- scrollUntilVisible:
+    element:
+      id: hero-name
+    direction: UP
+    timeout: 6000
+    optional: true
 - swipe:
     from:
       id: hero-page-turner
@@ -82,6 +129,28 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: 34-hero-gilt
+# Today tapped: its pages, 282 to 286, lit in turn from where it began, ending where he stopped.
+- scrollUntilVisible:
+    element:
+      id: calendar-day-2026-12-05
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- tapOn:
+    id: calendar-day-2026-12-05
+    optional: true
+- takeScreenshot: 34-hero-today-lighting
+- waitForAnimationToEnd:
+    timeout: 6000
+- extendedWaitUntil:
+    visible:
+      id: hero-gold-17049-wash
+    timeout: 8000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-hero-today-lit
 # Light, from the next cold start.
 - openLink:
     link: revisely://e2e/theme?choice=light
