@@ -293,3 +293,30 @@ it('[SEAL-4] What’s next suggests the pick that seals a juz soonest, from what
   expect(text(app, 'surah-next-suggest')).toMatch(/^Al-Isra and 1 more seal Juz 15: [\d.]+ pages to go$/);
   await app.close();
 });
+
+it('[HOME-17] Settings › Testing’s versions of Home’s memorizing card: each says the surah, how far and today’s goal as Original does, with no box of its own; Continue opens the memorizing page', async () => {
+  const { phone } = await account([17, 18], { activeSurah: 17 });
+  const app = await home(phone);
+  const pick = (id: string | undefined) =>
+    app.mods.require<{ setHomeCardForTests: (id: string | undefined) => void }>('src/lib/release/homeMemorizingCard').setHomeCardForTests(id);
+  const background = () => Object.assign({}, ...[app.screen.getByTestId('today-active-surah').props.style].flat(Infinity).filter(Boolean)).backgroundColor;
+  // Original: the card on its grey, and what it says.
+  await app.until(() => has(app, 'today-active-surah'), 'the memorizing card');
+  expect(background()).toBeDefined();
+  const said = { name: text(app, 'today-active-name'), progress: text(app, 'today-active-progress'), goal: text(app, 'today-active-goal') };
+  expect(said.name).toBe('Memorizing Al-Isra');
+  for (const id of ['line', 'thread', 'ring']) {
+    await app.act(async () => pick(id));
+    await app.idle(50);
+    await app.until(() => has(app, 'today-active-surah'), `the card, ${id}`);
+    expect([id, background()]).toEqual([id, undefined]);
+    expect({ name: text(app, 'today-active-name'), progress: text(app, 'today-active-progress'), goal: text(app, 'today-active-goal') }).toEqual(said);
+    // The Gold thread writes the surah's name in Arabic too.
+    if (id === 'thread') expect(text(app, 'today-active-arabic')).toBe('الإسراء');
+    await tap(app, 'today-active-continue');
+    expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { memorizing: true } });
+    await backHome(app);
+  }
+  await app.act(async () => pick(undefined));
+  await app.close();
+});

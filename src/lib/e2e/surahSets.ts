@@ -6,6 +6,7 @@
 import { navigationRef } from '../../navigation/navigationRef';
 
 let on = false;
+const listeners = new Set<() => void>();
 
 export function handleSurahSetsLink(url: string): boolean {
   const m = /^[a-z-]+:\/\/e2e\/surah-sets\?on=([01])(?:&open=(main|sets|seals))?/.exec(url);
@@ -13,6 +14,7 @@ export function handleSurahSetsLink(url: string): boolean {
   on = m[1] === '1';
   // eslint-disable-next-line no-console
   console.log(`[e2e] surah-sets ${on ? 'on' : 'off'}${m[2] ? ` open ${m[2]}` : ''}`);
+  listeners.forEach((l) => l());
   const view = m[2] as 'main' | 'sets' | 'seals' | undefined;
   if (on && view && navigationRef.isReady()) navigationRef.navigate('ActivityTab', { screen: 'SurahSets', params: { view } });
   return true;
@@ -20,4 +22,10 @@ export function handleSurahSetsLink(url: string): boolean {
 
 export function e2eSurahSetsOn(): boolean {
   return on;
+}
+
+/** Home draws its memorizing card from the switch: it is told when the link turns it on or off (release/surahSets' hook). */
+export function onSurahSetsChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }

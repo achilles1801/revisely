@@ -6,6 +6,7 @@
 // lines moving from Revo's Dev guide to the main guide. Its way in is on Memorization's page, so memorizing (lib/release/memorizing)
 // is released with it or before.
 
+import { useEffect, useReducer } from 'react';
 import { isDevVariant } from '../variant';
 import { memorizingEnabled } from './memorizing';
 
@@ -24,4 +25,20 @@ export function surahSetsEnabled(): boolean {
   if (process.env.NODE_ENV === 'test') return SURAH_SETS_RELEASED;
   if (process.env.EXPO_PUBLIC_E2E === '1') return (require('../e2e/surahSets') as typeof import('../e2e/surahSets')).e2eSurahSetsOn();
   return (SURAH_SETS_RELEASED || isDevVariant()) && memorizingEnabled();
+}
+
+/**
+ * A count that goes up when an E2E build's link turns Your surahs on or off, for a screen already drawn then (Home's memorizing card,
+ * HOME-17's flow) to read surahSetsEnabled again. Elsewhere the switch never changes while the app runs.
+ */
+export function useSurahSetsChanges(): number {
+  const [changes, refresh] = useReducer((n: number) => n + 1, 0);
+  useEffect(
+    () =>
+      process.env.EXPO_PUBLIC_E2E === '1'
+        ? (require('../e2e/surahSets') as typeof import('../e2e/surahSets')).onSurahSetsChange(refresh)
+        : undefined,
+    [],
+  );
+  return changes;
 }

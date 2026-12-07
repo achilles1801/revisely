@@ -1,0 +1,30 @@
+# Home's memorizing card on the screen in a version (HOME-17, flow 37): the card lives in Revisely Dev's Home (v3, the ring:
+# arabic-dev-links.yaml), shows the surah from Your surahs (its link), and needs memorizing on, which an E2E build turns on with a
+# Memorization page version's link (release/memorizing). The links are the app's memory: after every cold start.
+#   env CARD: the version's id (original, line, thread, ring)
+appId: com.revisionbuddy.app
+---
+- runFlow: arabic-dev-links.yaml
+- openLink:
+    link: revisely://e2e/surah-sets?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/memorization-page?v=weekBars
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/home-memorizing-card?id=${CARD}
+    optional: true
+- runFlow: open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-active-surah
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: today-active-surah
+    direction: DOWN
+    centerElement: true
+    timeout: 8000
+    optional: true

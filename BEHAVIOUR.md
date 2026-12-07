@@ -874,6 +874,17 @@ current basic sounds". October 2026's version was removed for the voices it offe
     it's redundant since we already show it on home"): no goal's place, no goal's line, no Memorize and no memorizing card. Today
     keeps the revision with Change, the catch-up, tomorrow's pages, and the goal's offer while there is no goal (HOME-12), which Home
     doesn't show.
+- **HOME-17.** (Revisely Dev) Home's memorizing card, its versions (Majd, Dec 7 2026: "the memorized card we show on home doesn't fit
+  the revisely aesthetic it's kinda displaced like just a random gray box with info in it -- let's get different subtle yet aesthetic
+  ideas going for me to test in testing settings"). Settings › Testing › "Memorizing on Home" lists Original (HOME-16's card, the
+  default) and three versions, the one picked ticked and kept on this phone; the store app is always Original. Each version says what
+  Original says (the surah, how far along, today's goal, Continue or "I'm back") with no background or frame of its own; its words
+  open Your surahs, Continue the memorizing page:
+  - Quiet line: the words centred as Home's lines are, a short hairline of gold for how far, the goal's line, Continue as a link.
+  - Gold thread: the surah's name in Arabic in gold over its name, a thin thread across with a gold bead where he is, then how far
+    and the goal's line, with Continue as a link at the end.
+  - Small ring: how far as a little gold ring, the name, pages and goal's line beside it, Continue outlined in the accent (under
+    them at large text).
 - **HOME-15.** (Revisely Dev) Home's ring is the button (Majd, Dec 2 2026, of a calmer Home: "the hadith on the home page is causing
   too much clutter now … 6 likes of content now is too much clutter and buttons in ur face on home"; then "we should def explore using the
   ring itself as a button but it being clear that it's clickable", "what's even the point of having timeline as a button on home", and

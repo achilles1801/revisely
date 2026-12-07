@@ -15,7 +15,8 @@ import { Tap } from '../../v2/Tap';
 import { between, formatNumber, t } from '../../../i18n';
 import { chevron, forwardIcon } from '../../../i18n/direction';
 import { surahSetsEnabled } from '../../../lib/release/surahSets';
-import { ActiveSurahLine, ChooseSurahLink, InnerCircle, MemorizingHadith, MemorizingLines, TimelineLink, TodayButtons, type ActiveSurahOnHome } from '../../memorizing/HomeMemorizing';
+import { ChooseSurahLink, InnerCircle, MemorizingHadith, MemorizingLines, TimelineLink, TodayButtons, type ActiveSurahOnHome } from '../../memorizing/HomeMemorizing';
+import { ActiveSurahCard } from '../../memorizing/homeCards';
 import type { InnerRing, MemorizingToday } from '../../../lib/memorizing/today';
 import { HEADER_MAX_SCALE } from './TodayPost';
 import { TodaySheet } from './TodaySheet';
@@ -343,7 +344,7 @@ export function TodayRing({
                   lines.cta ? <PillButton title={lines.cta} onPress={onPrimary} variant={lines.solid ? 'solid' : 'outline'} style={styles.ctaBeside} testID="today-cta" /> : null
                 }
               />
-              {activeSurah ? <ActiveSurahLine active={activeSurah} /> : onChooseSurah ? <ChooseSurahLink onPress={onChooseSurah} /> : null}
+              {activeSurah ? <ActiveSurahCard active={activeSurah} /> : onChooseSurah ? <ChooseSurahLink onPress={onChooseSurah} /> : null}
               {onTimeline ? <TimelineLink onPress={onTimeline} /> : null}
             </>
           ) : lines.cta ? (
@@ -519,7 +520,7 @@ function RingOpens({
         <PillButton title={lines.cta} onPress={onPrimary} variant={lines.solid ? 'solid' : 'outline'} style={styles.cta} testID="today-cta" />
       ) : null}
       {/* With a goal, the memorizing card is always here (the goal's line in it), and Choose a surah with none chosen (SEAL-9). */}
-      {card ? <ActiveSurahLine active={card} /> : null}
+      {card ? <ActiveSurahCard active={card} /> : null}
       {memorizing && onMemorize && !activeSurah && onChooseSurah ? <ChooseSurahLink onPress={onChooseSurah} /> : null}
       {footer}
     </View>

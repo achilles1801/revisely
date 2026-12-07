@@ -129,6 +129,8 @@ export function ChooseSurahLink({ onPress }: { onPress: () => void }) {
 
 /** The surah he is memorizing, on Home (SEAL-9): what it is and how far along, at a glance. */
 export interface ActiveSurahOnHome {
+  /** The surah (its number), for a version of the card that writes its name its own way (Settings › Testing, HOME-17). */
+  surah?: number;
   /** "Memorizing Al-Isra". */
   name: string;
   /** "7 of 111 ayahs · 104 left". */
