@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
@@ -249,6 +250,15 @@ describe('<AuthScreen /> in an E2E build', () => {
     await showV2();
     fireEvent.press(screen.getByTestId('auth-switch-mode'));
     for (const id of FIELDS) expect([id, screen.getByTestId(id).props.selectTextOnFocus]).toEqual([id, true]);
+  });
+
+  it('never on Android, E2E build or not: Maestro’s typing there fights a field that selects itself', async () => {
+    // #1357's run: every Android flow's first email came out "…@example.commple.comple.com".
+    jest.replaceProperty(Platform, 'OS', 'android');
+    process.env.EXPO_PUBLIC_E2E = '1';
+    await showV2();
+    fireEvent.press(screen.getByTestId('auth-switch-mode'));
+    for (const id of FIELDS) expect([id, screen.getByTestId(id).props.selectTextOnFocus ?? false]).toEqual([id, false]);
   });
 });
 

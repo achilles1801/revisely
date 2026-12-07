@@ -431,8 +431,10 @@ Things that bit:
   `subflows/type-in-field.yaml`, which checks what the field holds and types it again if keys were
   dropped (the passwords are shown first so their text can be read). Typing again needs the old text gone:
   on iOS a tap puts the caret where it lands, mid-text in a long address, and `eraseText` deletes only what is
-  before it, so in #1354's run each retype left the tail ("…@example.com.com.com") and never matched. E2E builds
-  select a sign-up field's text on focus (`AuthScreen`'s `selectsOnFocus`), so the erase takes all of it. A sign-up the app still
+  before it, so in #1354's run each retype left the tail ("…@example.com.com.com") and never matched. iOS E2E builds
+  select a sign-up field's text on focus (`AuthScreen`'s `selectsOnFocus`), so the erase takes all of it. Never on
+  Android: there Maestro's typing fights a field that selects itself (#1357's run: every first email came out
+  "…@example.commple.comple.com"). A sign-up the app still
   refuses fails there on its own error (`auth-error`), not later as SYNC-4 (no Welcome). A swipe can stall the same way (27 s for one in run 43583371303): give a
   `scrollUntilVisible` room for that, as onboarding's scroll to Juz 30 has (90 s). A tap can
   stall too: held down for half a second, iOS cancelled it on release and nothing was pressed
