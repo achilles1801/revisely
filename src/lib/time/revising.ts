@@ -30,12 +30,20 @@ interface Kept {
   /** What the clock counted while a timer ran: the timer's number replaces it, or, the timer discarded, it counts. */
   under: { ms: number; pages: number[]; pageMs: Record<string, number>; spans?: Span[] };
   /**
-   * The stretches today's time on this phone came from (SESS-11): the clock's, each timer's runs, each take made in the revision. What is
-   * added to `ms` is only what they don't cover already, so a take under the timer, or the timer over a take, counts once.
+   * The stretches today's time on this phone came from (SESS-11): the clock's and each timer's runs. A take made in the revision gives
+   * its pages their seconds for the part the clock wasn't giving them (SESS-12), measured against the clock's. Kept before Dec 7 2026, a
+   * take's stretch is here too, and its time in `ms`.
    */
   spans?: Span[];
   /** Timers ended in the revision, waiting to go with the day's time as its rows (ACT-64). */
   timed?: TimedSitting[];
+  /**
+   * The whole minutes each timer ended in the revision today adds, by its id: its row's, so the revision's minutes are its rows' added up
+   * (ACT-64, Majd, Dec 7 2026: "idk what numbers on there to add up to give me 24"). Not in `ms`, which is the clock's.
+   */
+  rows?: Record<string, number>;
+  /** The takes made in the revision today, by id: each gives its pages their seconds once. */
+  takes?: string[];
   /** On its way to the outbox: written before it is queued, so closing on it neither loses it nor sends it as another. */
   sending: SessionTime | null;
   /** Timers ended before a page of the day was marked (their time is in `ms`): a reading each if none is. Any day's. */
@@ -95,6 +103,8 @@ const together = (a: Record<string, number>, b: Record<string, number>) => {
   return out;
 };
 const msOf = (r: TimedReading) => r.session.durationSeconds * 1000;
+/** The whole minutes today's timers in the revision add (their rows'). */
+const rowMinutes = (k: Kept): number => Object.values(k.rows ?? {}).reduce((n, m) => n + m, 0);
 
 let kept = new Map<string, Kept>();
 /** One change at a time for an account, in the order asked. */
@@ -186,26 +196,20 @@ export const timerSpans = (reading: TimedReading, runs?: ReadonlyArray<readonly 
     : [{ id: reading.id, from: reading.session.endedAt - msOf(reading), to: reading.session.endedAt }];
 
 /**
- * A timer ended on a revision: its number is the one kept, and the pages marked while it ran are its. What it adds is its runs less what
- * is counted already (a take made under it, SESS-11).
+ * A timer ended on a revision: its number is the one kept (its row's whole minutes, so the revision's minutes are its rows' added up,
+ * ACT-64), and the pages marked while it ran are its.
  */
 export const timerEnded = (uid: string, day: string, reading: TimedReading, pages: readonly number[], runs?: ReadonlyArray<readonly [number, number]> | null): Promise<void> =>
   change(uid, day, (k) => {
     if (k.held.some((r) => r.id === reading.id)) return k;
     const own = timerSpans(reading, runs);
-    const next = withSpans(k.spans ?? [], own);
-    // Its row in the day: when, its minutes as timed, and the minutes it added.
-    const row: TimedSitting = {
-      id: reading.id,
-      from: Math.min(...own.map((x) => x.from)),
-      to: Math.max(...own.map((x) => x.to)),
-      minutes: minutesShown(msOf(reading) / 1000),
-      added: minutesShown(next.added / 1000),
-    };
+    const minutes = minutesShown(msOf(reading) / 1000);
+    // Its row in the day: when, and its minutes as timed, which is what it adds.
+    const row: TimedSitting = { id: reading.id, from: Math.min(...own.map((x) => x.from)), to: Math.max(...own.map((x) => x.to)), minutes, added: minutes };
     return {
       ...k,
-      ms: k.ms + next.added,
-      spans: next.spans,
+      spans: [...(k.spans ?? []), ...own.filter((x) => x.to > x.from)],
+      rows: { ...k.rows, [reading.id]: minutes },
       pages: union(k.pages, pages),
       pageMs: together(k.pageMs, k.under.pageMs),
       under: nothingUnder(),
@@ -215,23 +219,22 @@ export const timerEnded = (uid: string, day: string, reading: TimedReading, page
   });
 
 /**
- * A take made in the revision (SESS-11): its time is the revision's, less what is counted already (the timer over it, the clock). Its
- * pages' own seconds (SESS-12, `pageMs`: takePages) too, for the part of it the clock wasn't giving its pages already (the clock runs with
- * "Count my time" on, or under a timer), so a page's moment counts once.
+ * A take made in the revision: its minutes are Recited's, not the revision's (SESS-11; Majd, Dec 7 2026: "idk what numbers on there to add
+ * up to give me 24"), and the day's time counts them once (ACT-64). Its pages get their own seconds (SESS-12, `pageMs`: takePages) for the
+ * part of it the clock wasn't giving them already (the clock runs with "Count my time" on, or under a timer), so a page's moment counts once.
  */
 export const takeEnded = (uid: string, day: string, take: Span, pageMs: Record<string, number> = {}): Promise<void> =>
   change(uid, day, (k) => {
     const id = `${TAKE}${take.id}`;
-    if ((k.spans ?? []).some((x) => x.id === id)) return k;
+    if ((k.takes ?? []).includes(take.id) || (k.spans ?? []).some((x) => x.id === id)) return k;
     const span = { ...take, id };
-    const next = withSpans(k.spans ?? [], [span]);
     const clock = [...(k.spans ?? []).filter((x) => x.id === CLOCK), ...(k.under.spans ?? [])];
     const length = Math.max(1, take.to - take.from);
     const share = Math.max(0, 1 - overlap([span], clock) / length);
     const own: Record<string, number> = {};
     for (const [page, ms] of Object.entries(pageMs)) if (ms * share >= 1) own[page] = Math.round(ms * share);
     const pages = Object.keys(own).map(Number);
-    return { ...k, ms: k.ms + next.added, spans: next.spans, pageMs: together(k.pageMs, own), pages: union(k.pages, pages) };
+    return { ...k, takes: [...(k.takes ?? []), take.id], pageMs: together(k.pageMs, own), pages: union(k.pages, pages) };
   });
 
 /** Discarded: what the clock counted under it, if it was counting, counts. */
@@ -273,7 +276,7 @@ export function flushTime(
     const k = on(await read(uid), day);
     const has = minutesNow(day);
     if (has == null) return false;
-    const minutes = Math.max(0, minutesShown(k.ms / 1000) - k.added);
+    const minutes = Math.max(0, minutesShown(k.ms / 1000) + rowMinutes(k) - k.added);
     const rows = k.timed ?? [];
     if (minutes === 0 && k.pages.length === 0 && k.held.length === 0 && rows.length === 0) return true;
     // Another day's timers aren't this one's: they stay for their reading.
@@ -312,12 +315,22 @@ export function saveHeldReadings(uid: string, unmarked: (day: string) => boolean
       if (!reading) return;
       // Queued before it is let go: closed in between, it is queued again under the same id, which changes nothing.
       await queue({ kind: 'reading.add', ...reading }, reading.session.endedAt);
-      // Its own stretches go, and what they alone covered with them; kept before stretches were, its milliseconds.
+      // Its own stretches go, and its minutes with them (its row's); kept before rows were, what its stretches alone covered, or before
+      // stretches were, its milliseconds.
       const spans = k.spans ?? [];
       const own = spans.filter((x) => x.id === reading.id);
       const left = spans.filter((x) => x.id !== reading.id);
-      const mine = reading.session.date !== k.day ? 0 : own.length > 0 ? Math.max(0, covered(own) - overlap(own, left.filter(isTake))) : msOf(reading);
-      await write(uid, { ...k, ms: Math.max(0, k.ms - mine), spans: left, held: k.held.filter((r) => r.id !== reading.id), timed: (k.timed ?? []).filter((x) => x.id !== reading.id) });
+      const { [reading.id]: itsRow, ...rows } = k.rows ?? {};
+      const today = reading.session.date === k.day;
+      const mine = !today || itsRow != null ? 0 : own.length > 0 ? Math.max(0, covered(own) - overlap(own, left.filter(isTake))) : msOf(reading);
+      await write(uid, {
+        ...k,
+        ms: Math.max(0, k.ms - mine),
+        rows: today ? rows : k.rows,
+        spans: left,
+        held: k.held.filter((r) => r.id !== reading.id),
+        timed: (k.timed ?? []).filter((x) => x.id !== reading.id),
+      });
     }
   });
 }

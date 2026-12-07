@@ -1,7 +1,9 @@
 // The day card's time is the day's whole time (ACT-64; Majd, Dec 5 2026: "the time shown on today's card should've been that time spent
 // in my recording, id imagine it'd be additive so it'd just add up all the time spent from today's journal and it'd be mindful of
-// duplicates").
+// duplicates"; Dec 7: "idk what numbers on there to add up to give me 24"): each kind's figure in the day, the takes' less what of them
+// a timer counted already.
 import { dayFacts } from '../dayFacts';
+import { takesAddMinutes } from '../../../lib/time/dayTime';
 
 const DAY = '2026-12-05';
 const base = { revised: [], memorized: [], read: [], noteDays: new Set<string>() };
@@ -17,5 +19,34 @@ describe('[ACT-64] the day card’s time', () => {
     expect(dayFacts(DAY, { ...base, revised: [revised(25)] }, 0, undefined).time).toBe('25 min');
     expect(dayFacts(DAY, { ...base, read: [{ day: DAY, pages: [50], minutes: 10 }] }, 0, undefined).time).toBeNull();
     expect(dayFacts(DAY, { ...base, revised: [revised(null)] }, 0, undefined).time).toBeNull();
+  });
+
+  it('Majd’s Dec 6: the revision’s timers 3 and 15, the takes 1 and 5 beside them: 24 in all, every minute a row', () => {
+    const at = (h: number, m: number) => Date.UTC(2026, 11, 6, h, m);
+    const timers = [
+      { from: at(22, 12), to: at(22, 15) },
+      { from: at(30, 45), to: at(31, 1) },
+    ];
+    const takes = [
+      { from: at(29, 29), to: at(29, 34) },
+      { from: at(30, 44), to: at(30, 45) },
+    ];
+    const adds = takesAddMinutes(takes, 6, timers);
+    expect(adds).toBe(6);
+    expect(dayFacts(DAY, { ...base, revised: [revised(18)] }, 2, undefined, adds).time).toBe('24 min');
+  });
+
+  it('a take under a timer counts once: what of it the timer counted already comes off', () => {
+    const at = (m: number) => Date.UTC(2026, 11, 5, 15, m);
+    // A 5-minute take inside a 20-minute timer, and 3 of a 4-minute one under a timed reading's end.
+    expect(takesAddMinutes([{ from: at(5), to: at(10) }], 5, [{ from: at(0), to: at(20) }])).toBe(0);
+    expect(takesAddMinutes([{ from: at(28), to: at(32) }], 4, [{ from: at(20), to: at(31) }])).toBe(1);
+    // Nothing timed that day: all of them.
+    expect(takesAddMinutes([{ from: at(0), to: at(5) }], 5, [])).toBe(5);
+  });
+
+  it('takes alone say the day’s time (their own line says only how many)', () => {
+    expect(dayFacts(DAY, base, 2, undefined, 6).time).toBe('6 min');
+    expect(dayFacts(DAY, { ...base, revised: [revised(null)] }, 2, undefined, 6).time).toBe('6 min');
   });
 });

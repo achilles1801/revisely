@@ -306,13 +306,23 @@ export function Sheet({
             styles.sheet,
             {
               backgroundColor: palette.sheet,
-              paddingBottom: Math.max(insets.bottom, layoutV2.gutter),
+              // With the keyboard up the home indicator is under it: no room kept for it between the content and the keys (SHEET-2).
+              paddingBottom: keyboardHeight > 0 ? layoutV2.gutter : Math.max(insets.bottom, layoutV2.gutter),
               maxHeight: sheetMaxHeight(height, keyboardHeight, insets.top),
               transform: [{ translateY }],
             },
           ]}
           testID={testID}
         >
+          {/* With the keyboard up, the sheet's colour runs on down behind it (SHEET-2): the screen never shows between the sheet
+              and the keys, nor round the keyboard's rounded corners (iOS 26), whatever the keyboard draws over its top. */}
+          {keyboardHeight > 0 ? (
+            <View
+              pointerEvents="none"
+              style={[styles.underKeyboard, { height: keyboardHeight + radiusV2.sheet, backgroundColor: palette.sheet }]}
+              testID={`${testID ?? 'sheet'}-under-keyboard`}
+            />
+          ) : null}
           {/* The Ramadan theme (THEME-4): string lights along the top edge, inside the rounded corners. Not over the
               reader or a session (RamadanQuiet). */}
           {ramadanLights ? <StringLights inset={radiusV2.sheet} testID="ramadan-sheet-lights" /> : null}
@@ -525,6 +535,8 @@ const styles = StyleSheet.create({
   message: { marginTop: 4 },
   strong: { fontWeight: '600' },
   scroll: { flexGrow: 0 },
+  // Under the sheet's foot, as wide as the sheet (its gutter too).
+  underKeyboard: { position: 'absolute', left: 0, right: 0, top: '100%' },
   content: { flexShrink: 1 },
   footer: { borderRadius: radiusV2.cancel, paddingVertical: 15, marginTop: 12, alignItems: 'center' },
   footerText: { fontSize: 16 },

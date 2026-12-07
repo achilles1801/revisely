@@ -1,0 +1,53 @@
+# A sheet with a text field over the keyboard (`e2e/sheet-keyboard`: the real Timer sheet of a revision's timer row, over the app, no
+# account), its minutes field focused: the sheet sits on the keys, its colour behind them, with no see-through bar and no Done floating
+# over the page (Majd's Timer sheet, Dec 7 2026: "clicking notes opens up some weird ui bug"). In light, then dark.
+# It looks; the scenario tests the rule. For his Pro Max, an SE and the largest text, by hand (.maestro/README.md): -f device=promax,
+# -f device=se -f text=largest.
+# Screenshots: 36-timer-sheet-light, 36-timer-sheet-dark.
+# Rules (BEHAVIOUR.md): SHEET-2
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/launch.yaml
+    env:
+      CLOCK: 2026-12-07T01:10
+- runFlow: ../subflows/sheet-keyboard.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 36-timer-sheet-light
+# Dark from the next cold start. The sheet goes by its Cancel first: a link sent while it was up timed out on the Pro Max
+# (run 47773067862's first attempt).
+- tapOn: Cancel
+- extendedWaitUntil:
+    notVisible:
+      id: timed-sitting-minutes
+    timeout: 10000
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- stopApp
+- launchApp:
+    stopApp: true
+    permissions:
+      all: allow
+      # Not location unless the flow has set a position (location.yaml). iOS names it always | never.
+      location: "${maestro.platform == 'ios' ? (output.location == 'allow' ? 'always' : 'never') : (output.location == 'allow' ? 'allow' : 'deny')}"
+- repeat:
+    while:
+      notVisible:
+        id: auth
+    times: 20
+    commands:
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: auth
+          timeout: 5000
+          optional: true
+- runFlow: ../subflows/sheet-keyboard.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 36-timer-sheet-dark

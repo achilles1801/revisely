@@ -74,6 +74,11 @@ export type PreviewBlock = 'revised' | 'memorized' | 'read' | 'notes' | 'recited
 export interface RecitedDay {
   takes: number;
   pages: number[];
+  /** Their stretches, and their minutes as their rows say them, added up (ACT-64). */
+  stretches?: { from: number; to: number }[];
+  minutes?: number;
+  /** What they add to the day's time, less what lies under a timer counted already (ACT-64): with Count my time off. */
+  adds?: number;
 }
 
 /** A day's recordings on this phone: revision ones (the Revised row) and reading ones (Read). */
@@ -253,7 +258,7 @@ export function CalendarMonth({
   }
   if (preview.notes) previewRows.push({ key: 'notes', kind: 'notes', label: t('activity.day.notes'), value: t('activity.calendar.oneNote') });
   // C2's form (ACT-35, the month page): the revision as a ring and its figure, the other kinds in one grey line.
-  const facts = dayFacts(shownDay, data, takes?.takes ?? 0, tests);
+  const facts = dayFacts(shownDay, data, takes?.takes ?? 0, tests, takes?.adds ?? 0);
   const ring: DayEntryRing | null = facts.revised
     ? {
         share: facts.revised.share,

@@ -1,7 +1,9 @@
-// A revision's time counts each moment once (BEHAVIOUR.md SESS-11; Majd, Dec 5 2026: "i did mistake detection for my revision session
-// which already accounts for the time i spent ... id imagine it'd be additive so it'd just add up all the time spent from today's journal
-// and it'd be mindful of duplicates"). The real session screen in Revisely Dev, the app's own timer, outbox and rules, against the
-// emulators. A take is given to the revision as its record does when kept (useRememberTake, whose test covers that it does).
+// A revision's time counts each moment once (BEHAVIOUR.md SESS-11; Majd, Dec 5 2026: "id imagine it'd be additive so it'd just add up all
+// the time spent from today's journal and it'd be mindful of duplicates"), and it is what its rows say, added up (ACT-64; Majd, Dec 7 2026:
+// "i dont rly get how the 24min for today's revised is derived ... idk what numbers on there to add up to give me 24"): its timers'. A take's
+// minutes are Recited's, and the day's time counts them once (dayFacts). The real session screen in Revisely Dev, the app's own timer,
+// outbox and rules, against the emulators. A take is given to the revision as its record does when kept (useRememberTake, whose test
+// covers that it does).
 
 import type { ReactElement } from 'react';
 import { setNow, setZone, ZONES } from '../harness/clock';
@@ -109,7 +111,7 @@ const pageSecs = async (uid: string) =>
   }, {});
 const minutes = async (uid: string) => (await getServerDoc(`users/${uid}/sessions/${DAY}`))?.durationMinutes ?? null;
 
-it('[SESS-11] [SESS-12] a take made under the timer counts once: the timer adds only the time outside it, and its pages nothing on top', async () => {
+it('[SESS-11] [SESS-12] a take made under the timer: the revision has the timer’s number, and its pages nothing on top', async () => {
   const { phone, uid } = await account();
   setNow(`${DAY} 09:00`);
   const app = await phone.open(devStack);
@@ -130,7 +132,7 @@ it('[SESS-11] [SESS-12] a take made under the timer counts once: the timer adds 
   await session.back();
   await app.untilSynced();
   await app.until(() => app.app.pendingChanges === 0, 'sent');
-  // 09:00 to 09:25 is 25 minutes, the take inside it once (before: 32).
+  // 09:00 to 09:25 is 25 minutes: the timer's (before Dec 5: 32, the take on top).
   expect(await minutes(uid)).toBe(25);
   // [SESS-12] The clock gave the pages in front their time under the timer: the take's pages get none on top of it.
   const secs = await pageSecs(uid);
@@ -138,7 +140,7 @@ it('[SESS-11] [SESS-12] a take made under the timer counts once: the timer adds 
   await app.close();
 });
 
-it('[SESS-11] [SESS-12] with the timer off and time not counted, a take made in the revision is its time, and its pages’', async () => {
+it('[SESS-11] [SESS-12] with the timer off and time not counted, a take made in the revision is not its time (it is Recited’s), but its pages get their seconds', async () => {
   const { phone, uid } = await account();
   setNow(`${DAY} 09:00`);
   const app = await phone.open(devStack);
@@ -151,8 +153,47 @@ it('[SESS-11] [SESS-12] with the timer off and time not counted, a take made in 
   await session.back();
   await app.untilSynced();
   await app.until(() => app.app.pendingChanges === 0, 'sent');
-  expect(await minutes(uid)).toBe(12);
+  expect((await minutes(uid)) ?? 0).toBe(0);
   // [SESS-12] Its pages have their seconds, for Pace (Majd, Dec 6 2026: "pace is still messed up seems like it wasn't fixed").
   expect(await pageSecs(uid)).toMatchObject({ 1: 300, 2: 420 });
+  await app.close();
+});
+
+it('[ACT-64] [SESS-11] the revision’s minutes are its timer rows added up: 3 and 15 make 18, the takes made in it are Recited’s', async () => {
+  // Majd's Dec 6 (Count my time off): a timer of 3 minutes, takes of 1 and 5 minutes, then one of 15 minutes. Before, the revision said
+  // 24 (19 of it the timers', rounded once, and the takes' 6) under rows of 3 and 15.
+  const { phone, uid } = await account();
+  setNow(`${DAY} 09:00`);
+  const app = await phone.open(devStack);
+  const home = new Home(app);
+  await home.ready();
+  const session = await home.startSession();
+  await app.act(async () => clock(app).start('stopwatch', null));
+  setNow(`${DAY} 09:03:25`);
+  await app.act(async () => clock(app).finish());
+  setNow(`${DAY} 09:10`);
+  await takeIn(app, uid, 'k3', '09:09', '09:10');
+  setNow(`${DAY} 09:20`);
+  await takeIn(app, uid, 'k4', '09:15', '09:20');
+  setNow(`${DAY} 09:30`);
+  await app.act(async () => clock(app).start('stopwatch', null));
+  setNow(`${DAY} 09:38`);
+  await presence(app);
+  setNow(`${DAY} 09:45:25`);
+  await app.act(async () => clock(app).finish());
+  await session.swipe();
+  await session.back();
+  await app.untilSynced();
+  await app.until(() => app.app.pendingChanges === 0, 'sent');
+  const doc = (await getServerDoc(`users/${uid}/sessions/${DAY}`)) as { durationMinutes?: number; timed?: { id: string; minutes: number }[] };
+  expect(doc.timed?.map((x) => x.minutes)).toEqual([3, 15]);
+  expect(doc.durationMinutes).toBe(18);
+
+  // Its day says what its rows add up to.
+  await app.act(async () => nav(app).navigate('ActivityDay', { date: DAY }));
+  await app.until(() => has(app, `activity-timer-${doc.timed![1].id}`), 'the timers’ rows', 15_000);
+  expect(text(app, 'activity-block-revised')).toMatch(/18 min/);
+  expect(text(app, `activity-timer-${doc.timed![0].id}`)).toMatch(/3 min/);
+  expect(text(app, `activity-timer-${doc.timed![1].id}`)).toMatch(/15 min/);
   await app.close();
 });
