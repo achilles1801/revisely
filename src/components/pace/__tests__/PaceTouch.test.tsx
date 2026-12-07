@@ -2,7 +2,7 @@
 // what it says with nothing, one page, a surah or a juz timed, and that its words fit an SE and a Pro Max at the largest text, in Arabic too.
 import React from 'react';
 import { Dimensions, Modal, StyleSheet } from 'react-native';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 jest.mock('react-native-reanimated', () => {
   const mock = require('react-native-reanimated/mock');
@@ -79,6 +79,49 @@ it('[ACT-67] a finger on Juz 30 asks about the surah under it, then the juz with
   expect(text('pace-touch-question')).toBe('Revising Juz 30');
   expect(screen.getByTestId('pace-touch-part')).toBeTruthy();
   expect(text('pace-touch-from')).toMatch(/3 days in the last 3 months/);
+});
+
+it('[ACT-67] Juz, after a finger on a surah, asks about the juz under it at once; Surah asks about the surah again', () => {
+  draw();
+  touch(582);
+  expect(text('pace-touch-question')).toBe('Revising An-Naba');
+  fireEvent.press(screen.getByTestId('pace-touch-cut-juz'));
+  expect(text('pace-touch-question')).toBe('Revising Juz 30');
+  fireEvent.press(screen.getByTestId('pace-touch-cut-surah'));
+  expect(text('pace-touch-question')).toBe('Revising An-Naba');
+});
+
+it('[ACT-67] at rest, Surah or Juz changes nothing until a finger asks', () => {
+  draw();
+  fireEvent.press(screen.getByTestId('pace-touch-cut-juz'));
+  expect(text('pace-touch-question')).toBe('Revising all 43 pages');
+});
+
+it('[ACT-67] what to time is one row, Surah and Juz another, in any language', () => {
+  draw();
+  const kinds = screen.getByTestId('pace-touch-kinds');
+  const cuts = screen.getByTestId('pace-touch-cuts');
+  expect(within(kinds).getByTestId('pace-touch-kind-revise')).toBeTruthy();
+  expect(within(kinds).queryByTestId('pace-touch-cut-surah')).toBeNull();
+  expect(within(cuts).getByTestId('pace-touch-cut-surah')).toBeTruthy();
+  expect(within(cuts).getByTestId('pace-touch-cut-juz')).toBeTruthy();
+});
+
+it('[ACT-67] the number keeps its place: "about"’s line is held when it isn’t about, and the number shrinks to fit the middle', () => {
+  draw();
+  fireEvent.press(screen.getByTestId('pace-touch-cut-juz'));
+  touch(590);
+  expect(screen.queryByTestId('pace-touch-about')).toBeNull();
+  expect(screen.getByTestId('pace-touch-about-room')).toBeTruthy();
+  const figure = screen.getByTestId('pace-touch-time');
+  expect([figure.props.numberOfLines, figure.props.adjustsFontSizeToFit]).toEqual([1, true]);
+});
+
+it('[ACT-67] each line under the answer is a line of its own, as Current’s page has them', () => {
+  draw();
+  const lines = String(([] as unknown[]).concat(screen.getByTestId('pace-touch-from').props.children).join('')).split('\n');
+  expect(lines.length).toBe(2);
+  expect(lines[0]).toMatch(/^at 10 pages a day$/);
 });
 
 it('[ACT-67] a juz with some of it timed answers at once: about, from how many of its pages were timed', () => {

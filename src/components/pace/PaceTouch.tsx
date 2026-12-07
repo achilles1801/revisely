@@ -21,6 +21,7 @@ import { clockWords, minutesWords, saidOf, shortTime, spokenLine, thingWords, ti
 import { surahName } from '../../lib/passages';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { ChromeText } from '../activity/ChromeText';
+import { shrinkToFit } from '../v2/shrinkToFit';
 import { FindSheet, type FindItem } from '../activity/FindSheet';
 import { Tap } from '../v2/Tap';
 import type { PaceData } from './PacePage';
@@ -58,6 +59,8 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
   // The knob follows the finger on the UI thread; what is asked changes only when the part under it does.
   const knob = useSharedValue(-1);
   const lastPart = useRef<string | null>(null);
+  // The page under the knob, so that Surah or Juz asks again about what is under it.
+  const knobPage = useRef<number | null>(null);
   const askAt = (page: number, cutNow: PartCut) => {
     const n = partAt(page, cutNow);
     const key = `${cutNow}:${n}`;
@@ -68,12 +71,14 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
   };
   const toRest = () => {
     lastPart.current = null;
+    knobPage.current = null;
     knob.value = -1;
     setAsked(null);
   };
+  // Another kind: the next touch ticks again (Surah or Juz asks again by itself, chooseCut).
   useEffect(() => {
     lastPart.current = null;
-  }, [cut, shown]);
+  }, [shown]);
   const geo = { cx: bow.cx, cy: bow.cy, r: bow.r, rtl };
   const pan = Gesture.Pan()
     .withTestId('pace-touch-pan')
@@ -89,8 +94,14 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
       runOnJS(askFromTouch)(e.x, e.y);
     });
   function askFromTouch(x: number, y: number) {
-    askAt(pageAt(bow, x, y, rtl), cutNow.current);
+    knobPage.current = pageAt(bow, x, y, rtl);
+    askAt(knobPage.current, cutNow.current);
   }
+  const chooseCut = (c: PartCut) => {
+    cutNow.current = c;
+    setCut(c);
+    if (asked && knobPage.current != null) askAt(knobPage.current, c);
+  };
   const tap = Gesture.Tap().onEnd((e) => {
     'worklet';
     runOnJS(tapAt)(e.x, e.y);
@@ -116,6 +127,7 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
   const pick = (of: PartCut, n: number) => {
     lastPart.current = `${of}:${n}`;
     const { first, last } = partPages(of, n);
+    knobPage.current = Math.floor((first + last) / 2);
     knob.value = along((first + last - 1) / 2);
     setCut(of);
     setAsked({ of, n });
@@ -138,7 +150,7 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
   const below = a.fromSome
     ? [t('pace.touch.fromSome', { timed: formatNumber(Math.max(1, Math.round(a.fromSome.timed))), count: Math.max(1, Math.round(a.fromSome.have)), have: formatNumber(Math.max(1, Math.round(a.fromSome.have))) })]
     : under(thing, a, { period, today, plan, rate: plan?.perDay ?? 1 }).map(spokenLine);
-  const middle = [lines.join(' '), time ? `${time.hours ?? ''} ${time.minutes ?? ''} ${time.unit ?? ''}`.trim() : '', below.join(' ')].filter(Boolean).join('. ');
+  const middle = [lines.join(' '), time ? `${time.hours ?? ''} ${time.minutes ?? ''} ${time.unit ?? ''}`.trim() : '', ...below].filter(Boolean).join('. ');
 
   return (
     <View style={styles.page} testID="pace-touch">
@@ -163,13 +175,20 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
             <AnimatedCircle animatedProps={knobProps} r={bow.stroke / 2 + 7} fill={palette.bg} stroke={palette.text} strokeWidth={3} />
           </Svg>
           <View style={[styles.middle, { top: bow.cy - bow.r * 0.62, left: bow.cx - bow.r * 0.78, width: bow.r * 1.56 }]} pointerEvents="none">
-            {time && a.about ? (
-              <ChromeText style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={MIDDLE_MAX} testID="pace-touch-about">
-                {t('pace.touch.about')}
+            {time ? (
+              // Its line is kept when it isn't "about", so the number stays where it is, clear of the bow.
+              <ChromeText style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={MIDDLE_MAX} testID={a.about ? 'pace-touch-about' : 'pace-touch-about-room'}>
+                {a.about ? t('pace.touch.about') : ' '}
               </ChromeText>
             ) : null}
             {time ? (
-              <ChromeText style={[styles.figure, typeV2.numeral, { color: palette.text }]} maxFontSizeMultiplier={1.2} numberOfLines={1} testID="pace-touch-time">
+              <ChromeText
+                {...shrinkToFit([styles.figure, typeV2.numeral, { color: palette.text }])}
+                maxFontSizeMultiplier={1.2}
+                numberOfLines={1}
+                minimumFontScale={0.6}
+                testID="pace-touch-time"
+              >
                 {time.hours ? `${time.hours}${t('pace.h')}${time.minutes ? ` ${time.minutes}${t('pace.m')}` : ''}` : `${time.minutes} ${time.unit}`}
               </ChromeText>
             ) : null}
@@ -177,7 +196,7 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
               {time ? `${t(KIND_WORDS[shown])} ${thingWords(thing, plan)}` : lines.join(' ')}
             </ChromeText>
             <ChromeText style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={MIDDLE_MAX} testID="pace-touch-from">
-              {below.join(' ')}
+              {below.join('\n')}
             </ChromeText>
           </View>
         </View>
@@ -185,14 +204,16 @@ export function PaceTouch({ sources, today, from, memorized, plan, counted, find
       <ChromeText style={[typeV2.meta, styles.center, { color: palette.secondary }]} maxFontSizeMultiplier={MIDDLE_MAX} testID="pace-touch-hint">
         {asked ? t('pace.touch.back') : t('pace.touch.hint')}
       </ChromeText>
-      <View style={styles.choices}>
-        {kinds.length > 1
-          ? kinds.map((k) => (
-              <Choice key={k} label={t(KIND_WORDS[k])} on={k === shown} onPress={() => setKind(k)} testID={`pace-touch-kind-${k}`} />
-            ))
-          : null}
+      {kinds.length > 1 ? (
+        <View style={styles.choices} testID="pace-touch-kinds">
+          {kinds.map((k) => (
+            <Choice key={k} label={t(KIND_WORDS[k])} on={k === shown} onPress={() => setKind(k)} testID={`pace-touch-kind-${k}`} />
+          ))}
+        </View>
+      ) : null}
+      <View style={styles.choices} testID="pace-touch-cuts">
         {(['surah', 'juz'] as const).map((c) => (
-          <Choice key={c} label={t(c === 'surah' ? 'pace.touch.surah' : 'pace.touch.juz')} on={c === cut} onPress={() => setCut(c)} testID={`pace-touch-cut-${c}`} />
+          <Choice key={c} label={t(c === 'surah' ? 'pace.touch.surah' : 'pace.touch.juz')} on={c === cut} onPress={() => chooseCut(c)} testID={`pace-touch-cut-${c}`} />
         ))}
       </View>
       <FindSheet visible={finding} items={items} onPick={({ of, number }) => pick(of as PartCut, number)} onClose={() => onFound?.()} />

@@ -2133,8 +2133,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
 - **ACT-67.** (Revisely Dev) Pace's version "Touch to ask" (ACT-66; Majd, Dec 6 2026: "i rly just wanna how long it takes me to x on y
   thing in a simple manner"). One drawing: the Qur'an as a bow, Al-Fatihah at one end and An-Nas at the other (at the left in English, at
   the right in Arabic), what they have memorized thick on it, solid where time was kept and faint where it never was. A finger on the bow
-  asks about the surah under it, or the juz with "Juz", with a tick when it changes; the answer stands in the bow's middle: the time, the
-  question and the days it comes from. A tap in the middle goes back to all they have; the magnifier picks a surah or juz the same way.
+  asks about the surah under it, or the juz with "Juz", with a tick when it changes; choosing "Surah" or "Juz" then asks again about
+  what is under it, at once. The answer stands in the bow's middle: the time (in the same place whether or not it says "about"), the
+  question and the days it comes from, each on its own line. A tap in the middle goes back to all they have; the magnifier picks a surah or juz the same way.
   Unlike ACT-58's half, a surah or juz answers as soon as any of it has time: under half, the timed pages' minutes stand for the pages
   they have of it, always "about" and with how many were timed ("from 4 of 48 pages timed"); with none, it says it isn't known. With
   nothing timed it says so, and how to count. Revising, reading or memorizing are offered only when they have minutes.
