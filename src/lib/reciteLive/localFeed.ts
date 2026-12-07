@@ -51,10 +51,17 @@ export interface LocalDeps {
   clips?: (hooks: { cut: (s0: number, s1: number) => Promise<string | null>; verdict: (id: string, v: Verdict) => void }) => ClipSender;
   /** Once, when a take that ran here has ended (lib/onDevice/takeReport). */
   onPhoneEnd?: (end: PhoneTakeEnd) => void;
+  /** A name for a take the engine names none (its `ready` has no `take`); unique on this phone. */
+  name?: () => string;
   timers?: { set: (fn: () => void, ms: number) => unknown; clear: (h: unknown) => void };
 }
 
 type Control = Exclude<ClientFrame, StartFrame>;
+
+/** A phone take's own name: never one of the server's (theirs are its storage names), and unique on this phone. */
+export function phoneTakeName(): string {
+  return `phone-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 function parsed(raw: string): Record<string, unknown> | null {
   try {
@@ -218,9 +225,11 @@ export function localFeed(deps: LocalDeps): LiveConnect {
       }
       if (e.type === 'ready') {
         ready = true;
-        named = e.take;
+        // The engine keeps nothing, so its `ready` names no take (0.2.3). The phone names it, or the take was never kept for
+        // the lab and its "Not a mistake" labels went nowhere (RECITE-26): Majd's first phone takes, Dec 7 2026.
+        named = e.take ?? (deps.name ?? phoneTakeName)();
         held.length = 0; // the engine has them, and from here the server never will
-        handlers.onEvent(e);
+        handlers.onEvent(e.take ? e : { ...e, take: named });
         return;
       }
       if (e.type === 'done' && start.namesAfter) {

@@ -10,7 +10,7 @@ export interface PhoneTakeEnd {
   asked: WhereAnswer;
   /** The engine's final answer came, the take failed, or the reciter left before it. */
   how: 'done' | 'error' | 'left';
-  /** The engine's name for the take (`ready`). */
+  /** The take's name: the engine's (`ready`), else the phone's own (localFeed's phoneTakeName). */
   take: string | null;
   /** The engine's `health` frame, if it came. */
   health: Record<string, unknown> | null;
