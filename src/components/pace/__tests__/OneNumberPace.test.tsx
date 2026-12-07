@@ -1,7 +1,7 @@
 // Pace "One number" (ACT-65), as rendered: the pill, the number, each way with its time, the days line, little or no time, and that it
 // fits a small phone at the largest text, and Arabic.
 import React from 'react';
-import { Dimensions } from 'react-native';
+import { Dimensions, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 
 jest.mock('react-native-reanimated', () => {
@@ -48,6 +48,7 @@ const draw = (d: PaceData = data()) => render(<OneNumberPace {...d} />);
 const said = (id: string) => plainText(screen.getByTestId(id).props.accessibilityLabel ?? '');
 const text = (id: string) => plainText(String(screen.getByTestId(id).props.children ?? ''));
 const tap = (id: string) => fireEvent.press(screen.getByTestId(id));
+type Node = ReturnType<typeof screen.getByTestId>;
 
 beforeEach(() => phone(440));
 afterEach(async () => {
@@ -63,6 +64,16 @@ it('opens on the juz timed most lately: one pill, one number, where it comes fro
   expect(said('pace-one-answer')).toBe('Revising Juz 30 takes 50 minutes');
   expect(screen.getByTestId('pace-one-number')).toHaveTextContent(/^50 min$/);
   expect(screen.getByTestId('pace-one-days')).toHaveTextContent(/^From 3 days in the last 3 months ›$/);
+});
+
+it('the number is centred, every piece of it: on iOS a piece aligned to the start edge pulls its whole line there', () => {
+  draw(data({ sources: { ...none, revised: [rev(1, 65, juz(30))] }, memorized: juz(30) }));
+  const n = screen.getByTestId('pace-one-number');
+  const align = (node: Node) => StyleSheet.flatten(node.props.style as StyleProp<TextStyle>)?.textAlign;
+  expect(align(n)).toBe('center');
+  const pieces = n.findAll((c: Node) => c !== n && c.props.style != null && typeof c.props.children === 'string');
+  expect(pieces.length).toBeGreaterThanOrEqual(4);
+  for (const p of pieces) expect(align(p)).toBe('center');
 });
 
 it('revising and memorizing side by side, each with its own time; one not timed for it says so', () => {
