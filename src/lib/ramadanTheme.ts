@@ -133,7 +133,9 @@ export function useRamadanChoice(): RamadanChoice {
 /** Whether to draw the decorations: offered, and On or Automatic within its span (the dates kept current too). */
 export function useRamadanTheme(): boolean {
   const choice = useRamadanChoice();
-  useRamadanDatesVersion(ramadanThemeOffered());
+  // Whether it is offered too: an E2E build's link offers it with the choice already On, and nothing redrew (flow 37's Ramadan shots).
+  const offered = useSyncExternalStore(subscribe, ramadanThemeOffered);
+  useRamadanDatesVersion(offered);
   return ramadanThemeShows(localDay(new Date()), choice);
 }
 
