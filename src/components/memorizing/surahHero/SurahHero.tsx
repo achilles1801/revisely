@@ -202,13 +202,15 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
   const [state, setState] = useState(() => initial(key));
   const [fresh, setFresh] = useState<readonly AyahKey[]>([]);
   const [busy, setBusy] = useState(false);
-  // The day picked (null: where he ended), the week shown (null: the picked day's), and the page lighting up now.
+  // The day picked (null: where he ended), and the week shown (null: the picked day's).
   const [pick, setPick] = useState<string | null>(null);
   const [backChosen, setBack] = useState<number | null>(null);
-  const [lighting, setLighting] = useState<number | null>(null);
 
   const gild = useSharedValue(0);
+  // The page whose portion is lighting up (none: -1, every page lit) and how far along: on the UI thread, so a page lit and the next
+  // to light change in the same frame, with nothing rendered.
   const light = useSharedValue(0);
+  const lightPage = useSharedValue(-1);
   const position = useSharedValue(state.book.at);
   const swipeFrom = useSharedValue(0);
   const lo = useSharedValue(0);
@@ -221,7 +223,6 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
   const live = useRef(true);
   const run = useRef(0);
   const writing = useRef(false);
-  const lightingNow = useRef(false);
   const stateRef = useRef(state);
   stateRef.current = state;
   const mineRef = useRef(mine);
@@ -242,7 +243,7 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
     stateRef.current = next;
     setPick(null);
     setBack(null);
-    setLighting(null);
+    lightPage.value = -1;
   }
   useLayoutEffect(() => {
     position.value = stateRef.current.book.at;
@@ -277,17 +278,14 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
   /** Anything playing stops where it is: what was being written is all in, and the portion being lit is lit. */
   const interrupt = useCallback(() => {
     run.current += 1;
-    if (lightingNow.current) {
-      lightingNow.current = false;
-      setLighting(null);
-    }
+    lightPage.value = -1;
     if (writing.current) {
       const shown = mineRef.current;
       stateRef.current = { ...stateRef.current, shown };
       setState((s) => ({ ...s, shown }));
       setFresh([]);
     }
-  }, []);
+  }, [lightPage]);
 
   /** The page turns to another: off onto the pile to the right for a later one, back from it for an earlier. True once it has. */
   const turnTo = useCallback(
@@ -423,17 +421,17 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
         await turnTo(steps[steps.length - 1], of);
         return;
       }
-      lightingNow.current = true;
+      // The new portion drawn before anything turns.
+      await frame();
+      await frame();
       try {
         for (let i = 0; i < steps.length; i++) {
           const step = steps[i];
-          // The page to light, unlit, while it is still out of sight (under the page shown, or off to the side).
-          light.value = 0;
-          setLighting(step.page);
-          await frame();
-          await frame();
           if (of !== run.current) return;
+          // The page to light, unlit, while it is still out of sight (under the page shown, or off to the side); the one lit before
+          // stays lit.
           light.value = 0;
+          lightPage.value = step.page;
           if (!(await turnTo(step, of))) return;
           const units = portionUnits(step);
           await animate(light, units, { duration: lightMs(units, steps.length), easing: Easing.inOut(Easing.quad) });
@@ -442,13 +440,10 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
         }
         trace(`day ${day} lit`);
       } finally {
-        if (of === run.current && live.current) {
-          lightingNow.current = false;
-          setLighting(null);
-        }
+        if (of === run.current) lightPage.value = -1;
       }
     },
-    [interrupt, days, surah, reduce, turnTo, light],
+    [interrupt, days, surah, reduce, turnTo, light, lightPage],
   );
 
   // The page's swipe, as a mushaf's: to the right for the next page (the one shown goes onto the pile), to the left for the one
@@ -629,8 +624,8 @@ export function SurahHero({ items, sessions, today, pages: inAll, share, onEditM
                         fresh={slot.index === book.at ? fresh : []}
                         gild={gild}
                         glow={glow}
-                        lighting={lighting === slot.page}
                         light={light}
+                        lightPage={lightPage}
                         cursor={busy || slot.surah !== surah ? null : next}
                       />
                     </PageSlot>

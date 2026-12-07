@@ -67,6 +67,8 @@ function GoldBox({
   sweep,
   start,
   len,
+  page,
+  lightPage,
   testID,
 }: {
   r: Rect;
@@ -84,19 +86,28 @@ function GoldBox({
   sweep: SharedValue<number>;
   start: number;
   len: number;
+  /** Its page, and the page lighting up now (lit unless it is this one). */
+  page: number;
+  lightPage?: SharedValue<number>;
   testID?: string;
 }) {
   const w = (r.x1 - r.x0) * zoom;
   const h = (r.y1 - r.y0) * zoom;
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: mode === 'write' ? (1 - clamp01((sweep.value - start) / len)) * w : 0 }] }));
-  const back = useAnimatedStyle(() => ({ transform: [{ translateX: mode === 'write' ? -(1 - clamp01((sweep.value - start) / len)) * w : 0 }] }));
-  const box = useAnimatedStyle(() => ({ opacity: mode === 'light' ? QUIET + (1 - QUIET) * clamp01((sweep.value - start) / len) : base }));
+  /** How far in it is: 1 when still, or lit while another page lights. */
+  const reach = (): number => {
+    'worklet';
+    if (mode === 'still' || (mode === 'light' && lightPage?.value !== page)) return 1;
+    return clamp01((sweep.value - start) / len);
+  };
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: mode === 'write' ? (1 - reach()) * w : 0 }] }));
+  const back = useAnimatedStyle(() => ({ transform: [{ translateX: mode === 'write' ? -(1 - reach()) * w : 0 }] }));
+  const box = useAnimatedStyle(() => ({ opacity: mode === 'light' ? QUIET + (1 - QUIET) * reach() : base }));
   const washIn = useAnimatedStyle(() => {
-    const f = mode === 'still' ? 1 : clamp01((sweep.value - start) / len);
+    const f = reach();
     return { transform: [{ translateX: ((1 - f) * w) / 2 }, { scaleX: f }] };
   });
   const pen = useAnimatedStyle(() => {
-    const f = mode === 'still' ? 1 : clamp01((sweep.value - start) / len);
+    const f = reach();
     return { opacity: f > 0 && f < 1 ? 1 : 0, transform: [{ translateX: (1 - f) * w - 1 }] };
   });
   return (
@@ -150,15 +161,15 @@ export interface HeroPageProps {
   gild: SharedValue<number>;
   /** A picked day's portion (or, with none picked, the latest): a wash behind it, and the rest of the gold quieter. */
   glow: ReadonlySet<AyahKey> | null;
-  /** The portion lights up on this page as far as `light` (bounds units along its boxes) has come; otherwise it is lit. */
-  lighting?: boolean;
+  /** The portion lights up on this page, while `lightPage` is it, as far as `light` (bounds units along its boxes) has come. */
   light?: SharedValue<number>;
+  lightPage?: SharedValue<number>;
   /** The next ayah to memorize, marked where it starts. */
   cursor: AyahKey | null;
 }
 
 /** The page card: the print's ink, grey and gold. */
-export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, lighting = false, light, cursor }: HeroPageProps) {
+export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, light, lightPage, cursor }: HeroPageProps) {
   const { palette, isDark } = useTheme();
   const { uri, missing } = usePageImage(page);
   const [failed, setFailed] = useState<string | null>(null);
@@ -221,7 +232,7 @@ export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, 
           const writing = freshSet.has(a.key);
           if (!golden(a) && !writing) return [];
           const glowing = glow?.has(a.key) === true;
-          const mode: BoxMode = writing ? 'write' : lighting && glowing && light ? 'light' : 'still';
+          const mode: BoxMode = writing ? 'write' : glowing && light && lightPage ? 'light' : 'still';
           return a.rects.map((r, i) => (
             <GoldBox
               key={`${a.key}-${i}`}
@@ -236,6 +247,8 @@ export function HeroPage({ page, surah, width, height, gold, fresh, gild, glow, 
               wash={isDark ? WASH.dark : WASH.light}
               mode={mode}
               sweep={mode === 'light' && light ? light : gild}
+              page={page}
+              lightPage={lightPage}
               start={(mode === 'light' ? lit.get(r) : sweep.get(r)) ?? 0}
               len={Math.max(1, r.x1 - r.x0)}
               testID={i === 0 ? `hero-gold-${a.key}` : undefined}
