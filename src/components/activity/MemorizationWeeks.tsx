@@ -49,7 +49,7 @@ const BAR = 28;
 const DOTS = 7;
 
 /** How much, in words: ayahs under a page's worth, else pages to a tenth (MEM-2), as the timeline says it. */
-const amountOf = (ayahs: number, share: number): string =>
+export const amountOf = (ayahs: number, share: number): string =>
   share < 1 ? amountWords({ kind: 'ayahs', n: ayahs }) : amountWords({ kind: 'pages', n: shareTenths(share) });
 
 /** E2E builds trace the page's life, its picks and its weeks landed (flow 34); every other build drops this (the variable is inlined). */

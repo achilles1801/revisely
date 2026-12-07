@@ -30,7 +30,23 @@ export function weeksDrawn(back: number, most: number): number[] {
 /** A week's place in the row: this week 0, last week -1 (and never -0). */
 const placeOf = (back: number) => 0 - back;
 
-export function useWeekSwipe({ back, most, width, onLand }: { back: number; most: number; width: number; onLand: (back: number) => void }) {
+export function useWeekSwipe({
+  back,
+  most,
+  width,
+  onLand,
+  printed = false,
+  testId = 'week-swipe',
+}: {
+  back: number;
+  most: number;
+  width: number;
+  onLand: (back: number) => void;
+  /** Pages in a printed mushaf's order, the same in both directions (LANG-2): the row is laid out left to right by its owner. */
+  printed?: boolean;
+  testId?: string;
+}) {
+  const dir = printed ? 1 : DIR;
   const place = placeOf(back);
   const position = useSharedValue(place);
   const start = useSharedValue(place);
@@ -80,24 +96,24 @@ export function useWeekSwipe({ back, most, width, onLand }: { back: number; most
         start.value = position.value;
       })
       .onUpdate((e) => {
-        position.value = pagerAt(start.value - (DIR * e.translationX) / pageWidth.value, lo.value, 0);
+        position.value = pagerAt(start.value - (dir * e.translationX) / pageWidth.value, lo.value, 0);
       })
       .onEnd((e) => {
-        const velocity = (-DIR * e.velocityX) / pageWidth.value;
+        const velocity = (-dir * e.velocityX) / pageWidth.value;
         // Where the finger let go: on a busy frame Android hands the last moves over with the release.
-        const released = pagerAt(start.value - (DIR * e.translationX) / pageWidth.value, lo.value, 0);
+        const released = pagerAt(start.value - (dir * e.translationX) / pageWidth.value, lo.value, 0);
         const page = snapPage(start.value, released, velocity, FLING_VELOCITY / pageWidth.value, lo.value, 0);
         target.value = page;
         position.value = withSpring(page, { ...SPRING, velocity }, (finished) => {
           if (finished) runOnJS(land)(page);
         });
       })
-      .withTestId('week-swipe');
+      .withTestId(testId);
     // The tab pager has the rest of the page, and waits for this one on the days (TAB-2).
     return pager ? g.blocksExternalGesture(pager) : g;
-  }, [pager, land, position, start, target, lo, pageWidth]);
+  }, [pager, land, position, start, target, lo, pageWidth, dir, testId]);
 
   /** How far the days are from the week the card is drawn for, 0 to 1: the card lets go of its day with it. */
   const away = useDerivedValue(() => Math.min(1, Math.max(Math.abs(position.value - shown.value), 1 - settled.value)));
-  return { pan, position, away, dir: DIR };
+  return { pan, position, away, dir };
 }
