@@ -7,6 +7,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Pressable as NativePress } from 'react-native-gesture-handler';
 import { useTheme } from '../../context/ThemeContext';
 import { formatNumber, t } from '../../i18n';
 import { startInput } from '../../i18n/direction';
@@ -186,20 +187,22 @@ function AskSheet({
         ...(can.page ? [{ key: 'page', thing: { of: 'page' } as Thing, name: t('pace.chipPage'), value: shortTime(answerSome(kept, { of: 'page' }, plan)) }] : []),
         ...(can.all && plan ? [{ key: 'all', thing: { of: 'all' } as Thing, name: asRow(thingWords({ of: 'all' }, plan)), value: shortTime(answerSome(kept, { of: 'all' }, plan)) }] : []),
       ];
+  // Gesture Handler's press, not React Native's responder: with the keyboard up, a row's first tap reached it and never pressed
+  // (touch start and end on the row, no press-in; the E2E app log, Dec 7 2026), and only a second tap picked it.
   const line = (key: string, name: string, value: string, onPress: () => void, first: boolean) => (
-    <Tap
+    <NativePress
       key={key}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${value}`}
-      style={[styles.row, first ? null : { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.separator }]}
+      style={({ pressed }) => [styles.row, first ? null : { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.separator }, pressed && styles.held]}
       testID={`pace-answer-row-${key}`}
     >
       <NameValue gap={12}>
         <ChromeText style={[typeV2.body, { color: palette.text }]}>{name}</ChromeText>
         <ChromeText style={[typeV2.body, { color: palette.secondary }]}>{value}</ChromeText>
       </NameValue>
-    </Tap>
+    </NativePress>
   );
   return (
     <Sheet visible={visible} onClose={onClose} title={t('pace.answer.sheetTitle')} headerRule="full" keyboard testID="pace-answer-sheet">
@@ -274,6 +277,7 @@ const styles = StyleSheet.create({
   top: { rowGap: 10, paddingBottom: 10 },
   rows: { flexGrow: 0, flexShrink: 1 },
   rowsIn: { paddingBottom: 12 },
+  held: { opacity: 0.55 },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   kind: { minHeight: 44, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: radiusV2.media, paddingHorizontal: 12 },
