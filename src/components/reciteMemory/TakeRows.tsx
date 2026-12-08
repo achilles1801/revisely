@@ -136,6 +136,7 @@ export function TakeDayRow({
   onPlay,
   onHold,
   actions = [],
+  note,
 }: {
   take: TakeRecord;
   words: QuranWords | null;
@@ -145,12 +146,14 @@ export function TakeDayRow({
   onPlay: (recordingId: string) => void;
   onHold?: () => void;
   actions?: TakeMenuAction[];
+  /** Said at the end of its line ("during the timer": its moments count once, in the timer's; ACT-64). */
+  note?: string;
 }) {
   const { palette } = useTheme();
   const colour = useScoreColour();
   const passage = words ? passageOf(words, take.from, take.to) : t('reciteMemory.recited.title');
   const into = similarSlips([take]).slice(0, INTO_LINES).map(intoLine);
-  const line = dayTakeLine(take, cleared);
+  const line = note ? `${dayTakeLine(take, cleared)}${between()}${note}` : dayTakeLine(take, cleared);
   return (
     <Tap
       onPress={() => onShow(take)}

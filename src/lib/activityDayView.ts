@@ -65,15 +65,20 @@ export interface DayView {
 }
 
 /**
- * "Juz N" when the day's assignment held every memorized page of juz N. It names what was set, so a
- * day revised in part keeps it ("Juz 28 · …", "18 of 20": mock d1); the figure says how much was done.
+ * "Juz N" when the day's assignment was juz N: every memorized page of it, and nothing outside it. It names what was set, so a
+ * day revised in part keeps it ("Juz 28 · …", "18 of 20": mock d1); the figure says how much was done. A day that also held pages
+ * of other juz has none: Majd's Dec 7 2026, two pages of Yusuf, three of Al-Isra (all he has of juz 15) and five of Maryam, read
+ * "Juz 15 · Yusuf to Maryam".
  */
 export function juzLabelFor(assigned: number[], memorized: Set<number>): string | null {
   const assignedSet = new Set(assigned);
   for (let juz = 1; juz <= 30; juz++) {
-    const pages = getPagesForJuz(juz).filter((p) => memorized.has(p));
+    const all = getPagesForJuz(juz);
+    const pages = all.filter((p) => memorized.has(p));
     if (pages.length === 0) continue;
-    if (pages.every((p) => assignedSet.has(p))) return t('lib.activity.juz', { n: juz });
+    if (!pages.every((p) => assignedSet.has(p))) continue;
+    const inJuz = new Set(all);
+    return assigned.every((p) => inJuz.has(p)) ? t('lib.activity.juz', { n: juz }) : null;
   }
   return null;
 }

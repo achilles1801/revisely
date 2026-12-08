@@ -10,7 +10,7 @@ import { madeBeforeReset, madeNow, type Made } from '../offline/reset';
 import type { TimedReading } from '../memorizing/timed';
 import { anyPageSecs, pageSecsFromMs } from './pageSecs';
 import { thisPhone } from './phone';
-import { minutesShown } from './minutes';
+import { minutesShown, takeMinutes } from './minutes';
 import type { TimedSitting } from '../../types/firestore';
 
 const MINUTE = 60_000;
@@ -30,19 +30,18 @@ interface Kept {
   /** What the clock counted while a timer ran: the timer's number replaces it, or, the timer discarded, it counts. */
   under: { ms: number; pages: number[]; pageMs: Record<string, number>; spans?: Span[] };
   /**
-   * The stretches today's time on this phone came from (SESS-11): the clock's and each timer's runs. A take made in the revision gives
-   * its pages their seconds for the part the clock wasn't giving them (SESS-12), measured against the clock's. Kept before Dec 7 2026, a
-   * take's stretch is here too, and its time in `ms`.
+   * The stretches today's time on this phone came from (SESS-11): the clock's, each timer's runs, each take made in the revision (`take:`).
+   * Each moment counts once: the clock adds what no take covers; a timer or a take, its minutes less those already given.
    */
   spans?: Span[];
   /** Timers ended in the revision, waiting to go with the day's time as its rows (ACT-64). */
   timed?: TimedSitting[];
   /**
-   * The whole minutes each timer ended in the revision today adds, by its id: its row's, so the revision's minutes are its rows' added up
-   * (ACT-64, Majd, Dec 7 2026: "idk what numbers on there to add up to give me 24"). Not in `ms`, which is the clock's.
+   * The whole minutes each row of the revision today adds (a timer by its id, a take by `take:<id>`), so the revision's minutes are its
+   * rows' added up (ACT-64, Majd, Dec 7 2026: "idk what numbers on there to add up to give me 24"). Not in `ms`, which is the clock's.
    */
   rows?: Record<string, number>;
-  /** The takes made in the revision today, by id: each gives its pages their seconds once. */
+  /** Takes made in the revision from Dec 7 to Dec 8 2026, when they were Recited's alone: by id, so none is counted now. */
   takes?: string[];
   /** On its way to the outbox: written before it is queued, so closing on it neither loses it nor sends it as another. */
   sending: SessionTime | null;
@@ -103,7 +102,7 @@ const together = (a: Record<string, number>, b: Record<string, number>) => {
   return out;
 };
 const msOf = (r: TimedReading) => r.session.durationSeconds * 1000;
-/** The whole minutes today's timers in the revision add (their rows'). */
+/** The whole minutes today's rows in the revision add (timers' and takes'). */
 const rowMinutes = (k: Kept): number => Object.values(k.rows ?? {}).reduce((n, m) => n + m, 0);
 
 let kept = new Map<string, Kept>();
@@ -195,21 +194,32 @@ export const timerSpans = (reading: TimedReading, runs?: ReadonlyArray<readonly 
     ? runs.map(([from, to]) => ({ id: reading.id, from, to }))
     : [{ id: reading.id, from: reading.session.endedAt - msOf(reading), to: reading.session.endedAt }];
 
+/** Whole minutes of a stretch (ms) that lies under others: what a row it is in doesn't add. */
+const sharedMinutes = (ms: number): number => Math.round(ms / 60_000);
+
 /**
- * A timer ended on a revision: its number is the one kept (its row's whole minutes, so the revision's minutes are its rows' added up,
- * ACT-64), and the pages marked while it ran are its.
+ * A timer ended on a revision: its row in the day, with its minutes as timed, and the pages marked while it ran are its. What it adds is
+ * its minutes less those a take made in the revision already gave (SESS-11, each moment once), so the revision's minutes are its rows'
+ * added up, to the minute (ACT-64).
  */
 export const timerEnded = (uid: string, day: string, reading: TimedReading, pages: readonly number[], runs?: ReadonlyArray<readonly [number, number]> | null): Promise<void> =>
   change(uid, day, (k) => {
     if (k.held.some((r) => r.id === reading.id)) return k;
-    const own = timerSpans(reading, runs);
+    const own = timerSpans(reading, runs).filter((x) => x.to > x.from);
     const minutes = minutesShown(msOf(reading) / 1000);
-    // Its row in the day: when, and its minutes as timed, which is what it adds.
-    const row: TimedSitting = { id: reading.id, from: Math.min(...own.map((x) => x.from)), to: Math.max(...own.map((x) => x.to)), minutes, added: minutes };
+    const takes = (k.spans ?? []).filter(isTake);
+    const added = Math.max(0, minutes - sharedMinutes(overlap(own, takes)));
+    const row: TimedSitting = {
+      id: reading.id,
+      from: Math.min(...timerSpans(reading, runs).map((x) => x.from)),
+      to: Math.max(...timerSpans(reading, runs).map((x) => x.to)),
+      minutes,
+      added,
+    };
     return {
       ...k,
-      spans: [...(k.spans ?? []), ...own.filter((x) => x.to > x.from)],
-      rows: { ...k.rows, [reading.id]: minutes },
+      spans: [...(k.spans ?? []), ...own],
+      rows: { ...k.rows, [reading.id]: added },
       pages: union(k.pages, pages),
       pageMs: together(k.pageMs, k.under.pageMs),
       under: nothingUnder(),
@@ -219,22 +229,50 @@ export const timerEnded = (uid: string, day: string, reading: TimedReading, page
   });
 
 /**
- * A take made in the revision: its minutes are Recited's, not the revision's (SESS-11; Majd, Dec 7 2026: "idk what numbers on there to add
- * up to give me 24"), and the day's time counts them once (ACT-64). Its pages get their own seconds (SESS-12, `pageMs`: takePages) for the
- * part of it the clock wasn't giving them already (the clock runs with "Count my time" on, or under a timer), so a page's moment counts once.
+ * A take made in the revision is a row of it, beside its timers (SESS-11, ACT-64; Majd, Dec 8 2026: "don't u think the way time spent
+ * revising total is kinda confusing? this was a mix of doing recorded sessions and later doing (on its own) timer sessions"): its whole
+ * minutes, less those a timer or the clock already gave (each moment once). Its pages get their own seconds (SESS-12, `pageMs`:
+ * takePages) for the part of it the clock wasn't giving them already, so a page's moment counts once.
+ * From Dec 7 to Dec 8 2026 a take's minutes were Recited's alone (`takes` holds the takes of then).
  */
 export const takeEnded = (uid: string, day: string, take: Span, pageMs: Record<string, number> = {}): Promise<void> =>
   change(uid, day, (k) => {
     const id = `${TAKE}${take.id}`;
     if ((k.takes ?? []).includes(take.id) || (k.spans ?? []).some((x) => x.id === id)) return k;
     const span = { ...take, id };
-    const clock = [...(k.spans ?? []).filter((x) => x.id === CLOCK), ...(k.under.spans ?? [])];
+    const spans = k.spans ?? [];
+    const clock = [...spans.filter((x) => x.id === CLOCK), ...(k.under.spans ?? [])];
     const length = Math.max(1, take.to - take.from);
     const share = Math.max(0, 1 - overlap([span], clock) / length);
     const own: Record<string, number> = {};
     for (const [page, ms] of Object.entries(pageMs)) if (ms * share >= 1) own[page] = Math.round(ms * share);
     const pages = Object.keys(own).map(Number);
-    return { ...k, takes: [...(k.takes ?? []), take.id], pageMs: together(k.pageMs, own), pages: union(k.pages, pages) };
+    // Its minutes, as its row says them, less what lies under the clock's count or a timer ended. A timer still running takes the
+    // overlap off its own minutes when it ends (timerEnded), so it comes off once.
+    const minutes = takeMinutes(length / 1000);
+    const counted = spans.filter((x) => !isTake(x));
+    const added = Math.max(0, minutes - sharedMinutes(overlap([span], counted)));
+    const row: TimedSitting = { id, from: take.from, to: take.to, minutes, added };
+    return {
+      ...k,
+      spans: [...spans, span],
+      rows: { ...k.rows, [id]: added },
+      timed: [...(k.timed ?? []), row],
+      pageMs: together(k.pageMs, own),
+      pages: union(k.pages, pages),
+    };
+  });
+
+/**
+ * A take deleted (ACT-64): its row goes. Still waiting on the phone, it never reaches the revision; sent already, the day's session takes
+ * it off (`session.timed`, queued by deleteTake), so it isn't taken off here as well.
+ */
+export const takeDeleted = (uid: string, day: string, takeId: string): Promise<void> =>
+  change(uid, day, (k) => {
+    const id = `${TAKE}${takeId}`;
+    if (!(k.timed ?? []).some((x) => x.id === id)) return k;
+    const { [id]: _gone, ...rows } = k.rows ?? {};
+    return { ...k, rows, timed: (k.timed ?? []).filter((x) => x.id !== id), spans: (k.spans ?? []).filter((x) => x.id !== id) };
   });
 
 /** Discarded: what the clock counted under it, if it was counting, counts. */

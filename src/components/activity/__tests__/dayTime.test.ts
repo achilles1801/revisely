@@ -3,7 +3,7 @@
 // duplicates"; Dec 7: "idk what numbers on there to add up to give me 24"): each kind's figure in the day, the takes' less what of them
 // a timer counted already.
 import { dayFacts } from '../dayFacts';
-import { takesAddMinutes } from '../../../lib/time/dayTime';
+import { takesAddByDay, takesAddMinutes } from '../../../lib/time/dayTime';
 
 const DAY = '2026-12-05';
 const base = { revised: [], memorized: [], read: [], noteDays: new Set<string>() };
@@ -48,5 +48,32 @@ describe('[ACT-64] the day card’s time', () => {
   it('takes alone say the day’s time (their own line says only how many)', () => {
     expect(dayFacts(DAY, base, 2, undefined, 6).time).toBe('6 min');
     expect(dayFacts(DAY, { ...base, revised: [revised(null)] }, 2, undefined, 6).time).toBe('6 min');
+  });
+
+  it('Majd’s Dec 7: takes made in the revision are its rows, so the card adds none of them again: 23, as Revised says', () => {
+    const at = (h: number, m: number) => Date.UTC(2026, 11, 8, h, m);
+    const takes = new Map([
+      [
+        '2026-12-07',
+        [
+          { id: 'k1', from: at(9, 7), to: at(9, 7) + 315_000, minutes: 5 },
+          { id: 'k2', from: at(9, 13), to: at(9, 13) + 438_000, minutes: 7 },
+          // One recited in the reader later, apart from the revision: the card adds it.
+          { id: 'k3', from: at(11, 0), to: at(11, 2), minutes: 2 },
+        ],
+      ],
+    ]);
+    const revision = {
+      date: '2026-12-07',
+      timed: [
+        { id: 'take:k1', from: at(9, 7), to: at(9, 7) + 315_000 },
+        { id: 'take:k2', from: at(9, 13), to: at(9, 13) + 438_000 },
+        { id: 't1', from: at(9, 23), to: at(9, 34) },
+      ],
+    };
+    const adds = takesAddByDay(takes, [revision], []).get('2026-12-07')!;
+    expect(adds).toBe(2);
+    expect(dayFacts('2026-12-07', { ...base, revised: [{ ...revised(23), day: '2026-12-07', countsFor: '2026-12-07' }] }, 3, undefined, adds).time).toBe('25 min');
+    expect(takesAddByDay(new Map([['2026-12-07', takes.get('2026-12-07')!.slice(0, 2)]]), [revision], []).get('2026-12-07')).toBe(0);
   });
 });

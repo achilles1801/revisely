@@ -239,6 +239,7 @@ export const activity: NonNullable<ArStrings['activity']> = {
     deleteTake: 'حذف هذا التسميع',
     deleteTakeTitle: 'حذف هذا التسميع؟',
     deleteTakeBody: 'تُحذف تحديداته وتسجيله. لا يمكن التراجع عن ذلك.',
+    duringTimer: 'أثناء المؤقّت',
     revised: 'المراجعة',
     memorized: 'المحفوظ',
     read: 'القراءة',

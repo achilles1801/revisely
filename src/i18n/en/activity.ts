@@ -183,6 +183,8 @@ export const activity = {
     deleteTake: 'Delete this take',
     deleteTakeTitle: 'Delete this take?',
     deleteTakeBody: 'Its marks and its recording are deleted. This can’t be undone.',
+    // A take under Revised made while a timer ran: its moments count once, in the timer's minutes (ACT-64).
+    duringTimer: 'during the timer',
     revised: 'Revised',
     memorized: 'Memorized',
     read: 'Read',

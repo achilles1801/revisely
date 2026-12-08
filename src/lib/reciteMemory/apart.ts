@@ -9,6 +9,9 @@ import { deleteRecording, listRecordings, markTakeAudio, type RecordingMeta } fr
 import { getQuranWords, loadQuranWords, type QuranWords } from '../recite/quranWords';
 import { memoryId, type MemoryRecord, type TakeRecord } from './record';
 import { loadMemory, memoryRecords, remember } from './store';
+import { isDevVariant } from '../variant';
+import { queueChange } from '../offline/queue';
+import { TAKE, takeDeleted } from '../time/revising';
 
 /**
  * Take audio no take names (RECITE-12): saved when a take's microphone stopped, the take itself never kept, because its
@@ -82,9 +85,19 @@ export async function sortTakeAudio(account?: string | null): Promise<void> {
   }
 }
 
-/** Delete this take: its record goes (a tombstone, so other phones drop it too) and its audio with it. */
+/**
+ * Delete this take: its record goes (a tombstone, so other phones drop it too) and its audio with it. Made in a revision, its row there
+ * goes too, and its minutes with it (ACT-64, Revisely Dev): waiting on the phone, never sent; in the day's session, taken off there.
+ */
 export async function deleteTake(uid: string, take: TakeRecord): Promise<void> {
   await remember(uid, { ...take, rev: Date.now(), deleted: true });
+  if (isDevVariant()) {
+    await takeDeleted(uid, take.day, take.id).catch((err) => logger.warn('Could not take the take off the revision kept here', err));
+    // Nothing happens where the day's session has no row for it.
+    await queueChange({ kind: 'session.timed', id: take.day, entry: `${TAKE}${take.id}`, minutes: null }).catch((err) =>
+      logger.warn('Could not take the take off the revision', err),
+    );
+  }
   if (take.recordingId) await deleteRecording(take.recordingId);
 }
 

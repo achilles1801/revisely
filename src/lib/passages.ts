@@ -726,6 +726,25 @@ const FEW_PLACES_CHARS = 30;
  * more ("Al-Baqarah and Al-Anbiya", "Al-Baqarah and 3 more"). Never a list of places (Majd, Nov 23 2026: "this huge text of recited
  * is unacceptable nothing should end up like that").
  */
+/**
+ * The surahs of these pages, few: "Yusuf", "Yusuf and Al-Isra", "Yusuf and 2 more" (as fewPlaces says them). A page two surahs share is
+ * the surahs of what is memorized of it (MEM-24, `partial`). A day's pages from apart surahs are never "Yusuf to Maryam", which says the
+ * surahs between them too (Majd's Dec 7 2026: Yusuf, Al-Isra and Maryam read "Juz 15 · Yusuf to Maryam").
+ */
+export function fewSurahs(pages: Iterable<number>, partial?: PartialPages, edition: MushafEditionId = getMushafEdition()): string {
+  const suras = new Set<number>();
+  for (const page of pages) {
+    const mine = partial?.get(page);
+    if (mine && mine.length > 0) for (const key of mine) suras.add(suraOf(key));
+    else for (const s of surahsOfPages([page], edition)) suras.add(s);
+  }
+  const list = [...suras].sort((a, b) => a - b);
+  if (list.length === 0) return '';
+  if (list.length === 1) return surahName(list[0]);
+  if (list.length === 2) return t('lib.passages.twoPlaces', { a: surahName(list[0]), b: surahName(list[1]) });
+  return t('lib.passages.placesMore', { name: surahName(list[0]), count: list.length - 1 });
+}
+
 export function fewPlaces(pages: Iterable<number>, edition: MushafEditionId = getMushafEdition()): string {
   const list = [...pages];
   if (list.length === 0) return '';
