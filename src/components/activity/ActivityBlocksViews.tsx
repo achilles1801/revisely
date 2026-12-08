@@ -21,7 +21,7 @@ import { memorizingToday } from '../../lib/memorizing/today';
 import { pendingEntries } from '../../lib/offline/outbox';
 import { counting } from '../../lib/release/countTime';
 import { takeMinutes } from '../../lib/time/minutes';
-import { takesAddMinutes } from '../../lib/time/dayTime';
+import { takesAddByDay } from '../../lib/time/dayTime';
 import { withSessions } from '../../lib/howLong/sources';
 import { useWaitingSessions } from './useWaitingSessions';
 import { workedDays, type YearSession } from '../../lib/memorizing/session';
@@ -365,26 +365,13 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         const day = d as RecitedDay;
         day.takes += 1;
         // Its stretch and its minutes, for the day's time (ACT-64).
-        day.stretches = [...(day.stretches ?? []), { from: r.createdAt, to: r.createdAt + r.secs * 1000 }];
+        day.stretches = [...(day.stretches ?? []), { id: r.id, from: r.createdAt, to: r.createdAt + r.secs * 1000, minutes: takeMinutes(r.secs) }];
         day.minutes = (day.minutes ?? 0) + takeMinutes(r.secs);
         out.set(r.day, day);
       }
     }
     return { recited: out, spotTests: tests };
   }, [memory, takeWords]);
-  // What each day's takes add to its time (ACT-64), with Count my time off: their minutes, less what of them a timer counted already (the
-  // revision's, a timed reading). With it on, a take made in a revision is in the time it counted, and the day's time adds none of them.
-  const countsOff = counting(user) === 'off';
-  const recitedTime = useMemo(() => {
-    if (!countsOff) return recited;
-    const timed = new Map<string, { from: number; to: number }[]>();
-    const add = (day: string, x: { from: number; to: number }) => timed.set(day, [...(timed.get(day) ?? []), x]);
-    for (const l of logs) for (const x of l.timed ?? []) add(l.date, x);
-    for (const r of shownData?.reads ?? []) if (r.occurredAt != null && r.minutes) add(r.day, { from: r.occurredAt, to: r.occurredAt + r.minutes * 60_000 });
-    const out = new Map<string, RecitedDay>();
-    for (const [day, d] of recited) out.set(day, { ...d, adds: takesAddMinutes(d.stretches ?? [], d.minutes ?? 0, timed.get(day) ?? []) });
-    return out;
-  }, [countsOff, recited, logs, shownData]);
 
   // Swipe between weeks or months (a horizontal drag on the calendar).
   const stepRef = useRef<(delta: number) => void>(() => undefined);
@@ -419,6 +406,19 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pages, yearOfMemorizing, user?.fajrBoundaryEnabled, user?.activeSurah]);
   const yearOfSessions = useSessionsOver(loadedYear?.sessions ?? keptOne?.sessions ?? NO_SESSIONS, user?.id);
+  // What each day's takes add to its time (ACT-64), with Count my time off: those not made in its revision (a row of it, in its minutes
+  // already), less what of them a timer counted already (the revision's, a timed reading's, a timed memorizing's). With it on, a take is in
+  // the time counted, and the day's time adds none of them.
+  const countsOff = counting(user) === 'off';
+  const recitedTime = useMemo(() => {
+    if (!countsOff) return recited;
+    const elsewhere = [
+      ...(shownData?.reads ?? []).flatMap((r) => (r.occurredAt != null && r.minutes ? [{ day: r.day, from: r.occurredAt, to: r.occurredAt + r.minutes * 60_000 }] : [])),
+      ...yearOfSessions.flatMap((m) => ('timedSecs' in m && m.timedSecs > 0 ? [{ day: m.day, from: m.startedAt, to: m.endedAt }] : [])),
+    ];
+    const adds = takesAddByDay(new Map([...recited].map(([day, d]) => [day, d.stretches ?? []])), logs, elsewhere);
+    return new Map([...recited].map(([day, d]) => [day, { ...d, adds: adds.get(day) ?? 0 }]));
+  }, [countsOff, recited, logs, shownData, yearOfSessions]);
   // The goal with a break that a mark has ended already ended, and the streak (MEM-18): with a goal alone.
   const yearMarked = useMemo(() => markedDays(yearOfMemorizing), [yearOfMemorizing]);
   const yearWorked = useMemo(() => new Set(yearOfSessions.map((s) => s.day)), [yearOfSessions]);

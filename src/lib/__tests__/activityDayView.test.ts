@@ -1,4 +1,6 @@
 import { buildDayView, juzLabelFor } from '../activityDayView';
+
+const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 import { getPagesForJuz } from '../quranData';
 
 const DAY = '2026-11-03';
@@ -58,6 +60,12 @@ describe('the Activity day view (C2)', () => {
   it('does not label an assignment of part of a juz', () => {
     const juz30 = getPagesForJuz(30);
     expect(juzLabelFor(juz30.slice(0, 5), new Set(juz30))).toBeNull();
+  });
+
+  it('names no juz when the day held pages of other juz too (Majd’s Dec 7: all he has of juz 15, with Yusuf and Maryam)', () => {
+    const memorized = new Set([...range(235, 248), 282, 283, 284, ...range(305, 312)]);
+    expect(juzLabelFor([247, 248, 282, 283, 284, 305, 306, 307, 308, 309], memorized)).toBeNull();
+    expect(juzLabelFor([282, 283, 284], memorized)).toBe('Juz 15');
   });
 
   it('a juz only counts its memorized pages', () => {

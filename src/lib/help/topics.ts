@@ -484,8 +484,8 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'calendar-outline',
         title: 'In Activity',
         text:
-          'A day lists each take under {{Recited}}, apart from your recordings. ' +
-          'Tap one for {{Show on the page}}: it opens with its marks.',
+          'A day lists each take apart from your recordings: under {{Revised}} if made revising, else {{Recited}}. ' +
+          'Tap one for {{Show on the page}}.',
         covers: ['RMEM-5', 'RMEM-6', 'RINS-3'],
         when: 'liveRecite',
       },

@@ -74,10 +74,10 @@ export type PreviewBlock = 'revised' | 'memorized' | 'read' | 'notes' | 'recited
 export interface RecitedDay {
   takes: number;
   pages: number[];
-  /** Their stretches, and their minutes as their rows say them, added up (ACT-64). */
-  stretches?: { from: number; to: number }[];
+  /** Each take's stretch and minutes as its row says them, and theirs added up (ACT-64). */
+  stretches?: { id: string; from: number; to: number; minutes: number }[];
   minutes?: number;
-  /** What they add to the day's time, less what lies under a timer counted already (ACT-64): with Count my time off. */
+  /** What those not made in its revision add to the day's time, less what lies under a timer counted already (ACT-64): Count my time off. */
   adds?: number;
 }
 

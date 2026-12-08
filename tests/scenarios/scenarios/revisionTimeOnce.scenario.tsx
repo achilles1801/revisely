@@ -14,6 +14,8 @@ import { getServerDoc } from '../harness/serverDocs';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
 
 jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
+// Recite's takes on the day's page need the microphone's stream (reciteLiveForAccount): a phone has it.
+jest.mock('../../../src/lib/recite/micSource', () => ({ ...jest.requireActual('../../../src/lib/recite/micSource'), isMicStreamAvailable: () => true }));
 // The checker sleeps on Cloud Run; nothing here reaches it.
 jest.mock('../../../src/lib/reciteCheck/service', () => ({ ...jest.requireActual('../../../src/lib/reciteCheck/service'), warmUpReciteCheck: jest.fn() }));
 
@@ -140,7 +142,16 @@ it('[SESS-11] [SESS-12] a take made under the timer: the revision has the timer�
   await app.close();
 });
 
-it('[SESS-11] [SESS-12] with the timer off and time not counted, a take made in the revision is not its time (it is Recited’s), but its pages get their seconds', async () => {
+/** A take's record, as Recite keeps it (reciteMemory/store), on Yusuf's 13th and 14th pages. */
+const keep = (app: OpenApp, uid: string, id: string, from: string, secs: number) =>
+  app.act(async () => {
+    const at = Date.parse(`${DAY}T${from}:00-06:00`);
+    const record = { id, kind: 'take', take: null, createdAt: at, rev: at, day: DAY, level: 'words', hidden: false, from: 31413, to: 31458, secs, mistakes: 0, tajweed: 0, unclear: 0, accuracy: 1, marks: [], passed: [], recordingId: null };
+    await app.mods.require<any>('src/lib/reciteMemory/store').remember(uid, record);
+    return takeIn(app, uid, id, from, new Date(at + secs * 1000).toLocaleTimeString('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit' }));
+  });
+
+it('[SESS-11] [SESS-12] with the timer off and time not counted, a take made in the revision is a row of it, its minutes its time, its pages’ their seconds', async () => {
   const { phone, uid } = await account();
   setNow(`${DAY} 09:00`);
   const app = await phone.open(devStack);
@@ -153,47 +164,59 @@ it('[SESS-11] [SESS-12] with the timer off and time not counted, a take made in 
   await session.back();
   await app.untilSynced();
   await app.until(() => app.app.pendingChanges === 0, 'sent');
-  expect((await minutes(uid)) ?? 0).toBe(0);
+  expect(await minutes(uid)).toBe(12);
   // [SESS-12] Its pages have their seconds, for Pace (Majd, Dec 6 2026: "pace is still messed up seems like it wasn't fixed").
   expect(await pageSecs(uid)).toMatchObject({ 1: 300, 2: 420 });
   await app.close();
 });
 
-it('[ACT-64] [SESS-11] the revision’s minutes are its timer rows added up: 3 and 15 make 18, the takes made in it are Recited’s', async () => {
-  // Majd's Dec 6 (Count my time off): a timer of 3 minutes, takes of 1 and 5 minutes, then one of 15 minutes. Before, the revision said
-  // 24 (19 of it the timers', rounded once, and the takes' 6) under rows of 3 and 15.
+it('[ACT-64] [SESS-11] Majd’s Dec 7: takes of 5 and 7 minutes, then a timer of 11, are one Revised of three rows in time order, 23 min', async () => {
+  // He recited his revision with Mark mistakes, then timed the rest (Dec 8 2026: "this was a mix of doing recorded sessions and later
+  // doing (on its own) timer sessions"). From Dec 7 the page said Revised 11 min and Recited 12 min, the card 23.
   const { phone, uid } = await account();
   setNow(`${DAY} 09:00`);
   const app = await phone.open(devStack);
   const home = new Home(app);
   await home.ready();
   const session = await home.startSession();
+  setNow(`${DAY} 09:12:15`);
+  await keep(app, uid, 'k1', '09:07', 315);
+  setNow(`${DAY} 09:21`);
+  await keep(app, uid, 'k2', '09:13', 438);
+  setNow(`${DAY} 09:23`);
   await app.act(async () => clock(app).start('stopwatch', null));
-  setNow(`${DAY} 09:03:25`);
-  await app.act(async () => clock(app).finish());
-  setNow(`${DAY} 09:10`);
-  await takeIn(app, uid, 'k3', '09:09', '09:10');
-  setNow(`${DAY} 09:20`);
-  await takeIn(app, uid, 'k4', '09:15', '09:20');
   setNow(`${DAY} 09:30`);
-  await app.act(async () => clock(app).start('stopwatch', null));
-  setNow(`${DAY} 09:38`);
   await presence(app);
-  setNow(`${DAY} 09:45:25`);
+  setNow(`${DAY} 09:34`);
   await app.act(async () => clock(app).finish());
   await session.swipe();
   await session.back();
   await app.untilSynced();
   await app.until(() => app.app.pendingChanges === 0, 'sent');
-  const doc = (await getServerDoc(`users/${uid}/sessions/${DAY}`)) as { durationMinutes?: number; timed?: { id: string; minutes: number }[] };
-  expect(doc.timed?.map((x) => x.minutes)).toEqual([3, 15]);
-  expect(doc.durationMinutes).toBe(18);
+  const doc = (await getServerDoc(`users/${uid}/sessions/${DAY}`)) as { durationMinutes?: number; timed?: { id: string; minutes: number; added: number }[] };
+  expect(doc.timed?.map((x) => [x.id.startsWith('take:') ? x.id : 'timer', x.minutes, x.added])).toEqual([
+    ['take:k1', 5, 5],
+    ['take:k2', 7, 7],
+    ['timer', 11, 11],
+  ]);
+  expect(doc.durationMinutes).toBe(23);
 
-  // Its day says what its rows add up to.
-  await app.act(async () => nav(app).navigate('ActivityDay', { date: DAY }));
-  await app.until(() => has(app, `activity-timer-${doc.timed![1].id}`), 'the timers’ rows', 15_000);
-  expect(text(app, 'activity-block-revised')).toMatch(/18 min/);
-  expect(text(app, `activity-timer-${doc.timed![0].id}`)).toMatch(/3 min/);
-  expect(text(app, `activity-timer-${doc.timed![1].id}`)).toMatch(/15 min/);
+  // The day: one Revised, its rows in time order, 23 min; no Recited block, the takes being the revision's. Opened again, as the day's
+  // page is the next time (the takes kept on the phone and the account).
   await app.close();
+  const again = await phone.open(devStack);
+  await new Home(again).ready();
+  await again.act(async () => again.mods.require('src/lib/recite/quranWords').setQuranWordsForTests(again.mods.require('src/lib/recite/__fixtures__/quranWords').wordsData()));
+  await again.act(async () => nav(again).navigate('ActivityDay', { date: DAY }));
+  const store = again.mods.require<any>('src/lib/reciteMemory/store');
+  await again.until(() => store.memoryRecords(uid).length === 2, 'the takes on the phone', 30_000);
+  await again.until(() => has(again, 'activity-revision-take-k1'), 'the takes under Revised', 30_000);
+  expect(text(again, 'activity-block-revised')).toMatch(/23 min/);
+  const order = all(again, 'activity-block-revised')
+    .at(-1)!
+    .findAll((n: any) => typeof n.props?.testID === 'string' && /^activity-(revision-take|timer)-/.test(n.props.testID), { deep: true })
+    .map((n: any) => n.props.testID.replace(/activity-timer-.*/, 'timer'));
+  expect([...new Set(order)]).toEqual(['activity-revision-take-k1', 'activity-revision-take-k2', 'timer']);
+  expect(has(again, 'activity-block-recited')).toBe(false);
+  await again.close();
 });

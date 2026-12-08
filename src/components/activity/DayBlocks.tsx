@@ -21,7 +21,7 @@ import { useGoalOffer } from '../memorizing/useGoalOffer';
 import { SessionRow, sessionTime } from '../memorizing/SessionRow';
 import { isMarked, type MemorizingSession } from '../../lib/memorizing/session';
 import { dropSession } from '../../lib/memorizing/sessionStore';
-import { describePassage, pageNameOfAyah, type PartialPages } from '../../lib/passages';
+import { describePassage, fewSurahs, pageNameOfAyah, type PartialPages } from '../../lib/passages';
 import { RecordingsList } from '../recordings/RecordingsList';
 import { RecitedMark, TakeDayRow, dayTakeLine, useQuranWordsWhen, type TakeMenuAction } from '../reciteMemory/TakeRows';
 import { ActionSheet } from '../v2/ActionSheet';
@@ -84,6 +84,7 @@ import type { UserPage } from '../../types';
 import { between, formatDate, formatTime, t, formatNumber } from '../../i18n';
 import { chevron, wordsStart } from '../../i18n/direction';
 import { takeMinutes } from '../../lib/time/minutes';
+import { TAKE } from '../../lib/time/revising';
 
 const EMPTY_DAY: DayItems = { revisions: [], memorized: [], reads: [], doneAhead: [] };
 
@@ -176,6 +177,8 @@ const sittingName = (pages: number[]) => (pages.length > 0 ? describePassage(pag
 const pagesWord = (n: number) => t('common.pages', { count: n });
 /** The surahs the pages fall in ("Al-Mulk 1–12"), or nothing; revised pages two surahs share by what is memorized of them (MEM-24). */
 const surahsOf = (pages: number[], partial?: PartialPages) => (pages.length > 0 ? describeSurahRuns(pageRuns(pages), partial) : null);
+/** How long two stretches share (ms). */
+const overlapMs = (a: { from: number; to: number }, b: { from: number; to: number }) => Math.max(0, Math.min(a.to, b.to) - Math.max(a.from, b.from));
 /** The sub-line of a block: its parts joined with " · ". */
 const subline = (parts: (string | null | undefined)[]) => {
   const text = parts.filter((p): p is string => !!p).join(between());
@@ -326,7 +329,17 @@ export function DayBlocks({
   );
   // A spot test is its own block (ACT-34), apart from the day's Recited takes.
   const spotTakes = useMemo(() => (journalDesignEnabled() ? dayTakes.filter((x) => x.spotTest) : []), [dayTakes]);
-  const recitedTakes = useMemo(() => (spotTakes.length > 0 ? dayTakes.filter((x) => !x.spotTest) : dayTakes), [dayTakes, spotTakes]);
+  // A take made in the revision is one of its rows (ACT-64, the session's `take:` rows); one made memorizing is its session's (MEM-19).
+  // Recited has the rest (Majd, Dec 8 2026: "don't u think the way time spent revising total is kinda confusing?").
+  const revisionTakes = useMemo(
+    () => new Set((revisedLog?.timed ?? []).filter((x) => x.id.startsWith(TAKE)).map((x) => x.id.slice(TAKE.length))),
+    [revisedLog],
+  );
+  const memorizingTakes = useMemo(() => new Set((items?.sessions ?? []).flatMap((x) => x.takes)), [items]);
+  const recitedTakes = useMemo(
+    () => dayTakes.filter((x) => !(spotTakes.length > 0 && x.spotTest) && !revisionTakes.has(x.id) && !memorizingTakes.has(x.id)),
+    [dayTakes, spotTakes, revisionTakes, memorizingTakes],
+  );
   const newestTakes = useMemo(() => [...recitedTakes].reverse(), [recitedTakes]);
   const shownRecited = recitedTakes.length > TAKES_SHOWN ? newestTakes.slice(0, TAKES_SHOWN - 1) : newestTakes;
   /** The takes the day lists, each with the notes shown under it (ACT-11). */
@@ -574,8 +587,11 @@ export function DayBlocks({
     </Text>
   );
 
-  // The timers run in the revision, a row each (ACT-64): when, and their minutes; a tap edits them or deletes one.
-  const timerItems = (revisedLog?.timed ?? []).map((x) => (
+  // The revision's rows (ACT-64), in time order: each timer run in it (when, and its minutes; a tap edits them or deletes one) and each
+  // take made in it, as Recited lists one. A take during a timer says so: its moments count once, in the timer's.
+  const timers = (revisedLog?.timed ?? []).filter((x) => !x.id.startsWith(TAKE));
+  const takeById = new Map(dayTakes.map((x) => [x.id, x]));
+  const timerItem = (x: TimedSitting) => (
     <Tap
       key={`timer-${x.id}`}
       onPress={() => setEditingTimer(x)}
@@ -589,7 +605,29 @@ export function DayBlocks({
         </Text>
       </ItemLine>
     </Tap>
-  ));
+  );
+  const takeItem = (x: TimedSitting) => {
+    const take = takeById.get(x.id.slice(TAKE.length));
+    if (!take) return [];
+    const during = timers.some((r) => overlapMs(x, r) * 2 >= x.to - x.from);
+    return [
+      <View key={`take-${take.id}`} testID={`activity-revision-take-${take.id}`}>
+        <TakeDayRow
+          take={take}
+          words={takeWords}
+          cleared={clearedBy(memoryRecords, take).length}
+          playable={take.recordingId != null && takeAudio.has(take.recordingId)}
+          onShow={showTake}
+          onPlay={onOpenRecording}
+          onHold={() => setHeldTake(take)}
+          actions={takeActions(take)}
+          note={during ? t('activity.day.duringTimer') : undefined}
+        />
+      </View>,
+      ...taggedTo('take', take.id).map(noteItem),
+    ];
+  };
+  const timerItems = [...(revisedLog?.timed ?? [])].sort((a, b) => a.from - b.from).flatMap((x) => (x.id.startsWith(TAKE) ? takeItem(x) : [timerItem(x)]));
   const revisedItems: React.ReactNode[] = [
     ...timerItems,
     ...(revRecs.length > 0
@@ -702,6 +740,23 @@ export function DayBlocks({
             <RecordingsList day={day} emptyText={null} variant="block" only={(r) => its.has(r.id)} onOpen={(r) => onOpenRecording(r.id)} />
           </View>
         ) : null}
+        {/* Its takes, as Recited lists one: they were memorizing, not apart from it (Majd, Dec 8 2026). */}
+        {dayTakes
+          .filter((x) => s.takes.includes(x.id))
+          .map((take) => (
+            <View key={`take-${take.id}`} style={styles.underItem} testID={`activity-session-take-${take.id}`}>
+              <TakeDayRow
+                take={take}
+                words={takeWords}
+                cleared={clearedBy(memoryRecords, take).length}
+                playable={take.recordingId != null && takeAudio.has(take.recordingId)}
+                onShow={showTake}
+                onPlay={onOpenRecording}
+                onHold={() => setHeldTake(take)}
+                actions={takeActions(take)}
+              />
+            </View>
+          ))}
       </View>
     );
   };
@@ -859,14 +914,18 @@ export function DayBlocks({
       : [],
   );
   const readPagesCount = readItems.items.reduce((n, i) => n + i.pages.length, 0);
-  // The sub-line names the assignment's surahs, first to last ("Al-Mujadila to At-Tahrim"), as it
-  // names its juz: the figure says how much of it was revised.
+  // The sub-line names the assignment's surahs, as it names its juz: the figure says how much of it was revised. Pages in a row, first
+  // to last ("Al-Mujadila to At-Tahrim"); pages apart, their surahs ("Yusuf and 2 more", as the day's card says), never "Yusuf to
+  // Maryam" over the surahs between (Dec 8 2026).
   // A page two surahs share is named by what is memorized of it (MEM-24): a day that starts on Yusuf's first page isn't "Hud to Yusuf".
   const partialPages = partlyMemorizedAyahs(pages);
+  const namedPages = revised.assigned.length > 0 ? revised.assigned : revised.revised;
   const assignedSurahs =
-    revised.assigned.length > 0
-      ? describeSurahs({ first: Math.min(...revised.assigned), last: Math.max(...revised.assigned) }, partialPages)
-      : surahsOf(revised.revised, partialPages);
+    namedPages.length === 0
+      ? null
+      : pageRuns(namedPages).length === 1
+        ? describeSurahs({ first: Math.min(...namedPages), last: Math.max(...namedPages) }, partialPages)
+        : fewSurahs(namedPages, partialPages);
   // A day that is over with pages left says how many, in the surahs' place (mock d2: "Juz 27 · 9 min ·
   // 14 not revised"); today, the strip shows what is left.
   const revisedSet = new Set(revised.revised);
