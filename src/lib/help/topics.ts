@@ -78,7 +78,7 @@ export interface HelpOpts {
   liveRecite?: boolean;
   devApp?: boolean;
   sections?: boolean;
-  /** Activity as one tab (ACT-35): its sections' own pages (no Consistency: HOME-18, ACT-71). */
+  /** Activity as one tab (ACT-35): its sections' own pages (no Consistency: ACT-71). */
   oneTab?: boolean;
   /** On the beginner path (PATH-1, Revisely Dev): Home tells how they start in place of missed days. */
   beginner?: boolean;

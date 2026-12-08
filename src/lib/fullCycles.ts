@@ -1,7 +1,7 @@
 // Full cycles (BEHAVIOUR.md ACT-71, Revisely Dev): a cycle runs from its first day until every memorized page it needs has been
 // revised once, and the next begins the day after; the plan's days for one say whether it was on time. Coverage's page says the
 // one under way, else the last, in one line (ACT-71). Until Dec 7 2026 these were Consistency's "Full cycles" (ACT-43), a page
-// Majd let go ("yes ur pick"): its month went to the streak's sheet on Home (HOME-18).
+// Majd let go ("yes ur pick"); its days revised are the calendar's.
 //
 // Pure: the screen passes the data in. Days are YYYY-MM-DD revision days.
 

@@ -888,11 +888,6 @@ current basic sounds". October 2026's version was removed for the voices it offe
     and the goal's line, with Continue as a link at the end.
   - Small ring: how far as a little gold ring, the name, pages and goal's line beside it, Continue outlined in the accent (under
     them at large text).
-- **HOME-18.** (Revisely Dev) A tap on Home's streak ("Today · 3-day streak") opens a small sheet: the streak, large, and under it this
-  month's days revised in one line, "26 of 30 days revised this month" (Majd, Dec 7 2026, on Consistency: "what's even the difference
-  between that and just a users streaks?", then "yes ur pick"). The month counts every day with a revision from the 1st to today,
-  today included, so a missed day doesn't reset it as it does the streak. With no streak there is nothing to tap. Activity has no
-  Consistency page any more (its Settings › Testing picker and Week rings went with it); its full cycles are Coverage's line (ACT-71).
 - **HOME-15.** (Revisely Dev) Home's ring is the button (Majd, Dec 2 2026, of a calmer Home: "the hadith on the home page is causing
   too much clutter now … 6 likes of content now is too much clutter and buttons in ur face on home"; then "we should def explore using the
   ring itself as a button but it being clear that it's clickable", "what's even the point of having timeline as a button on home", and
@@ -1828,7 +1823,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   memorized item, a read item and a note on that day. A month steps with ‹ ›. Every account's since the
   November 2026 release (testers' before).
 - **ACT-4.** Insights use one definition each: coverage is the share of memorized pages revised within the range
-  (ACT-22; a longer range never covers less, and it never shows 100% while a page is left); consistency is the days with a revision or a read (the store app's; Revisely Dev has no Consistency, HOME-18); pace is shown
+  (ACT-22; a longer range never covers less, and it never shows 100% while a page is left); consistency is the days with a revision or a read (the store app's; Revisely Dev has no Consistency, ACT-71); pace is shown
   only from at least ten timed items; juz untouched longest is the juz whose least recently revised page is
   oldest, or never revised in the 30 or more days on record (ACT-25), among the juz at least half memorized
   (a juz under half is shown as being learned, so a page memorized today never makes its juz the one
@@ -2041,7 +2036,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   days, else the memorized pages over a day's): "This cycle: 120 of 305 pages · day 9 of 16", or "· 3 days past 16" once over; the day
   after one ended, before anything of the next, the last one: "Last cycle: 15 days, on time" or "…, 3 days late". Nothing memorized or
   nothing revised yet: no line. Only on today's shelf, not an earlier day's (ACT-62) nor with a book picked; the shelf is laid out with
-  room for it, so nothing moves.
+  room for it, so nothing moves. Activity has no Consistency page any more (its Settings › Testing picker and Week rings went with it),
+  and Home's streak is only words (Majd, Dec 8 2026: "i think the basic streak on home should be sufficient cuz a user could always
+  look at the calendar view to see what days they missed right").
 - **ACT-61.** (Revisely Dev) The magnifier in the top bar of Coverage's page goes to any juz or surah (Majd, Dec 1 2026: "how to quickly
   go to a specific juz or surah"). It opens a sheet with the thirty juz, those they have nothing of faded, and under them each surah they
   have something of with its days. Typing finds a juz by its number or a surah by its name or number, in either language, the names that
@@ -2374,7 +2371,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   of the tabs row; in Revisely Dev the sections' list's last row, ACT-35) opens the tab's sections, each with a switch to show or hide it; holding a section (350 ms,
   still) lifts it to drag to another place, and VoiceOver has Move up and Move down. Every change shows at once.
   Overview's month header stays on top; under it the month's totals, the calendar (always shown), its key and the
-  picked day's summary. Insights: Coverage, Consistency (not on the one tab: HOME-18, ACT-71), Gaps (where it is open, ACT-28; not on the one tab, where it keeps its
+  picked day's summary. Insights: Coverage, Consistency (not on the one tab: ACT-71), Gaps (where it is open, ACT-28; not on the one tab, where it keeps its
   slot, ACT-60), Weak spots (its Smart
   Tracking invite when that is off), Recitation (for an account that recites), Memorization, Pace; a section added
   later comes in after the one it follows in the usual order. A section the account can't have keeps its place;

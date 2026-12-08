@@ -125,7 +125,7 @@ describe('[ACT-35] one Activity tab', () => {
     expect(within(list).getByTestId('insights-range')).toBeTruthy();
     const coverage = await screen.findByTestId('insights-row-coverage');
     expect(within(coverage).getByText('Coverage')).toBeTruthy();
-    // No Consistency on the one tab (HOME-18, ACT-71): its month is the streak's sheet on Home, its cycles Coverage's line.
+    // No Consistency on the one tab (ACT-71): its days are the calendar's, its cycles Coverage's line.
     expect(screen.queryByTestId('insights-row-consistency')).toBeNull();
     // Rows, not the sections drawn in full.
     expect(screen.queryByTestId('insights-coverage')).toBeNull();

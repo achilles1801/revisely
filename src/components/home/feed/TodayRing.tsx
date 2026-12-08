@@ -161,7 +161,6 @@ export function TodayRing({
   partial,
   streak,
   streakGrace,
-  onStreak,
   onPrimary,
   onJump,
   catchUp,
@@ -191,8 +190,6 @@ export function TodayRing({
   partial?: PartialPages;
   streak: number;
   streakGrace?: { previous: number; progress: { scheduled: number; credited: number } } | null;
-  /** A tap on the streak opens its sheet (HOME-18, Revisely Dev); without it the streak is just words. */
-  onStreak?: () => void;
   onPrimary: () => void;
   /** Where today starts: "Change" (and a tap on the lines) opens Jump to (HOME-3). */
   onJump: () => void;
@@ -282,8 +279,6 @@ export function TodayRing({
           }
           name={name || t('common.today')}
           meta={name ? meta : undefined}
-          onMeta={name && (grace || streak > 0) ? onStreak : undefined}
-          metaLabel={t('home.today.streakSheet.open')}
           figure={
             grace || help ? (
               <View style={styles.figure}>

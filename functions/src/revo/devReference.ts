@@ -66,7 +66,7 @@ export const DEV_REFERENCE_WITH_IDS = lines(
   '',
   '## Activity (one tab)',
   '- Top: "This week" (swipe for earlier weeks; "Month ›" opens the calendar on its own page: Week | Month, ‹ ›, "Today") and the picked day under it, one entry (a tap opens the day) [ACT-35, ACT-45, ACT-46, ACT-34].',
-  '- Then "Your revision" with the range chip ("30 days ⌄": 7 days, 30 days, 3 months, All time), then a row per section with its figure: Coverage, Weak spots, Recitation, Memorization, Pace (no Consistency: the streak on Home opens this month\'s days revised [HOME-18]). A row opens the section\'s own page; the range chip is in its top bar too (not on Coverage). A section with nothing to say yet has no row (Weak spots until a page is rated weak; Recitation until a take; Memorization until something was memorized in a year; Pace until something is timed). "Edit sections" is the list\'s last row: a switch each, hold to drag [ACT-35, ACT-29, ACT-22].',
+  '- Then "Your revision" with the range chip ("30 days ⌄": 7 days, 30 days, 3 months, All time), then a row per section with its figure: Coverage, Weak spots, Recitation, Memorization, Pace (no Consistency: the calendar shows the days revised [ACT-71]). A row opens the section\'s own page; the range chip is in its top bar too (not on Coverage). A section with nothing to say yet has no row (Weak spots until a page is rated weak; Recitation until a take; Memorization until something was memorized in a year; Pace until something is timed). "Edit sections" is the list\'s last row: a switch each, hold to drag [ACT-35, ACT-29, ACT-22].',
   '- A day (tap it): its revisions, memorized, reading, takes and notes; + adds "Revised elsewhere", "Memorized" or "Note" (today and yesterday) [ACT-5].',
   '- Past sessions (once "Recent sessions" on Home): Activity\'s week, and a tap on a day opens its sessions; any month from "Month ›".',
   '',
@@ -79,7 +79,6 @@ export const DEV_REFERENCE_WITH_IDS = lines(
   '- Top bar: the magnifier (find any juz or surah by number or name), the list button (Last revised by juz, longest waiting first; chips for surah, hizb, page). "As of today" under the sentence: a week ago or the first of a month (up to 12 back), the shelf as it stood that day; nothing is late on another day. Gaps (how long they go without revising) is inside this page [ACT-61, ACT-62, ACT-30].',
   '- The Coverage row: "3 juz late", "None late", or "12 of 43 pages" [ACT-60].',
   '',
-  '- Home\'s streak ("Today · 3-day streak") opens a small sheet: the streak, and this month\'s days revised ("26 of 30 days revised this month"); a missed day doesn\'t reset that count [HOME-18].',
   '- Coverage\'s page has one line under the shelf for full cycles (every memorized page revised once): the one under way against the plan\'s days ("This cycle: 120 of 305 pages · day 9 of 16", or "· 3 days past 16"), else the last ("Last cycle: 15 days, on time") [ACT-71].',
   '- A revision day here (and in Gaps) is one with at least one page revised: a session, pages revised ahead, or pages logged as revised elsewhere; reading and memorizing don\'t count [ACT-28].',
   '',
@@ -107,7 +106,7 @@ export const DEV_SCREEN_HINTS = {
   memorization: 'Activity → Memorization, the memorizing page with Pick up, the timeline and ⋯',
   memorizingGoal: 'Activity → Memorization with the goal\'s sheet open (set or change the memorizing goal and its days)',
   coverage: 'Activity → Coverage, the shelf',
-  // No Consistency page any more (HOME-18, ACT-71): the place opens Coverage, where its full cycles are now.
+  // No Consistency page any more (ACT-71): the place opens Coverage, where its full cycles are now.
   consistency: 'Activity → Coverage (its line under the shelf: the full cycle under way)',
   pace: 'Activity → Pace, the clock',
   weakSpots: 'Activity → Weak spots',

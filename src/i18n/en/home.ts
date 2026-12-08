@@ -3,15 +3,6 @@ export const home = {
   today: {
     memorized: '{{percent}} of the Quran memorized',
     streak: 'Today · {{days}}-day streak',
-    /** The streak's sheet (HOME-18, Revisely Dev): the streak, then this month's days revised in one line. */
-    streakSheet: {
-      days_one: '{{n}}-day streak',
-      days_other: '{{n}}-day streak',
-      month_one: '{{n}} of {{of}} day revised this month',
-      month_other: '{{n}} of {{of}} days revised this month',
-      /** VoiceOver: the streak opens its sheet. */
-      open: 'Your streak and this month',
-    },
     /** After where today starts (HOME-3): opens Jump to. */
     change: 'Change',
     /** Home's picture (ACCOUNT-7): opens Account. */
