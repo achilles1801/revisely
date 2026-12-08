@@ -74,15 +74,16 @@ it('[ACT-35] Activity is one tab: this week and the day, then the sections as ro
   await app.until(() => shows(app, 'insights-row-coverage-figure'), 'Coverage’s row');
   expect(text(app, 'activity-sections-list')).toMatch(/^Your revision/);
   await app.until(() => /^5\s*of 23 pages$/.test(text(app, 'insights-row-coverage-figure') ?? ''), 'Coverage’s figure, 5 of 23 pages');
-  expect(shows(app, 'insights-row-consistency')).toBe(true);
+  // No Consistency on the one tab (HOME-18, ACT-71).
+  expect(shows(app, 'insights-row-consistency')).toBe(false);
   expect(shows(app, 'insights-coverage')).toBe(false);
   expect(shows(app, 'activity-edit-sections')).toBe(true);
 
-  // A row opens the section on its own page, drawn in full.
-  await tap(app, 'insights-row-consistency');
-  await app.until(() => shows(app, 'activity-section'), 'Consistency’s page');
-  // The page reads its own items: nothing until they're in (a loaded CI runner read it before, Nov 26 2026).
-  await app.until(() => shows(app, 'consistency-page'), 'Consistency drawn in full');
+  // A section on its own page (Weak spots: this account has no row for it yet, so it is opened as a row would).
+  await app.act(async () => {
+    nav.current.navigate('ActivitySection', { section: 'weak' });
+  });
+  await app.until(() => shows(app, 'activity-section') && shows(app, 'section-range'), 'Weak spots’ page with its range');
 
   // Its range is the list's: 7 days here, and the list says 7 days once Back comes to it.
   await tap(app, 'section-range');

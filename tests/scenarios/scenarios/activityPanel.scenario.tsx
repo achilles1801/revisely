@@ -119,9 +119,9 @@ it('[ACT-45] the week and the picked day are one panel, its column running into 
   expect(app.screen.getAllByTestId('calendar-column')).toHaveLength(1);
 
   // "Your revision": a row is its name, its figure and ›, with no grey line under the name.
-  await app.until(() => shows(app, 'insights-row-consistency-figure'), 'the rows');
+  await app.until(() => shows(app, 'insights-row-coverage-figure'), 'the rows');
   expect(text(app, 'activity-sections-list')).toMatch(/^Your revision/);
-  for (const row of ['coverage', 'consistency']) {
+  for (const row of ['coverage']) {
     expect(shows(app, `insights-row-${row}`)).toBe(true);
     expect(shows(app, `insights-row-${row}-line`)).toBe(false);
     expect(app.screen.getByTestId(`insights-row-${row}-name`).props.numberOfLines).toBe(1);

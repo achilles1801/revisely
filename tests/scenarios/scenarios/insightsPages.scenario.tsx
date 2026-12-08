@@ -272,8 +272,8 @@ it('[ACT-39] Weak spots’ row on the list says the page’s own figure, the pag
     nav.current.navigate('Activity');
   });
   await app.until(() => shows(app, 'insights-row-weak'), 'Weak spots’ row');
-  // Once the revisions have loaded (Consistency says them), the two pages weak now; p. 600, skipped twice, isn't one of them.
-  await app.until(() => shows(app, 'insights-row-consistency-figure'), 'the revisions');
+  // Once the revisions have loaded (Weak spots' row says them), the two pages weak now; p. 600, skipped twice, isn't one of them.
+  await app.until(() => shows(app, 'insights-row-weak'), 'the revisions');
   expect(label(app, 'insights-row-weak')).toBe('Weak spots, 2 pages');
   await tap(app, 'insights-row-weak');
   await app.until(() => /^2 weak pages/.test(label(app, 'insights-weak-figure') ?? ''), 'the page’s two weak pages');

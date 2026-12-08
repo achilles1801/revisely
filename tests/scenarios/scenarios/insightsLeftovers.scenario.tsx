@@ -1,10 +1,8 @@
-// Insights' leftovers (Majd, Nov 30 2026: "u can fix the small leftovers"): Consistency's pills are never cut (ACT-43), a
-// bracket is never broken (ACT-22), and Arabic's page numbers and weeks are in its own digits (NAME-1, ACT-18).
+// Insights' leftovers (Majd, Nov 30 2026: "u can fix the small leftovers"): a bracket is never broken (ACT-22), and Arabic's page numbers and weeks are in its own digits (NAME-1, ACT-18).
 import React from 'react';
 import { Dimensions, StyleSheet } from 'react-native';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import { lineWidth } from '../../../jest/staticFit';
-import { ConsistencyPage } from '../../../src/components/activity/ConsistencyPage';
 import type { InsightsData } from '../../../src/components/activity/InsightsView';
 import { i18n } from '../../../src/i18n';
 import * as calendar from '../../../src/lib/activityCalendar';
@@ -35,33 +33,6 @@ afterEach(async () => {
   await i18n.changeLanguage('en');
 });
 const flat = (style: unknown): Record<string, any> => StyleSheet.flatten(style as never) ?? {};
-
-describe('Consistency’s pills (ACT-43)', () => {
-  const PHONES = [['an SE', 375], ['a 360 pt phone', 360], ['a Pro Max', 440]] as const;
-  // iPhone's text sizes up to the last before the large ones, and the largest.
-  const cases = PHONES.flatMap(([phone, width]) => ([1, 1.118, 1.235, 1.353, LARGEST] as const).flatMap((size) => (['en', 'ar'] as const).map((lang) => [phone, size, lang, width] as const)));
-
-  it.each(cases)('[ACT-43] on %s at %s times the usual text, in %s, no pill’s words are cut', async (_phone, size, lang, width) => {
-    await i18n.changeLanguage(lang);
-    dims = jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 900, scale: 3, fontScale: size });
-    render(<ConsistencyPage data={data} />);
-    const row = flat(screen.getByTestId('consistency-kinds').props.style);
-    const room = width - 32;
-    const pills = ['revising', 'cycles', 'reading'].map((k) => screen.getByTestId(`pill-${k}`));
-    for (const pill of pills) {
-      const s = flat(pill.props.style);
-      const label = pill.findByProps({ numberOfLines: 1 });
-      const words = label.props.children as string;
-      const wide = lineWidth(words, flat(label.props.style).fontSize * Math.min(size, label.props.maxFontSizeMultiplier), '600');
-      // Equal pills get a third of the row each; pills of their own width, all of it if they need it, on the lines they need.
-      const whole = s.flex === 1 ? (room - (row.gap ?? 0) * (pills.length - 1)) / pills.length : row.flexWrap === 'wrap' ? room : 0;
-      expect([words, wide <= whole - 2 * s.paddingHorizontal]).toEqual([words, true]);
-    }
-    // And they still choose.
-    fireEvent.press(pills[2]);
-    expect(screen.getByTestId('pill-reading').props.accessibilityState.selected).toBe(true);
-  });
-});
 
 it.each(['en', 'ar'] as const)('[ACT-22] in %s, the days in a bracket stay on one line', async (lang) => {
   await i18n.changeLanguage(lang);

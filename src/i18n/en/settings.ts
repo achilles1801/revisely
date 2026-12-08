@@ -434,7 +434,6 @@ export const settings = {
     },
     /** Revisely Dev: the versions of Pace's page, picked here (ACT-66). */
     pace: 'Pace page',
-    consistency: 'Consistency page',
     homeMemorizing: 'Memorizing on Home',
     /** Revisely Dev: the onboarding screens on a blank account (ONBOARD-5). */
     previewOnboarding: 'Preview onboarding',

@@ -75,7 +75,6 @@ export const PHONE_FILES: readonly string[] = [
   // Which of Pace's versions this phone shows (ACT-66): a tester's choice for the phone.
   'src/lib/release/paceVariant.ts',
   // Which of Consistency's versions this phone shows (ACT-69): a tester's choice for the phone.
-  'src/lib/release/consistencyVariant.ts',
   // Which version of Home's memorizing card this phone shows (HOME-17): a tester's choice for the phone.
   'src/lib/release/homeMemorizingCard.ts',
   'src/components/activity/ActivityBlocksViews.tsx',

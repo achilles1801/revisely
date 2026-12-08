@@ -67,9 +67,11 @@ describe('Revisely Dev’s places on Revo’s cards (REVO-50)', () => {
   const card = (screen: string) => ({ kind: 'openScreen', title: 'x', detail: '', screen }) as RevoAction;
   const target = (screen: string) => screenTarget(card(screen) as Extract<RevoAction, { kind: 'openScreen' }>, '2026-12-02');
   it('Activity’s own pages open in Activity’s tab, so Back comes back to Activity', () => {
-    for (const s of ['coverage', 'pace', 'consistency', 'recitation']) {
+    for (const s of ['coverage', 'pace', 'recitation']) {
       expect(target(s)).toEqual({ name: 'ActivityTab', params: { screen: 'ActivitySection', params: { section: s }, initial: false } });
     }
+    // No Consistency page on the one tab (HOME-18, ACT-71): its place is Coverage, where its full cycles are.
+    expect(target('consistency').params).toMatchObject({ screen: 'ActivitySection', params: { section: 'coverage' } });
     expect(target('weakSpots').params).toMatchObject({ screen: 'ActivitySection', params: { section: 'weak' } });
     expect(target('lastRevised').params).toMatchObject({ screen: 'LastRevised', params: { sort: 'waiting', view: 'juz' } });
   });

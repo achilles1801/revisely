@@ -84,8 +84,6 @@ import type { PaceData } from '../pace/PacePage';
 import { paceDays } from '../../lib/pace/answer';
 import { usePaceVariant } from '../../lib/release/paceVariant';
 import { paceVariantOf } from '../../screens/activity/pace/variants';
-import { useConsistencyVariant } from '../../lib/release/consistencyVariant';
-import { consistencyVariantOf } from '../../screens/activity/consistency/variants';
 import type { ShelfData } from '../../lib/shelf/data';
 import { shelfOf, shelfSays } from '../../lib/shelf/books';
 import { InsightAdvice, InsightCard, InsightHero, type Trend } from './InsightPageParts';
@@ -98,6 +96,7 @@ import { FirstSection, SectionAlone, useFirstSection, useSectionAlone } from './
 import { SectionRow } from './SectionRow';
 import { InsightsWaiting } from './InsightsWaiting';
 import { ChartPills, LABELS_ALL_UP_TO, MEM_CHART, TapChart } from './TapChart';
+import { cycleLine, fullCycles, planCycleDays } from '../../lib/fullCycles';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
 import { consistencyRow, pagesRow, paceDayRow, paceRow, shelfRow } from '../../lib/activityRowValues';
 import { DEFAULT_SECTIONS, sectionsToShow, type InsightsSection, type TabLayout, SECTION_LABELS } from '../../lib/activitySections';
@@ -312,13 +311,28 @@ export function InsightsView({
             : hasPace
           : id === 'gaps'
             ? hasGaps
-            : true;
+            : id === 'consistency'
+              ? // Not on the one tab (Revisely Dev; Majd, Dec 7 2026, "yes ur pick"): its month is the streak's sheet on Home (HOME-18),
+                // its full cycles a line on Coverage's page (ACT-71).
+                !oneTab
+              : true;
   const shown = sectionsToShow(sections, has);
+  // Coverage's line (ACT-71, the one tab): the full cycle under way against the plan's days, else the last one.
+  const cycle = useMemo(
+    () =>
+      oneTab && data.waiting == null && data.memorized.size > 0
+        ? cycleLine(
+            fullCycles({ revised: data.revised, memorized: data.memorized, since: data.coverageSince, today: data.today }),
+            planCycleDays(data.pushBack?.cycleDays, data.memorized.size, data.capacity),
+          )
+        : null,
+    [oneTab, data.waiting, data.revised, data.memorized, data.coverageSince, data.today, data.pushBack?.cycleDays, data.capacity],
+  );
   const waits = (id: InsightsSection) => (data.waiting != null && FROM_ITEMS.includes(id)) || (id === 'memorization' && data.memorizationsWaiting === true);
   const part = (id: InsightsSection): React.ReactNode => {
     // Coverage's own page is the shelf (ACT-60): it draws from the account's pages, so it waits for no items.
     if (alone && id === 'coverage' && data.shelf) {
-      return <ShelfPage data={data.shelf} firstTomorrow={data.firstTomorrow} onReviseTomorrow={onReviseTomorrow} onAddToPlan={onAddToPlan} onStartToday={onStartToday} revised={data.waiting == null ? data.revised : null} finding={finding} onFound={onFound} />;
+      return <ShelfPage data={data.shelf} firstTomorrow={data.firstTomorrow} onReviseTomorrow={onReviseTomorrow} onAddToPlan={onAddToPlan} onStartToday={onStartToday} revised={data.waiting == null ? data.revised : null} cycle={cycle} finding={finding} onFound={onFound} />;
     }
     if (alone && waits(id)) return <InsightsWaiting why={data.waiting} />;
     if (alone && id === 'pace' && data.pace) return <PaceOnPage data={data.pace} finding={finding} onFound={onFound} />;
@@ -400,7 +414,7 @@ export function InsightsView({
     // The sections this account can have at all (Recitation once it recites, Gaps where open, Weak spots with Smart Tracking):
     // one of them without a row is still to come, and a grey line says so.
     const could = (id: InsightsSection) =>
-      id === 'recitation' ? data.recitation != null && onOpenAyahs != null : id === 'gaps' ? data.gaps === true && !oneTab : id === 'weak' ? data.smartTracking !== false : true;
+      id === 'recitation' ? data.recitation != null && onOpenAyahs != null : id === 'gaps' ? data.gaps === true && !oneTab : id === 'consistency' ? !oneTab : id === 'weak' ? data.smartTracking !== false : true;
     const open = (id: InsightsSection) => () => onOpenSection?.(id);
     const rowOf = (id: InsightsSection, last: boolean): React.ReactNode => {
       const row = { row: open(id), last };
@@ -1017,12 +1031,6 @@ function UncoveredLine({ row, separator, onPress }: { row: UncoveredRow; separat
 
 // ── Consistency ──────────────────────────────────────────────────────────
 
-/** Consistency's page as Revisely Dev's picker says (ACT-69): Current (ACT-43's) or a version. */
-function ConsistencyVersion({ data, onOpenDay }: { data: InsightsData; onOpenDay?: (day: string) => void }) {
-  const Version = consistencyVariantOf(useConsistencyVariant()).component;
-  return <Version data={data} onOpenDay={onOpenDay} />;
-}
-
 function Consistency({
   data,
   onOpenDay,
@@ -1108,13 +1116,6 @@ function Consistency({
         separator={!last}
         testID="insights-row-consistency"
       />
-    );
-  }
-  if (v2 && alone) {
-    return (
-      <Section title={t('activity.insights.consistency')} detail={t('activity.insights.consistencyDetail')} testID="insights-consistency">
-        <ConsistencyVersion data={data} onOpenDay={onOpenDay} />
-      </Section>
     );
   }
   return (

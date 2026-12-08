@@ -888,6 +888,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
     and the goal's line, with Continue as a link at the end.
   - Small ring: how far as a little gold ring, the name, pages and goal's line beside it, Continue outlined in the accent (under
     them at large text).
+- **HOME-18.** (Revisely Dev) A tap on Home's streak ("Today · 3-day streak") opens a small sheet: the streak, large, and under it this
+  month's days revised in one line, "26 of 30 days revised this month" (Majd, Dec 7 2026, on Consistency: "what's even the difference
+  between that and just a users streaks?", then "yes ur pick"). The month counts every day with a revision from the 1st to today,
+  today included, so a missed day doesn't reset it as it does the streak. With no streak there is nothing to tap. Activity has no
+  Consistency page any more (its Settings › Testing picker and Week rings went with it); its full cycles are Coverage's line (ACT-71).
 - **HOME-15.** (Revisely Dev) Home's ring is the button (Majd, Dec 2 2026, of a calmer Home: "the hadith on the home page is causing
   too much clutter now … 6 likes of content now is too much clutter and buttons in ur face on home"; then "we should def explore using the
   ring itself as a button but it being clear that it's clickable", "what's even the point of having timeline as a button on home", and
@@ -1823,7 +1828,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   memorized item, a read item and a note on that day. A month steps with ‹ ›. Every account's since the
   November 2026 release (testers' before).
 - **ACT-4.** Insights use one definition each: coverage is the share of memorized pages revised within the range
-  (ACT-22; a longer range never covers less, and it never shows 100% while a page is left); consistency is the days with a revision or a read (on Revisely Dev's Consistency page and its row, ACT-43, the days revised, and the days read apart); pace is shown
+  (ACT-22; a longer range never covers less, and it never shows 100% while a page is left); consistency is the days with a revision or a read (the store app's; Revisely Dev has no Consistency, HOME-18); pace is shown
   only from at least ten timed items; juz untouched longest is the juz whose least recently revised page is
   oldest, or never revised in the 30 or more days on record (ACT-25), among the juz at least half memorized
   (a juz under half is shown as being learned, so a page memorized today never makes its juz the one
@@ -1977,7 +1982,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   items. While one the account can have is missing, a grey line says the others show once they have something to say. Edit
   sections is the list's last row (Insights' sections; the week and the day stay). The page shows no scroll bar (Majd, Nov 29
   2026: "having a dedicated visual scroll bar seems useless and bad ui since the list cant even get that long"); it scrolls, pulls
-  to refresh and goes to its top as before. (Consistency's page has its weeks in place of the calendar, ACT-43.) Revo's button is on a section's page too, opening as Insights' (Weak spots' as its Ask).
+  to refresh and goes to its top as before. Revo's button is on a section's page too, opening as Insights' (Weak spots' as its Ask).
 - **ACT-36.** After a cold start, Activity (and Insights in it) is filled the moment it shows, with no spinner and no
   outlines: it draws from what the phone kept from its last reads for the account (the timed readings, the daily log, the
   items for its days and Insights' year of memorization), before the server answers or Auth has checked the saved
@@ -2030,6 +2035,13 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     "3 juz late", "None late", "12 of 43 pages"; its name alone with nothing memorized or in the plan. The list button in the top bar
     opens Last revised by juz, longest waiting first, for that visit. There is no range, no tiles, no juz sheet and no Gaps on the one
     tab. The store app's two tabs have Coverage and Gaps as ACT-4, ACT-21 to ACT-28 say.
+- **ACT-71.** (Revisely Dev) Coverage's page has full cycles in one quiet line under the shelf (Majd, Dec 7 2026, cutting Consistency:
+  "yes ur pick" to "full cycles go into Coverage"). A cycle runs from its first day until every page it needs (those memorized by then)
+  has been revised once, and the next begins the day after. The line says the one under way against the plan's days for one (ACT-28's
+  days, else the memorized pages over a day's): "This cycle: 120 of 305 pages · day 9 of 16", or "· 3 days past 16" once over; the day
+  after one ended, before anything of the next, the last one: "Last cycle: 15 days, on time" or "…, 3 days late". Nothing memorized or
+  nothing revised yet: no line. Only on today's shelf, not an earlier day's (ACT-62) nor with a book picked; the shelf is laid out with
+  room for it, so nothing moves.
 - **ACT-61.** (Revisely Dev) The magnifier in the top bar of Coverage's page goes to any juz or surah (Majd, Dec 1 2026: "how to quickly
   go to a specific juz or surah"). It opens a sheet with the thirty juz, those they have nothing of faded, and under them each surah they
   have something of with its days. Typing finds a juz by its number or a surah by its name or number, in either language, the names that
@@ -2078,37 +2090,6 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   at the foot. The lighter red is this page's alone: a day, a juz's sheet and Pages by strength keep moderate grey, and
   Recite's amber means a wrong haraka or letter. (Majd, Nov 29 2026, the redesign audit's board 5, "Build it".) Without
   Smart Tracking it is ACT-12's line, as before.
-- **ACT-43.** (Revisely Dev) Consistency's own page answers "how steady am I, and am I getting steadier?" (Majd, Nov 27
-  2026: "i can't even see how my consistent is the last month or two weeks ago or what my trend is ... what about
-  consistency is completing our cycles? or consistency in terms of reading a page ... i can't even click on an hour on that
-  chart i need to hold it down like what bro"; "yes build all seven screens" from the Insights v2 boards). One switch,
-  Revising | Full cycles | Reading, each from the range (ACT-22), its names never cut, at any text size, in English or
-  Arabic: a pill is as wide as its name, on the lines they need (until Nov 30 2026 they were equal thirds: "Full cy…", «الدورات ال…»).
-  Revising: the days with a revision, out of the range's
-  days ("85" "of 90 days"), with the trend against as many days just before as a pill ("↑ from 76": green when up, ink
-  when down, never red; none when the same; Insights' pages' hero, InsightPageParts), none over All time, when the first revision (ACT-31) falls inside the two spans or when the items don't reach back;
-  under it how many days most weeks (the middle half of the whole weeks: "6 or 7 days most weeks") and what the trend
-  compares ("The last 3 months against the 3 before"), or "Since 9 September" when the range goes back past the first revision.
-  Then "Days revised, week by week": a bar a week (Sunday first, none before
-  the first revision's week), its line the week tapped, else this one ("Week of 18 Oct · 6 of 7 days", "This week · 3 of 5
-  days so far"), over the range: 4 weeks at 7 or 30 days, 3 months at 3 months, a year at All time (the page reads a
-  year of items for it). The header's range is the page's one range, as on every Insights page: the chart's own 4 weeks |
-  3 months | Year said the same thing a second way (Nov 28 2026); a short history's first empty slot is named by its week's first day (ACT-41). Then "When you revise": the 24 hours as bars once timed revisions fall on 3 days (ACT-31), the
-  busiest in full colour; a tap on an hour (never a press-and-hold) makes the line that hour's minutes and sessions, the
-  same hour again puts back the busiest. Full cycles: a cycle runs from its first day until every page it needs (those
-  memorized by then) has been revised once, and the next begins the day after; the hero is those finished in the range on
-  time against the plan's days for one ("3" "of 4 on time", with the trend), with none finished the pages of the one under
-  way ("120" "of 305 pages this cycle"), and "Your plan goes round all 305 pages every 16 days." under it (ACT-28's days, so a plan followed to the day is never late; a plan
-  that leaves pages out says "280 of your 305 pages"); then the one
-  under way ("This cycle", "6 days · 120 of 305 pages") and the last six finished, each by its dates with its days and on
-  time or so many days late, a bar of its days against the plan's with the days late in red. Reading: the days read the
-  same way ("of 90 days read"), the time read and its busiest hours ("12 h 40 min · mostly 6–7 AM"), and days read week by
-  week with their time. Each chart is ACT-41's. Nothing breaks on the data: with nothing in a span the chart's one line,
-  never an empty frame; the figure, its words and the pill side by side on an SE, each on its own line from 1.2× text, no
-  word wrapped; a cycle's name and detail each one line, side by side when both fit, else the detail under the name. The page's
-  row on the one tab (ACT-35) counts the days revised, as the page's first figure does, and its line is when they revise.
-  Its help topic (the ?) describes this page, with no day circles. Elsewhere Consistency is as ACT-22 and ACT-23 say (the
-  store app's two tabs), and so is its help.
 - **ACT-44.** (Revisely Dev) Recitation's own page starts from its point, "Am I getting better at reciting from memory,
   and what do I still need to fix?" (Majd, Nov 27 2026: "the point of the graph is to illustrate a users trend in making
   mistakes categorized by the type of mistake and also taking into account other metrics that are USEFUL like knowing
@@ -2256,22 +2237,6 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   it at the pace of those, always "about", and the line says from how many ("about 4 h", "From 4 of its 48 pages timed"). A tap on the
   question opens one sheet: what they do (only those with minutes), a search, then a page, all their pages (with a plan), and each surah
   and juz with any of it timed. Nothing timed: what Current says. The last 3 months; no dates, no clock; nothing is written.
-- **ACT-69.** (Revisely Dev) Consistency's versions (Majd, Dec 7 2026: "can whoever made memorization look good do the same for
-  consistency?"): Settings › Testing › "Consistency page" lists Current (ACT-43's page, the default) and each version, one row each,
-  the one picked ticked and kept on this phone; Consistency's page shows it. The store app is always Current.
-- **ACT-70.** (Revisely Dev) Consistency's version "Week rings" (ACT-69; Majd, Dec 7 2026: "idek what 2 of 2 days even means that's so
-  confusing -- like is that just my revision streak? ... there's 29 then next to it a 6 like who's gonna sit there and figure out what
-  days those were"). Revising | Full cycles | Reading as before; Full cycles is ACT-43's.
-  - This week is one ring of its seven days, Sunday first, clockwise (right to left: the other way): a day revised (read, on
-    Reading) is filled; a day missed is the track; a day still to come, or before the first one counted (ACT-31), is faint. Each
-    day's letter is outside its arc, today's in the accent and its arc outlined until it is done. The ring's middle says how many days
-    ("4" over "days"); its name above it ("This week", "Week of 4 October"). A day with something opens it.
-  - Under it, in plain words: the days in a row ("2 days in a row", alive until today ends), else "Revised today", "Revised
-    yesterday", "Last revised 9 days ago" or "Nothing revised yet"; then the days most weeks have ("Most weeks, 5 days": the middle
-    of the whole weeks since the first day, once there are two and it isn't 0), else "Since 5 October".
-  - Then the weeks before, as small rings in one row ending with this one, back to the first day counted (at least 4 weeks, a range's
-    worth, all of them for All time); a month's name under its first week, never a date or a count. A tap shows that week in the big
-    ring; this week's ring brings it back. With one week there is no row.
 - **ACT-64.** (Revisely Dev) Every timed sitting is a row in its day, its minutes editable and deletable (Majd, Dec 5 2026: "aside from
   not even seeing the timed session, i don't believe there's a way to edit it either"). A timer run in a revision is a line in the day's
   Revised block, "8:05 – 8:25 AM · 20 min" (SESS-11): a tap opens its minutes; changed, the revision's minutes change by as much; Delete
@@ -2409,7 +2374,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   of the tabs row; in Revisely Dev the sections' list's last row, ACT-35) opens the tab's sections, each with a switch to show or hide it; holding a section (350 ms,
   still) lifts it to drag to another place, and VoiceOver has Move up and Move down. Every change shows at once.
   Overview's month header stays on top; under it the month's totals, the calendar (always shown), its key and the
-  picked day's summary. Insights: Coverage, Consistency, Gaps (where it is open, ACT-28; not on the one tab, where it keeps its
+  picked day's summary. Insights: Coverage, Consistency (not on the one tab: HOME-18, ACT-71), Gaps (where it is open, ACT-28; not on the one tab, where it keeps its
   slot, ACT-60), Weak spots (its Smart
   Tracking invite when that is off), Recitation (for an account that recites), Memorization, Pace; a section added
   later comes in after the one it follows in the usual order. A section the account can't have keeps its place;

@@ -1,6 +1,6 @@
 import { pushBack, pushBackLine, type PushBackInput } from '../gapsCycle';
 import { getPagesForDay, juzKeyForPage } from '../algorithm';
-import { fullCycles, lateBy } from '../consistencyView';
+import { fullCycles, lateBy } from '../fullCycles';
 import { shiftDay } from '../dayKeys';
 import * as quranData from '../quranData';
 import type { User, UserPage } from '../../types';
