@@ -74,7 +74,7 @@ it('[ACT-35] Activity is one tab: this week and the day, then the sections as ro
   await app.until(() => shows(app, 'insights-row-coverage-figure'), 'Coverage’s row');
   expect(text(app, 'activity-sections-list')).toMatch(/^Your revision/);
   await app.until(() => /^5\s*of 23 pages$/.test(text(app, 'insights-row-coverage-figure') ?? ''), 'Coverage’s figure, 5 of 23 pages');
-  // No Consistency on the one tab (HOME-18, ACT-71).
+  // No Consistency on the one tab (ACT-71).
   expect(shows(app, 'insights-row-consistency')).toBe(false);
   expect(shows(app, 'insights-coverage')).toBe(false);
   expect(shows(app, 'activity-edit-sections')).toBe(true);

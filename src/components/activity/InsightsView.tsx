@@ -312,8 +312,8 @@ export function InsightsView({
           : id === 'gaps'
             ? hasGaps
             : id === 'consistency'
-              ? // Not on the one tab (Revisely Dev; Majd, Dec 7 2026, "yes ur pick"): its month is the streak's sheet on Home (HOME-18),
-                // its full cycles a line on Coverage's page (ACT-71).
+              ? // Not on the one tab (Revisely Dev; Majd, Dec 7 2026, "yes ur pick"): its days are the calendar's, its full cycles a line
+                // on Coverage's page (ACT-71).
                 !oneTab
               : true;
   const shown = sectionsToShow(sections, has);

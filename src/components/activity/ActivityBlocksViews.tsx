@@ -636,7 +636,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   };
   // Recitation only for an account that recites, Gaps where it is open (on the one tab it is in Coverage's page, ACT-60); Weak
   // spots with Smart Tracking off is its invite.
-  // Edit sections offers only what the tab can have: no Gaps and no Consistency on the one tab (ACT-60; HOME-18, ACT-71).
+  // Edit sections offers only what the tab can have: no Gaps and no Consistency on the one tab (ACT-60, ACT-71).
   const sectionsHas = (id: InsightsSection) =>
     id === 'recitation' ? recitation != null && onOpenAyahs != null : id === 'gaps' ? gapsOn && !oneTab : id === 'consistency' ? !oneTab : true;
   // The one tab's panel (ACT-45, ACT-46): the week, and the picked day's card under it. The weeks go back to the account's first.

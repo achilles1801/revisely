@@ -314,7 +314,7 @@ it('[ACT-60] [ACT-29] on the one tab Gaps has no row, isn’t among the sections
   const { phone } = await account(pagesRange(582, 604), { dailyPageCapacity: 5 }, [[9, pagesRange(582, 604)], [1, pagesRange(582, 590)]]);
   const app = await openActivity(phone);
   await app.until(() => shows(app, 'insights-row-coverage-figure'), 'the rows');
-  // No Consistency on the one tab (HOME-18, ACT-71).
+  // No Consistency on the one tab (ACT-71).
   expect(shows(app, 'insights-row-consistency')).toBe(false);
   expect(shows(app, 'insights-row-gaps')).toBe(false);
   await tap(app, 'activity-edit-sections');

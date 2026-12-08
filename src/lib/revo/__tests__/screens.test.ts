@@ -70,7 +70,7 @@ describe('Revisely Dev’s places on Revo’s cards (REVO-50)', () => {
     for (const s of ['coverage', 'pace', 'recitation']) {
       expect(target(s)).toEqual({ name: 'ActivityTab', params: { screen: 'ActivitySection', params: { section: s }, initial: false } });
     }
-    // No Consistency page on the one tab (HOME-18, ACT-71): its place is Coverage, where its full cycles are.
+    // No Consistency page on the one tab (ACT-71): its place is Coverage, where its full cycles are.
     expect(target('consistency').params).toMatchObject({ screen: 'ActivitySection', params: { section: 'coverage' } });
     expect(target('weakSpots').params).toMatchObject({ screen: 'ActivitySection', params: { section: 'weak' } });
     expect(target('lastRevised').params).toMatchObject({ screen: 'LastRevised', params: { sort: 'waiting', view: 'juz' } });
