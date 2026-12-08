@@ -108,7 +108,7 @@ async function open(phone: Phone, variant: 'dev' | null = 'dev'): Promise<OpenAp
 }
 const activity = async (app: OpenApp) => {
   await go(app, (n) => n.navigate('Activity'));
-  await app.until(() => has(app, 'insights-row-pace-figure'), 'Activity’s rows, with their figures');
+  await app.until(() => has(app, 'insights-row-coverage-figure'), 'Activity’s rows');
   await app.until(() => (text(app, 'calendar-week-line') ?? ' ') !== ' ', 'the week');
 };
 
