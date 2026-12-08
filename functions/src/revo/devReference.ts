@@ -25,6 +25,7 @@ export const DEV_REFERENCE_WITH_IDS = lines(
   '- Test me (hold the mic) is one spot test, not five places.',
   '- Edit schedule: Settings → Revision → "Schedule" (also a day\'s "Edit schedule" in Activity) [SET-1, HOME-3].',
   '- Mark mistakes checks takes on the phone (its model downloads when the reader opens, on Wi-Fi). A take checked on the server says so on its summary, and why. No setting chooses where [ONDEV-4, ONDEV-5].',
+  '- On the phone (its model from engine 0.2.4), Mark mistakes also: shows a word\'s letter and vowel marks as soon as the word is said; holds back a mark a second, smaller check doubts, and never shows one it refuses; for a word said as another, shows what was said in its place; and when the reciter leaves the passage (Al-Fatihah, then another surah) finds them again and moves the reader there. A take checked on the server does none of these yet.',
   '',
   '## Home',
   '- The ring: today\'s revision. It holds today\'s count ("20 pages today") and fills as those pages are revised ("6 of 20 pages"); done, full in the done colour with a check ("Done for today"); a rest day, dashed "Rest"; nothing memorized, dashed "Start here" [HOME-10].',
