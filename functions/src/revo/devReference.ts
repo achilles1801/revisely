@@ -106,6 +106,8 @@ export const DEV_SCREEN_HINTS = {
   memorization: 'Activity → Memorization, the memorizing page with Pick up, the timeline and ⋯',
   memorizingGoal: 'Activity → Memorization with the goal\'s sheet open (set or change the memorizing goal and its days)',
   coverage: 'Activity → Coverage, the shelf',
+  // No Consistency page any more (HOME-18, ACT-71): the place opens Coverage, where its full cycles are now.
+  consistency: 'Activity → Coverage (its line under the shelf: the full cycle under way)',
   pace: 'Activity → Pace, the clock',
   weakSpots: 'Activity → Weak spots',
   recitation: 'Activity → Recitation',

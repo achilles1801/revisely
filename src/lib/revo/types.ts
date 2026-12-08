@@ -327,7 +327,7 @@ export type RevoVisual = RevoChart | RevoNewChart;
 export const REVO_SCREENS = ['jumpTo', 'planEditor', 'memorized', 'activity', 'insights', 'dailyLog', 'settings', 'prayerTimes', 'qibla', 'reader'] as const;
 export type RevoScreen = (typeof REVO_SCREENS)[number];
 /** (Revisely Dev, REVO-50) Activity's own pages and the memorizing goal's sheet: only in Revisely Dev's answers. */
-export const REVO_DEV_SCREENS = ['memorization', 'memorizingGoal', 'coverage', 'pace', 'weakSpots', 'recitation', 'lastRevised'] as const;
+export const REVO_DEV_SCREENS = ['memorization', 'memorizingGoal', 'coverage', 'pace', 'consistency', 'weakSpots', 'recitation', 'lastRevised'] as const;
 export type RevoDevScreen = (typeof REVO_DEV_SCREENS)[number];
 
 /** The Settings sections `openScreen` may show (with `screen: 'settings'`). */

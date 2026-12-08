@@ -59,6 +59,7 @@ const DEV_TITLES: Record<RevoDevScreen, string> = {
   memorization: 'Memorization',
   memorizingGoal: 'Your memorizing goal',
   coverage: 'Coverage',
+  consistency: 'Consistency',
   pace: 'Pace',
   weakSpots: 'Weak spots',
   recitation: 'Recitation',

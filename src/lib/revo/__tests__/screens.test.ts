@@ -70,6 +70,8 @@ describe('Revisely Dev’s places on Revo’s cards (REVO-50)', () => {
     for (const s of ['coverage', 'pace', 'recitation']) {
       expect(target(s)).toEqual({ name: 'ActivityTab', params: { screen: 'ActivitySection', params: { section: s }, initial: false } });
     }
+    // No Consistency page on the one tab (HOME-18, ACT-71): its place is Coverage, where its full cycles are.
+    expect(target('consistency').params).toMatchObject({ screen: 'ActivitySection', params: { section: 'coverage' } });
     expect(target('weakSpots').params).toMatchObject({ screen: 'ActivitySection', params: { section: 'weak' } });
     expect(target('lastRevised').params).toMatchObject({ screen: 'LastRevised', params: { sort: 'waiting', view: 'juz' } });
   });
@@ -78,7 +80,7 @@ describe('Revisely Dev’s places on Revo’s cards (REVO-50)', () => {
     expect(target('memorization').params).toEqual({ screen: 'ActivitySection', params: { section: 'memorization' }, initial: false });
   });
   it('each has a button that says where it goes, and the app knows them', () => {
-    for (const s of ['memorization', 'memorizingGoal', 'coverage', 'pace', 'weakSpots', 'recitation', 'lastRevised']) {
+    for (const s of ['memorization', 'memorizingGoal', 'coverage', 'pace', 'consistency', 'weakSpots', 'recitation', 'lastRevised']) {
       expect(knownAction(card(s))).toBe(true);
       expect(screenButton(s as RevoScreen)).not.toMatch(/revo\.screens/);
     }

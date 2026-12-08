@@ -549,7 +549,7 @@ it('[SET-9] [ACT-63] the store app’s Pace, on an account Revisely Dev wrote to
   await pace('dev', '10 min a day');
 });
 
-it('[ACT-53] off with nothing timed: Pace’s page and Consistency’s say so in one line that says how to turn it on; on, neither does', async () => {
+it('[ACT-53] off with nothing timed: Pace’s page says so in one line that says how to turn it on; on, it doesn’t', async () => {
   const { phone } = await account();
   const app = await open(phone);
   const session = await new Home(app).startSession();
@@ -557,21 +557,14 @@ it('[ACT-53] off with nothing timed: Pace’s page and Consistency’s say so in
   await session.back();
   await app.untilSynced();
   await go(app, (n) => n.navigate('Activity'));
-  await app.until(() => has(app, 'insights-row-consistency-figure'), 'Activity’s rows');
+  await app.until(() => has(app, 'insights-row-coverage-figure'), 'Activity’s rows');
   await go(app, (n) => n.navigate('ActivitySection', { section: 'pace' }));
   await app.until(() => has(app, 'pace-empty-line'), 'Pace’s line');
   const line = 'Your time isn’t counted. Turn on Count my time in Settings, Revision, or use the timer.';
   const last = (id: string) => plain(flatText(app.screen.getAllByTestId(id, HIDDEN).pop()!));
   expect(last('pace-empty-line')).toBe(line);
-  await go(app, (n) => n.dispatch({ type: 'PUSH', payload: { name: 'ActivitySection', params: { section: 'consistency' } } }));
-  await app.until(() => has(app, 'consistency-not-counted'), 'Consistency’s line');
-  expect(last('consistency-not-counted')).toBe(line);
-  expect(has(app, 'consistency-hours')).toBe(false);
   await go(app, (n) => n.dispatch({ type: 'POP_TO_TOP' }));
   await turn(app, true);
-  await go(app, (n) => n.navigate('ActivitySection', { section: 'consistency' }));
-  await app.until(() => has(app, 'consistency-weeks'), 'Consistency as it is');
-  expect(has(app, 'consistency-not-counted')).toBe(false);
   await go(app, (n) => n.dispatch({ type: 'PUSH', payload: { name: 'ActivitySection', params: { section: 'pace' } } }));
   await app.until(() => has(app, 'pace-empty-line'), 'Pace’s line, counted');
   expect(last('pace-empty-line')).not.toBe(line);

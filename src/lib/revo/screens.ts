@@ -73,6 +73,9 @@ export function screenTarget(a: OpenScreen, today: string): ScreenTarget {
     case 'pace':
     case 'recitation':
       return { name: 'ActivityTab', params: { screen: 'ActivitySection', params: { section: a.screen }, initial: false } };
+    // No Consistency page on the one tab (HOME-18, ACT-71): Coverage, which has its full cycles.
+    case 'consistency':
+      return { name: 'ActivityTab', params: { screen: 'ActivitySection', params: { section: 'coverage' }, initial: false } };
     case 'weakSpots':
       return { name: 'ActivityTab', params: { screen: 'ActivitySection', params: { section: 'weak' }, initial: false } };
     case 'lastRevised':
