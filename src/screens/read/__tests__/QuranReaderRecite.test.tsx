@@ -3051,11 +3051,14 @@ describe('after Stop, the summary is on its way, and Skip leaves the page as it 
     fireEvent.press(screen.getByTestId('recite-stop'));
     await flush();
     fireEvent.press(screen.getByTestId('take-summary-skip'));
-    await flush();
     const sheet = () => screen.UNSAFE_getAllByType(Sheet).find((x) => x.props.testID === 'take-summary');
     expect(sheet()?.props.visible).toBe(false);
-    // Going, it still says what it said: never the summary's insides for a moment.
+    // Going, it still says what it said: never the summary's insides for a moment. Checked before anything awaits: its
+    // closing animation (180 ms of real time here) can end during an await on a slow runner, and the sheet's insides go
+    // with it (CI, Dec 8 2026).
     expect(screen.getByTestId('take-checking')).toBeTruthy();
+    expect(screen.queryByTestId('take-summary-mistakes')).toBeNull();
+    await flush();
     await answer();
     await flush();
     expect(sheet()?.props.visible).toBe(false);
