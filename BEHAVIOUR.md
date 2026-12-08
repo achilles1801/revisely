@@ -1626,6 +1626,10 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   (a failure before then included) leave nothing; one that failed after it is kept unfinished (RECITE-11). Forgetting a take removes it from every phone.
   A take is kept wherever it starts, Al-Fatihah's first word included, and Clear now works on that word too (until Dec 7
   2026 the account refused both there, and such a take vanished from Recited once the server said no).
+  A take is kept however soon its checker answers. The phone's engine says it is ready within milliseconds, often before
+  the screen has drawn the take starting, and from Dec 7 to Dec 8 2026 such a take had its summary and was then kept nowhere,
+  neither on the phone nor on the account (Majd, Dec 8: "I don't see it in today's journal at all"). The app rebuilt it from
+  its audio at its next start, unfinished and without its marks.
 - **RMEM-2.** A remembered mistake on a word clears after 2 right takes of that word in a row, on 2
   different revision days. Getting it wrong again starts the count over. A take counts only for what it
   checked: a take without Strict never clears a tajweed note. A Not clear mark is remembered like a wrong haraka, amber,

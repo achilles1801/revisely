@@ -35,11 +35,14 @@ function done(marks: Mark[]): LiveState {
   };
 }
 
-const view = (state: LiveState, mode: 'check' | 'recite' = 'check'): LiveTakeView => ({
+/** Takes started so far: a view that is connecting is a new take, as useLiveRecitation's number says. */
+let takesStarted = 0;
+const view = (state: LiveState, mode: 'check' | 'recite' = 'check', takeNo = state.status === 'connecting' ? ++takesStarted : takesStarted): LiveTakeView => ({
   state,
   mode,
   words,
   seconds: 60,
+  takeNo,
   wordTime: () => null,
 });
 
@@ -82,6 +85,38 @@ describe('[SESS-11] a take made in a revision is its time', () => {
 });
 
 describe('remembering a take', () => {
+  it('[RMEM-1] a take whose start is never drawn is kept: the phone’s engine says ready before the screen shows it connecting', () => {
+    // Majd's phone takes, Dec 7–8 2026: the screen went from the last take straight to this one listening. Known by its number.
+    const h = setup({ live: view(LIVE_IDLE, 'check', 0), hidden: false, enabled: true });
+    h.rerender({ live: view(listening, 'check', 1), hidden: false, enabled: true });
+    h.rerender({ live: view(done([mark]), 'check', 1), hidden: false, enabled: true });
+    settle();
+    expect(mockRemember).toHaveBeenCalledTimes(1);
+    const first = mockRemember.mock.calls[0][1];
+    expect(first).toMatchObject({ kind: 'take', from: 31420, mistakes: 1 });
+    // The next one the same way, straight from the last one's summary: a record of its own, and the last one's stays as it was.
+    h.rerender({ live: view(listening, 'check', 2), hidden: false, enabled: true });
+    h.rerender({ live: view(done([mark, slip]), 'check', 2), hidden: false, enabled: true });
+    settle();
+    expect(mockRemember).toHaveBeenCalledTimes(2);
+    expect(mockRemember.mock.calls[1][1].id).not.toBe(first.id);
+    expect(mockRemember.mock.calls[1][1].mistakes).toBe(2);
+  });
+
+  it('a take that starts while the last one’s summary shows leaves the last one its own until it runs', () => {
+    const h = setup({ live: view(connecting), hidden: false, enabled: true });
+    const no = takesStarted;
+    h.rerender({ live: view(done([mark]), 'check', no), hidden: false, enabled: true });
+    settle();
+    expect(mockRemember).toHaveBeenCalledTimes(1);
+    const first = mockRemember.mock.calls[0][1];
+    // Start pressed: the number moves before the take's state does. Not a mistake on the last one meanwhile is still its own.
+    h.rerender({ live: view(dismissMark(done([mark]), mark.id), 'check', no + 1), hidden: false, enabled: true });
+    settle();
+    expect(mockRemember).toHaveBeenCalledTimes(2);
+    expect(mockRemember.mock.calls[1][1]).toMatchObject({ id: first.id, mistakes: 0 });
+  });
+
   it('a take with Mark mistakes is kept once its final answer is in, and again after Not a mistake and Put back', () => {
     const h = setup({ live: view(connecting), hidden: false, enabled: true });
     h.rerender({ live: view(listening), hidden: true, enabled: true });
