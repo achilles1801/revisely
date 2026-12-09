@@ -381,6 +381,15 @@ describe('[RECITE-33] a word said wrong and fixed on the spot is a mistake: show
     return { ...s, protocol: 10, score: scoreOf(Object.values(s.marks), to - from, true), lost: null, pending: undefined };
   };
   const without = (marks: Record<string, Mark>, id: string) => Object.values(marks).filter((m) => m.id !== id);
+  /**
+   * A mark the checker would take back as said right: a wrong or skipped word, alone of its kind on its word (a final
+   * answer's mark of that kind there is the same mistake judged again, and replaces it).
+   */
+  const takeBackable = (s: LiveState, pick: number): Mark | null => {
+    const all = Object.values(s.marks);
+    const ms = all.filter((m) => isMistake(m) && (m.kind === 'word' || m.kind === 'skipped') && !all.some((x) => x.id !== m.id && x.w === m.w && x.kind === m.kind));
+    return ms.length ? ms[pick % ms.length] : null;
+  };
 
   it('the contract drops `corrected` on a mark and counts a score’s corrected words as mistakes', () => {
     const mark = { id: 'm', w: 10, ayah: [1, 2], kind: 'word', sure: 'clear', heard: 'ٱللَّهُ' };
@@ -420,9 +429,9 @@ describe('[RECITE-33] a word said wrong and fixed on the spot is a mistake: show
     fc.assert(
       fc.property(takeArb, fc.nat(), (t, pick) => {
         const s0 = reciting(t);
-        const mistakes = Object.values(s0.marks).filter(isMistake);
-        fc.pre(s0.status === 'listening' && s0.start != null && mistakes.length > 0);
-        const m = mistakes[pick % mistakes.length];
+        const picked = takeBackable(s0, pick);
+        fc.pre(s0.status === 'listening' && s0.start != null && picked != null);
+        const m = picked!;
         const counted = mistakeCount(s0);
         const [from, to] = words.pageRange(t.page);
         // The checker takes it back, and its scores and final answer leave it out from then on.
@@ -443,6 +452,37 @@ describe('[RECITE-33] a word said wrong and fixed on the spot is a mistake: show
           expect(r.marks.map((x) => x.id)).toContain(m.id);
           expect(r.mistakes).toBe(counted);
         }
+      }),
+      { numRuns: runs(150) },
+    );
+  });
+
+  it('in the final answer another mark on its word leaves it; a mark of its own kind there is it judged again, counted once', () => {
+    setFixedStaysForTests(true);
+    fc.assert(
+      fc.property(takeArb, fc.nat(), (t, pick) => {
+        const s0 = reciting(t);
+        const picked = takeBackable(s0, pick);
+        fc.pre(s0.status === 'listening' && s0.start != null && picked != null);
+        const m = picked!;
+        const counted = mistakeCount(s0);
+        const [from, to] = words.pageRange(t.page);
+        const s1 = applyEvent(s0, { type: 'unmark', id: m.id, why: 'corrected' });
+        const end = (extra: Mark) => {
+          const rest = [...without(s1.marks, m.id), extra];
+          return applyEvent(liveStopping(s1), { type: 'done', result: finalOf(rest, from, to - 1, s1.start, scoreOf(rest, to - from, true)) });
+        };
+        // A haraka heard on the second saying: a mark of another kind on the word. The take-back stays, both count.
+        const haraka: Mark = { id: `${m.w}:harakat:`, w: m.w, ayah: m.ayah, kind: 'harakat', sure: 'clear' };
+        const withHaraka = end(haraka);
+        expect(withHaraka.marks[m.id]).toEqual(m);
+        expect(mistakeCount(withHaraka)).toBe(counted + 1);
+        // The same mistake, its detail judged again: one mark of that kind on the word, counted once.
+        const again: Mark = { ...m, id: `${m.w}:${m.kind}:lookalike` };
+        const judgedAgain = end(again);
+        expect(judgedAgain.marks[m.id]).toBeUndefined();
+        expect(judgedAgain.marks[again.id]).toBeDefined();
+        expect(mistakeCount(judgedAgain)).toBe(counted);
       }),
       { numRuns: runs(150) },
     );
@@ -501,9 +541,9 @@ describe('[RECITE-33] a word said wrong and fixed on the spot is a mistake: show
     fc.assert(
       fc.property(takeArb, fc.nat(), (t, pick) => {
         const s0 = reciting(t);
-        const mistakes = Object.values(s0.marks).filter(isMistake);
-        fc.pre(s0.status === 'listening' && s0.start != null && mistakes.length > 0);
-        const m = mistakes[pick % mistakes.length];
+        const picked = takeBackable(s0, pick);
+        fc.pre(s0.status === 'listening' && s0.start != null && picked != null);
+        const m = picked!;
         const [from, to] = words.pageRange(t.page);
         const settled = settleUnfinished(liveStopping(s0), 30);
         fc.pre(isUnfinished(settled));

@@ -381,9 +381,13 @@ function applyNow(state: LiveState, raw: LiveEvent): LiveState {
       const judged = new Set(Object.values(marks).map((m) => checkerWord(m)));
       const kept = { mistakes: 0, unclear: 0, corrected: 0, tajweed: 0 };
       // A mark kept though the checker took it back as said right (RECITE-33) is never in its final answer: it stays too.
+      // Another mark the answer has on that word (a haraka heard on the second saying) doesn't replace it; one of its own
+      // kind there does (the same mistake, its detail judged again: ids are word:kind:detail), so it counts once.
       const held = new Set(state.held ?? []);
+      const sameKind = new Set(Object.values(marks).map((m) => `${checkerWord(m)}:${m.kind}`));
+      const replaced = (m: Mark) => (held.has(m.id) ? sameKind.has(`${checkerWord(m)}:${m.kind}`) : judged.has(checkerWord(m)));
       for (const m of Object.values(state.marks).filter((x) => !finalKeepsLive(state) || held.has(x.id))) {
-        if (marks[m.id] || judged.has(checkerWord(m)) || state.dismissed.includes(m.id) || beforeStart(m, start)) continue;
+        if (marks[m.id] || replaced(m) || state.dismissed.includes(m.id) || beforeStart(m, start)) continue;
         marks[m.id] = m;
         if (isUnclear(m)) kept.unclear++;
         else if (isCorrected(m)) kept.corrected++;
