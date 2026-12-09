@@ -474,18 +474,26 @@ export function useReciteLayer({
   // When a take stops, the words it recited stay shown with those shown by hand, until the page is hidden again (Majd's
   // Dev take, Nov 22 2026: "it should show me the first two verses revealed since that's what i recited"). The take's
   // own state goes when it is cleared; what it recited is kept here.
+  // Through Stop and the take's answer too: the word said last, and any its answer says it reached, are shown once it stops
+  // and stay shown once the take is closed (they hid again on its close, Dec 9 2026).
   const recitedSoFar = useRef<{ startWord: number | null; saidUpTo: number | null }>({ startWord: null, saidUpTo: null });
   const wasRunning = useRef(false);
+  const wasActive = useRef(false);
+  const finalTo = live.state.final?.to ?? null;
   useEffect(() => {
-    if (takeRunning) recitedSoFar.current = { startWord: liveInfo.startWord, saidUpTo: liveInfo.saidUpTo };
-  }, [takeRunning, liveInfo.startWord, liveInfo.saidUpTo]);
+    if (!live.active) return;
+    const reached = finalTo != null && liveInfo.startWord != null && finalTo >= liveInfo.startWord ? Math.max(liveInfo.saidUpTo ?? -1, finalTo) : liveInfo.saidUpTo;
+    recitedSoFar.current = { startWord: liveInfo.startWord, saidUpTo: reached };
+  }, [live.active, liveInfo.startWord, liveInfo.saidUpTo, finalTo]);
   useEffect(() => {
-    if (wasRunning.current && !takeRunning) {
+    // Stopped, and again once closed: what it recited stays shown.
+    if ((wasRunning.current && !takeRunning) || (wasActive.current && !live.active)) {
       const { startWord, saidUpTo } = recitedSoFar.current;
       setRevealed((r) => keepRecited(r, startWord, saidUpTo));
     }
     wasRunning.current = takeRunning;
-  }, [takeRunning]);
+    wasActive.current = live.active;
+  }, [takeRunning, live.active]);
 
   const begin = useCallback(
     (mode: ReciteMicMode, span: TakeSpan | null, reveal: Revealed, unsure = false) => {
@@ -571,6 +579,8 @@ export function useReciteLayer({
   /** The test is over (✕, or nothing of it to keep): the take goes, and the page is as it was. */
   const endTest = useCallback(() => {
     const run = testRef.current;
+    // The page as it was: nothing the test recited stays shown when it closes.
+    recitedSoFar.current = { startWord: null, saidUpTo: null };
     live.clear();
     setCardAt(null);
     setRevealed(NOTHING_SHOWN);

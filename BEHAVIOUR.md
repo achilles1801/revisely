@@ -1397,7 +1397,9 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   to hidden after a take, the page hides everything, the words recited too. The take's mistakes still show on their
   words' places, and a tap still opens them. Stop alone changes nothing on the page: when a take stops, the words it
   recited stay shown with those shown by hand, after it is closed too, until the page is hidden again (Majd's Dev take,
-  Nov 22 2026: "it should show me the first two verses revealed since that's what i recited"). (Majd, Nov 22 2026, of Tarteel's
+  Nov 22 2026: "it should show me the first two verses revealed since that's what i recited"). The words recited are as
+  far as the take reached, the word said last before Stop too (it shows once the take stops) and any its answer says it
+  reached: closing the take hides nothing again (Dec 9 2026: the word said last showed at Stop and hid on ✕). (Majd, Nov 22 2026, of Tarteel's
   smart switching: "do the same".)
 - **RECITE-22.** (Revisely Dev) A recitation goes on past the checker's 15 minutes a take, as long as the reciter does
   (a 20-page session runs 30–45 minutes), and shows as one take. From 14 minutes into a take, at a pause after an
