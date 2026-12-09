@@ -13,6 +13,7 @@ import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { getRevisionDayForUser } from '../../lib/fajrBoundary';
 import { leftOffAyah } from '../../lib/memorizedPick';
 import { memorizingEnabled } from '../../lib/release/memorizing';
+import { memorizingByDay } from '../../lib/time/memorizedRows';
 import { surahSetsEnabled } from '../../lib/release/surahSets';
 import { readActive } from '../../lib/surahSets/picks';
 import { activeAyah } from '../../lib/surahSets/start';
@@ -537,6 +538,11 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     [yearOfSessions, memorized, yearOfMemorizing],
   );
   const read: Read[] = useMemo(() => (shownData?.reads ?? []).map((r) => ({ day: r.day, pages: r.pages, minutes: r.minutes })), [shownData]);
+  // Each day's memorizing minutes for its card (ACT-64): Memorized's and Worked on's, each moment once (Revisely Dev).
+  const memorizingMinutes = useMemo(
+    () => (memorizingEnabled() ? memorizingByDay(yearOfMemorizing, yearOfSessions, read) : undefined),
+    [yearOfMemorizing, yearOfSessions, read],
+  );
 
   // The day Gaps and Consistency count from: the first revision (ACT-31).
   const itemsFrom = items?.from ?? rangeFrom;
@@ -677,7 +683,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         onPick={setPicked}
         onOpen={onOpenDay}
         onMonth={onOpenMonth}
-        data={{ revised, memorized, read, noteDays, worked, waiting: calendarWaiting }}
+        data={{ revised, memorized, read, noteDays, worked, memorizing: memorizingMinutes, waiting: calendarWaiting }}
         countedFrom={counted.revised ?? firstDay}
         start={startToday}
         // With Your surahs the memorize card's bar carries memorizing (HOME-11): no ring of its own.
@@ -699,7 +705,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         onToday={showsToday(span, { month, week }, today) ? undefined : toToday}
         today={today}
         picked={picked}
-        data={{ revised, memorized, read, noteDays, worked, waiting: calendarWaiting }}
+        data={{ revised, memorized, read, noteDays, worked, memorizing: memorizingMinutes, waiting: calendarWaiting }}
         partial={partialPages}
         onStep={(delta) => stepRef.current(delta)}
         onPick={setPicked}

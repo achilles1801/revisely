@@ -2281,11 +2281,12 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     that no row does (typed in its sheet), a row of their own after them, "Added by hand · 10 min". A timer's minutes a mark brought
     to the entry, and a sitting's, count once, in their row. Until Dec 9 2026 Memorized said no minutes when a row was under it.
   - The day's card (Activity's picked day) says the day's time by its clock: the revision's (its takes in it), the timed readings', the
-    memorizing worked on and, with time not counted by itself, the other takes', less what of them lay under a timer already counted (the
-    revision's, a timed reading's, a timed memorizing's), added up ("the time shown on today's card should've been that time spent in my
-    recording, id imagine it'd be additive ... and it'd be mindful of duplicates"). So the card and Revised say the same 23. A day with
-    one kind of time, a reading's or the memorizing's, says it on that kind's line alone. Until Dec 5 2026 the card's time was the
-    revision's alone.
+    memorizing (Memorized's minutes and Worked on's, each moment once, a sitting's in its reading's) and, with time not counted by itself,
+    the other takes', less what of them lay under a timer already counted (the revision's, a timed reading's, a timed memorizing's), added
+    up ("the time shown on today's card should've been that time spent in my recording, id imagine it'd be additive ... and it'd be
+    mindful of duplicates"). So the card is the day's blocks added up: Dec 8, Revised 28 and Memorized 24 make 52. A day with one kind
+    of time, a reading's or a day worked on, says it on that kind's line alone. Until Dec 5 2026 the card's time was the revision's alone;
+    until Dec 9 a day with something marked left its memorizing out.
 - **ACT-19.** Without Smart Tracking no page is rated, so Activity shows no strength: no weak, moderate or
   strong counts, no weak marks on a day's pages, no Weak spots (ACT-12) and no rating colours. Recency
   stands in where it reads well: when a part was last revised and how often. With Smart Tracking on,

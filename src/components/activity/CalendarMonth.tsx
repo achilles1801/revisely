@@ -94,6 +94,8 @@ export interface CalendarData {
   noteDays: Set<string>;
   /** Days worked on with nothing marked, with their minutes (MEM-19, Revisely Dev). */
   worked?: ReadonlyMap<string, number>;
+  /** Each day's memorizing minutes, Memorized's and Worked on's, each moment once (ACT-64's card, Revisely Dev). */
+  memorizing?: ReadonlyMap<string, number>;
   /** The items of the days shown aren't in yet (ACT-36): no total, count or "nothing" is said of them. */
   waiting?: boolean;
 }

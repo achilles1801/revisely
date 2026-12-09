@@ -761,7 +761,7 @@ export function DayBlocks({
   );
   // Memorized's minutes are its rows' added up (ACT-64): its sessions', its sittings', and what the entry says that no row does.
   const sittingMinutes = nested.reduce((n, i) => n + (i.minutes ?? 0), 0);
-  const entryLeft = entryRest(memorizedMinutes, sessions, dayMarked, sittingMinutes);
+  const entryLeft = entryRest(memorizedMinutes, sessions, sittingMinutes);
   const restRow = hereSessions.length + nested.length > 0 ? entryLeft : 0;
   const memorizedTime = sessions.length > 0 || oneLine ? memorizedTotal(hereSessions, sittingMinutes, hereSessions.length + nested.length > 0 ? entryLeft : memorizedMinutes) : memorizedMinutes;
   const sessionNode = (s: MemorizingSession, passage: string | null) => {
