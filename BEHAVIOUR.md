@@ -1672,8 +1672,8 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   without one.
 
 - **RECITE-45.** (Revisely Dev) A mark that names where the reciter went (a live `into`: a jump into a similar ayah, a
-  wrong word on the word they left, what they said there as heard) says so in the take's bar as it comes: "You continued
-  with Luqman 31:6", or "You ended it as Luqman 31:6 ends" for an ending swapped, with a dot in the mark's colour, for 8
+  wrong word on the word they left, what they said there as heard) says so in the take's bar as it comes: "Luqman 31:6,
+  a similar ayah", or "Ended as Luqman 31:6 ends" for an ending swapped (RECITE-49), with a dot in the mark's colour, for 8
   seconds (Majd, Nov 14 2026: memorizers most often jump "into a mutashabih (a similar passage) without noticing until
   later"; "Name the passage someone jumped to"). Before, only the summary named it, after Stop. A tap opens the mark's card
   just over the bar and puts the line away; the page stays where the reciter is (RECITE-1). Never for a mark sent again,
@@ -1705,6 +1705,18 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   wait, 24 of the 52 are left, and the time on a wrong page is the same (Follow-along, Dec 9 2026). The first place found
   on an earlier page, at the take's start or after a page turned by hand, still turns to it at once. The place back on
   the last word of the page before the one shown never turns it back: that word shows its next page anyway (RECITE-30).
+- **RECITE-49.** (Revisely Dev) The bar's lines that are read rather than opened (where the reciter went, RECITE-45; a
+  mistake on a page not on screen, RECITE-43; "Finding your place…", RECITE-46; "No marks: couldn't check Premium",
+  RECITE-38) show whole, every word of them in their two lines, on every phone and at every text size: beside the time
+  where they fit, else in its place (RECITE-34), else in the score's place too, which steps aside while the line shows and
+  comes back with it. With the page hidden the score left a line too little room on everything but a Pro Max: on an
+  iPhone Pro "You continued with Luqman 31:6" read "You / continued…", on an SE "1 mistake on page 245" read "1 /
+  mistak…" (Dec 9 2026, measured). What matters comes first, so a line that still can't be whole on a phone loses its
+  end, never its point: where the reciter went is the place first, "Luqman 31:6, a similar ayah", and where other ayat
+  read the same as far as was heard (the checker's `also`) "Luqman 31:6 or 2 others like it", since naming one alone
+  would be a guess (of the Scoreboard's 13 live names on real recitation, 2 were a phrase several ayat share; Dec 9
+  2026); an ending, "Ended as Luqman 31:6 ends". VoiceOver reads them in full, as before. The amber line (RECITE-31) is
+  as it was: its start in the bar, its sentence a tap away; the score never steps aside for it.
 
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 

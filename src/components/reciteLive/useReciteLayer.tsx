@@ -1484,6 +1484,7 @@ export function useReciteLayer({
                 ? {
                     text: intoBarText(intoMark),
                     label: intoBarSpoken(intoMark),
+                    whole: true,
                     colour: markFirm(v2, intoMark),
                     hint: t('reciteLive.bar.offPageHint'),
                     // Its card, just over the bar, as the off-page line's: the page stays where the reciter is.
@@ -1495,6 +1496,7 @@ export function useReciteLayer({
               : offLine
                 ? {
                     text: t('reciteLive.bar.offPage', { count: offLine.count, n: formatNumber(offLine.count), page: formatNumber(offLine.page) }),
+                    whole: true,
                     colour: markFirm(v2, offLine.mark),
                     hint: t('reciteLive.bar.offPageHint'),
                     // Its card, just over the bar: the page isn't turned back (a page turned by hand mid-take sends the
@@ -1505,9 +1507,9 @@ export function useReciteLayer({
                     },
                   }
               : findingPlace && barPhase === 'live'
-                ? { text: t('reciteLive.bar.findingPlace'), colour: v2.secondary }
+                ? { text: t('reciteLive.bar.findingPlace'), colour: v2.secondary, whole: true }
               : unmarked && barPhase === 'live'
-                ? { text: t('reciteLive.bar.unmarkedNote'), colour: v2.secondary }
+                ? { text: t('reciteLive.bar.unmarkedNote'), colour: v2.secondary, whole: true }
                 : null
           }
           // Not a mistake's Undo, in the words' place: never a note over the page (RECITE-25).

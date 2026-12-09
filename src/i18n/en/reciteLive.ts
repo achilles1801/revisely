@@ -132,10 +132,16 @@ export const reciteLive = {
      */
     offPage_one: '{{n}} mistake on page {{page}}',
     offPage_other: '{{n}} mistakes on page {{page}}',
-    /** A mark that names where the reciter went (RECITE-45, Revisely Dev): said at once; a tap opens it. */
-    into: 'You continued with {{there}}',
+    /**
+     * A mark that names where the reciter went (RECITE-45, Revisely Dev): said at once; a tap opens it. The place first:
+     * the bar may have room for little else (RECITE-49).
+     */
+    into: '{{there}}, a similar ayah',
+    /** The same when other ayat read the same as far as was heard (the checker's `also`): any of them could be it. */
+    intoOthers_one: '{{there}} or {{n}} other like it',
+    intoOthers_other: '{{there}} or {{n}} others like it',
     /** The same for an ayah ended as another ends. */
-    intoEnding: 'You ended it as {{there}} ends',
+    intoEnding: 'Ended as {{there}} ends',
     /** The take lost the reciter's place and has been looking for it a few seconds (RECITE-46, Revisely Dev). */
     findingPlace: 'Finding your place…',
     /** VoiceOver, after offPage: what a tap does. */

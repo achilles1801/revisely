@@ -3,7 +3,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { clockAside, fitSize, noteFitsBeside, ReciteBar, undoStandsAlone, WORD_ROOM } from '../ReciteBar';
+import { clockAside, fitSize, linesFor, noteFitsBeside, ReciteBar, undoStandsAlone, wholeLinePlace, WORD_ROOM } from '../ReciteBar';
 import { forgetBarWidthsForTests } from '../BarWords';
 import { textWidth } from '../../../../jest/textWidth';
 
@@ -462,5 +462,88 @@ describe('[RECITE-34] [RECITE-31] at the largest text', () => {
     expect(fitSize(100, 40, 14, 9)).toBe(14);
     expect(fitSize(5, 40, 14, 9)).toBe(9);
     expect(fitSize(0, 40, 14, 9)).toBe(14); // Not laid out yet.
+  });
+});
+
+// The lines read whole (RECITE-49): on an iPhone Pro with the page hidden "You continued with Luqman 31:6" showed "You /
+// continued…", and on an SE "1 mistake on page 245" showed "1 / mistak…": the score took the room the line needed. Jest
+// draws at the largest text (G): the SE's middle there is 49 pt, its clock 49 and its score's place 78 (Nov 29 2026's
+// captures, "98.5%" in its pill); a 360 pt phone's middle 34.
+describe('[RECITE-49] a line read whole', () => {
+  const meta = (text: string, scale = G) => textWidth(text, 'meta@13', scale);
+  const INTO = 'Luqman 31:6, a similar ayah';
+  const whole = (text = INTO) => ({ text, colour: '#E5484D', onPress: jest.fn(), whole: true });
+  const scoreShown = () => (StyleSheet.flatten(screen.getByTestId('recite-score-place', all).props.style) ?? {}).display !== 'none';
+  /** Each of the line's words as the phone draws it. */
+  const measureWords = () =>
+    screen.getAllByTestId('recite-measure-note', all).forEach((m) =>
+      fireEvent(m, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: meta(String(m.props.children)), height: 16 } } }),
+    );
+  const layoutScore = (width: number) => fireEvent(screen.getByTestId('recite-score-place', all), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height: 30 } } });
+
+  it('lines: as full as they go, broken only between words', () => {
+    expect(linesFor([40, 40, 40], 100, 4)).toBe(2);
+    expect(linesFor([40, 40, 40], 130, 4)).toBe(1);
+    expect(linesFor([40, 101], 100, 4)).toBe(Infinity);
+    expect(linesFor([10], 0, 4)).toBe(Infinity);
+  });
+
+  it('beside the time where it fits, then in its place, then in the score’s too; unmeasured, beside', () => {
+    const words = INTO.split(' ').map((w) => meta(w));
+    expect(wholeLinePlace(words, 49, 49, 84, G)).toBe('score'); // an SE, the page hidden
+    expect(wholeLinePlace(words, 192, 49, 84, G)).toBe('beside'); // a Pro Max, the page shown
+    expect(wholeLinePlace(words, 49, 49, 0, G)).toBe('aside'); // no score to step aside: the time's place, as before
+    expect(wholeLinePlace([...words.slice(1), undefined], 49, 49, 84, G)).toBe('beside');
+  });
+
+  it.each([
+    ['where the reciter went', INTO],
+    ['a mistake on another page', '1 mistake on page 245'],
+    ['the place being looked for', 'Finding your place…'],
+  ])('an SE, the page hidden: %s has the score’s place too, every word of it whole in its two lines', (_, text) => {
+    const view = render(bar({ note: whole(text), onScore: jest.fn() }));
+    laidOut(49, 49);
+    layoutScore(78);
+    expect(scoreShown()).toBe(true); // Nothing measured yet: as it was.
+    measureWords();
+    expect(scoreShown()).toBe(false);
+    expect(clockShown()).toBe(false);
+    // The middle grows by the score's place; laid out again, it stays so (nothing goes back and forth).
+    laidOut(49 + 78 + 6, 49);
+    expect(scoreShown()).toBe(false);
+    const line = screen.getByText(text);
+    expect(line.props.numberOfLines).toBe(2);
+    expect(linesFor(text.split(' ').map((w) => meta(w, 1)), 49 + 84 - 11, 4)).toBeLessThanOrEqual(2);
+    // The line gone, the score is back where it was.
+    view.rerender(bar({ note: null, onScore: jest.fn() }));
+    expect(scoreShown()).toBe(true);
+  });
+
+  it('a Pro Max, the page shown: the line beside the time, the score and time where they are', () => {
+    render(bar({ hidden: false, note: whole() }));
+    laidOut(192, 49);
+    layoutScore(78);
+    measureWords();
+    expect(scoreShown()).toBe(true);
+    expect(clockShown()).toBe(true);
+  });
+
+  it('a 360 pt phone at the largest text: the place first, whole on the line’s first row, and the rest in two', () => {
+    const words = INTO.split(' ');
+    expect(wholeLinePlace(words.map((w) => meta(w)), 34, 49, 84, G)).toBe('score');
+    const room = 34 + 84 - 11;
+    expect(meta('Luqman', 1) + 4 + meta('31:6,', 1)).toBeLessThanOrEqual(room);
+    expect(linesFor(words.map((w) => meta(w, 1)), room, 4)).toBe(2);
+  });
+
+  it('the amber line is as it was: its start in the bar, its sentence a tap away; the score never steps aside for it', () => {
+    render(bar({ note: { text: NOTE, colour: '#F0C05A', onPress: jest.fn() }, onScore: jest.fn() }));
+    laidOut(49, 49);
+    layoutScore(78);
+    screen.getAllByTestId('recite-measure-note', all).forEach((m) =>
+      fireEvent(m, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: meta(String(m.props.children)), height: 16 } } }),
+    );
+    expect(screen.getAllByTestId('recite-measure-note', all)).toHaveLength(3);
+    expect(scoreShown()).toBe(true);
   });
 });
