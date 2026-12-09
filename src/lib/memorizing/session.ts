@@ -179,8 +179,22 @@ export interface YearSession {
   pages: number[];
   minutes?: number;
   pageSecs?: PageSecs;
+  /**
+   * The timer's minutes a mark brought to the day's entry (MEM-19): a session that marked something, timed; 0 for any other. Absent in
+   * one kept before Dec 9 2026 (lib/time/memorizedRows reads that as maybe in the entry, never counted twice).
+   */
+  markTimed?: number;
 }
-export const yearSession = (s: MemorizingSession): YearSession => ({ id: s.id, day: s.day, pages: s.pages, minutes: minutesOf(s), ...(s.pageSecs ? { pageSecs: s.pageSecs } : {}) });
+/** The timer's minutes a session's mark brought to its day's entry: one that marked something, timed. */
+export const markTimedOf = (s: Pick<MemorizingSession, 'ayahs' | 'timedSecs'>): number => (s.ayahs.length > 0 && s.timedSecs > 0 ? minutes(s.timedSecs) : 0);
+export const yearSession = (s: MemorizingSession): YearSession => ({
+  id: s.id,
+  day: s.day,
+  pages: s.pages,
+  minutes: minutesOf(s),
+  markTimed: markTimedOf(s),
+  ...(s.pageSecs ? { pageSecs: s.pageSecs } : {}),
+});
 
 /** The days worked on with nothing marked (MEM-19), each with its minutes; `marked`: the days something is. */
 export function workedDays(sessions: readonly (YearSession | MemorizingSession)[], marked: ReadonlySet<string>): Map<string, number> {

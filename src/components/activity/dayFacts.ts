@@ -20,7 +20,7 @@ export interface DayFacts {
   revised: { share: number; figure: string; pages: number[]; minutes: string | null } | null;
   extras: DayExtra[];
   /**
-   * The day's time, by the clock (ACT-64): the revision's (its timers'), the timed readings', the memorizing worked on and the takes' (less
+   * The day's time, by the clock (ACT-64): the revision's (its timers'), the timed readings', the memorizing (Memorized's and Worked on's) and the takes' (less
    * what of them a timer counted already), added up. Null with none, or when it is only the reading's or the memorizing's, whose lines say
    * their own time.
    */
@@ -34,6 +34,8 @@ export interface DayFactsInput {
   noteDays: Set<string>;
   /** Days worked on with nothing marked, with their minutes (MEM-19). */
   worked?: ReadonlyMap<string, number>;
+  /** Each day's memorizing minutes, Memorized's and Worked on's, each moment once (lib/time/memorizedRows memorizingByDay). */
+  memorizing?: ReadonlyMap<string, number>;
 }
 
 export const minutesText = (n: number | null | undefined) => (n != null && n > 0 ? formatMinutesLong(n) : undefined);
@@ -74,10 +76,13 @@ export function dayFacts(day: string, data: DayFactsInput, takes: number, tests:
   if (tests && tests.tests > 0) add('spot', `${t('activity.day.spotTest')}${between()}${spotTestsTail(tests)}`, t('activity.day.spotTest'));
   // The day's time: every kind that has minutes, added up (Majd, Dec 5 2026: "it'd be additive so it'd just add up all the time spent
   // from today's journal and it'd be mindful of duplicates"): each kind's figure in the day, the takes' less what a timer counted already.
-  const parts = [r?.minutes ?? 0, preview.readMinutes ?? 0, preview.workedMinutes ?? 0, takesAdd];
+  // Memorizing's is Memorized's and Worked on's on every day, marked or not (Dec 9 2026; before, a marked day's had none).
+  const memorizing = data.memorizing?.get(day) ?? preview.workedMinutes ?? 0;
+  const parts = [r?.minutes ?? 0, preview.readMinutes ?? 0, memorizing, takesAdd];
   const total = parts.reduce((a, b) => a + b, 0);
   const kinds = parts.filter((m) => m > 0).length;
-  const saysOwn = kinds === 1 && ((preview.readMinutes ?? 0) > 0 || (preview.workedMinutes ?? 0) > 0);
+  // Alone, a reading's or a day worked on says it on its own line ("Worked on · 7 min"); a marked day's line has no time.
+  const saysOwn = kinds === 1 && ((preview.readMinutes ?? 0) > 0 || (preview.workedMinutes != null && memorizing > 0));
   const time = total > 0 && !saysOwn ? (minutesText(total) ?? null) : null;
   return {
     time,

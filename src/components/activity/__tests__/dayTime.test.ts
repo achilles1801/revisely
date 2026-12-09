@@ -15,6 +15,22 @@ describe('[ACT-64] the day card’s time', () => {
     expect(facts.time).toBe('42 min');
   });
 
+  it('Majd’s Dec 8: Revised 28 and Memorized 24 make 52, his memorizing counted on a day something was marked', () => {
+    const memorized = [{ day: DAY, pages: [284], verses: [17019] }];
+    const facts = dayFacts(DAY, { ...base, revised: [revised(28)], memorized, worked: new Map(), memorizing: new Map([[DAY, 24]]) }, 0, undefined);
+    expect(facts.time).toBe('52 min');
+    // Before Dec 9 2026 a marked day's memorizing was left out: 28.
+    expect(dayFacts(DAY, { ...base, revised: [revised(28)], memorized, worked: new Map() }, 0, undefined).time).toBe('28 min');
+  });
+
+  it('memorizing alone on a marked day says its time on the card (its line has none); worked on says it on its own line', () => {
+    const memorized = [{ day: DAY, pages: [284], verses: [17019] }];
+    expect(dayFacts(DAY, { ...base, memorized, memorizing: new Map([[DAY, 24]]) }, 0, undefined).time).toBe('24 min');
+    const worked = dayFacts(DAY, { ...base, worked: new Map([[DAY, 7]]), memorizing: new Map([[DAY, 7]]) }, 0, undefined);
+    expect(worked.time).toBeNull();
+    expect(worked.extras.map((e) => e.text)).toEqual(['Worked on · 7 min']);
+  });
+
   it('a revision alone says its own; one other kind alone says it on its own line, not twice', () => {
     expect(dayFacts(DAY, { ...base, revised: [revised(25)] }, 0, undefined).time).toBe('25 min');
     expect(dayFacts(DAY, { ...base, read: [{ day: DAY, pages: [50], minutes: 10 }] }, 0, undefined).time).toBeNull();
