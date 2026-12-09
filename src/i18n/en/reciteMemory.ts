@@ -42,6 +42,8 @@ export const reciteMemory = {
   sameAs: 'The same as {{on}}',
   upFrom: 'Up from {{from}} {{on}}',
   downFrom: 'Down from {{from}} {{on}}',
+  /** A passage's progress shown by its mistakes (RECITE-40): "From 4 mistakes on Mon 2 Nov". */
+  fromMistakes: 'From {{mistakes}} {{on}}',
   progress_one: '{{lead}} · {{count}} take',
   progress_other: '{{lead}} · {{count}} takes',
   chart: {
@@ -86,6 +88,8 @@ export const reciteMemory = {
     pageHidden: 'page hidden',
     notChecked: 'not checked',
     unfinished: '{{mistakes}}, unfinished',
+    /** A take shown by its mistakes (RECITE-40): its line says only that it is unfinished. */
+    unfinishedAlone: 'unfinished',
     unclear_one: '{{count}} not clear',
     unclear_other: '{{count}} not clear',
     /** Words corrected straight away (RECITE-33): never counted. */
@@ -95,6 +99,7 @@ export const reciteMemory = {
     listenBack: 'Listen back: {{passage}}',
     /** All activity's take row, for VoiceOver. */
     allLabel: '{{passage}}, {{when}}, {{score}}, {{mistakes}}',
+    allLabelMistakes: '{{passage}}, {{when}}, {{mistakes}}',
     allLabelUnchecked: '{{passage}}, {{when}}, not checked',
   },
   /** The summary's "This passage" rows (lib/reciteMemory/history, RMEM-7): when a take was, as a day. */

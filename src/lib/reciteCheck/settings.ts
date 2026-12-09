@@ -73,6 +73,12 @@ export interface ReciteCheckSettings {
    * out if refused again. Off (A) unless turned on.
    */
   stopCheck: boolean;
+  /**
+   * "Takes by their mistakes" (RECITE-40, Revisely Dev; Settings → Testing): after a take, a take is shown by its mistakes,
+   * never a percentage coloured like a mistake. Off unless turned on: the percentage (Majd's "percentage score", Nov 21 2026)
+   * stays the default until he picks.
+   */
+  mistakesFirst: boolean;
 }
 
 /**
@@ -102,6 +108,7 @@ export const RECITE_CHECK_DEFAULTS: ReciteCheckSettings = {
   testProgress: true,
   truthMarks: true,
   stopCheck: false,
+  mistakesFirst: false,
 };
 
 /**
@@ -125,6 +132,26 @@ export const gradesMarks = (s: Pick<ReciteCheckSettings, 'truthMarks'>): boolean
  */
 export const checksAgainAtStop = (mode: 'recite' | 'check', s: Pick<ReciteCheckSettings, 'stopCheck'>): boolean =>
   mode === 'check' && isDevVariant() && s.stopCheck;
+
+let mistakesFirstInTests = false;
+
+/** For tests: show takes by their mistakes where the switch says so (Jest runs as Revisely Dev's score otherwise). */
+export function setMistakesFirstForTests(on: boolean): void {
+  mistakesFirstInTests = on;
+}
+
+/**
+ * Whether a finished take is shown by its mistakes (RECITE-40): Revisely Dev only, with "Takes by their mistakes" turned on.
+ * Under Jest only where a test turns it on too, so the tests that run as Revisely Dev keep the score they check.
+ */
+export const takesByMistakes = (s: Pick<ReciteCheckSettings, 'mistakesFirst'>): boolean =>
+  (isDevVariant() || e2eMistakesFirst()) && s.mistakesFirst && (process.env.NODE_ENV !== 'test' || mistakesFirstInTests);
+
+/** E2E builds: on with a link (lib/e2e/mistakesFirst), as Revisely Dev has it; every other build drops this. */
+function e2eMistakesFirst(): boolean {
+  if (process.env.EXPO_PUBLIC_E2E !== '1') return false;
+  return (require('../e2e/mistakesFirst') as typeof import('../e2e/mistakesFirst')).e2eMistakesFirstOn();
+}
 
 /** Whether Strict is offered: Revisely Dev's, until its own switch is on (lib/release/mistakeDetection). */
 export const strictOffered = (): boolean => isDevVariant() || strictReleased();
@@ -175,6 +202,7 @@ export function parseReciteCheckSettings(raw: string | null): ReciteCheckSetting
     testProgress: typeof s.testProgress === 'boolean' ? s.testProgress : d.testProgress,
     truthMarks: typeof s.truthMarks === 'boolean' ? s.truthMarks : d.truthMarks,
     stopCheck: s.stopCheck === true,
+    mistakesFirst: s.mistakesFirst === true,
   };
 }
 
@@ -228,6 +256,18 @@ export function useReciteCheckSettings(uid: string | null | undefined): ReciteCh
     },
     () => current,
   );
+}
+
+/** takesByMistakes for the account whose settings are loaded, for a screen that doesn't hold the user (Activity's rows, a shown take). */
+export function useTakesByMistakes(): boolean {
+  const s = useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => current,
+  );
+  return takesByMistakes(s);
 }
 
 /** Whether `uid`'s saved settings have been read (or failed to read): until then they are the defaults. */

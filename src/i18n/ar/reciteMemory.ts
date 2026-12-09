@@ -57,6 +57,7 @@ export const reciteMemory: NonNullable<ArStrings['reciteMemory']> = {
   sameAs: 'كما كانت {{on}}',
   upFrom: 'ارتفعت من {{from}} {{on}}',
   downFrom: 'انخفضت من {{from}} {{on}}',
+  fromMistakes: 'من {{mistakes}} {{on}}',
   progress_zero: '{{lead}}',
   progress_one: '{{lead}}، تسميع واحد',
   progress_two: '{{lead}}، تسميعان',
@@ -108,6 +109,7 @@ export const reciteMemory: NonNullable<ArStrings['reciteMemory']> = {
     pageHidden: 'الصفحة مخفية',
     notChecked: 'لم يُفحَص',
     unfinished: '{{mistakes}}، لم يكتمل',
+    unfinishedAlone: 'لم يكتمل',
     unclear_zero: 'لا شيء غير واضح',
     unclear_one: 'واحد غير واضح',
     unclear_two: 'اثنان غير واضحين',
@@ -123,6 +125,7 @@ export const reciteMemory: NonNullable<ArStrings['reciteMemory']> = {
     hint: 'يعرضه على الصفحة، مع تحديداته',
     listenBack: 'الاستماع: {{passage}}',
     allLabel: '{{passage}}، {{when}}، {{score}}، {{mistakes}}',
+    allLabelMistakes: '{{passage}}، {{when}}، {{mistakes}}',
     allLabelUnchecked: '{{passage}}، {{when}}، لم يُفحَص',
   },
   history: {

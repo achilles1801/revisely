@@ -114,3 +114,19 @@ describe("a take's passage history", () => {
     expect(row.detail).toMatch(/^Yusuf.*Ar.Ra.d/);
   });
 });
+
+// [RECITE-40] After a take, takes by their mistakes (Revisely Dev): a row's figure is its mistakes, never a percentage coloured
+// like a mistake, and its detail doesn't say them again.
+describe('[RECITE-40] the history by its mistakes', () => {
+  it('each row: its mistakes as the figure (ink, the clean colour with none), not in its detail', () => {
+    const current = take('now', 22, 1000, 1040);
+    const rows = historyRows(words, current, [take('b', 21, 1000, 1040, { mistakes: 2, accuracy: 0.985 }), take('a', 19, 1000, 1040)], NOW, true);
+    expect(rows.map((r) => [r.score, r.tone, r.detail])).toEqual([
+      ['2 mistakes', 'ink', ''],
+      ['No mistakes', 'clean', ''],
+    ]);
+    // By the score, as before.
+    const before = historyRows(words, current, [take('b', 21, 1000, 1040, { mistakes: 2, accuracy: 0.985 })], NOW);
+    expect([before[0].score, before[0].tone, before[0].detail]).toEqual(['98.5%', undefined, '2 mistakes']);
+  });
+});

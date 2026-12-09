@@ -1722,6 +1722,20 @@ export default function SettingsScreen() {
                     />
                   }
                 />
+                {/* Revisely Dev: after a take, its mistakes, never a percentage coloured like a mistake (RECITE-40). Off by default: the percentage. */}
+                <Row
+                  icon="list-outline"
+                  label={t('settings.testing.mistakesFirst')}
+                  subtitle={t('settings.testing.mistakesFirstSub')}
+                  rightSlot={
+                    <SettingSwitch
+                      value={reciteCheckSettings.mistakesFirst}
+                      onValueChange={(mistakesFirst) => setReciteCheckSettings(user?.id, { mistakesFirst })}
+                      accessibilityLabel={t('settings.testing.mistakesFirst')}
+                      testID="settings-mistakes-first"
+                    />
+                  }
+                />
                 {/* Revisely Dev: the summary at Stop's B (ONDEV-6), offered once the phone's engine has the small check. Off by default. */}
                 {stopCheckShown ? (
                   <Row

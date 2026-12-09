@@ -60,3 +60,12 @@ describe("a passage's progress", () => {
   });
 });
 
+
+// [RECITE-40] The passage's line under the summary, by its mistakes: the takes compared are of one stretch, so their counts compare.
+describe('[RECITE-40] the progress line by its mistakes', () => {
+  it('"From 4 mistakes on Mon 2 Nov", and "The same as …" when the counts are equal', () => {
+    expect(progressLine([take('a', 2, 1, 9, 0.97, { mistakes: 4 }), take('b', 15, 1, 9, 0.99, { mistakes: 1 })], NOW, true)).toBe('From 4 mistakes on Mon 2 Nov · 2 takes');
+    expect(progressLine([take('a', 14, 1, 9, 0.99, { mistakes: 1 }), take('b', 15, 1, 9, 0.98, { mistakes: 3 })], NOW, true)).toBe('From 1 mistake yesterday · 2 takes');
+    expect(progressLine([take('a', 14, 1, 9, 0.99, { mistakes: 1 }), take('b', 15, 1, 9, 0.995, { mistakes: 1 })], NOW, true)).toBe('The same as yesterday · 2 takes');
+  });
+});

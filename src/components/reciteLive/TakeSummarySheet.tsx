@@ -123,6 +123,7 @@ export function TakeSummarySheet({
   seconds,
   marks,
   score,
+  byMistakes = false,
   removed = [],
   onPutBack,
   checkOwned,
@@ -189,6 +190,12 @@ export function TakeSummarySheet({
   seconds: number;
   marks: Mark[];
   score: { text: string; level: ScoreLevel } | null;
+  /**
+   * Shown by its mistakes (RECITE-40, Revisely Dev; Settings → Testing "Takes by their mistakes"): the head says how many,
+   * large, in ink ("No mistakes" in the clean colour), with "3.6 a page" from a page; never the percentage, coloured like a
+   * mistake.
+   */
+  byMistakes?: boolean;
   /** Marks taken off with "Not a mistake" during or after the take: listed under Removed, each with Put back. */
   removed?: Mark[];
   onPutBack?: (id: string) => void;
@@ -272,7 +279,7 @@ export function TakeSummarySheet({
     when ? spokenText(when) : '',
     passage ? spokenText(passage) : '',
     spokenClock(seconds),
-    check && score ? `${score.text}, ${mistakesLabel(mistakes)}` : '', // i18n-ignore (two texts joined as a list)
+    check && score ? (byMistakes ? mistakesNote : `${score.text}, ${mistakesLabel(mistakes)}`) : '', // i18n-ignore (two texts joined as a list)
     peekedCount ? peekedLine(peekedCount) : '',
     unfinished ? unfinishedLine() : '',
     serverLine ?? '',
@@ -375,7 +382,23 @@ export function TakeSummarySheet({
             {when}
           </Text>
         ) : null}
-        {check && score ? (
+        {check && score && byMistakes ? (
+          // The mistakes first (RECITE-40): how many, large, in ink; none in the clean colour. Per page beside them from a page.
+          <View style={styles.scoreRow} accessible accessibilityLabel={mistakesNote}>
+            <Text
+              style={[styles.mistakesHero, { color: mistakes > 0 ? palette.text : palette.good }]}
+              maxFontSizeMultiplier={1.3}
+              testID="take-summary-score"
+            >
+              {mistakesLabel(mistakes)}
+            </Text>
+            {perPage ? (
+              <Text style={[typeV2.meta, styles.scoreNote, { color: palette.secondary }]} maxFontSizeMultiplier={1.3} testID="take-summary-mistakes">
+                {perPage}
+              </Text>
+            ) : null}
+          </View>
+        ) : check && score ? (
           <View style={styles.scoreRow} accessible accessibilityLabel={t('reciteLive.summary.score', { score: score.text, mistakes: mistakesNote })}>
             <Text style={[styles.score, typeV2.numeral, { color: scoreColor }]} maxFontSizeMultiplier={1.3} testID="take-summary-score">
               {score.text}
@@ -617,7 +640,16 @@ export function TakeSummarySheet({
             {t('reciteLive.summary.history', { count: history.length })}
           </Text>
           {history.map((row) => {
-            const color = row.level === 'good' ? palette.good : row.level === 'warn' ? palette.warn : palette.onRedSubtle;
+            // Shown by its mistakes (RECITE-40): ink, or the clean colour with none; else the score's colours.
+            const color = row.tone
+              ? row.tone === 'clean'
+                ? palette.good
+                : palette.text
+              : row.level === 'good'
+                ? palette.good
+                : row.level === 'warn'
+                  ? palette.warn
+                  : palette.onRedSubtle;
             return (
               <Tap
                 key={row.take.id}
@@ -712,6 +744,8 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: layoutV2.gutter, paddingTop: 16, paddingBottom: 12, gap: 2 },
   scoreRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginBottom: 4 },
   score: { fontSize: 44, lineHeight: 50, fontWeight: '300', letterSpacing: -1 },
+  // The mistakes as the head (RECITE-40): words, so smaller than the score's figure; light, as it is.
+  mistakesHero: { fontSize: 32, lineHeight: 38, fontWeight: '300', letterSpacing: -0.5, flexShrink: 1 },
   scoreNote: { paddingBottom: 8 },
   revoMark: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   row: {
