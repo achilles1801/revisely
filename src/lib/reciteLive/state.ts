@@ -221,6 +221,11 @@ function placed(e: LiveEvent): LiveEvent {
  * recitation. The app's to change, not the engine's.
  */
 export const LOST_SHOW_MS = 3000;
+/**
+ * How long a search open says how to help (RECITE-46): a page turned by hand is looked on at once (RECITE-1), where on real
+ * long recitation an open search took a median 27 to 38 s to find the place by itself (Follow-along, Dec 9 2026).
+ */
+export const LOST_HELP_MS = 10000;
 
 export function applyEvent(state: LiveState, raw: LiveEvent): LiveState {
   const off = offAfter(state.off, raw);

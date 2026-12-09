@@ -1688,7 +1688,10 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   found the line goes and the cursor is back where they are. A shorter search shows nothing: it opens about 2.5 times
   every 10 minutes of clean recitation and mostly closes within a second or two on its own, and open 3 seconds it caught
   all 6 real lost places of Phone engine's count with about one showing in 20 minutes of clean recitation that wasn't (Dec 9
-  2026). Quiet, as the slow line is (RECITE-5): never a sound, speech or pop-up, nothing marked, never while paused or
+  2026). Open 10 seconds, it says how to help: "Finding your place: turn to your page" (VoiceOver: "Turn to the page
+  you're reciting, and it looks for you there"), since a page turned by hand is looked on at once (RECITE-1), where on
+  real long recitation an open search took a median 27 to 38 s to find the place by itself and was open 39 to 45% of
+  the time (Follow-along, Dec 9 2026). Quiet, as the slow line is (RECITE-5): never a sound, speech or pop-up, nothing marked, never while paused or
   before the reciter was first found. Undo, the amber line and the lines of RECITE-45 and RECITE-43 have the line first.
 
 - **RECITE-47.** (Revisely Dev) With Settings › Testing › Takes by their mistakes on (RECITE-40), the take's bar says the

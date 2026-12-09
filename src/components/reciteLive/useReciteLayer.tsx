@@ -142,7 +142,7 @@ import { between, formatNumber, t } from '../../i18n';
 import { OFF_PAGE_NOTE_MS, offPageArrivals, offPageLine } from '../../lib/reciteLive/offPage';
 import { BLOOM_MS, newMistakes } from '../../lib/reciteLive/bloom';
 import { INTO_NOTE_MS, intoBarSpoken, intoBarText, newInto, type IntoMark } from '../../lib/reciteLive/intoLive';
-import { LOST_SHOW_MS } from '../../lib/reciteLive/state';
+import { LOST_HELP_MS, LOST_SHOW_MS } from '../../lib/reciteLive/state';
 import { useReduceMotion } from '../../design/motion';
 import { MarkBlooms } from './MarkBloom';
 import type { Strings } from '../../i18n/en';
@@ -719,15 +719,21 @@ export function useReciteLayer({
   // The take has lost the reciter's place (RECITE-46, Revisely Dev; the checker's `seek`): once its search has been open
   // LOST_SHOW_MS, the bar says "Finding your place…" and the cursor and band step aside, so a still cursor never reads as
   // a frozen app. A shorter search shows nothing (most close within a second or two on their own).
+  // Open LOST_HELP_MS, it says how to help: a page turned by hand is looked on at once (RECITE-1).
   const lostNow = live.state.lost ?? null;
-  const [lostLong, setLostLong] = useState(false);
+  const [lostFor, setLostFor] = useState<0 | 1 | 2>(0);
   useEffect(() => {
-    setLostLong(false);
+    setLostFor(0);
     if (!lostNow || !isDevVariant()) return undefined;
-    const id = setTimeout(() => setLostLong(true), LOST_SHOW_MS);
-    return () => clearTimeout(id);
+    const shown = setTimeout(() => setLostFor(1), LOST_SHOW_MS);
+    const help = setTimeout(() => setLostFor(2), LOST_HELP_MS);
+    return () => {
+      clearTimeout(shown);
+      clearTimeout(help);
+    };
   }, [lostNow]);
-  const findingPlace = lostLong && lostNow != null && live.state.status === 'listening' && !live.paused;
+  const findingPlace = lostFor > 0 && lostNow != null && live.state.status === 'listening' && !live.paused;
+  const findingLong = findingPlace && lostFor === 2;
   // A new mistake blooms once where it lands (RECITE-42, Revisely Dev): its sound sent the eye hunting for a still wash a
   // few words back. Each mark is seen once (`bloomSeen`, cleared between recitations); each bloom goes after BLOOM_MS.
   // Never with Reduce Motion.
@@ -1507,7 +1513,9 @@ export function useReciteLayer({
                     },
                   }
               : findingPlace && barPhase === 'live'
-                ? { text: t('reciteLive.bar.findingPlace'), colour: v2.secondary, whole: true }
+                ? findingLong
+                  ? { text: t('reciteLive.bar.findingPlaceTurn'), label: t('reciteLive.bar.findingPlaceTurnSpoken'), colour: v2.secondary, whole: true }
+                  : { text: t('reciteLive.bar.findingPlace'), colour: v2.secondary, whole: true }
               : unmarked && barPhase === 'live'
                 ? { text: t('reciteLive.bar.unmarkedNote'), colour: v2.secondary, whole: true }
                 : null

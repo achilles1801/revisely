@@ -19,20 +19,20 @@ jest.mock('../../../src/lib/recite/micSource', () => ({
 }));
 // The checker sleeps on Cloud Run; nothing here reaches it.
 jest.mock('../../../src/lib/reciteCheck/service', () => ({ ...jest.requireActual('../../../src/lib/reciteCheck/service'), warmUpReciteCheck: jest.fn() }));
-const mockChecker: { start?: Record<string, unknown>; onEvent?: (e: LiveEvent) => void } = {};
+const mockChecker: { start?: Record<string, unknown>; onEvent?: (e: LiveEvent) => void; sent: Record<string, unknown>[] } = { sent: [] };
 jest.mock('../../../src/lib/reciteLive/socket', () => ({
   ...jest.requireActual('../../../src/lib/reciteLive/socket'),
   socketFeed: () => (start: Record<string, unknown>, handlers: { onEvent: (e: LiveEvent) => void }) => {
     mockChecker.start = start;
     mockChecker.onEvent = handlers.onEvent;
-    return { sendAudio: () => undefined, send: () => undefined, close: () => undefined, audioClip: () => new Int16Array(0) };
+    return { sendAudio: () => undefined, send: (f: Record<string, unknown>) => mockChecker.sent.push(f), close: () => undefined, audioClip: () => new Int16Array(0) };
   },
 }));
 
 const say = (app: OpenApp, e: LiveEvent) => app.act(async () => mockChecker.onEvent?.(e));
 const note = (app: OpenApp) => app.screen.queryByTestId('recite-note', { includeHiddenElements: true });
 
-it('[RECITE-46] a search open 3 s says "Finding your place…" and puts the cursor aside; a shorter one shows nothing; found, the cursor is back', async () => {
+it('[RECITE-46] a search open 3 s says "Finding your place…" and puts the cursor aside; open 10 s, to turn to their page; a shorter one shows nothing; found, the cursor is back', async () => {
   setZone(ZONES.kolkata);
   setNow('2026-12-09 20:00');
   const phone = new Phone();
@@ -84,5 +84,26 @@ it('[RECITE-46] a search open 3 s says "Finding your place…" and puts the curs
   // The place moves on: found again, the line goes and the cursor is back.
   await say(app, { type: 'at', w: first + 6 });
   await app.until(() => !finding() && box() === 1, 'the cursor back where they are');
+
+  // A long search: open 10 s, the line says how to help (a page turned by hand is looked on at once, RECITE-1).
+  const turn = 'Finding your place: turn to your page';
+  const helping = () => app.screen.queryByText(turn, { includeHiddenElements: true }) != null;
+  const opened = performance.now();
+  await say(app, { type: 'seek', on: true, t: 40 });
+  await app.until(() => finding(), 'Finding your place');
+  expect(helping()).toBe(false);
+  await app.until(() => helping(), 'how to help', 12_000);
+  expect(performance.now() - opened).toBeGreaterThanOrEqual(9_500);
+  // VoiceOver reads the whole of it with the bar's time.
+  expect(String(app.screen.getByTestId('recite-middle', { includeHiddenElements: true }).props.accessibilityLabel)).toMatch(
+    /\. Finding your place\. Turn to the page you’re reciting, and it looks for you there\.$/,
+  );
+  // They turn to their page: the checker is sent to look for them there.
+  mockChecker.sent = [];
+  await session.swipe();
+  await app.until(() => mockChecker.sent.some((f) => f.type === 'seek'), 'the checker sent to look on that page');
+  // Found there: the line goes.
+  await say(app, { type: 'locked', w: words.pageRange(2)[0], s: 2, a: 1 });
+  await app.until(() => !helping() && !finding(), 'the line gone');
   await app.close();
 });
