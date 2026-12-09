@@ -33,6 +33,7 @@ import { gradedCount, type MarkVerdict, type TakeTruth, verdictOf } from '../../
 import { TruthPair } from './TruthPair';
 import { TakeChecking, TakeCheckingActions } from './TakeChecking';
 import { TakeStrip } from './TakeStrip';
+import { summarySteps, type SummaryStep } from '../../lib/reciteLive/summarySteps';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /** "1 minute 42 seconds", for VoiceOver. */
@@ -277,10 +278,17 @@ export function TakeSummarySheet({
   const perPage = check && words && from != null && to != null ? perPageLabel(mistakes, { from, to }, words) : null;
   const mistakesNote = perPage ? t('reciteLive.mistakesPerPage', { mistakes: mistakesLabel(mistakes), perPage }) : mistakesLabel(mistakes);
   const findings = [...marks.filter((m) => !isUnclear(m) && !isCorrected(m)), ...marks.filter(isCorrected), ...marks.filter(isUnclear)];
-  // One page: the finding on show and where it is among them, in the strip's order (the page's: word by word).
+  // One page: the step on show and where it is among them, in the strip's order (the page's: word by word). Marks taken
+  // off and words peeked are steps too, with the findings (RECITE-44).
   const inOrder = [...findings].sort((a, b) => a.w - b.w);
-  const shownAt = Math.max(0, inOrder.findIndex((m) => m.id === picked));
-  const shownFinding = inOrder[shownAt] ?? null;
+  const paged = onePage && check && !during;
+  const steps: SummaryStep[] = paged ? summarySteps(inOrder, onPutBack ? removed : [], words ? peeked : []) : [];
+  // One page: the words this take cleared are named in the passage's line, never in a row of their own.
+  const clearedInLine = paged && memory != null && memory.cleared.length > 0 && memory.line != null && onProgress != null;
+  // The first finding at the start (a peek or a mark taken off before it waits its turn), then the one picked.
+  const pickedAt = steps.findIndex((x) => x.id === picked);
+  const shownAt = pickedAt >= 0 ? pickedAt : Math.max(0, steps.findIndex((x) => x.type === 'finding'));
+  const shownStep = steps[shownAt] ?? null;
   const peekedCount = peeked.reduce((n, p) => n + p.words.length, 0);
   // Grading the checker (RECITE-39): only once the take is over.
   const grading = onVerdict != null && !during;
@@ -321,6 +329,86 @@ export function TakeSummarySheet({
     // Only when checking ends.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checking != null]);
+  // A slip into a similar ayah, or a swapped ending (the checker's `into`): where it went, a tap away. Under its finding on
+  // one page (RECITE-44), else above the findings.
+  const intoRow = (m: Mark & { into: MarkInto }, first: boolean) => (
+    <Tap
+      key={`into-${m.id}`}
+      onPress={() => onInto?.(m.into)}
+      style={[styles.row, { borderTopColor: palette.separator }, first && styles.firstRow]}
+      accessibilityRole="button"
+      accessibilityLabel={t('reciteLive.summary.intoLabel', { line: spokenIntoLine(m) })}
+      testID="take-summary-into"
+    >
+      <Ionicons name={m.into.ending ? 'return-down-back-outline' : 'git-compare-outline'} size={20} color={palette.secondary} />
+      <Text style={[typeV2.body, styles.rowText, { color: palette.text }]} maxFontSizeMultiplier={CHROME_MAX}>
+        {drawnArabic(intoLine(m))}
+      </Text>
+      <Ionicons name="chevron-forward" size={16} color={palette.secondary} />
+    </Tap>
+  );
+  // A mark taken off with Not a mistake, and Put back. As the step on show (one page) it says what was done to it.
+  const removedRow = (m: Mark, asStep: boolean) => (
+    <View key={m.id} style={[styles.row, asStep ? null : styles.removedRow, { borderTopColor: palette.separator }]} testID={`take-summary-removed-${m.kind}`}>
+      <View style={styles.rowText}>
+        <View style={styles.titleRow}>
+          <View style={[styles.swatch, { backgroundColor: markFill(palette, m) }]} />
+          <Text style={[typeV2.name, styles.title, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX}>
+            {t('reciteLive.summary.findingTitle', { title: markTitle(m), place: findingPlace(m) })}
+          </Text>
+        </View>
+        {asStep ? (
+          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-removed-note">
+            {t('reciteLive.layer.marked')}
+          </Text>
+        ) : null}
+      </View>
+      <Tap
+        onPress={() => onPutBack?.(m.id)}
+        hitSlop={6}
+        style={[styles.putBack, { borderColor: palette.outline }]}
+        accessibilityRole="button"
+        accessibilityLabel={t('reciteLive.summary.putBackLabel', { title: markTitle(m), place: spokenText(findingPlace(m)) })}
+        testID="take-summary-put-back"
+      >
+        <Text style={[styles.putBackText, { color: palette.text }]} maxFontSizeMultiplier={CHROME_MAX}>
+          {t('reciteLive.summary.putBack')}
+        </Text>
+      </Tap>
+    </View>
+  );
+  // Words shown by hand during the take, an ayah's at a time: a tap shows them on the page.
+  const peekedRow = (p: { ayah: [number, number]; words: number[] }, first: boolean) => {
+    if (!words) return null;
+    const place = pageNameOfAyah(ayahKey(p.ayah[0], p.ayah[1]));
+    const arabic = p.words.map((w) => words.uthmani(w)).join(' ');
+    return (
+      <Tap
+        key={`peeked-${p.ayah.join(':')}`}
+        onPress={() => onPeeked?.(p.words[0])}
+        style={[styles.row, { borderTopColor: palette.separator }, first && styles.firstRow]}
+        accessibilityRole="button"
+        accessibilityLabel={t('reciteLive.summary.peekedLabel', { place: spokenText(place), arabic })}
+        testID="take-summary-peeked-row"
+      >
+        <View style={styles.rowText}>
+          <Text style={[typeV2.name, styles.title, { color: palette.text }]} maxFontSizeMultiplier={CHROME_MAX}>
+            {t('reciteLive.summary.peekedTitle', { place })}
+          </Text>
+          {stacked ? (
+            <Text style={[arabicFullV2(21, ARABIC_MAX), { color: palette.secondary }]} maxFontSizeMultiplier={ARABIC_MAX} accessibilityLanguage="ar">
+              {drawnArabic(arabic)}
+            </Text>
+          ) : null}
+        </View>
+        {stacked ? null : (
+          <Text style={[arabicFullV2(21, ARABIC_MAX), styles.peekedArabic, { color: palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={ARABIC_MAX} accessibilityLanguage="ar">
+            {drawnArabic(arabic)}
+          </Text>
+        )}
+      </Tap>
+    );
+  };
   // Pinned under the findings, always on screen (at the largest text on an SE, or with many findings, they sat at the
   // end of a long scroll).
   const actions = during ? (
@@ -483,14 +571,14 @@ export function TakeSummarySheet({
           </Text>
         ) : null}
         {/* One page (RECITE-44): the take drawn as a strip, its findings as dots; a tap shows one. */}
-        {onePage && check && words && from != null && to != null && !during ? (
-          <TakeStrip words={words} from={from} to={to} findings={inOrder} selected={shownFinding?.id ?? null} onSelect={setPicked} />
+        {paged && words && from != null && to != null ? (
+          <TakeStrip words={words} from={from} to={to} steps={steps} selected={shownStep?.id ?? null} onSelect={setPicked} />
         ) : null}
       </View>
-      {onePage && check && inOrder.length > 1 && !during ? (
+      {paged && steps.length > 1 ? (
         <View style={[styles.stepper, { borderTopColor: palette.separator }]} testID="take-summary-stepper">
           <Tap
-            onPress={() => setPicked(inOrder[(shownAt - 1 + inOrder.length) % inOrder.length].id)}
+            onPress={() => setPicked(steps[(shownAt - 1 + steps.length) % steps.length].id)}
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={t('reciteLive.strip.previous')}
@@ -500,10 +588,10 @@ export function TakeSummarySheet({
             <Ionicons name="chevron-forward" size={20} color={palette.text} />
           </Tap>
           <Text style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-step">
-            {t('reciteLive.strip.step', { n: shownAt + 1, count: inOrder.length })}
+            {t('reciteLive.strip.step', { n: shownAt + 1, count: steps.length })}
           </Text>
           <Tap
-            onPress={() => setPicked(inOrder[(shownAt + 1) % inOrder.length].id)}
+            onPress={() => setPicked(steps[(shownAt + 1) % steps.length].id)}
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={t('reciteLive.strip.next')}
@@ -513,29 +601,10 @@ export function TakeSummarySheet({
           </Tap>
         </View>
       ) : null}
-      {check && onInto
-        ? intoMarks(marks).map((m, i) => {
-            // A slip into a similar ayah, or a swapped ending (the checker's `into`): where it went, a tap away.
-            return (
-              <Tap
-                key={`into-${m.id}`}
-                onPress={() => onInto(m.into)}
-                style={[styles.row, { borderTopColor: palette.separator }, i === 0 && styles.firstRow]}
-                accessibilityRole="button"
-                accessibilityLabel={t('reciteLive.summary.intoLabel', { line: spokenIntoLine(m) })}
-                testID="take-summary-into"
-              >
-                <Ionicons name={m.into.ending ? 'return-down-back-outline' : 'git-compare-outline'} size={20} color={palette.secondary} />
-                <Text style={[typeV2.body, styles.rowText, { color: palette.text }]} maxFontSizeMultiplier={CHROME_MAX}>
-                  {drawnArabic(intoLine(m))}
-                </Text>
-                <Ionicons name="chevron-forward" size={16} color={palette.secondary} />
-              </Tap>
-            );
-          })
-        : null}
+      {/* One page: on its finding's card instead (RECITE-44). */}
+      {check && onInto && !paged ? intoMarks(marks).map((m, i) => intoRow(m, i === 0)) : null}
       {check && words
-        ? (onePage && !during ? (shownFinding ? [shownFinding] : []) : findings).map((m, i) => {
+        ? (paged ? (shownStep?.type === 'finding' ? [shownStep.mark] : []) : findings).map((m, i) => {
             // The page's highlight (Majd, Nov 15 2026: no red text or round marks): a flat swatch by the kind's name, and
             // the word in ink on its colour.
             const fill = markFill(palette, m);
@@ -550,7 +619,8 @@ export function TakeSummarySheet({
                 </Text>
               </View>
             );
-            return (
+            const into = paged && onInto && m.into ? intoRow(m as Mark & { into: MarkInto }, false) : null;
+            const card = (
               <Tap
                 key={m.id}
                 onPress={() => onFinding(m)}
@@ -598,41 +668,21 @@ export function TakeSummarySheet({
                 {stacked || recited ? null : arabic}
               </Tap>
             );
-          })
-        : null}
-      {words
-        ? peeked.map((p, i) => {
-            const place = pageNameOfAyah(ayahKey(p.ayah[0], p.ayah[1]));
-            const arabic = p.words.map((w) => words.uthmani(w)).join(' ');
-            return (
-              <Tap
-                key={`peeked-${p.ayah.join(':')}`}
-                onPress={() => onPeeked?.(p.words[0])}
-                style={[styles.row, { borderTopColor: palette.separator }, i === 0 && findings.length === 0 && styles.firstRow]}
-                accessibilityRole="button"
-                accessibilityLabel={t('reciteLive.summary.peekedLabel', { place: spokenText(place), arabic })}
-                testID="take-summary-peeked-row"
-              >
-                <View style={styles.rowText}>
-                  <Text style={[typeV2.name, styles.title, { color: palette.text }]} maxFontSizeMultiplier={CHROME_MAX}>
-                    {t('reciteLive.summary.peekedTitle', { place })}
-                  </Text>
-                  {stacked ? (
-                    <Text style={[arabicFullV2(21, ARABIC_MAX), { color: palette.secondary }]} maxFontSizeMultiplier={ARABIC_MAX} accessibilityLanguage="ar">
-                      {drawnArabic(arabic)}
-                    </Text>
-                  ) : null}
-                </View>
-                {stacked ? null : (
-                  <Text style={[arabicFullV2(21, ARABIC_MAX), styles.peekedArabic, { color: palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={ARABIC_MAX} accessibilityLanguage="ar">
-                    {drawnArabic(arabic)}
-                  </Text>
-                )}
-              </Tap>
+            return into ? (
+              <React.Fragment key={m.id}>
+                {card}
+                {into}
+              </React.Fragment>
+            ) : (
+              card
             );
           })
         : null}
-      {check && removed.length && onPutBack ? (
+      {/* One page: a mark taken off, or a peek, as the step on show (RECITE-44). */}
+      {paged && shownStep?.type === 'removed' && onPutBack ? removedRow(shownStep.mark, true) : null}
+      {paged && shownStep?.type === 'peeked' && words ? peekedRow(shownStep, true) : null}
+      {words && !paged ? peeked.map((p, i) => peekedRow(p, i === 0 && findings.length === 0)) : null}
+      {check && removed.length && onPutBack && !paged ? (
         <View testID="take-summary-removed">
           <Tap
             onPress={() => setRemovedOpen((o) => !o)}
@@ -647,35 +697,10 @@ export function TakeSummarySheet({
             </Text>
             <Ionicons name={removedOpen ? 'chevron-up' : 'chevron-down'} size={16} color={palette.secondary} />
           </Tap>
-          {removedOpen
-            ? removed.map((m) => (
-                <View key={m.id} style={[styles.row, styles.removedRow, { borderTopColor: palette.separator }]} testID={`take-summary-removed-${m.kind}`}>
-                  <View style={styles.rowText}>
-                    <View style={styles.titleRow}>
-                      <View style={[styles.swatch, { backgroundColor: markFill(palette, m) }]} />
-                      <Text style={[typeV2.name, styles.title, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX}>
-                        {t('reciteLive.summary.findingTitle', { title: markTitle(m), place: findingPlace(m) })}
-                      </Text>
-                    </View>
-                  </View>
-                  <Tap
-                    onPress={() => onPutBack(m.id)}
-                    hitSlop={6}
-                    style={[styles.putBack, { borderColor: palette.outline }]}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('reciteLive.summary.putBackLabel', { title: markTitle(m), place: spokenText(findingPlace(m)) })}
-                    testID="take-summary-put-back"
-                  >
-                    <Text style={[styles.putBackText, { color: palette.text }]} maxFontSizeMultiplier={CHROME_MAX}>
-                      {t('reciteLive.summary.putBack')}
-                    </Text>
-                  </Tap>
-                </View>
-              ))
-            : null}
+          {removedOpen ? removed.map((m) => removedRow(m, false)) : null}
         </View>
       ) : null}
-      {check && memory && memory.cleared.length > 0 ? (
+      {check && memory && memory.cleared.length > 0 && !clearedInLine ? (
         <View style={[styles.row, { borderTopColor: palette.separator }]} accessible testID="take-summary-cleared">
           <View style={styles.rowText}>
             <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={CHROME_MAX}>
@@ -742,7 +767,9 @@ export function TakeSummarySheet({
           onPress={onProgress}
           style={[styles.row, { borderTopColor: palette.separator }]}
           accessibilityRole="button"
-          accessibilityLabel={t('reciteLive.summary.progressLabel', { line: memory.line })}
+          accessibilityLabel={t('reciteLive.summary.progressLabel', {
+            line: clearedInLine ? [memory.line, t('reciteLive.summary.cleared', { count: memory.cleared.length }), memory.cleared.join(' ')].join('. ') : memory.line, // i18n-ignore (sentences joined)
+          })}
           testID="take-summary-progress"
         >
           <View style={styles.rowText}>
@@ -752,6 +779,17 @@ export function TakeSummarySheet({
             <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX}>
               {memory.line}
             </Text>
+            {/* One page: the words this take cleared, named under the trend (RMEM-4, RECITE-44). */}
+            {clearedInLine ? (
+              <View style={styles.clearedLine} testID="take-summary-progress-cleared">
+                <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX}>
+                  {t('reciteLive.summary.cleared', { count: memory.cleared.length })}
+                </Text>
+                <Text style={[arabicFullV2(18, ARABIC_MAX), styles.clearedWords, { color: palette.text }]} maxFontSizeMultiplier={ARABIC_MAX} numberOfLines={2} accessibilityLanguage="ar">
+                  {drawnArabic(memory.cleared.join(' '))}
+                </Text>
+              </View>
+            ) : null}
           </View>
           <Sparkline values={memory.trend} />
           <Ionicons name="chevron-forward" size={16} color={palette.secondary} />
@@ -830,6 +868,8 @@ const styles = StyleSheet.create({
   putBackText: { fontSize: 14, fontWeight: '600' },
   arStacked: { alignSelf: 'flex-end', marginTop: 4 },
   cleared: { writingDirection: 'rtl', textAlign: 'right', maxWidth: '45%' },
+  clearedLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, marginTop: 2 },
+  clearedWords: { writingDirection: 'rtl', flexShrink: 1 },
   // Right to left whatever the language, as the strip: previous on the right, next on the left.
   stepper: { flexDirection: 'row', direction: 'rtl', alignItems: 'center', justifyContent: 'center', gap: 24, paddingVertical: 8, borderTopWidth: layoutV2.hairline },
   historyTitle: { paddingHorizontal: layoutV2.gutter, paddingTop: 12, paddingBottom: 2, borderTopWidth: layoutV2.hairline },

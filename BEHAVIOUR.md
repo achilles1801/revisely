@@ -1592,8 +1592,16 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   highlight colour (Not clear hollow); with none the line is whole in the clean green. One finding shows at a time, as its card
   does in the list, the first in the take at the start; a tap on its dot, or ‹ › with "2 of 5", shows another. The passage's
   history is behind its line ("Your progress here", whose page lists the takes); Done is the one button, and Recite again,
-  Ask Revo about this take and In today's Recited are in ⋯ with Delete this take. Opened during a take it is as before. Peeked,
-  Removed and a similar ayah gone on with keep their rows for now.
+  Ask Revo about this take and In today's Recited are in ⋯ with Delete this take. Opened during a take it is as before.
+  - Words peeked and marks taken off with Not a mistake are steps too, in the take's order with the findings ("3 of 5"),
+    never rows of their own: a peek is a grey ring on the line where its first word is, its card the words peeked and where
+    (a tap shows them on the page); a mark taken off is a grey dot crossed through, its card the mark, "Marked not a
+    mistake" and Put back, after which it is a finding again where it was, still the one on show. The first finding is
+    still the one on show at the start.
+  - A slip into a similar ayah, or an ending swapped (the checker's `into`), says where it went on its own finding's card,
+    a tap away (READ-2), never in a row above the findings.
+  - The words this take cleared from the page (RMEM-4) are named in the passage's line, under its trend ("1 cleared from
+    the page" and the words), never in a row of their own.
 - **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
   score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the words have its
   place (RECITE-35); with the page shown again the time is back. The amber line (RECITE-31) has that
