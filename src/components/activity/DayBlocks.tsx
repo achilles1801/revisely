@@ -83,6 +83,7 @@ import { PillButton } from '../v2/PillButton';
 import type { UserPage } from '../../types';
 import { between, formatDate, formatTime, t, formatNumber } from '../../i18n';
 import { chevron, wordsStart } from '../../i18n/direction';
+import { duringTimer, restOfRevision } from '../../lib/time/revisedRows';
 import { takeMinutes } from '../../lib/time/minutes';
 import { TAKE } from '../../lib/time/revising';
 
@@ -178,7 +179,6 @@ const pagesWord = (n: number) => t('common.pages', { count: n });
 /** The surahs the pages fall in ("Al-Mulk 1–12"), or nothing; revised pages two surahs share by what is memorized of them (MEM-24). */
 const surahsOf = (pages: number[], partial?: PartialPages) => (pages.length > 0 ? describeSurahRuns(pageRuns(pages), partial) : null);
 /** How long two stretches share (ms). */
-const overlapMs = (a: { from: number; to: number }, b: { from: number; to: number }) => Math.max(0, Math.min(a.to, b.to) - Math.max(a.from, b.from));
 /** The sub-line of a block: its parts joined with " · ". */
 const subline = (parts: (string | null | undefined)[]) => {
   const text = parts.filter((p): p is string => !!p).join(between());
@@ -609,7 +609,7 @@ export function DayBlocks({
   const takeItem = (x: TimedSitting) => {
     const take = takeById.get(x.id.slice(TAKE.length));
     if (!take) return [];
-    const during = timers.some((r) => overlapMs(x, r) * 2 >= x.to - x.from);
+    const during = duringTimer(x, timers);
     return [
       <View key={`take-${take.id}`} testID={`activity-revision-take-${take.id}`}>
         <TakeDayRow
@@ -628,8 +628,22 @@ export function DayBlocks({
     ];
   };
   const timerItems = [...(revisedLog?.timed ?? [])].sort((a, b) => a.from - b.from).flatMap((x) => (x.id.startsWith(TAKE) ? takeItem(x) : [timerItem(x)]));
+  // What Count my time counted besides the timers and takes (it counts the takes too): a row of its own, so the rows add up to Revised's
+  // minutes (ACT-64; Majd's Dec 8 2026: takes of 3, 12 and 8 under a Revised of 28, the other 5 nowhere).
+  const rest = restOfRevision(revised.minutes, revisedLog?.timed ?? [], (id) => takeById.has(id));
+  const restItem =
+    rest > 0 ? (
+      <View key="rest" testID="activity-revision-rest">
+        <ItemLine icon="time-outline" right={formatMinutesLong(rest)}>
+          <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]}>
+            {t('activity.day.restOfRevision')}
+          </Text>
+        </ItemLine>
+      </View>
+    ) : null;
   const revisedItems: React.ReactNode[] = [
     ...timerItems,
+    ...(restItem ? [restItem] : []),
     ...(revRecs.length > 0
       ? [<RecordingsList key="recordings" day={day} kind="revision" emptyText={null} variant="block" onOpen={(r) => onOpenRecording(r.id)} />]
       : []),
