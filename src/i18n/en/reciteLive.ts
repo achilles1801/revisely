@@ -139,6 +139,8 @@ export const reciteLive = {
     /** The answer about Premium didn’t come: this take has no marks (RECITE-38, Revisely Dev). */
     unmarkedNote: 'No marks: couldn’t check Premium',
     scoreLabel: 'Score {{score}}. Show your mistakes',
+    /** The same with Takes by their mistakes on (RECITE-47): "2 mistakes. Show your mistakes". */
+    mistakesShow: '{{mistakes}}. Show your mistakes',
     resume: 'Resume',
     pause: 'Pause',
     checking: 'Checking',

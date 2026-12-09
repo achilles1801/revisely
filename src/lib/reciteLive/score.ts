@@ -11,7 +11,8 @@ import { t } from '../../i18n';
 import { formatNumber, formatPercentage } from '../../i18n/format';
 
 /** good: at most a mistake a page. warn: two or three. bad: more. */
-export type ScoreLevel = 'good' | 'warn' | 'bad';
+/** `ink`: a count of mistakes, never coloured like one (RECITE-47: the bar with Takes by their mistakes on). */
+export type ScoreLevel = 'good' | 'warn' | 'bad' | 'ink';
 
 /** The colour for an accuracy (0–1). Set for the page count: 1 mistake on 120–150 words is good, 4 is bad. */
 export function scoreLevel(accuracy: number): ScoreLevel {

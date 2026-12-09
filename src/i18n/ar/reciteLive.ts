@@ -68,6 +68,7 @@ export const reciteLive: NonNullable<ArStrings['reciteLive']> = {
     intoEnding: 'ختمت كما تُختم {{there}}',
     unmarkedNote: 'دون تحديد الأخطاء: تعذّر التحقق من بريميوم',
     scoreLabel: 'النتيجة {{score}}. عرض أخطائك',
+    mistakesShow: '{{mistakes}}. عرض أخطائك',
     resume: 'استئناف',
     pause: 'إيقاف مؤقت',
     checking: 'جارٍ الفحص',
