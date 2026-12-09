@@ -2293,6 +2293,9 @@ describe('Test me is one spot test (RECITE-8; Majd, Nov 23 2026: "there should o
     await flush();
     const end = words.ref(endFrom(2));
     expect(mockLive.start).toMatchObject({ s: 67, a: 1, s2: end.sura, a2: end.ayah });
+    // The bar says its length once the reciter is found, where no word shows (RECITE-8).
+    await event({ type: 'ready', take: 'p2', protocol: 6 });
+    await event({ type: 'locked', w: words.verseFirstWord(67, 2), s: 67, a: 2 });
     expect(screen.getByTestId('recite-status').props.children).toBe('2 pages');
     await act(async () => setReciteCheckSettings('u1', { testPages: 1 }));
   });
@@ -2304,8 +2307,10 @@ describe('Test me is one spot test (RECITE-8; Majd, Nov 23 2026: "there should o
     expect(mockLive.start?.startIn).toBeUndefined();
     expect(mockPager.scrolled).toContain(562);
     expect(screen.getByTestId('recite-eye-group')).toBeTruthy();
-    expect(screen.getByTestId('recite-status').props.children).toBe('1 page');
+    // As any take: starting, then listening until the reciter is found, so they know it hears them (RECITE-8).
+    expect(screen.getByTestId('recite-status').props.children).toBe('Starting…');
     await event({ type: 'ready', take: 't1', protocol: 6 });
+    expect(screen.getByTestId('recite-status').props.children).toBe('Listening…');
     // The whole verse is shown already: ‹ shows the next ayah's first word.
     mockLive.sent = [];
     fireEvent.press(screen.getByTestId('recite-next-word'));
@@ -2369,7 +2374,9 @@ describe('Test me is one spot test (RECITE-8; Majd, Nov 23 2026: "there should o
     await flush();
     await flush();
     await settle(() => expect(mockLive.start).toMatchObject({ s: 67, a: 1, startBy: [67, 2] }));
-    expect(screen.getByTestId('recite-status').props.children).toBe('1 page');
+    // A test again: its progress line under the header, and the bar starting as any take does.
+    expect(screen.getByTestId('test-progress')).toBeTruthy();
+    expect(screen.getByTestId('recite-status').props.children).toBe('Starting…');
   });
 
   it('✕ ends it: the page as it was', async () => {

@@ -1378,14 +1378,16 @@ export function useReciteLayer({
           : liveStatus === 'done'
             ? t('reciteLive.layer.done')
             : t('reciteLive.layer.listening');
-  // In a test: its length while it runs; once done, how it ended (the result's words, when the bar has a result).
+  // In a test: "Starting…" and "Listening…" as in any take until the reciter is found, so they know it hears them (it used
+  // to say its length from the tap, and nothing said it was listening); then its length where no word shows; once done,
+  // how it ended (the result's words, when the bar has a result).
   const testEnded = test && liveStatus === 'done' ? test.finished : null;
   const barStatus = test
     ? testEnded != null
       ? testEnded
         ? t('reciteLive.test.finished')
         : t('reciteLive.test.stoppedEarly')
-      : liveStatus === 'listening' || liveStatus === 'connecting'
+      : liveStatus === 'listening' && live.startWord != null
         ? testLengthLabel(test.spot.pages)
         : baseStatus
     : baseStatus;
