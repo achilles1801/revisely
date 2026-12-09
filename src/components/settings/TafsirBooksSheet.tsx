@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Text } from '../v2/Text';
+import { CHROME_SCALE } from '../v2/NameValue';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { radiusV2, typeV2 } from '../../theme/v2';
@@ -78,8 +79,13 @@ export function TafsirBooksSheet({
       testID={`tafsir-book-${id}`}
     >
       <View style={styles.label}>
-        <Text style={[typeV2.menu, { color: palette.text }]}>{label}</Text>
-        <Text style={[typeV2.meta, { color: palette.secondary }]}>{subtitle}</Text>
+        {/* A menu's rows are chrome (TEXT-1, SHEET-3), as v2/ActionSheet's. */}
+        <Text style={[typeV2.menu, { color: palette.text }]} maxFontSizeMultiplier={CHROME_SCALE}>
+          {label}
+        </Text>
+        <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_SCALE}>
+          {subtitle}
+        </Text>
       </View>
       {selected ? <Ionicons name="checkmark" size={20} color={palette.text} style={styles.check} /> : null}
     </Tap>

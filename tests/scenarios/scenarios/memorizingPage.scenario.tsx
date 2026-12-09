@@ -611,6 +611,25 @@ it('[SESS-16] [MEM-19] One clock: the memorizing page’s clock is the session�
   await app.close();
 });
 
+type TextNode = { type: unknown; props: { children?: unknown; maxFontSizeMultiplier?: number } };
+it('[SHEET-3] a menu’s rows stop growing at 1.4 times: Mark’s “how far”, its second lines too', async () => {
+  // Dec 9 2026: at the largest text on an SE a four-row menu showed two rows and a scroll; every ⋯ menu is this sheet.
+  const { phone } = await account();
+  const app = await memorizingPage(phone);
+  await tap(app, 'memorizing-mark');
+  await app.until(() => has(app, 'sheet-action-whole'), 'the menu');
+  const caps = ['reached', 'whole', 'nothing'].flatMap((key) =>
+    app.screen
+      .getByTestId(`sheet-action-${key}`, { includeHiddenElements: true })
+      // Words, not the harness's icons ("[trash-outline]").
+      .findAll((n: TextNode) => n.type === 'Text' && typeof n.props.children === 'string' && !/^\[.*\]$/.test(n.props.children))
+      .map((n: TextNode) => [n.props.children, n.props.maxFontSizeMultiplier]),
+  );
+  expect(caps.length).toBeGreaterThanOrEqual(4);
+  expect(caps.filter(([, cap]) => cap !== 1.4)).toEqual([]);
+  await app.close();
+});
+
 it('[HOME-11] [MEM-17] a goal in minutes fills with the time on the page, marked or not, each minute once', async () => {
   const { phone, uid } = await account(true, { ...goal(), goal: { kind: 'minutes', n: 20 } });
   const app = await memorizingPage(phone);

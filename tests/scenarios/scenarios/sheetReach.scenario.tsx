@@ -217,9 +217,11 @@ describe('a prayer’s reminder sheet (SHEET-3)', () => {
       expect([id, scrolls(id)]).toEqual([id, true]);
     }
     expect(scrolls('prayer-alert-done')).toBe(false);
-    // Why it has to scroll: at the largest text its choices alone are taller than either phone.
+    // Why it has to scroll: at the largest text its choices are taller than an SE. Capped at 1.4 as every menu's rows are (Dec 9
+    // 2026), a Pro Max has room for them whole.
     const sheet = find(screen.toJSON() as HostNode, 'prayer-alert-sheet')!;
-    if (size === LARGEST) expect(heightOf(sheet, phone.width, size)).toBeGreaterThan(phone.height);
+    if (size === LARGEST && phone === SE) expect(heightOf(sheet, phone.width, size)).toBeGreaterThan(phone.height);
+    if (size === LARGEST && phone === PRO_MAX) expect(heightOf(sheet, phone.width, size)).toBeLessThanOrEqual(phone.height * 0.9);
   });
 });
 

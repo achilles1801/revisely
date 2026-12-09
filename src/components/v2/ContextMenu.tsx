@@ -14,6 +14,7 @@ import { DISMISS_FALLBACK_MS } from './Sheet';
 import { useModalTurn } from './modalTurn';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { t } from '../../i18n';
+import { CHROME_SCALE } from './NameValue';
 
 export interface ContextMenuAction {
   key: string;
@@ -75,7 +76,7 @@ export function ContextMenu({
           <View style={[styles.preview, { backgroundColor: palette.sheet }]}>
             <View style={styles.previewHead}>
               {preview.icon ? <Ionicons name={preview.icon} size={18} color={palette.secondary} /> : null}
-              <Text style={[typeV2.meta, { color: palette.secondary, flex: 1 }]} numberOfLines={1}>
+              <Text style={[typeV2.meta, { color: palette.secondary, flex: 1 }]} numberOfLines={1} maxFontSizeMultiplier={CHROME_SCALE}>
                 {preview.label}
               </Text>
             </View>
@@ -98,7 +99,10 @@ export function ContextMenu({
                 style={styles.row}
                 testID={`sheet-action-${a.key}`}
               >
-                <Text style={[typeV2.body, { color: a.destructive ? palette.red : palette.text, flex: 1 }]}>{a.label}</Text>
+                {/* Chrome, as the menu sheet's rows (TEXT-1, SHEET-3); what is held (a note's words) still grows. */}
+                <Text style={[typeV2.body, { color: a.destructive ? palette.red : palette.text, flex: 1 }]} maxFontSizeMultiplier={CHROME_SCALE}>
+                  {a.label}
+                </Text>
                 {a.icon ? <Ionicons name={a.icon} size={20} color={a.destructive ? palette.red : palette.text} /> : null}
               </Tap>
             </React.Fragment>

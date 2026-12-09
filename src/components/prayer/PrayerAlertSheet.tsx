@@ -5,6 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { Sheet } from '../v2/Sheet';
 import { Tap } from '../v2/Tap';
 import { Text } from '../v2/Text';
+import { CHROME_SCALE } from '../v2/NameValue';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { PrayerAlert, PrayerName, REMINDER_OPTIONS, setPrayerAlert, usePrayerPrefs } from '../../lib/prayer/prefs';
 import { TIME_LABELS } from '../../lib/prayer/times';
@@ -113,8 +114,15 @@ export function PrayerAlertSheet({
               testID={`prayer-sound-${o.id}`}
             >
               <View style={styles.rowText}>
-                <Text style={[typeV2.menu, { color: palette.text }]}>{o.label}</Text>
-                {o.detail ? <Text style={[typeV2.meta, { color: palette.secondary }]}>{o.detail}</Text> : null}
+                {/* A menu's rows are chrome (TEXT-1, SHEET-3), as v2/ActionSheet's. */}
+                <Text style={[typeV2.menu, { color: palette.text }]} maxFontSizeMultiplier={CHROME_SCALE}>
+                  {o.label}
+                </Text>
+                {o.detail ? (
+                  <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_SCALE}>
+                    {o.detail}
+                  </Text>
+                ) : null}
               </View>
               {selected ? <Ionicons name="checkmark" size={22} color={palette.accentText} /> : null}
             </Tap>
@@ -129,8 +137,12 @@ export function PrayerAlertSheet({
             testID="prayer-athan-voice"
           >
             <View style={styles.rowText}>
-              <Text style={[typeV2.menu, { color: palette.text }]}>{t('prayer.notifications.voice')}</Text>
-              <Text style={[typeV2.meta, { color: palette.secondary }]}>{voice?.name ?? t('prayer.notifications.chooseVoice')}</Text>
+              <Text style={[typeV2.menu, { color: palette.text }]} maxFontSizeMultiplier={CHROME_SCALE}>
+                {t('prayer.notifications.voice')}
+              </Text>
+              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_SCALE}>
+                {voice?.name ?? t('prayer.notifications.chooseVoice')}
+              </Text>
             </View>
             <Ionicons name={forwardIcon()} size={18} color={palette.secondary} />
           </Tap>
