@@ -5,6 +5,7 @@
 import type { PaletteV2 } from '../../theme/v2';
 import type { Mark, MarkGroup } from '../../lib/reciteLive/contract';
 import { isCorrected, markGroup, markTier } from '../../lib/reciteLive/contract';
+import { unclearLook } from '../../lib/release/unclearLook';
 
 type Colours = Pick<
   PaletteV2,
@@ -22,13 +23,19 @@ export type ColourGroup = MarkGroup | 'corrected';
  */
 export const COLOURS_FOLLOW_TIERS = false;
 
+/**
+ * Whether the colours follow the tiers now: the switch above, or Revisely Dev's "Red for every mistake" (RECITE-41's `red`
+ * look, lib/release/unclearLook). Read at each call, so a pick redraws whatever draws next.
+ */
+export const coloursFollowTiers = (): boolean => COLOURS_FOLLOW_TIERS || unclearLook() === 'red';
+
 /** A mark's group in test ids: its memory group, or `corrected` for a word corrected straight away (RECITE-33). */
 export function shownGroup(mark: Pick<Mark, 'kind' | 'corrected'>): ColourGroup {
   return isCorrected(mark) ? 'corrected' : markGroup(mark);
 }
 
 /** Which colour a mark takes. The memory group (`markGroup`) never changes with it. */
-export function colourGroup(mark: Pick<Mark, 'kind' | 'sure' | 'corrected'>, byTier: boolean = COLOURS_FOLLOW_TIERS): ColourGroup {
+export function colourGroup(mark: Pick<Mark, 'kind' | 'sure' | 'corrected'>, byTier: boolean = coloursFollowTiers()): ColourGroup {
   if (isCorrected(mark)) return 'corrected';
   if (!byTier) return markGroup(mark);
   const tier = markTier(mark);
@@ -36,13 +43,13 @@ export function colourGroup(mark: Pick<Mark, 'kind' | 'sure' | 'corrected'>, byT
 }
 
 /** The mark's highlight: red for words, amber for a haraka or letter and "Not clear", violet for tajweed, green for corrected. */
-export function markFill(p: Colours, mark: Pick<Mark, 'kind' | 'sure' | 'corrected'>, byTier: boolean = COLOURS_FOLLOW_TIERS): string {
+export function markFill(p: Colours, mark: Pick<Mark, 'kind' | 'sure' | 'corrected'>, byTier: boolean = coloursFollowTiers()): string {
   const group = colourGroup(mark, byTier);
   return group === 'word' ? p.markWord : group === 'slip' ? p.markSlip : group === 'corrected' ? p.markCorrected : p.markTajweed;
 }
 
 /** Its firmer shade: the mark a card is open for. */
-export function markFirm(p: Colours, mark: Pick<Mark, 'kind' | 'sure' | 'corrected'>, byTier: boolean = COLOURS_FOLLOW_TIERS): string {
+export function markFirm(p: Colours, mark: Pick<Mark, 'kind' | 'sure' | 'corrected'>, byTier: boolean = coloursFollowTiers()): string {
   const group = colourGroup(mark, byTier);
   return group === 'word' ? p.markWordFirm : group === 'slip' ? p.markSlipFirm : group === 'corrected' ? p.markCorrectedFirm : p.markTajweedFirm;
 }
@@ -51,7 +58,7 @@ export function markFirm(p: Colours, mark: Pick<Mark, 'kind' | 'sure' | 'correct
  * A word's highlight in the recite bar (lib/reciteLive/view's tones): a wrong word red, a wrong haraka or letter amber
  * (red once the colours follow the tiers: the bar never shows a Not clear), a tajweed note violet, else none.
  */
-export function toneFill(p: Colours, tone: string, byTier: boolean = COLOURS_FOLLOW_TIERS): string | undefined {
+export function toneFill(p: Colours, tone: string, byTier: boolean = coloursFollowTiers()): string | undefined {
   if (tone === 'wrong') return p.markWord;
   if (tone === 'slip') return byTier ? p.markWord : p.markSlip;
   if (tone === 'tajweed') return p.markTajweed;
@@ -63,7 +70,7 @@ export function toneFill(p: Colours, tone: string, byTier: boolean = COLOURS_FOL
  * Whether any of these marks shows amber (RECITE-31's note, the first time a take shows one): a wrong haraka or letter
  * and "Not clear", or "Not clear" alone once the colours follow the tiers.
  */
-export function anyAmber(marks: Iterable<Pick<Mark, 'kind' | 'sure' | 'corrected'>>, byTier: boolean = COLOURS_FOLLOW_TIERS): boolean {
+export function anyAmber(marks: Iterable<Pick<Mark, 'kind' | 'sure' | 'corrected'>>, byTier: boolean = coloursFollowTiers()): boolean {
   for (const m of marks) if (colourGroup(m, byTier) === 'slip') return true;
   return false;
 }

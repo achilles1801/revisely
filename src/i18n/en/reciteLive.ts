@@ -116,8 +116,26 @@ export const reciteLive = {
     removed: 'Removed',
     /** Said once, the first time a take shows an amber mark (RECITE-31), with an amber dot before it. */
     amberNote: 'Amber: a wrong haraka or letter, or not clear. Tap a mark to see.',
-    /** The same, if amber is ever only "Not clear" (markColours' COLOURS_FOLLOW_TIERS). */
+    /** The same with Not clear as a line under the word (RECITE-41's `under` look, Revisely Dev). */
+    amberNoteUnder: 'Amber: a wrong haraka or letter. A line under a word: not clear, never counted.',
+    /** The same with Not clear shown only after the take (RECITE-41's `after` look): amber is a slip alone. */
+    amberNoteSlip: 'Amber: a wrong haraka or letter. Tap a mark to see.',
+    /** The same, when amber is only "Not clear" (markColours' tier colours: Revisely Dev's "Red for every mistake"). */
     amberNoteUnclear: 'Amber: not heard clearly, never counted. Tap a mark to see.',
+    /**
+     * A mistake marked on a page not on screen (RECITE-43, Revisely Dev): the page turned at its last ayah before the
+     * mark came. A tap opens it.
+     */
+    offPage_one: '{{n}} mistake on page {{page}}',
+    offPage_other: '{{n}} mistakes on page {{page}}',
+    /** A mark that names where the reciter went (RECITE-45, Revisely Dev): said at once; a tap opens it. */
+    into: 'You continued with {{there}}',
+    /** The same for an ayah ended as another ends. */
+    intoEnding: 'You ended it as {{there}} ends',
+    /** The take lost the reciter's place and has been looking for it a few seconds (RECITE-46, Revisely Dev). */
+    findingPlace: 'Finding your place…',
+    /** VoiceOver, after offPage: what a tap does. */
+    offPageHint: 'Shows the mistake',
     /** The answer about Premium didn’t come: this take has no marks (RECITE-38, Revisely Dev). */
     unmarkedNote: 'No marks: couldn’t check Premium',
     scoreLabel: 'Score {{score}}. Show your mistakes',

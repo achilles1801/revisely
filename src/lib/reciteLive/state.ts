@@ -67,6 +67,11 @@ export interface LiveState {
    * on `w`. `from`: the cursor when it came, so going back clears it. Never a mark, never counted.
    */
   off: { w: number; from: number | null } | null;
+  /**
+   * The take has lost the reciter's place and is looking for it (the checker's `seek`, contract draft 17): from `seek on`
+   * until `seek off`, a new `locked`, or an `at` that moves. `cursor`: where it was when the search opened.
+   */
+  lost?: { cursor: number | null } | null;
   /** This take's checker sends `word` frames (`ready.words`): the bar's line is drawn from `visits` (RECITE-29). */
   wordFrames?: boolean;
   /** The words said, each visit once, in the order said. */
@@ -208,6 +213,15 @@ function placed(e: LiveEvent): LiveEvent {
   return e;
 }
 
+/**
+ * How long the search must have been open before the bar says "Finding your place…" (RECITE-46). Phone engine's counts on
+ * Dev 0.2.5's 401 reference takes (Dec 9 2026): find-again's search opens 2.5 times every 10 minutes of clean recitation
+ * (median 1 s open) and 4.4–5.7 with mistakes or off-script speech, so saying it at every opening would flash all the time.
+ * Open 3 s, it caught all 6 real lost places (0.5–4 s before the jump) with about one false showing per 20 minutes of clean
+ * recitation. The app's to change, not the engine's.
+ */
+export const LOST_SHOW_MS = 3000;
+
 export function applyEvent(state: LiveState, raw: LiveEvent): LiveState {
   const off = offAfter(state.off, raw);
   if (off !== state.off) state = { ...state, off };
@@ -242,6 +256,7 @@ export function applyEvent(state: LiveState, raw: LiveEvent): LiveState {
         seeking: false,
         off: null,
         guess: null,
+        lost: null,
         cursor: e.w,
         marks: Object.fromEntries(Object.entries(state.marks).filter(([, m]) => !beforeStart(m, start))),
       };
@@ -249,7 +264,13 @@ export function applyEvent(state: LiveState, raw: LiveEvent): LiveState {
     case 'at':
       // A cursor with no `locked` first: a checker that doesn't look began at the searched page's first word.
       if (state.seeking) return { ...startedUnlocked(state), cursor: e.w };
-      return state.cursor === e.w ? state : { ...state, cursor: e.w };
+      // A place that moves has been found again (RECITE-46): the search is over.
+      return state.cursor === e.w ? state : { ...state, cursor: e.w, ...(state.lost ? { lost: null } : {}) };
+    case 'seek':
+      // Only once the reciter has been found (a place to lose), while reciting; a search before that is the start's own.
+      if (state.status !== 'listening' || state.seeking || state.cursor == null) return state;
+      if (e.on) return state.lost ? state : { ...state, lost: { cursor: state.cursor } };
+      return state.lost ? { ...state, lost: null } : state;
     case 'said':
       if (state.saidUpTo === e.upTo) return state;
       return { ...state, saidUpTo: e.upTo, ...(state.visits ? { visits: settledUpTo(state.visits, e.upTo) } : {}) };

@@ -448,6 +448,14 @@ export const settings = {
       one: 'One clock',
       oneSub: 'Your time counts by itself, shown on the page. Tap it to pause',
     },
+    /** Revisely Dev: how Not clear shows on the page, picked here (RECITE-41). */
+    unclearLook: 'Not clear on the page',
+    unclearLooks: {
+      under: 'A line under the word',
+      amber: 'Amber, like a wrong haraka',
+      after: 'Only after the take',
+      red: 'Red for every mistake',
+    },
     /** Revisely Dev: the onboarding screens on a blank account (ONBOARD-5). */
     previewOnboarding: 'Preview onboarding',
     previewOnboardingSub: 'The real screens. Nothing is saved',

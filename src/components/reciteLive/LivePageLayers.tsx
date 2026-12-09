@@ -5,7 +5,7 @@ import type { Rect } from '../../lib/ayahBounds';
 import type { QuranWords } from '../../lib/recite/quranWords';
 import type { WordFollow } from '../../lib/recite/hiddenPage';
 import type { Mark } from '../../lib/reciteLive/contract';
-import { strongestByWord } from '../../lib/reciteLive/contract';
+import { isUnclear, strongestByWord } from '../../lib/reciteLive/contract';
 import { markTitle } from '../../lib/reciteLive/describe';
 import { ayahBand, cursorBox, markBox, markHighlight, offBox, wordBox } from '../../lib/reciteLive/geometry';
 import { followCues } from '../../lib/reciteLive/wash';
@@ -48,6 +48,7 @@ export function LiveUnderlay({
   selected,
   hidden,
   colors,
+  unclearUnder = false,
 }: {
   page: number;
   scale: number;
@@ -59,6 +60,8 @@ export function LiveUnderlay({
   /** The hidden view: no line band. */
   hidden: boolean;
   colors: { band: string; box: string; marks: MarkColours };
+  /** A Not clear mark is a soft line under its word (RECITE-41's `under` look), unless its card is open. */
+  unclearUnder?: boolean;
 }) {
   const cues = followCues(hidden, cursor, null);
   // The whole ayah being recited, every line of it on this page (Majd, Nov 22 2026: "we should follow how tarteel does
@@ -79,13 +82,16 @@ export function LiveUnderlay({
       {[...byWord.values()].map((m) => {
         const group = shownGroup(picked && picked.w === m.w ? picked : m);
         const firm = picked != null && picked.w === m.w;
+        // RECITE-41: Not clear as a line under the word, in the firmer amber a thin line needs to be seen.
+        const under = !firm && unclearUnder && isUnclear(m);
         return (
           <Wash
             key={m.w}
-            testID={firm ? `live-highlight-${group}-picked` : `live-highlight-${group}`}
+            testID={firm ? `live-highlight-${group}-picked` : under ? `live-highlight-${group}-under` : `live-highlight-${group}`}
             box={markHighlight(words, m)}
             scale={scale}
-            colour={firm ? markFirm(colors.marks, m) : markFill(colors.marks, m)}
+            colour={firm || under ? markFirm(colors.marks, m) : markFill(colors.marks, m)}
+            under={under}
           />
         );
       })}
@@ -131,7 +137,7 @@ export function LiveOverlay({
   } | null;
   peeked?: { words: QuranWords; peeked: readonly number[]; veil: string } | null;
   /** On a hidden page, the marks on the page: a take's (`opacity` unset) and Recite's memory's, `picked` the one a card is open for. */
-  coverMarks?: { words: QuranWords; marks: readonly { mark: Mark; fill: string; opacity?: number; picked?: boolean }[] } | null;
+  coverMarks?: { words: QuranWords; marks: readonly { mark: Mark; fill: string; opacity?: number; picked?: boolean; under?: boolean }[] } | null;
   /** On a hidden page, the newest word shown, in the following ink over its own. */
   follow?: { w: number; words: QuranWords; colour: string } | null;
   /** The page's image as the pager draws it, for drawing words again. */
@@ -143,14 +149,14 @@ export function LiveOverlay({
   const shown = hidden && words ? shownOnHiddenPage(words, hidden.follow, NO_REVEALED) : null;
   const washes: InkWash[] = [];
   if (hidden && words && shown) {
-    for (const { mark, fill, opacity, picked } of coverMarks?.marks ?? []) {
+    for (const { mark, fill, opacity, picked, under } of coverMarks?.marks ?? []) {
       // A shown word's wash is behind its ink (the underlay); over the covers only a word still hidden's, and none of
       // those during a take.
       if (words.pageOf(mark.w) !== page || shown(mark.w) || hidden.duringTake) continue;
       const g = shownGroup(mark);
       const past = opacity != null;
       const id = past ? `cover-past-${g}` : `cover-highlight-${g}`;
-      washes.push({ box: markHighlight(words, mark), colour: fill, opacity: picked ? undefined : opacity, testID: picked ? `${id}-picked` : id });
+      washes.push({ box: markHighlight(words, mark), colour: fill, opacity: picked ? undefined : opacity, under, testID: picked ? `${id}-picked` : under ? `${id}-under` : id });
     }
     const off = hidden.off && words.pageOf(hidden.off.w) === page && !shown(hidden.off.w) ? hidden.off : null;
     if (off) washes.push({ box: offBox(words, off.w), colour: off.colour, testID: 'live-off' });
@@ -195,15 +201,25 @@ export function ShownWashes({
   page: number;
   scale: number;
   words: QuranWords;
-  marks: readonly { mark: Mark; fill: string; opacity?: number; picked?: boolean }[];
+  marks: readonly { mark: Mark; fill: string; opacity?: number; picked?: boolean; under?: boolean }[];
 }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} testID={`shown-washes-${page}`}>
-      {marks.map(({ mark, fill, opacity, picked }) => {
+      {marks.map(({ mark, fill, opacity, picked, under }) => {
         if (words.pageOf(mark.w) !== page) return null;
         const g = shownGroup(mark);
         const id = opacity != null && !picked ? `past-highlight-${g}` : `live-highlight-${g}`;
-        return <Wash key={mark.w} testID={picked ? `${id}-picked` : id} box={markHighlight(words, mark)} scale={scale} colour={fill} opacity={picked ? undefined : opacity} />;
+        return (
+          <Wash
+            key={mark.w}
+            testID={picked ? `${id}-picked` : under ? `${id}-under` : id}
+            box={markHighlight(words, mark)}
+            scale={scale}
+            colour={fill}
+            opacity={picked ? undefined : opacity}
+            under={under}
+          />
+        );
       })}
     </View>
   );

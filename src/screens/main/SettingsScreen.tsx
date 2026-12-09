@@ -137,6 +137,7 @@ import { MEMORIZATION_PAGES, setMemorizationPage, useMemorizationPage } from '..
 import { memorizationPageLabel, memorizationVersion } from '../activity/memorization/variants';
 import { setPaceVariant, usePaceVariant } from '../../lib/release/paceVariant';
 import { setHomeCard, useHomeCard } from '../../lib/release/homeMemorizingCard';
+import { setUnclearLook, UNCLEAR_LOOKS, useUnclearLook } from '../../lib/release/unclearLook';
 import { HOME_CARDS, homeCardOf } from '../../components/memorizing/homeCards';
 import { PACE_VARIANTS, paceVariantOf } from '../activity/pace/variants';
 import { CLOCKS, setClockOnPage, useClockOnPage } from '../../lib/release/clockOnPage';
@@ -340,6 +341,8 @@ export default function SettingsScreen() {
   const clockPick = useClockOnPage();
   // Revisely Dev: which version of Home's memorizing card this phone shows (HOME-17).
   const homeCardVersion = homeCardOf(useHomeCard()).id;
+  // Revisely Dev: how Not clear shows on the page (RECITE-41).
+  const unclearLookNow = useUnclearLook();
   const revoSettings = useRevoSettings(!!user);
   const revoShown = revoOpen || revoSettings?.optIn === true;
   // Settings → Revo AI → What Revo can do: Revo's moment again, any time (REVO-39).
@@ -1723,6 +1726,24 @@ export default function SettingsScreen() {
                       onPress={() => setPaceVariant(v.id)}
                       accessibilityState={{ selected: picked }}
                       testID={`settings-pace-${v.id}`}
+                    />
+                  );
+                })}
+              </Section>
+            ) : null}
+            {/* Revisely Dev: how Not clear shows on the page, one row each (RECITE-41); a line under the word until Majd picks. */}
+            {reciteCheck && isDevVariant() ? (
+              <Section title={t('settings.testing.unclearLook')}>
+                {UNCLEAR_LOOKS.map((look) => {
+                  const picked = unclearLookNow === look;
+                  return (
+                    <Row
+                      key={look}
+                      icon={picked ? 'checkmark-circle' : 'ellipse-outline'}
+                      label={t(`settings.testing.unclearLooks.${look}`)}
+                      onPress={() => setUnclearLook(look)}
+                      accessibilityState={{ selected: picked }}
+                      testID={`settings-unclear-look-${look}`}
                     />
                   );
                 })}

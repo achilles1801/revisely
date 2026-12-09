@@ -1628,6 +1628,65 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   100) and 1 last letter in 133 (67:9, word 12; at most 4.1 in 100). The times hide some of his pauses (2:255, word 40,
   2.5 s), so a clip can begin with silence.
 
+- **RECITE-43.** (Revisely Dev) A mistake marked during a take on a page that isn't on screen says so in the take's bar. A
+  mark comes about 3 s after its word, and the page turns as soon as its last ayah is said (RECITE-30), so a slip in a
+  page's last words is marked on the page just left: its sound played (RECITE-15) and nothing on screen showed it, at the
+  end of an ayah, where memorizers slip most (Majd, Nov 14 2026: "forgetting which word, especially near the end of an
+  ayah"). The bar's line says it in the words' place, with a dot in the mark's colour: "1 mistake on page 245", "2 mistakes
+  on page 245" (the newest such mark's page, and how many of them are on it), for 6 seconds after the latest. Only a
+  mistake that counts (one that sounds): never Not clear, a corrected word or a tajweed note, never a mark the checker
+  sends again or one first seen on screen. A tap opens the mark's card just over the bar, its line drawn from its own page
+  (RECITE-37), and puts the line away; the page stays where the reciter is, as a page turned back by hand would send the
+  checker looking for them there (RECITE-1). Not a mistake, a corrected word, or that page turned to takes a mark out of
+  the count; with none left the line goes. Undo and the amber line (RECITE-25, RECITE-31) have the line first. VoiceOver
+  reads it, and its hint says a tap shows the mistake.
+- **RECITE-41.** (Revisely Dev) How Not clear (RECITE-3) shows on the page is a pick in Settings › Testing › Not clear on
+  the page, kept on this phone, because it was drawn in the very amber of a wrong haraka or letter: one never counts and
+  the other does, and the reciter couldn't tell which amber cost them (Majd, Dec 7 2026: "i feel like the "not clear"
+  mistakes happen rly often and can put off a lot of users"; his pick, a more lenient Not clear kept on screen, the
+  summary alone as the fallback). "A line under the word" (Revisely Dev's default): a soft amber line under its word,
+  never a wash, so it reads apart from a counted slip's wash and from a past mistake's lighter one, on a shown page and on
+  a hidden page's words and covers alike. "Amber, like a wrong haraka": a wash, as before. "Only after the take": nothing
+  of it is drawn while the take runs, nor can it be tapped there, and the first amber line (RECITE-31) never comes for it
+  alone; once the take has stopped it shows as an amber wash. "Red for every mistake": every mistake that counts is red, a
+  wrong haraka or letter too, and amber is Not clear alone (Majd, Nov 22 2026: "saying a wrong haraka or letter IS a word
+  mistake"), on the page, in the bar, on cards and in the summary; the two sounds stay apart (RECITE-15; Majd, Nov 27
+  2026: "different mistakes should have different sounds like red vs yellow"). Its card open, Not clear is its firm amber
+  wash in any of them. A mark's colour is as the pick was when it is drawn; picking changes how marks are drawn, never a
+  mark by itself during a take (Settings is away from the reader). The first amber line says what each shows ("Amber: a wrong haraka or letter. A line under a word: not clear, never counted.").
+  Nothing else changes: it is never a mistake, never sounds, never shows in the bar, and the summary lists it as before.
+  The store app, tests and E2E builds draw it as amber.
+
+- **RECITE-42.** (Revisely Dev) A new mistake blooms once where it lands: its wash's shape, in its firm colour, grows out
+  from the word to about twice its size and fades, in about half a second, behind the ink. A mark comes about 3 s after
+  its word (engine 0.2.5 on an iPhone: about 3.1 s for a vowel, 3.8 s for a wrong word), a few words behind the reciter,
+  and its sound (RECITE-15) sent the eye hunting for a still wash: the motion shows where. Only a mistake that sounds:
+  never Not clear, a corrected word or a tajweed note, never a mark sent again (a resume, the final answer, a corrected
+  word's second sending), never after Stop, and never with Reduce Motion. On a hidden page only a word already shown
+  blooms (a word still hidden would give its place away). The mark itself is drawn as it always is and never changes
+  (Majd, Nov 30 2026: a shown mark never changes by itself); a bloom a busy frame loses leaves the page as it would be
+  without one.
+
+- **RECITE-45.** (Revisely Dev) A mark that names where the reciter went (a live `into`: a jump into a similar ayah, a
+  wrong word on the word they left, what they said there as heard) says so in the take's bar as it comes: "You continued
+  with Luqman 31:6", or "You ended it as Luqman 31:6 ends" for an ending swapped, with a dot in the mark's colour, for 8
+  seconds (Majd, Nov 14 2026: memorizers most often jump "into a mutashabih (a similar passage) without noticing until
+  later"; "Name the passage someone jumped to"). Before, only the summary named it, after Stop. A tap opens the mark's card
+  just over the bar and puts the line away; the page stays where the reciter is (RECITE-1). Never for a mark sent again,
+  never after Stop (the summary names it, as before), and a mark taken off (Not a mistake) takes the line with it. Undo
+  and the amber line have the line first (RECITE-25, RECITE-31); it comes before a mistake on another page's (RECITE-43).
+  VoiceOver reads it with the surah and ayah in words ("You continued with Luqman, ayah 6, a similar ayah").
+
+- **RECITE-46.** (Revisely Dev) When the take has lost the reciter's place and is looking for it (the checker's `seek`,
+  contract draft 17: find-again's search, open from `seek on` until `seek off`, a new `locked` or a place that moves), and
+  the search has been open 3 seconds, the bar's line says "Finding your place…" and the cursor's box and the ayah's band
+  step aside, so a cursor left on the last word never reads as a frozen app while the reciter goes on. Once the place is
+  found the line goes and the cursor is back where they are. A shorter search shows nothing: it opens about 2.5 times
+  every 10 minutes of clean recitation and mostly closes within a second or two on its own, and open 3 seconds it caught
+  all 6 real lost places of Phone engine's count with about one showing in 20 minutes of clean recitation that wasn't (Dec 9
+  2026). Quiet, as the slow line is (RECITE-5): never a sound, speech or pop-up, nothing marked, never while paused or
+  before the reciter was first found. Undo, the amber line and the lines of RECITE-45 and RECITE-43 have the line first.
+
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 
 - **RINS-1.** Revo knows what Recite found in the account's takes, worked out on the phone: the last 4

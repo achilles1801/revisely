@@ -31,6 +31,8 @@ export interface InkWash {
   box: Rect;
   colour: string;
   opacity?: number;
+  /** A Not clear's soft line under its word (RECITE-41), not a wash. */
+  under?: boolean;
   testID: string;
 }
 
@@ -272,7 +274,7 @@ export function HiddenInkLayer({
         )),
       )}
       {washes.map((w) => (
-        <Wash key={w.testID + w.box.x0} testID={w.testID} box={w.box} scale={scale} colour={w.colour} opacity={w.opacity} />
+        <Wash key={w.testID + w.box.x0} testID={w.testID} box={w.box} scale={scale} colour={w.colour} opacity={w.opacity} under={w.under} />
       ))}
       {image && inked ? (
         <PageInk testID="live-follow-ink" box={followBox(words, plan, inked.w)} scale={scale} image={image} tint={{ colour: inked.colour }} />

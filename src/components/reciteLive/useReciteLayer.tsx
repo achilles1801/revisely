@@ -115,7 +115,8 @@ import { hearPhraseEnabled } from '../../lib/release/hearPhrase';
 import { getRecitation, resolveVoice } from '../../lib/recitation';
 import { useKeepCheckerWarm } from './useKeepCheckerWarm';
 import { PREMIUM_WAIT_MS, premiumFirstEnabled, UNMARKED_NOTE_MS } from '../../lib/release/premiumFirst';
-import { type LiveFailure, markGroup, needsPremium } from '../../lib/reciteLive/contract';
+import { isUnclear, type LiveFailure, markGroup, needsPremium } from '../../lib/reciteLive/contract';
+import { unclearDrawn, useUnclearLook } from '../../lib/release/unclearLook';
 import { logger } from '../../lib/logger';
 import { useRememberTake } from '../reciteMemory/useRememberTake';
 import { remember, useMemoryRecords } from '../../lib/reciteMemory/store';
@@ -126,7 +127,7 @@ import { PassageProgressSheet } from '../reciteMemory/PassageProgressSheet';
 import { memoryId, takeOfWord, type ClearRecord } from '../../lib/reciteMemory/record';
 import { clipOfTake, partOfTake, useTakeRecordings } from '../../lib/reciteMemory/takeAudio';
 import { markOf, PAST_OPACITY, RememberedTargets, RememberedUnderlay } from '../reciteMemory/RememberedLayers';
-import { anyAmber, COLOURS_FOLLOW_TIERS, markFill, markFirm } from './markColours';
+import { anyAmber, coloursFollowTiers, markFill, markFirm } from './markColours';
 import { openRevo } from '../../lib/revo/open';
 import { useRevoPresent } from '../../lib/revo/presence';
 import { takeAttachment } from '../../lib/revo/recitation';
@@ -137,7 +138,13 @@ import { pastMemory as pastTakeMemory, pastScore, pastWhen, withMarkBack, withou
 import { deleteTake } from '../../lib/reciteMemory/apart';
 import { mistakesLabel } from '../../lib/reciteLive/score';
 import { sendLabel } from '../../lib/reciteCheck/service';
-import { between, t } from '../../i18n';
+import { between, formatNumber, t } from '../../i18n';
+import { OFF_PAGE_NOTE_MS, offPageArrivals, offPageLine } from '../../lib/reciteLive/offPage';
+import { BLOOM_MS, newMistakes } from '../../lib/reciteLive/bloom';
+import { INTO_NOTE_MS, intoBarSpoken, intoBarText, newInto, type IntoMark } from '../../lib/reciteLive/intoLive';
+import { LOST_SHOW_MS } from '../../lib/reciteLive/state';
+import { useReduceMotion } from '../../design/motion';
+import { MarkBlooms } from './MarkBloom';
 import type { Strings } from '../../i18n/en';
 
 /** What the recite bar says when a take ends without its answer (src/i18n/en/reciteLive.ts, `failure`). */
@@ -238,7 +245,7 @@ export function useReciteLayer({
   const { user, pages } = useApp();
   const { isDark, palette: v2 } = useTheme();
   const palette = getReadPalette(isDark);
-  const { width } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const edition = useMushafEdition();
   const onShowTakeEndRef = useRef(onShowTakeEnd);
@@ -639,17 +646,108 @@ export function useReciteLayer({
   const amberNote = useBarNote({ lineMs: process.env.EXPO_PUBLIC_E2E === '1' ? 20_000 : AMBER_NOTE_MS, openMs: undoMs(screenReader) });
   const showAmberNote = amberNote.show;
   const closeAmberNote = amberNote.close;
+  // How Not clear shows (RECITE-41, a Revisely Dev Testing pick): a line under the word, amber as a slip, or only after
+  // the take, when nothing of it is drawn while the take runs.
+  const unclearLookNow = useUnclearLook();
+  const takeRunningNow = live.state.status === 'connecting' || live.state.status === 'listening';
+  const unclearShows = unclearDrawn(unclearLookNow, takeRunningNow);
   const amberDue =
     checkTake &&
     !reciteSettings.amberExplained &&
     reciteCheckSettingsLoaded(user?.id) &&
     live.state.status !== 'done' &&
-    anyAmber(Object.values(live.state.marks));
+    anyAmber(Object.values(live.state.marks).filter((m) => unclearShows || !isUnclear(m)));
   useEffect(() => {
     if (!amberDue || !user?.id) return;
     setReciteCheckSettings(user.id, { amberExplained: true });
     showAmberNote(live.state.take ?? '');
   }, [amberDue, user?.id, live.state.take, showAmberNote]);
+  // A mistake marked on a page not on screen says so in the bar (RECITE-43, Revisely Dev): marks come about 3 s after
+  // their word and the page turns at its last ayah (RECITE-30), so a slip in a page's last words is marked on the page
+  // just left, where its sound (RECITE-15) has nothing to show. Every mark is seen once (`offSeen`, cleared between
+  // recitations); the line holds OFF_PAGE_NOTE_MS after the latest, and says nothing once that page is turned to.
+  const offSeen = useRef(new Set<string>());
+  const [offPage, setOffPage] = useState<{ ids: string[]; until: number } | null>(null);
+  const offPageOn = isDevVariant() && checkTake && live.state.status === 'listening' && qw != null;
+  useEffect(() => {
+    if (live.active) return;
+    offSeen.current = new Set();
+    setOffPage(null);
+  }, [live.active]);
+  useEffect(() => {
+    if (!qw) return;
+    // Marks that come while it doesn't apply (after Stop, a take without marks) are seen all the same, never said later.
+    const fresh = offPageArrivals(offSeen.current, Object.values(live.state.marks), currentPage, qw);
+    if (!offPageOn || fresh.length === 0) return;
+    setOffPage((o) => ({ ids: [...(o?.ids ?? []), ...fresh], until: Date.now() + OFF_PAGE_NOTE_MS }));
+  }, [live.state.marks, currentPage, qw, offPageOn]);
+  useEffect(() => {
+    if (!offPage) return undefined;
+    const id = setTimeout(() => setOffPage(null), Math.max(0, offPage.until - Date.now()));
+    return () => clearTimeout(id);
+  }, [offPage]);
+  // Where the reciter went, said at once (RECITE-45, Revisely Dev): a live mark that carries `into` (a jump into a similar
+  // ayah). Each mark is seen once (`intoSeen`, cleared between recitations); the line holds INTO_NOTE_MS after the latest.
+  const intoSeen = useRef(new Set<string>());
+  const [intoNote, setIntoNote] = useState<{ id: string; until: number } | null>(null);
+  const intoOn = isDevVariant() && checkTake && live.state.status === 'listening';
+  useEffect(() => {
+    if (live.active) return;
+    intoSeen.current = new Set();
+    setIntoNote(null);
+  }, [live.active]);
+  useEffect(() => {
+    // Marks that come while it doesn't apply (after Stop: the summary names them) are seen all the same.
+    const fresh = newInto(intoSeen.current, Object.values(live.state.marks));
+    if (!intoOn || fresh.length === 0) return;
+    setIntoNote({ id: fresh[fresh.length - 1].id, until: Date.now() + INTO_NOTE_MS });
+  }, [live.state.marks, intoOn]);
+  useEffect(() => {
+    if (!intoNote) return undefined;
+    const id = setTimeout(() => setIntoNote(null), Math.max(0, intoNote.until - Date.now()));
+    return () => clearTimeout(id);
+  }, [intoNote]);
+  // The take has lost the reciter's place (RECITE-46, Revisely Dev; the checker's `seek`): once its search has been open
+  // LOST_SHOW_MS, the bar says "Finding your place…" and the cursor and band step aside, so a still cursor never reads as
+  // a frozen app. A shorter search shows nothing (most close within a second or two on their own).
+  const lostNow = live.state.lost ?? null;
+  const [lostLong, setLostLong] = useState(false);
+  useEffect(() => {
+    setLostLong(false);
+    if (!lostNow || !isDevVariant()) return undefined;
+    const id = setTimeout(() => setLostLong(true), LOST_SHOW_MS);
+    return () => clearTimeout(id);
+  }, [lostNow]);
+  const findingPlace = lostLong && lostNow != null && live.state.status === 'listening' && !live.paused;
+  // A new mistake blooms once where it lands (RECITE-42, Revisely Dev): its sound sent the eye hunting for a still wash a
+  // few words back. Each mark is seen once (`bloomSeen`, cleared between recitations); each bloom goes after BLOOM_MS.
+  // Never with Reduce Motion.
+  const reduceMotion = useReduceMotion();
+  const bloomSeen = useRef(new Set<string>());
+  const bloomTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const [blooms, setBlooms] = useState<Mark[]>([]);
+  const bloomOn = isDevVariant() && checkTake && live.state.status === 'listening' && !reduceMotion;
+  useEffect(() => {
+    if (live.active) return;
+    bloomSeen.current = new Set();
+    setBlooms([]);
+  }, [live.active]);
+  useEffect(() => {
+    // Marks that come while it doesn't apply are seen all the same, and never bloom later.
+    const fresh = newMistakes(bloomSeen.current, Object.values(live.state.marks));
+    if (!bloomOn || fresh.length === 0) return;
+    setBlooms((b) => [...b, ...fresh]);
+    const ids = new Set(fresh.map((m) => m.id));
+    const timer = setTimeout(() => {
+      bloomTimers.current.delete(timer);
+      setBlooms((b) => b.filter((m) => !ids.has(m.id)));
+    }, BLOOM_MS + 80);
+    bloomTimers.current.add(timer);
+  }, [live.state.marks, bloomOn]);
+  useEffect(() => {
+    const timers = bloomTimers.current;
+    return () => timers.forEach((id) => clearTimeout(id));
+  }, []);
   // Hear it plays the words Your recitation plays (RECITE-36): the take's own clip says which, else the phrase does.
   const heardPhrase = hearPhraseEnabled();
   useEffect(() => {
@@ -1017,18 +1115,20 @@ export function useReciteLayer({
     // Only when a take fails so.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [takeStatus, takeFailure]);
-  const pageMarks = useCallback(
-    (page: number) => (checkTake && qw ? marksOnPage(live.state, qw, page) : []),
-    [checkTake, qw, live.state],
+  // The take's marks on a page, as drawn and tapped: no Not clear while the take runs with the `after` look (RECITE-41).
+  const liveMarksOn = useCallback(
+    (page: number) => (qw ? marksOnPage(live.state, qw, page).filter((m) => unclearShows || !isUnclear(m)) : []),
+    [qw, live.state, unclearShows],
   );
+  const pageMarks = useCallback((page: number) => (checkTake ? liveMarksOn(page) : []), [checkTake, liveMarksOn]);
   // The hidden view: covers and guide lines only, no band on any line (lib/reciteLive's LiveOverlay).
   const coverColors = useMemo(() => ({ cover: palette.pageBg, guide: palette.textSecondary }), [palette]);
   // Every mark on a hidden page, with its colour: a shown word's behind its ink (the underlay), a word still hidden's over
   // its cover with no take running (LiveOverlay). `picked`: the one a card is open for, in its firm shade.
   const coverMarksOn = useCallback(
-    (page: number): { mark: Mark; fill: string; opacity?: number; picked?: boolean }[] => {
+    (page: number): { mark: Mark; fill: string; opacity?: number; picked?: boolean; under?: boolean }[] => {
       if (!qw || !hidden || !coversKeepMarks) return [];
-      const liveMarks = live.active && checkTake ? marksOnPage(live.state, qw, page) : [];
+      const liveMarks = live.active && checkTake ? liveMarksOn(page) : [];
       const past = pastOnCovers
         ? openInRange(memories, ...qw.pageRange(page)).flatMap((p) => {
             const m = markOf(p);
@@ -1044,10 +1144,12 @@ export function useReciteLayer({
             : { mark, fill: markFill(v2, mark), opacity: isDark ? PAST_OPACITY.dark : PAST_OPACITY.light }
           : mark.w === pickedLive
             ? { mark, fill: markFirm(v2, mark), picked: true }
-            : { mark, fill: markFill(v2, mark) },
+            : unclearLookNow === 'under' && isUnclear(mark)
+              ? { mark, fill: markFirm(v2, mark), under: true }
+              : { mark, fill: markFill(v2, mark) },
       );
     },
-    [qw, hidden, coversKeepMarks, live.active, live.state, checkTake, pastOnCovers, memories, v2, isDark, cardMarks, pastAt],
+    [qw, hidden, coversKeepMarks, live.active, checkTake, liveMarksOn, pastOnCovers, memories, v2, isDark, cardMarks, pastAt, unclearLookNow],
   );
   // What a hidden page shows: the take's recited words while it runs, and every word shown by hand or kept from a take.
   const hiddenShown = useMemo(
@@ -1058,7 +1160,11 @@ export function useReciteLayer({
     () =>
       liveOn && qw && hidden && hiddenShown
         ? (page: number, scale: number) => (
-            <ShownWashes page={page} scale={scale} words={qw} marks={coverMarksOn(page).filter((c) => hiddenShown(c.mark.w))} />
+            <>
+              <ShownWashes page={page} scale={scale} words={qw} marks={coverMarksOn(page).filter((c) => hiddenShown(c.mark.w))} />
+              {/* A word still hidden never blooms: it would give its place away. */}
+              <MarkBlooms page={page} scale={scale} words={qw} marks={blooms.filter((m) => hiddenShown(m.w))} colourOf={(m) => markFirm(v2, m)} />
+            </>
           )
         : showing && qw
         ? (page: number, scale: number) => (
@@ -1071,6 +1177,7 @@ export function useReciteLayer({
               selected={shownCardMarks[0] ?? null}
               hidden={false}
               colors={{ band: v2.highlight, box: v2.highlightFirm, marks: v2 }}
+              unclearUnder={unclearLookNow === 'under'}
             />
           )
         : showPast && qw && !pastOnCovers
@@ -1087,22 +1194,26 @@ export function useReciteLayer({
           )
         : liveOn && qw && live.active
         ? (page: number, scale: number) => (
-            <LiveUnderlay
-              page={page}
-              scale={scale}
-              words={qw}
-              // The band behind the cursor's ayah, on a shown page only (followCues); a hidden page's newest word is inked over
-              // the ink (LiveOverlay's follow).
-              cursor={live.state.status !== 'listening' ? null : live.state.cursor ?? guessCursor(live.state)}
-              // A hidden page draws its marks over its covers (LiveOverlay).
-              marks={hidden ? [] : pageMarks(page)}
-              selected={cardMarks[0] ?? null}
-              hidden={hidden}
-              colors={{ band: v2.highlight, box: v2.highlightFirm, marks: v2 }}
-            />
+            <>
+              <LiveUnderlay
+                page={page}
+                scale={scale}
+                words={qw}
+                // The band behind the cursor's ayah, on a shown page only (followCues); a hidden page's newest word is inked over
+                // the ink (LiveOverlay's follow).
+                cursor={live.state.status !== 'listening' || findingPlace ? null : live.state.cursor ?? guessCursor(live.state)}
+                // A hidden page draws its marks over its covers (LiveOverlay).
+                marks={hidden ? [] : pageMarks(page)}
+                selected={cardMarks[0] ?? null}
+                hidden={hidden}
+                colors={{ band: v2.highlight, box: v2.highlightFirm, marks: v2 }}
+                unclearUnder={unclearLookNow === 'under'}
+              />
+              {hidden ? null : <MarkBlooms page={page} scale={scale} words={qw} marks={blooms} colourOf={(m) => markFirm(v2, m)} />}
+            </>
           )
         : undefined,
-    [liveOn, qw, live.active, live.state, v2, cardMarks, pageMarks, hidden, hiddenShown, coverMarksOn, showPast, pastOnPage, pastAt, isDark, showing, shownOnPage, shownCardMarks, liveInfo, pastOnCovers],
+    [liveOn, qw, live.active, live.state, v2, cardMarks, pageMarks, hidden, hiddenShown, coverMarksOn, showPast, pastOnPage, pastAt, isDark, showing, shownOnPage, shownCardMarks, liveInfo, pastOnCovers, unclearLookNow, blooms, findingPlace],
   );
   // The next word's cover turns red while something else is being said in its slot (the checker's `off`, draft 7).
   const offWord = live.state.off?.w ?? null;
@@ -1138,7 +1249,7 @@ export function useReciteLayer({
     if (!liveTaps && !pastTaps) return undefined;
     return (page: number, x: number, y: number, toWindow: ToWindow) => {
       if (liveTaps) {
-        const m = markAt(qw, marksOnPage(live.state, qw, page), x, y);
+        const m = markAt(qw, liveMarksOn(page), x, y);
         if (m) {
           setCardAt({ w: m.w, anchor: toWindow(wordBox(qw, m.w)) });
           return true;
@@ -1233,8 +1344,23 @@ export function useReciteLayer({
   // The line that explains the first amber mark (RECITE-31), while the take it came with is reciting.
   const barNote =
     amberNote.take != null && amberNote.take === (live.state.take ?? '') && barPhase === 'live'
-      ? { text: t(COLOURS_FOLLOW_TIERS ? 'reciteLive.bar.amberNoteUnclear' : 'reciteLive.bar.amberNote'), colour: v2.markSlipFirm }
+      ? {
+          text: t(
+            coloursFollowTiers()
+              ? 'reciteLive.bar.amberNoteUnclear'
+              : unclearLookNow === 'under'
+                ? 'reciteLive.bar.amberNoteUnder'
+                : unclearLookNow === 'after'
+                  ? 'reciteLive.bar.amberNoteSlip'
+                  : 'reciteLive.bar.amberNote',
+          ),
+          colour: v2.markSlipFirm,
+        }
       : null;
+  // Where the reciter went (RECITE-45): after the amber line; a mark taken off (Not a mistake) takes it with it.
+  const intoMark = intoNote && barPhase === 'live' ? ((live.state.marks[intoNote.id] as IntoMark | undefined) ?? null) : null;
+  // A mistake on a page not on screen (RECITE-43): after the amber line, which comes once ever.
+  const offLine = offPage && qw && barPhase === 'live' ? offPageLine(offPage.ids, live.state.marks, currentPage, qw) : null;
   // Its whole sentence needs the line it was opened from: gone with it (Stop, Undo in its place, the bar put away), and
   // once a mark's card or a sheet opens.
   const noteCanOpen = barNote != null && live.active && !undoFor && chromeShown && !showing && !cardAt && !soFar && summaryShown == null && !modeMenu;
@@ -1352,6 +1478,32 @@ export function useReciteLayer({
           note={
             barNote
               ? { ...barNote, onPress: amberNote.toggle, open: amberNote.open && noteCanOpen }
+              : intoMark?.into
+                ? {
+                    text: intoBarText(intoMark),
+                    label: intoBarSpoken(intoMark),
+                    colour: markFirm(v2, intoMark),
+                    hint: t('reciteLive.bar.offPageHint'),
+                    // Its card, just over the bar, as the off-page line's: the page stays where the reciter is.
+                    onPress: () => {
+                      setIntoNote(null);
+                      setCardAt({ w: intoMark.w, anchor: { x: width / 2, y: windowHeight - (insets.bottom + spacing.sm + CAPSULE_HEIGHT + spacing.sm), width: 1, height: 1 } });
+                    },
+                  }
+              : offLine
+                ? {
+                    text: t('reciteLive.bar.offPage', { count: offLine.count, n: formatNumber(offLine.count), page: formatNumber(offLine.page) }),
+                    colour: markFirm(v2, offLine.mark),
+                    hint: t('reciteLive.bar.offPageHint'),
+                    // Its card, just over the bar: the page isn't turned back (a page turned by hand mid-take sends the
+                    // checker to look for the reciter there, RECITE-1). The card draws the word's line from its own page.
+                    onPress: () => {
+                      setOffPage(null);
+                      setCardAt({ w: offLine.mark.w, anchor: { x: width / 2, y: windowHeight - (insets.bottom + spacing.sm + CAPSULE_HEIGHT + spacing.sm), width: 1, height: 1 } });
+                    },
+                  }
+              : findingPlace && barPhase === 'live'
+                ? { text: t('reciteLive.bar.findingPlace'), colour: v2.secondary }
               : unmarked && barPhase === 'live'
                 ? { text: t('reciteLive.bar.unmarkedNote'), colour: v2.secondary }
                 : null

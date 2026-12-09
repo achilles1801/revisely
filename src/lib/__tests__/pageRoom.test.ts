@@ -134,6 +134,8 @@ const ON_PAGES: Record<string, 'placed by pageRoom' | 'the words’ own colour' 
   'src/components/reciteLive/HiddenInkLayer.tsx': 'the words’ own colour',
   'src/components/reciteLive/LivePageLayers.tsx': 'the words’ own colour',
   'src/components/reciteLive/Wash.tsx': 'the words’ own colour',
+  // A new mistake's bloom (RECITE-42): its wash's shape, grown out from the word and gone.
+  'src/components/reciteLive/MarkBloom.tsx': 'the words’ own colour',
   'src/components/reciteMemory/RememberedLayers.tsx': 'the words’ own colour',
   'src/components/reciteLive/PageLineStrip.tsx': 'a card’s cut of a line',
   'src/components/activity/MemorizedPagePicker.tsx': 'hands slots to the pager',
