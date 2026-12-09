@@ -150,8 +150,9 @@ export function EyeGroup({
 
 export function ScorePill({ text, level }: { text: string; level: ScoreLevel }) {
   const { palette } = useTheme();
-  const fg = level === 'good' ? palette.good : level === 'warn' ? palette.warn : palette.onRedSubtle;
-  const bg = level === 'good' ? palette.goodSubtle : level === 'warn' ? palette.warnSubtle : palette.redSubtle;
+  // `ink`: a count of mistakes (RECITE-47), in the bar's own grey, never a mistake's colour.
+  const fg = level === 'good' ? palette.good : level === 'warn' ? palette.warn : level === 'ink' ? palette.text : palette.onRedSubtle;
+  const bg = level === 'good' ? palette.goodSubtle : level === 'warn' ? palette.warnSubtle : level === 'ink' ? palette.bubble : palette.redSubtle;
   return (
     <View style={[styles.pill, { backgroundColor: bg }]} testID="recite-score">
       <Text style={[styles.pillText, typeV2.numeral, { color: fg }]} maxFontSizeMultiplier={1.2}>
@@ -253,7 +254,8 @@ export function ReciteBar({
   onToggleHidden: () => void;
   onNextWord: () => void;
   onWholeAyah: () => void;
-  score: { text: string; level: ScoreLevel } | null;
+  /** `spoken`: VoiceOver's words for it, where they aren't "Score …" (RECITE-47: the take's mistakes). */
+  score: { text: string; level: ScoreLevel; spoken?: string } | null;
   /** The take's time, given as a number (What's new's moment), or its clock (a take: only the bar re-renders each second). */
   seconds?: number;
   clock?: TakeClock | null;
@@ -363,7 +365,7 @@ export function ReciteBar({
           onPress={onScore}
           hitSlop={6}
           accessibilityRole="button"
-          accessibilityLabel={t('reciteLive.bar.scoreLabel', { score: score.text })}
+          accessibilityLabel={score.spoken ?? t('reciteLive.bar.scoreLabel', { score: score.text })}
           testID="recite-score-tap"
         >
           <ScorePill text={score.text} level={score.level} />

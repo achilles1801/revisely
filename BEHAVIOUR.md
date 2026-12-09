@@ -1565,7 +1565,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   mark's amber or red: those are the marks' own colours (RECITE-2), and "97.7%" read as nearly perfect for 12 mistakes (the
   after-the-take review, Dec 9 2026; Recitation's page already leads with mistakes a page, ACT-44). It is Settings › Testing ›
   "Takes by their mistakes", off unless turned on: until Majd picks, a take keeps its percentage (his "percentage score",
-  Nov 21 2026). The bar during a take, the passage's progress page and Recitation's page are as before.
+  Nov 21 2026). The bar during a take follows it too (RECITE-47); the passage's progress page and Recitation's page are as before.
 - **RECITE-44.** (Revisely Dev) A take's summary on one page, Settings › Testing › "Summary on one page", off unless turned
   on (the after-the-take review, Dec 9 2026: the summary stacked about 30 parts in one scroll over the page; Majd's bar,
   "i shouldn't open it and feel like there's 100 different compartments"). Under its head the take is drawn as one line, right
@@ -1686,6 +1686,13 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   all 6 real lost places of Phone engine's count with about one showing in 20 minutes of clean recitation that wasn't (Dec 9
   2026). Quiet, as the slow line is (RECITE-5): never a sound, speech or pop-up, nothing marked, never while paused or
   before the reciter was first found. Undo, the amber line and the lines of RECITE-45 and RECITE-43 have the line first.
+
+- **RECITE-47.** (Revisely Dev) With Settings › Testing › Takes by their mistakes on (RECITE-40), the take's bar says the
+  take's mistakes in its score's place while it runs and after, as everything after the take does: "2 mistakes" in the
+  bar's own grey, "No mistakes" in the clean green, never the percentage, and never a mistake's amber or red. A tap on it
+  opens what the take has found so far, or its summary, as the score's did (RECITE-17); VoiceOver says "2 mistakes. Show
+  your mistakes". Off, the bar keeps its percentage as before. The bar makes room for it as for the score (RECITE-34,
+  RECITE-35).
 
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 

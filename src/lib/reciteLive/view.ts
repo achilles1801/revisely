@@ -7,7 +7,8 @@ import { barUpTo, furthestWord, LiveState, LiveStatus, mistakeCount } from './st
 import { marksByVisit, SUB_RELEASE_S } from './wordLine';
 import { SAMPLE_RATE } from '../recite/segmenter';
 import { titledKind } from './titledKind';
-import { formatAccuracy, pageAccuracy, ScoreLevel, scoreLevel } from './score';
+import { t } from '../../i18n';
+import { formatAccuracy, mistakesLabel, pageAccuracy, ScoreLevel, scoreLevel } from './score';
 
 /**
  * A word in the bar: the newest one said (`current`, in the following ink), one said before it, one said wrong (as heard, on red), one with a wrong
@@ -110,9 +111,23 @@ function lineWords(state: LiveState, words: QuranWords, check: boolean, now: num
   return out;
 }
 
-/** The score pill (Check): by the page, as Tarteel counts (1 mistake on a 134-word page is 99.2%). */
-export function scorePill(state: LiveState, words: QuranWords, startWord: number | null): { text: string; level: ScoreLevel } | null {
+/**
+ * The score pill (Check): by the page, as Tarteel counts (1 mistake on a 134-word page is 99.2%). `byMistakes` (Revisely
+ * Dev's Takes by their mistakes, RECITE-47): the take's mistakes instead ("2 mistakes" in ink, "No mistakes" in green), as
+ * the summary says them (RECITE-40), never a percentage coloured like a mistake.
+ */
+export function scorePill(
+  state: LiveState,
+  words: QuranWords,
+  startWord: number | null,
+  byMistakes = false,
+): { text: string; level: ScoreLevel; spoken?: string } | null {
   if (startWord == null) return null;
+  if (byMistakes) {
+    const n = mistakeCount(state);
+    const text = mistakesLabel(n);
+    return { text, level: n === 0 ? 'good' : 'ink', spoken: t('reciteLive.bar.mistakesShow', { mistakes: text }) };
+  }
   const last = furthestWord(state) ?? startWord;
   const accuracy = pageAccuracy(words, mistakeCount(state), startWord, last);
   return { text: formatAccuracy(accuracy), level: scoreLevel(accuracy) };

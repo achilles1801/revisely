@@ -1445,7 +1445,8 @@ export function useReciteLayer({
           onNextWord={showNextWord}
           onWholeAyah={showWholeAyah}
           // A test has no score while it runs: its result comes at the end.
-          score={checkTake && !test ? scorePill(live.state, qw, live.startWord) : null}
+          // Takes by their mistakes (RECITE-47): the bar says the take's mistakes, as everything after it does (RECITE-40).
+          score={checkTake && !test ? scorePill(live.state, qw, live.startWord, takesByMistakes(reciteSettings)) : null}
           clock={takeClock}
           recording={live.recording && live.mic === 'on'}
           // A test, once done, says how it ended in the words' place.
