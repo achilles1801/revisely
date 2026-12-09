@@ -141,6 +141,8 @@ import { sendLabel } from '../../lib/reciteCheck/service';
 import { between, formatNumber, t } from '../../i18n';
 import { OFF_PAGE_NOTE_MS, offPageArrivals, offPageLine } from '../../lib/reciteLive/offPage';
 import { BLOOM_MS, newMistakes } from '../../lib/reciteLive/bloom';
+import { INTO_NOTE_MS, intoBarSpoken, intoBarText, newInto, type IntoMark } from '../../lib/reciteLive/intoLive';
+import { LOST_SHOW_MS } from '../../lib/reciteLive/state';
 import { useReduceMotion } from '../../design/motion';
 import { MarkBlooms } from './MarkBloom';
 import type { Strings } from '../../i18n/en';
@@ -684,6 +686,39 @@ export function useReciteLayer({
     const id = setTimeout(() => setOffPage(null), Math.max(0, offPage.until - Date.now()));
     return () => clearTimeout(id);
   }, [offPage]);
+  // Where the reciter went, said at once (RECITE-45, Revisely Dev): a live mark that carries `into` (a jump into a similar
+  // ayah). Each mark is seen once (`intoSeen`, cleared between recitations); the line holds INTO_NOTE_MS after the latest.
+  const intoSeen = useRef(new Set<string>());
+  const [intoNote, setIntoNote] = useState<{ id: string; until: number } | null>(null);
+  const intoOn = isDevVariant() && checkTake && live.state.status === 'listening';
+  useEffect(() => {
+    if (live.active) return;
+    intoSeen.current = new Set();
+    setIntoNote(null);
+  }, [live.active]);
+  useEffect(() => {
+    // Marks that come while it doesn't apply (after Stop: the summary names them) are seen all the same.
+    const fresh = newInto(intoSeen.current, Object.values(live.state.marks));
+    if (!intoOn || fresh.length === 0) return;
+    setIntoNote({ id: fresh[fresh.length - 1].id, until: Date.now() + INTO_NOTE_MS });
+  }, [live.state.marks, intoOn]);
+  useEffect(() => {
+    if (!intoNote) return undefined;
+    const id = setTimeout(() => setIntoNote(null), Math.max(0, intoNote.until - Date.now()));
+    return () => clearTimeout(id);
+  }, [intoNote]);
+  // The take has lost the reciter's place (RECITE-46, Revisely Dev; the checker's `seek`): once its search has been open
+  // LOST_SHOW_MS, the bar says "Finding your place…" and the cursor and band step aside, so a still cursor never reads as
+  // a frozen app. A shorter search shows nothing (most close within a second or two on their own).
+  const lostNow = live.state.lost ?? null;
+  const [lostLong, setLostLong] = useState(false);
+  useEffect(() => {
+    setLostLong(false);
+    if (!lostNow || !isDevVariant()) return undefined;
+    const id = setTimeout(() => setLostLong(true), LOST_SHOW_MS);
+    return () => clearTimeout(id);
+  }, [lostNow]);
+  const findingPlace = lostLong && lostNow != null && live.state.status === 'listening' && !live.paused;
   // A new mistake blooms once where it lands (RECITE-42, Revisely Dev): its sound sent the eye hunting for a still wash a
   // few words back. Each mark is seen once (`bloomSeen`, cleared between recitations); each bloom goes after BLOOM_MS.
   // Never with Reduce Motion.
@@ -1166,7 +1201,7 @@ export function useReciteLayer({
                 words={qw}
                 // The band behind the cursor's ayah, on a shown page only (followCues); a hidden page's newest word is inked over
                 // the ink (LiveOverlay's follow).
-                cursor={live.state.status !== 'listening' ? null : live.state.cursor ?? guessCursor(live.state)}
+                cursor={live.state.status !== 'listening' || findingPlace ? null : live.state.cursor ?? guessCursor(live.state)}
                 // A hidden page draws its marks over its covers (LiveOverlay).
                 marks={hidden ? [] : pageMarks(page)}
                 selected={cardMarks[0] ?? null}
@@ -1178,7 +1213,7 @@ export function useReciteLayer({
             </>
           )
         : undefined,
-    [liveOn, qw, live.active, live.state, v2, cardMarks, pageMarks, hidden, hiddenShown, coverMarksOn, showPast, pastOnPage, pastAt, isDark, showing, shownOnPage, shownCardMarks, liveInfo, pastOnCovers, unclearLookNow, blooms],
+    [liveOn, qw, live.active, live.state, v2, cardMarks, pageMarks, hidden, hiddenShown, coverMarksOn, showPast, pastOnPage, pastAt, isDark, showing, shownOnPage, shownCardMarks, liveInfo, pastOnCovers, unclearLookNow, blooms, findingPlace],
   );
   // The next word's cover turns red while something else is being said in its slot (the checker's `off`, draft 7).
   const offWord = live.state.off?.w ?? null;
@@ -1322,6 +1357,8 @@ export function useReciteLayer({
           colour: v2.markSlipFirm,
         }
       : null;
+  // Where the reciter went (RECITE-45): after the amber line; a mark taken off (Not a mistake) takes it with it.
+  const intoMark = intoNote && barPhase === 'live' ? ((live.state.marks[intoNote.id] as IntoMark | undefined) ?? null) : null;
   // A mistake on a page not on screen (RECITE-43): after the amber line, which comes once ever.
   const offLine = offPage && qw && barPhase === 'live' ? offPageLine(offPage.ids, live.state.marks, currentPage, qw) : null;
   // Its whole sentence needs the line it was opened from: gone with it (Stop, Undo in its place, the bar put away), and
@@ -1441,6 +1478,18 @@ export function useReciteLayer({
           note={
             barNote
               ? { ...barNote, onPress: amberNote.toggle, open: amberNote.open && noteCanOpen }
+              : intoMark?.into
+                ? {
+                    text: intoBarText(intoMark),
+                    label: intoBarSpoken(intoMark),
+                    colour: markFirm(v2, intoMark),
+                    hint: t('reciteLive.bar.offPageHint'),
+                    // Its card, just over the bar, as the off-page line's: the page stays where the reciter is.
+                    onPress: () => {
+                      setIntoNote(null);
+                      setCardAt({ w: intoMark.w, anchor: { x: width / 2, y: windowHeight - (insets.bottom + spacing.sm + CAPSULE_HEIGHT + spacing.sm), width: 1, height: 1 } });
+                    },
+                  }
               : offLine
                 ? {
                     text: t('reciteLive.bar.offPage', { count: offLine.count, n: formatNumber(offLine.count), page: formatNumber(offLine.page) }),
@@ -1453,6 +1502,8 @@ export function useReciteLayer({
                       setCardAt({ w: offLine.mark.w, anchor: { x: width / 2, y: windowHeight - (insets.bottom + spacing.sm + CAPSULE_HEIGHT + spacing.sm), width: 1, height: 1 } });
                     },
                   }
+              : findingPlace && barPhase === 'live'
+                ? { text: t('reciteLive.bar.findingPlace'), colour: v2.secondary }
               : unmarked && barPhase === 'live'
                 ? { text: t('reciteLive.bar.unmarkedNote'), colour: v2.secondary }
                 : null

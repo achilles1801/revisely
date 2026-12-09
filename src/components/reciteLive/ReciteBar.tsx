@@ -188,7 +188,7 @@ export function spokenBarWord(w: { text: string; tone: string; part?: 'harakat' 
  * `room`: where the time stepped aside for it (RECITE-34), what it has; there it is drawn a little tighter, and on one line
  * when its first word doesn't fit, as two lines would break the word itself.
  */
-function NoteLine({ note, room }: { note: { text: string; colour: string; onPress?: () => void; open?: boolean; hint?: string }; room?: number }) {
+function NoteLine({ note, room }: { note: { text: string; colour: string; onPress?: () => void; open?: boolean; hint?: string; label?: string }; room?: number }) {
   const { palette } = useTheme();
   const tight = room != null;
   const growth = growthOf(useWindowDimensions().fontScale);
@@ -210,7 +210,7 @@ function NoteLine({ note, room }: { note: { text: string; colour: string; onPres
       onPress={note.onPress}
       style={[styles.note, tight && styles.tightNote, styles.tall]}
       accessibilityRole="button"
-      accessibilityLabel={note.text}
+      accessibilityLabel={note.label ?? note.text}
       accessibilityHint={note.hint}
       // Only a line whose tap opens its sentence expands: one that opens a mark (RECITE-43) says so in its hint.
       accessibilityState={note.open === undefined ? undefined : { expanded: note.open }}
@@ -293,7 +293,7 @@ export function ReciteBar({
    * A mistake marked on a page not on screen says so here too (RECITE-43): its tap opens the mark (`hint` says so), never
    * a sentence, so it has no `open`.
    */
-  note?: { text: string; colour: string; onPress?: () => void; open?: boolean; hint?: string } | null;
+  note?: { text: string; colour: string; onPress?: () => void; open?: boolean; hint?: string; label?: string } | null;
 }) {
   const { palette } = useTheme();
   const ticking = useTakeSeconds(takeClock);

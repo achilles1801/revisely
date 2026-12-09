@@ -177,6 +177,12 @@ export type LiveEvent =
   | { type: 'guess'; w: number; t?: number }
   /** Something other than word `w` (the next to say) is being said in its slot: the hidden view's red cover (draft 7). */
   | { type: 'off'; w: number; t?: number }
+  /**
+   * The take has lost the reciter's place and is looking for it (contract draft 17, Dec 9 2026; find-again): `on` as the
+   * search opens, `off` as it closes without a jump (a new `locked` ends it with one). The bar says so once it has been
+   * open a while (RECITE-46).
+   */
+  | { type: 'seek'; on: boolean; t?: number }
   | { type: 'said'; upTo: number }
   | { type: 'mark'; mark: Mark }
   | { type: 'unmark'; id: string; why: 'corrected' | 'retracted' }
@@ -368,6 +374,8 @@ export function parseEvent(raw: unknown): LiveEvent | null {
       return isWord(x.w) && isVisitId(x.v) ? { type: 'unword', w: x.w, v: x.v, ...(isNum(x.t) ? { t: x.t } : {}) } : null;
     case 'off':
       return isWord(x.w) ? { type: 'off', w: x.w, ...(isNum(x.t) ? { t: x.t } : {}) } : null;
+    case 'seek':
+      return typeof x.on === 'boolean' ? { type: 'seek', on: x.on, ...(isNum(x.t) ? { t: x.t } : {}) } : null;
     case 'said':
       return isWord(x.upTo) ? { type: 'said', upTo: x.upTo } : null;
     case 'mark': {

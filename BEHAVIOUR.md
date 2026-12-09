@@ -1663,6 +1663,26 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   (Majd, Nov 30 2026: a shown mark never changes by itself); a bloom a busy frame loses leaves the page as it would be
   without one.
 
+- **RECITE-45.** (Revisely Dev) A mark that names where the reciter went (a live `into`: a jump into a similar ayah, a
+  wrong word on the word they left, what they said there as heard) says so in the take's bar as it comes: "You continued
+  with Luqman 31:6", or "You ended it as Luqman 31:6 ends" for an ending swapped, with a dot in the mark's colour, for 8
+  seconds (Majd, Nov 14 2026: memorizers most often jump "into a mutashabih (a similar passage) without noticing until
+  later"; "Name the passage someone jumped to"). Before, only the summary named it, after Stop. A tap opens the mark's card
+  just over the bar and puts the line away; the page stays where the reciter is (RECITE-1). Never for a mark sent again,
+  never after Stop (the summary names it, as before), and a mark taken off (Not a mistake) takes the line with it. Undo
+  and the amber line have the line first (RECITE-25, RECITE-31); it comes before a mistake on another page's (RECITE-43).
+  VoiceOver reads it with the surah and ayah in words ("You continued with Luqman, ayah 6, a similar ayah").
+
+- **RECITE-46.** (Revisely Dev) When the take has lost the reciter's place and is looking for it (the checker's `seek`,
+  contract draft 17: find-again's search, open from `seek on` until `seek off`, a new `locked` or a place that moves), and
+  the search has been open 3 seconds, the bar's line says "Finding your place…" and the cursor's box and the ayah's band
+  step aside, so a cursor left on the last word never reads as a frozen app while the reciter goes on. Once the place is
+  found the line goes and the cursor is back where they are. A shorter search shows nothing: it opens about 2.5 times
+  every 10 minutes of clean recitation and mostly closes within a second or two on its own, and open 3 seconds it caught
+  all 6 real lost places of Phone engine's count with about one showing in 20 minutes of clean recitation that wasn't (Dec 9
+  2026). Quiet, as the slow line is (RECITE-5): never a sound, speech or pop-up, nothing marked, never while paused or
+  before the reciter was first found. Undo, the amber line and the lines of RECITE-45 and RECITE-43 have the line first.
+
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 
 - **RINS-1.** Revo knows what Recite found in the account's takes, worked out on the phone: the last 4
