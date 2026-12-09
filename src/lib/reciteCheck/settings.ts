@@ -145,9 +145,9 @@ export function setMistakesFirstForTests(on: boolean): void {
  * Under Jest only where a test turns it on too, so the tests that run as Revisely Dev keep the score they check.
  */
 export const takesByMistakes = (s: Pick<ReciteCheckSettings, 'mistakesFirst'>): boolean =>
-  (isDevVariant() || e2eMistakesFirst()) && s.mistakesFirst && (process.env.NODE_ENV !== 'test' || mistakesFirstInTests);
+  (process.env.NODE_ENV !== 'test' || mistakesFirstInTests) && ((isDevVariant() && s.mistakesFirst) || e2eMistakesFirst());
 
-/** E2E builds: on with a link (lib/e2e/mistakesFirst), as Revisely Dev has it; every other build drops this. */
+/** E2E builds: as if switched on, with a link (lib/e2e/mistakesFirst): they have no Testing section. Every other build drops this. */
 function e2eMistakesFirst(): boolean {
   if (process.env.EXPO_PUBLIC_E2E !== '1') return false;
   return (require('../e2e/mistakesFirst') as typeof import('../e2e/mistakesFirst')).e2eMistakesFirstOn();
