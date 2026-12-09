@@ -84,6 +84,7 @@ import type { UserPage } from '../../types';
 import { between, formatDate, formatTime, t, formatNumber } from '../../i18n';
 import { chevron, wordsStart } from '../../i18n/direction';
 import { duringTimer, restOfRevision } from '../../lib/time/revisedRows';
+import { entryRest, memorizedTotal, pagesOn, underMemorized } from '../../lib/time/memorizedRows';
 import { takeMinutes } from '../../lib/time/minutes';
 import { TAKE } from '../../lib/time/revising';
 
@@ -439,6 +440,26 @@ export function DayBlocks({
   // Memorized: Edit and Delete, nothing else (Majd, Nov 8 2026). Edit opens the entry (MEM-15; the
   // memorized pages at it, in the store app); with several entries each pair names its own.
   const oneMemorized = memorized.items.length === 1;
+  // Marked or worked on is read from the day's entry, each time (MEM-19). One worked on, on a page the day marked, was memorizing it: a
+  // row of Memorized, in time order with the one that marked (Majd, Dec 9 2026: his four sessions on the page under "Worked on · Nothing
+  // marked" beside the 15 minutes that marked it). Worked on keeps those on pages nothing was marked on.
+  const dayMarked = new Set(memorized.items.flatMap((i) => ayahsOfItem(i)));
+  const dayPageSet = new Set(memorized.items.flatMap((i) => i.pages));
+  const hereSessions = sessions.filter((s) => underMemorized(s, dayMarked, dayPageSet));
+  const workedSessions = sessions.filter((s) => !hereSessions.includes(s));
+  const workedHere = hereSessions.filter((s) => !isMarked(s, dayMarked));
+  // Deleting a session (ACT-7): Worked on's, and Memorized's that marked nothing (its entry has its own Delete).
+  const deleteSession = (s: MemorizingSession, alone: boolean) => ({
+    key: `delete-${s.id}`,
+    label: alone ? t('activity.memorizing.session.delete') : t('activity.memorizing.session.deleteThing', { label: formatTime(new Date(s.startedAt)) }),
+    icon: 'trash-outline' as const,
+    destructive: true,
+    onPress: () =>
+      confirmDelete(t('activity.memorizing.session.deleteTitle'), t('activity.memorizing.session.deleteBody'), () => {
+        const uid = currentAccount();
+        if (uid) dropSession(uid, s.id).catch((err) => logger.warn('Could not delete the memorizing session', err));
+      }),
+  });
   const memorizedMenu = headerMenu(
     t('activity.day.memorized'),
     memorized.items.flatMap((i) => {
@@ -461,7 +482,7 @@ export function DayBlocks({
             ),
         },
       ];
-    }),
+    }).concat(workedHere.map((s) => deleteSession(s, false))),
     oneMemorized ? describePassage(memorized.items[0].pages) : undefined,
   );
   const readMenu = headerMenu(
@@ -658,7 +679,6 @@ export function DayBlocks({
   // By the ayah (MEM-1): the day's ayahs, and the pages it left partly memorized.
   const pageByNumber = new Map<number, UserPage>(pages.map((p) => [p.pageNumber, p]));
   const dayAyahs = sortedAyahs(memorized.items.flatMap((i) => i.verses ?? []));
-  const dayPageSet = new Set(memorizedPages);
   const partlyHere = memorizedPages.filter((p) => pageByNumber.get(p)?.status === 'in_progress');
   const lastPartly = partlyHere.length > 0 ? pageByNumber.get(Math.max(...partlyHere)) : undefined;
   const finishesIt = lastPartly
@@ -739,10 +759,11 @@ export function DayBlocks({
       <RecordingsList day={day} kind="reading" emptyText={null} variant="block" only={notOfSession} onOpen={(r) => onOpenRecording(r.id)} />
     </View>
   );
-  // Marked or worked on is read from the day's entry, each time (MEM-19).
-  const dayMarked = new Set(memorized.items.flatMap((i) => ayahsOfItem(i)));
-  const markedSessions = sessions.filter((s) => isMarked(s, dayMarked));
-  const workedSessions = sessions.filter((s) => !isMarked(s, dayMarked));
+  // Memorized's minutes are its rows' added up (ACT-64): its sessions', its sittings', and what the entry says that no row does.
+  const sittingMinutes = nested.reduce((n, i) => n + (i.minutes ?? 0), 0);
+  const entryLeft = entryRest(memorizedMinutes, sessions, dayMarked, sittingMinutes);
+  const restRow = hereSessions.length + nested.length > 0 ? entryLeft : 0;
+  const memorizedTime = sessions.length > 0 || oneLine ? memorizedTotal(hereSessions, sittingMinutes, hereSessions.length + nested.length > 0 ? entryLeft : memorizedMinutes) : memorizedMinutes;
   const sessionNode = (s: MemorizingSession, passage: string | null) => {
     const its = new Set(s.recordings);
     const here = recs.filter((r) => its.has(r.id));
@@ -777,21 +798,20 @@ export function DayBlocks({
   const placeOf = (s: MemorizingSession) => (s.pages.length > 0 ? describePassage(s.pages, { form: 'compact' }) : null);
   const workedMenu = headerMenu(
     t('activity.memorizing.workedOn'),
-    workedSessions.map((s) => ({
-      key: `delete-${s.id}`,
-      label: workedSessions.length === 1 ? t('activity.memorizing.session.delete') : t('activity.memorizing.session.deleteThing', { label: timeOf(s.startedAt) }),
-      icon: 'trash-outline' as const,
-      destructive: true,
-      onPress: () =>
-        confirmDelete(t('activity.memorizing.session.deleteTitle'), t('activity.memorizing.session.deleteBody'), () => {
-          const uid = currentAccount();
-          if (uid) dropSession(uid, s.id).catch((err) => logger.warn('Could not delete the memorizing session', err));
-        }),
-    })),
+    workedSessions.map((s) => deleteSession(s, workedSessions.length === 1)),
     workedSessions.length === 1 ? sessionTime(workedSessions[0]) : undefined,
   );
+  // Where, where it tells the rows apart: one that marked, what it marked; one worked on, its page when the day marked more than one.
+  const herePassage = (s: MemorizingSession) =>
+    hereSessions.length < 2
+      ? null
+      : isMarked(s, dayMarked)
+        ? describeAyahs(s.ayahs.filter((k) => dayMarked.has(k)), { form: 'compact' })
+        : dayPageSet.size > 1
+          ? describePassage(pagesOn(s), { form: 'compact' })
+          : null;
   const memorizedItems: React.ReactNode[] = [
-    ...markedSessions.map((s) => sessionNode(s, markedSessions.length > 1 ? describeAyahs(s.ayahs.filter((k) => dayMarked.has(k)), { form: 'compact' }) : null)),
+    ...hereSessions.map((s) => sessionNode(s, herePassage(s))),
     // A sitting memorized that day, with its recording when every sitting of the day is here.
     ...nested.map((i, idx) => (
       <View key={i.id} testID={`activity-sitting-${i.id}`}>
@@ -799,6 +819,18 @@ export function DayBlocks({
         {idx === nested.length - 1 && readHere.length === 0 && readRecs.length > 0 ? readRecordings : null}
       </View>
     )),
+    // The minutes the entry says that no row does (typed in its sheet), so the rows add up to Memorized's (ACT-64).
+    ...(restRow > 0
+      ? [
+          <View key="memorized-rest" testID="activity-memorized-rest">
+            <ItemLine icon="time-outline" right={formatMinutesLong(restRow)}>
+              <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, { color: palette.text }]}>
+                {t('activity.day.memorizedByHand')}
+              </Text>
+            </ItemLine>
+          </View>,
+        ]
+      : []),
     ...(planLine
       ? [
           <ItemLine key="plan" icon="calendar-outline">
@@ -1023,14 +1055,15 @@ export function DayBlocks({
           }
           subline={
             oneLine
-              ? // Its time, where no row under it says it; what and where is the one line under it (Majd, Dec 4 2026: "it should rly
-                // just be one line saying what i memorized and where").
-                memorizedMinutes > 0 && markedSessions.length === 0 && nested.length === 0
-                ? formatMinutesLong(memorizedMinutes)
+              ? // Its time, its rows added up (ACT-64; Majd, Dec 9 2026: "same way we have a revised time total, shouldn't we show a
+                // memorized time total"); what and where is the one line under it (Dec 4: "it should rly just be one line saying what i
+                // memorized and where").
+                memorizedTime > 0
+                ? formatMinutesLong(memorizedTime)
                 : undefined
               : subline([
                   dayAyahs.length > 0 ? describeAyahs(dayAyahs, { form: 'compact' }) : memorizedPages.length > 0 ? describePassage(memorizedPages, { form: 'compact' }) : null,
-                  memorizedMinutes > 0 ? formatMinutesLong(memorizedMinutes) : null,
+                  memorizedTime > 0 ? formatMinutesLong(memorizedTime) : null,
                 ])
           }
           summary={

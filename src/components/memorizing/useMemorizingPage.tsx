@@ -13,7 +13,7 @@ import { memorizedAyahs } from '../../lib/memorizedAyahs';
 import { chosenAyahs, leftOffAyah } from '../../lib/memorizedPick';
 import { markAyahs } from '../../lib/memorizing/mark';
 import { say } from '../../lib/memorizing/said';
-import { listenedTo, minutesOf, pauseDraft, resumeDraft, seePage, signOfLife, startDraft, type SessionDraft } from '../../lib/memorizing/session';
+import { heldMs, listenedTo, minutesOf, pauseDraft, resumeDraft, seePage, signOfLife, startDraft, type SessionDraft } from '../../lib/memorizing/session';
 import { dropSession, endSession, keepDraft } from '../../lib/memorizing/sessionStore';
 import { memorizingPageOpened, onTimedHeld } from '../../lib/memorizing/timed';
 import { counting } from '../../lib/release/countTime';
@@ -123,7 +123,8 @@ export function useMemorizingPage({
     if (draft.current && focused) changeRef.current(seePage(draft.current, page, Date.now()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
-  // Under another screen, or with the app away, nothing is held.
+  // Under another screen, or with the app away, nothing is held; nor paused by hand, from the clock on the page (SESS-16).
+  const [paused, setPaused] = useState(false);
   const [front, setFront] = useState(AppState.currentState !== 'background');
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => setFront(s === 'active'));
@@ -131,8 +132,8 @@ export function useMemorizingPage({
   }, []);
   useEffect(() => {
     if (!draft.current) return;
-    changeRef.current(focused && front ? resumeDraft(draft.current, Date.now()) : pauseDraft(draft.current, Date.now()));
-  }, [focused, front]);
+    changeRef.current(focused && front && !paused ? resumeDraft(draft.current, Date.now()) : pauseDraft(draft.current, Date.now()));
+  }, [focused, front, paused]);
   // Kept as it goes, so an app that is closed on it loses half a minute at most.
   useEffect(() => {
     if (!on || !focused || !front) return;
@@ -183,8 +184,11 @@ export function useMemorizingPage({
           const d = draft.current && heard(draft.current);
           draft.current = null;
           if (d) await endSession(uid, d, marked, Date.now(), timed);
-          // Still here (a recording or a take is on): what comes next is a session of its own.
-          if (busy && day) change(startDraft(autoId(), day, pageNow.current, Date.now(), countsNow.current));
+          // Still here (a recording or a take is on): what comes next is a session of its own, counting.
+          if (busy && day) {
+            change(startDraft(autoId(), day, pageNow.current, Date.now(), countsNow.current));
+            setPaused(false);
+          }
         },
       });
       if (!done) return;
@@ -202,6 +206,8 @@ export function useMemorizingPage({
   if (!on) return null;
   return {
     touched,
+    /** The session's clock, for the clock on the page (SESS-16). */
+    clock: { ms: () => (draft.current ? heldMs(draft.current, Date.now()) : 0), paused, toggle: () => setPaused((p) => !p) },
     button: <PillButton title={t('activity.memorizing.page.mark')} onPress={() => setMenu(true)} style={{ minHeight: 44, paddingHorizontal: MARK_PADDING }} testID="memorizing-mark" />,
     sheets: (
       <>

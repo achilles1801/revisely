@@ -45,6 +45,11 @@ export const timer = {
     paused: 'Timer paused, {{clock}}. Open timer controls',
     open: 'Open timer',
   },
+  /** The clock on the page with Testing's One clock (SESS-16): the time counted by itself, a tap to pause. VoiceOver. */
+  clock: {
+    running: 'Your time, {{clock}}, counting. Double-tap to pause',
+    paused: 'Your time, {{clock}}, paused. Double-tap to go on',
+  },
   /** A timer's length: "45 min", "1 h", "1 h 30 min". */
   length: { minutes: '{{m}} min', hours: '{{h}} h', hoursMinutes: '{{h}} h {{m}} min' },
   discard: { title: 'Discard this session?', body: "The time won't be logged.", keepGoing: 'Keep going', discard: 'Discard' },

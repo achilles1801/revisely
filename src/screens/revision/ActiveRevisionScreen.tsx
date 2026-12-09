@@ -40,6 +40,8 @@ import { latestRevisionRecording } from '../../lib/listenBack';
 import { useKeepScreenOn } from '../../hooks/useKeepScreenOn';
 import { useRevisingTime } from '../../hooks/useRevisingTime';
 import { counting } from '../../lib/release/countTime';
+import { useClockOnPage } from '../../lib/release/clockOnPage';
+import { ClockChip } from '../../components/timer/ClockChip';
 import { TimerChip } from '../../components/timer/TimerChip';
 import { ReaderFrame } from '../../components/reader/ReaderFrame';
 import { ReaderActivity } from '../../components/reader/ReaderActivity';
@@ -414,6 +416,7 @@ function ActiveRevisionScreenBody() {
   // The page it opened on: the pager says only what it turns to, and opens where it was first told to (SESS-12).
   const opened = useRef<{ day: string; page: number } | null>(null);
   if (user && resumeOn != null && opened.current?.day !== lastSectionDay) opened.current = { day: lastSectionDay, page: resumeOn };
+  const clockPick = useClockOnPage();
   const time = useRevisingTime({
     day: sessionDay,
     page: currentPageNumber ?? opened.current?.page ?? null,
@@ -952,12 +955,18 @@ function ActiveRevisionScreenBody() {
   };
 
   const palette = getReadPalette(isDark);
-  const crowded = recorder.phase !== 'idle' || timer != null;
+  // Testing's One clock (SESS-16): the time counted by itself is the clock in the timer's place, with a tap to pause. A timer started
+  // elsewhere still shows, to be ended.
+  const clockShown = clockPick === 'clock' && counting(user) === 'on' && timer == null;
+  const timing = timer != null || clockShown;
+  const crowded = recorder.phase !== 'idle' || timing;
   // Recording: the recorder is the whole capsule, the timer beside it (compact).
   const recordingLive = recorderTakesCapsule(recorder);
-  const compact = capsuleCompact({ width, crowded, recording: recordingLive, timing: timer != null });
-  const recordButton = <RecordButton recorder={recorder} crowded={timer != null} />;
-  const timerChip = (
+  const compact = capsuleCompact({ width, crowded, recording: recordingLive, timing });
+  const recordButton = <RecordButton recorder={recorder} crowded={timing} />;
+  const timerChip = clockShown ? (
+    <ClockChip compact={compact} clock={{ ms: time.sittingMs, paused: time.paused, toggle: () => time.setPaused(!time.paused) }} />
+  ) : (
     <TimerChip
       compact={compact}
       // A recording on: the card says End leaves it going (SESS-15).

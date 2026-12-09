@@ -435,6 +435,13 @@ export const settings = {
     /** Revisely Dev: the versions of Pace's page, picked here (ACT-66). */
     pace: 'Pace page',
     homeMemorizing: 'Memorizing on Home',
+    /** Revisely Dev: the clock on the revision's and the memorizing page (SESS-16). */
+    clock: {
+      title: 'Clock',
+      current: 'Current',
+      one: 'One clock',
+      oneSub: 'Your time counts by itself, shown on the page. Tap it to pause',
+    },
     /** Revisely Dev: the onboarding screens on a blank account (ONBOARD-5). */
     previewOnboarding: 'Preview onboarding',
     previewOnboardingSub: 'The real screens. Nothing is saved',
