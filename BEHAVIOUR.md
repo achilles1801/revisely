@@ -1693,6 +1693,14 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   opens what the take has found so far, or its summary, as the score's did (RECITE-17); VoiceOver says "2 mistakes. Show
   your mistakes". Off, the bar keeps its percentage as before. The bar makes room for it as for the score (RECITE-34,
   RECITE-35).
+- **RECITE-48.** (Revisely Dev) During a take the page follows the reciter's place forward at once, and back to an
+  earlier page only once the place has stayed on earlier pages for 1.5 s from its first step there (as long as RECITE-30's
+  wait on a page's last word); it then turns to where the place is. A step back over a page's edge is mostly the
+  checker's own and gone again within a second, so the page flicked back and forward: on real long recitation 29 of 52
+  turns back to a page the reciter wasn't on were steps of 1 to 3 words, and 30 of them came back within 1 s; with the
+  wait, 24 of the 52 are left, and the time on a wrong page is the same (Follow-along, Dec 9 2026). The first place found
+  on an earlier page, at the take's start or after a page turned by hand, still turns to it at once. The place back on
+  the last word of the page before the one shown never turns it back: that word shows its next page anyway (RECITE-30).
 
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 

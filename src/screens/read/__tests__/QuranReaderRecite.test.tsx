@@ -1019,6 +1019,42 @@ describe('a take starts anywhere on the page (Majd, Nov 14 2026)', () => {
     expect(mockPager.scrolled).toEqual([page + 1]);
   });
 
+  it('[RECITE-48] the page turns back only once the place holds on the page before for 1.5 s; never for its last word', async () => {
+    const wait = (ms: number) =>
+      act(async () => {
+        await new Promise((r) => setTimeout(r, ms));
+      });
+    await startTake('recite', null);
+    await event({ type: 'locked', w: A25, s: 27, a: 25 });
+    const page = words.pageOf(A25);
+    const last = words.pageRange(page)[1] - 1;
+    await event({ type: 'at', w: last });
+    await event({ type: 'said', upTo: last });
+    await event({ type: 'at', w: last + 1 });
+    expect(mockPager.scrolled).toEqual([page + 1]);
+    // A step of two words back over the edge, gone again within a second: the page stays.
+    await event({ type: 'at', w: last - 1 });
+    await wait(700);
+    expect(mockPager.scrolled).toEqual([page + 1]);
+    await event({ type: 'at', w: last + 2 });
+    await wait(1100);
+    expect(mockPager.scrolled).toEqual([page + 1]);
+    // Back on the page before's last word, however long: its next page is the one to show (RECITE-30).
+    await event({ type: 'at', w: last });
+    await wait(1700);
+    expect(mockPager.scrolled).toEqual([page + 1]);
+    // Further back, and held: the page turns back, 1.5 s from the step, even as the place moves on that page.
+    await event({ type: 'at', w: last - 6 });
+    await wait(900);
+    await event({ type: 'at', w: last - 5 });
+    expect(mockPager.scrolled).toEqual([page + 1]);
+    await wait(800);
+    expect(mockPager.scrolled).toEqual([page + 1, page]);
+    // On again: the next page shows at once, as before.
+    await event({ type: 'at', w: last + 1 });
+    expect(mockPager.scrolled).toEqual([page + 1, page, page + 1]);
+  });
+
   it('nothing before the start is skipped, and the summary names the passage from where the reciter started', async () => {
     await startTake('check', null);
     await event({ type: 'locked', w: A25, s: 27, a: 25 });

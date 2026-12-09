@@ -13,6 +13,7 @@ import { placeOfAyah, spokenText } from '../../lib/passages';
 import { AudioSource, decodePcm, startMicStream } from '../../lib/recite/micSource';
 import { SAMPLE_RATE } from '../../lib/recite/segmenter';
 import { wordLineOn } from '../../lib/reciteLive/wordLine';
+import { BACK_HOLD_MS, cursorTurn } from '../../lib/reciteLive/pageFollow';
 import { getQuranWords, loadQuranWords, QuranWords } from '../../lib/recite/quranWords';
 import { checkLevel, checksAgainAtStop, keepsTakes, type ReciteCheckSettings } from '../../lib/reciteCheck/settings';
 import { sendLabel, warmUpReciteCheck } from '../../lib/reciteCheck/service';
@@ -1194,9 +1195,11 @@ export function useLiveRecitation({
    * jump (J6: Majd's session went 341 then 562, so the turn to 342, a page it doesn't hold, never came). No next page: the
    * end of what the screen holds (a session's end card).
    */
+  /** The page the screen shows after `page`: a session's next page, else the Qur'an's (null: nothing after it). */
+  const nextOf = useCallback((page: number): number | null => (nextPageRef.current ? nextPageRef.current(page) : page < 604 ? page + 1 : null), []);
   const turnPast = useCallback(
     (page: number) => {
-      const next = nextPageRef.current ? nextPageRef.current(page) : page < 604 ? page + 1 : null;
+      const next = nextOf(page);
       if (next == null) {
         turnTrail('end', { page });
         onEndOfPagesRef.current?.(page);
@@ -1211,18 +1214,44 @@ export function useLiveRecitation({
       turnTrail('jump', { from: page, to: next, recitedPast: true, shown: shown !== false });
       if (shown !== false) onRecitedPastRef.current?.(page, next);
     },
-    [turnTo],
+    [turnTo, nextOf],
   );
+  // A later page shows at once; an earlier one once the place has held there BACK_HOLD_MS (RECITE-48: a step back over a
+  // page's edge is mostly the checker's own, gone again within a second). The hold runs from the place's first step onto an
+  // earlier page while it stays on earlier pages, and turns to where the place is then.
+  const backHold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dropBackHold = useCallback(() => {
+    if (backHold.current) clearTimeout(backHold.current);
+    backHold.current = null;
+  }, []);
+  useEffect(() => dropBackHold, [dropBackHold]);
+  const cursorRef = useRef(state.cursor);
+  cursorRef.current = state.cursor;
   useEffect(() => {
     if (!live || state.cursor == null || !words) {
-      if (!live) cursorPage.current = null;
+      if (!live) {
+        cursorPage.current = null;
+        dropBackHold();
+      }
       return;
     }
     const page = words.pageOf(state.cursor);
     const was = cursorPage.current;
     cursorPage.current = page;
-    if (page !== pageRef.current) turnTo(page, was === pageRef.current);
-  }, [live, state.cursor, words, turnTo]);
+    const shown = pageRef.current;
+    const turn = cursorTurn(words, shown, state.cursor, was != null, nextOf);
+    if (turn !== 'back') dropBackHold();
+    if (turn === 'forward' || turn === 'now') turnTo(page, was === shown);
+    else if (turn === 'back' && !backHold.current) {
+      backHold.current = setTimeout(() => {
+        backHold.current = null;
+        const w = cursorRef.current;
+        if (w == null || pageRef.current !== shown || cursorTurn(words, shown, w, true, nextOf) !== 'back') return;
+        turnTrail('back', { from: shown, to: words.pageOf(w) });
+        turnTo(words.pageOf(w), false);
+      }, BACK_HOLD_MS);
+    }
+  }, [live, state.cursor, words, turnTo, nextOf, dropBackHold]);
 
   // The page's last ayah said: the screen's next page shows and waits for the reciter (turnPast, RECITE-30; Majd, Nov 25 2026:
   // "when i finish reciting the last verse it should automatically take me to the next page and wait for me to begin if
@@ -1282,6 +1311,7 @@ export function useLiveRecitation({
       return;
     }
     cursorPage.current = null;
+    dropBackHold();
     if (!conn.current || !words || state.status !== 'listening') return;
     const w = words.pageRange(currentPage)[0];
     // The current take's checker (a long recitation's next take may still be starting: it looks on this page instead).
