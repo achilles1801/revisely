@@ -15,6 +15,8 @@ export interface PagerProps {
   endCard?: React.ReactNode;
   /** Behind the page's ink, and beside it (the reader's Recite layers): drawn for the page shown, at scale 1. */
   pageUnderlay?: (page: number, scale: number) => React.ReactNode;
+  /** Over the page's ink (a hidden page's covers, RECITE-20): drawn for the page shown, at scale 1. */
+  pageOverlay?: (page: number, scale: number) => React.ReactNode;
   pageAccessories?: (page: number, scale: number) => React.ReactNode;
   /** A tap at a point of the page (bounds units); the scenario taps a word with `tapPoint`. */
   onTapPoint?: (page: number, x: number, y: number, toWindow: (r: { x0: number; y0: number; x1: number; y1: number }) => Box) => boolean;
@@ -71,6 +73,7 @@ export const MushafPager = forwardRef<PagerHandle, PagerProps>(function MushafPa
       </Pressable>
       {props.endCard}
       {state.current != null ? props.pageUnderlay?.(state.current, 1) : null}
+      {state.current != null ? props.pageOverlay?.(state.current, 1) : null}
       {state.current != null ? props.pageAccessories?.(state.current, 1) : null}
     </View>
   );

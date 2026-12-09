@@ -1248,6 +1248,29 @@ describe('the hidden view (the eye on the bar)', () => {
     for (const w of [A23, end23 - 1, from24]) expect(uncovered(w)).toBe(false);
   });
 
+  it('[RECITE-21] the word said last before Stop, shown once the take stops, stays shown once it is closed', async () => {
+    // It showed at Stop and hid again on ✕ (Dec 9 2026): what was kept was only what the take had decided while it ran.
+    await startTake('check');
+    fireEvent.press(screen.getByTestId('recite-eye'));
+    const [, end23] = words.verseRange(27, 23);
+    await event({ type: 'said', upTo: end23 - 1 });
+    await event({ type: 'at', w: end23 });
+    // Still being said: hidden (RECITE-6).
+    expect(uncovered(end23)).toBe(false);
+    fireEvent.press(screen.getByTestId('recite-stop'));
+    await flush();
+    expect(uncovered(end23)).toBe(true);
+    await event({ type: 'done', result: { v: 2, take: 't1', from: A23, to: end23, secs: 20, marks: [], score: null } as never });
+    expect(uncovered(end23)).toBe(true);
+    const close = screen.queryByTestId('recite-close');
+    if (close) fireEvent.press(close);
+    await flush();
+    expect(uncovered(end23 - 1)).toBe(true);
+    expect(uncovered(end23)).toBe(true);
+    // Nothing past where it reached.
+    expect(uncovered(end23 + 1)).toBe(false);
+  });
+
   it('covers the page; ‹ shows the next word, ‹‹ the whole ayah', async () => {
     await startTake('recite');
     fireEvent.press(screen.getByTestId('recite-eye'));
