@@ -554,3 +554,58 @@ describe('[RECITE-46] a line that only says something', () => {
     expect(String(screen.getByTestId('recite-middle', all).props.accessibilityLabel)).toBe('0:20, recording. Finding your place. Turn to the page you’re reciting, and it looks for you there.');
   });
 });
+
+// Takes by their mistakes (RECITE-47): "2 mistakes" and "No mistakes" are 27 and 37 pt wider than "98.5%" in their pill,
+// and an SE with the page hidden had 19 pt left for the words (at the largest text, 3). Jest draws at the largest text:
+// the SE's middle with "98.5%" (78 pt with its gap) is 49 there, a Pro Max's 114.
+describe('[RECITE-47] the count alone where the whole pill leaves no room for a word', () => {
+  const pill = (text: string) => (textWidth(text, 'figure@16', G) * 14) / 16;
+  const PERCENT = 78;
+  const placeOf = (text: string) => pill(text) + 22;
+  const pillText = () => String(screen.getByTestId('recite-score', all).findByType(require('../../v2/Text').Text).props.children);
+  const measurePills = () =>
+    screen.getAllByTestId('recite-measure-pill', all).forEach((m) =>
+      fireEvent(m, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: pill(String(m.props.children)), height: 18 } } }),
+    );
+  const score = (n: number) => ({
+    text: n === 0 ? 'No mistakes' : n === 1 ? '1 mistake' : `${n} mistakes`,
+    level: n === 0 ? ('good' as const) : ('ink' as const),
+    spoken: `${n === 0 ? 'No mistakes' : `${n} mistakes`}. Show your mistakes`,
+    short: String(n),
+  });
+
+  it.each([
+    ['2 mistakes', 2, '2'],
+    ['No mistakes', 0, '0'],
+  ])('an SE, the page hidden: "%s" is its count alone, and stays so laid out again', (whole, n, alone) => {
+    render(bar({ score: score(n), onScore: jest.fn() }));
+    const middle = 49 - (placeOf(whole) - PERCENT + 6) + 6;
+    laidOut(middle, 49);
+    fireEvent(screen.getByTestId('recite-score-place', all), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: placeOf(whole), height: 30 } } });
+    expect(pillText()).toBe(whole); // Nothing measured yet: as it was.
+    measurePills();
+    expect(middle - 0).toBeLessThan(WORD_ROOM);
+    expect(pillText()).toBe(alone);
+    // Laid out again with the count alone: the words have room, and nothing goes back and forth.
+    laidOut(middle + placeOf(whole) - placeOf(alone), 49);
+    expect(middle + placeOf(whole) - placeOf(alone)).toBeGreaterThanOrEqual(WORD_ROOM);
+    expect(pillText()).toBe(alone);
+    // VoiceOver says it in full either way.
+    expect(screen.getByTestId('recite-score-tap', all).props.accessibilityLabel).toBe(score(n).spoken);
+  });
+
+  it('a Pro Max, the page hidden: "2 mistakes" whole, as it was', () => {
+    render(bar({ score: score(2), onScore: jest.fn() }));
+    laidOut(114 - (placeOf('2 mistakes') - PERCENT), 49);
+    fireEvent(screen.getByTestId('recite-score-place', all), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: placeOf('2 mistakes'), height: 30 } } });
+    measurePills();
+    expect(pillText()).toBe('2 mistakes');
+  });
+
+  it('the percentage is never cut down: it has no count alone', () => {
+    render(bar({ score: { text: '98.5%', level: 'warn' } }));
+    laidOut(20, 49);
+    expect(screen.queryByTestId('recite-measure-pill', all)).toBeNull();
+    expect(pillText()).toBe('98.5%');
+  });
+});

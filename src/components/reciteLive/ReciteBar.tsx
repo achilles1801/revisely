@@ -78,6 +78,8 @@ export function clockAside(middle: number, time: number): boolean {
 const NOTE_SPACE = 4;
 /** Between the bar's parts (styles.capsule's gap): what the score frees with its own width when it steps aside. */
 const CAPSULE_GAP = 6;
+/** How the score was drawn when the bar's middle was laid out: whole, as its count alone (RECITE-47), or stepped aside. */
+type ScoreAs = 'whole' | 'short' | 'away';
 
 /**
  * How many lines words this wide take in `room`, each line as full as it goes, broken only between words: a word wider
@@ -294,7 +296,7 @@ export function ReciteBar({
   onNextWord: () => void;
   onWholeAyah: () => void;
   /** `spoken`: VoiceOver's words for it, where they aren't "Score …" (RECITE-47: the take's mistakes). */
-  score: { text: string; level: ScoreLevel; spoken?: string } | null;
+  score: { text: string; level: ScoreLevel; spoken?: string; /** The count alone, where "2 mistakes" leaves no room (RECITE-47). */ short?: string } | null;
   /** The take's time, given as a number (What's new's moment), or its clock (a take: only the bar re-renders each second). */
   seconds?: number;
   clock?: TakeClock | null;
@@ -352,15 +354,17 @@ export function ReciteBar({
   // comes back when there is room again (the page shown, the score gone).
   // The score's width is kept too, while it steps aside for a line (RECITE-49), and the middle's measure says whether the
   // score was there when it was laid out: so the room with the score is known either way, and nothing goes back and forth.
-  const [room, setRoom] = useState({ middle: 0, time: 0, score: 0, scoreAway: false });
-  const shownScore = useRef(false);
+  // The score drawn whole, as its count alone (RECITE-47) or stepped aside (RECITE-49), when the middle was laid out.
+  const [room, setRoom] = useState<{ middle: number; time: number; score: number; scoreAs: ScoreAs }>({ middle: 0, time: 0, score: 0, scoreAs: 'whole' });
+  const shownScore = useRef<ScoreAs>('whole');
   const measure = (part: 'middle' | 'time' | 'score') => (e: LayoutChangeEvent) => {
     const { width } = e.nativeEvent.layout;
-    const away = shownScore.current;
-    if (width > 0)
-      setRoom((r) =>
-        Math.abs(r[part] - width) < 0.5 && (part !== 'middle' || r.scoreAway === away) ? r : { ...r, [part]: width, ...(part === 'middle' ? { scoreAway: away } : {}) },
-      );
+    const as = shownScore.current;
+    // The score's place is the whole pill's: measured only while that shows.
+    if (width <= 0 || (part === 'score' && as !== 'whole')) return;
+    setRoom((r) =>
+      Math.abs(r[part] - width) < 0.5 && (part !== 'middle' || r.scoreAs === as) ? r : { ...r, [part]: width, ...(part === 'middle' ? { scoreAs: as } : {}) },
+    );
   };
   // A finished take's result has room to be read, or the time goes (it lay over the score on an SE, Nov 29 2026).
   const resultText = phase === 'done' && result ? `${result.text}\u00a0${chevron()}` : null;
@@ -376,15 +380,28 @@ export function ReciteBar({
   const whole = noteNow?.whole === true;
   const noteWords = noteNow ? (whole ? noteNow.text.split(' ') : noteNow.text.split(' ').slice(0, NOTE_WORDS)) : [];
   const noteWidths = noteWords.map((w) => widths[`note|${w}`]);
-  // The room between the score and Pause with the score there: as measured, or with the score stepped aside, less its place.
-  const scoreRoom = score && room.score > 0 ? room.score + CAPSULE_GAP : 0;
-  const middleWithScore = room.middle - (room.scoreAway ? scoreRoom : 0);
+  // The score's place, whole and as its count alone (RECITE-47's "2 mistakes" and "2"), each with the gap beside it: as
+  // the phone draws their texts where they are measured, else the whole as laid out.
+  const pillRoom = (text: string | undefined) => {
+    const drawn = text != null ? widths[`pill|${text}`] : undefined;
+    return drawn != null && drawn > 0 ? drawn + PILL_SIDES + CAPSULE_GAP : 0;
+  };
+  const wholeRoom = !score ? 0 : pillRoom(score.short != null ? score.text : undefined) || (room.score > 0 ? room.score + CAPSULE_GAP : 0);
+  const shortRoom = score?.short != null ? pillRoom(score.short) : 0;
+  // The room between the score and Pause with no score at all, from the middle as it was laid out.
+  const middleBare = room.middle + (room.scoreAs === 'whole' ? wholeRoom : room.scoreAs === 'short' ? shortRoom || wholeRoom : 0);
+  // The count alone where the whole pill would leave no room for a word, even in the time's place (RECITE-47: "No
+  // mistakes" is 37 pt wider than "98.5%", and an SE with the page hidden had 19 pt left).
+  const short = shortRoom > 0 && wholeRoom > 0 && room.middle > 0 && middleBare - wholeRoom < WORD_ROOM;
+  const scoreRoom = short ? shortRoom : wholeRoom;
+  // The room between the score and Pause with the score there.
+  const middleWithScore = middleBare - scoreRoom;
   const place = whole ? wholeLinePlace(noteWidths, middleWithScore, room.time, scoreRoom, growth) : 'beside';
   // The score steps aside for a whole line that has no room otherwise, while it shows (RECITE-49).
   const scoreAway = place === 'score';
-  shownScore.current = scoreAway;
+  shownScore.current = scoreAway ? 'away' : short ? 'short' : 'whole';
   // The middle as this render lays it out.
-  const middleNow = scoreAway ? middleWithScore + scoreRoom : middleWithScore;
+  const middleNow = scoreAway ? middleBare : middleWithScore;
   // Beside the time, the line's words are whole; a word wider than its room would be broken in two.
   const noteTooWide = whole
     ? place !== 'beside'
@@ -425,6 +442,13 @@ export function ReciteBar({
       {score ? (
         // Measured while it shows, and kept: it steps aside while a line that has no room otherwise shows (RECITE-49).
         <View style={scoreAway ? styles.away : undefined} onLayout={measure('score')} testID="recite-score-place">
+          {/* Takes by their mistakes: how wide its pill's texts are drawn, whole and as the count alone (RECITE-47). */}
+          {score.short != null ? (
+            <>
+              <Measure text={score.text} style={PILL_MEASURED} maxScale={MAX_SCALE} onWidth={drawnWidth('pill')} testID="recite-measure-pill" />
+              <Measure text={score.short} style={PILL_MEASURED} maxScale={MAX_SCALE} onWidth={drawnWidth('pill')} testID="recite-measure-pill" />
+            </>
+          ) : null}
           {onScore ? (
             <Tap
               onPress={onScore}
@@ -433,10 +457,10 @@ export function ReciteBar({
               accessibilityLabel={score.spoken ?? t('reciteLive.bar.scoreLabel', { score: score.text })}
               testID="recite-score-tap"
             >
-              <ScorePill text={score.text} level={score.level} />
+              <ScorePill text={short && score.short != null ? score.short : score.text} level={score.level} />
             </Tap>
           ) : (
-            <ScorePill text={score.text} level={score.level} />
+            <ScorePill text={short && score.short != null ? score.short : score.text} level={score.level} />
           )}
         </View>
       ) : null}
@@ -584,3 +608,6 @@ const styles = StyleSheet.create({
   stop: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   square: { width: 13, height: 13, borderRadius: 3.5 },
 });
+
+/** The score's text as ScorePill draws it, to measure. */
+const PILL_MEASURED = { ...styles.pillText, ...typeV2.numeral };

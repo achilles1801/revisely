@@ -7,7 +7,7 @@ import { barUpTo, furthestWord, LiveState, LiveStatus, mistakeCount } from './st
 import { marksByVisit, SUB_RELEASE_S } from './wordLine';
 import { SAMPLE_RATE } from '../recite/segmenter';
 import { titledKind } from './titledKind';
-import { t } from '../../i18n';
+import { formatNumber, t } from '../../i18n';
 import { formatAccuracy, mistakesLabel, pageAccuracy, ScoreLevel, scoreLevel } from './score';
 
 /**
@@ -121,12 +121,14 @@ export function scorePill(
   words: QuranWords,
   startWord: number | null,
   byMistakes = false,
-): { text: string; level: ScoreLevel; spoken?: string } | null {
+): { text: string; level: ScoreLevel; spoken?: string; short?: string } | null {
   if (startWord == null) return null;
   if (byMistakes) {
     const n = mistakeCount(state);
     const text = mistakesLabel(n);
-    return { text, level: n === 0 ? 'good' : 'ink', spoken: t('reciteLive.bar.mistakesShow', { mistakes: text }) };
+    // `short`: the count alone, where the bar has no room for a word beside "2 mistakes" (RECITE-47; Tarteel's pill is the
+    // number alone). VoiceOver says it in full either way.
+    return { text, level: n === 0 ? 'good' : 'ink', spoken: t('reciteLive.bar.mistakesShow', { mistakes: text }), short: formatNumber(n) };
   }
   const last = furthestWord(state) ?? startWord;
   const accuracy = pageAccuracy(words, mistakeCount(state), startWord, last);
