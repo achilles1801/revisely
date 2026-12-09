@@ -73,6 +73,8 @@ export const reciteLive: NonNullable<ArStrings['reciteLive']> = {
     intoOthers_many: '{{there}} أو {{n}} آية أخرى',
     intoOthers_other: '{{there}} أو {{n}} آية أخرى',
     findingPlace: 'نبحث عن موضعك…',
+    findingPlaceTurn: 'نبحث عن موضعك: انتقل إلى صفحتك',
+    findingPlaceTurnSpoken: 'نبحث عن موضعك. انتقل إلى الصفحة التي تقرأ منها، فنبحث عنك فيها.',
     intoEnding: 'ختمت كما تُختم {{there}}',
     unmarkedNote: 'دون تحديد الأخطاء: تعذّر التحقق من بريميوم',
     scoreLabel: 'النتيجة {{score}}. عرض أخطائك',

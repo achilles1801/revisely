@@ -144,6 +144,9 @@ export const reciteLive = {
     intoEnding: 'Ended as {{there}} ends',
     /** The take lost the reciter's place and has been looking for it a few seconds (RECITE-46, Revisely Dev). */
     findingPlace: 'Finding your place…',
+    /** The same once it has looked 10 s: a page turned by hand is looked on at once (RECITE-1). */
+    findingPlaceTurn: 'Finding your place: turn to your page',
+    findingPlaceTurnSpoken: 'Finding your place. Turn to the page you’re reciting, and it looks for you there.',
     /** VoiceOver, after offPage: what a tap does. */
     offPageHint: 'Shows the mistake',
     /** The answer about Premium didn’t come: this take has no marks (RECITE-38, Revisely Dev). */

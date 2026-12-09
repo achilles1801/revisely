@@ -547,3 +547,10 @@ describe('[RECITE-49] a line read whole', () => {
     expect(scoreShown()).toBe(true);
   });
 });
+
+describe('[RECITE-46] a line that only says something', () => {
+  it('VoiceOver reads its whole sentence where the bar draws a shorter one', () => {
+    render(bar({ note: { text: 'Finding your place: turn to your page', label: 'Finding your place. Turn to the page you’re reciting, and it looks for you there.', colour: '#888', whole: true } }));
+    expect(String(screen.getByTestId('recite-middle', all).props.accessibilityLabel)).toBe('0:20, recording. Finding your place. Turn to the page you’re reciting, and it looks for you there.');
+  });
+});

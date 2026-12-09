@@ -442,7 +442,7 @@ export function ReciteBar({
       ) : null}
       {/* Not a live region: its clock changes every second, and TalkBack would speak each one over the recitation, where
           the microphone hears it. VoiceOver reads it when focused; the summary is spoken once when it shows. */}
-      <View style={[styles.middle, phase !== 'done' && styles.still, noteNow?.onPress && styles.tall]} onLayout={measure('middle')} accessible={!(phase === 'done' && result) && !undo && !noteNow?.onPress} accessibilityLabel={`${clock(secs)}${recording && phase === 'live' && !paused ? ', recording' : ''}. ${paused || slowNow ? shownStatus : noteNow ? noteNow.text : spoken || status}`} testID="recite-middle">
+      <View style={[styles.middle, phase !== 'done' && styles.still, noteNow?.onPress && styles.tall]} onLayout={measure('middle')} accessible={!(phase === 'done' && result) && !undo && !noteNow?.onPress} accessibilityLabel={`${clock(secs)}${recording && phase === 'live' && !paused ? ', recording' : ''}. ${paused || slowNow ? shownStatus : noteNow ? noteNow.label ?? noteNow.text : spoken || status}`} testID="recite-middle">
         {undo ? (
           <View style={styles.undo} accessibilityLiveRegion="polite" testID="recite-undo-note">
             {/* How wide the first word of what it undoes and the button are, drawn: whether they fit together. */}
