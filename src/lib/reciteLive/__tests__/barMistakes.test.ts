@@ -17,8 +17,9 @@ const run = (events: LiveEvent[]) => events.reduce(applyEvent, liveConnecting())
 
 describe('scorePill by its mistakes', () => {
   it('says the mistakes in ink, none in green, and VoiceOver what a tap shows', () => {
-    expect(scorePill(run(take(0)), words, first, true)).toEqual({ text: 'No mistakes', level: 'good', spoken: 'No mistakes. Show your mistakes' });
-    expect(scorePill(run(take(2)), words, first, true)).toEqual({ text: '2 mistakes', level: 'ink', spoken: '2 mistakes. Show your mistakes' });
+    // `short`: the count alone, where the bar has no room for a word beside the whole (RECITE-47, ReciteBar).
+    expect(scorePill(run(take(0)), words, first, true)).toEqual({ text: 'No mistakes', level: 'good', spoken: 'No mistakes. Show your mistakes', short: '0' });
+    expect(scorePill(run(take(2)), words, first, true)).toEqual({ text: '2 mistakes', level: 'ink', spoken: '2 mistakes. Show your mistakes', short: '2' });
   });
 
   it('off, the percentage as before; before the start is found, nothing', () => {

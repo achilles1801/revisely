@@ -1701,7 +1701,9 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   bar's own grey, "No mistakes" in the clean green, never the percentage, and never a mistake's amber or red. A tap on it
   opens what the take has found so far, or its summary, as the score's did (RECITE-17); VoiceOver says "2 mistakes. Show
   your mistakes". Off, the bar keeps its percentage as before. The bar makes room for it as for the score (RECITE-34,
-  RECITE-35).
+  RECITE-35). Where the whole of it would leave no room for a word even in the time's place, it is the count alone ("2",
+  "0" in the clean green), as Tarteel's pill is: "No mistakes" is 37 pt wider than "98.5%", and an SE with the page
+  hidden had 19 pt left for the words, 3 at the largest text (Dec 9 2026, measured). VoiceOver says it in full.
 - **RECITE-48.** (Revisely Dev) During a take the page follows the reciter's place forward at once, and back to an
   earlier page only once the place has stayed on earlier pages for 1.5 s from its first step there (as long as RECITE-30's
   wait on a page's last word); it then turns to where the place is. A step back over a page's edge is mostly the
