@@ -120,7 +120,7 @@ export const reciteLive = {
     amberNoteUnder: 'Amber: a wrong haraka or letter. A line under a word: not clear, never counted.',
     /** The same with Not clear shown only after the take (RECITE-41's `after` look): amber is a slip alone. */
     amberNoteSlip: 'Amber: a wrong haraka or letter. Tap a mark to see.',
-    /** The same, if amber is ever only "Not clear" (markColours' COLOURS_FOLLOW_TIERS). */
+    /** The same, when amber is only "Not clear" (markColours' tier colours: Revisely Dev's "Red for every mistake"). */
     amberNoteUnclear: 'Amber: not heard clearly, never counted. Tap a mark to see.',
     /**
      * A mistake marked on a page not on screen (RECITE-43, Revisely Dev): the page turned at its last ayah before the

@@ -1644,8 +1644,12 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   never a wash, so it reads apart from a counted slip's wash and from a past mistake's lighter one, on a shown page and on
   a hidden page's words and covers alike. "Amber, like a wrong haraka": a wash, as before. "Only after the take": nothing
   of it is drawn while the take runs, nor can it be tapped there, and the first amber line (RECITE-31) never comes for it
-  alone; once the take has stopped it shows as an amber wash. Its card open, any of them is its firm amber wash. The first
-  amber line says what each shows ("Amber: a wrong haraka or letter. A line under a word: not clear, never counted.").
+  alone; once the take has stopped it shows as an amber wash. "Red for every mistake": every mistake that counts is red, a
+  wrong haraka or letter too, and amber is Not clear alone (Majd, Nov 22 2026: "saying a wrong haraka or letter IS a word
+  mistake"), on the page, in the bar, on cards and in the summary; the two sounds stay apart (RECITE-15; Majd, Nov 27
+  2026: "different mistakes should have different sounds like red vs yellow"). Its card open, Not clear is its firm amber
+  wash in any of them. A mark's colour is as the pick was when it is drawn; picking changes how marks are drawn, never a
+  mark by itself during a take (Settings is away from the reader). The first amber line says what each shows ("Amber: a wrong haraka or letter. A line under a word: not clear, never counted.").
   Nothing else changes: it is never a mistake, never sounds, never shows in the bar, and the summary lists it as before.
   The store app, tests and E2E builds draw it as amber.
 

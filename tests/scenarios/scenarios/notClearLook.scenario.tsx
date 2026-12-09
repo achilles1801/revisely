@@ -31,7 +31,7 @@ jest.mock('../../../src/lib/reciteLive/socket', () => ({
 const say = (app: OpenApp, e: LiveEvent) => app.act(async () => mockChecker.onEvent?.(e));
 const count = (app: OpenApp, id: string) => app.screen.queryAllByTestId(id, { includeHiddenElements: true }).length;
 
-it('[RECITE-41] Not clear is a line under its word, or amber, or only after the take, as Settings › Testing picks', async () => {
+it('[RECITE-41] Not clear is a line under its word, or amber, or only after the take, or the one amber beside red mistakes, as Settings › Testing picks', async () => {
   setZone(ZONES.kolkata);
   setNow('2026-12-09 20:00');
   const phone = new Phone();
@@ -82,6 +82,23 @@ it('[RECITE-41] Not clear is a line under its word, or amber, or only after the 
   await app.act(async () => look.setUnclearLookForTests('amber'));
   await app.until(() => count(app, 'live-highlight-slip') === 2, 'both as amber washes');
   expect(count(app, 'live-highlight-slip-under')).toBe(0);
+
+  // Red for every mistake: the counted slip red, as a wrong word would be; Not clear the only amber.
+  await app.act(async () => look.setUnclearLookForTests('red'));
+  // The phone's theme, light or dark: the pair is that theme's red and amber.
+  const v2 = app.mods.require<typeof import('../../../src/theme/v2')>('src/theme/v2');
+  const pairs = [false, true].map((dark) => {
+    const p = v2.paletteV2(dark, 'indigo');
+    return JSON.stringify([p.markWord, p.markSlip].sort());
+  });
+  const fills = () =>
+    JSON.stringify(
+      app.screen
+        .queryAllByTestId('live-highlight-slip', { includeHiddenElements: true })
+        .map((e) => (e.props.style as { backgroundColor?: string }).backgroundColor)
+        .sort(),
+    );
+  await app.until(() => pairs.includes(fills()), 'the slip red and Not clear amber');
 
   // Only after the take: nothing of Not clear while it runs.
   await app.act(async () => look.setUnclearLookForTests('after'));

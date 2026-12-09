@@ -39,8 +39,9 @@ export function cuesMark(m: Pick<Mark, 'kind' | 'sure' | 'corrected'>): boolean 
 }
 
 /**
- * A mark's sound, by the colour it shows (components/reciteLive/markColours' `colourGroup`, which is `markGroup` for a
- * mistake while COLOURS_FOLLOW_TIERS is off; a test holds them together), or null when it gets none.
+ * A mark's sound, by what it is about (`markGroup`: red's for a word, amber's for a haraka or letter), or null when it gets
+ * none. The colours can follow the tiers instead (Revisely Dev's "Red for every mistake", RECITE-41), and the two sounds
+ * still stay apart (Majd, Nov 27 2026: "different mistakes should have different sounds like red vs yellow").
  */
 export function cueSoundOf(m: Pick<Mark, 'kind' | 'sure' | 'corrected'>): CueSound | null {
   if (!cuesMark(m)) return null;

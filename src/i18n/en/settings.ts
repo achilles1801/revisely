@@ -454,6 +454,7 @@ export const settings = {
       under: 'A line under the word',
       amber: 'Amber, like a wrong haraka',
       after: 'Only after the take',
+      red: 'Red for every mistake',
     },
     /** Revisely Dev: the onboarding screens on a blank account (ONBOARD-5). */
     previewOnboarding: 'Preview onboarding',

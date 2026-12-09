@@ -389,6 +389,7 @@ export const settings: NonNullable<ArStrings['settings']> = {
       under: 'خط تحت الكلمة',
       amber: 'بالأصفر، كخطأ في الحركة',
       after: 'بعد التسميع فقط',
+      red: 'الأحمر لكل خطأ',
     },
     previewOnboarding: 'معاينة خطوات البدء',
     previewOnboardingSub: 'الشاشات الحقيقية، ولا يُحفظ شيء',

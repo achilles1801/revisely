@@ -127,7 +127,7 @@ import { PassageProgressSheet } from '../reciteMemory/PassageProgressSheet';
 import { memoryId, takeOfWord, type ClearRecord } from '../../lib/reciteMemory/record';
 import { clipOfTake, partOfTake, useTakeRecordings } from '../../lib/reciteMemory/takeAudio';
 import { markOf, PAST_OPACITY, RememberedTargets, RememberedUnderlay } from '../reciteMemory/RememberedLayers';
-import { anyAmber, COLOURS_FOLLOW_TIERS, markFill, markFirm } from './markColours';
+import { anyAmber, coloursFollowTiers, markFill, markFirm } from './markColours';
 import { openRevo } from '../../lib/revo/open';
 import { useRevoPresent } from '../../lib/revo/presence';
 import { takeAttachment } from '../../lib/revo/recitation';
@@ -1311,7 +1311,7 @@ export function useReciteLayer({
     amberNote.take != null && amberNote.take === (live.state.take ?? '') && barPhase === 'live'
       ? {
           text: t(
-            COLOURS_FOLLOW_TIERS
+            coloursFollowTiers()
               ? 'reciteLive.bar.amberNoteUnclear'
               : unclearLookNow === 'under'
                 ? 'reciteLive.bar.amberNoteUnder'

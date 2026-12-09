@@ -8,14 +8,17 @@
 //   a counted slip's wash and from a past mistake's lighter one.
 // - `amber`: an amber wash, as a wrong haraka's (as it was; the store app's, and tests' and E2E builds' unless set).
 // - `after`: not drawn while the take runs; once it has stopped, as `amber`.
+// - `red`: every mistake red, a wrong haraka or letter too, and amber only Not clear (Majd, Nov 22 2026: "saying a wrong
+//   haraka or letter IS a word mistake"; markColours' tier colours). The two mistake sounds stay apart (his Nov 27 2026:
+//   "different mistakes should have different sounds like red vs yellow"): a sound follows what the mark is about.
 
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isDevVariant } from '../variant';
 
-export type UnclearLook = 'under' | 'amber' | 'after';
+export type UnclearLook = 'under' | 'amber' | 'after' | 'red';
 
-export const UNCLEAR_LOOKS: readonly UnclearLook[] = ['under', 'amber', 'after'];
+export const UNCLEAR_LOOKS: readonly UnclearLook[] = ['under', 'amber', 'after', 'red'];
 export const UNCLEAR_LOOK_KEY = '@revisely_unclear_look:v1';
 /** Revisely Dev's look with nothing picked. */
 export const DEV_DEFAULT_UNCLEAR_LOOK: UnclearLook = 'under';
