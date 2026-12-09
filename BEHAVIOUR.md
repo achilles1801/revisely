@@ -1649,6 +1649,16 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   Nothing else changes: it is never a mistake, never sounds, never shows in the bar, and the summary lists it as before.
   The store app, tests and E2E builds draw it as amber.
 
+- **RECITE-42.** (Revisely Dev) A new mistake blooms once where it lands: its wash's shape, in its firm colour, grows out
+  from the word to about twice its size and fades, in about half a second, behind the ink. A mark comes about 3 s after
+  its word (engine 0.2.5 on an iPhone: about 3.1 s for a vowel, 3.8 s for a wrong word), a few words behind the reciter,
+  and its sound (RECITE-15) sent the eye hunting for a still wash: the motion shows where. Only a mistake that sounds:
+  never Not clear, a corrected word or a tajweed note, never a mark sent again (a resume, the final answer, a corrected
+  word's second sending), never after Stop, and never with Reduce Motion. On a hidden page only a word already shown
+  blooms (a word still hidden would give its place away). The mark itself is drawn as it always is and never changes
+  (Majd, Nov 30 2026: a shown mark never changes by itself); a bloom a busy frame loses leaves the page as it would be
+  without one.
+
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 
 - **RINS-1.** Revo knows what Recite found in the account's takes, worked out on the phone: the last 4

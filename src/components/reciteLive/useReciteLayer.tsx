@@ -140,6 +140,9 @@ import { mistakesLabel } from '../../lib/reciteLive/score';
 import { sendLabel } from '../../lib/reciteCheck/service';
 import { between, formatNumber, t } from '../../i18n';
 import { OFF_PAGE_NOTE_MS, offPageArrivals, offPageLine } from '../../lib/reciteLive/offPage';
+import { BLOOM_MS, newMistakes } from '../../lib/reciteLive/bloom';
+import { useReduceMotion } from '../../design/motion';
+import { MarkBlooms } from './MarkBloom';
 import type { Strings } from '../../i18n/en';
 
 /** What the recite bar says when a take ends without its answer (src/i18n/en/reciteLive.ts, `failure`). */
@@ -681,6 +684,35 @@ export function useReciteLayer({
     const id = setTimeout(() => setOffPage(null), Math.max(0, offPage.until - Date.now()));
     return () => clearTimeout(id);
   }, [offPage]);
+  // A new mistake blooms once where it lands (RECITE-42, Revisely Dev): its sound sent the eye hunting for a still wash a
+  // few words back. Each mark is seen once (`bloomSeen`, cleared between recitations); each bloom goes after BLOOM_MS.
+  // Never with Reduce Motion.
+  const reduceMotion = useReduceMotion();
+  const bloomSeen = useRef(new Set<string>());
+  const bloomTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const [blooms, setBlooms] = useState<Mark[]>([]);
+  const bloomOn = isDevVariant() && checkTake && live.state.status === 'listening' && !reduceMotion;
+  useEffect(() => {
+    if (live.active) return;
+    bloomSeen.current = new Set();
+    setBlooms([]);
+  }, [live.active]);
+  useEffect(() => {
+    // Marks that come while it doesn't apply are seen all the same, and never bloom later.
+    const fresh = newMistakes(bloomSeen.current, Object.values(live.state.marks));
+    if (!bloomOn || fresh.length === 0) return;
+    setBlooms((b) => [...b, ...fresh]);
+    const ids = new Set(fresh.map((m) => m.id));
+    const timer = setTimeout(() => {
+      bloomTimers.current.delete(timer);
+      setBlooms((b) => b.filter((m) => !ids.has(m.id)));
+    }, BLOOM_MS + 80);
+    bloomTimers.current.add(timer);
+  }, [live.state.marks, bloomOn]);
+  useEffect(() => {
+    const timers = bloomTimers.current;
+    return () => timers.forEach((id) => clearTimeout(id));
+  }, []);
   // Hear it plays the words Your recitation plays (RECITE-36): the take's own clip says which, else the phrase does.
   const heardPhrase = hearPhraseEnabled();
   useEffect(() => {
@@ -1093,7 +1125,11 @@ export function useReciteLayer({
     () =>
       liveOn && qw && hidden && hiddenShown
         ? (page: number, scale: number) => (
-            <ShownWashes page={page} scale={scale} words={qw} marks={coverMarksOn(page).filter((c) => hiddenShown(c.mark.w))} />
+            <>
+              <ShownWashes page={page} scale={scale} words={qw} marks={coverMarksOn(page).filter((c) => hiddenShown(c.mark.w))} />
+              {/* A word still hidden never blooms: it would give its place away. */}
+              <MarkBlooms page={page} scale={scale} words={qw} marks={blooms.filter((m) => hiddenShown(m.w))} colourOf={(m) => markFirm(v2, m)} />
+            </>
           )
         : showing && qw
         ? (page: number, scale: number) => (
@@ -1123,23 +1159,26 @@ export function useReciteLayer({
           )
         : liveOn && qw && live.active
         ? (page: number, scale: number) => (
-            <LiveUnderlay
-              page={page}
-              scale={scale}
-              words={qw}
-              // The band behind the cursor's ayah, on a shown page only (followCues); a hidden page's newest word is inked over
-              // the ink (LiveOverlay's follow).
-              cursor={live.state.status !== 'listening' ? null : live.state.cursor ?? guessCursor(live.state)}
-              // A hidden page draws its marks over its covers (LiveOverlay).
-              marks={hidden ? [] : pageMarks(page)}
-              selected={cardMarks[0] ?? null}
-              hidden={hidden}
-              colors={{ band: v2.highlight, box: v2.highlightFirm, marks: v2 }}
-              unclearUnder={unclearLookNow === 'under'}
-            />
+            <>
+              <LiveUnderlay
+                page={page}
+                scale={scale}
+                words={qw}
+                // The band behind the cursor's ayah, on a shown page only (followCues); a hidden page's newest word is inked over
+                // the ink (LiveOverlay's follow).
+                cursor={live.state.status !== 'listening' ? null : live.state.cursor ?? guessCursor(live.state)}
+                // A hidden page draws its marks over its covers (LiveOverlay).
+                marks={hidden ? [] : pageMarks(page)}
+                selected={cardMarks[0] ?? null}
+                hidden={hidden}
+                colors={{ band: v2.highlight, box: v2.highlightFirm, marks: v2 }}
+                unclearUnder={unclearLookNow === 'under'}
+              />
+              {hidden ? null : <MarkBlooms page={page} scale={scale} words={qw} marks={blooms} colourOf={(m) => markFirm(v2, m)} />}
+            </>
           )
         : undefined,
-    [liveOn, qw, live.active, live.state, v2, cardMarks, pageMarks, hidden, hiddenShown, coverMarksOn, showPast, pastOnPage, pastAt, isDark, showing, shownOnPage, shownCardMarks, liveInfo, pastOnCovers, unclearLookNow],
+    [liveOn, qw, live.active, live.state, v2, cardMarks, pageMarks, hidden, hiddenShown, coverMarksOn, showPast, pastOnPage, pastAt, isDark, showing, shownOnPage, shownCardMarks, liveInfo, pastOnCovers, unclearLookNow, blooms],
   );
   // The next word's cover turns red while something else is being said in its slot (the checker's `off`, draft 7).
   const offWord = live.state.off?.w ?? null;
