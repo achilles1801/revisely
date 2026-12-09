@@ -383,8 +383,8 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         title: 'The highlights',
         text:
           'Red: a word wrong, skipped or hesitated at. Amber: a wrong haraka or letter, or {{Not clear}} (not counted). ' +
-          'Violet: tajweed. Green: corrected at once, not counted.',
-        covers: ['RECITE-2', 'RECITE-3', 'RECITE-33'],
+          'Violet: tajweed.',
+        covers: ['RECITE-2', 'RECITE-3'],
         when: 'liveRecite',
       },
       {

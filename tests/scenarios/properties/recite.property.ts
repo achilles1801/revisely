@@ -7,7 +7,6 @@ import { quranWords } from '../../../src/lib/recite/__fixtures__/quranWords';
 import {
   countsAsMistake,
   GROUP_RANK,
-  isCorrected,
   isMistake,
   isUnclear,
   markGroup,
@@ -21,7 +20,6 @@ import {
 } from '../../../src/lib/reciteLive/contract';
 import {
   applyEvent,
-  correctedCount,
   dismissMark,
   findingStart,
   liveConnecting,
@@ -49,7 +47,7 @@ import {
   LIVE_IDLE,
   type LiveState,
 } from '../../../src/lib/reciteLive/state';
-import { setCorrectedMarksForTests } from '../../../src/lib/release/correctedMarks';
+import { setFixedStaysForTests } from '../../../src/lib/release/fixedStaysMistake';
 import { isATake, LONG_AYAH_WORDS, reachedWord, recitedEnough } from '../../../src/lib/reciteLive/takeEnough';
 import { AT_LAG, clipRange, endsPhrase, LEAD, MAX_SECONDS, phraseOf, SHORT_WORDS, TAIL, WORDS_AFTER, WORDS_BEFORE } from '../../../src/lib/reciteLive/phrase';
 import { pagesReached, perPageLabel, PER_PAGE_FROM } from '../../../src/lib/reciteLive/score';
@@ -360,10 +358,10 @@ describe('[RECITE-4] Not a mistake takes a mark off; Undo or Put back brings it 
   });
 });
 
-describe('[RECITE-33] a word said wrong and corrected straight away is Corrected: shown in its own colour, never counted', () => {
-  // As Revisely Dev runs (lib/release/correctedMarks); off Dev, the last test here.
-  beforeAll(() => setCorrectedMarksForTests(true));
-  afterAll(() => setCorrectedMarksForTests(undefined));
+describe('[RECITE-33] a word said wrong and fixed on the spot is a mistake: shown as one, counted, never taken back', () => {
+  // Majd, Dec 9 2026: "i think tarteel keeps it as a mistake even if the user goes back in the same take to correct
+  // themselves so we should just do that". Kept take-backs are Revisely Dev's (lib/release/fixedStaysMistake).
+  afterEach(() => setFixedStaysForTests(undefined));
 
   const palette = {
     markWord: 'red',
@@ -375,171 +373,154 @@ describe('[RECITE-33] a word said wrong and corrected straight away is Corrected
     markCorrected: 'green',
     markCorrectedFirm: 'green!',
   };
-  /** Some of a take's marks as the checker sends them corrected (`flags`, in turn); a tajweed note never is. */
-  const withCorrected = (s: LiveState, flags: boolean[]): LiveState => ({
-    ...s,
-    marks: Object.fromEntries(
-      Object.entries(s.marks).map(([id, m], i) => [id, flags.length && flags[i % flags.length] && m.kind !== 'tajweed' ? { ...m, corrected: true as const } : m]),
-    ),
-  });
-  /** A score as the checker sends it: corrected marks counted apart (`corrected`), or in its mistakes (the phone's engine). */
-  function scoreWith(marks: readonly Mark[], reached: number, unclearApart: boolean, correctedApart: boolean): LiveScore {
-    const s = scoreOf(marks, reached, unclearApart);
-    if (!correctedApart) return s;
-    const corrected = marks.filter(isCorrected).length;
-    const mistakes = s.mistakes - corrected;
-    return { ...s, mistakes, corrected, accuracy: reached > 0 ? 1 - mistakes / reached : 1 };
-  }
+  const ctx = { id: 'r', createdAt: 1, rev: 2, day: '2026-12-09', level: 'words' as const, hidden: false, secs: 60, recordingId: null, timeOf: () => null, openWords: () => [] };
+  /** A take in progress from a checker whose final answer keeps its live marks (protocol 10), scored as it sends it. */
+  const reciting = (t: { page: number; lock: number; before: LiveEvent[]; after: LiveEvent[] }): LiveState => {
+    const s = played(t);
+    const [from, to] = words.pageRange(t.page);
+    return { ...s, protocol: 10, score: scoreOf(Object.values(s.marks), to - from, true), lost: null, pending: undefined };
+  };
+  const without = (marks: Record<string, Mark>, id: string) => Object.values(marks).filter((m) => m.id !== id);
 
-  it('the contract reads `corrected` on a mark and on the score; without it, a mark is as before', () => {
+  it('the contract drops `corrected` on a mark and counts a score’s corrected words as mistakes', () => {
     const mark = { id: 'm', w: 10, ayah: [1, 2], kind: 'word', sure: 'clear', heard: 'ٱللَّهُ' };
-    expect(parseEvent({ type: 'mark', mark: { ...mark, corrected: true } })).toMatchObject({ mark: { corrected: true } });
-    expect(parseEvent({ type: 'mark', mark })).not.toHaveProperty('mark.corrected');
-    expect(parseEvent({ type: 'mark', mark: { ...mark, corrected: 'yes' } })).not.toHaveProperty('mark.corrected');
-    expect(parseEvent({ type: 'score', reached: 9, mistakes: 0, tajweed: 0, unclear: 0, corrected: 1, accuracy: 1 })).toMatchObject({ score: { corrected: 1 } });
-    expect(parseEvent({ type: 'score', reached: 9, mistakes: 0, tajweed: 0, accuracy: 1 })).not.toHaveProperty('score.corrected');
+    expect(parseEvent({ type: 'mark', mark: { ...mark, corrected: true } })).toEqual(parseEvent({ type: 'mark', mark }));
+    expect(parseEvent({ type: 'score', reached: 9, mistakes: 0, tajweed: 0, unclear: 0, corrected: 1, accuracy: 1 })).toEqual({
+      type: 'score',
+      score: { reached: 9, mistakes: 1, tajweed: 0, unclear: 0, accuracy: 1 - 1 / 9 },
+    });
+    expect(parseEvent({ type: 'score', reached: 9, mistakes: 2, tajweed: 0, accuracy: 1 - 2 / 9 })).toEqual({
+      type: 'score',
+      score: { reached: 9, mistakes: 2, tajweed: 0, accuracy: 1 - 2 / 9 },
+    });
   });
 
-  it('the same mark sent again with `corrected` replaces it: one mark, now Corrected in green, and one mistake fewer', () => {
+  it('the same mark sent again with `corrected` changes nothing: one mark, the mistake it was, still counted', () => {
     fc.assert(
       fc.property(takeArb, (t) => {
         const s0 = { ...played(t), score: null };
         fc.pre(s0.status !== 'done');
-        const w = t.lock;
-        const r = words.ref(w);
-        const wrong: Mark = { id: 'fixed', w, ayah: [r.sura, r.ayah], kind: 'word', sure: 'clear', heard: 'ٱللَّهُ', heardExact: true };
+        const r = words.ref(t.lock);
+        const wrong: Mark = { id: 'fixed', w: t.lock, ayah: [r.sura, r.ayah], kind: 'word', sure: 'clear', heard: 'ٱللَّهُ', heardExact: true };
         const s1 = applyEvent(s0, { type: 'mark', mark: wrong });
         fc.pre(s1.marks.fixed != null);
-        const s2 = applyEvent(s1, { type: 'mark', mark: { ...wrong, corrected: true } });
-        expect(Object.keys(s2.marks).sort()).toEqual(Object.keys(s1.marks).sort());
-        expect(mistakeCount(s2)).toBe(mistakeCount(s1) - 1);
-        expect(correctedCount(s2)).toBe(correctedCount(s1) + 1);
-        expect(markTitle(s2.marks.fixed)).toBe('Corrected');
-        expect(markFill(palette, s2.marks.fixed)).toBe('green');
+        const again = parseEvent({ type: 'mark', mark: { ...wrong, corrected: true } });
+        const s2 = applyEvent(s1, again!);
+        expect(s2.marks).toEqual(s1.marks);
+        expect(mistakeCount(s2)).toBe(mistakeCount(s1));
+        expect(markTitle(s2.marks.fixed)).not.toBe('Corrected');
+        expect(markFill(palette, s2.marks.fixed)).toBe('red');
       }),
       { numRuns: runs(150) },
     );
   });
 
-  it('never counts, whether the checker counts corrected marks apart or in its mistakes, with Not clear either way', () => {
+  it('in Revisely Dev a mark taken back as said right stays and counts: live, in the checker’s scores, the final answer and the record', () => {
+    setFixedStaysForTests(true);
     fc.assert(
-      fc.property(takeArb, fc.array(fc.boolean(), { maxLength: 6 }), fc.boolean(), fc.boolean(), (t, flags, unclearApart, correctedApart) => {
-        const s = withCorrected(played(t), flags);
-        const marks = Object.values(s.marks);
-        expect(mistakeCount({ ...s, score: null })).toBe(marks.filter(isMistake).length);
-        const scored = { ...s, score: scoreWith(marks, 200, unclearApart, correctedApart) };
-        expect(mistakeCount(scored)).toBe(marks.filter(isMistake).length);
-        // A corrected mark is never Not clear, and never a mistake.
-        for (const m of marks.filter(isCorrected)) {
-          expect(isUnclear(m)).toBe(false);
-          expect(isMistake(m)).toBe(false);
-        }
-      }),
-      { numRuns: runs(200) },
-    );
-  });
-
-  it('Not a mistake on it leaves the count as it was; Undo or Put back brings it back as it was', () => {
-    fc.assert(
-      fc.property(takeArb, fc.boolean(), fc.boolean(), fc.nat(), (t, unclearApart, correctedApart, pick) => {
-        const s0 = withCorrected(played(t), [true]);
-        const corrected = Object.values(s0.marks).filter(isCorrected);
-        fc.pre(corrected.length > 0);
-        const s = { ...s0, score: scoreWith(Object.values(s0.marks), 200, unclearApart, correctedApart), dismissed: [], removed: {} };
-        const m = corrected[pick % corrected.length];
-        const off = dismissMark(s, m.id);
-        expect(off.marks[m.id]).toBeUndefined();
-        expect(mistakeCount(off)).toBe(mistakeCount(s));
-        const back = restoreMark(off, m.id);
-        expect(back.marks).toEqual(s.marks);
-        expect(back.score).toEqual(s.score);
-      }),
-      { numRuns: runs(150) },
-    );
-  });
-
-  it('a word with a mistake too shows the mistake; a corrected word shows over a tajweed note alone', () => {
-    fc.assert(
-      fc.property(pageArb.chain((p) => fc.array(markArb(p), { minLength: 1, maxLength: 12 })), fc.array(fc.boolean(), { minLength: 1, maxLength: 6 }), (raw, flags) => {
-        const marks = raw.map((m, i) => (flags[i % flags.length] && m.kind !== 'tajweed' ? { ...m, corrected: true as const } : m));
-        for (const [w, shown] of strongestByWord(marks)) {
-          const here = marks.filter((m) => m.w === w);
-          if (here.some((m) => m.kind !== 'tajweed' && !isCorrected(m))) expect(isCorrected(shown)).toBe(false);
-          else if (here.some(isCorrected)) expect(isCorrected(shown)).toBe(true);
-        }
-      }),
-      { numRuns: runs(200) },
-    );
-  });
-
-  it('in the final answer it stays Corrected and uncounted, and its record keeps it so', () => {
-    fc.assert(
-      fc.property(takeArb, fc.array(fc.boolean(), { minLength: 1, maxLength: 6 }), fc.boolean(), (t, flags, correctedApart) => {
-        const s0 = withCorrected(played(t), flags);
-        fc.pre(s0.start != null && s0.status !== 'done');
-        const marks = Object.values(s0.marks);
+      fc.property(takeArb, fc.nat(), (t, pick) => {
+        const s0 = reciting(t);
+        const mistakes = Object.values(s0.marks).filter(isMistake);
+        fc.pre(s0.status === 'listening' && s0.start != null && mistakes.length > 0);
+        const m = mistakes[pick % mistakes.length];
+        const counted = mistakeCount(s0);
         const [from, to] = words.pageRange(t.page);
-        const done = applyEvent({ ...s0, protocol: 10 }, { type: 'done', result: finalOf(marks, from, to - 1, s0.start, scoreWith(marks, to - from, true, correctedApart)) });
+        // The checker takes it back, and its scores and final answer leave it out from then on.
+        const s1 = applyEvent(s0, { type: 'unmark', id: m.id, why: 'corrected' });
+        expect(s1.marks[m.id]).toEqual(m);
+        expect(mistakeCount(s1)).toBe(counted);
+        const s2 = applyEvent(s1, { type: 'score', score: scoreOf(without(s1.marks, m.id), to - from, true) });
+        expect(s2.marks[m.id]).toEqual(m);
+        expect(mistakeCount(s2)).toBe(counted);
+        expect(s2.score!.accuracy).toBeCloseTo(s0.score!.accuracy, 9);
+        const rest = without(s2.marks, m.id);
+        const done = applyEvent(liveStopping(s2), { type: 'done', result: finalOf(rest, from, to - 1, s2.start, scoreOf(rest, to - from, true)) });
+        expect(done.marks[m.id]).toEqual(m);
         expect(mistakeCount(done)).toBe(Object.values(done.marks).filter(isMistake).length);
-        const r = recordFromTake(done, words, {
-          id: 'r', createdAt: 1, rev: 2, day: '2026-11-27', level: 'words', hidden: false, secs: 60, recordingId: null, timeOf: () => null, openWords: () => [],
-        });
-        if (!r) return;
-        expect(r.mistakes).toBe(Object.values(done.marks).filter(isMistake).length);
-        const back = fromStored(r.id, toStored(r)) as TakeRecord;
-        expect(back.marks.filter(isCorrected).map((m) => m.id).sort()).toEqual(r.marks.filter(isCorrected).map((m) => m.id).sort());
+        expect(mistakeCount(done)).toBe(counted);
+        const r = recordFromTake(done, words, ctx);
+        if (r) {
+          expect(r.marks.map((x) => x.id)).toContain(m.id);
+          expect(r.mistakes).toBe(counted);
+        }
       }),
       { numRuns: runs(150) },
     );
   });
 
-  it('outside Revisely Dev a checker that sends it changes nothing: every step of the take, its answer and its record are as without it', () => {
-    /** The same message as a checker that knows corrected words sends it: some marks corrected, the score counting them. */
-    const sent = (e: LiveEvent, flag: (id: string) => boolean): unknown => {
-      const mark = (m: Mark) => (m.kind !== 'tajweed' && flag(m.id) ? { ...m, corrected: true } : m);
-      const score = (x: LiveScore | null) => (x ? { ...x, corrected: 2 } : x);
-      if (e.type === 'mark') return { ...e, mark: mark(e.mark) };
-      if (e.type === 'score') return { type: 'score', ...score(e.score) };
-      if (e.type === 'done') return { ...e, result: { ...e.result, marks: e.result.marks.map(mark), score: score(e.result.score) } };
-      return e;
-    };
-    const plainly = (e: LiveEvent): unknown => (e.type === 'score' ? { type: 'score', ...e.score } : e);
-    let corrected = 0;
-    setCorrectedMarksForTests(false);
-    try {
-      fc.assert(
-        fc.property(takeArb, fc.array(fc.boolean(), { minLength: 1, maxLength: 6 }), fc.boolean(), (t, flags, unclearApart) => {
-          const [from, to] = words.pageRange(t.page);
-          const marks = Object.values(played(t).marks);
-          const flag = (id: string) => flags[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % flags.length];
-          corrected += marks.filter((m) => m.kind !== 'tajweed' && flag(m.id)).length;
-          const answer: LiveEvent = { type: 'done', result: finalOf(marks, from, to - 1, t.lock, scoreOf(marks, to - from, unclearApart)) };
-          const all: LiveEvent[] = [...t.before, { type: 'locked', w: t.lock, s: words.ref(t.lock).sura, a: words.ref(t.lock).ayah }, ...t.after, answer];
-          let a = anywhere(t.page);
-          let b = anywhere(t.page);
-          for (const e of all) {
-            const knows = parseEvent(sent(e, flag));
-            const before = parseEvent(plainly(e));
-            expect(knows).toEqual(before);
-            if (!knows || !before) continue;
-            a = applyEvent(a, knows);
-            b = applyEvent(b, before);
-            expect(a).toEqual(b);
-            expect(mistakeCount(a)).toBe(mistakeCount(b));
-            for (const m of Object.values(a.marks)) expect(markFill(palette, m)).not.toBe('green');
-          }
-          const ctx = { id: 'r', createdAt: 1, rev: 2, day: '2026-11-29', level: 'words' as const, hidden: false, secs: 60, recordingId: null, timeOf: () => null, openWords: () => [] };
-          const r = recordFromTake(a, words, ctx);
-          expect(r).toEqual(recordFromTake(b, words, ctx));
-          if (r) expect(JSON.stringify(toStored(r))).not.toContain('corrected');
-        }),
-        { numRuns: runs(150) },
-      );
-    } finally {
-      setCorrectedMarksForTests(true);
-    }
-    // It did try corrected marks.
-    expect(corrected).toBeGreaterThan(5);
+  it('a take-back while the take looks for the reciter, or just before it locks somewhere else, goes as before', () => {
+    setFixedStaysForTests(true);
+    fc.assert(
+      fc.property(takeArb, fc.nat(), wordOn(1), (t, pick, elsewhere) => {
+        const s0 = reciting(t);
+        const ids = Object.keys(s0.marks);
+        fc.pre(s0.status === 'listening' && ids.length > 0);
+        const id = ids[pick % ids.length];
+        // Looking for them (`seek on`): those words were heard against the wrong place.
+        const looking = applyEvent({ ...s0, lost: { cursor: s0.cursor } }, { type: 'unmark', id, why: 'corrected' });
+        expect(looking.marks[id]).toBeUndefined();
+        // A jump: the take-backs in a row, then `locked` somewhere else.
+        const back = ids.slice(0, 3).reduce((s, x) => applyEvent(s, { type: 'unmark', id: x, why: 'corrected' }), s0);
+        for (const x of ids.slice(0, 3)) expect(back.marks[x]).toBeDefined();
+        const r = words.ref(elsewhere);
+        const jumped = applyEvent(back, { type: 'locked', w: elsewhere, s: r.sura, a: r.ayah });
+        for (const x of ids.slice(0, 3)) expect(jumped.marks[x]).toBeUndefined();
+        expect(jumped.held ?? []).toEqual([]);
+        // Anything else in between: they were the reciter's own fixes, and stay through a later jump.
+        const kept = applyEvent(applyEvent(back, { type: 'said', upTo: t.lock }), { type: 'locked', w: elsewhere, s: r.sura, a: r.ayah });
+        for (const x of ids.slice(0, 3)) expect(kept.marks[x]).toBeDefined();
+      }),
+      { numRuns: runs(150) },
+    );
+  });
+
+  it('Not a mistake on a kept one takes it out of the count, through the checker’s next score; Put back brings it back', () => {
+    setFixedStaysForTests(true);
+    fc.assert(
+      fc.property(takeArb, fc.nat(), (t, pick) => {
+        const s0 = reciting(t);
+        const mistakes = Object.values(s0.marks).filter(isMistake);
+        fc.pre(s0.status === 'listening' && mistakes.length > 0);
+        const m = mistakes[pick % mistakes.length];
+        const [from, to] = words.pageRange(t.page);
+        const s1 = applyEvent(s0, { type: 'unmark', id: m.id, why: 'corrected' });
+        const checkerScore = () => ({ type: 'score' as const, score: scoreOf(without(s1.marks, m.id), to - from, true) });
+        const off = applyEvent(dismissMark(s1, m.id), checkerScore());
+        expect(off.marks[m.id]).toBeUndefined();
+        expect(mistakeCount(off)).toBe(mistakeCount(s0) - 1);
+        const back = applyEvent(restoreMark(off, m.id), checkerScore());
+        expect(back.marks[m.id]).toEqual(m);
+        expect(mistakeCount(back)).toBe(mistakeCount(s0));
+      }),
+      { numRuns: runs(150) },
+    );
+  });
+
+  it('outside Revisely Dev a take-back goes as it always did', () => {
+    setFixedStaysForTests(false);
+    fc.assert(
+      fc.property(takeArb, fc.nat(), (t, pick) => {
+        const s0 = reciting(t);
+        const ids = Object.keys(s0.marks);
+        fc.pre(s0.status === 'listening' && ids.length > 0);
+        const id = ids[pick % ids.length];
+        const s1 = applyEvent(s0, { type: 'unmark', id, why: 'corrected' });
+        expect(s1.marks[id]).toBeUndefined();
+        expect(s1.held).toBeUndefined();
+      }),
+      { numRuns: runs(100) },
+    );
+  });
+
+  it('a take kept before Dec 9 2026 with a Corrected word keeps it as it was kept: green, uncounted', () => {
+    const old: Mark = { id: 'c', w: 10, ayah: [1, 2], kind: 'word', sure: 'clear', heard: 'ٱللَّهُ', heardExact: true, corrected: true };
+    const kept = toStored({
+      id: 'r', kind: 'take', take: 't', createdAt: 1, rev: 2, day: '2026-12-01', level: 'words', hidden: false, from: 0, to: 9, secs: 4, mistakes: 0, tajweed: 0, unclear: 0, accuracy: 1, marks: [old], passed: [], recordingId: null,
+    });
+    const back = fromStored('r', kept) as TakeRecord;
+    expect(back.marks[0].corrected).toBe(true);
+    expect(isMistake(back.marks[0])).toBe(false);
+    expect(markFill(palette, back.marks[0])).toBe('green');
   });
 });
 
