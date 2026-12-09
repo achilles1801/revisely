@@ -22,6 +22,7 @@ import { between, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 import { drawnArabic } from '../../lib/recite/drawn';
 import { takeMinutes } from '../../lib/time/minutes';
+import { useTakesByMistakes } from '../../lib/reciteCheck/settings';
 
 /** At most this many similar-ayah lines under a take; the rest are on the page (Show on the page). */
 const INTO_LINES = 2;
@@ -61,12 +62,20 @@ export function RecitedMark({ size = 36 }: { size?: number }) {
   );
 }
 
-function useScoreColour() {
+/**
+ * A take's figure in its row and its colour: its score in the score's colours, or (RECITE-40, Revisely Dev) its mistakes, in
+ * ink, or the clean colour with none: never a mistake's amber or red. A dash, grey, for a take never checked.
+ */
+function useTakeFigure() {
   const { palette } = useTheme();
-  return (accuracy: number) => {
-    const level = scoreLevel(accuracy);
-    return level === 'good' ? palette.good : level === 'warn' ? palette.warn : palette.onRedSubtle;
+  const byMistakes = useTakesByMistakes();
+  const figure = (take: TakeRecord): { text: string; colour: string } => {
+    if (!takeChecked(take)) return { text: '–', colour: palette.secondary };
+    if (byMistakes) return { text: mistakesLabel(take.mistakes), colour: take.mistakes > 0 ? palette.text : palette.good };
+    const level = scoreLevel(take.accuracy);
+    return { text: formatAccuracy(take.accuracy), colour: level === 'good' ? palette.good : level === 'warn' ? palette.warn : palette.onRedSubtle };
   };
+  return { figure, byMistakes };
 }
 
 /** "7:51 PM" (lib/reciteMemory/describe). */
@@ -86,11 +95,11 @@ export function takeScoreText(take: TakeRecord): string {
   return takeChecked(take) ? formatAccuracy(take.accuracy) : '–';
 }
 
-/** "7:51 PM · 1 mistake · 2 cleared · page hidden". */
-export function takeLine(take: TakeRecord, cleared: number): string {
+/** "7:51 PM · 1 mistake · 2 cleared · page hidden"; shown by its mistakes (RECITE-40), they are its figure and leave the line. */
+export function takeLine(take: TakeRecord, cleared: number, byMistakes = false): string {
   return [
     clockTime(take.createdAt),
-    takeResult(take),
+    lineResult(take, byMistakes),
     cleared > 0 ? t('reciteMemory.rows.cleared', { count: cleared }) : null,
     take.hidden ? t('reciteMemory.rows.pageHidden') : null,
   ]
@@ -104,14 +113,20 @@ export function takeResult(take: TakeRecord): string {
   return take.unfinished ? t('reciteMemory.rows.unfinished', { mistakes: mistakesLabel(take.mistakes) }) : mistakesLabel(take.mistakes);
 }
 
+/** takeResult in a row's line. Shown by its mistakes (RECITE-40), the row's figure says them: only "unfinished" or "not checked". */
+function lineResult(take: TakeRecord, byMistakes: boolean): string | null {
+  if (!byMistakes || !takeChecked(take)) return takeResult(take);
+  return take.unfinished ? t('reciteMemory.rows.unfinishedAlone') : null;
+}
+
 /** A take as its day lists it: "9:41 PM · 4 min · 1 mistake · 1 corrected · 2 not clear · page hidden" (RMEM-5, RECITE-33). */
-export function dayTakeLine(take: TakeRecord, cleared: number): string {
+export function dayTakeLine(take: TakeRecord, cleared: number, byMistakes = false): string {
   const corrected = take.marks.filter(isCorrected).length;
   return [
     clockTime(take.createdAt),
     take.spotTest ? spotTestOutcome(take.spotTest) : null,
     formatMinutesLong(takeMinutes(take.secs)),
-    takeResult(take),
+    lineResult(take, byMistakes),
     corrected > 0 ? t('reciteMemory.rows.corrected', { count: corrected }) : null,
     take.unclear > 0 ? t('reciteMemory.rows.unclear', { count: take.unclear }) : null,
     cleared > 0 ? t('reciteMemory.rows.cleared', { count: cleared }) : null,
@@ -150,10 +165,11 @@ export function TakeDayRow({
   note?: string;
 }) {
   const { palette } = useTheme();
-  const colour = useScoreColour();
+  const { figure, byMistakes } = useTakeFigure();
+  const shown = figure(take);
   const passage = words ? passageOf(words, take.from, take.to) : t('reciteMemory.recited.title');
   const into = similarSlips([take]).slice(0, INTO_LINES).map(intoLine);
-  const line = note ? `${dayTakeLine(take, cleared)}${between()}${note}` : dayTakeLine(take, cleared);
+  const line = note ? `${dayTakeLine(take, cleared, byMistakes)}${between()}${note}` : dayTakeLine(take, cleared, byMistakes);
   return (
     <Tap
       onPress={() => onShow(take)}
@@ -161,7 +177,7 @@ export function TakeDayRow({
       delayLongPress={350}
       style={styles.dayRow}
       accessibilityRole="button"
-      accessibilityLabel={[passage, takeChecked(take) ? formatAccuracy(take.accuracy) : '', line, ...into.map(plainText)].filter(Boolean).join(', ')}
+      accessibilityLabel={[passage, takeChecked(take) ? shown.text : '', line, ...into.map(plainText)].filter(Boolean).join(', ')}
       accessibilityHint={t('reciteMemory.rows.hint')}
       accessibilityActions={actions.map((a) => ({ name: a.key, label: a.label }))}
       onAccessibilityAction={(e) => actions.find((a) => a.key === e.nativeEvent.actionName)?.onPress()}
@@ -197,8 +213,8 @@ export function TakeDayRow({
           </Text>
         ))}
       </View>
-      <Text style={[typeV2.name, typeV2.numeral, { color: takeChecked(take) ? colour(take.accuracy) : palette.secondary }]} maxFontSizeMultiplier={1.3} testID="activity-take-score">
-        {takeScoreText(take)}
+      <Text style={[typeV2.name, typeV2.numeral, { color: shown.colour }]} maxFontSizeMultiplier={1.3} testID="activity-take-score">
+        {shown.text}
       </Text>
     </Tap>
   );
@@ -233,11 +249,12 @@ export function TakeSheetRow({
   first: boolean;
 }) {
   const { palette } = useTheme();
-  const colour = useScoreColour();
+  const { figure, byMistakes } = useTakeFigure();
+  const shown = figure(take);
   const passage = words ? passageOf(words, take.from, take.to) : t('reciteMemory.recited.title');
   // A slip into a similar ayah says so under the take's line (RINS-3).
   const into = similarSlips([take]).slice(0, INTO_LINES).map(intoLine);
-  const line = takeLine(take, cleared);
+  const line = takeLine(take, cleared, byMistakes);
   return (
     <Tap
       onPress={() => onShow(take)}
@@ -245,7 +262,7 @@ export function TakeSheetRow({
       delayLongPress={350}
       style={[styles.listRow, !first && { borderTopColor: palette.separator, borderTopWidth: layoutV2.hairline }]}
       accessibilityRole="button"
-      accessibilityLabel={[passage, takeChecked(take) ? formatAccuracy(take.accuracy) : '', line, ...into.map(plainText)].filter(Boolean).join(', ')}
+      accessibilityLabel={[passage, takeChecked(take) ? shown.text : '', line, ...into.map(plainText)].filter(Boolean).join(', ')}
       accessibilityHint={t('reciteMemory.rows.hint')}
       accessibilityActions={actions.map((a) => ({ name: a.key, label: a.label }))}
       onAccessibilityAction={(e) => actions.find((a) => a.key === e.nativeEvent.actionName)?.onPress()}
@@ -282,8 +299,8 @@ export function TakeSheetRow({
         ))}
       </View>
       <View style={styles.scoreCol}>
-        <Text style={[typeV2.name, typeV2.numeral, { color: takeChecked(take) ? colour(take.accuracy) : palette.secondary }]} maxFontSizeMultiplier={1.3}>
-          {takeScoreText(take)}
+        <Text style={[typeV2.name, typeV2.numeral, { color: shown.colour }]} maxFontSizeMultiplier={1.3} testID="activity-take-sheet-score">
+          {shown.text}
         </Text>
         <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />
       </View>
@@ -310,7 +327,8 @@ export function TakeListRow({
   first: boolean;
 }) {
   const { palette } = useTheme();
-  const colour = useScoreColour();
+  const { figure, byMistakes } = useTakeFigure();
+  const shown = figure(take);
   const passage = words ? passageOf(words, take.from, take.to) : t('reciteMemory.recited.title');
   const when = [takeWhen(take.createdAt, now), take.hidden ? t('reciteMemory.rows.pageHidden') : null].filter(Boolean).join(between());
   return (
@@ -320,7 +338,9 @@ export function TakeListRow({
       accessibilityRole="button"
       accessibilityLabel={
         takeChecked(take)
-          ? t('reciteMemory.rows.allLabel', { passage, when, score: formatAccuracy(take.accuracy), mistakes: mistakesLabel(take.mistakes) })
+          ? byMistakes
+            ? t('reciteMemory.rows.allLabelMistakes', { passage, when, mistakes: mistakesLabel(take.mistakes) })
+            : t('reciteMemory.rows.allLabel', { passage, when, score: formatAccuracy(take.accuracy), mistakes: mistakesLabel(take.mistakes) })
           : t('reciteMemory.rows.allLabelUnchecked', { passage, when })
       }
       testID="activity-all-take"
@@ -345,12 +365,15 @@ export function TakeListRow({
         </Text>
       </View>
       <View style={styles.right}>
-        <Text style={[typeV2.name, typeV2.numeral, { color: takeChecked(take) ? colour(take.accuracy) : palette.secondary }]} maxFontSizeMultiplier={1.3}>
-          {takeScoreText(take)}
+        <Text style={[typeV2.name, typeV2.numeral, { color: shown.colour }]} maxFontSizeMultiplier={1.3} testID="activity-all-take-score">
+          {shown.text}
         </Text>
-        <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.3}>
-          {takeChecked(take) ? mistakesLabel(take.mistakes) : t('reciteMemory.rows.notChecked')}
-        </Text>
+        {/* Shown by its mistakes (RECITE-40) they are its figure: no second line saying them again. */}
+        {byMistakes && takeChecked(take) ? null : (
+          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.3}>
+            {takeChecked(take) ? mistakesLabel(take.mistakes) : t('reciteMemory.rows.notChecked')}
+          </Text>
+        )}
       </View>
     </Tap>
   );

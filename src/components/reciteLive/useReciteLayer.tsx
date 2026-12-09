@@ -32,7 +32,7 @@ import { reciteLiveEnabled } from '../../lib/reciteLive/availability';
 import { isDevVariant } from '../../lib/variant';
 import { premiumErrorText, setDevPremium, supportLinkUrl, usePremium } from '../../lib/premium';
 import { claimEarlyAccess, useEarlyAccess } from '../../lib/earlyAccess';
-import { checkLevel, gradesMarks, reciteCheckSettingsLoaded, setReciteCheckSettings, useReciteCheckSettings } from '../../lib/reciteCheck/settings';
+import { checkLevel, gradesMarks, reciteCheckSettingsLoaded, setReciteCheckSettings, takesByMistakes, useReciteCheckSettings } from '../../lib/reciteCheck/settings';
 import { missedAt, type MarkVerdict, type MissedKind, type TakeTruth, verdictOf, withMissed, withVerdict } from '../../lib/reciteMemory/truth';
 import { TruthPair } from './TruthPair';
 import { MissedCard, missedKindName } from './MissedCard';
@@ -254,6 +254,8 @@ export function useReciteLayer({
   // ===== The one mic: Record, Recite, Check (Revisely Dev, testers, the 1405 print) =====
   const liveOn = reciteLiveEnabled(user, edition);
   const reciteSettings = useReciteCheckSettings(user?.id);
+  // After a take, takes are shown by their mistakes (RECITE-40, Revisely Dev; Settings → Testing).
+  const byMistakes = takesByMistakes(reciteSettings);
   // Marking mistakes needs Premium: the account's grant (lib/premium; apply-support's contract draft 2).
   const premium = usePremium(user?.id, liveOn);
   const owned = premium.has;
@@ -855,12 +857,12 @@ export function useReciteLayer({
     return {
       cleared: clearedBy(all, takeRecord).map((m) => qw.uthmani(m.w)),
       trend: takes.map((t) => t.accuracy),
-      line: progressLine(takes, Date.now()),
+      line: progressLine(takes, Date.now(), byMistakes),
     };
-  }, [historyOn, takeRecord, memoryRecords, qw]);
+  }, [historyOn, takeRecord, memoryRecords, qw, byMistakes]);
   const summaryHistory = useMemo(
-    () => (historyOn && takeRecord && qw ? historyRows(qw, takeRecord, passageHistory(memoryRecords, takeRecord), Date.now()) : []),
-    [historyOn, takeRecord, memoryRecords, qw],
+    () => (historyOn && takeRecord && qw ? historyRows(qw, takeRecord, passageHistory(memoryRecords, takeRecord), Date.now(), byMistakes) : []),
+    [historyOn, takeRecord, memoryRecords, qw, byMistakes],
   );
   // A passage's progress: from the summary (Done goes back to it) or a word's card.
   const [progressFor, setProgressFor] = useState<{ from: number; to: number; back: 'summary' | 'past' | null } | null>(null);
@@ -909,13 +911,13 @@ export function useReciteLayer({
       take: shownTake,
       when: pastWhen(shownTake, pastNow),
       score: pastScore(shownTake),
-      memory: pastTakeMemory(memoryRecords, shownTake, qw, pastNow, historyOn),
-      history: historyOn ? historyRows(qw, shownTake, passageHistory(memoryRecords, shownTake), pastNow) : [],
+      memory: pastTakeMemory(memoryRecords, shownTake, qw, pastNow, historyOn, byMistakes),
+      history: historyOn ? historyRows(qw, shownTake, passageHistory(memoryRecords, shownTake), pastNow, byMistakes) : [],
       peeked: shownTake.peeked?.length ? peekedByAyah(qw, new Set(shownTake.peeked)) : [],
     };
     // pastNow moves every render; the rest says when to work it out again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pastSummaryOn, pastOpen, shownTake, qw, memoryRecords, historyOn]);
+  }, [pastSummaryOn, pastOpen, shownTake, qw, memoryRecords, historyOn, byMistakes]);
   // A new take may get the id of the one before (E2E's recorded takes all do): its summary must still show.
   useEffect(() => {
     if (live.state.status === 'connecting') {
@@ -1620,6 +1622,7 @@ export function useReciteLayer({
           onClose={() => setSimilarFor(null)}
         />
         <TakeSummarySheet
+          byMistakes={byMistakes}
           visible={
             (checkingSince != null && !skipped) ||
             (summaryShown != null && live.state.status === 'done') ||
@@ -1739,6 +1742,7 @@ export function useReciteLayer({
         />
         {/* A finished take's summary again, from its card on the page (RMEM-8): built from its record. */}
         <TakeSummarySheet
+          byMistakes={byMistakes}
           visible={showing && past != null}
           check
           words={qw}

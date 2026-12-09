@@ -7,6 +7,7 @@ import { CAPSULE_HEIGHT } from '../reader/PlayerCapsule';
 import { PillButton } from '../v2/PillButton';
 import { Tap } from '../v2/Tap';
 import { formatAccuracy, mistakesLabel } from '../../lib/reciteLive/score';
+import { useTakesByMistakes } from '../../lib/reciteCheck/settings';
 import type { TakeRecord } from '../../lib/reciteMemory/record';
 import { takeWhen } from '../../lib/reciteMemory/describe';
 import { useTakeRecording } from '../../lib/reciteMemory/takeAudio';
@@ -71,7 +72,9 @@ export function ShownTakeBar({
   const recording = useTakeRecording(take.recordingId);
   const when = takeWhen(take.createdAt, now, true);
   // Short on the card, which has one line for it; in full for VoiceOver.
-  const how = [formatAccuracy(take.accuracy), mistakesLabel(take.mistakes)];
+  // Shown by its mistakes (RECITE-40): the mistakes alone, never the percentage beside them.
+  const byMistakes = useTakesByMistakes();
+  const how = byMistakes ? [mistakesLabel(take.mistakes)] : [formatAccuracy(take.accuracy), mistakesLabel(take.mistakes)];
   const line = [...how, take.hidden ? t('reciteMemory.rows.pageHidden') : null].filter(Boolean).join(between()); // i18n-ignore (the rows' separator)
   const spokenLine = [...how, take.hidden ? t('reciteMemory.shown.hidden') : null].filter(Boolean).join(between()); // i18n-ignore (the rows' separator)
   const words = (

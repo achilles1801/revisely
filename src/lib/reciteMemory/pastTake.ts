@@ -41,6 +41,8 @@ export function pastMemory(
   words: QuranWords,
   now: number,
   sameStretch: boolean,
+  /** Shown by its mistakes (RECITE-40): the line compares their mistakes. */
+  byMistakes = false,
 ): { cleared: string[]; trend: number[]; line: string | null } {
   const upTo = records.filter((r) => r.id === take.id || r.createdAt <= take.createdAt);
   const here = passageTakes(upTo, take.from, take.to);
@@ -48,7 +50,7 @@ export function pastMemory(
   return {
     cleared: clearedBy(records, take).map((m) => words.uthmani(m.w)),
     trend: takes.map((x) => x.accuracy),
-    line: progressLine(takes, now),
+    line: progressLine(takes, now, byMistakes),
   };
 }
 

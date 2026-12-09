@@ -80,9 +80,11 @@ export interface HistoryRow {
   take: TakeRecord;
   /** "Yesterday". */
   when: string;
-  /** "97.2%" (by the page, as the score pill shows it). */
+  /** "97.2%" (by the page, as the score pill shows it); shown by its mistakes (RECITE-40), "2 mistakes" or "No mistakes". */
   score: string;
   level: ScoreLevel;
+  /** Shown by its mistakes (RECITE-40): ink, or the clean colour with none. Unset: the score's colours. */
+  tone?: 'clean' | 'ink';
   /** "Ayahs 80–98 · 2 mistakes · page hidden": its ayat only when they aren't this take's. */
   detail: string;
   /** For VoiceOver, in words: "Yesterday: 97.2%, Ayahs 80 to 98, 2 mistakes, page hidden. Show it on the page". */
@@ -93,7 +95,13 @@ export interface HistoryRow {
  * The summary's rows for a take's history. A row's mistakes are as the summary counts them (tajweed notes and Not clear
  * apart, `TakeRecord.mistakes`).
  */
-export function historyRows(words: QuranWords, current: { from: number; to: number }, takes: readonly TakeRecord[], now: number): HistoryRow[] {
+export function historyRows(
+  words: QuranWords,
+  current: { from: number; to: number },
+  takes: readonly TakeRecord[],
+  now: number,
+  byMistakes = false,
+): HistoryRow[] {
   const [first, last] = ayahsOf(words, current);
   const sura = first[0];
   return takes.map((take) => {
@@ -103,14 +111,17 @@ export function historyRows(words: QuranWords, current: { from: number; to: numb
     const mistakes = mistakesLabel(take.mistakes);
     const hidden = take.hidden ? t('reciteMemory.rows.pageHidden') : null;
     const when = takeDay(take.createdAt, now);
-    const score = formatAccuracy(take.accuracy);
-    const spoken = [range ? spokenText(range) : null, mistakes, hidden].filter(Boolean).join(', '); // i18n-ignore (a list joined for VoiceOver)
+    // Shown by its mistakes (RECITE-40), the mistakes are the row's figure and leave its detail.
+    const score = byMistakes ? mistakes : formatAccuracy(take.accuracy);
+    const counted = byMistakes ? null : mistakes;
+    const spoken = [range ? spokenText(range) : null, counted, hidden].filter(Boolean).join(', '); // i18n-ignore (a list joined for VoiceOver)
     return {
       take,
       when,
       score,
       level: scoreLevel(take.accuracy),
-      detail: [range, mistakes, hidden].filter(Boolean).join(between()), // i18n-ignore (the rows' separator)
+      ...(byMistakes ? { tone: take.mistakes > 0 ? ('ink' as const) : ('clean' as const) } : {}),
+      detail: [range, counted, hidden].filter(Boolean).join(between()), // i18n-ignore (the rows' separator)
       label: t('reciteMemory.history.rowLabel', { when, score, detail: spoken }),
     };
   });

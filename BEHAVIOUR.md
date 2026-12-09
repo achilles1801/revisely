@@ -1552,6 +1552,16 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   nothing else: the marks, the score and what Recite remembers stay as they were ("Not a mistake" is still how a mark
   goes). Settings › Testing › Grade Recite's marks turns it off (on by default); off, there is nothing to grade. The lab
   exports the graded takes with `functions/scripts/recite-truth.js`.
+- **RECITE-40.** (Revisely Dev) After a take, a take is shown by its mistakes, never by a percentage coloured like a
+  mistake. Its summary's head says how many, large ("2 mistakes", "No mistakes"), in ink, or in the clean green with none,
+  with its mistakes a page under them from a page (RECITE-24). A day's Recited, the Recited sheet, All activity's Recitations
+  and the summary's "This passage" give each take its mistakes where its percentage was, and its line no longer says them
+  again; a shown take's card says "2 mistakes · page hidden"; the passage's line under the summary compares the first take's
+  mistakes ("From 4 mistakes on Mon 2 Nov · 6 takes"), or "The same as …" when they are equal. A whole take never takes a
+  mark's amber or red: those are the marks' own colours (RECITE-2), and "97.7%" read as nearly perfect for 12 mistakes (the
+  after-the-take review, Dec 9 2026; Recitation's page already leads with mistakes a page, ACT-44). It is Settings › Testing ›
+  "Takes by their mistakes", off unless turned on: until Majd picks, a take keeps its percentage (his "percentage score",
+  Nov 21 2026). The bar during a take, the passage's progress page and Recitation's page are as before.
 - **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
   score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the words have its
   place (RECITE-35); with the page shown again the time is back. The amber line (RECITE-31) has that

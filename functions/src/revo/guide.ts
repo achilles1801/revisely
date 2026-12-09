@@ -522,7 +522,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Majd's Nov 20 2026 asks, in Revisely Dev until the next release (Not clear's line too: the store app has it, and
     // the release's re-record brings it to the main guide).
     title: 'Mistakes on a hidden page, Not clear, the mistake sound, Your recitation, and how highlights look',
-    covers: ['RECITE-13', 'RECITE-15', 'RECITE-16', 'RECITE-17', 'RECITE-18', 'RECITE-19', 'RECITE-20', 'RECITE-21', 'RECITE-24', 'RECITE-36', 'RECITE-37', 'ACT-44'],
+    covers: ['RECITE-13', 'RECITE-15', 'RECITE-16', 'RECITE-17', 'RECITE-18', 'RECITE-19', 'RECITE-20', 'RECITE-21', 'RECITE-24', 'RECITE-36', 'RECITE-37', 'RECITE-40', 'ACT-44'],
     routes: ['QuranReader', 'ActiveRevision', 'Settings'],
     text: lines(
       '- With the page hidden (the eye) and no take running, a word with a mistake keeps its highlight on its place, the word still hidden: the take’s marks in their colour after it, past mistakes lighter (with “Show past mistakes” on), so they know where they slip. During a take nothing is drawn on a word still hidden, past mistakes included; each shows once its word does. A tap on one opens its card (it shows the word).',
@@ -531,7 +531,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Mark mistakes checks Hafs ʿan ʿĀṣim only, no other riwayah yet.',
       '- When checking falls a few seconds behind, the bar says “Slow connection” until it catches up.',
       '- Each new mistake plays a sound and a tap (two notes for red, one for amber; none for Not clear or tajweed), in silent mode too; Mushaf and Recite → “Sound on a mistake” turns it off. While recording, it plays from the earpiece.',
-      '- A take’s summary says the mistakes a page when it touched 2 or more ("3 mistakes · 1.5 a page"); each wrong word or haraka shows “Expected” and what was recited, with the words around.',
+      '- After a take it is shown by its mistakes, never a %: the summary’s head ("2 mistakes"; “No mistakes” in green; "1.5 a page" under it from 2 pages), Recited, All activity, “This passage” and a shown take. Off unless Settings → Testing → “Takes by their mistakes” is on; otherwise the %. Each wrong word or haraka shows “Expected” and what was recited, with the words around.',
       '- Activity → “Recitation”: mistakes a page against the period before; “Your mistakes, week by week” by kind (tap a week or kind); “Fixed and still slipping” (said right on 2 days vs still marked; “See all”); “Your takes” (usual length, 2+ pages vs one).',
       '- A mark’s card, a past mistake’s too: the page’s line enlarged, with “Heard” and “Should be” (the letter with its sign, or both words), never over its word; a vowel not said is a wrong haraka.',
       '- On a mark’s card “Your recitation” and “Hear it” play the same words: a few words round the mistake, or a short ayah whole; 15 s at most. “Hear it · …”: another voice. A skipped word: from the one before.',
