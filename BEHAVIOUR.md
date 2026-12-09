@@ -1527,9 +1527,11 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
     sends apart (the score's `corrected`) is counted in its mistakes and its score. The store app, which never showed
     Corrected, reads them the same way.
   - A mark the checker takes back because its word was then said right (`unmark`) stays, shown and counted, though the
-    checker's later scores and its final answer leave it out: while reciting, after Stop, in the summary and in the take
-    kept. One taken back while the take looks for the reciter, or just before it locks somewhere else (a jump: those
-    words were heard against the wrong place, never said there), goes as before. Outside Revisely Dev it goes as before.
+    checker's later scores and its final answer leave it out: while reciting, after Stop (an unfinished take's late
+    answer too, RECITE-11), in the summary and in the take kept. A final answer that marks the word again with the same
+    kind of mistake has it once; another mark there (a haraka on the second saying) is one more. One taken back while
+    the take looks for the reciter, or just before it locks somewhere else (a jump: those words were heard against the
+    wrong place, never said there), goes as before. Outside Revisely Dev it goes as before.
   - Not a mistake, Undo and Put back work on it as on any mark.
   - A take kept before this keeps its Corrected words as it was kept: in green, "Corrected" on their card and in its
     summary, never counted.
