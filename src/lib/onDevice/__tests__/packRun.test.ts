@@ -253,6 +253,39 @@ describe('Recite’s pack on the phone', () => {
     expect(mockCall).toHaveBeenCalledTimes(1);
   });
 
+  it('a holder whose engine changed (an app update) asks for the current pack at once, then daily again', async () => {
+    const carrying = (version: string) =>
+      Object.assign({}, engine, { coreInfo: () => JSON.stringify({ version, abi: 1, headerAbi: 1, stub: false, selfTest: 'skipped' }) });
+    mockEngine = carrying('recite-core 0.2.4');
+    await run();
+    expect(packForEngine()?.packId).toBe('v7m-1');
+    await run();
+    expect(mockCall).toHaveBeenCalledTimes(1); // the same engine: the day's check
+
+    mockEngine = carrying('recite-core 0.2.5');
+    mockCall.mockResolvedValue(answer('v7m-2'));
+    await run();
+    expect(mockCall).toHaveBeenCalledTimes(2); // at once, not at the next daily check
+    expect(packForEngine()?.packId).toBe('v7m-2');
+    await run();
+    expect(mockCall).toHaveBeenCalledTimes(2);
+  });
+
+  it('a holder from before the engine was noted asks once, then daily again', async () => {
+    await AsyncStorage.setItem(
+      '@revisely_recite_pack:v1',
+      JSON.stringify({ auto: true, have: { packId: 'v7m-1', parts: { core: { bytes: 4800, sha256: SHA.core } } }, checkedAt: Date.now() }),
+    );
+    mockFiles.set('file:///docs/recite-pack/v7m-1/core.rcpk', 4800);
+    mockEngine = Object.assign({}, engine, {
+      coreInfo: () => JSON.stringify({ version: 'recite-core 0.2.5', abi: 1, headerAbi: 1, stub: false, selfTest: 'skipped' }),
+    });
+    await run();
+    expect(mockCall).toHaveBeenCalledTimes(1);
+    await run();
+    expect(mockCall).toHaveBeenCalledTimes(1);
+  });
+
   it('a new pack comes beside the old one, which stays in use until the new core is whole', async () => {
     await run();
     await downloadPackNow(); // asks again now
