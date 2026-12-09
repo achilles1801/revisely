@@ -159,6 +159,22 @@ describe("Recite's memory: users/<uid>/reciteTakes", () => {
     await assertFails(setDoc(doc(bob, path(ALICE, 'tr5')), take({ truth: { marks: [right], missed: [] } })));
   });
 
+  it('a take keeps what the reciter saw in its first seconds (RECITE-50): whole milliseconds, those five moments only', async () => {
+    const alice = env.authenticatedContext(ALICE).firestore();
+    await assertSucceeds(setDoc(doc(alice, path(ALICE, 'sa1')), take({ starts: { mic: 180, listening: 420, cursor: 2900, word: 3400, locked: 3100 } })));
+    // Only the moments that came; a take found late keeps its first ones.
+    await assertSucceeds(setDoc(doc(alice, path(ALICE, 'sa2')), take({ starts: { mic: 0, listening: 900000 } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sa3')), take({ starts: {} })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sa3')), take({ starts: { mic: -1 } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sa3')), take({ starts: { mic: 900001 } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sa3')), take({ starts: { mic: 1.5 } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sa3')), take({ starts: { mic: '180' } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sa3')), take({ starts: { mic: 180, words: ['بِسْمِ'] } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sa3')), take({ starts: [180] })));
+    const bob = env.authenticatedContext(BOB).firestore();
+    await assertFails(setDoc(doc(bob, path(ALICE, 'sa4')), take({ starts: { mic: 180 } })));
+  });
+
   it('a take keeps the words peeked (1 to 300) and the marks called Not a mistake (1 to 100), for its summary later', async () => {
     const alice = env.authenticatedContext(ALICE).firestore();
     const removed = [{ ...mark, id: '31450:harakat:fatha', w: 31450, kind: 'harakat' }];

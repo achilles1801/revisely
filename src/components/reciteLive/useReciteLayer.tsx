@@ -143,6 +143,7 @@ import { OFF_PAGE_NOTE_MS, offPageArrivals, offPageLine } from '../../lib/recite
 import { BLOOM_MS, newMistakes } from '../../lib/reciteLive/bloom';
 import { INTO_NOTE_MS, intoBarSpoken, intoBarText, newInto, type IntoMark } from '../../lib/reciteLive/intoLive';
 import { LOST_HELP_MS, LOST_SHOW_MS } from '../../lib/reciteLive/state';
+import { noteStarts, type StartTimes } from '../../lib/reciteLive/startTimes';
 import { useReduceMotion } from '../../design/motion';
 import { MarkBlooms } from './MarkBloom';
 import type { Strings } from '../../i18n/en';
@@ -225,6 +226,9 @@ function takeResultText(state: LiveState, qw: QuranWords | null, startWord: numb
 
 /** The take's marks that show amber or may (RECITE-31): Not clear only where it is drawn while the take runs (RECITE-41). */
 const amberShown = (marks: Record<string, Mark>, unclearShows: boolean): Mark[] => Object.values(marks).filter((m) => unclearShows || !isUnclear(m));
+
+/** No words in the bar (one array, so nothing re-renders for a new empty one). */
+const NO_BAR_WORDS: ReturnType<typeof barWords> = [];
 
 export function useReciteLayer({
   currentPage,
@@ -354,6 +358,8 @@ export function useReciteLayer({
   testRef.current = test;
   // Goes up each time a test reaches its end: Hasbuk.
   const [hasbuk, setHasbuk] = useState(0);
+  // What the reciter saw in the take's first seconds (RECITE-50, Revisely Dev): kept with its record, numbers only.
+  const starts = useRef<{ take: number; times: StartTimes }>({ take: 0, times: {} });
   const remembering = useRememberTake({
     uid: user?.id,
     enabled: liveOn,
@@ -364,6 +370,7 @@ export function useReciteLayer({
     records: memoryRecords,
     peeked,
     spotTest: test?.spot ?? null,
+    starts: () => (isDevVariant() && starts.current.take === live.takeNo ? starts.current.times : null),
   });
   noteTakeRecording.current = remembering.noteRecording;
   const takeRecord = remembering.current;
@@ -1398,6 +1405,25 @@ export function useReciteLayer({
         : baseStatus
     : baseStatus;
 
+  // The words the bar names.
+  const barWordList =
+    live.active && qw && testEnded == null
+      ? barWords(live.state, qw, { check: checkTake, startWord: live.startWord, upTo: hidden ? liveInfo.saidUpTo : undefined, held: heldCursor, now: live.seconds })
+      : NO_BAR_WORDS;
+  // Each first moment as it is drawn (RECITE-50): the microphone on, "Listening…", the page showing where the reciter is (a
+  // shown page's cursor, a guess too; a hidden page's word recited), the bar's first word, the place locked.
+  const pageShowsPlace = liveStatus === 'listening' && !findingPlace && (hidden ? liveInfo.saidUpTo != null && live.startWord != null : (live.state.cursor ?? guessCursor(live.state)) != null);
+  useEffect(() => {
+    const at = live.startedAt;
+    if (!isDevVariant() || !live.active || at == null) return;
+    if (starts.current.take !== live.takeNo) starts.current = { take: live.takeNo, times: {} };
+    starts.current.times = noteStarts(
+      starts.current.times,
+      { mic: live.mic === 'on', listening: liveStatus === 'listening', cursor: pageShowsPlace, word: barWordList.length > 0, locked: live.startWord != null },
+      performance.now() - at,
+    );
+  });
+
   const busy = liveStatus === 'connecting' || liveStatus === 'listening' || liveStatus === 'checking';
   // A test's progress line (RECITE-8): the lines recited from memory out of the test's, while it runs (on unless off in
   // Settings → Mushaf and Recite → Spot tests).
@@ -1459,7 +1485,7 @@ export function useReciteLayer({
           clock={takeClock}
           recording={live.recording && live.mic === 'on'}
           // A test, once done, says how it ended in the words' place.
-          words={testEnded != null ? [] : barWords(live.state, qw, { check: checkTake, startWord: live.startWord, upTo: hidden ? liveInfo.saidUpTo : undefined, held: heldCursor, now: live.seconds })}
+          words={barWordList}
           status={barStatus}
           phase={barPhase}
           paused={live.paused}

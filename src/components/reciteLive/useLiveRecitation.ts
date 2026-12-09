@@ -287,6 +287,8 @@ export function useLiveRecitation({
   /** The current link's number (a connection's events go to the link it was opened for), and the take's own. */
   const linkNo = useRef(0);
   const takeNo = useRef(0);
+  /** When the current take started (performance.now(): a clock for durations, never moved); null before the first. */
+  const startedAt = useRef<number | null>(null);
   /** The chain's samples before the current link's first. */
   const linkStart = useRef(0);
   /** The take may roll over: one from the mic, not a span (a spot test, a voice search's ayahs). */
@@ -813,6 +815,7 @@ export function useLiveRecitation({
       resetChain();
       // A new take: its own links, its own microphone; it may chain unless it's a span (which has its own end).
       takeNo.current++;
+      startedAt.current = performance.now();
       linkNo.current++;
       chainable.current = span == null;
       stopHearing();
@@ -1419,6 +1422,10 @@ export function useLiveRecitation({
     /** The take's own number: one more at each start (0 before the first). What tells a new take, whatever its state (RMEM-1). */
     get takeNo() {
       return takeNo.current;
+    },
+    /** When the take started (the mic tapped; performance.now()), for what the reciter saw in its first seconds (RECITE-50). */
+    get startedAt(): number | null {
+      return startedAt.current;
     },
     /** Where the take ran and why, for its record (ONDEV-4). */
     get ranWhere(): WhereAnswer | null {

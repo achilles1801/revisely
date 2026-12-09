@@ -8,6 +8,7 @@ import type { Clip } from '../reciteLive/phrase';
 import type { WhereAnswer } from '../reciteLive/where';
 import { MAX_LINKS, MAX_MARKS, MAX_PASSED, MAX_PEEKED, MAX_REMOVED, TakeLevel, TakeRecord, type SpotTestRecord } from './record';
 import { isEmptyTruth, type TakeTruth } from './truth';
+import type { StartTimes } from '../reciteLive/startTimes';
 
 export interface TakeContext {
   id: string;
@@ -34,6 +35,8 @@ export interface TakeContext {
   spotTest?: SpotTestRecord | null;
   /** Majd's answers on its marks so far (RECITE-39, Revisely Dev): kept with it. */
   truth?: TakeTruth | null;
+  /** What the reciter saw in its first seconds (RECITE-50, Revisely Dev). */
+  starts?: StartTimes | null;
 }
 
 /**
@@ -84,6 +87,7 @@ export function recordFromTake(state: LiveState, words: QuranWords, ctx: TakeCon
     ...removedOf(state),
     ...(ctx.spotTest ? { spotTest: ctx.spotTest } : {}),
     ...(ctx.truth && !isEmptyTruth(ctx.truth) ? { truth: ctx.truth } : {}),
+    ...(ctx.starts && Object.keys(ctx.starts).length ? { starts: ctx.starts } : {}),
   };
 }
 

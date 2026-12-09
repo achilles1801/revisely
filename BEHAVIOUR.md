@@ -1455,6 +1455,13 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   in partway through an ayah needs the next one whole, or those 9 words. (Majd, Nov 23 2026: "atleast one verse has to
   be recited".)
 ## Recite insights
+- **RECITE-50.** (Revisely Dev) A take's record keeps what the reciter saw in its first seconds: how long from the take's
+  start (the mic tapped) until the microphone was on, the bar said "Listening…", the page first showed where they were (a
+  shown page's cursor, its guess too; a hidden page's word recited), the bar first named a word, and the place was locked,
+  each in whole milliseconds the first time it was drawn (`starts`), so those seconds can be read from real takes
+  (the orchestrator, Dec 9 2026: "time to "Listening…", to the first word shown, to the place locked"). Numbers only:
+  never words, audio or anything said. A moment that never came is left out; a take whose start was never found keeps
+  nothing, as before (RECITE-1). The store app keeps none.
 - **RECITE-28.** (Revisely Dev) The live words in the take's bar name a word only once it has been said: when the cursor has moved on
   from it, when `said` reaches it at a pause, or, so the line never looks stuck, once it has been under the cursor as long
   as RECITE-6's wait (0.7–2.5 s, or 1.5–4 s with a checker whose `said` follows the voice). On the server and on the phone

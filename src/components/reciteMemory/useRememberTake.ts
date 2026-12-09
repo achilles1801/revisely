@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logger } from '../../lib/logger';
+import type { StartTimes } from '../../lib/reciteLive/startTimes';
 import type { QuranWords } from '../../lib/recite/quranWords';
 import { settleUnfinished, startNotFound, type LiveState } from '../../lib/reciteLive/state';
 import { isATake } from '../../lib/reciteLive/takeEnough';
@@ -63,6 +64,7 @@ export function useRememberTake({
   records,
   peeked = null,
   spotTest = null,
+  starts,
 }: {
   uid: string | null | undefined;
   enabled: boolean;
@@ -77,6 +79,8 @@ export function useRememberTake({
   peeked?: ReadonlySet<number> | null;
   /** The spot test this take is (RECITE-8): its length and last word. */
   spotTest?: { pages: number; last: number } | null;
+  /** What the reciter saw in this take's first seconds (RECITE-50, Revisely Dev), as of now. */
+  starts?: () => StartTimes | null;
 }): {
   noteRecording: (saved: { recordingId: string }) => void;
   forget: () => void;
@@ -181,7 +185,10 @@ export function useRememberTake({
       ranWhere: view.ranWhere,
       spotTest: t.spotTest ? { pages: t.spotTest.pages, finished: testFinished(words, t.spotTest, state) } : null,
       truth: t.truth ?? null,
+      starts: starts?.() ?? null,
     });
+    // `starts` reads a ref of the screen's: as of when it's built.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, live, day, level, records, peeked]);
 
   const schedule = useCallback(() => {
