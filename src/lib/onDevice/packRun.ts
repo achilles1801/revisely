@@ -102,6 +102,8 @@ interface Saved {
   auto: boolean;
   have: PackOnPhone | null;
   checkedAt: number;
+  /** The engine that made that check: another one (an app update) asks for the current pack at once. */
+  checkedEngine?: string | null;
   /** A pack the engine refused as bad data: it isn't fetched again, until a new id, a new engine or "Download now". */
   badPack?: string | null;
   /** The engine that refused it: another one (an app update) may be able to read it. */
@@ -386,6 +388,13 @@ async function runOnce(): Promise<void> {
     saved = { ...saved, badPack: null, badPackEngine: null, checkedAt: 0 };
     await persist();
   }
+  // A new engine asks for the current pack at once, not at the day's check: a new engine usually comes with a pack made
+  // for it (engine 0.2.5's switches came in a new pack, and build 33 ran a day on the old one, Dec 9 2026).
+  const nowEngine = engineVersion();
+  if (nowEngine && holdsCore(saved.have) && (saved.checkedEngine ?? null) !== nowEngine && saved.checkedAt !== 0) {
+    saved = { ...saved, checkedAt: 0 };
+    await persist();
+  }
   const gen = generation;
   if (!saved.auto || !active || !auth.currentUser) return;
   if (holdsCore(saved.have) && !once && Date.now() - saved.checkedAt < CHECK_EVERY_MS) {
@@ -424,6 +433,7 @@ async function runOnce(): Promise<void> {
   }
   if (gen !== generation) return;
   saved.checkedAt = Date.now();
+  saved.checkedEngine = engineVersion();
   if ('refused' in answer) {
     if (answer.refused === 'limit') saved.limitDay = utcDay();
     await persist();
