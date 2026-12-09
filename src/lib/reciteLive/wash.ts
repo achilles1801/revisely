@@ -43,6 +43,26 @@ export function washOf(box: Rect): Wash {
   return { core: { x0: mid - half, x1: mid + half, y0, y1 }, spread: (SOFT / 2) * h, soft: SOFT * h };
 }
 
+/** Of the box's height: a Not clear's line (RECITE-41) is this thick, its core ending this far above the box's bottom… */
+const UNDER_H = 0.12;
+const UNDER_LIFT = 0.04;
+/** …with an edge this soft. */
+const UNDER_SOFT = 0.08;
+
+/**
+ * A Not clear's soft line under its word (RECITE-41, the `under` look; lib/release/unclearLook): a thin pill along the
+ * bottom of the box, under the ink and its marks, as wide as a wash's core, with a short soft edge. Never a wash: it says
+ * "not sure", apart from a counted slip's wash and a past mistake's lighter one.
+ */
+export function underOf(box: Rect): Wash {
+  const h = box.y1 - box.y0;
+  const y1 = box.y1 - UNDER_LIFT * h;
+  const y0 = y1 - UNDER_H * h;
+  const mid = (box.x0 + box.x1) / 2;
+  const half = Math.max(UNDER_H * h, (box.x1 - box.x0) / 2 - INSET_X * h);
+  return { core: { x0: mid - half, x1: mid + half, y0, y1 }, spread: (UNDER_SOFT / 4) * h, soft: UNDER_SOFT * h };
+}
+
 /** How far a wash shows, its soft edge included. */
 export function washReach(wash: Wash): Rect {
   const { core, spread, soft } = wash;

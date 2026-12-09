@@ -74,7 +74,8 @@ export const ACCOUNT_KEYS: readonly AccountKey[] = [
 export const PHONE_FILES: readonly string[] = [
   // Which of Pace's versions this phone shows (ACT-66): a tester's choice for the phone.
   'src/lib/release/paceVariant.ts',
-  // Which of Consistency's versions this phone shows (ACT-69): a tester's choice for the phone.
+  // How Not clear shows on the page (RECITE-41): a tester's choice for the phone.
+  'src/lib/release/unclearLook.ts',
   // Which version of Home's memorizing card this phone shows (HOME-17): a tester's choice for the phone.
   'src/lib/release/homeMemorizingCard.ts',
   // Which clock the revision's and the memorizing page show (SESS-16): a tester's choice for the phone.

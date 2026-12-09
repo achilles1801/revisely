@@ -522,12 +522,13 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Majd's Nov 20 2026 asks, in Revisely Dev until the next release (Not clear's line too: the store app has it, and
     // the release's re-record brings it to the main guide).
     title: 'Mistakes on a hidden page, Not clear, the mistake sound, Your recitation, and how highlights look',
-    covers: ['RECITE-13', 'RECITE-15', 'RECITE-16', 'RECITE-17', 'RECITE-18', 'RECITE-19', 'RECITE-20', 'RECITE-21', 'RECITE-24', 'RECITE-36', 'RECITE-37', 'RECITE-40', 'RECITE-44', 'RECITE-43', 'ACT-44'],
+    covers: ['RECITE-13', 'RECITE-15', 'RECITE-16', 'RECITE-17', 'RECITE-18', 'RECITE-19', 'RECITE-20', 'RECITE-21', 'RECITE-24', 'RECITE-36', 'RECITE-37', 'RECITE-40', 'RECITE-44', 'RECITE-43', 'RECITE-41', 'ACT-44'],
     routes: ['QuranReader', 'ActiveRevision', 'Settings'],
     text: lines(
       '- With the page hidden (the eye) and no take running, a word with a mistake keeps its highlight on its place, the word still hidden: the take’s marks in their colour after it, past mistakes lighter (with “Show past mistakes” on), so they know where they slip. During a take nothing is drawn on a word still hidden, past mistakes included; each shows once its word does. A tap on one opens its card (it shows the word).',
       '- Pause on the bar keeps the take open; its summary only comes after Stop. During a take the bar’s score opens what it has found so far (Done goes back); after it, the summary again.',
       '- “Not clear” words stay amber on the page after the take too (and on a hidden page’s covers), remembered like a wrong haraka until the word is said clearly in 2 takes on 2 days; heard as Not clear again, it isn’t.',
+      '- In Revisely Dev, Settings → Testing → “Not clear on the page” picks how Not clear shows: “A line under the word” (the default: a soft amber line, never counted), “Amber, like a wrong haraka”, or “Only after the take” (not drawn while reciting).',
       '- Mark mistakes checks Hafs ʿan ʿĀṣim only, no other riwayah yet.',
       '- When checking falls a few seconds behind, the bar says “Slow connection” until it catches up.',
       '- Each new mistake plays a sound and a tap (two notes for red, one for amber; none for Not clear or tajweed), in silent mode too; Mushaf and Recite → “Sound on a mistake” turns it off. While recording, it plays from the earpiece.',

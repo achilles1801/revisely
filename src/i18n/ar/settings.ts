@@ -384,6 +384,12 @@ export const settings: NonNullable<ArStrings['settings']> = {
       one: 'ساعة واحدة',
       oneSub: 'يُحسب وقتك تلقائيًا ويظهر على الصفحة. اضغط لإيقافه مؤقتًا',
     },
+    unclearLook: '«غير واضح» على الصفحة',
+    unclearLooks: {
+      under: 'خط تحت الكلمة',
+      amber: 'بالأصفر، كخطأ في الحركة',
+      after: 'بعد التسميع فقط',
+    },
     previewOnboarding: 'معاينة خطوات البدء',
     previewOnboardingSub: 'الشاشات الحقيقية، ولا يُحفظ شيء',
     model: 'نموذج تحديد الأخطاء',

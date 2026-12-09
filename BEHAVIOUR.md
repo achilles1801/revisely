@@ -1636,6 +1636,18 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   checker looking for them there (RECITE-1). Not a mistake, a corrected word, or that page turned to takes a mark out of
   the count; with none left the line goes. Undo and the amber line (RECITE-25, RECITE-31) have the line first. VoiceOver
   reads it, and its hint says a tap shows the mistake.
+- **RECITE-41.** (Revisely Dev) How Not clear (RECITE-3) shows on the page is a pick in Settings › Testing › Not clear on
+  the page, kept on this phone, because it was drawn in the very amber of a wrong haraka or letter: one never counts and
+  the other does, and the reciter couldn't tell which amber cost them (Majd, Dec 7 2026: "i feel like the "not clear"
+  mistakes happen rly often and can put off a lot of users"; his pick, a more lenient Not clear kept on screen, the
+  summary alone as the fallback). "A line under the word" (Revisely Dev's default): a soft amber line under its word,
+  never a wash, so it reads apart from a counted slip's wash and from a past mistake's lighter one, on a shown page and on
+  a hidden page's words and covers alike. "Amber, like a wrong haraka": a wash, as before. "Only after the take": nothing
+  of it is drawn while the take runs, nor can it be tapped there, and the first amber line (RECITE-31) never comes for it
+  alone; once the take has stopped it shows as an amber wash. Its card open, any of them is its firm amber wash. The first
+  amber line says what each shows ("Amber: a wrong haraka or letter. A line under a word: not clear, never counted.").
+  Nothing else changes: it is never a mistake, never sounds, never shows in the bar, and the summary lists it as before.
+  The store app, tests and E2E builds draw it as amber.
 
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 

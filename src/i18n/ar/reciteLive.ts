@@ -53,6 +53,8 @@ export const reciteLive: NonNullable<ArStrings['reciteLive']> = {
     // Not «أُزيل»: that is a remembered mistake cleared from the page (cleared_*). The card's own word for it instead.
     removed: 'ليس خطأً',
     amberNote: 'الأصفر: خطأ في الحركة أو الحرف، أو غير واضح. اضغط على أي تظليل لترى التفاصيل.',
+    amberNoteUnder: 'الأصفر: خطأ في الحركة أو الحرف. خط تحت الكلمة: غير واضح، ولا يُحتسب.',
+    amberNoteSlip: 'الأصفر: خطأ في الحركة أو الحرف. اضغط على أي تظليل لترى التفاصيل.',
     amberNoteUnclear: 'الأصفر: لم يُسمع بوضوح، ولا يُحتسب. اضغط على أي تظليل لترى التفاصيل.',
     offPage_zero: 'لا أخطاء في الصفحة {{page}}',
     offPage_one: 'خطأ واحد في الصفحة {{page}}',

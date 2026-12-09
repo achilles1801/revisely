@@ -116,6 +116,10 @@ export const reciteLive = {
     removed: 'Removed',
     /** Said once, the first time a take shows an amber mark (RECITE-31), with an amber dot before it. */
     amberNote: 'Amber: a wrong haraka or letter, or not clear. Tap a mark to see.',
+    /** The same with Not clear as a line under the word (RECITE-41's `under` look, Revisely Dev). */
+    amberNoteUnder: 'Amber: a wrong haraka or letter. A line under a word: not clear, never counted.',
+    /** The same with Not clear shown only after the take (RECITE-41's `after` look): amber is a slip alone. */
+    amberNoteSlip: 'Amber: a wrong haraka or letter. Tap a mark to see.',
     /** The same, if amber is ever only "Not clear" (markColours' COLOURS_FOLLOW_TIERS). */
     amberNoteUnclear: 'Amber: not heard clearly, never counted. Tap a mark to see.',
     /**
