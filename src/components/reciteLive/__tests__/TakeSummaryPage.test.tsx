@@ -52,7 +52,9 @@ function show(marks: Mark[], onePage = true, more: Record<string, unknown> = {},
     </SafeAreaProvider>
   );
   const { rerender } = render(ui(props));
-  return { ...props, again: (next: Record<string, unknown>) => rerender(ui({ ...props, ...next })) };
+  // The extra props too (`more`: onPutBack, onPeeked, onInto…), as the test passed them.
+  const again = (next: Record<string, unknown>) => rerender(ui({ ...props, ...next }));
+  return { ...props, again } as typeof props & { again: typeof again } & Record<string, jest.Mock>;
 }
 
 const layOut = () =>
