@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ActivityIndicator, LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
@@ -72,6 +72,45 @@ export function noteFitsBeside(middle: number, time: number, need: number): bool
 /** The time steps aside: beside it there's no room for a word. Unmeasured (0), it stays. */
 export function clockAside(middle: number, time: number): boolean {
   return middle > 0 && time > 0 && middle - time - MIDDLE_GAP < WORD_ROOM;
+}
+
+/** Between two words of a line at 13 pt (SF's space is 3.6 pt): a little over, so a line said to fit does. */
+const NOTE_SPACE = 4;
+/** Between the bar's parts (styles.capsule's gap): what the score frees with its own width when it steps aside. */
+const CAPSULE_GAP = 6;
+
+/**
+ * How many lines words this wide take in `room`, each line as full as it goes, broken only between words: a word wider
+ * than the room is a word broken in two (Infinity).
+ */
+export function linesFor(widths: number[], room: number, space: number): number {
+  if (room <= 0) return Infinity;
+  let lines = 0;
+  let used = 0;
+  for (const w of widths) {
+    if (w > room) return Infinity;
+    if (lines === 0 || used + space + w > room) {
+      lines += 1;
+      used = w;
+    } else used += space + w;
+  }
+  return lines;
+}
+
+/**
+ * Where a line meant to be read whole goes (RECITE-49): beside the time, in the time's place, or in the score's place
+ * too, the first that holds it in its two lines, never a word broken in two. `widths`: its words as drawn at the bar's
+ * size (grown with the text size by `growth`); `middle`: the room between the score and Pause with the score there;
+ * `score`: the score's width (0: none). Unmeasured, it stays beside the time, as a line always did.
+ */
+export function wholeLinePlace(widths: (number | undefined)[], middle: number, time: number, score: number, growth: number): 'beside' | 'aside' | 'score' {
+  if (middle <= 0 || time <= 0 || widths.length === 0 || widths.some((w) => w == null)) return 'beside';
+  const drawn = widths as number[];
+  if (linesFor(drawn, middle - time - MIDDLE_GAP - NOTE_LOOSE, NOTE_SPACE * growth) <= 2) return 'beside';
+  // In the time's place a line is drawn at its 1x size (NoteLine's tight).
+  const tight = drawn.map((w) => w / growth);
+  if (linesFor(tight, middle - NOTE_TIGHT, NOTE_SPACE) <= 2 || score <= 0) return 'aside';
+  return 'score';
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -293,9 +332,11 @@ export function ReciteBar({
    * a dot in the colour it explains. Quiet, as the slow line is: never a sound or speech over the recitation. The bar has
    * room for its start only: with `onPress`, a tap on it opens the whole sentence (BarNotePopup), `open` while that shows.
    * A mistake marked on a page not on screen says so here too (RECITE-43): its tap opens the mark (`hint` says so), never
-   * a sentence, so it has no `open`.
+   * a sentence, so it has no `open`. `whole`: a line read whole, not opened as a sentence (RECITE-49: where the
+   * look-alike ayah is, a mistake on another page, Finding your place…): where it has no room for its two lines in the
+   * time's place, the score steps aside for it too while it shows.
    */
-  note?: { text: string; colour: string; onPress?: () => void; open?: boolean; hint?: string; label?: string } | null;
+  note?: { text: string; colour: string; onPress?: () => void; open?: boolean; hint?: string; label?: string; whole?: boolean } | null;
 }) {
   const { palette } = useTheme();
   const ticking = useTakeSeconds(takeClock);
@@ -309,10 +350,17 @@ export function ReciteBar({
   const noteNow = note && !undo && phase !== 'done' ? note : null;
   // The time steps aside where there's no room for a word beside it (RECITE-34). Its width is kept while it's away, so it
   // comes back when there is room again (the page shown, the score gone).
-  const [room, setRoom] = useState({ middle: 0, time: 0 });
-  const measure = (part: 'middle' | 'time') => (e: LayoutChangeEvent) => {
+  // The score's width is kept too, while it steps aside for a line (RECITE-49), and the middle's measure says whether the
+  // score was there when it was laid out: so the room with the score is known either way, and nothing goes back and forth.
+  const [room, setRoom] = useState({ middle: 0, time: 0, score: 0, scoreAway: false });
+  const shownScore = useRef(false);
+  const measure = (part: 'middle' | 'time' | 'score') => (e: LayoutChangeEvent) => {
     const { width } = e.nativeEvent.layout;
-    if (width > 0) setRoom((r) => (Math.abs(r[part] - width) < 0.5 ? r : { ...r, [part]: width }));
+    const away = shownScore.current;
+    if (width > 0)
+      setRoom((r) =>
+        Math.abs(r[part] - width) < 0.5 && (part !== 'middle' || r.scoreAway === away) ? r : { ...r, [part]: width, ...(part === 'middle' ? { scoreAway: away } : {}) },
+      );
   };
   // A finished take's result has room to be read, or the time goes (it lay over the score on an SE, Nov 29 2026).
   const resultText = phase === 'done' && result ? `${result.text}\u00a0${chevron()}` : null;
@@ -322,56 +370,75 @@ export function ReciteBar({
   const [widths, setWidths] = useState<Record<string, number>>({});
   const drawnWidth = (what: string) => (text: string, width: number) =>
     setWidths((all) => (width > 0 && Math.abs((all[`${what}|${text}`] ?? 0) - width) >= 0.5 ? { ...all, [`${what}|${text}`]: width } : all));
-  const noteWords = noteNow ? noteNow.text.split(' ').slice(0, NOTE_WORDS) : [];
+  const growth = growthOf(useWindowDimensions().fontScale);
+  // A line meant to be read whole (RECITE-49) is measured word by word; the amber line by its first words, its sentence a
+  // tap away (RECITE-31).
+  const whole = noteNow?.whole === true;
+  const noteWords = noteNow ? (whole ? noteNow.text.split(' ') : noteNow.text.split(' ').slice(0, NOTE_WORDS)) : [];
   const noteWidths = noteWords.map((w) => widths[`note|${w}`]);
+  // The room between the score and Pause with the score there: as measured, or with the score stepped aside, less its place.
+  const scoreRoom = score && room.score > 0 ? room.score + CAPSULE_GAP : 0;
+  const middleWithScore = room.middle - (room.scoreAway ? scoreRoom : 0);
+  const place = whole ? wholeLinePlace(noteWidths, middleWithScore, room.time, scoreRoom, growth) : 'beside';
+  // The score steps aside for a whole line that has no room otherwise, while it shows (RECITE-49).
+  const scoreAway = place === 'score';
+  shownScore.current = scoreAway;
+  // The middle as this render lays it out.
+  const middleNow = scoreAway ? middleWithScore + scoreRoom : middleWithScore;
   // Beside the time, the line's words are whole; a word wider than its room would be broken in two.
-  const noteTooWide = noteWords.length > 0 && noteWidths.every((w) => w != null) && room.middle > 0 && room.time > 0 && !noteFitsBeside(room.middle, room.time, Math.max(...(noteWidths as number[])));
+  const noteTooWide = whole
+    ? place !== 'beside'
+    : noteWords.length > 0 && noteWidths.every((w) => w != null) && middleNow > 0 && room.time > 0 && !noteFitsBeside(middleNow, room.time, Math.max(...(noteWidths as number[])));
   // The status ("Paused", "Listening…") beside the time, where nothing else is: the time steps aside when it doesn't fit.
   const statusOnly = !undo && !noteNow && resultText == null && shownWords.length === 0;
   const drawnStatus = slowNow ? t('reciteLive.bar.slowShort') : shownStatus;
-  const growth = growthOf(useWindowDimensions().fontScale);
   const statusAlone = (widths[`statusWide|${drawnStatus}`] ?? 0) / growth;
   const statusTooWide =
-    statusOnly && room.middle > 0 && room.time > 0 && (widths[`statusWide|${drawnStatus}`] ?? 0) > room.middle - room.time - MIDDLE_GAP;
+    statusOnly && middleNow > 0 && room.time > 0 && (widths[`statusWide|${drawnStatus}`] ?? 0) > middleNow - room.time - MIDDLE_GAP;
   // "Slow connection" that doesn't fit even alone at its least size isn't drawn: the time has the place, if it fits.
-  const slowNone = slowNow && statusOnly && room.middle > 0 && (statusAlone * SLOW_MIN_SIZE) / (typeV2.meta.fontSize as number) > room.middle;
+  const slowNone = slowNow && statusOnly && middleNow > 0 && (statusAlone * SLOW_MIN_SIZE) / (typeV2.meta.fontSize as number) > middleNow;
   // A result whose score the pill already shows is the mistakes alone where both don't fit (RECITE-34).
   const resultShort = phase === 'done' && result?.short && score ? `${result.short}\u00a0${chevron()}` : null;
-  const shortResult = resultText != null && resultShort != null && room.middle > 0 && drawn.text === resultText && drawn.width > room.middle;
+  const shortResult = resultText != null && resultShort != null && middleNow > 0 && drawn.text === resultText && drawn.width > middleNow;
   const resultDrawn = shortResult ? resultShort : resultText;
   // Until the short one is measured it counts as the whole: the time never lies over it, not for a frame.
   const resultWidth = shortResult ? widths[`result|${resultShort}`] ?? drawn.width : drawn.text === resultText ? drawn.width : 0;
   const aside =
     resultText != null
-      ? room.middle > 0 && room.time > 0 && resultWidth > 0 && room.middle - room.time - MIDDLE_GAP < resultWidth
+      ? middleNow > 0 && room.time > 0 && resultWidth > 0 && middleNow - room.time - MIDDLE_GAP < resultWidth
       : slowNone
-        ? room.time > room.middle + 1 // A point over isn't seen: there are 6 to each side.
-        : clockAside(room.middle, room.time) || noteTooWide || statusTooWide;
+        ? room.time > middleNow + 1 // A point over isn't seen: there are 6 to each side.
+        : clockAside(middleNow, room.time) || noteTooWide || statusTooWide;
   // Undo, where it has no room for what it undoes as well: the button alone, a little tighter. Its label says it all.
   const undoLabel = t('common.undo');
   const undoWord = t('reciteLive.bar.removed');
   const undoAlone =
-    undo != null && undoStandsAlone(room.middle, widths[`undoWord|${undoWord}`] ?? null, widths[`undoLabel|${undoLabel}`] ?? null);
-  const undoSize = undoAlone ? fitSize(room.middle - 4, (widths[`undoLabel|${undoLabel}`] ?? 0) / growth, styles.pillText.fontSize, LABEL_MIN_SIZE) / growth : styles.pillText.fontSize;
-  const statusSize = aside ? fitSize(room.middle, statusAlone, typeV2.meta.fontSize as number, slowNow ? SLOW_MIN_SIZE : LABEL_MIN_SIZE) : undefined;
+    undo != null && undoStandsAlone(middleNow, widths[`undoWord|${undoWord}`] ?? null, widths[`undoLabel|${undoLabel}`] ?? null);
+  const undoSize = undoAlone ? fitSize(middleNow - 4, (widths[`undoLabel|${undoLabel}`] ?? 0) / growth, styles.pillText.fontSize, LABEL_MIN_SIZE) / growth : styles.pillText.fontSize;
+  const statusSize = aside ? fitSize(middleNow, statusAlone, typeV2.meta.fontSize as number, slowNow ? SLOW_MIN_SIZE : LABEL_MIN_SIZE) : undefined;
   return (
     <View
       style={[styles.capsule, { backgroundColor: surface.background, borderColor: surface.border }]}
       testID="recite-bar"
     >
       <EyeGroup hidden={hidden} onToggle={onToggleHidden} onNextWord={onNextWord} onWholeAyah={onWholeAyah} />
-      {score && onScore ? (
-        <Tap
-          onPress={onScore}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={score.spoken ?? t('reciteLive.bar.scoreLabel', { score: score.text })}
-          testID="recite-score-tap"
-        >
-          <ScorePill text={score.text} level={score.level} />
-        </Tap>
-      ) : score ? (
-        <ScorePill text={score.text} level={score.level} />
+      {score ? (
+        // Measured while it shows, and kept: it steps aside while a line that has no room otherwise shows (RECITE-49).
+        <View style={scoreAway ? styles.away : undefined} onLayout={measure('score')} testID="recite-score-place">
+          {onScore ? (
+            <Tap
+              onPress={onScore}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={score.spoken ?? t('reciteLive.bar.scoreLabel', { score: score.text })}
+              testID="recite-score-tap"
+            >
+              <ScorePill text={score.text} level={score.level} />
+            </Tap>
+          ) : (
+            <ScorePill text={score.text} level={score.level} />
+          )}
+        </View>
       ) : null}
       {/* Not a live region: its clock changes every second, and TalkBack would speak each one over the recitation, where
           the microphone hears it. VoiceOver reads it when focused; the summary is spoken once when it shows. */}
@@ -413,7 +480,7 @@ export function ReciteBar({
             {noteWords.map((w) => (
               <Measure key={w} text={w} style={typeV2.meta} maxScale={1.2} onWidth={drawnWidth('note')} testID="recite-measure-note" />
             ))}
-          <NoteLine note={noteNow} room={aside ? room.middle : undefined} />
+          <NoteLine note={noteNow} room={aside ? middleNow : undefined} />
           </>
         ) : resultText != null && result ? (
           <>
@@ -433,7 +500,7 @@ export function ReciteBar({
             </Tap>
           </>
         ) : shownWords.length ? (
-          <BarWords words={shownWords} room={room.middle > 0 && room.time > 0 ? Math.max(0, room.middle - (aside ? 0 : room.time + MIDDLE_GAP)) : 0} />
+          <BarWords words={shownWords} room={middleNow > 0 && room.time > 0 ? Math.max(0, middleNow - (aside ? 0 : room.time + MIDDLE_GAP)) : 0} />
         ) : (
           <>
             <Measure text={drawnStatus} style={typeV2.meta} maxScale={1.2} onWidth={drawnWidth('statusWide')} testID="recite-measure-status-wide" />

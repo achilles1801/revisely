@@ -32,7 +32,7 @@ jest.mock('../../../src/lib/reciteLive/socket', () => ({
 const say = (app: OpenApp, e: LiveEvent) => app.act(async () => mockChecker.onEvent?.(e));
 const note = (app: OpenApp) => app.screen.queryByTestId('recite-note', { includeHiddenElements: true });
 
-it('[RECITE-45] a jump into a similar ayah is named in the bar as it comes; a tap opens its mark, the page staying', async () => {
+it('[RECITE-45] [RECITE-49] a jump into a similar ayah is named in the bar as it comes, its place first; a tap opens its mark, the page staying', async () => {
   setZone(ZONES.kolkata);
   setNow('2026-12-09 20:00');
   const phone = new Phone();
@@ -87,7 +87,8 @@ it('[RECITE-45] a jump into a similar ayah is named in the bar as it comes; a ta
   await say(app, { type: 'mark', mark: jump });
   await app.until(() => note(app) != null, 'the bar to name where they went');
   expect(plainText(note(app)!.props.accessibilityLabel)).toMatch(/^You continued with .+, ayah 46, a similar ayah$/);
-  expect(plainText(app.mods.rtl.within(note(app)!).getByText(/You continued with/).props.children)).toMatch(/^You continued with .+ 6:46$/);
+  // The place first: the bar may have room for little else (RECITE-49).
+  expect(plainText(app.mods.rtl.within(note(app)!).getByText(/a similar ayah/).props.children)).toMatch(/^.+ 6:46, a similar ayah$/);
 
   // A tap opens the mark's card; the page stays where the reciter is, and the line goes.
   await app.act(async () => {
@@ -100,5 +101,24 @@ it('[RECITE-45] a jump into a similar ayah is named in the bar as it comes; a ta
   await say(app, { type: 'mark', mark: jump });
   await app.idle(100);
   expect(note(app)).toBeNull();
+
+  // Another, whose words read the same in other ayat as far as was heard («وَمَا بَيْنَهُمَا فِي سِتَّةِ أَيَّامٍ»): naming
+  // one alone would be a guess, so the bar says any of them could be it.
+  await app.act(async () => {
+    fireEvent.press(app.screen.getByTestId('mark-card-dismiss', { includeHiddenElements: true }));
+  });
+  await app.until(() => app.screen.queryByTestId('mark-card-dismiss', { includeHiddenElements: true }) == null, 'the card to close');
+  const family: Mark = {
+    ...jump,
+    id: 'family',
+    w: words.verseFirstWord(1, 5),
+    ayah: [1, 5],
+    heard: 'وَمَا بَيْنَهُمَا',
+    into: { w: words.verseFirstWord(25, 59) + 5, ayah: [25, 59], also: [[32, 4], [50, 38]] },
+  };
+  await say(app, { type: 'mark', mark: family });
+  await app.until(() => note(app) != null, 'the bar to name where they went');
+  expect(plainText(app.mods.rtl.within(note(app)!).getByText(/like it/).props.children)).toMatch(/^.+ 25:59 or 2 others like it$/);
+  expect(plainText(note(app)!.props.accessibilityLabel)).toMatch(/^You continued with .+, ayah 59, a similar ayah, and 2 others$/);
   await app.close();
 });
