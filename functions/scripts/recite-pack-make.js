@@ -9,7 +9,7 @@
  *
  * The usual way, one command from the functions/ directory, after `npm run build`:
  *   GOOGLE_APPLICATION_CREDENTIALS=~/secrets/revisely-dev-admin.json node scripts/recite-pack-make.js --lab [--dry]
- * It takes the lab's standard files (runs/mobile/models, golden/pack-dev025, golden/pack-strict), refuses a table that isn't
+ * It takes the lab's standard files (runs/mobile/models, golden/pack-dev026, golden/pack-strict), refuses a table that isn't
  * its manifest's or a model that isn't in the private checker/marks.json, and works the id out from the files' hashes:
  * a changed file is a new version, and the same files are "already current". Phones move to it at their next daily check.
  *
@@ -36,7 +36,8 @@
  * The words ear goes under the v7.* names whichever ear it is (rc_open's names); the tables' config.json says which ear and
  * v7.check is that ear's own self-check. From pack-v6 the ear is v9e, Dev's server's (engine 0.2.3); pack-dev024 (engine 0.2.4)
  * also turns on Revisely Dev's new switches: fast final marks with the small check, heard for a replaced word, find again.
- * pack-dev025 (engine 0.2.5) adds Not clear for vowels only (RECITE_UNCLEAR_VOWELS).
+ * pack-dev025 (engine 0.2.5) adds Not clear for vowels only (RECITE_UNCLEAR_VOWELS); pack-dev026 (engine 0.2.6) the strict ear's
+ * qalqalah bar at 2.0 (RECITE_QALQ_BAR), find again's newest right stretch (RECITE_FIND_TAIL) and seek frames (RECITE_SEEK_FRAME).
  *
  *   --lab       the standard files, as above (--marks FILE: another marks.json, instead of the private repo's)
  *   --small     with --lab: a third part, `small`, the small check's two ears (fast, final marks; ~82 MB). An engine
@@ -71,10 +72,10 @@ const BLOB_NAMES = new Set([...CORE_NEEDS, ...STRICT_NEEDS, ...SMALL_NEEDS]);
 /** The models whose fp16 weights the engine widens in place (each `<model>.weights.f16` with its `.weights.json`). */
 const WIDENED = ['v7', 'v5', 'small-v7', 'small-v10b'];
 /** The lab's tables. A pack folder is never remade in place: a new one sits beside the others under its own name. */
-// engine 0.2.5: pack-dev024's switches (Dev 0.2.3's, protocol 10, the v9e ear, fast final marks with the small check: --small,
-// heard for a replaced word, find again) plus Not clear for vowels only (pack-dev024: engine 0.2.4; pack-v6: engine 0.2.3;
-// pack-v5: engine 0.2.2, v7)
-const TABLES_FOLDER = 'golden/pack-dev025';
+// engine 0.2.6: pack-dev025's switches (Dev 0.2.3's, protocol 10, the v9e ear, fast final marks with the small check: --small,
+// heard for a replaced word, find again, Not clear for vowels only) plus the qalqalah bar at 2.0, find again's newest right
+// stretch and seek frames (pack-dev025: engine 0.2.5; pack-dev024: engine 0.2.4; pack-v6: engine 0.2.3; pack-v5: engine 0.2.2, v7)
+const TABLES_FOLDER = 'golden/pack-dev026';
 /** The words ear MODEL_FILES' v7.* files are: the tables' config.json must say the same (its env.RECITE_WORDS_EAR). */
 const LAB_EAR = 'v9e';
 
