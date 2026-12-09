@@ -80,6 +80,11 @@ export interface LiveState {
   visitEpoch?: number;
   /** The checker's guess at where the reciter is, while it looks (protocol 9, `guess`); never a start or a cursor time. */
   guess?: number | null;
+  /**
+   * What the checker sent after the take settled unfinished (`settleUnfinished`): its late final answer among it, held
+   * until the summary is next opened (`withLate`), never shown by itself (RECITE-11).
+   */
+  late?: readonly LiveEvent[];
 }
 
 /** A mark taken off with "Not a mistake": the mark, and what it had counted in the score (taken off with it). */
@@ -169,7 +174,8 @@ const beforeStart = (m: Mark, start: number | null) => start != null && m.kind =
  * A take that ends without the checker's final answer (long takes, Nov 20 2026; Majd's take of Nov 19 spun on Stop until
  * he left, and was lost): Stop's answer is late, or the connection failed after the start was found. What the take
  * found stands as its result, marked unfinished, so Stop always ends in a summary and the take is kept. A final answer
- * that comes afterwards replaces it (`done`). A take whose start was never found has nothing to keep.
+ * that comes afterwards is held, not shown (`late`): the take is kept with it at once, and the screen shows it when the
+ * summary is next opened (`withLate`; RECITE-11). A take whose start was never found has nothing to keep.
  */
 export function settleUnfinished(state: LiveState, secs: number): LiveState {
   if (state.status === 'done' || state.status === 'idle' || state.start == null) return state;
@@ -228,6 +234,24 @@ export const LOST_SHOW_MS = 3000;
 export const LOST_HELP_MS = 10000;
 
 export function applyEvent(state: LiveState, raw: LiveEvent): LiveState {
+  // A take whose summary shows what it found, unfinished: whatever the checker sends now waits, its late final answer
+  // included (RECITE-11; Majd, Nov 30 2026: "a word marked wrong then gets corrected on its own later shows as a leak and
+  // fosters distrust to the user"). A heartbeat or a failure changes nothing anyway.
+  if (isUnfinished(state) && raw.type !== 'beat' && raw.type !== 'error') return { ...state, late: [...(state.late ?? []), raw] };
+  return applyNow(state, raw);
+}
+
+/**
+ * The take with what its checker sent after its unfinished summary (`late`), applied as it would have been as it came:
+ * when the reciter opens the summary again, never while it shows (RECITE-11). Recite's memory keeps it at once.
+ */
+export function withLate(state: LiveState): LiveState {
+  if (!state.late?.length) return state;
+  const { late, ...shown } = state;
+  return late.reduce(applyNow, shown);
+}
+
+function applyNow(state: LiveState, raw: LiveEvent): LiveState {
   const off = offAfter(state.off, raw);
   if (off !== state.off) state = { ...state, off };
   const e = placed(raw);

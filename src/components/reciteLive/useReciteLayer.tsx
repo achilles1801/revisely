@@ -1011,6 +1011,13 @@ export function useReciteLayer({
   const [takeNo, setTakeNo] = useState(0);
   const takeId = live.state.status === 'idle' ? null : `take-${takeNo}`;
   const [summaryShown, setSummaryShown] = useState<string | null>(null);
+  // The summary opened again by the reciter: a final answer that came after its unfinished summary shows now, with it, and
+  // never while it shows (RECITE-11; Majd, Nov 30 2026: "a word marked wrong then gets corrected on its own later shows as
+  // a leak"). Both in one render, so the sheet opens already answered.
+  const openSummary = (id: string) => {
+    live.showLate();
+    setSummaryShown(id);
+  };
   // After Stop, until the take's answer: "Checking your recitation…" in the summary's sheet, which then becomes the
   // summary, with Skip (Majd, Dec 7 2026: "shouldn't we show some aesthetic loading screen or something so the users
   // atleast know that a summary is about to be generated with an option to skip the summary and view it later
@@ -1516,7 +1523,7 @@ export function useReciteLayer({
                   short: test?.finished === false || !checkTake || (skipped && !test) ? undefined : mistakesLabel(mistakeCount(live.state)),
                   onPress: () => {
                     setSkipped(false);
-                    setSummaryShown(takeId);
+                    openSummary(takeId);
                   },
                 }
               : null
@@ -1575,7 +1582,7 @@ export function useReciteLayer({
             const opens = scoreTapOpens(live.state.status);
             if (opens === 'summary' && takeId) {
               setSkipped(false);
-              setSummaryShown(takeId);
+              openSummary(takeId);
             } else if (opens === 'so-far') setSoFar(true);
           }}
           onClose={() => {
@@ -1790,7 +1797,7 @@ export function useReciteLayer({
           onClose={() => {
             const back = progressFor?.back;
             setProgressFor(null);
-            if (back === 'summary' && live.state.status === 'done' && takeId) setSummaryShown(takeId);
+            if (back === 'summary' && live.state.status === 'done' && takeId) openSummary(takeId);
             if (back === 'past' && showing) setPastOpen(true);
           }}
         />

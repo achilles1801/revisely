@@ -37,6 +37,11 @@ export interface LiveTakeView {
   links?: Array<{ take: string | null; from: number }> | null;
   /** Where the take ran and why (ONDEV-4); null when nothing routed it. */
   ranWhere?: WhereAnswer | null;
+  /**
+   * The take as kept: with a late final answer the screen holds until the summary is next opened (RECITE-11). The
+   * account keeps it at once; the summary's rows (`current`) stay the take as shown.
+   */
+  kept?: { state: LiveState; links?: Array<{ take: string | null; from: number }> | null };
 }
 
 /** Today in the phone's zone, when there's no revision day to file a take under. */
@@ -100,6 +105,8 @@ export function useRememberTake({
     spotTest: { pages: number; last: number } | null;
     /** Majd's answers on its marks (RECITE-39). */
     truth?: TakeTruth;
+    /** Its record as the screen shows it (`current`), when a late answer is held (RECITE-11). */
+    shown?: TakeRecord | null;
   } | null>(null);
   // The take as last rendered, for the screen's way out (useRememberTake's own cleanup runs after the live take's).
   const liveRef = useRef(live);
@@ -160,14 +167,16 @@ export function useRememberTake({
     if (hidden && take.current && (status === 'listening' || status === 'connecting')) take.current.hidden = true;
   }, [hidden, status]);
 
-  const build = useCallback((): TakeRecord | null => {
+  // `asShown`: the take as the screen shows it, not as kept (a late answer the screen holds, RECITE-11).
+  const build = useCallback((asShown = false): TakeRecord | null => {
     const t = take.current;
     const view = t?.left ? liveRef.current : live;
     const words = view.words;
     if (!enabled || !t || !words || view.mode !== 'check' || startNotFound(view.state)) return null;
+    const now = !asShown && view.kept ? view.kept : { state: view.state, links: view.links };
     // A take the screen let go before its answer: what it had found, unfinished.
-    const state = t.left ? settleUnfinished(view.state, view.seconds) : view.state;
-    if (!isATake(state, words, view.links)) return null; // RECITE-27
+    const state = t.left ? settleUnfinished(now.state, view.seconds) : now.state;
+    if (!isATake(state, words, now.links)) return null; // RECITE-27
     return recordFromTake(state, words, {
       id: t.id,
       createdAt: t.createdAt,
@@ -180,7 +189,7 @@ export function useRememberTake({
       timeOf: view.wordTime,
       phraseOf: hearPhraseEnabled() ? view.phraseFor : undefined,
       openWords: (from, to) => openWordsBetween(records, from, to),
-      links: view.links,
+      links: now.links,
       peeked,
       ranWhere: view.ranWhere,
       spotTest: t.spotTest ? { pages: t.spotTest.pages, finished: testFinished(words, t.spotTest, state) } : null,
@@ -195,16 +204,24 @@ export function useRememberTake({
     const t = take.current;
     if (t && forgotten.current.has(t.id)) return;
     const r = build();
-    if (!t || !r || sameTake(r, t.written)) return;
+    if (!t || !r) return;
+    // A late answer held (RECITE-11): kept now, while the summary's rows stay the take as shown.
+    const held = live.kept != null && live.kept.state !== live.state;
+    const shown = held ? build(true) : r;
+    if (!sameTake(shown, t.shown ?? null)) {
+      t.shown = shown;
+      setCurrent(shown);
+    }
+    if (sameTake(r, t.written)) return;
     t.written = r;
-    setCurrent(r);
     pending.current = r;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(flush, SETTLE_MS);
   }, [build, flush]);
 
-  // The final answer, and every change to its marks after it.
+  // The final answer, and every change to its marks after it; a late answer held (RECITE-11) as it comes.
   const marks = live.state.marks;
+  const kept = live.kept?.state;
   useEffect(() => {
     if (status === 'done') {
       // Less than an ayah isn't a take (RECITE-27): no record, and its audio goes, now or as it arrives.
@@ -216,7 +233,7 @@ export function useRememberTake({
     }
     // `marks` changes with Not a mistake and Put back.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, marks]);
+  }, [status, marks, kept]);
 
   // Leaving the reader: what's waiting is written now. A take not yet written (still listening, or checking after Stop)
   // is kept from what it had found, unfinished (long takes, Nov 20 2026: Majd left a take whose Stop spun, and it was

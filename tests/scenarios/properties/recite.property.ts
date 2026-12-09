@@ -30,6 +30,7 @@ import {
   seekOnPage,
   settleUnfinished,
   isUnfinished,
+  withLate,
   liveStopping,
   startNotFound,
   furthestWord,
@@ -1114,7 +1115,7 @@ describe('[RECITE-10] a long take keeps up: a resume never holds the screen, and
 });
 
 describe('[RECITE-11] Stop always ends in a summary: what the take found, unfinished, until its final answer', () => {
-  it('a found take settles as done and unfinished, with exactly its marks and score; a final answer after replaces it as if it had come in time', () => {
+  it('a found take settles as done and unfinished, with exactly its marks and score; a final answer after is held, and shown when asked as if it had come in time', () => {
     fc.assert(
       fc.property(
         takeArb.chain((t) => fc.tuple(fc.constant(t), fc.array(markArb(t.page), { maxLength: 6 }), fc.nat(1000))),
@@ -1128,9 +1129,39 @@ describe('[RECITE-11] Stop always ends in a summary: what the take found, unfini
           expect(settled.final!.marks).toEqual(Object.values(checking.marks));
           const [from, to] = words.pageRange(t.page);
           const done: LiveEvent = { type: 'done', result: finalOf(finalMarks, from, to - 1, t.lock, null) };
+          // It comes while the summary shows: held, the take as it was (Majd, Nov 30 2026: a mark never changes by itself).
           const late = applyEvent(settled, done);
-          expect(isUnfinished(late)).toBe(false);
-          expect(late).toEqual(applyEvent(checking, done));
+          expect(isUnfinished(late)).toBe(true);
+          expect({ ...late, late: undefined }).toEqual({ ...settled, late: undefined });
+          // The summary opened again: as if it had come in time.
+          const shown = withLate(late);
+          expect(isUnfinished(shown)).toBe(false);
+          expect(shown).toEqual(applyEvent(checking, done));
+          expect(withLate(shown)).toBe(shown);
+        },
+      ),
+      { numRuns: runs(200) },
+    );
+  });
+
+  it('nothing the checker sends after the unfinished summary changes what it shows: marks, score, places, its end', () => {
+    fc.assert(
+      fc.property(
+        takeArb.chain((t) =>
+          fc.tuple(
+            fc.constant(t),
+            fc.array(fc.oneof(eventArb(t.page, true), fc.array(markArb(t.page), { maxLength: 6 }).map((ms) => ({ type: 'done' as const, result: finalOf(ms, words.pageRange(t.page)[0], words.pageRange(t.page)[1] - 1, t.lock, null) }))), { minLength: 1, maxLength: 12 }),
+            fc.nat(1000),
+          ),
+        ),
+        ([t, after, secs]) => {
+          const settled = settleUnfinished(liveStopping(played(t)), secs);
+          const held = fold(settled, [...after, { type: 'beat', t: 1 }, { type: 'error', reason: 'offline' }]);
+          const { late, ...shown } = held;
+          expect(shown).toEqual(settled);
+          // Each kept, in order, for when the summary opens again (a heartbeat and a failure change nothing anyway).
+          expect(late).toEqual(after);
+          expect(withLate(held)).toEqual(after.reduce((s, e) => withLate(applyEvent(s, e)), settled));
         },
       ),
       { numRuns: runs(200) },

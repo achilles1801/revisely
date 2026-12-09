@@ -65,8 +65,11 @@ const text = (app: OpenApp, testID: string) => {
 /** What VoiceOver reads (the bar's result: its words as drawn may be the short form). */
 const label = (app: OpenApp, testID: string) => String(app.screen.getAllByTestId(testID, hidden)[0].props.accessibilityLabel);
 
-/** A tester with Mark mistakes, in a session at Al-Fatihah with the microphone on: the take started, nothing said yet. */
-async function takeStarted(when: string): Promise<{ app: OpenApp; first: number }> {
+/**
+ * A tester with Mark mistakes, in a session at Al-Fatihah with the microphone on: the take started, nothing said yet.
+ * `onePage`: Settings › Testing › Summary on one page on (RECITE-44).
+ */
+async function takeStarted(when: string, { onePage = false }: { onePage?: boolean } = {}): Promise<{ app: OpenApp; first: number }> {
   delete mockChecker.start;
   setZone(ZONES.kolkata);
   setNow(`${when} 20:00`);
@@ -82,7 +85,7 @@ async function takeStarted(when: string): Promise<{ app: OpenApp; first: number 
   const fixture = app.mods.require('src/lib/recite/__fixtures__/quranWords');
   app.mods.require('src/lib/recite/quranWords').setQuranWordsForTests(fixture.wordsData());
   app.mods.require('expo-audio').getRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: false });
-  app.mods.require('src/lib/reciteCheck/settings').setReciteCheckSettings(setup.uid, { noticeSeen: true });
+  app.mods.require('src/lib/reciteCheck/settings').setReciteCheckSettings(setup.uid, { noticeSeen: true, ...(onePage ? { summaryPage: true } : {}) });
   const home = new Home(app);
   await home.ready();
   const session = await home.startSession();
@@ -182,5 +185,92 @@ it('[RECITE-11] no answer at all: the checking sheet still becomes the summary, 
   } finally {
     loaded.setStopBudgetForTests();
   }
+  await app.close();
+});
+
+/** A second wrong word, in the end of the take its unfinished summary hadn't checked. */
+const late = (first: number): Mark => ({ id: 'd', w: first + 8, ayah: [1, 3], kind: 'word', detail: 'lookalike', sure: 'clear', heard: 'الرَّحِيمِ', heardExact: true });
+const doneLate = (first: number): LiveEvent => ({
+  type: 'done',
+  result: { v: 2, take: null, from: first, to: first + 10, secs: 20, marks: [wrong(first), late(first)], score: { reached: 10, mistakes: 2, tajweed: 0, unclear: 0, accuracy: 0.8 }, start: first },
+});
+
+/** Stop with no answer in time: the summary of what the take found (one wrong word), its end not checked. */
+async function unfinishedSummary(app: OpenApp, first: number): Promise<void> {
+  const loaded = app.mods.require<{ setStopBudgetForTests: (ms?: number) => void }>('src/components/reciteLive/useLiveRecitation');
+  loaded.setStopBudgetForTests(400);
+  try {
+    await say(app, { type: 'mark', mark: wrong(first) });
+    await press(app, 'recite-stop');
+    await app.until(() => shows(app, 'take-summary-unfinished'), 'the summary of what the take found');
+  } finally {
+    loaded.setStopBudgetForTests();
+  }
+  expect(text(app, 'take-summary-mistakes')).toBe('1 mistake');
+}
+
+/** The checker's late answer: another wrong word as it decides it, its score, then its final answer with both. */
+async function lateAnswer(app: OpenApp, first: number): Promise<void> {
+  await say(app, { type: 'mark', mark: late(first) });
+  await say(app, { type: 'score', score: { reached: 10, mistakes: 2, tajweed: 0, unclear: 0, accuracy: 0.8 } });
+  await say(app, doneLate(first));
+  await app.idle(300);
+}
+
+/** The findings the summary shows: rows, or on one page the strip's dots (one shown at a time, a stepper past one). */
+const findings = (app: OpenApp, onePage: boolean) =>
+  onePage ? app.screen.queryAllByTestId(/^take-summary-strip-dot/, hidden).length : app.screen.queryAllByTestId('take-summary-finding-word', hidden).length;
+
+// Majd, Nov 30 2026: "a word marked wrong then gets corrected on its own later shows as a leak and fosters distrust to the
+// user". A take's summary that showed what it found, unfinished, was replaced by the checker's late answer while he read it.
+it.each([
+  ['the summary as before', false],
+  ['the summary on one page (RECITE-44)', true],
+])('[RECITE-11] a late final answer never changes the summary while it shows; opened again from the bar, it is the answered take (%s)', async (_, onePage) => {
+  const { app, first } = await takeStarted(onePage ? '2026-12-11' : '2026-12-10', { onePage });
+  await unfinishedSummary(app, first);
+  expect(findings(app, onePage)).toBe(1);
+
+  // The late answer, while the summary shows: nothing on the screen changes, and nothing says it came.
+  await lateAnswer(app, first);
+  expect(shows(app, 'take-summary-unfinished')).toBe(true);
+  expect(text(app, 'take-summary-mistakes')).toBe('1 mistake');
+  expect(findings(app, onePage)).toBe(1);
+  if (onePage) expect(shows(app, 'take-summary-step')).toBe(false);
+
+  // Done: the bar says what the summary said.
+  await press(app, 'take-summary-done');
+  await app.until(() => !shows(app, 'take-summary-mistakes'), 'the summary closed');
+  expect(label(app, 'recite-result')).toMatch(/ · 1 mistake\. Show your recitation$/);
+
+  // Opened again: the answered take, its end checked, both wrong words.
+  await press(app, 'recite-result');
+  await app.until(() => shows(app, 'take-summary-mistakes'), 'the summary from the bar');
+  expect(shows(app, 'take-summary-unfinished')).toBe(false);
+  expect(text(app, 'take-summary-mistakes')).toBe('2 mistakes');
+  expect(findings(app, onePage)).toBe(2);
+  if (onePage) expect(text(app, 'take-summary-step')).toBe('1 of 2');
+  await app.close();
+});
+
+it('[RECITE-11] [RMEM-8] the late answer is kept at once: the take closed without opening its summary again, its day’s Recited opens the answered take', async () => {
+  const { app, first } = await takeStarted('2026-12-12');
+  await unfinishedSummary(app, first);
+  await lateAnswer(app, first);
+  expect(text(app, 'take-summary-mistakes')).toBe('1 mistake');
+  await press(app, 'take-summary-done');
+  await app.until(() => !shows(app, 'take-summary-mistakes'), 'the summary closed');
+
+  await press(app, 'recite-close');
+  await app.until(() => !shows(app, 'recite-bar'), 'the take closed');
+  await app.untilSynced();
+  await app.act(() => nav(app).current.navigate('ActivityDay', { date: '2026-12-12' }));
+  await press(app, 'activity-take-head');
+  await app.until(() => nav(app).current.getCurrentRoute()?.name === 'QuranReader', 'the reader');
+  await app.until(() => shows(app, 'shown-take-bar'), 'the take on its page');
+  await press(app, 'shown-take-open');
+  await app.until(() => shows(app, 'take-summary-mistakes'), 'the take’s summary, later');
+  expect(text(app, 'take-summary-mistakes')).toBe('2 mistakes');
+  expect(shows(app, 'take-summary-unfinished')).toBe(false);
   await app.close();
 });

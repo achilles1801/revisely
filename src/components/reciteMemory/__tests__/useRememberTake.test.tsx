@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { quranWords } from '../../../lib/recite/__fixtures__/quranWords';
 import type { FinalResult, Mark } from '../../../lib/reciteLive/contract';
-import { dismissMark, LIVE_IDLE, LiveState, restoreMark } from '../../../lib/reciteLive/state';
+import { applyEvent, dismissMark, LIVE_IDLE, LiveState, restoreMark, settleUnfinished, withLate } from '../../../lib/reciteLive/state';
 import type { TakeRecord } from '../../../lib/reciteMemory/record';
 
 const mockRemember = jest.fn(async (_uid: string, _r: TakeRecord) => undefined);
@@ -81,6 +81,36 @@ describe('[SESS-11] a take made in a revision is its time', () => {
       h.unmount();
     }
     mockRevisionOpen = false;
+  });
+});
+
+describe('[RECITE-11] a late final answer, held on the screen', () => {
+  it('is kept at once, while the summary’s record stays the take as shown; once shown, both are the answered take', () => {
+    const h = setup({ live: view(connecting), hidden: false, enabled: true });
+    const no = takesStarted;
+    // Stop with no answer in time: what the take found (one wrong word), unfinished.
+    const found: LiveState = { ...done([mark]), status: 'checking', final: null };
+    const unfinished = settleUnfinished(found, 60);
+    h.rerender({ live: view(unfinished, 'check', no), hidden: false, enabled: true });
+    settle();
+    expect(mockRemember.mock.calls.at(-1)![1]).toMatchObject({ unfinished: true, mistakes: 1 });
+    expect(h.result.current.current).toMatchObject({ unfinished: true, mistakes: 1 });
+    // The answer comes while the summary shows: held by the screen (lib/reciteLive/state `late`), kept by the account.
+    const answer: FinalResult = { v: 2, take: 'e2e-379', from: 31420, to: 31460, secs: 60, marks: [mark, slip], score: { reached: 40, mistakes: 2, tajweed: 0, unclear: 0, accuracy: 0.95 }, start: 31420 };
+    const held = applyEvent(unfinished, { type: 'done', result: answer });
+    h.rerender({ live: { ...view(held, 'check', no), kept: { state: withLate(held) } }, hidden: false, enabled: true });
+    settle();
+    const kept = mockRemember.mock.calls.at(-1)![1];
+    expect(kept.unfinished).toBeUndefined();
+    expect(kept.mistakes).toBe(2);
+    expect(h.result.current.current).toMatchObject({ id: kept.id, unfinished: true, mistakes: 1 });
+    // The summary opened again: the screen shows the answer, and the account already has it (no second write).
+    const writes = mockRemember.mock.calls.length;
+    h.rerender({ live: view(withLate(held), 'check', no), hidden: false, enabled: true });
+    settle();
+    expect(h.result.current.current?.unfinished).toBeUndefined();
+    expect(h.result.current.current?.mistakes).toBe(2);
+    expect(mockRemember.mock.calls.length).toBe(writes);
   });
 });
 
