@@ -241,6 +241,7 @@ export const activity: NonNullable<ArStrings['activity']> = {
     deleteTakeBody: 'تُحذف تحديداته وتسجيله. لا يمكن التراجع عن ذلك.',
     duringTimer: 'أثناء المؤقّت',
     restOfRevision: 'بقيّة المراجعة',
+    memorizedByHand: 'أُضيف يدويًا',
     revised: 'المراجعة',
     memorized: 'المحفوظ',
     read: 'القراءة',

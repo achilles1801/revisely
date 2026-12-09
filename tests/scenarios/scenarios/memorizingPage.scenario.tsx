@@ -549,6 +549,39 @@ it('[MEM-19] what a session marked stands under Memorized with its time; undone,
   await app.close();
 });
 
+it('[MEM-19] [ACT-64] worked on, then marked on the same page: both are Memorized’s rows in time order, its minutes theirs added up', async () => {
+  // Majd's Dec 8 2026: four sessions on the page under "Worked on · Nothing marked", the 15 minutes that marked it under Memorized, and
+  // no total for the day's memorizing anywhere.
+  const { phone } = await account();
+  const first = await memorizingPage(phone);
+  await time(first, 7);
+  await tap(first, 'reader-back');
+  await first.until(() => first.screen.queryByText('Kept as worked on, 7 minutes') != null, 'worked on');
+  await first.untilSynced();
+  await first.close();
+
+  const app = await memorizingPage(phone, `${MONDAY} 10:00`);
+  confirmDeletes(app);
+  await time(app, 12, `${MONDAY} 10:00`);
+  await tap(app, 'memorizing-mark');
+  await press(app, 'The whole page');
+  await app.until(() => route(app) === 'Dashboard', 'back on Home');
+  await app.untilSynced();
+  await goTo(app, 'ActivityDay', { date: MONDAY });
+  await app.until(() => has(app, 'activity-block-memorized') && app.screen.queryAllByTestId(/^session-time-/).length === 2, 'both under Memorized');
+  expect(has(app, 'activity-block-worked')).toBe(false);
+  expect(app.screen.getAllByTestId(/^session-time-/).map((n) => plain(flatText(n)))).toEqual(['7 min timed', '12 min timed']);
+  // 7 + 12: the mark's 12 joined the entry, and count once.
+  expect(text(app, 'activity-block-memorized-subline')).toMatch(/· 19 min$/);
+  expect(has(app, 'activity-memorized-rest')).toBe(false);
+  // The one that marked nothing has its own Delete in Memorized's menu; deleted, Memorized is the mark's alone.
+  await app.act(async () => void app.mods.rtl.fireEvent(app.screen.getByTestId('activity-block-memorized-header'), 'longPress'));
+  await press(app, 'Delete 9:00 AM');
+  await app.until(() => app.screen.queryAllByTestId(/^session-time-/).length === 1, 'the worked-on session goes');
+  expect(text(app, 'activity-block-memorized-subline')).toMatch(/· 12 min$/);
+  await app.close();
+});
+
 it('[HOME-11] [MEM-17] a goal in minutes fills with the time on the page, marked or not, each minute once', async () => {
   const { phone, uid } = await account(true, { ...goal(), goal: { kind: 'minutes', n: 20 } });
   const app = await memorizingPage(phone);

@@ -187,6 +187,8 @@ export const activity = {
     duringTimer: 'during the timer',
     // Under Revised, what Count my time counted besides its timers and takes, so its rows add up to its minutes (ACT-64).
     restOfRevision: 'Rest of the revision',
+    // Under Memorized, the minutes its entry says that no row does (typed in its sheet), so its rows add up (ACT-64).
+    memorizedByHand: 'Added by hand',
     revised: 'Revised',
     memorized: 'Memorized',
     read: 'Read',

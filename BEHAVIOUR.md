@@ -356,6 +356,8 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   recording's stop ends the recording alone (REC-1); the timer's card, with a recording on, says "Ending the timer stops your
   recording too." where End ends both (the reader, REC-1) and "Ending the timer leaves your recording going." where it doesn't (a
   revision). Time is counted once, as SESS-11 has it. The App Store app keeps the recording's time beside the timer's.
+  - Neither waits for the other: a timer starts while the mic is on (a recording or a take), and the mic while a timer runs (Majd,
+    Dec 9 2026, asked whether one should block the other; on Dec 7 he had timed first and wanted to record partway).
 - **SESS-8.** (Revisely Dev) Asking for a rating, never annoying and never every time (Majd, Nov 21 2026). When a swipe
   finishes a day's revision and the streak is 7 days or more (the day just finished counted), the end card adds one
   quiet line, "Enjoying Revisely? Rate it ›", with a ✕ ("Don't ask again"). The line opens the App Store's Write a
@@ -2254,6 +2256,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     is a row of its own after them, "Rest of the revision · 5 min", so the rows still add up (Dec 8 2026: takes of 3, 12 and 8 under a
     Revised of 28, the other 5 with no row until then). It has no times: it is spread before, between and after them. A take
     made memorizing is under its session in Memorized (or Worked on); Recited lists the day's other takes, its minutes theirs.
+  - Memorized's minutes are its rows' added up the same way (MEM-19): each session's, each sitting's, and the minutes its entry says
+    that no row does (typed in its sheet), a row of their own after them, "Added by hand · 10 min". A timer's minutes a mark brought
+    to the entry, and a sitting's, count once, in their row. Until Dec 9 2026 Memorized said no minutes when a row was under it.
   - The day's card (Activity's picked day) says the day's time by its clock: the revision's (its takes in it), the timed readings', the
     memorizing worked on and, with time not counted by itself, the other takes', less what of them lay under a timer already counted (the
     revision's, a timed reading's, a timed memorizing's), added up ("the time shown on today's card should've been that time spent in my
@@ -3059,6 +3064,13 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     block too), as a break's are on Home: kept, nothing added; a whole ring read as a revision's, nearly done. The day's card says "Worked on · 7 min". VoiceOver reads "Friday 30 October, worked on".
   - A session says how, never what is memorized: that stays in the pages and the day's entry. Whether it marked or was worked on
     is read from the entry each time, so an Undo, an edit (MEM-15) or a delete (ACT-7) needs nothing written to it.
+  - On the day, one worked on with nothing marked, on a page the day marked (any page its time went to, a few seconds' too), was
+    memorizing it: it is a row of Memorized, in time order with the one that marked, with its own Delete in Memorized's menu, not
+    under Worked on (Majd, Dec 9 2026, of four sessions on Al-Isra's 3rd page under "Worked on · Nothing marked" beside the 15
+    minutes that marked it: "shouldn't we show a memorized time total (ensuring we don't count duplicates from worked on and
+    memorized)"). Worked on keeps those on pages nothing was marked on. With more than one row, the one that marked says what it
+    marked, and one worked on says its page when the day marked more than one. Memorized says its minutes, its rows added up
+    (ACT-64): 1 + 1 + 2 + 5 + 15 make "24 min".
 - **MEM-18.** (Revisely Dev) With a goal, memorizing has a streak of its own (Majd, Nov 30 2026, on a worked-on day: "that should
   still count and show as irs own thing", and chose "Only a marked day adds. A worked-on day keeps it."). It is worked out each time
   from the days' entries and sessions, so an entry added, edited or deleted changes it. The last 400 days are read, and a year
