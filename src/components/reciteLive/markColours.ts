@@ -4,8 +4,8 @@
 
 import type { PaletteV2 } from '../../theme/v2';
 import type { Mark, MarkGroup } from '../../lib/reciteLive/contract';
-import { isCorrected, markGroup, markTier } from '../../lib/reciteLive/contract';
-import { unclearLook } from '../../lib/release/unclearLook';
+import { isCorrected, isUnclear, markGroup, markTier } from '../../lib/reciteLive/contract';
+import { unclearLook, type UnclearLook } from '../../lib/release/unclearLook';
 
 type Colours = Pick<
   PaletteV2,
@@ -73,4 +73,29 @@ export function toneFill(p: Colours, tone: string, byTier: boolean = coloursFoll
 export function anyAmber(marks: Iterable<Pick<Mark, 'kind' | 'sure' | 'corrected'>>, byTier: boolean = coloursFollowTiers()): boolean {
   for (const m of marks) if (colourGroup(m, byTier) === 'slip') return true;
   return false;
+}
+
+/**
+ * Whether the amber marks among these are all Not clear, none a counted wrong haraka or letter: the first amber line then
+ * leads with what showed (RECITE-31), never with "a wrong haraka" for a mark that never counts.
+ */
+export function amberAllUnclear(marks: Iterable<Pick<Mark, 'kind' | 'sure' | 'corrected'>>, byTier: boolean = coloursFollowTiers()): boolean {
+  let any = false;
+  for (const m of marks) {
+    if (colourGroup(m, byTier) !== 'slip') continue;
+    if (!isUnclear(m as Mark)) return false;
+    any = true;
+  }
+  return any;
+}
+
+/** The first amber line's words (reciteLive.bar's), as Not clear shows (RECITE-41) and what showed first (RECITE-31). */
+export type AmberNoteKey = 'amberNote' | 'amberNoteUnder' | 'amberNoteSlip' | 'amberNoteUnclear' | 'amberNoteUnderFirst' | 'amberNoteUnclearFirst';
+export function amberNoteKey(look: UnclearLook, byTier: boolean, unclearFirst: boolean): AmberNoteKey {
+  // Red for every mistake: amber is Not clear alone.
+  if (byTier) return 'amberNoteUnclear';
+  if (look === 'under') return unclearFirst ? 'amberNoteUnderFirst' : 'amberNoteUnder';
+  // Only after the take: Not clear isn't drawn while it runs, so amber is a slip alone.
+  if (look === 'after') return 'amberNoteSlip';
+  return unclearFirst ? 'amberNoteUnclearFirst' : 'amberNote';
 }

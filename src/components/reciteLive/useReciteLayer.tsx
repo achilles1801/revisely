@@ -127,7 +127,7 @@ import { PassageProgressSheet } from '../reciteMemory/PassageProgressSheet';
 import { memoryId, takeOfWord, type ClearRecord } from '../../lib/reciteMemory/record';
 import { clipOfTake, partOfTake, useTakeRecordings } from '../../lib/reciteMemory/takeAudio';
 import { markOf, PAST_OPACITY, RememberedTargets, RememberedUnderlay } from '../reciteMemory/RememberedLayers';
-import { anyAmber, coloursFollowTiers, markFill, markFirm } from './markColours';
+import { amberAllUnclear, amberNoteKey, anyAmber, coloursFollowTiers, markFill, markFirm } from './markColours';
 import { openRevo } from '../../lib/revo/open';
 import { useRevoPresent } from '../../lib/revo/presence';
 import { takeAttachment } from '../../lib/revo/recitation';
@@ -222,6 +222,9 @@ function takeResultText(state: LiveState, qw: QuranWords | null, startWord: numb
   // i18n-ignore (two texts joined as a list)
   return score ? `${score.text}${between()}${mistakesLabel(mistakeCount(state))}` : t('reciteLive.bar.resultDone');
 }
+
+/** The take's marks that show amber or may (RECITE-31): Not clear only where it is drawn while the take runs (RECITE-41). */
+const amberShown = (marks: Record<string, Mark>, unclearShows: boolean): Mark[] => Object.values(marks).filter((m) => unclearShows || !isUnclear(m));
 
 export function useReciteLayer({
   currentPage,
@@ -656,11 +659,17 @@ export function useReciteLayer({
     !reciteSettings.amberExplained &&
     reciteCheckSettingsLoaded(user?.id) &&
     live.state.status !== 'done' &&
-    anyAmber(Object.values(live.state.marks).filter((m) => unclearShows || !isUnclear(m)));
+    anyAmber(amberShown(live.state.marks, unclearShows));
+  // What showed first: a Not clear line alone leads the line with it, never with "a wrong haraka" (RECITE-31). Decided as
+  // it shows, and kept: the line never changes by itself.
+  const [amberUnclearFirst, setAmberUnclearFirst] = useState(false);
   useEffect(() => {
     if (!amberDue || !user?.id) return;
     setReciteCheckSettings(user.id, { amberExplained: true });
+    setAmberUnclearFirst(amberAllUnclear(amberShown(live.state.marks, unclearShows)));
     showAmberNote(live.state.take ?? '');
+    // Only when it comes due: the marks as they are then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amberDue, user?.id, live.state.take, showAmberNote]);
   // A mistake marked on a page not on screen says so in the bar (RECITE-43, Revisely Dev): marks come about 3 s after
   // their word and the page turns at its last ayah (RECITE-30), so a slip in a page's last words is marked on the page
@@ -1345,15 +1354,7 @@ export function useReciteLayer({
   const barNote =
     amberNote.take != null && amberNote.take === (live.state.take ?? '') && barPhase === 'live'
       ? {
-          text: t(
-            coloursFollowTiers()
-              ? 'reciteLive.bar.amberNoteUnclear'
-              : unclearLookNow === 'under'
-                ? 'reciteLive.bar.amberNoteUnder'
-                : unclearLookNow === 'after'
-                  ? 'reciteLive.bar.amberNoteSlip'
-                  : 'reciteLive.bar.amberNote',
-          ),
+          text: t(`reciteLive.bar.${amberNoteKey(unclearLookNow, coloursFollowTiers(), amberUnclearFirst)}`),
           colour: v2.markSlipFirm,
         }
       : null;

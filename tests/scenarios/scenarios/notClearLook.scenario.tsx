@@ -31,7 +31,7 @@ jest.mock('../../../src/lib/reciteLive/socket', () => ({
 const say = (app: OpenApp, e: LiveEvent) => app.act(async () => mockChecker.onEvent?.(e));
 const count = (app: OpenApp, id: string) => app.screen.queryAllByTestId(id, { includeHiddenElements: true }).length;
 
-it('[RECITE-41] Not clear is a line under its word, or amber, or only after the take, or the one amber beside red mistakes, as Settings › Testing picks', async () => {
+it('[RECITE-41] [RECITE-31] Not clear is a line under its word, or amber, or only after the take, or the one amber beside red mistakes, as Settings › Testing picks', async () => {
   setZone(ZONES.kolkata);
   setNow('2026-12-09 20:00');
   const phone = new Phone();
@@ -72,11 +72,11 @@ it('[RECITE-41] Not clear is a line under its word, or amber, or only after the 
   await say(app, { type: 'mark', mark: slip });
 
   // A line under the word (the default in Revisely Dev): Not clear is a line, the counted slip a wash; the first amber
-  // line says which is which.
+  // line says which is which, leading with the Not clear that showed first (RECITE-31): never "a wrong haraka" for it.
   await app.until(() => count(app, 'live-highlight-slip-under') === 1, 'Not clear as a line');
   expect(count(app, 'live-highlight-slip')).toBe(1);
   await app.until(() => app.screen.queryByTestId('recite-note') != null, 'the amber line');
-  expect(app.screen.getByTestId('recite-note').props.accessibilityLabel).toBe('Amber: a wrong haraka or letter. A line under a word: not clear, never counted.');
+  expect(app.screen.getByTestId('recite-note').props.accessibilityLabel).toBe('Not clear: a line under a word, never counted. Amber: a wrong haraka or letter.');
 
   // Amber, like a wrong haraka: two washes, as before.
   await app.act(async () => look.setUnclearLookForTests('amber'));

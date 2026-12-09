@@ -1484,7 +1484,11 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
 - **RECITE-31.** The first amber mark explains itself, once (Majd, Nov 25 2026, from a friend's "Whats does yellow
   mean?"). The first time a take shows an amber mark (a wrong haraka or letter, or Not clear) on an account on this phone,
   the bar's line says what amber is, with an amber dot, in place of the words for 6 seconds or until that take ends
-  ("Amber: a wrong haraka or letter, or not clear. Tap a mark to see."), then the words come back. Never again on that account and phone, in the
+  ("Amber: a wrong haraka or letter, or not clear. Tap a mark to see."), then the words come back. When what showed was a
+  Not clear and no wrong haraka or letter, the line leads with it ("Amber: not clear, never counted, or a wrong haraka or
+  letter."; with RECITE-41's line under the word, "Not clear: a line under a word, never counted. Amber: a wrong haraka or
+  letter."): the bar has room for its first words alone, and they said "a wrong haraka" of a mark that never counts (Dec 9
+  2026). Decided as it shows, and kept. Never again on that account and phone, in the
   reader or a session. Quiet, as RECITE-5's slow line is: nothing pops up by itself, no sound or speech over the recitation,
   nothing over the page; Undo (RECITE-25) has the line first. A red mark never shows it. The bar has room for the line's
   start only, so a tap on it opens the whole sentence in a small card just above the bar (Majd, Nov 29 2026: "if u click on
@@ -1653,7 +1657,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   mistake"), on the page, in the bar, on cards and in the summary; the two sounds stay apart (RECITE-15; Majd, Nov 27
   2026: "different mistakes should have different sounds like red vs yellow"). Its card open, Not clear is its firm amber
   wash in any of them. A mark's colour is as the pick was when it is drawn; picking changes how marks are drawn, never a
-  mark by itself during a take (Settings is away from the reader). The first amber line says what each shows ("Amber: a wrong haraka or letter. A line under a word: not clear, never counted.").
+  mark by itself during a take (Settings is away from the reader). The first amber line says what each shows ("Amber: a wrong haraka or letter. A line under a word: not clear, never counted."), Not clear first when it was what showed (RECITE-31).
   Nothing else changes: it is never a mistake, never sounds, never shows in the bar, and the summary lists it as before.
   The store app, tests and E2E builds draw it as amber.
 
