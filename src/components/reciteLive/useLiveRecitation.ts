@@ -42,6 +42,7 @@ import {
   restoreMark,
   isUnfinished,
   settleUnfinished,
+  withLate,
   LIVE_IDLE,
   liveConnecting,
   LiveState,
@@ -1403,11 +1404,33 @@ export function useLiveRecitation({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cur, priorTick],
   );
+  // The take as Recite's memory keeps it: with what came after its unfinished summary, which the screen holds (RECITE-11).
+  // The take itself while nothing is held.
+  const kept = useMemo(() => {
+    const prior = priorRef.current;
+    if (!cur.late?.length && !prior.some((l) => l.state.late?.length)) return { state, links };
+    const answered = prior.map((l) => ({ ...l, state: withLate(l.state) }));
+    const now = withLate(cur);
+    return {
+      state: chainView(answered, { state: now, offset: linkStart.current / SAMPLE_RATE }),
+      links: answered.length ? chainTakes([...answered.map((l) => l.state), now]) : null,
+    };
+    // priorTick: the prior links changed (their refs are read here).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, links, cur, priorTick]);
+  /** The summary opened again: what came after its unfinished summary shows now (RECITE-11), on every link of the take. */
+  const showLate = useCallback(() => {
+    for (const l of priorRef.current) if (l.state.late?.length) updatePrior(l.no, withLate);
+    update(withLate);
+  }, [update, updatePrior]);
 
   return {
     state,
     /** A long recitation's takes (RECITE-22): each one's checker take and first word; null for a take that never rolled over. */
     links,
+    /** The take and its links as kept: `state` and `links` themselves unless an answer is held (RECITE-11). */
+    kept,
+    showLate,
     /** The running (or last) take's mode; null when idle. */
     mode,
     mic,

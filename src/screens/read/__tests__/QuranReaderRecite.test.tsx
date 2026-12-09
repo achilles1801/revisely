@@ -2729,10 +2729,26 @@ describe('long takes (Nov 20 2026): Stop always ends in a summary, and the take 
     expect(screen.getByTestId('take-summary-score')).toBeTruthy();
     await settle(() => expect(taken()).toMatchObject({ unfinished: true, mistakes: 1, recordingId: 'rec-1' }));
     expect(messages()).toContain('Recite: a take ended without its final answer');
-    // The final answer after all: the summary and the take become the finished ones.
-    await event({ type: 'done', result: { v: 2, take: 't1', from: A23, to: A23 + 8, start: A23, secs: 12, marks: [wrong], score: { reached: 7, mistakes: 1, tajweed: 0, accuracy: 6 / 7 } } as never });
+    // The final answer after all, with a second mistake in the end that wasn't checked: the take is kept with it, and
+    // nothing on the screen changes while the summary shows (Majd, Nov 30 2026: a mark never changes by itself).
+    const second = { id: `${A23 + 7}:word:sound`, w: A23 + 7, ayah: [27, 23], kind: 'word', heard: 'عَرْشٌ', sure: 'clear' };
+    await event({ type: 'mark', mark: second as never });
+    await event({ type: 'score', reached: 9, mistakes: 2, tajweed: 0, accuracy: 7 / 9 } as never);
+    await event({ type: 'done', result: { v: 2, take: 't1', from: A23, to: A23 + 9, start: A23, secs: 12, marks: [wrong, second], score: { reached: 9, mistakes: 2, tajweed: 0, accuracy: 7 / 9 } } as never });
+    await settle(() => expect(taken()).toMatchObject({ mistakes: 2 }));
+    expect(taken()?.unfinished).toBeUndefined();
+    expect(screen.getByTestId('take-summary-unfinished')).toBeTruthy();
+    expect(screen.getByTestId('take-summary-mistakes').props.children).toBe('1 mistake');
+    expect(screen.getAllByTestId('take-summary-finding-word')).toHaveLength(1);
+    // Done: the bar says what the summary said.
+    fireEvent.press(screen.getByTestId('take-summary-done'));
+    await flush();
+    expect(screen.getByTestId('recite-result').props.accessibilityLabel).toMatch(/ · 1 mistake\. Show your recitation$/);
+    // Opened again from the bar: the answered take, its end checked.
+    await openResult();
     await settle(() => expect(screen.queryByTestId('take-summary-unfinished')).toBeNull());
-    await settle(() => expect(taken()?.unfinished).toBeUndefined());
+    expect(screen.getByTestId('take-summary-mistakes').props.children).toBe('2 mistakes');
+    expect(screen.getAllByTestId('take-summary-finding-word')).toHaveLength(2);
   });
 
   it('[RECITE-11] the connection lost after the start was found: the same summary, the take kept, Sentry told', async () => {

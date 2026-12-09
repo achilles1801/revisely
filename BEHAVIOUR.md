@@ -1313,9 +1313,13 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   until Dec 7 2026, and its bar had no result to tap (Majd: "i ended my 5min session and waited like 20seconds and the
   summary never came"). Outside Revisely Dev the summary opens by itself, with no checking sheet. If the checker's final answer
   hasn't come by then, or the connection failed after the take's start was found, the summary shows what the take found, says its end
-  wasn't checked, and the take is kept as unfinished with its marks and its recording. A final answer that comes after
-  replaces it. An unfinished take never counts in a score or a passage's progress. (Majd, Nov 19 2026: Stop "kept
-  loading for so long i had to click out and come back in and it was gone".)
+  wasn't checked, and the take is kept as unfinished with its marks and its recording. An unfinished take never counts in
+  a score or a passage's progress. (Majd, Nov 19 2026: Stop "kept loading for so long i had to click out and come back in
+  and it was gone".) A final answer that comes after, and anything else the checker sends then, never changes what is on
+  the screen (Majd, Nov 30 2026: "a word marked wrong then gets corrected on its own later shows as a leak and fosters
+  distrust to the user"): the take is kept with it at once (its card, RMEM-8, opens the answered take), and the summary,
+  the bar and the page show it the next time the summary is opened, from the bar or back from the passage's progress, in
+  either layout (RECITE-44). Nothing says an answer came.
 - **RECITE-12.** (Revisely Dev) Leaving the screen during a take, or while Stop waits, keeps the take as unfinished, with its
   recording; one whose start was never found leaves nothing. A take that ends without its final answer is reported
   (Revisely Dev, numbers only). A take's audio that no take names (saved before takes were kept this way) shows in
