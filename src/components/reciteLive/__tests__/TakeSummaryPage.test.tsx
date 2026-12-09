@@ -8,6 +8,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TakeSummarySheet } from '../TakeSummarySheet';
 import type { Mark } from '../../../lib/reciteLive/contract';
+import { i18n } from '../../../i18n';
+import { find, tooWide, type HostNode } from '../../../../jest/staticFit';
 
 const mockPalette = require('../../../theme/v2').paletteV2(false, 'indigo');
 jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: false }) }));
@@ -21,8 +23,8 @@ const wrong = (w: number): Mark => ({ id: `m${w}`, w, ayah: [27, 23], kind: 'wor
 const haraka = (w: number): Mark => ({ id: `h${w}`, w, ayah: [27, 24], kind: 'harakat', sure: 'clear', heard: 'شَيْءٌ', heardExact: false });
 const history = [{ take: { id: 'old' } as never, when: 'Yesterday', score: '97%', level: 'warn' as const, detail: '3 mistakes', label: 'Yesterday' }];
 
-function show(marks: Mark[], onePage = true) {
-  jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 375, height: 667, scale: 2, fontScale: 1 });
+function show(marks: Mark[], onePage = true, more: Record<string, unknown> = {}, dims = { width: 375, fontScale: 1 }) {
+  jest.spyOn(Dimensions, 'get').mockReturnValue({ width: dims.width, height: 667, scale: 2, fontScale: dims.fontScale });
   const props = {
     visible: true,
     check: true,
@@ -42,13 +44,15 @@ function show(marks: Mark[], onePage = true) {
     onDelete: jest.fn(),
     onDone: jest.fn(),
     history,
+    ...more,
   };
-  render(
+  const ui = (p: typeof props) => (
     <SafeAreaProvider initialMetrics={METRICS}>
-      <TakeSummarySheet {...props} />
-    </SafeAreaProvider>,
+      <TakeSummarySheet {...p} />
+    </SafeAreaProvider>
   );
-  return props;
+  const { rerender } = render(ui(props));
+  return { ...props, again: (next: Record<string, unknown>) => rerender(ui({ ...props, ...next })) };
 }
 
 const layOut = () =>
@@ -58,7 +62,10 @@ const layOut = () =>
 const titles = () => screen.queryAllByTestId('take-summary-finding-title').map((el) => ([el.props.children].flat() as unknown[]).join(''));
 const step = () => ([screen.getByTestId('take-summary-step').props.children].flat() as unknown[]).join('');
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(async () => {
+  await i18n.changeLanguage('en');
+  jest.restoreAllMocks();
+});
 
 describe('[RECITE-44] the summary on one page', () => {
   it('the strip under the head, its findings as dots; one finding at a time, the first in the take', () => {
@@ -105,10 +112,101 @@ describe('[RECITE-44] the summary on one page', () => {
     for (const line of screen.getAllByTestId('take-summary-strip-line')) expect(StyleSheet.flatten(line.props.style).backgroundColor).toBe(mockPalette.good);
   });
 
+  it('a mark taken off is a step: a grey dot crossed through, its card says so with Put back; put back, it is a finding still on show', () => {
+    const slip = haraka(A24end - 2);
+    const props = show([wrong(A23 + 3)], true, { removed: [slip], onPutBack: jest.fn() });
+    layOut();
+    expect(screen.getAllByTestId(/^take-summary-strip-dot/)).toHaveLength(1);
+    expect(screen.getByTestId('take-summary-strip-removed').props.accessibilityLabel).toBe('Marked not a mistake: Wrong haraka');
+    expect(screen.queryByTestId('take-summary-removed-toggle')).toBeNull();
+    expect(step()).toBe('1 of 2');
+    fireEvent.press(screen.getByTestId('take-summary-step-next'));
+    expect(step()).toBe('2 of 2');
+    expect(titles()).toEqual([]);
+    expect(screen.getByTestId('take-summary-removed-harakat')).toBeTruthy();
+    expect(screen.getByTestId('take-summary-removed-note').props.children).toBe('Marked not a mistake');
+    expect(screen.getByTestId('take-summary-strip-removed-on')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('take-summary-put-back'));
+    expect(props.onPutBack).toHaveBeenCalledWith(slip.id);
+    // The take with it again: a finding where it was, still the one on show.
+    props.again({ marks: [wrong(A23 + 3), slip], removed: [] });
+    expect(step()).toBe('2 of 2');
+    expect(titles()).toEqual([expect.stringMatching(/^Wrong haraka/)]);
+    expect(screen.getAllByTestId(/^take-summary-strip-dot/)).toHaveLength(2);
+    expect(screen.queryByTestId('take-summary-strip-removed')).toBeNull();
+  });
+
+  it('a peek is a step: a grey ring, its card the words peeked, a tap shows them; the first finding is on show at the start', () => {
+    const props = show([wrong(A23 + 3)], true, { peeked: [{ ayah: [27, 23], words: [A23, A23 + 1] }], onPeeked: jest.fn() });
+    layOut();
+    expect(screen.getByTestId('take-summary-strip-peeked').props.accessibilityLabel).toBe('2 words peeked');
+    expect(step()).toBe('2 of 2');
+    expect(titles()).toEqual([expect.stringMatching(/^Wrong word/)]);
+    expect(screen.queryByTestId('take-summary-peeked-row')).toBeNull();
+    fireEvent.press(screen.getByTestId('take-summary-step-previous'));
+    expect(step()).toBe('1 of 2');
+    expect(titles()).toEqual([]);
+    fireEvent.press(screen.getByTestId('take-summary-peeked-row'));
+    expect(props.onPeeked).toHaveBeenCalledWith(A23);
+  });
+
+  it('a slip into a similar ayah says where it went on its own finding’s card, never above the findings', () => {
+    const into = { ...wrong(A23 + 3), into: { w: words.verseFirstWord(27, 30), ayah: [27, 30] as [number, number] } };
+    const props = show([into, haraka(A24end - 2)], true, { onInto: jest.fn() });
+    expect(screen.getAllByTestId('take-summary-into')).toHaveLength(1);
+    fireEvent.press(screen.getByTestId('take-summary-into'));
+    expect(props.onInto).toHaveBeenCalledWith(into.into);
+    fireEvent.press(screen.getByTestId('take-summary-step-next'));
+    expect(screen.queryByTestId('take-summary-into')).toBeNull();
+  });
+
+  it('the words this take cleared are named in the passage’s line, never a row of their own', () => {
+    const memory = { cleared: ['وَأُوتِيَتْ'], trend: [0.97, 0.99], line: 'Up from 97% on Mon · 2 takes' };
+    show([wrong(A23 + 3)], true, { memory, onProgress: jest.fn() });
+    expect(screen.queryByTestId('take-summary-cleared')).toBeNull();
+    expect(screen.getByTestId('take-summary-progress-cleared')).toBeTruthy();
+    expect(screen.getByTestId('take-summary-progress').props.accessibilityLabel).toMatch(/1 cleared from the page\. وَأُوتِيَتْ$/);
+  });
+
+  it('off (the default): Peeked, Removed, the similar ayah and the cleared words keep their rows', () => {
+    const memory = { cleared: ['وَأُوتِيَتْ'], trend: [0.97, 0.99], line: 'Up from 97% on Mon · 2 takes' };
+    const into = { ...wrong(A23 + 3), into: { w: words.verseFirstWord(27, 30), ayah: [27, 30] as [number, number] } };
+    show([into], false, { removed: [haraka(A24end - 2)], onPutBack: jest.fn(), peeked: [{ ayah: [27, 23], words: [A23] }], onPeeked: jest.fn(), onInto: jest.fn(), memory, onProgress: jest.fn() });
+    expect(screen.getByTestId('take-summary-removed-toggle')).toBeTruthy();
+    expect(screen.getByTestId('take-summary-peeked-row')).toBeTruthy();
+    expect(screen.getByTestId('take-summary-into')).toBeTruthy();
+    expect(screen.getByTestId('take-summary-cleared')).toBeTruthy();
+    expect(screen.queryByTestId('take-summary-progress-cleared')).toBeNull();
+  });
+
   it('off (the default): the summary as before, every finding listed', () => {
     show([wrong(A23 + 3), haraka(A24end - 2)], false);
     expect(screen.queryByTestId('take-summary-strip')).toBeNull();
     expect(titles()).toHaveLength(2);
     expect(screen.getByTestId('take-summary-again')).toBeTruthy();
+  });
+});
+
+const PHONES = { SE: 375, 'Pro Max': 440 } as const;
+const SIZES = { usual: 1, largest: 3.12 } as const;
+describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[RECITE-44] the steps on an %s', (phone) => {
+  describe.each(['en', 'ar'] as const)('in %s', (lang) => {
+    it.each(Object.keys(SIZES) as (keyof typeof SIZES)[])('at the %s text: no word of a mark taken off, a peek or the cleared words is wider than its room', async (size) => {
+      await i18n.changeLanguage(lang);
+      const memory = { cleared: ['وَأُوتِيَتْ', 'مِن', 'كُلِّ', 'شَيْءٍ'], trend: [0.97, 0.99], line: 'Up from 97% on Mon 2 Nov · 12 takes' };
+      const props = show([wrong(A23 + 3)], true, { removed: [haraka(A24end - 2)], onPutBack: jest.fn(), peeked: [{ ayah: [27, 23], words: [A23, A23 + 1, A23 + 2] }], onPeeked: jest.fn(), memory, onProgress: jest.fn() }, { width: PHONES[phone], fontScale: SIZES[size] });
+      const fits = (testID: string) => {
+        const node = find(screen.toJSON() as unknown as HostNode, testID);
+        expect(node).not.toBeNull();
+        expect(tooWide(node!, PHONES[phone], SIZES[size])).toEqual([]);
+      };
+      fits('take-summary-progress');
+      fireEvent.press(screen.getByTestId('take-summary-step-next'));
+      fits('take-summary-removed-harakat');
+      fireEvent.press(screen.getByTestId('take-summary-step-previous'));
+      fireEvent.press(screen.getByTestId('take-summary-step-previous'));
+      fits('take-summary-peeked-row');
+      expect(props.onPutBack).not.toHaveBeenCalled();
+    });
   });
 });

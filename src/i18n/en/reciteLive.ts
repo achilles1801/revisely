@@ -208,6 +208,8 @@ export const reciteLive = {
     step: '{{n}} of {{count}}',
     previous: 'Previous finding',
     next: 'Next finding',
+    /** A mark taken off with Not a mistake, as a dot on the strip. */
+    removed: 'Marked not a mistake: {{title}}',
   },
   summary: {
     /** Where a finding is, when the take stayed in one surah: "ayah 23". */

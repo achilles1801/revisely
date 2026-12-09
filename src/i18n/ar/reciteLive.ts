@@ -130,6 +130,7 @@ export const reciteLive: NonNullable<ArStrings['reciteLive']> = {
     step: '{{n}} من {{count}}',
     previous: 'الملاحظة السابقة',
     next: 'الملاحظة التالية',
+    removed: 'حُدّد على أنه ليس خطأً: {{title}}',
   },
   summary: {
     ayahN: 'الآية {{n}}',
