@@ -496,6 +496,32 @@ describe('[RECITE-33] a word said wrong and fixed on the spot is a mistake: show
     );
   });
 
+  it('a take-back that comes after an unfinished take settled keeps its mark too, once the summary opens again', () => {
+    setFixedStaysForTests(true);
+    fc.assert(
+      fc.property(takeArb, fc.nat(), (t, pick) => {
+        const s0 = reciting(t);
+        const mistakes = Object.values(s0.marks).filter(isMistake);
+        fc.pre(s0.status === 'listening' && s0.start != null && mistakes.length > 0);
+        const m = mistakes[pick % mistakes.length];
+        const [from, to] = words.pageRange(t.page);
+        const settled = settleUnfinished(liveStopping(s0), 30);
+        fc.pre(isUnfinished(settled));
+        const counted = mistakeCount(settled);
+        const rest = without(settled.marks, m.id);
+        const late = [
+          { type: 'unmark' as const, id: m.id, why: 'corrected' as const },
+          { type: 'done' as const, result: finalOf(rest, from, to - 1, s0.start, scoreOf(rest, to - from, true)) },
+        ].reduce(applyEvent, settled);
+        expect(late.marks[m.id]).toEqual(m);
+        const opened = withLate(late);
+        expect(opened.marks[m.id]).toEqual(m);
+        expect(mistakeCount(opened)).toBe(counted);
+      }),
+      { numRuns: runs(150) },
+    );
+  });
+
   it('kept take-backs are safe to send twice: any event sent again (a resume) changes nothing', () => {
     setFixedStaysForTests(true);
     fc.assert(
