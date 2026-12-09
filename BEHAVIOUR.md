@@ -1562,6 +1562,15 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   after-the-take review, Dec 9 2026; Recitation's page already leads with mistakes a page, ACT-44). It is Settings › Testing ›
   "Takes by their mistakes", off unless turned on: until Majd picks, a take keeps its percentage (his "percentage score",
   Nov 21 2026). The bar during a take, the passage's progress page and Recitation's page are as before.
+- **RECITE-44.** (Revisely Dev) A take's summary on one page, Settings › Testing › "Summary on one page", off unless turned
+  on (the after-the-take review, Dec 9 2026: the summary stacked about 30 parts in one scroll over the page; Majd's bar,
+  "i shouldn't open it and feel like there's 100 different compartments"). Under its head the take is drawn as one line, right
+  to left as the mushaf reads in every language, broken at each ayah's end, each finding a dot where its word is, in its
+  highlight colour (Not clear hollow); with none the line is whole in the clean green. One finding shows at a time, as its card
+  does in the list, the first in the take at the start; a tap on its dot, or ‹ › with "2 of 5", shows another. The passage's
+  history is behind its line ("Your progress here", whose page lists the takes); Done is the one button, and Recite again,
+  Ask Revo about this take and In today's Recited are in ⋯ with Delete this take. Opened during a take it is as before. Peeked,
+  Removed and a similar ayah gone on with keep their rows for now.
 - **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
   score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the words have its
   place (RECITE-35); with the page shown again the time is back. The amber line (RECITE-31) has that

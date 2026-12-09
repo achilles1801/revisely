@@ -351,6 +351,8 @@ export const settings: NonNullable<ArStrings['settings']> = {
   testing: {
     mistakesFirst: 'التسميع بعدد أخطائه',
     mistakesFirstSub: 'بعد التسميع: عدد الأخطاء، لا نسبة مئوية.',
+    summaryPage: 'الملخص في صفحة واحدة',
+    summaryPageSub: 'التسميع خطًّا عليه أخطاؤه، واحدًا تلو الآخر.',
     stopCheck: 'تحقّق مرة أخرى عند الإيقاف',
     stopCheckSub: 'العلامة التي حُجبت أثناء تلاوتك لا تدخل الملخص إلا إذا اجتازت تحققًا ثانيًا عند الإيقاف.',
     ramadanDates: 'تواريخ رمضان',

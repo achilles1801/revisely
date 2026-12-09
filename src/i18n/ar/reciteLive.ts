@@ -97,6 +97,17 @@ export const reciteLive: NonNullable<ArStrings['reciteLive']> = {
   activity: 'تلاوة، {{time}}. إظهار عناصر التحكم',
   activityRecording: 'تلاوة، {{time}}، مع التسجيل. إظهار عناصر التحكم',
   startedAt: 'بدأت من {{place}}',
+  strip: {
+    label_zero: 'التسميع خطًّا: بلا أخطاء',
+    label_one: 'التسميع خطًّا: ملاحظة واحدة، تُظهرها نقطتها',
+    label_two: 'التسميع خطًّا: ملاحظتان، تُظهر كلَّ ملاحظة نقطتُها',
+    label_few: 'التسميع خطًّا: {{count}} ملاحظات، تُظهر كلَّ ملاحظة نقطتُها',
+    label_many: 'التسميع خطًّا: {{count}} ملاحظةً، تُظهر كلَّ ملاحظة نقطتُها',
+    label_other: 'التسميع خطًّا: {{count}} ملاحظة، تُظهر كلَّ ملاحظة نقطتُها',
+    step: '{{n}} من {{count}}',
+    previous: 'الملاحظة السابقة',
+    next: 'الملاحظة التالية',
+  },
   summary: {
     ayahN: 'الآية {{n}}',
     removed_zero: 'لم يُحدَّد شيء على أنه ليس خطأً',
