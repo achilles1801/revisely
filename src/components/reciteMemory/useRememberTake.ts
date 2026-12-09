@@ -27,6 +27,8 @@ export interface LiveTakeView {
   mode: 'recite' | 'check' | null;
   words: QuranWords | null;
   seconds: number;
+  /** The take's own number, one more at each start (0 before the first): how a new take is told (RMEM-1). */
+  takeNo: number;
   wordTime: (w: number) => number | null;
   /** What Your recitation plays at a mark: kept with it (RECITE-36). */
   phraseFor?: (m: Mark) => Clip | null;
@@ -132,16 +134,22 @@ export function useRememberTake({
 
   // The take before (Recite again starts the next one before the last one's recording is saved).
   const prev = useRef<typeof take.current>(null);
-  // A new take begins (connecting): a fresh record id and start time.
+  // A new take begins: a fresh record id and start time, once it runs (the last one's answer stays its own until then). It is
+  // told by its number, not by its `connecting` being drawn: the phone's engine says `ready` within milliseconds, often before
+  // the screen has drawn the take starting, and a take whose `connecting` never showed had no record, so it was never kept:
+  // it had its summary, then was nowhere (Majd's phone takes, Dec 7–8 2026: "I don't see it in today's journal at all").
+  const takeNo = live.takeNo;
+  const seenTake = useRef(0);
   useEffect(() => {
-    if (status !== 'connecting') return;
+    if (takeNo === seenTake.current || status === 'idle' || status === 'done') return;
+    seenTake.current = takeNo;
     flush();
     prev.current = take.current;
     take.current = { id: memoryId(), createdAt: Date.now(), hidden, recordingId: null, written: null, spotTest };
     setCurrent(null);
     // Only when a take starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]);
+  }, [takeNo, status]);
 
   // The page hidden at any time while reciting makes it a take "with the page hidden".
   useEffect(() => {

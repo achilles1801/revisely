@@ -1386,6 +1386,10 @@ export function useLiveRecitation({
     get seconds() {
       return clock.get();
     },
+    /** The take's own number: one more at each start (0 before the first). What tells a new take, whatever its state (RMEM-1). */
+    get takeNo() {
+      return takeNo.current;
+    },
     /** Where the take ran and why, for its record (ONDEV-4). */
     get ranWhere(): WhereAnswer | null {
       return ranWhere.current;
