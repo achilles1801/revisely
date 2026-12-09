@@ -1278,7 +1278,9 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   for half a page): near the end it finishes the surah, just past it it doesn't start the next (Majd, Nov 25 2026:
   "should always finish the surah if i'm at the end of it already, we need to do proper math"; of this rule, "yes to
   both"). Memorized ayahs only, only in the juz picked; a start with room for the whole length is taken when there is
-  one. While it runs, a line under the header fills from the right with the lines recited (Majd: "the last option with
+  one. Its bar says "Starting…" and "Listening…" as any take's does until the reciter is found, then its length ("1
+  page") where no word shows (Dec 9 2026: it said its length from the tap, and with the page hidden but for the verse
+  nothing told the reciter it was listening). While it runs, a line under the header fills from the right with the lines recited (Majd: "the last option with
   the bar on the top but it should fill right to left"), unless Show progress is off. Reaching the end says Hasbuk
   (حسبك): the page fades and the word fills the middle, in the accent, with confetti, for about 2½ seconds, taking no
   touches (Majd: "option B the word for hasbuk"); with Reduce Motion it only fades. Stopped before the end, it is still
