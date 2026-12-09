@@ -12,6 +12,7 @@
 // (`deleted`) so another phone's next pull drops it too.
 
 import { placeMark } from '../reciteLive/markPlace';
+import { startTimesFrom, type StartTimes } from '../reciteLive/startTimes';
 import type { TajweedRule } from '../reciteCheck/result';
 import type { Mark, MarkDetail, MarkGroup, MarkInto, MarkKind } from '../reciteLive/contract';
 import { WHERE_WHYS, type RunsOn, type WhereWhy } from '../reciteLive/where';
@@ -87,6 +88,11 @@ export interface TakeRecord {
    * truth set (lib/reciteMemory/truth). Labels only: they change no mark. Absent for none.
    */
   truth?: TakeTruth;
+  /**
+   * What the reciter saw in the take's first seconds (RECITE-50, Revisely Dev): milliseconds from its start to the
+   * microphone on, "Listening…", the page showing where they were, the bar's first word and the place locked. Numbers only.
+   */
+  starts?: StartTimes;
 }
 
 export interface SpotTestRecord {
@@ -294,7 +300,14 @@ export function toStored(r: MemoryRecord): Record<string, unknown> {
     ...(r.spotTest ? { spotTest: { pages: r.spotTest.pages, finished: r.spotTest.finished } } : {}),
     // Only once something is answered (RECITE-39).
     ...storedTruth(r.truth),
+    // Revisely Dev's takes (RECITE-50): the moments that came.
+    ...storedStarts(r.starts),
   };
+}
+
+function storedStarts(starts: StartTimes | undefined): { starts?: StartTimes } {
+  const clean = startTimesFrom(starts);
+  return clean ? { starts: clean } : {};
 }
 
 /** A record from its document (null for one this app can't read: a later version, or damaged). */
@@ -350,6 +363,7 @@ export function fromStored(id: string, raw: unknown): MemoryRecord | null {
     ...removedFromStored(d.removed),
     ...spotTestFromStored(d.spotTest),
     ...truthFromStored(d.truth),
+    ...storedStarts(d.starts as StartTimes | undefined),
   };
 }
 

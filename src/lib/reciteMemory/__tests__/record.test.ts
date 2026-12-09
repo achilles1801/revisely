@@ -104,6 +104,18 @@ describe('a take’s record', () => {
     expect('spotTest' in (fromStored(r.id, { ...toStored(r), spotTest: { pages: 'x', finished: true } }) as TakeRecord)).toBe(false);
   });
 
+  it('[RECITE-50] keeps what the reciter saw in its first seconds, there and back; none leaves the field out', () => {
+    const starts = { mic: 180, listening: 420, cursor: 2900, word: 3400, locked: 3100 };
+    const r = recordFromTake(doneState([lookalike]), words, ctx({ starts })) as TakeRecord;
+    expect(r.starts).toEqual(starts);
+    expect(toStored(r).starts).toEqual(starts);
+    expect((fromStored(r.id, toStored(r)) as TakeRecord).starts).toEqual(starts);
+    for (const none of [null, {}]) expect('starts' in (recordFromTake(doneState([lookalike]), words, ctx({ starts: none })) as TakeRecord)).toBe(false);
+    // Damaged moments are dropped, the rest kept; nothing but numbers ever goes in.
+    const read = fromStored(r.id, { ...toStored(r), starts: { mic: 'x', listening: -5, cursor: 2.5, word: 3400, extra: 'بِسْمِ' } }) as TakeRecord;
+    expect(read.starts).toEqual({ word: 3400 });
+  });
+
   it('[RMEM-8] keeps the words peeked, in order; none, and nothing removed, leave the fields out', () => {
     const r = recordFromTake(doneState([lookalike]), words, ctx({ peeked: new Set([31421, 31420]) })) as TakeRecord;
     expect(r.peeked).toEqual([31420, 31421]);
