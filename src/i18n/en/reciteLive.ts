@@ -118,6 +118,14 @@ export const reciteLive = {
     amberNote: 'Amber: a wrong haraka or letter, or not clear. Tap a mark to see.',
     /** The same, if amber is ever only "Not clear" (markColours' COLOURS_FOLLOW_TIERS). */
     amberNoteUnclear: 'Amber: not heard clearly, never counted. Tap a mark to see.',
+    /**
+     * A mistake marked on a page not on screen (RECITE-43, Revisely Dev): the page turned at its last ayah before the
+     * mark came. A tap opens it.
+     */
+    offPage_one: '{{n}} mistake on page {{page}}',
+    offPage_other: '{{n}} mistakes on page {{page}}',
+    /** VoiceOver, after offPage: what a tap does. */
+    offPageHint: 'Shows the mistake',
     /** The answer about Premium didn’t come: this take has no marks (RECITE-38, Revisely Dev). */
     unmarkedNote: 'No marks: couldn’t check Premium',
     scoreLabel: 'Score {{score}}. Show your mistakes',

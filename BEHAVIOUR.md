@@ -1624,6 +1624,19 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   100) and 1 last letter in 133 (67:9, word 12; at most 4.1 in 100). The times hide some of his pauses (2:255, word 40,
   2.5 s), so a clip can begin with silence.
 
+- **RECITE-43.** (Revisely Dev) A mistake marked during a take on a page that isn't on screen says so in the take's bar. A
+  mark comes about 3 s after its word, and the page turns as soon as its last ayah is said (RECITE-30), so a slip in a
+  page's last words is marked on the page just left: its sound played (RECITE-15) and nothing on screen showed it, at the
+  end of an ayah, where memorizers slip most (Majd, Nov 14 2026: "forgetting which word, especially near the end of an
+  ayah"). The bar's line says it in the words' place, with a dot in the mark's colour: "1 mistake on page 245", "2 mistakes
+  on page 245" (the newest such mark's page, and how many of them are on it), for 6 seconds after the latest. Only a
+  mistake that counts (one that sounds): never Not clear, a corrected word or a tajweed note, never a mark the checker
+  sends again or one first seen on screen. A tap opens the mark's card just over the bar, its line drawn from its own page
+  (RECITE-37), and puts the line away; the page stays where the reciter is, as a page turned back by hand would send the
+  checker looking for them there (RECITE-1). Not a mistake, a corrected word, or that page turned to takes a mark out of
+  the count; with none left the line goes. Undo and the amber line (RECITE-25, RECITE-31) have the line first. VoiceOver
+  reads it, and its hint says a tap shows the mistake.
+
 What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd, Nov 16 2026).
 
 - **RINS-1.** Revo knows what Recite found in the account's takes, worked out on the phone: the last 4

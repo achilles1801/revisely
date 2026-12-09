@@ -137,7 +137,8 @@ import { pastMemory as pastTakeMemory, pastScore, pastWhen, withMarkBack, withou
 import { deleteTake } from '../../lib/reciteMemory/apart';
 import { mistakesLabel } from '../../lib/reciteLive/score';
 import { sendLabel } from '../../lib/reciteCheck/service';
-import { between, t } from '../../i18n';
+import { between, formatNumber, t } from '../../i18n';
+import { OFF_PAGE_NOTE_MS, offPageArrivals, offPageLine } from '../../lib/reciteLive/offPage';
 import type { Strings } from '../../i18n/en';
 
 /** What the recite bar says when a take ends without its answer (src/i18n/en/reciteLive.ts, `failure`). */
@@ -238,7 +239,7 @@ export function useReciteLayer({
   const { user, pages } = useApp();
   const { isDark, palette: v2 } = useTheme();
   const palette = getReadPalette(isDark);
-  const { width } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const edition = useMushafEdition();
   const onShowTakeEndRef = useRef(onShowTakeEnd);
@@ -650,6 +651,30 @@ export function useReciteLayer({
     setReciteCheckSettings(user.id, { amberExplained: true });
     showAmberNote(live.state.take ?? '');
   }, [amberDue, user?.id, live.state.take, showAmberNote]);
+  // A mistake marked on a page not on screen says so in the bar (RECITE-43, Revisely Dev): marks come about 3 s after
+  // their word and the page turns at its last ayah (RECITE-30), so a slip in a page's last words is marked on the page
+  // just left, where its sound (RECITE-15) has nothing to show. Every mark is seen once (`offSeen`, cleared between
+  // recitations); the line holds OFF_PAGE_NOTE_MS after the latest, and says nothing once that page is turned to.
+  const offSeen = useRef(new Set<string>());
+  const [offPage, setOffPage] = useState<{ ids: string[]; until: number } | null>(null);
+  const offPageOn = isDevVariant() && checkTake && live.state.status === 'listening' && qw != null;
+  useEffect(() => {
+    if (live.active) return;
+    offSeen.current = new Set();
+    setOffPage(null);
+  }, [live.active]);
+  useEffect(() => {
+    if (!qw) return;
+    // Marks that come while it doesn't apply (after Stop, a take without marks) are seen all the same, never said later.
+    const fresh = offPageArrivals(offSeen.current, Object.values(live.state.marks), currentPage, qw);
+    if (!offPageOn || fresh.length === 0) return;
+    setOffPage((o) => ({ ids: [...(o?.ids ?? []), ...fresh], until: Date.now() + OFF_PAGE_NOTE_MS }));
+  }, [live.state.marks, currentPage, qw, offPageOn]);
+  useEffect(() => {
+    if (!offPage) return undefined;
+    const id = setTimeout(() => setOffPage(null), Math.max(0, offPage.until - Date.now()));
+    return () => clearTimeout(id);
+  }, [offPage]);
   // Hear it plays the words Your recitation plays (RECITE-36): the take's own clip says which, else the phrase does.
   const heardPhrase = hearPhraseEnabled();
   useEffect(() => {
@@ -1235,6 +1260,8 @@ export function useReciteLayer({
     amberNote.take != null && amberNote.take === (live.state.take ?? '') && barPhase === 'live'
       ? { text: t(COLOURS_FOLLOW_TIERS ? 'reciteLive.bar.amberNoteUnclear' : 'reciteLive.bar.amberNote'), colour: v2.markSlipFirm }
       : null;
+  // A mistake on a page not on screen (RECITE-43): after the amber line, which comes once ever.
+  const offLine = offPage && qw && barPhase === 'live' ? offPageLine(offPage.ids, live.state.marks, currentPage, qw) : null;
   // Its whole sentence needs the line it was opened from: gone with it (Stop, Undo in its place, the bar put away), and
   // once a mark's card or a sheet opens.
   const noteCanOpen = barNote != null && live.active && !undoFor && chromeShown && !showing && !cardAt && !soFar && summaryShown == null && !modeMenu;
@@ -1352,6 +1379,18 @@ export function useReciteLayer({
           note={
             barNote
               ? { ...barNote, onPress: amberNote.toggle, open: amberNote.open && noteCanOpen }
+              : offLine
+                ? {
+                    text: t('reciteLive.bar.offPage', { count: offLine.count, n: formatNumber(offLine.count), page: formatNumber(offLine.page) }),
+                    colour: markFirm(v2, offLine.mark),
+                    hint: t('reciteLive.bar.offPageHint'),
+                    // Its card, just over the bar: the page isn't turned back (a page turned by hand mid-take sends the
+                    // checker to look for the reciter there, RECITE-1). The card draws the word's line from its own page.
+                    onPress: () => {
+                      setOffPage(null);
+                      setCardAt({ w: offLine.mark.w, anchor: { x: width / 2, y: windowHeight - (insets.bottom + spacing.sm + CAPSULE_HEIGHT + spacing.sm), width: 1, height: 1 } });
+                    },
+                  }
               : unmarked && barPhase === 'live'
                 ? { text: t('reciteLive.bar.unmarkedNote'), colour: v2.secondary }
                 : null
