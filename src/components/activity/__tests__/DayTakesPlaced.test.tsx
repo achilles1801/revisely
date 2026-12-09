@@ -117,6 +117,36 @@ describe('[ACT-64] where a day’s takes are', () => {
     expect(within(recited).getByText(/2 min/)).toBeTruthy();
   });
 
+  it('with Count my time, what the clock counted besides the takes is a row of its own after them: the rows add up to Revised', async () => {
+    // Majd's Dec 8: the clock ran through his takes, so they added nothing, and Revised said more than its rows.
+    mockRecords.splice(0, mockRecords.length, take('t1', at(9, 7), 180), take('t2', at(9, 13), 720));
+    const screen = day([
+      { id: 'take:t1', from: at(9, 7), to: at(9, 7) + 180_000, minutes: 3, added: 0 },
+      { id: 'take:t2', from: at(9, 13), to: at(9, 13) + 720_000, minutes: 12, added: 0 },
+    ]);
+    await flush();
+    const revised = screen.getByTestId('activity-block-revised');
+    const order = within(revised)
+      .getAllByTestId(/^(take-row-|activity-revision-rest)/)
+      .map((n) => n.props.testID);
+    expect(order).toEqual(['take-row-t1', 'take-row-t2', 'activity-revision-rest']);
+    const rest = within(revised).getByTestId('activity-revision-rest');
+    expect(within(rest).getByText('Rest of the revision')).toBeTruthy();
+    // 3 + 12 + 8 = Revised's 23.
+    expect(within(rest).getByText('8 min')).toBeTruthy();
+  });
+
+  it('no rest row when the rows are all of it (Dec 7: 5 + 7 + 11 = 23)', async () => {
+    mockRecords.splice(0, mockRecords.length, take('t1', at(9, 7), 315), take('t2', at(9, 13), 438));
+    const screen = day([
+      { id: 'take:t1', from: at(9, 7), to: at(9, 7) + 315_000, minutes: 5, added: 5 },
+      { id: 'take:t2', from: at(9, 13), to: at(9, 13) + 438_000, minutes: 7, added: 7 },
+      { id: 'timer1', from: at(9, 23), to: at(9, 34), minutes: 11, added: 11 },
+    ]);
+    await flush();
+    expect(screen.queryByTestId('activity-revision-rest')).toBeNull();
+  });
+
   it('a take during a timer says so: its moments count once, in the timer’s', async () => {
     mockRecords.splice(0, mockRecords.length, take('t1', at(9, 10), 300));
     const screen = day([

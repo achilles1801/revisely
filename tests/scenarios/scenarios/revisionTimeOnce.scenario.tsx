@@ -6,11 +6,11 @@
 // covers that it does).
 
 import type { ReactElement } from 'react';
-import { setNow, setZone, ZONES } from '../harness/clock';
+import { advance, MINUTE, setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester } from '../harness/admin';
 import { Home, flatText } from '../harness/screens';
-import { getServerDoc } from '../harness/serverDocs';
+import { getServerDoc, setServerDoc } from '../harness/serverDocs';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
 
 jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
@@ -218,5 +218,50 @@ it('[ACT-64] [SESS-11] Majd’s Dec 7: takes of 5 and 7 minutes, then a timer of
     .map((n: any) => n.props.testID.replace(/activity-timer-.*/, 'timer'));
   expect([...new Set(order)]).toEqual(['activity-revision-take-k1', 'activity-revision-take-k2', 'timer']);
   expect(has(again, 'activity-block-recited')).toBe(false);
+  await again.close();
+});
+
+it('[ACT-64] [SESS-11] Majd’s Dec 8: with Count my time on the clock counts through a take; what it counted besides is a row of its own, and Revised is its rows added up', async () => {
+  // He recited three takes while Count my time ran (Dec 8 2026). The takes added nothing, the clock having counted them, and Revised said
+  // 28 over rows of 3, 12 and 8: the other 5 had no row.
+  const { phone, uid } = await account();
+  await setServerDoc(`users/${uid}`, { countTime: true });
+  setNow(`${DAY} 09:00`);
+  const app = await phone.open(devStack);
+  const home = new Home(app);
+  await home.ready();
+  await app.until(() => app.app.user?.countTime === true, 'Count my time on');
+  const session = await home.startSession();
+  advance(2 * MINUTE);
+  await session.swipe();
+  // A take of three minutes, from 09:02, while the clock counts.
+  advance(3 * MINUTE);
+  await keep(app, uid, 'k1', '09:02', 180);
+  await session.swipe();
+  advance(2 * MINUTE);
+  await session.swipe();
+  await session.back();
+  await app.untilSynced();
+  await app.until(() => app.app.pendingChanges === 0, 'sent');
+  const doc = (await getServerDoc(`users/${uid}/sessions/${DAY}`)) as { durationMinutes?: number; timed?: { id: string; minutes: number; added: number }[] };
+  expect(doc.timed?.map((x) => [x.id, x.minutes, x.added])).toEqual([['take:k1', 3, 0]]);
+  expect(doc.durationMinutes).toBe(7);
+
+  // The day: the take's row, then the rest of what the clock counted, 3 + 4 = Revised's 7.
+  await app.close();
+  const again = await phone.open(devStack);
+  await new Home(again).ready();
+  await again.act(async () => again.mods.require('src/lib/recite/quranWords').setQuranWordsForTests(again.mods.require('src/lib/recite/__fixtures__/quranWords').wordsData()));
+  await again.act(async () => nav(again).navigate('ActivityDay', { date: DAY }));
+  const store = again.mods.require<any>('src/lib/reciteMemory/store');
+  await again.until(() => store.memoryRecords(uid).length === 1, 'the take on the phone', 30_000);
+  await again.until(() => has(again, 'activity-revision-rest'), 'the rest of the revision under Revised', 30_000);
+  expect(text(again, 'activity-block-revised')).toMatch(/7 min/);
+  const order = all(again, 'activity-block-revised')
+    .at(-1)!
+    .findAll((n: any) => typeof n.props?.testID === 'string' && /^activity-(revision-take|revision-rest|timer)/.test(n.props.testID), { deep: true })
+    .map((n: any) => n.props.testID);
+  expect([...new Set(order)]).toEqual(['activity-revision-take-k1', 'activity-revision-rest']);
+  expect(text(again, 'activity-revision-rest')).toMatch(/Rest of the revision.*4 min/);
   await again.close();
 });

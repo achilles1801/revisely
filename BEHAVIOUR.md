@@ -2250,7 +2250,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   - Revised's rows are its timers and the takes made in it (SESS-11), in time order, each take as Recited lists one. Its minutes are its
     rows' added up, to the minute (Majd, Dec 7 2026: "idk what numbers on there to add up to give me 24"; Dec 8: one figure, not 11 and
     12): 5 + 7 + 11 make 23, 3 and 15 make 18, never 19 from rounding once. A take during a timer says "during the timer": its moments
-    count once, in the timer's. With time counted by itself, the revision's minutes also hold what it counted, which has no row. A take
+    count once, in the timer's. With Count my time on, the clock counts the takes too, and what it counted besides the timers and takes
+    is a row of its own after them, "Rest of the revision · 5 min", so the rows still add up (Dec 8 2026: takes of 3, 12 and 8 under a
+    Revised of 28, the other 5 with no row until then). It has no times: it is spread before, between and after them. A take
     made memorizing is under its session in Memorized (or Worked on); Recited lists the day's other takes, its minutes theirs.
   - The day's card (Activity's picked day) says the day's time by its clock: the revision's (its takes in it), the timed readings', the
     memorizing worked on and, with time not counted by itself, the other takes', less what of them lay under a timer already counted (the
