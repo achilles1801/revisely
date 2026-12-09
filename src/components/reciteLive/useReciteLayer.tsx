@@ -32,7 +32,7 @@ import { reciteLiveEnabled } from '../../lib/reciteLive/availability';
 import { isDevVariant } from '../../lib/variant';
 import { premiumErrorText, setDevPremium, supportLinkUrl, usePremium } from '../../lib/premium';
 import { claimEarlyAccess, useEarlyAccess } from '../../lib/earlyAccess';
-import { checkLevel, gradesMarks, reciteCheckSettingsLoaded, setReciteCheckSettings, takesByMistakes, useReciteCheckSettings } from '../../lib/reciteCheck/settings';
+import { checkLevel, gradesMarks, reciteCheckSettingsLoaded, setReciteCheckSettings, summaryOnePage, takesByMistakes, useReciteCheckSettings } from '../../lib/reciteCheck/settings';
 import { missedAt, type MarkVerdict, type MissedKind, type TakeTruth, verdictOf, withMissed, withVerdict } from '../../lib/reciteMemory/truth';
 import { TruthPair } from './TruthPair';
 import { MissedCard, missedKindName } from './MissedCard';
@@ -256,6 +256,8 @@ export function useReciteLayer({
   const reciteSettings = useReciteCheckSettings(user?.id);
   // After a take, takes are shown by their mistakes (RECITE-40, Revisely Dev; Settings → Testing).
   const byMistakes = takesByMistakes(reciteSettings);
+  // The take's summary on one page (RECITE-44, Revisely Dev; Settings → Testing).
+  const onePage = summaryOnePage(reciteSettings);
   // Marking mistakes needs Premium: the account's grant (lib/premium; apply-support's contract draft 2).
   const premium = usePremium(user?.id, liveOn);
   const owned = premium.has;
@@ -1623,6 +1625,7 @@ export function useReciteLayer({
         />
         <TakeSummarySheet
           byMistakes={byMistakes}
+          onePage={onePage}
           visible={
             (checkingSince != null && !skipped) ||
             (summaryShown != null && live.state.status === 'done') ||
@@ -1743,6 +1746,7 @@ export function useReciteLayer({
         {/* A finished take's summary again, from its card on the page (RMEM-8): built from its record. */}
         <TakeSummarySheet
           byMistakes={byMistakes}
+          onePage={onePage}
           visible={showing && past != null}
           check
           words={qw}

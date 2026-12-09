@@ -407,6 +407,9 @@ export const settings = {
     /** RECITE-40 (Revisely Dev). */
     mistakesFirst: 'Takes by their mistakes',
     mistakesFirstSub: 'After a take: how many mistakes, not a percentage.',
+    /** RECITE-44 (Revisely Dev). */
+    summaryPage: 'Summary on one page',
+    summaryPageSub: 'The take drawn as a line with its mistakes; one at a time.',
     stopCheck: 'Check again at Stop',
     stopCheckSub: 'A mark held back while you recited stays out of the summary unless it passes a second check at Stop.',
     /** Revisely Dev: try any part of Ramadan (THEME-2). */

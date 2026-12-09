@@ -32,6 +32,7 @@ import { drawnArabic } from '../../lib/recite/drawn';
 import { gradedCount, type MarkVerdict, type TakeTruth, verdictOf } from '../../lib/reciteMemory/truth';
 import { TruthPair } from './TruthPair';
 import { TakeChecking, TakeCheckingActions } from './TakeChecking';
+import { TakeStrip } from './TakeStrip';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /** "1 minute 42 seconds", for VoiceOver. */
@@ -124,6 +125,7 @@ export function TakeSummarySheet({
   marks,
   score,
   byMistakes = false,
+  onePage = false,
   removed = [],
   onPutBack,
   checkOwned,
@@ -196,6 +198,12 @@ export function TakeSummarySheet({
    * mistake.
    */
   byMistakes?: boolean;
+  /**
+   * The summary on one page (RECITE-44, Revisely Dev; Settings → Testing "Summary on one page"): the take drawn as a strip with
+   * its findings as dots, one finding at a time (‹ ›, or a tap on its dot), the passage's history behind its line, Done the
+   * one button and the rest in ⋯.
+   */
+  onePage?: boolean;
   /** Marks taken off with "Not a mistake" during or after the take: listed under Removed, each with Put back. */
   removed?: Mark[];
   onPutBack?: (id: string) => void;
@@ -253,6 +261,8 @@ export function TakeSummarySheet({
   // Removed (Majd, Nov 15 2026; Tarteel keeps one too): closed until tapped, so the findings stay first.
   const [removedOpen, setRemovedOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  // One page (RECITE-44): the finding shown, by its id (the first until one is picked).
+  const [picked, setPicked] = React.useState<string | null>(null);
   const confirmDelete = () =>
     Alert.alert(t('reciteLive.summary.deleteTitle'), t('reciteLive.summary.deleteBody'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -267,6 +277,10 @@ export function TakeSummarySheet({
   const perPage = check && words && from != null && to != null ? perPageLabel(mistakes, { from, to }, words) : null;
   const mistakesNote = perPage ? t('reciteLive.mistakesPerPage', { mistakes: mistakesLabel(mistakes), perPage }) : mistakesLabel(mistakes);
   const findings = [...marks.filter((m) => !isUnclear(m) && !isCorrected(m)), ...marks.filter(isCorrected), ...marks.filter(isUnclear)];
+  // One page: the finding on show and where it is among them, in the strip's order (the page's: word by word).
+  const inOrder = [...findings].sort((a, b) => a.w - b.w);
+  const shownAt = Math.max(0, inOrder.findIndex((m) => m.id === picked));
+  const shownFinding = inOrder[shownAt] ?? null;
   const peekedCount = peeked.reduce((n, p) => n + p.words.length, 0);
   // Grading the checker (RECITE-39): only once the take is over.
   const grading = onVerdict != null && !during;
@@ -312,6 +326,11 @@ export function TakeSummarySheet({
   const actions = during ? (
     <View style={styles.buttons}>
       <PillButton title={t('common.done')} size="lg" variant="outline" onPress={onDone} testID="take-summary-done" />
+    </View>
+  ) : onePage ? (
+    // One page (RECITE-44): Done is the one button; Recite again, Ask Revo and In today's Recited are in ⋯.
+    <View style={styles.buttons}>
+      <PillButton title={t('common.done')} size="lg" onPress={onDone} testID="take-summary-done" />
     </View>
   ) : (
     <View style={styles.buttons}>
@@ -362,17 +381,28 @@ export function TakeSummarySheet({
       onClose={onDone}
       onShow={shown}
       title={t('reciteLive.summary.title')}
-      right={onDelete && !during ? { label: t('common.more'), icon: 'ellipsis-horizontal', onPress: () => setMenuOpen(true), testID: 'take-summary-more' } : undefined}
+      right={
+        (onDelete || (onePage && (onAgain || onAskRevo || onRecited))) && !during
+          ? { label: t('common.more'), icon: 'ellipsis-horizontal', onPress: () => setMenuOpen(true), testID: 'take-summary-more' }
+          : undefined
+      }
       scroll
       pinned={actions}
       testID="take-summary"
     >
-      {onDelete ? (
+      {onDelete || onePage ? (
         <ActionSheet
           visible={menuOpen}
           onClose={() => setMenuOpen(false)}
           title={t('reciteLive.summary.title')}
-          actions={[{ key: 'delete', label: t('reciteLive.summary.deleteTake'), icon: 'trash-outline', destructive: true, onPress: confirmDelete }]}
+          actions={[
+            ...(onePage && onAgain ? [{ key: 'again', label: againLabel ?? t('reciteLive.summary.again'), icon: 'refresh' as const, onPress: onAgain }] : []),
+            ...(onePage && onAskRevo ? [{ key: 'revo', label: t('reciteLive.summary.askRevo'), icon: 'sparkles-outline' as const, onPress: onAskRevo }] : []),
+            ...(onePage && onRecited
+              ? [{ key: 'recited', label: t(recitedToday ? 'reciteLive.summary.recited' : 'reciteLive.summary.recitedDay'), icon: 'calendar-outline' as const, onPress: onRecited }]
+              : []),
+            ...(onDelete ? [{ key: 'delete', label: t('reciteLive.summary.deleteTake'), icon: 'trash-outline' as const, destructive: true, onPress: confirmDelete }] : []),
+          ]}
           testID="take-summary-menu"
         />
       ) : null}
@@ -452,7 +482,37 @@ export function TakeSummarySheet({
             {serverLine}
           </Text>
         ) : null}
+        {/* One page (RECITE-44): the take drawn as a strip, its findings as dots; a tap shows one. */}
+        {onePage && check && words && from != null && to != null && !during ? (
+          <TakeStrip words={words} from={from} to={to} findings={inOrder} selected={shownFinding?.id ?? null} onSelect={setPicked} />
+        ) : null}
       </View>
+      {onePage && check && inOrder.length > 1 && !during ? (
+        <View style={[styles.stepper, { borderTopColor: palette.separator }]} testID="take-summary-stepper">
+          <Tap
+            onPress={() => setPicked(inOrder[(shownAt - 1 + inOrder.length) % inOrder.length].id)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('reciteLive.strip.previous')}
+            testID="take-summary-step-previous"
+          >
+            {/* The strip runs right to left in every language, so the stepper does too: back points right, on the right. */}
+            <Ionicons name="chevron-forward" size={20} color={palette.text} />
+          </Tap>
+          <Text style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-step">
+            {t('reciteLive.strip.step', { n: shownAt + 1, count: inOrder.length })}
+          </Text>
+          <Tap
+            onPress={() => setPicked(inOrder[(shownAt + 1) % inOrder.length].id)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('reciteLive.strip.next')}
+            testID="take-summary-step-next"
+          >
+            <Ionicons name="chevron-back" size={20} color={palette.text} />
+          </Tap>
+        </View>
+      ) : null}
       {check && onInto
         ? intoMarks(marks).map((m, i) => {
             // A slip into a similar ayah, or a swapped ending (the checker's `into`): where it went, a tap away.
@@ -475,7 +535,7 @@ export function TakeSummarySheet({
           })
         : null}
       {check && words
-        ? findings.map((m, i) => {
+        ? (onePage && !during ? (shownFinding ? [shownFinding] : []) : findings).map((m, i) => {
             // The page's highlight (Majd, Nov 15 2026: no red text or round marks): a flat swatch by the kind's name, and
             // the word in ink on its colour.
             const fill = markFill(palette, m);
@@ -630,7 +690,7 @@ export function TakeSummarySheet({
           </Text>
         </View>
       ) : null}
-      {check && !during && history.length > 0 ? (
+      {check && !during && !onePage && history.length > 0 ? (
         <View testID="take-summary-history">
           <Text
             style={[typeV2.name, styles.historyTitle, { color: palette.text, borderTopColor: palette.separator }]}
@@ -697,7 +757,7 @@ export function TakeSummarySheet({
           <Ionicons name="chevron-forward" size={16} color={palette.secondary} />
         </Tap>
       ) : null}
-      {onAskRevo && !during ? (
+      {onAskRevo && !during && !onePage ? (
         <Tap
           onPress={onAskRevo}
           style={[styles.row, { borderTopColor: palette.separator }]}
@@ -770,6 +830,8 @@ const styles = StyleSheet.create({
   putBackText: { fontSize: 14, fontWeight: '600' },
   arStacked: { alignSelf: 'flex-end', marginTop: 4 },
   cleared: { writingDirection: 'rtl', textAlign: 'right', maxWidth: '45%' },
+  // Right to left whatever the language, as the strip: previous on the right, next on the left.
+  stepper: { flexDirection: 'row', direction: 'rtl', alignItems: 'center', justifyContent: 'center', gap: 24, paddingVertical: 8, borderTopWidth: layoutV2.hairline },
   historyTitle: { paddingHorizontal: layoutV2.gutter, paddingTop: 12, paddingBottom: 2, borderTopWidth: layoutV2.hairline },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: layoutV2.gutter, paddingVertical: 8 },
   buttons: { paddingHorizontal: layoutV2.gutter, paddingTop: 16, gap: 10 },

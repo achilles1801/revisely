@@ -79,6 +79,11 @@ export interface ReciteCheckSettings {
    * stays the default until he picks.
    */
   mistakesFirst: boolean;
+  /**
+   * "Summary on one page" (RECITE-44, Revisely Dev; Settings → Testing): the take's summary as one page, the take drawn as a
+   * strip with its findings, one at a time. Off unless turned on.
+   */
+  summaryPage: boolean;
 }
 
 /**
@@ -109,6 +114,7 @@ export const RECITE_CHECK_DEFAULTS: ReciteCheckSettings = {
   truthMarks: true,
   stopCheck: false,
   mistakesFirst: false,
+  summaryPage: false,
 };
 
 /**
@@ -146,6 +152,11 @@ export function setMistakesFirstForTests(on: boolean): void {
  */
 export const takesByMistakes = (s: Pick<ReciteCheckSettings, 'mistakesFirst'>): boolean =>
   (process.env.NODE_ENV !== 'test' || mistakesFirstInTests) && ((isDevVariant() && s.mistakesFirst) || e2eMistakesFirst());
+
+/** Whether a take's summary is one page (RECITE-44): Revisely Dev only, with "Summary on one page" on; E2E builds with its link. */
+export const summaryOnePage = (s: Pick<ReciteCheckSettings, 'summaryPage'>): boolean =>
+  (isDevVariant() && s.summaryPage) ||
+  (process.env.EXPO_PUBLIC_E2E === '1' && (require('../e2e/mistakesFirst') as typeof import('../e2e/mistakesFirst')).e2eSummaryPageOn());
 
 /** E2E builds: as if switched on, with a link (lib/e2e/mistakesFirst): they have no Testing section. Every other build drops this. */
 function e2eMistakesFirst(): boolean {
@@ -203,6 +214,7 @@ export function parseReciteCheckSettings(raw: string | null): ReciteCheckSetting
     truthMarks: typeof s.truthMarks === 'boolean' ? s.truthMarks : d.truthMarks,
     stopCheck: s.stopCheck === true,
     mistakesFirst: s.mistakesFirst === true,
+    summaryPage: s.summaryPage === true,
   };
 }
 

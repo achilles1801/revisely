@@ -1758,6 +1758,20 @@ export default function SettingsScreen() {
                     />
                   }
                 />
+                {/* Revisely Dev: the take's summary on one page (RECITE-44). Off by default. */}
+                <Row
+                  icon="reader-outline"
+                  label={t('settings.testing.summaryPage')}
+                  subtitle={t('settings.testing.summaryPageSub')}
+                  rightSlot={
+                    <SettingSwitch
+                      value={reciteCheckSettings.summaryPage}
+                      onValueChange={(summaryPage) => setReciteCheckSettings(user?.id, { summaryPage })}
+                      accessibilityLabel={t('settings.testing.summaryPage')}
+                      testID="settings-summary-page"
+                    />
+                  }
+                />
                 {/* Revisely Dev: the summary at Stop's B (ONDEV-6), offered once the phone's engine has the small check. Off by default. */}
                 {stopCheckShown ? (
                   <Row

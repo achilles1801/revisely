@@ -166,6 +166,16 @@ export const reciteLive = {
   activityRecording: 'Reciting, {{time}}, recording. Show the controls',
   /** Said once a take has found where the reciter started. */
   startedAt: 'Started at {{place}}',
+  /** The take's strip on the summary as one page (RECITE-44): what VoiceOver says of it. */
+  strip: {
+    label_zero: 'The take as a line: no mistakes',
+    label_one: 'The take as a line: 1 finding. Its dot shows it',
+    label_other: 'The take as a line: {{count}} findings. A dot shows its finding',
+    /** "2 of 5": the finding on show among the take's. */
+    step: '{{n}} of {{count}}',
+    previous: 'Previous finding',
+    next: 'Next finding',
+  },
   summary: {
     /** Where a finding is, when the take stayed in one surah: "ayah 23". */
     ayahN: 'ayah {{n}}',
