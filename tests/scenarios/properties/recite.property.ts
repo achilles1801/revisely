@@ -496,6 +496,17 @@ describe('[RECITE-33] a word said wrong and fixed on the spot is a mistake: show
     );
   });
 
+  it('kept take-backs are safe to send twice: any event sent again (a resume) changes nothing', () => {
+    setFixedStaysForTests(true);
+    fc.assert(
+      fc.property(takeArb.chain((t) => fc.tuple(fc.constant(t), eventArb(t.page, true))), ([t, e]) => {
+        const once = applyEvent(played(t), e);
+        expect(applyEvent(once, e)).toEqual(once);
+      }),
+      { numRuns: runs(300) },
+    );
+  });
+
   it('outside Revisely Dev a take-back goes as it always did', () => {
     setFixedStaysForTests(false);
     fc.assert(
