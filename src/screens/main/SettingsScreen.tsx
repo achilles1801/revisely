@@ -139,6 +139,7 @@ import { setPaceVariant, usePaceVariant } from '../../lib/release/paceVariant';
 import { setHomeCard, useHomeCard } from '../../lib/release/homeMemorizingCard';
 import { HOME_CARDS, homeCardOf } from '../../components/memorizing/homeCards';
 import { PACE_VARIANTS, paceVariantOf } from '../activity/pace/variants';
+import { CLOCKS, setClockOnPage, useClockOnPage } from '../../lib/release/clockOnPage';
 import { isDevVariant } from '../../lib/variant';
 import { RAMADAN_CHOICES, ramadanThemeOffered, setRamadanChoice, useRamadanChoice, useRamadanTheme, type RamadanChoice } from '../../lib/ramadanTheme';
 import { HOME_BACKGROUNDS, homeBackgroundOffered, setHomeBackground, useHomeBackground } from '../../lib/homeBackground';
@@ -336,6 +337,7 @@ export default function SettingsScreen() {
   const stopCheckShown = useStopCheckOffered(reciteCheck && isDevVariant());
   // Revisely Dev: which version of Pace's page this phone shows (ACT-66).
   const paceVersion = paceVariantOf(usePaceVariant()).id;
+  const clockPick = useClockOnPage();
   // Revisely Dev: which version of Home's memorizing card this phone shows (HOME-17).
   const homeCardVersion = homeCardOf(useHomeCard()).id;
   const revoSettings = useRevoSettings(!!user);
@@ -987,7 +989,8 @@ export default function SettingsScreen() {
                 subtitle={t('settings.revision.countTimeSub')}
                 rightSlot={
                   <SettingSwitch
-                    value={localUser.countTime === true}
+                    // With Testing's One clock it is on until turned off (SESS-16).
+                    value={clockPick !== 'current' ? localUser.countTime !== false : localUser.countTime === true}
                     onValueChange={(v) => updateUser({ countTime: v })}
                     accessibilityLabel={t('settings.revision.countTime')}
                     testID="count-time-switch"
@@ -1683,6 +1686,25 @@ export default function SettingsScreen() {
                       onPress={() => setHomeCard(v.id)}
                       accessibilityState={{ selected: picked }}
                       testID={`settings-home-card-${v.id}`}
+                    />
+                  );
+                })}
+              </Section>
+            ) : null}
+            {/* Revisely Dev: the clock on the revision's and the memorizing page (SESS-16); Current until another is picked. */}
+            {isDevVariant() ? (
+              <Section title={t('settings.testing.clock.title')}>
+                {CLOCKS.map((id) => {
+                  const picked = clockPick === id;
+                  return (
+                    <Row
+                      key={id}
+                      icon={picked ? 'checkmark-circle' : 'ellipse-outline'}
+                      label={id === 'clock' ? t('settings.testing.clock.one') : t('settings.testing.clock.current')}
+                      subtitle={id === 'clock' ? t('settings.testing.clock.oneSub') : undefined}
+                      onPress={() => setClockOnPage(id)}
+                      accessibilityState={{ selected: picked }}
+                      testID={`settings-clock-${id}`}
                     />
                   );
                 })}

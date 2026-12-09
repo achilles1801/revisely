@@ -37,6 +37,10 @@ export const timer: NonNullable<ArStrings['timer']> = {
     paused: 'المؤقّت متوقف مؤقتًا، {{clock}}. فتح عناصر التحكم في المؤقّت',
     open: 'فتح المؤقّت',
   },
+  clock: {
+    running: 'وقتك، {{clock}}، يُحسب. اضغط مرتين للإيقاف المؤقت',
+    paused: 'وقتك، {{clock}}، متوقف مؤقتًا. اضغط مرتين للمتابعة',
+  },
   length: { minutes: '{{m}} د', hours: '{{h}} س', hoursMinutes: '{{h}} س {{m}} د' },
   discard: { title: 'تجاهل هذه الجلسة؟', body: 'لن يُسجَّل الوقت.', keepGoing: 'المتابعة', discard: 'تجاهل' },
   caption: {

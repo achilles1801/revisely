@@ -21,6 +21,9 @@ import { useKeepScreenOn } from '../../hooks/useKeepScreenOn';
 import { useRevisionDay } from '../../hooks/useRevisionDay';
 import { useApp } from '../../context/AppContext';
 import { TimerChip } from '../../components/timer/TimerChip';
+import { ClockChip } from '../../components/timer/ClockChip';
+import { useClockOnPage } from '../../lib/release/clockOnPage';
+import { counting } from '../../lib/release/countTime';
 import { ReaderFrame } from '../../components/reader/ReaderFrame';
 import { ReaderActivity } from '../../components/reader/ReaderActivity';
 import { CAPSULE_HEIGHT, PlayerCapsule, capsuleCompact } from '../../components/reader/PlayerCapsule';
@@ -294,12 +297,17 @@ function QuranReaderScreenBody() {
     openTestSettings: () => (navigation as { push?: (name: string, params?: object) => void }).push?.('Settings', { page: 'mushaf' }),
   });
 
+  // Testing's One clock (SESS-16): on the memorizing page, the time counted by itself is the clock in the timer's place, with a tap to
+  // pause. The reader keeps its timer (Majd, Dec 9 2026: "restrict the timer feature to only be visible in the mushaf").
+  const clockPick = useClockOnPage();
+  const clockOnMemorizing = clockPick === 'clock' && route.params.memorizing === true && memorizingEnabled() && counting(user) === 'on' && timer == null;
+  const timing = timer != null || clockOnMemorizing;
   // Previous / next and the timer's icon go when the capsule is crowded (a recording, a timer) on anything narrower than
   // the largest phones; the capsule folds more for itself when its controls still don't fit (READ-5).
-  const crowded = recorder.phase !== 'idle' || timer != null;
+  const crowded = recorder.phase !== 'idle' || timing;
   // Recording: the recorder is the whole capsule, the timer beside it (compact).
   const recordingLive = recorderTakesCapsule(recorder);
-  const compact = capsuleCompact({ width, crowded, recording: recordingLive, timing: timer != null });
+  const compact = capsuleCompact({ width, crowded, recording: recordingLive, timing });
 
   // Opened to memorize (MEM-16, Revisely Dev): Mark in the header. Null, and the reader exactly as it was, anywhere else.
   const memorizing = useMemorizingPage({
@@ -397,15 +405,19 @@ function QuranReaderScreenBody() {
                   compact={compact}
                   surface={{ background: palette.control, border: palette.divider }}
                   recording={recordingLive}
-                  record={recite.controls ?? <RecordButton recorder={recorder} crowded={timer != null} />}
+                  record={recite.controls ?? <RecordButton recorder={recorder} crowded={timing} />}
                   timer={
-                    <TimerChip
-                      compact={compact}
-                      // On the memorizing page the time is held for what is marked, and the page says so (MEM-16).
-                      onSaved={memorizing ? quietSaved : sittings ? onSittingSaved : undefined}
-                      beforeEnd={sittings && recordingOn ? endRecordingWithTimer : undefined}
-                      recording={recordingOn}
-                    />
+                    clockOnMemorizing && memorizing ? (
+                      <ClockChip compact={compact} clock={memorizing.clock} />
+                    ) : (
+                      <TimerChip
+                        compact={compact}
+                        // On the memorizing page the time is held for what is marked, and the page says so (MEM-16).
+                        onSaved={memorizing ? quietSaved : sittings ? onSittingSaved : undefined}
+                        beforeEnd={sittings && recordingOn ? endRecordingWithTimer : undefined}
+                        recording={recordingOn}
+                      />
+                    )
                   }
                 />
               </>

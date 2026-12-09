@@ -10,6 +10,7 @@ import { logger } from '../lib/logger';
 import { queueChange } from '../lib/offline/queue';
 import {
   MAX_STILL,
+  counted,
   countedUpTo,
   pauseClock,
   resumeClock,
@@ -34,6 +35,10 @@ export interface RevisingTime {
   flush: () => Promise<void>;
   /** The revision is being left. */
   leave: () => Promise<void>;
+  /** What the clock counted in this sitting (ms), and its pause (SESS-16: the clock on the page). */
+  sittingMs: () => number;
+  paused: boolean;
+  setPaused: (paused: boolean) => void;
 }
 
 export function useRevisingTime({
@@ -60,6 +65,10 @@ export function useRevisingTime({
   now.current = { uid, day, timerOn: timer != null, counts: how === 'on', sound, sessionMinutes };
   /** The page whose time is running: what is counted before it changes is its own (SESS-12). */
   const timing = useRef(page);
+  /** What it has banked in this sitting (ms): the clock on the page shows it with what is running (SESS-16). */
+  const sitting = useRef(0);
+  /** Paused by hand, from the clock on the page: nothing counts until it goes on, a touch or a sound neither (SESS-16). */
+  const [paused, setPaused] = useState(false);
 
   /** What the clock has goes to the day's count; `underTimer`: whose stretch it was. */
   const bank = useCallback((underTimer = now.current.timerOn) => {
@@ -70,6 +79,7 @@ export function useRevisingTime({
     const end = countedUpTo(clock.current, at, STILL);
     const taken = takeFrom(clock.current, at, STILL);
     clock.current = taken.clock;
+    sitting.current += taken.ms;
     void addCounted(who, of, taken.ms, underTimer, { page: timing.current, counts, at: end });
   }, []);
 
@@ -95,7 +105,7 @@ export function useRevisingTime({
 
   // It runs while time is counted and a page is in front, the app too. Not counted, while a timer runs: the minutes are the timer's, and
   // how long each page was in front is the clock's (SESS-12).
-  const running = on && (how === 'on' || timer?.runningSince != null) && reading && front;
+  const running = on && (how === 'on' || timer?.runningSince != null) && reading && front && !paused;
   useEffect(() => {
     if (!running) return;
     clock.current = clock.current ? resumeClock(clock.current, Date.now()) : startClock(Date.now());
@@ -142,5 +152,13 @@ export function useRevisingTime({
     ).catch((err) => logger.warn('Could not save a timer as a reading; it stays held', err));
   }, [flush, on]);
 
-  return useMemo(() => ({ touched, marked, flush, leave }), [touched, marked, flush, leave]);
+  const sittingMs = useCallback(
+    () => sitting.current + (clock.current ? counted(clock.current, Date.now(), STILL) : 0),
+    [],
+  );
+
+  return useMemo(
+    () => ({ touched, marked, flush, leave, sittingMs, paused, setPaused }),
+    [touched, marked, flush, leave, sittingMs, paused],
+  );
 }

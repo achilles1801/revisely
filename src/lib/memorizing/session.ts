@@ -68,6 +68,9 @@ function stilled(d: SessionDraft, now: number): SessionDraft {
   return { ...d, clock: pauseTimer(d.clock, Math.max(d.clock.runningSince, d.sign + MAX_STILL.memorize)) };
 }
 
+/** What its clock has counted so far (ms), stopped where nobody was there: the clock on the page shows it (SESS-16). */
+export const heldMs = (d: SessionDraft, now: number): number => elapsedMs(stilled(d, now).clock, now);
+
 /** A touch, a page turned, or a sound: someone is there (SESS-10). Away, nothing. */
 export function signOfLife(d: SessionDraft, now: number): SessionDraft {
   if (d.sign === undefined || d.clock.runningSince == null) return d;

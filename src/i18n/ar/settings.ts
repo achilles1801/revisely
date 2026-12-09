@@ -374,6 +374,12 @@ export const settings: NonNullable<ArStrings['settings']> = {
     },
     pace: 'صفحة الوتيرة',
     homeMemorizing: 'الحفظ في الرئيسية',
+    clock: {
+      title: 'الساعة',
+      current: 'الحالية',
+      one: 'ساعة واحدة',
+      oneSub: 'يُحسب وقتك تلقائيًا ويظهر على الصفحة. اضغط لإيقافه مؤقتًا',
+    },
     previewOnboarding: 'معاينة خطوات البدء',
     previewOnboardingSub: 'الشاشات الحقيقية، ولا يُحفظ شيء',
     model: 'نموذج تحديد الأخطاء',

@@ -358,6 +358,17 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   revision). Time is counted once, as SESS-11 has it. The App Store app keeps the recording's time beside the timer's.
   - Neither waits for the other: a timer starts while the mic is on (a recording or a take), and the mic while a timer runs (Majd,
     Dec 9 2026, asked whether one should block the other; on Dec 7 he had timed first and wanted to record partway).
+- **SESS-16.** (Revisely Dev) One clock, picked in Settings › Testing › Clock, kept on this phone; Current, everything as it was, until
+  another is picked (Majd, Dec 9 2026: "should we restrict the timer feature to only be visible in the mushaf and just make the automatic
+  timer the default but display a simple ui piece for it that can be paused manually?"). With One clock:
+  - Count my time (SET-9) is on until it is turned off.
+  - On the revision page and the memorizing page, with time counted, the timer's place in the controls is the clock: what was counted
+    by itself in this sitting ("4:12"), quiet while it counts, an outline and ❚❚ while paused. A tap pauses it, and nothing counts, a
+    touch or a sound neither, until a tap again; leaving the page ends it as ever. What it counts for is where the page was opened: the
+    revision's minutes (SESS-10, SESS-11), the memorizing session's (Memorized, or Worked on with nothing marked, MEM-19). A recording
+    beside it says "Recording", as beside a timer (SESS-15).
+  - A timer already running when the page opens shows instead, to be ended. The reader keeps its timer. With Count my time off, the
+    timer is as before.
 - **SESS-8.** (Revisely Dev) Asking for a rating, never annoying and never every time (Majd, Nov 21 2026). When a swipe
   finishes a day's revision and the streak is 7 days or more (the day just finished counted), the end card adds one
   quiet line, "Enjoying Revisely? Rate it ›", with a ✕ ("Don't ask again"). The line opens the App Store's Write a

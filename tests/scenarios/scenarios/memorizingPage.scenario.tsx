@@ -582,6 +582,35 @@ it('[MEM-19] [ACT-64] worked on, then marked on the same page: both are Memorize
   await app.close();
 });
 
+it('[SESS-16] [MEM-19] One clock: the memorizing page’s clock is the session’s, in the timer’s place; paused by a tap, the session keeps only what it counted', async () => {
+  // Count my time never touched: with One clock it is on.
+  const { phone, uid } = await account(true, goal(), false);
+  setNow(`${MONDAY} 09:00`);
+  const app = await phone.open((mods) => {
+    mods.require<typeof import('../../../src/lib/release/clockOnPage')>('src/lib/release/clockOnPage').setClockForTests('clock');
+    return devStack(mods);
+  });
+  await new Home(app).ready();
+  await tap(app, 'today-memorize');
+  await app.until(() => has(app, 'clock-chip-running'), 'the clock on the page');
+  expect(has(app, 'timer-chip-idle')).toBe(false);
+  setNow(`${MONDAY} 09:03`);
+  await app.idle(1100);
+  expect(text(app, 'clock-chip-clock')).toBe('3:00');
+  await tap(app, 'clock-chip-running');
+  await app.until(() => has(app, 'clock-chip-paused'), 'paused');
+  setNow(`${MONDAY} 09:13`);
+  await app.idle(50);
+  expect(text(app, 'clock-chip-clock')).toBe('3:00');
+  await tap(app, 'clock-chip-paused');
+  setNow(`${MONDAY} 09:15`);
+  await tap(app, 'reader-back');
+  await app.until(() => app.screen.queryByText('Kept as worked on, 5 minutes') != null, '3 and 2, not 15');
+  await app.untilSynced();
+  expect((await sessions(uid)).map((x) => [x.timedSecs, x.heldSecs])).toEqual([[0, 300]]);
+  await app.close();
+});
+
 it('[HOME-11] [MEM-17] a goal in minutes fills with the time on the page, marked or not, each minute once', async () => {
   const { phone, uid } = await account(true, { ...goal(), goal: { kind: 'minutes', n: 20 } });
   const app = await memorizingPage(phone);
