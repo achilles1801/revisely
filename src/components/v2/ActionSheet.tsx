@@ -7,6 +7,7 @@ import { Sheet } from './Sheet';
 import { Tap } from './Tap';
 import { Text } from './Text';
 import { t } from '../../i18n';
+import { CHROME_SCALE } from './NameValue';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -91,7 +92,7 @@ export function ActionSheet({
         return (
           <View key={a.key}>
             {a.section ? (
-              <Text style={[typeV2.meta, styles.section, { color: palette.secondary }]} accessibilityRole="header">
+              <Text style={[typeV2.meta, styles.section, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_SCALE} accessibilityRole="header">
                 {a.section}
               </Text>
             ) : null}
@@ -106,10 +107,22 @@ export function ActionSheet({
             >
               {a.icon ? <Ionicons name={a.icon} size={24} color={color} style={styles.icon} /> : null}
               <View style={styles.label}>
-                <Text style={[typeV2.menu, { color }]}>{a.label}</Text>
-                {a.subtitle ? <Text style={[typeV2.meta, { color: palette.secondary }]}>{a.subtitle}</Text> : null}
+                {/* Chrome, as the sheet's title and Cancel (TEXT-1, SHEET-3): grown with the phone's text, an SE's largest showed two
+                    rows of four. */}
+                <Text style={[typeV2.menu, { color }]} maxFontSizeMultiplier={CHROME_SCALE}>
+                  {a.label}
+                </Text>
+                {a.subtitle ? (
+                  <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_SCALE}>
+                    {a.subtitle}
+                  </Text>
+                ) : null}
               </View>
-              {a.detail ? <Text style={[typeV2.meta, { color: palette.secondary }]}>{a.detail}</Text> : null}
+              {a.detail ? (
+                <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_SCALE}>
+                  {a.detail}
+                </Text>
+              ) : null}
               {a.selected ? <Ionicons name="checkmark" size={20} color={palette.text} style={styles.check} /> : null}
             </Tap>
           </View>

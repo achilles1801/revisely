@@ -964,6 +964,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   its bar clears the sheet's foot and its list keeps its room (Nov 30 2026: at the largest text on an SE the note took the
   whole list and the bar was cut).
   (Nov 29 2026: at the largest text Silent lay under Done, and on an SE the count stood a letter a line and no page showed.)
+  A menu's rows stop growing at 1.4 times, as TEXT-1 has it for menu rows: every ⋯ menu (`v2/ActionSheet`), its second lines and
+  section heads, the held menu's actions and label (what is held, a note's words, still grows), and the prayer reminder's and the
+  tafsir books' choices. So a menu of four rows is whole on an SE at the largest text, without a scroll (Dec 9 2026: it showed two
+  rows of four).
 - **SHEET-4.** A list under a search box in a sheet takes the first tap while the keyboard is up, and the sheet sits above the
   keyboard so what the search finds stays in sight. What the list holds (its rows, the find sheet's juz and extras, its Clear) is
   pressed through Gesture Handler (v2/PickTap). With React Native's press, the first tap got the touch and never pressed: the
