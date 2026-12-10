@@ -1255,7 +1255,8 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   be showing the full word until the user maybe either starts the next word or we get a full match"; Nov 22: "it should
   be under one second max that it shows up"). Nothing is drawn on the word being said, still hidden (Majd's Dev take,
   Nov 22 2026: marking it showed where the next word was and how long, before it was said); the newest word shown is in
-  the following ink (RECITE-20), so the reciter always sees where they are. ‹ shows the next hidden word and ‹‹ the rest of its ayah: a word shown by hand is peeked, never counts in the score. While something else is said where the next word goes, that word's cover
+  the following ink (RECITE-20), so the reciter always sees where they are (in Revisely Dev a Testing switch shows the
+  word being said at once, RECITE-51). ‹ shows the next hidden word and ‹‹ the rest of its ayah: a word shown by hand is peeked, never counts in the score. While something else is said where the next word goes, that word's cover
   turns red. It goes once the word is reached or said, the reciter goes back, or a mark lands on it (or an extra word
   just before it); it is never a mark and never counts.
 - **RECITE-7.** (Revisely Dev) Nothing offers a take over just a take's mistakes (Majd, Nov 23 2026: "we should completely
@@ -1468,6 +1469,16 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   (the orchestrator, Dec 9 2026: "time to "Listening…", to the first word shown, to the place locked"). Numbers only:
   never words, audio or anything said. A moment that never came is left out; a take whose start was never found keeps
   nothing, as before (RECITE-1). The store app keeps none.
+- **RECITE-51.** (Revisely Dev) Settings → Testing → "Show each word as you reach it" (off unless turned on; kept on
+  this phone, for that account): with the page hidden, the word the take has the reciter on shows at once, in the
+  following ink, not once the next word has begun, `said` has reached it or its wait has run out (RECITE-6) (Majd, Dec 9
+  2026, on build 34: "It should like real time always follow what I'm saying on the page", "it takes like almost 2
+  seconds or sometimes even more for it to actually show up"; RECITE-6's wait, from his Nov 21 "we shouldn't be showing
+  the full word until the user maybe either starts the next word", stays the default until he picks). The take's place
+  lands about half a second into a word, so a long word can show before it is finished; the switch's line says so ("Long
+  words may show before you finish them."). Never a word ahead of the place, nothing before the take found the reciter,
+  and a word shown stays shown. Off, or outside Revisely Dev, the page is RECITE-6's. The bar names what the page shows,
+  as before (RECITE-28).
 - **RECITE-28.** (Revisely Dev) The live words in the take's bar name a word only once it has been said: when the cursor has moved on
   from it, when `said` reaches it at a pause, or, so the line never looks stuck, once it has been under the cursor as long
   as RECITE-6's wait (0.7–2.5 s, or 1.5–4 s with a checker whose `said` follows the voice). On the server and on the phone

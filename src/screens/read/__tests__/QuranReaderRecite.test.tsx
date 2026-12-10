@@ -1366,6 +1366,37 @@ describe('no word shows before it is said (Majd, Nov 21 2026)', () => {
   });
 });
 
+describe('[RECITE-51] Show each word as you reach it (Settings → Testing, Revisely Dev)', () => {
+  const barSays = () => screen.getByTestId('recite-middle').props.accessibilityLabel as string;
+
+  it('[RECITE-51] on: a hidden page shows the word the place is on at once, never one ahead, and it stays shown', async () => {
+    await startTake('check');
+    setReciteCheckSettings('u1', { wordAtPlace: true });
+    fireEvent.press(screen.getByTestId('recite-eye'));
+    await event({ type: 'at', w: A23 + 2 });
+    // At once: no next word, no `said`, no wait.
+    expect(barSays()).toContain(words.uthmani(A23 + 2));
+    expect(barSays()).not.toContain(words.uthmani(A23 + 3));
+    await event({ type: 'at', w: A23 + 3 });
+    expect(barSays()).toContain(words.uthmani(A23 + 3));
+    // Going back a word shows nothing new and hides nothing.
+    await event({ type: 'at', w: A23 + 2 });
+    expect(barSays()).toContain(words.uthmani(A23 + 2));
+    expect(screen.queryByTestId('live-cover-current')).toBeNull();
+  });
+
+  it('[RECITE-51] off (the default), or outside Revisely Dev, the word being said waits as RECITE-6 says', async () => {
+    await startTake('check');
+    fireEvent.press(screen.getByTestId('recite-eye'));
+    await event({ type: 'at', w: A23 + 2 });
+    expect(barSays()).not.toContain(words.uthmani(A23 + 2));
+    mockState.dev = false;
+    setReciteCheckSettings('u1', { wordAtPlace: true });
+    await event({ type: 'at', w: A23 + 3 });
+    expect(barSays()).not.toContain(words.uthmani(A23 + 3));
+  });
+});
+
 describe('the guess before the lock (contract draft 11, protocol 9; Majd: the cursor within 2 s of the first word)', () => {
   const begin = async (protocol: number) => {
     setReciteCheckSettings('u1', { noticeSeen: true, mode: 'recite', markMistakes: true });

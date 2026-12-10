@@ -32,7 +32,7 @@ import { reciteLiveEnabled } from '../../lib/reciteLive/availability';
 import { isDevVariant } from '../../lib/variant';
 import { premiumErrorText, setDevPremium, supportLinkUrl, usePremium } from '../../lib/premium';
 import { claimEarlyAccess, useEarlyAccess } from '../../lib/earlyAccess';
-import { checkLevel, gradesMarks, reciteCheckSettingsLoaded, setReciteCheckSettings, summaryOnePage, takesByMistakes, useReciteCheckSettings } from '../../lib/reciteCheck/settings';
+import { checkLevel, gradesMarks, reciteCheckSettingsLoaded, setReciteCheckSettings, summaryOnePage, takesByMistakes, useReciteCheckSettings, wordAtPlaceOn } from '../../lib/reciteCheck/settings';
 import { missedAt, type MarkVerdict, type MissedKind, type TakeTruth, verdictOf, withMissed, withVerdict } from '../../lib/reciteMemory/truth';
 import { TruthPair } from './TruthPair';
 import { MissedCard, missedKindName } from './MissedCard';
@@ -452,16 +452,18 @@ export function useReciteLayer({
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cursorNow, listeningNow, qw, live.state.voiceSaid]);
+  // Settings → Testing → "Show each word as you reach it" (RECITE-51): the word under the cursor shows at once, no wait.
+  const atPlace = wordAtPlaceOn(reciteSettings);
   const liveInfo = useMemo(
     () => ({
       // What the hidden page shows (RECITE-6): what's decided or left behind, and the word being said once it has been
-      // under the cursor REVEAL_AFTER_MS.
-      saidUpTo: shownUpTo(live.state, heldCursor),
+      // under the cursor REVEAL_AFTER_MS (with RECITE-51's switch, at once).
+      saidUpTo: shownUpTo(live.state, atPlace ? live.state.cursor : heldCursor),
       // Before the checker has found a test's start: from its verse (‹ shows the word after it, not the page's first).
       startWord: live.startWord ?? test?.spot.cue[0] ?? null,
       cursor: live.state.cursor,
     }),
-    [live.state, live.startWord, test?.spot, heldCursor],
+    [live.state, live.startWord, test?.spot, heldCursor, atPlace],
   );
   // Switched to hidden after a take, the page hides everything, the take's recited words too (RECITE-21; Majd, Nov 22
   // 2026, of Tarteel's: "do the same"); a new take starts from that again. While it runs, its recited words show.
@@ -1425,7 +1427,7 @@ export function useReciteLayer({
   // The words the bar names.
   const barWordList =
     live.active && qw && testEnded == null
-      ? barWords(live.state, qw, { check: checkTake, startWord: live.startWord, upTo: hidden ? liveInfo.saidUpTo : undefined, held: heldCursor, now: live.seconds })
+      ? barWords(live.state, qw, { check: checkTake, startWord: live.startWord, upTo: hidden ? liveInfo.saidUpTo : undefined, held: atPlace && hidden ? live.state.cursor : heldCursor, now: live.seconds })
       : NO_BAR_WORDS;
   // Each first moment as it is drawn (RECITE-50): the microphone on, "Listening…", the page showing where the reciter is (a
   // shown page's cursor, a guess too; a hidden page's word recited), the bar's first word, the place locked.

@@ -84,6 +84,12 @@ export interface ReciteCheckSettings {
    * strip with its findings, one at a time. Off unless turned on.
    */
   summaryPage: boolean;
+  /**
+   * "Show each word as you reach it" (RECITE-51, Revisely Dev; Settings → Testing): with the page hidden, the word the take
+   * has the reciter on shows at once, not once the next word has begun (RECITE-6). Off unless turned on: Majd's Nov 21
+   * rule stays the default until he picks (Dec 9 2026, build 34: "It should like real time always follow what I'm saying").
+   */
+  wordAtPlace: boolean;
 }
 
 /**
@@ -115,6 +121,7 @@ export const RECITE_CHECK_DEFAULTS: ReciteCheckSettings = {
   stopCheck: false,
   mistakesFirst: false,
   summaryPage: false,
+  wordAtPlace: false,
 };
 
 /**
@@ -152,6 +159,9 @@ export function setMistakesFirstForTests(on: boolean): void {
  */
 export const takesByMistakes = (s: Pick<ReciteCheckSettings, 'mistakesFirst'>): boolean =>
   (process.env.NODE_ENV !== 'test' || mistakesFirstInTests) && ((isDevVariant() && s.mistakesFirst) || e2eMistakesFirst());
+
+/** Whether a hidden page shows the word the take has the reciter on at once (RECITE-51): Revisely Dev only, with its switch on. */
+export const wordAtPlaceOn = (s: Pick<ReciteCheckSettings, 'wordAtPlace'>): boolean => isDevVariant() && s.wordAtPlace;
 
 /** Whether a take's summary is one page (RECITE-44): Revisely Dev only, with "Summary on one page" on; E2E builds with its link. */
 export const summaryOnePage = (s: Pick<ReciteCheckSettings, 'summaryPage'>): boolean =>
@@ -215,6 +225,7 @@ export function parseReciteCheckSettings(raw: string | null): ReciteCheckSetting
     stopCheck: s.stopCheck === true,
     mistakesFirst: s.mistakesFirst === true,
     summaryPage: s.summaryPage === true,
+    wordAtPlace: s.wordAtPlace === true,
   };
 }
 

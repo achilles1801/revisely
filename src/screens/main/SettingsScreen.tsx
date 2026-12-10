@@ -1793,6 +1793,20 @@ export default function SettingsScreen() {
                     />
                   }
                 />
+                {/* Revisely Dev: a hidden page shows the word being said at once (RECITE-51). Off by default. */}
+                <Row
+                  icon="eye-outline"
+                  label={t('settings.testing.wordAtPlace')}
+                  subtitle={t('settings.testing.wordAtPlaceSub')}
+                  rightSlot={
+                    <SettingSwitch
+                      value={reciteCheckSettings.wordAtPlace}
+                      onValueChange={(wordAtPlace) => setReciteCheckSettings(user?.id, { wordAtPlace })}
+                      accessibilityLabel={t('settings.testing.wordAtPlace')}
+                      testID="settings-word-at-place"
+                    />
+                  }
+                />
                 {/* Revisely Dev: the summary at Stop's B (ONDEV-6), offered once the phone's engine has the small check. Off by default. */}
                 {stopCheckShown ? (
                   <Row
