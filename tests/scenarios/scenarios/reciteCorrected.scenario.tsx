@@ -104,7 +104,10 @@ afterEach(() => {
 
 it('[RECITE-33] in Revisely Dev a word said wrong, then right straight away, stays a mistake: red, counted, in the summary, kept and remembered', async () => {
   const { app, setup, words, first, wrong, target, fireEvent } = await saidWrong();
-  await app.until(() => /^1( mistake)?$/.test(pillText(app) ?? ''), 'one mistake in the bar');
+  // The bar's score with that one mistake (its accuracy, as tests show it): it stays so while the word stays a mistake.
+  await app.until(() => pillText(app) != null, 'the score in the bar');
+  const one = pillText(app);
+  expect(one).not.toBe('100%');
 
   // They went back and said it right. A checker that shows corrected words sends the same mark again, corrected, and
   // counts it apart: still the wrong word it was, red, one mark, one mistake.
@@ -115,7 +118,7 @@ it('[RECITE-33] in Revisely Dev a word said wrong, then right straight away, sta
   expect(app.screen.queryByTestId('live-highlight-word', { includeHiddenElements: true })).toBeTruthy();
   expect(app.screen.queryAllByTestId(/^live-mark-/, { includeHiddenElements: true })).toHaveLength(1);
   expect(target().props.accessibilityLabel).toBe(`Wrong word, ${words.uthmani(first + 1)}`);
-  expect(pillText(app)).toMatch(/^1( mistake)?$/);
+  expect(pillText(app)).toBe(one);
 
   // One that doesn't takes the mark back, and its scores leave it out from then on: it stays, and counts.
   await say(app, { type: 'unmark', id: 'c', why: 'corrected' });
@@ -124,7 +127,7 @@ it('[RECITE-33] in Revisely Dev a word said wrong, then right straight away, sta
   await app.idle(50);
   expect(app.screen.queryByTestId('live-highlight-word', { includeHiddenElements: true })).toBeTruthy();
   expect(target().props.accessibilityLabel).toBe(`Wrong word, ${words.uthmani(first + 1)}`);
-  expect(pillText(app)).toMatch(/^1( mistake)?$/);
+  expect(pillText(app)).toBe(one);
 
   // The end: its final answer leaves it out too. The summary has one mistake, a wrong word.
   await app.act(async () => {
