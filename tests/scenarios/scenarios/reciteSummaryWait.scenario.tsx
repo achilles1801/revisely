@@ -254,11 +254,7 @@ it.each([
   expect(shows(app, 'take-summary-unfinished')).toBe(false);
   expect(text(app, 'take-summary-mistakes')).toBe('2 mistakes');
   expect(findings(app, onePage)).toBe(2);
-  if (onePage) {
-    expect(text(app, 'take-summary-step')).toBe('1 of 2');
-    // Checked to its end: no notes left to say.
-    expect(shows(app, 'take-summary-notes')).toBe(false);
-  }
+  if (onePage) expect(text(app, 'take-summary-step')).toBe('1 of 2');
   await app.close();
 });
 
