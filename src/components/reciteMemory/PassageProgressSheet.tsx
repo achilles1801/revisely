@@ -22,6 +22,7 @@ import { PAST_OPACITY } from './RememberedLayers';
 import { AccuracyChart } from './AccuracyChart';
 import { WordChip } from '../reciteLive/WordChip';
 import { between, t } from '../../i18n';
+import { useTakesByMistakes } from '../../lib/reciteCheck/settings';
 import { forwardIcon } from '../../i18n/direction';
 
 /** A word's remembered highlight on the sheet: the page's past shade (PAST_OPACITY) as one solid colour, WordChip's fill. */
@@ -73,6 +74,8 @@ export function PassageProgressSheet({
 }) {
   const { palette, isDark } = useTheme();
   const { width } = useWindowDimensions();
+  // Takes by their mistakes (RECITE-40): the head, the line, the chart and the rows say mistakes, never a percentage.
+  const byMistakes = useTakesByMistakes();
   if (!words || takes.length === 0) return <Sheet visible={false} onClose={onClose} />;
   const sura = words.ref(from).sura;
   // What the score, the line and the chart compare. A sheet opened for a take's own stretch always holds that take.
@@ -80,9 +83,9 @@ export function PassageProgressSheet({
   const charted = same.length > 0 ? same : takes;
   const latest = charted[charted.length - 1];
   const level = scoreLevel(latest.accuracy);
-  const scoreColor = level === 'good' ? palette.good : level === 'warn' ? palette.warn : palette.onRedSubtle;
+  const scoreColor = byMistakes ? (latest.mistakes > 0 ? palette.text : palette.good) : level === 'good' ? palette.good : level === 'warn' ? palette.warn : palette.onRedSubtle;
   const open = openInRange(memories, from, to + 1);
-  const line = progressLine(charted, now);
+  const line = progressLine(charted, now, byMistakes);
   return (
     <Sheet visible={visible} onClose={onClose} title={t('reciteMemory.passage.title')} scroll right={{ label: t('common.done'), onPress: onClose, strong: true }} testID="progress-sheet">
       <View style={styles.head}>
@@ -90,8 +93,8 @@ export function PassageProgressSheet({
           {passageOf(words, from, to)}
         </Text>
         <View style={styles.scoreRow}>
-          <Text style={[styles.score, typeV2.numeral, { color: scoreColor }]} maxFontSizeMultiplier={1.3} testID="progress-latest">
-            {formatAccuracy(latest.accuracy)}
+          <Text style={[byMistakes ? styles.mistakes : styles.score, typeV2.numeral, { color: scoreColor }]} maxFontSizeMultiplier={1.3} testID="progress-latest">
+            {byMistakes ? mistakesLabel(latest.mistakes) : formatAccuracy(latest.accuracy)}
           </Text>
           <Text style={[typeV2.meta, styles.scoreNote, { color: palette.secondary }]} maxFontSizeMultiplier={1.3} testID="progress-line">
             {line ?? t('reciteMemory.passage.first')}
@@ -99,7 +102,12 @@ export function PassageProgressSheet({
         </View>
       </View>
       <View style={styles.chart}>
-        <AccuracyChart points={charted.map((take) => ({ at: take.createdAt, accuracy: take.accuracy }))} width={width - layoutV2.gutter * 2} now={now} />
+        <AccuracyChart
+          points={charted.map((take) => ({ at: take.createdAt, accuracy: take.accuracy, mistakes: take.mistakes }))}
+          width={width - layoutV2.gutter * 2}
+          now={now}
+          byMistakes={byMistakes}
+        />
         {charted.length < takes.length ? (
           <Text style={[typeV2.meta, styles.sameAyat, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="progress-same-ayat">
             {t('reciteMemory.passage.sameAyatOnly')}
@@ -132,7 +140,7 @@ export function PassageProgressSheet({
       </Text>
       {[...takes].reverse().map((take, i) => {
         const c = scoreLevel(take.accuracy);
-        const color = c === 'good' ? palette.good : c === 'warn' ? palette.warn : palette.onRedSubtle;
+        const color = byMistakes ? (take.mistakes > 0 ? palette.text : palette.good) : c === 'good' ? palette.good : c === 'warn' ? palette.warn : palette.onRedSubtle;
         const when = takeWhen(take.createdAt, now, true);
         const row = (
           <>
@@ -143,12 +151,12 @@ export function PassageProgressSheet({
                 </Text>
                 {take.hidden ? <Ionicons name="eye-off-outline" size={15} color={palette.secondary} accessibilityLabel={t('reciteMemory.passage.pageHidden')} /> : null}
               </View>
-              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
-                {`${takeRange(words, take, sura)}${between()}${mistakesLabel(take.mistakes)}`}
+              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="progress-take-line">
+                {byMistakes ? takeRange(words, take, sura) : `${takeRange(words, take, sura)}${between()}${mistakesLabel(take.mistakes)}`}
               </Text>
             </View>
-            <Text style={[typeV2.button, typeV2.numeral, { color }]} maxFontSizeMultiplier={1.3}>
-              {formatAccuracy(take.accuracy)}
+            <Text style={[typeV2.button, typeV2.numeral, { color }]} maxFontSizeMultiplier={1.3} testID="progress-take-figure">
+              {byMistakes ? mistakesLabel(take.mistakes) : formatAccuracy(take.accuracy)}
             </Text>
             {onOpenTake ? <Ionicons name={forwardIcon()} size={15} color={palette.secondary} /> : null}
           </>
@@ -159,7 +167,11 @@ export function PassageProgressSheet({
             onPress={() => onOpenTake(take)}
             style={[styles.row, i > 0 && { borderTopColor: palette.separator, borderTopWidth: layoutV2.hairline }]}
             accessibilityRole="button"
-            accessibilityLabel={t('reciteMemory.passage.takeLabel', { when, ayat: spokenText(takeRange(words, take, sura)), score: formatAccuracy(take.accuracy), mistakes: mistakesLabel(take.mistakes) })}
+            accessibilityLabel={
+              byMistakes
+                ? t('reciteMemory.passage.takeLabelMistakes', { when, ayat: spokenText(takeRange(words, take, sura)), mistakes: mistakesLabel(take.mistakes) })
+                : t('reciteMemory.passage.takeLabel', { when, ayat: spokenText(takeRange(words, take, sura)), score: formatAccuracy(take.accuracy), mistakes: mistakesLabel(take.mistakes) })
+            }
             testID="progress-take"
           >
             {row}
@@ -179,6 +191,8 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: layoutV2.gutter, paddingTop: 14, gap: 2 },
   scoreRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, flexWrap: 'wrap' },
   score: { fontSize: 38, lineHeight: 44, fontWeight: '300', letterSpacing: -1 },
+  // The latest take's mistakes as the head (RECITE-40): words, so smaller than the score's figure, as the summary's.
+  mistakes: { fontSize: 30, lineHeight: 36, fontWeight: '300', letterSpacing: -0.5, flexShrink: 1 },
   scoreNote: { paddingBottom: 7, flexShrink: 1 },
   chart: { paddingHorizontal: layoutV2.gutter, paddingTop: 6 },
   sameAyat: { paddingTop: 4, paddingBottom: 6 },

@@ -1621,7 +1621,11 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   mark's amber or red: those are the marks' own colours (RECITE-2), and "97.7%" read as nearly perfect for 12 mistakes (the
   after-the-take review, Dec 9 2026; Recitation's page already leads with mistakes a page, ACT-44). It is Settings › Testing ›
   "Takes by their mistakes", off unless turned on: until Majd picks, a take keeps its percentage (his "percentage score",
-  Nov 21 2026). The bar during a take follows it too (RECITE-47); the passage's progress page and Recitation's page are as before.
+  Nov 21 2026). The bar during a take follows it too (RECITE-47), and so does the passage's progress page ("Your progress"):
+  its head is the latest take's mistakes, with the line comparing them; its chart counts each take's mistakes up from 0, a
+  gridline at 0, the middle and the top (an even number, 2 at least), never a percentage axis zoomed to the takes, where two
+  equal takes at 98% sat on a 96–100% axis and a point's difference looked like a fall; and "Your takes here" gives each
+  take its mistakes where its percentage was. Recitation's page is as before.
 - **RECITE-44.** (Revisely Dev) A take's summary on one page, Settings › Testing › "Summary on one page", off unless turned
   on (the after-the-take review, Dec 9 2026: the summary stacked about 30 parts in one scroll over the page; Majd's bar,
   "i shouldn't open it and feel like there's 100 different compartments"). Under its head the take is drawn as one line, right
