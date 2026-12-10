@@ -27,6 +27,9 @@ jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ palette: 
 jest.mock('../../../context/AppContext', () => ({ useApp: () => ({ pages: [], user: { smartTrackingEnabled: true } }) }));
 jest.mock('../../../lib/revo/open', () => ({ openRevo: jest.fn() }));
 jest.mock('../../../lib/revo/useRevoContext', () => ({ useRevoContext: () => ({ sources: () => null }) }));
+// Settings › Testing › "Calmer Recitation page" (ACT-44): off, as the app's default, unless a test turns it on.
+let mockCalm = false;
+jest.mock('../../../lib/reciteCheck/settings', () => ({ ...jest.requireActual('../../../lib/reciteCheck/settings'), useCalmRecitation: () => mockCalm }));
 
 const METRICS = { frame: { x: 0, y: 0, width: 402, height: 874 }, insets: { top: 59, left: 0, right: 0, bottom: 34 } };
 const TODAY = '2026-11-16';
@@ -95,6 +98,7 @@ const text = (testID: string) => plainText(within(screen.getByTestId(testID)).ge
     .filter((t) => t.trim() !== '' && !/^[\uE000-\uF8FF]+$/.test(t)).join(' | '));
 
 beforeEach(async () => {
+  mockCalm = false;
   await AsyncStorage.clear();
   (openRevo as jest.Mock).mockClear();
 });
@@ -314,6 +318,42 @@ describe('Insights: Recitation’s page (ACT-44, RINS-2)', () => {
   it('[RINS-2] nothing shows for an account that doesn’t recite', async () => {
     await open(data({ recitation: null }));
     expect(screen.queryByTestId('insights-recitation')).toBeNull();
+  });
+});
+
+describe('[ACT-44] the calmer Recitation page (Settings › Testing, off unless turned on)', () => {
+  beforeEach(() => {
+    mockCalm = true;
+  });
+
+  it('one drawing: no legend of kinds, no hint, bars in one colour; the picked week says its mistakes by kind in words', async () => {
+    await open(data());
+    expect(screen.queryAllByTestId(/^insights-recitation-kind-/)).toHaveLength(0);
+    expect(screen.queryByText(/Tap a (week|month) to see it/)).toBeNull();
+    // Last week (9–15 Nov), as the chart opens: 4 wrong or skipped words and a harakat slip, said in words.
+    const last = kindBars(records, TODAY, '4w', words)[2];
+    expect(text('insights-recitation-pick')).toBe(`Week of 9 Nov · ${perPageText(last.mistakes / last.pages)} a page: 4 words, 1 haraka or letter`);
+    // One series: the week's bar is one part, never its kinds stacked (its harakat slip was the third).
+    expect(screen.queryByTestId('insights-recitation-bars-part-2026-11-09-0')).toBeTruthy();
+    expect(screen.queryByTestId('insights-recitation-bars-part-2026-11-09-2')).toBeNull();
+    // A tap on another week, as before.
+    await act(async () => fireEvent.press(screen.getByTestId('insights-recitation-bars-bar-2026-11-02')));
+    expect(text('insights-recitation-pick')).toMatch(/^Week of 2 Nov · [\d.]+ a page: 1 word$/);
+  });
+
+  it('what’s left to fix is one line, never tiles, a red figure or a red and green bar; the worst passage and See all stay', async () => {
+    await open(data());
+    expect(text('insights-recitation-fixed')).toContain('Still to fix');
+    expect(text('insights-recitation-still')).toBe('0 of 4 words fixed · 4 still marked');
+    for (const id of ['insights-recitation-fixed-tile', 'insights-recitation-slipping-tile', 'insights-recitation-share']) expect(screen.queryByTestId(id)).toBeNull();
+    expect(text('insights-recitation-slip-18-22')).toContain('Al-Kahf, 4th page · middle');
+    expect(text('insights-recitation-see-all')).toBe('See all 2 passages');
+  });
+
+  it('every figure is still there: the trend, the takes', async () => {
+    await open(data());
+    expect(text('insights-recitation-hero-trend')).toBe('from 0');
+    expect(screen.getByTestId('insights-recitation-takes-title')).toBeTruthy();
   });
 });
 

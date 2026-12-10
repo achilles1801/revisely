@@ -5,7 +5,7 @@
 import { currentLanguage, dayMonth, formatNumber, monthName, t } from '../../i18n';
 import { daysSince } from '../recency';
 import { dayWords } from './describe';
-import { type ChartSpan, type FixedSlipping, type KindBar, type KindKey, type Rate, type TakeLengths, perPage } from './trend';
+import { type ChartSpan, type FixedSlipping, type KindBar, type KindKey, type Rate, type TakeLengths, KINDS, perPage } from './trend';
 
 /** Mistakes a page to a tenth, as people read it: "0.5", "2", "<0.1" for a slip or two over many pages; "0" for none. */
 export function perPageText(rate: number): string {
@@ -86,6 +86,28 @@ export function barLine(b: KindBar, last: boolean, alone: KindKey | null): strin
   if (v === null) return t('reciteInsights.page.valueNoTakes', { when });
   if (v <= 0) return alone ? t('reciteInsights.page.valueNoKind', { when, kind: kindLower(alone) }) : t('reciteInsights.page.valueNone', { when });
   return alone ? t('reciteInsights.page.valueKind', { when, n: perPageText(v), kind: kindLower(alone) }) : t('reciteInsights.page.value', { when, n: perPageText(v) });
+}
+
+/**
+ * The calmer page's picked bar (ACT-44): its mistakes a page with its mistakes by kind, in words, in place of a legend of
+ * kinds and their colours: "Week of 2 Nov · 0.7 a page: 3 words, 2 harakat or letters".
+ */
+export function barKindsLine(b: KindBar, last: boolean): string {
+  const when = barWhen(b, last);
+  const v = barValue(b, null);
+  if (v === null) return t('reciteInsights.page.valueNoTakes', { when });
+  if (v <= 0) return t('reciteInsights.page.valueNone', { when });
+  const kinds = KINDS.filter((k) => b.kinds[k] > 0)
+    .map((k) => t(`reciteInsights.page.kindCount.${k}`, { count: b.kinds[k], n: formatNumber(b.kinds[k]) }))
+    .join(t('lib.passages.listSeparator'));
+  return t('reciteInsights.page.valueKinds', { when, n: perPageText(v), kinds });
+}
+
+/** The calmer page's one line of what's left (ACT-44): "13 of 37 words fixed · 24 still marked"; none still marked, the share alone. */
+export function stillToFixLine(f: FixedSlipping): string {
+  if (f.slipping === 0) return shareLine(f);
+  const total = f.fixed + f.slipping;
+  return t('reciteInsights.page.stillToFix', { count: total, fixed: formatNumber(f.fixed), total: formatNumber(total), marked: formatNumber(f.slipping) });
 }
 
 /** What VoiceOver says for a bar: "Week of 2 Nov: 0.7 mistakes a page, 3 takes". */

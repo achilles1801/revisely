@@ -416,6 +416,9 @@ export const settings = {
     /** RMEM-10: a day's takes of one stretch in one row of its Recited. */
     recitedByPassage: 'Recited by passage',
     recitedByPassageSub: 'A day’s takes of one passage in one row; a tap shows them.',
+    /** ACT-44: Insights' Recitation page as one drawing and one line of what's left. */
+    calmRecitation: 'Calmer Recitation page',
+    calmRecitationSub: 'Insights’ Recitation as one chart and one line of what’s left to fix.',
     stopCheck: 'Check again at Stop',
     stopCheckSub: 'A mark held back while you recited stays out of the summary unless it passes a second check at Stop.',
     /** Revisely Dev: try any part of Ramadan (THEME-2). */

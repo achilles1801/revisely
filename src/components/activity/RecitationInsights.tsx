@@ -41,6 +41,7 @@ import {
   type KindKey,
 } from '../../lib/reciteInsights/trend';
 import {
+  barKindsLine,
   barLabel,
   barLine,
   barSpoken,
@@ -53,6 +54,7 @@ import {
   shareLine,
   slippingTile,
   spanIn,
+  stillToFixLine,
   takesLine,
   takesTitle,
   trendChip,
@@ -66,6 +68,7 @@ import { formatNumber, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 import type { RangeSpan } from '../../lib/insightsRange';
 import { drawnArabic } from '../../lib/recite/drawn';
+import { useCalmRecitation } from '../../lib/reciteCheck/settings';
 
 /**
  * The page's figures' sizes, for the fit checks (tests/scenarios/properties/recitationPage.property.ts): the hero's are
@@ -130,6 +133,9 @@ export function RecitationInsights(props: RecitationInsightsProps) {
 function RecitationPage({ records, words, today, window, inWords, span, smartTracking, rating, revo, onOpenAyahs }: RecitationInsightsProps) {
   const { palette } = useTheme();
   const { width, fontScale } = useWindowDimensions();
+  // The calmer page (ACT-44, Settings › Testing): one series in ink, the picked bar's kinds in words, and one line of what's
+  // left to fix; no legend of kinds, no hint, no tiles or share bar.
+  const calm = useCalmRecitation();
   // First on Insights (ACT-29): no hairline above it.
   const first = useFirstSection();
   const alone = useSectionAlone();
@@ -161,17 +167,19 @@ function RecitationPage({ records, words, today, window, inWords, span, smartTra
   );
 
   const colours: Record<KindKey, string> = { words: palette.red, hesitations: palette.markWordFirm, slips: palette.markSlipFirm };
-  const kinds = kindAlone ? [kindAlone] : KINDS;
+  // A kind shown alone is the legend's; the calmer page has none.
+  const kindShown = calm ? null : kindAlone;
+  const kinds = kindShown ? [kindShown] : KINDS;
   const chartBars: ChartBar[] = bars.map((b, i) => {
     const lastBar = i === bars.length - 1;
-    const v = barValue(b, kindAlone);
+    const v = barValue(b, kindShown);
     return {
       key: b.key,
       value: v ?? 0,
-      parts: b.pages > 0 ? kinds.map((k) => b.kinds[k] / b.pages) : undefined,
+      parts: b.pages > 0 && !calm ? kinds.map((k) => b.kinds[k] / b.pages) : undefined,
       valueText: v !== null && v > 0 ? perPageText(v) : undefined,
       label: barLabel(b, lastBar),
-      spoken: barSpoken(b, lastBar, kindAlone),
+      spoken: barSpoken(b, lastBar, kindShown),
     };
   });
   const anyTakes = bars.some((b) => b.takes > 0);
@@ -237,36 +245,38 @@ function RecitationPage({ records, words, today, window, inWords, span, smartTra
       <InsightCard title={chartTitle(chartSpan)} hint={t('reciteInsights.page.aPage')} testID="insights-recitation-chart">
         {anyTakes ? (
           <>
-            <View style={styles.legend}>
-              {KINDS.map((k) => {
-                const on = kindAlone === k;
-                const dim = kindAlone !== null && !on;
-                return (
-                  <Tap
-                    key={k}
-                    onPress={() => setKindAlone(on ? null : k)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    style={[styles.kind, { borderColor: on ? palette.text : palette.outline, opacity: dim ? 0.5 : 1 }]}
-                    testID={`insights-recitation-kind-${k}`}
-                  >
-                    <View style={[styles.dot, { backgroundColor: colours[k] }]} />
-                    <ChromeText style={[typeV2.meta, styles.strong, { color: palette.text }]} numberOfLines={1}>
-                      {kindName(k)}
-                    </ChromeText>
-                  </Tap>
-                );
-              })}
-            </View>
+            {calm ? null : (
+              <View style={styles.legend}>
+                {KINDS.map((k) => {
+                  const on = kindAlone === k;
+                  const dim = kindAlone !== null && !on;
+                  return (
+                    <Tap
+                      key={k}
+                      onPress={() => setKindAlone(on ? null : k)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.kind, { borderColor: on ? palette.text : palette.outline, opacity: dim ? 0.5 : 1 }]}
+                      testID={`insights-recitation-kind-${k}`}
+                    >
+                      <View style={[styles.dot, { backgroundColor: colours[k] }]} />
+                      <ChromeText style={[typeV2.meta, styles.strong, { color: palette.text }]} numberOfLines={1}>
+                        {kindName(k)}
+                      </ChromeText>
+                    </Tap>
+                  );
+                })}
+              </View>
+            )}
             <ChromeText style={[typeV2.name, styles.pick, { color: palette.text }]} testID="insights-recitation-pick">
-              {barLine(bars[litAt], litAt === bars.length - 1, kindAlone)}
+              {calm ? barKindsLine(bars[litAt], litAt === bars.length - 1) : barLine(bars[litAt], litAt === bars.length - 1, kindAlone)}
             </ChromeText>
             {anyMistakes ? (
               <TapChart
                 bars={chartBars}
                 picked={picked}
                 onPick={setChosen}
-                colours={kinds.map((k) => colours[k])}
+                colours={calm ? [palette.text] : kinds.map((k) => colours[k])}
                 height={110}
                 minSlots={chartBars.length}
                 testID="insights-recitation-bars"
@@ -276,7 +286,7 @@ function RecitationPage({ records, words, today, window, inWords, span, smartTra
                 {t('reciteInsights.page.allClean')}
               </ChromeText>
             )}
-            {anyMistakes ? (
+            {anyMistakes && !calm ? (
               <ChromeText style={[typeV2.meta, styles.hint, { color: palette.secondary }]}>
                 {t(chartSpan === '1y' ? 'reciteInsights.page.hintMonths' : 'reciteInsights.page.hintWeeks')}
               </ChromeText>
@@ -293,32 +303,41 @@ function RecitationPage({ records, words, today, window, inWords, span, smartTra
       {total > 0 ? (
         <View testID="insights-recitation-fixed">
           <ChromeText style={[typeV2.meta, styles.caps, { color: palette.secondary }]} accessibilityRole="header">
-            {t('reciteInsights.page.fixedHead')}
+            {t(calm ? 'reciteInsights.page.stillToFixHead' : 'reciteInsights.page.fixedHead')}
           </ChromeText>
-          <View style={tilesStack(Math.max(formatNumber(fixed.fixed).length, formatNumber(fixed.slipping).length), width, fontScale) ? styles.tilesStacked : styles.tiles}>
-            <View style={[styles.tile, { backgroundColor: palette.fill }]} testID="insights-recitation-fixed-tile">
-              <ChromeText style={[styles.tileFigure, { color: palette.good }]} numberOfLines={1}>
-                {formatNumber(fixed.fixed)}
-              </ChromeText>
-              <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{fixedTile(fixed, range.inTheLast)}</ChromeText>
+          {calm ? (
+            // The calmer page: the words fixed and the words still marked, one line, never a red figure or a red and green bar.
+            <ChromeText style={[typeV2.body, styles.stillLine, { color: palette.text }]} testID="insights-recitation-still">
+              {stillToFixLine(fixed)}
+            </ChromeText>
+          ) : (
+          <>
+            <View style={tilesStack(Math.max(formatNumber(fixed.fixed).length, formatNumber(fixed.slipping).length), width, fontScale) ? styles.tilesStacked : styles.tiles}>
+              <View style={[styles.tile, { backgroundColor: palette.fill }]} testID="insights-recitation-fixed-tile">
+                <ChromeText style={[styles.tileFigure, { color: palette.good }]} numberOfLines={1}>
+                  {formatNumber(fixed.fixed)}
+                </ChromeText>
+                <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{fixedTile(fixed, range.inTheLast)}</ChromeText>
+              </View>
+              <View style={[styles.tile, { backgroundColor: palette.fill }]} testID="insights-recitation-slipping-tile">
+                <ChromeText style={[styles.tileFigure, { color: palette.red }]} numberOfLines={1}>
+                  {formatNumber(fixed.slipping)}
+                </ChromeText>
+                <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{slippingTile(fixed, range.inTheLast)}</ChromeText>
+              </View>
             </View>
-            <View style={[styles.tile, { backgroundColor: palette.fill }]} testID="insights-recitation-slipping-tile">
-              <ChromeText style={[styles.tileFigure, { color: palette.red }]} numberOfLines={1}>
-                {formatNumber(fixed.slipping)}
-              </ChromeText>
-              <ChromeText style={[typeV2.meta, { color: palette.secondary }]}>{slippingTile(fixed, range.inTheLast)}</ChromeText>
+            <View
+              style={[styles.share, { backgroundColor: palette.markWordFirm }]}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              testID="insights-recitation-share"
+            >
+              <View style={{ flex: fixed.fixed, backgroundColor: palette.good }} />
+              <View style={{ flex: fixed.slipping }} />
             </View>
-          </View>
-          <View
-            style={[styles.share, { backgroundColor: palette.markWordFirm }]}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            testID="insights-recitation-share"
-          >
-            <View style={{ flex: fixed.fixed, backgroundColor: palette.good }} />
-            <View style={{ flex: fixed.slipping }} />
-          </View>
-          <ChromeText style={[typeV2.meta, styles.shareLine, { color: palette.secondary }]}>{shareLine(fixed)}</ChromeText>
+            <ChromeText style={[typeV2.meta, styles.shareLine, { color: palette.secondary }]}>{shareLine(fixed)}</ChromeText>
+          </>
+          )}
 
           {slipping.map((p, i) => (
             <PassageRow
@@ -482,6 +501,7 @@ const styles = StyleSheet.create({
   tileFigure: { fontSize: PAGE_TYPE.tileFigure, lineHeight: 34, fontWeight: '700', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
   share: { flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 12 },
   shareLine: { marginTop: 6, marginBottom: 4 },
+  stillLine: { marginTop: 4, marginBottom: 6 },
   subHead: { marginTop: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   chips: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6, marginTop: 6 },

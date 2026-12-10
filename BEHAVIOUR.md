@@ -2332,6 +2332,14 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     and a slip over many pages is "under 0.1", never "0 mistakes".
   - Nothing on it that must stay whole wraps or is cut off, and its chart never collapses: at an SE's width and a Pro
     Max's, at the largest text (the tiles stack), with 0, 1, a few or many takes and the longest figures.
+  - (Revisely Dev) A calmer page, Settings › Testing › "Calmer Recitation page", off unless turned on (the after-the-take
+    review, Dec 9 2026: a legend of kind chips, tiles of long sentences, a red and green bar and a list answered one question
+    in about twelve parts; Majd's bar, "i shouldn't open it and feel like there's 100 different compartments"). The chart is
+    one series in ink, mistakes a page a bar, a tap on a bar as before, and the line above it says the lit bar's mistakes by
+    kind in words ("Week of 9 Nov · 0.7 a page: 4 words, 1 haraka or letter"), with no legend of kinds, no kind shown alone
+    and no hint under it. "Fixed and still slipping" is "Still to fix": one line, "0 of 4 words fixed · 4 still marked" (the
+    share alone when none is still marked), with no tiles, no red figure and no share bar, then the passage that slips most
+    and See all as before. The trend and Your takes are as before; every figure is still said, once.
 - **ACT-45.** (Revisely Dev) The Activity page has an order (Majd, Nov 29 2026, of its three parts: "they're all equal sizes and
   aren't showing correct hierarchy imo so it looks rly disorganized and overwhelming ... the revision section would be 'smaller'
   than the other two"; "theres a direct connection between these two sections"; their pick of the mocks, "The week opens into

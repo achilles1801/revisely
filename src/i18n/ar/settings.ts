@@ -357,6 +357,8 @@ export const settings: NonNullable<ArStrings['settings']> = {
     wordAtPlaceSub: 'عند إخفاء الصفحة تظهر الكلمة التي تتلوها فورًا. قد تظهر الكلمة الطويلة قبل أن تُتمّها.',
     recitedByPassage: 'ما سمّعته حسب المقطع',
     recitedByPassageSub: 'مرات تسميع المقطع الواحد في اليوم صفٌّ واحد، تُظهرها لمسة.',
+    calmRecitation: 'صفحة تسميع أهدأ',
+    calmRecitationSub: 'التسميع في الإحصاءات رسمٌ واحد وسطرٌ واحد لما بقي إصلاحه.',
     stopCheck: 'تحقّق مرة أخرى عند الإيقاف',
     stopCheckSub: 'العلامة التي حُجبت أثناء تلاوتك لا تدخل الملخص إلا إذا اجتازت تحققًا ثانيًا عند الإيقاف.',
     ramadanDates: 'تواريخ رمضان',

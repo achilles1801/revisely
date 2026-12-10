@@ -95,6 +95,11 @@ export interface ReciteCheckSettings {
    * Recited, its takes a tap away. Off unless turned on.
    */
   recitedByPassage: boolean;
+  /**
+   * "Calmer Recitation page" (ACT-44, Revisely Dev; Settings → Testing): Insights' Recitation page as one drawing and one line
+   * of what's left to fix. Off unless turned on.
+   */
+  calmRecitation: boolean;
 }
 
 /**
@@ -128,6 +133,7 @@ export const RECITE_CHECK_DEFAULTS: ReciteCheckSettings = {
   summaryPage: false,
   wordAtPlace: false,
   recitedByPassage: false,
+  calmRecitation: false,
 };
 
 /**
@@ -233,6 +239,7 @@ export function parseReciteCheckSettings(raw: string | null): ReciteCheckSetting
     summaryPage: s.summaryPage === true,
     wordAtPlace: s.wordAtPlace === true,
     recitedByPassage: s.recitedByPassage === true,
+    calmRecitation: s.calmRecitation === true,
   };
 }
 
@@ -313,6 +320,21 @@ export function useRecitedByPassage(): boolean {
     () => current,
   );
   return recitedPassagesOn(s);
+}
+
+/** Whether Insights' Recitation page is the calmer one (ACT-44): Revisely Dev only, with its switch on. */
+export const calmRecitationOn = (s: Pick<ReciteCheckSettings, 'calmRecitation'>): boolean => isDevVariant() && s.calmRecitation;
+
+/** calmRecitationOn for the account whose settings are loaded (Insights). */
+export function useCalmRecitation(): boolean {
+  const s = useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => current,
+  );
+  return calmRecitationOn(s);
 }
 
 /** Whether `uid`'s saved settings have been read (or failed to read): until then they are the defaults. */

@@ -115,6 +115,20 @@ export const reciteInsights = {
     valueNone: '{{when}} · no mistakes',
     valueNoKind: '{{when}} · no {{kind}}',
     valueNoTakes: '{{when}} · no takes',
+    /** The calmer page (ACT-44): the picked bar with its mistakes by kind, "Week of 2 Nov · 0.7 a page: 3 words, 2 harakat or letters". */
+    valueKinds: '{{when}} · {{n}} a page: {{kinds}}',
+    kindCount: {
+      words_one: '{{n}} word',
+      words_other: '{{n}} words',
+      hesitations_one: '{{n}} hesitation',
+      hesitations_other: '{{n}} hesitations',
+      slips_one: '{{n}} haraka or letter',
+      slips_other: '{{n}} harakat or letters',
+    },
+    /** The calmer page's one line of what's left: "13 of 37 words fixed · 24 still marked". */
+    stillToFix_one: '{{fixed}} of {{total}} word fixed · {{marked}} still marked',
+    stillToFix_other: '{{fixed}} of {{total}} words fixed · {{marked}} still marked',
+    stillToFixHead: 'Still to fix',
     spoken: '{{when}}: {{n}} {{kind}} a page, {{takes}}',
     spokenNoTakes: '{{when}}: no takes',
     hintWeeks: 'Tap a week to see it · tap a kind to show it alone',
