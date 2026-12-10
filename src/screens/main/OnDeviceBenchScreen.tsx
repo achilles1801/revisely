@@ -28,6 +28,7 @@ import {
   type BenchRun,
 } from '../../lib/onDevice/benchRun';
 import { coreLine } from '../../lib/onDevice/coreInfo';
+import { WhatsOnSection } from '../../components/settings/WhatsOnSection';
 import type { ModelCheck } from '../../lib/onDevice/selfCheck';
 import type { EngineTestRun } from '../../lib/onDevice/engineTest';
 import { logger } from '../../lib/logger';
@@ -296,6 +297,8 @@ export default function OnDeviceBenchScreen() {
         <TopBar title={t('settings.bench.title')} onBack={() => navigation.goBack()} separator />
       </View>
       <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
+        {/* What's on in this build (RECITE-52): read again once the self-check has opened the engine. */}
+        <WhatsOnSection refresh={selfCheck} />
         {!engine ? (
           <Text style={[typeV2.body, styles.note, { color: palette.secondary }]} testID="bench-missing">
             {t('settings.bench.missing')}
