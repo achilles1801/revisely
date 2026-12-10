@@ -18,7 +18,7 @@ of gap this file exists to prevent.
 | Unit and component tests | `src/**/__tests__`, `scripts/**/__tests__`, `worker/__tests__` (Jest, ~2,300) | A function or a component does what it says, fast | Every push and PR (`Unit + component tests`) |
 | Cloud Functions tests | `functions/src/__tests__` | The functions' own logic (GitHub OIDC callers, the reset's rules, the emulator stand-ins being off in production, the recorded replies matching today's requests) | Every push and PR |
 | Firestore rules tests | `tests/firestore-rules` | `firestore.rules` allows and refuses exactly what it should, in the real emulator | Every push and PR |
-| **Scenario tests** | `tests/scenarios/scenarios` (`BEHAVIOUR.md`'s rules) | The app's real providers, screens and offline copy, against the Auth, Firestore, Storage and **Functions** emulators with the real rules, at a time and zone the test sets. A user's day, two phones, offline, resets, every callable the app uses | Every push and PR, four shards (`Scenarios`); a PR that changes nothing the suite reads (only docs, the site, store, flows, the worker) skips them (`.github/scripts/scenarios-needed.js`); `preview.yml` publishes nothing unless they pass |
+| **Scenario tests** | `tests/scenarios/scenarios` (`BEHAVIOUR.md`'s rules) | The app's real providers, screens and offline copy, against the Auth, Firestore, Storage and **Functions** emulators with the real rules, at a time and zone the test sets. A user's day, two phones, offline, resets, every callable the app uses | Every push and PR, five shards (`Scenarios`); a PR that changes nothing the suite reads (only docs, the site, store, flows, the worker) skips them (`.github/scripts/scenarios-needed.js`); `preview.yml` publishes nothing unless they pass |
 | Property tests | `tests/scenarios/properties` | The schedule, day and limit rules over thousands of generated cases | With the scenarios |
 | **E2E** | `.maestro/flows` (`.maestro/README.md`) | The release build on the iOS Simulator and the Android emulator: native modules, navigation, gestures, the keyboard, cold starts, airplane mode, against the same emulators and our functions | A single PR: the Android smoke set; the top of a stack, a PR into main, a push to develop, nightly: more (`.maestro/README.md`) |
 | **Live smoke check** | `scripts/smoke/live.js`, `live-smoke.yml` | Production works today: sign-in, App Check, Revo answering for real, the worker serving The Clear Quran | Daily, once its account exists (below) |
@@ -189,6 +189,16 @@ one slow PR instead of a broken develop.
 
 - **Fix the cause.** A flaky test is a bug in the test or the app, found. Never add a retry, a longer
   timeout to hide it, a skip or a looser assertion.
+- **A scenario shard that stops moving or runs long fails with names**, not GitHub's kill at the job's
+  limit, which names nothing (`tests/scenarios/harness/watchdog.js`, a reporter in Jest's main process).
+  It fails the run when one test, or the gap between a file's tests, goes 7 minutes without finishing
+  (Jest's own 180 s timeout would have failed one that was only waiting), and 90 s before the job's
+  limit (`REVISELY_SCENARIO_DEADLINE`, set in `scenarios.yml`), printing each running file and its test.
+  Out of time with nothing stuck means the suite has outgrown its shards: refresh
+  `tests/scenarios/durations.json` (`node tests/scenarios/harness/durations.js <run id>`) and add a shard
+  once a balanced one passes about 22 minutes. Dec 10 2026: four had grown to 20–29 minutes of 30 (the
+  suite doubled since they took 12), and #1404's shard 3 was cancelled three seconds after its last file
+  passed, so it went to five.
 - The one retry is E2E's (`E2E_RETRIES=1`): a pass on the retry is a warning on the run, the job keeps
   its results, and the weekly flake report (`e2e-flakes.yml`) lists every flow under 95%.
 - An input a slow emulator loses may be made again only where the screen shows it didn't take: a tap
