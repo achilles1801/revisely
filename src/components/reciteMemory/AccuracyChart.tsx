@@ -3,12 +3,20 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '../../context/ThemeContext';
 import { takeClock, takeDaysAgo } from '../../lib/reciteMemory/describe';
-import { dayMonth, t } from '../../i18n';
+import { dayMonth, formatNumber, t } from '../../i18n';
 
 /** The y axis's floor: a few points under the lowest take, on an even percent, at most 100 − 2. */
 export function chartFloor(values: number[]): number {
   const low = Math.min(...values.map((v) => v * 100), 100);
   return Math.max(0, Math.min(98, Math.floor((low - 1) / 2) * 2));
+}
+
+/**
+ * The top of a mistakes chart (RECITE-40): the most mistakes in a take, up to an even number, 2 at least, so 0, the middle and
+ * the top are whole numbers and two equal takes never fill the chart.
+ */
+export function mistakesTop(values: readonly number[]): number {
+  return Math.max(2, Math.ceil(Math.max(0, ...values) / 2) * 2);
 }
 
 /**
@@ -47,35 +55,60 @@ export function dotRadius(step: number): number {
  * The dates under it are text beside the plot, not SVG text: react-native-svg measured "Today" short on iOS, and the
  * right one, anchored at the plot's end, lost its last letter past the drawing's edge ("Toda", flow 18's rm03).
  */
-export function AccuracyChart({ points, width, height = 146, now }: { points: Array<{ at: number; accuracy: number }>; width: number; height?: number; now: number }) {
+export function AccuracyChart({
+  points,
+  width,
+  height = 146,
+  now,
+  byMistakes = false,
+}: {
+  points: Array<{ at: number; accuracy: number; mistakes?: number }>;
+  width: number;
+  height?: number;
+  now: number;
+  /** Takes by their mistakes (RECITE-40): each take's mistakes, up from 0, in place of a percentage axis zoomed to them. */
+  byMistakes?: boolean;
+}) {
   const { palette } = useTheme();
   if (points.length === 0 || width <= 0) return null;
   const lx = 34;
   const rx = width - 8;
   const ty = 10;
   const by = height - 24;
-  const floor = chartFloor(points.map((p) => p.accuracy));
   const xs = stepXs(points.length, lx, rx);
   const r = dotRadius(points.length > 1 ? xs[1] - xs[0] : rx - lx);
-  const y = (a: number) => by - ((a * 100 - floor) / (100 - floor)) * (by - ty);
-  const grid: number[] = [];
-  for (let g = 100; g >= floor; g -= Math.max(2, Math.ceil((100 - floor) / 4 / 2) * 2)) grid.push(g);
-  const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${xs[i].toFixed(1)},${y(p.accuracy).toFixed(1)}`).join(' ');
+  // A point's height for its value (a percentage 0–100, or mistakes), and the gridlines with their labels.
+  let y: (v: number) => number;
+  let grid: Array<{ v: number; label: string }>;
+  let value: (p: (typeof points)[number]) => number;
+  if (byMistakes) {
+    const top = mistakesTop(points.map((p) => p.mistakes ?? 0));
+    y = (m) => by - (m / top) * (by - ty);
+    grid = [top, top / 2, 0].map((v) => ({ v, label: formatNumber(v) }));
+    value = (p) => p.mistakes ?? 0;
+  } else {
+    const floor = chartFloor(points.map((p) => p.accuracy));
+    y = (pc) => by - ((pc - floor) / (100 - floor)) * (by - ty);
+    grid = [];
+    for (let g = 100; g >= floor; g -= Math.max(2, Math.ceil((100 - floor) / 4 / 2) * 2)) grid.push({ v: g, label: `${g}%` });
+    value = (p) => p.accuracy * 100;
+  }
+  const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${xs[i].toFixed(1)},${y(value(p)).toFixed(1)}`).join(' ');
   const [fromLabel, toLabel] = axisLabels(points.map((p) => p.at), now);
   return (
-    <View testID="progress-chart" accessible accessibilityLabel={t('reciteMemory.chart.label', { count: points.length })}>
+    <View testID="progress-chart" accessible accessibilityLabel={t(byMistakes ? 'reciteMemory.chart.labelMistakes' : 'reciteMemory.chart.label', { count: points.length })}>
       <Svg width={width} height={by + 8}>
         {grid.map((g) => (
-          <React.Fragment key={g}>
-            <Line x1={lx} x2={rx} y1={y(g / 100)} y2={y(g / 100)} stroke={palette.separator} strokeWidth={1} />
-            <SvgText x={lx - 6} y={y(g / 100) + 4} fontSize={11} textAnchor="end" fill={palette.secondary}>
-              {`${g}%`}
+          <React.Fragment key={g.v}>
+            <Line x1={lx} x2={rx} y1={y(g.v)} y2={y(g.v)} stroke={palette.separator} strokeWidth={1} />
+            <SvgText x={lx - 6} y={y(g.v) + 4} fontSize={11} textAnchor="end" fill={palette.secondary} testID="progress-grid-label">
+              {g.label}
             </SvgText>
           </React.Fragment>
         ))}
         <Path d={path} fill="none" stroke={palette.text} strokeWidth={1.8} strokeLinejoin="round" opacity={0.5} />
         {points.map((p, i) => (
-          <Circle key={i} cx={xs[i]} cy={y(p.accuracy)} r={i === points.length - 1 ? 5 : r} fill={palette.text} stroke={palette.sheet} strokeWidth={i === points.length - 1 || r >= 3 ? 1.5 : 0} testID="progress-dot" />
+          <Circle key={i} cx={xs[i]} cy={y(value(p))} r={i === points.length - 1 ? 5 : r} fill={palette.text} stroke={palette.sheet} strokeWidth={i === points.length - 1 || r >= 3 ? 1.5 : 0} testID="progress-dot" />
         ))}
       </Svg>
       <View style={[styles.dates, toLabel ? null : styles.alone, { paddingLeft: lx, paddingRight: width - rx, minHeight: height - by - 8 }]}>

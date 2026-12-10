@@ -16,6 +16,8 @@ jest.mock('../../../lib/reciteMemory/takeAudio', () => ({ useTakeRecording: () =
 import { TakeSummarySheet } from '../../reciteLive/TakeSummarySheet';
 import { TakeDayRow, TakeListRow } from '../TakeRows';
 import { ShownTakeBar } from '../ShownTakeBar';
+import { PassageProgressSheet } from '../PassageProgressSheet';
+import { mistakesTop } from '../AccuracyChart';
 import { RECITE_CHECK_DEFAULTS, setMistakesFirstForTests, setReciteCheckSettings, resetReciteCheckSettingsForTests } from '../../../lib/reciteCheck/settings';
 
 const words = require('../../../lib/recite/__fixtures__/quranWords').quranWords();
@@ -164,5 +166,65 @@ describe('[RECITE-40] past takes: Recited, All activity, the shown take', () => 
     resetReciteCheckSettingsForTests();
     day(take());
     expect(text('activity-take-score')).toBe('98.5%');
+  });
+});
+
+describe('[RECITE-40] the passage’s progress page follows it', () => {
+  const DAY = 86_400_000;
+  const sheet = (takes: TakeRecord[]) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 375, height: 667, scale: 2, fontScale: 1 });
+    render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <PassageProgressSheet visible words={words} from={A23} to={A23 + 40} takes={takes} memories={new Map()} now={AT} sameStretch onClose={() => undefined} />
+      </SafeAreaProvider>,
+    );
+  };
+  // An SVG text's words: react-native-svg's host keeps them as `content`.
+  // An SVG text's words: react-native-svg's host holds them in a TSpan element of its own.
+  const labels = () =>
+    screen.getAllByTestId('progress-grid-label', { includeHiddenElements: true }).map((el) => String((el.props.children as { props: { children: unknown } }).props.children));
+  const dotYs = () => screen.getAllByTestId('progress-dot', { includeHiddenElements: true }).map((el) => el.props.cy as number);
+
+  it('its head is the latest take’s mistakes and its line compares them; its chart counts them up from 0', () => {
+    sheet([take({ id: 'a', createdAt: AT - 2 * DAY, mistakes: 4, accuracy: 0.97 }), take({ id: 'b', createdAt: AT - DAY, mistakes: 2, accuracy: 0.985 }), take({ id: 'c', mistakes: 0, accuracy: 1 })]);
+    expect(text('progress-latest')).toBe('No mistakes');
+    expect(flat(screen.getByTestId('progress-latest')).color).toBe(mockPalette.good);
+    expect(text('progress-line')).toMatch(/^From 4 mistakes/);
+    expect(labels()).toEqual(['4', '2', '0']);
+    // Fewer is lower: the last take (none) on the 0 line, the first (4) on the top one.
+    const ys = dotYs();
+    expect(ys[0]).toBeLessThan(ys[1]);
+    expect(ys[1]).toBeLessThan(ys[2]);
+  });
+
+  it('two equal takes are level on a chart from 0, never a percentage axis zoomed to them (98% on 96–100%)', () => {
+    sheet([take({ id: 'a', createdAt: AT - DAY, mistakes: 1, accuracy: 0.99 }), take({ id: 'b', mistakes: 1, accuracy: 0.99 })]);
+    expect(text('progress-latest')).toBe('1 mistake');
+    expect(labels()).toEqual(['2', '1', '0']);
+    const ys = dotYs();
+    expect(ys[0]).toBe(ys[1]);
+  });
+
+  it('“Your takes here” gives each its mistakes where its percentage was; its line doesn’t say them again', () => {
+    sheet([take({ id: 'a', createdAt: AT - DAY, mistakes: 3, accuracy: 0.98 }), take({ id: 'b', mistakes: 1, accuracy: 0.99 })]);
+    const figures = screen.getAllByTestId('progress-take-figure').map((el) => ([el.props.children].flat() as unknown[]).join(''));
+    expect(figures).toEqual(['1 mistake', '3 mistakes']);
+    for (const el of screen.getAllByTestId('progress-take-line')) expect(([el.props.children].flat() as unknown[]).join('')).not.toMatch(/mistake/);
+    expect(screen.queryByText('99%')).toBeNull();
+  });
+
+  it('switched off: the percentage, its zoomed axis and the rows as before', () => {
+    setReciteCheckSettings('u1', { mistakesFirst: false });
+    sheet([take({ id: 'a', createdAt: AT - DAY, mistakes: 1, accuracy: 0.98 }), take({ id: 'b', mistakes: 1, accuracy: 0.98 })]);
+    expect(text('progress-latest')).toBe('98.0%');
+    expect(labels()[0]).toBe('100%');
+    expect(screen.getAllByTestId('progress-take-line')[0]).toHaveTextContent(/1 mistake/);
+  });
+
+  it('the chart’s top: the most mistakes up to an even number, 2 at least', () => {
+    expect(mistakesTop([0, 0])).toBe(2);
+    expect(mistakesTop([1])).toBe(2);
+    expect(mistakesTop([3, 1])).toBe(4);
+    expect(mistakesTop([12])).toBe(12);
   });
 });

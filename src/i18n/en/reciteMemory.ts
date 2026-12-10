@@ -50,6 +50,9 @@ export const reciteMemory = {
     today: 'Today',
     label_one: 'Accuracy over {{count}} take',
     label_other: 'Accuracy over {{count}} takes',
+    /** Takes by their mistakes (RECITE-40). */
+    labelMistakes_one: 'Mistakes in {{count}} take',
+    labelMistakes_other: 'Mistakes in each of {{count}} takes',
   },
   passage: {
     ayahN: 'Ayah\u00a0{{n}}',
@@ -63,6 +66,7 @@ export const reciteMemory = {
     pageHidden: 'Page hidden',
     /** "Today, 8:12 PM, Ayahs 87 to 90, 99.1%, 1 mistake. Show it on the page". */
     takeLabel: '{{when}}, {{ayat}}, {{score}}, {{mistakes}}. Show it on the page',
+    takeLabelMistakes: '{{when}}, {{ayat}}, {{mistakes}}. Show it on the page',
   },
   recited: {
     title: 'Recited',

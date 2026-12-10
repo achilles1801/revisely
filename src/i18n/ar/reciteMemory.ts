@@ -72,6 +72,12 @@ export const reciteMemory: NonNullable<ArStrings['reciteMemory']> = {
     label_few: 'الدقة في {{count}} مرات تسميع',
     label_many: 'الدقة في {{count}} مرة تسميع',
     label_other: 'الدقة في {{count}} مرة تسميع',
+    labelMistakes_zero: 'الأخطاء',
+    labelMistakes_one: 'الأخطاء في تسميع واحد',
+    labelMistakes_two: 'الأخطاء في تسميعين',
+    labelMistakes_few: 'الأخطاء في كل مرة من {{count}} مرات تسميع',
+    labelMistakes_many: 'الأخطاء في كل مرة من {{count}} مرة تسميع',
+    labelMistakes_other: 'الأخطاء في كل مرة من {{count}} مرة تسميع',
   },
   passage: {
     ayahN: 'الآية\u00a0{{n}}',
@@ -83,6 +89,7 @@ export const reciteMemory: NonNullable<ArStrings['reciteMemory']> = {
     sameAyatOnly: 'لا تحسب النتيجة والرسم إلا مرات تسميعك لهذه الآيات',
     pageHidden: 'الصفحة مخفية',
     takeLabel: '{{when}}، {{ayat}}، {{score}}، {{mistakes}}. عرضه على الصفحة',
+    takeLabelMistakes: '{{when}}، {{ayat}}، {{mistakes}}. عرضه على الصفحة',
   },
   recited: {
     title: 'ما سمّعته',

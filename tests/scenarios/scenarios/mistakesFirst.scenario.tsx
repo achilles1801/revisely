@@ -7,7 +7,7 @@ import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester } from '../harness/admin';
 import { OpenApp, Phone, type Booted } from '../harness/phone';
-import { activityStack } from '../harness/screens';
+import { activityStack, readerStack } from '../harness/screens';
 import type { TakeRecord } from '../../../src/lib/reciteMemory/record';
 
 jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
@@ -52,11 +52,15 @@ async function tap(app: OpenApp, testID: string): Promise<void> {
   });
 }
 
-function stack(mods: Booted) {
+function prepare(mods: Booted) {
   const { setQuranWordsForTests } = mods.require<typeof import('../../../src/lib/recite/quranWords')>('src/lib/recite/quranWords');
   setQuranWordsForTests(mods.require<{ wordsData: () => never }>('src/lib/recite/__fixtures__/quranWords').wordsData());
   // Jest keeps the score unless a test says so; the switch itself is the account's (Settings → Testing).
   mods.require<Settings>('src/lib/reciteCheck/settings').setMistakesFirstForTests(true);
+}
+
+function stack(mods: Booted) {
+  prepare(mods);
   return activityStack(mods);
 }
 
@@ -102,5 +106,45 @@ it('[RECITE-40] with Testing’s "Takes by their mistakes" on, a day’s Recited
   await app.act(async () => app.mods.require<Settings>('src/lib/reciteCheck/settings').setReciteCheckSettings(app.uid, { mistakesFirst: false }));
   await app.until(() => texts(app, 'activity-take-score').join() === '100%,98.5%', 'the percentages back');
   expect(texts(app, 'activity-take-line')[1]).toMatch(/2 mistakes/);
+  await app.close();
+});
+
+it('[RECITE-40] [RMEM-9] with it on, a passage’s progress page follows it: the latest take’s mistakes, a chart of each take’s mistakes up from 0 (two equal takes level, never a zoomed percentage), each take’s mistakes in its list', async () => {
+  setZone(ZONES.chicago);
+  setNow('2026-12-09 20:00');
+  const phone = new Phone('phone');
+  let app = await newAccount(phone, { memorized: pagesRange(240, 250), user: { dailyPageCapacity: 5 } });
+  await markPreviewTester(app.uid);
+  await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
+  const { remember } = app.mods.require<typeof import('../../../src/lib/reciteMemory/store')>('src/lib/reciteMemory/store');
+  // Two takes of page 246 with one mistake each, two days apart: 99.2% twice, once drawn on a 96–100% axis.
+  await app.act(() => remember(app.uid, take('take-1', Date.now() - 2 * 86_400_000, { day: '2026-12-07', mistakes: 1, accuracy: 0.992 })));
+  await app.act(() => remember(app.uid, take('take-2', Date.now(), { mistakes: 1, accuracy: 0.992 })));
+  await app.untilSynced();
+  await app.close();
+
+  setNow('2026-12-09 20:05');
+  app = await phone.open((mods) => {
+    prepare(mods);
+    return readerStack(mods);
+  });
+  await app.untilLoaded();
+  await app.act(async () => app.mods.require<Settings>('src/lib/reciteCheck/settings').setReciteCheckSettings(app.uid, { mistakesFirst: true }));
+  await app.act(async () => nav(app).current.navigate('ActivityDay', { date: '2026-12-09' }));
+  await tap(app, 'activity-take-head');
+  await tap(app, 'shown-take-open');
+  await app.until(() => app.screen.queryByTestId('take-summary') != null, 'the take’s summary');
+  await tap(app, 'take-summary-progress');
+  await app.until(() => app.screen.queryByTestId('progress-latest') != null, 'its progress');
+
+  expect(texts(app, 'progress-latest')).toEqual(['1 mistake']);
+  expect(texts(app, 'progress-line')[0]).toMatch(/^The same as/);
+  const hidden = { includeHiddenElements: true };
+  const labels = app.screen.getAllByTestId('progress-grid-label', hidden).map((el) => String((el.props.children as { props: { children: unknown } }).props.children));
+  expect(labels).toEqual(['2', '1', '0']);
+  const ys = app.screen.getAllByTestId('progress-dot', hidden).map((el) => el.props.cy as number);
+  expect(ys[0]).toBe(ys[1]);
+  expect(texts(app, 'progress-take-figure')).toEqual(['1 mistake', '1 mistake']);
+  for (const line of texts(app, 'progress-take-line')) expect(line).not.toMatch(/mistake|%/);
   await app.close();
 });
