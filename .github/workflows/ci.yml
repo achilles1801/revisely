@@ -27,7 +27,7 @@ concurrency:
 # The one required check on develop is `Required` (the last job): it passes only
 # when every job this change needs passed. What runs where:
 #   - every PR, push and merge group: the fast checks (one job: secret scan,
-#     typecheck, unit, functions, rules) and the scenario suite in four shards
+#     typecheck, unit, functions, rules) and the scenario suite in five shards
 #     (a push to develop or a run by hand reuses a pass on the same tree, `reuse`);
 #   - E2E (e2e.yml, called below), decided by `plan`:
 #       a draft PR: none, unless it has the `e2e` label (marking it ready runs everything);

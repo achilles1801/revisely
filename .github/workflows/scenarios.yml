@@ -7,7 +7,7 @@ name: Scenarios
 # ci.yml (every push and PR) and by preview.yml, which publishes nothing unless
 # they pass. No caches: preview.yml holds release secrets (CLAUDE.md).
 #
-# Four jobs side by side, each with a quarter of the work (Jest's --shard, split
+# Five jobs side by side, each with a fifth of the work (Jest's --shard, split
 # by each file's time in tests/scenarios/durations.json: harness/sequencer.js)
 # and its own emulators on its own runner, one set for each of its two Jest
 # workers (tests/scenarios/harness/perWorker.sh): as one job it took 18 minutes. The check
@@ -30,17 +30,23 @@ permissions:
 
 jobs:
   shard:
-    name: Scenario tests (${{ matrix.shard }}/4)
+    name: Scenario tests (${{ matrix.shard }}/5)
     runs-on: ubuntu-latest
-    # A run of a quarter takes about 12 minutes; the harness's second run doubles it (as e2e.yml).
+    # A run of a fifth takes about 20 minutes with setup; the harness's second run doubles it (as e2e.yml). Four shards
+    # had grown to 20–29 minutes of a 30-minute limit by Dec 2026 (the suite doubled since they took 12), and shard 3 of
+    # #1404 was cancelled at the limit three seconds after its last file passed.
     timeout-minutes: ${{ inputs.repeat == 2 && 60 || 30 }}
     outputs:
       tree: ${{ steps.tree.outputs.tree }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     steps:
+      # The watchdog (tests/scenarios/harness/watchdog.js) fails the run 90 s before this job's limit, naming each file
+      # and test still running, where GitHub's kill at the limit names nothing. Keep the minutes as timeout-minutes'.
+      - name: Deadline
+        run: echo "REVISELY_SCENARIO_DEADLINE=$(( $(date +%s) + ${{ inputs.repeat == 2 && 60 || 30 }} * 60 - 90 ))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -67,12 +73,12 @@ jobs:
       - name: BEHAVIOUR.md and its tests
         if: matrix.shard == 1
         run: node tests/scenarios/check-spec.js
-      - name: Scenarios and properties (Firebase emulators and our functions), shard ${{ matrix.shard }} of 4
+      - name: Scenarios and properties (Firebase emulators and our functions), shard ${{ matrix.shard }} of 5
         # Each of Jest's two workers its own emulators (harness/perWorker.sh): a bulk delete beside another file's phone
         # deadlocks a shared Firestore emulator.
         run: >-
           scripts/emulators.sh exec auth,firestore,functions,storage demo-revisely
-          'tests/scenarios/harness/perWorker.sh tests/scenarios/harness/ciShard.sh ${{ matrix.shard }} 4 ${{ inputs.repeat }}'
+          'tests/scenarios/harness/perWorker.sh tests/scenarios/harness/ciShard.sh ${{ matrix.shard }} 5 ${{ inputs.repeat }}'
 
   # The one check: every shard passed. It runs after a failure too, so it is
   # never missing, and a shard that didn't run (cancelled, skipped) fails it.
