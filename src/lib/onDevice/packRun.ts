@@ -457,6 +457,7 @@ async function runOnce(): Promise<void> {
   const total = answer.parts.reduce((n, p) => n + p.bytes, 0);
   const same = saved.have?.packId === answer.packId;
   const about = answer.about ?? (same ? saved.have!.about : undefined);
+  if (same && answer.about) saved.have = { ...saved.have!, about: answer.about }; // the same pack, its list newer
   const fresh: PackOnPhone = {
     packId: answer.packId,
     parts: same ? { ...saved.have!.parts } : {},

@@ -175,11 +175,21 @@ describe('Recite’s pack on the phone', () => {
   });
 
   it('[ONDEV-3] keeps what the pack turns on with it, for the engine’s pack only', async () => {
-    const about = { name: 'pack-dev026-la', made: '2026-12-10', features: [{ key: 'lookalike', on: true, since: '0.2.6' }] };
+    const about = { name: 'pack-dev026-la', made: '2026-12-10', features: [{ key: 'lookalike', on: true, since: '0.2.6', added: '2026-12-10', text: 'Names the look-alike passage you went into' }] };
     mockCall.mockResolvedValue({ result: { ...answer().result, about } });
     await run();
     expect(packAbout('v7m-1')).toEqual(about);
     expect(packAbout('v7m-2')).toBeNull();
+  });
+
+  it('[ONDEV-3] the same pack checked again with a newer list keeps the newer list', async () => {
+    const about = { name: 'pack-dev026-la', made: '2026-12-10', features: [{ key: 'lookalike', on: true, since: '0.2.6', added: '2026-12-10', text: 'Names the look-alike passage you went into' }] };
+    await run(); // a pack from before the callable said
+    expect(packAbout('v7m-1')).toBeNull();
+    mockCall.mockResolvedValue({ result: { ...answer().result, about } });
+    await checkForNewPack();
+    await settle();
+    expect(packAbout('v7m-1')).toEqual(about);
   });
 
   it('sends the callable only the public key', async () => {

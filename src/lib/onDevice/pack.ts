@@ -43,26 +43,30 @@ export interface PackAnswer {
 export interface PackAbout {
   name: string;
   made: string;
-  features: { key: string; on: boolean; since: string; value?: number }[];
+  /** text: plain words for the reciter; since: the first engine that runs it; added: the day it reached a Dev pack. */
+  features: { key: string; on: boolean; since: string; added: string; text: string; value?: number }[];
 }
 
 const ABOUT_NAME = /^[A-Za-z0-9._-]{1,64}$/;
 const ABOUT_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ABOUT_KEY = /^[a-zA-Z]{1,32}$/;
 const ABOUT_VERSION = /^\d+\.\d+\.\d+$/;
+const ABOUT_TEXT = /^[^\u0000-\u001f]{1,59}$/;
 
 /** An answer's or a saved pack's `about`, checked as the callable checks it; null when absent or malformed. */
 export function parseAbout(raw: unknown): PackAbout | null {
   if (!isObject(raw)) return null;
   const { name, made, features } = raw;
   if (typeof name !== 'string' || !ABOUT_NAME.test(name) || typeof made !== 'string' || !ABOUT_DAY.test(made)) return null;
-  if (!Array.isArray(features) || features.length > 32) return null;
+  if (!Array.isArray(features) || features.length > 12) return null;
   const out: PackAbout['features'] = [];
   for (const f of features) {
     if (!isObject(f) || typeof f.key !== 'string' || !ABOUT_KEY.test(f.key) || typeof f.on !== 'boolean') return null;
     if (typeof f.since !== 'string' || !ABOUT_VERSION.test(f.since)) return null;
+    if (typeof f.added !== 'string' || !ABOUT_DAY.test(f.added)) return null;
+    if (typeof f.text !== 'string' || !ABOUT_TEXT.test(f.text) || f.text.endsWith('.')) return null;
     if (f.value !== undefined && (typeof f.value !== 'number' || !Number.isFinite(f.value))) return null;
-    out.push({ key: f.key, on: f.on, since: f.since, ...(typeof f.value === 'number' ? { value: f.value } : {}) });
+    out.push({ key: f.key, on: f.on, since: f.since, added: f.added, text: f.text, ...(typeof f.value === 'number' ? { value: f.value } : {}) });
   }
   return { name, made, features: out };
 }

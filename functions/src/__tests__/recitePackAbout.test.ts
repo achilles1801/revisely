@@ -27,8 +27,10 @@ describe('aboutOf', () => {
     const la = aboutOf(dev026la, { version: 'pack-dev026-la' }, '2026-12-10');
     expect(on(la)).toContain('lookalike');
     expect(la).toMatchObject({ name: 'pack-dev026-la', made: '2026-12-10' });
-    expect(la.features.find((f) => f.key === 'qalqBar')).toEqual({ key: 'qalqBar', on: true, since: '0.2.6', value: 2.0 });
-    expect(la.features.find((f) => f.key === 'latch')).toEqual({ key: 'latch', on: false, since: '0.2.7' });
+    expect(la.features.find((f) => f.key === 'qalqBar')).toMatchObject({ on: true, since: '0.2.6', added: '2026-12-09', value: 2.0 });
+    expect(la.features.find((f) => f.key === 'latch')).toMatchObject({ on: false, since: '0.2.7' });
+    // Live marks UI's rules for the words: plain, under 60 characters, sentence case, no full stop
+    for (const f of la.features) expect(f.text).toMatch(/^[A-Z][^.]{0,58}[^.]$/);
   });
 
   it('refuses a pack it can’t name or a day that isn’t one', () => {
@@ -45,7 +47,10 @@ describe('parseAbout', () => {
   it('drops a malformed one (the pack stays good without it)', () => {
     expect(parseAbout(undefined)).toBeNull();
     expect(parseAbout({ ...about, made: 'today' })).toBeNull();
-    expect(parseAbout({ ...about, features: [{ key: 'x y', on: true, since: '0.2.6' }] })).toBeNull();
-    expect(parseAbout({ ...about, features: [{ key: 'qalqBar', on: true, since: '0.2.6', value: 'high' }] })).toBeNull();
+    const f = about.features[0];
+    expect(parseAbout({ ...about, features: [{ ...f, key: 'x y' }] })).toBeNull();
+    expect(parseAbout({ ...about, features: [{ ...f, value: 'high' }] })).toBeNull();
+    expect(parseAbout({ ...about, features: [{ ...f, text: 'Ends with a full stop.' }] })).toBeNull();
+    expect(parseAbout({ ...about, features: [{ ...f, added: 'Dec 9' }] })).toBeNull();
   });
 });

@@ -42,7 +42,7 @@ const PACK: { dir: string; packId: string; parts: string[] } = { dir: 'file:///d
 let mockPack: typeof PACK | null = PACK;
 const mockDrop = jest.fn(async (_id: string) => undefined);
 const mockRefetch = jest.fn(async (_id: string) => undefined);
-const mockAbout = { name: 'pack-dev026-la', made: '2026-12-10', features: [{ key: 'lookalike', on: true, since: '0.2.6' }] };
+const mockAbout = { name: 'pack-dev026-la', made: '2026-12-10', features: [{ key: 'lookalike', on: true, since: '0.2.6', added: '2026-12-10', text: 'Names the look-alike passage you went into' }] };
 let mockPackListener: ((s: { phase: string; packId: string | null }) => void) | null = null;
 jest.mock('../packRun', () => ({
   preparePack: async () => undefined,

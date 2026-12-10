@@ -392,7 +392,7 @@ describe('R2 links (r2.ts)', () => {
   });
 
   it('hands the phone what the pack turns on, when its record has it, and nothing when it is malformed', async () => {
-    const about = { name: 'pack-dev026-la', made: '2026-12-10', features: [{ key: 'lookalike', on: true, since: '0.2.6' }] };
+    const about = { name: 'pack-dev026-la', made: '2026-12-10', features: [{ key: 'lookalike', on: true, since: '0.2.6', added: '2026-12-10', text: 'Names the look-alike passage you went into' }] };
     const a = await handleRecitePack(caller(), fakeDeps({ config: async () => ({ ...CONFIG, about }) }));
     expect(a.about).toEqual(about);
     expect(parseConfig({ ...CONFIG, about: { ...about, made: 'today' } })?.about).toBeNull();
