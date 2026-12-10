@@ -96,6 +96,11 @@ export const reciteMemory = {
     corrected_one: '{{count}} corrected',
     corrected_other: '{{count}} corrected',
     hint: 'Shows it on the page, with its marks',
+    /** Recited by passage (RMEM-10): a passage's takes in one row, "3 takes · 9:41 PM–10:05 PM · 2, 1, 0 mistakes". */
+    span: '{{from}}–{{to}}',
+    mistakesList: '{{list}} mistakes',
+    showTakes: 'Shows its takes',
+    hideTakes: 'Hides its takes',
     listenBack: 'Listen back: {{passage}}',
     /** All activity's take row, for VoiceOver. */
     allLabel: '{{passage}}, {{when}}, {{score}}, {{mistakes}}',

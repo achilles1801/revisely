@@ -413,6 +413,9 @@ export const settings = {
     /** RECITE-51 (Revisely Dev). */
     wordAtPlace: 'Show each word as you reach it',
     wordAtPlaceSub: 'With the page hidden, the word you’re on shows at once. Long words may show before you finish them.',
+    /** RMEM-10: a day's takes of one stretch in one row of its Recited. */
+    recitedByPassage: 'Recited by passage',
+    recitedByPassageSub: 'A day’s takes of one passage in one row; a tap shows them.',
     stopCheck: 'Check again at Stop',
     stopCheckSub: 'A mark held back while you recited stays out of the summary unless it passes a second check at Stop.',
     /** Revisely Dev: try any part of Ramadan (THEME-2). */

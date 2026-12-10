@@ -23,7 +23,9 @@ import { isMarked, type MemorizingSession } from '../../lib/memorizing/session';
 import { dropSession } from '../../lib/memorizing/sessionStore';
 import { describePassage, fewSurahs, pageNameOfAyah, type PartialPages } from '../../lib/passages';
 import { RecordingsList } from '../recordings/RecordingsList';
-import { RecitedMark, TakeDayRow, dayTakeLine, useQuranWordsWhen, type TakeMenuAction } from '../reciteMemory/TakeRows';
+import { RecitedMark, TakeDayRow, TakePassageRow, dayTakeLine, useQuranWordsWhen, type TakeMenuAction } from '../reciteMemory/TakeRows';
+import { groupByPassage, groupKey } from '../../lib/reciteMemory/recitedGroups';
+import { useRecitedByPassage } from '../../lib/reciteCheck/settings';
 import { ActionSheet } from '../v2/ActionSheet';
 import { passageOf } from '../reciteLive/TakeSummarySheet';
 import { RecitedSheet } from '../reciteMemory/RecitedSheet';
@@ -342,7 +344,20 @@ export function DayBlocks({
     [dayTakes, spotTakes, revisionTakes, memorizingTakes],
   );
   const newestTakes = useMemo(() => [...recitedTakes].reverse(), [recitedTakes]);
-  const shownRecited = recitedTakes.length > TAKES_SHOWN ? newestTakes.slice(0, TAKES_SHOWN - 1) : newestTakes;
+  // Recited by passage (RMEM-10, Settings › Testing): a passage's takes are one row; else a take a row, as before.
+  const byPassage = useRecitedByPassage();
+  const recitedRows = useMemo(() => (byPassage ? groupByPassage(newestTakes) : newestTakes.map((x) => [x])), [byPassage, newestTakes]);
+  const shownRows = recitedRows.length > TAKES_SHOWN ? recitedRows.slice(0, TAKES_SHOWN - 1) : recitedRows;
+  const shownRecited = useMemo(() => shownRows.flat(), [shownRows]);
+  // The passages opened to their takes, by their oldest take (a new take of it keeps it open).
+  const [openPassages, setOpenPassages] = useState<ReadonlySet<string>>(() => new Set());
+  const togglePassage = (key: string) =>
+    setOpenPassages((open) => {
+      const next = new Set(open);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   /** The takes the day lists, each with the notes shown under it (ACT-11). */
   const shownTakeIds = useMemo(() => new Set([...shownRecited, ...spotTakes].map((x) => x.id)), [shownRecited, spotTakes]);
   const takeRecordings = useMemo(() => new Set(dayTakes.map((t) => t.recordingId).filter((id): id is string => id != null)), [dayTakes]);
@@ -1144,22 +1159,32 @@ export function DayBlocks({
             formatMinutesLong(recitedTakes.reduce((n, t) => n + takeMinutes(t.secs), 0)),
           ])}
           items={[
-            // Newest first, as the take's summary leaves it: the one just recited is at the top.
-            ...shownRecited.flatMap((t) => [
-              <TakeDayRow
-                key={t.id}
-                take={t}
-                words={takeWords}
-                cleared={clearedBy(memoryRecords, t).length}
-                playable={t.recordingId != null && takeAudio.has(t.recordingId)}
-                onShow={showTake}
-                onPlay={onOpenRecording}
-                onHold={() => setHeldTake(t)}
-                actions={takeActions(t)}
-              />,
-              ...taggedTo('take', t.id).map(noteItem),
-            ]),
-            ...(recitedTakes.length > TAKES_SHOWN
+            // Newest first, as the take's summary leaves it: the one just recited is at the top. A passage's takes, one row
+            // (RMEM-10): its takes under it while open, their notes under it either way.
+            ...shownRows.flatMap((row) => {
+              const takeRow = (x: TakeRecord, nested: boolean) => (
+                <TakeDayRow
+                  key={x.id}
+                  take={x}
+                  words={takeWords}
+                  cleared={clearedBy(memoryRecords, x).length}
+                  playable={x.recordingId != null && takeAudio.has(x.recordingId)}
+                  onShow={showTake}
+                  onPlay={onOpenRecording}
+                  onHold={() => setHeldTake(x)}
+                  actions={takeActions(x)}
+                  nested={nested}
+                />
+              );
+              if (row.length === 1) return [takeRow(row[0], false), ...taggedTo('take', row[0].id).map(noteItem)];
+              const key = groupKey(row);
+              const open = openPassages.has(key);
+              return [
+                <TakePassageRow key={`passage-${key}`} takes={row} words={takeWords} open={open} onToggle={() => togglePassage(key)} />,
+                ...row.flatMap((x) => [...(open ? [takeRow(x, true)] : []), ...taggedTo('take', x.id).map(noteItem)]),
+              ];
+            }),
+            ...(recitedRows.length > TAKES_SHOWN
               ? [
                   <Tap key="all-takes" onPress={() => setRecitedOpen(true)} accessibilityRole="button" hitSlop={6} testID="activity-takes-all">
                     <Text style={[typeV2.body, { color: palette.link }]} maxFontSizeMultiplier={1.4}>

@@ -1793,6 +1793,20 @@ export default function SettingsScreen() {
                     />
                   }
                 />
+                {/* Revisely Dev: a day's takes of one passage in one row of its Recited (RMEM-10). Off by default. */}
+                <Row
+                  icon="albums-outline"
+                  label={t('settings.testing.recitedByPassage')}
+                  subtitle={t('settings.testing.recitedByPassageSub')}
+                  rightSlot={
+                    <SettingSwitch
+                      value={reciteCheckSettings.recitedByPassage}
+                      onValueChange={(recitedByPassage) => setReciteCheckSettings(user?.id, { recitedByPassage })}
+                      accessibilityLabel={t('settings.testing.recitedByPassage')}
+                      testID="settings-recited-by-passage"
+                    />
+                  }
+                />
                 {/* Revisely Dev: a hidden page shows the word being said at once (RECITE-51). Off by default. */}
                 <Row
                   icon="eye-outline"
