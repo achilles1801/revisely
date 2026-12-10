@@ -1807,6 +1807,20 @@ export default function SettingsScreen() {
                     />
                   }
                 />
+                {/* Revisely Dev: Insights' Recitation page, calmer (ACT-44). Off by default. */}
+                <Row
+                  icon="leaf-outline"
+                  label={t('settings.testing.calmRecitation')}
+                  subtitle={t('settings.testing.calmRecitationSub')}
+                  rightSlot={
+                    <SettingSwitch
+                      value={reciteCheckSettings.calmRecitation}
+                      onValueChange={(calmRecitation) => setReciteCheckSettings(user?.id, { calmRecitation })}
+                      accessibilityLabel={t('settings.testing.calmRecitation')}
+                      testID="settings-calm-recitation"
+                    />
+                  }
+                />
                 {/* Revisely Dev: a hidden page shows the word being said at once (RECITE-51). Off by default. */}
                 <Row
                   icon="eye-outline"

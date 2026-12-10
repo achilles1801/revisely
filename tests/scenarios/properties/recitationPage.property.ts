@@ -27,7 +27,7 @@ import {
   takePages,
   weekStart,
 } from '../../../src/lib/reciteInsights/trend';
-import { heroLine, kindName, longShortLine, perPageText, shareLine, slippingTile, spanLabel, trendChip } from '../../../src/lib/reciteInsights/trendWords';
+import { barKindsLine, heroLine, kindName, longShortLine, perPageText, shareLine, slippingTile, spanLabel, stillToFixLine, trendChip } from '../../../src/lib/reciteInsights/trendWords';
 import { formatAccuracy } from '../../../src/lib/reciteLive/score';
 import { CHROME_MAX_SCALE, STACK_AT_SCALE } from '../../../src/components/activity/ChromeText';
 import { PAGE_TYPE, tilesStack } from '../../../src/components/activity/RecitationInsights';
@@ -291,6 +291,30 @@ describe('[ACT-44] whatever the page shows stays whole, on an SE and a Pro Max, 
         expect(/none when you stay on one/.test(line)).toBe(short === 0);
         // Your takes' column: beside its 28 pt icon, 12 between. It wraps between words, so a word is what could be cut.
         for (const w of WIDTHS) for (const word of line.split(' ')) expect(textWidth(word, 'meta@13', scale) * WIDE).toBeLessThanOrEqual(inner(w) - 40);
+      }),
+      { numRuns: runs(300) },
+    );
+  });
+
+  it('[ACT-44] the calmer page: the picked bar’s kinds and the line of what’s left say every count, and no word of them is wider than its room', () => {
+    const count = fc.integer({ min: 0, max: 9_999 });
+    fc.assert(
+      fc.property(count, count, count, fc.double({ min: 0.05, max: 40, noNaN: true }), count, count, scaleArb, (wordsN, hes, slips, pages, fixedN, marked, scale) => {
+        const bar = { key: '2026-11-09', from: '2026-11-09', to: '2026-11-15', month: false, takes: 1, pages, mistakes: wordsN + hes + slips, kinds: { words: wordsN, hesitations: hes, slips } };
+        const pick = barKindsLine(bar, false);
+        // Every kind with a mistake is said with its count; one with none isn't.
+        for (const [k, n] of [['word', wordsN], ['hesitation', hes], ['haraka', slips]] as const) {
+          const said = new RegExp(`(^|: |, )${formatNumber(n).replace(/[.,]/g, '\\$&')} ${k}`).test(pick) || (k === 'haraka' && new RegExp(`${formatNumber(n)} harakat`).test(pick));
+          expect(said).toBe(n > 0);
+        }
+        const still = stillToFixLine({ fixed: fixedN, slipping: marked, fixedInRange: 0, newInRange: 0, passages: 1 });
+        expect(still).toContain(`${formatNumber(fixedN)} of ${formatNumber(fixedN + marked)}`);
+        expect(/still marked/.test(still)).toBe(marked > 0);
+        for (const w of WIDTHS) {
+          // The pick line in the chart's card (16 inside each side), semibold; the line of what's left on the page.
+          for (const word of pick.split(' ')) expect(textWidth(word, 'body@15', scale) * WIDE).toBeLessThanOrEqual(inner(w) - 32);
+          for (const word of still.split(' ')) expect(textWidth(word, 'body@15', scale)).toBeLessThanOrEqual(inner(w));
+        }
       }),
       { numRuns: runs(300) },
     );
