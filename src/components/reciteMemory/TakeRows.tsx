@@ -18,7 +18,7 @@ import { similarSlips } from '../../lib/reciteInsights/insights';
 import { intoLine } from '../../lib/reciteInsights/describe';
 import { plainText } from '../../lib/passages';
 import { formatMinutesLong } from '../../lib/activityFormat';
-import { between, t } from '../../i18n';
+import { between, formatNumber, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 import { drawnArabic } from '../../lib/recite/drawn';
 import { takeMinutes } from '../../lib/time/minutes';
@@ -152,6 +152,7 @@ export function TakeDayRow({
   onHold,
   actions = [],
   note,
+  nested = false,
 }: {
   take: TakeRecord;
   words: QuranWords | null;
@@ -163,6 +164,8 @@ export function TakeDayRow({
   actions?: TakeMenuAction[];
   /** Said at the end of its line ("during the timer": its moments count once, in the timer's; ACT-64). */
   note?: string;
+  /** One of a passage's takes, open under its row (RMEM-10). */
+  nested?: boolean;
 }) {
   const { palette } = useTheme();
   const { figure, byMistakes } = useTakeFigure();
@@ -175,7 +178,7 @@ export function TakeDayRow({
       onPress={() => onShow(take)}
       onLongPress={onHold}
       delayLongPress={350}
-      style={styles.dayRow}
+      style={[styles.dayRow, nested && styles.nested]}
       accessibilityRole="button"
       accessibilityLabel={[passage, takeChecked(take) ? shown.text : '', line, ...into.map(plainText)].filter(Boolean).join(', ')}
       accessibilityHint={t('reciteMemory.rows.hint')}
@@ -216,6 +219,79 @@ export function TakeDayRow({
       <Text style={[typeV2.name, typeV2.numeral, { color: shown.colour }]} maxFontSizeMultiplier={1.3} testID="activity-take-score">
         {shown.text}
       </Text>
+    </Tap>
+  );
+}
+
+/**
+ * A passage's takes in its day, oldest first: "3 takes · 9:41 PM–10:05 PM · 2, 1, 0 mistakes" (RMEM-10). A take never
+ * checked says "–" in the list; with none checked, there is no list.
+ */
+export function passageTakesLine(takes: readonly TakeRecord[]): string {
+  const inTime = [...takes].sort((a, b) => a.createdAt - b.createdAt);
+  const checked = inTime.some(takeChecked);
+  return [
+    t('activity.day.takes', { count: takes.length }),
+    t('reciteMemory.rows.span', { from: clockTime(inTime[0].createdAt), to: clockTime(inTime[inTime.length - 1].createdAt) }),
+    checked
+      ? t('reciteMemory.rows.mistakesList', {
+          list: inTime.map((x) => (takeChecked(x) ? formatNumber(x.mistakes) : '–')).join(t('lib.passages.listSeparator')),
+        })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(between());
+}
+
+/**
+ * Recited by passage (RMEM-10, Revisely Dev): a day's takes of one stretch as one row, its passage, its takes' line and the
+ * newest take's figure. A tap shows its takes under it (each its own row, as before), and again hides them.
+ */
+export function TakePassageRow({
+  takes,
+  words,
+  open,
+  onToggle,
+}: {
+  /** Newest first, two or more. */
+  takes: readonly TakeRecord[];
+  words: QuranWords | null;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { palette } = useTheme();
+  const { figure } = useTakeFigure();
+  const newest = takes[0];
+  const shown = figure(newest);
+  const passage = words ? passageOf(words, newest.from, newest.to) : t('reciteMemory.recited.title');
+  const line = passageTakesLine(takes);
+  return (
+    <Tap
+      onPress={onToggle}
+      style={styles.dayRow}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      accessibilityLabel={[passage, line, takeChecked(newest) ? shown.text : ''].filter(Boolean).join(', ')}
+      accessibilityHint={t(open ? 'reciteMemory.rows.hideTakes' : 'reciteMemory.rows.showTakes')}
+      testID="activity-passage-head"
+    >
+      <View style={[styles.dayDisc, { backgroundColor: palette.fill }]}>
+        <Text style={[typeV2.meta, typeV2.numeral, { color: palette.text }]} maxFontSizeMultiplier={1.15} testID="activity-passage-count">
+          {formatNumber(takes.length)}
+        </Text>
+      </View>
+      <View style={styles.flex}>
+        <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
+          {passage}
+        </Text>
+        <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={1.4} testID="activity-passage-line">
+          {line}
+        </Text>
+      </View>
+      <Text style={[typeV2.name, typeV2.numeral, { color: shown.colour }]} maxFontSizeMultiplier={1.3} testID="activity-passage-score">
+        {shown.text}
+      </Text>
+      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={palette.secondary} style={styles.passageChevron} />
     </Tap>
   );
 }
@@ -388,5 +464,8 @@ const styles = StyleSheet.create({
   dayRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 4 },
   dayDisc: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   playIcon: { marginLeft: 2 },
+  passageChevron: { marginTop: 3 },
+  // A passage's take, open under its row (RMEM-10): set in, so it reads as one of them.
+  nested: { paddingStart: 20 },
   right: { alignItems: 'flex-end' },
 });

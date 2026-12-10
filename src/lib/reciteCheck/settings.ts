@@ -90,6 +90,11 @@ export interface ReciteCheckSettings {
    * rule stays the default until he picks (Dec 9 2026, build 34: "It should like real time always follow what I'm saying").
    */
   wordAtPlace: boolean;
+  /**
+   * "Recited by passage" (RMEM-10, Revisely Dev; Settings → Testing): a day's takes of one stretch are one row in its
+   * Recited, its takes a tap away. Off unless turned on.
+   */
+  recitedByPassage: boolean;
 }
 
 /**
@@ -122,6 +127,7 @@ export const RECITE_CHECK_DEFAULTS: ReciteCheckSettings = {
   mistakesFirst: false,
   summaryPage: false,
   wordAtPlace: false,
+  recitedByPassage: false,
 };
 
 /**
@@ -226,6 +232,7 @@ export function parseReciteCheckSettings(raw: string | null): ReciteCheckSetting
     mistakesFirst: s.mistakesFirst === true,
     summaryPage: s.summaryPage === true,
     wordAtPlace: s.wordAtPlace === true,
+    recitedByPassage: s.recitedByPassage === true,
   };
 }
 
@@ -291,6 +298,21 @@ export function useTakesByMistakes(): boolean {
     () => current,
   );
   return takesByMistakes(s);
+}
+
+/** Whether a day's Recited puts its takes of one stretch in one row (RMEM-10): Revisely Dev only, with its switch on. */
+export const recitedPassagesOn = (s: Pick<ReciteCheckSettings, 'recitedByPassage'>): boolean => isDevVariant() && s.recitedByPassage;
+
+/** recitedPassagesOn for the account whose settings are loaded (Activity's day). */
+export function useRecitedByPassage(): boolean {
+  const s = useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => current,
+  );
+  return recitedPassagesOn(s);
 }
 
 /** Whether `uid`'s saved settings have been read (or failed to read): until then they are the defaults. */
