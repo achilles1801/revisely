@@ -95,6 +95,8 @@ function selfCheckText({ check, sendError }: SelfCheckResult): string {
               : t('settings.bench.selfCheckUnknown'),
           modelCheckLine('v7', check.v7), // i18n-ignore (the model's name)
           modelCheckLine('v5', check.v5), // i18n-ignore (the model's name)
+          // the pack the engine has open, which the takes run on (ONDEV-3; Majd, Dec 10 2026: downloaded isn't the same as in use)
+          ...(check.packId ? [t('settings.bench.packInUse', { pack: check.packId })] : []),
         ];
   if (sendError) lines.push(t('settings.bench.selfCheckNotSent', { error: sendError }));
   return lines.join('\n');

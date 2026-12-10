@@ -69,7 +69,12 @@ let opening: Promise<void> | null = null;
 /** Takes open now, wherever they run: releasing the engine closes every take, so the self-check never does it under one. */
 let openTakes = 0;
 /** What the last open of a pack came to: the bench records its self-check, a refused open included. */
-let lastPackOpen: { packId: string; opened: { ok: boolean; code: number; error?: string; info?: string } } | null = null;
+let lastPackOpen: {
+  packId: string;
+  /** The parts it was handed (the small part only to an engine that has the small check). */
+  parts: readonly string[];
+  opened: { ok: boolean; code: number; error?: string; info?: string };
+} | null = null;
 /** A pack that didn't open this run for another reason than its data (memory, a model): not decrypted again until the next. */
 let refusedPack: string | null = null;
 const RC_ERR_DATA = -2;
@@ -101,13 +106,56 @@ async function openFromPack(m: Native): Promise<boolean> {
   // the small check's ears only for an engine that has it: an older one would decrypt and widen 164 MB it never reads
   const parts = pack.parts.filter((p) => p !== 'small' || takesSmallPart(core.version));
   const r = await m.enginePackOpen(pack.dir, pack.packId, parts, engineOptions());
-  lastPackOpen = { packId: pack.packId, opened: r };
+  lastPackOpen = { packId: pack.packId, parts, opened: r };
+  if (r.ok) followPack(run);
   if (r.ok) return true;
   logger.warn(`Recite engine: the pack didn't open (${r.code}): ${r.error ?? ''}`);
   if (r.code === RC_ERR_DATA) await run.dropBadPack(pack.packId);
   else if (r.code === PACK_DAMAGED) await run.refetchDamagedPack(pack.packId);
   else refusedPack = pack.packId;
   return false;
+}
+
+/**
+ * Whether the pack on the phone is newer than the one the open engine was opened from (ONDEV-3; Majd, Dec 10 2026: he
+ * downloaded the new pack, and his next take still ran on the old one, which stayed open until the app restarted). A new
+ * pack counts once it has every part the open one was handed, so the small check's ears never go missing on the way; the
+ * same pack counts once a part has come that the engine takes and wasn't handed.
+ */
+function packMovedOn(run: typeof import('./packRun'), version: string): boolean {
+  const open = lastPackOpen;
+  if (!open?.opened.ok) return false;
+  const now = run.packForEngine();
+  if (!now || now.packId === refusedPack) return false;
+  const parts: string[] = now.parts.filter((p) => p !== 'small' || takesSmallPart(version));
+  if (now.packId !== open.packId) return open.parts.every((p) => parts.includes(p));
+  return parts.some((p) => !open.parts.includes(p));
+}
+
+/** Closes an engine still open on an older pack, while no take runs on it, so the next open takes the new one. */
+async function closeIfPackMovedOn(m: Native): Promise<void> {
+  if (!lastPackOpen?.opened.ok || openTakes > 0 || !m.engineRelease || !openEngineInfo()) return;
+  const core = coreLine(m);
+  if (!core) return;
+  const run = require('./packRun') as typeof import('./packRun');
+  await run.preparePack();
+  if (!packMovedOn(run, core.version) || openTakes > 0) return;
+  logger.log(`Recite engine: a newer pack is here (${run.packForEngine()?.packId ?? '?'}), reopening from it`);
+  await m.engineRelease();
+  lastPackOpen = null;
+}
+
+let packWatch: (() => void) | null = null;
+
+/**
+ * Once the engine is open from a pack, a newer one finishing its download reopens it at once (no take running), not at the
+ * app's next start; a take that starts first checks again (openNow).
+ */
+function followPack(run: typeof import('./packRun')): void {
+  if (packWatch) return;
+  packWatch = run.onPackStatus((s) => {
+    if (s.phase === 'ready' && lastPackOpen?.opened.ok) void openNow();
+  });
 }
 
 /** The replay stand-in's recorded frames, for a build that carries it. */
@@ -128,9 +176,13 @@ async function openFromReplay(m: Native): Promise<void> {
 function openNow(): Promise<void> {
   if (opening) return opening;
   const m = native();
-  if (!m || openEngineInfo()) return Promise.resolve();
+  if (!m) return Promise.resolve();
+  // Open from a pack: a newer one on the phone closes it first (ONDEV-3). Open otherwise (the replay stand-in): nothing to do.
+  if (openEngineInfo() && !lastPackOpen?.opened.ok) return Promise.resolve();
   opening = (async () => {
     try {
+      await closeIfPackMovedOn(m);
+      if (openEngineInfo()) return;
       if (!(await openFromPack(m))) await openFromReplay(m);
     } catch (err) {
       logger.warn('Recite engine: open failed', err);
@@ -306,6 +358,8 @@ export function __resetEngineForTests(): void {
   lastPackOpen = null;
   openTakes = 0;
   refusedPack = null;
+  packWatch?.();
+  packWatch = null;
 }
 
 /** The engine's threads (the bench: 1 misses the live pace on a Galaxy A15). Part of the speed result's key. */
@@ -390,6 +444,8 @@ export function deviceConnect(server: LiveConnect): LiveConnect {
     onTakeClose: () => {
       openTakes = Math.max(0, openTakes - 1);
       speed.takeClosed();
+      // a pack that finished downloading during the take: the engine moves to it now, not at the next take's start
+      if (openTakes === 0 && lastPackOpen?.opened.ok) void openNow();
     },
     onPhoneEnd: (end) => {
       const info = openEngineInfo();
