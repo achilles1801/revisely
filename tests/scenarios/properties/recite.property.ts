@@ -374,11 +374,14 @@ describe('[RECITE-33] a word said wrong and fixed on the spot is a mistake: show
     markCorrectedFirm: 'green!',
   };
   const ctx = { id: 'r', createdAt: 1, rev: 2, day: '2026-12-09', level: 'words' as const, hidden: false, secs: 60, recordingId: null, timeOf: () => null, openWords: () => [] };
-  /** A take in progress from a checker whose final answer keeps its live marks (protocol 10), scored as it sends it. */
+  /**
+   * A take in progress from a checker whose final answer keeps its live marks (protocol 10), scored as it sends it: every
+   * mark shown counted by the checker, none taken back yet.
+   */
   const reciting = (t: { page: number; lock: number; before: LiveEvent[]; after: LiveEvent[] }): LiveState => {
     const s = played(t);
     const [from, to] = words.pageRange(t.page);
-    return { ...s, protocol: 10, score: scoreOf(Object.values(s.marks), to - from, true), lost: null, pending: undefined };
+    return { ...s, protocol: 10, score: scoreOf(Object.values(s.marks), to - from, true), lost: null, held: undefined, pending: undefined };
   };
   const without = (marks: Record<string, Mark>, id: string) => Object.values(marks).filter((m) => m.id !== id);
   /**
