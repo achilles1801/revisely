@@ -121,6 +121,19 @@ describe('[ONDEV-1] Settings → Testing → On-device model', () => {
     expect(screen.queryByTestId('bench-run')).toBeNull();
   });
 
+  it('[RECITE-52] opens with what’s on in this build: the update, the engine and pack, the app’s fixes, the switches on', async () => {
+    await show();
+    expect(screen.getByText('What’s on in this build')).toBeTruthy();
+    expect(screen.getByTestId('whats-on-update')).toBeTruthy();
+    expect(screen.getByTestId('whats-on-engine')).toBeTruthy();
+    const { APP_FIXES } = jest.requireActual('../../../lib/reciteLive/whatsOn');
+    expect(screen.getAllByTestId('whats-on-fix')).toHaveLength(APP_FIXES.length);
+    expect(screen.getByText(/Your place goes back with you on a hidden page/)).toBeTruthy();
+    // No switch on: says so.
+    expect(screen.getByText('Testing switches on')).toBeTruthy();
+    expect(screen.queryAllByTestId('whats-on-switch').length).toBe(0);
+  });
+
   it('names the phone and lists this platform’s runs from the dev backend, all chosen', async () => {
     await show();
     expect(screen.getByText('iPhone16,2 · 6 cores · 8.0 GB')).toBeTruthy();

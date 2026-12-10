@@ -1487,6 +1487,20 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   words may show before you finish them."). Never a word ahead of the place, nothing before the take found the reciter,
   and a word shown stays shown. Off, or outside Revisely Dev, the page is RECITE-6's. The bar names what the page shows,
   as before (RECITE-28).
+- **RECITE-52.** (Revisely Dev) What's running is never a guess (Majd, Dec 10 2026: "i don't like how i don't know what
+  model im using in dev like if the fixes are in or not for example if i go rn to dev and start a take idk if my fixes r
+  in or not").
+  - A take's first 5 seconds of listening say where it runs and how many fixes are on, in the place of "Listening…":
+    "Listening on the phone · 7 fixes on", "Listening on the server · 7 fixes on". A tap opens a small card over the bar
+    (gone after 8 s, or on a second tap): on the phone, the engine and the day its pack was made; the app update; then
+    each fix on in plain words with the day it reached Revisely Dev, the pack's own after the app's, then the Testing
+    switches on by their Settings names. A spot test keeps its own lines (RECITE-8).
+  - Settings → Testing → On-device model opens with "What's on in this build": the app update and when it was made (or
+    the build's own), the engine and the pack in use with its day (or that no engine is open, so takes run on the
+    server), then "In the app", "In the pack" and "Testing switches on", each fix with its day.
+  - The words are plain, never an internal name or a code. The pack's list is its own: what the pack turns on, each in
+    its words and with the day it reached a Dev pack, as the phone keeps it with the pack (a pack downloaded before it
+    came shows its id alone, until its next check).
 - **RECITE-28.** (Revisely Dev) The live words in the take's bar name a word only once it has been said: when the cursor has moved on
   from it, when `said` reaches it at a pause, or, so the line never looks stuck, once it has been under the cursor as long
   as RECITE-6's wait (0.7–2.5 s, or 1.5–4 s with a checker whose `said` follows the voice). On the server and on the phone

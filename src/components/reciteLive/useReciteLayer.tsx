@@ -70,6 +70,10 @@ import { ReciteMic, ReciteMicMode } from './ReciteMic';
 import { ReciteMenuMode, ReciteModeMenu } from './ReciteModeMenu';
 import { BarButton, ReciteBar } from './ReciteBar';
 import { BarNotePopup } from './BarNotePopup';
+import { runningCard, runningLine, runningLineShown, runningNow, whatsOn, type WhatsOn } from '../../lib/reciteLive/whatsOn';
+import { currentRelease } from '../../lib/releaseInfo';
+import * as engineModule from '../../lib/onDevice/engine';
+import { openEngineInfo } from '../../lib/onDevice/engine';
 import { useBarNote } from './useBarNote';
 import { LiveMarkTargets, LiveOverlay, LiveUnderlay, ShownWashes } from './LivePageLayers';
 import { shownOnHiddenPage } from './HiddenInkLayer';
@@ -82,6 +86,9 @@ const NO_VERSES: ReadonlySet<string> = new Set();
 const FIND_WORD_MS = 700;
 /** How long the amber marks' one-time note holds the bar's line (RECITE-31). */
 export const AMBER_NOTE_MS = 6000;
+/** How long a take's first line says what's running (RECITE-52), and how long the list it opens stays (ms). */
+export const RUNNING_LINE_MS = 5000;
+export const RUNNING_OPEN_MS = 8000;
 import { ReciteNoticeSheet } from './ReciteNoticeSheet';
 import { MarkCard } from './MarkCard';
 import { SimilarPhrasesSheet } from './SimilarPhrasesSheet';
@@ -676,6 +683,10 @@ export function useReciteLayer({
   const amberNote = useBarNote({ lineMs: process.env.EXPO_PUBLIC_E2E === '1' ? 20_000 : AMBER_NOTE_MS, openMs: undoMs(screenReader) });
   const showAmberNote = amberNote.show;
   const closeAmberNote = amberNote.close;
+  // What's running (RECITE-52, Revisely Dev): a take's first seconds name where it runs, the engine and the fixes on; a tap
+  // opens the list (Majd, Dec 10 2026: "if i go rn to dev and start a take idk if my fixes r in or not").
+  const runningNote = useBarNote({ lineMs: RUNNING_LINE_MS, openMs: screenReader ? 20_000 : RUNNING_OPEN_MS });
+  const [running, setRunning] = useState<WhatsOn | null>(null);
   // How Not clear shows (RECITE-41, a Revisely Dev Testing pick): a line under the word, amber as a slip, or only after
   // the take, when nothing of it is drawn while the take runs.
   const unclearLookNow = useUnclearLook();
@@ -1393,6 +1404,28 @@ export function useReciteLayer({
   }, [takeListening, screenReader, dismissHint, onTapPage]);
   const barPhase: 'live' | 'checking' | 'done' =
     liveStatus === 'checking' ? 'checking' : liveStatus === 'done' || liveStatus === 'failed' ? 'done' : 'live';
+  // What's running (RECITE-52): once each take is listening, in Revisely Dev (a spot test keeps its own lines, RECITE-8).
+  const runningFor = useRef<number | null>(null);
+  const showRunning = runningNote.show;
+  useEffect(() => {
+    if (!runningLineShown(isDevVariant()) || test || liveStatus !== 'listening' || runningFor.current === live.takeNo) return;
+    runningFor.current = live.takeNo;
+    const release = currentRelease();
+    setRunning(
+      whatsOn({
+        on: live.ranWhere?.on ?? null,
+        info: live.ranWhere?.on === 'phone' ? openEngineInfo() : null,
+        running: live.ranWhere?.on === 'phone' ? runningNow(engineModule) : null,
+        switches: reciteSettings,
+        update: release.updateShort,
+        updateAt: release.updateCreatedAt ?? null,
+      }),
+    );
+    showRunning(String(live.takeNo));
+    // Once per take, as it starts listening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveStatus, live.takeNo, test]);
+  const runningLineNow = running && runningNote.take === String(live.takeNo) && barPhase === 'live' ? runningLine(running) : null;
   // The line that explains the first amber mark (RECITE-31), while the take it came with is reciting.
   const barNote =
     amberNote.take != null && amberNote.take === (live.state.take ?? '') && barPhase === 'live'
@@ -1408,9 +1441,14 @@ export function useReciteLayer({
   // Its whole sentence needs the line it was opened from: gone with it (Stop, Undo in its place, the bar put away), and
   // once a mark's card or a sheet opens.
   const noteCanOpen = barNote != null && live.active && !undoFor && chromeShown && !showing && !cardAt && !soFar && summaryShown == null && !modeMenu;
+  const runningCanOpen = runningLineNow != null && live.active && !undoFor && chromeShown && !showing && !cardAt && !soFar && summaryShown == null && !modeMenu;
   useEffect(() => {
     if (!noteCanOpen) closeAmberNote();
   }, [noteCanOpen, closeAmberNote]);
+  const closeRunning = runningNote.close;
+  useEffect(() => {
+    if (!runningCanOpen) closeRunning();
+  }, [runningCanOpen, closeRunning]);
   const baseStatus =
     liveStatus === 'connecting'
       ? t('reciteLive.layer.starting')
@@ -1576,7 +1614,9 @@ export function useReciteLayer({
                   : { text: t('reciteLive.bar.findingPlace'), colour: v2.secondary, whole: true }
               : unmarked && barPhase === 'live'
                 ? { text: t('reciteLive.bar.unmarkedNote'), colour: v2.secondary, whole: true }
-                : null
+                : runningLineNow
+                  ? { text: runningLineNow, colour: v2.secondary, whole: true, onPress: runningNote.toggle, open: runningNote.open && runningCanOpen }
+                  : null
           }
           // Not a mistake's Undo, in the words' place: never a note over the page (RECITE-25).
           undo={
@@ -1684,6 +1724,12 @@ export function useReciteLayer({
           open={amberNote.open && noteCanOpen}
           bottom={insets.bottom + spacing.sm + CAPSULE_HEIGHT + spacing.sm}
           onClose={closeAmberNote}
+        />
+        <BarNotePopup
+          note={running ? { text: runningCard(running), colour: v2.secondary } : null}
+          open={runningNote.open && runningCanOpen}
+          bottom={insets.bottom + spacing.sm + CAPSULE_HEIGHT + spacing.sm}
+          onClose={runningNote.close}
         />
         {qw ? (
           <MarkCard

@@ -3287,6 +3287,38 @@ describe('after Stop, the summary is on its way, and Skip leaves the page as it 
   });
 });
 
+describe('[RECITE-52] what’s running, at the take (Majd, Dec 10 2026: “idk if my fixes r in or not”)', () => {
+  const { setRunningLineForTests, APP_FIXES } = jest.requireActual('../../../lib/reciteLive/whatsOn');
+  afterEach(() => setRunningLineForTests(undefined));
+
+  it('[RECITE-52] its first seconds say where it runs and the fixes on; a tap opens the list; then the words', async () => {
+    setRunningLineForTests(true);
+    await startTake('check');
+    await flush();
+    expect(screen.getByTestId('recite-note')).toBeTruthy();
+    expect(screen.getByText(new RegExp(`^Listening.* · ${APP_FIXES.length} fixes on$`))).toBeTruthy();
+    // A tap: the card over the bar, with the app update and each fix and its day.
+    fireEvent.press(screen.getByTestId('recite-note'));
+    const card = String(screen.getByTestId('recite-note-popup').findAll((n: { props: { children?: unknown } }) => typeof n.props.children === 'string').map((n: { props: { children: string } }) => n.props.children).join('\n'));
+    expect(card).toContain('App update');
+    expect(card).toContain('Your place goes back with you on a hidden page');
+    expect(card).not.toMatch(/RECITE|ONDEV/);
+    fireEvent.press(screen.getByTestId('recite-note'));
+    // About 5 seconds (RUNNING_LINE_MS, a real timer), then the take's own lines.
+    await settle(() => expect(screen.queryByTestId('recite-note')).toBeNull(), 20000);
+    await event({ type: 'at', w: A23 + 3 });
+    expect(screen.getByTestId('recite-words')).toBeTruthy();
+  }, 40000);
+
+  it('[RECITE-52] the store app says nothing of it', async () => {
+    setRunningLineForTests(true);
+    mockState.dev = false;
+    await startTake('check');
+    await flush();
+    expect(screen.queryByText(/fixes on/)).toBeNull();
+  });
+});
+
 describe('what friends asked, Nov 25 2026', () => {
   const amber = (id: string, w: number) =>
     event({ type: 'mark', mark: { id, w, ayah: [27, 23], kind: 'harakat', sure: 'clear', slip: { expected: 'ٍ', heard: 'ٌّ' } } });

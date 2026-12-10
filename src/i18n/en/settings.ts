@@ -481,6 +481,43 @@ export const settings = {
     bench: 'On-device model',
     benchSub: 'Time Recite’s model on this phone',
   },
+  /** What's running in this build (RECITE-52, Revisely Dev): at a take's start, and atop Settings → On-device model. */
+  whatsOn: {
+    title: 'What’s on in this build',
+    /** The app's own fixes, plain words (lib/reciteLive/whatsOn APP_FIXES). */
+    fixFollowBack: 'Your place goes back with you on a hidden page',
+    fixKeepsUp: 'The page keeps up as you recite',
+    fixFixedCounts: 'A word you fix on the spot still counts',
+    fixSimilarAyah: 'A slip into a similar ayah names where you went',
+    fixFindingPlace: '“Finding your place” when the page loses you',
+    /** The take's first line, in the place of "Listening…": "Listening on the phone · 7 fixes on". */
+    linePhone_one: 'Listening on the phone · {{count}} fix on',
+    linePhone_other: 'Listening on the phone · {{count}} fixes on',
+    lineServer_one: 'Listening on the server · {{count}} fix on',
+    lineServer_other: 'Listening on the server · {{count}} fixes on',
+    lineAny_one: 'Listening · {{count}} fix on',
+    lineAny_other: 'Listening · {{count}} fixes on',
+    /** The card a tap on it opens. */
+    cardPhone: 'On the phone · engine {{engine}}',
+    cardPhoneDated: 'On the phone · engine {{engine}} · pack of {{day}}',
+    cardServer: 'On the server',
+    update: 'App update {{id}}',
+    updateBuilt: 'App update: the build’s own',
+    item: '· {{text}}',
+    itemDated: '· {{text}} ({{day}})',
+    /** Settings → On-device model's list. */
+    /** "App update 84d33fd0 · Dec 10, 2:15 AM". */
+    updateLine: 'App update {{id}} · {{when}}',
+    updateLineBuilt: 'App update: the build’s own',
+    /** "Engine 0.2.6 · pack in use v9em-ae09de003e5e (Dec 9)". */
+    engineLine: 'Engine {{engine}} · pack in use {{pack}}',
+    engineLineDated: 'Engine {{engine}} · pack in use {{pack}} ({{day}})',
+    noEngine: 'No engine open: takes run on the server',
+    appFixes: 'In the app',
+    packFixes: 'In the pack',
+    switches: 'Testing switches on',
+    none: 'None',
+  },
   /** Revisely Dev's on-device bench: Recite's model timed on this phone (ONDEV-1). */
   bench: {
     title: 'On-device model',
