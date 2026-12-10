@@ -592,7 +592,7 @@ owner's `on-device-release.md`).
 - **Recite's pack on the phone** (Settings → Downloads and storage, BEHAVIOUR.md ONDEV-2, ONDEV-3; design in the shared
   notes, `on-device-a3-pack.md`):
   - **Server:** `functions/src/recitePack/` (the gated callable, the `.rcpk` format).
-  - **A new pack** (after any file in `golden/pack-dev026-la` or `pack-strict`, or a model, changes; a pack folder is never remade in place, and `manifest.json` travels in the core part): from `functions/`, after
+  - **A new pack** (after any file in `golden/pack-dev027` or `pack-strict`, or a model, changes; a pack folder is never remade in place, and `manifest.json` travels in the core part): from `functions/`, after
     `npm ci && npm run build`, `GOOGLE_APPLICATION_CREDENTIALS=~/secrets/revisely-dev-admin.json node
     scripts/recite-pack-make.js --lab` (`--dry` first; `--hold` uploads it without offering it to phones, and `--make-current <id>` offers it later). It refuses a table that isn't its manifest's and a model without its
     ownership mark, and the id comes from the files' hashes, so a changed file is a new version and nothing is ever
@@ -616,6 +616,10 @@ owner's `on-device-release.md`).
     (Dec 10 2026) is the same with look-alike names live (`RECITE_LOOKALIKE_LIVE` and its `LA_*` constants, checker 99c105b1):
     engine 0.2.6 on it matches the -dev026la goldens (401/401) and 0.2.5 on it the -dev025 goldens; the Scoreboard called it fine
     for Dev (9.8, 9.10) and Look-alike's check of its test names found no wrong name.
+    `golden/pack-dev027` (engine 0.2.7, Dec 10 2026) adds look-alike's stay (`LA_STAY` 20, `LA_STAY_WORDS` 16, Look-alike: no
+    harm) and Strict's madd pause (`engine.MADD_PAUSE`, Tajweed's v2 trial); the latch stays off. Engine 0.2.7 on it matches the
+    -dev026las goldens (401/401) and 0.2.6 on it the -dev026la goldens (a 0.2.6 phone ignores both). Made current at the 0.2.7
+    bump's merge (#1414), not before.
   - **Phone:** `RecitePackReader` (Swift, Java) checks every chunk and blob; `RecitePackKey` holds the device key;
     `src/lib/onDevice/packRun.ts` is the download. `warmEngine()` (`lib/onDevice/engine.ts`) opens it through the module's `enginePackOpen`, on the engine's thread; RC_ERR_DATA drops the pack (`dropBadPack`). `v7.weights.f16` gets
     a 64-byte aligned buffer of its `room` (fp32 size), and `rc_blob.size` is `room`.
