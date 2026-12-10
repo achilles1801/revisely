@@ -592,7 +592,7 @@ owner's `on-device-release.md`).
 - **Recite's pack on the phone** (Settings → Downloads and storage, BEHAVIOUR.md ONDEV-2, ONDEV-3; design in the shared
   notes, `on-device-a3-pack.md`):
   - **Server:** `functions/src/recitePack/` (the gated callable, the `.rcpk` format).
-  - **A new pack** (after any file in `golden/pack-dev026` or `pack-strict`, or a model, changes; a pack folder is never remade in place, and `manifest.json` travels in the core part): from `functions/`, after
+  - **A new pack** (after any file in `golden/pack-dev026-la` or `pack-strict`, or a model, changes; a pack folder is never remade in place, and `manifest.json` travels in the core part): from `functions/`, after
     `npm ci && npm run build`, `GOOGLE_APPLICATION_CREDENTIALS=~/secrets/revisely-dev-admin.json node
     scripts/recite-pack-make.js --lab` (`--dry` first; `--hold` uploads it without offering it to phones, and `--make-current <id>` offers it later). It refuses a table that isn't its manifest's and a model without its
     ownership mark, and the id comes from the files' hashes, so a changed file is a new version and nothing is ever
@@ -612,7 +612,10 @@ owner's `on-device-release.md`).
     build with 0.2.5 the same way. From `golden/pack-dev026` (engine 0.2.6, Dec 9 2026) they also set the strict ear's qalqalah
     bar to 2.0 (`RECITE_QALQ_BAR`, Tajweed's Dev trial), find again's newest right stretch (`RECITE_FIND_TAIL`) and seek frames
     (`RECITE_SEEK_FRAME`, for "Finding your place…"); a phone on 0.2.5 ignores all three (checked: 0.2.5 on pack-dev026 matches
-    the -dev025 goldens), so this pack may be made current before the 0.2.6 build reaches phones.
+    the -dev025 goldens), so this pack may be made current before the 0.2.6 build reaches phones. `golden/pack-dev026-la`
+    (Dec 10 2026) is the same with look-alike names live (`RECITE_LOOKALIKE_LIVE` and its `LA_*` constants, checker 99c105b1):
+    engine 0.2.6 on it matches the -dev026la goldens (401/401) and 0.2.5 on it the -dev025 goldens; the Scoreboard called it fine
+    for Dev (9.8, 9.10) and Look-alike's check of its test names found no wrong name.
   - **Phone:** `RecitePackReader` (Swift, Java) checks every chunk and blob; `RecitePackKey` holds the device key;
     `src/lib/onDevice/packRun.ts` is the download. `warmEngine()` (`lib/onDevice/engine.ts`) opens it through the module's `enginePackOpen`, on the engine's thread; RC_ERR_DATA drops the pack (`dropBadPack`). `v7.weights.f16` gets
     a 64-byte aligned buffer of its `room` (fp32 size), and `rc_blob.size` is `room`.
