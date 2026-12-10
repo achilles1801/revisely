@@ -170,6 +170,39 @@ describe('[RECITE-44] the summary on one page', () => {
     expect(screen.getByTestId('take-summary-progress').props.accessibilityLabel).toMatch(/1 cleared from the page\. وَأُوتِيَتْ$/);
   });
 
+  it('the head under the passage: two lines at most, the take’s, then its notes in one paragraph, unfinished first; no peeked line', () => {
+    const server = 'Checked on the server: the model is still downloading to this phone.';
+    show([wrong(A23 + 3)], true, {
+      spotTest: { pages: 1, finished: true },
+      peeked: [{ ayah: [27, 23], words: [A23] }],
+      unfinished: true,
+      serverLine: server,
+      onVerdict: jest.fn(),
+      truth: null,
+    });
+    expect(screen.getByTestId('take-summary-line')).toHaveTextContent('Test · 1 page · Finished · 1 wrong word');
+    expect(screen.getByTestId('take-summary-notes')).toHaveTextContent(
+      `The end of this take wasn’t checked. What it found before then is kept. ${server} Graded 0 of 1 · Missed one? Tap its word on the page.`,
+    );
+    // Each note keeps its own name, inside the one paragraph.
+    for (const id of ['take-summary-unfinished', 'take-summary-server', 'take-summary-graded']) expect(screen.getByTestId(id)).toBeTruthy();
+    expect(screen.queryByTestId('take-summary-peeked')).toBeNull();
+  });
+
+  it('a plain take’s head: its findings alone, no notes', () => {
+    show([wrong(A23 + 3), haraka(A24end - 2)]);
+    expect(screen.getByTestId('take-summary-line')).toHaveTextContent('1 wrong word, 1 wrong haraka');
+    expect(screen.queryByTestId('take-summary-notes')).toBeNull();
+  });
+
+  it('off (the default): the head’s lines one under another, as before', () => {
+    show([wrong(A23 + 3)], false, { spotTest: { pages: 1, finished: true }, peeked: [{ ayah: [27, 23], words: [A23] }], unfinished: true });
+    expect(screen.queryByTestId('take-summary-line')).toBeNull();
+    expect(screen.queryByTestId('take-summary-notes')).toBeNull();
+    expect(screen.getByTestId('take-summary-peeked')).toHaveTextContent('1 word peeked');
+    expect(screen.getByTestId('take-summary-spot-test')).toHaveTextContent('Test · 1 page · Finished');
+  });
+
   it('off (the default): Peeked, Removed, the similar ayah and the cleared words keep their rows', () => {
     const memory = { cleared: ['وَأُوتِيَتْ'], trend: [0.97, 0.99], line: 'Up from 97% on Mon · 2 takes' };
     const into = { ...wrong(A23 + 3), into: { w: words.verseFirstWord(27, 30), ayah: [27, 30] as [number, number] } };
@@ -193,16 +226,18 @@ const PHONES = { SE: 375, 'Pro Max': 440 } as const;
 const SIZES = { usual: 1, largest: 3.12 } as const;
 describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[RECITE-44] the steps on an %s', (phone) => {
   describe.each(['en', 'ar'] as const)('in %s', (lang) => {
-    it.each(Object.keys(SIZES) as (keyof typeof SIZES)[])('at the %s text: no word of a mark taken off, a peek or the cleared words is wider than its room', async (size) => {
+    it.each(Object.keys(SIZES) as (keyof typeof SIZES)[])('at the %s text: no word of the head, a mark taken off, a peek or the cleared words is wider than its room', async (size) => {
       await i18n.changeLanguage(lang);
       const memory = { cleared: ['وَأُوتِيَتْ', 'مِن', 'كُلِّ', 'شَيْءٍ'], trend: [0.97, 0.99], line: 'Up from 97% on Mon 2 Nov · 12 takes' };
-      const props = show([wrong(A23 + 3)], true, { removed: [haraka(A24end - 2)], onPutBack: jest.fn(), peeked: [{ ayah: [27, 23], words: [A23, A23 + 1, A23 + 2] }], onPeeked: jest.fn(), memory, onProgress: jest.fn() }, { width: PHONES[phone], fontScale: SIZES[size] });
+      const props = show([wrong(A23 + 3)], true, { removed: [haraka(A24end - 2)], onPutBack: jest.fn(), peeked: [{ ayah: [27, 23], words: [A23, A23 + 1, A23 + 2] }], onPeeked: jest.fn(), memory, onProgress: jest.fn(), spotTest: { pages: 0.5, finished: false }, unfinished: true, serverLine: 'Checked on the server: this phone has no room for the model.' }, { width: PHONES[phone], fontScale: SIZES[size] });
       const fits = (testID: string) => {
         const node = find(screen.toJSON() as unknown as HostNode, testID);
         expect(node).not.toBeNull();
         expect(tooWide(node!, PHONES[phone], SIZES[size])).toEqual([]);
       };
       fits('take-summary-progress');
+      fits('take-summary-line');
+      fits('take-summary-notes');
       fireEvent.press(screen.getByTestId('take-summary-step-next'));
       fits('take-summary-removed-harakat');
       fireEvent.press(screen.getByTestId('take-summary-step-previous'));

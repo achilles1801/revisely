@@ -226,10 +226,15 @@ const findings = (app: OpenApp, onePage: boolean) =>
 it.each([
   ['the summary as before', false],
   ['the summary on one page (RECITE-44)', true],
-])('[RECITE-11] a late final answer never changes the summary while it shows; opened again from the bar, it is the answered take (%s)', async (_, onePage) => {
+])('[RECITE-11] [RECITE-44] a late final answer never changes the summary while it shows; opened again from the bar, it is the answered take (%s)', async (_, onePage) => {
   const { app, first } = await takeStarted(onePage ? '2026-12-11' : '2026-12-10', { onePage });
   await unfinishedSummary(app, first);
   expect(findings(app, onePage)).toBe(1);
+  // On one page the head is two lines at most: the take's findings, then its notes, unfinished among them (RECITE-44).
+  if (onePage) {
+    expect(text(app, 'take-summary-line')).toBe('1 wrong word');
+    expect(shows(app, 'take-summary-notes')).toBe(true);
+  }
 
   // The late answer, while the summary shows: nothing on the screen changes, and nothing says it came.
   await lateAnswer(app, first);
@@ -249,7 +254,11 @@ it.each([
   expect(shows(app, 'take-summary-unfinished')).toBe(false);
   expect(text(app, 'take-summary-mistakes')).toBe('2 mistakes');
   expect(findings(app, onePage)).toBe(2);
-  if (onePage) expect(text(app, 'take-summary-step')).toBe('1 of 2');
+  if (onePage) {
+    expect(text(app, 'take-summary-step')).toBe('1 of 2');
+    // Checked to its end: no notes left to say.
+    expect(shows(app, 'take-summary-notes')).toBe(false);
+  }
   await app.close();
 });
 
