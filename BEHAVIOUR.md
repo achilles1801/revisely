@@ -3831,7 +3831,10 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   stays sealed on disk and out of iCloud and Android backups. A pack may carry a third part, the small check's two ears
   (fast, final marks; about 83 MB), downloaded under the same rules; only an engine that has the small check (0.2.4 on) is
   handed it, so an older one never decrypts what it can't use. A new pack comes beside the old one, which stays in use
-  until the new one's core part is whole. Remove deletes it all and keeps it off until Download now. An account the
+  until the new one's core part is whole. Once the new pack holds every part the open engine was handed, the engine moves to it:
+  at once when no take runs, otherwise as soon as the take ends, and a take that starts before then moves it first (Majd,
+  Dec 10 2026: he downloaded the new pack and his next take still ran on the old one, open until the app restarted). The
+  On-device model screen names the pack in use. Remove deletes it all and keeps it off until Download now. An account the
   team hasn't given access is told it isn't available yet. Once the core part is whole, a build with the real engine
   opens it for takes that may run on the phone (ONDEV-4): decrypted only in native memory, wiped when the engine closes;
   a build with the stub or the replay stand-in never decrypts it, so neither can call a pack bad. A pack the real engine

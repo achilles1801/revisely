@@ -497,6 +497,8 @@ export const settings = {
     /** "v7: largest difference 0.000042, 0 of 240 frames with another top sound". */
     selfCheckModel: '{{model}}: largest difference {{diff}}, {{top}} of {{frames}} frames with another top sound',
     selfCheckNoModel: '{{model}}: no check in this pack',
+    /** The pack the open engine runs takes on ("v9em-ae09de003e5e"). */
+    packInUse: 'Pack in use: {{pack}}',
     selfCheckNotSent: 'Not sent: {{error}}',
     /** A Strict take of the bench's recording, at the live pace: the real engine's speed and peak memory. */
     engineTestRunning: 'Testing a Strict take on a recording… {{done}} of {{total}} s. Stay on this screen.',

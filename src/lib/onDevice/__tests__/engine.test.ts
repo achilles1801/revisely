@@ -42,9 +42,16 @@ const PACK: { dir: string; packId: string; parts: string[] } = { dir: 'file:///d
 let mockPack: typeof PACK | null = PACK;
 const mockDrop = jest.fn(async (_id: string) => undefined);
 const mockRefetch = jest.fn(async (_id: string) => undefined);
+let mockPackListener: ((s: { phase: string; packId: string | null }) => void) | null = null;
 jest.mock('../packRun', () => ({
   preparePack: async () => undefined,
   packForEngine: () => mockPack,
+  onPackStatus: (l: (s: { phase: string; packId: string | null }) => void) => {
+    mockPackListener = l;
+    return () => {
+      mockPackListener = null;
+    };
+  },
   dropBadPack: (id: string) => mockDrop(id),
   refetchDamagedPack: (id: string) => mockRefetch(id),
 }));
@@ -144,6 +151,82 @@ describe('warmEngine', () => {
     warmEngine();
     await settle();
     expect(mockModule.enginePackOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe('[ONDEV-3] a newer pack on the phone', () => {
+  const INFO = JSON.stringify({ version: 'recite-core 0.2.0', hop: 0.5, levels: ['harakat', 'strict'] });
+  const NEW = { dir: 'file:///docs/recite-pack/v7m-2', packId: 'v7m-2', parts: ['core', 'strict'] };
+  /** The engine is open once a pack opens, and closed again once released. */
+  const realOpen = () => {
+    mockModule.enginePackOpen.mockImplementation(async () => {
+      mockModule.engineInfo.mockReturnValue(INFO);
+      return { ok: true, code: 0, info: INFO };
+    });
+    mockModule.engineRelease.mockImplementation(async () => {
+      mockModule.engineInfo.mockReturnValue(null);
+    });
+  };
+  const openOnOldPack = async () => {
+    realOpen();
+    warmEngine();
+    await settle();
+    expect(mockModule.enginePackOpen).toHaveBeenCalledWith(PACK.dir, 'v7m-1', ['core', 'strict'], expect.any(String));
+  };
+
+  it('[ONDEV-3] the next take opens the engine from a pack downloaded while it was open on the old one', async () => {
+    await openOnOldPack();
+    mockPack = NEW; // "Check for a new version": the new pack is whole on the phone
+    warmEngine(); // a take asks for the engine
+    await settle();
+    expect(mockModule.engineRelease).toHaveBeenCalledTimes(1);
+    expect(mockModule.enginePackOpen).toHaveBeenLastCalledWith(NEW.dir, 'v7m-2', ['core', 'strict'], expect.any(String));
+  });
+
+  it('[ONDEV-3] the download finishing moves the engine to the new pack at once', async () => {
+    await openOnOldPack();
+    mockPack = NEW;
+    mockPackListener?.({ phase: 'ready', packId: 'v7m-2' });
+    await settle();
+    expect(mockModule.engineRelease).toHaveBeenCalledTimes(1);
+    expect(mockModule.enginePackOpen).toHaveBeenLastCalledWith(NEW.dir, 'v7m-2', ['core', 'strict'], expect.any(String));
+  });
+
+  it('[ONDEV-3] stays on the old pack until the new one has every part it had', async () => {
+    await openOnOldPack();
+    mockPack = { ...NEW, parts: ['core'] }; // its Strict part still coming
+    warmEngine();
+    await settle();
+    expect(mockModule.engineRelease).not.toHaveBeenCalled();
+    mockPack = NEW;
+    warmEngine();
+    await settle();
+    expect(mockModule.enginePackOpen).toHaveBeenLastCalledWith(NEW.dir, 'v7m-2', ['core', 'strict'], expect.any(String));
+  });
+
+  it('[ONDEV-3] never under a take: the engine moves once the take is over', async () => {
+    deviceConnect((() => undefined) as never);
+    const deps = (routedFeed as jest.Mock).mock.calls[0][0] as { onTakeOpen: () => void; onTakeClose: () => void };
+    await openOnOldPack();
+    deps.onTakeOpen();
+    mockPack = NEW;
+    mockPackListener?.({ phase: 'ready', packId: 'v7m-2' });
+    warmEngine();
+    await settle();
+    expect(mockModule.engineRelease).not.toHaveBeenCalled();
+    deps.onTakeClose();
+    await settle();
+    expect(mockModule.engineRelease).toHaveBeenCalledTimes(1);
+    expect(mockModule.enginePackOpen).toHaveBeenLastCalledWith(NEW.dir, 'v7m-2', ['core', 'strict'], expect.any(String));
+  });
+
+  it('the same pack, already open, is left alone', async () => {
+    await openOnOldPack();
+    warmEngine();
+    mockPackListener?.({ phase: 'ready', packId: 'v7m-1' });
+    await settle();
+    expect(mockModule.engineRelease).not.toHaveBeenCalled();
+    expect(mockModule.enginePackOpen).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -263,7 +263,7 @@ describe('[ONDEV-1] Settings → Testing → On-device model', () => {
     };
     await show();
     expect(screen.getByTestId('bench-self-check').props.children).toBe(
-      'Self-check passed\nv7: largest difference 0.000042, 0 of 240 frames with another top sound\nv5: no check in this pack',
+      'Self-check passed\nv7: largest difference 0.000042, 0 of 240 frames with another top sound\nv5: no check in this pack\nPack in use: v7m-1',
     );
   });
 
