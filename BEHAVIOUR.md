@@ -1392,7 +1392,10 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   own rows. Nothing of it fills in afterwards (Majd's Dev take, Nov 22 2026: "it should just appear ready
   from the start like it was before"). During a take the newest word shown is in the following colour (green, the same as the word being
   newest word in the bar) and the words before it in the page's own ink; it moves on with each word shown, never to a word
-  still covered. A word with a mark keeps its wash and the page's ink instead: the mark says more than where the reciter
+  still covered. When the reciter goes back to a word already shown, it goes back with them, onto the word the take has
+  them on, and moves on from there; the words shown past it stay shown, in the page's ink (Majd, Dec 9 2026, on build 34:
+  "it doesn't even follow me if I go back at all. It only follows me if I continue reciting forward. It should like real
+  time always follow what I'm saying on the page"; before, it stayed on the furthest word shown until they passed it again). A word with a mark keeps its wash and the page's ink instead: the mark says more than where the reciter
   is. Mistakes' washes show on a hidden word's place as on a shown word, behind the ink. With the page shown nothing is
   inked (RECITE-19). (Majd, Nov 22 2026, of Tarteel's hidden page: "i dont see the words being a different color as its
   recited with page hidden, why are we not taking that up?"; and of the empty page with rules: "let's do it and test

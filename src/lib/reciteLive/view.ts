@@ -190,6 +190,16 @@ export function revealAyah(
   return out;
 }
 
+/**
+ * The word a hidden page inks in the following colour during a take (RECITE-20): the newest word shown, or, when the
+ * reciter has gone back to a word already shown, the word the take has them on (Majd, Dec 9 2026: "it doesn't even
+ * follow me if I go back at all"). Never a word still covered, nor one before the take's start.
+ */
+export function hiddenHere(shownUpTo: number | null, cursor: number | null, startWord: number | null): number | null {
+  if (shownUpTo == null || startWord == null || shownUpTo < startWord) return null;
+  return cursor != null && cursor >= startWord && cursor < shownUpTo ? cursor : shownUpTo;
+}
+
 /** What the hidden page overlay (lib/recite/hiddenPage) needs: which words show, and where the reciter is. */
 export function hiddenFollow(
   words: QuranWords,

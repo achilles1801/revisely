@@ -1,7 +1,7 @@
 import { quranWords } from '../../recite/__fixtures__/quranWords';
 import { applyEvent, dismissMark, liveConnecting, LiveState, mistakeCount } from '../state';
 import type { Mark } from '../contract';
-import { barWords, hiddenFollow, nextHiddenWord, NOTHING_SHOWN, revealAyah, revealNextWord, scorePill, wordShown } from '../view';
+import { barWords, hiddenFollow, hiddenHere, nextHiddenWord, NOTHING_SHOWN, revealAyah, revealNextWord, scorePill, wordShown } from '../view';
 import { spokenBarWord } from '../../../components/reciteLive/ReciteBar';
 
 const words = quranWords();
@@ -206,5 +206,25 @@ describe('the hidden view', () => {
     expect(revealNextWord(words, 379, all, live(null))).toBe(all);
     const f = hiddenFollow(words, NOTHING_SHOWN, live(A23 + 3, A23 + 4));
     expect([f.shown(A23 + 3), f.shown(A23 + 4), f.next]).toEqual([true, false, A23 + 4]);
+  });
+});
+
+describe('[RECITE-20] the word a hidden page inks while the reciter recites (hiddenHere)', () => {
+  it('the newest word shown, going forward', () => {
+    expect(hiddenHere(14, 15, 10)).toBe(14);
+    expect(hiddenHere(15, 15, 10)).toBe(15);
+  });
+
+  it('the word they are on, once they go back to a word already shown (Majd, Dec 9 2026)', () => {
+    expect(hiddenHere(14, 12, 10)).toBe(12);
+    expect(hiddenHere(14, 10, 10)).toBe(10);
+  });
+
+  it('never before the take’s start, never with nothing shown', () => {
+    expect(hiddenHere(14, 8, 10)).toBe(14);
+    expect(hiddenHere(null, 12, 10)).toBeNull();
+    expect(hiddenHere(9, 9, 10)).toBeNull();
+    expect(hiddenHere(14, null, 10)).toBe(14);
+    expect(hiddenHere(14, 12, null)).toBeNull();
   });
 });
