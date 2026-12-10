@@ -78,21 +78,50 @@ export interface WhatsOn {
   updateAt: Date | null;
 }
 
+/**
+ * What the phone's engine runs on, from lib/onDevice/engine's runningInfo() (the engine, the pack it has open, and the
+ * pack's `about`: its day and each feature it turns on, in plain words; Phone engine, Dec 10 2026), else from the
+ * engine's own info. Anything malformed is left out.
+ */
+export function engineNow(running: unknown, info: EngineInfo | null): { engine: string | null; pack: string | null; packDate: string | null; features: OnItem[] } {
+  const r = running && typeof running === 'object' ? (running as { engine?: unknown; packId?: unknown; about?: unknown }) : null;
+  const about = r?.about && typeof r.about === 'object' ? (r.about as { made?: unknown; features?: unknown }) : null;
+  const version = typeof r?.engine === 'string' && r.engine ? r.engine : typeof info?.version === 'string' ? info.version : null;
+  const features: OnItem[] = [];
+  if (Array.isArray(about?.features)) {
+    for (const f of about.features as unknown[]) {
+      if (!f || typeof f !== 'object') continue;
+      const x = f as { on?: unknown; text?: unknown; added?: unknown };
+      if (x.on !== true || typeof x.text !== 'string' || !x.text.trim() || x.text.length > 80) continue;
+      features.push({ text: x.text.trim(), ...(typeof x.added === 'string' && DAY.test(x.added) ? { since: x.added } : {}) });
+      if (features.length >= 12) break;
+    }
+  }
+  return {
+    engine: version ? version.replace(/^recite-core\s*/, '') : null,
+    pack: typeof r?.packId === 'string' && r.packId ? r.packId : typeof info?.pack === 'string' && info.pack ? info.pack : null,
+    packDate: typeof about?.made === 'string' && DAY.test(about.made) ? about.made : packDate(info),
+    features: features.length ? features : packFeatures(info),
+  };
+}
+
 export function whatsOn(input: {
   on: RunsOn | null;
   info: EngineInfo | null;
+  /** lib/onDevice/engine's runningInfo(), when this build has it; null when no engine is open. */
+  running?: unknown;
   switches: TestingSwitches;
   update: string | null;
   updateAt: Date | null;
 }): WhatsOn {
-  const version = input.info?.version;
+  const now = engineNow(input.running ?? null, input.info);
   return {
     on: input.on,
-    engine: typeof version === 'string' && version ? version.replace(/^recite-core\s*/, '') : null,
-    pack: typeof input.info?.pack === 'string' && input.info.pack ? input.info.pack : null,
-    packDate: packDate(input.info),
+    engine: now.engine,
+    pack: now.pack,
+    packDate: now.packDate,
     fixes: APP_FIXES.map((f) => ({ text: t(f.key), since: f.since })),
-    pack_features: packFeatures(input.info),
+    pack_features: now.features,
     switches: SWITCHES.filter((s) => input.switches[s.on] === true).map((s) => ({ text: t(s.key) })),
     update: input.update,
     updateAt: input.updateAt,
@@ -145,4 +174,14 @@ export function runningCard(w: WhatsOn): string {
   const items = allOn(w).map((i) => (i.since ? t('settings.whatsOn.itemDated', { text: i.text, day: onDay(i.since) }) : t('settings.whatsOn.item', { text: i.text })));
   const lines: (string | null)[] = [head, update, ...items];
   return lines.filter((x): x is string => !!x).join('\n');
+}
+
+/** lib/onDevice/engine's runningInfo() where this build has it (Phone engine's #1407), else null. */
+export function runningNow(engine: unknown): unknown {
+  const fn = engine && typeof engine === 'object' ? (engine as { runningInfo?: unknown }).runningInfo : undefined;
+  try {
+    return typeof fn === 'function' ? (fn as () => unknown)() ?? null : null;
+  } catch {
+    return null;
+  }
 }

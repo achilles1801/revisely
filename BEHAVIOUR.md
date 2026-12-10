@@ -1495,8 +1495,9 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   - Settings → Testing → On-device model opens with "What's on in this build": the app update and when it was made (or
     the build's own), the engine and the pack in use with its day (or that no engine is open, so takes run on the
     server), then "In the app", "In the pack" and "Testing switches on", each fix with its day.
-  - The words are plain, never an internal name or a code. The pack's list is its own (its engine info), shown as it
-    comes, and a pack without one shows its id alone.
+  - The words are plain, never an internal name or a code. The pack's list is its own: what the pack turns on, each in
+    its words and with the day it reached a Dev pack, as the phone keeps it with the pack (a pack downloaded before it
+    came shows its id alone, until its next check).
 - **RECITE-28.** (Revisely Dev) The live words in the take's bar name a word only once it has been said: when the cursor has moved on
   from it, when `said` reaches it at a pause, or, so the line never looks stuck, once it has been under the cursor as long
   as RECITE-6's wait (0.7–2.5 s, or 1.5–4 s with a checker whose `said` follows the voice). On the server and on the phone

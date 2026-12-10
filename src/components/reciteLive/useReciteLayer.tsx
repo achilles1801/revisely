@@ -69,8 +69,9 @@ import { ReciteMic, ReciteMicMode } from './ReciteMic';
 import { ReciteMenuMode, ReciteModeMenu } from './ReciteModeMenu';
 import { BarButton, ReciteBar } from './ReciteBar';
 import { BarNotePopup } from './BarNotePopup';
-import { runningCard, runningLine, runningLineShown, whatsOn, type WhatsOn } from '../../lib/reciteLive/whatsOn';
+import { runningCard, runningLine, runningLineShown, runningNow, whatsOn, type WhatsOn } from '../../lib/reciteLive/whatsOn';
 import { currentRelease } from '../../lib/releaseInfo';
+import * as engineModule from '../../lib/onDevice/engine';
 import { openEngineInfo } from '../../lib/onDevice/engine';
 import { useBarNote } from './useBarNote';
 import { LiveMarkTargets, LiveOverlay, LiveUnderlay, ShownWashes } from './LivePageLayers';
@@ -1413,6 +1414,7 @@ export function useReciteLayer({
       whatsOn({
         on: live.ranWhere?.on ?? null,
         info: live.ranWhere?.on === 'phone' ? openEngineInfo() : null,
+        running: live.ranWhere?.on === 'phone' ? runningNow(engineModule) : null,
         switches: reciteSettings,
         update: release.updateShort,
         updateAt: release.updateCreatedAt ?? null,

@@ -8,9 +8,10 @@ import { useTheme } from '../../context/ThemeContext';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { formatDate, t } from '../../i18n';
 import { currentRelease } from '../../lib/releaseInfo';
+import * as engineModule from '../../lib/onDevice/engine';
 import { openEngineInfo } from '../../lib/onDevice/engine';
 import { useReciteCheckSettings } from '../../lib/reciteCheck/settings';
-import { onDay, whatsOn, type OnItem } from '../../lib/reciteLive/whatsOn';
+import { onDay, runningNow, whatsOn, type OnItem } from '../../lib/reciteLive/whatsOn';
 
 /** `refresh`: changes when the engine may have opened since (the bench's self-check), so its pack is read again. */
 export function WhatsOnSection({ refresh }: { refresh?: unknown }) {
@@ -20,9 +21,11 @@ export function WhatsOnSection({ refresh }: { refresh?: unknown }) {
   const w = useMemo(() => {
     const release = currentRelease();
     const info = openEngineInfo();
+    const running = runningNow(engineModule);
     return whatsOn({
       on: info ? 'phone' : null,
       info,
+      running,
       switches: settings,
       update: release.updateShort,
       updateAt: release.updateCreatedAt ?? null,
