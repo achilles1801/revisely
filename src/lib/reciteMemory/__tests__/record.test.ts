@@ -116,6 +116,17 @@ describe('a take’s record', () => {
     expect(read.starts).toEqual({ word: 3400 });
   });
 
+  it('[RECITE-50] keeps how well the screen kept up, there and back; none leaves the field out', () => {
+    const screen = { applyAvg: 141, applyMax: 1891, stallMax: 612, stalls: 7, events: 1090, lagMax: 310 };
+    const r = recordFromTake(doneState([lookalike]), words, ctx({ screen })) as TakeRecord;
+    expect(r.screen).toEqual(screen);
+    expect(toStored(r).screen).toEqual(screen);
+    expect((fromStored(r.id, toStored(r)) as TakeRecord).screen).toEqual(screen);
+    for (const none of [null, {}]) expect('screen' in (recordFromTake(doneState([lookalike]), words, ctx({ screen: none })) as TakeRecord)).toBe(false);
+    const read = fromStored(r.id, { ...toStored(r), screen: { applyAvg: 'x', applyMax: -5, stalls: 2.5, events: 1090, words: 'بِسْمِ' } }) as TakeRecord;
+    expect(read.screen).toEqual({ events: 1090 });
+  });
+
   it('[RMEM-8] keeps the words peeked, in order; none, and nothing removed, leave the fields out', () => {
     const r = recordFromTake(doneState([lookalike]), words, ctx({ peeked: new Set([31421, 31420]) })) as TakeRecord;
     expect(r.peeked).toEqual([31420, 31421]);

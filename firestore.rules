@@ -719,7 +719,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['v', 'kind', 'take', 'createdAt', 'rev', 'day', 'level', 'hidden', 'from', 'to',
                                'secs', 'mistakes', 'tajweed', 'unclear', 'accuracy', 'marks', 'passed',
                                'recordingId', 'deleted', 'updatedAt', 'unfinished', 'links', 'peeked', 'removed', 'ranOn', 'ranWhy',
-                               'spotTest', 'truth', 'starts']) &&
+                               'spotTest', 'truth', 'starts', 'screen']) &&
              d.keys().hasAll(['take', 'level', 'hidden', 'from', 'to', 'secs', 'mistakes', 'tajweed', 'unclear',
                               'accuracy', 'marks', 'passed', 'recordingId']) &&
              (d.take == null || (d.take is string && d.take.size() <= 100)) &&
@@ -761,7 +761,20 @@ service cloud.firestore {
                                   d.truth.marks.size() + d.truth.missed.size() >= 1)) &&
              // What the reciter saw in the take's first seconds (RECITE-50, Revisely Dev): whole milliseconds from its
              // start to each moment that came, numbers only.
-             (!('starts' in d) || isValidStartTimes(d.starts));
+             (!('starts' in d) || isValidStartTimes(d.starts)) &&
+             // How well the screen kept up with it (RECITE-50, Revisely Dev): whole numbers, event-to-screen ms, stalls.
+             (!('screen' in d) || isValidScreenNumbers(d.screen));
+    }
+
+    function isValidScreenNumbers(s) {
+      return s is map && s.size() >= 1 &&
+             s.keys().hasOnly(['applyAvg', 'applyMax', 'stallMax', 'stalls', 'events', 'lagMax']) &&
+             isValidScreenNumber(s, 'applyAvg') && isValidScreenNumber(s, 'applyMax') && isValidScreenNumber(s, 'stallMax') &&
+             isValidScreenNumber(s, 'stalls') && isValidScreenNumber(s, 'events') && isValidScreenNumber(s, 'lagMax');
+    }
+
+    function isValidScreenNumber(s, k) {
+      return !(k in s) || (s[k] is int && isInRange(s[k], 0, 3600000));
     }
 
     function isValidStartTime(s, k) {

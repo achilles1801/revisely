@@ -1469,6 +1469,11 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   (the orchestrator, Dec 9 2026: "time to "Listening…", to the first word shown, to the place locked"). Numbers only:
   never words, audio or anything said. A moment that never came is left out; a take whose start was never found keeps
   nothing, as before (RECITE-1). The store app keeps none.
+  It also keeps how well the screen kept up with the take (`screen`): from an event's arrival to the screen having drawn
+  it, the average and the longest (ms), the JavaScript thread's longest stall and how many of 250 ms or more, the
+  checker's events, and how far behind the checker was at most (ms), whole numbers (the orchestrator, Dec 10 2026:
+  Majd's build 34 take felt "almost 2 seconds" behind while the engine kept up within 0.31 s, and those numbers had gone
+  only to Sentry). Numbers only, as above.
 - **RECITE-51.** (Revisely Dev) Settings → Testing → "Show each word as you reach it" (off unless turned on; kept on
   this phone, for that account): with the page hidden, the word the take has the reciter on shows at once, in the
   following ink, not once the next word has begun, `said` has reached it or its wait has run out (RECITE-6) (Majd, Dec 9

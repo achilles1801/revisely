@@ -144,6 +144,7 @@ import { BLOOM_MS, newMistakes } from '../../lib/reciteLive/bloom';
 import { INTO_NOTE_MS, intoBarSpoken, intoBarText, newInto, type IntoMark } from '../../lib/reciteLive/intoLive';
 import { LOST_HELP_MS, LOST_SHOW_MS } from '../../lib/reciteLive/state';
 import { noteStarts, type StartTimes } from '../../lib/reciteLive/startTimes';
+import { screenNumbersOf } from '../../lib/reciteLive/screenNumbers';
 import { useReduceMotion } from '../../design/motion';
 import { MarkBlooms } from './MarkBloom';
 import type { Strings } from '../../i18n/en';
@@ -371,6 +372,8 @@ export function useReciteLayer({
     peeked,
     spotTest: test?.spot ?? null,
     starts: () => (isDevVariant() && starts.current.take === live.takeNo ? starts.current.times : null),
+    // How the screen kept up (RECITE-50): the take's own numbers, Revisely Dev's records only.
+    screen: () => (isDevVariant() ? screenNumbersOf(live.takeStats()) : null),
   });
   noteTakeRecording.current = remembering.noteRecording;
   const takeRecord = remembering.current;

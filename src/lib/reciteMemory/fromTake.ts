@@ -9,6 +9,7 @@ import type { WhereAnswer } from '../reciteLive/where';
 import { MAX_LINKS, MAX_MARKS, MAX_PASSED, MAX_PEEKED, MAX_REMOVED, TakeLevel, TakeRecord, type SpotTestRecord } from './record';
 import { isEmptyTruth, type TakeTruth } from './truth';
 import type { StartTimes } from '../reciteLive/startTimes';
+import type { ScreenNumbers } from '../reciteLive/screenNumbers';
 
 export interface TakeContext {
   id: string;
@@ -37,6 +38,8 @@ export interface TakeContext {
   truth?: TakeTruth | null;
   /** What the reciter saw in its first seconds (RECITE-50, Revisely Dev). */
   starts?: StartTimes | null;
+  /** How well the screen kept up with the take (RECITE-50, Revisely Dev). */
+  screen?: ScreenNumbers | null;
 }
 
 /**
@@ -88,6 +91,7 @@ export function recordFromTake(state: LiveState, words: QuranWords, ctx: TakeCon
     ...(ctx.spotTest ? { spotTest: ctx.spotTest } : {}),
     ...(ctx.truth && !isEmptyTruth(ctx.truth) ? { truth: ctx.truth } : {}),
     ...(ctx.starts && Object.keys(ctx.starts).length ? { starts: ctx.starts } : {}),
+    ...(ctx.screen && Object.keys(ctx.screen).length ? { screen: ctx.screen } : {}),
   };
 }
 
