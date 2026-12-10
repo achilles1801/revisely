@@ -454,16 +454,20 @@ export function useReciteLayer({
   }, [cursorNow, listeningNow, qw, live.state.voiceSaid]);
   // Settings → Testing → "Show each word as you reach it" (RECITE-51): the word under the cursor shows at once, no wait.
   const atPlace = wordAtPlaceOn(reciteSettings);
+  // What the hidden page shows (RECITE-6): what's decided or left behind, and the word being said once it has been under the
+  // cursor REVEAL_AFTER_MS (with RECITE-51's switch, at once). Worked out here, a number, so the pages draw again only when
+  // it moves: every event changes live.state (a score comes about twice a second from the phone's engine), and a page memo
+  // keyed on live.state drew every mounted page again for each (Majd's build 34 take, Dec 9 2026: "super slow").
+  const shownNow = shownUpTo(live.state, atPlace ? live.state.cursor : heldCursor);
+  const liveCursor = live.state.cursor;
   const liveInfo = useMemo(
     () => ({
-      // What the hidden page shows (RECITE-6): what's decided or left behind, and the word being said once it has been
-      // under the cursor REVEAL_AFTER_MS (with RECITE-51's switch, at once).
-      saidUpTo: shownUpTo(live.state, atPlace ? live.state.cursor : heldCursor),
+      saidUpTo: shownNow,
       // Before the checker has found a test's start: from its verse (‹ shows the word after it, not the page's first).
       startWord: live.startWord ?? test?.spot.cue[0] ?? null,
-      cursor: live.state.cursor,
+      cursor: liveCursor,
     }),
-    [live.state, live.startWord, test?.spot, heldCursor, atPlace],
+    [shownNow, liveCursor, live.startWord, test?.spot],
   );
   // Switched to hidden after a take, the page hides everything, the take's recited words too (RECITE-21; Majd, Nov 22
   // 2026, of Tarteel's: "do the same"); a new take starts from that again. While it runs, its recited words show.
@@ -1157,9 +1161,10 @@ export function useReciteLayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [takeStatus, takeFailure]);
   // The take's marks on a page, as drawn and tapped: no Not clear while the take runs with the `after` look (RECITE-41).
+  const liveMarksNow = live.state.marks;
   const liveMarksOn = useCallback(
-    (page: number) => (qw ? marksOnPage(live.state, qw, page).filter((m) => unclearShows || !isUnclear(m)) : []),
-    [qw, live.state, unclearShows],
+    (page: number) => (qw ? marksOnPage({ marks: liveMarksNow }, qw, page).filter((m) => unclearShows || !isUnclear(m)) : []),
+    [qw, liveMarksNow, unclearShows],
   );
   const pageMarks = useCallback((page: number) => (checkTake ? liveMarksOn(page) : []), [checkTake, liveMarksOn]);
   // The hidden view: covers and guide lines only, no band on any line (lib/reciteLive's LiveOverlay).
@@ -1197,6 +1202,8 @@ export function useReciteLayer({
     () => (qw ? shownOnHiddenPage(qw, hiddenFollow(qw, revealed, hiddenInfo), NO_VERSES) : null),
     [qw, revealed, hiddenInfo],
   );
+  // The shown page's cursor (its band and box): a number, so a score or a word frame doesn't draw the pages again.
+  const underCursor = live.state.status !== 'listening' || findingPlace ? null : live.state.cursor ?? guessCursor(live.state);
   const pageUnderlay = useMemo(
     () =>
       liveOn && qw && hidden && hiddenShown
@@ -1242,7 +1249,7 @@ export function useReciteLayer({
                 words={qw}
                 // The band behind the cursor's ayah, on a shown page only (followCues); a hidden page's newest word is inked over
                 // the ink (LiveOverlay's follow).
-                cursor={live.state.status !== 'listening' || findingPlace ? null : live.state.cursor ?? guessCursor(live.state)}
+                cursor={underCursor}
                 // A hidden page draws its marks over its covers (LiveOverlay).
                 marks={hidden ? [] : pageMarks(page)}
                 selected={cardMarks[0] ?? null}
@@ -1254,7 +1261,7 @@ export function useReciteLayer({
             </>
           )
         : undefined,
-    [liveOn, qw, live.active, live.state, v2, cardMarks, pageMarks, hidden, hiddenShown, coverMarksOn, showPast, pastOnPage, pastAt, isDark, showing, shownOnPage, shownCardMarks, liveInfo, pastOnCovers, unclearLookNow, blooms, findingPlace],
+    [liveOn, qw, live.active, underCursor, v2, cardMarks, pageMarks, hidden, hiddenShown, coverMarksOn, showPast, pastOnPage, pastAt, isDark, showing, shownOnPage, shownCardMarks, liveInfo, pastOnCovers, unclearLookNow, blooms],
   );
   // The next word's cover turns red while something else is being said in its slot (the checker's `off`, draft 7).
   const offWord = live.state.off?.w ?? null;
@@ -1307,7 +1314,7 @@ export function useReciteLayer({
       setPastAt({ w: m.w, anchor: toWindow(wordBox(qw, m.w)) });
       return true;
     };
-  }, [liveOn, qw, checkTake, live.state, pastTaps, pastOnCovers, coverMarksOn, pastOnPage, showing, shownOnPage, shownGrade, shownTake, liveGrade, takeRecord]);
+  }, [liveOn, qw, checkTake, liveMarksOn, pastTaps, pastOnCovers, coverMarksOn, pastOnPage, showing, shownOnPage, shownGrade, shownTake, liveGrade, takeRecord]);
   // On a hidden page, the newest word shown, in the following ink (followCues: none for a word with a mark, whose wash
   // says more; Majd, Nov 22 2026: "i dont see the words being a different color as its recited with page hidden").
   const followWord = useMemo(() => {

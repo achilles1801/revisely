@@ -44,6 +44,8 @@ const mockPager: {
   onPageChange?: (page: number) => void;
   onTapVerse?: (a: unknown) => boolean;
   onTapPoint?: (page: number, x: number, y: number, toWindow: (r: { x0: number; y0: number; x1: number; y1: number }) => unknown) => boolean;
+  /** What the real pager draws a page again for: the page functions and the tap, as last given. */
+  drawn?: Record<string, unknown>;
 } = { scrolled: [] };
 jest.mock('../../../components/MushafPager', () => {
   const { Pressable, View } = require('react-native');
@@ -64,6 +66,7 @@ jest.mock('../../../components/MushafPager', () => {
         ref: React.Ref<{ scrollToPage: (p: number) => boolean }>,
       ) => {
         mockPager.onPageChange = props.onPageChange;
+        mockPager.drawn = { pageUnderlay: props.pageUnderlay, pageOverlay: props.pageOverlay, pageAccessories: props.pageAccessories, onTapPoint: props.onTapPoint };
         mockPager.highlighted = props.highlightedAyah;
         mockPager.onTapVerse = props.onTapVerse;
         mockPager.onTapPoint = props.onTapPoint as never;
@@ -1394,6 +1397,27 @@ describe('[RECITE-51] Show each word as you reach it (Settings → Testing, Revi
     setReciteCheckSettings('u1', { wordAtPlace: true });
     await event({ type: 'at', w: A23 + 3 });
     expect(barSays()).not.toContain(words.uthmani(A23 + 3));
+  });
+});
+
+describe('a take draws the pages again only when what they show changes (Majd, Dec 9 2026, on build 34: "super slow")', () => {
+  // The real pager draws every page it holds (up to 5) again when one of these changes, and the phone's engine sends a score
+  // about twice a second: keyed on the whole live state, each score drew them all again.
+  const same = (before: Record<string, unknown> | undefined) => Object.keys(before ?? {}).filter((k) => before?.[k] !== mockPager.drawn?.[k]);
+
+  it('a score changes nothing the pages draw, on a hidden page or a shown one', async () => {
+    await startTake('check');
+    await event({ type: 'at', w: A23 + 2 });
+    let before = { ...mockPager.drawn };
+    await event({ type: 'score', score: { reached: 3, mistakes: 0, tajweed: 0, unclear: 0, accuracy: 1 } });
+    expect(same(before)).toEqual([]);
+    fireEvent.press(screen.getByTestId('recite-eye'));
+    before = { ...mockPager.drawn };
+    await event({ type: 'score', score: { reached: 4, mistakes: 0, tajweed: 0, unclear: 0, accuracy: 1 } });
+    expect(same(before)).toEqual([]);
+    // The reciter moving on does: the hidden page shows the word before.
+    await event({ type: 'at', w: A23 + 3 });
+    expect(same(before)).toContain('pageOverlay');
   });
 });
 
