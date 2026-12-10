@@ -54,6 +54,7 @@ import { stopTrace } from '../../lib/reciteLive/stopTrace';
 import {
   barWords,
   hiddenFollow,
+  hiddenHere,
   coverHighlights,
   NOTHING_SHOWN,
   revealAyah,
@@ -1308,12 +1309,12 @@ export function useReciteLayer({
   }, [liveOn, qw, checkTake, live.state, pastTaps, pastOnCovers, coverMarksOn, pastOnPage, showing, shownOnPage, shownGrade, shownTake, liveGrade, takeRecord]);
   // On a hidden page, the newest word shown, in the following ink (followCues: none for a word with a mark, whose wash
   // says more; Majd, Nov 22 2026: "i dont see the words being a different color as its recited with page hidden").
+  // Gone back to a word already shown, it is that word: the ink goes back with them (RECITE-20; hiddenHere).
   const followWord = useMemo(() => {
     if (!hidden || !qw || live.state.status !== 'listening') return null;
-    const newest =
-      liveInfo.saidUpTo != null && liveInfo.startWord != null && liveInfo.saidUpTo >= liveInfo.startWord ? liveInfo.saidUpTo : null;
-    return followCues(true, null, newest, (w) => pageMarks(qw.pageOf(w)).some((m) => m.w === w)).ink;
-  }, [hidden, qw, live.state.status, liveInfo, pageMarks]);
+    const here = hiddenHere(liveInfo.saidUpTo, live.state.cursor, liveInfo.startWord);
+    return followCues(true, null, here, (w) => pageMarks(qw.pageOf(w)).some((m) => m.w === w)).ink;
+  }, [hidden, qw, live.state.status, live.state.cursor, liveInfo, pageMarks]);
   const pageOverlay = useMemo(
     () =>
       liveOn && qw && (hidden || veiled.length > 0)

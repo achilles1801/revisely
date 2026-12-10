@@ -888,6 +888,30 @@ describe('mistakes are highlights (Majd, Nov 15 2026: “only things we should s
     for (const w of [from, A23, A25, A25 + 1]) expect(drawn(w)).toBe(false);
   });
 
+  it('[RECITE-20] the hidden view: going back to a word already shown, the following ink goes back with the reciter; nothing hides again', async () => {
+    await startTake('check', null);
+    fireEvent.press(screen.getByTestId('recite-eye'));
+    await event({ type: 'locked', w: A23, s: 27, a: 23 });
+    await event({ type: 'said', upTo: A23 + 4 });
+    await event({ type: 'at', w: A23 + 5 });
+    const { wordBox } = require('../../../lib/reciteLive/geometry');
+    const { onPixels } = require('../../../components/reciteLive/HiddenInkLayer');
+    const inkLeft = () => flatStyle(screen.getByTestId('live-follow-ink')).left as number;
+    const leftOf = (w: number) => onPixels(wordBox(words, w), 0.38).left;
+    const covered = () => screen.queryAllByTestId('hidden-cover').length;
+    expect(inkLeft()).toBeCloseTo(leftOf(A23 + 4));
+    const before = covered();
+    // Majd, Dec 9 2026: "it doesn't even follow me if I go back at all". Back two words: the ink is on the word they're on.
+    await event({ type: 'at', w: A23 + 2 });
+    expect(inkLeft()).toBeCloseTo(leftOf(A23 + 2));
+    expect(covered()).toBe(before);
+    // On again: it follows them forward, and past the furthest word shown as before.
+    await event({ type: 'at', w: A23 + 3 });
+    expect(inkLeft()).toBeCloseTo(leftOf(A23 + 3));
+    await event({ type: 'at', w: A23 + 6 });
+    expect(inkLeft()).toBeCloseTo(leftOf(A23 + 5));
+  });
+
   it('[RECITE-20] the hidden view: the newest word shown in the following ink over its own, the ones before in the page’s ink; no band or wash', async () => {
     await startTake('check', null);
     fireEvent.press(screen.getByTestId('recite-eye'));
