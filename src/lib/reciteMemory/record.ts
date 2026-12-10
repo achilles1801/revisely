@@ -16,7 +16,6 @@ import { startTimesFrom, type StartTimes } from '../reciteLive/startTimes';
 import type { TajweedRule } from '../reciteCheck/result';
 import type { Mark, MarkDetail, MarkGroup, MarkInto, MarkKind } from '../reciteLive/contract';
 import { WHERE_WHYS, type RunsOn, type WhereWhy } from '../reciteLive/where';
-import { correctedMarksEnabled } from '../release/correctedMarks';
 import { storedTruth, truthFromStored, type TakeTruth } from './truth';
 
 export type TakeLevel = 'words' | 'strict';
@@ -165,7 +164,7 @@ type StoredMark = {
   intoAyah?: number;
   intoEnding?: boolean;
   intoAlso?: number[];
-  /** Said wrong and corrected straight away (RECITE-33): kept, never counted or remembered. Only as true. */
+  /** Said wrong and corrected straight away (RECITE-33), in a take kept before Dec 9 2026: never counted. Only as true. */
   corrected?: true;
   said0?: number;
   said1?: number;
@@ -255,7 +254,9 @@ function markFromStored(raw: unknown): Mark | null {
   if (num(r.t0) != null && num(r.t1) != null) m.t = [r.t0 as number, r.t1 as number];
   const into = intoFromStored(r);
   if (into) m.into = into;
-  if (r.corrected === true && correctedMarksEnabled()) m.corrected = true;
+  // A take kept before Dec 9 2026 in Revisely Dev keeps its Corrected words as it was kept (counts and all); no take kept
+  // since has one: a word fixed on the spot is a mistake (RECITE-33). The store app never kept one.
+  if (r.corrected === true) m.corrected = true;
   const said = [num(r.said0), num(r.said1), num(r.saidW0), num(r.saidW1)];
   if (said.every((v) => v != null) && said[1]! > said[0]! && said[3]! >= said[2]!) m.said = { t: [said[0]!, said[1]!], w: [said[2]!, said[3]!] };
   // Shown as a take's marks are: an extra word on the word it was reaching for, old records too (lib/reciteLive/markPlace).

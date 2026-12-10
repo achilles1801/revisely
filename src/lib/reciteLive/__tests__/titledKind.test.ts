@@ -4,7 +4,6 @@ import { titledKind } from '../titledKind';
 import { barWords } from '../view';
 import { findingsLine } from '../../../components/reciteLive/TakeSummarySheet';
 import { spokenBarWord } from '../../../components/reciteLive/ReciteBar';
-import { setCorrectedMarksForTests } from '../../release/correctedMarks';
 import { setMarkCardLineForTests } from '../../release/markCardLine';
 import { setQuranWordsForTests } from '../../recite/quranWords';
 import { fromStored, toStored, type TakeRecord } from '../../reciteMemory/record';
@@ -31,7 +30,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   setMarkCardLineForTests(undefined);
-  setCorrectedMarksForTests(undefined);
   setQuranWordsForTests(null);
 });
 
@@ -44,7 +42,6 @@ it('[RECITE-37] is a wrong haraka wherever it is named, and nothing else is', ()
   expect(markTitle(letter({ heard: text(0x643, 0x64e, 0x641, 0x64e), heardExact: false }))).toBe('Wrong letter');
   expect(markTitle(said)).toBe('Wrong letter');
   expect(markTitle({ ...dropped, sure: 'likely' })).toBe('Not clear');
-  setCorrectedMarksForTests(true);
   expect(markTitle({ ...dropped, corrected: true })).toBe('Corrected');
 });
 

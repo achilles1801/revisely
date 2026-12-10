@@ -190,11 +190,13 @@ describe('the help stays short and plain', () => {
       // Nov 16: the page put away, peeked words, past mistakes, a passage's progress, Activity's takes, Test me, voice search.
       'header and the bar away', 'grey', '{{Clear now}}', '{{Your progress}}', '{{Recited}}', '{{Show on the page}}',
       '{{Test me}}', '{{Test me again}}', 'Search by voice',
-      // Nov 29: the card's line from the page (Heard, Should be) and Corrected's green.
-      '{{Heard}}', '{{Should be}}', 'Green',
+      // Nov 29: the card's line from the page (Heard, Should be).
+      '{{Heard}}', '{{Should be}}',
     ]) {
       expect(text).toContain(said);
     }
+    // Dec 9 (RECITE-33): a word put right at once is a mistake, so no green Corrected.
+    expect(text).not.toMatch(/Green|corrected at once/);
     // The old names and marks: the Check button, circles, a red ×.
     expect(text).not.toMatch(/\bCheck\b|circle|×/);
   });

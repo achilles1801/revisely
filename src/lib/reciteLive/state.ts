@@ -19,6 +19,7 @@ import {
 } from './contract';
 import type { QuranWords } from '../recite/quranWords';
 import { checkerWord, placeMark } from './markPlace';
+import { fixedStaysMistake } from '../release/fixedStaysMistake';
 
 /**
  * idle: not started. connecting: waiting for the checker to be ready. listening: reciting.
@@ -85,6 +86,13 @@ export interface LiveState {
    * until the summary is next opened (`withLate`), never shown by itself (RECITE-11).
    */
   late?: readonly LiveEvent[];
+  /**
+   * Marks the checker took back because their word was then said right, kept (RECITE-33; Majd, Dec 9 2026: a word fixed
+   * on the spot is a mistake). Its scores and final answer leave them out from then on, so the app counts them in.
+   */
+  held?: readonly string[];
+  /** The take-backs in a row just received: a jump's own if the take locks somewhere else straight after (they go). */
+  pending?: readonly string[];
 }
 
 /** A mark taken off with "Not a mistake": the mark, and what it had counted in the score (taken off with it). */
@@ -233,6 +241,27 @@ export const LOST_SHOW_MS = 3000;
  */
 export const LOST_HELP_MS = 10000;
 
+/**
+ * The checker's score with the marks it took back as said right and the app kept (`held`, RECITE-33): it left them out
+ * of `mistakes` and the accuracy (1 − mistakes ÷ reached), so they count in both again.
+ */
+function withHeld(score: LiveScore, state: LiveState): LiveScore {
+  const n = (state.held ?? []).filter((id) => state.marks[id] && isMistake(state.marks[id])).length;
+  if (!n) return score;
+  const accuracy = score.reached > 0 ? score.accuracy - n / score.reached : score.accuracy;
+  return { ...score, mistakes: score.mistakes + n, accuracy: Math.min(1, Math.max(0, accuracy)) };
+}
+
+/**
+ * The take-backs that came just before the take locked somewhere else (a find-again jump: the checker heard those words
+ * against the wrong place, and they were never said there) go, as they always did (RECITE-33).
+ */
+function jumpTookBack(state: LiveState): LiveState {
+  const gone = new Set(state.pending ?? []);
+  const marks = Object.fromEntries(Object.entries(state.marks).filter(([id]) => !gone.has(id)));
+  return { ...state, marks, held: (state.held ?? []).filter((id) => !gone.has(id)), pending: undefined };
+}
+
 export function applyEvent(state: LiveState, raw: LiveEvent): LiveState {
   // A take whose summary shows what it found, unfinished: whatever the checker sends now waits, its late final answer
   // included (RECITE-11; Majd, Nov 30 2026: "a word marked wrong then gets corrected on its own later shows as a leak and
@@ -252,6 +281,7 @@ export function withLate(state: LiveState): LiveState {
 }
 
 function applyNow(state: LiveState, raw: LiveEvent): LiveState {
+  if (state.pending?.length && raw.type !== 'unmark') state = raw.type === 'locked' ? jumpTookBack(state) : { ...state, pending: undefined };
   const off = offAfter(state.off, raw);
   if (off !== state.off) state = { ...state, off };
   const e = placed(raw);
@@ -309,10 +339,22 @@ function applyNow(state: LiveState, raw: LiveEvent): LiveState {
       return state.visits ? { ...state, visits: withoutVisit(state.visits, e.v, state.visitEpoch ?? 0) } : state;
     case 'mark': {
       if (state.status === 'done' || state.dismissed.includes(e.mark.id) || beforeStart(e.mark, state.start)) return state;
-      return { ...state, marks: { ...state.marks, [e.mark.id]: e.mark } };
+      // A kept take-back sent again as a mark (RECITE-33) is the checker's to count again.
+      const held = state.held?.includes(e.mark.id) ? { held: state.held.filter((id) => id !== e.mark.id) } : {};
+      return { ...state, ...held, marks: { ...state.marks, [e.mark.id]: e.mark } };
     }
     case 'unmark': {
-      if (state.status === 'done' || !state.marks[e.id]) return state;
+      // After the final answer nothing is taken back; an unfinished take's late events (RECITE-11) can only keep a mark.
+      if (!state.marks[e.id] || (state.status === 'done' && !isUnfinished(state))) return state;
+      // A word fixed on the spot stays a mistake (RECITE-33; Majd, Dec 9 2026: "i think tarteel keeps it as a mistake even
+      // if the user goes back in the same take to correct themselves"): taken back as the reciter went on, its mark stays,
+      // shown and counted (`held`). Taken back while the take looks for the reciter, or just before it locks somewhere
+      // else (`pending`), it was that search's: those words were never said there, and it goes as before.
+      if (e.why === 'corrected' && !state.lost && !state.seeking && fixedStaysMistake()) {
+        if (state.held?.includes(e.id)) return state; // a resume sends it again
+        return { ...state, held: [...(state.held ?? []), e.id], pending: [...(state.pending ?? []), e.id] };
+      }
+      if (state.status === 'done') return state;
       const marks = { ...state.marks };
       delete marks[e.id];
       return { ...state, marks };
@@ -325,7 +367,7 @@ function applyNow(state: LiveState, raw: LiveEvent): LiveState {
     case 'ayah':
       return { ...state, lastAyah: [e.s, e.a] };
     case 'score':
-      return { ...state, score: e.score };
+      return { ...state, score: withHeld(e.score, state) };
     case 'done': {
       const start = state.start ?? e.result.start ?? null;
       const marks: Record<string, Mark> = {};
@@ -338,8 +380,14 @@ function applyNow(state: LiveState, raw: LiveEvent): LiveState {
       // By the checker's own places (an extra word on the word it came after), as it judged them.
       const judged = new Set(Object.values(marks).map((m) => checkerWord(m)));
       const kept = { mistakes: 0, unclear: 0, corrected: 0, tajweed: 0 };
-      for (const m of finalKeepsLive(state) ? [] : Object.values(state.marks)) {
-        if (marks[m.id] || judged.has(checkerWord(m)) || state.dismissed.includes(m.id) || beforeStart(m, start)) continue;
+      // A mark kept though the checker took it back as said right (RECITE-33) is never in its final answer: it stays too.
+      // Another mark the answer has on that word (a haraka heard on the second saying) doesn't replace it; one of its own
+      // kind there does (the same mistake, its detail judged again: ids are word:kind:detail), so it counts once.
+      const held = new Set(state.held ?? []);
+      const sameKind = new Set(Object.values(marks).map((m) => `${checkerWord(m)}:${m.kind}`));
+      const replaced = (m: Mark) => (held.has(m.id) ? sameKind.has(`${checkerWord(m)}:${m.kind}`) : judged.has(checkerWord(m)));
+      for (const m of Object.values(state.marks).filter((x) => !finalKeepsLive(state) || held.has(x.id))) {
+        if (marks[m.id] || replaced(m) || state.dismissed.includes(m.id) || beforeStart(m, start)) continue;
         marks[m.id] = m;
         if (isUnclear(m)) kept.unclear++;
         else if (isCorrected(m)) kept.corrected++;

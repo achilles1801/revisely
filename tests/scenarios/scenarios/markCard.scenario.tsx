@@ -152,7 +152,7 @@ it('[RECITE-37] a wrong haraka’s card: the page’s line, and the one letter a
   await app.close();
 });
 
-it('[RECITE-37] [RECITE-33] a wrong word’s card shows both words, and once corrected, its short line', async () => {
+it('[RECITE-37] [RECITE-33] a wrong word’s card shows both words, and stays a wrong word when the checker sends it again corrected', async () => {
   const { app, words, first, tap, fireEvent } = await taking();
   const wrong: Mark = { id: 'c', w: first + 1, ayah: [1, 1], kind: 'word', detail: 'lookalike', sure: 'clear', heard: text(0x631, 0x64e, 0x628, 0x651, 0x650), heardExact: true };
   await say(app, { type: 'mark', mark: wrong });
@@ -169,10 +169,13 @@ it('[RECITE-37] [RECITE-33] a wrong word’s card shows both words, and once cor
   expect(texts(app, 'mark-side-word')).toEqual([wrong.heard, words.uthmani(first + 1)]);
   expect(app.screen.queryByTestId('mark-card-slip', hidden)).toBeNull();
 
+  // Said right straight after (Majd, Dec 9 2026: a word fixed on the spot is a mistake): the card stays as it was.
   await say(app, { type: 'mark', mark: { ...wrong, corrected: true } });
-  await app.until(() => app.screen.queryByTestId('mark-card-slip', hidden) != null, 'the card to say it was corrected');
-  expect(texts(app, 'mark-card-slip')).toEqual(['You corrected it. Not counted in the score.']);
-  expect(app.screen.getByText('Corrected')).toBeTruthy();
+  await app.idle(50);
+  expect(app.screen.queryByTestId('mark-card', hidden)).toBeTruthy();
+  expect(app.screen.queryByTestId('mark-card-slip', hidden)).toBeNull();
+  expect(texts(app, 'mark-side-word')).toEqual([wrong.heard, words.uthmani(first + 1)]);
+  expect(app.screen.queryByText('Corrected')).toBeNull();
   await app.close();
 });
 

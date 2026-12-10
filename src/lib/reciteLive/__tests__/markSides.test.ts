@@ -1,7 +1,6 @@
 // [RECITE-37] What a mark's card says under the page's line: every kind of mark, with and without what was heard.
 import { cardBody, spokenSide, type CardBody } from '../markSides';
 import { placeMark } from '../markPlace';
-import { setCorrectedMarksForTests } from '../../release/correctedMarks';
 import { drawnArabic } from '../../recite/drawn';
 import type { Mark } from '../contract';
 
@@ -25,7 +24,6 @@ const said = (b: CardBody) =>
       ? { one: [b.side.label, b.side.name, points(b.side.arabic)], sub: b.sub, empty: b.empty, note: b.note }
       : { note: b.note };
 
-afterEach(() => setCorrectedMarksForTests(undefined));
 
 describe('[RECITE-37] a wrong haraka, letter or shadda', () => {
   it('is the one letter, as heard and as it should be, each sign named', () => {
@@ -137,7 +135,6 @@ describe('[RECITE-37] words, notes and the rest', () => {
   });
 
   it('[RECITE-33] Corrected is as its kind, with its line', () => {
-    setCorrectedMarksForTests(true);
     const other = text(0x648, 0x64e, 0x644, 0x64e, 0x62f, 0x64b, 0x627);
     expect(said(cardBody(words, mark({ kind: 'word', heard: other, heardExact: true, corrected: true })))).toMatchObject({ note: 'You corrected it. Not counted in the score.', heard: ['Heard', null, points(other)] });
     expect(said(cardBody(words, mark({ kind: 'word', corrected: true })))).toMatchObject({ one: ['Heard', 'A different word', null], sub: 'Which word wasn’t caught', note: 'You corrected it. Not counted in the score.' });

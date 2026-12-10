@@ -183,8 +183,10 @@ describe('Revo’s guide names what the app has', () => {
 });
 
 describe('the Dev guide goes only with questions from Revisely Dev', () => {
-  it('[RECITE-33] Corrected words are in the Dev guide only: the store app has none (lib/release/correctedMarks)', () => {
-    expect(DEV_GUIDE).toContain('“Corrected”');
+  it('[RECITE-33] a word put right at once is a mistake: the Dev guide says so, and names Corrected only for old takes', () => {
+    expect(DEV_GUIDE).toContain('A word said wrong and put right at once is still a mistake: it stays marked and counts');
+    expect(DEV_GUIDE).not.toMatch(/Never counted:[^.]*Corrected/);
+    expect(DEV_GUIDE).not.toContain('green: Corrected');
     expect(REVO_GUIDE).not.toMatch(/\bCorrected\b/);
   });
 

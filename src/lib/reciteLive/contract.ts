@@ -4,7 +4,6 @@
 // dropped, never guessed, as in lib/reciteCheck/result.ts.
 
 import type { TajweedRule } from '../reciteCheck/result';
-import { correctedMarksEnabled } from '../release/correctedMarks';
 
 /** What a mark is about. Its tier (mistake, Not clear, tajweed): `markTier`. Its colour and memory group: `markGroup`. */
 export type MarkKind = 'word' | 'skipped' | 'added' | 'harakat' | 'letter' | 'tajweed';
@@ -39,9 +38,10 @@ export interface Mark {
   /** Final answer only (contract draft 6): the reciter went on with a similar ayah, or ended it as another ends. */
   into?: MarkInto;
   /**
-   * Said wrong, then said right straight away (RECITE-33; Majd, Nov 27 2026: "show as corrected i think"): shown in a
-   * colour of its own, never counted. The checker sends the same mark again with it once its second opinion agrees
-   * (revisely-internal #96), or with it from the start (a wrong word said before going back). Absent: as before.
+   * Said wrong, then said right straight away, as a take kept before Dec 9 2026 has it (RECITE-33): shown in a colour of
+   * its own, never counted. Never from the checker since then: a word fixed on the spot is a mistake (Majd, Dec 9 2026:
+   * "tarteel keeps it as a mistake even if the user goes back in the same take to correct themselves"), so `parseMark`
+   * drops the field and the mark stays the mistake it was.
    */
   corrected?: true;
   /**
@@ -77,8 +77,8 @@ export interface LiveScore {
    */
   unclear?: number;
   /**
-   * Corrected marks (RECITE-33), counted apart and not in `mistakes`, when the checker counts them so. Absent: a checker
-   * that still counts them in `mistakes` (the phone's engine before 0.2.3; the app takes them out), or sends none.
+   * Corrected marks (RECITE-33), counted apart: a take kept before Dec 9 2026 only. A checker's own count of them
+   * (RECITE_CORRECTED_SHOWN) is added to `mistakes` by `parseScore`: a word fixed on the spot is a mistake.
    */
   corrected?: number;
   /** 1 − mistakes ÷ reached (the model session's rule). */
@@ -281,8 +281,7 @@ export function parseMark(raw: unknown): Mark | null {
   if (t) mark.t = t;
   const into = parseInto(m.into);
   if (into) mark.into = into;
-  // Revisely Dev's until it is released: elsewhere the field is one this file doesn't know (RECITE-33).
-  if (m.corrected === true && correctedMarksEnabled()) mark.corrected = true;
+  // `corrected` is dropped: a word fixed on the spot is the mistake it was (RECITE-33; Majd, Dec 9 2026).
   return mark;
 }
 
@@ -290,13 +289,16 @@ export function parseScore(raw: unknown): LiveScore | null {
   if (!raw || typeof raw !== 'object') return null;
   const s = raw as Record<string, unknown>;
   if (!isNum(s.reached) || !isNum(s.mistakes) || !isNum(s.accuracy)) return null;
+  // A checker that counts corrected words apart (RECITE_CORRECTED_SHOWN) has left them out of `mistakes` and the
+  // accuracy (1 − mistakes ÷ reached): they are mistakes (RECITE-33; Majd, Dec 9 2026), so they count in both here.
+  const fixed = isNum(s.corrected) && s.corrected > 0 ? s.corrected : 0;
+  const accuracy = fixed && s.reached > 0 ? s.accuracy - fixed / s.reached : s.accuracy;
   return {
     reached: s.reached,
-    mistakes: s.mistakes,
+    mistakes: s.mistakes + fixed,
     tajweed: isNum(s.tajweed) ? s.tajweed : 0,
     ...(isNum(s.unclear) ? { unclear: s.unclear } : {}),
-    ...(isNum(s.corrected) && correctedMarksEnabled() ? { corrected: s.corrected } : {}),
-    accuracy: Math.min(1, Math.max(0, s.accuracy)),
+    accuracy: Math.min(1, Math.max(0, accuracy)),
   };
 }
 

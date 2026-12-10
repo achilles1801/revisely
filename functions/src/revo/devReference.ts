@@ -94,7 +94,7 @@ export const DEV_REFERENCE_WITH_IDS = lines(
   '',
   '## How other numbers are worked out',
   '- The revision streak: days in a row with every page scheduled for the day revised and credited to it, counted back from today if today is done, else from yesterday. Yesterday missed with the run before it intact: dimmed, with a ring by ? that fills as yesterday\'s pages are revised ("Add to today"); filled before today ends, it comes back. Two missed days end it [SESS-2, SESS-6].',
-  '- A take\'s score: the share of the words reached said right. Counted mistakes: a wrong, skipped or hesitated word, a wrong haraka, a wrong letter. Never counted: tajweed notes, "Not clear", "Corrected" [RECITE-2].',
+  '- A take\'s score: the share of the words reached said right. Counted mistakes: a wrong, skipped or hesitated word, a wrong haraka, a wrong letter. Never counted: tajweed notes, "Not clear" [RECITE-2]. A word said wrong and put right at once counts [RECITE-33].',
   '- Mistakes a page (a take\'s summary, Recitation): mistakes over the pages reached, each page by the share of its words recited.',
   '- Badges: pages revised (each revision of a page counts), two a tier: Bronze 10 and 50, Silver 100 and 250, Gold 500 and 1K, Platinum 2.5K and 5K, Diamond 10K and 25K, Emerald 50K and 100K.',
   '- "Comes round": every memorized page comes round once a cycle of the plan (pages a day over the memorized pages) [SCHED-1].',

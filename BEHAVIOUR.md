@@ -1517,20 +1517,24 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   turns the switch off, and it stays as it was set, on this phone, for that account. A switch that was only ever at its
   old default (off) reads as on: every account starts with it on once from this change. Without Premium it stays off
   and locked, whatever is kept (PREM-1).
-- **RECITE-33.** (Revisely Dev) A word said wrong and corrected straight away (the reciter goes back and says it right)
-  is "Corrected", never a mistake (Majd, Nov 27 2026: "show as corrected i think"; on Nov 24 it still counted). The
-  checker says so by sending the mark again with `corrected` once it is sure the first saying was wrong (until then,
-  1–3 s, the mark shows as it came), or by taking the mark back as before. It is one mark, never two. It shows in a
-  colour of its own, a calm green, never red, amber or violet: on the page, in the bar (VoiceOver says "corrected") and
-  on its card, which reads "Corrected" with what was heard and expected and "You corrected it. Not
-  counted in the score." (Majd, Nov 29 2026, of the shorter line: "Build it"). It never counts: not in the score, the take's "N mistakes", Recite's memory (it isn't
-  remembered on the page), Insights' counts or Keeps slipping, nor the marks Revo is told. A word with a mistake too
-  shows the mistake. The summary lists it after the mistakes and before Not clear ("1 corrected", its row opening the
-  word on the page), and a take's line in Recited says it too. Not a mistake, Undo and Put back work on it as on any
-  mark. A checker that sends no count of corrected marks (the phone's engine for now) counts them in its mistakes, and
-  they are taken out, as Not clear is (RECITE-3); a mark without `corrected` is as before. Outside Revisely Dev (the store
-  app and its testers) `corrected` is dropped wherever it comes in, from a checker or a kept take, so marks, colours, counts,
-  what is remembered and what is kept are as if it weren't there; Help and the guide Revo has there don't mention it.
+- **RECITE-33.** (Revisely Dev) A word said wrong and then said right straight away (the reciter goes back and says it
+  right) is a mistake, as Tarteel keeps it (Majd, Dec 9 2026: "i think tarteel keeps it as a mistake even if the user
+  goes back in the same take to correct themselves so we should just do that"; it replaced his Nov 27 "show as corrected
+  i think", a green "Corrected" never counted). It shows as the mistake it was, in its colour, with its sound and its
+  card, counts in the score, the take's "N mistakes", the summary, Recite's memory, Insights and the marks Revo is told,
+  and is never taken back.
+  - A mark the checker sends again with `corrected` stays the mistake it was, and a count of corrected words a checker
+    sends apart (the score's `corrected`) is counted in its mistakes and its score. The store app, which never showed
+    Corrected, reads them the same way.
+  - A mark the checker takes back because its word was then said right (`unmark`) stays, shown and counted, though the
+    checker's later scores and its final answer leave it out: while reciting, after Stop (an unfinished take's late
+    answer too, RECITE-11), in the summary and in the take kept. A final answer that marks the word again with the same
+    kind of mistake has it once; another mark there (a haraka on the second saying) is one more. One taken back while
+    the take looks for the reciter, or just before it locks somewhere else (a jump: those words were heard against the
+    wrong place, never said there), goes as before. Outside Revisely Dev it goes as before.
+  - Not a mistake, Undo and Put back work on it as on any mark.
+  - A take kept before this keeps its Corrected words as it was kept: in green, "Corrected" on their card and in its
+    summary, never counted.
 - **RECITE-37.** (Revisely Dev) A mark's card shows the line its word is on from the page itself, enlarged (Majd, Nov 29
   2026: "the words r so compressed i can't even tell what the mistake is"; board B of the mocks, "Your page's own word,
   enlarged: Chosen"): the print they memorized from, the word's wash behind its ink as on the page, the line's ends fading
@@ -1549,7 +1553,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   - Nothing heard to show: one box says so ("Left out", "Another word", "Not known which", and before or after its word
     "Something else said"). A madd note: the counts heard and set; another note, its line.
   - Not clear: the line and "Say it more clearly. Not counted in the score." alone, never what was heard (RECITE-3).
-    Corrected: as its kind, and its line (RECITE-33).
+    Corrected (a take kept before Dec 9 2026): as its kind, and its line (RECITE-33).
   - Every letter and sign is whole inside its box, at every text size, light and dark, in English and in Arabic, and no
     small meem is drawn that the page doesn't have. Its words start where the language does: at the right in Arabic.
   - The card goes under its word's line, or over it, never on it. Where neither side holds it, its place's line goes, then
@@ -1661,10 +1665,10 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   end of an ayah, where memorizers slip most (Majd, Nov 14 2026: "forgetting which word, especially near the end of an
   ayah"). The bar's line says it in the words' place, with a dot in the mark's colour: "1 mistake on page 245", "2 mistakes
   on page 245" (the newest such mark's page, and how many of them are on it), for 6 seconds after the latest. Only a
-  mistake that counts (one that sounds): never Not clear, a corrected word or a tajweed note, never a mark the checker
+  mistake that counts (one that sounds): never Not clear or a tajweed note, never a mark the checker
   sends again or one first seen on screen. A tap opens the mark's card just over the bar, its line drawn from its own page
   (RECITE-37), and puts the line away; the page stays where the reciter is, as a page turned back by hand would send the
-  checker looking for them there (RECITE-1). Not a mistake, a corrected word, or that page turned to takes a mark out of
+  checker looking for them there (RECITE-1). Not a mistake, or that page turned to, takes a mark out of
   the count; with none left the line goes. Undo and the amber line (RECITE-25, RECITE-31) have the line first. VoiceOver
   reads it, and its hint says a tap shows the mistake.
 - **RECITE-41.** (Revisely Dev) How Not clear (RECITE-3) shows on the page is a pick in Settings › Testing › Not clear on
