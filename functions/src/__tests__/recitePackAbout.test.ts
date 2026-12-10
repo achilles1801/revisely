@@ -16,6 +16,10 @@ const dev026la = {
   env: { ...dev026.env, RECITE_LOOKALIKE_LIVE: '1' },
   constants: { live: { ...dev026.constants.live, LOOKALIKE_LIVE: true }, engine: { QALQ_BAR: 2.0 } },
 };
+const dev027 = {
+  env: { ...dev026la.env, RECITE_MADD_PAUSE: '1', RECITE_LA_STAY: '20' },
+  constants: { live: { ...dev026la.constants.live, LA_STAY: 20.0, LA_STAY_WORDS: 16 }, engine: { QALQ_BAR: 2.0, MADD_PAUSE: true } },
+};
 const on = (a: ReturnType<typeof aboutOf>) => a.features.filter((f) => f.on).map((f) => f.key);
 
 describe('aboutOf', () => {
@@ -31,6 +35,18 @@ describe('aboutOf', () => {
     expect(la.features.find((f) => f.key === 'latch')).toMatchObject({ on: false, since: '0.2.7' });
     // Live marks UI's rules for the words: plain, under 60 characters, sentence case, no full stop
     for (const f of la.features) expect(f.text).toMatch(/^[A-Z][^.]{0,58}[^.]$/);
+    expect(on(la)).not.toContain('maddPause');
+    expect(on(la)).not.toContain('lookalikeStay');
+  });
+
+  it('names 0.2.7 Dev pack’s madd pause and look-alike stay, with the latch still off', () => {
+    const p = aboutOf(dev027, { version: 'pack-dev027' }, '2026-12-10');
+    expect(on(p)).toEqual([
+      'smallCheck', 'heardReplaced', 'findAgain', 'notClearVowels', 'qalqBar', 'findTail', 'seekFrame', 'lookalike', 'maddPause', 'lookalikeStay',
+    ]);
+    expect(p.features.find((f) => f.key === 'maddPause')).toMatchObject({ on: true, since: '0.2.7', added: '2026-12-10' });
+    expect(p.features.find((f) => f.key === 'latch')).toMatchObject({ on: false });
+    expect(parseAbout(JSON.parse(JSON.stringify(p)))).toEqual(p);
   });
 
   it('refuses a pack it can’t name or a day that isn’t one', () => {

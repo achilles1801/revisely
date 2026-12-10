@@ -54,6 +54,20 @@ const FEATURES: {
   { key: 'seekFrame', since: '0.2.6', added: '2026-12-09', text: 'Shows when it is looking for your place', on: (_e, live) => live.SEEK_FRAME === true },
   { key: 'lookalike', since: '0.2.6', added: '2026-12-10', text: 'Names the look-alike passage you went into', on: (_e, live) => live.LOOKALIKE_LIVE === true },
   { key: 'latch', since: '0.2.7', added: '2026-12-10', text: 'A slip you fix right away still counts', on: (env) => env.RECITE_LATCH === '1' },
+  {
+    key: 'maddPause',
+    since: '0.2.7',
+    added: '2026-12-10',
+    text: 'Strict: a pause inside a madd isn’t counted in its length',
+    on: (_e, _l, engine) => engine.MADD_PAUSE === true,
+  },
+  {
+    key: 'lookalikeStay',
+    since: '0.2.7',
+    added: '2026-12-10',
+    text: 'Stays with you as you read on in a look-alike passage',
+    on: (_e, live) => typeof live.LA_STAY === 'number' && live.LA_STAY > 0,
+  },
 ];
 
 const NAME = /^[A-Za-z0-9._-]{1,64}$/;
