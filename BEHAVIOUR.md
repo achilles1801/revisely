@@ -1639,6 +1639,10 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
     a tap away (READ-2), never in a row above the findings.
   - The words this take cleared from the page (RMEM-4) are named in the passage's line, under its trend ("1 cleared from
     the page" and the words), never in a row of their own.
+  - Under the passage and its time, two lines at most, where there were up to six: the take's (a test's length and how it
+    ended, then its findings by kind: "Test · 1 page · Finished · 1 wrong word"), then its notes in one paragraph, the one
+    that changes how the rest reads first: unfinished (RECITE-11), where it was checked (ONDEV-5), grading (RECITE-39).
+    Words peeked are on the take's line, so the head doesn't say them again; VoiceOver still does.
 - **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
   score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the words have its
   place (RECITE-35); with the page shown again the time is back. The amber line (RECITE-31) has that

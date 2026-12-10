@@ -308,6 +308,23 @@ export function TakeSummarySheet({
   ]
     .filter(Boolean)
     .join('. ');
+  const gradedLine = grading && check
+    ? [
+        marks.length ? t('reciteLive.truth.graded', { done: gradedCount(truth, marks.map((m) => m.id)), count: marks.length }) : '',
+        truth?.missed.length ? t('reciteLive.truth.missedCount', { count: truth.missed.length }) : '',
+        t('reciteLive.truth.missedHint'),
+      ]
+        .filter(Boolean)
+        .join(between())
+    : '';
+  // One page: the head's notes in one paragraph, by how much they change the reading of the rest (RECITE-44).
+  const notes = paged
+    ? [
+        unfinished ? { id: 'take-summary-unfinished', text: unfinishedLine() } : null,
+        serverLine ? { id: 'take-summary-server', text: serverLine } : null,
+        gradedLine ? { id: 'take-summary-graded', text: gradedLine } : null,
+      ].filter((n): n is { id: string; text: string } => n != null)
+    : [];
   const shown = () => {
     if (checking) {
       // Said once as the sheet comes up; the summary is said when it takes its place.
@@ -534,42 +551,63 @@ export function TakeSummarySheet({
         >
           {[passage, clock(seconds)].filter(Boolean).join(between())}
         </Text>
-        {spotTest ? (
-          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-spot-test">
-            {spotTestLine(spotTest.pages, spotTest.finished)}
-          </Text>
-        ) : null}
-        {check && marks.length ? (
-          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX}>
-            {findingsLine(marks)}
-          </Text>
-        ) : null}
-        {grading && check ? (
-          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-graded">
-            {[
-              marks.length ? t('reciteLive.truth.graded', { done: gradedCount(truth, marks.map((m) => m.id)), count: marks.length }) : '',
-              truth?.missed.length ? t('reciteLive.truth.missedCount', { count: truth.missed.length }) : '',
-              t('reciteLive.truth.missedHint'),
-            ]
-              .filter(Boolean)
-              .join(between())}
-          </Text>
-        ) : null}
-        {peekedCount ? (
-          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-peeked">
-            {peekedLine(peekedCount)}
-          </Text>
-        ) : null}
-        {unfinished ? (
-          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-unfinished">
-            {unfinishedLine()}
-          </Text>
-        ) : null}
-        {serverLine ? (
-          <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-server">
-            {serverLine}
-          </Text>
-        ) : null}
+        {paged ? (
+          // One page (RECITE-44): two lines at most under the passage. The take's (a test's length, then its findings by
+          // kind), then its notes as one paragraph, the one that changes how the rest reads first: unfinished, where it was
+          // checked (ONDEV-5), grading (RECITE-39). Words peeked are on the strip.
+          <>
+            {spotTest || (check && marks.length) ? (
+              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-line">
+                {spotTest ? <Text testID="take-summary-spot-test">{spotTestLine(spotTest.pages, spotTest.finished)}</Text> : null}
+                {spotTest && check && marks.length ? between() : null}
+                {check && marks.length ? findingsLine(marks) : null}
+              </Text>
+            ) : null}
+            {notes.length ? (
+              <Text style={[typeV2.meta, styles.notes, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-notes">
+                {notes.flatMap((n, i) => [
+                  ...(i > 0 ? [' '] : []),
+                  <Text key={n.id} testID={n.id}>
+                    {n.text}
+                  </Text>,
+                ])}
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {spotTest ? (
+              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-spot-test">
+                {spotTestLine(spotTest.pages, spotTest.finished)}
+              </Text>
+            ) : null}
+            {check && marks.length ? (
+              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX}>
+                {findingsLine(marks)}
+              </Text>
+            ) : null}
+            {grading && check ? (
+              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-graded">
+                {gradedLine}
+              </Text>
+            ) : null}
+            {peekedCount ? (
+              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-peeked">
+                {peekedLine(peekedCount)}
+              </Text>
+            ) : null}
+            {unfinished ? (
+              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-unfinished">
+                {unfinishedLine()}
+              </Text>
+            ) : null}
+            {serverLine ? (
+              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX} testID="take-summary-server">
+                {serverLine}
+              </Text>
+            ) : null}
+          </>
+        )}
         {/* One page (RECITE-44): the take drawn as a strip, its findings as dots; a tap shows one. */}
         {paged && words && from != null && to != null ? (
           <TakeStrip words={words} from={from} to={to} steps={steps} selected={shownStep?.id ?? null} onSelect={setPicked} />
@@ -868,6 +906,7 @@ const styles = StyleSheet.create({
   putBackText: { fontSize: 14, fontWeight: '600' },
   arStacked: { alignSelf: 'flex-end', marginTop: 4 },
   cleared: { writingDirection: 'rtl', textAlign: 'right', maxWidth: '45%' },
+  notes: { marginTop: 2 },
   clearedLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, marginTop: 2 },
   clearedWords: { writingDirection: 'rtl', flexShrink: 1 },
   // Right to left whatever the language, as the strip: previous on the right, next on the left.
