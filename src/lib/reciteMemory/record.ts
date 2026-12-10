@@ -13,6 +13,7 @@
 
 import { placeMark } from '../reciteLive/markPlace';
 import { startTimesFrom, type StartTimes } from '../reciteLive/startTimes';
+import { screenNumbersFrom, type ScreenNumbers } from '../reciteLive/screenNumbers';
 import type { TajweedRule } from '../reciteCheck/result';
 import type { Mark, MarkDetail, MarkGroup, MarkInto, MarkKind } from '../reciteLive/contract';
 import { WHERE_WHYS, type RunsOn, type WhereWhy } from '../reciteLive/where';
@@ -92,6 +93,8 @@ export interface TakeRecord {
    * microphone on, "Listening…", the page showing where they were, the bar's first word and the place locked. Numbers only.
    */
   starts?: StartTimes;
+  /** How well the screen kept up with the take (RECITE-50, Revisely Dev): event-to-screen time, JS stalls. Numbers only. */
+  screen?: ScreenNumbers;
 }
 
 export interface SpotTestRecord {
@@ -301,9 +304,15 @@ export function toStored(r: MemoryRecord): Record<string, unknown> {
     ...(r.spotTest ? { spotTest: { pages: r.spotTest.pages, finished: r.spotTest.finished } } : {}),
     // Only once something is answered (RECITE-39).
     ...storedTruth(r.truth),
-    // Revisely Dev's takes (RECITE-50): the moments that came.
+    // Revisely Dev's takes (RECITE-50): the moments that came, and how the screen kept up.
     ...storedStarts(r.starts),
+    ...storedScreen(r.screen),
   };
+}
+
+function storedScreen(screen: ScreenNumbers | undefined): { screen?: ScreenNumbers } {
+  const clean = screenNumbersFrom(screen);
+  return clean ? { screen: clean } : {};
 }
 
 function storedStarts(starts: StartTimes | undefined): { starts?: StartTimes } {
@@ -365,6 +374,7 @@ export function fromStored(id: string, raw: unknown): MemoryRecord | null {
     ...spotTestFromStored(d.spotTest),
     ...truthFromStored(d.truth),
     ...storedStarts(d.starts as StartTimes | undefined),
+    ...storedScreen(d.screen as ScreenNumbers | undefined),
   };
 }
 

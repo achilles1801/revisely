@@ -103,5 +103,11 @@ it('[RECITE-50] a take’s record keeps how long its first moments took: the mic
   expect(starts.locked).toBeGreaterThanOrEqual(starts.cursor + 250);
   expect(starts.word).toBeGreaterThanOrEqual(starts.locked);
   expect(starts.word).toBeLessThanOrEqual(seen + 100);
+  // And how well the screen kept up: whole numbers only, the checker's events counted (heartbeats aside), every one drawn.
+  const screen = kept.screen as Record<string, number>;
+  for (const k of Object.keys(screen)) expect(['applyAvg', 'applyMax', 'stallMax', 'stalls', 'events', 'lagMax']).toContain(k);
+  for (const v of Object.values(screen)) expect(Number.isInteger(v) && v >= 0).toBe(true);
+  expect(screen.events).toBeGreaterThan(0);
+  expect(screen.applyMax).toBeGreaterThanOrEqual(screen.applyAvg);
   await app.close();
 });

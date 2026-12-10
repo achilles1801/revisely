@@ -175,6 +175,21 @@ describe("Recite's memory: users/<uid>/reciteTakes", () => {
     await assertFails(setDoc(doc(bob, path(ALICE, 'sa4')), take({ starts: { mic: 180 } })));
   });
 
+  it('a take keeps how well the screen kept up (RECITE-50): whole numbers in range, those six only', async () => {
+    const alice = env.authenticatedContext(ALICE).firestore();
+    await assertSucceeds(setDoc(doc(alice, path(ALICE, 'sc1')), take({ screen: { applyAvg: 140, applyMax: 1900, stallMax: 620, stalls: 7, events: 1090, lagMax: 310 } })));
+    await assertSucceeds(setDoc(doc(alice, path(ALICE, 'sc2')), take({ starts: { mic: 180 }, screen: { events: 0, applyMax: 3600000 } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sc3')), take({ screen: {} })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sc3')), take({ screen: { applyMax: -1 } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sc3')), take({ screen: { applyMax: 3600001 } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sc3')), take({ screen: { applyAvg: 140.5 } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sc3')), take({ screen: { applyAvg: '140' } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sc3')), take({ screen: { events: 9, words: ['بِسْمِ'] } })));
+    await assertFails(setDoc(doc(alice, path(ALICE, 'sc3')), take({ screen: [140] })));
+    const bob = env.authenticatedContext(BOB).firestore();
+    await assertFails(setDoc(doc(bob, path(ALICE, 'sc4')), take({ screen: { events: 9 } })));
+  });
+
   it('a take keeps the words peeked (1 to 300) and the marks called Not a mistake (1 to 100), for its summary later', async () => {
     const alice = env.authenticatedContext(ALICE).firestore();
     const removed = [{ ...mark, id: '31450:harakat:fatha', w: 31450, kind: 'harakat' }];

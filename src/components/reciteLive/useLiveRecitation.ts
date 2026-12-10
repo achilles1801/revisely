@@ -1450,6 +1450,8 @@ export function useLiveRecitation({
     get startedAt(): number | null {
       return startedAt.current;
     },
+    /** The take's own numbers (JavaScript stalls, event-to-screen time, the checker's lag), as of now (RECITE-50). */
+    takeStats: () => stats.snapshot(),
     /** Where the take ran and why, for its record (ONDEV-4). */
     get ranWhere(): WhereAnswer | null {
       return ranWhere.current;
