@@ -451,7 +451,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Mistake detection reached the store app with 1.0.5 (its lines are in GUIDE_SECTIONS). Strict stays Revisely Dev's
     // until it has a release of its own (Majd, Nov 17 2026).
     title: 'Only in Revisely Dev',
-    covers: ['SESS-8', 'LANG-2', 'LANG-3', 'LANG-4', 'REVO-50', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-33', 'RECITE-38', 'RECITE-39', 'SET-5', 'ONBOARD-5'],
+    covers: ['SESS-8', 'LANG-2', 'LANG-3', 'LANG-4', 'REVO-50', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-33', 'RECITE-38', 'RECITE-39', 'RECITE-51', 'SET-5', 'ONBOARD-5'],
     routes: ['Settings'],
     text: lines(
       '- Settings → Testing → “Preview onboarding”: the first setup on a blank account, saving nothing.',
@@ -464,6 +464,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       // The main guide's line on a take in a session goes with the release's re-record of its replies.
       '- In a session, turning the page while reciting marks the page left revised, as a swipe does (✓ or “Pages” takes it back); a jump to a mark’s page marks nothing. Once a page’s last ayah is said, the session’s next page shows and waits (on its last page, the end card).',
       '- The bar writes each word once they’ve said it, in the order said: a repeat or going back shows again, and nothing ahead of their voice.',
+      '- Settings → Testing → “Show each word as you reach it” (off unless turned on): with the page hidden, the word they’re on shows at once, not once the next word starts. Long words may show before they finish them.',
       '- “Test me” here is one spot test: a random verse, the page hidden but for it. How far, where from and “Show progress” are in Settings → Mushaf and Recite → Spot tests; it finishes a surah ending near. Its bar says “Starting…” then “Listening…” until it finds them, then the test’s length. It ends with “Hasbuk”, or “Stopped early”.',
       '- Settings → Mushaf and Recite → “Help improve mistake detection” (on by default) keeps each take and its result to train it; software checks them, nobody listens. Every account that recites has it. Settings → Testing → “Premium” turns Premium off to see Mark mistakes locked.',
       '- Settings → About → “Licences”: the recitation model’s licence (Quran Muaalem License).',
