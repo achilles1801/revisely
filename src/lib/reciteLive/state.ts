@@ -523,12 +523,12 @@ export function removedMarks(state: LiveState): Mark[] {
 const KIND_ORDER: Record<MarkKind, number> = { word: 0, skipped: 1, added: 2, harakat: 3, letter: 4, tajweed: 5 };
 
 /** The marks in mushaf order (a word's own marks before a tajweed note on it). */
-export function marksInOrder(state: LiveState): Mark[] {
+export function marksInOrder(state: Pick<LiveState, 'marks'>): Mark[] {
   return Object.values(state.marks).sort((a, b) => a.w - b.w || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
 }
 
 /** The marks on one page (an extra word is on the word it was reaching for: lib/reciteLive/markPlace). */
-export function marksOnPage(state: LiveState, words: QuranWords, page: number): Mark[] {
+export function marksOnPage(state: Pick<LiveState, 'marks'>, words: QuranWords, page: number): Mark[] {
   const [from, to] = words.pageRange(page);
   return marksInOrder(state).filter((m) => m.w >= from && m.w < to);
 }
