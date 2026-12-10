@@ -54,6 +54,9 @@ it('[ACT-44] with Testing’s "Calmer Recitation page" on, Recitation is one cha
   setNow('2026-12-09 20:05');
   app = await phone.open(stack);
   await app.untilLoaded();
+  // Revisely Dev's Activity: one tab, its sections as rows (ACT-35); tests have it only when they say so.
+  app.mods.require<{ setActivityOneTabForTests: (on: boolean) => void }>('src/lib/release/activityOneTab').setActivityOneTabForTests(true);
+  app.mods.require<{ setJournalDesignReleasedForTests: (on: boolean) => void }>('src/lib/release/journalDesign').setJournalDesignReleasedForTests(true);
   await app.act(async () => app.mods.require<Settings>('src/lib/reciteCheck/settings').setReciteCheckSettings(app.uid, { calmRecitation: true }));
   await app.act(async () => nav(app).current.navigate('Activity'));
   await app.until(() => app.screen.queryByTestId('insights-row-recitation') != null, 'Recitation’s row');
