@@ -1,6 +1,6 @@
 // The engine opening from Recite's pack (ONDEV-3, ONDEV-4): only a real engine decrypts it, and a pack it refuses isn't
 // decrypted again. The native side (decrypting, aligned buffers, wiping after release) runs on a phone.
-import { __resetEngineForTests, deviceConnect, engineSelfCheck, engineStrictTest, engineTests, takesSmallPart, warmEngine } from '../engine';
+import { __resetEngineForTests, deviceConnect, engineSelfCheck, engineStrictTest, engineTests, runningInfo, takesSmallPart, warmEngine } from '../engine';
 import { routedFeed } from '../../reciteLive/route';
 
 const mockModule = {
@@ -42,10 +42,12 @@ const PACK: { dir: string; packId: string; parts: string[] } = { dir: 'file:///d
 let mockPack: typeof PACK | null = PACK;
 const mockDrop = jest.fn(async (_id: string) => undefined);
 const mockRefetch = jest.fn(async (_id: string) => undefined);
+const mockAbout = { name: 'pack-dev026-la', made: '2026-12-10', features: [{ key: 'lookalike', on: true, since: '0.2.6' }] };
 let mockPackListener: ((s: { phase: string; packId: string | null }) => void) | null = null;
 jest.mock('../packRun', () => ({
   preparePack: async () => undefined,
   packForEngine: () => mockPack,
+  packAbout: (id: string) => (id === 'v7m-2' ? mockAbout : null),
   onPackStatus: (l: (s: { phase: string; packId: string | null }) => void) => {
     mockPackListener = l;
     return () => {
@@ -218,6 +220,16 @@ describe('[ONDEV-3] a newer pack on the phone', () => {
     await settle();
     expect(mockModule.engineRelease).toHaveBeenCalledTimes(1);
     expect(mockModule.enginePackOpen).toHaveBeenLastCalledWith(NEW.dir, 'v7m-2', ['core', 'strict'], expect.any(String));
+  });
+
+  it('[ONDEV-3] says what the engine runs takes on: its version, the pack it has open, and what that pack turns on', async () => {
+    expect(runningInfo()).toBeNull(); // no engine open: takes go to the server
+    await openOnOldPack();
+    expect(runningInfo()).toEqual({ engine: 'recite-core 0.2.0', packId: 'v7m-1', packName: null, about: null });
+    mockPack = NEW;
+    warmEngine();
+    await settle();
+    expect(runningInfo()).toMatchObject({ packId: 'v7m-2', about: mockAbout });
   });
 
   it('the same pack, already open, is left alone', async () => {

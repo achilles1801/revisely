@@ -9,6 +9,7 @@ import {
   downloadPackNow,
   dropBadPack, refetchDamagedPack,
   getPackStatus,
+  packAbout,
   packForEngine,
   preparePack,
   removePack,
@@ -171,6 +172,14 @@ describe('Recite’s pack on the phone', () => {
     expect(mockFiles.has('file:///docs/recite-pack/v7m-1/core.rcpk')).toBe(true);
     expect([...mockFiles.keys()].some((f) => f.endsWith('.part'))).toBe(false);
     expect(packForEngine()).toEqual({ dir: 'file:///docs/recite-pack/v7m-1', packId: 'v7m-1', parts: ['core', 'strict'] });
+  });
+
+  it('[ONDEV-3] keeps what the pack turns on with it, for the engine’s pack only', async () => {
+    const about = { name: 'pack-dev026-la', made: '2026-12-10', features: [{ key: 'lookalike', on: true, since: '0.2.6' }] };
+    mockCall.mockResolvedValue({ result: { ...answer().result, about } });
+    await run();
+    expect(packAbout('v7m-1')).toEqual(about);
+    expect(packAbout('v7m-2')).toBeNull();
   });
 
   it('sends the callable only the public key', async () => {

@@ -158,6 +158,26 @@ function followPack(run: typeof import('./packRun')): void {
   });
 }
 
+/**
+ * What the phone's engine runs takes on now, for a screen to say in plain words (Majd, Dec 10 2026: "if i go rn to dev and
+ * start a take idk if my fixes r in or not"): the engine's version, the pack it has open, and what that pack turns on.
+ * Null while no engine is open from a pack (the server checks takes then).
+ */
+export interface RunningInfo {
+  engine: string | null;
+  packId: string;
+  /** The pack's name ("pack-dev026-la"): what the engine read from the pack itself. */
+  packName: string | null;
+  about: import('./pack').PackAbout | null;
+}
+
+export function runningInfo(): RunningInfo | null {
+  const info = openEngineInfo();
+  if (!info || !lastPackOpen?.opened.ok) return null;
+  const run = require('./packRun') as typeof import('./packRun');
+  return { engine: info.version ?? null, packId: lastPackOpen.packId, packName: info.pack ?? null, about: run.packAbout(lastPackOpen.packId) };
+}
+
 /** The replay stand-in's recorded frames, for a build that carries it. */
 async function openFromReplay(m: Native): Promise<void> {
   if (!m.engineOpenFiles) return;

@@ -391,6 +391,14 @@ describe('R2 links (r2.ts)', () => {
     expect(parseR2Settings({ ...R2, secretAccessKey: 'short' })).toBeNull();
   });
 
+  it('hands the phone what the pack turns on, when its record has it, and nothing when it is malformed', async () => {
+    const about = { name: 'pack-dev026-la', made: '2026-12-10', features: [{ key: 'lookalike', on: true, since: '0.2.6' }] };
+    const a = await handleRecitePack(caller(), fakeDeps({ config: async () => ({ ...CONFIG, about }) }));
+    expect(a.about).toEqual(about);
+    expect(parseConfig({ ...CONFIG, about: { ...about, made: 'today' } })?.about).toBeNull();
+    expect((await handleRecitePack(caller(), fakeDeps())).about).toBeUndefined();
+  });
+
   it('the pack says where its parts are: Storage unless it says R2', async () => {
     expect(parseConfig(CONFIG)?.host).toBe('storage');
     expect(parseConfig({ ...CONFIG, host: 'r2' })?.host).toBe('r2');

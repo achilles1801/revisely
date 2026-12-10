@@ -3850,7 +3850,9 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   until the new one's core part is whole. Once the new pack holds every part the open engine was handed, the engine moves to it:
   at once when no take runs, otherwise as soon as the take ends, and a take that starts before then moves it first (Majd,
   Dec 10 2026: he downloaded the new pack and his next take still ran on the old one, open until the app restarted). The
-  On-device model screen names the pack in use. Remove deletes it all and keeps it off until Download now. An account the
+  On-device model screen names the pack in use. Each pack also says what it turns on (Majd, Dec 10 2026: "idk if my fixes r in or not"): its name,
+  the day it was made, and each switch with the first engine that runs it, worked out from the pack's own config as it is
+  made and handed to the phone with the pack. The app can then say, for the pack its engine has open, what takes run with. Remove deletes it all and keeps it off until Download now. An account the
   team hasn't given access is told it isn't available yet. Once the core part is whole, a build with the real engine
   opens it for takes that may run on the phone (ONDEV-4): decrypted only in native memory, wiped when the engine closes;
   a build with the stub or the replay stand-in never decrypts it, so neither can call a pack bad. A pack the real engine

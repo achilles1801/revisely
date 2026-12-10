@@ -15,6 +15,7 @@
  * With no pack doc there is nothing to give: production has none, so it refuses there.
  */
 import { constants, createHash, createPublicKey, KeyObject, publicEncrypt } from 'crypto';
+import { parseAbout, type PackAbout } from './about';
 import { KEY_BYTES, PACK_ID, PACK_PARTS, PackPart } from './format';
 
 /** How long a part's signed URL works. Downloads that take longer get a new answer (one more call of the day). */
@@ -65,6 +66,8 @@ export interface PackConfig {
   dailyKeys: number;
   /** Where phones download the parts. Absent: Storage. */
   host: PackHost;
+  /** What the pack turns on, for the phone to name (about.ts); null for a pack made before it was kept. */
+  about: PackAbout | null;
 }
 
 /** recitePackLimits/{uid} (closed to clients): today's calls and the device keys seen today. */
@@ -83,6 +86,8 @@ export interface PackAnswer {
   parts: { part: PackPart; url: string; bytes: number; sha256: string }[];
   /** When the URLs stop working, ms since the epoch. */
   expiresAt: number;
+  /** What the pack turns on (about.ts), when its record has it. */
+  about?: PackAbout;
 }
 
 export interface PackCaller {
@@ -108,7 +113,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 /** recitePacks/current, checked; null when absent or malformed (both mean: no pack to give). */
 export function parseConfig(raw: unknown): PackConfig | null {
   if (!isObj(raw)) return null;
-  const { packId, format, parts, apps, claim, dailyCalls, dailyKeys, host } = raw;
+  const { packId, format, parts, apps, claim, dailyCalls, dailyKeys, host, about } = raw;
   if (typeof packId !== 'string' || !PACK_ID.test(packId)) return null;
   if (typeof format !== 'number' || !Number.isInteger(format) || format < 1) return null;
   if (!isObj(parts)) return null;
@@ -136,6 +141,7 @@ export function parseConfig(raw: unknown): PackConfig | null {
     dailyCalls: limit(dailyCalls, DEFAULT_DAILY_CALLS),
     dailyKeys: limit(dailyKeys, DEFAULT_DAILY_KEYS),
     host: (host as PackHost | undefined) ?? 'storage',
+    about: parseAbout(about),
   };
 }
 
@@ -239,5 +245,6 @@ export async function handleRecitePack(req: PackCaller, deps: PackDeps): Promise
     wrappedKey: wrapKey(input.publicKey, key).toString('base64'),
     parts: signed,
     expiresAt,
+    ...(config.about ? { about: config.about } : {}),
   };
 }
