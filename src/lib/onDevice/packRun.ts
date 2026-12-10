@@ -26,9 +26,11 @@ import { benchEngine } from './benchRun';
 import { coreLine } from './coreInfo';
 import {
   mayDownloadPack,
+  parseAbout,
   parsePackAnswer,
   partsToFetch,
   urlsStillGood,
+  type PackAbout,
   type PackAnswer,
   type PackOnPhone,
   type PackPartAnswer,
@@ -204,7 +206,8 @@ function checkedHave(have: PackOnPhone | null): PackOnPhone | null {
     const file = new File(dir, `${name}.rcpk`);
     if (file.exists && file.size === held.bytes) parts[name] = held;
   }
-  return Object.keys(parts).length ? { packId: have.packId, parts } : null;
+  const about = parseAbout(have.about);
+  return Object.keys(parts).length ? { packId: have.packId, parts, ...(about ? { about } : {}) } : null;
 }
 
 const mayUseNetwork = (): boolean =>
@@ -453,7 +456,13 @@ async function runOnce(): Promise<void> {
   }
   const total = answer.parts.reduce((n, p) => n + p.bytes, 0);
   const same = saved.have?.packId === answer.packId;
-  const fresh: PackOnPhone = same ? { packId: answer.packId, parts: { ...saved.have!.parts } } : { packId: answer.packId, parts: {} };
+  const about = answer.about ?? (same ? saved.have!.about : undefined);
+  if (same && answer.about) saved.have = { ...saved.have!, about: answer.about }; // the same pack, its list newer
+  const fresh: PackOnPhone = {
+    packId: answer.packId,
+    parts: same ? { ...saved.have!.parts } : {},
+    ...(about ? { about } : {}),
+  };
   const todo = [...partsToFetch(answer, same ? saved.have : null)].sort((a, b) => Number(b.part === 'core') - Number(a.part === 'core'));
   const dir = packFolder(answer.packId);
   const engine = benchEngine();
@@ -494,7 +503,7 @@ async function runOnce(): Promise<void> {
     done += p.bytes;
     if (fresh.parts.core) {
       // A new pack takes over once its core part is whole.
-      saved.have = { packId: fresh.packId, parts: { ...fresh.parts } };
+      saved.have = { packId: fresh.packId, parts: { ...fresh.parts }, ...(fresh.about ? { about: fresh.about } : {}) };
       await persist();
     }
   }
@@ -600,6 +609,11 @@ export async function removePack(): Promise<void> {
 }
 
 /** The pack the engine can open now, for the local transport: its folder and the parts whole on this phone. */
+/** What pack `packId` turns on, when it is the one on this phone and its answer said (pack.ts PackAbout). */
+export function packAbout(packId: string): PackAbout | null {
+  return saved.have?.packId === packId ? (saved.have.about ?? null) : null;
+}
+
 export function packForEngine(): { dir: string; packId: string; parts: PackPartName[] } | null {
   if (!holdsCore(saved.have)) return null;
   const have = saved.have!;

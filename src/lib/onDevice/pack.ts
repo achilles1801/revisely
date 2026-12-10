@@ -31,6 +31,44 @@ export interface PackAnswer {
   parts: PackPartAnswer[];
   /** When the URLs stop working, ms since the epoch. */
   expiresAt: number;
+  /** What the pack turns on (functions/src/recitePack/about.ts), when its record has it. */
+  about?: PackAbout;
+}
+
+/**
+ * What a pack turns on, for a phone to name in plain words (Majd, Dec 10 2026: "i don't know what model im using in dev
+ * like if the fixes are in or not"): the pack's name, the day it was made, and each switch with the first engine that runs
+ * it (an older engine ignores it). The pack maker works it out from the pack's own config.
+ */
+export interface PackAbout {
+  name: string;
+  made: string;
+  /** text: plain words for the reciter; since: the first engine that runs it; added: the day it reached a Dev pack. */
+  features: { key: string; on: boolean; since: string; added: string; text: string; value?: number }[];
+}
+
+const ABOUT_NAME = /^[A-Za-z0-9._-]{1,64}$/;
+const ABOUT_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const ABOUT_KEY = /^[a-zA-Z]{1,32}$/;
+const ABOUT_VERSION = /^\d+\.\d+\.\d+$/;
+const ABOUT_TEXT = /^[^\u0000-\u001f]{1,59}$/;
+
+/** An answer's or a saved pack's `about`, checked as the callable checks it; null when absent or malformed. */
+export function parseAbout(raw: unknown): PackAbout | null {
+  if (!isObject(raw)) return null;
+  const { name, made, features } = raw;
+  if (typeof name !== 'string' || !ABOUT_NAME.test(name) || typeof made !== 'string' || !ABOUT_DAY.test(made)) return null;
+  if (!Array.isArray(features) || features.length > 12) return null;
+  const out: PackAbout['features'] = [];
+  for (const f of features) {
+    if (!isObject(f) || typeof f.key !== 'string' || !ABOUT_KEY.test(f.key) || typeof f.on !== 'boolean') return null;
+    if (typeof f.since !== 'string' || !ABOUT_VERSION.test(f.since)) return null;
+    if (typeof f.added !== 'string' || !ABOUT_DAY.test(f.added)) return null;
+    if (typeof f.text !== 'string' || !ABOUT_TEXT.test(f.text) || f.text.endsWith('.')) return null;
+    if (f.value !== undefined && (typeof f.value !== 'number' || !Number.isFinite(f.value))) return null;
+    out.push({ key: f.key, on: f.on, since: f.since, added: f.added, text: f.text, ...(typeof f.value === 'number' ? { value: f.value } : {}) });
+  }
+  return { name, made, features: out };
 }
 
 /**
@@ -59,7 +97,7 @@ function parsePart(raw: unknown): PackPartAnswer | null {
 /** The callable's answer, or null when it isn't one this app can use (another format or wrap, a bad field). */
 export function parsePackAnswer(raw: unknown): PackAnswer | null {
   if (!isObject(raw)) return null;
-  const { packId, format, wrap, wrappedKey, parts, expiresAt } = raw;
+  const { packId, format, wrap, wrappedKey, parts, expiresAt, about } = raw;
   if (typeof packId !== 'string' || !PACK_ID.test(packId)) return null;
   if (format !== PACK_FORMAT || wrap !== PACK_WRAP) return null;
   if (typeof wrappedKey !== 'string' || !BASE64.test(wrappedKey)) return null;
@@ -72,13 +110,16 @@ export function parsePackAnswer(raw: unknown): PackAnswer | null {
     out.push(part);
   }
   if (!out.some((p) => p.part === 'core')) return null;
-  return { packId, format, wrappedKey, parts: out, expiresAt };
+  const named = parseAbout(about);
+  return { packId, format, wrappedKey, parts: out, expiresAt, ...(named ? { about: named } : {}) };
 }
 
 /** What this phone holds: a sealed part counts only once its size and sha256 were checked. */
 export interface PackOnPhone {
   packId: string;
   parts: Partial<Record<PackPartName, { bytes: number; sha256: string }>>;
+  /** What it turns on, from the answer it came with (absent: a pack from before the callable said). */
+  about?: PackAbout;
 }
 
 /**

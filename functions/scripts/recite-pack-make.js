@@ -47,6 +47,8 @@
  *   --dry       seal and check only: no credentials, nothing uploaded or written
  *   --hold      upload the pack and keep its key, and leave recitePacks/current where it is: no phone is offered it
  *   --make-current ID   point recitePacks/current at a pack uploaded with --hold, once its files are checked
+ *   --about ID  with --lab: write what pack ID turns on (src/recitePack/about.ts) into its records, for a pack uploaded before
+ *               the records kept it. The lab's files must make exactly that pack (RECITE_TABLES picks another tables folder).
  *   --host r2 ID        copy a pack's sealed parts from Storage to Cloudflare R2 (the `cf` CLI's own login uploads),
  *                       read each back through a link signed with the callable's read-only key (recitePacks/r2) and
  *                       check its sha256, then have phones download that pack from R2 (`host: 'r2'` on
@@ -61,6 +63,7 @@ const os = require('os');
 const path = require('path');
 const { PACK_ID, RCPK_FORMAT, KEY_BYTES, contentPackId, open, packContainer, seal, unpackContainer } = require('../lib/recitePack/format');
 const { parseR2Settings, r2Url } = require('../lib/recitePack/r2');
+const { aboutOf } = require('../lib/recitePack/about');
 
 /** The names recite-core's rc_open takes (recite_core.h). */
 const CORE_NEEDS = ['v7.graph.onnx', 'v7.weights.f16', 'v7.weights.json', 'v7.check', 'words.rcwt', 'ayahs.bin', 'norms.bin',
@@ -116,6 +119,7 @@ function args(argv) {
     else if (a === '--small') out.small = true;
     else if (a === '--no-claim') out.claim = null;
     else if (a === '--hold') out.hold = true;
+    else if (a === '--about') out.about = argv[++i];
     else if (a === '--make-current') {
       if (argv[i + 1] === undefined) fail(`${a} needs a pack id`);
       out.makeCurrent = argv[++i];
@@ -197,7 +201,7 @@ function markedFiles(file) {
 function labParts(marksFile, small) {
   const lab = process.env.RECITE_LAB || path.join(os.homedir(), 'revisely-mistake-lab');
   const models = path.join(lab, 'runs/mobile/models');
-  const tables = path.join(lab, TABLES_FOLDER);
+  const tables = path.join(lab, process.env.RECITE_TABLES || TABLES_FOLDER);
   if (!fs.existsSync(path.join(tables, 'manifest.json'))) fail(`no ${TABLES_FOLDER}/manifest.json`);
   const where = (name) => {
     if (MODEL_FILES[name]) return path.join(models, MODEL_FILES[name]);
@@ -264,6 +268,29 @@ function devBackend() {
   const admin = require('firebase-admin');
   admin.initializeApp({ storageBucket: 'revisely-dev.firebasestorage.app' });
   return { admin, db: admin.firestore() };
+}
+
+/** What a pack turns on (about.ts), from its core part's own config.json and manifest.json; made: the day, UTC. */
+function aboutOfCore(core, made) {
+  const read = (name) => JSON.parse(fs.readFileSync(core.find((b) => b.name === name).path, 'utf8'));
+  return aboutOf(read('config.json'), read('manifest.json'), made);
+}
+
+/** --about: what an uploaded pack turns on, into its held record and recitePacks/current when it is that pack. */
+async function writeAbout(db, id, about) {
+  const held = db.doc(heldDoc(id));
+  const current = db.doc('recitePacks/current');
+  let wrote = 0;
+  if ((await held.get()).exists) {
+    await held.update({ about });
+    wrote++;
+  }
+  if ((await current.get()).data()?.packId === id) {
+    await current.update({ about });
+    wrote++;
+  }
+  if (!wrote) fail(`${id} has no record to write to`);
+  console.log(`${id}: about written (${about.name}, ${about.made}; on: ${about.features.filter((f) => f.on).map((f) => f.key).join(', ')})`);
 }
 
 /** recitePacks/held-<id>: what recitePacks/current will say for a pack uploaded with --hold. Closed to clients, as they all are. */
@@ -353,6 +380,15 @@ async function main() {
     o.apps = o.apps ?? DEV_APPS.join(',');
     console.log(`pack id: ${o.id}`);
   }
+  if (o.about) {
+    if (!lab || o.hold || o.dry) fail('--about goes with --lab alone');
+    if (o.about !== o.id) fail(`the lab's files make ${o.id}, not ${o.about}: RECITE_TABLES picks the tables folder`);
+    const { db } = devBackend();
+    const held = (await db.doc(heldDoc(o.id)).get()).data();
+    const made = (held?.updatedAt?.toDate?.() ?? new Date()).toISOString().slice(0, 10);
+    await writeAbout(db, o.id, aboutOfCore(lab.core, made));
+    return;
+  }
   if (!o.id || !PACK_ID.test(o.id)) fail('--id: lower-case letters, digits, dots and dashes');
   if (!lab && !o.core) fail('--core is required');
   const core = lab ? lab.core : blobList(o.core);
@@ -411,6 +447,7 @@ async function main() {
     claim: o.claim,
     dailyCalls: 6,
     dailyKeys: 3,
+    about: aboutOfCore(core, new Date().toISOString().slice(0, 10)),
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
   };
   if (o.hold) {

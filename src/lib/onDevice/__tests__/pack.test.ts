@@ -17,6 +17,14 @@ const raw = () => ({
 });
 
 describe('parsePackAnswer', () => {
+  it('[ONDEV-3] keeps what the pack turns on, and drops a malformed list without refusing the pack', () => {
+    const about = { name: 'pack-dev026-la', made: '2026-12-10', features: [{ key: 'lookalike', on: true, since: '0.2.6', added: '2026-12-10', text: 'Names the look-alike passage you went into' }, { key: 'qalqBar', on: true, since: '0.2.6', added: '2026-12-09', text: 'Qalqalah is marked only when clearly missed', value: 2 }] };
+    expect(parsePackAnswer({ ...raw(), about })?.about).toEqual(about);
+    expect(parsePackAnswer({ ...raw(), about: { ...about, made: 'today' } })?.about).toBeUndefined();
+    expect(parsePackAnswer({ ...raw(), about: { ...about, features: [{ key: 'x y', on: true, since: '0.2.6', added: '2026-12-10', text: 'x' }] } })?.packId).toBe('v7m-1');
+    expect(parsePackAnswer(raw())?.about).toBeUndefined();
+  });
+
   it('reads a good answer', () => {
     const a = parsePackAnswer(raw())!;
     expect(a.packId).toBe('v7m-1');
