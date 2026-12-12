@@ -27,24 +27,27 @@ function Bloom({ box, scale, colour, testID }: { box: ReturnType<typeof markHigh
     opacity: 0.9 * (1 - grow.value),
     transform: [{ scale: 1 + (BLOOM_SCALE - 1) * grow.value }],
   }));
+  // The fade and the growth on a view of their own, the wash and its glow inside it: on an iPhone the glow (a boxShadow)
+  // on the animated view itself didn't fade with it, and stayed on the page as a black pill in an amber ring once the
+  // wash had gone (Majd's Dev take, Dec 11 2026, a hidden page between 21:74 and 21:75).
   return (
     <Reanimated.View
       testID={testID}
       pointerEvents="none"
-      style={[
-        styles.abs,
-        {
-          left: core.x0 * scale,
-          top: core.y0 * scale,
-          width: (core.x1 - core.x0) * scale,
-          height,
-          borderRadius: height / 2,
-          backgroundColor: colour,
-          boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: soft * scale, spreadDistance: spread * scale, color: colour }],
-        },
-        style,
-      ]}
-    />
+      style={[styles.abs, { left: core.x0 * scale, top: core.y0 * scale, width: (core.x1 - core.x0) * scale, height }, style]}
+    >
+      <View
+        testID={`${testID}-wash`}
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            borderRadius: height / 2,
+            backgroundColor: colour,
+            boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: soft * scale, spreadDistance: spread * scale, color: colour }],
+          },
+        ]}
+      />
+    </Reanimated.View>
   );
 }
 

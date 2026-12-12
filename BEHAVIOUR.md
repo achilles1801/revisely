@@ -1647,9 +1647,12 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
     ended, then its findings by kind: "Test · 1 page · Finished · 1 wrong word"), then its notes in one paragraph, the one
     that changes how the rest reads first: unfinished (RECITE-11), where it was checked (ONDEV-5), grading (RECITE-39).
     Words peeked are on the take's line, so the head doesn't say them again; VoiceOver still does.
-- **RECITE-34.** The take's bar always has room for a word. Where none fits beside the take's time (the page hidden and a
-  score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the words have its
-  place (RECITE-35); with the page shown again the time is back. The amber line (RECITE-31) has that
+- **RECITE-34.** While a take runs its time stays in the bar (Majd, Dec 11 2026: "when I'm doing the mark mistakes
+  recording, I can't actually see the time that's being elapsed"): the mistakes pill is its count alone first where its
+  whole would leave no word beside the time (RECITE-47), and the words have what is left beside it (RECITE-35), on an
+  iPhone SE with the page hidden none at all. Once the take has stopped, where no word fits beside the time (the page
+  hidden and a score on an iPhone SE or a Pro), the time steps aside, as it does for Undo (RECITE-25), and the words have
+  its place; with the page shown again the time is back. The amber line (RECITE-31) has that
   place too, and no word of it is broken in two there. Nothing in the bar is drawn over anything else: a finished take's result has the
   time's place too when both don't fit, and Undo is the button alone unless "Removed" fits beside it whole (VoiceOver
   says "Marked not a mistake" either way: a cut text is worse than none). "Slow connection" is drawn down to 11 pt and, where
@@ -1735,7 +1738,9 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   and its sound (RECITE-15) sent the eye hunting for a still wash: the motion shows where. Only a mistake that sounds:
   never Not clear, a corrected word or a tajweed note, never a mark sent again (a resume, the final answer, a corrected
   word's second sending), never after Stop, and never with Reduce Motion. On a hidden page only a word already shown
-  blooms (a word still hidden would give its place away). The mark itself is drawn as it always is and never changes
+  blooms (a word still hidden would give its place away). Its glow fades with it, and it is gone from the page once it
+  has bloomed, whether or not anything else there changes (Majd's Dev take, Dec 11 2026: a black pill in an amber ring
+  stayed on a hidden page between 21:74 and 21:75). The mark itself is drawn as it always is and never changes
   (Majd, Nov 30 2026: a shown mark never changes by itself); a bloom a busy frame loses leaves the page as it would be
   without one.
 

@@ -67,11 +67,13 @@ describe('[RECITE-34] the clock and the words', () => {
     ['a Pro Max at the largest text', 114, 49, false],
     ['a Pro Max at the largest text, ten minutes in', 114, 59, true],
   ])('page hidden on %s (%d pt, the clock %d)', (_, middle, time, aside) => {
+    // During a take the time stays, whatever the room (Majd, Dec 11 2026: "I can't actually see the time that's being
+    // elapsed"); the words have what is left beside it. Once it is done, the time steps aside as it did.
     render(bar());
     laidOut(middle, time);
-    expect(clockShown()).toBe(!aside);
-    // The words have its place, and what shows of them is RECITE-35's (BarWords).
+    expect(clockShown()).toBe(true);
     expect(screen.getByTestId('recite-words-place', all)).toBeTruthy();
+    expect(clockAside(middle, time)).toBe(aside);
   });
 
   it('the page shown, an SE and a 360 pt phone keep the clock and both words, at the largest text too', () => {
@@ -90,10 +92,11 @@ describe('[RECITE-34] the clock and the words', () => {
   });
 
   it('the page shown again, or the score gone: the clock is back with both words', () => {
-    const view = render(bar());
+    // Stopped (the time steps aside for the words then, as it did).
+    const view = render(bar({ phase: 'checking' }));
     laidOut(55, 40);
     expect(clockShown()).toBe(false);
-    view.rerender(bar({ hidden: false }));
+    view.rerender(bar({ phase: 'checking', hidden: false }));
     // Away it has no size: what it was is kept.
     laidOut(131, 0);
     expect(clockShown()).toBe(true);
@@ -594,8 +597,18 @@ describe('[RECITE-47] the count alone where the whole pill leaves no room for a 
     expect(screen.getByTestId('recite-score-tap', all).props.accessibilityLabel).toBe(score(n).spoken);
   });
 
-  it('a Pro Max, the page hidden: "2 mistakes" whole, as it was', () => {
+  it('a Pro Max, the page hidden, during a take: the count alone, so the time stays beside a word (Majd, Dec 11 2026)', () => {
+    // His screenshot: "11 mistakes" whole and no time ("I can't actually see the time that's being elapsed").
     render(bar({ score: score(2), onScore: jest.fn() }));
+    laidOut(114 - (placeOf('2 mistakes') - PERCENT), 49);
+    fireEvent(screen.getByTestId('recite-score-place', all), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: placeOf('2 mistakes'), height: 30 } } });
+    measurePills();
+    expect(pillText()).toBe('2');
+    expect(clockShown()).toBe(true);
+  });
+
+  it('a Pro Max, the page hidden, once the take is done: "2 mistakes" whole, as it was', () => {
+    render(bar({ phase: 'done', score: score(2), onScore: jest.fn() }));
     laidOut(114 - (placeOf('2 mistakes') - PERCENT), 49);
     fireEvent(screen.getByTestId('recite-score-place', all), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: placeOf('2 mistakes'), height: 30 } } });
     measurePills();
