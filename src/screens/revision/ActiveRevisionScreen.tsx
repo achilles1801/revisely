@@ -909,7 +909,9 @@ function ActiveRevisionScreenBody() {
   const viewPages = sections.find((s) => s.day === viewDay)?.pages ?? todaysPages;
   const viewDone = viewPages.filter((p) => completedPages.has(p)).length;
   const totalPages = viewPages.length;
-  const aheadView = viewDay !== sessionDay;
+  // Only a later day's page is revised ahead. A catch-up page is credited to the earlier day it was missed (SESS-7), and
+  // its session is today's: it said "Revising ahead · Wed" on a Thursday (Majd, Dec 10 2026).
+  const aheadView = sessionDay != null && viewDay > sessionDay;
   const currentJuz = quranData.find((q) => q.pageNumber === displayPageNumber)?.juzNumber || 1;
   const currentHizb = getHizbForPage(displayPageNumber);
   const firstSurahOnPage = getSurahsForPage(displayPageNumber)[0];

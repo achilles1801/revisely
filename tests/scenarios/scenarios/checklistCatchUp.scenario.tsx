@@ -10,7 +10,7 @@
 import type { ReactElement } from 'react';
 import { pagesRange } from '../harness/account';
 import { setNow } from '../harness/clock';
-import { Home, homeStack } from '../harness/screens';
+import { flatText, Home, homeStack } from '../harness/screens';
 import { aheadAt, catchUpWhat, place, plain, startsAt } from '../harness/words';
 import { addDays, scenarioPhone } from '../harness/testScenario';
 import type { Booted, OpenApp } from '../harness/phone';
@@ -302,6 +302,41 @@ describe('5. Missed days', () => {
     await app.idle(1500);
     expect(home.streak()).toEqual({ days: 2, grace: false, ring: null });
     await app.close();
+  });
+
+  // Majd, Dec 10 2026: yesterday's pages added to today (Keep daily amount) opened as "Revising ahead · Wed" on a
+  // Thursday, and once he had revised them Coverage said Al-Anbiya wasn't revised yet: each save's re-derive of the
+  // pages from the logs (lib/algorithm recomputePagesFromLogs) read a session's own pages and not its catch-up credit.
+  it('[SESS-7] [AHEAD-6] [CARRY-2] caught up today: the session reads as today’s, not ahead, and the pages are revised today wherever recency shows', async () => {
+    const { phone, app, D } = await scenarioPhone('missed-days');
+    const home = new Home(app);
+    await home.ready();
+    await addToToday(app, home);
+    const counts = (on: OpenApp = app) => pagesRange(583, 588).map((n) => on.app.pages.find((p) => p.pageNumber === n)?.totalRevisionCount ?? 0);
+    const before = counts();
+    const session = await home.startSession();
+    expect(session.pages()).toEqual(pagesRange(583, 588));
+    const title = () => flatText(app.screen.getByTestId('session-title', { includeHiddenElements: true }));
+    expect(title()).not.toMatch(/ahead/i);
+    expect(title()).toMatch(/0\s*\/\s*6$/);
+    await session.swipeThrough(6);
+    await session.back();
+    await app.untilSynced();
+    expect(creditedTo(app, addDays(D, -2))).toEqual([583, 584, 585]);
+    await app.close();
+    // Opened again: the launch's re-derive of the pages from the logs (AppContext's self-heal; pull to refresh and an
+    // unchecked page do the same) keeps them revised today. It set them back to never revised, which Last revised and
+    // the shelf read (Majd's Al-Anbiya).
+    const again = await phone.open(homeStack);
+    await new Home(again).ready();
+    const { lastRevisedInput } = again.mods.require<typeof import('../../../src/lib/lastRevised')>('src/lib/lastRevised');
+    const lastOf = () => pagesRange(583, 588).map((p) => lastRevisedInput(again.app.user, again.app.pages, D).last(p));
+    await again.until(() => again.app.pages.length > 0 && again.app.logs.length > 0, 'the pages and the logs');
+    await again.untilSynced();
+    await again.idle(2000);
+    expect(lastOf()).toEqual(pagesRange(583, 588).map(() => D));
+    expect(counts(again)).toEqual(before.map((n) => n + 1));
+    await again.close();
   });
 
   it('[CARRY-4] added and still not revised the next day: they are offered again', async () => {

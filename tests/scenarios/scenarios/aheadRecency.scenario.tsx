@@ -63,6 +63,11 @@ it('[AHEAD-6] [ACT-26] today’s pages and the next day’s revised ahead: Cover
   await session.swipeThrough(5);
   await session.back();
   await h.untilSynced();
+  // Last revised and the shelf read each page's own record: the next day's five are revised today there too, after the
+  // save's re-derive from the logs (Dec 10 2026: it dropped pages caught up from a missed day, checklistCatchUp).
+  const { lastRevisedInput } = h.mods.require<typeof import('../../../src/lib/lastRevised')>('src/lib/lastRevised');
+  await h.idle(1500);
+  expect(pagesRange(587, 596).map((p) => lastRevisedInput(h.app.user, h.app.pages, '2026-11-03').last(p))).toEqual(pagesRange(587, 596).map(() => '2026-11-03'));
   await h.close();
 
   const app = await phone.open(activityStack);
