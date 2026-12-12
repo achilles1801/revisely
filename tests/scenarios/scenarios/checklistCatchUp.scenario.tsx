@@ -10,7 +10,7 @@
 import type { ReactElement } from 'react';
 import { pagesRange } from '../harness/account';
 import { setNow } from '../harness/clock';
-import { flatText, Home, homeStack } from '../harness/screens';
+import { ActivityDayView, activityStack, flatText, Home, homeStack } from '../harness/screens';
 import { aheadAt, catchUpWhat, place, plain, startsAt } from '../harness/words';
 import { addDays, scenarioPhone } from '../harness/testScenario';
 import type { Booted, OpenApp } from '../harness/phone';
@@ -337,6 +337,42 @@ describe('5. Missed days', () => {
     expect(lastOf()).toEqual(pagesRange(583, 588).map(() => D));
     expect(counts(again)).toEqual(before.map((n) => n + 1));
     await again.close();
+  });
+
+  // Majd, Dec 11 2026: "make sure that revising ahead or revising things that you missed from before, is all being
+  // taken into account when it comes to everything on the activity page". The calendar read a day's own session alone,
+  // and a session that caught up only earlier days has no pages of its own: today, filled by Keep daily amount with the
+  // missed pages and all of them revised, stayed unshaded.
+  it('[SESS-7] [CARRY-2] [AHEAD-6] caught up today: the calendar shades today, and today’s Revised names the days they were for', async () => {
+    const { phone, app, D } = await scenarioPhone('missed-days');
+    const home = new Home(app);
+    await home.ready();
+    await addToToday(app, home);
+    const session = await home.startSession();
+    expect(session.pages()).toEqual(pagesRange(583, 588));
+    await session.swipeThrough(6);
+    await session.back();
+    await app.untilSynced();
+    await app.close();
+
+    const a = await phone.open(activityStack);
+    const day = new ActivityDayView(a);
+    await day.open(D);
+    await a.until(() => a.screen.queryAllByTestId('activity-credit').length === 2, 'a line for each day caught up');
+    expect(a.screen.getAllByTestId('activity-credit').map((el) => plain(flatText(el)))).toEqual([
+      "Catch-up for Tuesday 3 November: An-Naba to 'Abasa",
+      'Catch-up for Wednesday 4 November: At-Takwir to Al-Mutaffifin',
+    ]);
+    const nav = a.mods.require<{ navigation: { current: any } }>('./navRef').navigation;
+    await a.act(async () => {
+      nav.current.navigate('Activity');
+    });
+    await a.until(() => a.screen.queryByTestId('activity-blocks-views') != null, 'Activity');
+    const cell = (d: string) => a.screen.queryByTestId(`calendar-day-${d}`)?.props.accessibilityLabel as string | undefined;
+    // Today shaded whole; the missed days had nothing revised on them (their pages were, today).
+    await a.until(() => cell(D) === `${D}, revised 100 percent`, 'today shaded as revised');
+    expect([cell(addDays(D, -1)), cell(addDays(D, -2))]).toEqual([addDays(D, -1), addDays(D, -2)]);
+    await a.close();
   });
 
   it('[CARRY-4] added and still not revised the next day: they are offered again', async () => {

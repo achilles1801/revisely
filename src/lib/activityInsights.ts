@@ -116,6 +116,14 @@ function revisedAgainstPlan(own: Pick<Revised, 'pages' | 'assigned'>[]): { done:
 }
 
 /**
+ * What was revised on a day: its own items, and the pages of earlier days caught up on it (SESS-7, AHEAD-6). Its own
+ * items alone left a day Keep daily amount filled with yesterday's pages (CARRY-2), all revised, unshaded: a session that
+ * caught up only earlier days has no item of its own (Majd, Dec 11 2026: "make sure that revising ahead or revising
+ * things that you missed from before, is all being taken into account ... on the activity page").
+ */
+const doneOn = (revised: readonly Revised[], day: string) => revised.filter((r) => r.day === day && r.countsFor <= day);
+
+/**
  * One calendar day's marks (C3): the ring is the share of assigned pages revised. A day with pages logged and no plan
  * is a revised day too, its ring whole (ACT-5).
  */
@@ -123,7 +131,7 @@ export function dayMarks(
   day: string,
   input: { revised: Revised[]; memorized: Memorized[]; read: Read[]; noteDays: Set<string>; worked?: ReadonlyMap<string, number> },
 ): { ring: number | null; memorized: boolean; read: boolean; note: boolean; worked?: boolean } {
-  const { done, assigned, pages } = revisedAgainstPlan(input.revised.filter((r) => r.day === day && r.countsFor === day));
+  const { done, assigned, pages } = revisedAgainstPlan(doneOn(input.revised, day));
   return {
     ring: assigned > 0 ? done / assigned : pages.length > 0 ? 1 : null,
     memorized: input.memorized.some((m) => m.day === day),
@@ -145,7 +153,7 @@ export function dayPreview(
   input: { revised: Revised[]; memorized: Memorized[]; read: Read[]; noteDays: Set<string>; worked?: ReadonlyMap<string, number> },
 ): { workedMinutes?: number; revised: { done: number; assigned: number; pages: number[]; minutes: number | null } | null; memorizedPages: number; memorized: { ayahs: number; share: number } | null; readPages: number; readMinutes: number | null; notes: boolean } {
   const own = input.revised.filter((r) => r.day === day && r.countsFor === day);
-  const counted = revisedAgainstPlan(own);
+  const counted = revisedAgainstPlan(doneOn(input.revised, day));
   const minutes = own.reduce<number | null>((n, r) => (r.minutes == null ? n : (n ?? 0) + r.minutes), null);
   const reads = input.read.filter((r) => r.day === day);
   const readMinutes = reads.reduce<number | null>((n, r) => (r.minutes == null ? n : (n ?? 0) + r.minutes), null);

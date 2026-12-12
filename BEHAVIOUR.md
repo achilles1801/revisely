@@ -429,6 +429,10 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   A page's own record (its last revised day and count, which Last revised and the shelf read) counts a caught-up page
   on the day it was revised too, after every re-derive from the logs. (Majd, Dec 11 2026: Al-Anbiya, caught up from
   the day before, showed as not revised yet: the re-derive read a session's own pages and not its catch-up credit.)
+  The calendar shades the day caught-up pages were revised on (its preview counts them too), and the day itself lists
+  them under the days they were for ("Catch-up for Tuesday 3 November: …"); the missed days show nothing revised on
+  them. (Dec 11 2026: a day Keep daily amount filled with yesterday's pages, all revised, stayed unshaded: the calendar
+  read a day's own session alone, and a session that caught up only earlier days has no pages of its own.)
 
 ## Carrying pages over
 
