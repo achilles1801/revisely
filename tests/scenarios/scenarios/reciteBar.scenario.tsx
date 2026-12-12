@@ -74,7 +74,7 @@ async function take(): Promise<{ app: OpenApp; first: number; words: { uthmani: 
   return { app, first, words, flat: (id) => StyleSheet.flatten(app.screen.getByTestId(id, all).props.style) };
 }
 
-it('[RECITE-34] page hidden on an SE: the clock steps aside for the word said last; with the page shown it is back, and on a Pro Max it never goes; after Stop it never lies over the score', async () => {
+it('[RECITE-34] page hidden on an SE: the clock stays while the take runs (Majd, Dec 11 2026), on a Pro Max too; after Stop it steps aside, never lying over the score', async () => {
   const { app, first, flat } = await take();
   const { fireEvent } = app.mods.rtl;
   const laidOut = (middle: number, time: number) =>
@@ -87,12 +87,13 @@ it('[RECITE-34] page hidden on an SE: the clock steps aside for the word said la
   // Shown, on an SE: the clock and the words.
   await laidOut(132, 43.5);
   expect(clock()).toBe(true);
-  // Hidden: 3 pt are left beside the clock. It steps aside, and the words have its place.
+  // Hidden: 3 pt are left beside the clock. While the take runs it stays (Majd, Dec 11 2026: "I can't actually see the time
+  // that's being elapsed"); the words have what is left beside it.
   await app.act(async () => {
     fireEvent.press(app.screen.getByTestId('recite-eye', all));
   });
   await laidOut(56.5, 43.5);
-  expect(clock()).toBe(false);
+  expect(clock()).toBe(true);
   expect(app.screen.getByTestId('recite-middle', all).props.accessibilityLabel).toMatch(/^\d+:\d\d/);
   // Shown again: the clock is back.
   await app.act(async () => {

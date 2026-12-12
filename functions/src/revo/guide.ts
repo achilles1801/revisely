@@ -679,7 +679,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'READ-5': 'layout: the reader’s and a session’s controls fit their bar, folding previous/next, the speed chip and stop when crowded; the player line in the guide stands',
   'READ-6': 'layout: where a mark on a mushaf page is drawn, never over a word or off the screen (a thin bar in the margin); nothing to do',
   'RECITE-35': 'layout: the bar shows both of the last two words when both fit, else the newest; nothing to do',
-  'RECITE-34': 'layout: where no word fits in the take’s bar, its time steps aside for the word; nothing to do',
+  'RECITE-34': 'layout: the take’s time stays in its bar while it runs (the mistakes pill shortens to its count first); nothing to do',
   'RECITE-25': 'layout: nothing a take shows covers the page; its bar, a shown take’s card and its Undo sit under it; nothing for Revo to explain',
   'SET-7': 'layout: a screen’s title is whole when the bar has room; nothing for Revo to explain',
   'LINK-1': 'layout: where a link opens (the app’s own browser, else the phone’s, else its address to copy); the links themselves are in the guide',

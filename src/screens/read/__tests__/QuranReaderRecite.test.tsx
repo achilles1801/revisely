@@ -46,6 +46,8 @@ const mockPager: {
   onTapPoint?: (page: number, x: number, y: number, toWindow: (r: { x0: number; y0: number; x1: number; y1: number }) => unknown) => boolean;
   /** What the real pager draws a page again for: the page functions and the tap, as last given. */
   drawn?: Record<string, unknown>;
+  /** The real pager's own key for drawing its pages again (a FlatList's extraData), as last given. */
+  extraData?: string;
 } = { scrolled: [] };
 jest.mock('../../../components/MushafPager', () => {
   const { Pressable, View } = require('react-native');
@@ -61,12 +63,14 @@ jest.mock('../../../components/MushafPager', () => {
           pageUnderlay?: (page: number, scale: number) => React.ReactNode;
           pageOverlay?: (page: number, scale: number, image: unknown) => React.ReactNode;
           pageAccessories?: (page: number, scale: number) => React.ReactNode;
+          extraData?: string;
           highlightedAyah?: unknown;
         },
         ref: React.Ref<{ scrollToPage: (p: number) => boolean }>,
       ) => {
         mockPager.onPageChange = props.onPageChange;
         mockPager.drawn = { pageUnderlay: props.pageUnderlay, pageOverlay: props.pageOverlay, pageAccessories: props.pageAccessories, onTapPoint: props.onTapPoint };
+        mockPager.extraData = props.extraData;
         mockPager.highlighted = props.highlightedAyah;
         mockPager.onTapVerse = props.onTapVerse;
         mockPager.onTapPoint = props.onTapPoint as never;
@@ -1447,6 +1451,22 @@ describe('a take draws the pages again only when what they show changes (Majd, D
     await event({ type: 'at', w: A23 + 3 });
     expect(same(before)).toContain('pageOverlay');
   });
+});
+
+describe('[RECITE-42] a bloom goes once it has bloomed, the reciter’s place still or not (Majd’s Dev take, Dec 11 2026)', () => {
+  it('[RECITE-42] the pages are drawn again when a bloom ends, with nothing else changing: it never stays on the page', async () => {
+    const { BLOOM_MS } = jest.requireActual('../../../lib/reciteLive/bloom');
+    await startTake('check');
+    await event({ type: 'at', w: A23 + 3 });
+    await event({ type: 'mark', mark: { id: 'b1', w: A23 + 1, ayah: [27, 23], kind: 'word', sure: 'clear', heard: 'x', heardExact: false } });
+    await flush();
+    expect(screen.getByTestId('mark-bloom-word')).toBeTruthy();
+    const during = mockPager.extraData;
+    // The place stays where it is (no `at`, no `said`): the pager, which draws its pages again only when its key changes,
+    // must still be told the bloom has gone (it stayed as a glowing pill on his hidden page).
+    await settle(() => expect(screen.queryByTestId('mark-bloom-word')).toBeNull(), BLOOM_MS + 5000);
+    expect(mockPager.extraData).not.toBe(during);
+  }, 20000);
 });
 
 describe('the guess before the lock (contract draft 11, protocol 9; Majd: the cursor within 2 s of the first word)', () => {

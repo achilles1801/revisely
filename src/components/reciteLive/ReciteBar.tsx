@@ -390,9 +390,12 @@ export function ReciteBar({
   const shortRoom = score?.short != null ? pillRoom(score.short) : 0;
   // The room between the score and Pause with no score at all, from the middle as it was laid out.
   const middleBare = room.middle + (room.scoreAs === 'whole' ? wholeRoom : room.scoreAs === 'short' ? shortRoom || wholeRoom : 0);
-  // The count alone where the whole pill would leave no room for a word, even in the time's place (RECITE-47: "No
-  // mistakes" is 37 pt wider than "98.5%", and an SE with the page hidden had 19 pt left).
-  const short = shortRoom > 0 && wholeRoom > 0 && room.middle > 0 && middleBare - wholeRoom < WORD_ROOM;
+  // The count alone where the whole pill would leave no room for a word (RECITE-47: "No mistakes" is 37 pt wider than
+  // "98.5%", and an SE with the page hidden had 19 pt left). While the take runs the time keeps its place, so the word
+  // must fit beside it too (RECITE-34; Majd, Dec 11 2026: "I can't actually see the time that's being elapsed").
+  const keepsTime = phase === 'live' && room.time > 0;
+  const short =
+    shortRoom > 0 && wholeRoom > 0 && room.middle > 0 && middleBare - wholeRoom - (keepsTime ? room.time + MIDDLE_GAP : 0) < WORD_ROOM;
   const scoreRoom = short ? shortRoom : wholeRoom;
   // The room between the score and Pause with the score there.
   const middleWithScore = middleBare - scoreRoom;
@@ -425,7 +428,9 @@ export function ReciteBar({
       ? middleNow > 0 && room.time > 0 && resultWidth > 0 && middleNow - room.time - MIDDLE_GAP < resultWidth
       : slowNone
         ? room.time > middleNow + 1 // A point over isn't seen: there are 6 to each side.
-        : clockAside(middleNow, room.time) || noteTooWide || statusTooWide;
+        : // While the take runs the time stays for its words, which have what is left beside it (RECITE-34; Majd, Dec 11
+          // 2026); a line or "Paused" that fits nowhere else still has its place for their seconds.
+          ((phase !== 'live' || noteNow != null) && clockAside(middleNow, room.time)) || noteTooWide || statusTooWide;
   // Undo, where it has no room for what it undoes as well: the button alone, a little tighter. Its label says it all.
   const undoLabel = t('common.undo');
   const undoWord = t('reciteLive.bar.removed');
