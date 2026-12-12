@@ -1,7 +1,7 @@
 import { User, UserPage, QuranPage, DailyAssignment, RevisionLog } from '../types';
 import { getRevisionDayForUser } from './fajrBoundary';
 import { getJuzForPage, getSurahForPage } from './quranData';
-import { creditIndex } from './aheadCredit';
+import { catchUpPagesOf, creditIndex } from './aheadCredit';
 import { isRevisable, revisablePages } from './memorizedAyahs';
 
 // Surah-aware juz key. Short surahs that straddle a juz boundary (e.g. Yusuf
@@ -81,6 +81,11 @@ export function recomputePagesFromLogs(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
   );
 
+  // A session's catch-up pages are credited to the days they were missed (SESS-7) and kept out of its own pagesRevised,
+  // but they were revised that day (AHEAD-6). Left out here, every save's re-derive set a caught-up page back to never
+  // revised: Last revised and the shelf said so (Majd, Dec 10 2026, Al-Anbiya caught up from the day before).
+  const revisedIn = new Map(sortedLogs.map((log) => [log, new Set([...log.pagesRevised, ...catchUpPagesOf(log)])]));
+
   return pages.map((page) => {
     let lastRevisedDate: string | null = null;
     let totalRevisionCount = 0;
@@ -88,7 +93,7 @@ export function recomputePagesFromLogs(
     let rated = false;
 
     for (const log of sortedLogs) {
-      if (log.pagesRevised.includes(page.pageNumber)) {
+      if (revisedIn.get(log)!.has(page.pageNumber)) {
         totalRevisionCount++;
         lastRevisedDate = log.date;
       }

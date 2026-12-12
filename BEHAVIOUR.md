@@ -253,7 +253,9 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   of its usual size after the carried pages. When the carried pages fill the day it has none, and it is done when
   its carried pages are revised, still credited to the days they were missed (Majd, Nov 7 2026). Each carried page
   keeps its source day in the carry (`carryOver.from`). A session saves a catch-up page under the ahead credit of
-  its own day, and out of its own pagesRevised.
+  its own day, and out of its own pagesRevised. On a catch-up page the session is today's: its header says what it
+  revises, never "Revising ahead" (only a later day's page is revised ahead; Majd, Dec 10 2026: yesterday's pages
+  added to today opened as "Revising ahead · Wed" on a Thursday).
 - **SESS-3.** Leaving the session (Back) saves what was marked. Nothing marked: nothing is saved.
 - **SESS-9.** A session opened again on its revision day opens on the page it was on, every page it checked still
   checked, whichever way it was left and however it is opened again. On a page it was on that is already done (gone
@@ -424,6 +426,9 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   strip, headline and days), Pages by strength and Revo. Only the schedule credits it to the day it is
   planned on (AHEAD-2) or was missed on (SESS-7). (Majd, Nov 9 2026: "when i revise ahead, does that show up
   in coverage because i don't see it?" Coverage read the credited day and skipped a credit for a later day.)
+  A page's own record (its last revised day and count, which Last revised and the shelf read) counts a caught-up page
+  on the day it was revised too, after every re-derive from the logs. (Majd, Dec 11 2026: Al-Anbiya, caught up from
+  the day before, showed as not revised yet: the re-derive read a session's own pages and not its catch-up credit.)
 
 ## Carrying pages over
 
