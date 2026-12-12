@@ -71,6 +71,12 @@ it('[RECITE-42] a new mistake blooms once where it lands; never sent again, neve
   await say(app, { type: 'mark', mark: wrong });
   await app.until(() => count(app, 'mark-bloom-word') === 1, 'the bloom');
   expect(count(app, 'live-highlight-word')).toBe(1);
+  // Its glow fades with it: the view that fades carries none, the wash and its glow are inside it (Majd's Dev take, Dec 11
+  // 2026: on his iPhone a glow on the fading view itself stayed on a hidden page, a black pill in an amber ring).
+  const { StyleSheet } = app.mods.require('react-native');
+  const bloom = app.screen.getAllByTestId('mark-bloom-word', { includeHiddenElements: true })[0];
+  expect(StyleSheet.flatten(bloom.props.style).boxShadow).toBeUndefined();
+  expect(StyleSheet.flatten(bloom.findByProps({ testID: 'mark-bloom-word-wash' }).props.style).boxShadow).toBeTruthy();
   await app.until(() => count(app, 'mark-bloom-word') === 0, 'the bloom to go');
   expect(count(app, 'live-highlight-word')).toBe(1);
 
