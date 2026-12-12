@@ -25,12 +25,14 @@ jest.mock('../../../src/lib/recite/micSource', () => ({
 }));
 // The checker sleeps on Cloud Run; nothing here reaches it.
 jest.mock('../../../src/lib/reciteCheck/service', () => ({ ...jest.requireActual('../../../src/lib/reciteCheck/service'), warmUpReciteCheck: jest.fn(), sendLabel: jest.fn() }));
-const mockChecker: { start?: Record<string, unknown>; onEvent?: (e: LiveEvent) => void } = {};
+/** `readyAtOnce`: ready in the tick the take starts, as the phone's engine can be ('connecting' is never drawn). */
+const mockChecker: { start?: Record<string, unknown>; onEvent?: (e: LiveEvent) => void; readyAtOnce?: boolean } = {};
 jest.mock('../../../src/lib/reciteLive/socket', () => ({
   ...jest.requireActual('../../../src/lib/reciteLive/socket'),
   socketFeed: () => (start: Record<string, unknown>, handlers: { onEvent: (e: LiveEvent) => void }) => {
     mockChecker.start = start;
     mockChecker.onEvent = handlers.onEvent;
+    if (mockChecker.readyAtOnce) handlers.onEvent({ type: 'ready', take: null, protocol: 10 } as LiveEvent);
     return { sendAudio: () => undefined, send: () => undefined, close: () => undefined, audioClip: () => new Int16Array(0) };
   },
 }));
@@ -277,5 +279,32 @@ it('[RECITE-11] [RMEM-8] the late answer is kept at once: the take closed withou
   await app.until(() => shows(app, 'take-summary-mistakes'), 'the take’s summary, later');
   expect(text(app, 'take-summary-mistakes')).toBe('2 mistakes');
   expect(shows(app, 'take-summary-unfinished')).toBe(false);
+  await app.close();
+});
+
+it('[RECITE-11] a take the phone’s engine is ready for in the render it starts in: its “Checking your recitation…” still becomes its summary', async () => {
+  // Majd's Dev take in a session, Dec 11 2026: "it's stuck on this page and clicking skip doesn't do anything". The take
+  // before had ended with its summary, and this one was listening by its first render, so it was taken for that one.
+  const { app, first } = await takeStarted('2026-12-13');
+  await press(app, 'recite-stop');
+  await say(app, done(first));
+  await app.until(() => shows(app, 'take-summary-mistakes'), 'the first take’s summary');
+  await press(app, 'take-summary-done');
+  await press(app, 'recite-close');
+  await app.until(() => shows(app, 'recite-mic'), 'the mic again');
+
+  // The next take, ready at once.
+  mockChecker.readyAtOnce = true;
+  delete mockChecker.start;
+  await press(app, 'recite-mic');
+  await app.until(() => mockChecker.start != null, 'the next take to start');
+  await say(app, { type: 'locked', w: first, s: 1, a: 1 });
+  await say(app, { type: 'at', w: first + 9 });
+  await press(app, 'recite-stop');
+  await app.until(() => shows(app, 'take-checking'), 'Checking your recitation…');
+  await say(app, done(first));
+  await app.until(() => !shows(app, 'take-checking'), 'the checking to become its summary');
+  expect(text(app, 'take-summary-mistakes')).toBe('1 mistake');
+  mockChecker.readyAtOnce = false;
   await app.close();
 });
