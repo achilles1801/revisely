@@ -175,6 +175,8 @@ const mockLive: {
   sent: unknown[];
   audio: number;
   clips: [number, number][];
+  /** Ready in the tick the take starts (the phone's engine can be): 'connecting' is never drawn. */
+  readyAtOnce?: Record<string, unknown>;
 } = {
   sent: [],
   audio: 0,
@@ -190,6 +192,7 @@ jest.mock('../../../lib/reciteLive/socket', () => ({
     mockLive.start = start;
     mockLive.onEvent = handlers.onEvent;
     mockLive.onClose = handlers.onClose;
+    if (mockLive.readyAtOnce) handlers.onEvent({ type: 'ready', ...mockLive.readyAtOnce } as LiveEvent);
     return {
       sendAudio: (pcm: Int16Array) => (mockLive.audio += pcm.length),
       send: (f: unknown) => mockLive.sent.push(f),
@@ -330,6 +333,7 @@ beforeEach(async () => {
   mockLive.sent = [];
   mockLive.audio = 0;
   mockLive.clips = [];
+  mockLive.readyAtOnce = undefined;
   mockWordsLoaded.on = false;
   mockLive.start = undefined;
   mockPager.scrolled = [];
@@ -2795,6 +2799,56 @@ describe('long takes (Nov 20 2026): Stop always ends in a summary, and the take 
     expect(screen.queryByTestId('take-summary-score')).toBeNull();
     await flush();
     expect(taken()).toBeUndefined();
+  });
+
+  it('[RECITE-11] a take ready in the render it starts in (the phone’s engine): its checking still becomes its summary, and Skip closes it', async () => {
+    // Majd's Dev take, Dec 11 2026: "it's stuck on this page and clicking skip doesn't do anything". The take before ended
+    // with its summary; this one was listening by its first render, so it was taken for that one.
+    await reciteSome();
+    fireEvent.press(screen.getByTestId('recite-stop'));
+    await event({ type: 'done', result: { v: 2, take: 't1', from: A23, to: A23 + 9, start: A23, secs: 12, marks: [wrong], score: { reached: 9, mistakes: 1, tajweed: 0, accuracy: 8 / 9 } } as never });
+    await settle(() => expect(screen.getByTestId('take-summary-score')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('take-summary-done'));
+    await flush();
+    fireEvent.press(screen.getByTestId('recite-close'));
+    await flush();
+    // The next take: ready at once.
+    mockLive.readyAtOnce = { take: 't2', protocol: 6 };
+    fireEvent.press(screen.getByTestId('recite-mic'));
+    await flush();
+    await flush();
+    const r = words.ref(A23);
+    await event({ type: 'locked', w: A23, s: r.sura, a: r.ayah });
+    await event({ type: 'at', w: A23 + 8 });
+    await event({ type: 'said', upTo: A23 + 6 });
+    fireEvent.press(screen.getByTestId('recite-stop'));
+    await settle(() => expect(screen.getByTestId('take-checking')).toBeTruthy());
+    // Its answer: the checking becomes its summary.
+    await event({ type: 'done', result: { v: 2, take: 't2', from: A23, to: A23 + 9, start: A23, secs: 10, marks: [], score: { reached: 9, mistakes: 0, tajweed: 0, accuracy: 1 } } as never });
+    await settle(() => expect(screen.queryByTestId('take-checking')).toBeNull());
+    expect(screen.getByTestId('take-summary-score')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('take-summary-done'));
+    await flush();
+    fireEvent.press(screen.getByTestId('recite-close'));
+    await flush();
+    // A third, ready at once too: Skip closes its checking.
+    mockLive.readyAtOnce = { take: 't3', protocol: 6 };
+    fireEvent.press(screen.getByTestId('recite-mic'));
+    await flush();
+    await flush();
+    await event({ type: 'locked', w: A23, s: r.sura, a: r.ayah });
+    await event({ type: 'at', w: A23 + 8 });
+    fireEvent.press(screen.getByTestId('recite-stop'));
+    await settle(() => expect(screen.getByTestId('take-checking')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('take-summary-skip'));
+    await flush();
+    await settle(() => expect(screen.queryByTestId('take-checking')).toBeNull());
+    await event({ type: 'done', result: { v: 2, take: 't3', from: A23, to: A23 + 9, start: A23, secs: 10, marks: [], score: { reached: 9, mistakes: 0, tajweed: 0, accuracy: 1 } } as never });
+    await flush();
+    // Skipped: nothing opens by itself; the bar has it.
+    expect(screen.queryByTestId('take-summary-score')).toBeNull();
+    expect(screen.getByTestId('recite-result')).toBeTruthy();
+    mockLive.readyAtOnce = undefined;
   });
 
   it('[RECITE-11] no final answer within the budget: the summary shows what the take found, says its end wasn’t checked, and the take is kept unfinished', async () => {

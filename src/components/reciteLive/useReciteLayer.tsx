@@ -1029,8 +1029,12 @@ export function useReciteLayer({
   // The summary, once a take has its final answer. A take is known here by its own number, never by the checker's name
   // for it: the phone's engine names none, and its takes had no summary to open (Majd's Dev take, Dec 7 2026: "i ended
   // my 5min session and waited like 20seconds and the summary never came"; RECITE-11).
-  const [takeNo, setTakeNo] = useState(0);
-  const takeId = live.state.status === 'idle' ? null : `take-${takeNo}`;
+  // The take's id, by the live hook's own count of takes (one a start). It was counted here on seeing 'connecting', but a
+  // take can be listening in the render it starts in (the phone's engine ready at once): the next take kept the id of the
+  // one before, its summary was taken for that one's, and its "Checking your recitation…" never became a summary or let
+  // Skip close it (Majd's Dev take in a session, Dec 11 2026: "it's stuck on this page and clicking skip doesn't do anything").
+  const liveTakeNo = live.takeNo;
+  const takeId = live.state.status === 'idle' ? null : `take-${liveTakeNo}`;
   const [summaryShown, setSummaryShown] = useState<string | null>(null);
   // The summary opened again by the reciter: a final answer that came after its unfinished summary shows now, with it, and
   // never while it shows (RECITE-11; Majd, Nov 30 2026: "a word marked wrong then gets corrected on its own later shows as
@@ -1078,14 +1082,15 @@ export function useReciteLayer({
     // pastNow moves every render; the rest says when to work it out again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pastSummaryOn, pastOpen, shownTake, qw, memoryRecords, historyOn, byMistakes]);
-  // A new take may get the id of the one before (E2E's recorded takes all do): its summary must still show.
+  // A new take: nothing of the one before (its summary, Skip, the score tapped). The checker's take id may be the one before's
+  // (E2E's recorded takes all are), so it goes by the live hook's count.
   useEffect(() => {
-    if (live.state.status === 'connecting') {
-      setTakeNo((n) => n + 1);
-      setSummaryFor(null);
-      setSoFar(false);
-      setSkipped(false);
-    }
+    setSummaryFor(null);
+    setSummaryShown(null);
+    setSoFar(false);
+    setSkipped(false);
+  }, [liveTakeNo]);
+  useEffect(() => {
     // Stop: the summary is on its way, said at once, for a take that will have one (a spot test ends in the bar, and a
     // take whose start was never found, or under an ayah, has no summary: RECITE-27).
     if (live.state.status === 'checking') {
