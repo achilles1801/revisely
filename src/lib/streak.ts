@@ -4,7 +4,7 @@
 // through yesterday until today's revision day ends. Pure: the callers pass the logs and pages.
 
 import { RevisionLog, User, UserPage } from '../types';
-import { catchUpIndex, creditIndex, needDone, needDoneCount } from './aheadCredit';
+import { catchUpIndex, creditIndex, creditWindow, needDone, needDoneCount } from './aheadCredit';
 import { planDuePages } from './carryOver';
 import { revisablePages } from './memorizedAyahs';
 
@@ -70,7 +70,7 @@ export function streakFromLogs(input: {
     if (assigned) return assigned;
     return planDuePages(input.user, day, memorized);
   };
-  return aliveStreak(completedDays(creditIndex(input.logs), scheduled, catchUpIndex(input.logs)), input.today);
+  return aliveStreak(completedDays(creditIndex(input.logs, creditWindow(input.user, memorized.length)), scheduled, catchUpIndex(input.logs)), input.today);
 }
 
 /** A day's progress: its scheduled pages and how many are credited to it. */
@@ -162,7 +162,7 @@ export function streakDetailFromLogs(input: { user: User; pages: readonly UserPa
     if (assigned) return assigned;
     return planDuePages(input.user, day, memorized);
   };
-  const credited = creditIndex(input.logs);
+  const credited = creditIndex(input.logs, creditWindow(input.user, memorized.length));
   // A day the carried pages fill is done by its sessions' catch-up pages (SESS-7).
   const caughtUp = catchUpIndex(input.logs);
   const done = completedDays(credited, scheduled, caughtUp);

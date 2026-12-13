@@ -4,7 +4,7 @@
 
 import { RevisionLog, User, UserPage } from '../types';
 import { calendarDaysBetween, getPagesForDay, juzModeCycle } from './algorithm';
-import { creditIndex } from './aheadCredit';
+import { creditIndex, creditWindow } from './aheadCredit';
 import { dateToLocalISODay } from './schedulePlans';
 import { revisablePages } from './memorizedAyahs';
 import { dayMonth, t, weekdayName } from '../i18n';
@@ -87,14 +87,19 @@ export function nextRevisionDayPlan(
 ): RevisionDayPlan | null {
   const memorized = revisablePages(pages);
   const index = creditIndex(logs);
+  // Pages revised ahead count for a later day the plan moved them to (creditWindow), but never pages from Insights the
+  // session revised in front of an earlier day: those go to the first later day that has them (`covered`, ACT-24).
+  const windowed = creditIndex(logs, creditWindow(user, memorized.length));
   const left = new Set(covers);
   const covered: Record<string, number[]> = {};
   for (let delta = 1; delta <= MAX_DAYS_AHEAD; delta++) {
     const day = addDays(after, delta);
     const scheduled = getPagesForDay(user, parseDay(day), memorized);
     if (scheduled.length === 0) continue;
-    const credited = index.get(day);
-    let remaining = credited ? scheduled.filter((p) => !credited.has(p)) : scheduled;
+    const exact = index.get(day);
+    const moved = windowed.get(day);
+    const credited = (p: number) => !!exact?.has(p) || (!!moved?.has(p) && !covers.has(p));
+    let remaining = scheduled.filter((p) => !credited(p));
     const here = remaining.filter((p) => left.has(p));
     if (here.length > 0) {
       covered[day] = here;
@@ -178,7 +183,7 @@ export function daysDoneAhead(
   logs: readonly RevisionLog[],
 ): Set<string> {
   const memorized = revisablePages(pages);
-  const index = creditIndex(logs);
+  const index = creditIndex(logs, creditWindow(user, memorized.length));
   const done = new Set<string>();
   for (const log of logs) {
     for (const day of Object.keys(log.ahead ?? {})) {

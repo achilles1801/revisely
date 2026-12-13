@@ -422,7 +422,11 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   one week is done, my next revise ahead would just be restarting the cycle." It used to stop at the
   end of the cycle.)
 - **AHEAD-4.** A day already done ahead is passed over: Keep going and Home's next line go to the day
-  after it (the owner's rule, #198).
+  after it (the owner's rule, #198). On the automatic plan a page revised in this pass (today, ahead or caught up)
+  counts as done for whichever coming day holds it, until the cycle brings it round again (fewer days after it than
+  the memorized pages over a day's): when the plan moves it onto a later day (a page memorized in between, SCHED-5),
+  that day asks only for what is new. Home, the session, the streak and the widgets read it the same way. (Dec 13 2026:
+  a page memorized inside a day revised ahead pushed that day's last page on, and the next day asked for it again.)
 - **AHEAD-5.** A page is credited ahead only when it was revised in that session (checked or swiped).
 - **AHEAD-6.** A page revised ahead (Keep going) or caught up is revised on the day it was revised, wherever
   recency shows: Coverage's figure, its Juz, Surah and Page views and the untouched row, the juz sheet (its
@@ -3947,7 +3951,9 @@ of this deal. those users can have premium for life".
 Each has a `KNOWN BUG` test that fails on purpose. Fixing one turns its test red: change it to an
 ordinary test in the fix's PR.
 
-None open.
+| Rule | What happens | Test |
+| --- | --- | --- |
+| SCHED-5 | Today's first page unmarked after today was revised: the automatic plan moves on a page, today takes tomorrow's first page and Home goes back to Continue (Dec 13 2026). Keeping tomorrow's start instead puts the day before's last page into today, so it needs today to count a page revised yesterday, which the credit rules don't. | `memorizedEdges.scenario.tsx` |
 
 Fixed in November 2026 (the tests that pinned them are ordinary tests now):
 

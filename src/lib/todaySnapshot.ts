@@ -4,7 +4,7 @@
 // read the logs its own way and contradicted itself and Home).
 
 import type { RevisionLog, User, UserPage } from '../types';
-import { caughtUpOnDay, creditedOnDay, doneOnDay, needDoneCount } from './aheadCredit';
+import { caughtUpOnDay, creditWindow, creditedOnDay, doneOnDay, needDoneCount } from './aheadCredit';
 import { handLogsOf, withPhoneSessions } from './activityHistory';
 import { carryOverOn } from './algorithm';
 import { duePagesOf, insightsPagesOn } from './carryOver';
@@ -106,14 +106,17 @@ export function dayProgress(input: {
   const own = duePagesOf(list, user, day, revisablePages(pages));
   // Pages logged by hand for the day count as its sessions' do (ACT-15), once each.
   const counted = history ? [...logs, ...handLogsOf(history)] : logs;
-  const credited = creditedOnDay(counted, day);
+  // Pages revised in this pass count for the day the plan moved them to (lib/aheadCredit creditWindow, SCHED-5).
+  const window = creditWindow(user, revisablePages(pages).length);
+  const credited = creditedOnDay(counted, day, window);
   const caughtUp = caughtUpOnDay(counted, day);
   // Done for the day: credited to it, caught up in its sessions, or revised in them for a later day (SESS-4's "Done · N").
   // But one revision counts for one day (AHEAD-3): a page of the day's own revised in its sessions only for a later day
   // counts there, not here. After a flight west across the date line, yesterday's session is today's, and its pages
   // revised ahead for tomorrow read "1 of 1" done on a day still to start (the user-matrix sweep, Nov 27 2026).
   const listed = new Set(list);
-  const done = new Set([...doneOnDay(counted, day)].filter((p) => credited.has(p) || caughtUp.has(p) || !listed.has(p)));
+  // Pages counted through the window count where they are the day's own (listed), never as extra pages done.
+  const done = new Set([...doneOnDay(counted, day), ...(window > 0 ? list.filter((p) => credited.has(p)) : [])].filter((p) => credited.has(p) || caughtUp.has(p) || !listed.has(p)));
   // A day with none of its own pages (an off day given pages from Insights) is done once its pages are:
   // Home said "N of N" and Continue revision for good (Nov 8 2026).
   if (own.length === 0) {

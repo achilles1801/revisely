@@ -60,7 +60,7 @@ import { ThemeColors } from '../../theme/v2';
 import { generateDailyAssignment, getCurrentRevisionDay } from '../../lib/algorithm';
 import { catchUpDayOf, duePagesOf, insightsExtrasOf, insightsPagesOn } from '../../lib/carryOver';
 import { revisablePages } from '../../lib/memorizedAyahs';
-import { creditedOnDay, doneOnDay, sessionCredit, takeBackCredit } from '../../lib/aheadCredit';
+import { creditWindow, creditedOnDay, doneOnDay, sessionCredit, takeBackCredit } from '../../lib/aheadCredit';
 import { handLogsOf, useSharedActivityHistory, withPendingHandLogs } from '../../lib/activityHistory';
 import { canUncheck, handLoggedOn, takeBackHandLogged } from '../../lib/handLogged';
 import { pendingEntries } from '../../lib/offline/outbox';
@@ -85,8 +85,8 @@ import { RamadanQuiet } from '../../components/ramadan/quiet';
 const NO_PAGES: number[] = [];
 
 /** The pages of a planned day that are already credited to it (revised ahead earlier). */
-function creditedPagesOf(logs: RevisionLog[], plan: RevisionDayPlan): number[] {
-  const credited = creditedOnDay(logs, plan.day);
+function creditedPagesOf(logs: RevisionLog[], plan: RevisionDayPlan, window = 0): number[] {
+  const credited = creditedOnDay(logs, plan.day, window);
   return plan.pages.filter((p) => credited.has(p));
 }
 
@@ -109,6 +109,8 @@ function ActiveRevisionScreenBody() {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteProp<HomeStackParamList, 'ActiveRevision'>>();
   const { user, pages, logs, updatePages, addLog, updateLog, loadData, error } = useApp();
+  // Pages revised in this pass count for a later day the plan moved them to (lib/aheadCredit creditWindow, SCHED-5).
+  const window = useMemo(() => creditWindow(user, revisablePages(pages).length), [user, pages]);
   const { theme, isDark, palette: colors } = useTheme();
   const haptics = useHaptics();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -152,7 +154,7 @@ function ActiveRevisionScreenBody() {
     const plan = revisionDayPlan(user, pages, openAheadDay);
     return plan.pages.length > 0 ? plan : null;
   });
-  const openedCredited = openedAhead ? creditedPagesOf(logs, openedAhead) : NO_PAGES;
+  const openedCredited = openedAhead ? creditedPagesOf(logs, openedAhead, window) : NO_PAGES;
   // Where a day of this session opens (SESS-9): the page it was on when left, while that page is the day's and still to
   // revise; else its first page not done (AHEAD-1). A page already done it was on (gone back to look at one, or passed
   // over on the way) would only have to be swiped past again.
@@ -207,9 +209,9 @@ function ActiveRevisionScreenBody() {
   const alreadyRevisedToday = useMemo(() => {
     // A new round doesn't hold today's pages (its own may be the same pages, still to revise again).
     if (!assignment || !sessionDay || round) return new Set<number>();
-    const done = doneOnDay(counted ? [...logs, ...handLogsOf(counted)] : logs, sessionDay);
+    const done = doneOnDay(counted ? [...logs, ...handLogsOf(counted)] : logs, sessionDay, window);
     return new Set(assignment.pages.filter((p) => done.has(p)));
-  }, [logs, counted, assignment, sessionDay, round]);
+  }, [logs, counted, assignment, sessionDay, round, window]);
   // Of them, the ones logged by hand: whether they can be unchecked here is lib/handLogged's HAND_LOGGED_UNCHECK.
   const handLogged = useMemo(
     () => new Set(assignment && sessionDay && !round ? handLoggedOn(counted, sessionDay, assignment.pages) : []),
@@ -775,7 +777,7 @@ function ActiveRevisionScreenBody() {
   const addSection = useCallback(
     (plan: RevisionDayPlan) => {
       if (plan.pages.length === 0) return;
-      const credited = creditedOnDay(logs, plan.day);
+      const credited = creditedOnDay(logs, plan.day, window);
       const already = plan.pages.filter((p) => credited.has(p));
       // The header names the page the pager opens on: the day's first not done (AHEAD-1), counting the pages this
       // session has already marked (pages from Insights revised in front of an earlier day, AHEAD-3).
@@ -824,7 +826,7 @@ function ActiveRevisionScreenBody() {
     // The cycle has come round (AHEAD-3): the next day repeats pages this session holds. Everything so far
     // is saved, then the session starts a new round holding that day alone, its pages unchecked.
     await commitPendingPages();
-    const already = creditedPagesOf(logsRef.current, day);
+    const already = creditedPagesOf(logsRef.current, day, window);
     silentlySavedRef.current = new Set(already);
     setCompletedPages(new Set(already));
     setCurrentPageNumber(placeOn(day.day, day.pages, new Set(already)) ?? day.pages[0]);
