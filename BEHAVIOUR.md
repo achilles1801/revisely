@@ -202,7 +202,10 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   opened after missed days shows that day's pages. A page newly memorized (or partly, MEM-24) joins the automatic plan
   without moving today: today starts where it did, the days after go on from there, and the new page comes round in its
   turn. (Majd, Dec 13 2026: ayahs of page 285 marked memorized at 01:07 moved every day back a page, so tomorrow began
-  on Al-Jinn's first page, revised that evening, instead of after the page he had revised ahead.)
+  on Al-Jinn's first page, revised that evening, instead of after the page he had revised ahead.) A change among
+  today's own pages (one unmarked, or one memorized between them): today keeps its pages, those still memorized, and
+  tomorrow its start, so a finished day stays finished and no page revised today comes again (Dec 13 2026: today's
+  first page unmarked took tomorrow's first page into today and Home went back to Continue).
 - **SCHED-6.** A day never holds the same page twice. A plan with a page on two neighbouring days,
   shifted by a carry-over, takes that page once and the next page after it.
 - **SCHED-7.** Edit schedule's header says how much a day ("10 pages a day") and how often each page comes round
@@ -3951,14 +3954,13 @@ of this deal. those users can have premium for life".
 Each has a `KNOWN BUG` test that fails on purpose. Fixing one turns its test red: change it to an
 ordinary test in the fix's PR.
 
-| Rule | What happens | Test |
-| --- | --- | --- |
-| SCHED-5 | Today's first page unmarked after today was revised: the automatic plan moves on a page, today takes tomorrow's first page and Home goes back to Continue (Dec 13 2026). Keeping tomorrow's start instead puts the day before's last page into today, so it needs today to count a page revised yesterday, which the credit rules don't. | `memorizedEdges.scenario.tsx` |
+None open.
 
-Fixed in November 2026 (the tests that pinned them are ordinary tests now):
+Fixed (the tests that pinned them are ordinary tests now):
 
 | Rule | What happened | Fix |
 | --- | --- | --- |
+| SCHED-5 | Today's first page unmarked after today was revised: the automatic plan moved on a page, today took tomorrow's first page and Home went back to Continue (Dec 13 2026). | Today keeps its pages by a carry-over for the day, and tomorrow its start (`keepPlace`, `src/lib/jump.ts`). |
 | SESS-4, SESS-9, USER-2 | Pages logged by hand for today (ACT-15) counted on Home but not in the session or review it opened: Continue opened on the first page with nothing checked, and Review session opened empty. | The session and the review count them (`src/lib/handLogged.ts`); they stay checked there while `HAND_LOGGED_UNCHECK` is 'locked'. |
 | DAY-2, DAY-8 | Near the date line (Kiritimati, Samoa, Tonga; Fiji around October and November) "today's Fajr" was another day's, so after Fajr it was still yesterday, or a day was skipped. | `dayTimes` (`src/lib/prayer/times.ts`) takes the prayers whose Dhuhr falls on the day, and builds a day adhan skips from the days either side. |
 | DAY-8 | With a saved place far from the phone's zone, `getNextRevisionDayStart` named a time when the day doesn't turn (widget days listed twice, reminders ending early). | It returns the first midnight or Fajr at which the revision day changes (`src/lib/fajrBoundary.ts`). |

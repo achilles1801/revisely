@@ -266,6 +266,24 @@ describe('[SCHED-5] keepPlace: a page newly memorized joins the plan without mov
     expect(all).toContain(285);
   });
 
+  it('a change among today’s own pages: today keeps its pages by a carry-over, and tomorrow its start', () => {
+    const today = on(user, before, 17);
+    const tomorrow = on(user, before, 18);
+    const withoutFirst = before.filter((p) => p.pageNumber !== today[0]);
+    const unmarked = keepPlace(user, TODAY, before, withoutFirst)!;
+    expect(unmarked.carryOver).toEqual({ day: TODAY_KEY, pages: today.slice(1), skip: 10 });
+    const u = { ...user, ...unmarked };
+    expect(getPagesForDay(u, TODAY, withoutFirst)).toEqual(today.slice(1));
+    expect(on(u, withoutFirst, 18)).toEqual(tomorrow);
+    // One memorized between today's pages (a gap in them): today as it was, tomorrow as it was.
+    const gap = before.filter((p) => p.pageNumber !== today[3]);
+    const gapToday = on(user, gap, 17);
+    const filled = keepPlace(user, TODAY, gap, before)!;
+    const f = { ...user, ...filled };
+    expect(getPagesForDay(f, TODAY, before)).toEqual(gapToday);
+    expect(on(f, before, 18)[0]).toBe(on(user, gap, 18)[0]);
+  });
+
   it('nothing moves when today’s start is the same, on a juz plan, or with nothing memorized before', () => {
     expect(keepPlace(user, TODAY, before, before)).toBeNull();
     expect(keepPlace({ ...user, scheduleMode: 'juz', dailyJuzCount: 1 }, TODAY, before, after)).toBeNull();

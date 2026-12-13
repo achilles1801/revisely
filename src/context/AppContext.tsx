@@ -65,7 +65,7 @@ function placeKept(
   fsUser: FirestoreUser | null,
   shown: readonly UserPage[],
   saved: readonly UserPage[],
-): { scheduleShiftPages: number } | null {
+): { scheduleShiftPages: number; carryOver?: User['carryOver'] } | null {
   if (!fsUser) return null;
   const user = firestoreUserToLocal(fsUser);
   const byPage = new Map(shown.map((p) => [p.pageNumber, p] as const));
@@ -76,7 +76,11 @@ function placeKept(
     revisablePages([...shown]),
     revisablePages([...byPage.values()]),
   );
-  return fields?.scheduleShiftPages != null ? { scheduleShiftPages: fields.scheduleShiftPages } : null;
+  if (fields?.scheduleShiftPages == null) return null;
+  return {
+    scheduleShiftPages: fields.scheduleShiftPages,
+    ...(fields.carryOver !== undefined ? { carryOver: fields.carryOver } : {}),
+  };
 }
 
 function firestoreUserToLocal(fsUser: FirestoreUser): User {
