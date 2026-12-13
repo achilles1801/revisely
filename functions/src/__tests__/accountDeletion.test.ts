@@ -56,7 +56,8 @@ it('[ACCOUNT-1] every top-level collection is deleted with the account, kept wit
 it('[ACCOUNT-1] every place in Storage with a folder for each account is deleted with it, a tester’s backups too', () => {
   const rules = readFileSync(join(SRC, '../../storage.rules'), 'utf8').replace(/\/\/.*$/gm, '');
   const folders = [...rules.matchAll(/^ {4}match \/([a-z-]+(?:\/[a-z-]+)?)\/\{/gm)].map((m) => m[1]);
-  // The model and its pack are the app's own; of the backups, a tester's resets have a folder for each account.
-  const own = folders.filter((f) => !['models/recite', 'packs/recite'].includes(f)).map((f) => (f === 'backups' ? 'backups/tester-resets' : f));
+  // The model, its pack and the lab reciters' verses are the app's own; of the backups, a tester's resets have a
+  // folder for each account.
+  const own = folders.filter((f) => !['models/recite', 'packs/recite', 'lab-reciters'].includes(f)).map((f) => (f === 'backups' ? 'backups/tester-resets' : f));
   expect(own.sort()).toEqual([...FILES].sort());
 });
