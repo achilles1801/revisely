@@ -8,7 +8,7 @@
 // midnight) with the app closed. The app rewrites it whenever anything changes.
 
 import { generateDailyAssignment } from '../algorithm';
-import { catchUpIndex, creditIndex } from '../aheadCredit';
+import { catchUpIndex, creditIndex, creditWindow } from '../aheadCredit';
 import { planDuePages } from '../carryOver';
 import { dayProgress } from '../todaySnapshot';
 import { aheadLead, nextRevisionDayPlan } from '../aheadPlan';
@@ -219,7 +219,7 @@ export function buildWidgetSnapshot(input: WidgetInputs): WidgetSnapshot {
   // A day with a session, or whose pages were all revised ahead, is a day done.
   const logOf = new Map(input.logs.map((l) => [l.date, l]));
   const done = completedDays(
-    creditIndex(input.logs),
+    creditIndex(input.logs, creditWindow(user, memorizedCount)),
     (d) => logOf.get(d)?.assignedPages ?? planDuePages(user, d, memorized),
     catchUpIndex(input.logs),
   );

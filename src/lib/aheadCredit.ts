@@ -11,7 +11,7 @@
 // Every "is this day done" question goes through creditedOnDay, so Home, the
 // widgets, Activity, the streak, Insights and carry-over agree.
 
-import { RevisionLog } from '../types';
+import type { RevisionLog, User } from '../types';
 
 /** Pages credited to each revision day across the sessions: day → page numbers. */
 export type CreditIndex = Map<string, Set<number>>;
@@ -20,7 +20,7 @@ export type CreditIndex = Map<string, Set<number>>;
  * Every day's credited pages in one pass: the pages revised in that day's own
  * session, plus the pages revised ahead for it in earlier sessions.
  */
-export function creditIndex(logs: readonly RevisionLog[]): CreditIndex {
+export function creditIndex(logs: readonly RevisionLog[], window = 0): CreditIndex {
   const index: CreditIndex = new Map();
   const add = (day: string, pages: readonly number[]) => {
     const set = index.get(day) ?? new Set<number>();
@@ -31,7 +31,38 @@ export function creditIndex(logs: readonly RevisionLog[]): CreditIndex {
     add(log.date, log.pagesRevised);
     for (const [day, pages] of Object.entries(log.ahead ?? {})) add(day, pages);
   }
+  // A page revised ahead for a day counts too for the `window` days after that day (creditWindow): where the plan has
+  // moved it on, that day doesn't ask for it again. Only credit ahead: a day's own pages and caught-up pages stay its own.
+  if (window > 0) {
+    for (const log of logs) {
+      for (const [day, pages] of Object.entries(log.ahead ?? {})) {
+        if (day <= log.date || pages.length === 0) continue;
+        for (let k = 1; k <= window; k++) add(dayAfter(day, k), pages);
+      }
+    }
+  }
   return index;
+}
+
+/** `day` (YYYY-MM-DD) plus `n` calendar days. */
+function dayAfter(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const at = new Date(Date.UTC(y, m - 1, d + n));
+  return at.toISOString().slice(0, 10);
+}
+
+/**
+ * How many days after the day it was revised ahead for a page still counts for a later day that holds it (creditIndex's
+ * `window`). On the automatic plan a page comes round once every memorized/perDay days, so within fewer days than that it is
+ * still this pass's: when the plan moves a page revised ahead onto a later day (a page memorized in between, SCHED-5), that
+ * day doesn't ask for it again (Majd, Dec 13 2026: "are there other edge cases we're missing tho when it comes to revising and
+ * marking things as memorized"). In a plan that doesn't move, no later day holds it in that time. 0 on a custom or juz plan,
+ * whose days hold their own pages.
+ */
+export function creditWindow(user: Pick<User, 'customPlan' | 'scheduleMode' | 'dailyPageCapacity'> | null | undefined, memorized: number): number {
+  if (!user || (user.customPlan?.days?.length ?? 0) > 0 || user.scheduleMode === 'juz') return 0;
+  const perDay = Math.max(1, user.dailyPageCapacity ?? 0);
+  return Math.max(0, Math.floor(memorized / perDay) - 1);
 }
 
 /** The catch-up pages a session revised: its credit for days before its own (SESS-7). */
@@ -89,8 +120,8 @@ export function needDoneCount(
 }
 
 /** The pages credited to `day` (see creditIndex). Empty when none. */
-export function creditedOnDay(logs: readonly RevisionLog[], day: string): ReadonlySet<number> {
-  return creditIndex(logs).get(day) ?? new Set<number>();
+export function creditedOnDay(logs: readonly RevisionLog[], day: string, window = 0): ReadonlySet<number> {
+  return creditIndex(logs, window).get(day) ?? new Set<number>();
 }
 
 /**
@@ -189,8 +220,8 @@ export function reviewedOn(logs: readonly RevisionLog[], day: string): Set<numbe
 }
 
 /** Pages done for `day`: credited to it (see creditedOnDay) or reviewed in its own sessions. */
-export function doneOnDay(logs: readonly RevisionLog[], day: string): Set<number> {
-  return new Set([...creditedOnDay(logs, day), ...reviewedOn(logs, day)]);
+export function doneOnDay(logs: readonly RevisionLog[], day: string, window = 0): Set<number> {
+  return new Set([...creditedOnDay(logs, day, window), ...reviewedOn(logs, day)]);
 }
 
 /**
