@@ -61,12 +61,21 @@ const memorizingOf = (value: unknown): Pick<User, 'memorizing'> => {
 };
 
 /** The plan's offset that keeps today's start when these pages are saved over the shown ones (lib/jump keepPlace). */
-function placeKept(fsUser: FirestoreUser | null, shown: readonly UserPage[], saved: readonly UserPage[]): { scheduleShiftPages: number } | null {
+function placeKept(
+  fsUser: FirestoreUser | null,
+  shown: readonly UserPage[],
+  saved: readonly UserPage[],
+): { scheduleShiftPages: number } | null {
   if (!fsUser) return null;
   const user = firestoreUserToLocal(fsUser);
   const byPage = new Map(shown.map((p) => [p.pageNumber, p] as const));
   for (const p of saved) byPage.set(p.pageNumber, p);
-  const fields = keepPlace(user, getRevisionDateForUser(user, new Date()), revisablePages([...shown]), revisablePages([...byPage.values()]));
+  const fields = keepPlace(
+    user,
+    getRevisionDateForUser(user, new Date()),
+    revisablePages([...shown]),
+    revisablePages([...byPage.values()]),
+  );
   return fields?.scheduleShiftPages != null ? { scheduleShiftPages: fields.scheduleShiftPages } : null;
 }
 
