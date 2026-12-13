@@ -19,6 +19,7 @@ import {
   VerseRange,
 } from '../../lib/playbackPlan';
 import { resolveVoice, shortVoiceLabel } from '../../lib/recitation';
+import { useLabReciters } from '../../lib/labReciters';
 import type { VerseKey } from '../../lib/verses';
 import { layoutV2 } from '../../theme/v2';
 import { GroupedRow, GroupedSection, Separator } from '../plan/Grouped';
@@ -126,6 +127,8 @@ export function AudioOptionsSheet({
   onPlay: (range: VerseRange) => void;
 }) {
   const { palette } = useTheme();
+  // A lab reciter chosen shows by name once the account's claim is read (lib/labReciters).
+  useLabReciters();
   const [view, setView] = useState<'options' | 'reciter'>('options');
   const [from, setFrom] = useState<VerseKey>(start);
   const [to, setTo] = useState<VerseKey>(() => rangeEnd(start, options.playUpTo));

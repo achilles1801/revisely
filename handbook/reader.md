@@ -219,6 +219,22 @@ asks about rights to them, that is the answer; the Qur'an text itself is public 
 print's pages (below) are drawn from the King Fahd Complex's own vector files, which its rights page
 (dm.qurancomplex.gov.sa/rights/) lets anyone use free, in apps too.
 
+**Lab reciters** (Revisely Dev only, `lib/labReciters`; Majd, Dec 13 2026: "grab all the quran videos u can find from
+Ahmed Khedr on youtube and put it in as one of the reciter options ... build this in dev just for my test account"):
+- Voices EveryAyah doesn't have, for Majd's experiments. Today: Ahmed Khedr (أحمد خضر, the Egyptian reciter; not Ahmed
+  Khader Al-Tarabulsi, the Libyan Qalun/Warsh reciter whose uploads show in the same searches), 113 surahs, no Al-Ma'idah.
+- Shown in Audio Options' reciter list, after the others, only in Revisely Dev and only for accounts with the
+  `labReciters` custom claim (`functions/scripts/set-lab-reciters.js`, dev key only). Others never see them; a saved
+  lab choice without the claim plays the default reciter.
+- Files: one per verse (`SSSAAA.mp3`, as EveryAyah names them) in the dev bucket under `lab-reciters/<id>/`.
+  `storage.rules` lets only the claim read them, and the player sends the account's ID token as a header
+  (`labSource`), so no file has a public link.
+- A surah the reciter didn't record is skipped to the next verse he has in the range. With none left, the bar shows
+  the failed state.
+- How the files were made: `~/Documents/revisely-khedr/` (`picks.tsv`: surah → video, the oldest upload of each;
+  `align.py`: verse timings with the lab's ear and the checker's passage graph, which follows repeats and drops a teaser
+  played before the recitation; `cut.py`: cuts and encodes; `upload.js`: the admin upload).
+
 **Mushaf editions** (Settings → Mushaf and Recite → Mushaf, `lib/mushafEdition`, `components/mushaf/MushafPickerSheet`;
 Nov 3 2026): the 1405 pages (the default) or the King Fahd Complex's **Madani 1441** print. The
 choice is kept per phone (`@revisely_mushaf_edition:v1`), not on the account.

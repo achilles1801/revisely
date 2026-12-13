@@ -30,4 +30,6 @@ export const reciters: NonNullable<ArStrings['reciters']> = {
   tablawiShort: 'الطبلاوي',
   dossari: 'ياسر الدوسري',
   dossariShort: 'الدوسري',
+  khedr: 'أحمد خضر',
+  khedrShort: 'خضر',
 };
