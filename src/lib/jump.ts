@@ -80,6 +80,25 @@ export function todayStartPage(user: User, revisionDate: Date, memorized: UserPa
 }
 
 /**
+ * The offset that keeps today starting where it did when the memorized pages change: a page newly memorized, or partly
+ * (MEM-24), joins the cycle in its place. The automatic plan reads a window over the memorized pages in order, so a page
+ * memorized before today's place moved every day after it back a page, and today and tomorrow came round again on pages
+ * just revised (Majd, Dec 13 2026: page 285 partly memorized at 01:07 turned the day he had finished into 562-571 and
+ * tomorrow into Al-Jinn's first page, both done). Null when nothing moves: a custom or juz plan (their days hold their
+ * own pages), nothing memorized before, or today's start unchanged.
+ */
+export function keepPlace(user: User, revisionDate: Date, before: UserPage[], after: UserPage[]): Pick<User, 'scheduleShiftPages'> | null {
+  if (hasCustomPlan(user) || isJuzMode(user)) return null;
+  const was = todayStartPage(user, revisionDate, before);
+  if (was == null || todayStartPage(user, revisionDate, after) === was) return null;
+  if (!after.some((p) => p.pageNumber === was)) return null;
+  const moved = jumpPages(user, { revisionDate, memorized: after, logs: [] }, new Set([was]));
+  if (!moved) return null;
+  // Only a change that does what it says: today starts on the same page.
+  return todayStartPage({ ...user, ...moved.fields }, revisionDate, after) === was ? moved.fields : null;
+}
+
+/**
  * Where a target starts in a cycle of pages read from `from` onward: the first
  * position holding one of its pages whose page before isn't one (where the
  * cycle enters it). The cycle's own start if it holds nothing else. Null when
