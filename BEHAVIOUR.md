@@ -199,7 +199,10 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
 - **SCHED-4.** A reverse plan goes from the end of the memorized pages to the start, covering the
   same pages.
 - **SCHED-5.** The schedule doesn't move by itself. Days without a session don't pile up: the app
-  opened after missed days shows that day's pages.
+  opened after missed days shows that day's pages. A page newly memorized (or partly, MEM-24) joins the automatic plan
+  without moving today: today starts where it did, the days after go on from there, and the new page comes round in its
+  turn. (Majd, Dec 13 2026: ayahs of page 285 marked memorized at 01:07 moved every day back a page, so tomorrow began
+  on Al-Jinn's first page, revised that evening, instead of after the page he had revised ahead.)
 - **SCHED-6.** A day never holds the same page twice. A plan with a page on two neighbouring days,
   shifted by a carry-over, takes that page once and the next page after it.
 - **SCHED-7.** Edit schedule's header says how much a day ("10 pages a day") and how often each page comes round

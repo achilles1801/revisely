@@ -548,7 +548,8 @@ describe('[SYNC-8] a page just written, missing from the server’s first answer
     goOffline();
     act(() => mockListeners.pages!(without(50), { fromCache: true }));
     await save([50], 'not_memorized');
-    expect([page(50)?.status, app.pendingChanges]).toEqual(['not_memorized', 1]);
+    // The page, and beside it the plan's place kept for today (SCHED-5: a page memorized or not moves no day).
+    expect([page(50)?.status, app.pendingChanges]).toEqual(['not_memorized', 2]);
     await goOnline();
     expect(sent()).toEqual([
       [50, 'memorized'],

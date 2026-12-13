@@ -42,6 +42,9 @@ import { setCurrentAccount } from '../lib/offline/queue';
 import { removeAheadPages } from '../lib/aheadCredit';
 import { CURRENT_RELEASE } from '../lib/help/whatsNew';
 import { homeSwitch, isBeginnerHomeField } from '../lib/paths';
+import { keepPlace } from '../lib/jump';
+import { getRevisionDateForUser } from '../lib/fajrBoundary';
+import { revisablePages } from '../lib/memorizedAyahs';
 import { readMemorizing } from '../lib/memorizing/prefs';
 import { readActive, readPicks, readSealsSeen } from '../lib/surahSets/picks';
 import { counting, readsTimedPages } from '../lib/release/countTime';
@@ -56,6 +59,15 @@ const memorizingOf = (value: unknown): Pick<User, 'memorizing'> => {
   const memorizing = readMemorizing(value);
   return memorizing ? { memorizing } : {};
 };
+
+/** The plan's offset that keeps today's start when these pages are saved over the shown ones (lib/jump keepPlace). */
+function placeKept(fsUser: FirestoreUser, shown: readonly UserPage[], saved: readonly UserPage[]): { scheduleShiftPages: number } | null {
+  const user = firestoreUserToLocal(fsUser);
+  const byPage = new Map(shown.map((p) => [p.pageNumber, p] as const));
+  for (const p of saved) byPage.set(p.pageNumber, p);
+  const fields = keepPlace(user, getRevisionDateForUser(user, new Date()), revisablePages([...shown]), revisablePages([...byPage.values()]));
+  return fields?.scheduleShiftPages != null ? { scheduleShiftPages: fields.scheduleShiftPages } : null;
+}
 
 function firestoreUserToLocal(fsUser: FirestoreUser): User {
   return {
@@ -988,11 +1000,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (changes.length === 0) return;
       // A beginner's Home that this finishes the path of, or that was already past it, has switched for good (BEGIN-10):
       // kept on the account with the change, queued together so nothing shows between them. Null for everyone else.
-      const switched = changes.some((c) => 'status' in c || 'verses' in c)
-        ? homeSwitch(viewRef.current.user, pagesRef.current, pagesToSync)
-        : null;
+      const memorizing = changes.some((c) => 'status' in c || 'verses' in c);
+      const switched = memorizing ? homeSwitch(viewRef.current.user, pagesRef.current, pagesToSync) : null;
+      // A page newly memorized (or partly) joins the plan without moving today: today starts where it did and the days after
+      // go on from there (SCHED-5). Queued with the pages, so no phone sees one without the other.
+      const place = memorizing ? placeKept(viewRef.current.user, pagesRef.current, pagesToSync) : null;
+      const userFields = switched || place ? { ...(switched ?? {}), ...(place ?? {}) } : null;
       await Promise.all([
-        ...(switched ? [enqueueOp({ kind: 'user', fields: switched })] : []),
+        ...(userFields ? [enqueueOp({ kind: 'user', fields: userFields })] : []),
         enqueueOp({ kind: 'pages', pages: changes }),
       ]);
     },
