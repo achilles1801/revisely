@@ -60,13 +60,32 @@ it('[SCHED-5] unmarking a page before today’s place, and marking several at on
   await app.close();
 });
 
-// KNOWN BUG (BEHAVIOUR.md, Known bugs): today takes tomorrow's first page and goes back to Continue.
-it.failing('KNOWN BUG [SCHED-5] unmarking today’s first page, done today: today stays done and tomorrow starts where it did', async () => {
+// Before Dec 13 2026 today took tomorrow's first page and went back to Continue: the plan's start alone can't keep a day whose
+// own pages changed. Today keeps its pages by a carry-over for the day, and tomorrow its start.
+it('[SCHED-5] unmarking today’s first page, done today: today stays done and tomorrow starts where it did', async () => {
   const { app, home } = await revisedToday([...pagesRange(1, 8), ...pagesRange(582, 604)], 0);
   await mark(app, [584], 'not_memorized');
   expect(home.title()).toMatch(/^Done/);
   expect(plain(home.ahead())).toMatch(aheadAt('Tomorrow', 589));
   await app.close();
+});
+
+it('[SCHED-5] a page memorized among today’s pages, done today: today stays done, tomorrow starts where it did, and no page revised today comes again', async () => {
+  // 1–8, 582–586, 588–604: on Nov 4, 584 585 586 588 589; tomorrow from 590.
+  const { app, home, phone, today } = await revisedToday([...pagesRange(1, 8), ...pagesRange(582, 586), ...pagesRange(588, 604)], 0);
+  expect(today).toEqual([584, 585, 586, 588, 589]);
+  await mark(app, [587], 'memorized');
+  expect(home.title()).toMatch(/^Done/);
+  expect(plain(home.ahead())).toMatch(aheadAt('Tomorrow', 590));
+  await app.close();
+  // The next day: its own pages, none of today's again.
+  setNow('2026-11-05 20:00');
+  const next = await phone.open(homeStack);
+  const nextHome = new Home(next);
+  await nextHome.ready();
+  const session = await nextHome.startSession();
+  expect(session.pages()).toEqual(pagesRange(590, 594));
+  await next.close();
 });
 
 it('[SCHED-5] [AHEAD-4] a page memorized between today and a day revised ahead: only the new page is left that day, and no page revised ahead comes again', async () => {
