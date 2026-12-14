@@ -26,7 +26,7 @@ export interface RamadanStats {
   covered: number;
 }
 
-type Log = Pick<RevisionLog, 'date' | 'pagesRevised' | 'durationMinutes'>;
+type Log = Pick<RevisionLog, 'date' | 'pagesRevised' | 'durationMinutes'> & Partial<Pick<RevisionLog, 'ahead'>>;
 type Reading = Pick<ReadingSession, 'date' | 'pages' | 'pagesVisited' | 'durationSeconds'>;
 
 export function ramadanStats(logs: readonly Log[], readings: readonly Reading[], dates: RamadanDates, today: string): RamadanStats {
@@ -45,11 +45,17 @@ export function ramadanStats(logs: readonly Log[], readings: readonly Reading[],
   let minutesRead = 0;
   for (const log of logs) {
     const n = dayOf(log.date);
-    if (n == null || log.pagesRevised.length === 0) continue;
+    // A session's pages: its own and those revised ahead (pagesRevised), and those caught up for earlier days, which it keeps
+    // apart (SESS-7). A session that only caught up was a revision day too (AHEAD-6): it was missing here.
+    const caughtUp = Object.entries(log.ahead ?? {})
+      .filter(([day]) => day < log.date)
+      .flatMap(([, pages]) => pages);
+    const pages = [...log.pagesRevised, ...caughtUp];
+    if (n == null || pages.length === 0) continue;
     days.add(n);
-    pagesRevised += log.pagesRevised.length;
+    pagesRevised += pages.length;
     minutesRevised += log.durationMinutes ?? 0;
-    log.pagesRevised.forEach((p) => revised.add(p));
+    pages.forEach((p) => revised.add(p));
   }
   for (const r of readings) {
     if (dayOf(r.date) == null) continue;

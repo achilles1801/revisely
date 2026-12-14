@@ -119,8 +119,11 @@ export interface RevisedAhead { day: string; pages: number[]; }
 function revisedAgainstPlan(
   own: Pick<Revised, 'pages' | 'assigned'>[],
   before: Pick<Revised, 'day' | 'pages'>[] = [],
+  scheduled?: () => readonly number[],
 ): { done: number; assigned: number; pages: number[]; ahead: RevisedAhead[] } {
-  const plan = new Set(own.flatMap((r) => r.assigned ?? []));
+  const held = own.flatMap((r) => r.assigned ?? []);
+  // No session of its own holds the day's plan (done ahead whole, or partly and then not opened): the schedule's.
+  const plan = new Set(held.length === 0 && before.length > 0 && scheduled ? scheduled() : held);
   const pages = [...new Set(own.flatMap((r) => r.pages))].sort((a, b) => a - b);
   const onDay = new Set(pages);
   const aheadOn = new Map<number, string>();
@@ -138,8 +141,33 @@ function revisedAgainstPlan(
   return { done: pages.filter((p) => plan.has(p)).length + aheadOn.size, assigned: plan.size, pages, ahead };
 }
 
-/** What was revised ahead for a day on the days before it (AHEAD-2): its credit items from those days. */
-const aheadFor = (revised: readonly Revised[], day: string) => revised.filter((r) => r.countsFor === day && r.day < day);
+/**
+ * What was revised ahead for a day on the days before it (AHEAD-2): their credit items for it. On the automatic plan, also
+ * those for the `window` days before it (lib/aheadCredit creditWindow, AHEAD-4): a page memorized in between moves a page
+ * revised ahead onto a later day, which then counts it done, as Home and the session do.
+ */
+const aheadFor = (revised: readonly Revised[], day: string, window = 0) =>
+  revised.filter((r) => r.countsFor > r.day && r.countsFor <= day && daysBetween(r.countsFor, day) <= window);
+
+/** What a day's figures are read from: the calendar's items, and how to read a day no session of its own holds. */
+export interface DayInput {
+  revised: Revised[];
+  memorized: Memorized[];
+  read: Read[];
+  noteDays: Set<string>;
+  worked?: ReadonlyMap<string, number>;
+  /**
+   * A day's plan where no session of its own holds one, as the streak reads it (lib/carryOver planDuePages); none after
+   * today. Asked only for a day with pages revised ahead for it: a day done ahead whole is done, not empty (AHEAD-2).
+   */
+  planOf?: (day: string) => readonly number[];
+  /** How many days a page revised ahead stays done after the day it counted for (lib/aheadCredit creditWindow). */
+  aheadWindow?: number;
+}
+
+/** A day's revision against its plan, from what was revised on it and ahead for it. */
+const countedOn = (input: DayInput, day: string) =>
+  revisedAgainstPlan(doneOn(input.revised, day), aheadFor(input.revised, day, input.aheadWindow), input.planOf && (() => input.planOf!(day)));
 
 /**
  * What was revised on a day: its own items, and the pages of earlier days caught up on it (SESS-7, AHEAD-6). Its own
@@ -155,11 +183,12 @@ const doneOn = (revised: readonly Revised[], day: string) => revised.filter((r) 
  */
 export function dayMarks(
   day: string,
-  input: { revised: Revised[]; memorized: Memorized[]; read: Read[]; noteDays: Set<string>; worked?: ReadonlyMap<string, number> },
+  input: DayInput,
 ): { ring: number | null; memorized: boolean; read: boolean; note: boolean; worked?: boolean } {
-  const { done, assigned, pages } = revisedAgainstPlan(doneOn(input.revised, day), aheadFor(input.revised, day));
+  const { done, assigned, pages } = countedOn(input, day);
   return {
-    ring: assigned > 0 ? done / assigned : pages.length > 0 ? 1 : null,
+    // A plan none of whose pages were revised (only pages of another day's, revised ahead for it): nothing to draw.
+    ring: assigned > 0 && (done > 0 || pages.length > 0) ? done / assigned : pages.length > 0 ? 1 : null,
     memorized: input.memorized.some((m) => m.day === day),
     read: input.read.some((r) => r.day === day),
     note: input.noteDays.has(day),
@@ -176,15 +205,15 @@ function memorizedOn(items: readonly Memorized[]): { ayahs: number; share: numbe
 
 export function dayPreview(
   day: string,
-  input: { revised: Revised[]; memorized: Memorized[]; read: Read[]; noteDays: Set<string>; worked?: ReadonlyMap<string, number> },
+  input: DayInput,
 ): { workedMinutes?: number; revised: { done: number; assigned: number; pages: number[]; ahead: RevisedAhead[]; minutes: number | null } | null; memorizedPages: number; memorized: { ayahs: number; share: number } | null; readPages: number; readMinutes: number | null; notes: boolean } {
   const own = input.revised.filter((r) => r.day === day && r.countsFor === day);
-  const counted = revisedAgainstPlan(doneOn(input.revised, day), aheadFor(input.revised, day));
+  const counted = countedOn(input, day);
   const minutes = own.reduce<number | null>((n, r) => (r.minutes == null ? n : (n ?? 0) + r.minutes), null);
   const reads = input.read.filter((r) => r.day === day);
   const readMinutes = reads.reduce<number | null>((n, r) => (r.minutes == null ? n : (n ?? 0) + r.minutes), null);
   return {
-    revised: counted.assigned > 0 || counted.pages.length > 0 ? { ...counted, minutes } : null,
+    revised: (counted.assigned > 0 && counted.done > 0) || counted.pages.length > 0 ? { ...counted, minutes } : null,
     // None: not worked on, or something is marked.
     workedMinutes: dayMarks(day, input).worked ? (input.worked?.get(day) ?? 0) : undefined,
     memorizedPages: input.memorized.filter((m) => m.day === day).reduce((n, m) => n + m.pages.length, 0),

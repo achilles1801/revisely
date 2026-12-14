@@ -191,6 +191,10 @@ export function planRevisionReminders(input: PlanReminderInput): PlannedReminder
       history: input.history ?? null,
     });
   const todayProgress = progressOf(today, todayPages);
+  const tomorrowProgress = progressOf(tomorrow, tomorrowPages);
+  // Tomorrow as Home names it: from its first page not revised ahead (AHEAD-2). Named from its first page, the
+  // congratulation sent the user to a page already done; with all of it done ahead, it names none.
+  const tomorrowLeft = tomorrowPages.filter((p) => !tomorrowProgress.done.has(p));
   const todayRevised = todayProgress.done;
   const doneToday = todayProgress.status === 'completed';
   // The streak as Home and the widget count it (lib/streak).
@@ -222,7 +226,7 @@ export function planRevisionReminders(input: PlanReminderInput): PlannedReminder
       remaining: kind === 'congrat' ? [] : remaining,
       overnight,
       streak,
-      tomorrow: tomorrowPages,
+      tomorrow: tomorrowLeft,
       variant: dayOrdinal(rev.day) + index,
       partial,
     });
@@ -247,7 +251,6 @@ export function planRevisionReminders(input: PlanReminderInput): PlannedReminder
   }
 
   // Tomorrow: what is left of it once the pages revised ahead are counted; none if they finished it.
-  const tomorrowProgress = progressOf(tomorrow, tomorrowPages);
   if (tomorrowPages.length > 0 && tomorrowProgress.status !== 'completed') {
     slotsFor(tomorrow, input).forEach((slot, i) =>
       add(tomorrow, tomorrowPages, tomorrowProgress.done, slot.kind, slot.at, i + 1),

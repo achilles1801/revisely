@@ -98,6 +98,9 @@ export interface CalendarData {
   memorizing?: ReadonlyMap<string, number>;
   /** The items of the days shown aren't in yet (ACT-36): no total, count or "nothing" is said of them. */
   waiting?: boolean;
+  /** A day's plan where no session of its own holds one, and the days a page revised ahead stays done (lib/activityInsights DayInput). */
+  planOf?: (day: string) => readonly number[];
+  aheadWindow?: number;
 }
 
 export function CalendarMonth({
