@@ -68,6 +68,14 @@ const FEATURES: {
     text: 'Stays with you as you read on in a look-alike passage',
     on: (_e, live) => typeof live.LA_STAY === 'number' && live.LA_STAY > 0,
   },
+  {
+    key: 'heldTail',
+    since: '0.2.8',
+    added: '2026-12-15',
+    text: 'A note you hold long isn’t marked as an extra word',
+    // RECITE_HELD_TAIL (config's P.held_tail; the env records it): 0 removes nothing, so only a dial above 0 is on
+    on: (env) => typeof env.RECITE_HELD_TAIL === 'string' && Number(env.RECITE_HELD_TAIL) > 0,
+  },
 ];
 
 const NAME = /^[A-Za-z0-9._-]{1,64}$/;

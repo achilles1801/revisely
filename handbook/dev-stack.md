@@ -592,7 +592,7 @@ owner's `on-device-release.md`).
 - **Recite's pack on the phone** (Settings → Downloads and storage, BEHAVIOUR.md ONDEV-2, ONDEV-3; design in the shared
   notes, `on-device-a3-pack.md`):
   - **Server:** `functions/src/recitePack/` (the gated callable, the `.rcpk` format).
-  - **A new pack** (after any file in `golden/pack-dev027` or `pack-strict`, or a model, changes; a pack folder is never remade in place, and `manifest.json` travels in the core part): from `functions/`, after
+  - **A new pack** (after any file in `golden/pack-dev028` or `pack-strict`, or a model, changes; a pack folder is never remade in place, and `manifest.json` travels in the core part): from `functions/`, after
     `npm ci && npm run build`, `GOOGLE_APPLICATION_CREDENTIALS=~/secrets/revisely-dev-admin.json node
     scripts/recite-pack-make.js --lab` (`--dry` first; `--hold` uploads it without offering it to phones, and `--make-current <id>` offers it later). It refuses a table that isn't its manifest's and a model without its
     ownership mark, and the id comes from the files' hashes, so a changed file is a new version and nothing is ever
@@ -620,6 +620,11 @@ owner's `on-device-release.md`).
     harm) and Strict's madd pause (`engine.MADD_PAUSE`, Tajweed's v2 trial); the latch stays off. Engine 0.2.7 on it matches the
     -dev026las goldens (401/401) and 0.2.6 on it the -dev026la goldens (a 0.2.6 phone ignores both). Made current at the 0.2.7
     bump's merge (#1414), not before.
+    `golden/pack-dev028` (engine 0.2.8, Dec 2026) adds the held tail at 0.7 (`P.held_tail`, `RECITE_HELD_TAIL`; Checker lane, hall
+    false marks: an extra word whose filler is only a held note is kept inside the engine and never sent; it passed the
+    Scoreboard's mirror test on the frozen set, Dec 14). Its manifest's `version` is `pack-dev028` (pack-dev027's still read
+    pack-dev026-la, which `about.name` showed). Engine 0.2.8 matches the lab's checker (checker/dev-027-ht 534af596) at 0.7 and, at 0, today's (401/401 at A and B each, and 33 hall takes at A); on the same inputs 0.7 only takes away extra-word marks (41 of 434 takes' marks, nothing else moved), and a 0.2.7 phone given this pack behaves as on pack-dev027 (401/401). "What's on" now lists 12 features, the phone's cap
+    (`src/lib/onDevice/pack.ts` drops the whole list above 12): raise it in the app, and let that reach phones, before a 13th.
   - **Phone:** `RecitePackReader` (Swift, Java) checks every chunk and blob; `RecitePackKey` holds the device key;
     `src/lib/onDevice/packRun.ts` is the download. `warmEngine()` (`lib/onDevice/engine.ts`) opens it through the module's `enginePackOpen`, on the engine's thread; RC_ERR_DATA drops the pack (`dropBadPack`). `v7.weights.f16` gets
     a 64-byte aligned buffer of its `room` (fp32 size), and `rc_blob.size` is `room`.
