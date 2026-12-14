@@ -47,6 +47,7 @@ import { hasSaheehSura, saheehFootnotes, saheehSegments } from '../../lib/saheeh
 import { knownOffline, onNetworkState } from '../../lib/networkState';
 import { nextVerse, previousVerse } from '../../lib/verses';
 import { resolveVoice, voiceLabel } from '../../lib/recitation';
+import { useLabReciters } from '../../lib/labReciters';
 import { ReciterList } from './ReciterList';
 import { TranslationPicker } from './TranslationPicker';
 import { AyahRef } from '../../lib/ayahBounds';
@@ -154,6 +155,8 @@ export function VerseSheet({
   onClose,
 }: VerseSheetProps) {
   const { palette } = useTheme();
+  // A lab reciter chosen shows by name once the account's claim is read (lib/labReciters).
+  useLabReciters();
   const styles = useMemo(() => makeStylesV2(palette), [palette]);
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);

@@ -28,4 +28,7 @@ export const reciters = {
   tablawiShort: 'Al-Tablawi',
   dossari: 'Yasser Ad-Dossari',
   dossariShort: 'Ad-Dossari',
+  // A lab reciter: Revisely Dev, only for accounts with the labReciters claim (lib/labReciters).
+  khedr: 'Ahmed Khedr',
+  khedrShort: 'Khedr',
 } as const;

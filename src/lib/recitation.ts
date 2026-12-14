@@ -34,6 +34,7 @@ import {
   stillOnLockScreen,
 } from './mediaNotification';
 import { between, t } from '../i18n';
+import { LAB_RECITERS, labHas, labReciterOf, labRecitersAllowed, labSource, refreshLabAccess, type LabReciter } from './labReciters';
 
 /**
  * How a reciter recites. Per-verse audio is organised by these styles, not by
@@ -233,7 +234,9 @@ export interface Voice {
 /** The voice for a saved choice; unknown reciters or styles fall back sensibly. */
 export function resolveVoice(choice: string | null | undefined): Voice {
   const [reciterId, style] = (choice ?? '').split(':');
-  const reciter = RECITERS.find((r) => r.id === reciterId) ?? RECITERS[0];
+  // Lab reciters (lib/labReciters) only for the accounts that may hear them; for others a lab choice is the default.
+  const pool: readonly ReciterInfo[] = labRecitersAllowed() ? [...RECITERS, ...LAB_RECITERS] : RECITERS;
+  const reciter = pool.find((r) => r.id === reciterId) ?? RECITERS[0];
   const entry = reciter.styles.find((s) => s.style === style) ?? reciter.styles[0];
   return { reciter, style: entry.style, folder: entry.folder, id: `${reciter.id}:${entry.style}` };
 }
@@ -364,7 +367,9 @@ export class Recitation {
 
   /** Choose the reciter and style; a verse in progress restarts in the new voice. */
   setVoice(choice: string | null | undefined) {
-    const next = resolveVoice(choice).id;
+    // A lab choice is kept as it is: before the account's claim is read it would resolve to the default.
+    const lab = labReciterOf(choice);
+    const next = lab ? `${lab.id}:${lab.styles[0].style}` : resolveVoice(choice).id;
     if (next === this.voice) return;
     this.voice = next;
     const { status, verse } = this.state;
@@ -634,6 +639,19 @@ export class Recitation {
 
   /** Load and play `verse`; `round` counts its repeats. */
   private start(verse: VerseKey, round: number) {
+    const lab = labReciterOf(this.voice);
+    if (lab && labRecitersAllowed() && !labHas(lab, verse)) {
+      // A surah the lab reciter has no recording of: on to the next verse it has in the range.
+      const to = this.nextLabVerse(lab, verse);
+      if (!to) {
+        this.clearLoadTimer();
+        this.clearGap();
+        this.player?.pause();
+        this.set({ status: 'error', verse });
+        return;
+      }
+      verse = to;
+    }
     // Every time: recording or playing a recording may have changed the mode.
     setAudioMode(false);
     claimAudio('recitation', this.owner ?? 'recitation');
@@ -644,15 +662,19 @@ export class Recitation {
     this.duration = 0;
     this.started = false;
     this.set({ status: 'loading', verse });
-    try {
-      player.replace({ uri: recitationUrl(verse, this.voice) });
-      this.applySpeed();
-      player.play();
-      this.showNowPlaying(verse);
-    } catch (err) {
-      logger.warn('Recitation failed to start', err);
-      this.set({ status: 'error', verse });
-      return;
+    if (lab) {
+      this.loadLab(lab, verse, player);
+    } else {
+      try {
+        player.replace({ uri: recitationUrl(verse, this.voice) });
+        this.applySpeed();
+        player.play();
+        this.showNowPlaying(verse);
+      } catch (err) {
+        logger.warn('Recitation failed to start', err);
+        this.set({ status: 'error', verse });
+        return;
+      }
     }
     this.loadTimer = setTimeout(() => {
       if (this.state.status === 'loading' && this.state.verse === verse) {
@@ -660,6 +682,42 @@ export class Recitation {
         this.set({ status: 'error', verse });
       }
     }, LOAD_TIMEOUT_MS);
+  }
+
+  /** The next verse in the range whose surah the lab reciter recorded. */
+  private nextLabVerse(lab: LabReciter, verse: VerseKey): VerseKey | null {
+    let to: VerseKey | null = verse;
+    while (to && !labHas(lab, to)) to = this.advance(to);
+    return to;
+  }
+
+  /** A lab reciter's verse: its file needs the account's token (lib/labReciters), so it loads a moment later. */
+  private loadLab(lab: LabReciter, verse: VerseKey, player: AudioPlayer) {
+    const still = () => this.state.status === 'loading' && this.state.verse === verse;
+    (labRecitersAllowed() ? Promise.resolve(true) : refreshLabAccess())
+      .then(async (ok) => {
+        if (!still()) return;
+        // Not allowed (any more): the default reciter, as resolveVoice gives.
+        if (!ok) return { uri: recitationUrl(verse, this.voice) };
+        if (!labHas(lab, verse)) {
+          const to = this.nextLabVerse(lab, verse);
+          if (to) this.start(to, this.round);
+          else this.set({ status: 'error', verse });
+          return;
+        }
+        return labSource(lab.styles[0].folder, verse);
+      })
+      .then((source) => {
+        if (!source || !still()) return;
+        player.replace(source);
+        this.applySpeed();
+        player.play();
+      })
+      .catch((err) => {
+        logger.warn('Lab recitation failed to start', err);
+        if (still()) this.set({ status: 'error', verse });
+      });
+    this.showNowPlaying(verse);
   }
 
   pause() {
