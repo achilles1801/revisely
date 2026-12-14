@@ -989,7 +989,9 @@ export function DayBlocks({
         : fewSurahs(namedPages, partialPages);
   // A day that is over with pages left says how many, in the surahs' place (mock d2: "Juz 27 · 9 min ·
   // 14 not revised"); today, the strip shows what is left.
-  const revisedSet = new Set(revised.revised);
+  // A page of the day's revised ahead on an earlier day counts for it (AHEAD-2): "10 of 10", not "9 of 10" as though one were
+  // missed (Majd, Dec 14 2026). Its line under the block says which ("Done ahead on Saturday 12 December: …").
+  const revisedSet = new Set([...revised.revised, ...doneAhead.filter((a) => a.fromDay < day).flatMap((a) => a.pages)]);
   // "18 of 20": of the pages assigned, those revised. A page added by hand that wasn't assigned shows in
   // the counts below, not in this figure (it read "22 of 20", Nov 2026).
   const assignedDone = revised.assigned.filter((p) => revisedSet.has(p)).length;
@@ -998,7 +1000,7 @@ export function DayBlocks({
   const dayJuz = onOpenPage ? juzOfPages(revised.assigned.length > 0 ? revised.assigned : revised.revised) : null;
   const strip = stripCells(
     revised.assigned,
-    revised.revised,
+    [...revisedSet],
     revised.skipped,
     smartTracking ? new Set(revised.assigned.filter((p) => (ratingByPage.get(p) ?? 4) <= 2)) : new Set<number>(),
   );

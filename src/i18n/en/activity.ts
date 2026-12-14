@@ -770,6 +770,17 @@ export const activity = {
     memorizedAyahs_one: '{{n}} ayah memorized',
     memorizedAyahs_other: '{{n}} ayahs memorized',
     readTime: '{{time}} read',
+    /**
+     * Beside a day's figure (AHEAD-2): its pages revised ahead on an earlier day, which "10 of 10" counts. The day they were
+     * revised: its weekday within the week before, else its date. Then shorter, where the line doesn't fit.
+     */
+    aheadOn_one: '{{n}} page revised ahead on {{day}}',
+    aheadOn_other: '{{n}} pages revised ahead on {{day}}',
+    aheadOnShort: '{{n}} revised ahead on {{day}}',
+    /** Revised ahead on more than one day. */
+    ahead_one: '{{n}} page revised ahead',
+    ahead_other: '{{n}} pages revised ahead',
+    aheadShort: '{{n}} revised ahead',
   },
   blocks: {
     insights: 'Insights',

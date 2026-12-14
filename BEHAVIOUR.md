@@ -2174,6 +2174,14 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   pages were revised, and pages revised beyond the plan never take it past 5 or fill the day's ring. A day with no plan
   (pages logged by hand with no session) never says "2 of 0": it names what was revised and how much ("Al-Baqarah · 2
   pages", and "Revised 2 pages" in the week view). (Majd, Nov 23 2026: "not sure what 2 of 0 even means".)
+  A planned page revised ahead on an earlier day counts for the day (AHEAD-2): a day whose pages left were all revised
+  is done everywhere it shows, "10 of 10" with its ring full in the week, Month, the day's card and the day itself
+  (whose strip shows that page revised and whose line under the block names it, "Done ahead on Saturday 12 December:
+  …"). The day's card says so beside the figure, "1 page revised ahead on Saturday" (the weekday within the week before,
+  else the date). The session's row in All activity counts what was left of the day: "Revised 9 pages", done. A page
+  caught up after its day is not one of these: that day shows nothing revised on it (AHEAD-6). (Majd, Dec 14 2026: "it
+  says 9/10 which is technically correct because i only had 9 left today since i revised ahead yesterday but reading
+  9/10 makes it seem like i missed a page today".)
 - **ACT-33.** (Revisely Dev) Revised elsewhere picks from a search and the thirty juz (Majd, Nov 23 2026: "no one wants
   to scroll down and find a specific page especially if a user is a hafiz"). Nothing is chosen at first. The search stays
   above the grid; typing swaps the grid for the surahs and juz it finds, and one surah found brings the juz that hold it.

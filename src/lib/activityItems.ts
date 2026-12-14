@@ -174,9 +174,21 @@ const ENTRY_NAME: Record<JournalKind, () => string> = {
   memorization: () => t('activity.day.memorized'),
 };
 
-export function revisionItem(log: RevisionLog, opts: ActivityLabelOptions = {}): ActivityItem {
+/** The pages revised ahead for `day` by the sessions of the days before it (AHEAD-2). */
+export function revisedAheadFor(logs: readonly RevisionLog[], day: string): number[] {
+  return [...new Set(logs.filter((l) => l.date < day).flatMap((l) => l.ahead?.[day] ?? []))];
+}
+
+/**
+ * A session's row: "Revised 9 of 10 pages", or "Revised 10 pages" with them all. `doneBefore` (revisedAheadFor): the day's
+ * pages revised ahead on the days before it. They were done, so the session needed only the rest, and revising those is
+ * all of it (AHEAD-2; Majd, Dec 14 2026: "9/10 makes it seem like i missed a page today").
+ */
+export function revisionItem(log: RevisionLog, opts: ActivityLabelOptions = {}, doneBefore: readonly number[] = []): ActivityItem {
   const pages = sessionPages(log);
-  const total = pageRuns(pages).reduce((n, r) => n + r.last - r.first + 1, 0);
+  const own = new Set([...log.pagesRevised, ...catchUpAssigned(log)]);
+  const before = new Set(doneBefore.filter((p) => pages.includes(p) && !own.has(p)));
+  const total = pageRuns(pages).reduce((n, r) => n + r.last - r.first + 1, 0) - before.size;
   const revised = log.pagesRevised.length + catchUpAssigned(log).length;
   const minutes = log.durationMinutes && log.durationMinutes > 0 ? formatMinutesShort(log.durationMinutes) : null;
   return item({
@@ -339,7 +351,7 @@ export function buildActivityItems(
   const labels: ActivityLabelOptions = { juzPlan: user?.scheduleMode === 'juz' };
   for (const log of logs) {
     if (!isRevisionActivity(log) || !DAY_RE.test(log.date)) continue;
-    out.push(revisionItem(log, labels), ...aheadItems(log, labels));
+    out.push(revisionItem(log, labels, revisedAheadFor(logs, log.date)), ...aheadItems(log, labels));
   }
   for (const raw of readings) {
     const s = normalizeReadingSession(raw, user);

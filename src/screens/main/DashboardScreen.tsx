@@ -85,7 +85,7 @@ import { homeToday } from '../../lib/homeToday';
 import { applyCarryOver, type Leftovers } from '../../lib/carryOver';
 import { heldElsewhere, reviewPagesInOrder, takeBackCredit } from '../../lib/aheadCredit';
 import { primeSessionPlace } from '../../lib/sessionPlace';
-import { ownRevised } from '../../lib/activityItems';
+import { ownRevised, revisedAheadFor } from '../../lib/activityItems';
 import type { HistoryItem } from '../../lib/streakFromItems';
 import { handLogsOf, loadActivityHistory, sameHistory, shareActivityHistory, withPendingHandLogs } from '../../lib/activityHistory';
 import { canUncheck, handLoggedOn, takeBackHandLogged } from '../../lib/handLogged';
@@ -844,6 +844,7 @@ export default function DashboardScreen() {
                 log={log}
                 today={revisionDay}
                 juzPlan={user?.scheduleMode === 'juz'}
+                doneBefore={revisedAheadFor(logs, log.date)}
                 onEdit={() => handleEditSession(log)}
                 onDelete={() => deleteLog(log.id)}
                 separator={i < recent.length - 1}

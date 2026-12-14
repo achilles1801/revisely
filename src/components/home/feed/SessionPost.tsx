@@ -18,8 +18,11 @@ export function SessionPost({
   onDelete,
   separator = true,
   juzPlan = false,
+  doneBefore,
 }: {
   log: RevisionLog;
+  /** The day's pages revised ahead on the days before it (lib/activityItems revisedAheadFor, AHEAD-2). */
+  doneBefore?: readonly number[];
   /** The account plans by juz: a session of whole juz reads "Juz 1" (lib/pageRanges describeRevised). */
   juzPlan?: boolean;
   /** Today's revision day, for "2d". */
@@ -29,7 +32,7 @@ export function SessionPost({
   separator?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const item = useMemo(() => revisionItem(log, { juzPlan }), [log, juzPlan]);
+  const item = useMemo(() => revisionItem(log, { juzPlan }, doneBefore), [log, juzPlan, doneBefore]);
   const confirmDelete = () =>
     Alert.alert(t('home.session.deleteTitle'), t('home.session.deleteBody'), [
       { text: t('common.cancel'), style: 'cancel' },
