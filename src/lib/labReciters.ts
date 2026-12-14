@@ -101,20 +101,24 @@ export async function refreshLabAccess(force = false): Promise<boolean> {
   return allowed;
 }
 
-/** The lab reciters this account may choose (none for most); reads the claim afresh once when first shown. */
-export function useLabReciters(): readonly LabReciter[] {
+/**
+ * The lab reciters this account may choose (none for most). `refresh` (the reciter list, when opened): reads the claim
+ * once per app run with a fresh token, so a claim given minutes ago shows. Elsewhere only listens: a forced token
+ * refresh restarts Firestore's streams under the new credentials, which a sheet opening must not wait on.
+ */
+export function useLabReciters(refresh = false): readonly LabReciter[] {
   const [on, setOn] = useState(labRecitersAllowed);
   useEffect(() => {
     listeners.add(setOn);
     setOn(allowed);
-    if (isDevVariant() && !refreshedOnce) {
+    if (refresh && isDevVariant() && !refreshedOnce) {
       refreshedOnce = true;
       refreshLabAccess(true);
     }
     return () => {
       listeners.delete(setOn);
     };
-  }, []);
+  }, [refresh]);
   return on ? LAB_RECITERS : [];
 }
 

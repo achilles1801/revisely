@@ -26,7 +26,7 @@ interface ReciterListProps {
 export function ReciterList({ value, onChange, maxHeight = 360 }: ReciterListProps) {
   const { palette } = useTheme();
   // Lab reciters (Revisely Dev, accounts with the labReciters claim) after the others.
-  const lab = useLabReciters();
+  const lab = useLabReciters(true);
   const current = resolveVoice(value);
 
   // Menu rows (the chosen one checked in ink), each style a pill: solid when chosen.
