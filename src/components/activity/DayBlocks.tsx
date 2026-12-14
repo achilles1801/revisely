@@ -62,6 +62,7 @@ import { pendingEntries } from '../../lib/offline/outbox';
 import { currentAccount, queueChange } from '../../lib/offline/queue';
 import { sittingToRevise } from '../../lib/activityAdd';
 import { planDuePages } from '../../lib/carryOver';
+import { creditIndex, creditWindow } from '../../lib/aheadCredit';
 import { manualRevisionItem } from '../../lib/manualRevision';
 import { sittingToReviseText } from '../../lib/sitting';
 import { previousIsoDay } from '../../lib/streak';
@@ -225,7 +226,7 @@ export function DayBlocks({
   onAddToPlan,
   onUndoOffer,
 }: Props) {
-  const { pages, user, updatePages, saveUser, refreshPageStates, sessionFor } = useApp();
+  const { pages, user, logs, updatePages, saveUser, refreshPageStates, sessionFor } = useApp();
   const userNow = useRef(user);
   userNow.current = user;
   // Undo runs seconds after the add: it reads the pages as they are then.
@@ -980,7 +981,20 @@ export function DayBlocks({
   // Maryam" over the surahs between (Dec 8 2026).
   // A page two surahs share is named by what is memorized of it (MEM-24): a day that starts on Yusuf's first page isn't "Hud to Yusuf".
   const partialPages = partlyMemorizedAyahs(pages);
-  const namedPages = revised.assigned.length > 0 ? revised.assigned : revised.revised;
+  // A page of the day's revised ahead on an earlier day counts for it (AHEAD-2): "10 of 10", not "9 of 10" as though one were
+  // missed (Majd, Dec 14 2026). Its line under the block says which ("Done ahead on Saturday 12 December: …"). On the
+  // automatic plan, a page revised ahead for a day a page memorized since has moved it from counts here too (AHEAD-4).
+  const revisable = revisablePages(pages);
+  const window = user ? creditWindow(user, revisable.length) : 0;
+  const before = (logs ?? []).filter((l) => l.date < day);
+  const aheadHere = new Set([
+    ...doneAhead.filter((a) => a.fromDay < day).flatMap((a) => a.pages),
+    ...(window > 0 ? (creditIndex(before, window).get(day) ?? []) : []),
+  ]);
+  // The day's plan: its session's; or, with none (done ahead whole, or partly and then not opened), the schedule's, as the
+  // streak reads it. None after today.
+  const plan = revised.assigned.length > 0 ? revised.assigned : aheadHere.size > 0 && user && day <= today ? planDuePages(user, day, revisable) : [];
+  const namedPages = plan.length > 0 ? plan : revised.revised;
   const assignedSurahs =
     namedPages.length === 0
       ? null
@@ -989,19 +1003,21 @@ export function DayBlocks({
         : fewSurahs(namedPages, partialPages);
   // A day that is over with pages left says how many, in the surahs' place (mock d2: "Juz 27 · 9 min ·
   // 14 not revised"); today, the strip shows what is left.
-  const revisedSet = new Set(revised.revised);
+  const revisedSet = new Set([...revised.revised, ...aheadHere]);
   // "18 of 20": of the pages assigned, those revised. A page added by hand that wasn't assigned shows in
   // the counts below, not in this figure (it read "22 of 20", Nov 2026).
-  const assignedDone = revised.assigned.filter((p) => revisedSet.has(p)).length;
-  const left = day < today ? new Set(revised.assigned.filter((p) => !revisedSet.has(p))).size : 0;
+  const assignedDone = plan.filter((p) => revisedSet.has(p)).length;
+  const left = day < today ? new Set(plan.filter((p) => !revisedSet.has(p))).size : 0;
   // The Revised header opens the juz the day's pages were mostly in.
-  const dayJuz = onOpenPage ? juzOfPages(revised.assigned.length > 0 ? revised.assigned : revised.revised) : null;
+  const dayJuz = onOpenPage ? juzOfPages(plan.length > 0 ? plan : revised.revised) : null;
   const strip = stripCells(
-    revised.assigned,
-    revised.revised,
+    plan,
+    [...revisedSet],
     revised.skipped,
-    smartTracking ? new Set(revised.assigned.filter((p) => (ratingByPage.get(p) ?? 4) <= 2)) : new Set<number>(),
+    smartTracking ? new Set(plan.filter((p) => (ratingByPage.get(p) ?? 4) <= 2)) : new Set<number>(),
   );
+  // Strength, of the pages revised for the day (the plan's revised ahead too, ACT-8): the counts add up to the strip.
+  const strengthOf = [...new Set([...revised.revised, ...plan.filter((p) => aheadHere.has(p))])];
   const revisedSubline =
     left > 0
       ? subline([revised.juzLabel, revised.minutes != null ? formatMinutesLong(revised.minutes) : null, t('activity.day.notRevisedCount', { n: left })])
@@ -1013,20 +1029,20 @@ export function DayBlocks({
         <DayBlock
           mark={
             <RevisedMark
-              fraction={revised.assigned.length > 0 ? assignedDone / revised.assigned.length : 0}
-              done={revised.assigned.length > 0 && assignedDone >= revised.assigned.length}
+              fraction={plan.length > 0 ? assignedDone / plan.length : 0}
+              done={plan.length > 0 && assignedDone >= plan.length}
             />
           }
           title={t('activity.day.revised')}
-          figure={revised.assigned.length > 0 ? t('common.nOfTotal', { n: assignedDone, total: revised.assigned.length }) : undefined}
+          figure={plan.length > 0 ? t('common.nOfTotal', { n: assignedDone, total: plan.length }) : undefined}
           subline={revisedSubline}
           summary={
-            revised.assigned.length > 0 ? (
+            plan.length > 0 ? (
               <>
                 <PageStrip cells={strip} onOpenPage={onOpenPage} />
                 {/* Strength with Smart Tracking (ACT-8); without it, what the strip shows (ACT-19). */}
                 {smartTracking ? (
-                  <StrengthCounts counts={strengthCounts(revised.revised, (p) => ratingByPage.get(p))} />
+                  <StrengthCounts counts={strengthCounts(strengthOf, (p) => ratingByPage.get(p))} />
                 ) : (
                   <StripSummary text={stripSummary(strip)} />
                 )}

@@ -169,7 +169,7 @@
     "ACT-29": "e8d8d4b8b9bf7b25"
   },
   "insights.coverage": {
-    "ACT-4": "bf9dada43c4da0ff",
+    "ACT-4": "af3391f745b71507",
     "ACT-21": "24382dde13849e9b",
     "ACT-22": "6b05540d61a62bbe",
     "ACT-26": "2d79c33bc2c6bbb1"
@@ -178,7 +178,7 @@
     "ACT-60": "77132c69634f9cbf"
   },
   "insights.consistency": {
-    "ACT-4": "bf9dada43c4da0ff",
+    "ACT-4": "af3391f745b71507",
     "ACT-23": "43460228c488f899"
   },
   "insights.weak": {
@@ -188,7 +188,7 @@
     "ACT-24": "65a108b795a7684e"
   },
   "insights.pace": {
-    "ACT-4": "bf9dada43c4da0ff",
+    "ACT-4": "af3391f745b71507",
     "ACT-23": "43460228c488f899"
   },
   "insights.paceClock": {

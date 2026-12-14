@@ -2,14 +2,18 @@
 // revision as a share, a figure, its pages and its time, and the other kinds.
 
 import { formatMinutesLong } from '../../lib/activityFormat';
-import { dayPreview, type Memorized, type Read, type Revised } from '../../lib/activityInsights';
+import { dayPreview, type Memorized, type Read, type Revised, type RevisedAhead } from '../../lib/activityInsights';
+import { daysBetween } from '../../lib/dayKeys';
 import { spotTestsTail, type SpotTestsDay } from '../../lib/spotTests';
 import type { Ladder } from '../../lib/fittingLine';
-import { between, formatNumber, t } from '../../i18n';
+import { between, dayMonth, formatNumber, t, weekdayName } from '../../i18n';
 
-/** One of the other kinds, as the calendar marks it: memorized and read a dot, worked on an outlined one, recited a mic, a spot test its icon. */
+/**
+ * One of the other kinds, as the calendar marks it: memorized and read a dot, worked on an outlined one, recited a mic, a spot test its
+ * icon. And first, the day's pages revised ahead on an earlier day, which its figure counts (AHEAD-2).
+ */
 export interface DayExtra {
-  key: 'memorized' | 'worked' | 'read' | 'recited' | 'spot';
+  key: 'ahead' | 'memorized' | 'worked' | 'read' | 'recited' | 'spot';
   text: string;
   /** Its words, the longest first, where the whole of it may not fit (a zoomed SE at its largest text). */
   lines: Ladder;
@@ -56,6 +60,21 @@ export function memorizedWords(m: { ayahs: number; share: number }): { line: str
   return { line: t('activity.oneTab.memorizedPages', { count: pages, n: formatNumber(pages) }), amount: formatNumber(pages) };
 }
 
+/**
+ * A day's pages revised ahead (AHEAD-2), where its figure counts them: "1 page revised ahead on Saturday" (its weekday within the
+ * week before, else its date, "on 5 December"), then shorter. On more than one day, how many alone: "3 pages revised ahead".
+ */
+export function aheadWords(day: string, ahead: readonly RevisedAhead[]): [string, ...string[]] {
+  const count = ahead.reduce((n, a) => n + a.pages.length, 0);
+  const n = formatNumber(count);
+  const short = t('activity.oneTab.aheadShort', { n });
+  if (ahead.length !== 1) return [t('activity.oneTab.ahead', { count, n }), short];
+  const at = new Date(`${ahead[0].day}T12:00:00`);
+  const near = daysBetween(ahead[0].day, day) < 7;
+  const [long, brief] = near ? [weekdayName(at), weekdayName(at, 'short')] : [dayMonth(at), dayMonth(at, { month: 'short' })];
+  return [t('activity.oneTab.aheadOn', { count, n, day: long }), t('activity.oneTab.aheadOnShort', { n, day: brief }), short];
+}
+
 /** `takesAdd`: the minutes the day's takes add to its time (lib/time/dayTime), with Count my time off. */
 export function dayFacts(day: string, data: DayFactsInput, takes: number, tests: SpotTestsDay | undefined, takesAdd = 0): DayFacts {
   const preview = dayPreview(day, data);
@@ -63,6 +82,8 @@ export function dayFacts(day: string, data: DayFactsInput, takes: number, tests:
   const planned = r != null && r.assigned > 0;
   const extras: DayExtra[] = [];
   const add = (key: DayExtra['key'], ...lines: string[]) => extras.push({ key, text: lines[0], lines });
+  // What its figure counts that wasn't revised on it: "10 of 10", and 1 of them on Saturday (Majd, Dec 14 2026).
+  if (planned && r.ahead.length > 0) add('ahead', ...aheadWords(day, r.ahead));
   if (preview.memorizedPages > 0 && preview.memorized) {
     const { line, amount } = memorizedWords(preview.memorized);
     add('memorized', line, t('activity.calendar.summaryMemorized', { n: amount }));

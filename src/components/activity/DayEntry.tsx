@@ -82,7 +82,7 @@ export function DayEntry({
       ) : key === 'memorized' || key === 'read' ? (
         <View style={[styles.markDot, { backgroundColor: key === 'memorized' ? palette.primary : palette.text }]} />
       ) : (
-        <Ionicons name={key === 'recited' ? 'mic-outline' : 'shuffle'} size={14} color={palette.secondary} />
+        <Ionicons name={key === 'recited' ? 'mic-outline' : key === 'ahead' ? 'play-forward-outline' : 'shuffle'} size={14} color={palette.secondary} />
       );
     return (
       <View style={styles.entry} testID="calendar-preview">

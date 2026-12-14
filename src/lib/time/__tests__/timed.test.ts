@@ -2,7 +2,7 @@ import { pace } from '../../activityInsights';
 import { timedRevisions } from '../../insightsTaps';
 import { weeklyPace } from '../../insightsRange';
 import { paceView } from '../../insightsView';
-import { timedPageCount } from '../timed';
+import { timedPageCount, withCreditPages } from '../timed';
 
 const TODAY = '2026-11-25';
 const day = (k: number) => new Date(Date.UTC(2026, 10, 25 - k)).toISOString().slice(0, 10);
@@ -23,4 +23,27 @@ it('[SESS-10] Pace, wherever it is worked out: five pages timed of a day’s twe
   // Days from before it was kept, and the store app's: as they were.
   expect(pace(untold, TODAY, 30)).toBe(0.5);
   expect(paceView({ revised: untold, read: [], today: TODAY, capacity: 20, window: 30 })?.perPage).toBe(0.5);
+});
+
+describe('[ACT-4] [AHEAD-2] a session’s minutes went into the pages it revised ahead or caught up too', () => {
+  const own = (k: number) => ({ day: day(k), countsFor: day(k), pages: [1, 2, 3, 4, 5], minutes: 20 });
+  // Each day: its five, and five of the next day's with Keep going, credited to it.
+  const ahead = (k: number) => ({ day: day(k), countsFor: day(k - 1), pages: [6, 7, 8, 9, 10], minutes: null });
+  const days = Array.from({ length: 12 }, (_, k) => [own(k), ahead(k)]).flat();
+
+  it('Pace reads two minutes a page, not four', () => {
+    const withCredit = withCreditPages(days);
+    expect(timedPageCount(withCredit[0])).toBe(10);
+    expect(pace(withCredit, TODAY, 30)).toBeCloseTo(2);
+    expect(weeklyPace(withCredit, TODAY, 2).filter((v) => v != null)).toEqual([2, 2]);
+    // Before: the credit items have no minutes, and the session's own count left their pages out.
+    expect(pace(days, TODAY, 30)).toBeCloseTo(4);
+  });
+
+  it('timed pages already known, or no credit: unchanged', () => {
+    const known = [{ ...own(0), timedPages: [1, 2] }, ahead(0)];
+    expect(withCreditPages(known)[0]).toBe(known[0]);
+    const alone = [own(0)];
+    expect(withCreditPages(alone)).toEqual(alone);
+  });
 });

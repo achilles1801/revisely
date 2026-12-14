@@ -41,3 +41,17 @@ describe('[THEME-7] a Ramadan’s figures', () => {
     expect(s).toMatchObject({ daysSoFar: 0, revisedDays: [], covered: 0 });
   });
 });
+
+describe('[THEME-6] [SESS-7] a session that caught up earlier days', () => {
+  it('is a day revised, its caught-up pages counted (they were missing: they are kept apart from its own)', () => {
+    const caughtUp = { date: '2027-02-10', pagesRevised: [], durationMinutes: 12, ahead: { '2027-02-09': [7, 8] } };
+    const s = ramadanStats([log('2027-02-08', [1, 2]), caughtUp], [], D, '2027-02-19');
+    expect(s.revisedDays).toEqual([1, 3]);
+    expect(s.pagesRevised).toBe(4);
+    expect(s.minutesRevised).toBe(22);
+    expect(s.covered).toBe(4);
+    // Pages revised ahead are in pagesRevised already: never counted twice.
+    const ahead = { date: '2027-02-11', pagesRevised: [5, 6], durationMinutes: 5, ahead: { '2027-02-12': [6] } };
+    expect(ramadanStats([ahead], [], D, '2027-02-19').pagesRevised).toBe(2);
+  });
+});

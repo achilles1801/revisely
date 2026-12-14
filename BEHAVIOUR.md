@@ -491,7 +491,9 @@ permission when "Daily reminders" is on, and a no saves reminders off.
   the prayer place (3:00 PM without one), and an hour before the revision day ends (quiet between
   midnight and Fajr). Two due within 30 minutes become one. Once today is done, the rest of today's go,
   and the next becomes one quiet congratulation. Tomorrow gets the same three. A day is done as Home counts it, and a
-  day already revised ahead gets none (USER-2).
+  day already revised ahead gets none (USER-2). The congratulation names where tomorrow starts as Home does, from its
+  first page not revised ahead, and none when it was all revised ahead (Dec 14 2026: it named tomorrow's first page,
+  revised ahead already).
 - **REMIND-2.** (Revisely Dev) Someone who doesn't open the app still gets one reminder a day, at the morning time,
   on each day after tomorrow, for a week counting the day the app was last open. It names where that day's
   revision is, in words that change from one day to the next, and is never a second reminder on a day. Then they stop until
@@ -2063,7 +2065,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   November 2026 release (testers' before).
 - **ACT-4.** Insights use one definition each: coverage is the share of memorized pages revised within the range
   (ACT-22; a longer range never covers less, and it never shows 100% while a page is left); consistency is the days with a revision or a read (the store app's; Revisely Dev has no Consistency, ACT-71); pace is shown
-  only from at least ten timed items; juz untouched longest is the juz whose least recently revised page is
+  only from at least ten timed items, each a session's minutes over every page they went into, those it revised ahead or
+  caught up too (a session that went on with Keep going read as twice as long a page, Dec 14 2026); juz untouched longest is the juz whose least recently revised page is
   oldest, or never revised in the 30 or more days on record (ACT-25), among the juz at least half memorized
   (a juz under half is shown as being learned, so a page memorized today never makes its juz the one
   untouched longest).
@@ -2174,6 +2177,21 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   pages were revised, and pages revised beyond the plan never take it past 5 or fill the day's ring. A day with no plan
   (pages logged by hand with no session) never says "2 of 0": it names what was revised and how much ("Al-Baqarah · 2
   pages", and "Revised 2 pages" in the week view). (Majd, Nov 23 2026: "not sure what 2 of 0 even means".)
+  A planned page revised ahead on an earlier day counts for the day (AHEAD-2): a day whose pages left were all revised
+  is done everywhere it shows, "10 of 10" with its ring full in the week, Month, the day's card and the day itself
+  (whose strip shows that page revised and whose line under the block names it, "Done ahead on Saturday 12 December:
+  …"). The day's card says so beside the figure, "1 page revised ahead on Saturday" (the weekday within the week before,
+  else the date). The session's row in All activity counts what was left of the day: "Revised 9 pages", done. A page
+  caught up after its day is not one of these: that day shows nothing revised on it (AHEAD-6). (Majd, Dec 14 2026: "it
+  says 9/10 which is technically correct because i only had 9 left today since i revised ahead yesterday but reading
+  9/10 makes it seem like i missed a page today".)
+  A day no session of its own holds, with pages revised ahead for it, counts against its plan as the streak reads it
+  (Majd, Dec 14 2026: "please ensure we account for all these different types of edge cases"): a day done ahead whole
+  is done, "5 of 5" with its ring full, not empty; one partly done ahead and then not opened reads "1 of 5"; today,
+  before its session, reads what was done ahead of it, not "0 of 5". Days after today show nothing until they come. On
+  the automatic plan a page revised ahead counts for whichever coming day holds it, as Home and the session read it
+  (AHEAD-4): a page memorized in between moves it a day on, and that day still reads done. A month older than Activity's
+  read is read with the week before it, so its first days have the pages revised ahead for them.
 - **ACT-33.** (Revisely Dev) Revised elsewhere picks from a search and the thirty juz (Majd, Nov 23 2026: "no one wants
   to scroll down and find a specific page especially if a user is a hafiz"). Nothing is chosen at first. The search stays
   above the grid; typing swaps the grid for the surahs and juz it finds, and one surah found brings the juz that hold it.
@@ -3791,7 +3809,8 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   - **Before the month:** "Ramadan" and the days to go ("75 days").
   - **During it:** "Ramadan" and the days revised of the days so far ("2 of 12 days"). Under that, a moon for each day of the month,
     waxing and waning: lit gold on a day revised, a grey disc on a day missed, an outline for a day to come. In the last
-    ten nights each odd night has a small star.
+    ten nights each odd night has a small star. A day revised is a day with a session that revised a page, caught-up
+    pages too: a session that only caught up earlier days is one (Dec 14 2026: it was missed).
   - **On Eid's three days:** "Eid Mubarak" and the days revised of the month's ("27 of 29 days").
   - **After Eid** there is no row.
   - The row opens the month's own page:

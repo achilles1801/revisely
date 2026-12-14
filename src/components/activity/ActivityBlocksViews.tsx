@@ -63,6 +63,9 @@ import { pushBack } from '../../lib/gapsCycle';
 import { shelfData } from '../../lib/shelf/data';
 import { ONE_NUMBER_PACE, paceOwnPage, usePaceVariant } from '../../lib/release/paceVariant';
 import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
+import { planDuePages } from '../../lib/carryOver';
+import { creditWindow } from '../../lib/aheadCredit';
+import { withCreditPages } from '../../lib/time/timed';
 import { lastRevisedDay } from '../../lib/recency';
 import { CalendarMonth } from './CalendarMonth';
 import { WeekPanel } from './WeekPanel';
@@ -90,6 +93,9 @@ import { activitySectionsEnabled, DEFAULT_SECTIONS, useActivitySections, type In
 import { IconButton } from '../v2/TopBar';
 import { SectionsSheet } from './SectionsSheet';
 import { t } from '../../i18n';
+
+/** Days read before the first day shown, for the pages revised ahead for it (AHEAD-2). */
+const AHEAD_READ_DAYS = 7;
 
 const shiftDays = (day: string, n: number) => {
   const d = new Date(`${day}T00:00:00Z`);
@@ -250,7 +256,9 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   // All time reads from the account's first day (its creation; the items go back that far).
   const accountStart = useMemo(() => journalFirstDay(user, []), [user]);
   const loadDays = daysToLoad(range, today, accountStart);
-  const earliest = [shiftDays(today, -loadDays), ...shown].sort()[0];
+  // And the week before the days shown: the pages revised ahead for them on the days before count for them (AHEAD-2). A month
+  // older than the read began on its first day, and its 1st read "9 of 10" with the page revised ahead on the 31st.
+  const earliest = [shiftDays(today, -loadDays), shiftDays([...shown].sort()[0], -AHEAD_READ_DAYS)].sort()[0];
   // A week swiped back to past them (ACT-46) is read with the quarter it is in, so each swipe isn't a read of its own.
   const stripFrom = strip ? weekBack(today, back + WEEKS_AHEAD)[0] : earliest;
   const rangeFrom = stripFrom < earliest ? shiftDays(today, -STRIP_READ_DAYS * Math.ceil(daysBetween(stripFrom, today) / STRIP_READ_DAYS)) : earliest;
@@ -538,6 +546,11 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     [yearOfSessions, memorized, yearOfMemorizing],
   );
   const read: Read[] = useMemo(() => (shownData?.reads ?? []).map((r) => ({ day: r.day, pages: r.pages, minutes: r.minutes })), [shownData]);
+  // A day no session of its own holds, with pages revised ahead for it (AHEAD-2): its plan as the streak reads it, so a day
+  // done ahead whole reads as done. None after today. And how long a page revised ahead stays done (AHEAD-4).
+  const revisable = useMemo(() => revisablePages(pages), [pages]);
+  const planOf = useCallback((day: string): readonly number[] => (user && day <= today ? planDuePages(user, day, revisable) : []), [user, today, revisable]);
+  const aheadWindow = user ? creditWindow(user, revisable.length) : 0;
   // Each day's memorizing minutes for its card (ACT-64): Memorized's and Worked on's, each moment once (Revisely Dev).
   const memorizingMinutes = useMemo(
     () => (memorizingEnabled() ? memorizingByDay(yearOfMemorizing, yearOfSessions, read) : undefined),
@@ -578,6 +591,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   );
 
   // What every section reads (ACT-22), for Insights, the one tab's rows and a section's page alike.
+  // A session's minutes went into the pages it revised ahead or caught up too (Pace, AHEAD-2).
+  const insightsRevised = useMemo(() => withCreditPages(items?.data.revisions ?? []), [items]);
   const insightsData = {
     today,
     memorized: memorizedSet,
@@ -585,7 +600,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     partial: partialPages,
     rating: (p: number) => ratingByPage.get(p),
     ratedWeak,
-    revised: items?.data.revisions ?? [],
+    revised: insightsRevised,
     read: items?.data.reads ?? [],
     // Until they are in, the sections say nothing (ACT-36).
     waiting: waiting ? why : null,
@@ -683,7 +698,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         onPick={setPicked}
         onOpen={onOpenDay}
         onMonth={onOpenMonth}
-        data={{ revised, memorized, read, noteDays, worked, memorizing: memorizingMinutes, waiting: calendarWaiting }}
+        data={{ revised, memorized, read, noteDays, worked, memorizing: memorizingMinutes, waiting: calendarWaiting, planOf, aheadWindow }}
         countedFrom={counted.revised ?? firstDay}
         start={startToday}
         // With Your surahs the memorize card's bar carries memorizing (HOME-11): no ring of its own.
@@ -705,7 +720,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         onToday={showsToday(span, { month, week }, today) ? undefined : toToday}
         today={today}
         picked={picked}
-        data={{ revised, memorized, read, noteDays, worked, memorizing: memorizingMinutes, waiting: calendarWaiting }}
+        data={{ revised, memorized, read, noteDays, worked, memorizing: memorizingMinutes, waiting: calendarWaiting, planOf, aheadWindow }}
         partial={partialPages}
         onStep={(delta) => stepRef.current(delta)}
         onPick={setPicked}

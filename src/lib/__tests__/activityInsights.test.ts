@@ -82,7 +82,48 @@ describe('Activity Insights (C3)', () => {
       read: [{ day: '2026-11-09', pages: [5, 6], minutes: 18 }],
       noteDays: new Set(['2026-11-09']),
     });
-    expect(p).toEqual({ revised: { done: 2, assigned: 3, pages: [1, 2], minutes: 34 }, memorizedPages: 1, memorized: { ayahs: 4, share: 1 }, workedMinutes: undefined, readPages: 2, readMinutes: 18, notes: true });
+    expect(p).toEqual({ revised: { done: 2, assigned: 3, pages: [1, 2], ahead: [], minutes: 34 }, memorizedPages: 1, memorized: { ayahs: 4, share: 1 }, workedMinutes: undefined, readPages: 2, readMinutes: 18, notes: true });
+  });
+
+  // Majd, Dec 14 2026: one page revised ahead on Saturday, the nine left on Sunday, read "9 of 10".
+  it('[ACT-32] [AHEAD-2] a planned page revised ahead on an earlier day counts for its day: the rest revised, it is done', () => {
+    const sat = '2026-12-12';
+    const sun = '2026-12-13';
+    const plan = [573, 574, 575, 576, 577, 578, 579, 580, 581, 582];
+    const data = {
+      revised: [
+        { day: sat, countsFor: sat, pages: [563, 564], assigned: [563, 564], minutes: null },
+        { day: sat, countsFor: sun, pages: [573], assigned: [], minutes: null },
+        { day: sun, countsFor: sun, pages: plan.slice(1), assigned: plan, minutes: 49 },
+      ],
+      memorized: [],
+      read: [],
+      noteDays: new Set<string>(),
+    };
+    expect(dayMarks(sun, data).ring).toBe(1);
+    expect(dayPreview(sun, data).revised).toEqual({ done: 10, assigned: 10, pages: plan.slice(1), ahead: [{ day: sat, pages: [573] }], minutes: 49 });
+    // Saturday's own figure is its own plan: the page it revised for Sunday isn't one of them.
+    expect(dayPreview(sat, data).revised).toMatchObject({ done: 2, assigned: 2, ahead: [] });
+    // Without the rest, the page revised ahead still counts: 1 of 10.
+    const only = { ...data, revised: [data.revised[1], { ...data.revised[2], pages: [] }] };
+    expect(dayPreview(sun, only).revised).toMatchObject({ done: 1, assigned: 10 });
+  });
+
+  it('[ACT-32] [AHEAD-6] a page caught up after its day doesn’t count for it, nor one revised ahead outside its plan', () => {
+    const data = {
+      revised: [
+        { day: '2026-12-13', countsFor: '2026-12-13', pages: [1, 2], assigned: [1, 2, 3, 4], minutes: null },
+        // Caught up the next day.
+        { day: '2026-12-14', countsFor: '2026-12-13', pages: [3], assigned: [], minutes: null },
+        // Revised ahead the day before, but not a page of its plan.
+        { day: '2026-12-12', countsFor: '2026-12-13', pages: [9], assigned: [], minutes: null },
+      ],
+      memorized: [],
+      read: [],
+      noteDays: new Set<string>(),
+    };
+    expect(dayPreview('2026-12-13', data).revised).toMatchObject({ done: 2, assigned: 4, ahead: [] });
+    expect(dayMarks('2026-12-13', data).ring).toBe(0.5);
   });
 
   it('the consistency picture: one entry per day of the window, oldest first, true where there was an item', () => {

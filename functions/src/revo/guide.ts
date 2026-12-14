@@ -121,7 +121,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Revising ahead',
-    covers: ['AHEAD-1', 'AHEAD-2', 'AHEAD-3', 'AHEAD-4', 'AHEAD-5', 'AHEAD-6'],
+    covers: ['AHEAD-1', 'AHEAD-2', 'AHEAD-3', 'AHEAD-4', 'AHEAD-5', 'AHEAD-6', 'ACT-32'],
     routes: ['ActiveRevision'],
     text: lines(
       '- Once today is done, Home shows a line like "Tomorrow starts at Al-Mulk"; tapping it opens that day alone, done pages checked.',
@@ -674,7 +674,6 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'READ-3': 'layout: the player’s Play and the mic are one colour; nothing to do',
   'TAB-3': 'layout: coming back from a pushed screen moves nothing on the screen beneath, and the tab bar and Revo’s button are there at once; nothing for Revo to explain',
   'TAB-4': 'layout: leaving Settings any way brings the tab bar back; a screen with unsaved changes asks before a swipe takes it away; nothing for Revo to explain',
-  'ACT-32': 'layout: how the calendar’s preview words a day’s Revised figure; nothing for Revo to explain',
   'READ-4': 'layout: the Read list’s rows at every text size; nothing for Revo to explain',
   'READ-5': 'layout: the reader’s and a session’s controls fit their bar, folding previous/next, the speed chip and stop when crowded; the player line in the guide stands',
   'READ-6': 'layout: where a mark on a mushaf page is drawn, never over a word or off the screen (a thin bar in the margin); nothing to do',
