@@ -986,7 +986,7 @@ export function DayBlocks({
   // automatic plan, a page revised ahead for a day a page memorized since has moved it from counts here too (AHEAD-4).
   const revisable = revisablePages(pages);
   const window = user ? creditWindow(user, revisable.length) : 0;
-  const before = logs.filter((l) => l.date < day);
+  const before = (logs ?? []).filter((l) => l.date < day);
   const aheadHere = new Set([
     ...doneAhead.filter((a) => a.fromDay < day).flatMap((a) => a.pages),
     ...(window > 0 ? (creditIndex(before, window).get(day) ?? []) : []),
