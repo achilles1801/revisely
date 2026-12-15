@@ -10,7 +10,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const MEMORIZED_IN_SETTINGS_RELEASED = false;
+export const MEMORIZED_IN_SETTINGS_RELEASED = true;
 
 let forTests: boolean | undefined;
 

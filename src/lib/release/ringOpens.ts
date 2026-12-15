@@ -8,7 +8,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const RING_OPENS_RELEASED = false;
+export const RING_OPENS_RELEASED = true;
 
 let forTests: boolean | undefined;
 

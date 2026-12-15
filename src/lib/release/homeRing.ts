@@ -8,7 +8,7 @@
 import { isDevVariant } from '../variant';
 import { homeV3Enabled } from './homeV3';
 
-export const HOME_RING_RELEASED = false;
+export const HOME_RING_RELEASED = true;
 
 let forTests: boolean | undefined;
 

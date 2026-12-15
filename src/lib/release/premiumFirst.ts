@@ -6,7 +6,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const PREMIUM_FIRST_RELEASED = false;
+export const PREMIUM_FIRST_RELEASED = true;
 
 let forTests: boolean | undefined;
 

@@ -8,7 +8,7 @@
 import { useEffect, useReducer } from 'react';
 import { isDevVariant } from '../variant';
 
-export const ACTIVITY_ONE_TAB_RELEASED = false;
+export const ACTIVITY_ONE_TAB_RELEASED = true;
 
 let forTests: boolean | undefined;
 

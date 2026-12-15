@@ -10,7 +10,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const SURAH_PICKS_BY_AYAH_RELEASED = false;
+export const SURAH_PICKS_BY_AYAH_RELEASED = true;
 
 let forTests: boolean | undefined;
 

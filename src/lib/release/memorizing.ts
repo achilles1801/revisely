@@ -8,7 +8,7 @@
 import { isDevVariant } from '../variant';
 import { memorizedInSettingsEnabled } from './memorizedInSettings';
 
-export const MEMORIZING_RELEASED = false;
+export const MEMORIZING_RELEASED = true;
 
 let forTests: boolean | undefined;
 

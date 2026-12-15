@@ -7,7 +7,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const MEMORIZED_LINE_RELEASED = false;
+export const MEMORIZED_LINE_RELEASED = true;
 
 let forTests: boolean | undefined;
 

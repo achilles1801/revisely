@@ -8,7 +8,7 @@
 import { useEffect, useReducer } from 'react';
 import { isDevVariant } from '../variant';
 
-export const JOURNAL_DESIGN_RELEASED = false;
+export const JOURNAL_DESIGN_RELEASED = true;
 
 let forTests: boolean | undefined;
 
