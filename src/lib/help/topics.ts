@@ -227,8 +227,8 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'flag-outline',
         title: 'A goal',
         text:
-          '{{Set a memorizing goal}}, in Today, from Home, until you close it, or in Activity, under {{Memorization}}: an ' +
-          'amount or a time each day. Once set, Home shows how far you’ve got today.',
+          '{{Set a memorizing goal}} in Today, from Home, or in Activity, under {{Memorization}}: an amount or a time each ' +
+          'day. Once set, Home shows how far you’ve got today.',
         covers: ['MEM-17', 'HOME-12'],
         when: 'memorizingNoGoal',
       },

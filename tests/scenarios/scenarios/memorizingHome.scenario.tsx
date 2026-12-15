@@ -323,7 +323,7 @@ it('[HOME-14] the hadith is never on Home; in the goal’s sheet it stands under
   // With a goal and its card, Home still has none.
   expect(has(app, 'memorizing-hadith')).toBe(false);
   await app.untilSynced();
-  expect((await getServerDoc(`users/${uid}`))?.memorizing?.goal).toEqual({ kind: 'pages', n: 1 });
+  expect(((await getServerDoc(`users/${uid}`))?.memorizing as { goal?: unknown } | undefined)?.goal).toEqual({ kind: 'pages', n: 1 });
   await app.close();
 });
 
