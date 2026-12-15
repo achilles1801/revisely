@@ -134,7 +134,7 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
     expect(remindersFor(TUESDAY)).toEqual(['congrat']);
   });
 
-  it('[USER-2] [MEM-4] ayahs of Al-Fatihah and whole pages memorized: Activity’s Revised elsewhere offers today’s pages as Home has them', async () => {
+  it('[USER-2] [MEM-4] ayahs of Al-Fatihah and whole pages memorized: Activity’s Revised elsewhere takes today’s pages as Home has them', async () => {
     setZone(ZONES.london);
     setNow('2026-11-03 09:00');
     const phone = new Phone();
@@ -156,7 +156,10 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
     await add.open();
     await add.choose('revised');
     await app.idle(400);
-    expect(add.offered()).toEqual(pagesRange(1, 5));
+    // ACT-33's picker: Juz 1's first part is pages 1–5, Al-Fatihah's among them. Chosen, they are all of today's: 5 of 5 (a plan
+    // without page 1 would make them 4 of 5).
+    await add.pickElsewhere(1, 0);
+    expect(add.summaryDetail()).toBe('5 pages · today becomes 5 of 5');
     await app.close();
   });
 

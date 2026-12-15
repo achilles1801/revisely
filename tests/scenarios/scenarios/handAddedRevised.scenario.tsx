@@ -11,6 +11,9 @@ import { AddToDay, goBack } from '../harness/addToDay';
 
 // The plan starts on Monday Nov 2 2026, 5 pages a day from 1–20 memorized: Mon 1–5, Tue 6–10.
 const TODAY = '2026-11-03';
+// Added by hand with Revised elsewhere's picker (ACT-33): Juz 1's third of four parts, pages 11–16 (its halves are 1–10 and
+// 11–21). Off today's plan, so today's own session (6–10) is still there to save or delete.
+const BY_HAND = pagesRange(11, 16);
 
 async function account(): Promise<Phone> {
   setZone(ZONES.london);
@@ -50,21 +53,21 @@ async function revisedAction(app: OpenApp, pick: (name: string) => boolean): Pro
   return actions;
 }
 
-async function addNineTen(phone: Phone): Promise<{ app: OpenApp; home: Home }> {
+async function addByHand(phone: Phone): Promise<{ app: OpenApp; home: Home }> {
   setNow(`${TODAY} 21:00`);
   const app = await phone.open(homeStack);
   const home = new Home(app);
   await home.ready();
   await new ActivityDayView(app).open(TODAY);
-  await new AddToDay(app).revisedElsewhere([9, 10]);
+  await new AddToDay(app).revisedElsewhere({ juz: 1, part: 2 });
   await app.untilSynced();
-  expect(await handAdded(app)).toEqual([[9, 10]]);
+  expect(await handAdded(app)).toEqual([BY_HAND]);
   return { app, home };
 }
 
 describe('Revised pages added by hand (ACT-14)', () => {
   it('[ACT-14] the day’s session, saved after a hand add, leaves the hand-added pages', async () => {
-    const { app, home } = await addNineTen(await account());
+    const { app, home } = await addByHand(await account());
     await goBack(app);
     await home.ready();
     const session = await home.startSession();
@@ -72,12 +75,12 @@ describe('Revised pages added by hand (ACT-14)', () => {
     await session.back();
     await app.untilSynced();
     await app.idle(500);
-    expect(await handAdded(app)).toEqual([[9, 10]]);
+    expect(await handAdded(app)).toEqual([BY_HAND]);
     await app.close();
   });
 
   it('[ACT-14] [ACT-7] deleting the day’s session leaves the hand-added pages; they go from their own menu row, confirmed', async () => {
-    const { app, home } = await addNineTen(await account());
+    const { app, home } = await addByHand(await account());
     await goBack(app);
     await home.ready();
     const session = await home.startSession();
@@ -94,7 +97,7 @@ describe('Revised pages added by hand (ACT-14)', () => {
     await app.until(() => app.app.logs.length === 0, 'the session to be deleted');
     await app.untilSynced();
     await app.idle(500);
-    expect(await handAdded(app)).toEqual([[9, 10]]);
+    expect(await handAdded(app)).toEqual([BY_HAND]);
 
     // Its own row: confirmed, it leaves the day and the server.
     await revisedAction(app, (n) => n.startsWith('delete-manual-'));

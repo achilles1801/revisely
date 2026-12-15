@@ -6,6 +6,7 @@ import type { ReactElement } from 'react';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { Phone, type Booted, type OpenApp, revoMomentSeen } from '../harness/phone';
+import { flatText } from '../harness/screens';
 
 const TABS = /^tab-(Home|ActivityTab|Read|Insights)$/;
 
@@ -86,8 +87,10 @@ describe('Activity’s tab and Home’s top bar', () => {
     await app.close();
   });
 
-  it('[TAB-2] Activity’s tab starts at Activity with no back arrow; what it opens is pushed in its tab, a press on the tab goes back to Activity, and on the calendar’s days a swipe still steps the month', async () => {
+  it('[TAB-2] [ACT-46] Activity’s tab starts at Activity with no back arrow; what it opens is pushed in its tab, a press on the tab goes back to Activity, and on the week’s days a swipe still steps the week', async () => {
     const phone = await account();
+    // A week and more on: the account's first week (22–28 November) is the one before this.
+    setNow('2026-12-02 19:00');
     const app = await open(phone);
     await app.until(() => tabs(app).length === 3, 'the tabs');
 
@@ -98,26 +101,28 @@ describe('Activity’s tab and Home’s top bar', () => {
     // Where its tab starts: no back arrow.
     expect(app.screen.queryByTestId('back')).toBeNull();
 
-    // On the calendar's days a sideways swipe steps the month (the tab pager waits for it); the rest of the screen
-    // leaves sideways swipes to the pager.
-    await app.until(() => app.screen.queryByTestId('calendar-month-title') != null, 'the calendar');
+    // On the one tab's week (ACT-35) a sideways swipe on the days steps the week (ACT-46; the tab pager waits for it); the
+    // rest of the screen leaves sideways swipes to the pager.
+    const title = () => {
+      const el = app.screen.queryByTestId('calendar-strip-title');
+      return el ? flatText(el).replace(/\u00a0/g, ' ') : '';
+    };
+    await app.until(() => title() === 'This week', 'this week');
     expect(app.screen.getByTestId('activity-calendar').props.onMoveShouldSetResponder).toBeUndefined();
-    const title = () => app.screen.getByTestId('calendar-month-title').props.children as string;
-    const before = title();
     // This launch's Gesture Handler, where the calendar's gesture is registered.
     const { State } = app.mods.require<typeof import('react-native-gesture-handler')>('react-native-gesture-handler');
     const { fireGestureHandler, getByGestureTestId } = app.mods.require<typeof import('react-native-gesture-handler/jest-utils')>(
       'react-native-gesture-handler/jest-utils',
     );
     await app.act(async () => {
-      fireGestureHandler(getByGestureTestId('calendar-grid-swipe'), [
-        { state: State.BEGAN, translationX: 0 },
-        { state: State.ACTIVE, translationX: 40 },
-        { state: State.END, translationX: 80 },
+      fireGestureHandler(getByGestureTestId('week-swipe'), [
+        { state: State.BEGAN },
+        { state: State.ACTIVE, translationX: 14 },
+        { state: State.ACTIVE, translationX: 600 },
+        { state: State.END, translationX: 600, velocityX: 0 },
       ]);
     });
-    await app.until(() => title() !== before, 'the previous month');
-    expect(title()).toBe('October 2026');
+    await app.until(() => /^22–28 November/.test(title()), `the week before (it says "${title()}")`);
 
     // See all, pushed in Activity's tab; Back comes back to Activity there.
     const { fireEvent } = app.mods.rtl;

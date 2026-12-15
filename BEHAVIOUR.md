@@ -1124,7 +1124,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
 Activity → Insights for every account, from the mistake detection release (`gapsInsightsEnabled`); Revo's main guide
 has them.
 
-- **ACT-28.** Insights' Gaps (the two tabs'; on the one tab it is in Coverage's page, ACT-60), after Consistency, says how long the user goes without revising. A revision day is a
+- **ACT-28.** Insights' Gaps (the two tabs', the store app's before 1.0.5; the one tab has no Gaps section: what it was for is Coverage's
+  page, the shelf, ACT-60, and Revo is still told its figures, below), after Consistency, says how long the user goes without revising. A revision day is a
   revision day (DAY-2, DAY-9) with at least one page revised: a session, pages revised ahead (on the day they were
   done) or pages logged as revised elsewhere; reading and memorizing don't count. A gap is 2 days or more in a row
   without a revision day, counted as the calendar shows them (Monday, then Thursday, is a 2-day gap: Tuesday and
@@ -1890,8 +1891,9 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   those made in the revision are its rows and those made memorizing their session's, ACT-64; Recited has the rest),
   each take a row: its passage, its line (time, length, mistakes, Not clear, words cleared, page hidden), its score by
   the page, and ▶ its audio while that is on the phone; a tap shows it on the page, a hold opens its menu. A day with
-  more than five shows the newest four and "All N takes". Overview's preview of the picked day has a Recited row (its
-  passages and how many takes) that opens the day at its takes. (Majd, Nov 20 2026: "after I finished my recording, I
+  more than five shows the newest four and "All N takes". The picked day's card on the one Activity tab says how many
+  takes in its quiet line, and opens the day (ACT-35, ACT-45; before 1.0.5 Overview's preview had a Recited row, its passages
+  and how many takes, that opened the day at its takes). (Majd, Nov 20 2026: "after I finished my recording, I
   go to my journal to go take a look at it ... today is Thursday, so I'll go to Thursday to see what I did". Before,
   the preview had no takes and the day one quiet "1 take ›" row.) All activity has
   Recitations, with All takes, With mistakes and Page hidden. In Revisely Dev a spot test is its own kind there too (ACT-34;
@@ -2062,14 +2064,16 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   untouched longest).
 
 - **ACT-5.** The day's + offers, for today and yesterday, Revised elsewhere, Memorized and Note (Majd, Nov 7
-  2026: "yes trim it"). There is no Read (the reader logs reading by itself). Revised elsewhere lists the day's scheduled pages (its
-  session's assignment, or the plan's) that are memorized and not revised for it yet, each ticked; untick the ones not
-  done. "Add other pages" adds any other memorized pages, From and To (Majd, Nov 23 2026: "independent of the schedule
-  and what a user needs to revise that day"). Add logs them for that day by hand, with no strength and no minutes. A
-  page already revised for the day is never offered again: the list, and Add, wait for the day's own log to be read (a few seconds
-  at most; a read that fails, or offline, ends the wait, so adding is never stopped). In Revisely Dev the sheet is ACT-33's search and juz grid. A day with any pages logged is a revised day: it has its
-  calendar ring and counts in "Revised N days". Memorized opens its own sheet: From and To, or a surah, and
-  optional minutes. From and To are rows that open wheels, the same on its Ayahs and Whole pages tabs
+  2026: "yes trim it"). There is no Read (the reader logs reading by itself). Revised elsewhere is ACT-33's search and juz grid
+  (since 1.0.5; before, the store app's listed the day's scheduled pages, its session's assignment or the plan's, that are
+  memorized and not revised for it yet, each ticked, untick the ones not done, and "Add other pages" added any other memorized
+  pages, From and To; Majd, Nov 23 2026: "independent of the schedule and what a user needs to revise that day"). Add logs them
+  for that day by hand, with no strength and no minutes. A page already revised for the day is never offered again: the
+  sheet, and Add, wait for the day's own log to be read (a few seconds at most; a read that fails, or offline, ends the wait,
+  so adding is never stopped). A day with any pages logged is a revised day: it has its
+  calendar ring and counts in "Revised N days". Memorized opens its own sheet, MEM-8's since 1.0.5: chosen on the page,
+  or a whole surah or juz from a wheel ("Use these pages"), shown as a row of its pages with its name and how many, and
+  optional minutes. Before 1.0.5 the store app's was From and To, or a surah: From and To were rows that open wheels, the same on its Ayahs and Whole pages tabs
   (Majd, Nov 8 2026): a surah and an ayah wheel, or one wheel of pages whose rows name the surah each page
   starts in ("542 · Al-Mujadila"). To is never before From, and each opens on the first ayah or page not
   yet memorized. Under them, the passage in words and how many ayahs or pages. Add marks the pages memorized (the composer's two writes) and records a Memorized item
@@ -2122,13 +2126,15 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   like how under revised is an option", then "notes: yes to all"). A tagged note whose item is gone, or whose take the day
   doesn't list (one only in the Recited sheet), and an untagged note, stay in the Notes block. While the day's items load,
   a tagged note shows nowhere (it never flickers into Notes).
-- **ACT-12.** Insights live in Activity (Calendar | Insights), for every account since the November 2026 release
+- **ACT-12.** Insights live in Activity, for every account since the November 2026 release
   (testers' before): the tab bar is Home, Activity and Read (TAB-2), with or without Smart Tracking, and there is no Insights tab
-  to reach. Without Smart Tracking no page is rated, so Activity's Insights has no Weak spots (no Ask,
-  no "See all"): one line stands in its place, "Turn on Smart Tracking to see your weak spots ›" (a link, not a
-  guide), which opens Settings at Revision, where its switch is; once it is on, Weak spots shows. With it, Weak
-  spots ends in "See all pages by strength": every revised page, weakest first, by page, surah or juz, filtered by
-  juz and by strength (the Insights tab's Browse). (Majd, Nov 6 2026; the line, Nov 7.)
+  to reach. Since 1.0.5 they are the one tab's sections, each a row that opens its own page (ACT-35; before, Activity's
+  Calendar | Insights). Without Smart Tracking no page is rated, so there are no weak spots: Weak spots has no row (Edit
+  sections says Smart Tracking is off, ACT-29), and its page has no Ask and no "See all": one line stands in its place, "Turn
+  on Smart Tracking to see your weak spots ›" (a link, not a guide), which opens Settings at Revision, where its switch is;
+  once it is on, Weak spots shows. With it, Weak spots' page ends in "See all pages by strength": every revised page, weakest
+  first, by page, surah or juz, filtered by juz and by strength (the Insights tab's Browse). (Majd, Nov 6 2026; the line,
+  Nov 7.)
 - **ACT-13.** What the day's + adds (pages revised elsewhere, Memorized, a note) shows on
   that day the moment its sheet closes, without leaving the screen, and offline too: the day lays the
   changes still waiting on the phone over what it read. Once the server has them, the day shows the
@@ -2152,21 +2158,21 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   launch, so Pages by strength, Coverage and weakest-first plans see revision done elsewhere. They carry
   no rating: a page keeps the one its sessions gave it. Deleting the log takes them back. (Nov 7 2026: the
   pages were re-derived from sessions alone.)
-- **ACT-18.** Activity has two tabs, Overview and Insights (in Revisely Dev one tab, ACT-35). Overview's calendar shows a month or a week:
+- **ACT-18.** Activity's full calendar is a page of its own, opened by "Month ›" over this week (the one tab, ACT-35; before
+  1.0.5 the store app had it on Overview, one of two tabs, Overview and Insights). It shows a month or a week:
   a chip beside its title ("Month ⌄") opens the two, and the choice is kept on the phone. Switching keeps
   the picked day (or else today) on screen. When the calendar shows another month or week than today's,
   Today, beside the arrows, brings back today's with today picked: its cell highlighted as a tapped day's
-  is, and its preview below (Majd, Nov 8 2026). The picked day's whole preview opens
-  that day: its date and Open at the top, each of its rows (Revised, Memorized, Read, Notes) scrolled to
-  that block. In Revisely Dev it is ACT-34's one entry. (Majd, Nov 8 2026: Week and Month as a second row of pills was "a whole tab just to show
-  weeks instead of month"; Open alone was easy to miss.) The month's four totals are one size (an SE drew "Memorized" smaller
+  is, and its preview below (Majd, Nov 8 2026). The picked day is one button that opens that day (ACT-34, in C2's form,
+  ACT-35); a day opened at a block (a take's, RMEM-6) is scrolled to that block. (Majd, Nov 8 2026: Week and Month as a
+  second row of pills was "a whole tab just to show weeks instead of month"; Open alone was easy to miss.) The month's four totals are one size (an SE drew "Memorized" smaller
   than the other three): each column is as wide as its own words, and they go two by two where four don't fit. One page memorized
   is "+1 page". (The redesign audit's small fixes, Nov 29 2026.) A week's title in Arabic says the month once, last, in
   Arabic's digits («١ – ٧ نوفمبر»).
 - **ACT-32.** A day's Revised figure in the calendar counts only that day's plan: "3 of 5" is how many of its 5 planned
   pages were revised, and pages revised beyond the plan never take it past 5 or fill the day's ring. A day with no plan
-  (pages logged by hand with no session) never says "2 of 0": it names what was revised and how much ("Al-Baqarah · 2
-  pages", and "Revised 2 pages" in the week view). (Majd, Nov 23 2026: "not sure what 2 of 0 even means".)
+  (pages logged by hand with no session) never says "2 of 0": it names what was revised and how much ("2 pages revised"
+  over "Al-Baqarah, 4th to 5th page" on the day's card, and "Revised 2 pages" in the week view). (Majd, Nov 23 2026: "not sure what 2 of 0 even means".)
   A planned page revised ahead on an earlier day counts for the day (AHEAD-2): a day whose pages left were all revised
   is done everywhere it shows, "10 of 10" with its ring full in the week, Month, the day's card and the day itself
   (whose strip shows that page revised and whose line under the block names it, "Done ahead on Saturday 12 December:
@@ -2534,12 +2540,14 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   reader open the reader there, once the sheet has gone; a stale juz offers Plan it for tomorrow first.
   (Majd, Nov 7 2026: "not being able to click on anything in coverage"; mocks i5 and i6.)
 - **ACT-22.** Insights read one range for the whole tab: 7 days, 30 days (at first), 3 months or All time, from a
-  chip at the end of the Overview | Insights row ("30 days ⌄", on Insights only; in Revisely Dev on the sections' list and each
-  section's page but Coverage's, ACT-35, ACT-60) that opens the four (All time
-  names its start, "Since 9 September"); the choice is kept on the phone. Coverage's figure, Consistency's days and hours, Weak spots' counts, Memorization's
+  chip ("30 days ⌄") on the one tab's sections' list and each section's page but Coverage's (ACT-35, ACT-60; before 1.0.5, at
+  the end of the Overview | Insights row, on Insights only) that opens the four (All time
+  names its start, "Since 9 September"); the choice is kept on the phone. Weak spots' counts, Memorization's
   "+N" and Pace (against the same length before it) follow it, and so does the juz sheet's "times"; the juz
   tiles always show where each juz stands now. A range longer than the account counts from its first day,
-  and says so by its date at every range ("50 of 56 days since 9 September"). At 3 months Consistency shows a
+  and says so by its date at every range ("50 of 56 days since 9 September"). The rest of this rule was the two tabs' (the
+  store app before 1.0.5), whose Coverage figure and Consistency followed the range too; the one tab has Coverage's shelf
+  (ACT-60) and no Consistency (ACT-71). At 3 months Consistency showed a
   weeks grid by weekday and, when there is one, the missed days' pattern by weekday ("Every missed day was a
   Saturday"). The grid has a column per week since the account's first (up to 13 at 3 months, 26 All time),
   its cells one fixed size whatever the history (at most 18 pt), drawn from the left, with each row's
@@ -2588,7 +2596,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   first; a day with no pages of its own (an off day) is done once the pages from Insights are revised.
   (Nov 8 2026: with every page of the day put first, none was its own, and Home said "28 of 28" and Continue
   revision for good.) On a custom plan this is temporary too, and the plan is never changed by it: under
-  Plan it's "First tomorrow" (the untouched row, the juz sheet), "Add to plan ›" opens tomorrow's day of
+  Plan it's "First tomorrow" (the untouched row, the juz sheet; on the one tab, Coverage's "Revise these first tomorrow",
+  ACT-60), "Add to plan ›" opens tomorrow's day of
   the plan with the pages added after its own, saying "… to this day in every cycle"; the plan changes
   only when it is saved (Majd, Nov 8 2026: "a temp change by default with the option to make it a perm
   change"; Plan it used to open that day with the juz alone, and saving replaced the day). The session
@@ -2604,33 +2613,26 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   no catch-up was offered that day.)
 - **ACT-25.** A memorized page never revised counts from when it was memorized, or from the account's first
   day when that is later (nothing before it is on record). For 30 days it is "not revised yet", never "30+
-  days": its Coverage tile, a page of the juz sheet's strip and a surah row there are neutral (a grey outline,
+  days": its juz's book on Coverage's shelf says "not yet" along its spine, and the wait isn't late on that account (ACT-60);
+  after 30 days on record it says "never". On the two tabs (the store app before 1.0.5) its Coverage tile, a page of the juz
+  sheet's strip and a surah row there are neutral (a grey outline,
   "Not revised yet" in the legend while one shows), the juz sheet's headline says "Not revised yet" when none
   of the juz was revised, and it is never untouched the longest. A juz is as recent as its least recently
   revised page, so one with a page not revised yet (and none 30+ days) is "not revised yet": "Juz 30, 5 of
   23 pages revised, the rest not revised yet" for VoiceOver. After 30 days on record it is 30+ days, as a page
   revised 30 or more days ago is. Revo's juz map draws the same. (Majd, Nov 8 2026: a new account with Juz 30
   memorized and five pages revised showed Juz 30 red a day after it began.)
-- **ACT-26.** On the two tabs (the one tab's is the shelf, ACT-60) Coverage shows the memorized pages three ways, Juz | Surah | Page (small pills under the
-  figure; the choice is kept on the phone, like Week | Month), each coloured by ACT-25's recency, with the
-  same legend, figure and untouched row (always juz). A juz tile, a juz's header and a surah chip fill from
-  the left by the share of its memorized pages revised this week (dark) then this month (light), like
-  Home's juz dots; the outline says what the rest is (grey not revised yet, red 30+ days), and the label is
-  drawn in each part's own colour so it reads wherever the fill ends. A juz revised in full looks as before.
-  Surah: a header per juz with memorized pages (its tile, filled, and where it stands: "5 of 23 pages
-  revised, the rest not revised yet"); a tap shows or hides its surahs, by name, each with its pages in that
-  juz (a surah running on into the next juz is under both, as the juz sheet's rows are). Open at first: the
-  juz with something to act on (a page 30+ days or not revised yet), or with none the one revised least
-  recently; what the user opens or closes is kept on the phone over that. A chip opens its juz's sheet.
-  Page: a row per juz with memorized pages, a cell per page; a cell opens the reader there, a row's juz
-  number its sheet. VoiceOver reads each: "Juz 30, 5 of 23 pages revised, the rest not revised yet", "An-Naba,
-  revised this week", "At-Takwir, page 586, not revised yet". Revo's juz map fills the same way. (Majd, Nov 8
-  2026: "for coverage shouldn't we allow for different views, not just juz?"; on the mocks: "fill is nicer
-  than the bar", Surah filterable by juz, "having both surah and page is fine".)
-- **ACT-27.** Activity's Overview and Insights show a change as soon as the server has it, without leaving the
+- **ACT-26.** Revo's juz map fills each juz from the left by the share of its memorized pages revised this week (dark) then
+  this month (light), like Home's juz dots; the outline says what the rest is (grey not revised yet, red 30+ days, ACT-25), and
+  the label is drawn in each part's own colour so it reads wherever the fill ends. A juz under half memorized is the quiet tile,
+  with no fill. A juz revised in full looks as before. (Before 1.0.5 the store app's two tabs had Coverage show the memorized
+  pages three ways with this fill, Juz | Surah | Page, kept on the phone; the one tab's Coverage is the shelf, ACT-60. Majd,
+  Nov 8 2026: "for coverage shouldn't we allow for different views, not just juz?"; on the mocks: "fill is nicer than the bar".)
+- **ACT-27.** Activity (the one tab and a section's own page, ACT-35; before 1.0.5 Overview and Insights) shows a change as
+  soon as the server has it, without leaving the
   screen: a session or a revise-ahead saved before or while it is open shows once the phone has sent it (the
-  screen reads its items again whenever a change leaves the outbox), as well as on coming back to it. Pull to
-  refresh reads everything again, the items Overview and Insights read included, and its spinner always ends
+  screen reads its items again whenever a change leaves the outbox), as well as on coming back to it. Activity's pull to
+  refresh reads everything again, the items its week, day and sections read included, and its spinner always ends
   (after 10 s at most), on a transparent ground as Home's. (Majd, Nov 9 2026: "shouldnt this update whenever
   a user scrolls down to refresh the page instead of having to close out the app?")
 - **ACT-29.** Activity's sections are the user's to arrange (every account from the mistake detection release): Edit sections (an icon at the end
@@ -3561,7 +3563,8 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
 - **HELP-1.** Screens that need explaining have a ?. Home's sits at the right of the Today
   post's header; the schedule editor's before Save; the reader's is a round button at the right of its
   header; a session's is the last row of its Pages sheet, "Help";
-  Activity's is in its top bar before search, and explains the tab on show (Overview or Insights); a
+  Activity's is in its top bar before search ("How Activity works"), and a section's own page has one in its top bar ("How
+  Insights work"; ACT-35; before 1.0.5 Activity's explained the tab on show, Overview or Insights); a
   day's is before +. It opens
   that screen's help ("How Home works"): at most four short topics, then "Ask Revo ›" when the account has
   Revo (it opens Revo; nothing is counted until a question is sent; never in the reader's or a session's help,

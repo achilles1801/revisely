@@ -1,11 +1,11 @@
 {
   "2026-11/activity": {
-    "ACT-18": "fd91327669fcfcb6",
+    "ACT-18": "6e36a4d80a06ade7",
     "ACT-3": "66440e5b3b9fbfc8",
     "ACT-2": "eab521c52fb8dfd8"
   },
   "2026-11/elsewhere": {
-    "ACT-5": "1853899196229ef0",
+    "ACT-5": "ab9bbb1d866c1db7",
     "ACT-15": "6fccbe28d21a0e53",
     "ACT-17": "62b54494328e1e9d"
   },
@@ -21,7 +21,7 @@
     "REVO-30": "fb8155cdb572992a"
   },
   "2026-11/more.help": {
-    "HELP-1": "2b43b3e56d57b58c"
+    "HELP-1": "f654f7dffaa4e084"
   },
   "2026-11/more.translations": {
     "TRANS-1": "c9b3f2b5d24defef"
@@ -87,7 +87,7 @@
   "1.0.6/spot": {
     "RECITE-8": "4bcf5ddad2464029",
     "ACT-34": "6e884942cbbb7733",
-    "RMEM-5": "838db5453216823e"
+    "RMEM-5": "73a1473d1748090d"
   },
   "1.0.6/activity": {
     "ACT-35": "5e77823f24859e9b"
