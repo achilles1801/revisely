@@ -3,7 +3,7 @@
 # together; End stops both and one note says what was saved ("Saved to today: Al-Mulk, ayahs 1–12,
 # 1 min · View"), with no "Recording saved" of its own. The Day (through Activity): the sitting, named
 # by its ayahs, offers Add to memorized. The sheet opens on its page (MEM-8); part of it chosen on the page, Add shows
-# them at once ("Memorized, 8 ayahs", what finishes the page), and they come off again (Undo on
+# them at once ("Memorized, 6 ayahs", where on the page), and they come off again (Undo on
 # Android, the Memorized menu's Delete on iOS: see the end).
 # Rules (BEHAVIOUR.md): REC-1, REC-2, MEM-1, MEM-3, MEM-5, MEM-8, ACT-6, ACT-7
 # The account: onboarded (Juz 30 and Al-Fatihah memorized, so Al-Mulk's first page, 562, is not), and
@@ -259,13 +259,14 @@ appId: com.revisionbuddy.app
       id: add-memorized-sheet
     timeout: 10000
 
-# At once (MEM-1, MEM-5): the Day counts ayahs (part of a page) and says what finishes the page.
+# At once (MEM-1, MEM-5): the Day counts ayahs (part of a page), and its one line says where on the page and how much
+# (from 1.0.5 the line is the chip: "Al-Mulk, 1st page · start · 6 ayahs").
 - extendedWaitUntil:
-    visible: "Memorized, ([1-9]|1[01]) ayahs?"
+    visible: "Memorized, 6 ayahs"
     timeout: 10000
 - assertVisible:
-    id: activity-finishes-page
-    text: "Rest of Al.Mulk.* to go"
+    id: activity-memorized-chip-562
+    text: "Al.Mulk, 1st.page · start · 6 ayahs"
 - takeScreenshot: 13-day-memorized
 
 # Taken off again (MEM-3): the ayahs come off; the Day has nothing memorized and offers the page.
