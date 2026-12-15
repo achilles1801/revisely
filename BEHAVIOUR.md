@@ -3540,10 +3540,10 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   surah ... shouldn't automatically switch my surah there should be some confirmation pop up thing"): "Switch to Al-Kahf?", "Al-Isra
   keeps what you've memorized", Switch or Cancel; with none chosen it asks nothing. The one button is "Continue <surah>" with one chosen, straight to the memorizing page
   there; with none chosen and picks left, "Start a surah", which opens What's next; all done, "Choose surahs".
-- **SEAL-9.** With a surah chosen (SEAL-3), Home's Memorize, the place its ring names, and Memorization's Pick up go
-  on in it, at its first ayah not memorized, from the moment it is chosen. With a goal, Home shows it under Memorize, on the ring, in
-  the Today sheet and under the ring that opens: "Memorizing Al-Isra", how far along in pages ("0 of 11.7 pages · 11.7 left", as
-  SEAL-4) with a gold bar,
+- **SEAL-9.** With a surah chosen (SEAL-3), Home's memorizing card and Memorization's Pick up go on in it, at its first ayah not
+  memorized, from the moment it is chosen. With a goal, Home's card shows it under the ring (HOME-16; until 1.0.5 also under
+  Memorize, on the store app's ring, and in the Today sheet): "Memorizing Al-Isra", how far along in pages ("0 of 11.7 pages · 11.7
+  left", as SEAL-4) with a gold bar,
   which opens Your surahs (where Switch is), and Continue, which opens the memorizing page where he stopped ("You stopped here",
   MEM-16; Majd, Dec 5 2026: "i dont think the button should be "switch" cuz thats not what users are most likely gonna do -- switching
   is just an additive feature not the main thing people do on a daily basis"). With none chosen, where they left
