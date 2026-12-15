@@ -21,7 +21,8 @@ export type DevArea =
    * Settings › Testing's versions, as Majd's own Revisely Dev has them (his screenshots, Dec 15 2026): the store app shows
    * his pick, with no picker. Clock: One clock (SESS-16); Memorizing on Home: Gold thread (HOME-17); Memorization page:
    * Surah as hero (MEM-20); Pace: One number (ACT-66); Not clear on the page: only after the take (RECITE-41); and, after a
-   * take, Takes by their mistakes and Summary on one page.
+   * take, Takes by their mistakes and Summary on one page; Recited by passage and the Calmer Recitation page (his second
+   * screenshot; Show each word as you reach it stays off). Check again at Stop (on for him) goes with the recite extras.
    */
   | 'picks';
 

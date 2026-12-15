@@ -309,7 +309,8 @@ export function useTakesByMistakes(): boolean {
 }
 
 /** Whether a day's Recited puts its takes of one stretch in one row (RMEM-10): Revisely Dev only, with its switch on. */
-export const recitedPassagesOn = (s: Pick<ReciteCheckSettings, 'recitedByPassage'>): boolean => isDevVariant() && s.recitedByPassage;
+export const recitedPassagesOn = (s: Pick<ReciteCheckSettings, 'recitedByPassage'>): boolean =>
+  isDevVariant() ? s.recitedByPassage : devAreaReleased('picks');
 
 /** recitedPassagesOn for the account whose settings are loaded (Activity's day). */
 export function useRecitedByPassage(): boolean {
@@ -324,7 +325,8 @@ export function useRecitedByPassage(): boolean {
 }
 
 /** Whether Insights' Recitation page is the calmer one (ACT-44): Revisely Dev only, with its switch on. */
-export const calmRecitationOn = (s: Pick<ReciteCheckSettings, 'calmRecitation'>): boolean => isDevVariant() && s.calmRecitation;
+export const calmRecitationOn = (s: Pick<ReciteCheckSettings, 'calmRecitation'>): boolean =>
+  isDevVariant() ? s.calmRecitation : devAreaReleased('picks');
 
 /** calmRecitationOn for the account whose settings are loaded (Insights). */
 export function useCalmRecitation(): boolean {
