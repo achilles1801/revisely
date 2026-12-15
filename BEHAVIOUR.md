@@ -855,33 +855,35 @@ current basic sounds". October 2026's version was removed for the voices it offe
   beside the picture, with its button under them.)
 - **HOME-11.** Memorizing has no ring of its own, on Home or in Activity's day card: Your surahs' memorize card (SEAL-9) and its
   bar carry it (Majd, Dec 5 2026: "is it rly needed to have memorize have its own ring? there's already the progress bar on home in
-  the memorize card right"). With a memorizing goal (MEM-17), Home says it under the ring. Without a goal, hidden from Home, for a
-  beginner's Home or with all 604 pages memorized, Home is exactly as HOME-10 has it but for HOME-12's line, and nothing of
+  the memorize card right"). With a memorizing goal (MEM-17), Home's memorizing card says it, under the ring (HOME-16). Without a goal,
+  hidden from Home, for a beginner's Home or with all 604 pages memorized, Home has none of it, the same each time, and nothing of
   memorizing is read for it.
-  - The ring, its lines and its button are the revision's, unchanged. Memorizing's lines move at once when something is marked or
+  - The ring, its lines and its button are the revision's, unchanged. The card's words move at once when something is marked or
     unmarked, offline too.
-  - Under the revision's lines: where they left off, by its page (MEM-14), over today in words: "Half a page today", then "40% of
-    today's goal" or "1 of 3 ayahs today", "Half a page today, done", or over it "1 page today, goal half a page", with no +; worked on
-    and nothing marked, "Worked on today, nothing marked yet" (a goal in minutes says its minutes); a goal in minutes with something
-    marked says what before the time, "1 ayah memorized · 0 of 20 minutes today" (Majd, Dec 4 2026: "i turned on the timer, waited a
-    few seconds and marked the first ayah as memorized. the home ring didn't update"); on a day off, "Rest day for memorizing". From the third day with nothing marked it says "Where you left off", with the page's first words
-    when that is the page's top, and nothing about the days between.
-  - Memorize ("Pick up", coming back) is an outline beside the revision's button, under it where the two don't fit, and opens
-    that page. Timeline opens Memorization's page. The ring is a picture: VoiceOver reads the lines.
+  - With no surah chosen the card is "Memorizing", where they left off by its page (MEM-14), and today in words: "Today's goal: half a
+    page", then "40% of today's goal" or "1 of 3 ayahs today", "Half a page today, done", or over it "1 page today, goal half a page",
+    with no +; worked on and nothing marked, "Worked on today, nothing marked yet" (a goal in minutes says its minutes); a goal in
+    minutes with something marked says what before the time, "1 ayah memorized · 0 of 20 minutes today" (Majd, Dec 4 2026: "i turned
+    on the timer, waited a few seconds and marked the first ayah as memorized. the home ring didn't update"); on a day off, "Rest day
+    for memorizing". From the third day with nothing marked it says "Where you left off", and nothing about the days between.
+  - Its button is Memorize ("Pick up", coming back), which opens that page. There is no Timeline on Home: Memorization's page is in
+    Activity (HOME-15).
   - ⋯ on Memorization's page has Hide from Home, and Show on Home once hidden; the goal is kept.
-  - Where it is all more than the screen holds (an SE), today's ayah comes after it, a scroll away, as after any of Home's posts
-    (HOME-7).
   - The revision streak, the widget and the reminders don't move with any of it.
-- **HOME-12.** An account that has never had a memorizing goal (MEM-17) has a quiet line last under Home's ring:
-  "Set a memorizing goal", with a × beside it. (Majd, Nov 30 2026, looking for memorizing in Dev: "i don't see any of the new
-  memorization flow".)
-  - A tap on its words opens the goal's sheet over Home, and only then is anything of memorizing read. Once saved the line is gone,
-    and Home says the goal (HOME-11). It doesn't come back if the goal is taken away.
-  - × takes it off Home for good, on every phone the account is on, at once and offline too; a bar then says where a goal is set,
-    with Undo, which puts the line back only while nothing else was kept meanwhile (a goal set on another phone stays). Home is then
-    exactly as HOME-10 has it. Dismissed, the offer on a day (MEM-17) isn't made either; a goal can still be set from Memorization's
-    page, and shows on Home.
+  - (Until 1.0.5, Revisely Dev's Home had an inner ring for the goal and these words under the revision's lines, Memorize beside its
+    button, and Timeline.)
+- **HOME-12.** An account that has never had a memorizing goal (MEM-17) is offered one in Today, the sheet Home's ring opens
+  (HOME-15): "Set a memorizing goal", with a × beside it. (Majd, Nov 30 2026, looking for memorizing in Dev: "i don't see any of the
+  new memorization flow".) Home itself doesn't show it (HOME-16).
+  - A tap on its words opens the goal's sheet over Home once Today has gone, and only then is anything of memorizing read. Closed
+    without saving, Home and the offer are as they were. Once saved the offer is gone, and Home's card says the goal (HOME-11). It
+    doesn't come back if the goal is taken away.
+  - × takes it off for good, on every phone the account is on, at once and offline too; a bar then says where a goal is set, with
+    Undo, which puts the offer back only while nothing else was kept meanwhile (a goal set on another phone stays). Home is then
+    exactly as it was. Dismissed, the offer on a day (MEM-17) isn't made either; a goal can still be set from Memorization's page,
+    and shows on Home.
   - A beginner's Home and an account with all 604 pages memorized never have it.
+  - (Until 1.0.5 it was a quiet line last under Home's ring.)
 
 - **HOME-16.** Once today's revision is done, Home says what tomorrow holds, and memorizing lives in its card alone
   (Majd, Dec 7 2026: "that line confused me because i thought it was telling me what's coming for tmr but it's actually for my
@@ -925,16 +927,16 @@ current basic sounds". October 2026's version was removed for the voices it offe
   isn't done; done, tomorrow's line and no button (HOME-16; until Dec 7 2026 the goal's place was the line, with Memorize). A
   beginner's line stays under it. There is no Timeline and no hadith on Home (Timeline is on the memorizing page and in Activity, Memorization); the verse of the day stays at the
   foot, clear of Revo's button.
-- **HOME-14.** The hadith on small, steady deeds: where the ring is the button (HOME-15), in the memorizing goal's sheet, under its days, and on the end card of a revision that is done, and not on Home; with memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), it stands last under its ring, under the buttons and
-  Timeline (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original hadith from
-  bukhari or muslim … english translation for english and original arabic for arabic phones"). Its words are Majd's, and no one
-  else changes them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are small."
-  over "Sahih Muslim 783", in Arabic أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ over صحيح مسلم ٧٨٣, with
+- **HOME-14.** The hadith on small, steady deeds: in the memorizing goal's sheet, under its days, and on the end card of a
+  revision that is done; never on Home (HOME-15; until 1.0.5 the store app's ring, a picture, had it last under the ring with
+  memorizing on Home). (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original
+  hadith from bukhari or muslim … english translation for english and original arabic for arabic phones".) Its words are Majd's, and
+  no one else changes them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are
+  small." over "Sahih Muslim 783", in Arabic أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ over صحيح مسلم ٧٨٣, with
   no translator's name (Dec 1: "don't need the translators name we can just say the sahih muslim reference"). It is whole at any
-  text size: it wraps, and is never cut, shrunk or held to a size; but for the accessibility sizes its lines are in today's ayah's
-  column, clear of Revo's button. The Arabic is in the app's Arabic font with the room an ayah has (WORD-3), but it is no ayah: it
-  has none of the mushaf's signs, and a tap does nothing. VoiceOver reads it and its reference as one, in its own language. Without
-  memorizing on Home it isn't there.
+  text size: it wraps, and is never cut, shrunk or held to a size. The Arabic is in the app's Arabic font with the room an ayah has
+  (WORD-3), but it is no ayah: it has none of the mushaf's signs, and a tap does nothing. VoiceOver reads it and its reference as
+  one, in its own language.
 
 ## Sheets and updates
 
