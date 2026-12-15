@@ -44,6 +44,15 @@ describe('planPromote', () => {
   it('refuses a build already complete on that track', () => {
     expect(() => planPromote(internalOnly, { versionCode: 2, to: 'alpha' })).toThrow(/already on alpha/);
   });
+
+  it('takes a build that is only in the library, once the release is named', () => {
+    const library = [2, 3, 7];
+    expect(() => planPromote(internalOnly, { versionCode: 7, to: 'production', library })).toThrow(/--name/);
+    const plan = planPromote(internalOnly, { versionCode: 7, to: 'production', rollout: '0.2', notes: 'Hi', library, name: '1.0.4' });
+    expect(plan.from).toBe('library');
+    expect(plan.release).toMatchObject({ name: '1.0.4', versionCodes: ['7'], status: 'inProgress', userFraction: 0.2 });
+    expect(() => planPromote(internalOnly, { versionCode: 8, to: 'alpha', library, name: 'x' })).toThrow(/on no track/);
+  });
 });
 
 describe('planRollout', () => {
