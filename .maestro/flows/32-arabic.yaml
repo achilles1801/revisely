@@ -50,7 +50,10 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: ar-help-home
-- runFlow: ../subflows/close-sheet.yaml
+# Its Done, not a tap on the backdrop: Home's greeting is there, and a tap that reached Home as the sheet went opened the
+# reader (14-help on iOS, run 49543148859).
+- tapOn:
+    id: help-done
 - extendedWaitUntil:
     notVisible:
       id: help-sheet-home
