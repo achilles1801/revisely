@@ -3328,16 +3328,16 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - A day something is marked adds one. A day worked on (MEM-19), a day off (MEM-17) and a day on a break keep it and add nothing.
     One other day with nothing waits; a second ends it, and only a marked or worked-on day between two makes them not two. Today
     isn't a day with nothing until it's over. The days off are those that held then.
-  - Home says it after today's words, from two days: "Half a page today · 8 days in a row"; after a day with nothing, "10 days,
-    waiting for today". Coming back ("Where you left off") it says nothing of it.
-  - Memorization's page says it under the place, with "Longest: 10 days" from two; ended, "Starts again today". With nothing ever
-    marked there is no line, and without a goal none of it.
-  - Take a break (⋯) keeps the streak and the place for as long as it lasts: Home says "On a break · 10 days kept",
-    and the button is "I'm back", which ends it, as ⋯'s "I'm back" does. Anything marked ends it too, from that day; nothing is
+  - Memorization's page says it under the place, from two days ("8 days in a row"; after a day with nothing, "10 days, waiting for
+    today"), with "Longest: 10 days" from two; ended, "Starts again today". With nothing ever marked there is no line, and without a
+    goal none of it. Home doesn't say it: its memorizing card says today's goal alone (HOME-16; until 1.0.5 Home said it after
+    today's words, "Half a page today · 8 days in a row", and nothing of it coming back).
+  - Take a break (⋯) keeps the streak and the place for as long as it lasts: Memorization's page says "On a break · 10 days kept",
+    Home's card "On a break", and its button is "I'm back", which ends it, as ⋯'s "I'm back" does. Anything marked ends it too, from that day; nothing is
     written for that, so taken back, they are on the break again. A day worked on doesn't end it, and is
     said as on any day.
-  - With something already marked today, a break begins tomorrow and is on from now: today's own mark doesn't end it, and stays in
-    the ring. That day, something more marked ends it, "I'm back" leaves nothing of it, and everything marked taken back makes
+  - With something already marked today, a break begins tomorrow and is on from now: today's own mark doesn't end it, and stays
+    today's. That day, something more marked ends it, "I'm back" leaves nothing of it, and everything marked taken back makes
     today part of it (the first and the last are the only times a mark writes the goal's prefs). From tomorrow it is as any break.
   - It never counts in the revision streak (SESS-2), the widget or the reminders, and they never count in it.
 - **MEM-17.** A memorizing goal is what puts memorizing in the app (Majd, Nov 30 2026: "i thought a goal would be a
