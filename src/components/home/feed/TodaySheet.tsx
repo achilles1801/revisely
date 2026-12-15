@@ -17,7 +17,7 @@ import { typeV2 } from '../../../theme/v2';
 import { FirstWords } from '../../v2/FirstWords';
 import { Sheet } from '../../v2/Sheet';
 import { Tap } from '../../v2/Tap';
-import { SetGoalLine } from '../../memorizing/useHomeGoal';
+import { SetGoalLine } from '../../memorizing/SetGoalLine';
 
 export function TodaySheet({
   visible,
