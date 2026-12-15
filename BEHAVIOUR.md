@@ -2960,7 +2960,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   recognition in Settings. Without the module (the store app until that native release) there is no mic: the field
   ends in send, grey until there is a question, and the keyboard's own mic key dictates.
 
-- **REVO-43.** (Revisely Dev) Revo helps make or change the schedule, and never changes it itself (Majd, Nov 25 2026:
+- **REVO-43.** Revo helps make or change the schedule, and never changes it itself (Majd, Nov 25 2026:
   "adding revo to edit my schedule page and making it so that revo can help the user make or edit their schedule"; of the
   orchestrator's description of the starters and the draft, "all ur picks ... are fine"). Opened from Edit schedule, its
   first line is the schedule in Edit schedule's words ("10 pages a day: every page comes round every 11 days"), with four
@@ -2986,7 +2986,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   with that format and Revisely Dev's places for a card (REVO-50). Drafting never
   costs an answer: if the model's service refuses the schedule's format, Revo asks again with the store app's and
   answers, with no draft.
-- **REVO-44.** (Revisely Dev) A question about the Qur'an (what an ayah means, what happens in a passage, who someone in
+- **REVO-44.** A question about the Qur'an (what an ayah means, what happens in a passage, who someone in
   it is, or why) is answered only from Tafsir al-Tabari, Tafsir Ibn Kathir, Tafsir al-Qurtubi and Tafsir al-Sa'di, the
   ones chosen (REVO-47) (Majd, Nov 26 2026: "all answers MUST stem from those tafseer books"). Asked from the mushaf, it is about the page or the
   held ayah (REVO-45); asked anywhere else in Revo, the ayat it is about are found first, and a question that isn't
@@ -3011,7 +3011,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   writes them, in place of Revo's dots, and the finished answer, with the books' words under it, takes their place; no
   more than 60 words of it show before its first quote, so a long answer that cites none never shows in part either.
 
-- **REVO-45.** (Revisely Dev) Revo in the mushaf (Majd, Nov 26 2026: "revo can be confirable such that in shows up in
+- **REVO-45.** Revo in the mushaf (Majd, Nov 26 2026: "revo can be confirable such that in shows up in
   the mushaf itself (without blocking any text)"). With Revo on and Settings → Revo AI → "In the mushaf" on (on unless
   turned off), the reader shows a small R at the foot of the page while reading, on the other side of the page number,
   in the room kept under the page, so it never covers it; not with the controls up, nor while a take runs. A tap opens
@@ -3024,7 +3024,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   Revo's line about the page or ayah names the books chosen ("I answer only from Ibn Kathir"). The switch is kept with
   the account, so turned off it stays off.
 
-- **REVO-47.** (Revisely Dev) The books Revo answers about the Qur'an from (Majd, Nov 27 2026: "users can pick which
+- **REVO-47.** The books Revo answers about the Qur'an from (Majd, Nov 27 2026: "users can pick which
   tafsir they want with ibn kathir as the default for everyone", and "the picker should be someone being able to pick
   any of the tafsir options or all of them"). Settings → Revo AI → Tafsir lists All four, Tafsir Ibn Kathir, Tafsir
   al-Sa'di, Tafsir al-Tabari and Tafsir al-Qurtubi, each with a one-line note, checked when chosen. Any of them can be
@@ -3042,7 +3042,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   book alone, its words under it; it isn't counted again. A book that says nothing either is never offered, and with
   none, there is no offer.
 
-- **REVO-48.** (Revisely Dev) Revo's answers from the tafsir have a switch of their own on the server,
+- **REVO-48.** Revo's answers from the tafsir have a switch of their own on the server,
   `config/app.revoTafsirOff` (`functions/scripts/set-app-config.js --revo-tafsir off|on`), with no update and no deploy:
   on unless it is set. Off, a question about the Qur'an (REVO-44), from wherever it is asked and on any version of the
   app, is answered "Tafsir answers are off for now." and nothing from a book: no model is asked for an answer, another
@@ -3052,7 +3052,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   the same way. Everything else of Revo works, in the same conversation too, unless the books had answered
   in it: what is asked next there gets the sentence, never Revo's own words. Answers already given stay.
 
-- **REVO-49.** (Revisely Dev) Revo states no ruling (fiqh) in its own words, kept in code as well as in its prompt (Nov 30
+- **REVO-49.** Revo states no ruling (fiqh) in its own words, kept in code as well as in its prompt (Nov 30
   2026: told to give none, it turned al-Sa'di's on al-Ma'idah 34 round). Every sentence of an answer from the tafsir (and
   of another book's view, REVO-47) that says what is allowed, forbidden, owed, obligatory, lifted or punished takes its
   whole paragraph (or its list's item) with it, also while the answer is being written; on ayat whose passage speaks of
@@ -3066,7 +3066,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   Sentences are judged by their words alone: some that state no ruling are left out too, and the handbook says what it
   can't catch.
 
-- **REVO-46.** (Revisely Dev) While today isn't done, Revo's greeting from Home ends by offering the tafsir of the next
+- **REVO-46.** While today isn't done, Revo's greeting from Home ends by offering the tafsir of the next
   page to revise ("Want what the tafsir says about Al-Hashr, 4th page before you go on?"), and its first starter, "What
   does the tafsir say?", asks about that page: answered from the tafsir (REVO-44), and counted as a question. During
   Ramadan, Ramadan's three suggestions all follow it (THEME-8). Once today is done, or opened from another screen, the

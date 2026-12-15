@@ -42,7 +42,8 @@ const { context } = require('./recording-account.json');
 
 const REQUESTS = {
   'revo-ask': () =>
-    buildAskRequest({ day: DAY, question: 'How was my week?', context, attached: [], memory: [], history: [], chat: null }),
+    // As the store app asks from 1.0.5 (Dec 15 2026): with `full`, so with the 1.0.5 block.
+    buildAskRequest({ day: DAY, question: 'How was my week?', context: { ...context, full: true }, attached: [], memory: [], history: [], chat: null }),
   'revo-review': () => buildReviewRequest({ day: DAY, context: { ...context, localTime: '21:10' }, memory: [] }),
   coach: () => buildCoachRequest('pace', { pagesPerDay7: 9.1, pagesPerDay30: 8.4, plannedPerDay: 10 }),
 };

@@ -16,7 +16,7 @@ const lines = (...l: string[]) => l.join('\n');
 
 /** The reference with its rule ids, for whoever keeps it true. */
 export const DEV_REFERENCE_WITH_IDS = lines(
-  '## Where Revisely Dev differs from the guide (the guide describes the store app)',
+  '## Where the app differs from the guide (the guide describes the app before 1.0.5)',
   '- Home: no Today post, no "… of the Quran memorized" line, no juz dots, no "Recent sessions" (they are in Activity). Home is a ring and one button [HOME-10, HOME-15].',
   '- Activity: one tab, no Overview | Insights switch; each Insights section is a row that opens a page of its own [ACT-35]. Never say "Activity → Insights" or "the Overview | Insights row": say "Activity → <the section>".',
   '- Coverage is a shelf of books, not a share with Juz | Surah | Page tiles; Gaps is inside Coverage; no juz sheet [ACT-60].',
@@ -120,7 +120,7 @@ export const DEV_SCREEN_HINTS = {
 
 /** The screens (route names in src/navigation/MainNavigator.tsx) each part of the reference is about (devReference.test.ts). */
 export const REFERENCE_ROUTES: Readonly<Record<string, readonly string[]>> = {
-  'Where Revisely Dev differs from the guide (the guide describes the store app)': ['PlanEdit'],
+  'Where the app differs from the guide (the guide describes the app before 1.0.5)': ['PlanEdit'],
   Home: ['Dashboard'],
   'The two goals (answer both when someone asks about "my goal")': ['PlanEdit', 'ActivitySection'],
   Memorizing: ['ActivitySection', 'QuranReader', 'Memorization', 'ActivityDay', 'SurahSets'],

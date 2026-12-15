@@ -1,3 +1,4 @@
+import { setDevAreaReleasedForTests } from '../../../lib/release/devFeatures';
 import React from 'react';
 import { Alert, ScrollView, DeviceEventEmitter, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -109,6 +110,8 @@ function Chat({
 
 const flush = () => act(async () => {});
 
+afterEach(() => setDevAreaReleasedForTests('revoQuran', undefined));
+
 describe('Revo’s conversation', () => {
   it('[REVO-34] a new conversation offers today’s Day in review as a row under the greeting, never as what it opens on; a tap opens it', async () => {
     const onOpenReview = jest.fn();
@@ -127,6 +130,7 @@ describe('Revo’s conversation', () => {
   });
 
   it('[REVO-35] the open counted on the phone picks the greeting: a second open in the same state says something else; a stale count (another state or day) doesn’t', async () => {
+    setDevAreaReleasedForTests('revoQuran', false); // the greeting's own choice, without REVO-46's tafsir offer
     render(<Chat opening={{ day: DAY, state: 'todo:6', n: 1 }} />);
     await flush();
     expect(plainText(String(screen.getByTestId('revo-greeting').props.children))).toBe(
@@ -162,6 +166,7 @@ describe('Revo’s conversation', () => {
   });
 
   it('opens on the greeting from today’s data, with suggestions; nothing asked yet', async () => {
+    setDevAreaReleasedForTests('revoQuran', false); // as before 1.0.5; the offer has its own test below
     render(<Chat />);
     await flush();
     expect(plainText(String(screen.getByTestId('revo-greeting').props.children))).toBe(
@@ -260,7 +265,26 @@ describe('Revo’s conversation', () => {
     }
   });
 
-  it('the store app asks for the answer whole (no stream)', async () => {
+  it('from 1.0.5 the greeting offers the next page’s tafsir while today isn’t done (REVO-46)', async () => {
+    render(<Chat />);
+    await flush();
+    expect(plainText(String(screen.getByTestId('revo-greeting').props.children))).toContain('Want what the tafsir says about Al-Hashr, last page before you go on?');
+  });
+
+  it('from 1.0.5 the store app’s answer streams in as it comes', async () => {
+    const ask = jest.spyOn(backend, 'ask');
+    render(<Chat />);
+    await flush();
+    fireEvent.changeText(screen.getByTestId('revo-input'), 'How is my pace?');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('revo-send'));
+    });
+    await flush();
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ question: 'How is my pace?' }), expect.objectContaining({ onText: expect.any(Function) }));
+  });
+
+  it('an app before 1.0.5’s features asks for the answer whole (no stream)', async () => {
+    setDevAreaReleasedForTests('revoQuran', false);
     const ask = jest.spyOn(backend, 'ask');
     render(<Chat />);
     await flush();

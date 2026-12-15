@@ -13,7 +13,7 @@
 import { createHash } from 'crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { DEV_GUIDE_SECTIONS, GUIDE_SECTIONS } from './guide';
+import { DEV_GUIDE_SECTIONS, GUIDE_SECTIONS, NEW_GUIDE_SECTIONS } from './guide';
 import { DEV_REFERENCE_WITH_IDS, REFERENCE_INTERNAL, REFERENCE_KINDS, REFERENCE_ROUTES, REFERENCE_SCREENS_INTERNAL } from './devReference';
 
 const ROOT = join(__dirname, '..', '..', '..');
@@ -118,7 +118,7 @@ describe('Revisely Dev’s reference (REVO-50)', () => {
     const screens = [...new Set([...readFileSync(join(ROOT, 'src/navigation/MainNavigator.tsx'), 'utf8').matchAll(/name="([A-Za-z]+)"/g)].map((m) => m[1]))];
     expect(Object.keys(REFERENCE_ROUTES).sort()).toEqual(parts().map((p) => p.title).sort());
     const about = new Set(Object.values(REFERENCE_ROUTES).flat());
-    const guides = new Set([...GUIDE_SECTIONS, ...DEV_GUIDE_SECTIONS].flatMap((s) => s.routes));
+    const guides = new Set([...GUIDE_SECTIONS, ...NEW_GUIDE_SECTIONS, ...DEV_GUIDE_SECTIONS].flatMap((s) => s.routes));
     const problems: string[] = [];
     for (const s of screens) {
       const left = REFERENCE_SCREENS_INTERNAL[s];

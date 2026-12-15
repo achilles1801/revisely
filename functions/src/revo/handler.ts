@@ -652,7 +652,7 @@ export async function handleRevoAsk(auth: { uid: string } | undefined, data: unk
   // A question about the Qur'an is answered from the tafsir (Revisely Dev): the ayat the app sent (the mushaf); in a
   // conversation about the Qur'an, its own or the others a small Haiku step finds the question to be about; or the ones that
   // step finds in a question asked anywhere else.
-  if (deps.tafsirPages && context.app === 'dev') {
+  if (deps.tafsirPages && (context.app === 'dev' || context.full === true)) {
     const off = (await deps.store.tafsirOff?.()) === true;
     const about = chat?.quran ?? null;
     let scope: QuranScope | null = quran ?? about;
@@ -707,7 +707,7 @@ export async function handleRevoAsk(auth: { uid: string } | undefined, data: unk
   const allowed = new Set([...contextPages(context), ...attached.flatMap(attachmentPages), ...history.flatMap((m) => attachmentsOf(m).flatMap(attachmentPages))]);
   // A drafted schedule only for Revo opened from Edit schedule in Revisely Dev, which can show it (REVO-43), and only with
   // the schedule schema (not when the store's answered instead).
-  const parts = parseReply(result.reply.text, allowed, { firstTurn: !chat, smartTracking, drafts: context.app === 'dev' && context.place === 'schedule' && !result.fellBack, dev: context.app === 'dev' });
+  const parts = parseReply(result.reply.text, allowed, { firstTurn: !chat, smartTracking, drafts: (context.app === 'dev' || context.full === true) && context.place === 'schedule' && !result.fellBack, dev: context.app === 'dev' || context.full === true });
   if (!parts) {
     await deps.store.releaseQuestion(uid, day);
     deps.log({ event: 'failed', code: 'no-text' });

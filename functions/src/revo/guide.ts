@@ -40,7 +40,7 @@ const lines = (...l: string[]) => l.join('\n');
 export const GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     title: 'Finding your way',
-    covers: ['NAME-1', 'NAME-2', 'REVO-25', 'REVO-41', 'TAB-2', 'HOME-1', 'HOME-3', 'USER-1', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10', 'HOME-15', 'HOME-16', 'HOME-17', 'PATH-1', 'BEGIN-1', 'BEGIN-2', 'BEGIN-3', 'BEGIN-4', 'BEGIN-5', 'BEGIN-6', 'BEGIN-7', 'BEGIN-8', 'BEGIN-9', 'BEGIN-10', 'BEGIN-11'],
+    covers: ['NAME-1', 'NAME-2', 'REVO-25', 'REVO-41', 'TAB-2', 'HOME-1', 'HOME-3', 'USER-1'],
     routes: ['Dashboard', 'ReadIndex', 'Activity', 'Settings'],
     text: lines(
       '- The tab bar: Home, Activity, Read (swipe between them). Insights is in Activity; tapping Activity again goes back to its start.',
@@ -142,7 +142,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Memorized pages',
-    covers: ['ACT-10', 'ONBOARD-1', 'ONBOARD-3', 'ONBOARD-4', 'ONBOARD-6', 'MEM-8', 'MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'MEM-16', 'MEM-17', 'MEM-18', 'MEM-19', 'MEM-20', 'MEM-21', 'MEM-22', 'MEM-23', 'HOME-11', 'HOME-12', 'HOME-14', 'HELP-5', 'SEAL-1', 'SEAL-2', 'SEAL-3', 'SEAL-4', 'SEAL-5', 'SEAL-6', 'SEAL-7', 'SEAL-8', 'SEAL-9'],
+    covers: ['ACT-10', 'ONBOARD-1', 'ONBOARD-3', 'ONBOARD-4', 'ONBOARD-6'],
     routes: ['Memorization'],
     text: lines(
       '- Only pages marked memorized are scheduled. Home → "… of the Quran memorized ›" opens them ready to mark (from Settings → Revision → “Memorized pages”, tap the pencil first) → tap pages to mark or unmark them (by “Surahs”, “Juz” or “Hizb”) → Save. It asks “When did you memorize these?”: Today logs them in Activity for today; Before logs nothing.',
@@ -169,7 +169,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Activity and a day’s notes',
-    covers: ['DAY-9', 'ACT-1', 'ACT-2', 'ACT-3', 'ACT-5', 'ACT-6', 'ACT-7', 'ACT-11', 'ACT-14', 'ACT-17', 'ACT-18', 'ACT-20', 'LOG-1', 'LOG-2', 'LOG-3', 'LOG-4', 'ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-39', 'ACT-41', 'ACT-45', 'ACT-46', 'ACT-49', 'ACT-53', 'ACT-58', 'ACT-60', 'ACT-61', 'ACT-62', 'ACT-63', 'ACT-64', 'ACT-65', 'ACT-66', 'ACT-67', 'ACT-68', 'ACT-71', 'SET-9', 'SESS-10', 'SESS-11', 'SESS-12', 'SESS-13', 'SESS-14', 'SESS-15', 'SESS-16'],
+    covers: ['DAY-9', 'ACT-1', 'ACT-2', 'ACT-3', 'ACT-5', 'ACT-6', 'ACT-7', 'ACT-11', 'ACT-14', 'ACT-17', 'ACT-18', 'ACT-20', 'LOG-1', 'LOG-2', 'LOG-3', 'LOG-4'],
     routes: ['Activity', 'ActivityDay', 'ActivityAll', 'ListenBack', 'QuranReader'],
     text: lines(
       '- Activity (its tab, or Settings → Revision → “Activity”): everything done, day by day, on the revision day it was done: sessions, pages revised ahead (listed on the day they were revised), timed readings and sittings, recordings, memorized ayahs and notes.',
@@ -225,7 +225,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Help and What’s new',
-    covers: ['HELP-1', 'HELP-2', 'HELP-3', 'HELP-4', 'NEW-1', 'NEW-2', 'NEW-3', 'SESS-8'],
+    covers: ['HELP-1', 'HELP-2', 'HELP-3', 'HELP-4', 'NEW-1', 'NEW-2', 'NEW-3'],
     routes: ['Settings'],
     text: lines(
       '- Screens that need explaining have a ?: Home (the Today post’s header), Edit schedule (before Save), the reader (its header), a session (the last row of “Pages”, “Help”), Activity (its top bar, for the tab on show) and a day (before +). It opens up to four short topics, then “Ask Revo” (not in the reader’s or a session’s help), “Hide help buttons” and Done.',
@@ -246,7 +246,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Offline and other phones',
-    covers: ['SYNC-1', 'SYNC-2', 'SYNC-3', 'SYNC-5', 'ACCOUNT-1', 'UPD-1', 'ACCOUNT-4', 'ACCOUNT-5', 'ACCOUNT-6', 'ACCOUNT-7'],
+    covers: ['SYNC-1', 'SYNC-2', 'SYNC-3', 'SYNC-5', 'ACCOUNT-1', 'UPD-1'],
     routes: ['Settings'],
     text: lines(
       '- Everything works offline from the copy on the phone: changes are saved on the phone and sent in order once back online, and Home shows “Offline”. Pages not downloaded or opened before need the internet, so download the offline mushaf (below) to read and revise anywhere. Another phone signed in to the account sees changes once sent. The same day revised on two phones offline keeps every page.',
@@ -269,7 +269,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Settings, section by section',
-    covers: ['SET-1', 'REVO-39', 'REMIND-1', 'REMIND-3', 'REMIND-4', 'SET-2', 'SET-3', 'SET-4', 'REMIND-2', 'REMIND-5', 'THEME-1', 'THEME-2', 'THEME-3', 'THEME-4', 'THEME-5', 'THEME-6', 'THEME-7', 'THEME-8'],
+    covers: ['SET-1', 'REVO-39', 'REMIND-1', 'REMIND-3', 'REMIND-4', 'SET-2', 'SET-3', 'SET-4'],
     routes: ['Settings'],
     text: lines(
       '- Settings is a short list: your name (display name, “Premium”, “Time in app”, “Sign out”, “Delete account”), then a row per page.',
@@ -282,7 +282,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Recite and Mark mistakes',
-    covers: ['RECITE-1', 'RECITE-2', 'RECITE-3', 'RECITE-4', 'RECITE-5', 'RECITE-6', 'RECITE-8', 'RECITE-9', 'RECITE-14', 'RECITE-31', 'RECITE-32', 'SEARCH-4', 'PREM-1', 'READ-2', 'RECITE-33', 'RECITE-36', 'RECITE-37', 'RECITE-38', 'RECITE-41'],
+    covers: ['RECITE-1', 'RECITE-2', 'RECITE-3', 'RECITE-4', 'RECITE-5', 'RECITE-6', 'RECITE-8', 'RECITE-9', 'RECITE-14', 'RECITE-31', 'RECITE-32', 'SEARCH-4', 'PREM-1', 'READ-2'],
     routes: ['QuranReader', 'ActiveRevision', 'Settings'],
     text: lines(
       '- Who has it: an iPhone, or Android from version 1.0.5, with the Madani 1405 mushaf (Settings → Mushaf and Recite → “Mushaf”): the reader’s bar and a session’s have a mic and an eye in place of the record button. It needs the internet: Revisely’s server checks the recitation; nobody listens.',
@@ -364,28 +364,30 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
  * first), in the same form as GUIDE_SECTIONS. Sent as its own system block only from Revisely Dev (DEV_GUIDE_SYSTEM).
  * When a feature moves to the store app, move its section (or its lines) to GUIDE_SECTIONS.
  */
-export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
+/**
+ * The 1.0.5 guide (Majd, Dec 15 2026: "we should release all the stuff i have in my dev now"): what the app has from 1.0.5,
+ * sent as a block of its own (FULL_GUIDE_SYSTEM) from apps that say so (context `full`) and from Revisely Dev. Apps before
+ * 1.0.5 never send it, so their prompt stays byte for byte as it was (REVO-50's pinned hashes) while they are in use.
+ */
+export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     title: 'Revised elsewhere, a day’s entry and Home',
-    covers: [],
+    covers: ['ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-39', 'ACT-41', 'ACT-45', 'ACT-46', 'ACT-49', 'ACT-53', 'ACT-58', 'ACT-60', 'ACT-61', 'ACT-62', 'ACT-63', 'ACT-65', 'ACT-66', 'ACT-67', 'ACT-68', 'ACT-71', 'SET-9', 'SESS-10', 'SESS-11', 'SESS-12', 'SESS-13', 'SESS-14', 'SESS-15', 'SESS-16', 'ACT-64', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10', 'HOME-15', 'HOME-16', 'HOME-17'],
     routes: ['Dashboard', 'Activity'],
     text: lines(
       '- A day’s + → “Revised elsewhere”: a search for a surah or juz, then the 30 juz. Tap a juz (hold: parts). Extras never change the schedule.',
       '- Activity is one tab: “This week” (swipe: earlier weeks; “Today”; “Month”: the calendar), the picked day (tap opens it), then “Your revision”: a row per section (none if empty), “Edit sections” last. Pages: figure, ↑/↓. Coverage (no Gaps): a shelf, a book a juz with its days since revised, darker as it waits, pulled out if late; tap or slide for its surahs; magnifier: any juz or surah; “As of today”: an earlier day; list: every date. Pace: how long a page, surah, juz or all takes, on a clock; tap a red word. Coverage’s line under the shelf: the full cycle under way against the plan’s days (“This cycle: … of … pages · day … of …”), else the last. Weak spots by week, the page weak most often. No Consistency page: the calendar shows the days revised. Spot tests: own line, block, filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
       '- A page two surahs share is each one’s only by its memorized ayahs (Yusuf begun on Hud’s last page is Yusuf’s, not Hud revised or Hud’s page); one memorized whole is both’s. Coverage, Pace and every surah’s days follow it.',
-      '- Settings → Revision → “Count my time” (off at first): counts revising and memorizing while a page is open; off, only the timer and takes.',
-      '- Settings → Testing → Clock → “One clock”: Count my time is on until turned off, and on the revision and memorizing pages that clock sits in the timer’s place; tap it to pause.',
+      '- Settings → Revision → “Count my time” (on until turned off): counts revising and memorizing while a page is open; off, only the timer and takes.',
+      '- On the revision and memorizing pages a clock sits in the timer’s place (Count my time’s); tap it to pause.',
       '- A timer, take or timed reading is a row in its day (a revision’s under Revised): tap a timer to edit it.',
-      '- Testing → “Pace”: “One number” is the default (others to try): all time, one screen; a juz with few pages timed says the pages its time is for, and the timed ones it is based on.',
+      '- Activity → “Pace”: one number, all time, on one screen; a juz with few pages timed says the pages its time is for, and the timed ones it is based on.',
       '- Home: a ring of today’s pages; tap it for the range, Change, catch-up, ahead (memorizing is in Home’s memorizing card, not there). Done today, the line under it is tomorrow’s (“Tomorrow · …”: where its pages start and how many, or a rest day). The memorizing goal is in the memorizing card. “Recent sessions” is in Activity.',
     ),
   },
   {
-    // Memorized pages off Home (Majd, Nov 27 2026, option B with D's Activity card): Revisely Dev until
-    // lib/release/memorizedInSettings is on. These lines replace, in Revisely Dev, the main guide's Home line and its
-    // "Home → … of the Quran memorized ›" and "Settings → Revision → “Memorized pages”, tap the pencil first" path.
     title: 'Memorized pages',
-    covers: [],
+    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'MEM-16', 'MEM-17', 'MEM-18', 'MEM-19', 'MEM-20', 'MEM-21', 'MEM-22', 'MEM-23', 'HOME-11', 'HOME-12', 'HOME-14', 'HELP-5'],
     routes: ['Settings', 'Memorization', 'ActivitySection'],
     text: lines(
       '- Home shows no memorized line or juz dots. Settings → “Memorized pages” opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it.',
@@ -394,19 +396,16 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
-    // Your surahs (Majd, Dec 3 2026: "i like the ideas of seals and badges"): Revisely Dev until lib/release/surahSets is on.
     title: 'Your surahs',
-    covers: [],
+    covers: ['SEAL-1', 'SEAL-2', 'SEAL-3', 'SEAL-4', 'SEAL-5', 'SEAL-6', 'SEAL-7', 'SEAL-8', 'SEAL-9'],
     routes: ['ActivitySection', 'SurahSets'],
     text: lines(
       '- Activity → “Memorization” → “Your surahs”: “Edit” picks surahs; tap one to memorize it: one at a time, Home’s Memorize goes there. A card turns gold when its surah is memorized; a set is the picks in one juz; a seal, a whole juz memorized (un-marking takes it back); 30 seals open the Qur’an seal. “See all 30”: seals, badges. A new seal stamps once.',
     ),
   },
   {
-    // The beginner path (Majd, Nov 28 2026: "beginner path, middle path (what we have now), and hafz path"): Revisely Dev
-    // until lib/release/beginnerPath is on.
     title: 'Starting with nothing or a few surahs',
-    covers: [],
+    covers: ['PATH-1', 'BEGIN-1', 'BEGIN-2', 'BEGIN-3', 'BEGIN-4', 'BEGIN-5', 'BEGIN-6', 'BEGIN-7', 'BEGIN-8', 'BEGIN-9', 'BEGIN-10', 'BEGIN-11'],
     routes: ['Dashboard', 'YourSurahs', 'LearnSurah', 'Settings'],
     text: lines(
       '- Setup’s “None yet, or a few surahs”: tick Al-Fatihah, An-Nas to Al-Fil (or “I don’t know any yet”); "Choose from all 114" is the usual picker. Home: “Start with …” Al-Fatihah, then the ring with how long and “Learn next”; “Mark them” or “Add it” opens “Your surahs”. Home’s ayah has English once on the phone.',
@@ -415,14 +414,78 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
-    // The Memorized picker (Majd, Nov 23 2026): Revisely Dev until it ships.
     title: 'Choosing what you memorized on the page',
-    covers: [],
+    covers: ['MEM-8'],
     routes: ['Activity'],
     text: lines(
       '- Activity → + → “Memorized” has “On the page”, “Surah” and “Juz”. “Choose on the page” opens the mushaf where they left off: tap the ayah reached and it fills from the first ayah to go; “Whole page” and “Clear” act on the page, and “Done” returns. It doesn’t move the reader’s place. With VoiceOver or a page not downloaded, it’s a list of first words.',
     ),
   },
+  {
+    title: 'Questions about the Qur’an',
+    covers: ['REVO-44', 'REVO-45', 'REVO-46', 'REVO-47', 'REVO-48', 'REVO-49'],
+    routes: [],
+    text: [
+      '- Qur’an questions: only from the tafsirs ticked in Settings → Revo AI → Tafsir (al-Tabari, Ibn Kathir, al-Qurtubi, al-Sa’di; Ibn Kathir to start), quoted under “From the tafsir” (tap: the passage). If they don’t say, another that does is offered (a tap; not counted again). No rulings. Counted. What they ask next stays on those ayat, or goes to another passage or to anything else they ask.',
+      '- Asked from the R at a page’s foot or a held ayah’s “Ask Revo” (not in sessions); Settings → Revo AI → “In the mushaf” hides both.',
+      '- From Home, while today isn’t done, the greeting offers the next page’s tafsir: “What does the tafsir say?”',
+      '- Off for now? The reply says so.',
+    ].join('\n'),
+  },
+  {
+    title: 'The Ramadan theme',
+    covers: ['THEME-1', 'THEME-2', 'THEME-3', 'THEME-4', 'THEME-5', 'THEME-6', 'THEME-7', 'THEME-8'],
+    routes: ['ActivityRamadan', 'Settings', 'Dashboard'],
+    text: lines(
+      '- Settings → Appearance → “Ramadan theme”: Auto (two weeks before to three days after Eid), On or Off. Decoration only, never on a page, session or take.',
+      '- Insights: Ramadan row and page; the end card says the day. Khatmah by Eid: pages left ÷ days left; openPage at the first page not yet.',
+    ),
+  },
+  {
+    title: 'Drafting a schedule',
+    covers: ['REVO-43'],
+    routes: ['PlanEdit'],
+    text: lines(
+      '- Revo drafts only when the question says "Asked from Edit schedule"; else none: openScreen planEditor, where Revo drafts one.',
+      '- draftSchedule {mode "pages" or "juz", perDay (pages 1–40, juz 1–3), restDays (weekdays off, 0 Sun–6 Sat, [] none; pages only), reverse (false unless asked)}, detail what changes. The card is the draft; never say it changed.',
+      '- “Check in Edit schedule” fills it in, Daily amount too; only Save keeps it.',
+    ),
+  },
+  {
+    title: 'Revision reminders after a few days away',
+    covers: ['REMIND-2', 'REMIND-5'],
+    routes: ['Settings'],
+    text: lines(
+      '- The revision reminders: today’s and tomorrow’s, then one each morning for the rest of the week after the app was last open (naming where that day’s revision starts), then none until it is opened again. There is no setting for how many.',
+      '- Settings → Reminders → “Revision reminders” is off while the phone refuses Revisely’s notifications, and says so; turning it on then offers “Open Settings”.',
+    ),
+  },
+  {
+    title: 'Account and badges',
+    covers: ['ACCOUNT-4', 'ACCOUNT-5', 'ACCOUNT-6', 'ACCOUNT-7'],
+    routes: ['Dashboard', 'Settings'],
+    text: lines(
+      '- Settings → your name: picture (the Google photo, or the name’s first letter) in Premium’s ring, latest badge, pages revised (each revision counts), longest streak, time in Revisely. Home’s picture opens it. “Name and email” has “Delete account”.',
+      '- Badges by pages revised, two a tier: Bronze 10/50, Silver 100/250, Gold 500/1K, Platinum 2.5K/5K, Diamond 10K/25K, Emerald 50K/100K. The bar opens “Badges”. A new one shows once (end card or Account).',
+    ),
+  },
+  {
+    title: 'Recite marks, the card, Not clear, and rating the app',
+    covers: ['RECITE-33', 'RECITE-36', 'RECITE-37', 'RECITE-38', 'RECITE-41', 'SESS-8'],
+    routes: ['QuranReader', 'ActiveRevision', 'Settings'],
+    text: lines(
+      '- A word said wrong and put right at once is still a mistake: it stays marked and counts.',
+      '- Before Premium’s first answer, the mic waits for it; a take starts once it is given.',
+      '- A mark’s card, a past mistake’s too: the page’s line enlarged, with “Heard” and “Should be” (the letter with its sign, or both words), never over its word; a vowel not said is a wrong haraka.',
+      '- On a mark’s card “Your recitation” and “Hear it” play the same words: a few words round the mistake, or a short ayah whole; 15 s at most. “Hear it · …”: another voice. A skipped word: from the one before.',
+      '- “Not clear” shows only after the take, never while reciting; it never counts.',
+      '- After a take: how many mistakes, not a percentage; the summary is one page, the take drawn as a line with its mistakes, one at a time. A day’s takes of one passage are one row (a tap shows them). Insights’ Recitation is one chart and one line of what’s left to fix.',
+      '- Settings → Help and support → “Rate Revisely” opens the store’s review page. After a day’s revision with a streak of 7 days or more, the end card may show “Enjoying Revisely? Rate it”: at most 3 times, 4 months apart, not in the first week, never after a tap or dismissal. Nothing is given for rating.',
+    ),
+  },
+];
+
+export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     // The athan (Majd, Nov 22 2026): Revisely Dev on iPhone until a version has its sounds built in for Android.
     title: 'The athan as a prayer’s notification sound (iPhone)',
@@ -433,18 +496,6 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- An iPhone notification plays only an athan’s first 30 seconds. A reminder before the prayer keeps the standard tone. Silent mode and Focus still apply.',
       '- A voice downloads when chosen (play listens first); until then, the standard tone. If none load: “Try again”. Android doesn’t have the athan yet.',
       '- To hear the whole athan, tap the prayer’s notification within 15 minutes of it: the app opens and plays it from the start, with “Stop”. It needs a connection, and it stops if the app is left.',
-    ),
-  },
-  {
-    // REMIND-2 (Nov 21 2026), in Revisely Dev until its switch is on (lib/release/remindersWhileAway); its line then
-    // moves to "Settings, section by section" (with the re-record).
-    title: 'Revision reminders after a few days away',
-    covers: [],
-    routes: ['Settings'],
-    text: lines(
-      '- The revision reminders: today’s and tomorrow’s, then one each morning for the rest of the week after the app was last open (naming where that day’s revision starts), then none until it is opened again. There is no setting for how many.',
-      '- Settings → Testing → “Scheduled reminders” lists what this phone will show and when, and can show the next in 5 seconds.',
-      '- Settings → Reminders → “Revision reminders” is off while the phone refuses Revisely’s notifications, and says so; turning it on then offers “Open Settings”.',
     ),
   },
   {
@@ -472,7 +523,6 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Settings → Testing → “Mistake detection model”: the model the checker runs.',
       '- Settings → Testing → “Grade Recite’s marks” (on): after a take, “Right” or “Wrong” on each mark (summary, card), and a tap on an unmarked word notes a missed one. Labels for the checker only; no mark or score changes.',
       '- Settings → Appearance → “Language”: “Phone’s language”, English or العربية (Arabic). It restarts Revisely (“Restart” or “Not now”). In Arabic, Revo answers in Arabic too. Untranslated text shows in English. In Arabic the mushaf turns as a printed one does.',
-      '- Settings → Help and support → “Rate Revisely” opens the store’s review page. After a day’s revision with a streak of 7 days or more, the end card may show “Enjoying Revisely? Rate it”: at most 3 times, 4 months apart, not in the first week, never after a tap or dismissal. Nothing is given for rating.',
     ),
   },
   {
@@ -545,34 +595,11 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Settings → Testing → “Recited by passage” makes a day’s takes of one passage one row in its “Recited” ("3 takes · 9:41 PM–10:05 PM · 2, 1, 0 mistakes", the newest take’s figure beside it); a tap shows its takes under it, each as before.',
       '- Activity → “Recitation”: mistakes a page against the period before; “Your mistakes, week by week” by kind (tap a week or kind); “Fixed and still slipping” (said right on 2 days vs still marked; “See all”); “Your takes” (usual length, 2+ pages vs one).',
       '- Settings → Testing → “Calmer Recitation page” makes Activity → “Recitation” one chart in one colour, the week’s mistakes by kind said in its line ("Week of 9 Nov · 0.7 a page: 4 words, 1 haraka or letter"), and “Still to fix” one line ("0 of 4 words fixed · 4 still marked") with no tiles or red and green bar.',
-      '- A mark’s card, a past mistake’s too: the page’s line enlarged, with “Heard” and “Should be” (the letter with its sign, or both words), never over its word; a vowel not said is a wrong haraka.',
-      '- On a mark’s card “Your recitation” and “Hear it” play the same words: a few words round the mistake, or a short ayah whole; 15 s at most. “Hear it · …”: another voice. A skipped word: from the one before.',
       '- When a take starts, the cursor shows where they seem to be within a second or two of their first word (the page shown only), and settles once the app is sure where they started; "Listening…" stays until then.',
       '- On a hidden page a word shows once it has been said in full or the next word has begun (a long madd waits for its end), never a word ahead. Nothing is drawn on the word being said; the newest word shown is in green ink, and when they go back to a word already shown the green goes back with them; a marked word keeps its highlight. The bar shows no more than the page.',
       '- A hidden page shows a faint line where words are hidden, the ayah markers whole.',
       '- Hiding the page during a take keeps what they have passed shown (the page before where they started, and what they recited) and hides what comes next. When a take stops, what they recited stays shown (with anything shown by hand) until they hide the page again. Hiding it after a take hides everything; the take’s mistakes still show and can be tapped.',
       '- Highlights on the page are soft pastel washes behind the word, not boxes: the mistakes’ red, amber and violet, past mistakes lighter. With the page shown, a flat grey band lies behind the ayah being recited and a firmer grey rectangle follows the word, never ahead',
-    ),
-  },
-  {
-    title: 'Questions about the Qur’an',
-    covers: ['REVO-44', 'REVO-45', 'REVO-46', 'REVO-47', 'REVO-48', 'REVO-49'],
-    routes: [],
-    text: [
-      '- Qur’an questions: only from the tafsirs ticked in Settings → Revo AI → Tafsir (al-Tabari, Ibn Kathir, al-Qurtubi, al-Sa’di; Ibn Kathir to start), quoted under “From the tafsir” (tap: the passage). If they don’t say, another that does is offered (a tap; not counted again). No rulings. Counted. What they ask next stays on those ayat, or goes to another passage or to anything else they ask.',
-      '- Asked from the R at a page’s foot or a held ayah’s “Ask Revo” (not in sessions); Settings → Revo AI → “In the mushaf” hides both.',
-      '- From Home, while today isn’t done, the greeting offers the next page’s tafsir: “What does the tafsir say?”',
-      '- Off for now? The reply says so.',
-    ].join('\n'),
-  },
-  {
-    // Majd, Nov 21 2026: a Ramadan look to try, Revisely Dev only; Nov 26: Auto, sheets' lights.
-    title: 'The Ramadan theme',
-    covers: [],
-    routes: ['ActivityRamadan', 'Settings', 'Dashboard'],
-    text: lines(
-      '- Settings → Appearance → “Ramadan theme”: Auto (two weeks before to three days after Eid), On or Off. Decoration only, never on a page, session or take.',
-      '- Insights: Ramadan row and page; the end card says the day. Khatmah by Eid: pages left ÷ days left; openPage at the first page not yet.',
     ),
   },
   {
@@ -609,25 +636,10 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
-    // Majd, Nov 25 2026: "adding revo to edit my schedule page and making it so that revo can help the user make or edit their schedule".
-    title: 'Drafting a schedule',
-    covers: ['REVO-43'],
-    routes: ['PlanEdit'],
-    text: lines(
-      '- Revo drafts only when the question says "Asked from Edit schedule"; else none: openScreen planEditor, where Revo drafts one.',
-      '- draftSchedule {mode "pages" or "juz", perDay (pages 1–40, juz 1–3), restDays (weekdays off, 0 Sun–6 Sat, [] none; pages only), reverse (false unless asked)}, detail what changes. The card is the draft; never say it changed.',
-      '- “Check in Edit schedule” fills it in, Daily amount too; only Save keeps it.',
-    ),
-  },
-  {
-    // The Account page's new look (Majd approved the boards, Nov 26 2026): Revisely Dev until released.
-    title: 'Account and badges',
+    title: 'The account picture',
     covers: ['ACCOUNT-8'],
-    routes: ['Dashboard', 'Settings'],
-    text: lines(
-      '- Settings → your name: picture (photo or initial; tap to change) in Premium’s ring, latest badge, pages revised (each revision counts), longest streak, time in Revisely. Home’s picture opens it. “Name and email” has “Delete account”.',
-      '- Badges by pages revised, two a tier: Bronze 10/50, Silver 100/250, Gold 500/1K, Platinum 2.5K/5K, Diamond 10K/25K, Emerald 50K/100K. The bar opens “Badges”. A new one shows once (end card or Account).',
-    ),
+    routes: ['Settings'],
+    text: lines('- Tap the picture on Account: “Choose a photo”, “Take a photo”, “Use your Google photo” (a Google account’s), or the first letter.'),
   },
 ];
 
@@ -714,32 +726,50 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
 /** The guide as Revo reads it. */
 export const REVO_GUIDE = GUIDE_SECTIONS.map((s) => `### ${s.title}\n${s.text}`).join('\n\n');
 
+/** The 1.0.5 guide as Revo reads it. */
+export const NEW_GUIDE = NEW_GUIDE_SECTIONS.map((s) => `### ${s.title}\n${s.text}`).join('\n\n');
+
 /** The Dev guide as Revo reads it. */
 export const DEV_GUIDE = DEV_GUIDE_SECTIONS.map((s) => `### ${s.title}\n${s.text}`).join('\n\n');
 
 /**
- * The system block sent after the main prompt, only from Revisely Dev (prompt.ts; cached on its own). Every other
- * request stays exactly as it was, and with it the store's prompt cache and the recorded replies.
+ * The system block sent after the main prompt from apps with 1.0.5's features (context `full`) and from Revisely Dev
+ * (prompt.ts; cached on its own): the 1.0.5 guide and the reference (REVO-50), every screen and number. Apps before 1.0.5
+ * never send `full`, so their requests stay exactly as they were, and with them the prompt cache and the recorded replies.
+ */
+export const FULL_GUIDE_SYSTEM = [
+  'This app (1.0.5 and later):',
+  '- The guide above describes the app before 1.0.5. The 1.0.5 guide below adds what the app has from 1.0.5 and, where they differ, replaces it: answer from it. Answer how, where and why questions the same way: the answer, then the path once, about 35 words.',
+  '- Never invent a feature, a button or a path: what isn’t in the guides or the reference, you aren’t sure exists.',
+  '',
+  '<new-guide>',
+  NEW_GUIDE,
+  '</new-guide>',
+  '',
+  // REVO-50: the app as a reference, every screen and every number, and where it differs from the guide.
+  'The reference:',
+  '- It says, screen by screen, how to reach each place, what is on it and how each number there is worked out. Where it and the guide differ, it is right: the guide describes the app before 1.0.5. Explain a number from it in plain words (what is counted, over what span), never as a formula.',
+  '- When two places answer a question (asked where to edit "my goal": the revision schedule and the memorizing goal), give both, each with its path in one short sentence; each place named gets its own card.',
+  `- openScreen's "screen" can also be: ${REVO_DEV_SCREENS.map((k) => `"${k}" (${DEV_SCREEN_HINTS[k]})`).join('; ')}. Use the most exact one: "coverage" for Coverage, not "activity" or "insights"; "memorizingGoal" for setting or changing the memorizing goal or its days.`,
+  '',
+  '<reference>',
+  DEV_REFERENCE,
+  '</reference>',
+].join('\n');
+
+/**
+ * The block sent after FULL_GUIDE_SYSTEM only from Revisely Dev (prompt.ts; cached on its own): what only Revisely Dev
+ * has (its testers' tools, what waits on native code or on the checker).
  */
 export const DEV_GUIDE_SYSTEM = [
   'Revisely Dev:',
-  '- They use Revisely Dev, the test app that installs beside Revisely and gets new features first. Everything in the guide holds there too; the Dev guide below adds what only Revisely Dev has. Answer how, where and why questions about it the same way as from the guide: the answer, then the path once, about 35 words.',
+  '- They use Revisely Dev, the test app that installs beside Revisely and gets new features first. Everything in the guides holds there too; the Dev guide below adds what only Revisely Dev has. Answer the same way: the answer, then the path once, about 35 words.',
   '- What the Dev guide says needs a tester account is in their app only when the question says "Tester: yes". For anyone else, say it isn’t in their app yet.',
-  '- Never invent a Dev feature, a button or a path either: what isn’t in the guide or the Dev guide, you aren’t sure exists.',
+  '- Never invent a Dev feature, a button or a path either: what isn’t in the guides or the Dev guide, you aren’t sure exists.',
   '',
   '<dev-guide>',
   DEV_GUIDE,
   '</dev-guide>',
-  '',
-  // REVO-50: Revisely Dev as a reference, every screen and every number, and where it differs from the guide.
-  'The Revisely Dev reference:',
-  '- It says, screen by screen, how to reach each place, what is on it and how each number there is worked out. Where it and the guide differ, it is right: the guide describes the store app. Explain a number from it in plain words (what is counted, over what span), never as a formula.',
-  '- When two places answer a question (asked where to edit "my goal": the revision schedule and the memorizing goal), give both, each with its path in one short sentence; each place named gets its own card.',
-  `- In Revisely Dev, openScreen's "screen" can also be: ${REVO_DEV_SCREENS.map((k) => `"${k}" (${DEV_SCREEN_HINTS[k]})`).join('; ')}. Use the most exact one: "coverage" for Coverage, not "activity" or "insights"; "memorizingGoal" for setting or changing the memorizing goal or its days.`,
-  '',
-  '<dev-reference>',
-  DEV_REFERENCE,
-  '</dev-reference>',
 ].join('\n');
 
 /** What each screen of an `openScreen` action opens, for the prompt (REVO-31). */

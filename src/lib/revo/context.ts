@@ -2,6 +2,7 @@
 // totals behind Insights and today's blocks, as numbers and page numbers. Notes, recordings
 // and names are never in it; they go only as an attachment the user picks (attachments.ts).
 
+import { devAreaOn } from '../release/devFeatures';
 import type { RevisionLog, User, UserPage } from '../../types';
 import { consistency, coverage, lastRevisedByPage, type Revised } from '../activityInsights';
 import { reviewedOn } from '../aheadCredit';
@@ -97,6 +98,8 @@ export function buildRevoContext(input: {
 }): RevoContext {
   const { user, pages, logs, snapshot } = input;
   const dev = isDevVariant();
+  // 1.0.5's features in the store app (lib/release/devFeatures, revoQuran): the server adds the 1.0.5 guide and reference.
+  const full = !dev && devAreaOn('revoQuran');
   const today = snapshot.day;
   const byNumber = new Map(pages.map((p) => [p.pageNumber, p]));
   const list = new Set(snapshot.pages);
@@ -169,13 +172,14 @@ export function buildRevoContext(input: {
     // Revisely Dev: the server adds the Dev guide, what only Revisely Dev has (functions/src/revo/guide.ts). The
     // store app never sends it, so its questions are asked exactly as before.
     ...(dev ? { app: 'dev' as const } : {}),
+    ...(full ? { full: true as const } : {}),
     // Revo answers in the app's language (Majd's choice 3): the server asks for Arabic. Only Revisely Dev offers it.
     ...(currentLanguage() === 'ar' ? { language: 'ar' as const } : {}),
     // Gaps, for an account that has them (the mistake detection release opened them to everyone; ACT-28), once the
     // server takes them from any app (config/app.revoRecite); from Revisely Dev always.
     ...(input.gaps && (dev || input.recite) ? { gaps: input.gaps } : {}),
-    // Ramadan so far (THEME-8): Revisely Dev only, where the server knows the field.
-    ...(input.ramadan && dev ? { ramadan: input.ramadan } : {}),
+    // Ramadan so far (THEME-8): with `app: 'dev'` or `full`, where the server knows the field.
+    ...(input.ramadan && (dev || full) ? { ramadan: input.ramadan } : {}),
     localTime: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
   };
 }
