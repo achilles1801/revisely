@@ -544,6 +544,7 @@ function show(s, r) {
     if (!DEV_GUIDE_SYSTEM.includes(DEV_GUIDE)) problems.push('the Dev guide block does not carry the Dev guide');
     const guide = REVO_GUIDE.replace(/'/g, '’');
     const devGuide = `${guide}\n${NEW_GUIDE.replace(/'/g, '’')}\n${DEV_GUIDE.replace(/'/g, '’')}`;
+    const storeGuide = `${guide}\n${NEW_GUIDE.replace(/'/g, '’')}`;
     for (const s of samples) {
       validateContext(s.ctx);
       const body = buildAskRequest({ day: DAY, question: s.q, context: s.ctx, attached: [], memory: [], history: [], ...(s.dev ? { tester: true } : {}) });
@@ -554,7 +555,8 @@ function show(s, r) {
       if (s.dev && (blocks.length !== 3 || blocks[1] !== FULL_GUIDE_SYSTEM || blocks[2] !== DEV_GUIDE_SYSTEM)) problems.push(`${s.n}: a Revisely Dev question without the Dev guide`);
       if (!s.dev && blocks.length !== 1) problems.push(`${s.n}: a store question with more than the main prompt`);
       if (s.facts.length === 0) problems.push(`${s.n}: no facts`);
-      for (const f of s.facts) if (f.guide && !f.re.test(s.dev ? devGuide : guide)) problems.push(`${s.n}: “${f.label}” is not in the guide`);
+      // A store question's facts may come from the 1.0.5 block too (the store app from 1.0.5; its own block test is above).
+      for (const f of s.facts) if (f.guide && !f.re.test(s.dev ? devGuide : storeGuide)) problems.push(`${s.n}: “${f.label}” is not in the guide`);
     }
     if (problems.length) {
       console.error(problems.join('\n'));
