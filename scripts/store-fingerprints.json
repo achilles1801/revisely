@@ -1,5 +1,5 @@
 {
   "_comment": "The store app's fingerprints with no environment (scripts/check-store-fingerprints.js). Changed only by a PR meant to move the store app's runtime.",
-  "ios": "8aa31fd78ba423e6fec04d828fde260d9b07f44b",
-  "android": "811e4aac484bd0b2dd60d2ef6ec27ee3dac866ed"
+  "ios": "366c9b0175c240e0ff1cbc0353c2816e9f7d26a4",
+  "android": "5c5675738a6fac87ebe3d6d4485aea0adb25dda5"
 }

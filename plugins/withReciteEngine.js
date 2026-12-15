@@ -13,7 +13,7 @@ const MARK = 'Recite on the phone: ONNX Runtime (plugins/withReciteEngine)';
 /** The Podfile with ONNX Runtime's pod after Expo's modules. Throws if it can't place it. */
 function enginePodfile(text) {
   if (text.includes(MARK)) return text;
-  // Bare, or with Revisely Dev's search path (plugins/withDevModules), whichever ran first.
+  // Expo's own line: since 1.0.5 no other plugin changes it (plugins/withDevModules, which added Dev's search path, is gone).
   const line = /^(\s*)use_expo_modules!.*$/m;
   const m = text.match(line);
   if (!m) throw new Error('withReciteEngine: no `use_expo_modules!` line in the Podfile. Update plugins/withReciteEngine.js.');
