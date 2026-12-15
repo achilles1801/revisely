@@ -2169,8 +2169,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Arabic's digits («١ – ٧ نوفمبر»).
 - **ACT-32.** A day's Revised figure in the calendar counts only that day's plan: "3 of 5" is how many of its 5 planned
   pages were revised, and pages revised beyond the plan never take it past 5 or fill the day's ring. A day with no plan
-  (pages logged by hand with no session) never says "2 of 0": it names what was revised and how much ("Al-Baqarah · 2
-  pages", and "Revised 2 pages" in the week view). (Majd, Nov 23 2026: "not sure what 2 of 0 even means".)
+  (pages logged by hand with no session) never says "2 of 0": it names what was revised and how much ("2 pages revised"
+  over "Al-Baqarah, 4th to 5th page" on the day's card, and "Revised 2 pages" in the week view). (Majd, Nov 23 2026: "not sure what 2 of 0 even means".)
   A planned page revised ahead on an earlier day counts for the day (AHEAD-2): a day whose pages left were all revised
   is done everywhere it shows, "10 of 10" with its ring full in the week, Month, the day's card and the day itself
   (whose strip shows that page revised and whose line under the block names it, "Done ahead on Saturday 12 December:

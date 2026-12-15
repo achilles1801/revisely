@@ -1,6 +1,6 @@
 // A day's Revised figure in the calendar (BEHAVIOUR.md ACT-32; Majd, Nov 23 2026, after adding a revised elsewhere spot:
 // "not sure what 2 of 0 even means"). It counts the day's plan: pages beyond it never take the figure past it, and a day
-// with no plan says what was revised.
+// with no plan says what was revised. As 1.0.5 shows it: the month page's day, in C2's form (ACT-35).
 import React from 'react';
 import { render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -30,17 +30,31 @@ function show(revised: Revised[], span: 'month' | 'week' = 'month', memorized: M
         onStep={jest.fn()}
         onPick={jest.fn()}
         onOpen={jest.fn()}
+        // The one Activity tab's month page: the day as a ring and its figure, no note (ACT-35).
+        showNote={false}
       />
     </SafeAreaProvider>,
   );
 }
 
-const figure = () => screen.getByTestId('preview-value-revised').props.children as string;
+/** A node's text, its nested Texts included. */
+const textOf = (node: unknown): string =>
+  typeof node === 'string' || typeof node === 'number'
+    ? String(node)
+    : Array.isArray(node)
+      ? node.map(textOf).join('')
+      : node && typeof node === 'object' && 'props' in node
+        ? textOf((node as { props: { children?: unknown } }).props.children)
+        : '';
+/** The day's ring figure, "3 of 5", without the word after it. */
+const figure = () => textOf(screen.getByTestId('preview-ring-figure').props.children).replace(/\s*revised$/, '');
 
 describe('a day’s Revised figure (ACT-32)', () => {
   it('[ACT-32] a day with no plan never says “2 of 0”: it names what was revised, in the month and the week', () => {
     const month = show([item([5, 6])]);
-    expect(figure()).toBe('Al-Baqarah · 2 pages');
+    expect(figure()).toBe('2 pages');
+    // Where, under it.
+    expect(screen.getByText('Al-Baqarah, 4th to 5th page')).toBeTruthy();
     month.unmount();
     show([item([5, 6])], 'week');
     expect(screen.getByText(/Revised 2 pages/)).toBeTruthy();
