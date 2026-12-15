@@ -8,15 +8,16 @@
 //   on      a revision and memorizing count by themselves, the time their pages are in front
 
 import { isDevVariant } from '../variant';
+import { devAreaOn } from './devFeatures';
 import { oneClockOnPage } from './clockOnPage';
 
 /** The pages a day's minutes went into (timedPages) mean something only where they are written: the store app reads none of it yet. */
-export const readsTimedPages = (): boolean => isDevVariant();
+export const readsTimedPages = (): boolean => devAreaOn('countTime');
 
 export type Counting = 'before' | 'on' | 'off';
 
 export function counting(user: { countTime?: boolean | null } | null | undefined): Counting {
-  if (!isDevVariant()) return 'before';
+  if (!devAreaOn('countTime')) return 'before';
   // Settings › Testing › Clock, One clock (SESS-16; Majd, Dec 9 2026: "just make the automatic timer the default"): on until turned off.
   if (oneClockOnPage()) return user?.countTime === false ? 'off' : 'on';
   return user?.countTime === true ? 'on' : 'off';

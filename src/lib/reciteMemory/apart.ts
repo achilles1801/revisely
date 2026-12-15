@@ -10,6 +10,7 @@ import { getQuranWords, loadQuranWords, type QuranWords } from '../recite/quranW
 import { memoryId, type MemoryRecord, type TakeRecord } from './record';
 import { loadMemory, memoryRecords, remember } from './store';
 import { isDevVariant } from '../variant';
+import { devAreaOn } from '../release/devFeatures';
 import { queueChange } from '../offline/queue';
 import { TAKE, takeDeleted } from '../time/revising';
 
@@ -91,7 +92,7 @@ export async function sortTakeAudio(account?: string | null): Promise<void> {
  */
 export async function deleteTake(uid: string, take: TakeRecord): Promise<void> {
   await remember(uid, { ...take, rev: Date.now(), deleted: true });
-  if (isDevVariant()) {
+  if (devAreaOn('countTime')) {
     await takeDeleted(uid, take.day, take.id).catch((err) => logger.warn('Could not take the take off the revision kept here', err));
     // Nothing happens where the day's session has no row for it.
     await queueChange({ kind: 'session.timed', id: take.day, entry: `${TAKE}${take.id}`, minutes: null }).catch((err) =>

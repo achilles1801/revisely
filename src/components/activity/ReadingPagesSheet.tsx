@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { isDevVariant } from '../../lib/variant';
+import { devAreaOn } from '../../lib/release/devFeatures';
 import { Text } from '../v2/Text';
 import { startInput } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
@@ -34,7 +35,7 @@ export function ReadingPagesSheet({
   const [text, setText] = useState('');
   const [minutesText, setMinutesText] = useState('');
   const [lastId, setLastId] = useState<string | null>(null);
-  const editsTime = isDevVariant();
+  const editsTime = devAreaOn('countTime');
 
   // Reset the fields whenever a different session is opened.
   if (session && session.id !== lastId) {

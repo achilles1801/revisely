@@ -3,6 +3,7 @@
 // should be the default now"). The versions are screens/activity/memorization/variants. An E2E build picks one
 // with a link (lib/e2e/memorizationPage).
 
+import { devAreaReleased } from './devFeatures';
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isDevVariant } from '../variant';
@@ -57,7 +58,7 @@ export function memorizationPage(): MemorizationPageId {
   // Under Jest, Current unless a test picks another: the tests of the page as it was (MEM-14) stay as they were.
   if (process.env.NODE_ENV === 'test') return 'current';
   if (process.env.EXPO_PUBLIC_E2E === '1') return (require('../e2e/memorizationPage') as typeof import('../e2e/memorizationPage')).e2eMemorizationPage();
-  return isDevVariant() ? chosen : 'current';
+  return isDevVariant() ? chosen : devAreaReleased('picks') ? 'surahHero' : 'current';
 }
 
 /** The pick, from Settings › Testing. */

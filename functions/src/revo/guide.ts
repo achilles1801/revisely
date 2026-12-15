@@ -40,7 +40,7 @@ const lines = (...l: string[]) => l.join('\n');
 export const GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     title: 'Finding your way',
-    covers: ['NAME-1', 'NAME-2', 'REVO-25', 'REVO-41', 'TAB-2', 'HOME-1', 'HOME-3', 'USER-1'],
+    covers: ['NAME-1', 'NAME-2', 'REVO-25', 'REVO-41', 'TAB-2', 'HOME-1', 'HOME-3', 'USER-1', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10', 'HOME-15', 'HOME-16', 'HOME-17', 'PATH-1', 'BEGIN-1', 'BEGIN-2', 'BEGIN-3', 'BEGIN-4', 'BEGIN-5', 'BEGIN-6', 'BEGIN-7', 'BEGIN-8', 'BEGIN-9', 'BEGIN-10', 'BEGIN-11'],
     routes: ['Dashboard', 'ReadIndex', 'Activity', 'Settings'],
     text: lines(
       '- The tab bar: Home, Activity, Read (swipe between them). Insights is in Activity; tapping Activity again goes back to its start.',
@@ -142,7 +142,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Memorized pages',
-    covers: ['ACT-10', 'ONBOARD-1', 'ONBOARD-3', 'ONBOARD-4', 'ONBOARD-6'],
+    covers: ['ACT-10', 'ONBOARD-1', 'ONBOARD-3', 'ONBOARD-4', 'ONBOARD-6', 'MEM-8', 'MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'MEM-16', 'MEM-17', 'MEM-18', 'MEM-19', 'MEM-20', 'MEM-21', 'MEM-22', 'MEM-23', 'HOME-11', 'HOME-12', 'HOME-14', 'HELP-5', 'SEAL-1', 'SEAL-2', 'SEAL-3', 'SEAL-4', 'SEAL-5', 'SEAL-6', 'SEAL-7', 'SEAL-8', 'SEAL-9'],
     routes: ['Memorization'],
     text: lines(
       '- Only pages marked memorized are scheduled. Home → "… of the Quran memorized ›" opens them ready to mark (from Settings → Revision → “Memorized pages”, tap the pencil first) → tap pages to mark or unmark them (by “Surahs”, “Juz” or “Hizb”) → Save. It asks “When did you memorize these?”: Today logs them in Activity for today; Before logs nothing.',
@@ -169,7 +169,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Activity and a day’s notes',
-    covers: ['DAY-9', 'ACT-1', 'ACT-2', 'ACT-3', 'ACT-5', 'ACT-6', 'ACT-7', 'ACT-11', 'ACT-14', 'ACT-17', 'ACT-18', 'ACT-20', 'LOG-1', 'LOG-2', 'LOG-3', 'LOG-4'],
+    covers: ['DAY-9', 'ACT-1', 'ACT-2', 'ACT-3', 'ACT-5', 'ACT-6', 'ACT-7', 'ACT-11', 'ACT-14', 'ACT-17', 'ACT-18', 'ACT-20', 'LOG-1', 'LOG-2', 'LOG-3', 'LOG-4', 'ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-39', 'ACT-41', 'ACT-45', 'ACT-46', 'ACT-49', 'ACT-53', 'ACT-58', 'ACT-60', 'ACT-61', 'ACT-62', 'ACT-63', 'ACT-64', 'ACT-65', 'ACT-66', 'ACT-67', 'ACT-68', 'ACT-71', 'SET-9', 'SESS-10', 'SESS-11', 'SESS-12', 'SESS-13', 'SESS-14', 'SESS-15', 'SESS-16'],
     routes: ['Activity', 'ActivityDay', 'ActivityAll', 'ListenBack', 'QuranReader'],
     text: lines(
       '- Activity (its tab, or Settings → Revision → “Activity”): everything done, day by day, on the revision day it was done: sessions, pages revised ahead (listed on the day they were revised), timed readings and sittings, recordings, memorized ayahs and notes.',
@@ -225,7 +225,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Help and What’s new',
-    covers: ['HELP-1', 'HELP-2', 'HELP-3', 'HELP-4', 'NEW-1', 'NEW-2', 'NEW-3'],
+    covers: ['HELP-1', 'HELP-2', 'HELP-3', 'HELP-4', 'NEW-1', 'NEW-2', 'NEW-3', 'SESS-8'],
     routes: ['Settings'],
     text: lines(
       '- Screens that need explaining have a ?: Home (the Today post’s header), Edit schedule (before Save), the reader (its header), a session (the last row of “Pages”, “Help”), Activity (its top bar, for the tab on show) and a day (before +). It opens up to four short topics, then “Ask Revo” (not in the reader’s or a session’s help), “Hide help buttons” and Done.',
@@ -246,7 +246,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Offline and other phones',
-    covers: ['SYNC-1', 'SYNC-2', 'SYNC-3', 'SYNC-5', 'ACCOUNT-1', 'UPD-1'],
+    covers: ['SYNC-1', 'SYNC-2', 'SYNC-3', 'SYNC-5', 'ACCOUNT-1', 'UPD-1', 'ACCOUNT-4', 'ACCOUNT-5', 'ACCOUNT-6', 'ACCOUNT-7'],
     routes: ['Settings'],
     text: lines(
       '- Everything works offline from the copy on the phone: changes are saved on the phone and sent in order once back online, and Home shows “Offline”. Pages not downloaded or opened before need the internet, so download the offline mushaf (below) to read and revise anywhere. Another phone signed in to the account sees changes once sent. The same day revised on two phones offline keeps every page.',
@@ -269,7 +269,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Settings, section by section',
-    covers: ['SET-1', 'REVO-39', 'REMIND-1', 'REMIND-3', 'REMIND-4', 'SET-2', 'SET-3', 'SET-4', 'SET-5'],
+    covers: ['SET-1', 'REVO-39', 'REMIND-1', 'REMIND-3', 'REMIND-4', 'SET-2', 'SET-3', 'SET-4', 'SET-5', 'REMIND-2', 'REMIND-5', 'THEME-1', 'THEME-2', 'THEME-3', 'THEME-4', 'THEME-5', 'THEME-6', 'THEME-7', 'THEME-8'],
     routes: ['Settings'],
     text: lines(
       '- Settings is a short list: your name (display name, “Premium”, “Time in app”, “Sign out”, “Delete account”), then a row per page.',
@@ -282,7 +282,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Recite and Mark mistakes',
-    covers: ['RECITE-1', 'RECITE-2', 'RECITE-3', 'RECITE-4', 'RECITE-5', 'RECITE-6', 'RECITE-8', 'RECITE-9', 'RECITE-14', 'RECITE-31', 'RECITE-32', 'SEARCH-4', 'PREM-1', 'READ-2'],
+    covers: ['RECITE-1', 'RECITE-2', 'RECITE-3', 'RECITE-4', 'RECITE-5', 'RECITE-6', 'RECITE-8', 'RECITE-9', 'RECITE-14', 'RECITE-31', 'RECITE-32', 'SEARCH-4', 'PREM-1', 'READ-2', 'RECITE-33', 'RECITE-36', 'RECITE-37', 'RECITE-38', 'RECITE-41'],
     routes: ['QuranReader', 'ActiveRevision', 'Settings'],
     text: lines(
       '- Who has it: an iPhone, or Android from version 1.0.5, with the Madani 1405 mushaf (Settings → Mushaf and Recite → “Mushaf”): the reader’s bar and a session’s have a mic and an eye in place of the record button. It needs the internet: Revisely’s server checks the recitation; nobody listens.',
@@ -367,7 +367,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
 export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     title: 'Revised elsewhere, a day’s entry and Home',
-    covers: ['ACT-33', 'ACT-34', 'ACT-35', 'ACT-37', 'ACT-39', 'ACT-41', 'ACT-45', 'ACT-46', 'ACT-49', 'ACT-53', 'ACT-58', 'ACT-60', 'ACT-61', 'ACT-62', 'ACT-63', 'ACT-65', 'ACT-66', 'ACT-67', 'ACT-68', 'ACT-71', 'SET-9', 'SESS-10', 'SESS-11', 'SESS-12', 'SESS-13', 'SESS-14', 'SESS-15', 'SESS-16', 'ACT-64', 'HOME-4', 'HOME-5', 'HOME-6', 'HOME-7', 'HOME-10', 'HOME-15', 'HOME-16', 'HOME-17'],
+    covers: [],
     routes: ['Dashboard', 'Activity'],
     text: lines(
       '- A day’s + → “Revised elsewhere”: a search for a surah or juz, then the 30 juz. Tap a juz (hold: parts). Extras never change the schedule.',
@@ -385,7 +385,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // lib/release/memorizedInSettings is on. These lines replace, in Revisely Dev, the main guide's Home line and its
     // "Home → … of the Quran memorized ›" and "Settings → Revision → “Memorized pages”, tap the pencil first" path.
     title: 'Memorized pages',
-    covers: ['MEM-9', 'MEM-10', 'MEM-11', 'MEM-12', 'MEM-13', 'MEM-14', 'MEM-15', 'MEM-16', 'MEM-17', 'MEM-18', 'MEM-19', 'MEM-20', 'MEM-21', 'MEM-22', 'MEM-23', 'HOME-11', 'HOME-12', 'HOME-14', 'HELP-5'],
+    covers: [],
     routes: ['Settings', 'Memorization', 'ActivitySection'],
     text: lines(
       '- Home shows no memorized line or juz dots. Settings → “Memorized pages” opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it.',
@@ -396,7 +396,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     // Your surahs (Majd, Dec 3 2026: "i like the ideas of seals and badges"): Revisely Dev until lib/release/surahSets is on.
     title: 'Your surahs',
-    covers: ['SEAL-1', 'SEAL-2', 'SEAL-3', 'SEAL-4', 'SEAL-5', 'SEAL-6', 'SEAL-7', 'SEAL-8', 'SEAL-9'],
+    covers: [],
     routes: ['ActivitySection', 'SurahSets'],
     text: lines(
       '- Activity → “Memorization” → “Your surahs”: “Edit” picks surahs; tap one to memorize it: one at a time, Home’s Memorize goes there. A card turns gold when its surah is memorized; a set is the picks in one juz; a seal, a whole juz memorized (un-marking takes it back); 30 seals open the Qur’an seal. “See all 30”: seals, badges. A new seal stamps once.',
@@ -406,7 +406,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // The beginner path (Majd, Nov 28 2026: "beginner path, middle path (what we have now), and hafz path"): Revisely Dev
     // until lib/release/beginnerPath is on.
     title: 'Starting with nothing or a few surahs',
-    covers: ['PATH-1', 'BEGIN-1', 'BEGIN-2', 'BEGIN-3', 'BEGIN-4', 'BEGIN-5', 'BEGIN-6', 'BEGIN-7', 'BEGIN-8', 'BEGIN-9', 'BEGIN-10', 'BEGIN-11'],
+    covers: [],
     routes: ['Dashboard', 'YourSurahs', 'LearnSurah', 'Settings'],
     text: lines(
       '- Setup’s “None yet, or a few surahs”: tick Al-Fatihah, An-Nas to Al-Fil (or “I don’t know any yet”); "Choose from all 114" is the usual picker. Home: “Start with …” Al-Fatihah, then the ring with how long and “Learn next”; “Mark them” or “Add it” opens “Your surahs”. Home’s ayah has English once on the phone.',
@@ -417,7 +417,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     // The Memorized picker (Majd, Nov 23 2026): Revisely Dev until it ships.
     title: 'Choosing what you memorized on the page',
-    covers: ['MEM-8'],
+    covers: [],
     routes: ['Activity'],
     text: lines(
       '- Activity → + → “Memorized” has “On the page”, “Surah” and “Juz”. “Choose on the page” opens the mushaf where they left off: tap the ayah reached and it fills from the first ayah to go; “Whole page” and “Clear” act on the page, and “Done” returns. It doesn’t move the reader’s place. With VoiceOver or a page not downloaded, it’s a list of first words.',
@@ -439,7 +439,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // REMIND-2 (Nov 21 2026), in Revisely Dev until its switch is on (lib/release/remindersWhileAway); its line then
     // moves to "Settings, section by section" (with the re-record).
     title: 'Revision reminders after a few days away',
-    covers: ['REMIND-2', 'REMIND-5'],
+    covers: [],
     routes: ['Settings'],
     text: lines(
       '- The revision reminders: today’s and tomorrow’s, then one each morning for the rest of the week after the app was last open (naming where that day’s revision starts), then none until it is opened again. There is no setting for how many.',
@@ -451,7 +451,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Mistake detection reached the store app with 1.0.5 (its lines are in GUIDE_SECTIONS). Strict stays Revisely Dev's
     // until it has a release of its own (Majd, Nov 17 2026).
     title: 'Only in Revisely Dev',
-    covers: ['SESS-8', 'LANG-2', 'LANG-3', 'LANG-4', 'REVO-50', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-33', 'RECITE-38', 'RECITE-39', 'RECITE-51', 'RECITE-52', 'ONBOARD-5'],
+    covers: ['LANG-2', 'LANG-3', 'LANG-4', 'REVO-50', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-39', 'RECITE-51', 'RECITE-52', 'ONBOARD-5'],
     routes: ['Settings'],
     text: lines(
       '- Settings → Testing → “Preview onboarding”: the first setup on a blank account, saving nothing.',
@@ -523,7 +523,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Majd's Nov 20 2026 asks, in Revisely Dev until the next release (Not clear's line too: the store app has it, and
     // the release's re-record brings it to the main guide).
     title: 'Mistakes on a hidden page, Not clear, the mistake sound, Your recitation, and how highlights look',
-    covers: ['RECITE-13', 'RECITE-15', 'RECITE-16', 'RECITE-17', 'RECITE-18', 'RECITE-19', 'RECITE-20', 'RECITE-21', 'RECITE-24', 'RECITE-36', 'RECITE-37', 'RECITE-40', 'RECITE-44', 'RMEM-10', 'RECITE-43', 'RECITE-41', 'RECITE-42', 'RECITE-45', 'RECITE-46', 'RECITE-47', 'RECITE-48', 'RECITE-49', 'RECITE-50', 'ACT-44'],
+    covers: ['RECITE-13', 'RECITE-15', 'RECITE-16', 'RECITE-17', 'RECITE-18', 'RECITE-19', 'RECITE-20', 'RECITE-21', 'RECITE-24', 'RECITE-40', 'RECITE-44', 'RMEM-10', 'RECITE-43', 'RECITE-42', 'RECITE-45', 'RECITE-46', 'RECITE-47', 'RECITE-48', 'RECITE-49', 'RECITE-50', 'ACT-44'],
     routes: ['QuranReader', 'ActiveRevision', 'Settings'],
     text: lines(
       '- With the page hidden (the eye) and no take running, a word with a mistake keeps its highlight on its place, the word still hidden: the take’s marks in their colour after it, past mistakes lighter (with “Show past mistakes” on), so they know where they slip. During a take nothing is drawn on a word still hidden, past mistakes included; each shows once its word does. A tap on one opens its card (it shows the word).',
@@ -567,7 +567,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     // Majd, Nov 21 2026: a Ramadan look to try, Revisely Dev only; Nov 26: Auto, sheets' lights.
     title: 'The Ramadan theme',
-    covers: ['THEME-1', 'THEME-2', 'THEME-3', 'THEME-4', 'THEME-5', 'THEME-6', 'THEME-7', 'THEME-8'],
+    covers: [],
     routes: ['ActivityRamadan', 'Settings', 'Dashboard'],
     text: lines(
       '- Settings → Appearance → “Ramadan theme”: Auto (two weeks before to three days after Eid), On or Off. Decoration only, never on a page, session or take.',
@@ -621,7 +621,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     // The Account page's new look (Majd approved the boards, Nov 26 2026): Revisely Dev until released.
     title: 'Account and badges',
-    covers: ['ACCOUNT-4', 'ACCOUNT-5', 'ACCOUNT-6', 'ACCOUNT-7', 'ACCOUNT-8'],
+    covers: ['ACCOUNT-8'],
     routes: ['Dashboard', 'Settings'],
     text: lines(
       '- Settings → your name: picture (photo or initial; tap to change) in Premium’s ring, latest badge, pages revised (each revision counts), longest streak, time in Revisely. Home’s picture opens it. “Name and email” has “Delete account”.',
