@@ -27,7 +27,7 @@ export type WhatsNewNeed =
   | 'help'
   | 'translations'
   | 'recite'
-  | 'insights'
+  | 'gaps'
   | 'reciteRevo'
   // The tour's (1.0.6): each feature's own gate, Revisely Dev's until its release.
   | 'tafsir'
@@ -209,7 +209,7 @@ export const RELEASES: readonly WhatsNewRelease[] = [
         text: 'See each time you went 2 days or more without revising, and with {{Last revised}}, when you last revised each surah and juz.',
         picture: 'gaps',
         covers: ['ACT-28', 'ACT-30'],
-        needs: 'insights',
+        needs: 'gaps',
       },
       {
         id: 'more',
@@ -405,7 +405,7 @@ export const NEXT_RELEASE: WhatsNewRelease | null = {
           title: 'Gaps, in Insights',
           text: 'See each time you went 2 days or more without revising, and with {{Last revised}}, when you last revised each surah and juz.',
           covers: ['ACT-28', 'ACT-30'],
-          needs: 'insights',
+          needs: 'gaps',
         },
         {
           id: 'kahf',

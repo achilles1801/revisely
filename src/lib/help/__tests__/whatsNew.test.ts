@@ -28,7 +28,8 @@ import {
   whatsNewPlainText,
   type WhatsNewRelease,
 } from '../whatsNew';
-import { needOpen } from '../../../components/whatsNew/needs';
+import { RETIRED_NEEDS, needOpen } from '../../../components/whatsNew/needs';
+import { setActivityOneTabForTests } from '../../../lib/release/activityOneTab';
 
 
 // A phone that streams the microphone (every 1.0.5 binary): Recite's cards need it, as the app does.
@@ -219,18 +220,29 @@ describe('the cards an account sees', () => {
     for (const c of tour.cards) expect(c.rows ? c.rows.every((r) => r.covers.length > 0) : c.covers.length > 0).toBe(true);
   });
 
-  it('the mistake detection release, live: an App Store account sees every card, mistake detection first', () => {
+  it('[NEW-1] the mistake detection release, live: an App Store account sees every card it has, mistake detection first; no Gaps on the one Activity tab', () => {
     for (const account of [{}, { previewTester: false }, { previewTester: true }]) {
       const shown = cardsFor(RECITE_RELEASE, (n) => needOpen(n, account, 'everyone'));
-      expect(shown.map((c) => c.id)).toEqual(['recite', 'marks', 'again', 'gaps', 'more']);
-      expect(shown[4].rows?.map((r) => r.id)).toEqual(['test', 'recitation', 'premium', 'search']);
+      // 1.0.5's store app is the one Activity tab (ACT-35), which has no Gaps (ACT-60): "Gaps, in Insights" would describe nothing.
+      expect(shown.map((c) => c.id)).toEqual(['recite', 'marks', 'again', 'more']);
+      expect(shown[3].rows?.map((r) => r.id)).toEqual(['test', 'recitation', 'premium', 'search']);
     }
     expect(RECITE_RELEASE.live).toBe(true);
   });
 
+  it('[NEW-1] Gaps’ card where the two tabs still are (an E2E build before the 1.0.5 flows)', () => {
+    setActivityOneTabForTests(false);
+    try {
+      expect(cardsFor(RECITE_RELEASE, (n) => needOpen(n, { previewTester: false }, 'everyone')).map((c) => c.id)).toEqual(['recite', 'marks', 'again', 'gaps', 'more']);
+    } finally {
+      setActivityOneTabForTests(undefined);
+    }
+  });
+
   it('a release switched on needs nothing that is still for testers only', () => {
     for (const r of RELEASES.filter((x) => x.live)) {
-      const closed = needsOf(r).filter((n) => !needOpen(n, { previewTester: false }, 'everyone'));
+      // A retired feature (the store app had it, and no longer shows it) drops out too, and isn't still for testers.
+      const closed = needsOf(r).filter((n) => !needOpen(n, { previewTester: false }, 'everyone') && !RETIRED_NEEDS.includes(n));
       // Make the feature public in the same PR, or take its card out of the release.
       expect({ release: r.id, closed }).toEqual({ release: r.id, closed: [] });
     }

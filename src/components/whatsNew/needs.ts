@@ -25,6 +25,13 @@ import { athanEnabled } from '../../lib/athan';
 
 type Who = Pick<User, 'previewTester'> | null | undefined;
 
+/**
+ * Features a live release's card describes that the store app had and no longer shows: their cards drop out by themselves, as a
+ * testers-only feature's do, but a release may keep them (whatsNew.test.ts) for the builds that still have them (an E2E build
+ * before the 1.0.5 flows).
+ */
+export const RETIRED_NEEDS: readonly WhatsNewNeed[] = ['gaps'];
+
 export function needOpen(need: WhatsNewNeed, user: Who, revo: RevoRelease, tafsirOn = revoTafsirOn()): boolean {
   switch (need) {
     case 'activity':
@@ -43,9 +50,10 @@ export function needOpen(need: WhatsNewNeed, user: Who, revo: RevoRelease, tafsi
     case 'recite':
       // The reader's mic: Recite, Mark mistakes, Test me (RECITE-*), and what takes leave behind (RMEM-*, RINS-2).
       return reciteLiveForAccount(user);
-    case 'insights':
-      // Insights' Gaps and Last revised (ACT-28, ACT-30).
-      return gapsInsightsEnabled(user);
+    case 'gaps':
+      // Insights' Gaps and Last revised (ACT-28, ACT-30): on the two tabs only. The one Activity tab (ACT-35, the store app from
+      // 1.0.5) has no Gaps: what it was for is Coverage's shelf (ACT-60).
+      return gapsInsightsEnabled(user) && !activityOneTabEnabled();
     case 'reciteRevo':
       // Revo told what Recite found (RINS-1, RINS-3): both open.
       return reciteLiveForAccount(user) && revoAvailable(user, revo);
