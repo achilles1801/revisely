@@ -252,10 +252,17 @@ describe('[HOME-16] once today is done: tomorrow under the ring, and memorizing 
       screen.unmount();
     }
     // No goal yet: its offer is in Today (Home doesn't show it).
-    await opens({ goalLine: <Text testID="goal-offer">Set a memorizing goal</Text> }, 'completed', range(562, 570), range(562, 570));
+    // Today draws its own line from the offer's actions, which it runs once it has gone (SHEET-1).
+    await opens(
+      { goalLine: <Text testID="goal-offer">Set a memorizing goal</Text>, goalOffer: { onSet: jest.fn(), onDismiss: jest.fn() } },
+      'completed',
+      range(562, 570),
+      range(562, 570),
+    );
     expect(screen.queryByTestId('goal-offer')).toBeNull();
+    expect(screen.queryByTestId('home-set-goal-line')).toBeNull();
     openSheet();
-    expect(within(screen.getByTestId('today-sheet')).getByTestId('goal-offer')).toBeTruthy();
+    expect(within(screen.getByTestId('today-sheet')).getByTestId('home-set-goal-line')).toBeTruthy();
   });
 
   it('a goal reached, or a rest day of memorizing, says so in the card', async () => {

@@ -72,8 +72,11 @@ export function useHomeGoal(today: string, bottomInset: number) {
   };
   const dismiss = () => put(DISMISSED, () => setSaid({ text: t('home.memorizing.dismissed'), undo }));
 
+  const set = () => setSheet('open');
   return {
-    line: offered ? <SetGoalLine onSet={() => setSheet('open')} onDismiss={dismiss} /> : null,
+    line: offered ? <SetGoalLine onSet={set} onDismiss={dismiss} /> : null,
+    // The same offer for Today (HOME-15), which runs each once it has gone (SHEET-1).
+    offer: offered ? { onSet: set, onDismiss: dismiss } : null,
     extras:
       sheet !== 'none' || said ? (
         <>
