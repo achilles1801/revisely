@@ -1,11 +1,16 @@
 // Insights' one-line taps (ACT-23; the NOTE's proposals, mocks i7 and i10). Majd, Nov 7 2026: "why's none
-// of the activity screen interactive? … it's just like a static page."
+// of the activity screen interactive? … it's just like a static page." These are the two tabs' Insights (the store app before
+// 1.0.5, and an E2E build until the 1.0.5 flows): Consistency's days and hours, Coverage's figure and Pace's list. (Memorization's month bars went
+// with 1.0.5's Memorization page, on both.)
+// The one tab (ACT-35) has none of them, so this runs with its switch off, and goes with the two tabs' code.
 import React from 'react';
 import { Modal } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NavigationContainer } from '@react-navigation/native';
+import { setActivityOneTabForTests } from '../../../src/lib/release/activityOneTab';
 import { InsightsView, type InsightsData } from '../../../src/components/activity/InsightsView';
 import { plainText } from '../../../src/lib/passages';
 
@@ -57,9 +62,11 @@ function open(shown: InsightsData = data) {
   const onOpenDay = jest.fn();
   const onOpenCalendar = jest.fn();
   render(
-    <SafeAreaProvider initialMetrics={METRICS}>
-      <InsightsView data={shown} onReviseTomorrow={jest.fn()} onPlanIt={jest.fn()} onOpenPage={jest.fn()} onOpenDay={onOpenDay} onOpenCalendar={onOpenCalendar} />
-    </SafeAreaProvider>,
+    <NavigationContainer>
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <InsightsView data={shown} onReviseTomorrow={jest.fn()} onPlanIt={jest.fn()} onOpenPage={jest.fn()} onOpenDay={onOpenDay} onOpenCalendar={onOpenCalendar} />
+      </SafeAreaProvider>
+    </NavigationContainer>,
   );
   return { onOpenDay, onOpenCalendar };
 }
@@ -75,6 +82,9 @@ const sheetGone = async () => {
 };
 
 describe('Insights’ one-line taps', () => {
+  // The two tabs' Insights (see the top).
+  beforeAll(() => setActivityOneTabForTests(false));
+  afterAll(() => setActivityOneTabForTests(undefined));
   afterEach(async () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 400));
@@ -101,18 +111,6 @@ describe('Insights’ one-line taps', () => {
     fireEvent.press(row);
     await sheetGone();
     expect(await screen.findByText('Juz 30')).toBeTruthy();
-  });
-
-  it('[ACT-23] a month’s bar: the figure becomes that month, its memorizations list under the bars, each opening its day', () => {
-    const { onOpenDay } = open();
-    fireEvent.press(screen.getByTestId('insights-month-2026-10'));
-    expect(screen.getByText(/^pages in October · /)).toBeTruthy();
-    expect(screen.getByText('23 in all')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('insights-month-item-2026-10-29'));
-    expect(onOpenDay).toHaveBeenCalledWith('2026-10-29');
-    // The same bar again: back to the total.
-    fireEvent.press(screen.getByTestId('insights-month-2026-10'));
-    expect(screen.queryByTestId('insights-month-list')).toBeNull();
   });
 
   it('[ACT-23] Pace’s timed revisions: each as a dot and a row, the untimed one said; a row opens its day', async () => {

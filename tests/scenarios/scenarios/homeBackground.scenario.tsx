@@ -25,7 +25,6 @@ const HIDDEN = { includeHiddenElements: true };
 /** Home with the real Settings behind it, as Revisely Dev. */
 function devHome(mods: Booted): ReactElement {
   const { React, require: req } = mods;
-  req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');
@@ -112,6 +111,8 @@ async function choose(app: OpenApp, home: Home, label: string, choice: string): 
 describe('Home’s background (Revisely Dev)', () => {
   it('[HOME-6] [HOME-7] Glow and an ayah by default: the wash to the tab bar, today’s ayah under the posts, and no line under Today', async () => {
     const phone = await account();
+    // The Ramadan theme chosen On (THEME-2: Auto by default, and November is outside its span).
+    phone.storage.set('@revisely_ramadan_theme:v1', 'on');
     const { app } = await openHome(phone, `${THURSDAY} 10:00`);
     const { ayahForDay } = app.mods.require<typeof import('../../../src/lib/homeAyah')>('src/lib/homeAyah');
     const { surahNameIn } = app.mods.require<typeof import('../../../src/lib/passages')>('src/lib/passages');
@@ -132,7 +133,7 @@ describe('Home’s background (Revisely Dev)', () => {
       .queryAllByTestId(/^(today-post|home-ayah)$/)
       .map((el) => el.props.testID);
     expect(order).toEqual(['today-post', 'home-ayah']);
-    // With the Ramadan theme (on in Revisely Dev) the light falls the whole way down, past the glow's 340 or 360pt.
+    // With the Ramadan theme on the light falls the whole way down, past the glow's 340 or 360pt.
     expect(app.screen.getByTestId('ramadan-sky', HIDDEN).props.style.find((s: { height?: number }) => s?.height)?.height).toBeGreaterThan(400);
     await app.close();
 

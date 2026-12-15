@@ -32,7 +32,6 @@ async function tap(app: OpenApp, testID: string): Promise<void> {
 }
 
 function devActivity(mods: Booted) {
-  mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   mods.require<{ setActivityOneTabForTests: (on: boolean) => void }>('src/lib/release/activityOneTab').setActivityOneTabForTests(true);
   return activityStack(mods);
 }

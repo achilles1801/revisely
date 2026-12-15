@@ -8,7 +8,6 @@ import { markPreviewTester } from '../harness/admin';
 import { Home, homeStack } from '../harness/screens';
 import { Phone } from '../harness/phone';
 
-jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 jest.mock('../../../src/lib/recite/micSource', () => ({
   ...jest.requireActual('../../../src/lib/recite/micSource'),
   isMicStreamAvailable: () => true,

@@ -533,11 +533,13 @@ export function checkTomorrow(b: Built, home: HomeToday): void {
 
 /** What Revo is told agrees with Home, and its greeting reads cleanly (lib/revo). */
 export function checkRevo(b: Built, home: HomeToday): void {
-  // Ramadan so far, during the month with the theme showing (THEME-8, Revisely Dev); the store app never sends it.
+  // Ramadan so far, during the month with the theme showing (THEME-8): both apps from 1.0.5, the store app with its full
+  // context (lib/revo/context `full`); none outside the month.
   const ramadan = b.ramadan ? revoRamadan(b.logs, [], ramadanDates(b.day), b.day) : null;
   const ctx = buildRevoContext({ user: b.user, pages: b.pages, logs: b.logs, snapshot: home.snapshot, history: b.history, now: b.now, ramadan });
   expect(ctx.app === 'dev').toBe(b.dev);
-  if (!b.dev) expect(ctx.ramadan).toBeUndefined();
+  if (ramadan) expect(ctx.ramadan).toEqual(ramadan);
+  else expect(ctx.ramadan).toBeUndefined();
   expect(ctx.today.plannedPages).toBe(home.assignment.pages.length);
   expect(ctx.today.done).toBe(home.snapshot.status === 'completed');
   expect(ctx.today.revisedPages).toBe(home.snapshot.pagesDone);

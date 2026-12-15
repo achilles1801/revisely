@@ -19,10 +19,21 @@ jest.mock('../../../src/lib/release/homeRing', () => ({ ...jest.requireActual('.
 
 const MONDAY = '2026-11-02';
 
-/** Home with the real Activity, a section's page, a day and Memorized pages behind it, as Revisely Dev. */
+/** Revisely Dev with Memorization's Original page picked (MEM-20), for a test of its timeline (MEM-14); else the store app. */
+let original = false;
+afterEach(() => {
+  original = false;
+});
+
+/** Home with the real Activity, a section's page, a day and Memorized pages behind it, as the store app has them from 1.0.5. */
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
-  req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+  // Memorization's page: the store app's from 1.0.5 is Surah as hero (MEM-20, lib/release/devFeatures' picks); under Jest it is Original
+  // unless picked. The timeline is Original's, Revisely Dev's pick in Settings › Testing. Set in this phone's own modules.
+  if (original) req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+  req<typeof import('../../../src/lib/release/memorizationPage')>('src/lib/release/memorizationPage').setMemorizationPageForTests(original ? 'current' : 'surahHero');
+  // The store app's memorizing card from 1.0.5 is Gold thread (HOME-17); under Jest it is Original unless picked.
+  req<typeof import('../../../src/lib/release/homeMemorizingCard')>('src/lib/release/homeMemorizingCard').setHomeCardForTests('thread');
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');
@@ -53,7 +64,7 @@ function devStack(mods: Booted): ReactElement {
         h(Stack.Screen, { name: 'QuranReader', component: req<any>('src/screens/read/QuranReaderScreen').default }),
         h(Stack.Screen, { name: 'Memorization', component: req<any>('src/screens/main/MemorizationScreen').default }),
         h(Stack.Screen, { name: 'ActivityAll', component: req<any>('src/screens/activity/ActivityAllScreen').default }),
-        ...['ActiveRevision', 'Settings', 'PlanEdit', 'PlanDayEdit', 'ActivityMonth', 'Insights', 'LastRevised', 'PagesByStrength'].map((name) =>
+        ...['ActiveRevision', 'Settings', 'PlanEdit', 'PlanDayEdit', 'ActivityMonth', 'Insights', 'LastRevised', 'PagesByStrength', 'SurahSets'].map((name) =>
           h(Stack.Screen, { key: name, name, component: Elsewhere }),
         ),
       ),
@@ -101,7 +112,7 @@ async function memorizingPage(phone: Phone, at = `${MONDAY} 09:00`): Promise<Ope
   setNow(at);
   const app = await phone.open(devStack);
   await new Home(app).ready();
-  await tap(app, 'today-memorize');
+  await tap(app, 'today-active-continue');
   await app.until(() => has(app, 'memorizing-mark'), 'Mark');
   return app;
 }
@@ -121,7 +132,7 @@ async function time(app: OpenApp, minutes: number, from = `${MONDAY} 09:00`): Pr
   await app.idle(100);
 }
 
-it('[MEM-16] Memorize opens the reader at their page with Mark and the same controls; the whole page is marked today, Home says it and its ring fills', async () => {
+it('[MEM-16] Memorize opens the reader at their page with Mark and the same controls; the whole page is marked today, and Home’s memorizing card says it', async () => {
   const { phone, uid } = await account();
   const app = await memorizingPage(phone);
   expect(route(app)).toBe('QuranReader');
@@ -134,7 +145,7 @@ it('[MEM-16] Memorize opens the reader at their page with Mark and the same cont
   await app.until(() => route(app) === 'Dashboard', 'back on Home');
   await app.until(() => app.screen.queryByText(/^Memorized: /) != null, 'the note');
   expect(plain(flatText(app.screen.getByText(/^Memorized: /)))).toBe('Memorized: Juz 1, last page');
-  await app.until(() => text(app, 'memorizing-status') === '50% of today’s goal', 'the ring’s words');
+  await app.until(() => text(app, 'today-active-goal') === '50% of today’s goal', 'the ring’s words');
   await app.untilSynced();
   expect(await entry(uid)).toMatchObject({ day: MONDAY, pages: [21], verses: PAGE });
   expect((await entry(uid))?.minutes ?? null).toBeNull();
@@ -186,7 +197,7 @@ it('[MEM-16] back on the memorizing page, what is memorized of the surah in hand
     picker.props.onClose();
   });
   await app.until(() => route(app) === 'Dashboard', 'back on Home');
-  await tap(app, 'today-memorize');
+  await tap(app, 'today-active-continue');
   await app.until(() => has(app, 'memorizing-stopped-here'), 'You stopped here');
   // Three ayahs further on.
   await app.until(() => stopped() !== before, 'the stop moved on');
@@ -305,7 +316,7 @@ it('[MEM-19] left under a minute it is nothing, and nothing is said; after a min
   expect(app.screen.queryByText(/^Kept as worked on/)).toBeNull();
   expect([await sessions(uid), await readings(uid)]).toEqual([[], []]);
   // Two minutes: it is, and Home says so.
-  await tap(app, 'today-memorize');
+  await tap(app, 'today-active-continue');
   await app.until(() => has(app, 'memorizing-mark'), 'the page again');
   setNow(`${MONDAY} 09:03`);
   await tap(app, 'reader-back');
@@ -320,11 +331,11 @@ it('[SET-9] [MEM-19] until time is counted a session keeps its pages and no time
   const app = await memorizingPage(phone);
   setNow(`${MONDAY} 09:07`);
   await tap(app, 'reader-back');
-  await app.until(() => text(app, 'memorizing-status') === 'Worked on today, nothing marked yet', 'Home says it');
+  await app.until(() => text(app, 'today-active-goal') === 'Worked on today, nothing marked yet', 'Home says it');
   expect(app.screen.queryByText('Kept as worked on')).toBeTruthy();
   await app.untilSynced();
   expect(await sessions(uid)).toMatchObject([{ heldSecs: 0, timedSecs: 0, pages: [21] }]);
-  await tap(app, 'today-memorize');
+  await tap(app, 'today-active-continue');
   await app.until(() => has(app, 'memorizing-mark'), 'the page again');
   await time(app, 6, `${MONDAY} 09:07`);
   await tap(app, 'reader-back');
@@ -379,7 +390,7 @@ it('[SESS-12] not counted, a session’s pages have the timer’s time alone, an
   await tap(app, 'reader-back');
   await app.untilSynced();
   expect((await sessions(uid))[0].pageSecs ?? null).toBeNull();
-  await tap(app, 'today-memorize');
+  await tap(app, 'today-active-continue');
   await app.until(() => has(app, 'memorizing-mark'), 'the page again');
   await time(app, 6, `${MONDAY} 09:07`);
   await tap(app, 'reader-back');
@@ -407,7 +418,7 @@ it('[MEM-16] offline it is marked at once; the same page again has nothing left 
   sync.holdSync(uid);
   await tap(app, 'memorizing-mark');
   await press(app, 'The whole page');
-  await app.until(() => text(app, 'memorizing-status') === '50% of today’s goal', 'the ring, not sent yet');
+  await app.until(() => text(app, 'today-active-goal') === '50% of today’s goal', 'the ring, not sent yet');
   expect(app.app.pendingChanges).toBeGreaterThan(0);
   await app.act(async () => nav(app).navigate('QuranReader', { pageNumber: 21, memorizing: true }));
   await tap(app, 'memorizing-mark');
@@ -468,7 +479,8 @@ const home = async (app: OpenApp) => {
 };
 const dayLabel = (app: OpenApp, day: string) => app.screen.queryByTestId(`memorizing-day-${day}`)?.props.accessibilityLabel as string | undefined;
 
-it('[MEM-19] [HOME-11] [MEM-14] worked on with nothing marked shows at once, before it is sent: Home, the day, the timeline, All activity; deleted, it leaves them all', async () => {
+it('[MEM-19] [HOME-11] [MEM-14] worked on with nothing marked shows at once, before it is sent: Home, the day, the timeline (Revisely Dev’s Original page), All activity; deleted, it leaves them all', async () => {
+  original = true;
   const { phone, uid } = await account();
   const app = await memorizingPage(phone);
   confirmDeletes(app);
@@ -476,9 +488,7 @@ it('[MEM-19] [HOME-11] [MEM-14] worked on with nothing marked shows at once, bef
   sync.holdSync(uid);
   await time(app, 7);
   await tap(app, 'reader-back');
-  await app.until(() => text(app, 'memorizing-status') === 'Worked on today, nothing marked yet', 'Home says it, not sent yet');
-  expect(has(app, 'today-inner-line')).toBe(true);
-  expect(has(app, 'today-inner-arc')).toBe(false);
+  await app.until(() => text(app, 'today-active-goal') === 'Worked on today, nothing marked yet', 'Home says it, not sent yet');
 
   // View: the day has it apart from Memorized, with its time, and nothing under Read.
   await tap(app, 'memorized-view');
@@ -505,21 +515,21 @@ it('[MEM-19] [HOME-11] [MEM-14] worked on with nothing marked shows at once, bef
   sync.releaseSync(uid);
   await app.untilSynced();
   expect(await sessions(uid)).toHaveLength(1);
-  expect(text(app, 'memorizing-status')).toBe('Worked on today, nothing marked yet');
+  expect(text(app, 'today-active-goal')).toBe('Worked on today, nothing marked yet');
   await app.close();
 
   // The next start, from what the phone kept; then deleted from the day.
   const again = await phone.open(devStack);
   confirmDeletes(again);
   await new Home(again).ready();
-  expect(text(again, 'memorizing-status')).toBe('Worked on today, nothing marked yet');
+  expect(text(again, 'today-active-goal')).toBe('Worked on today, nothing marked yet');
   await goTo(again, 'ActivityDay', { date: MONDAY });
   await again.until(() => has(again, 'activity-block-worked'), 'the Worked on block');
   await again.act(async () => void again.mods.rtl.fireEvent(again.screen.getByTestId('activity-block-worked-header'), 'longPress'));
   await press(again, 'Delete this session');
   await again.until(() => !has(again, 'activity-block-worked'), 'it goes from the day');
   await home(again);
-  await again.until(() => text(again, 'memorizing-status') === '2 pages today', 'and from Home');
+  await again.until(() => text(again, 'today-active-goal') === 'Today’s goal: 2 pages', 'and from Home');
   await again.untilSynced();
   expect(await sessions(uid)).toEqual([]);
   await goTo(again, 'ActivitySection', { section: 'memorization' });
@@ -534,15 +544,14 @@ it('[MEM-19] what a session marked stands under Memorized with its time; undone,
   await time(app, 12);
   await tap(app, 'memorizing-mark');
   await press(app, 'The whole page');
-  await app.until(() => text(app, 'memorizing-status') === '50% of today’s goal', 'Home');
-  expect([has(app, 'today-inner-arc'), has(app, 'today-inner-line')]).toEqual([true, false]);
+  await app.until(() => text(app, 'today-active-goal') === '50% of today’s goal', 'Home');
   await goTo(app, 'ActivityDay', { date: MONDAY });
   await app.until(() => has(app, 'activity-block-memorized') && app.screen.queryByTestId(/^session-time-/) != null, 'the session under Memorized');
   expect(has(app, 'activity-block-worked')).toBe(false);
   expect(plain(flatText(app.screen.getByTestId(/^session-time-/)))).toBe('12 min timed');
   await home(app);
   await press(app, 'Undo');
-  await app.until(() => text(app, 'memorizing-status') === 'Worked on today, nothing marked yet', 'worked on');
+  await app.until(() => text(app, 'today-active-goal') === 'Worked on today, nothing marked yet', 'worked on');
   await goTo(app, 'ActivityDay', { date: MONDAY });
   await app.until(() => has(app, 'activity-block-worked'), 'the Worked on block');
   expect(has(app, 'activity-block-memorized')).toBe(false);
@@ -572,13 +581,14 @@ it('[MEM-19] [ACT-64] worked on, then marked on the same page: both are Memorize
   expect(has(app, 'activity-block-worked')).toBe(false);
   expect(app.screen.getAllByTestId(/^session-time-/).map((n) => plain(flatText(n)))).toEqual(['7 min timed', '12 min timed']);
   // 7 + 12: the mark's 12 joined the entry, and count once.
-  expect(text(app, 'activity-block-memorized-subline')).toMatch(/· 19 min$/);
+  // Its time alone under the title (MEM-5's one line, as 1.0.5 ships it).
+  expect(text(app, 'activity-block-memorized-subline')).toBe('19 min');
   expect(has(app, 'activity-memorized-rest')).toBe(false);
   // The one that marked nothing has its own Delete in Memorized's menu; deleted, Memorized is the mark's alone.
   await app.act(async () => void app.mods.rtl.fireEvent(app.screen.getByTestId('activity-block-memorized-header'), 'longPress'));
   await press(app, 'Delete 9:00 AM');
   await app.until(() => app.screen.queryAllByTestId(/^session-time-/).length === 1, 'the worked-on session goes');
-  expect(text(app, 'activity-block-memorized-subline')).toMatch(/· 12 min$/);
+  expect(text(app, 'activity-block-memorized-subline')).toBe('12 min');
   await app.close();
 });
 
@@ -591,7 +601,7 @@ it('[SESS-16] [MEM-19] One clock: the memorizing page’s clock is the session�
     return devStack(mods);
   });
   await new Home(app).ready();
-  await tap(app, 'today-memorize');
+  await tap(app, 'today-active-continue');
   await app.until(() => has(app, 'clock-chip-running'), 'the clock on the page');
   expect(has(app, 'timer-chip-idle')).toBe(false);
   setNow(`${MONDAY} 09:03`);
@@ -630,37 +640,35 @@ it('[SHEET-3] a menu’s rows stop growing at 1.4 times: Mark’s “how far”,
   await app.close();
 });
 
-it('[HOME-11] [MEM-17] a goal in minutes fills with the time on the page, marked or not, each minute once', async () => {
+it('[HOME-11] [MEM-17] a goal in minutes counts the time on the page, marked or not, each minute once', async () => {
   const { phone, uid } = await account(true, { ...goal(), goal: { kind: 'minutes', n: 20 } });
   const app = await memorizingPage(phone);
   await time(app, 7);
   await tap(app, 'reader-back');
-  await app.until(() => text(app, 'memorizing-status') === '7 of 20 minutes today', 'worked on');
-  expect(has(app, 'today-inner-line')).toBe(true);
-  await tap(app, 'today-memorize');
+  await app.until(() => text(app, 'today-active-goal') === '7 of 20 minutes today', 'worked on');
+  await tap(app, 'today-active-continue');
   await app.until(() => has(app, 'memorizing-mark'), 'the page again');
   setNow(`${MONDAY} 09:10`);
   await time(app, 6, `${MONDAY} 09:10`);
   await tap(app, 'memorizing-mark');
   await press(app, 'The whole page');
   // What was marked says itself before the time (Majd, Dec 4 2026: "the home ring didn't update").
-  await app.until(() => text(app, 'memorizing-status') === '1 page memorized · 13 of 20 minutes today', 'and what was marked');
-  expect(has(app, 'today-inner-arc')).toBe(true);
+  await app.until(() => text(app, 'today-active-goal') === '1 page memorized · 13 of 20 minutes today', 'and what was marked');
   await app.untilSynced();
   expect(await entry(uid)).toMatchObject({ pages: [21], minutes: 6 });
   // Undone, its time is still today's, and still once.
   await press(app, 'Undo');
-  await app.until(() => has(app, 'today-inner-line'), 'nothing marked');
-  expect(text(app, 'memorizing-status')).toBe('13 of 20 minutes today');
+  await app.until(() => text(app, 'today-active-goal') === '13 of 20 minutes today', 'nothing marked');
   await app.untilSynced();
   await app.close();
   const again = await phone.open(devStack);
   await new Home(again).ready();
-  expect(text(again, 'memorizing-status')).toBe('13 of 20 minutes today');
+  expect(text(again, 'today-active-goal')).toBe('13 of 20 minutes today');
   await again.close();
 });
 
-it('[MEM-16] Pick up, on Memorization’s page, opens the memorizing page with a goal; left, the page it was opened from says what was kept', async () => {
+it('[MEM-16] Pick up, on Memorization’s page (Revisely Dev’s Original), opens the memorizing page with a goal; left, the page it was opened from says what was kept', async () => {
+  original = true;
   const { phone, uid } = await account();
   await setServerDoc(`users/${uid}/pages/22`, { pageNumber: 22, status: 'in_progress', verses: ayahsOnPage(22).slice(0, 2), weaknessRating: 3, totalRevisionCount: 0, skipCount: 0, dateMemorized: null, lastRevisedDate: null, nextRevisionDate: null });
   // Memorization's page has its timeline, and Pick up, once something is in it: two weeks before.
@@ -689,16 +697,16 @@ it('[MEM-19] the week, the calendar and the day’s card say a day worked on, wi
   sync.holdSync(uid);
   await time(app, 7);
   await tap(app, 'reader-back');
-  await app.until(() => text(app, 'memorizing-status') === 'Worked on today, nothing marked yet', 'worked on, not sent yet');
+  await app.until(() => text(app, 'today-active-goal') === 'Worked on today, nothing marked yet', 'worked on, not sent yet');
   await goTo(app, 'Activity');
   await app.until(() => has(app, `calendar-day-${MONDAY}`), 'the calendar');
   await app.until(() => /worked on$/.test(cell()), 'today says it');
   expect(cell()).not.toMatch(/revised/);
   await home(app);
-  await tap(app, 'today-memorize');
+  await tap(app, 'today-active-continue');
   await tap(app, 'memorizing-mark');
   await press(app, 'The whole page');
-  await app.until(() => text(app, 'memorizing-status') === '50% of today’s goal', 'marked');
+  await app.until(() => text(app, 'today-active-goal') === '50% of today’s goal', 'marked');
   sync.releaseSync(uid);
   await app.untilSynced();
   await goTo(app, 'Activity');

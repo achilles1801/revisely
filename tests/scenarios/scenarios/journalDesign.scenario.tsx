@@ -7,7 +7,6 @@ import { ActivityDayView, Home, homeStack } from '../harness/screens';
 import { OpenApp, Phone } from '../harness/phone';
 import { AddToDay, goBack } from '../harness/addToDay';
 
-jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 
 // 5 pages a day from 1–41 memorized (Juz 1 and Juz 2): Monday 1–5, Tuesday 6–10.
 const TUESDAY = '2026-11-03';

@@ -1,7 +1,7 @@
-// The Surah / Juz picker of Activity's Memorized sheet (ACT-5): Surah opens a wheel (Surah or Juz);
-// "Use these pages" fills From and To with its first and last page. On Nov 7 2026 the wheel never
-// showed: it is `flex: 1` (made to share a row with another wheel), and in the picker's column that collapsed it to
-// nothing, so "Use these pages" filled Al-Fatihah. The daily log's composer uses the same picker.
+// The Surah / Juz picker of Activity's Memorized sheet (ACT-5, MEM-8): Surah or Juz opens a wheel; "Use these pages"
+// shows that surah's or juz's pages in a row, with its name and how many (1.0.5; before, it filled From and To with its
+// first and last page). On Nov 7 2026 the wheel never showed: it is `flex: 1` (made to share a row with another wheel), and
+// in the picker's column that collapsed it to nothing, so "Use these pages" filled Al-Fatihah.
 
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
@@ -42,8 +42,12 @@ async function openSheet(app: OpenApp, row: 'memorized'): Promise<void> {
   await app.until(() => app.screen.queryByTestId(`add-${row}-sheet`) != null, `the ${row} sheet`);
 }
 
-/** What the Whole pages tab's From or To row says (its words for VoiceOver). */
-const says = (app: OpenApp, which: 'from' | 'to'): string => plainText(app.screen.getByTestId(`add-memorized-${which}`).props.accessibilityLabel);
+/** What the sheet shows after "Use these pages": the pages in its row, the choice's name and how much. */
+function chosen(app: OpenApp): { pages: number[]; name: string; sub: string } {
+  const pages = app.screen.queryAllByTestId(/^add-memorized-preview-\d+$/).map((el) => Number(String(el.props.testID).split('-').pop()));
+  const text = (id: string) => plainText(([app.screen.queryByTestId(id)?.props.children].flat() as unknown[]).join(''));
+  return { pages, name: text('add-memorized-name'), sub: text('add-memorized-sub') };
+}
 
 /** The wheel shows: it shares a row, where `flex: 1` gives it the width and its own height. */
 function expectWheelShown(app: OpenApp): void {
@@ -51,7 +55,7 @@ function expectWheelShown(app: OpenApp): void {
 }
 
 describe('the Memorized sheet’s Surah / Juz picker (ACT-5)', () => {
-  it('[ACT-5] Memorized → Surah shows the wheel; Al-Mulk fills its pages, 562 to 564', async () => {
+  it('[ACT-5] [MEM-8] Memorized → Surah shows the wheel; Al-Mulk shows its pages, 562 to 564', async () => {
     const app = await openDay();
     await openSheet(app, 'memorized');
     await press(app, 'add-memorized-tab-surah');
@@ -59,22 +63,23 @@ describe('the Memorized sheet’s Surah / Juz picker (ACT-5)', () => {
     expectWheelShown(app);
     await press(app, 'range-wheel-surah-67');
     await press(app, 'range-use');
-    await app.until(() => says(app, 'from') === 'From, Page 562 · Al-Mulk', 'From to be 562');
-    expect(says(app, 'to')).toBe('To, Page 564 · Al-Mulk');
+    await app.until(() => chosen(app).name === 'Al-Mulk', `Al-Mulk chosen (the sheet says "${chosen(app).name}")`);
+    expect(chosen(app)).toEqual({ pages: [562, 563, 564], name: 'Al-Mulk', sub: '3 pages' });
     await app.close();
   });
 
-  it('[ACT-5] the picker’s Juz wheel shows too; Juz 2 fills 22 to 41', async () => {
+  it('[ACT-5] [MEM-8] the Juz tab’s wheel shows too; Juz 2 is its 20 pages from 22', async () => {
     const app = await openDay();
     await openSheet(app, 'memorized');
-    await press(app, 'add-memorized-tab-surah');
-    await press(app, 'pill-juz');
+    await press(app, 'add-memorized-tab-juz');
     await app.until(() => app.screen.queryByTestId('range-wheel-juz-2') != null, 'the juz wheel');
     expectWheelShown(app);
     await press(app, 'range-wheel-juz-2');
     await press(app, 'range-use');
-    await app.until(() => says(app, 'from') === 'From, Page 22 · Al-Baqarah', 'From to be 22');
-    expect(says(app, 'to')).toBe('To, Page 41 · Al-Baqarah');
+    await app.until(() => chosen(app).sub === '20 pages', `Juz 2 chosen (the sheet says "${chosen(app).name}", "${chosen(app).sub}")`);
+    // The row draws its first pages; it starts at the juz's first.
+    expect(chosen(app).pages[0]).toBe(22);
+    expect(chosen(app).name).toMatch(/Juz 2/);
     await app.close();
   });
 });

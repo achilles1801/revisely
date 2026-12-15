@@ -69,39 +69,44 @@ async function handAdded(app: OpenApp): Promise<number[][]> {
   return (await listServerDocs(`users/${app.uid}/revisions`)).filter((d) => d.id.startsWith('manual-')).map((d) => d.pages as number[]);
 }
 
+// Revised elsewhere as 1.0.5 ships it: ACT-33's search and juz grid (lib/release/journalDesign), where only pages not revised for
+// the day yet can be chosen. (Until 1.0.5 the store app's sheet listed the day's pages not revised, each ticked.)
+const press = async (app: OpenApp, testID: string) => {
+  await app.until(() => app.screen.queryByTestId(testID) != null, testID);
+  await app.act(async () => void app.mods.rtl.fireEvent.press(app.screen.getByTestId(testID)));
+};
+const off = (app: OpenApp, testID: string) => app.screen.getByTestId(testID).props.accessibilityState?.disabled === true;
+const says = (app: OpenApp, testID: string) => {
+  const el = app.screen.queryByTestId(testID);
+  return el ? flatText(el).replace(/\u00a0/g, ' ') : null;
+};
+/** Juz 1's memorized pages (1–20) but those today's session revised (7, 9, 10). */
+const NOT_REVISED = [1, 2, 3, 4, 5, 6, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
 describe('what the day’s + offers and counts (ACT-5, ACT-13)', () => {
-  it('[ACT-5] Revised elsewhere offers today’s pages not revised (6 and 8), each ticked; unticked 8 stays offered, 6 never again', async () => {
+  it('[ACT-5] [ACT-33] Revised elsewhere takes only pages not revised today: Juz 1 is its 17 pages, the session’s 7, 9 and 10 left out; then nothing of it is left to choose', async () => {
     const app = await openToday(await account());
     const add = new AddToDay(app);
     await add.open();
     await add.choose('revised');
-    expect(add.offered()).toEqual([6, 8]);
-    await add.press('add-revised-page-8');
+    expect(says(app, 'elsewhere-summary')).toBe('Nothing chosen yet');
+    expect(off(app, 'add-revised-add')).toBe(true);
+    await press(app, 'juz-cell-1');
+    expect(says(app, 'elsewhere-summary')).toBe('Juz 1');
+    expect(says(app, 'elsewhere-summary-detail')).toMatch(/^17 pages/);
     await add.add('revised');
-    await app.until(() => figure(app) === '4 of 5', 'the day to read 4 of 5', 10_000);
-    await app.untilSynced();
-    expect(await handAdded(app)).toEqual([[6]]);
-
-    // Opened again: only 8 is left to offer.
-    await add.open();
-    await add.choose('revised');
-    expect(add.offered()).toEqual([8]);
-    await app.close();
-  });
-
-  it('[ACT-5] all of today revised: nothing is offered', async () => {
-    const app = await openToday(await account());
-    const add = new AddToDay(app);
-    await add.revisedElsewhere();
     await app.until(() => figure(app) === '5 of 5', 'the day to read 5 of 5', 10_000);
+    await app.untilSynced();
+    expect(await handAdded(app)).toEqual([NOT_REVISED]);
+
+    // Opened again: Juz 1 has nothing left to choose.
     await add.open();
     await add.choose('revised');
-    expect(add.offered()).toEqual([]);
-    expect(app.screen.queryByTestId('add-revised-none')).not.toBeNull();
+    expect(off(app, 'juz-cell-1')).toBe(true);
     await app.close();
   });
 
-  it('[ACT-5] while the day’s log is read, nothing is offered and Add is off: a page added by hand is never offered again; never stuck, whether the read fails or never ends', async () => {
+  it('[ACT-5] while the day’s log is read, nothing is offered and Add is off: pages added by hand are never offered again; never stuck, whether the read fails or never ends', async () => {
     const app = await openToday(await account());
     const service = app.mods.require<typeof import('../../../src/services/firestoreService')>('src/services/firestoreService');
     const real = service.getActivityItemsForDay;
@@ -122,40 +127,39 @@ describe('what the day’s + offers and counts (ACT-5, ACT-13)', () => {
       await app.until(() => app.screen.queryByTestId('add-revised-sheet') != null, 'the sheet');
     };
     const shown = () => app.screen.queryByTestId('add-revised-body') != null;
-    const addOff = () => app.screen.getByTestId('add-revised-add').props.accessibilityState?.disabled === true;
+    // ACT-33's sheet has no Cancel: its backdrop closes it.
     const close = async () => {
-      await app.act(async () => app.mods.rtl.fireEvent.press(app.screen.getByText('Cancel')));
+      await app.act(async () => app.mods.rtl.fireEvent.press(app.screen.getByTestId('backdrop', { includeHiddenElements: true })));
       await app.until(() => app.screen.queryByTestId('add-revised-sheet') == null, 'the sheet to close');
     };
 
-    // 6 added by hand while nothing of the day could be read: the list comes after the wait all the same, and Add works.
+    // Added by hand while nothing of the day could be read: the grid comes after the wait all the same, and Add works.
     await sheet();
-    expect([shown(), add.offered(), addOff()]).toEqual([false, [], true]);
+    expect([shown(), off(app, 'add-revised-add')]).toEqual([false, true]);
     await app.until(shown, 'what it offers, without the read', 10_000);
-    expect([add.offered(), addOff()]).toEqual([[6, 8], false]);
-    await add.press('add-revised-page-8');
+    await press(app, 'juz-cell-1');
+    expect(off(app, 'add-revised-add')).toBe(false);
     await add.add('revised');
     await app.untilSynced();
 
-    // Opened again, the read still held: 6 isn't offered, nothing is; then it comes.
+    // Opened again, the read still held: nothing is offered; then it comes, and Juz 1 has nothing left.
     release = [];
     await sheet();
     await app.idle(800);
-    expect([shown(), add.offered(), addOff()]).toEqual([false, [], true]);
+    expect([shown(), off(app, 'add-revised-add')]).toEqual([false, true]);
     expect(app.screen.queryByTestId('add-revised-reading')).not.toBeNull();
     await app.act(async () => release.forEach((done) => done()));
     await app.until(shown, 'what it offers');
-    expect(add.offered()).toEqual([8]);
+    expect(off(app, 'juz-cell-1')).toBe(true);
     await close();
 
     // A read that fails ends the wait at once.
     how = 'fails';
     await sheet();
     await app.until(shown, 'what it offers, the read failed', 2_500);
-    expect(addOff()).toBe(false);
     await close();
     how = 'real';
-    expect(await handAdded(app)).toEqual([[6]]);
+    expect(await handAdded(app)).toEqual([NOT_REVISED]);
     spy.mockRestore();
     await app.close();
   });
@@ -183,7 +187,16 @@ describe('what the day’s + offers and counts (ACT-5, ACT-13)', () => {
     const app = await phone.open(homeStack);
     await new Home(app).ready();
     await new ActivityDayView(app).open('2026-11-02');
-    await new AddToDay(app).memorized(21, 21);
+    // + → Memorized → the picker (MEM-8), on where they left off, page 21 → Whole page → Add.
+    const add = new AddToDay(app);
+    await add.open();
+    await add.choose('memorized');
+    await press(app, 'add-memorized-choose');
+    await app.until(() => app.screen.queryByTestId('memorized-picker-done') != null, 'the picker');
+    await press(app, 'memorized-picker-whole');
+    await press(app, 'memorized-picker-done');
+    await app.until(() => app.screen.queryByTestId('memorized-picker-done') == null, 'the picker to go');
+    await add.add('memorized');
     await app.untilSynced();
     const page = await getServerDoc(`users/${app.uid}/pages/21`);
     expect(page?.status).toBe('memorized');

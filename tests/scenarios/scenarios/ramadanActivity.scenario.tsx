@@ -26,7 +26,7 @@ async function tap(app: OpenApp, testID: string): Promise<void> {
   await app.idle(50);
 }
 
-/** Revisely Dev's Activity stack, the one tab on. */
+/** Revisely Dev's Activity stack: the Ramadan dates are Settings › Testing's, a testers' tool (the store app follows the real dates). */
 function devActivity(mods: Booted): ReactElement {
   mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   return activityStack(mods);
@@ -34,8 +34,6 @@ function devActivity(mods: Booted): ReactElement {
 
 async function openActivity(phone: Phone): Promise<OpenApp> {
   const app = await phone.open(devActivity);
-  app.mods.require<{ setActivityOneTabForTests: (on: boolean) => void }>('src/lib/release/activityOneTab').setActivityOneTabForTests(true);
-  app.mods.require<{ setJournalDesignReleasedForTests: (on: boolean) => void }>('src/lib/release/journalDesign').setJournalDesignReleasedForTests(true);
   await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
   const nav = app.mods.require<{ navigation: { current: any } }>('./navRef').navigation;
   await app.act(async () => {
@@ -111,6 +109,8 @@ describe('the Ramadan theme on Activity', () => {
   it('[THEME-6] before the month the row counts down; with the theme off there is none of it', async () => {
     const phone = await account();
     phone.storage.set('@revisely_ramadan_test:v1', 'before');
+    // 75 days before: Automatic shows nothing yet (two weeks before, THEME-2), so this phone has chosen On.
+    phone.storage.set('@revisely_ramadan_theme:v1', 'on');
     let app = await openActivity(phone);
     await app.until(() => shows(app, 'ramadan-row'), 'the Ramadan row');
     expect(shows(app, 'ramadan-row-line')).toBe(false);

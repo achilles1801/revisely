@@ -1,5 +1,7 @@
 // The memorizing streak and a break from it (BEHAVIOUR.md MEM-18, Revisely Dev; Majd, Nov 30 2026, chose "Only a marked day adds. A
-// worked-on day keeps it."), and changes still waiting in the timeline (MEM-14): the real Home, page, outbox and rules.
+// worked-on day keeps it."), and changes still waiting in the timeline (MEM-14): the real Home, page, outbox and rules. From 1.0.5 Home's
+// memorizing card says today's goal alone, never the streak (HOME-16): Memorization's page says it, in Revisely Dev's Original version
+// (MEM-20); the store app's page, Surah as hero, has none.
 
 import type { ReactElement } from 'react';
 import { setNow, setZone, ZONES } from '../harness/clock';
@@ -21,7 +23,11 @@ const MONDAY = '2026-11-02';
 /** Home with the real Activity, a section's page, a day and Memorized pages behind it, as Revisely Dev. */
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
+  // The timeline and its streak are Memorization's Original page (MEM-14, MEM-18): Revisely Dev's, picked in Settings › Testing
+  // (MEM-20). The store app's Surah as hero has neither. Home's card as Revisely Dev has it, Gold thread (HOME-17).
   req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+  req<typeof import('../../../src/lib/release/memorizationPage')>('src/lib/release/memorizationPage').setMemorizationPageForTests('current');
+  req<typeof import('../../../src/lib/release/homeMemorizingCard')>('src/lib/release/homeMemorizingCard').setHomeCardForTests('thread');
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');
@@ -43,7 +49,7 @@ function devStack(mods: Booted): ReactElement {
         h(Stack.Screen, { name: 'ActivitySection', component: req<any>('src/screens/activity/ActivitySectionScreen').default }),
         h(Stack.Screen, { name: 'ActivityDay', component: req<any>('src/screens/activity/ActivityDayScreen').default }),
         h(Stack.Screen, { name: 'Memorization', component: req<any>('src/screens/main/MemorizationScreen').default }),
-        ...['ActiveRevision', 'Settings', 'PlanEdit', 'PlanDayEdit', 'ActivityAll', 'ActivityMonth', 'Insights', 'QuranReader', 'LastRevised', 'PagesByStrength'].map((name) =>
+        ...['ActiveRevision', 'Settings', 'PlanEdit', 'PlanDayEdit', 'ActivityAll', 'ActivityMonth', 'Insights', 'QuranReader', 'LastRevised', 'PagesByStrength', 'SurahSets'].map((name) =>
           h(Stack.Screen, { key: name, name, component: Elsewhere }),
         ),
       ),
@@ -82,8 +88,29 @@ const queue = async (app: OpenApp, change: object) => {
   await app.idle(50);
 };
 const mark = (app: OpenApp, page: number, day: string) => queue(app, { kind: 'memorization.mark', day, pages: [page], at: Date.now() });
-const status = (app: OpenApp) => text(app, 'memorizing-status');
-const says = (app: OpenApp, words: string) => app.until(() => status(app) === words, words);
+/** Home's memorizing card: today's goal in words (HOME-16). */
+const status = (app: OpenApp) => text(app, 'today-active-goal');
+/** Its button's words (a link's chevron after them). */
+const button = (app: OpenApp) => {
+  const said = text(app, 'today-active-continue') ?? '';
+  return ['Memorize', 'Pick up', 'I’m back', 'Continue'].find((w) => said.startsWith(w)) ?? said;
+};
+/**
+ * What used to be one line on Home, "today · the streak": today's words on Home's card (nothing done yet, "Today's goal: …"), and the
+ * streak on Memorization's page, opened and left again.
+ */
+async function says(app: OpenApp, words: string): Promise<void> {
+  const [today, streak] = words.split(' · ');
+  const card = /^\d+ pages? today$/.test(today) ? `Today’s goal: ${today.replace(/ today$/, '')}` : today;
+  await app.until(() => status(app) === card, card);
+  if (!streak) return;
+  await openPage(app);
+  await app.until(() => (text(app, 'memorizing-streak') ?? '').includes(streak), `the page: ${streak}`);
+  await back(app);
+  // Never on Home.
+  expect(status(app)).toBe(card);
+  expect(app.screen.queryByText(/days in a row|waiting for today|days kept/)).toBeNull();
+}
 const label = (app: OpenApp, day: string) => app.screen.queryByTestId(`memorizing-day-${day}`)?.props.accessibilityLabel as string | undefined;
 const kept = async (uid: string) => (await getServerDoc(`users/${uid}`))?.memorizing as Record<string, unknown>;
 
@@ -116,11 +143,11 @@ async function open(phone: Phone, at = `${MONDAY} 09:00`): Promise<OpenApp> {
   setNow(at);
   const app = await phone.open(devStack);
   await new Home(app).ready();
-  await app.until(() => has(app, 'memorizing-lines'), 'memorizing on Home');
+  await app.until(() => has(app, 'today-active-surah'), 'memorizing on Home');
   return app;
 }
 
-it('[MEM-18] only a marked day adds, a worked-on day keeps it, one empty day waits: on Home and Memorization’s page, at once and through a restart', async () => {
+it('[MEM-18] only a marked day adds, a worked-on day keeps it, one empty day waits: on Memorization’s page, at once and through a restart', async () => {
   const { phone, uid } = await account();
   const app = await open(phone);
   await says(app, '2 pages today · 3 days, waiting for today');
@@ -171,8 +198,7 @@ it('[MEM-18] Take a break keeps it for as long as it lasts; I’m back goes on f
   await app.until(() => (text(app, 'memorizing-streak') ?? '').includes('On a break · 3 days kept'), 'the page says it');
   await back(app);
   await says(app, 'On a break · 3 days kept');
-  expect(has(app, 'today-inner-rest')).toBe(true);
-  expect(text(app, 'today-memorize')).toBe('I’m back');
+  expect(button(app)).toBe('I’m back');
   await app.untilSynced();
   expect(await kept(uid)).toEqual({ ...GOAL, pausedOn: MONDAY, past: [{ to: '2026-11-01', rest: [], paused: false }] });
   await app.close();
@@ -180,8 +206,8 @@ it('[MEM-18] Take a break keeps it for as long as it lasts; I’m back goes on f
   // Three weeks on it is as it was. "I'm back" ends it there, and the three weeks stay a break.
   const later = await open(phone, '2026-11-23 09:00');
   await says(later, 'On a break · 3 days kept');
-  await tap(later, 'today-memorize');
-  await later.until(() => !has(later, 'today-inner-rest'), 'back');
+  await tap(later, 'today-active-continue');
+  await later.until(() => status(later) !== 'On a break', 'back');
   await later.untilSynced();
   expect(await kept(uid)).toEqual({ ...GOAL, pausedOn: null, past: [{ to: '2026-11-01', rest: [], paused: false }, { to: '2026-11-22', rest: [], paused: true }] });
   await mark(later, 21, '2026-11-23');
@@ -197,7 +223,7 @@ it('[MEM-18] anything marked ends a break from that day, and nothing is written 
   await says(app, 'On a break · 3 days kept');
   await mark(app, 21, '2026-11-20');
   await says(app, '50% of today’s goal · 4 days in a row');
-  expect(text(app, 'today-memorize')).toBe('Memorize');
+  expect(button(app)).toBe('Memorize');
   await app.untilSynced();
   expect(await kept(uid)).toEqual(onBreak);
   await queue(app, { kind: 'memorization.delete', day: '2026-11-20', id: '2026-11-20' });
@@ -285,19 +311,16 @@ it('[MEM-18] a break taken with something already marked today holds, through a 
   await app.until(() => (text(app, 'memorizing-streak') ?? '').includes('On a break · 4 days kept'), 'the page says it');
   await back(app);
   await says(app, 'On a break · 4 days kept');
-  // What was marked stays in the ring.
-  expect(has(app, 'today-inner-arc')).toBe(true);
   await app.untilSynced();
   expect(await kept(uid)).toEqual({ ...GOAL, pausedOn: '2026-11-03' });
   await app.close();
   const again = await open(phone);
   await says(again, 'On a break · 4 days kept');
-  expect(text(again, 'today-memorize')).toBe('I’m back');
+  expect(button(again)).toBe('I’m back');
   await again.close();
   // The next day, and three weeks on, it is what any break is.
   const later = await open(phone, '2026-11-23 09:00');
   await says(later, 'On a break · 4 days kept');
-  expect(has(later, 'today-inner-rest')).toBe(true);
   await later.close();
 
   const { phone: other, uid: theirs } = await account();
@@ -327,20 +350,19 @@ it('[MEM-18] a break taken on a marked day: “I’m back” the same day leaves
   };
   await mark(app, 21, MONDAY);
   await pause();
-  await tap(app, 'today-memorize');
+  await tap(app, 'today-active-continue');
   await says(app, '50% of today’s goal · 4 days in a row');
   await app.untilSynced();
   expect(await kept(uid)).toEqual(GOAL);
   await pause();
   await queue(app, { kind: 'memorization.delete', day: MONDAY, id: MONDAY });
   await says(app, 'On a break · 3 days kept');
-  expect(has(app, 'today-inner-rest')).toBe(true);
   await app.untilSynced();
   expect(await kept(uid)).toEqual({ ...GOAL, pausedOn: MONDAY, past: [{ to: '2026-11-01', rest: [], paused: false }] });
   await app.close();
 });
 
-it('[MEM-18] something marked on another phone while Home is open: Memorization’s page says its own streak, and Home says it once it is back', async () => {
+it('[MEM-18] something marked on another phone while Home is open: Memorization’s page says its own streak, and Home’s card today’s words once it is back', async () => {
   const { phone, uid } = await account();
   const app = await open(phone);
   await says(app, '2 pages today · 3 days, waiting for today');

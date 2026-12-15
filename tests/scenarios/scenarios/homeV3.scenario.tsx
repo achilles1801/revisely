@@ -4,7 +4,7 @@
 
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
-import { ActivityDayView, Home, readerStack } from '../harness/screens';
+import { ActivityDayView, flatText, Home, readerStack } from '../harness/screens';
 import { catchUpWhat, plain } from '../harness/words';
 import { OpenApp, Phone } from '../harness/phone';
 
@@ -62,7 +62,7 @@ const footerOrder = (app: OpenApp) =>
     .map((el) => el.props.testID as string);
 
 describe('Home, version 3 (Revisely Dev)', () => {
-  it('[HOME-4] Home is today alone; a past session is in All activity and its search, and on its day; Review session opens today’s', async () => {
+  it('[HOME-4] Home is today alone; a past session is in All activity and its search, and on its day; done, Home has no button', async () => {
     const phone = await account();
     await revise(phone, `${MONDAY} 21:00`, 5);
 
@@ -101,36 +101,41 @@ describe('Home, version 3 (Revisely Dev)', () => {
     });
     await home.ready();
 
-    // Today revised whole: Review session (an outline) opens today’s pages, not Monday’s.
+    // Today revised whole: no button (HOME-16), and from 1.0.5 the session can't be reopened (until then Review session
+    // opened today's pages); it is on today's page in Activity.
     const session = await home.startSession();
     await session.swipeThrough(5);
     await session.back();
     await app.untilSynced();
-    await app.until(() => home.cta() === 'Review session', 'Review session');
-    expect(solid(app, 'today-cta')).toBe(false);
-    expect(await home.openReview()).toEqual([6, 7, 8, 9, 10]);
+    await app.until(() => home.done() === '5 pages', 'today to be done');
+    expect(home.cta()).toBeNull();
+    await new ActivityDayView(app).open('2026-11-03');
+    await app.until(() => app.screen.queryByTestId('activity-block-revised') != null, 'today’s revision on its day');
     await app.close();
   });
 
-  it('[CARRY-1] [HOME-5] yesterday’s pages are a grey line under the one button; a tap on it adds them', async () => {
+  it('[CARRY-1] [HOME-5] [HOME-15] yesterday’s pages are a grey line in Today, under the ring; a tap on it adds them', async () => {
     const phone = await account();
     await revise(phone, `${MONDAY} 21:00`, 2);
 
     const { app, home } = await openHome(phone, '2026-11-03 09:00');
-    // The line has no "Revise": "Add to today" follows it, in the accent colour, held together.
     expect(plain(home.catchUp())).toBe(`Left yesterday · ${catchUpWhat([3, 4, 5])}`);
-    expect(plain(app.screen.getByTestId('today-add').props.children as string)).toBe('Add to today');
-    // VoiceOver reads the line, then what a tap does.
-    expect(app.screen.getByTestId('today-carry-over').props.accessibilityLabel).toMatch(/^Left yesterday · .+\. Add to today$/);
-    // Under the Today post's button, which stays the one solid button.
-    expect(footerOrder(app)).toEqual(['today-cta', 'today-carry-over']);
+    // Home's one solid button is the revision's; the line isn't on Home (HOME-15).
+    expect(footerOrder(app)).toEqual(['today-cta']);
     expect(home.cta()).toBe('Start revision');
     expect(solid(app, 'today-cta')).toBe(true);
-    expect(solid(app, 'today-carry-over')).toBe(false);
+    // Today, from the ring: the line has no "Revise", and "Add to today" follows it; VoiceOver reads the line, then what a
+    // tap does.
+    await app.act(async () => void app.mods.rtl.fireEvent.press(app.screen.getByTestId('today-ring-button')));
+    await app.until(() => app.screen.queryByTestId('today-sheet-carry-over') != null, 'the line in Today');
+    const line = app.screen.getByTestId('today-sheet-carry-over');
+    expect(plain(flatText(line))).toBe(`Left yesterday · ${catchUpWhat([3, 4, 5])} Add to today`);
+    expect(line.props.accessibilityLabel).toMatch(/^Left yesterday · .+\. Add to today$/);
 
-    await home.tap('today-carry-over');
+    await app.act(async () => void app.mods.rtl.fireEvent.press(line));
+    await app.until(() => app.screen.queryByTestId('today-sheet') == null, 'Today to close');
     await app.untilSynced();
-    await app.until(() => app.screen.queryByTestId('today-carry-over') == null, 'the line to go');
+    await app.until(() => home.catchUp() == null, 'the line to go');
     expect(home.detail()).toMatch(/3 from yesterday first/);
     const session = await home.startSession();
     expect(session.pages().slice(0, 3)).toEqual([3, 4, 5]);

@@ -11,7 +11,6 @@ import { plain } from '../harness/words';
 import type { Mark } from '../../../src/lib/reciteLive/contract';
 import type { TakeRecord } from '../../../src/lib/reciteMemory/record';
 
-jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 jest.mock('../../../src/lib/recite/micSource', () => ({ ...jest.requireActual('../../../src/lib/recite/micSource'), isMicStreamAvailable: () => true }));
 // The checker sleeps on Cloud Run; nothing here reaches it.
 jest.mock('../../../src/lib/reciteCheck/service', () => ({ ...jest.requireActual('../../../src/lib/reciteCheck/service'), warmUpReciteCheck: jest.fn() }));

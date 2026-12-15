@@ -5,7 +5,7 @@
 
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { CITIES, newAccount, pagesRange } from '../harness/account';
-import { flatText, Home, homeStack, Review } from '../harness/screens';
+import { Home, homeStack } from '../harness/screens';
 import { place, plain, startsAt } from '../harness/words';
 import { Phone, OpenApp } from '../harness/phone';
 import type { User } from '../../../src/types';
@@ -120,7 +120,7 @@ describe('revised ahead', () => {
     await app.untilSynced();
     expect(credit(app)).toEqual([{ day: '2026-11-02', revised: [...MON, 6, 7], ahead: { '2026-11-03': [6, 7] } }]);
     // Done · 7 (Monday's five and the two ahead), and tomorrow goes on from its first page not done.
-    expect(home.title()).toMatch(/^Done · 7 pages/);
+    expect(home.done()).toBe('7 pages');
     expect(plain(home.ahead())).toBe(`Tomorrow starts at ${place(8)}`);
     // The whole day, 6 and 7 checked (AHEAD-1), on 8: the session was left on 7, already revised, so on the first page
     // still to revise (SESS-9).
@@ -267,9 +267,10 @@ describe('Keep going', () => {
 });
 
 describe('a day done only ahead', () => {
-  // Monday's keep going revised Tuesday's pages ahead, so Tuesday is done with no
-  // session of its own. Its review must open on those pages (Majd, Nov 4).
-  it('[AHEAD-2] [SESS-2] [SESS-4] [AHEAD-6] Review session on a day done ahead opens with its done pages checked; closing it changes nothing', async () => {
+  // Monday's keep going revised Tuesday's pages ahead, so Tuesday is done with no session of its own (Majd, Nov 4). From
+  // 1.0.5 a finished day's session can't be reopened (HOME-4, SESS-4): its review, and unchecking a page in it, were
+  // tested here before; unchecking a page revised ahead in the day's own session is AHEAD-6's test above.
+  it('[AHEAD-2] [SESS-2] [SESS-4] a day done ahead reads done with its pages, nothing to catch up, and no button', async () => {
     const { phone } = await account();
     let { app, home } = await openHome(phone, '2026-11-02 21:00');
     const session = await home.startSession();
@@ -282,104 +283,11 @@ describe('a day done only ahead', () => {
     await app.close();
 
     ({ app, home } = await openHome(phone, '2026-11-03 09:00'));
-    expect(home.title()).toMatch(/^Done · 5 pages/);
+    expect(home.done()).toBe('5 pages');
     expect(home.carryOver()).toBeNull();
-    // The review opens, on Tuesday's first page, every page checked.
-    expect(await home.openReview()).toEqual(TUE);
-    expect(flatText(app.screen.getByTestId('edit-session-page'))).toBe(String(TUE[0]));
-    const review = new Review(app);
-    expect(await review.checks()).toEqual({ 6: true, 7: true, 8: true, 9: true, 10: true });
-    // Closing it saves nothing: the pages stay Monday's revision, credited to Tuesday (AHEAD-6), never revised twice.
-    await review.close();
-    await app.untilSynced();
+    expect(home.cta()).toBeNull();
+    // The pages stay Monday's revision, credited to Tuesday (AHEAD-6), never revised twice.
     expect(credit(app)).toEqual([{ day: '2026-11-02', revised: [...MON, ...TUE], ahead: { '2026-11-03': TUE } }]);
-    expect(home.title()).toMatch(/^Done · 5 pages/);
-    await app.close();
-  });
-
-  it('[SESS-4] [AHEAD-2] [AHEAD-6] unchecking a page revised ahead in its review takes back its credit to the day, not Monday’s revision', async () => {
-    const { phone } = await account();
-    let { app, home } = await openHome(phone, '2026-11-02 21:00');
-    const session = await home.startSession();
-    await session.swipeThrough(5);
-    await session.keepGoing();
-    await session.swipeThrough(5);
-    await session.back();
-    await app.untilSynced();
-    await app.close();
-
-    ({ app, home } = await openHome(phone, '2026-11-03 09:00'));
-    await home.openReview();
-    const review = new Review(app);
-    await review.goTo(10);
-    await review.toggle();
-    expect(review.isChecked()).toBe(false);
-    await review.close();
-    await app.untilSynced();
-    // Monday still revised page 10; Tuesday no longer counts it, so Tuesday isn't done.
-    expect(credit(app)).toEqual([{ day: '2026-11-02', revised: [...MON, ...TUE], ahead: { '2026-11-03': [6, 7, 8, 9] } }]);
-    expect(home.title()).not.toMatch(/^Done/);
-    await app.close();
-  });
-});
-
-describe('the review of a day with a session of its own and pages revised ahead the day before', () => {
-  // Majd, Nov 26 2026: Monday's session went ahead into Tuesday; Tuesday's session did the rest. Tuesday's review
-  // showed the pages revised ahead unchecked, and toggling them changed nothing ("checking/unchecking isn't rly doing
-  // anything").
-  async function tuesdayDone(): Promise<Phone> {
-    const { phone } = await account();
-    let { app, home } = await openHome(phone, '2026-11-02 21:00');
-    const session = await home.startSession();
-    await session.swipeThrough(5);
-    await session.keepGoing();
-    await session.check();
-    await session.swipe();
-    await session.check();
-    await session.back();
-    await app.untilSynced();
-    await app.close();
-
-    ({ app, home } = await openHome(phone, '2026-11-03 18:00'));
-    const tue = await home.startSession();
-    expect(tue.pages()).toEqual(TUE);
-    await tue.swipeThrough(5);
-    await tue.back();
-    await app.untilSynced();
-    expect(home.title()).toMatch(/^Done · 5 pages/);
-    await app.close();
-    return phone;
-  }
-
-  it('[SESS-4] [AHEAD-2] every page starts checked, the two revised ahead too', async () => {
-    const phone = await tuesdayDone();
-    const { app, home } = await openHome(phone, '2026-11-03 19:00');
-    expect(await home.openReview()).toEqual(TUE);
-    expect(await new Review(app).checks()).toEqual({ 6: true, 7: true, 8: true, 9: true, 10: true });
-    await app.close();
-  });
-
-  it('[SESS-4] [AHEAD-6] unchecking one revised ahead takes it off the day; checking one again keeps it; nothing is copied into the day’s session', async () => {
-    const phone = await tuesdayDone();
-    const { app, home } = await openHome(phone, '2026-11-03 19:00');
-    await home.openReview();
-    const review = new Review(app);
-    // Page 6 unchecked; page 7 unchecked and checked again.
-    await review.goTo(6);
-    await review.toggle();
-    await review.goTo(7);
-    await review.toggle();
-    await review.toggle();
-    expect(review.isChecked()).toBe(true);
-    await review.close();
-    await app.untilSynced();
-    // Monday keeps its revision of both; only page 6's credit to Tuesday is gone. Tuesday's own session holds its three.
-    expect(credit(app)).toEqual([
-      { day: '2026-11-02', revised: [...MON, 6, 7], ahead: { '2026-11-03': [7] } },
-      { day: '2026-11-03', revised: [8, 9, 10], ahead: {} },
-    ]);
-    expect(app.app.logs.find((l) => l.date === '2026-11-03')?.pagesSkipped).toEqual([6]);
-    expect(home.title()).not.toMatch(/^Done/);
     await app.close();
   });
 });
@@ -445,8 +353,10 @@ describe('pages from Insights that a later day has as its own', () => {
   });
 });
 
-describe('the review of a day that went ahead', () => {
-  it('[SESS-4] [AHEAD-2] [DAY-2] the day’s own pages first, then the pages revised ahead (Fajr on, after midnight)', async () => {
+describe('a day that went ahead', () => {
+  // Until 1.0.5 the day's review was tested here: its own pages first, then those revised ahead. From 1.0.5 it can't be
+  // reopened (HOME-4, SESS-4); what is left is the day's count, which takes the pages revised ahead in.
+  it('[SESS-4] [AHEAD-2] [DAY-2] its count takes in the pages revised ahead (Fajr on, after midnight)', async () => {
     const { phone } = await account({ fajrBoundaryEnabled: true, locationCoords: CITIES.chicago });
     let { app, home } = await openHome(phone, '2026-11-02 21:00');
     const session = await home.startSession();
@@ -461,30 +371,8 @@ describe('the review of a day that went ahead', () => {
 
     // Tuesday 00:30, before Fajr: still Monday's revision day.
     ({ app, home } = await openHome(phone, '2026-11-03 00:30'));
-    expect(home.title()).toMatch(/^Done · 7 pages/);
-    const review = await home.openReview();
-    expect(review).toEqual([...MON, 6, 7]);
-    // It opens on the day's first page.
-    expect(flatText(app.screen.getByTestId('edit-session-page'))).toBe(String(MON[0]));
-    await app.close();
-  });
-
-  it('[SESS-4] [AHEAD-3] when the next day wraps to the start of the cycle, the ahead pages still come after the day’s own', async () => {
-    const { phone } = await account();
-    // Thursday is 16–20; Friday starts the cycle again on 1–5.
-    const { app, home } = await openHome(phone, '2026-11-05 21:00');
-    const session = await home.startSession();
-    expect(session.pages()).toEqual(THU);
-    await session.swipeThrough(5);
-    await session.keepGoing();
-    expect(session.pages()).toEqual(MON);
-    await session.check();
-    await session.swipe();
-    await session.check();
-    await session.back();
-    await app.untilSynced();
-    // Not in page order (1, 2, 16…): Thursday's, then Friday's two.
-    expect(await home.openReview()).toEqual([...THU, 1, 2]);
+    expect(home.done()).toBe('7 pages');
+    expect(home.cta()).toBeNull();
     await app.close();
   });
 });

@@ -1,15 +1,15 @@
 // What is memorized, ayah by ayah, as the app reads it from the server (MEM-1, MEM-2, MEM-4): a
-// partly memorized page (Firestore status 'learning' with its ayahs in `verses`) counts on Home by
-// the share of the page its ayahs fill, is revised like a memorized one and named by its ayahs, and
-// ayahs left on a page another build re-marked mean nothing.
+// partly memorized page (Firestore status 'learning' with its ayahs in `verses`) counts in the memorized pages' share by
+// the share of the page its ayahs fill (off Home since 1.0.5, MEM-9), is revised like a memorized one and named by its
+// ayahs, and ayahs left on a page another build re-marked mean nothing.
 // The page is written as the owner (the emulator's admin), as a phone saving ayahs would.
 
 import bounds from '../../../src/data/ayahBounds.json';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { setServerDoc } from '../harness/serverDocs';
-import { Home, homeStack } from '../harness/screens';
-import { Phone } from '../harness/phone';
+import { Home, flatText, homeStack } from '../harness/screens';
+import { type OpenApp, Phone } from '../harness/phone';
 
 /** The share of page 562 that Al-Mulk 1–7 fills, worked out from the bounds file itself. */
 function alMulk1to7Share(): number {
@@ -24,11 +24,18 @@ function alMulk1to7Share(): number {
   return mine / all;
 }
 
-/** Home's percent, one decimal, as it is written: "3.4%". */
+/** The memorized pages' share, one decimal, as it is written: "3.4%". */
 const percent = (pages: number) => `${(Math.round((pages / 604) * 1000) / 10).toFixed(1)}%`;
 const AL_MULK_1_7 = [67001, 67002, 67003, 67004, 67005, 67006, 67007];
 /** Home's words with its no-break spaces and hyphens as plain ones. */
 const plain = (s: string | null) => (s ?? '').split('\u00a0').join(' ').split('\u2011').join('-');
+
+/** The share Memorized pages says ("3.4% of the Quran", MEM-9), once it says `expected`. */
+async function shareSays(app: OpenApp, expected: string): Promise<void> {
+  await app.act(async () => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation.current.navigate('Memorization'));
+  await app.until(() => app.screen.queryByTestId('memorized-share') != null, 'Memorized pages');
+  await app.until(() => flatText(app.screen.getByTestId('memorized-share')) === `${expected} of the Quran`, `the share to say ${expected}`);
+}
 
 async function account(memorized = pagesRange(1, 20)): Promise<{ phone: Phone; uid: string }> {
   setZone(ZONES.london);
@@ -42,7 +49,7 @@ async function account(memorized = pagesRange(1, 20)): Promise<{ phone: Phone; u
 }
 
 describe('memorized ayahs, read from the server (MEM-1, MEM-2)', () => {
-  it('[MEM-1] [MEM-2] a partly memorized page counts on Home by the share of the page its ayahs fill', async () => {
+  it('[MEM-1] [MEM-2] [MEM-9] a partly memorized page counts in the memorized pages’ share by the share of the page its ayahs fill', async () => {
     const { phone, uid } = await account();
     await setServerDoc(`users/${uid}/pages/562`, { status: 'learning', verses: AL_MULK_1_7 });
     const share = alMulk1to7Share();
@@ -55,8 +62,7 @@ describe('memorized ayahs, read from the server (MEM-1, MEM-2)', () => {
     const app = await phone.open(homeStack);
     const home = new Home(app);
     await home.ready();
-    await app.until(() => home.memorized()?.startsWith(expected) ?? false, `Home to say ${expected}`);
-    expect(home.memorized()).toMatch(new RegExp(`^${expected.replace(".", "\\.")} of the Quran memorized`));
+    await shareSays(app, expected);
     const page = app.app.pages.find((p) => p.pageNumber === 562);
     expect(page).toMatchObject({ status: 'in_progress', verses: AL_MULK_1_7 });
     await app.close();
@@ -71,9 +77,7 @@ describe('memorized ayahs, read from the server (MEM-1, MEM-2)', () => {
     const app = await phone.open(homeStack);
     const home = new Home(app);
     await home.ready();
-    const expected = percent(21);
-    await app.until(() => home.memorized()?.startsWith(expected) ?? false, `Home to say ${expected}`);
-    expect(home.memorized()).toMatch(new RegExp(`^${expected.replace(".", "\\.")} of the Quran memorized`));
+    await shareSays(app, percent(21));
     await app.close();
   });
 
@@ -86,10 +90,11 @@ describe('memorized ayahs, read from the server (MEM-1, MEM-2)', () => {
     const app = await phone.open(homeStack);
     const home = new Home(app);
     await home.ready();
-    // Left out it would be "4 pages"; named by the page it would be "then Al-Ikhlas".
-    await app.until(() => plain(home.detail()).startsWith('5 pages'), 'today to hold the partly memorized page');
+    // Left out it would be "4 pages"; named by the page it would be "then Al-Ikhlas". The ring holds the count, the lines the
+    // rest (HOME-10).
+    await app.until(() => /^5 pages/.test(plain(home.ring())), 'today to hold the partly memorized page');
     expect(plain(home.title())).toMatch(/^Starts at Al-Fatihah/);
-    expect(plain(home.detail())).toBe('5 pages · then An-Nas');
+    expect(plain(home.detail())).toBe('then An-Nas');
     await app.close();
   });
 });
