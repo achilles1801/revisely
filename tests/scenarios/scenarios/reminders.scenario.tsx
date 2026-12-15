@@ -162,13 +162,24 @@ it('[REMIND-2] without opening the app, one a day still comes for the week after
   }
 });
 
-it('[REMIND-2] the store app, until the release: today and tomorrow only', async () => {
+it('[REMIND-2] the store app the same (released with 1.0.5): one a day for the week after it was last open', async () => {
   mockDev.on = false;
   allowNotifications();
   const { app } = await account('2026-11-03 19:00');
   try {
-    await untilPlanned(app, () => walls().filter((w) => w.startsWith('2026-11-04')).length === 3, "tomorrow's reminders");
-    expect(walls()).toEqual(['2026-11-03 23:00', '2026-11-04 08:00', '2026-11-04 15:00', '2026-11-04 23:00']);
+    await untilPlanned(app, () => walls().includes('2026-11-10 08:00'), 'the week’s reminders');
+    expect(walls()).toEqual([
+      '2026-11-03 23:00',
+      '2026-11-04 08:00',
+      '2026-11-04 15:00',
+      '2026-11-04 23:00',
+      '2026-11-05 08:00',
+      '2026-11-06 08:00',
+      '2026-11-07 08:00',
+      '2026-11-08 08:00',
+      '2026-11-09 08:00',
+      '2026-11-10 08:00',
+    ]);
   } finally {
     await app.close();
   }

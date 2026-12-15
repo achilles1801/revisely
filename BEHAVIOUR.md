@@ -82,7 +82,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   exactly as before (ONBOARD-3, ONBOARD-4). Only the first answer makes an account a beginner's: setup's last question
   saves it on the account, and nothing else does, so an account set up before the beginner path, or with today's answers,
   is never on it and its Home, plan and document are as they were. Setting up again with today's answers takes a
-  beginner off it. The store app keeps two answers.
+  beginner off it.
 - **BEGIN-1.** The beginner path asks four questions: how much is memorized, which surahs, when the day
   starts and a daily reminder. "Which surahs do you know?" ("Tick the ones you can recite. Most people start with these.")
   lists Al-Fatihah, then An-Nas back to Al-Fil, each with its ayahs, and nothing past them (Majd, Nov 28 2026: "it should
@@ -334,20 +334,19 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   - Reading, timed: while its page is in front, up to the end a timed session has. Memorizing: counted, by the session's clock; not
     counted, the timer's alone. A timer thrown away takes its pages' times with it, unless time was being counted.
   - What reads a page's time takes only what can be one: whole seconds, a second to a day, of pages 1 to 604. Anything else there says
-    nothing, rather than a wrong time. The App Store app writes none of it and reads none.
+    nothing, rather than a wrong time.
 - **SESS-13.** A stopwatch left running with nobody there stops by itself (Majd, Dec 5 2026: "i did part of my revision but
   then i left and forgot to end the timer so when i came back it was still going"). It runs on the signs time counted by itself waits for
   (SESS-10): a touch anywhere in the app, a page turned, a sound playing or made (a recitation, a recording, Recite's mic). With none for 10
   minutes, 20 when it was started on the memorizing page, it stops at the last sign plus those minutes, keeping what it had then, the app
   open, away or closed alike. A touch after that never starts it again: it says "Timer stopped at 14 min: you'd been away." at the top until
   a few seconds after they're back, or tapped, and its card says "Stopped at 14 min: you'd been away"; Resume goes on from there, End saves
-  the 14 minutes, ended where it stopped. A timer of a set length ends at its length, as it always has. The store app's timer runs as before.
+  the 14 minutes, ended where it stopped. A timer of a set length ends at its length, as it always has.
 - **SESS-14.** Ending a timer says where its time went (Majd, Dec 5 2026: "i ended the timer and clicked add pages so it
   took me to today's journal but there was no where to do that"). Run in a revision (SESS-11), it is "Added to your revision: 25m of
   revising time, with the pages you marked." with View (its day), never Add pages. Otherwise it is a timed reading, and its Add pages opens
   that day's Revised sheet (the + menu's) saying "With your timer's 12 min": the pages added are revised in those minutes, and the timed
-  reading goes, so the time counts once. Closed without adding, the timed reading stays, with its own Add pages. The store app's Add pages
-  opens the day, as before.
+  reading goes, so the time counts once. Closed without adding, the timed reading stays, with its own Add pages.
   - Under 15 seconds nothing is kept (Majd, Dec 5 2026: "i just timed a revision page for like 5 seconds then when it took me to today's
     journal i don't see it anywhere", then "should be under 15 seconds isn't saved, also this text doesn't need to be spammed all the
     time just seeing it once is enough"). The first time, End says so where it was ended, "Not saved. Under 15 seconds isn't kept.";
@@ -363,7 +362,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   its clock. Without a timer, a recording's or a take's own time is the clock, as before. Ending either says what it ends: the
   recording's stop ends the recording alone (REC-1); the timer's card, with a recording on, says "Ending the timer stops your
   recording too." where End ends both (the reader, REC-1) and "Ending the timer leaves your recording going." where it doesn't (a
-  revision). Time is counted once, as SESS-11 has it. The App Store app keeps the recording's time beside the timer's.
+  revision). Time is counted once, as SESS-11 has it.
   - Neither waits for the other: a timer starts while the mic is on (a recording or a take), and the mic while a timer runs (Majd,
     Dec 9 2026, asked whether one should block the other; on Dec 7 he had timed first and wanted to record partway).
 - **SESS-16.** One clock, picked in Settings › Testing › Clock, kept on this phone; Current, everything as it was, until
@@ -497,9 +496,7 @@ permission when "Daily reminders" is on, and a no saves reminders off.
 - **REMIND-2.** Someone who doesn't open the app still gets one reminder a day, at the morning time,
   on each day after tomorrow, for a week counting the day the app was last open. It names where that day's
   revision is, in words that change from one day to the next, and is never a second reminder on a day. Then they stop until
-  it's opened again, which plans the week again from that day. In the store app, until its switch is
-  on (`lib/release/remindersWhileAway`), only today and tomorrow are planned, so someone who doesn't open
-  the app on their second day hears nothing more.
+  it's opened again, which plans the week again from that day.
 - **REMIND-3.** None is scheduled while the phone doesn't allow notifications, or while reminders are
   off in Settings. Allowed later in the phone's Settings, they're planned once the app is back in front.
 - **REMIND-4.** Home asks for notification permission only for an account with reminders on whose phone
@@ -511,8 +508,7 @@ permission when "Daily reminders" is on, and a no saves reminders off.
   While the phone refuses Revisely's notifications, it shows off and says so ("Off in your phone's
   Settings"), and turning it on offers Open Settings instead of a switch that does nothing. Allowed there
   and back in the app, it shows on again if reminders were on. Turned on with the phone not asked yet, it
-  asks, and a no leaves it off. (In the store app, until the reminders-while-away switch is on, the switch
-  shows the account's choice whatever the phone allows.)
+  asks, and a no leaves it off.
 
 ## The athan
 
@@ -928,8 +924,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   button, "Today: <the lines>", "Opens today". Under the ring are one title, one line and one button: the revision's button while it
   isn't done; done, tomorrow's line and no button (HOME-16; until Dec 7 2026 the goal's place was the line, with Memorize). A
   beginner's line stays under it. There is no Timeline and no hadith on Home (Timeline is on the memorizing page and in Activity, Memorization); the verse of the day stays at the
-  foot, clear of Revo's button. The store app's Home is as it was.
-- **HOME-14.** The hadith on small, steady deeds: where the ring is the button (HOME-15, Revisely Dev), in the memorizing goal's sheet, under its days, and on the end card of a revision that is done, and not on Home; with memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), it stands last under its ring, under the buttons and
+  foot, clear of Revo's button.
+- **HOME-14.** The hadith on small, steady deeds: where the ring is the button (HOME-15), in the memorizing goal's sheet, under its days, and on the end card of a revision that is done, and not on Home; with memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), it stands last under its ring, under the buttons and
   Timeline (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original hadith from
   bukhari or muslim … english translation for english and original arabic for arabic phones"). Its words are Majd's, and no one
   else changes them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are small."
@@ -2057,7 +2053,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   memorized item, a read item and a note on that day. A month steps with ‹ ›. Every account's since the
   November 2026 release (testers' before).
 - **ACT-4.** Insights use one definition each: coverage is the share of memorized pages revised within the range
-  (ACT-22; a longer range never covers less, and it never shows 100% while a page is left); consistency is the days with a revision or a read (the store app's; Revisely Dev has no Consistency, ACT-71); pace is shown
+  (ACT-22; a longer range never covers less, and it never shows 100% while a page is left); consistency is the days with a revision or a read (the two tabs' before 1.0.5; the one tab has no Consistency, ACT-71); pace is shown
   only from at least ten timed items, each a session's minutes over every page they went into, those it revised ahead or
   caught up too (a session that went on with Keep going read as twice as long a page, Dec 14 2026); juz untouched longest is the juz whose least recently revised page is
   oldest, or never revised in the 30 or more days on record (ACT-25), among the juz at least half memorized
@@ -2279,7 +2275,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   - Coverage's row on the list says the title in short, from the account's pages alone, so it waits for no items and follows no range:
     "3 juz late", "None late", "12 of 43 pages"; its name alone with nothing memorized or in the plan. The list button in the top bar
     opens Last revised by juz, longest waiting first, for that visit. There is no range, no tiles, no juz sheet and no Gaps on the one
-    tab. The store app's two tabs have Coverage and Gaps as ACT-4, ACT-21 to ACT-28 say.
+    tab.
 - **ACT-71.** Coverage's page has full cycles in one quiet line under the shelf (Majd, Dec 7 2026, cutting Consistency:
   "yes ur pick" to "full cycles go into Coverage"). A cycle runs from its first day until every page it needs (those memorized by then)
   has been revised once, and the next begins the day after. The line says the one under way against the plan's days for one (ACT-28's
@@ -2435,7 +2431,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
 - **ACT-63.** Pace's own page on the one tab is a question answered on a clock (Majd, Dec 1 2026, of the time tab: "it's so
   hard to understand what i'm looking at"; their pick, "A: a question, answered on a clock: Chosen", and of its row "i don't think edit
   schedule should be here and also “day” sits awkwardly with juz/page/surah and so “everything” becomes unclear what it's for";
-  `~/Documents/revisely-today-mocks/meaning-dec1/`, time-a). Its name is Pace. It is in Revisely Dev alone (the store app's Pace is as it was, the one tab or not).
+  `~/Documents/revisely-today-mocks/meaning-dec1/`, time-a). Its name is Pace.
   - Over it, Revising | Reading | Memorizing, those they have minutes of in three months. A sentence asks and answers: "Revising Juz 30
     takes 50 minutes", "on 3 days in the last 3 months". Its coloured words are what can be changed: the thing (the magnifier's sheet), the
     days (they open as a month, each day's minutes written in it), the period (the last 3 months, this week, last week, and each month back
@@ -2458,7 +2454,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   version, and Pace's page shows the one picked, kept on this phone. One number (ACT-65) shows until another is picked, and for a
   version that is gone (Majd, Dec 7 2026: "yes Surah as hero (Memorization) and One number pace should be the default now"); a pick
   kept before then is dropped, so every Dev phone shows it, and the others stay in the list to switch back. The store app has no row
-  and always shows ACT-63's page.
+  and shows One number.
 - **ACT-65.** Pace, "One number", one of ACT-66's versions (Majd, Dec 6 2026: "i rly just wanna how long it takes me to x
   on y thing in a simple manner"), answered the way a map says how long a trip takes. One pill says what it is about (a page, a juz, a
   surah, all of their pages); a tap opens the magnifier with a page and all of it above every juz and surah they have, each with its time.
@@ -2528,7 +2524,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   apart by their surahs ("Yusuf and 2 more", as the day's card says), never by the first and last alone, which says the surahs between
   too; and "Juz N" before them only when the day was that juz, every memorized page of it and nothing else. (Majd's Dec 7 2026, two
   pages of Yusuf, three of Al-Isra, all he has of Juz 15, and five of Maryam, read "Juz 15 · Yusuf to Maryam".)
-- **ACT-21.** One juz opens in a sheet from its Coverage tile (the store app's; the one tab's Coverage has none, ACT-60), from the untouched row (whose Plan it stays its
+- **ACT-21.** One juz opens in a sheet from the untouched row (whose Plan it stays its
   own button), and from a day's Revised block (the juz most of its pages were in). It names the juz by its
   surahs and says when a memorized page of it was last revised and on how many days in the last 30. A strip
   of its pages and a row per surah follow: strength with Smart Tracking ("Last page weak", "Strong ·
@@ -2566,8 +2562,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   revised on 9 March had eight days in a row marked "One day missed", and "187 of 248 days"): Gaps and Consistency count
   from the first day with a page revised, as they count from the account's first day otherwise, in every figure, chart,
   pattern and comparison, and say so by its date whenever the range is longer, All time too ("since 9 March"; the range
-  chip and the other sections keep the account's first day). Where a read counts as well (Consistency in the store app,
-  and Reading on its page) it is the first day with either. With nothing on record yet, today. When the items read don't
+  chip and the other sections keep the account's first day). Where a read counts as well (Reading on Pace's page) it is the first day with either. With nothing on record yet, today. When the items read don't
   reach back to the account's first day and something older is on record, or may be, it is the account's first day.
   Memorization's month bars show once a month among them has a page memorized; until then the figure
   alone. Gaps says "No gaps yet" and draws nothing (ACT-28).
@@ -3208,7 +3203,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
 - **MEM-13.** The memorized pickers mark by the ayah (Majd, Nov 28 2026: "ticking a surah as memorized
   means they literally only memorized that surah. we just need to understand and take into account that multiple surahs
   can be on the same page and those edge cases"). This covers setup's juz grid and "Choose by surah", Memorized pages in
-  Settings, and the store app's Memorization.
+  Settings.
   - A surah ticked is its own ayahs and no more. An-Nas ticked is its six ayahs, and Al-Falaq and Al-Ikhlas on the same
     page stay as they were. The same holds for a surah that starts or ends partway down a page.
   - A page, a juz or a hizb ticked is every ayah on it. A surah inside a juz or a hizb is its ayahs there.
@@ -3763,15 +3758,15 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   the app for Ramadan and changes nothing it does (Majd, Nov 21 2026): on Home, light falling softly over the glow,
   lanterns hanging in the top bar's empty side (gone while the timer chip shows there) and a crescent by the greeting;
   string lights along the tab bar. None of it is drawn over the mushaf page, a revision session's page or a Recite take,
-  none of it takes a touch or is read by VoiceOver, and with Reduce Motion it stays still. The store app has no row and
-  never shows it (`lib/ramadanTheme`, `components/ramadan`). At the next release (`RAMADAN_THEME_RELEASED`, Majd, Nov 21
-  2026) every app has it, the same way.
+  none of it takes a touch or is read by VoiceOver, and with Reduce Motion it stays still. Every app has it since 1.0.5
+  (`RAMADAN_THEME_RELEASED`, Majd, Nov 21 2026: "When we release the next update the ramadan theme should be on by default with the
+  option to take it off in settings"; `lib/ramadanTheme`, `components/ramadan`).
 - **THEME-2.** The Ramadan theme row offers Auto, On and Off (Majd, Nov 26 2026, his pick of the v2 mocks).
   - Auto shows the theme from two weeks before 1 Ramadan through the third day of Eid. Under the row it says when, for
     example "On from 25 January to 11 March".
   - On shows it every day, and Off never.
-  - A phone that hasn't chosen is On in Revisely Dev (Majd, Nov 22 2026: "yes ramadan theme as default for dev too"), and
-    Auto in every app once the theme is released.
+  - A phone that hasn't chosen is Auto in every app since 1.0.5, the theme released (until then Revisely Dev's was On: Majd, Nov 22
+    2026, "yes ramadan theme as default for dev too").
   - A choice made before Auto existed is kept: on is On, off is Off.
   - The dates are the first day of fasting and Eid al-Fitr. They come from config/app's `ramadan`, read once a launch
     (set with `set-app-config.js --ramadan`), so they can be corrected after the moon sighting without an update. The
