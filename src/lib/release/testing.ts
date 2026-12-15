@@ -66,3 +66,16 @@ export function storeAppBefore105(on: boolean, opts: { storeOnly?: boolean } = {
   for (const set of SETTERS) if (typeof set === 'function') set(on ? false : undefined);
   for (const area of AREAS) setDevAreaReleasedForTests(area, on ? false : undefined);
 }
+
+const BY_NAME: Readonly<Record<string, (on: boolean | undefined) => void>> = {
+  activityOneTab: setActivityOneTabForTests,
+  journalDesign: setJournalDesignReleasedForTests,
+};
+
+/**
+ * A scenario file run as Revisely Dev that still drives a screen from before 1.0.5 names its switches
+ * (globalThis.__scenarioSwitchesOff); each cold start turns them off in its own modules (harness/phone).
+ */
+export function scenarioSwitchesOff(): void {
+  for (const name of (globalThis as { __scenarioSwitchesOff?: string[] }).__scenarioSwitchesOff ?? []) BY_NAME[name]?.(false);
+}

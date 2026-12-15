@@ -175,7 +175,9 @@ export class OpenApp {
 
     // The store app's screens before 1.0.5, in this cold start's own modules (as afterEnv sets for the test's): a file run
     // as Revisely Dev keeps Dev's (lib/release/testing).
-    req<typeof import('../../../src/lib/release/testing')>('src/lib/release/testing').storeAppBefore105(true, { storeOnly: true });
+    const releaseTesting = req<typeof import('../../../src/lib/release/testing')>('src/lib/release/testing');
+    releaseTesting.storeAppBefore105(true, { storeOnly: true });
+    releaseTesting.scenarioSwitchesOff();
     req<typeof import('../../../src/lib/ramadanTheme')>('src/lib/ramadanTheme').__setRamadanReleasedForTests(false);
 
     // The phone's storage, as the app left it.
