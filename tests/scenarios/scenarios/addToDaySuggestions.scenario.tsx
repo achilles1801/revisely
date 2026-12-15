@@ -127,8 +127,9 @@ describe('what the day’s + offers and counts (ACT-5, ACT-13)', () => {
       await app.until(() => app.screen.queryByTestId('add-revised-sheet') != null, 'the sheet');
     };
     const shown = () => app.screen.queryByTestId('add-revised-body') != null;
+    // ACT-33's sheet has no Cancel: its backdrop closes it.
     const close = async () => {
-      await app.act(async () => app.mods.rtl.fireEvent.press(app.screen.getByText('Cancel')));
+      await app.act(async () => app.mods.rtl.fireEvent.press(app.screen.getByTestId('backdrop', { includeHiddenElements: true })));
       await app.until(() => app.screen.queryByTestId('add-revised-sheet') == null, 'the sheet to close');
     };
 

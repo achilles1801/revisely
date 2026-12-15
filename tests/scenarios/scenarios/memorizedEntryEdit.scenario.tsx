@@ -333,7 +333,7 @@ describe('editing a day’s Memorized entry (MEM-15)', () => {
     await goBack(app);
     const at = '2026-11-03T10:00:00.000Z';
     for (const n of [21, 22]) await setServerDoc(`users/${app.uid}/pages/${n}`, { status: 'memorized', dateMemorized: at });
-    await setServerDoc(`users/${app.uid}/memorizations/older`, { id: 'older', uid: app.uid, day: TODAY, occurredAt: Date.parse(at), source: 'manual', pages: [20, 21, 22], recordings: [] });
+    await setServerDoc(`users/${app.uid}/memorizations/older`, { id: 'older', uid: app.uid, day: TODAY, occurredAt: Date.parse(at), source: 'manual', pages: [20, 21, 22], minutes: null, recordings: [] });
     await app.until(() => app.app.pages.find((p) => p.pageNumber === 22)?.status === 'memorized', 'the older entry’s pages');
     await new ActivityDayView(app).open(TODAY);
     await editSheet(app, 'older');

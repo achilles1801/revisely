@@ -5,6 +5,7 @@ import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester } from '../harness/admin';
 import { Home, flatText } from '../harness/screens';
+import { setServerDoc } from '../harness/serverDocs';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
 
 // The switches, read by every phone the test opens (each has modules of its own).
@@ -303,7 +304,8 @@ it('[SEAL-7] [MEM-20] the store app’s Memorization page, Surah as hero, reache
   await app.until(() => route()?.name === 'SurahSets', 'Your surahs, to choose');
 
   // One chosen: its name on the page opens Your surahs.
-  await app.act(async () => void (await app.app.saveUser({ ...app.app.user!, memorizingPicks: [17], activeSurah: 17 } as never)));
+  await setServerDoc(`users/${app.uid}`, { memorizingPicks: [17], activeSurah: 17 });
+  await app.until(() => app.app.user?.activeSurah === 17, 'Al-Isra chosen');
   await go(app, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
   await app.until(() => text(app, 'hero-name-text') === 'Al-Isra', 'Al-Isra on the page');
   await tap(app, 'hero-name');
