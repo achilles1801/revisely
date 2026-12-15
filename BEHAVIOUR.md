@@ -2084,8 +2084,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Timed reads have no hold or swipe of their own. A block
   header (Revised, Memorized, Read) holds a menu: Edit for a timed read, Delete for each item (confirmed first).
   A Memorized entry's menu is exactly Edit and Delete (each named when the day has several entries); Edit opens
-  the memorized pages ready to edit, at that entry: its surah open and scrolled to, its pages ringed (in Revisely
-  Dev, the entry itself: MEM-15). A
+  the entry itself (MEM-15; until 1.0.5 the store app's opened the memorized pages at that entry). A
   recording has no swipe either: a hold opens its menu (Listen back, Delete). (Majd, Nov 8 2026.)
   VoiceOver offers the same actions as custom actions on the header (a recording's Delete, on its play button).
   The menu is the iOS-style long-press menu: a preview of the held item (its label and text) with its actions

@@ -1,7 +1,8 @@
 // A day's Memorized entry is edited itself (BEHAVIOUR.md MEM-15; Majd, Nov 30 2026: "editing a memorized card a) doesn't do
 // anything after i click save change (it should take me back to the journal) and b) doesn't actually update the memorized
-// entry in my journal at all"). The real day, sheet, picker, outbox and rules, against the emulators. Al-Mulk's pages: 562
-// is 1–12, 563 is 13–26, 564 is 27–30 and Al-Qalam 1–15.
+// entry in my journal at all"). The real day, sheet, picker, outbox and rules, against the emulators, as 1.0.5 ships them (the
+// store app's Edit opened Memorized pages before). Al-Mulk's pages: 562 is 1–12, 563 is 13–26, 564 is 27–30 and Al-Qalam 1–15.
+// The picker is its list of each ayah's first words, as VoiceOver has it (MEM-8): a drawn page has no size under the harness.
 
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange, saveCustomPlan } from '../harness/account';
@@ -11,12 +12,6 @@ import { ActivityDayView, Home, flatText, homeStack } from '../harness/screens';
 import { AddToDay, goBack } from '../harness/addToDay';
 import { OpenApp, Phone } from '../harness/phone';
 import { plainText } from '../../../src/lib/passages';
-
-let mockEntryEdit = true;
-jest.mock('../../../src/lib/release/memorizedEntryEdit', () => ({
-  ...jest.requireActual('../../../src/lib/release/memorizedEntryEdit'),
-  memorizedEntryEditEnabled: () => mockEntryEdit,
-}));
 
 const YESTERDAY = '2026-11-02';
 const TODAY = '2026-11-03';
@@ -39,6 +34,8 @@ async function tester(): Promise<{ phone: Phone; app: OpenApp }> {
   setNow(`${TODAY} 09:00`);
   app = await phone.open(homeStack);
   await new Home(app).ready();
+  const { AccessibilityInfo } = app.mods.require<typeof import('react-native')>('react-native');
+  (AccessibilityInfo as { isScreenReaderEnabled: unknown }).isScreenReaderEnabled = async () => true;
   return { phone, app };
 }
 
@@ -92,17 +89,43 @@ async function takeNextPage(app: OpenApp): Promise<void> {
   await press(app, 'memorized-picker-whole');
 }
 
+/** The picker on the page an ayah is on: its surah jumped to (the page's name, then the surah's wheel and Go), then on. */
+async function toAyah(app: OpenApp, key: number): Promise<void> {
+  const row = `memorized-picker-ayah-${key}`;
+  if (!has(app, row)) {
+    await press(app, 'memorized-picker-where');
+    await press(app, `range-wheel-surah-${Math.floor(key / 1000)}`);
+    await press(app, 'range-use');
+    await app.until(() => !has(app, 'range-use'), 'the surah’s page');
+  }
+  for (let i = 0; i < 4 && !has(app, row); i++) await press(app, 'memorized-picker-next');
+  await app.until(() => has(app, row), `the page of ${key}`);
+}
+
+/** The day's + → Memorized → chosen on the page (MEM-8): a hold where it starts, a tap where it stops → Add. */
+async function addAyahs(app: OpenApp, from: number, to: number): Promise<void> {
+  const add = new AddToDay(app);
+  await add.open();
+  await add.choose('memorized');
+  await press(app, 'add-memorized-choose');
+  await app.until(() => has(app, 'memorized-picker-done'), 'the picker');
+  await toAyah(app, from);
+  await app.act(async () => {
+    app.mods.rtl.fireEvent(app.screen.getByTestId(`memorized-picker-ayah-${from}`), 'longPress');
+  });
+  await toAyah(app, to);
+  await press(app, `memorized-picker-ayah-${to}`);
+  await picked(app);
+  await add.add('memorized');
+}
+
 async function dayWith(app: OpenApp, day: string, from: number, to: number): Promise<void> {
   await new ActivityDayView(app).open(day);
-  await new AddToDay(app).memorizedAyahs(67000 + from, 67000 + to);
+  await addAyahs(app, 67000 + from, 67000 + to);
   await app.untilSynced();
 }
 
 describe('editing a day’s Memorized entry (MEM-15)', () => {
-  beforeEach(() => {
-    mockEntryEdit = true;
-  });
-
   it('[MEM-15] a page added: yesterday’s entry has it, dated yesterday, and Save is back on the day, which shows it', async () => {
     const { app } = await tester();
     await dayWith(app, YESTERDAY, 1, 12);
@@ -142,9 +165,6 @@ describe('editing a day’s Memorized entry (MEM-15)', () => {
 
   it('[MEM-15] the ayah they reached moves: the entry and the page keep the ayahs up to it', async () => {
     const { app } = await tester();
-    // A list of first words, as VoiceOver gets: a tap on an ayah without the drawn page.
-    const { AccessibilityInfo } = app.mods.require<typeof import('react-native')>('react-native');
-    (AccessibilityInfo as { isScreenReaderEnabled: unknown }).isScreenReaderEnabled = async () => true;
     await dayWith(app, YESTERDAY, 1, 20);
     expect(await page(app, 563)).toMatchObject({ status: 'learning', verses: alMulk(13, 20) });
     await editSheet(app, YESTERDAY);
@@ -292,10 +312,15 @@ describe('editing a day’s Memorized entry (MEM-15)', () => {
     expect(await item(app, TODAY)).toMatchObject({ pages: [562], verses: alMulk(1, 12) });
     expect(await item(app, YESTERDAY)).toMatchObject({ pages: [563], verses: alMulk(13, 26) });
     expect(await page(app, 563)).toMatchObject({ status: 'memorized' });
-    // Page 20 was memorized at sign-up, then logged whole with 21 today: taken off the entry, it stays.
-    await new AddToDay(app).memorized(20, 21);
-    await app.untilSynced();
-    await editSheet(app, TODAY);
+    // Page 20 was memorized at sign-up, then logged whole with 21 and 22 today, as the sheet before 1.0.5 logged pages already
+    // memorized (or another phone on an older build): taken off the entry, it stays.
+    await goBack(app);
+    const at = '2026-11-03T10:00:00.000Z';
+    for (const n of [21, 22]) await setServerDoc(`users/${app.uid}/pages/${n}`, { status: 'memorized', dateMemorized: at });
+    await setServerDoc(`users/${app.uid}/memorizations/older`, { id: 'older', uid: app.uid, day: TODAY, occurredAt: Date.parse(at), source: 'manual', pages: [20, 21, 22], recordings: [] });
+    await app.until(() => app.app.pages.find((p) => p.pageNumber === 22)?.status === 'memorized', 'the older entry’s pages');
+    await new ActivityDayView(app).open(TODAY);
+    await editSheet(app, 'older');
     await change(app, 20);
     await press(app, 'memorized-picker-clear');
     await press(app, 'memorized-picker-next');
@@ -305,6 +330,8 @@ describe('editing a day’s Memorized entry (MEM-15)', () => {
     await app.untilSynced();
     expect(await page(app, 20)).toMatchObject({ status: 'memorized' });
     expect(await page(app, 21)).toMatchObject({ status: 'not_memorized' });
+    expect(await page(app, 22)).toMatchObject({ status: 'memorized' });
+    expect(await item(app, 'older')).toMatchObject({ pages: [22] });
     expect(await item(app, TODAY)).toMatchObject({ pages: [562] });
     await app.close();
   });
@@ -368,7 +395,7 @@ describe('editing a day’s Memorized entry (MEM-15)', () => {
   it('[MEM-15] an entry of two parts: editing one leaves the other; nothing changed writes nothing', async () => {
     const { app } = await tester();
     await dayWith(app, YESTERDAY, 1, 12);
-    await new AddToDay(app).memorizedAyahs(112001, 112004);
+    await addAyahs(app, 112001, 112004);
     await app.untilSynced();
     const before = await item(app, YESTERDAY);
     await editSheet(app, YESTERDAY);
@@ -384,16 +411,6 @@ describe('editing a day’s Memorized entry (MEM-15)', () => {
     await app.untilSynced();
     expect(await item(app, YESTERDAY)).toMatchObject({ pages: [562, 563, 604], verses: [...alMulk(1, 26), 112001, 112002, 112003, 112004] });
     expect(await page(app, 604)).toMatchObject({ status: 'learning', verses: [112001, 112002, 112003, 112004] });
-    await app.close();
-  });
-
-  it('[ACT-6] the store app’s Edit opens the memorized pages at the entry, as it did', async () => {
-    mockEntryEdit = false;
-    const { app } = await tester();
-    await dayWith(app, YESTERDAY, 1, 12);
-    await edit(app, YESTERDAY);
-    await app.until(() => route(app) === 'Memorization', 'the memorized pages');
-    expect(has(app, 'edit-memorized-save')).toBe(false);
     await app.close();
   });
 });
