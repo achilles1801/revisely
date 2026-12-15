@@ -15,16 +15,16 @@ const onAPhone = () => {
 };
 
 describe('[HOME-15] the ring as the button', () => {
-  it('is Revisely Dev’s alone until released: the store app’s ring stays a picture', () => {
-    expect(RING_OPENS_RELEASED).toBe(false);
+  it('is everyone’s with 1.0.5 (Majd, Dec 15 2026); off, Revisely Dev’s alone', () => {
+    expect(RING_OPENS_RELEASED).toBe(true);
     onAPhone();
-    dev(true);
-    expect(ringOpensEnabled()).toBe(true);
     dev(false);
-    expect(ringOpensEnabled()).toBe(false);
+    expect(ringOpensEnabled()).toBe(true);
   });
   it('under Jest only where a test turns it on (E2E builds alike: EXPO_PUBLIC_E2E is inlined as they are bundled)', () => {
     dev(true);
+    expect(ringOpensEnabled()).toBe(RING_OPENS_RELEASED);
+    setRingOpensForTests(false);
     expect(ringOpensEnabled()).toBe(false);
     setRingOpensForTests(true);
     expect(ringOpensEnabled()).toBe(true);
