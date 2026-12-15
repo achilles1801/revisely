@@ -3105,6 +3105,11 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     the page ("Al-Mulk, 1st page · 1 page"); its time under the title, its amount said with the title to VoiceOver. A tap opens that
     page with the day's ayahs on it highlighted ("i expected to see that one verse that i memorized highlited"); a whole page opens
     as it is.
+    - A run that joins a page added whole and ayahs added by the ayah (Add to memorized from a sitting adds by the ayah) is one run
+      of all its pages, the whole page's ayahs counted with the rest: Al-Mulk's 1st page whole, then the first 8 ayahs of its 2nd,
+      is "Al-Mulk, first 2 pages · 20 ayahs", the other way round too, never the ayahs alone. Pages left whole by the two read by the
+      page ("Start of Al-Mulk · 2 pages"). The amount said with the title is the same: every ayah of the day once any run is by the
+      ayah ("Memorized, 20 ayahs"), else its pages.
   - Undo puts every page back as it was and takes the ayahs out of the day (MEM-3).
   - Memorized today, the block says where the pages stand in the plan. On an automatic plan it says when
     they first come up, with Revise them tomorrow and Edit schedule. On a custom plan, which doesn't
