@@ -2577,7 +2577,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Memorization's month bars show once a month among them has a page memorized; until then the figure
   alone. Gaps says "No gaps yet" and draws nothing (ACT-28).
 
-- **ACT-23.** Insights answer a tap: a day's circle (or a day of the weeks grid) opens that day, a missed one
+- **ACT-23.** On the two tabs (the store app before 1.0.5; the one tab's sections answer on their own pages, ACT-35, ACT-39,
+  ACT-41, ACT-60, ACT-63), Insights answer a tap: a day's circle (or a day of the weeks grid) opens that day, a missed one
   too (empty, with its +); Consistency's figure opens Overview at its month; on the two tabs Coverage's figure ("264 of 305
   memorized pages in 30 days ›") lists what wasn't revised in the range, a memorized juz as one row ("Juz 4 …
   41 days ago") and otherwise each run of pages ("Memorized today, not revised yet"), each row opening its juz
@@ -2590,7 +2591,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   mocks i7, i8, i10 and i11.)
 
 - **ACT-24.** "Revise these first tomorrow" (Weak spots, and the one tab's Coverage, ACT-60), Plan it (the untouched juz, on every plan),
-  the juz sheet's "Plan it for tomorrow first" and the Day's "Revise them tomorrow" put the pages in front of
+  the juz sheet's "Plan it for tomorrow first" (those two the two tabs', before 1.0.5) and the Day's "Revise them tomorrow" put the pages in front of
   tomorrow's session (Insights' carry). They come in addition to tomorrow's scheduled pages, never in place
   of any: nothing shifts, whatever Keep daily amount says, and tomorrow is done (for the streak and Home's
   Done) when its own pages are, with or without them. A page tomorrow has anyway stays one of its own, put
