@@ -123,7 +123,6 @@ import { enqueue, loadOutbox, resetOutboxForTests } from '../../lib/offline/outb
 import { resetSyncForTests, settleSync } from '../../lib/offline/sync';
 import { CURRENT_RELEASE } from '../../lib/help/whatsNew';
 
-
 // ---- an account
 const ts = (iso: string) => Timestamp.fromMillis(new Date(iso).getTime());
 const fsUser: FirestoreUser = {

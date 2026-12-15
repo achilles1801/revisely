@@ -226,7 +226,7 @@ export class Home {
   private static readonly IN_SHEET: Readonly<Record<string, string>> = {
     'today-carry-over': 'today-sheet-carry-over',
     'today-ahead': 'today-sheet-ahead',
-    'today-summary': 'today-sheet-revision',
+    'today-summary-in-sheet': 'today-sheet-revision',
   };
 
   /** Opens Today (the ring, or tomorrow's line once the day is done: HOME-15, HOME-16). */
@@ -287,6 +287,21 @@ export class Home {
   /** The catch-up line above it: "Missed yesterday · Revise Al-Fatihah to Al-Baqarah" (harness/words catchUpWhat). */
   catchUp(): string | null {
     return this.text('today-catch-up') ?? this.todaySheet()?.catchUp?.title ?? null;
+  }
+
+  /** The ring's figure as one line (HOME-10): "5 pages today", "2 of 5 pages"; the count Today's detail had before 1.0.5. */
+  ring(): string | null {
+    const count = this.text('today-ring-count');
+    const label = this.text('today-ring-label');
+    return count == null ? label : `${count} ${label ?? ''}`.trim();
+  }
+
+  /**
+   * Today done (HOME-10, HOME-15): what the ring says under its check, "5 pages" (Today's title is then "Done for today", the
+   * count in the ring rather than "Done · 5 pages"); null while today isn't done.
+   */
+  done(): string | null {
+    return this.app.screen.queryByTestId('today-ring-check') != null ? this.text('today-ring-label') : null;
   }
 
   /** The Today post's button: Start, Continue, Review session… */
@@ -357,7 +372,8 @@ export class Home {
    * "jump-juz-28"), then "Start today at …".
    */
   async jumpTo(rowTestID: string): Promise<void> {
-    await this.tap('today-summary');
+    // From 1.0.5 the ring opens Today, whose first row is Jump to (HOME-15); before, Today's line itself.
+    await this.tap(this.app.screen.queryByTestId('today-ring-button') != null ? 'today-summary-in-sheet' : 'today-summary');
     await this.app.until(() => this.app.screen.queryByTestId('jump-go') != null, 'the Jump to… sheet');
     await this.tap(rowTestID);
     await this.tap('jump-go');
@@ -824,6 +840,10 @@ export function flatText(node: unknown): string {
 }
 
 /** The memorization manager (Memorization): mark a juz in mark mode and save it. */
+/**
+ * Memorized pages (MEM-9; Memorization opens it from 1.0.5): the Settings-style editor, by the ayah (MEM-13). It opens ready
+ * to edit; a bar with Cancel and Save shows once something changed.
+ */
 export class Manager {
   constructor(private readonly app: OpenApp) {}
 
@@ -832,16 +852,17 @@ export class Manager {
     await this.app.act(async () => {
       nav.current.navigate('Memorization');
     });
-    await this.app.until(() => this.app.screen.queryByTestId('memorization-v2') != null, 'the memorization manager to open');
+    await this.app.until(() => this.app.screen.queryByTestId('memorized-pages') != null, 'the memorization manager to open');
   }
 
-  /**
-   * Edits, marks or unmarks `changes` (page → status) as the browser's checks do,
-   * then Save and Save in its sheet. "When did you memorize these?" is answered
-   * with `answer`; returns the question's buttons in order (null when not asked).
-   */
-  async save(changes: Record<number, 'memorized' | 'not_memorized'>, answer: string): Promise<string[] | null> {
-    const { fireEvent } = this.app.mods.rtl;
+  /** The list's toggles (MemorizedEditor), as a row's checks use them. */
+  private toggles(): { getStatus: (page: number) => string; togglePage: (page: number) => void } {
+    const { MemorizedList } = this.app.mods.require<any>('src/components/memorization/MemorizedEditor');
+    return this.app.screen.UNSAFE_getByType(MemorizedList).props.toggles;
+  }
+
+  /** Answers "When did you memorize these?" with `answer`; returns its buttons (null until asked). */
+  private answer(answer: string): () => string[] | null {
     const { Alert } = this.app.mods.require<typeof import('react-native')>('react-native');
     let asked: string[] | null = null;
     (Alert as { alert: unknown }).alert = (title: string, _m?: string, buttons?: { text?: string; onPress?: () => void }[]) => {
@@ -849,42 +870,49 @@ export class Manager {
       asked = (buttons ?? []).map((b) => b.text ?? '');
       buttons?.find((b) => b.text === answer)?.onPress?.();
     };
-    await this.app.until(() => this.app.screen.queryByTestId('memorization-edit') != null, 'the edit control');
-    await this.app.act(async () => {
-      fireEvent.press(this.app.screen.getByTestId('memorization-edit'));
-    });
-    const { MemorizationBrowser } = this.app.mods.require<any>('src/components/MemorizationBrowser');
-    const browser = this.app.screen.UNSAFE_getByType(MemorizationBrowser);
-    const next = new Map(browser.props.pendingChanges as Map<number, string>);
-    for (const [page, status] of Object.entries(changes)) next.set(Number(page), status);
-    await this.app.act(async () => browser.props.onChange(next));
-    await this.app.act(async () => {
-      fireEvent.press(this.app.screen.getByTestId('memorization-save'));
-    });
-    await this.app.until(() => this.app.screen.queryByTestId('confirm-save') != null, 'the save sheet');
-    await this.app.act(async () => {
-      fireEvent.press(this.app.screen.getByTestId('confirm-save'));
-    });
-    await this.app.until(() => this.app.screen.queryByTestId('memorization-edit') != null, 'the save to finish');
-    await this.app.untilSynced();
-    return asked;
+    return () => asked;
   }
 
-  /** Marks a whole juz (mark mode, its check) and saves; "Today" answers the When question. */
+  private async saveBar(): Promise<void> {
+    const { fireEvent } = this.app.mods.rtl;
+    await this.app.until(() => this.app.screen.queryByTestId('memorized-save') != null, 'the save bar');
+    await this.app.act(async () => {
+      fireEvent.press(this.app.screen.getByTestId('memorized-save'));
+    });
+    await this.app.until(() => this.app.screen.queryByTestId('memorized-save') == null, 'the save to finish');
+    await this.app.untilSynced();
+  }
+
+  /**
+   * Marks or unmarks `changes` (page → status) as each page's cell does, then Save. "When did you memorize these?" is
+   * answered with `answer`; returns the question's buttons in order (null when not asked).
+   */
+  async save(changes: Record<number, 'memorized' | 'not_memorized'>, answer: string): Promise<string[] | null> {
+    const asked = this.answer(answer);
+    await this.app.until(() => this.app.screen.queryByTestId('memorized-list') != null, 'the list');
+    for (const [page, status] of Object.entries(changes)) {
+      const t = this.toggles();
+      const on = t.getStatus(Number(page)) === 'memorized';
+      if (on !== (status === 'memorized')) await this.app.act(async () => t.togglePage(Number(page)));
+    }
+    await this.saveBar();
+    return asked();
+  }
+
+  /** Marks a whole juz (its row's circle, Show by Juz) and saves; "Today" answers the When question. */
   async markJuzToday(juz: number): Promise<void> {
     const { fireEvent } = this.app.mods.rtl;
-    const { Alert } = this.app.mods.require<typeof import('react-native')>('react-native');
-    (Alert as { alert: unknown }).alert = (_t: string, _m?: string, buttons?: { text?: string; onPress?: () => void }[]) =>
-      buttons?.find((b) => b.text === 'Today')?.onPress?.();
-    await this.app.until(() => this.app.screen.queryByTestId('memorization-edit') != null, 'the edit control');
-    fireEvent.press(this.app.screen.getByTestId('memorization-edit'));
-    // The browser opens on Surahs: the Juz tab shows the juz checks.
-    fireEvent.press(this.app.screen.getByText('Juz'));
-    await this.app.until(() => this.app.screen.queryByTestId(`juz-${juz}-check`) != null, 'the juz check');
-    fireEvent.press(this.app.screen.getByTestId(`juz-${juz}-check`));
-    fireEvent.press(this.app.screen.getByTestId('memorization-save'));
-    await this.app.until(() => this.app.screen.queryByTestId('confirm-save') != null, 'the save sheet');
-    fireEvent.press(this.app.screen.getByTestId('confirm-save'));
+    this.answer('Today');
+    if (this.app.screen.queryByTestId(`memorized-juz-${juz}-check`) == null) {
+      await this.app.act(async () => {
+        fireEvent.press(this.app.screen.getByTestId('memorized-mode-juz'));
+      });
+    }
+    await this.app.until(() => this.app.screen.queryByTestId(`memorized-juz-${juz}-check`) != null, 'the juz check');
+    await this.app.act(async () => {
+      fireEvent.press(this.app.screen.getByTestId(`memorized-juz-${juz}-check`));
+    });
+    await this.saveBar();
   }
 }
 

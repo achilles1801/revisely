@@ -120,7 +120,7 @@ describe('revised ahead', () => {
     await app.untilSynced();
     expect(credit(app)).toEqual([{ day: '2026-11-02', revised: [...MON, 6, 7], ahead: { '2026-11-03': [6, 7] } }]);
     // Done · 7 (Monday's five and the two ahead), and tomorrow goes on from its first page not done.
-    expect(home.title()).toMatch(/^Done · 7 pages/);
+    expect(home.done()).toBe('7 pages');
     expect(plain(home.ahead())).toBe(`Tomorrow starts at ${place(8)}`);
     // The whole day, 6 and 7 checked (AHEAD-1), on 8: the session was left on 7, already revised, so on the first page
     // still to revise (SESS-9).
@@ -282,7 +282,7 @@ describe('a day done only ahead', () => {
     await app.close();
 
     ({ app, home } = await openHome(phone, '2026-11-03 09:00'));
-    expect(home.title()).toMatch(/^Done · 5 pages/);
+    expect(home.done()).toBe('5 pages');
     expect(home.carryOver()).toBeNull();
     // The review opens, on Tuesday's first page, every page checked.
     expect(await home.openReview()).toEqual(TUE);
@@ -293,7 +293,7 @@ describe('a day done only ahead', () => {
     await review.close();
     await app.untilSynced();
     expect(credit(app)).toEqual([{ day: '2026-11-02', revised: [...MON, ...TUE], ahead: { '2026-11-03': TUE } }]);
-    expect(home.title()).toMatch(/^Done · 5 pages/);
+    expect(home.done()).toBe('5 pages');
     await app.close();
   });
 
@@ -346,7 +346,7 @@ describe('the review of a day with a session of its own and pages revised ahead 
     await tue.swipeThrough(5);
     await tue.back();
     await app.untilSynced();
-    expect(home.title()).toMatch(/^Done · 5 pages/);
+    expect(home.done()).toBe('5 pages');
     await app.close();
     return phone;
   }
@@ -461,7 +461,7 @@ describe('the review of a day that went ahead', () => {
 
     // Tuesday 00:30, before Fajr: still Monday's revision day.
     ({ app, home } = await openHome(phone, '2026-11-03 00:30'));
-    expect(home.title()).toMatch(/^Done · 7 pages/);
+    expect(home.done()).toBe('7 pages');
     const review = await home.openReview();
     expect(review).toEqual([...MON, 6, 7]);
     // It opens on the day's first page.
