@@ -11,7 +11,7 @@ import { helpAvailable, HELP_FOR_EVERYONE } from '../help/availability';
 import { CURRENT_RELEASE, needsOf } from '../help/whatsNew';
 import { replayOffered, walkthroughDue } from '../whatsNew/due';
 import { insightsTab, mainTabRoutes, swipeableTabCount } from '../../navigation/tabPages';
-import { needOpen } from '../../components/whatsNew/needs';
+import { RETIRED_NEEDS, needOpen } from '../../components/whatsNew/needs';
 import { revoAvailable } from '../revo/availability';
 import { showsResetMyData } from '../testerReset';
 import { showsTestScenarios } from '../testScenarios';
@@ -156,7 +156,9 @@ describe('everyone’s from the November 2026 release', () => {
   });
 
   it.each(APP_STORE)('[NEW-1] every card’s feature is open, Revo’s with its own switch, for %o', (user) => {
-    for (const need of needsOf(CURRENT_RELEASE)) {
+    // A retired feature's card (Gaps: the one Activity tab has none, ACT-60) drops out for everyone, and is no testers' feature.
+    for (const need of RETIRED_NEEDS) expect([need, needOpen(need, user, 'testers')]).toEqual([need, false]);
+    for (const need of needsOf(CURRENT_RELEASE).filter((n) => !RETIRED_NEEDS.includes(n))) {
       if (need === 'revo') {
         expect(needOpen(need, user, 'everyone')).toBe(true);
         expect(needOpen(need, user, 'testers')).toBe(false);
@@ -252,7 +254,8 @@ describe('the mistake detection release (1.0.5): everyone’s, through one switc
     expect(current.live).toBe(true);
     // The next release (the tour, 1.0.6) stays dark until its release PR.
     expect(NEXT_RELEASE?.live ?? false).toBe(false);
-    expect(needsOf(current).filter((n) => !needOpen(n, user, 'everyone'))).toEqual([]);
+    // But a retired feature's (Gaps, which the one Activity tab doesn't have, ACT-60): it drops out.
+    expect(needsOf(current).filter((n) => !needOpen(n, user, 'everyone'))).toEqual([...RETIRED_NEEDS]);
   });
 
   it('the release PR ships it on: store users get it with this release’s Promote', () => {

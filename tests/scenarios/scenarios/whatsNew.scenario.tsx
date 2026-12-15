@@ -153,14 +153,18 @@ it('[NEW-1] a card shows only when the account has what it describes: every card
     return { titles, rows };
   };
   const last = CURRENT_RELEASE.cards[CURRENT_RELEASE.cards.length - 1];
+  /** Gaps is on the two Activity tabs only: the one tab (ACT-35, the store app from 1.0.5) has none (ACT-60), and no card for it. */
+  const gapsHere = (app: OpenApp) =>
+    !app.mods.require<{ activityOneTabEnabled: () => boolean }>('src/lib/release/activityOneTab').activityOneTabEnabled();
+  const has = (app: OpenApp) => (c: { needs?: string }) => c.needs !== 'gaps' || gapsHere(app);
 
-  // An App Store account on a phone with the stream: Recite, Mark mistakes, Test me, Gaps and the search are
-  // everyone's with the release.
+  // An App Store account on a phone with the stream: Recite, Mark mistakes, Test me and the search are everyone's with the
+  // release, and Gaps where Activity has it.
   const phone = new Phone('everyone');
   await accountFromBefore(phone);
   let app = await open(phone);
   const all = await run(app);
-  expect(all.titles).toEqual(CURRENT_RELEASE.cards.map((c) => c.title));
+  expect(all.titles).toEqual(CURRENT_RELEASE.cards.filter(has(app)).map((c) => c.title));
   expect(all.titles.slice(0, 3)).toEqual([RECITE, MARKS, AGAIN]);
   expect(all.rows).toEqual((last.rows ?? []).map((r) => r.id));
   await app.close();
@@ -171,7 +175,7 @@ it('[NEW-1] a card shows only when the account has what it describes: every card
   await accountFromBefore(older);
   app = await open(older);
   const some = await run(app);
-  expect(some.titles).toEqual(CURRENT_RELEASE.cards.filter((c) => c.needs !== 'recite').map((c) => c.title));
+  expect(some.titles).toEqual(CURRENT_RELEASE.cards.filter((c) => c.needs !== 'recite').filter(has(app)).map((c) => c.title));
   expect(some.titles).not.toContain(RECITE);
   expect(some.rows).toEqual((last.rows ?? []).filter((r) => r.needs !== 'recite').map((r) => r.id));
   await app.close();

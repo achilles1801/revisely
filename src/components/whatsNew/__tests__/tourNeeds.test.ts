@@ -28,7 +28,8 @@ describe("the tour's slides and their features", () => {
     setMemorizingForTests(true);
     const shown = cardsFor(NEXT_RELEASE!, (n) => needOpen(n, tester, 'testers'));
     expect(shown.map((c) => c.id)).toEqual(NEXT_RELEASE!.cards.map((c) => c.id));
-    expect(shown.find((c) => c.id === 'more')?.rows?.map((r) => r.id)).toEqual(['premium', 'gaps', 'kahf', 'athan']);
+    // No Gaps on the one Activity tab (ACT-60): its row drops out.
+    expect(shown.find((c) => c.id === 'more')?.rows?.map((r) => r.id)).toEqual(['premium', 'kahf', 'athan']);
   });
 
   it('[REVO-48] answers from the tafsir switched off: the two slides about them drop out, Revo’s other one stays', () => {
@@ -41,7 +42,8 @@ describe("the tour's slides and their features", () => {
     mockDev = false;
     const shown = cardsFor(NEXT_RELEASE!, (n) => needOpen(n, { previewTester: false }, 'everyone'));
     expect(shown.map((c) => c.id)).toEqual(['recite', 'marks', 'again', 'ask', 'books', 'schedule', 'spot', 'activity', 'home', 'memorizing', 'badges', 'more', 'ramadan']);
-    expect(shown.find((c) => c.id === 'more')?.rows?.map((r) => r.id)).toEqual(['premium', 'gaps', 'kahf', 'athan']); // the athan: iPhone (the tests run as iOS)
+    // The athan: iPhone (the tests run as iOS). No Gaps: the store app's Activity is the one tab, which has none (ACT-60).
+    expect(shown.find((c) => c.id === 'more')?.rows?.map((r) => r.id)).toEqual(['premium', 'kahf', 'athan']);
   });
 
   it('Revo not open to the account: the three Revo slides drop out, the rest stay', () => {
