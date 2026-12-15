@@ -7,8 +7,9 @@
 // releaseGates.test.ts holds both ways.
 
 import { isDevVariant } from '../variant';
+import { IN_105 } from './in105';
 
-export const ACCOUNT_DESIGN_RELEASED = true;
+export const ACCOUNT_DESIGN_RELEASED = IN_105;
 
 let forTests: boolean | undefined;
 

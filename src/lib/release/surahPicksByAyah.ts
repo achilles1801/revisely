@@ -9,8 +9,9 @@
 // true), with MEM-13's "(Revisely Dev)" mark going and its line moving from Revo's Dev guide to the main guide.
 
 import { isDevVariant } from '../variant';
+import { IN_105 } from './in105';
 
-export const SURAH_PICKS_BY_AYAH_RELEASED = true;
+export const SURAH_PICKS_BY_AYAH_RELEASED = IN_105;
 
 let forTests: boolean | undefined;
 

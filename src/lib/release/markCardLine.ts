@@ -6,8 +6,9 @@
 // a card (components/whatsNew/pictures) drawn as the new one. Off, the card is today's two rows (MarkBlock).
 
 import { isDevVariant } from '../variant';
+import { IN_105 } from './in105';
 
-export const MARK_CARD_LINE_RELEASED = true;
+export const MARK_CARD_LINE_RELEASED = IN_105;
 
 let forTests: boolean | undefined;
 

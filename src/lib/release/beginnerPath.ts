@@ -11,8 +11,9 @@
 import { useEffect, useReducer } from 'react';
 import { isDevVariant } from '../variant';
 import { homeRingEnabled } from './homeRing';
+import { IN_105 } from './in105';
 
-export const BEGINNER_PATH_RELEASED = true;
+export const BEGINNER_PATH_RELEASED = IN_105;
 
 let forTests: boolean | undefined;
 

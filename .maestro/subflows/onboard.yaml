@@ -183,11 +183,8 @@ appId: com.revisionbuddy.app
           visible:
             id: today-post
           timeout: 30000
-# What onboarding saved, on Home: from 1.0.5 Home has no memorized line (MEM-9). Today's post starts at Al-Fatihah, the
-# plan made from the memorized pages (page 1, then Juz 30): "Starts at Al-Fatihah", "10 pages · then An-Naba".
+# Juz 30 memorized (24 pages, 4.0%): what onboarding saved, on Home.
 - extendedWaitUntil:
     visible:
-      text: ".*Starts at Al-Fatihah.*"
+      text: ".*4.0% of the Quran memorized.*"
     timeout: 15000
-- assertVisible:
-    text: ".*10 pages.*An-Naba.*"

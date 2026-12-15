@@ -8,6 +8,7 @@
 // Nov 26 word), and what needs native code the store binary doesn't have yet (Arabic, the athan on Android, the account
 // photo picker, Revo's mic).
 import { isDevVariant } from '../variant';
+import { IN_105 } from './in105';
 
 export type DevArea =
   /** Counting time and the timer's endings (SET-9, SESS-10 to SESS-14, ACT-53, ACT-64, ACT-68, a timed reading's minutes). */
@@ -38,13 +39,13 @@ export type DevArea =
   | 'athan';
 
 export const DEV_AREAS_RELEASED: Readonly<Record<DevArea, boolean>> = {
-  countTime: true,
-  rateAsk: true,
-  revoQuran: true,
-  memorizingExtras: true,
-  picks: true,
-  reciteExtras: true,
-  athan: true,
+  countTime: IN_105,
+  rateAsk: IN_105,
+  revoQuran: IN_105,
+  memorizingExtras: IN_105,
+  picks: IN_105,
+  reciteExtras: IN_105,
+  athan: IN_105,
 };
 
 let forTests: Partial<Record<DevArea, boolean>> = {};

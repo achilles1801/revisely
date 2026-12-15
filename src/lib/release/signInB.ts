@@ -6,8 +6,9 @@
 // with AUTH-3–5 losing "(Revisely Dev)" and the E2E sign-up flow moving to B's screens.
 
 import { isDevVariant } from '../variant';
+import { IN_105 } from './in105';
 
-export const SIGN_IN_B_RELEASED = true;
+export const SIGN_IN_B_RELEASED = IN_105;
 
 let forTests: boolean | undefined;
 

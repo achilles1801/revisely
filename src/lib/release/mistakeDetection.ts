@@ -6,6 +6,8 @@
 // NEXT_RELEASE to RELEASES with `live: true` (lib/help/whatsNew); releaseGates.test.ts holds each gate both ways.
 // Production gets JavaScript only through Promote, so store users get it in the same update as its What's new.
 
+import { IN_105 } from './in105';
+
 export const MISTAKE_DETECTION_RELEASED = true;
 
 let forTests: boolean | undefined;
@@ -22,7 +24,7 @@ export function setMistakeDetectionReleasedForTests(on: boolean | undefined): vo
 // Revisely Dev's alone: everyone else marks Words & harakat, Settings offers no choice of level or madd lengths, and
 // What's new shows no tajweed mark. Turning the release on doesn't turn this on.
 
-export const STRICT_RELEASED = true; // 1.0.5, with Recite's extras (Majd, Dec 15 2026: everything in his Dev)
+export const STRICT_RELEASED = IN_105; // 1.0.5, with Recite's extras (Majd, Dec 15 2026: everything in his Dev)
 
 let strictForTests: boolean | undefined;
 
