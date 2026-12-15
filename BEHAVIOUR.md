@@ -643,9 +643,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   badge and "New badge · <name>" under the bar. Badges an account had before this phone first read it aren't new.
 - **ACCOUNT-7.** Home's Today post shows the account's picture in its mark's place, with Premium's ring
   when it has Premium and the latest badge at its lower corner; a tap on the picture opens Settings → Account.
-- **ACCOUNT-8.** (Revisely Dev.) The account's picture is its sign-in photo (Google's), or the first letter of its name
-  when there is none. A tap on the picture on Account opens Picture: "Choose a photo" and "Take a photo" (where the phone
-  has Revisely Dev's photo picker), "Use your Google photo" (a Google account whose picture is another) and "Remove
+- **ACCOUNT-8.** The account's picture is its sign-in photo (Google's), or the first letter of its name
+  when there is none. A tap on the picture on Account opens Picture: "Choose a photo" and "Take a photo" (where the
+  build has the photo picker: from 1.0.5, and Revisely Dev), "Use your Google photo" (a Google account whose picture is another) and "Remove
   photo" (back to the first letter). A photo chosen is cropped square, kept in the account's own folder, which only the
   account can open, and shown on Account, Settings' first row and Home at once; the picture it replaces, if it was one
   of these, is deleted. A change that fails says so and leaves the picture as it was.
@@ -2955,11 +2955,11 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   it went. Lists leave the same room at their end on either side.
 - **REVO-42.** Nothing in Revo's field is a control that does nothing (two testers, Nov 25 2026: "Mic burton doesn't
   work", "Mic isnt working": the old mic only put the cursor in the field). Where the build has the speech module
-  (Revisely Dev, from its next native build; Majd, Nov 25 2026: "yes i want it"), an empty field ends in a mic: a tap
+  (from 1.0.5, and Revisely Dev; Majd, Nov 25 2026: "yes i want it"), an empty field ends in a mic: a tap
   asks for the microphone and speech recognition the first time, then the words appear in the field as they're heard,
   after anything already typed, in Arabic when the app is in Arabic and English otherwise. A pause ends it, and so does
   the stop button that takes the mic's place; nothing is sent until send. Refused, the field says to allow speech
-  recognition in Settings. Without the module (the store app until that native release) there is no mic: the field
+  recognition in Settings. Without the module (a build before 1.0.5) there is no mic: the field
   ends in send, grey until there is a question, and the keyboard's own mic key dictates.
 
 - **REVO-43.** Revo helps make or change the schedule, and never changes it itself (Majd, Nov 25 2026:

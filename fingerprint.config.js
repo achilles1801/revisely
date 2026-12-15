@@ -81,16 +81,5 @@ if (process.env.APP_VARIANT !== 'dev') {
   module.exports.ignorePaths = [...module.exports.ignorePaths, 'modules/recite-engine/core/recite-core.dev.lock'];
 }
 
-// Revisely Dev only: plugins/withDevModules links the native modules in modules-dev/ (native code not yet in the store app) into its
-// builds through a search path autolinking's own resolve (which the fingerprint reads) doesn't know, so the folder
-// counts here, or a change to that native code would never build Dev again. The store app never links it, so its
-// fingerprints don't count it either.
-if (process.env.APP_VARIANT === 'dev') {
-  module.exports.extraSources = [
-    ...module.exports.extraSources,
-    { type: 'dir', filePath: 'modules-dev', reasons: ['devModules'] },
-  ];
-}
-
 module.exports.devWidgetAsCommitted = devWidgetAsCommitted;
 module.exports.storeWidgetText = storeWidgetText;

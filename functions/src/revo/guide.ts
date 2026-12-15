@@ -582,6 +582,16 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- “Test me” here is one spot test: a random verse, the page hidden but for it. How far, where from and “Show progress” are in Settings → Mushaf and Recite → Spot tests; it finishes a surah ending near. Its bar says “Starting…” then “Listening…” until it finds them, then the test’s length. It ends with “Hasbuk”, or “Stopped early”.',
     ),
   },
+  {
+    // 1.0.5's native batch (Majd, Dec 15 2026: the photo picker and the speech module reach the store app).
+    title: 'Revo’s mic and the account picture',
+    covers: ['ACCOUNT-8'],
+    routes: ['Settings'],
+    text: lines(
+      '- Revo’s mic (field empty): tap and speak; the words appear as heard, in the app’s language (Arabic or English). A pause or Stop ends it; nothing is sent until send. Refused: allow speech recognition in the phone’s Settings → Revisely.',
+      '- Tap the picture on Account: “Choose a photo”, “Take a photo”, “Use your Google photo” (a Google account’s), or “Remove photo” (the first letter). Only the account sees it.',
+    ),
+  },
 ];
 
 export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
@@ -593,7 +603,6 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     routes: ['Settings'],
     text: lines(
       '- Settings → Testing → “Preview onboarding”: the first setup on a blank account, saving nothing.',
-      '- Revo’s mic (field empty): tap and speak; the words appear as heard, in the app’s language (Arabic or English). A pause or Stop ends it; nothing is sent until send.',
       '- What’s running: a take’s first seconds say where it runs and how many fixes are on (“Listening on the phone · … fixes on”); a tap lists them with the day each arrived. Settings → Testing → On-device model opens with “What’s on in this build”: the app update, the engine and pack in use, and each fix.',
       '- Settings → Testing → “Show each word as you reach it” (off unless turned on): with the page hidden, the word they’re on shows at once, not once the next word starts. Long words may show before they finish them.',
       '- Settings → Mushaf and Recite → “Help improve mistake detection” (on by default) keeps each take and its result to train it; software checks them, nobody listens. Every account that recites has it. Settings → Testing → “Premium” turns Premium off to see Mark mistakes locked.',
@@ -622,12 +631,6 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- A take the phone can’t check goes to the server, and its summary says why, e.g. “Checked on the server: the model is still downloading to this phone.” (It downloads when the reader opens, on Wi-Fi.)',
       '- Testing → “Check again at Stop” (off at first; only when the phone’s model has it): a mark held back while reciting stays out of the summary unless it passes a second check at Stop. What shows while reciting is the same either way.',
     ),
-  },
-  {
-    title: 'The account picture',
-    covers: ['ACCOUNT-8'],
-    routes: ['Settings'],
-    text: lines('- Tap the picture on Account: “Choose a photo”, “Take a photo”, “Use your Google photo” (a Google account’s), or the first letter.'),
   },
 ];
 

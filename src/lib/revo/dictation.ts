@@ -1,12 +1,11 @@
 import { requireOptionalNativeModule } from 'expo';
-import { isDevVariant } from '../variant';
 
 type Sub = { remove(): void };
 
 /**
  * Revo's mic (REVO-42): the speech-to-text module (expo-speech-recognition, vendored in
- * modules-dev/expo-speech-recognition), linked into Revisely Dev's builds only until the native release. Loaded
- * lazily: a build without it (the store app, an older Dev build) has none, and Revo's field shows no mic.
+ * modules/expo-speech-recognition), linked into builds from 1.0.5. Loaded lazily: an older binary has none, and Revo's
+ * field shows no mic.
  */
 export type Dictation = {
   requestPermissionsAsync(): Promise<{ granted: boolean }>;
@@ -23,7 +22,7 @@ let cached: Dictation | null | undefined;
 /** The module, or null where this build has none. */
 export function dictation(): Dictation | null {
   if (cached === undefined) {
-    cached = isDevVariant() ? (requireOptionalNativeModule('ExpoSpeechRecognition') as unknown as Dictation | null) : null;
+    cached = requireOptionalNativeModule('ExpoSpeechRecognition') as unknown as Dictation | null;
   }
   return cached;
 }

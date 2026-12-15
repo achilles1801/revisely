@@ -7,9 +7,15 @@ import 'dotenv/config';
 // fingerprint hashes the resolved config, not this file, so production's runtime doesn't move. Keep
 // it that way: a dev-only plugin or value goes behind DEV, never into the store app's config.
 const DEV = process.env.APP_VARIANT === 'dev';
-// The microphone's purpose string (iPhone), the app's own, for expo-audio and Revisely Dev's speech module alike.
+// The microphone's purpose string (iPhone), the app's own, for expo-audio and the speech module alike (Majd's yes, Dec 15 2026).
 const MIC_TEXT =
-  "Revisely uses the microphone to record your recitation, follow along and mark your mistakes as you recite, and search the Quran by voice. Following along and marking mistakes send your recitation's audio to Revisely's server; voice search stays on this iPhone.";
+  "Revisely uses the microphone to record your recitation, follow along and mark your mistakes as you recite, search the Quran by voice and ask Revo by voice. Marking mistakes runs on this iPhone once its model has downloaded; until then, and for some checks, your recitation's audio goes to Revisely's server.";
+// The photo library's and the camera's (the account picture, support's screenshots; Majd's yes, Dec 15 2026).
+const PHOTOS_TEXT =
+  "Revisely uses your photos when you choose a picture for your account or attach a screenshot when contacting support. Only you see your picture.";
+const CAMERA_TEXT = "Revisely uses the camera when you take a picture for your account. Only you see it.";
+const SPEECH_TEXT =
+  "Revisely turns what you say into text when you speak a question to Revo. Nothing is saved unless you send it.";
 const BUNDLE_ID = DEV ? "com.revisionbuddy.app.dev" : "com.revisionbuddy.app";
 const APP_GROUP = DEV ? "group.com.revisionbuddy.app.dev" : "group.com.revisionbuddy.app";
 const SCHEME = DEV ? "revisely-dev" : "revisely";
@@ -66,12 +72,9 @@ export default {
         // Recitation goes on with the app in the background or the phone
         // locked, with Now Playing on the lock screen (lib/recitation).
         UIBackgroundModes: ["audio"],
-        // Apple requires these strings whenever the binary contains photo
-        // library API symbols, even if our app code never touches them.
-        // Some SDKs (Sentry attachments, Google Sign-In profile picture
-        // handling) link the symbols transitively.
-        NSPhotoLibraryUsageDescription:
-          "Allow Revisely to access your photos so you can attach screenshots when contacting support.",
+        // The account picture (modules/expo-image-picker) and support's screenshots. Apple also requires it whenever the
+        // binary has photo library symbols (Sentry attachments, Google Sign-In link them).
+        NSPhotoLibraryUsageDescription: PHOTOS_TEXT,
         NSPhotoLibraryAddUsageDescription:
           "Allow Revisely to save images to your photo library.",
         // Setting this makes Expo ignore `scheme` above, so revisely:// is listed
@@ -108,7 +111,10 @@ export default {
       blockedPermissions: [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        // Prayer times, the Qibla and Fajr ask for Accuracy.Balanced: coarse location is enough, and Play asks for a
+        // declaration for precise location (Dec 15 2026).
+        "android.permission.ACCESS_FINE_LOCATION"
       ],
       googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
       adaptiveIcon: {
@@ -227,31 +233,26 @@ export default {
           locationWhenInUsePermission: "Revisely uses your location to work out prayer times, the Qibla direction and the Fajr time that starts your revision day. Only the Fajr setting saves it to your account; it is never shared or used for tracking."
         }
       ],
-      // Revisely Dev only: its widget reads its own App Group and opens revisely-dev:// links, and the native modules
-      // in modules-dev/ (Revo's mic, the account picture) are linked into its builds alone.
-      ...(DEV
-        ? [
-            "./plugins/withDevVariant",
-            "./plugins/withDevModules",
-            [
-              // Revo's mic (REVO-42): the speech module's own plugin, iPhone's speech recognition text and Android's
-              // RECORD_AUDIO and recognizer queries. The microphone's text stays the app's own.
-              "./modules-dev/expo-speech-recognition/app.plugin.js",
-              {
-                microphonePermission: MIC_TEXT,
-                speechRecognitionPermission: "Revisely turns what you say into text when you speak a question to Revo. Nothing is saved unless you send it."
-              }
-            ],
-            [
-              // The account picture (Settings → Account): choose a photo or take one. Images only, never video.
-              "./modules-dev/expo-image-picker/app.plugin.js",
-              {
-                photosPermission: "Revisely uses your photos when you choose a picture for your account. Only you see it.",
-                cameraPermission: "Revisely uses the camera when you take a picture for your account. Only you see it."
-              }
-            ]
-          ]
-        : [])
+      [
+        // Revo's mic (REVO-42): the speech module's own plugin, iPhone's speech recognition text and Android's
+        // RECORD_AUDIO and recognizer queries. The microphone's text stays the app's own.
+        "./modules/expo-speech-recognition/app.plugin.js",
+        {
+          microphonePermission: MIC_TEXT,
+          speechRecognitionPermission: SPEECH_TEXT
+        }
+      ],
+      [
+        // The account picture (ACCOUNT-8, Settings → Account): choose a photo or take one. Images only, never video.
+        "./modules/expo-image-picker/app.plugin.js",
+        {
+          photosPermission: PHOTOS_TEXT,
+          cameraPermission: CAMERA_TEXT
+        }
+      ],
+      // Revisely Dev only: its widget reads its own App Group and opens revisely-dev:// links, and Firebase Test Lab's
+      // game loop opens its on-device bench.
+      ...(DEV ? ["./plugins/withDevVariant", "./plugins/withTestLoop"] : [])
     ],
     extra: {
       firebase: {

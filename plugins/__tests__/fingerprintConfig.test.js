@@ -79,11 +79,9 @@ describe('fingerprint.config.js', () => {
     }
   });
 
-  it("counts modules-dev/ (native code not yet in the store app) toward Revisely Dev's fingerprints only", () => {
+  it('counts no modules-dev/ any more: the photo picker and the speech module are in modules/ (1.0.5)', () => {
     const dirs = (config) => config.extraSources.map((s) => s.filePath);
-    expect(dirs(loadConfig())).not.toContain('modules-dev');
-    expect(dirs(loadConfig('store'))).not.toContain('modules-dev');
-    expect(dirs(loadConfig('dev'))).toEqual([...dirs(loadConfig()), 'modules-dev']);
+    for (const v of [undefined, 'store', 'dev']) expect(dirs(loadConfig(v))).not.toContain('modules-dev');
   });
 
   it("hashes a Dev prebuild's widget files as committed", () => {

@@ -73,6 +73,9 @@ until its part is set up.
       build, and a hash that differs there stops it;
     - the JavaScript loads the module lazily (`requireOptionalNativeModule`) behind `isDevVariant()`.
     The release owner's native PR then moves it into the store app, and the store fingerprints once.
+    - 1.0.5's native batch did that for every module there (the photo picker, its image loader and the speech module
+      moved to `modules/`, Dec 2026). `modules-dev/` and `plugins/withDevModules` are gone; Test Lab's game-loop filter
+      lives on as `plugins/withTestLoop` (Dev only). A new Dev-only module starts the folder and its plugin again.
   - Secrets: `GOOGLE_SERVICE_INFO_PLIST_DEV` and `GOOGLE_SERVICES_JSON_DEV` (base64, as the store app's),
     from `firebase apps:sdkconfig` of the dev project's iOS and Android apps.
 - **The dev backend:** Firebase project `revisely-dev` (number 433792838929; Blaze, a $10 budget alert;

@@ -1,11 +1,11 @@
-// Revisely Dev's image picker plugin (modules-dev/expo-image-picker/app.plugin.js): the account picture's two purpose
+// The image picker plugin (modules/expo-image-picker/app.plugin.js): the account picture's two purpose
 // strings, and nothing about the microphone.
-const { pickerInfoPlist } = require('../../modules-dev/expo-image-picker/app.plugin.js');
+const { pickerInfoPlist } = require('../../modules/expo-image-picker/app.plugin.js');
 
 const MIC = 'The app’s own microphone text';
 const options = { photosPermission: 'Photos text', cameraPermission: 'Camera text' };
 
-describe('modules-dev/expo-image-picker plugin', () => {
+describe('modules/expo-image-picker plugin', () => {
   it('writes the photo library and camera texts', () => {
     const out = pickerInfoPlist({ CFBundleName: 'Revisely Dev' }, options);
     expect(out.NSPhotoLibraryUsageDescription).toBe('Photos text');

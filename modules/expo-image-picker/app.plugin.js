@@ -9,7 +9,7 @@ const pkg = require('./package.json');
 /** Info.plist with iPhone's purpose strings for the photo library and the camera. Throws without either. */
 function pickerInfoPlist(plist, { photosPermission, cameraPermission } = {}) {
   if (!photosPermission || !cameraPermission) {
-    throw new Error('modules-dev/expo-image-picker: pass photosPermission and cameraPermission (the app writes its own).');
+    throw new Error('modules/expo-image-picker: pass photosPermission and cameraPermission (the app writes its own).');
   }
   return { ...plist, NSPhotoLibraryUsageDescription: photosPermission, NSCameraUsageDescription: cameraPermission };
 }

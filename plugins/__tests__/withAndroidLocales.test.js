@@ -39,10 +39,12 @@ describe('iOS', () => {
 
   it('has an Arabic prompt for every permission the app asks for, and only those', () => {
     // The English: app.config.js's infoPlist and its plugins' options (expo-audio, expo-location; the location one it
-    // doesn't set is expo-location's own wording).
+    // doesn't set is expo-location's own wording; from 1.0.5 the photo picker's camera and the speech module's text).
     expect(Object.keys(arabic)).toEqual(['ios']);
     expect(Object.keys(arabic.ios).sort()).toEqual(
       [
+        'NSCameraUsageDescription',
+        'NSSpeechRecognitionUsageDescription',
         'NSLocationAlwaysAndWhenInUseUsageDescription',
         'NSLocationAlwaysUsageDescription',
         'NSLocationWhenInUseUsageDescription',
@@ -56,6 +58,8 @@ describe('iOS', () => {
     expect(config).toContain('locationWhenInUsePermission:');
     expect(config).toContain('NSPhotoLibraryUsageDescription:');
     expect(config).toContain('NSPhotoLibraryAddUsageDescription:');
+    expect(config).toContain('cameraPermission:');
+    expect(config).toContain('speechRecognitionPermission:');
   });
 
   it('writes each prompt so InfoPlist.strings can hold it: Arabic, no straight quotes or backslashes, no tatweel', () => {
