@@ -67,8 +67,10 @@ const BUDGETS: { name: string; text: () => string; tokens: number }[] = [
   // reference (REVO-50) and their instructions (28,362 characters on Dec 15 2026, when they left the Dev block). It costs a
   // 1.0.5 question about 12,000 more cached tokens (a cache read each question, a cache write on a miss): the mistake
   // detection sections (Recite, takes, Gaps, which 1.0.3 and 1.0.4 don't have), Recite's extras and the athan joined it
-  // (Dec 15 2026).
-  { name: 'The 1.0.5 block (FULL_GUIDE_SYSTEM)', text: () => FULL_GUIDE_SYSTEM, tokens: 13_000 },
+  // (Dec 15 2026). Raised from 13,000 the same day for 1.0.5's native batch (stack #1439: on-device Recite, Licences,
+  // Arabic, Revo's mic and the account picture reach the store app; about 830 characters after trimming repeats): about
+  // 250 more cached tokens a 1.0.5 question.
+  { name: 'The 1.0.5 block (FULL_GUIDE_SYSTEM)', text: () => FULL_GUIDE_SYSTEM, tokens: 13_250 },
   // Questions from Revisely Dev only: the Dev guide and its instructions (17,411 characters on Dec 15 2026).
   { name: 'The Dev block (DEV_GUIDE_SYSTEM)', text: () => DEV_GUIDE_SYSTEM, tokens: 5_500 },
 ];
