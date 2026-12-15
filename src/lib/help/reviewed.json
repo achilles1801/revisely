@@ -12,12 +12,12 @@
     "CARRY-4": "179a7d1058862b14"
   },
   "home.beginner": {
-    "BEGIN-2": "915326e9a0492e42",
-    "BEGIN-3": "c34e7762aa7f69e8",
-    "BEGIN-5": "864bedb5b01bced6",
-    "BEGIN-6": "32ac64da2d7c9ccc",
-    "BEGIN-7": "748c0445dd9abc5c",
-    "BEGIN-8": "9068d5957ab2c25d"
+    "BEGIN-2": "d64d9e734a467872",
+    "BEGIN-3": "a98db1966d970e2d",
+    "BEGIN-5": "513f2432f7cf1822",
+    "BEGIN-6": "3c0265932e5e97fd",
+    "BEGIN-7": "755f96fc0edb9ee9",
+    "BEGIN-8": "257e0355ce8c430f"
   },
   "home.streak": {
     "SESS-2": "ed190cc5b1bd8cc9",
@@ -28,30 +28,30 @@
     "MEM-2": "fa6bccea850e23b7"
   },
   "home.memorizedInSettings": {
-    "MEM-9": "55078d84495593b3",
-    "HELP-5": "39f209502a641806"
+    "MEM-9": "d62f7b03186f8b12",
+    "HELP-5": "b4e4c0c52e2b6294"
   },
   "home.memorizedInActivity": {
-    "MEM-9": "55078d84495593b3",
-    "MEM-14": "c67a53c9f6455633",
-    "HELP-5": "39f209502a641806"
+    "MEM-9": "d62f7b03186f8b12",
+    "MEM-14": "7e4d05c8c2da156b",
+    "HELP-5": "b4e4c0c52e2b6294"
   },
   "memorizing.goal": {
-    "MEM-17": "404857ab069ca85a",
-    "HOME-12": "d731441e4d6eaefd"
+    "MEM-17": "2ebfeeb3f3910c6b",
+    "HOME-12": "a8c6efcea6b9ddbe"
   },
   "memorizing.home": {
-    "HOME-11": "e35c0d0b5db8c080"
+    "HOME-11": "5196dbbbb06e768d"
   },
   "memorizing.marking": {
-    "MEM-16": "c805ede78cace48e",
-    "MEM-19": "933862b653bdad8b"
+    "MEM-16": "8082a04c58e69050",
+    "MEM-19": "2cde946b77ac1c34"
   },
   "memorizing.timeline": {
-    "MEM-14": "c67a53c9f6455633"
+    "MEM-14": "7e4d05c8c2da156b"
   },
   "memorizing.streak": {
-    "MEM-18": "67760d9d63f62298"
+    "MEM-18": "60aea2ad90690e56"
   },
   "session.marking": {
     "SESS-1": "6dbfd33bc4a89de6"
@@ -90,8 +90,8 @@
   },
   "recite.card": {
     "RECITE-4": "513d0ce716bbf002",
-    "RECITE-36": "643aadf13ea40513",
-    "RECITE-37": "58c51fbea859639d"
+    "RECITE-36": "e6e6ee5ae71ad442",
+    "RECITE-37": "9fd8cb5ad5c03e34"
   },
   "recite.after": {
     "RMEM-6": "59619cdefc24bef0",
@@ -152,9 +152,9 @@
     "ACT-18": "fd91327669fcfcb6"
   },
   "activity.week": {
-    "ACT-35": "c769dbb3677f392b",
-    "ACT-45": "b06d92b1433054bc",
-    "ACT-46": "b110974d13d919cb"
+    "ACT-35": "5e77823f24859e9b",
+    "ACT-45": "c1c763e7f7d084f6",
+    "ACT-46": "c2487ed8c0c8a105"
   },
   "activity.day": {
     "DAY-9": "d1f48e9dc60411f1",
@@ -175,7 +175,7 @@
     "ACT-26": "2d79c33bc2c6bbb1"
   },
   "insights.shelf": {
-    "ACT-60": "77132c69634f9cbf"
+    "ACT-60": "040425d1d539771f"
   },
   "insights.consistency": {
     "ACT-4": "af3391f745b71507",
@@ -192,7 +192,7 @@
     "ACT-23": "43460228c488f899"
   },
   "insights.paceClock": {
-    "ACT-63": "e1711bd9fea5c4f4"
+    "ACT-63": "dc232cfa8bba06aa"
   },
   "insightsMore.gaps": {
     "ACT-28": "9644a878daa07469"
@@ -202,15 +202,15 @@
   },
   "insightsMore.lastRevisedList": {
     "ACT-30": "0b4944a64ea87545",
-    "ACT-60": "77132c69634f9cbf"
+    "ACT-60": "040425d1d539771f"
   },
   "insightsMore.find": {
-    "ACT-61": "731e6f94581691c3",
-    "ACT-62": "01879284bf05ebf7"
+    "ACT-61": "ceb063add735a9ac",
+    "ACT-62": "d171e82db716dbdd"
   },
   "insightsMore.recitation": {
     "RINS-2": "68b8c954a2e38654",
-    "ACT-44": "f1a01c42f1fc4bcb"
+    "ACT-44": "4be95615eb2807d5"
   },
   "insightsMore.sections": {
     "ACT-29": "e8d8d4b8b9bf7b25"

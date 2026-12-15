@@ -27,6 +27,11 @@ import { DesignProvider } from '../../../design/DesignContext';
 import { ThemeProvider } from '../../../context/ThemeContext';
 import { DEFAULT_ACCENT, paletteV2 } from '../../../theme/v2';
 import type { User, UserPage } from '../../../types';
+import { storeAppBefore105 } from '../../../lib/release/testing';
+
+// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
+beforeEach(() => storeAppBefore105(true));
+afterEach(() => storeAppBefore105(false));
 
 // Saving newly memorized pages asks "When did you memorize these?": the tests answer Before (no log).
 beforeEach(() => {

@@ -120,6 +120,11 @@ import SettingsScreen from '../SettingsScreen';
 import { DesignProvider } from '../../../design/DesignContext';
 import { ThemeProvider } from '../../../context/ThemeContext';
 import { DEFAULT_ACCENT, paletteV2 } from '../../../theme/v2';
+import { storeAppBefore105 } from '../../../lib/release/testing';
+
+// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
+beforeEach(() => storeAppBefore105(true));
+afterEach(() => storeAppBefore105(false));
 
 const palette = paletteV2(false, DEFAULT_ACCENT);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

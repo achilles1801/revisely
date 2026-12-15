@@ -1,6 +1,6 @@
 import { i18n } from '../../../i18n';
 import {
-  ATHAN_BASE_URL,
+  athanBaseUrl,
   clipIds,
   fajrVariant,
   formatAthanSize,
@@ -8,7 +8,7 @@ import {
   parseAthanCatalog,
 } from '../catalog';
 
-const B = ATHAN_BASE_URL;
+const B = athanBaseUrl();
 
 /** Shaped like build_athan.py's catalog.json. */
 const voice = (id: string, extra: Record<string, unknown> = {}) => ({

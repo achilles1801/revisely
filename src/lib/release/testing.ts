@@ -1,0 +1,63 @@
+// For tests only: the store app as it was before 1.0.5 (Majd, Dec 15 2026, released everything in his Revisely Dev). A
+// test written for the store app's earlier screens keeps testing them, switched off; the released ones are tested where
+// their switches are on, and in Revisely Dev. Never imported by the app.
+import { setAccountDesignReleasedForTests } from './accountDesign';
+import { setActivityOneTabForTests } from './activityOneTab';
+import { setBeginnerPathForTests } from './beginnerPath';
+import { DevArea, setDevAreaReleasedForTests } from './devFeatures';
+import { setFixedStaysForTests } from './fixedStaysMistake';
+import { setHearPhraseForTests } from './hearPhrase';
+import { setHomeRingForTests } from './homeRing';
+import { setHomeV3ForTests } from './homeV3';
+import { setJournalDesignReleasedForTests } from './journalDesign';
+import { setMarkCardLineForTests } from './markCardLine';
+import { setMemorizedEntryEditForTests } from './memorizedEntryEdit';
+import { setMemorizedInSettingsForTests } from './memorizedInSettings';
+import { setMemorizedLineForTests } from './memorizedLine';
+import { setStrictReleasedForTests } from './mistakeDetection';
+import { setMemorizingForTests } from './memorizing';
+import { setOneClockForTests } from './oneClock';
+import { setPremiumFirstForTests } from './premiumFirst';
+import { setRemindersWhileAwayReleasedForTests } from './remindersWhileAway';
+import { setRingOpensForTests } from './ringOpens';
+import { setSignInBForTests } from './signInB';
+import { setSurahPicksByAyahForTests } from './surahPicksByAyah';
+import { setSurahSetsForTests } from './surahSets';
+
+const AREAS: readonly DevArea[] = ['countTime', 'rateAsk', 'revoQuran', 'memorizingExtras', 'picks', 'reciteExtras', 'athan'];
+
+const SETTERS: readonly ((on: boolean | undefined) => void)[] = [
+  setAccountDesignReleasedForTests,
+  setActivityOneTabForTests,
+  setBeginnerPathForTests,
+  setFixedStaysForTests,
+  setHearPhraseForTests,
+  setHomeRingForTests,
+  setHomeV3ForTests,
+  setJournalDesignReleasedForTests,
+  setMarkCardLineForTests,
+  setMemorizedEntryEditForTests,
+  setMemorizedInSettingsForTests,
+  setMemorizedLineForTests,
+  setMemorizingForTests,
+  setOneClockForTests,
+  setPremiumFirstForTests,
+  setRemindersWhileAwayReleasedForTests,
+  setRingOpensForTests,
+  setSignInBForTests,
+  setSurahPicksByAyahForTests,
+  setSurahSetsForTests,
+  setStrictReleasedForTests,
+];
+
+/**
+ * In a test file written for the store app's earlier screens:
+ *   beforeEach(() => storeAppBefore105(true));
+ *   afterEach(() => storeAppBefore105(false));
+ * true turns every 1.0.5 release off (as the store app was); false puts each back as its switch says.
+ */
+export function storeAppBefore105(on: boolean): void {
+  // A test that mocks a release module has no setter there: it decides that switch itself.
+  for (const set of SETTERS) if (typeof set === 'function') set(on ? false : undefined);
+  for (const area of AREAS) setDevAreaReleasedForTests(area, on ? false : undefined);
+}
