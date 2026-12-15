@@ -444,6 +444,14 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
+    title: 'The app in Arabic',
+    covers: ['LANG-6'],
+    routes: ['Settings'],
+    text: lines(
+      '- Settings → Appearance → “Language”: “Phone’s language”, English or العربية (Arabic). It restarts Revisely (“Restart” or “Not now”). In Arabic, Revo answers in Arabic too. Untranslated text shows in English. In Arabic the mushaf turns as a printed one does.',
+    ),
+  },
+  {
     title: 'Drafting a schedule',
     covers: ['REVO-43'],
     routes: ['PlanEdit'],
@@ -581,7 +589,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Mistake detection reached the store app with 1.0.5 (its lines are in GUIDE_SECTIONS). Strict stays Revisely Dev's
     // until it has a release of its own (Majd, Nov 17 2026).
     title: 'Only in Revisely Dev',
-    covers: ['RECITE-50', 'LANG-2', 'LANG-3', 'LANG-4', 'REVO-50', 'RECITE-26', 'RECITE-39', 'RECITE-51', 'RECITE-52', 'ONBOARD-5'],
+    covers: ['RECITE-50', 'REVO-50', 'RECITE-26', 'RECITE-39', 'RECITE-51', 'RECITE-52', 'ONBOARD-5'],
     routes: ['Settings'],
     text: lines(
       '- Settings → Testing → “Preview onboarding”: the first setup on a blank account, saving nothing.',
@@ -591,7 +599,6 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Settings → Mushaf and Recite → “Help improve mistake detection” (on by default) keeps each take and its result to train it; software checks them, nobody listens. Every account that recites has it. Settings → Testing → “Premium” turns Premium off to see Mark mistakes locked.',
       '- Settings → Testing → “Mistake detection model”: the model the checker runs.',
       '- Settings → Testing → “Grade Recite’s marks” (on): after a take, “Right” or “Wrong” on each mark (summary, card), and a tap on an unmarked word notes a missed one. Labels for the checker only; no mark or score changes.',
-      '- Settings → Appearance → “Language”: “Phone’s language”, English or العربية (Arabic). It restarts Revisely (“Restart” or “Not now”). In Arabic, Revo answers in Arabic too. Untranslated text shows in English. In Arabic the mushaf turns as a printed one does.',
     ),
   },
   {
@@ -648,6 +655,9 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'NEW-4': 'timing: what waits for the walkthrough to end; nothing for Revo to explain',
   'ONBOARD-2': 'server: the server repairs a sign-up stopped half way; nothing to do',
   'LANG-1': 'layout: the layout follows the app’s language, not the phone’s; nothing for Revo to explain',
+  'LANG-2': 'layout: in Arabic the mushaf still turns as a printed one, its pages never mirrored; nothing for Revo to explain',
+  'LANG-3': 'layout: in Arabic a screen’s words start at the right, and words that aren’t the app’s own by their first letter; nothing for Revo to explain',
+  'LANG-4': 'layout: in Arabic a comma, not a dot, stands beside a number; nothing for Revo to explain',
   'LANG-5': 'layout: Arabic words that aren’t the app’s own (a note, an answer) start at the right in the English app too; nothing for Revo to explain',
   'SHEET-1': 'layout: one sheet at a time, so the screen under them always takes taps again; nothing for Revo to explain',
   'SCHED-9': 'layout: Edit schedule’s days and the sections’ rows rest where they are laid out, whatever becomes of an animation; nothing for Revo to explain',

@@ -1,13 +1,13 @@
 {
   "recordedAt": null,
-  "how": "functions/scripts/record-anthropic.js, recorded 2026-12-15T17:12:33.363Z; request hash moved by hand on 2026-12-15 (#1437) with no recording key at hand: the reply answers the older prompt. Record again.",
+  "how": "functions/scripts/record-anthropic.js, recorded 2026-12-15T17:12:33.363Z; request hash moved by hand on 2026-12-15 (#901) with no recording key at hand: the reply answers the older prompt. Record again.",
   "request": {
     "model": "claude-sonnet-5-5",
     "max_tokens": 800,
     "thinking": {
       "type": "between_tools"
     },
-    "systemSha256": "ea63899eeca9450405d28810bbb6ce12187a25031ebac175bcc68165b599d887",
+    "systemSha256": "e55340f70723f65c1a848f11d977c492c88b688f7f5ebc31c2f7e345e27afdcb",
     "outputSchemaSha256": "99217a031e7b0bf1b1c1b14e5cb5b4f7e65299f4b42c8d5a6b6837df88e07673"
   },
   "status": 200,

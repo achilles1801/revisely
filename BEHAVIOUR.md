@@ -3747,14 +3747,14 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   E2E builds. (Until Nov 2026 an Android phone set to an RTL language mirrored the English app: rows,
   the tab swipe, the verse highlights and the mushaf's page order, and until Nov 22 2026 its first
   launch still did; `src/i18n/direction.ts`.)
-- **LANG-2.** (Revisely Dev) In Arabic (right to left), the mushaf still reads like a printed one: page 1 on the
+- **LANG-2.** In Arabic (right to left), the mushaf still reads like a printed one: page 1 on the
   right, the next page coming from the left (a swipe from left to right turns forward), the same as in English. A
   page is never mirrored: its image, verse highlights, a hidden page's covers and Recite's marks stay on their words,
   and a swipe credits the page it left (SESS-1). A held verse's menu opens beside the verse. The reader's page slider runs
   from page 1 at the right, as in English, and a drag moves the way it shows. (Until Nov 21 2026 the pager was pinned
   left to right while React Native's list measured from the right, and the page came out black. Until Dec 2 2026 the
   slider was drawn mirrored, page 1 at the left, while a drag still read it from the right.)
-- **LANG-3.** (Revisely Dev) In Arabic a screen's words start at the right, as its rows do, unless they are centred: the
+- **LANG-3.** In Arabic a screen's words start at the right, as its rows do, unless they are centred: the
   prayer alert's sheet, Athan voice, Prayer notifications, Calculation, the schedule's editor, the Memorized sheets and their
   picker, Note's and Revised elsewhere's, and Revo's Memory, History and first page, and from December 2026 every screen.
   Words that aren't the app's own start where their own language does, by their first letter, Arabic at the right and
@@ -3767,7 +3767,7 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   right, the mirror of English's, and fades to nothing at both its sides on every phone, as Home's does. English is as it
   was. (Until Nov 30 2026 those rows were mirrored with their words at the left, and on a phone wider than 420 points the
   glow stopped in a hard edge.)
-- **LANG-4.** (Revisely Dev) In Arabic no dot stands between a word and a number: a comma does ("بعد، ٤ أيام"). An Arabic-Indic zero
+- **LANG-4.** In Arabic no dot stands between a word and a number: a comma does ("بعد، ٤ أيام"). An Arabic-Indic zero
   is a dot (٠) and digits read left to right, so "· ٤" read as ٤٠, 40 days for 4. Where two things stand on a line ("20 pages · 25
   min"), code asks `between()` (src/i18n) and the Arabic strings write the comma; a dot between two words stays. English is as it
   was. (Seen on Nov 30 2026 in Home's "4 days in a row", a day's card and its header. Coverage's, Gaps' and Last revised's lines
@@ -3776,6 +3776,10 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   note, Revo's answers and what was asked, a chat's title, a fact Revo keeps, a tafsir, a meaning. English words, and words
   with no letters, are where they always were. (Until December 2026 an iPhone put Arabic words in the English app at the left,
   as the app's language.)
+- **LANG-6.** The app comes in English and Arabic. It shows the phone's language when it has it (a phone set to
+  Arabic in any region opens in Arabic), else English. Settings → Appearance → Language picks English, Arabic or the
+  phone's, kept on the phone, and restarts the app into it. Tests and E2E builds are always English and never show
+  the choice. (Until 1.0.5 the store app offered English alone, and only Revisely Dev had Arabic.)
 
 ## The Ramadan theme
 
