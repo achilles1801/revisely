@@ -93,17 +93,16 @@ it('[AHEAD-6] [ACT-60] [ACT-30] today’s pages and the next day’s revised ahe
   await untilReads(app, 'insights-row-coverage-figure', /^10\s*of 23 pages$/, text);
   await tap(app, 'insights-row-coverage');
   await app.until(() => app.screen.queryByTestId('shelf-words') != null, 'the shelf');
-  // Its list: Last revised, by Pages, recent first. The ten revised today at the top, then the rest, not revised yet.
+  // Its list: Last revised, by Pages, recent first. The ten revised today at the top (the list draws its first rows).
   await tap(app, 'shelf-list');
   await app.until(() => app.screen.queryByTestId('last-revised-unit') != null, 'Last revised');
   await pick(app, 'last-revised-unit', 'sheet-action-unit-page');
   await pick(app, 'last-revised-sort', 'sheet-action-sort-recent');
-  await app.until(() => app.screen.queryAllByTestId(/^last-revised-row-page-\d+$/).length >= 11, 'the pages, recent first');
-  const rows = app.screen.getAllByTestId(/^last-revised-row-page-\d+$/).slice(0, 11);
+  await app.until(() => app.screen.queryAllByTestId(/^last-revised-row-page-\d+$/).length >= 10, 'the pages, recent first');
+  const rows = app.screen.getAllByTestId(/^last-revised-row-page-\d+$/).slice(0, 10);
   const pages = rows.map((r) => Number(String(r.props.testID).split('-').pop()));
   const said = rows.map((r) => String(r.props.accessibilityLabel).replace(/\u00a0/g, ' '));
-  expect([...pages.slice(0, 10)].sort((x, y) => x - y)).toEqual(pagesRange(587, 596));
-  for (const l of said.slice(0, 10)) expect(l).toMatch(/\bToday\b/);
-  expect(said[10]).toMatch(/Not revised yet/);
+  expect([...pages].sort((x, y) => x - y)).toEqual(pagesRange(587, 596));
+  for (const l of said) expect(l).toMatch(/\bToday\b/);
   await app.close();
 });

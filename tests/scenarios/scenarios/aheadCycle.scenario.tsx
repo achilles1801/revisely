@@ -379,9 +379,8 @@ describe('Activity and Insights after revising into the next cycle', () => {
     await app.until(() => app.screen.queryByTestId('shelf-words') != null, 'the shelf');
     const book = (juz: number) => plain((app.screen.queryByTestId(`shelf-book-${juz}`)?.props.accessibilityLabel as string | undefined) ?? '');
     await app.until(() => book(1) === 'Juz 1, revised today' && book(2) === 'Juz 2, revised today', `both juz revised today (they say "${book(1)}", "${book(2)}")`);
-    // Nothing late: every page revised today (the shelf says it as one of its two ways).
-    expect(plain(label(app, 'shelf-words'))).toMatch(/^(Nothing is late|You revised all of it today)/);
-    expect(plain(label(app, 'shelf-words'))).not.toMatch(/late\./);
+    // Nothing late: every page revised today.
+    expect(plain(label(app, 'shelf-words'))).toBe('Nothing is late. You revised all of it today.');
     // A book picked says so too.
     await tap(app, 'shelf-book-1');
     await app.until(() => /^Juz 1 was revised today\b/.test(plain(label(app, 'shelf-words'))), 'Juz 1, picked');

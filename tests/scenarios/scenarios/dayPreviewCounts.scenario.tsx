@@ -54,7 +54,8 @@ describe('a day’s Revised figure (ACT-32)', () => {
     const month = show([item([5, 6])]);
     expect(figure()).toBe('2 pages');
     // Where, under it.
-    expect(screen.getByText('Al-Baqarah, 4th to 5th page')).toBeTruthy();
+    // (Its name's hyphen doesn't break: U+2011.)
+    expect(screen.getByText('Al\u2011Baqarah, 4th to 5th page')).toBeTruthy();
     month.unmount();
     show([item([5, 6])], 'week');
     expect(screen.getByText(/Revised 2 pages/)).toBeTruthy();

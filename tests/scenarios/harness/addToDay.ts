@@ -132,6 +132,17 @@ export class AddToDay {
       'the Memorized sheet’s page',
     );
     await this.press(this.app.screen.queryByTestId('add-memorized-choose') != null ? 'add-memorized-choose' : 'add-memorized-change');
+    await this.app.until(() => this.app.screen.queryByTestId('memorized-picker') != null, 'the picker');
+    // The picker read VoiceOver's state when it mounted, with the day: tell it VoiceOver is on now, as iOS does when it turns on
+    // (its screenReaderChanged listener; React Native's jest mock keeps them in its calls).
+    if (this.app.screen.queryByTestId('memorized-picker-list') == null) {
+      const listeners = ((AccessibilityInfo as unknown as { addEventListener?: { mock?: { calls: [string, (on: boolean) => void][] } } }).addEventListener?.mock?.calls ?? [])
+        .filter(([event]) => event === 'screenReaderChanged')
+        .map(([, listener]) => listener);
+      await this.app.act(async () => {
+        for (const listener of listeners) listener(true);
+      });
+    }
     await this.app.until(() => this.app.screen.queryByTestId('memorized-picker-list') != null, 'the picker, as a list');
     await this.toPickerPage(pageOfAyah(from));
     await this.app.act(async () => {
