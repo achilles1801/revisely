@@ -11,6 +11,9 @@ import { fitPage } from '../../../src/lib/pageFit';
 import { plainText } from '../../../src/lib/passages';
 import { quranWords } from '../../../src/lib/recite/__fixtures__/quranWords';
 
+// The store app as 1.0.5 ships it (lib/release/testing: the harness leaves its switches as released).
+(globalThis as { __storeAs105?: boolean }).__storeAs105 = true;
+
 const PAGE = 379;
 const here = ayahsOnPage(PAGE);
 const base = Array.from({ length: 604 }, (_, i) => ({

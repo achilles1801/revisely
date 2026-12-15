@@ -60,6 +60,8 @@ const SETTERS: readonly ((on: boolean | undefined) => void)[] = [
 export function storeAppBefore105(on: boolean, opts: { storeOnly?: boolean } = {}): void {
   // storeOnly (the scenario harness): a file run as Revisely Dev keeps everything as Dev has it.
   if (on && opts.storeOnly && isDevVariant()) return;
+  // A scenario file that tests the store app as 1.0.5 ships says so (globalThis.__storeAs105).
+  if (on && opts.storeOnly && (globalThis as { __storeAs105?: boolean }).__storeAs105) return;
   // A test that mocks a release module has no setter there: it decides that switch itself.
   for (const set of SETTERS) if (typeof set === 'function') set(on ? false : undefined);
   for (const area of AREAS) setDevAreaReleasedForTests(area, on ? false : undefined);
