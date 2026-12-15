@@ -67,7 +67,8 @@ describe('inTestEmulator', () => {
 
 describe('the recorded replies', () => {
   const requests = {
-    'revo-ask': buildAskRequest({ day: '2026-11-03', question: 'How was my week?', context, attached: [], memory: [], history: [], chat: null }),
+    // As the store app asks from 1.0.5: with `full` (scripts/record-anthropic.js records it so).
+    'revo-ask': buildAskRequest({ day: '2026-11-03', question: 'How was my week?', context: { ...context, full: true }, attached: [], memory: [], history: [], chat: null }),
     'revo-review': buildReviewRequest({ day: '2026-11-03', context, memory: [] }),
     coach: buildCoachRequest('pace', { pagesPerDay7: 1, pagesPerDay30: 1, plannedPerDay: 1 }),
   } as const;
