@@ -8,7 +8,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const MODEL_LICENSE_RELEASED = false;
+export const MODEL_LICENSE_RELEASED = true;
 
 let forTests: boolean | undefined;
 

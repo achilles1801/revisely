@@ -321,8 +321,8 @@ describe('Settings → About → Licences (SET-5): everyone’s with on-device R
     expect(showsModelLicense()).toBe(true);
   });
 
-  it('ships off until on-device Recite is released (Nov 23 2026)', () => {
-    expect(MODEL_LICENSE_RELEASED).toBe(false);
+  it('ships on with on-device Recite (1.0.5)', () => {
+    expect(MODEL_LICENSE_RELEASED).toBe(true);
   });
 });
 

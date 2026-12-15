@@ -1,31 +1,45 @@
 {
-  "recordedAt": null,
-  "how": "Hand-written in the Messages API response shape, not recorded yet: replace it with a real reply by running functions/scripts/record-anthropic.js with an Anthropic key (TESTING.md).",
+  "recordedAt": "2026-12-15T04:41:08.948Z",
+  "how": "functions/scripts/record-anthropic.js",
   "request": {
     "model": "claude-haiku-5-5",
     "max_tokens": 300,
     "thinking": null,
-    "systemSha256": "20509939c9b3a5aef339bb46f71aefdb0be76344b2c622b9096d00808ce9e4c9"
+    "systemSha256": "20509939c9b3a5aef339bb46f71aefdb0be76344b2c622b9096d00808ce9e4c9",
+    "outputSchemaSha256": null
   },
   "status": 200,
   "body": {
-    "id": "msg_handwritten",
+    "model": "claude-haiku-5-5",
+    "id": "msg_011Ci2tzE1enRBhuUtXfaEES",
     "type": "message",
     "role": "assistant",
-    "model": "claude-haiku-5-5",
     "content": [
       {
         "type": "text",
-        "text": "You are revising about 9 pages a day this week against a plan of 10, a little faster than your 30-day average of 8.4. Add one page a day to reach the plan."
+        "text": "You are revising about 9.1 pages a day this week, against a plan of 10. That is close to your plan, and up from 8.4 a day over the last 30 days. To close the gap, add one more page to your next session."
       }
     ],
+    "container": null,
     "stop_reason": "end_turn",
     "stop_sequence": null,
+    "stop_details": null,
     "usage": {
-      "input_tokens": 64,
-      "cache_creation_input_tokens": 0,
-      "cache_read_input_tokens": 1247,
-      "output_tokens": 48
-    }
+      "input_tokens": 71,
+      "cache_creation_input_tokens": 1117,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 1117,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 68,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
   }
 }

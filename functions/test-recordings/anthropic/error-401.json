@@ -1,11 +1,12 @@
 {
-  "recordedAt": null,
-  "how": "Hand-written in the shape Anthropic sends for an unknown key, not recorded yet: functions/scripts/record-anthropic.js records the real one.",
+  "recordedAt": "2026-12-15T04:41:09.017Z",
+  "how": "functions/scripts/record-anthropic.js (an unknown key)",
   "request": {
     "model": "claude-haiku-5-5",
     "max_tokens": 300,
     "thinking": null,
-    "systemSha256": "20509939c9b3a5aef339bb46f71aefdb0be76344b2c622b9096d00808ce9e4c9"
+    "systemSha256": "20509939c9b3a5aef339bb46f71aefdb0be76344b2c622b9096d00808ce9e4c9",
+    "outputSchemaSha256": null
   },
   "status": 401,
   "body": {
@@ -13,6 +14,7 @@
     "error": {
       "type": "authentication_error",
       "message": "invalid x-api-key"
-    }
+    },
+    "request_id": "req_011Ci2tzHXEq8txJj1j9jHGH"
   }
 }
