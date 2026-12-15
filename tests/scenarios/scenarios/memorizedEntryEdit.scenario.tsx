@@ -119,6 +119,17 @@ async function addAyahs(app: OpenApp, from: number, to: number): Promise<void> {
   await add.add('memorized');
 }
 
+/**
+ * A day's entry holding Al-Mulk `from`–`to` though some of it is memorized in another entry: as the sheet before 1.0.5 logged it, or
+ * another phone on an older build. The 1.0.5 sheet never adds what is memorized (MEM-8), so it can't write one.
+ */
+async function olderEntry(app: OpenApp, day: string, from: number, to: number): Promise<void> {
+  const verses = alMulk(from, to);
+  const pages = [...new Set(verses.map((k) => (k % 1000 <= 12 ? 562 : 563)))];
+  await setServerDoc(`users/${app.uid}/memorizations/${day}`, { id: day, uid: app.uid, day, occurredAt: Date.parse(`${day}T10:00:00Z`), source: 'manual', pages, verses, minutes: null, recordings: [] });
+  await app.idle(500);
+}
+
 async function dayWith(app: OpenApp, day: string, from: number, to: number): Promise<void> {
   await new ActivityDayView(app).open(day);
   await addAyahs(app, 67000 + from, 67000 + to);
@@ -302,7 +313,12 @@ describe('editing a day’s Memorized entry (MEM-15)', () => {
     const { app } = await tester();
     await dayWith(app, YESTERDAY, 13, 26);
     await goBack(app);
-    await dayWith(app, TODAY, 1, 26);
+    // Today's adds 1–12; its entry says 1–26, 13–26 being yesterday's too.
+    await dayWith(app, TODAY, 1, 12);
+    await goBack(app);
+    await olderEntry(app, TODAY, 1, 26);
+    await new ActivityDayView(app).open(TODAY);
+    await app.until(() => blockSays(app) === 'Memorized, 2 pages', 'the entry of 2 pages');
     await editSheet(app, TODAY);
     await change(app, 563);
     await press(app, 'memorized-picker-clear');
@@ -341,8 +357,8 @@ describe('editing a day’s Memorized entry (MEM-15)', () => {
     // Yesterday first, so only today's entry (not the page's date) says 563 is memorized still.
     await dayWith(app, YESTERDAY, 1, 26);
     await goBack(app);
-    await dayWith(app, TODAY, 13, 20);
-    await goBack(app);
+    // Today's entry holds 13–20, memorized yesterday already.
+    await olderEntry(app, TODAY, 13, 20);
     await new ActivityDayView(app).open(YESTERDAY);
     await editSheet(app, YESTERDAY);
     await change(app, 563);
@@ -360,7 +376,11 @@ describe('editing a day’s Memorized entry (MEM-15)', () => {
     const { app } = await tester();
     await dayWith(app, YESTERDAY, 1, 15);
     await goBack(app);
-    await dayWith(app, TODAY, 10, 20);
+    // Today's adds 16–20; its entry says 10–20, 10–15 being yesterday's too.
+    await dayWith(app, TODAY, 16, 20);
+    await goBack(app);
+    await olderEntry(app, TODAY, 10, 20);
+    await new ActivityDayView(app).open(TODAY);
     const { Alert } = app.mods.require<typeof import('react-native')>('react-native');
     const asked: string[] = [];
     let answer = 'Cancel';

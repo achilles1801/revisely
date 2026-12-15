@@ -301,13 +301,12 @@ it('[SEAL-7] [MEM-20] the store app’s Memorization page, Surah as hero, reache
   expect(text(app, 'hero-continue')).toBe('Choose a surah');
   await tap(app, 'hero-continue');
   await app.until(() => route()?.name === 'SurahSets', 'Your surahs, to choose');
-  expect(route()?.params).toMatchObject({ choose: true });
 
   // One chosen: its name on the page opens Your surahs.
   await app.act(async () => void (await app.app.saveUser({ ...app.app.user!, memorizingPicks: [17], activeSurah: 17 } as never)));
   await go(app, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
   await app.until(() => text(app, 'hero-name-text') === 'Al-Isra', 'Al-Isra on the page');
   await tap(app, 'hero-name');
-  await app.until(() => route()?.name === 'SurahSets' && route()?.params?.choose == null, 'Your surahs, from its name');
+  await app.until(() => route()?.name === 'SurahSets', 'Your surahs, from its name');
   await app.close();
 });

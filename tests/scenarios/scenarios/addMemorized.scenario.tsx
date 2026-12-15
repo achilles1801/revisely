@@ -70,9 +70,9 @@ function flatText(el: { props: { children?: unknown } }): string {
   return plainText(walk(el.props.children));
 }
 
-/** Opens the picker (MEM-8) and gives its page area a size. */
-async function openPicker(screen: ReturnType<typeof render>) {
-  fireEvent.press(screen.getByTestId('add-memorized-choose'));
+/** Opens the picker (MEM-8) and gives its page area a size: from Choose with nothing chosen, else from a page of the choice. */
+async function openPicker(screen: ReturnType<typeof render>, from = 'add-memorized-choose') {
+  fireEvent.press(screen.getByTestId(from));
   await flush();
   const nodes = screen.UNSAFE_root.findAll((n: { props: Record<string, any> }) => typeof n.props.onLayout === 'function' && n.props.style?.alignSelf === 'stretch');
   act(() => nodes[0].props.onLayout({ nativeEvent: { layout: AREA } }));
@@ -134,11 +134,12 @@ describe('Memorized add sheet (ACT-5)', () => {
     const screen = render(<AddMemorizedSheet visible onClose={jest.fn()} day="2026-11-03" />);
     await flush();
     await openPicker(screen);
-    // Back on page 3, all memorized: Whole page takes nothing.
+    // Back on page 3, all memorized: it says so, and offers nothing to take.
     fireEvent.press(screen.getByTestId('memorized-picker-prev'));
     await flush();
     expect(flatText(screen.getByTestId('memorized-picker-where'))).toMatch(/^2nd page of/);
-    fireEvent.press(screen.getByTestId('memorized-picker-whole'));
+    expect(flatText(screen.getByTestId('memorized-picker-headline'))).toBe('This page is already memorized');
+    expect(screen.queryByTestId('memorized-picker-whole')).toBeNull();
     fireEvent.press(screen.getByTestId('memorized-picker-done'));
     await flush();
     expect(addOn(screen)).toBe(false);
@@ -172,9 +173,9 @@ describe('Memorized add sheet (ACT-5)', () => {
   it('[MEM-5] [MEM-8] from a sitting it is already chosen, from the first ayah to go to the end of the pages it held, with its minutes; the picker keeps to those pages', async () => {
     const screen = render(<AddMemorizedSheet visible onClose={jest.fn()} day="2026-11-03" sitting={{ pages: [562, 563], minutes: 41 }} />);
     await flush();
-    expect(flatText(screen.getByTestId('add-memorized-name'))).toBe('Al-Mulk, 1st to 2nd page');
+    expect(flatText(screen.getByTestId('add-memorized-name'))).toBe('Al-Mulk, first 2 pages');
     expect(screen.getByTestId('add-memorized-minutes').props.value).toBe('41');
-    await openPicker(screen);
+    await openPicker(screen, 'add-memorized-change');
     // It opens where the choice ends, the sitting's last page, and goes no further either way than the sitting's pages.
     expect(screen.queryByTestId('memorized-picker-next')).toBeNull();
     fireEvent.press(screen.getByTestId('memorized-picker-prev'));
@@ -192,11 +193,12 @@ describe('Memorized add sheet (ACT-5)', () => {
     const onAdded = jest.fn();
     const screen = render(<AddMemorizedSheet visible onClose={jest.fn()} day="2026-11-03" sitting={{ pages: [562, 563], minutes: 41 }} onAdded={onAdded} />);
     await flush();
-    await openPicker(screen);
+    // Already chosen to the sitting's end: its last page opens the picker there.
+    await openPicker(screen, 'add-memorized-preview-563');
     tapAyah(screen, 563, AL_MULK(20));
     fireEvent.press(screen.getByTestId('memorized-picker-done'));
     await flush();
-    expect(flatText(screen.getByTestId('add-memorized-name'))).toBe('Al-Mulk, 1st to 2nd page');
+    expect(flatText(screen.getByTestId('add-memorized-name'))).toBe('Al-Mulk, first 2 pages');
     fireEvent.press(screen.getByTestId('add-memorized-add'));
     await flush();
     const alMulk = Array.from({ length: 20 }, (_, i) => AL_MULK(i + 1));

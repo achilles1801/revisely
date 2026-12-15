@@ -581,13 +581,14 @@ it('[MEM-19] [ACT-64] worked on, then marked on the same page: both are Memorize
   expect(has(app, 'activity-block-worked')).toBe(false);
   expect(app.screen.getAllByTestId(/^session-time-/).map((n) => plain(flatText(n)))).toEqual(['7 min timed', '12 min timed']);
   // 7 + 12: the mark's 12 joined the entry, and count once.
-  expect(text(app, 'activity-block-memorized-subline')).toMatch(/· 19 min$/);
+  // Its time alone under the title (MEM-5's one line, as 1.0.5 ships it).
+  expect(text(app, 'activity-block-memorized-subline')).toBe('19 min');
   expect(has(app, 'activity-memorized-rest')).toBe(false);
   // The one that marked nothing has its own Delete in Memorized's menu; deleted, Memorized is the mark's alone.
   await app.act(async () => void app.mods.rtl.fireEvent(app.screen.getByTestId('activity-block-memorized-header'), 'longPress'));
   await press(app, 'Delete 9:00 AM');
   await app.until(() => app.screen.queryAllByTestId(/^session-time-/).length === 1, 'the worked-on session goes');
-  expect(text(app, 'activity-block-memorized-subline')).toMatch(/· 12 min$/);
+  expect(text(app, 'activity-block-memorized-subline')).toBe('12 min');
   await app.close();
 });
 
