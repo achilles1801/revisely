@@ -3588,7 +3588,8 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   redesign audit's small fixes: build. #1066 took the line off Home; its help still said "Tap the line".) Where there is memorizing
   (MEM-17), the topic points to Activity's Memorization too, and a row under the topics opens "How memorizing works": without a goal,
   how one is set and the timeline; with one, Memorize and Timeline, marking, the timeline, and the days in a row
-  (nothing of the ring while it is hidden from Home).
+  (nothing of the ring while it is hidden from Home). Where Memorization's page is Surah as hero (the store app's, MEM-20), which
+  has no timeline and no days in a row, it tells of neither.
 
 ## What's new
 

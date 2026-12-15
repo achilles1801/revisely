@@ -144,7 +144,7 @@ describe('the help stays short and plain', () => {
     expect(linksFor('day', { smartTracking: true, liveRecite: false })).toEqual([]);
   });
 
-  it('[HELP-5] memorizing is told of only where it is, by whether there is a goal and Home shows it', () => {
+  it('[HELP-5] memorizing is told of only where it is, by whether there is a goal, Home shows it and the page has it', () => {
     const of = (memorizing?: HelpOpts['memorizing']) => ({ smartTracking: true, memorizedInSettings: true, memorizing });
     const ids = (screen: HelpScreen, memorizing?: HelpOpts['memorizing']) => topicsFor(screen, of(memorizing)).map((t) => t.id.slice(t.id.indexOf('.') + 1));
     expect(ids('home')).toEqual(['today', 'missed', 'streak', 'memorizedInSettings']);
@@ -157,6 +157,11 @@ describe('the help stays short and plain', () => {
     expect(ids('memorizing', 'none')).toEqual(['goal', 'timeline']);
     expect(ids('memorizing', 'goal')).toEqual(['home', 'marking', 'timeline', 'streak']);
     expect(ids('memorizing', 'hidden')).toEqual(['marking', 'timeline', 'streak']);
+    // Surah as hero, the store app's page (MEM-20), has no timeline and no streak line: its help tells of neither.
+    const hero = (memorizing: HelpOpts['memorizing']) => topicsFor('memorizing', { ...of(memorizing), memorizationPage: 'surahHero' }).map((t) => t.id.slice(t.id.indexOf('.') + 1));
+    expect(hero('none')).toEqual(['goal']);
+    expect(hero('goal')).toEqual(['home', 'marking']);
+    expect(hero('hidden')).toEqual(['marking']);
     // What Revo's Dev guide names too (functions/src/revo/guide).
     const text = HELP.memorizing.topics.map((t) => t.text).join(' ');
     for (const said of ['{{Set a memorizing goal}}', '{{Memorization}}', '{{Memorize}}', '{{Timeline}}', '{{Mark}}', 'worked on', '{{Take a break}}']) expect(text).toContain(said);

@@ -20,6 +20,7 @@ import {
   type HelpTopic,
 } from '../../lib/help/topics';
 import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
+import { memorizationPage } from '../../lib/release/memorizationPage';
 import { reciteLiveForAccount } from '../../lib/reciteLive/availability';
 import { gapsInsightsEnabled } from '../../lib/insightsGaps';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
@@ -124,6 +125,7 @@ export function HelpSheet({
   const opts = {
     smartTracking: user?.smartTrackingEnabled === true,
     memorizedInSettings: memorizedInSettingsEnabled(),
+    memorizationPage: memorizationPage(),
     memorizing: !memorizing.on ? undefined : !memorizing.prefs ? ('none' as const) : memorizing.prefs.hidden ? ('hidden' as const) : ('goal' as const),
     liveRecite: liveRecite ?? reciteLiveForAccount(user),
     devApp: gapsInsightsEnabled(user),
