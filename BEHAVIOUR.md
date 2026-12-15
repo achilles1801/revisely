@@ -3918,7 +3918,7 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   and the store app from 1.0.5 (Majd, Dec 15 2026: "on device recite for 1.0.5 is the way"), through one switch
   shipped on with the model's licence (SET-5); the store app sends no health line and keeps no test data. With the switch
   off, the store app's takes all go to the server.
-- **ONDEV-5.** A take checked on the server instead of the phone says so on its summary, under the take, in one plain
+- **ONDEV-5.** (Revisely Dev) A take checked on the server instead of the phone says so on its summary, under the take, in one plain
   sentence with what kept it off the phone (Majd, Dec 6 2026: "next thing i know it says server and there's no way to rly
   know"): "Checked on the server: the model is still downloading to this phone." The reasons: the model downloading,
   waiting for Wi-Fi, not downloaded yet (or no connection), no room, removed from the phone, couldn't download, still
