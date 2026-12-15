@@ -747,7 +747,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **SET-7.** A screen's title is whole when the bar has room for it: with only the back arrow in the bar, its sides take the
   arrow's width and no more, and the title stays centred. (Majd, Nov 29 2026, board 12 of the redesign audit: build. On an
   SE the bar read "Downloads and stor…" beside 84 empty points.)
-- **SET-5.** Settings → About → Licences opens the Quran Muaalem License in
+- **SET-5.** (Revisely Dev until on-device Recite ships) Settings → About → Licences opens the Quran Muaalem License in
   full, word for word, with no network: Revisely's recitation model is derived from Quran Muaalem's, and a copy of the
   model on the phone must carry the licence ("Every distribution of the Work or Derivative Works must reproduce this
   License in full", section 2.4). One quiet row and the licence's own text, nothing else (Majd, Nov 23 2026: "super
