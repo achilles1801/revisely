@@ -332,15 +332,16 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
 export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     title: 'Recite and Mark mistakes',
-    covers: ['RECITE-1', 'RECITE-2', 'RECITE-3', 'RECITE-4', 'RECITE-5', 'RECITE-6', 'RECITE-8', 'RECITE-9', 'RECITE-14', 'RECITE-31', 'RECITE-32', 'SEARCH-4', 'PREM-1', 'READ-2', 'ONDEV-3', 'ONDEV-4', 'SET-5'],
+    covers: ['RECITE-1', 'RECITE-2', 'RECITE-3', 'RECITE-4', 'RECITE-5', 'RECITE-6', 'RECITE-8', 'RECITE-9', 'RECITE-14', 'RECITE-31', 'RECITE-32', 'SEARCH-4', 'PREM-1', 'READ-2', 'ONDEV-3', 'ONDEV-4', 'ONDEV-6', 'SET-5'],
     routes: ['QuranReader', 'ActiveRevision', 'Settings'],
     text: lines(
-      '- Who has it: an iPhone, or Android from version 1.0.5, with the Madani 1405 mushaf (Settings → Mushaf and Recite → “Mushaf”): the reader’s bar and a session’s have a mic and an eye in place of the record button. Takes are checked on the phone once Settings → Downloads and storage → “Recite on the phone” is downloaded (Wi-Fi, or with “Download over mobile data”), else on the server; nobody listens.',
+      '- Who has it: an iPhone, or Android from version 1.0.5, with the Madani 1405 mushaf (Settings → Mushaf and Recite → “Mushaf”): the reader’s bar and a session’s have a mic and an eye in place of the record button. Takes are checked on the phone once Settings → Downloads and storage → “Recite on the phone” has downloaded, else on the server; nobody listens.',
       '- The mic: tap it to start a take. Hold it for “Record” (“Just record your recitation”), “Recite” (“The page follows you”) with the “Mark mistakes” switch under it (on from the start), and “Test me”. Recite follows them on the page; Mark mistakes marks wrong, skipped and added words and haraka and letter slips as they recite (tajweed isn’t marked yet).',
       '- Premium early access: Mark mistakes and Test me are Premium, free for everyone who signs up during early access (no end date yet); every account that got it then keeps it for life once Premium is paid. Settings → your name → “Premium” says so; an account without it gets it from “Get Premium” in Mark mistakes’ intro. Not a trial: nothing is charged and there are no prices.',
       '- A take starts anywhere: “Listening…” until it finds where they are (the page, then the whole Qur’an); then a grey band and a grey box on the word follow them, and the page turns. Never found: nothing is marked. In the bar: “Pause”, “Resume”, Stop (then “Checking…”) and ✕; a tap on the page hides the controls.',
       '- Marks are highlights behind the word: red for a wrong, skipped or extra word; amber for a haraka or letter slip, and for “Not clear” (not heard clearly; never counted); the first amber mark says so once in the bar. Restarting an ayah is never marked. Tap one: “Expected” and what was heard, “Not a mistake”, “Hear it”, “Your recitation” (their voice) and “Similar phrases”.',
       '- After Stop, “Your recitation”: the score by the page, each mark (a tap shows it), a row when they went on with a similar ayah ("You continued with «…» in Luqman (31:6), a similar ayah"), “Recite the mistakes again” (one take over just that stretch, then "Before: …"), “Ask Revo about this take”, “Recite again” and “Done”.',
+      '- At Stop the phone checks again a mark it held back while they recited; it goes in the summary only if it passes.',
       '- The eye (“Hide the page”) covers the ayahs, not surah names or the basmala; words appear as recited. ‹ (“Show the next word”) and ‹‹ (“Show the whole ayah”) peek (grey, never counted). Another word said turns the next one’s cover red: a hint, never a mark.',
       '- “Test me”: five random places in what they’ve memorized (“Everything you’ve memorized” or one juz), each hidden but for an ayah’s first two words; then "4 of 5 continued cleanly" and “Test me again”. With nothing memorized: “Mark what you’ve memorized first”. In the reader only.',
       '- In a session a take never marks a page revised (only swiping off it or “Pages” does). A voice search that finds one place opens the reader at the ayah, highlighted, nothing listening; Back returns to the search.',
@@ -608,7 +609,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Nov 23 2026: one pipeline in two places (on-device-plan.md §12). Dec 6 2026: the phone with nothing set, and no
     // setting for it (Majd: "shouldn't the default now just be the on the phone model since that's what we're gonna release").
     title: 'Where Recite checks a take',
-    covers: ['ONDEV-5', 'ONDEV-6'],
+    covers: ['ONDEV-5'],
     routes: ['Settings'],
     text: lines(
       '- A take the phone can’t check goes to the server, and its summary says why, e.g. “Checked on the server: the model is still downloading to this phone.” (It downloads when the reader opens, on Wi-Fi.)',
