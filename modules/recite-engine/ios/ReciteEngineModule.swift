@@ -3,8 +3,8 @@ import ExpoModulesCore
 import Foundation
 import UIKit
 
-/// Recite on the phone (Revisely Dev only until the native release). For now the on-device bench:
-/// Settings → Testing → On-device model (src/screens/main/OnDeviceBenchScreen.tsx, BEHAVIOUR.md ONDEV-1).
+/// Recite on the phone, in both apps from 1.0.5: the engine that checks a take (ONDEV-4), its pack (ONDEV-2), and
+/// Revisely Dev's on-device bench, Settings → Testing → On-device model (src/screens/main/OnDeviceBenchScreen.tsx, ONDEV-1).
 public class ReciteEngineModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ReciteEngine")

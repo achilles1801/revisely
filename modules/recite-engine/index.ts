@@ -1,7 +1,7 @@
 import { NativeModule, requireOptionalNativeModule } from 'expo';
 
-// Recite on the phone. Linked into Revisely Dev's builds only (plugins/withDevModules adds modules-dev/ to
-// autolinking there), so the store app's binary and fingerprints never contain it: there, and in tests, this is null.
+// Recite on the phone: the engine, its pack and Revisely Dev's on-device bench. Linked into both apps from 1.0.5
+// (before, Revisely Dev's alone, from modules-dev/); null where it isn't linked (a store app before 1.0.5) and in tests.
 
 /** One bench run: a model on one provider, checked on workstream M's vectors, then timed on a clip. */
 export interface BenchPlan {

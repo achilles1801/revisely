@@ -1,5 +1,5 @@
-# Recite on the phone (Revisely Dev only: plugins/withDevModules links modules-dev/ into Dev's builds alone, so the
-# store app's fingerprints never see it). ONNX Runtime comes from ReviselyOnnxRuntime.podspec.json beside this file.
+# Recite on the phone, in both apps from 1.0.5 (before, Revisely Dev's alone, from modules-dev/). ONNX Runtime comes
+# from ReviselyOnnxRuntime.podspec.json beside this file.
 #
 # The engine (recite-core) is private: core/fetch.js brings its compiled xcframework into ios/core-bin/ when the build
 # holds RECITE_CORE_TOKEN, checked against core/recite-core.lock, and otherwise puts a stub there, which the pod compiles

@@ -1,4 +1,4 @@
-// Recite on the phone (Revisely Dev only: plugins/withDevModules links modules-dev/ into Dev's builds alone).
+// Recite on the phone, in both apps from 1.0.5 (before, Revisely Dev's alone, from modules-dev/).
 plugins {
   id 'com.android.library'
   id 'expo-module-gradle-plugin'
