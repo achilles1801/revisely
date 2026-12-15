@@ -357,8 +357,8 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Every take with Mark mistakes is kept on the account as text (its marks, place, score, whether the page was hidden), never audio: its audio stays on the phone. Recite alone keeps nothing.',
       '- A word missed stays marked on the page (lighter, outside a take, not on a hidden page, not with Settings → Mushaf and Recite → “Show past mistakes” off) until it is said right in 2 takes on 2 different revision days. Tap it for its history, “Hear it” and “Clear now” (with Undo). With Premium, holding the mic there offers "Recite your 3 mistakes here".',
       '- A summary says what it cleared ("2 cleared from the page") and, from a passage’s second take, “Your progress here”: “Your progress” has its chart, “Still to fix here” and “Your takes here”.',
-      '- A take is never a recording, a sitting or pages revised. Its summary’s ⋯ has “Delete this take”. In Activity a day’s takes are a “Recited” block, a row each, newest first (a tap shows it on the page, a hold opens its menu; past five, the newest four and "All 7 takes"), and Overview’s preview of the picked day has a “Recited” row that opens the day at its takes. A take’s menu has “Show on the page”, “Ask Revo about this take” and “Delete this take”; “See all” → “Recitations” lists every take.',
-      '- Activity → “Insights” → “Recitation”: the score and how it moved, “Keeps slipping” (passages with words still marked; a tap opens them), “Similar ayahs” they went on with, and “Ask”. With Smart Tracking off, nothing about strength.',
+      '- A take is never a recording, a sitting or pages revised. Its summary’s ⋯ has “Delete this take”. In Activity a day’s takes are a “Recited” block, a row each, newest first (a tap shows it on the page, a hold opens its menu; past five, the newest four and "All 7 takes"). A take’s menu has “Show on the page”, “Ask Revo about this take” and “Delete this take”; “See all” → “Recitations” lists every take.',
+      '- Activity → “Recitation”: the score and how it moved, “Keeps slipping” (passages with words still marked; a tap opens them), “Similar ayahs” they went on with, and “Ask”. With Smart Tracking off, nothing about strength.',
       '- Revo knows what their takes show (the last 4 weeks: takes, score, mistakes by kind, words still marked and cleared, passages that keep slipping, similar ayahs), never the audio, and only what the checker marked.',
     ),
   },
@@ -367,9 +367,9 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: ['ACT-28', 'ACT-29', 'ACT-30'],
     routes: ['Activity', 'ActivityDay', 'LastRevised', 'QuranReader'],
     text: lines(
-      '- Activity → “Insights” → “Gaps” (after Consistency): a gap is 2 days or more in a row without revising (Monday, then Thursday, is 2 days; one missed day is not one). It shows the days since the last revision (red from 3), how many gaps and how often they usually revise ("No gaps yet" at first), then each gap, latest first, with its days and a bar; a tap marks it on the Overview calendar. “Days” shows exact days. "Full revision pushed back 5 days" (or "Full revision on schedule", after a gap) says how late their plan’s pages come round.',
+      '- Activity → “Coverage”: Gaps is in Coverage’s page (no row of its own). A gap is 2 days or more in a row without revising (Monday, then Thursday, is 2 days; one missed day is not one). It shows the days since the last revision (red from 3), how many gaps and how often they usually revise ("No gaps yet" at first), then each gap, latest first, with its days and a bar; a tap marks it on the calendar. “Days” shows exact days. "Full revision pushed back 5 days" (or "Full revision on schedule", after a gap) says how late their plan’s pages come round.',
       '- “When did I last revise…?” opens “Last revised”: “Surahs”, “Juz”, “Hizbs” or “Pages”, sorted “Recent first”, “Longest waiting first” or “Mushaf order”, filtered “Revised this week”, “2 weeks or more” or “Not revised yet”; a page opens the reader. Say long gaps in weeks or months, welcome them back, never scold.',
-      '- “Edit sections” (the icon at the end of the Overview and Insights tabs) shows, hides and reorders a tab’s sections (hold one, then drag); “Show all, in the usual order” puts it back. Kept on this phone.',
+      '- “Edit sections” (the last row under “Your revision”) shows, hides and reorders the sections (hold one, then drag); “Show all, in the usual order” puts it back. Kept on this phone.',
     ),
   },
   {
@@ -440,7 +440,7 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     routes: ['ActivityRamadan', 'Settings', 'Dashboard'],
     text: lines(
       '- Settings → Appearance → “Ramadan theme”: Auto (two weeks before to three days after Eid), On or Off. Decoration only, never on a page, session or take.',
-      '- Insights: Ramadan row and page; the end card says the day. Khatmah by Eid: pages left ÷ days left; openPage at the first page not yet.',
+      '- Activity: a Ramadan row and its page; the end card says the day. Khatmah by Eid: pages left ÷ days left; openPage at the first page not yet.',
     ),
   },
   {
@@ -489,7 +489,7 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- A mark’s card, a past mistake’s too: the page’s line enlarged, with “Heard” and “Should be” (the letter with its sign, or both words), never over its word; a vowel not said is a wrong haraka.',
       '- On a mark’s card “Your recitation” and “Hear it” play the same words: a few words round the mistake, or a short ayah whole; 15 s at most. “Hear it · …”: another voice. A skipped word: from the one before.',
       '- “Not clear” shows only after the take, never while reciting; it never counts.',
-      '- After a take: how many mistakes, not a percentage; the summary is one page, the take drawn as a line with its mistakes, one at a time. A day’s takes of one passage are one row (a tap shows them). Insights’ Recitation is one chart and one line of what’s left to fix.',
+      '- After a take: how many mistakes, not a percentage; the summary is one page, the take drawn as a line with its mistakes, one at a time. A day’s takes of one passage are one row (a tap shows them). Activity → Recitation is one chart and one line of what’s left to fix.',
       '- Settings → Help and support → “Rate Revisely” opens the store’s review page. After a day’s revision with a streak of 7 days or more, the end card may show “Enjoying Revisely? Rate it”: at most 3 times, 4 months apart, not in the first week, never after a tap or dismissal. Nothing is given for rating.',
     ),
   },
