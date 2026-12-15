@@ -454,6 +454,9 @@ function RingOpens({
 }) {
   const { palette } = useTheme();
   const revised = status === 'completed';
+  // Done, there is no button (HOME-15, HOME-16), but while pages added from earlier days are left to revise (SESS-6, SESS-7): their
+  // "Continue revision", the done day's solid button (lib/todayLines). Without it nothing started them, and yesterday's grace was lost.
+  const carriedLeft = revised && lines.solid;
   // Done, the line is tomorrow's, which opens Today (HOME-16). Memorizing is never under the ring: its card holds it, its goal too
   // (Majd, Dec 7 2026: "that line confused me because i thought it was telling me what's coming for tmr but it's actually for my
   // memorization goal").
@@ -519,7 +522,7 @@ function RingOpens({
           </Tap>
         ) : null}
       </View>
-      {!revised && lines.cta ? (
+      {(!revised || carriedLeft) && lines.cta ? (
         <PillButton title={lines.cta} onPress={onPrimary} variant={lines.solid ? 'solid' : 'outline'} style={styles.cta} testID="today-cta" />
       ) : null}
       {/* With a goal, the memorizing card is always here (the goal's line in it), and Choose a surah with none chosen (SEAL-9). */}

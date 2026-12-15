@@ -926,7 +926,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   catch-up with Add to today (HOME-5), the next day's pages ahead, and the goal's offer (HOME-12); each acts once the sheet has gone
   (until Dec 7 2026 it also had the goal's place with Memorize and the memorizing card: HOME-16). VoiceOver has the ring as a
   button, "Today: <the lines>", "Opens today". Under the ring are one title, one line and one button: the revision's button while it
-  isn't done; done, tomorrow's line and no button (HOME-16; until Dec 7 2026 the goal's place was the line, with Memorize). A
+  isn't done; done, tomorrow's line and no button (HOME-16; until Dec 7 2026 the goal's place was the line, with Memorize), but
+  for "Continue revision" while pages added to today from earlier days are left to revise (SESS-6, SESS-7: revising them
+  restores yesterday until today ends; without it nothing on Home started them). A
   beginner's line stays under it. There is no Timeline and no hadith on Home (Timeline is on the memorizing page and in Activity, Memorization); the verse of the day stays at the
   foot, clear of Revo's button. The store app's Home is as it was.
 - **HOME-14.** The hadith on small, steady deeds: where the ring is the button (HOME-15, Revisely Dev), in the memorizing goal's sheet, under its days, and on the end card of a revision that is done, and not on Home; with memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), it stands last under its ring, under the buttons and
