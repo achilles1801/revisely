@@ -109,6 +109,8 @@ describe('the Ramadan theme on Activity', () => {
   it('[THEME-6] before the month the row counts down; with the theme off there is none of it', async () => {
     const phone = await account();
     phone.storage.set('@revisely_ramadan_test:v1', 'before');
+    // 75 days before: Automatic shows nothing yet (two weeks before, THEME-2), so this phone has chosen On.
+    phone.storage.set('@revisely_ramadan_theme:v1', 'on');
     let app = await openActivity(phone);
     await app.until(() => shows(app, 'ramadan-row'), 'the Ramadan row');
     expect(shows(app, 'ramadan-row-line')).toBe(false);

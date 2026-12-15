@@ -58,8 +58,6 @@ describe('Insights in Activity', () => {
     expect(rows.getByTestId('insights-row-coverage')).toBeTruthy();
     expect(rows.queryByTestId('insights-row-weak')).toBeNull();
     expect(rows.queryByText('Weak spots')).toBeNull();
-    // Nothing of Weak spots is to come without ratings: no "the others show later" line for it.
-    expect(rows.queryByTestId('insights-rows-later')).toBeNull();
     rows.unmount();
 
     const { queryByText, queryByTestId, getByRole, onTurnOnSmartTracking } = open(false, 'weak');

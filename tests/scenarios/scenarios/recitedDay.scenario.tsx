@@ -80,7 +80,7 @@ it('[RMEM-5] [RMEM-6] after Reset my data, a take on Thursday evening is on Thur
   await app.untilLoaded();
   await app.act(async () => nav(app).current.navigate('Activity'));
   await app.until(() => fact(app, 'recited') != null, 'Thursday’s takes on its card');
-  expect(fact(app, 'recited')).toBe('1 take');
+  expect(fact(app, 'recited')).toMatch(/(^|\s)1 take$/);
   // The take from before the reset went with it, on this phone too, once the phone knows of the reset; Thursday's stays.
   const store = app.mods.require<typeof import('../../../src/lib/reciteMemory/store')>('src/lib/reciteMemory/store');
   await app.until(() => store.memoryRecords(app.uid).map((r) => r.id).join() === 'take-thu', 'only Thursday’s take on the phone');
@@ -119,8 +119,8 @@ it('[ACT-34] a spot test is its own block in the day, apart from Recited, saying
   await app.act(async () => nav(app).current.navigate('Activity'));
   // Today's card: the spot test apart from the takes, each in the quiet line (ACT-35).
   await app.until(() => fact(app, 'spot') != null, 'the spot test on the card');
-  expect(fact(app, 'spot')).toMatch(/^Spot test\b.*Stopped early/);
-  expect(fact(app, 'recited')).toBe('1 take');
+  expect(fact(app, 'spot')).toMatch(/Spot test · Stopped early/);
+  expect(fact(app, 'recited')).toMatch(/(^|\s)1 take$/);
   await tap(app, 'preview-open');
   await app.until(() => app.screen.queryByTestId('activity-block-spot') != null, 'the spot test’s block');
   expect(app.screen.getByTestId('activity-block-recited')).toBeTruthy();

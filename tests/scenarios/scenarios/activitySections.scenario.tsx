@@ -294,8 +294,9 @@ describe('Activity’s sections', () => {
     const plain = { ...TESTER, id: 'plain-1', previewTester: false };
     await AsyncStorage.setItem('@revisely_activity_sections:v1:plain-1', JSON.stringify({ insights: { order: ['pace'], hidden: ['coverage'] } }));
     open(plain);
-    // Its own layout from this phone: Coverage hidden as it stored, the rest shown, Pace first.
-    await rowsAre(['pace', 'weak', 'memorization']);
+    // Its own layout from this phone: Coverage hidden as it stored, the rest shown (those it never stored come in where the
+    // usual order puts them, before Pace).
+    await rowsAre(['weak', 'memorization', 'pace']);
     expect(screen.getByTestId('activity-edit-sections')).toBeTruthy();
   });
 });

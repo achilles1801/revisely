@@ -39,6 +39,17 @@ async function tap(app: OpenApp, testID: string): Promise<void> {
   await app.idle(50);
 }
 
+/** A chip's menu, then one of its rows; the menu gone before the next (one modal at a time, SHEET-1). */
+async function pick(app: OpenApp, chip: string, row: string): Promise<void> {
+  await tap(app, chip);
+  await tap(app, row);
+  await app.act(async () => {
+    const { Modal } = app.mods.require<any>('react-native');
+    app.screen.UNSAFE_getAllByType(Modal).forEach((m: { props: { onDismiss?: () => void } }) => m.props.onDismiss?.());
+  });
+  await app.idle(50);
+}
+
 async function openActivity(phone: Phone): Promise<OpenApp> {
   const app = await phone.open(activityStack);
   await app.until(() => app.app.user != null, 'the account');
@@ -75,27 +86,31 @@ it('[ACT-60] [ACT-30] [DAY-2] Coverage’s page counts by the revision day: a se
   expect(shows(app, 'insights-gaps-summary')).toBe(false);
   expect(shows(app, 'insights-gaps-figure')).toBe(false);
 
-  // The list button: Last revised by juz. Juz 30's pages, each with its revision day.
+  // The list button: Last revised (by juz, longest waiting first, for this visit). Pages, recent first: the ten pages
+  // revised, newest at the top, each with its revision day.
   await tap(app, 'shelf-list');
-  await tap(app, 'last-revised-row-juz-30');
-  await app.until(() => app.screen.queryAllByTestId(/^last-revised-page-juz-30-/).length === 23, 'Juz 30’s pages');
-  const said = new Map(
-    app.screen.getAllByTestId(/^last-revised-page-juz-30-/).map((r) => [Number(String(r.props.testID).split('-').pop()), (label(app, r.props.testID) ?? '').replace(/\u00a0/g, ' ')]),
-  );
-  const on = (what: RegExp) => [...said].filter(([, l]) => what.test(l)).map(([p]) => p).sort((a, b) => a - b);
+  await app.until(() => shows(app, 'last-revised-unit'), 'Last revised');
+  await pick(app, 'last-revised-unit', 'sheet-action-unit-page');
+  await pick(app, 'last-revised-sort', 'sheet-action-sort-recent');
+  await app.until(() => app.screen.queryAllByTestId(/^last-revised-row-page-\d+$/).length >= 10, 'the pages, recent first');
+  const rows = app.screen.getAllByTestId(/^last-revised-row-page-\d+$/).slice(0, 10);
+  const pages = rows.map((r) => Number(String(r.props.testID).split('-').pop()));
+  const said = rows.map((r) => (label(app, r.props.testID) ?? '').replace(/\u00a0/g, ' '));
+  const sorted = (ps: number[]) => [...ps].sort((x, y) => x - y);
   // The plan from Monday 2, five a day round 23 pages: Monday 582–586, Tuesday 587–591, and Saturday (its sixth day)
   // 584–588, which takes back two of Monday's and two of Tuesday's. Saturday's were revised at 4 a.m. on Sunday, and are
   // Saturday's, two days ago (one, had the session counted for Sunday).
-  expect(on(/\b7 Nov · 2 days ago\b/)).toEqual(pagesRange(584, 588));
-  expect(on(/\b8 Nov\b|yesterday/i)).toEqual([]);
-  expect(on(/\b2 Nov\b/)).toEqual([582, 583]);
-  expect(on(/\b3 Nov\b/)).toEqual([589, 590, 591]);
-  // The rest were memorized a week ago and never revised.
-  expect(on(/Not revised yet/)).toEqual(pagesRange(592, 604));
+  expect(sorted(pages.slice(0, 5))).toEqual(pagesRange(584, 588));
+  for (const l of said.slice(0, 5)) expect(l).toMatch(/\b7 Nov · 2 days ago\b/);
+  expect(said.filter((l) => /\b8 Nov\b|yesterday/i.test(l))).toEqual([]);
+  expect(sorted(pages.slice(5, 8))).toEqual([589, 590, 591]);
+  for (const l of said.slice(5, 8)) expect(l).toMatch(/\b3 Nov\b/);
+  expect(sorted(pages.slice(8, 10))).toEqual([582, 583]);
+  for (const l of said.slice(8, 10)) expect(l).toMatch(/\b2 Nov\b/);
+  const saturday = pages[0];
 
   // A page opens the reader there.
-  const saturday = on(/\b7 Nov\b/)[0];
-  await tap(app, `last-revised-page-juz-30-${saturday}`);
+  await tap(app, `last-revised-row-page-${saturday}`);
   await app.until(() => navOf(app).getCurrentRoute()?.name === 'QuranReader', 'the reader');
   expect(navOf(app).getCurrentRoute().params).toMatchObject({ pageNumber: saturday });
   await app.close();
