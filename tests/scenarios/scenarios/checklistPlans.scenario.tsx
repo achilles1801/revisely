@@ -49,10 +49,8 @@ describe('1. New account', () => {
     expect(home.done()).toBe('5 pages');
     expect(home.cta()).toBe('Review session');
     await home.untilStreak(1);
-    // The session just saved, in the recent list: by its surahs.
-    await app.until(() => home.recent().length === 1, 'the session in the recent list');
-    expect(plain(home.recent()[0])).toMatch(/Revised 5 pages.*An-Naba to At-Takwir/);
-    expect(home.recent()[0]).not.toMatch(noPageNumbers);
+    // Home lists no sessions (HOME-4): the session's name is All activity's (sessionLabel.scenario, SESS-5).
+    expect(home.recent()).toEqual([]);
     await app.close();
   });
 
@@ -106,20 +104,14 @@ describe('1. New account', () => {
 // Hafiz: all 604 pages, one juz a day from D−60 (day 60 of a 30-day cycle is Juz 1 again).
 // Missed: D−55, D−41, D−33, D−20, D−9; D−12 half done.
 describe('3. Hafiz', () => {
-  it('[SCHED-2] [SESS-5] [SESS-2] today is Juz 1 (pp. 1–21); recent sessions read "Juz N"; the streak is 8 days, 9 once today is done', async () => {
+  it('[SCHED-2] [SESS-2] [HOME-4] today is Juz 1 (pp. 1–21), no sessions listed on Home; the streak is 8 days, 9 once today is done', async () => {
     const { app } = await scenarioPhone('hafiz');
     const home = new Home(app);
     await home.ready();
     expect(plain(home.title())).toBe('Starts at Al-Fatihah');
     expect(home.ring()).toBe('21 pages today');
     expect(home.detail()).toMatch(/Juz\s1$/);
-    // D−1, D−2, D−3: Juz 30, 29, 28, named by the juz, not their surahs.
-    const rows = home.recent();
-    expect(rows).toHaveLength(3);
-    expect(rows[0]).toMatch(/Juz 30/);
-    expect(rows[1]).toMatch(/Juz 29/);
-    expect(rows[2]).toMatch(/Juz 28/);
-    expect(rows[0]).not.toMatch(/An.Naba/);
+    // Home lists no sessions (HOME-4); a juz-plan session named by its juz in All activity: sessionLabel.scenario (SESS-5).
     // D−9 was missed: D−1 back to D−8.
     await home.untilStreak(8);
 
