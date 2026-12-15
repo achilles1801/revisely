@@ -391,7 +391,7 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     routes: ['Settings', 'Memorization', 'ActivitySection'],
     text: lines(
       '- Home shows no memorized line or juz dots. Settings → “Memorized pages” opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it.',
-      '- Home (× hides it) or Activity → “Memorization”: “Set a memorizing goal”, then ⋯ (“Take a break”), where you left off (“Pick up”), a timeline, the juz’s end. A goal: an inner ring, “Memorize” (“Mark”, or a thin line and “Worked on”), a streak, a hadith (Muslim 783).',
+      '- Home (× hides it) or Activity → “Memorization”: “Set a memorizing goal”, then ⋯ (“Take a break”), where you left off (“Pick up”), a timeline, the juz’s end. A goal: today’s share under the memorizing card’s bar (no ring of its own), “Mark” or “Worked on”, a streak, a hadith (Muslim 783).',
       '- Hold a day’s Memorized header → “Edit”: ayahs, minutes.',
     ),
   },
