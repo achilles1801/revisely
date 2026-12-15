@@ -2063,12 +2063,13 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   untouched longest).
 
 - **ACT-5.** The day's + offers, for today and yesterday, Revised elsewhere, Memorized and Note (Majd, Nov 7
-  2026: "yes trim it"). There is no Read (the reader logs reading by itself). Revised elsewhere lists the day's scheduled pages (its
-  session's assignment, or the plan's) that are memorized and not revised for it yet, each ticked; untick the ones not
-  done. "Add other pages" adds any other memorized pages, From and To (Majd, Nov 23 2026: "independent of the schedule
-  and what a user needs to revise that day"). Add logs them for that day by hand, with no strength and no minutes. A
-  page already revised for the day is never offered again: the list, and Add, wait for the day's own log to be read (a few seconds
-  at most; a read that fails, or offline, ends the wait, so adding is never stopped). In Revisely Dev the sheet is ACT-33's search and juz grid. A day with any pages logged is a revised day: it has its
+  2026: "yes trim it"). There is no Read (the reader logs reading by itself). Revised elsewhere is ACT-33's search and juz grid
+  (since 1.0.5; before, the store app's listed the day's scheduled pages, its session's assignment or the plan's, that are
+  memorized and not revised for it yet, each ticked, untick the ones not done, and "Add other pages" added any other memorized
+  pages, From and To; Majd, Nov 23 2026: "independent of the schedule and what a user needs to revise that day"). Add logs them
+  for that day by hand, with no strength and no minutes. A page already revised for the day is never offered again: the
+  sheet, and Add, wait for the day's own log to be read (a few seconds at most; a read that fails, or offline, ends the wait,
+  so adding is never stopped). A day with any pages logged is a revised day: it has its
   calendar ring and counts in "Revised N days". Memorized opens its own sheet, MEM-8's since 1.0.5: chosen on the page,
   or a whole surah or juz from a wheel ("Use these pages"), shown as a row of its pages with its name and how many, and
   optional minutes. Before 1.0.5 the store app's was From and To, or a surah: From and To were rows that open wheels, the same on its Ayahs and Whole pages tabs
@@ -2594,7 +2595,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   first; a day with no pages of its own (an off day) is done once the pages from Insights are revised.
   (Nov 8 2026: with every page of the day put first, none was its own, and Home said "28 of 28" and Continue
   revision for good.) On a custom plan this is temporary too, and the plan is never changed by it: under
-  Plan it's "First tomorrow" (the untouched row, the juz sheet), "Add to plan ›" opens tomorrow's day of
+  Plan it's "First tomorrow" (the untouched row, the juz sheet; on the one tab, Coverage's "Revise these first tomorrow",
+  ACT-60), "Add to plan ›" opens tomorrow's day of
   the plan with the pages added after its own, saying "… to this day in every cycle"; the plan changes
   only when it is saved (Majd, Nov 8 2026: "a temp change by default with the option to make it a perm
   change"; Plan it used to open that day with the juz alone, and saving replaced the day). The session

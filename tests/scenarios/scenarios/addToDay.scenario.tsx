@@ -11,6 +11,8 @@ import { AddToDay, goBack } from '../harness/addToDay';
 
 // The plan starts on Monday Nov 2 2026, 5 pages a day from 1–20 memorized: Mon 1–5, Tue 6–10.
 const TODAY = '2026-11-03';
+// Revised elsewhere's picker (ACT-33): Juz 1's second of four parts, pages 6–10 (its halves are 1–10 and 11–21).
+const TUESDAYS = { juz: 1, part: 1 };
 
 async function account(): Promise<Phone> {
   setZone(ZONES.london);
@@ -40,7 +42,7 @@ describe('Add to the day (ACT-13)', () => {
   it('[ACT-13] pages added as Revised show in the day’s Revised block as soon as the sheet closes', async () => {
     const app = await openToday(await account());
     expect(shown(app, 'activity-block-revised')).toBe(false);
-    await new AddToDay(app).revisedElsewhere([6, 7]);
+    await new AddToDay(app).revisedElsewhere(TUESDAYS);
     await app.until(() => shown(app, 'activity-block-revised'), 'the Revised block', 10_000);
     await app.close();
   });
@@ -66,7 +68,7 @@ describe('Add to the day (ACT-13)', () => {
     const app = await openToday(phone);
     await phone.goOffline();
     const add = new AddToDay(app);
-    await add.revisedElsewhere([6, 7]);
+    await add.revisedElsewhere(TUESDAYS);
     await app.until(() => shown(app, 'activity-block-revised'), 'the Revised block, offline', 10_000);
     await add.memorized(21, 22);
     await app.until(() => shown(app, 'activity-block-memorized'), 'the Memorized block, offline', 10_000);

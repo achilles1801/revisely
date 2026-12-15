@@ -13,6 +13,8 @@ import { AddToDay } from '../harness/addToDay';
 
 // The plan starts on Monday Nov 2 2026, 5 pages a day from 1–20 memorized: Mon 1–5, Tue 6–10.
 const TODAY = '2026-11-03';
+// Logged with Revised elsewhere's picker (ACT-33): Juz 1's third of four parts, pages 11–16 (its halves are 1–10 and 11–21);
+// page 17, the fourth part's first, is left alone.
 
 async function page(app: OpenApp, n: number) {
   return getServerDoc(`users/${app.uid}/pages/${n}`);
@@ -27,7 +29,7 @@ async function untilPage(app: OpenApp, n: number, ok: (p: Record<string, unknown
   throw new Error(`timed out waiting for ${what}: ${JSON.stringify(await page(app, n))}`);
 }
 
-it('[ACT-16] pages 9–10 logged as revised elsewhere on Tuesday: revised that day, once; still so after a cold start; deleted, back', async () => {
+it('[ACT-16] pages 11–16 logged as revised elsewhere on Tuesday: revised that day, once; still so after a cold start; deleted, back', async () => {
   setZone(ZONES.london);
   setNow('2026-11-02 08:00');
   const phone = new Phone();
@@ -52,10 +54,11 @@ it('[ACT-16] pages 9–10 logged as revised elsewhere on Tuesday: revised that d
   home = new Home(app);
   await home.ready();
   await new ActivityDayView(app).open(TODAY);
-  await new AddToDay(app).revisedElsewhere([9, 10]);
-  await untilPage(app, 9, (p) => String(p?.lastRevisedAt).startsWith(TODAY), 'page 9 to be revised today');
-  expect((await page(app, 9))?.totalRevisionCount).toBe(1);
-  expect(String((await page(app, 6))?.lastRevisedAt)).toBe('null');
+  await new AddToDay(app).revisedElsewhere({ juz: 1, part: 2 });
+  await untilPage(app, 11, (p) => String(p?.lastRevisedAt).startsWith(TODAY), 'page 11 to be revised today');
+  await untilPage(app, 16, (p) => String(p?.lastRevisedAt).startsWith(TODAY), 'page 16 to be revised today');
+  expect((await page(app, 11))?.totalRevisionCount).toBe(1);
+  expect(String((await page(app, 17))?.lastRevisedAt)).toBe('null');
   await app.untilSynced();
   await app.close();
 
@@ -65,11 +68,11 @@ it('[ACT-16] pages 9–10 logged as revised elsewhere on Tuesday: revised that d
   await new Home(app).ready();
   await app.idle(1500);
   await app.untilSynced();
-  expect(String((await page(app, 9))?.lastRevisedAt)).toMatch(/^2026-11-03/);
-  expect((await page(app, 9))?.totalRevisionCount).toBe(1);
+  expect(String((await page(app, 11))?.lastRevisedAt)).toMatch(/^2026-11-03/);
+  expect((await page(app, 11))?.totalRevisionCount).toBe(1);
   expect(String((await page(app, 1))?.lastRevisedAt)).toMatch(/^2026-11-02/);
 
-  // Deleted from the Revised block's menu (VoiceOver's action, confirmed): page 9 is unrevised again.
+  // Deleted from the Revised block's menu (VoiceOver's action, confirmed): page 11 is unrevised again.
   await new ActivityDayView(app).open(TODAY);
   const { fireEvent } = app.mods.rtl;
   const { Alert } = app.mods.require<typeof import('react-native')>('react-native');
@@ -83,7 +86,7 @@ it('[ACT-16] pages 9–10 logged as revised elsewhere on Tuesday: revised that d
   await app.act(async () => {
     fireEvent(header()!, 'accessibilityAction', { nativeEvent: { actionName: action } });
   });
-  await untilPage(app, 9, (p) => String(p?.lastRevisedAt) === 'null', 'page 9 to be unrevised again');
-  expect((await page(app, 9))?.totalRevisionCount).toBe(0);
+  await untilPage(app, 11, (p) => String(p?.lastRevisedAt) === 'null', 'page 11 to be unrevised again');
+  expect((await page(app, 11))?.totalRevisionCount).toBe(0);
   await app.close();
 });
