@@ -13,7 +13,7 @@
  *
  * The usual way, one command from the functions/ directory, after `npm run build`:
  *   GOOGLE_APPLICATION_CREDENTIALS=~/secrets/revisely-dev-admin.json node scripts/recite-pack-make.js --lab [--dry]
- * It takes the lab's standard files (runs/mobile/models, golden/pack-dev028, golden/pack-strict), refuses a table that isn't
+ * It takes the lab's standard files (runs/mobile/models, golden/pack-dev029, golden/pack-strict), refuses a table that isn't
  * its manifest's or a model that isn't in the private checker/marks.json, and works the id out from the files' hashes:
  * a changed file is a new version, and the same files are "already current". Phones move to it at their next daily check.
  *
@@ -45,7 +45,8 @@
  * pack-dev026-la the same with look-alike names live (RECITE_LOOKALIKE_LIVE and its LA_* constants, checker 99c105b1);
  * pack-dev027 (engine 0.2.7) adds look-alike's stay (LA_STAY 20, LA_STAY_WORDS 16) and Strict's madd pause (engine.MADD_PAUSE); latch off;
  * pack-dev028 (engine 0.2.8) the held tail at 0.7 (P.held_tail, RECITE_HELD_TAIL: a held note in a hall isn't an extra word); its
- * manifest's version is its own name (pack-dev027's still read pack-dev026-la).
+ * manifest's version is its own name (pack-dev027's still read pack-dev026-la); pack-dev029 the same on develop's word list (words key
+ * 436f22b1: the fast lock's letters in 5:52 and 11:13; nothing else moved), the store app's pack from 1.0.5 too.
  *
  *   --lab       the standard files, as above (--marks FILE: another marks.json, instead of the private repo's)
  *   --small     with --lab: a third part, `small`, the small check's two ears (fast, final marks; ~82 MB). An engine
@@ -88,7 +89,7 @@ const WIDENED = ['v7', 'v5', 'small-v7', 'small-v10b'];
 // heard for a replaced word, find again, Not clear for vowels only) plus the qalqalah bar at 2.0, find again's newest right
 // stretch and seek frames (pack-dev025: engine 0.2.5; pack-dev024: engine 0.2.4; pack-v6: engine 0.2.3; pack-v5: engine 0.2.2, v7).
 // engine 0.2.7: pack-dev026-la's (look-alike names live) plus look-alike's stay and Strict's madd pause; latch off.
-const TABLES_FOLDER = 'golden/pack-dev028';
+const TABLES_FOLDER = 'golden/pack-dev029';
 /** The words ear MODEL_FILES' v7.* files are: the tables' config.json must say the same (its env.RECITE_WORDS_EAR). */
 const LAB_EAR = 'v9e';
 
