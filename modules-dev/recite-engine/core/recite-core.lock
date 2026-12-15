@@ -1,8 +1,8 @@
 {
   "repo": "achilles1801/revisely-engine-releases",
-  "version": "0.2.7",
-  "tag": "recite-core-v0.2.7",
-  "asset": "recite-core-0.2.7.zip",
-  "sha256": "1e1cdf79d41bb2ebf855dff2ad41b15131d2a7ba4b1d4164147bdb5209914829",
+  "version": "0.2.8",
+  "tag": "recite-core-v0.2.8",
+  "asset": "recite-core-0.2.8.zip",
+  "sha256": "18f4174d8dac46bfb29382968f17e2c48f1af0b2e135784e7c15e1e95de2e689",
   "abi": 1
 }
