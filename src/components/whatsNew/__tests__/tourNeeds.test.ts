@@ -37,11 +37,11 @@ describe("the tour's slides and their features", () => {
     expect(ids(false)).toContain('schedule');
   });
 
-  it('the store app: only what it already has open (mistake detection, Gaps, Al-Kahf); each slide waits for its release', () => {
+  it('the store app from 1.0.5: every slide, as Revisely Dev (Majd, Dec 15 2026)', () => {
     mockDev = false;
     const shown = cardsFor(NEXT_RELEASE!, (n) => needOpen(n, { previewTester: false }, 'everyone'));
-    expect(shown.map((c) => c.id)).toEqual(['recite', 'marks', 'again', 'more']);
-    expect(shown[3].rows?.map((r) => r.id)).toEqual(['premium', 'gaps', 'kahf']);
+    expect(shown.map((c) => c.id)).toEqual(['recite', 'marks', 'again', 'ask', 'books', 'schedule', 'spot', 'activity', 'home', 'memorizing', 'badges', 'more', 'ramadan']);
+    expect(shown.find((c) => c.id === 'more')?.rows?.map((r) => r.id)).toEqual(['premium', 'gaps', 'kahf', 'athan']); // the athan: iPhone (the tests run as iOS)
   });
 
   it('Revo not open to the account: the three Revo slides drop out, the rest stay', () => {

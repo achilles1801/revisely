@@ -7,7 +7,7 @@
 import { MessagesRequest } from '../coach/call';
 import { REVO_MODEL } from '../coach/pricing';
 import { attachedText } from './attachText';
-import { DEV_GUIDE_SYSTEM, GUIDE_PROMPT, OPEN_SCREEN_ACTION } from './guide';
+import { DEV_GUIDE_SYSTEM, FULL_GUIDE_SYSTEM, GUIDE_PROMPT, OPEN_SCREEN_ACTION } from './guide';
 import { RECITATION_SYSTEM, recitationText } from './recitation';
 import { gapsText } from './gaps';
 import { REVO_DEV_OUTPUT_CONFIG, REVO_OUTPUT_CONFIG, REVO_SCHEDULE_OUTPUT_CONFIG } from './replySchema';
@@ -351,10 +351,13 @@ export const ARABIC_SYSTEM = [
  * Every Revo request: the cached system prompt, the conversation, and structured output, so the
  * reply is the one JSON object the app reads (revo/replySchema.ts; reply.ts still checks it).
  */
-function request(messages: MessagesRequest['messages'], blocks: { dev?: boolean; schedule?: boolean; recitation?: boolean; arabic?: boolean } = {}): MessagesRequest {
+function request(messages: MessagesRequest['messages'], blocks: { full?: boolean; dev?: boolean; schedule?: boolean; recitation?: boolean; arabic?: boolean } = {}): MessagesRequest {
   const system: MessagesRequest['system'] = [{ type: 'text', text: REVO_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }];
-  // Only from Revisely Dev (the context's `app`): the Dev guide, what only Revisely Dev has (guide.ts). Store requests
-  // never carry it, so they (their cache, and the recorded replies) stay exactly as they were.
+  // From apps with 1.0.5's features (the context's `full`) and Revisely Dev: the 1.0.5 guide and the reference (guide.ts).
+  // Apps before 1.0.5 never carry it, so their requests (their cache, and the recorded replies) stay exactly as they were.
+  const full = blocks.full === true || blocks.dev === true;
+  if (full) system.push({ type: 'text', text: FULL_GUIDE_SYSTEM, cache_control: { type: 'ephemeral' } });
+  // Only from Revisely Dev (the context's `app`): the Dev guide, what only Revisely Dev has.
   if (blocks.dev) system.push({ type: 'text', text: DEV_GUIDE_SYSTEM, cache_control: { type: 'ephemeral' } });
   // Revisely Dev's recitation rules, only with a recitation: every other request (and its cache) stays as it was.
   if (blocks.recitation) system.push({ type: 'text', text: RECITATION_SYSTEM, cache_control: { type: 'ephemeral' } });
@@ -369,7 +372,7 @@ function request(messages: MessagesRequest['messages'], blocks: { dev?: boolean;
     // Asked from Edit schedule in Revisely Dev: the schema with the drafted schedule (REVO-43). Every other question the
     // store's, as it was: with the draft and every chart the API refuses it (replySchema.ts).
     // Revisely Dev's other questions: the store's with Revisely Dev's places for openScreen (REVO-50).
-    output_config: blocks.schedule ? REVO_SCHEDULE_OUTPUT_CONFIG : blocks.dev ? REVO_DEV_OUTPUT_CONFIG : REVO_OUTPUT_CONFIG,
+    output_config: blocks.schedule ? REVO_SCHEDULE_OUTPUT_CONFIG : full ? REVO_DEV_OUTPUT_CONFIG : REVO_OUTPUT_CONFIG,
   };
 }
 
@@ -420,8 +423,9 @@ export function buildAskRequest(input: AskInput): MessagesRequest {
   const turns = [...input.history.slice(-REVO_HISTORY).map((m) => historyTurn(m, opts)), { role: 'user' as const, content: parts.join('\n') }];
   const opening = input.chat?.kind === 'review' ? `Day in review (${weekdayOf(input.chat.day)}).` : '(Earlier in this chat.)';
   return request(alternate(turns, opening), {
+    full: input.context.full === true,
     dev: input.context.app === 'dev',
-    schedule: input.context.app === 'dev' && input.context.place === 'schedule',
+    schedule: (input.context.app === 'dev' || input.context.full === true) && input.context.place === 'schedule',
     recitation: carriesRecitation(input.context, input.attached, input.history.slice(-REVO_HISTORY)),
     arabic: input.context.language === 'ar',
   });

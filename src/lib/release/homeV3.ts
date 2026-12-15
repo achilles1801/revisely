@@ -9,8 +9,9 @@
 
 import { useEffect, useReducer } from 'react';
 import { isDevVariant } from '../variant';
+import { IN_105 } from './in105';
 
-export const HOME_V3_RELEASED = false;
+export const HOME_V3_RELEASED = IN_105;
 
 let forTests: boolean | undefined;
 

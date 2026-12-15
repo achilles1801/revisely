@@ -12,8 +12,9 @@
 // and REMIND-5's lines moving from Revo's Dev guide to the main guide (and the re-record). releaseGates.test.ts holds both ways.
 
 import { isDevVariant } from '../variant';
+import { IN_105 } from './in105';
 
-export const REMINDERS_WHILE_AWAY_RELEASED = false;
+export const REMINDERS_WHILE_AWAY_RELEASED = IN_105;
 
 let forTests: boolean | undefined;
 

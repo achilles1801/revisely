@@ -5,6 +5,11 @@ import QuranReaderScreen from '../QuranReaderScreen';
 import { i18n } from '../../../i18n';
 import { pageOfVerse } from '../../../lib/verses';
 import { navigateToActivityDay } from '../../../navigation/navigationRef';
+import { storeAppBefore105 } from '../../../lib/release/testing';
+
+// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
+beforeEach(() => storeAppBefore105(true));
+afterEach(() => storeAppBefore105(false));
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));

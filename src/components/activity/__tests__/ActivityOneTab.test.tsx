@@ -139,7 +139,8 @@ describe('[ACT-35] one Activity tab', () => {
     render(<ActivityBlocksViews {...props()} />);
     await screen.findByTestId('insights-row-coverage');
     // No page rated weak, nothing memorized in the year, nothing timed, no takes.
-    for (const id of ['weak', 'memorization', 'pace', 'recitation']) expect(screen.queryByTestId(`insights-row-${id}`)).toBeNull();
+    // Memorization's row stays from 1.0.5: memorizing (its goal, Your surahs) is reached from it.
+    expect(['weak', 'memorization', 'pace', 'recitation'].filter((id) => screen.queryByTestId(`insights-row-${id}`) != null)).toEqual(['memorization']);
     expect(screen.getByTestId('insights-rows-later')).toHaveTextContent('The other sections show here once they have something to say.');
   });
 

@@ -5,7 +5,7 @@
 // Insights) and what a day's screen has loaded beyond the logs (its notes and timed reading).
 
 import type { DayExtras } from './facts';
-import { isDevVariant } from '../variant';
+import { devAreaOn } from '../release/devFeatures';
 
 export type RevoPlace =
   | { kind: 'home' }
@@ -51,7 +51,7 @@ export function revoPlaceOf(route: { name: string; params?: object } | null | un
       return { kind: 'strength' };
     case 'PlanEdit':
       // REVO-43: on the schedule, in Revisely Dev; elsewhere it opens as from Home.
-      return isDevVariant() ? { kind: 'schedule' } : HOME;
+      return devAreaOn('revoQuran') ? { kind: 'schedule' } : HOME;
     case 'ActivityMonth':
       // The one Activity tab's full calendar (ACT-35): the month, as Overview's line says it.
       return { kind: 'overview' };

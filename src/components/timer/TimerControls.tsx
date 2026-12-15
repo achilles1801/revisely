@@ -21,7 +21,7 @@ import { PillTabs } from '../v2/PillTabs';
 import { Tap } from '../v2/Tap';
 import { t } from '../../i18n';
 import type { SittingEnded } from '../../lib/sitting';
-import { isDevVariant } from '../../lib/variant';
+import { devAreaOn } from '../../lib/release/devFeatures';
 import { formatMinutesLong } from '../../lib/activityFormat';
 import { sayTooShortOnce } from './sessionSavedAlert';
 import { westernDigits } from '../../i18n/digits';
@@ -158,7 +158,7 @@ function useTimerControls({ onClose, onSaved, beforeEnd, visible = true }: Timer
     // Stopped by itself (SESS-13): what it kept, not the time since.
     const kept = timer.away && timer.runningSince == null ? Math.round(timer.away.ms / 1000) : seconds;
     // Too short to keep (Revisely Dev, SESS-14): said here, where it was ended, never left to be looked for.
-    if (isDevVariant() && saved.into === 'none' && kept > 0) void sayTooShortOnce();
+    if (devAreaOn('countTime') && saved.into === 'none' && kept > 0) void sayTooShortOnce();
     else if (kept >= MIN_SESSION_SECONDS) onSaved?.(date, kept, { pages, sessionId: saved.sessionId ?? null, into: saved.into });
   };
 

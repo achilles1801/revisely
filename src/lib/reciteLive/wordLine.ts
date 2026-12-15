@@ -5,8 +5,8 @@
 // said. The line is in the order said: by each visit's first sample, never by its id (the path can add an earlier
 // visit late: a, a + 2, then a + 1).
 
+import { devAreaOn } from '../release/devFeatures';
 import type { LiveEvent, Mark } from './contract';
-import { isDevVariant } from '../variant';
 
 /**
  * Whether takes ask for `word` frames: Revisely Dev's (the lead, Nov 24 2026, once Dev's checker served them and the bars
@@ -14,7 +14,7 @@ import { isDevVariant } from '../variant';
  * phone engine doesn't confirm `ready.words`.
  */
 let override: boolean | null = null;
-export const wordLineOn = (): boolean => override ?? isDevVariant();
+export const wordLineOn = (): boolean => override ?? devAreaOn('reciteExtras');
 /** Tests choose (and go back to the variant's with no argument). */
 export function setWordLineForTests(on: boolean | null = null): void {
   override = on;

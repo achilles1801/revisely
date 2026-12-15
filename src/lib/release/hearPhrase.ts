@@ -5,8 +5,9 @@
 // "(Revisely Dev)". Off, Hear it plays the whole ayah in the account's voice, and phrases end at every pause mark.
 
 import { isDevVariant } from '../variant';
+import { IN_105 } from './in105';
 
-export const HEAR_PHRASE_RELEASED = false;
+export const HEAR_PHRASE_RELEASED = IN_105;
 
 let forTests: boolean | undefined;
 

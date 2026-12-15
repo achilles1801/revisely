@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-11-30T02:47:13.984Z",
+  "recordedAt": "2026-12-15T08:45:43.360Z",
   "how": "functions/scripts/record-anthropic.js",
   "request": {
     "model": "claude-sonnet-5-5",
@@ -7,19 +7,19 @@
     "thinking": {
       "type": "between_tools"
     },
-    "systemSha256": "89ed51b449f02f04a8ef405d255bf8a993ed485e84ca064f2f5522851e6e8ae5",
-    "outputSchemaSha256": "ca725b35345fa9d4316a6e08e45b7f3a3c7c7833def4ea0b669b4c4d39dfba1e"
+    "systemSha256": "cdd445ba86f7be3a4724fa6018935d3a0a0e26573f79665acceadd497c3f43d4",
+    "outputSchemaSha256": "99217a031e7b0bf1b1c1b14e5cb5b4f7e65299f4b42c8d5a6b6837df88e07673"
   },
   "status": 200,
   "body": {
     "model": "claude-sonnet-5-5",
-    "id": "msg_011ChYMAVpNBjRR2aiTG6RAx",
+    "id": "msg_011Ci3DdmPutatvD4JFWYFHK",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "{\"text\":\"Your week was steady: you revised most days, finished the whole plan on four of them, and missed only Saturday. You have a 2-day streak going, and 4 pages are done today.\",\"chart\":{\"kind\":\"weeks\",\"title\":\"Your last weeks, day by day\",\"weeks\":4},\"textAfter\":\"Six pages remain today, starting at Al-Infitar. Shall we continue?\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, starting at Al-Infitar\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which pages are weak?\",\"How is my month?\",\"Why did I miss Saturday?\"]}"
+        "text": "{\"text\":\"Most of your week held: four of the last six days had the whole plan done, and the other two were a missed Saturday and a 9-page Thursday. Yesterday was complete, so today's 6 pages left are what extends the streak.\",\"chart\":{\"kind\":\"weeks\",\"title\":\"Your last 6 weeks\",\"weeks\":6},\"textAfter\":null,\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, from Al-Infitar to Al-Ghashiyah\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which days do I miss?\",\"What are my weak pages?\",\"Am I on pace?\"]}"
       }
     ],
     "container": null,
@@ -28,13 +28,13 @@
     "stop_details": null,
     "usage": {
       "input_tokens": 501,
-      "cache_creation_input_tokens": 19807,
+      "cache_creation_input_tokens": 34087,
       "cache_read_input_tokens": 0,
       "cache_creation": {
-        "ephemeral_5m_input_tokens": 19807,
+        "ephemeral_5m_input_tokens": 34087,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 223,
+      "output_tokens": 220,
       "output_tokens_details": {
         "thinking_tokens": 0
       },

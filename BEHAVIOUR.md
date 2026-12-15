@@ -71,19 +71,19 @@ How the tests are made: `tests/scenarios/README.md`.
   of them (Al-Ikhlas chosen in setup keeps the last page when An-Nas is taken off). (Before: the last answer saved a new
   account's empty list over them, so that page went too.)
 
-## Paths (Revisely Dev)
+## Paths
 
 Majd, Nov 28 2026: "this whole new "path" is treated completely independent of the normal current existing path.
 essentially it SHOULD be beginner path, middle path (what we have now), and hafz path". Boards:
 `~/Documents/revisely-onboarding-mocks/beginners-v1/` (C, then A). The switch: `src/lib/release/beginnerPath.ts`.
 
-- **PATH-1.** (Revisely Dev) Setup's first question has an answer per path: "None yet, or a few surahs" (the beginner
+- **PATH-1.** Setup's first question has an answer per path: "None yet, or a few surahs" (the beginner
   path), then "Part of it" and "All of it" (today's path, the hafiz path to come under "All of it"). Today's answers go on
   exactly as before (ONBOARD-3, ONBOARD-4). Only the first answer makes an account a beginner's: setup's last question
   saves it on the account, and nothing else does, so an account set up before the beginner path, or with today's answers,
   is never on it and its Home, plan and document are as they were. Setting up again with today's answers takes a
   beginner off it. The store app keeps two answers.
-- **BEGIN-1.** (Revisely Dev) The beginner path asks four questions: how much is memorized, which surahs, when the day
+- **BEGIN-1.** The beginner path asks four questions: how much is memorized, which surahs, when the day
   starts and a daily reminder. "Which surahs do you know?" ("Tick the ones you can recite. Most people start with these.")
   lists Al-Fatihah, then An-Nas back to Al-Fil, each with its ayahs, and nothing past them (Majd, Nov 28 2026: "it should
   only show fatiha->fil with an option at the bottom mentioning if they wanna choose something else or if they don't know
@@ -92,7 +92,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   "Continue", which waits only for a chosen ayah's page to load (as ONBOARD-1). What is chosen is memorized by the ayah
   (MEM-1), not logged, and the plan is 10 pages a day. The last answer saves the plan and the beginner's path, and setup
   is done.
-- **BEGIN-9.** (Revisely Dev) "Choose from all 114" (or "Choose another") opens the classic memorization picker, the
+- **BEGIN-9.** "Choose from all 114" (or "Choose another") opens the classic memorization picker, the
   store app's surahs, juz and hizb, on the same choice (Majd, Nov 28 2026: "if they choose choose from something else then
   it should show them the classic memorization picker thing since maybe they just know random stuff"). It marks by the
   ayah here: a surah ticked in either list shows ticked in the other, and taken off in either is off in both; a surah that
@@ -100,15 +100,15 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   on it. "Done" returns to the list, where what it chose beyond the eleven is listed under "Also chosen" (a part of a
   surah as "141 of 286 ayahs"), and stays listed, ticked or not, until the picker next closes. All of it counts and saves
   as the list's ticks do.
-- **BEGIN-2.** (Revisely Dev) A beginner's Home with nothing memorized is the ring dashed with "Start here", "Start with
+- **BEGIN-2.** A beginner's Home with nothing memorized is the ring dashed with "Start here", "Start with
   Al-Fatihah", "Listen to it ayah by ayah, with its meaning. Mark it once you know it.", and "Learn Al-Fatihah", which
   opens Learn on it (BEGIN-7). Under it, "Know some surahs already? Mark them" opens Your surahs (BEGIN-5). Never
   "Nothing to revise yet" or "Mark memorized pages".
-- **BEGIN-3.** (Revisely Dev) A beginner's Home with surahs memorized is today's ring and lines (HOME-10), with about
+- **BEGIN-3.** A beginner's Home with surahs memorized is today's ring and lines (HOME-10), with about
   how long the pages still to revise take at the end of the line under the ring ("about 4 min": two minutes a page of text, a
   partly memorized page by its ayahs' share, the first two pages as half pages), and in Today, before its "Change" (HOME-15);
   none once today is done or on a rest day. Under it, "Learned another surah? Add it" opens Your surahs.
-- **BEGIN-4.** (Revisely Dev) Today's ayah on a beginner's Home (HOME-7) keeps its meaning: Saheeh International's
+- **BEGIN-4.** Today's ayah on a beginner's Home (HOME-7) keeps its meaning: Saheeh International's
   English under the Arabic, in English, when that surah is already on the phone (the offline mushaf, the reader, Learn),
   exactly as given (TRANS-1: a footnote's number raised and the footnote under it), then "Al-Qamar 54:17" and what QuranEnc's
   terms ask to be named: "Saheeh International, issued by Noor International Center · v1.1.2 · QuranEnc.com" (TRANS-2). Home
@@ -116,15 +116,15 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   the meaning shows as soon as the surah is there. Everyone else's stays the one quiet line. (Before: an ayah with a
   footnote showed the Arabic alone; and until Nov 29 2026 opening Home downloaded the surah and named Saheeh International
   alone.)
-- **BEGIN-5.** (Revisely Dev) Your surahs lists the beginner path's surahs, those already memorized ticked and fixed.
+- **BEGIN-5.** Your surahs lists the beginner path's surahs, those already memorized ticked and fixed.
   Ticking others shows "Save N surahs", which asks "When did you memorize these?": Today memorizes them by the ayah and
   logs them on today (the day's Memorized block), Before memorizes them without a log. They come into the revision
   (MEM-4) and Home names them by their ayahs.
-- **BEGIN-6.** (Revisely Dev) Once a beginner's Home isn't the start (BEGIN-2), Learn next sits under today's ring: the
+- **BEGIN-6.** Once a beginner's Home isn't the start (BEGIN-2), Learn next sits under today's ring: the
   next surah on the path not yet memorized (Al-Fatihah, then An-Nas back to An-Naba), "Learn next · 3 ayahs", how far
   along the path ("7 of 38 learned") and "Learn", which opens Learn on it, as does the row. With all 38 memorized it
   goes, and so does the rest of the beginner's Home (BEGIN-10). An account on today's path never has it.
-- **BEGIN-7.** (Revisely Dev) Learn shows a whole surah, one ayah of it chosen ("Ayah 1 of 3"): its ayahs in order, each
+- **BEGIN-7.** Learn shows a whole surah, one ayah of it chosen ("Ayah 1 of 3"): its ayahs in order, each
   with its number (﴿١﴾), in the mushaf's script (the app's own text, on the phone), with the pause marks the mushaf prints
   inside it, each held to its word and never cut (Majd, Nov 30 2026: "yeah put them in"; until then none of the path's 19
   was there), its meaning under it (Saheeh International, in English); what QuranEnc asks to be named (TRANS-2) is once, below the last ayah, while a meaning is on
@@ -146,14 +146,14 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   - "Listen" plays the ayah three times at 0.75× in Al-Husary's Mu'allim recitation, "Repeat" the same with a pause as long
     as it after each play, and "Without looking" hides the ayahs, not their numbers, until "Show the ayah". Another ayah or
     step stops what was playing, and leaving gives the player back as it was (the reader's Audio Options and reciter).
-- **BEGIN-8.** (Revisely Dev) "I can recite it" memorizes the surah by the ayah (MEM-1) and logs it on today, then
+- **BEGIN-8.** "I can recite it" memorizes the surah by the ayah (MEM-1) and logs it on today, then
   Learned: "Al-Kawthar is memorized", how many surahs they know, how far along the path, and the next surah on it, which
   opens Learn on that one; with the path done, "That's every surah on the path. Home now shows just your revision. To
   change that, turn on "Learn new surahs" in Settings → Revision." when Home switches with it (BEGIN-10), else (it had
   switched before, or was turned on or off in Settings) "That's every surah on the path. Keep revising them." "Done"
   returns Home, where it is revised with the rest (MEM-4). Learning isn't revising: the day and the streak still count
   revision alone (USER-2).
-- **BEGIN-10.** (Revisely Dev) A beginner's Home lasts until the path is finished, one of two ways (Majd, Nov 29 2026:
+- **BEGIN-10.** A beginner's Home lasts until the path is finished, one of two ways (Majd, Nov 29 2026:
   "they should switch automatically"); the account's Home is then today's ring and lines, with no Learn next, no "about
   4 min", no meaning under today's ayah and no "Learned another surah? Add it":
   - every surah on the path is memorized, all 38, however they were (Learn, Your surahs, setup, the memorized editor);
@@ -169,7 +169,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   - Someone already past it when they choose the beginner's answer in setup goes straight to today's Home: no beginner's
     Home first, and no path-done words, which only Learn's last surah shows (BEGIN-8). Settings says why (BEGIN-11).
   - Nothing else changes: the revision, what is memorized, the plan, the log and the streak stay as they were.
-- **BEGIN-11.** (Revisely Dev) Settings → Revision starts with "Learn new surahs", for accounts that started on the
+- **BEGIN-11.** Settings → Revision starts with "Learn new surahs", for accounts that started on the
   beginner path and for no one else (Majd: "only beginners should see the settings switch"). Its line says what it does:
   "Home suggests the next short surah to learn, with each ayah's meaning."; with the path done, "You've learned every
   surah on the path. Turned on, Home also shows how long today takes, and the meaning of today's ayah when it's on this
@@ -294,7 +294,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   several in a row) is named by the juz, "Juz 29" or "Juz 28–29", wherever sessions are listed (Home,
   Activity); pages credited ahead to another day don't count toward it. Any other session, a juz
   with a page not revised, or whole juz with other pages besides, is named by its surahs.
-- **SESS-10.** (Revisely Dev) What is counted of a revision's and of memorizing's time is the time its pages were in front, when
+- **SESS-10.** What is counted of a revision's and of memorizing's time is the time its pages were in front, when
   time is counted (SET-9; Majd, Nov 30 2026, of "counted automatically, but right": "Chosen"):
   - in seconds, kept on the phone through the day, so twenty pages of half a minute are ten minutes (they were twenty: each save
     counted a minute at least), and twenty short openings add up to their time. A day's minutes are whole: none under 15 seconds, a minute at least from 15, then to the nearest (SESS-14);
@@ -309,7 +309,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
     phone had counted goes with it: a timer waiting for its page, and, in every app, the running timer (unsaved), time held for a mark
     (MEM-16) and a memorizing session the app closed on (MEM-19). Until Nov 30 2026 those three were kept, and became readings, time and sessions of the
     new data.
-- **SESS-11.** (Revisely Dev) A timer run in a revision is revising time, of the pages marked while it ran, and not a reading beside it,
+- **SESS-11.** A timer run in a revision is revising time, of the pages marked while it ran, and not a reading beside it,
   whether time is counted or not. Where it is, the timer's number is the one kept for its stretch, pauses and all; thrown away (Discard),
   what was counted stays. Ended before a page of the day is marked, it waits for the mark; left with none marked, it is the reading it would
   have been. A timer started elsewhere is the revision's once pages are marked while it runs.
@@ -320,7 +320,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
     take still gives its pages their seconds (SESS-12). Dec 5–7 2026 a take was revising time with no row (24 minutes over timers of 3
     and 15); Dec 7–8 it was Recited's apart (Revised 11, Recited 12, the card 23); before Dec 5 a take's time reached no figure, and a
     forgotten timer's did, whole.
-- **SESS-12.** (Revisely Dev) How long each page took is kept, wherever time is counted or timed (Majd, Dec 1 2026, of how long reading,
+- **SESS-12.** How long each page took is kept, wherever time is counted or timed (Majd, Dec 1 2026, of how long reading,
   revising and memorizing take "broken down by page, surah, juz and day"): whole seconds, by the page. It is the time the page was in
   front, as SESS-10 has it: not with the app away or another screen over it. Nothing is written for it alone. What is shown of it: ACT-58.
   - Revising: counted, by the clock; not counted, while a timer runs (the minutes stay the timer's, SESS-11). A take with Mark mistakes in a
@@ -335,14 +335,14 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
     counted, the timer's alone. A timer thrown away takes its pages' times with it, unless time was being counted.
   - What reads a page's time takes only what can be one: whole seconds, a second to a day, of pages 1 to 604. Anything else there says
     nothing, rather than a wrong time. The App Store app writes none of it and reads none.
-- **SESS-13.** (Revisely Dev) A stopwatch left running with nobody there stops by itself (Majd, Dec 5 2026: "i did part of my revision but
+- **SESS-13.** A stopwatch left running with nobody there stops by itself (Majd, Dec 5 2026: "i did part of my revision but
   then i left and forgot to end the timer so when i came back it was still going"). It runs on the signs time counted by itself waits for
   (SESS-10): a touch anywhere in the app, a page turned, a sound playing or made (a recitation, a recording, Recite's mic). With none for 10
   minutes, 20 when it was started on the memorizing page, it stops at the last sign plus those minutes, keeping what it had then, the app
   open, away or closed alike. A touch after that never starts it again: it says "Timer stopped at 14 min: you'd been away." at the top until
   a few seconds after they're back, or tapped, and its card says "Stopped at 14 min: you'd been away"; Resume goes on from there, End saves
   the 14 minutes, ended where it stopped. A timer of a set length ends at its length, as it always has. The store app's timer runs as before.
-- **SESS-14.** (Revisely Dev) Ending a timer says where its time went (Majd, Dec 5 2026: "i ended the timer and clicked add pages so it
+- **SESS-14.** Ending a timer says where its time went (Majd, Dec 5 2026: "i ended the timer and clicked add pages so it
   took me to today's journal but there was no where to do that"). Run in a revision (SESS-11), it is "Added to your revision: 25m of
   revising time, with the pages you marked." with View (its day), never Add pages. Otherwise it is a timed reading, and its Add pages opens
   that day's Revised sheet (the + menu's) saying "With your timer's 12 min": the pages added are revised in those minutes, and the timed
@@ -354,7 +354,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
     after that, for that account on that phone, it quietly isn't kept. From 15 seconds it is kept and says a minute at least (20 seconds
     is "1 min"), then to the nearest minute (lib/time/minutes), the same for a timer, a timed reading, a revision's and a memorizing
     session's time. In a revision, the time counted by itself under a timing not kept is the day's again.
-- **SESS-15.** (Revisely Dev) One clock on screen (Majd, Dec 7 2026: "I was revising, and initially I just put the timer on because
+- **SESS-15.** One clock on screen (Majd, Dec 7 2026: "I was revising, and initially I just put the timer on because
   I wanted to time it, and then like part way through I was like, actually I kind of want to record ... and now there's like
   essentially 2 timers going on"). With a timer, running or paused, it is the session's clock and the only time shown, whichever
   started first: a recording beside it keeps its red dot and says "Recording" where its time was, with its pause and stop, and
@@ -366,7 +366,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   revision). Time is counted once, as SESS-11 has it. The App Store app keeps the recording's time beside the timer's.
   - Neither waits for the other: a timer starts while the mic is on (a recording or a take), and the mic while a timer runs (Majd,
     Dec 9 2026, asked whether one should block the other; on Dec 7 he had timed first and wanted to record partway).
-- **SESS-16.** (Revisely Dev) One clock, picked in Settings › Testing › Clock, kept on this phone; Current, everything as it was, until
+- **SESS-16.** One clock, picked in Settings › Testing › Clock, kept on this phone; Current, everything as it was, until
   another is picked (Majd, Dec 9 2026: "should we restrict the timer feature to only be visible in the mushaf and just make the automatic
   timer the default but display a simple ui piece for it that can be paused manually?"). With One clock:
   - Count my time (SET-9) is on until it is turned off.
@@ -377,7 +377,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
     beside it says "Recording", as beside a timer (SESS-15).
   - A timer already running when the page opens shows instead, to be ended. The reader keeps its timer. With Count my time off, the
     timer is as before.
-- **SESS-8.** (Revisely Dev) Asking for a rating, never annoying and never every time (Majd, Nov 21 2026). When a swipe
+- **SESS-8.** Asking for a rating, never annoying and never every time (Majd, Nov 21 2026). When a swipe
   finishes a day's revision and the streak is 7 days or more (the day just finished counted), the end card adds one
   quiet line, "Enjoying Revisely? Rate it ›", with a ✕ ("Don't ask again"). The line opens the App Store's Write a
   Review page (Revisely's Google Play listing on Android). A phone asks at most 3 times ever, 120 days apart (a line
@@ -494,7 +494,7 @@ permission when "Daily reminders" is on, and a no saves reminders off.
   day already revised ahead gets none (USER-2). The congratulation names where tomorrow starts as Home does, from its
   first page not revised ahead, and none when it was all revised ahead (Dec 14 2026: it named tomorrow's first page,
   revised ahead already).
-- **REMIND-2.** (Revisely Dev) Someone who doesn't open the app still gets one reminder a day, at the morning time,
+- **REMIND-2.** Someone who doesn't open the app still gets one reminder a day, at the morning time,
   on each day after tomorrow, for a week counting the day the app was last open. It names where that day's
   revision is, in words that change from one day to the next, and is never a second reminder on a day. Then they stop until
   it's opened again, which plans the week again from that day. In the store app, until its switch is
@@ -507,14 +507,14 @@ permission when "Daily reminders" is on, and a no saves reminders off.
   never asks again once answered. With reminders off, nothing asks. (Changed Nov 2026: the app asked on
   every launch, so a fresh install asked on its first screen, before sign-in; a no there turned reminders
   off at onboarding. Home asked again even with reminders off, and a yes there didn't turn them on.)
-- **REMIND-5.** (Revisely Dev) In Settings → Reminders, "Revision reminders" shows on only while reminders can come.
+- **REMIND-5.** In Settings → Reminders, "Revision reminders" shows on only while reminders can come.
   While the phone refuses Revisely's notifications, it shows off and says so ("Off in your phone's
   Settings"), and turning it on offers Open Settings instead of a switch that does nothing. Allowed there
   and back in the app, it shows on again if reminders were on. Turned on with the phone not asked yet, it
   asks, and a no leaves it off. (In the store app, until the reminders-while-away switch is on, the switch
   shows the account's choice whatever the phone allows.)
 
-## The athan (Revisely Dev)
+## The athan
 
 On iPhone only, until a version with the athan's sounds built in (Android plays a notification's sound from sounds
 inside the app). Majd, Nov 22 2026: "genuine adthan notifications like the athan actually playing instead of our
@@ -625,7 +625,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   drops anywhere, and a phone whose document went missing, still end whole, with what was changed meanwhile: changes the
   rules refuse while the document is missing wait for it and are never dropped. (Not covered: an app from before this
   rule, files sent to Storage, and what a message to us says.)
-- **ACCOUNT-4.** (Revisely Dev, the Account page's new look; Majd approved the boards on Nov 26 2026.) Settings → Account
+- **ACCOUNT-4.** (The Account page's new look; Majd approved the boards on Nov 26 2026.) Settings → Account
   opens on the account's picture (its photo, or the first letter of its name when it has none) in Premium's ring when it
   has Premium, the name with its latest badge (ACCOUNT-5), a Premium pill, "Revising since <month>" ("since today" on
   the day it was set up), the bar to the next badge, and three figures: pages revised, the longest streak and time in
@@ -635,15 +635,15 @@ current basic sounds". October 2026's version was removed for the voices it offe
   There is no email under the name and no Premium row. Below: "Name and email" (the name, the email with how the
   account signs in, and Delete account as a quiet link at its foot, still confirmed twice: ACCOUNT-1), then Sign out.
   Settings' first row shows the picture, the name with its latest badge and "<n> pages revised".
-- **ACCOUNT-5.** (Revisely Dev.) Badges for pages revised: 10, 50, 100, 250, 500, 1,000, 2,500, 5,000, 10,000, 25,000,
+- **ACCOUNT-5.** Badges for pages revised: 10, 50, 100, 250, 500, 1,000, 2,500, 5,000, 10,000, 25,000,
   50,000 and 100,000, two a tier, I then II: Bronze, Silver, Gold, Platinum, Diamond, Emerald, each tier its own shape
   and material. The bar on Account runs from the latest badge to the next ("13 more for Bronze II"; before the first,
   "Revise 10 pages for your first badge"), and a tap on it opens Badges: every badge, the day each was won, the rest in
   grey with how many pages are left.
-- **ACCOUNT-6.** (Revisely Dev.) A badge won is shown as new once on this phone: on the session's end card, as a row
+- **ACCOUNT-6.** A badge won is shown as new once on this phone: on the session's end card, as a row
   under the totals, once the end card comes into view, or else on Account the next time it opens, with a halo on the
   badge and "New badge · <name>" under the bar. Badges an account had before this phone first read it aren't new.
-- **ACCOUNT-7.** (Revisely Dev.) Home's Today post shows the account's picture in its mark's place, with Premium's ring
+- **ACCOUNT-7.** Home's Today post shows the account's picture in its mark's place, with Premium's ring
   when it has Premium and the latest badge at its lower corner; a tap on the picture opens Settings → Account.
 - **ACCOUNT-8.** (Revisely Dev.) The account's picture is its sign-in photo (Google's), or the first letter of its name
   when there is none. A tap on the picture on Account opens Picture: "Choose a photo" and "Take a photo" (where the phone
@@ -695,7 +695,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   account's sign-ins were ended on the server, or it was disabled or deleted), the sign-in screen says "You were
   signed out. Sign in again to carry on." until the next sign-in, and Sentry hears of it once, with no account
   details. A sign-out or an account deletion from the app says nothing.
-- **AUTH-3.** (Revisely Dev) Signed out, the app opens on sign-in's welcome (Majd's direction B, Nov 27 2026): the
+- **AUTH-3.** Signed out, the app opens on sign-in's welcome (Majd's direction B, Nov 27 2026): the
   basmala, "Revisely" and the app's line ("Even one verse counts."), then three buttons of one size at the foot:
   Continue with Apple (only where the phone offers Sign in with Apple), Continue with Google and Continue with email, and
   "By continuing you agree to the Terms", whose Terms opens them. The buttons keep Apple's and Google's published rules
@@ -706,7 +706,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   The welcome and the email page are static (Majd, Nov 28 2026: "the sign in shouldn't be scrollable it should be
   static"): neither scrolls, at any text size, because each text grows only so far with the phone's. That everything then
   fits on one screen, from an SE to a Pro Max and in Arabic, is an estimate (jest/staticFit) until a device shows it.
-- **AUTH-4.** (Revisely Dev) Continue with email opens the email page, ‹ back to the welcome: "Create your account"
+- **AUTH-4.** Continue with email opens the email page, ‹ back to the welcome: "Create your account"
   (Name, Email, Password; "At least 8 characters."; Create account) or "Sign in with email" (Email, Password; Sign in;
   Forgot password?). It opens on creating, or on signing in after AUTH-2's sign-out. The line at its foot switches
   between them, and everything typed stays. A wrong password says "That password doesn't match this email." with Forgot
@@ -715,7 +715,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   the field at fault. ACCOUNT-2 holds: a failed attempt keeps the page, its mode and what's typed. The fields and the
   button stay above the keyboard, on an SE too: there the title moves into the row with ‹ while the keyboard is up. A tap
   outside the fields puts the keyboard away.
-- **AUTH-5.** (Revisely Dev) Forgot password? opens a sheet over the email page, "Reset your password", with the email
+- **AUTH-5.** Forgot password? opens a sheet over the email page, "Reset your password", with the email
   already typed. Send link sends the reset email and says so ("Check your email"); one that fails keeps the email and
   says why. Closing the sheet leaves the email page as it was.
 
@@ -760,7 +760,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   row's value goes under its name, and pills too; a switch stays beside the name, with the explanation under both. On an
   iPhone SE at the largest text no name is cut or broken inside a word. Revo's memory switch is such a row. (Until then a switch sat up to 23 points above
   its icon, and at the largest text a row read "Rev / isio / n" beside "20 pa…".)
-- **SET-9.** (Revisely Dev) Time is something to turn on (Majd, Nov 30 2026: "i'm sure some people don't care about time so it should
+- **SET-9.** Time is something to turn on (Majd, Nov 30 2026: "i'm sure some people don't care about time so it should
   be treated as an optional feature", then "the default should be that the switch is turned off by default"). Settings → Revision → Count
   my time, off until it is turned on, kept with the account, so every phone does the same. Off, nothing counts by itself: a revision keeps its
   pages and no minutes but the timer's and its takes' (SESS-11), and a memorizing session (MEM-19) its pages, marks and no time, "Kept as worked on". The timer counts either
@@ -809,17 +809,17 @@ current basic sounds". October 2026's version was removed for the voices it offe
   which only that menu showed ("pp. 542–551"), are gone from Home (Majd, Nov 26 2026: "yeah drop them"). (Before: a › that
   opened a menu of Jump to… and Edit schedule, under today's exact pages.) In Revisely Dev, where the ring is the button (HOME-15),
   "Change" is in Today, the sheet the ring opens, and the one line under the ring has none.
-- **HOME-4.** (Revisely Dev) Home is today: the next prayer, the Today post and, on Fridays, Al-Kahf. There is no
+- **HOME-4.** Home is today: the next prayer, the Today post and, on Fridays, Al-Kahf. There is no
   "Today's journal" row and no "Recent sessions" (Majd, Nov 26 2026: "the todays journal honestly looks terrible on the
   home screen", and Recent sessions "literally takes up half the screen when its not even the main thing going on").
   Every past session is in Activity, a tap or two away: on its day's page, and in All activity's list and its search.
   Once today is done, "Review session" still opens today's session. (Before: a "Today's journal" row under Today, from
   Nov 23 2026, and the last three sessions with "See all".)
-- **HOME-5.** (Revisely Dev) Home has one solid button, the Today post's ("Start revision", "Continue revision",
+- **HOME-5.** Home has one solid button, the Today post's ("Start revision", "Continue revision",
   "Mark memorized pages"; "Review session" is an outline). Al-Kahf's "Read" is an outline like "Mark as read", and the
   catch-up's "Add to today" is the accent words ending a grey line under the Today post's button (CARRY-1), never a
   button of its own. A tap anywhere on that line adds the pages.
-- **HOME-6.** (Revisely Dev) Home's background runs from the top to the tab bar as one piece, with no edge and no plain
+- **HOME-6.** Home's background runs from the top to the tab bar as one piece, with no edge and no plain
   block under the posts (Majd, Nov 26 2026: "connect it to the top in a way with the rest of the theme/gradient so that it
   doesn't just look like one huge empty black rectangle", then "build a, b, and c and just have them as appearance options
   in settings but make C the default"). Settings → Appearance → Home background, kept on this phone: "Glow" (the top's
@@ -827,7 +827,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   tab bar: the string lights' amber with the Ramadan theme, else the accent's) and "Glow and an ayah" (Glow, with today's
   ayah, HOME-7), the default. With the Ramadan theme the falling light falls the whole way down. The hairline under the
   Today post shows only when a post follows it (Al-Kahf). Grey text reads at 4.5:1 or more anywhere on the wash.
-- **HOME-7.** (Revisely Dev) "Glow and an ayah" shows one ayah at the foot of Home: one a day from a short list chosen
+- **HOME-7.** "Glow and an ayah" shows one ayah at the foot of Home: one a day from a short list chosen
   for people who revise (the Qur'an and its remembrance, patience, ease, du'a; whole ayahs, none cut), in order, the
   same all day (the revision day) and the next the day after. It is one quiet line (Majd, Nov 27 2026: "one quiet line",
   once Home's ring left no room for more on an iPhone SE): the Arabic in the mushaf's script, small, with the pause marks
@@ -846,7 +846,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   no button. "Nothing to revise yet" and "Mark memorized pages" are for an account with nothing memorized (Majd, Nov 27
   2026, on a rest day of his plan: "telling me to mark memorized pages when i already have memorized pages marked?").
   (Before: any day with no pages showed the new account's words and button.)
-- **HOME-10.** (Revisely Dev) Home's today section is a ring (Majd, Nov 27 2026, his pick of the Home revision boards:
+- **HOME-10.** Home's today section is a ring (Majd, Nov 27 2026, his pick of the Home revision boards:
   "home direction C"). Under the name line (the picture, the streak and ?, as before), centred: a ring of today's pages,
   where today starts and the rest of the day in two short lines, the one button, and the catch-up or the next day as a
   quiet line. The ring holds today's count ("20 pages today") and fills as its pages are revised ("6 of 20 pages"); once
@@ -858,7 +858,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   and a tap on the lines does too. The button is the post's (HOME-5), and "Add to today" and "Tomorrow starts at …" stay
   quiet lines under it (CARRY-1). The ring is a picture: VoiceOver reads the lines. (Before: the Today post's lines
   beside the picture, with its button under them.)
-- **HOME-11.** (Revisely Dev) With Your surahs (SEAL-9) memorizing has no ring of its own, on Home or in Activity's day card: the
+- **HOME-11.** With Your surahs (SEAL-9) memorizing has no ring of its own, on Home or in Activity's day card: the
   memorize card's bar carries it (Majd, Dec 5 2026: "is it rly needed to have memorize have its own ring? there's already the progress
   bar on home in the memorize card right"). Without it: with a memorizing goal (MEM-17), Home's ring has an inner ring for memorizing today (Majd, Nov 30
   2026: "i like the inner ring idea", and of the boards "i like this design"). Without a goal, hidden from Home, for a beginner's
@@ -882,7 +882,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   - Where it is all more than the screen holds (an SE), today's ayah comes after it, a scroll away, as after any of Home's posts
     (HOME-7).
   - The revision streak, the widget and the reminders don't move with any of it.
-- **HOME-12.** (Revisely Dev) An account that has never had a memorizing goal (MEM-17) has a quiet line last under Home's ring:
+- **HOME-12.** An account that has never had a memorizing goal (MEM-17) has a quiet line last under Home's ring:
   "Set a memorizing goal", with a × beside it. (Majd, Nov 30 2026, looking for memorizing in Dev: "i don't see any of the new
   memorization flow".)
   - A tap on its words opens the goal's sheet over Home, and only then is anything of memorizing read. Once saved the line is gone,
@@ -893,7 +893,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
     page, and shows on Home.
   - A beginner's Home and an account with all 604 pages memorized never have it.
 
-- **HOME-16.** (Revisely Dev) Once today's revision is done, Home says what tomorrow holds, and memorizing lives in its card alone
+- **HOME-16.** Once today's revision is done, Home says what tomorrow holds, and memorizing lives in its card alone
   (Majd, Dec 7 2026: "that line confused me because i thought it was telling me what's coming for tmr but it's actually for my
   memorization goal -- the formatting is so bad and confusing. also i don't see an easy way for me to know what im gonna revise
   tomorrow -- do i rly just have to go to the edit schedule screen to see that?"). Where the ring is the button (HOME-15):
@@ -911,7 +911,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
     it's redundant since we already show it on home"): no goal's place, no goal's line, no Memorize and no memorizing card. Today
     keeps the revision with Change, the catch-up, tomorrow's pages, and the goal's offer while there is no goal (HOME-12), which Home
     doesn't show.
-- **HOME-17.** (Revisely Dev) Home's memorizing card, its versions (Majd, Dec 7 2026: "the memorized card we show on home doesn't fit
+- **HOME-17.** Home's memorizing card, its versions (Majd, Dec 7 2026: "the memorized card we show on home doesn't fit
   the revisely aesthetic it's kinda displaced like just a random gray box with info in it -- let's get different subtle yet aesthetic
   ideas going for me to test in testing settings"). Settings › Testing › "Memorizing on Home" lists Original (HOME-16's card) and three
   versions, the one picked ticked and kept on this phone. With none picked Revisely Dev shows Gold thread (Majd, Dec 7 2026, asked
@@ -924,7 +924,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
     and the goal's line, with Continue as a link at the end.
   - Small ring: how far as a little gold ring, the name, pages and goal's line beside it, Continue outlined in the accent (under
     them at large text).
-- **HOME-15.** (Revisely Dev) Home's ring is the button (Majd, Dec 2 2026, of a calmer Home: "the hadith on the home page is causing
+- **HOME-15.** Home's ring is the button (Majd, Dec 2 2026, of a calmer Home: "the hadith on the home page is causing
   too much clutter now … 6 likes of content now is too much clutter and buttons in ur face on home"; then "we should def explore using the
   ring itself as a button but it being clear that it's clickable", "what's even the point of having timeline as a button on home", and
   "“Today ›” inside the ring: Chosen"; `~/Documents/revisely-today-mocks/home-declutter-dec2/a2.html`). "Today ›" stands in the ring
@@ -935,7 +935,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   isn't done; done, tomorrow's line and no button (HOME-16; until Dec 7 2026 the goal's place was the line, with Memorize). A
   beginner's line stays under it. There is no Timeline and no hadith on Home (Timeline is on the memorizing page and in Activity, Memorization); the verse of the day stays at the
   foot, clear of Revo's button. The store app's Home is as it was.
-- **HOME-14.** (Revisely Dev) The hadith on small, steady deeds: where the ring is the button (HOME-15, Revisely Dev), in the memorizing goal's sheet, under its days, and on the end card of a revision that is done, and not on Home; with memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), it stands last under its ring, under the buttons and
+- **HOME-14.** The hadith on small, steady deeds: where the ring is the button (HOME-15, Revisely Dev), in the memorizing goal's sheet, under its days, and on the end card of a revision that is done, and not on Home; with memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), it stands last under its ring, under the buttons and
   Timeline (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original hadith from
   bukhari or muslim … english translation for english and original arabic for arabic phones"). Its words are Majd's, and no one
   else changes them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are small."
@@ -1280,7 +1280,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   word being said at once, RECITE-51). ‹ shows the next hidden word and ‹‹ the rest of its ayah: a word shown by hand is peeked, never counts in the score. While something else is said where the next word goes, that word's cover
   turns red. It goes once the word is reached or said, the reciter goes back, or a mark lands on it (or an extra word
   just before it); it is never a mark and never counts.
-- **RECITE-7.** (Revisely Dev) Nothing offers a take over just a take's mistakes (Majd, Nov 23 2026: "we should completely
+- **RECITE-7.** Nothing offers a take over just a take's mistakes (Majd, Nov 23 2026: "we should completely
   get rid of the retry ur mistakes option everywhere -- it just doesn't make sense to be honest"). A take's summary, right
   after it or opened again later, has no such button, and the held mic's menu has no row for the page's remembered
   mistakes. A take saved from that option before it went is kept, and opens and reads like any other. Remembered
@@ -1323,7 +1323,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   checker that sends a heartbeat is watched: about 8 s without a word from it counts as a dropped connection, and the
   take resumes, so a connection that goes quiet without closing never leaves the page not following. (Majd, Nov 19
   2026: "being able to keep up with longer sessions like 3min+ at least"; his take stopped following for 76 s.)
-- **RECITE-11.** (Revisely Dev) Stop always ends in the take's summary within a few seconds. Right after Stop the
+- **RECITE-11.** Stop always ends in the take's summary within a few seconds. Right after Stop the
   summary's sheet says "Checking your recitation…", with a line that fills over Stop's wait, and it becomes the summary
   when the take's answer comes (Majd, Dec 7 2026: "shouldn't we show some aesthetic loading screen or something so the
   users atleast know that a summary is about to be generated with an option to skip the summary and view it later
@@ -1342,11 +1342,11 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   distrust to the user"): the take is kept with it at once (its card, RMEM-8, opens the answered take), and the summary,
   the bar and the page show it the next time the summary is opened, from the bar or back from the passage's progress, in
   either layout (RECITE-44). Nothing says an answer came.
-- **RECITE-12.** (Revisely Dev) Leaving the screen during a take, or while Stop waits, keeps the take as unfinished, with its
+- **RECITE-12.** Leaving the screen during a take, or while Stop waits, keeps the take as unfinished, with its
   recording; one whose start was never found leaves nothing. A take that ends without its final answer is reported
   (Revisely Dev, numbers only). A take's audio that no take names (saved before takes were kept this way) shows in
   Recited as an unfinished take of its own, never checked: no score, and no part in any.
-- **RECITE-13.** (Revisely Dev) With the page hidden and no take running, a word with a mistake keeps its wash on its
+- **RECITE-13.** With the page hidden and no take running, a word with a mistake keeps its wash on its
   place, the word still hidden: a take's marks in their colour, after it, and the words Recite's memory still holds on
   the page, lighter (with Show past mistakes on). During a take nothing is drawn on a word still hidden, its marks and
   past mistakes included (Majd's Dev take, Nov 22 2026: boxes on lines not yet recited gave words away); each shows
@@ -1359,7 +1359,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   a mistake: one the checker's final answer leaves out stays as it was shown and counts as it did, unless the final
   answer judged that word itself (its mark there replaces it). (Majd, Nov 20 2026: "As soon as a mistake is made, the
   color should be highlighted immediately and should stay that way".)
-- **RECITE-15.** (Revisely Dev) Each new mistake that counts (a word wrong, skipped or added, a wrong haraka or letter)
+- **RECITE-15.** Each new mistake that counts (a word wrong, skipped or added, a wrong haraka or letter)
   plays a short sound and a tap as it is marked during a take: never for Not clear or a tajweed note, never twice for
   one mark (a resume sends marks again), and at most one every 0.7 s (a burst sounds once, as its first mark). A red
   mark (a word wrong, skipped or added) and an amber one (a wrong haraka or letter) sound different: two bell notes
@@ -1369,15 +1369,15 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   turns it off. (Majd, Nov 20 2026: "there should be some like error sound ... so I know I just made a mistake"; Nov 27:
   "the error sounds when making mistakes are SUPER quiet i can barely hear it even with my max volume on. also different
   mistakes should have different sounds like red vs yellow".)
-- **RECITE-16.** (Revisely Dev) Pause keeps the take open however long the pause lasts: nothing ends it or opens its
+- **RECITE-16.** Pause keeps the take open however long the pause lasts: nothing ends it or opens its
   summary until Stop, ✕ or leaving the app, and Resume carries on the same take. A checker that let a paused take go
   anyway is reconnected to, never taken as the take's end. (Majd, Nov 21 2026: a session's take, paused with nothing
   wrong, opened its summary by itself.)
-- **RECITE-17.** (Revisely Dev) The bar's score can be tapped throughout a take: while it runs, or Stop waits, it opens
+- **RECITE-17.** The bar's score can be tapped throughout a take: while it runs, or Stop waits, it opens
   what the take has found so far, with Done only, and the take goes on; once it's done, it opens the take's summary
   again. A take's summary carries no line about test data or Premium. (Majd, Nov 21 2026: "the percentage score
   should be clickable throughout the whole process".)
-- **RECITE-18.** (Revisely Dev) "Your recitation" on a mark's card plays the phrase the mistake is in, not the mark's
+- **RECITE-18.** "Your recitation" on a mark's card plays the phrase the mistake is in, not the mark's
   second alone: from the word after the last pause mark before it (or its ayah's start) to the next word that carries
   one, its own included (or its ayah's end). Every pause mark ends a phrase but ۙ (don't stop), and a phrase never
   leaves its ayah. A short ayah (12 words or fewer, or 8 seconds or less in the take) plays whole. It is never longer
@@ -1386,7 +1386,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   before it, so the jump is heard; an extra word, the phrase of the word it came after, up to the word after it.
   (Majd, Nov 21 2026: "the playback should be 'smart' it should know based on where and what the mistake is, what
   exactly and how much of the recording they need to playback in order to benefit".)
-- **RECITE-19.** (Revisely Dev) Recite's highlights on a page are soft pastel washes behind the word, never boxes: each a
+- **RECITE-19.** Recite's highlights on a page are soft pastel washes behind the word, never boxes: each a
   rounded core with an edge that fades out all round, reaching a little past its word on every side, with no outline
   and the ink as it is. That holds for the mistakes (red for words, amber for harakat, letters and Not clear, violet for
   tajweed; the mark a card is open for a firmer shade), Recite's memory's past mistakes (lighter), and what marks a hidden
@@ -1397,7 +1397,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   shading each word and i like how it looks essentially like a boxed rectangle kinda that moves side to side"). (Majd,
   Nov 21 2026: Tarteel's shading "is way more elegant than ours and also seems like a blurb or splash … I also like their
   color shades its like more pastel which is what we should aim for".)
-- **RECITE-20.** (Revisely Dev) A hidden page is an empty page, ready at once when it is hidden: a faint rule where each
+- **RECITE-20.** A hidden page is an empty page, ready at once when it is hidden: a faint rule where each
   line's words are still hidden, the ayah markers whole, and each word shown (recited, peeked, or in an ayah shown whole)
   in place in its own ink. Surah headers and the basmala are never covered: only the ayahs' words are hidden (Majd,
   Nov 27 2026: "Keep them visible"). Nothing over or under a marker shows while the word beside it on that side is hidden (a
@@ -1421,7 +1421,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   inked (RECITE-19). (Majd, Nov 22 2026, of Tarteel's hidden page: "i dont see the words being a different color as its
   recited with page hidden, why are we not taking that up?"; and of the empty page with rules: "let's do it and test
   it".)
-- **RECITE-21.** (Revisely Dev) Switched to hidden during a take, the page keeps everything behind the reciter on
+- **RECITE-21.** Switched to hidden during a take, the page keeps everything behind the reciter on
   show: the words before where the take started on the page, and the words recited. Only what is ahead hides. Switched
   to hidden after a take, the page hides everything, the words recited too. The take's mistakes still show on their
   words' places, and a tap still opens them. Stop alone changes nothing on the page: when a take stops, the words it
@@ -1430,7 +1430,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   far as the take reached, the word said last before Stop too (it shows once the take stops) and any its answer says it
   reached: closing the take hides nothing again (Dec 9 2026: the word said last showed at Stop and hid on ✕). (Majd, Nov 22 2026, of Tarteel's
   smart switching: "do the same".)
-- **RECITE-22.** (Revisely Dev) A recitation goes on past the checker's 15 minutes a take, as long as the reciter does
+- **RECITE-22.** A recitation goes on past the checker's 15 minutes a take, as long as the reciter does
   (a 20-page session runs 30–45 minutes), and shows as one take. From 14 minutes into a take, at a pause after an
   ayah's or a phrase's last word (later at any pause, and five seconds before the cap at once), the take ends and the
   next starts by itself, looking for the reciter from the ayah they are continuing in to the end of its page (and then
@@ -1446,7 +1446,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   the file as saved); with Save recordings off nothing keeps an earlier take's audio, and its marks have none. (The
   release owner's plan, Nov 22 2026: Recite in a revision session stopped at 15 minutes.)
 
-- **RECITE-24.** (Revisely Dev) A take's summary: a take that touches 2 pages or more (its first word's page to its last's, so
+- **RECITE-24.** A take's summary: a take that touches 2 pages or more (its first word's page to its last's, so
   one of 1½ pages that crosses a page turn) and recites a page or more says its mistakes per page beside the count ("3
   mistakes · 2 a page"; never in the bar), where a % alone hides how many there were. Its pages are the share of each page
   recited, here, on Recitation's page and for Revo (until Nov 30 2026 a summary and Revo counted the pages touched, so one take was
@@ -1479,7 +1479,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   for a take to be kept. Off, takes are no longer kept, and the ones already kept stay. Kept takes are held with no
   time limit (Majd, Nov 26 2026, on how long to hold them and whether turning it off deletes them: "forever; keep it").
   Deleting the account deletes the takes it kept.
-- **RECITE-27.** (Revisely Dev) A take needs at least one ayah recited, in every mode, on the server and on the phone.
+- **RECITE-27.** A take needs at least one ayah recited, in every mode, on the server and on the phone.
   Less than that (the mic pressed for two seconds, nothing said) isn't a take: no summary, a short line saying to recite
   at least one ayah, nothing in Activity, Insights or Revo, no remembered marks and no saved audio. In Test me that place
   counts as not recited. An ayah too long to finish counts from about a line of the mushaf (9 words). A take that came
@@ -1522,7 +1522,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   - The words are plain, never an internal name or a code. The pack's list is its own: what the pack turns on, each in
     its words and with the day it reached a Dev pack, as the phone keeps it with the pack (a pack downloaded before it
     came shows its id alone, until its next check).
-- **RECITE-28.** (Revisely Dev) The live words in the take's bar name a word only once it has been said: when the cursor has moved on
+- **RECITE-28.** The live words in the take's bar name a word only once it has been said: when the cursor has moved on
   from it, when `said` reaches it at a pause, or, so the line never looks stuck, once it has been under the cursor as long
   as RECITE-6's wait (0.7–2.5 s, or 1.5–4 s with a checker whose `said` follows the voice). On the server and on the phone
   alike (Majd, Nov 23 2026: "i would basically start reciting a word (didn't finish saying it yet) and it shows me the
@@ -1531,7 +1531,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   earlier and gone back to waits the same way. Once the take has stopped, the line ends on the word it stopped on. The
   newest word named is in the following ink. The page's own following (RECITE-19, RECITE-20, the hidden page) doesn't
   change.
-- **RECITE-29.** (Revisely Dev) With a checker that sends each word as it finishes (`ready.words`), the live words in the
+- **RECITE-29.** With a checker that sends each word as it finishes (`ready.words`), the live words in the
   take's bar are what the reciter said, each written once it has finished, in the order said, on the server and on the
   phone alike (Majd, Nov 24 2026: "It should just be exactly what is that user saying", "the word is only getting written
   down in the text when the word finishes"). A word said again, or gone back to, is written again. A word not heard as
@@ -1540,7 +1540,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   a word once passed, redrawn if a mark comes later); it takes its place. The take's end shows each word as its answer
   says. A word the checker takes back comes off the line. Without those
   frames, or outside Revisely Dev, the bar is RECITE-28's.
-- **RECITE-30.** (Revisely Dev) Once the page's last ayah is said (the checker's `said` reaches its last word, the
+- **RECITE-30.** Once the page's last ayah is said (the checker's `said` reaches its last word, the
   reciter's place on that page, or the place has stayed on that last word for 1.5 s: in a noisy room `said` often doesn't
   reach it until the next word is begun; Majd, Nov 26 2026, "homie it didn't work"), the next page shows at once and the take waits there for the reciter, whether or not
   they have begun it; it doesn't wait for a word of the next page (Majd, Nov 25 2026: "when i finish reciting the last
@@ -1571,7 +1571,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   turns the switch off, and it stays as it was set, on this phone, for that account. A switch that was only ever at its
   old default (off) reads as on: every account starts with it on once from this change. Without Premium it stays off
   and locked, whatever is kept (PREM-1).
-- **RECITE-33.** (Revisely Dev) A word said wrong and then said right straight away (the reciter goes back and says it
+- **RECITE-33.** A word said wrong and then said right straight away (the reciter goes back and says it
   right) is a mistake, as Tarteel keeps it (Majd, Dec 9 2026: "i think tarteel keeps it as a mistake even if the user
   goes back in the same take to correct themselves so we should just do that"; it replaced his Nov 27 "show as corrected
   i think", a green "Corrected" never counted). It shows as the mistake it was, in its colour, with its sound and its
@@ -1589,7 +1589,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   - Not a mistake, Undo and Put back work on it as on any mark.
   - A take kept before this keeps its Corrected words as it was kept: in green, "Corrected" on their card and in its
     summary, never counted.
-- **RECITE-37.** (Revisely Dev) A mark's card shows the line its word is on from the page itself, enlarged (Majd, Nov 29
+- **RECITE-37.** A mark's card shows the line its word is on from the page itself, enlarged (Majd, Nov 29
   2026: "the words r so compressed i can't even tell what the mistake is"; board B of the mocks, "Your page's own word,
   enlarged: Chosen"): the print they memorized from, the word's wash behind its ink as on the page, the line's ends fading
   out, and no ink of the lines above or below. Under it, two boxes: "Heard", on the mark's colour, and "Should be", on grey.
@@ -1615,7 +1615,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
     Opened from a summary, it opens by its word too.
   - Several marks on one word share the line. Elsewhere the card is as before: the words around it, expected and as heard.
 
-- **RECITE-38.** (Revisely Dev) A take never starts without its marks because the phone hadn't yet heard whether the account
+- **RECITE-38.** A take never starts without its marks because the phone hadn't yet heard whether the account
   has Premium. A tap on the mic before that first answer waits for it, 3 seconds at most, the mic showing that it is starting,
   and then starts what the answer says: marked with Premium and Mark mistakes on (RECITE-32), Recite without. With no answer
   in time it starts as Recite, and the take's bar says it has no marks and why. A spot test waits too, and with no answer asks
@@ -1633,7 +1633,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   nothing else: the marks, the score and what Recite remembers stay as they were ("Not a mistake" is still how a mark
   goes). Settings › Testing › Grade Recite's marks turns it off (on by default); off, there is nothing to grade. The lab
   exports the graded takes with `functions/scripts/recite-truth.js`.
-- **RECITE-40.** (Revisely Dev) After a take, a take is shown by its mistakes, never by a percentage coloured like a
+- **RECITE-40.** After a take, a take is shown by its mistakes, never by a percentage coloured like a
   mistake. Its summary's head says how many, large ("2 mistakes", "No mistakes"), in ink, or in the clean green with none,
   with its mistakes a page under them from a page (RECITE-24). A day's Recited, the Recited sheet, All activity's Recitations
   and the summary's "This passage" give each take its mistakes where its percentage was, and its line no longer says them
@@ -1647,7 +1647,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   gridline at 0, the middle and the top (an even number, 2 at least), never a percentage axis zoomed to the takes, where two
   equal takes at 98% sat on a 96–100% axis and a point's difference looked like a fall; and "Your takes here" gives each
   take its mistakes where its percentage was. Recitation's page is as before.
-- **RECITE-44.** (Revisely Dev) A take's summary on one page, Settings › Testing › "Summary on one page", off unless turned
+- **RECITE-44.** A take's summary on one page, Settings › Testing › "Summary on one page", off unless turned
   on (the after-the-take review, Dec 9 2026: the summary stacked about 30 parts in one scroll over the page; Majd's bar,
   "i shouldn't open it and feel like there's 100 different compartments"). Under its head the take is drawn as one line, right
   to left as the mushaf reads in every language, broken at each ayah's end, each finding a dot where its word is, in its
@@ -1695,7 +1695,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   another; and while it is the newest, what it shows with doesn't come and go with the score's or the clock's digits. The
   page hidden or shown lays the line out anew. VoiceOver reads both words either way.
 
-- **RECITE-36.** (Revisely Dev) "Hear it" on a mark's card plays the reciter saying the words "Your recitation" plays, so the
+- **RECITE-36.** "Hear it" on a mark's card plays the reciter saying the words "Your recitation" plays, so the
   two can be compared (Majd, Nov 29 2026: "the "hear it" plays the whole ayah when i just wanna know what the part i messed
   up sounds like … they should both play the same thing"; a few words, not the whole ayah). On the live card, a past word's
   card and a shown take's. The words are Your recitation's, three at least when the ayah has them, so never one word alone,
@@ -1724,7 +1724,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   100) and 1 last letter in 133 (67:9, word 12; at most 4.1 in 100). The times hide some of his pauses (2:255, word 40,
   2.5 s), so a clip can begin with silence.
 
-- **RECITE-43.** (Revisely Dev) A mistake marked during a take on a page that isn't on screen says so in the take's bar. A
+- **RECITE-43.** A mistake marked during a take on a page that isn't on screen says so in the take's bar. A
   mark comes about 3 s after its word, and the page turns as soon as its last ayah is said (RECITE-30), so a slip in a
   page's last words is marked on the page just left: its sound played (RECITE-15) and nothing on screen showed it, at the
   end of an ayah, where memorizers slip most (Majd, Nov 14 2026: "forgetting which word, especially near the end of an
@@ -1736,7 +1736,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   checker looking for them there (RECITE-1). Not a mistake, or that page turned to, takes a mark out of
   the count; with none left the line goes. Undo and the amber line (RECITE-25, RECITE-31) have the line first. VoiceOver
   reads it, and its hint says a tap shows the mistake.
-- **RECITE-41.** (Revisely Dev) How Not clear (RECITE-3) shows on the page is a pick in Settings › Testing › Not clear on
+- **RECITE-41.** How Not clear (RECITE-3) shows on the page is a pick in Settings › Testing › Not clear on
   the page, kept on this phone, because it was drawn in the very amber of a wrong haraka or letter: one never counts and
   the other does, and the reciter couldn't tell which amber cost them (Majd, Dec 7 2026: "i feel like the "not clear"
   mistakes happen rly often and can put off a lot of users"; his pick, a more lenient Not clear kept on screen, the
@@ -1753,7 +1753,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   Nothing else changes: it is never a mistake, never sounds, never shows in the bar, and the summary lists it as before.
   The store app, tests and E2E builds draw it as amber.
 
-- **RECITE-42.** (Revisely Dev) A new mistake blooms once where it lands: its wash's shape, in its firm colour, grows out
+- **RECITE-42.** A new mistake blooms once where it lands: its wash's shape, in its firm colour, grows out
   from the word to about twice its size and fades, in about half a second, behind the ink. A mark comes about 3 s after
   its word (engine 0.2.5 on an iPhone: about 3.1 s for a vowel, 3.8 s for a wrong word), a few words behind the reciter,
   and its sound (RECITE-15) sent the eye hunting for a still wash: the motion shows where. Only a mistake that sounds:
@@ -1765,7 +1765,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   (Majd, Nov 30 2026: a shown mark never changes by itself); a bloom a busy frame loses leaves the page as it would be
   without one.
 
-- **RECITE-45.** (Revisely Dev) A mark that names where the reciter went (a live `into`: a jump into a similar ayah, a
+- **RECITE-45.** A mark that names where the reciter went (a live `into`: a jump into a similar ayah, a
   wrong word on the word they left, what they said there as heard) says so in the take's bar as it comes: "Luqman 31:6,
   a similar ayah", or "Ended as Luqman 31:6 ends" for an ending swapped (RECITE-49), with a dot in the mark's colour, for 8
   seconds (Majd, Nov 14 2026: memorizers most often jump "into a mutashabih (a similar passage) without noticing until
@@ -1775,7 +1775,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   and the amber line have the line first (RECITE-25, RECITE-31); it comes before a mistake on another page's (RECITE-43).
   VoiceOver reads it with the surah and ayah in words ("You continued with Luqman, ayah 6, a similar ayah").
 
-- **RECITE-46.** (Revisely Dev) When the take has lost the reciter's place and is looking for it (the checker's `seek`,
+- **RECITE-46.** When the take has lost the reciter's place and is looking for it (the checker's `seek`,
   contract draft 17: find-again's search, open from `seek on` until `seek off`, a new `locked` or a place that moves), and
   the search has been open 3 seconds, the bar's line says "Finding your place…" and the cursor's box and the ayah's band
   step aside, so a cursor left on the last word never reads as a frozen app while the reciter goes on. Once the place is
@@ -1788,7 +1788,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   the time (Follow-along, Dec 9 2026). Quiet, as the slow line is (RECITE-5): never a sound, speech or pop-up, nothing marked, never while paused or
   before the reciter was first found. Undo, the amber line and the lines of RECITE-45 and RECITE-43 have the line first.
 
-- **RECITE-47.** (Revisely Dev) With Settings › Testing › Takes by their mistakes on (RECITE-40), the take's bar says the
+- **RECITE-47.** With Settings › Testing › Takes by their mistakes on (RECITE-40), the take's bar says the
   take's mistakes in its score's place while it runs and after, as everything after the take does: "2 mistakes" in the
   bar's own grey, "No mistakes" in the clean green, never the percentage, and never a mistake's amber or red. A tap on it
   opens what the take has found so far, or its summary, as the score's did (RECITE-17); VoiceOver says "2 mistakes. Show
@@ -1796,7 +1796,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   RECITE-35). Where the whole of it would leave no room for a word even in the time's place, it is the count alone ("2",
   "0" in the clean green), as Tarteel's pill is: "No mistakes" is 37 pt wider than "98.5%", and an SE with the page
   hidden had 19 pt left for the words, 3 at the largest text (Dec 9 2026, measured). VoiceOver says it in full.
-- **RECITE-48.** (Revisely Dev) During a take the page follows the reciter's place forward at once, and back to an
+- **RECITE-48.** During a take the page follows the reciter's place forward at once, and back to an
   earlier page only once the place has stayed on earlier pages for 1.5 s from its first step there (as long as RECITE-30's
   wait on a page's last word); it then turns to where the place is. A step back over a page's edge is mostly the
   checker's own and gone again within a second, so the page flicked back and forward: on real long recitation 29 of 52
@@ -1804,7 +1804,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   wait, 24 of the 52 are left, and the time on a wrong page is the same (Follow-along, Dec 9 2026). The first place found
   on an earlier page, at the take's start or after a page turned by hand, still turns to it at once. The place back on
   the last word of the page before the one shown never turns it back: that word shows its next page anyway (RECITE-30).
-- **RECITE-49.** (Revisely Dev) The bar's lines that are read rather than opened (where the reciter went, RECITE-45; a
+- **RECITE-49.** The bar's lines that are read rather than opened (where the reciter went, RECITE-45; a
   mistake on a page not on screen, RECITE-43; "Finding your place…", RECITE-46; "No marks: couldn't check Premium",
   RECITE-38) show whole, every word of them in their two lines, on every phone and at every text size: beside the time
   where they fit, else in its place (RECITE-34), else in the score's place too, which steps aside while the line shows and
@@ -1922,7 +1922,7 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   Settings' recordings or what Revo is told of a day's recordings, and Settings' Delete all recordings
   leaves it. A take saved before as a plain recording becomes a take's audio again once its take is on the
   phone; Recite alone's old audio has no take, so it stays a recording.
-- **RMEM-7.** (Revisely Dev) A take's summary lists the user's earlier takes of the same stretch, newest first, five at
+- **RMEM-7.** A take's summary lists the user's earlier takes of the same stretch, newest first, five at
   most: "This passage: your last 3 takes" (Majd, Nov 22 2026, after the Tarteel analysis: "we can queue up another
   session to implement this, no reason to wait until later"). An earlier take counts when the two share at least half
   of each one's words, so a whole-page take isn't the history of two of its ayat, nor the other way round; a take
@@ -1941,7 +1941,7 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   of the same stretch, by the same rule. "Your takes here" still lists every take covering half of the passage, each
   with its ayat on screen and for VoiceOver, and the page says "The score and chart count only your takes of these
   ayat" when it lists takes the chart leaves out.
-- **RMEM-8.** (Revisely Dev) A finished take's summary opens again from its card (Majd, Nov 22 2026: "make that take card
+- **RMEM-8.** A finished take's summary opens again from its card (Majd, Nov 22 2026: "make that take card
   clickable and have it open that days summary popup sheet"). A take shown on its page (RMEM-5: from a day's Recited, the
   progress page's takes, or a row of "This passage", RMEM-7) has its card in the player's place under the page (RECITE-25),
   "Your take · Yesterday, 9:41 PM", with ▶ and Done as before; a tap anywhere else on the card opens that take's summary. All activity's Recitations show a
@@ -1967,7 +1967,7 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   take's times when they are from one day ("10:03 AM" and "10:07 AM", the first with its date when that day isn't today),
   else their dates ("12 Nov" and "Today"). Placed by the clock before Nov 29 2026, the takes of one day were drawn as one
   dot in an empty chart (Majd, Nov 27 2026, of another chart: "plz ensure something like this never happens").
-- **RMEM-10.** (Revisely Dev) Recited by passage, Settings › Testing › "Recited by passage", off unless turned on (the
+- **RMEM-10.** Recited by passage, Settings › Testing › "Recited by passage", off unless turned on (the
   after-the-take review, Dec 9 2026: three takes of one page were three rows that looked alike, each with a value beside
   it, where the day asks how that passage went). A day's takes of one stretch (sharing at least half of each one's words,
   as RMEM-7 compares them) are one row in its Recited, where they were: the passage, "3 takes · 9:41 PM–10:05 PM · 2, 1,
@@ -2192,14 +2192,14 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   the automatic plan a page revised ahead counts for whichever coming day holds it, as Home and the session read it
   (AHEAD-4): a page memorized in between moves it a day on, and that day still reads done. A month older than Activity's
   read is read with the week before it, so its first days have the pages revised ahead for them.
-- **ACT-33.** (Revisely Dev) Revised elsewhere picks from a search and the thirty juz (Majd, Nov 23 2026: "no one wants
+- **ACT-33.** Revised elsewhere picks from a search and the thirty juz (Majd, Nov 23 2026: "no one wants
   to scroll down and find a specific page especially if a user is a hafiz"). Nothing is chosen at first. The search stays
   above the grid; typing swaps the grid for the surahs and juz it finds, and one surah found brings the juz that hold it.
   A tap chooses or clears a juz. A hold opens it: its first half, second half (its two hizbs), the whole juz and its four
   parts. Only memorized pages not revised for the day yet can be chosen, and a juz with none is faded. The foot says what is
   chosen and how many pages. Add logs them as ACT-5 does: a page on the day's schedule ticks off, and any other never
   changes the schedule or "N of 20".
-- **ACT-34.** (Revisely Dev) The picked day under Overview's calendar is one entry (Majd, Nov 23 2026: its rows "show up
+- **ACT-34.** The picked day under Overview's calendar is one entry (Majd, Nov 23 2026: its rows "show up
   as if they're separate clicks + there's an Open button and they all do the same thing"; "i dont think we need to put
   journal for each entry"). Its date and one line for each thing that happened (Revised, Memorized, Read, Recited), the
   note last when there is one (none on the one Activity tab, ACT-35), are one button that opens the day. With no note it offers Add a note, which opens that day's
@@ -2210,7 +2210,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Nov 29 2026): a note is "Note", with the day's mark for one; what was revised away from the app is "Revised elsewhere" and
   what was memorized "Memorized", with the day's pencil and the person's own words alone; times are the day's ("9:40 PM", not
   "9:40 pm"); and the filter that lists them says "Notes". The search finds them by their words, as before, and by those names.
-- **ACT-35.** (Revisely Dev) Activity is one tab, with no Overview | Insights switch (Majd, Nov 25 2026: "the most important
+- **ACT-35.** Activity is one tab, with no Overview | Insights switch (Majd, Nov 25 2026: "the most important
   things that should be shown as default that isn't overstimulating is the calendar view as well as today's journal card
   because those are essentially the basics, the rest is just nice to know stuff"; he picked version A, then on the v2 boards,
   Nov 26 2026, "T1 and C2", after "i love the calendar but ... it's 'too much' in my face"). On top, the week and the picked
@@ -2251,7 +2251,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   none meanwhile: "Coverage 0 of 20 memorized pages · 0%" on a first start, and Consistency's page, which wants a year, "0 of 1
   day · Nothing here yet in this range" at every tap until the server answered, and for good with no connection. Its Full cycles
   needs the year; the rest of the page needs its range.)
-- **ACT-37.** (Revisely Dev) Nothing on an Activity row is ever cut or wrapped, in English or Arabic, for any of the rows
+- **ACT-37.** Nothing on an Activity row is ever cut or wrapped, in English or Arabic, for any of the rows
   (Majd, Nov 27 2026: "the consistency text on the right as u can see is too much and starts to break the formatting -- this
   should never happen for any of them"; "nothing ever clips"; Nov 29 2026, of lines that ran over: "please make sure this can
   never happen ... just make sure the text there doesnt exceed that limit and mess up the formatting"). The name, the figure
@@ -2263,7 +2263,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   when is on its page; before, "of the last 7 days · 8 of 9 since 19 November"). In Arabic two of something is its one word («أسبوعان», «صفحتان»), never the digit and the word, and
   every number is in Arabic-Indic digits; the name starts at the right, as the row does. The Ramadan row (THEME-6) is one of
   them, as wide as they are: its moons share the row's width, at most 3.2 pt apart.
-- **ACT-60.** (Revisely Dev) Coverage's own page (the one Activity tab, ACT-35) is a shelf with a book for each juz there is something
+- **ACT-60.** Coverage's own page (the one Activity tab, ACT-35) is a shelf with a book for each juz there is something
   memorized of, and Gaps' page is in it (Majd, Dec 1 2026, of the sun in Dev: "it's so hard to understand what i'm looking at and what
   each thing is telling me"; their pick, "A: your juz as books on a shelf: Chosen"; `~/Documents/revisely-today-mocks/meaning-dec1/`,
   revised-a). A book says what it is: how long since it was revised along its spine ("40 days", "today", "not yet", "never"; Last
@@ -2287,7 +2287,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     "3 juz late", "None late", "12 of 43 pages"; its name alone with nothing memorized or in the plan. The list button in the top bar
     opens Last revised by juz, longest waiting first, for that visit. There is no range, no tiles, no juz sheet and no Gaps on the one
     tab. The store app's two tabs have Coverage and Gaps as ACT-4, ACT-21 to ACT-28 say.
-- **ACT-71.** (Revisely Dev) Coverage's page has full cycles in one quiet line under the shelf (Majd, Dec 7 2026, cutting Consistency:
+- **ACT-71.** Coverage's page has full cycles in one quiet line under the shelf (Majd, Dec 7 2026, cutting Consistency:
   "yes ur pick" to "full cycles go into Coverage"). A cycle runs from its first day until every page it needs (those memorized by then)
   has been revised once, and the next begins the day after. The line says the one under way against the plan's days for one (ACT-28's
   days, else the memorized pages over a day's): "This cycle: 120 of 305 pages · day 9 of 16", or "· 3 days past 16" once over; the day
@@ -2296,11 +2296,11 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   room for it, so nothing moves. Activity has no Consistency page any more (its Settings › Testing picker and Week rings went with it),
   and Home's streak is only words (Majd, Dec 8 2026: "i think the basic streak on home should be sufficient cuz a user could always
   look at the calendar view to see what days they missed right").
-- **ACT-61.** (Revisely Dev) The magnifier in the top bar of Coverage's page goes to any juz or surah (Majd, Dec 1 2026: "how to quickly
+- **ACT-61.** The magnifier in the top bar of Coverage's page goes to any juz or surah (Majd, Dec 1 2026: "how to quickly
   go to a specific juz or surah"). It opens a sheet with the thirty juz, those they have nothing of faded, and under them each surah they
   have something of with its days. Typing finds a juz by its number or a surah by its name or number, in either language, the names that
   begin with it first. A tap picks it on the shelf.
-- **ACT-62.** (Revisely Dev) Coverage as of an earlier day (Majd, Dec 1 2026: "it's hard to navigate to a specific time period too"; it is
+- **ACT-62.** Coverage as of an earlier day (Majd, Dec 1 2026: "it's hard to navigate to a specific time period too"; it is
   about today, so a span means nothing on it and a day does). Under the sentence, "As of today" opens a menu: a week ago, and the first
   of each month back to the first revision, twelve at most. The shelf is then as it stood at the end of that day: each page's latest
   revision up to it, and the pages memorized by then. The sentence is the longest wait ("Juz 28 had waited longest, 14 days"), a book
@@ -2308,7 +2308,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   late or comes round, and it has no action. It is told only from what was really revised: until that is in, or where it isn't all of it
   (a page whose own last day isn't in it, a day either side being the same revision), there is no other day. With a book picked today
   it isn't shown. Leaving the page is today again.
-- **ACT-41.** (Revisely Dev) Insights' charts are one chart, tapped one way (Majd, Nov 27 2026: "i can't even click on an
+- **ACT-41.** Insights' charts are one chart, tapped one way (Majd, Nov 27 2026: "i can't even click on an
   hour on that chart i need to hold it down like what bro"; "yes build all seven screens" from the Insights v2 boards).
   Its bars sit side by side, each a button. A tap picks a bar: the line above the chart becomes that bar's value, and the
   other bars fade; the same bar again clears it. Nothing needs a press-and-hold. A bar can be stacked, its parts in the
@@ -2328,7 +2328,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   stands for (the month, the day's number, the week's first day).
   The numbers quoted in ACT-39 to ACT-44 and MEM-11 are examples, most of them the boards' invented ones (`insights-v2/NOTE.md`):
   never expected values, and never a page's own.
-- **ACT-39.** (Revisely Dev) Weak spots' own page (ACT-35) starts from its point, "Which pages are weak now, and are they
+- **ACT-39.** Weak spots' own page (ACT-35) starts from its point, "Which pages are weak now, and are they
   getting stronger?" (Majd, Nov 27 2026: "yes build all seven screens"; board
   `~/Documents/revisely-today-mocks/insights-v2/board-rest.png`). First the memorized pages weak now (last rated 1–2), "4
   weak pages", with the trend against how many were weak as the range began ("↓ from 9", green when fewer; none over All
@@ -2344,7 +2344,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   at the foot. The lighter red is this page's alone: a day, a juz's sheet and Pages by strength keep moderate grey, and
   Recite's amber means a wrong haraka or letter. (Majd, Nov 29 2026, the redesign audit's board 5, "Build it".) Without
   Smart Tracking it is ACT-12's line, as before.
-- **ACT-44.** (Revisely Dev) Recitation's own page starts from its point, "Am I getting better at reciting from memory,
+- **ACT-44.** Recitation's own page starts from its point, "Am I getting better at reciting from memory,
   and what do I still need to fix?" (Majd, Nov 27 2026: "the point of the graph is to illustrate a users trend in making
   mistakes categorized by the type of mistake and also taking into account other metrics that are USEFUL like knowing
   what mistakes has the user corrected and doesn't make anymore and which are still slipping all the time and maybe even
@@ -2382,7 +2382,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     and no hint under it. "Fixed and still slipping" is "Still to fix": one line, "0 of 4 words fixed · 4 still marked" (the
     share alone when none is still marked), with no tiles, no red figure and no share bar, then the passage that slips most
     and See all as before. The trend and Your takes are as before; every figure is still said, once.
-- **ACT-45.** (Revisely Dev) The Activity page has an order (Majd, Nov 29 2026, of its three parts: "they're all equal sizes and
+- **ACT-45.** The Activity page has an order (Majd, Nov 29 2026, of its three parts: "they're all equal sizes and
   aren't showing correct hierarchy imo so it looks rly disorganized and overwhelming ... the revision section would be 'smaller'
   than the other two"; "theres a direct connection between these two sections"; their pick of the mocks, "The week opens into
   the day"; boards `~/Documents/revisely-today-mocks/activity-hierarchy/one-*.png`). First the week and the day as one panel:
@@ -2401,7 +2401,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   another line, each fact whole. Text and the accent's numbers read at 4.5:1 on the panel, its rings at 3:1. Then, smaller,
   "Your revision": the sections as one short line each (ACT-37), so that at the usual text size all of them are on one screen of
   a large phone with Revo's button over none of them.
-- **ACT-46.** (Revisely Dev) The week swipes (Majd, Nov 29 2026: "on the week view which is the default for the top section, users
+- **ACT-46.** The week swipes (Majd, Nov 29 2026: "on the week view which is the default for the top section, users
   should be able to swipe left and right to see previous and next weeks"; their picks: "After a swipe: the same weekday is
   picked", "This week is the last one you can swipe to"). A sideways swipe on the seven days moves them with the finger, one week
   a swipe, back as far as the account's first week and never past this week: at either end they give a little and come back.
@@ -2411,7 +2411,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   alone: the tab pager waits for it, a vertical drag scrolls the page, and anywhere else on the page a swipe still moves between
   tabs (TAB-2). Right to left, earlier weeks are to the right. With VoiceOver the week's name steps the weeks by its actions. A
   week whose items aren't in yet says nothing of its days until they are (ACT-36).
-- **ACT-49.** (Revisely Dev) How long things take (Majd, Nov 30 2026: "it should be easy to open the page and figure out how long
+- **ACT-49.** How long things take (Majd, Nov 30 2026: "it should be easy to open the page and figure out how long
   they typically spend on x"): the minutes Pace (ACT-63) and a part's time (ACT-58) are made of, for revising, reading and memorizing.
   - Every minute said or counted for it comes in through one function (`lib/howLong/times` minutesOf): what the app kept, and
     nothing where it kept none. It looks at three months at most, from the first day that counts (ACT-31).
@@ -2419,12 +2419,12 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     larger of the two, since a timed session's minutes join the entry. A day's minutes are of the pages they went into: the day's own
     and those revised ahead that day, never those logged by hand. A sitting on one page is going over it, and says nothing of reading.
   - A time is said to 1 minute under 10 and to 5 from there, never as none, and nothing praises being quick.
-- **ACT-53.** (Revisely Dev) Where a time would be and nothing is counted (SET-9 off, and no minutes kept from before or by the timer), one
+- **ACT-53.** Where a time would be and nothing is counted (SET-9 off, and no minutes kept from before or by the timer), one
   plain line says so and how to have it: "Your time isn't counted. Turn on Count my time in Settings, Revision, or use the timer."
   Never an empty chart, and never a zero. It is said where time was looked for: on Pace's page (ACT-63), on Consistency's in place of the
   hours, on Ramadan's page, and in the goal's sheet when the goal is in minutes (MEM-17). A day says its pages and no time, and nothing is said on
   Home: not everyone cares. Minutes there are show as before, the switch off too.
-- **ACT-58.** (Revisely Dev) How long a part of the Qur'an takes (Majd, Dec 1 2026: "maybe someone is revising juz 25 and they want to see
+- **ACT-58.** How long a part of the Qur'an takes (Majd, Dec 1 2026: "maybe someone is revising juz 25 and they want to see
   how long it takes them to go through juz 25 … It should be also for all three of these categories. They should have the same
   granularity, but we should only show the user metrics that they actually emit"; "one tab and about is fine for now"): a juz or a surah,
   revising, reading or memorizing, from the same minutes as ACT-49 and no others.
@@ -2439,7 +2439,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     nothing.
   - A part is what they have of it: revising, its memorized pages; reading and memorizing, the pages timed. Where that isn't all of it,
     it says so ("7 of its 20 pages, timed on 3 days"); all of it, "20 pages, timed on 3 days"; a surah under a page, the days alone.
-- **ACT-63.** (Revisely Dev) Pace's own page on the one tab is a question answered on a clock (Majd, Dec 1 2026, of the time tab: "it's so
+- **ACT-63.** Pace's own page on the one tab is a question answered on a clock (Majd, Dec 1 2026, of the time tab: "it's so
   hard to understand what i'm looking at"; their pick, "A: a question, answered on a clock: Chosen", and of its row "i don't think edit
   schedule should be here and also “day” sits awkwardly with juz/page/surah and so “everything” becomes unclear what it's for";
   `~/Documents/revisely-today-mocks/meaning-dec1/`, time-a). Its name is Pace. It is in Revisely Dev alone (the store app's Pace is as it was, the one tab or not).
@@ -2460,13 +2460,13 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   - It opens on the one looked at last while the app runs, else the juz timed most lately, else a surah, else a page. With nothing timed
     it says so and how to have it; with time not counted, ACT-53's line. VoiceOver hears the sentence as one, each coloured word an action.
   - Activity's Pace row says a usual day's minutes of what they do most ("25 min a day", "1 h 5 a day").
-- **ACT-66.** (Revisely Dev) Pace's versions (Majd, Dec 6 2026: "the same thing u did for memorizations redesign, let's do that for pace
+- **ACT-66.** Pace's versions (Majd, Dec 6 2026: "the same thing u did for memorizations redesign, let's do that for pace
   with a few options in testing settings for me to try out"). Settings › Testing › "Pace" lists "Original" (ACT-63's page) and each
   version, and Pace's page shows the one picked, kept on this phone. One number (ACT-65) shows until another is picked, and for a
   version that is gone (Majd, Dec 7 2026: "yes Surah as hero (Memorization) and One number pace should be the default now"); a pick
   kept before then is dropped, so every Dev phone shows it, and the others stay in the list to switch back. The store app has no row
   and always shows ACT-63's page.
-- **ACT-65.** (Revisely Dev) Pace, "One number", one of ACT-66's versions (Majd, Dec 6 2026: "i rly just wanna how long it takes me to x
+- **ACT-65.** Pace, "One number", one of ACT-66's versions (Majd, Dec 6 2026: "i rly just wanna how long it takes me to x
   on y thing in a simple manner"), answered the way a map says how long a trip takes. One pill says what it is about (a page, a juz, a
   surah, all of their pages); a tap opens the magnifier with a page and all of it above every juz and surah they have, each with its time.
   Under it one big number, "about" over it for a division and "took" for one day's own. Revising, reading and memorizing sit side by side
@@ -2482,7 +2482,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
     they have with none of it timed says so ("None of its 20 pages were timed"), with no number.
   - All of their pages also says what their own amount a day takes ("Your 10 pages a day take 20 minutes"). Nothing is changed by it.
   - It opens on the one looked at last while the app runs, else what ACT-63 opens on. Nothing timed: ACT-63's line, or ACT-53's.
-- **ACT-67.** (Revisely Dev) Pace's version "Touch to ask" (ACT-66; Majd, Dec 6 2026: "i rly just wanna how long it takes me to x on y
+- **ACT-67.** Pace's version "Touch to ask" (ACT-66; Majd, Dec 6 2026: "i rly just wanna how long it takes me to x on y
   thing in a simple manner"). One drawing: the Qur'an as a bow, Al-Fatihah at one end and An-Nas at the other (at the left in English, at
   the right in Arabic), what they have memorized thick on it, solid where time was kept and faint where it never was. A finger on the bow
   asks about the surah under it, or the juz with "Juz", with a tick when it changes; choosing "Surah" or "Juz" then asks again about
@@ -2491,7 +2491,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Unlike ACT-58's half, a surah or juz answers as soon as any of it has time: under half, the timed pages' minutes stand for the pages
   they have of it, always "about" and with how many were timed ("from 4 of 48 pages timed"); with none, it says it isn't known. With
   nothing timed it says so, and how to count. Revising, reading or memorizing are offered only when they have minutes.
-- **ACT-68.** (Revisely Dev) Pace's version "Answer first" (ACT-66's picker; Majd, Dec 6 2026: "i rly just wanna how long it takes me
+- **ACT-68.** Pace's version "Answer first" (ACT-66's picker; Majd, Dec 6 2026: "i rly just wanna how long it takes me
   to x on y thing in a simple manner"). It opens on what they are doing now, the surah timed most lately (else the juz, else a page),
   revising when there is any: the question in one line ("Revising An-Naba"), the answer big ("about 12 min"), where it comes from in
   one quiet line ("on 11 days in the last 3 months"). A surah or juz is never hidden for having too little of it timed (unlike ACT-63's
@@ -2499,7 +2499,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   it at the pace of those, always "about", and the line says from how many ("about 4 h", "From 4 of its 48 pages timed"). A tap on the
   question opens one sheet: what they do (only those with minutes), a search, then a page, all their pages (with a plan), and each surah
   and juz with any of it timed. Nothing timed: what Current says. The last 3 months; no dates, no clock; nothing is written.
-- **ACT-64.** (Revisely Dev) Every timed sitting is a row in its day, its minutes editable and deletable (Majd, Dec 5 2026: "aside from
+- **ACT-64.** Every timed sitting is a row in its day, its minutes editable and deletable (Majd, Dec 5 2026: "aside from
   not even seeing the timed session, i don't believe there's a way to edit it either"). A timer run in a revision is a line in the day's
   Revised block, "8:05 – 8:25 AM · 20 min" (SESS-11): a tap opens its minutes; changed, the revision's minutes change by as much; Delete
   takes off what it added. A timed reading's sheet (its Read row) has its minutes beside its pages; changed, the reading's end is its start
@@ -2960,7 +2960,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   recognition in Settings. Without the module (the store app until that native release) there is no mic: the field
   ends in send, grey until there is a question, and the keyboard's own mic key dictates.
 
-- **REVO-43.** (Revisely Dev) Revo helps make or change the schedule, and never changes it itself (Majd, Nov 25 2026:
+- **REVO-43.** Revo helps make or change the schedule, and never changes it itself (Majd, Nov 25 2026:
   "adding revo to edit my schedule page and making it so that revo can help the user make or edit their schedule"; of the
   orchestrator's description of the starters and the draft, "all ur picks ... are fine"). Opened from Edit schedule, its
   first line is the schedule in Edit schedule's words ("10 pages a day: every page comes round every 11 days"), with four
@@ -2986,7 +2986,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   with that format and Revisely Dev's places for a card (REVO-50). Drafting never
   costs an answer: if the model's service refuses the schedule's format, Revo asks again with the store app's and
   answers, with no draft.
-- **REVO-44.** (Revisely Dev) A question about the Qur'an (what an ayah means, what happens in a passage, who someone in
+- **REVO-44.** A question about the Qur'an (what an ayah means, what happens in a passage, who someone in
   it is, or why) is answered only from Tafsir al-Tabari, Tafsir Ibn Kathir, Tafsir al-Qurtubi and Tafsir al-Sa'di, the
   ones chosen (REVO-47) (Majd, Nov 26 2026: "all answers MUST stem from those tafseer books"). Asked from the mushaf, it is about the page or the
   held ayah (REVO-45); asked anywhere else in Revo, the ayat it is about are found first, and a question that isn't
@@ -3011,7 +3011,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   writes them, in place of Revo's dots, and the finished answer, with the books' words under it, takes their place; no
   more than 60 words of it show before its first quote, so a long answer that cites none never shows in part either.
 
-- **REVO-45.** (Revisely Dev) Revo in the mushaf (Majd, Nov 26 2026: "revo can be confirable such that in shows up in
+- **REVO-45.** Revo in the mushaf (Majd, Nov 26 2026: "revo can be confirable such that in shows up in
   the mushaf itself (without blocking any text)"). With Revo on and Settings → Revo AI → "In the mushaf" on (on unless
   turned off), the reader shows a small R at the foot of the page while reading, on the other side of the page number,
   in the room kept under the page, so it never covers it; not with the controls up, nor while a take runs. A tap opens
@@ -3024,7 +3024,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   Revo's line about the page or ayah names the books chosen ("I answer only from Ibn Kathir"). The switch is kept with
   the account, so turned off it stays off.
 
-- **REVO-47.** (Revisely Dev) The books Revo answers about the Qur'an from (Majd, Nov 27 2026: "users can pick which
+- **REVO-47.** The books Revo answers about the Qur'an from (Majd, Nov 27 2026: "users can pick which
   tafsir they want with ibn kathir as the default for everyone", and "the picker should be someone being able to pick
   any of the tafsir options or all of them"). Settings → Revo AI → Tafsir lists All four, Tafsir Ibn Kathir, Tafsir
   al-Sa'di, Tafsir al-Tabari and Tafsir al-Qurtubi, each with a one-line note, checked when chosen. Any of them can be
@@ -3042,7 +3042,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   book alone, its words under it; it isn't counted again. A book that says nothing either is never offered, and with
   none, there is no offer.
 
-- **REVO-48.** (Revisely Dev) Revo's answers from the tafsir have a switch of their own on the server,
+- **REVO-48.** Revo's answers from the tafsir have a switch of their own on the server,
   `config/app.revoTafsirOff` (`functions/scripts/set-app-config.js --revo-tafsir off|on`), with no update and no deploy:
   on unless it is set. Off, a question about the Qur'an (REVO-44), from wherever it is asked and on any version of the
   app, is answered "Tafsir answers are off for now." and nothing from a book: no model is asked for an answer, another
@@ -3052,7 +3052,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   the same way. Everything else of Revo works, in the same conversation too, unless the books had answered
   in it: what is asked next there gets the sentence, never Revo's own words. Answers already given stay.
 
-- **REVO-49.** (Revisely Dev) Revo states no ruling (fiqh) in its own words, kept in code as well as in its prompt (Nov 30
+- **REVO-49.** Revo states no ruling (fiqh) in its own words, kept in code as well as in its prompt (Nov 30
   2026: told to give none, it turned al-Sa'di's on al-Ma'idah 34 round). Every sentence of an answer from the tafsir (and
   of another book's view, REVO-47) that says what is allowed, forbidden, owed, obligatory, lifted or punished takes its
   whole paragraph (or its list's item) with it, also while the answer is being written; on ayat whose passage speaks of
@@ -3066,7 +3066,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   Sentences are judged by their words alone: some that state no ruling are left out too, and the handbook says what it
   can't catch.
 
-- **REVO-46.** (Revisely Dev) While today isn't done, Revo's greeting from Home ends by offering the tafsir of the next
+- **REVO-46.** While today isn't done, Revo's greeting from Home ends by offering the tafsir of the next
   page to revise ("Want what the tafsir says about Al-Hashr, 4th page before you go on?"), and its first starter, "What
   does the tafsir say?", asks about that page: answered from the tafsir (REVO-44), and counted as a question. During
   Ramadan, Ramadan's three suggestions all follow it (THEME-8). Once today is done, or opened from another screen, the
@@ -3139,7 +3139,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     page is its memorized ayahs') and Revo (when each surah was last revised, a surah's facts, its timeline, where weak
     pages mostly are).
 
-- **MEM-8.** (Revisely Dev) The Memorized sheet chooses on the real mushaf page (Majd, Nov 23 2026: "tap where you stopped
+- **MEM-8.** The Memorized sheet chooses on the real mushaf page (Majd, Nov 23 2026: "tap where you stopped
   but once the user is done adding their stuff and they go back then i think it should still show the page "preview"
   of what they selected"). Its tabs are On the page, Surah and Juz.
   - The picker opens where they left off: the first ayah to go after their latest Memorized entry (that entry's, not the page
@@ -3157,7 +3157,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - From a sitting it stays inside the pages the sitting held, chosen from the first ayah to go to their end (MEM-5).
   - Surah and Juz add exactly that surah's or juz's ayahs: a neighbour sharing its page is not added.
 
-- **MEM-9.** (Revisely Dev) Memorized pages are off Home and have a place of their own in Settings (Majd, Nov 27 2026:
+- **MEM-9.** Memorized pages are off Home and have a place of their own in Settings (Majd, Nov 27 2026:
   "not on home page but available in settings under its own thing (but id put it under the revision tab not above it)
   with the new memorized editor screen thing shown in the mocks, fits revisely style way better").
   - Home's Today post has no "… of the Quran memorized" line and no juz dots. An account with nothing memorized still gets
@@ -3177,7 +3177,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     Review schedule. Leaving with changes not saved asks Save or Discard. Saved, it stays on the page and says so.
   - A day's Memorized entry isn't edited here but in its own sheet (MEM-15).
 
-- **MEM-10.** (Revisely Dev) Activity's Memorization section opens the memorized pages, and its chart goes by month or by
+- **MEM-10.** Activity's Memorization section opens the memorized pages, and its chart goes by month or by
   day (Majd, Nov 27 2026: "i kinda like the new ui/chart for the memorized stuff its way cleaner ... not necessarily
   having to show a bunch of empty previous months of no memorization especially if someone just joined revisely and also
   having a daily view").
@@ -3193,7 +3193,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     once there is any (MEM-2): whole pages alone, they read "0 pages" beside "+0.2 in 30 days" for someone who had memorized
     one short surah (until Nov 29 2026). A listed day that holds part of a page is named by its ayahs and counted in them
     ("Al-'Asr", "3 ayahs"), never by the whole page ("Al-'Asr to Al-Fil", "1 page").
-- **MEM-11.** (Revisely Dev) Memorization's page (MEM-10, otherwise as #1066 built it) answers its point, "Am I keeping my
+- **MEM-11.** Memorization's page (MEM-10, otherwise as #1066 built it) answers its point, "Am I keeping my
   pace with new pages?" (Majd, Nov 27 2026: "yes build all seven screens"; board
   `~/Documents/revisely-today-mocks/insights-v2/board-rest.png`): under the chart, when the juz in progress is done at this
   pace, "At this pace, Juz 29 is done in mid-January" over "11 pages to go, at about 10 a month." The juz in progress is
@@ -3202,7 +3202,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   month, with the year when it isn't this one. No line with no juz in progress, under a page a month, or two years or more
   away.
 
-- **MEM-12.** (Revisely Dev) Memorization's chart always reads as a chart, whatever the account has (Majd, Nov 28 2026, on
+- **MEM-12.** Memorization's chart always reads as a chart, whatever the account has (Majd, Nov 28 2026, on
   one month drawn as one bar the width of the screen: "plz ensure something like this never happens (garbage ui)").
   - A bar is at most 28pt wide by month, 14pt by day. The axis has at least 6 slots by month and 7 by day, with now at the
     right edge, so one, two or three bars stand where they fall in time. The empty slots before them have no bar and no
@@ -3212,7 +3212,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - The figure's "+N in 7 days" counts pages by their share, as the bars do (MEM-2), so it is never more than the bar of
     the month that holds those days. Counting each page an entry touched as one, it read "+75 in 7 days" over November's
     74.
-- **MEM-13.** (Revisely Dev) The memorized pickers mark by the ayah (Majd, Nov 28 2026: "ticking a surah as memorized
+- **MEM-13.** The memorized pickers mark by the ayah (Majd, Nov 28 2026: "ticking a surah as memorized
   means they literally only memorized that surah. we just need to understand and take into account that multiple surahs
   can be on the same page and those edge cases"). This covers setup's juz grid and "Choose by surah", Memorized pages in
   Settings, and the store app's Memorization.
@@ -3232,7 +3232,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     rewritten until the person changes something.
   - Before this, a surah ticked marked its pages whole, so An-Nas brought Al-Falaq and Al-Ikhlas with it. The switch is
     `src/lib/release/surahPicksByAyah.ts`.
-- **MEM-14.** (Revisely Dev) Memorization's page opens on where they left off and a timeline (Majd, Nov 30 2026: "a continuous
+- **MEM-14.** Memorization's page opens on where they left off and a timeline (Majd, Nov 30 2026: "a continuous
   timeline that's easy to distinguish the months/days on it and it visually shows those "breaks""; "Stretches, with their
   days" chosen). The place is the first ayah to go after their latest Memorized entry (MEM-8), named by its page, and Pick up
   opens that page. Under it one line from today backwards, in months:
@@ -3263,7 +3263,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - The figure, the juz dots, Edit memorized pages and "At this pace" (MEM-11) stay under it. The chart (MEM-10, MEM-12) goes:
     a month's pages stand beside its name, a day is under its number. With nothing memorized or worked on by day there is no
     timeline.
-- **MEM-15.** (Revisely Dev) A day's Memorized entry is edited itself (Majd, Nov 30 2026: "editing a memorized card a)
+- **MEM-15.** A day's Memorized entry is edited itself (Majd, Nov 30 2026: "editing a memorized card a)
   doesn't do anything after i click save change (it should take me back to the journal) and b) doesn't actually update the
   memorized entry in my journal at all"). Edit (ACT-6) opens a sheet over the day: the entry's real pages with what it holds
   chosen, Change, and its minutes.
@@ -3285,7 +3285,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     again changes nothing.
   - Until then Edit opened Memorized pages at the entry: Save stayed there, a page added went to today's entry or to none
     ("Before"), and the entry itself took only what was unmarked.
-- **MEM-16.** (Revisely Dev) With a goal, Memorize on Home, Pick up on Memorization's page and a juz's Continue (MEM-7, on a
+- **MEM-16.** With a goal, Memorize on Home, Pick up on Memorization's page and a juz's Continue (MEM-7, on a
   day; the one tab's Coverage has no juz sheet, ACT-60) open the memorizing page: the reader
   as it is everywhere, with its own controls (Majd, Nov 30 2026: "just make sure that page that opens up has the same controls on
   the bottom as a normal mushaf page"), and Mark in its header. What is memorized of the surah in hand is washed on the page, and
@@ -3303,7 +3303,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     timer already running from the reader stays the reader's.
   - Undo takes back exactly what the mark brought: those ayahs, the pages as they were, and a custom plan's pages (MEM-6). The
     session stays, worked on. (The entry's own minutes stay when other ayahs of it do.)
-- **MEM-19.** (Revisely Dev) Each opening of the memorizing page is a session, kept by itself (Majd, Nov 30 2026: "whatever done from
+- **MEM-19.** Each opening of the memorizing page is a session, kept by itself (Majd, Nov 30 2026: "whatever done from
   that page specially like timing it should all be recorded correctly to that specific memorization “session”"): when, how long it
   was on screen (not with the app away) and timed, the pages on screen a minute or more, what it marked, the recordings and
   takes made meanwhile, and how long the reciter was listened to and whose. It ends at Mark or as the page is left. Its time, and the
@@ -3328,7 +3328,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     memorized)"). Worked on keeps those on pages nothing was marked on. With more than one row, the one that marked says what it
     marked, and one worked on says its page when the day marked more than one. Memorized says its minutes, its rows added up
     (ACT-64): 1 + 1 + 2 + 5 + 15 make "24 min".
-- **MEM-18.** (Revisely Dev) With a goal, memorizing has a streak of its own (Majd, Nov 30 2026, on a worked-on day: "that should
+- **MEM-18.** With a goal, memorizing has a streak of its own (Majd, Nov 30 2026, on a worked-on day: "that should
   still count and show as irs own thing", and chose "Only a marked day adds. A worked-on day keeps it."). It is worked out each time
   from the days' entries and sessions, so an entry added, edited or deleted changes it. The last 400 days are read, and a year
   further back, and again, for as long as a streak goes on before what was read: 430 days say 430. The longest is kept on the phone
@@ -3348,7 +3348,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     the ring. That day, something more marked ends it, "I'm back" leaves nothing of it, and everything marked taken back makes
     today part of it (the first and the last are the only times a mark writes the goal's prefs). From tomorrow it is as any break.
   - It never counts in the revision streak (SESS-2), the widget or the reminders, and they never count in it.
-- **MEM-17.** (Revisely Dev) A memorizing goal is what puts memorizing in the app (Majd, Nov 30 2026: "i thought a goal would be a
+- **MEM-17.** A memorizing goal is what puts memorizing in the app (Majd, Nov 30 2026: "i thought a goal would be a
   pre req to memorizing"); there is none until it's set, and without one Home is exactly as it was. It is an amount each day (3
   ayahs, half a page, 1 page or 2 pages) and the days it's for, a day on solid and one off outlined, as the amounts; the last day can't be taken off, and a day missed is never added
   to the next. Or it is a time (5, 10, 20 or 30 minutes): the timer's, or where no timer was started, the memorizing page's own
@@ -3366,7 +3366,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - A beginner's Home (BEGIN-2) and an account with all 604 pages memorized aren't offered a goal, and one set before is out of
     sight until that changes.
 
-- **MEM-20.** (Revisely Dev) Memorization's page comes in versions, picked in Settings › Testing › Memorization page (Majd, Dec 6
+- **MEM-20.** Memorization's page comes in versions, picked in Settings › Testing › Memorization page (Majd, Dec 6
   2026: "can we just build all the mocks into dev with a toggle in settings for me to pick? it's hard to see it just from a mock
   itself especially when it comes to functionality and ease of use"). One row each: Original (MEM-14's page), Week bars, Surah as
   hero, The page you're on, Collect and seal, The line you scrub, Week bars, polished; the one picked is ticked, and one not built yet
@@ -3430,7 +3430,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
       nothing of the surah memorized yet there is no Last memorized.
     - At the foot, the foot every version shares: the pages memorized and their share, the seals (Your seals) and ✎.
 
-- **MEM-21.** (Revisely Dev) "Collect and seal", one of the Memorization page's versions (MEM-20): everything earned is gold.
+- **MEM-21.** "Collect and seal", one of the Memorization page's versions (MEM-20): everything earned is gold.
   - First, with Your surahs, his picks as cards in the mushaf's order, one in the middle: the surah he is memorizing, else the first
     not memorized. They swipe one at a time, moving with the finger, and a card beside the middle one comes to the middle when
     tapped; the one in the middle opens Your surahs. A card is Your surahs' own (SEAL-2), its frame filled in gold as far as its
@@ -3448,7 +3448,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - At the foot: his last four seals and the juz he is memorizing in, dashed and traced (Your surahs' own), and under them, on
     lines of their own, "3 of 30 juz · 113 pages" and the share of the Qur'an, all opening Your seals; and ✎, Edit memorized pages.
 
-- **MEM-23.** (Revisely Dev) "The line you scrub", one of the Memorization page's versions (MEM-20): every day of memorizing on
+- **MEM-23.** "The line you scrub", one of the Memorization page's versions (MEM-20): every day of memorizing on
   one line (components/activity/MemorizationScrub, lib/memorizing/scrubLine).
   - First, with Your surahs, Home's memorize card, as the week bars have it.
   - Then the line, from the first day with memorizing to today, where it opens. It slides under a bead that stays in the middle,
@@ -3464,10 +3464,10 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     once the bead has left today. VoiceOver moves a stop at a time (Earlier, Later) and hears the detail.
   - At the foot, the pages, seals and ✎, as the week bars have them. Right to left the line runs the other way.
 
-## Your surahs (Revisely Dev)
+## Your surahs
 
 The surahs he chooses to memorize, collected as cards in sets by juz, with a seal for every whole juz and the Qur'an seal at thirty
-- **MEM-22.** (Revisely Dev) "The page you're on", one of the Memorization page's versions (MEM-20): the surah being memorized as
+- **MEM-22.** "The page you're on", one of the Memorization page's versions (MEM-20): the surah being memorized as
   its mushaf pages (with none chosen, the surah of what was marked last; with nothing ever marked, "Choose a surah" and the week
   alone).
   - First the surah's name, which opens Your surahs, with ✎ (Edit memorized pages) beside it; under it the page shown and what it
@@ -3497,15 +3497,15 @@ The surahs he chooses to memorize, collected as cards in sets by juz, with a sea
 concepts to make it satisfying to complete a juz and 'collect' juzs, same idea ... for quran completion"; Dec 4: "let's build it";
 boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/release/surahSets; the model is lib/surahSets.
 
-- **SEAL-1.** (Revisely Dev) His picks are the surahs he chooses to memorize, kept with the account (`memorizingPicks`), each once,
+- **SEAL-1.** His picks are the surahs he chooses to memorize, kept with the account (`memorizingPicks`), each once,
   in mushaf order, at most all 114. Only he chooses them, in Your surahs' Edit sheet; the app chooses none for him, and what he has
   memorized is never a pick of itself. Adding a surah and taking it away again gives the list back as it was.
-- **SEAL-2.** (Revisely Dev) A card is one of his picks, gold once every ayah of its surah is memorized. A set is his picks that
+- **SEAL-2.** A card is one of his picks, gold once every ayah of its surah is memorized. A set is his picks that
   begin in one juz (Al-Furqan's is 18), complete when all its cards are gold. A seal is a whole juz memorized, picked or not: every
   ayah from the juz's first to the next one's (by the ayah, the same in every print; Juz 26 begins at Al-Ahqaf, mid-page in the
   Madani print). A seal follows what is memorized: un-marking any ayah of a sealed juz takes its seal away until the juz is whole
   again (Majd, Dec 4 2026: "goes away"). The Qur'an seal is all thirty. Lengths are pages by each ayah's share of its page (MEM-2).
-- **SEAL-3.** (Revisely Dev) One surah at a time (Majd, Dec 4 2026: "users can only memorize one surah at a time. they choose
+- **SEAL-3.** One surah at a time (Majd, Dec 4 2026: "users can only memorize one surah at a time. they choose
   somewhere a surah to memorize so it becomes the active surah and that's what populates the home and seal/surah glowing stuff. they
   can choose a different surah later on and it shouldn't be an issue"). The surah he is memorizing is the one he chose (SEAL-8), kept
   with the account (`activeSurah`), at once, with nothing marked yet; never one the app works out from what was marked. Choosing
@@ -3514,7 +3514,7 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   one memorize it then pick the next one once im done"). A pick gets a number once something of it is memorized: 1, 2, 3… by the day
   its first ayah was marked (the account's memorization items); one memorized before any item has a day comes first. A pick not
   started has none.
-- **SEAL-4.** (Revisely Dev) Your surahs leads with one thing: the surah he is memorizing (SEAL-3; Majd, Dec 4 2026: "i just want it
+- **SEAL-4.** Your surahs leads with one thing: the surah he is memorizing (SEAL-3; Majd, Dec 4 2026: "i just want it
   to be clear what my active surah i'm memorizing is and it's easy to switch and track"), "Memorizing now" over its name, how far
   along, in pages by each ayah's share (MEM-2; Majd, Dec 4 2026: "instead of 0 of 111 ayahs, can we track it by pages?"; "0.1 of 11.7
   pages · 11.6 left", anything begun or left at least 0.1) and a gold bar, then Continue and Switch surah (What's next), then the set holding it; with none
@@ -3530,25 +3530,25 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   memorized and it'd see from the ones i picked, which would make me closer to a seal"): of the juz the two make whole, the one with
   the least left, "Al-Kahf seals Juz 16: 2.9 pages to go" (or "Al-Isra and 1 more seal Juz 15"), its picks first; the shelf's dashed
   seal and the way in say the same juz. With none to seal, the set closest to done. With no picks: an invitation, the shelf and Choose surahs.
-- **SEAL-5.** (Revisely Dev) Your seals: the thirty juz in a cabinet, gold where whole, traced in gold as far round as each is
+- **SEAL-5.** Your seals: the thirty juz in a cabinet, gold where whole, traced in gold as far round as each is
   memorized; the count of 30; the Qur'an seal under them, open at thirty, else how many seals are left; badges at 1, 5, 10, 15 (half the
   Qur'an), 20 and 30 seals. Every seal opens its juz's page: its set's cards start memorizing (SEAL-8), and what isn't picked can be
   added there. VoiceOver says each juz sealed, or its percent.
-- **SEAL-6.** (Revisely Dev) The moments, over whatever screen the finishing happened on: a pick done turns its card gold ("Luqman
+- **SEAL-6.** The moments, over whatever screen the finishing happened on: a pick done turns its card gold ("Luqman
   memorized", how many of its set, the juz's percent before and after); a juz newly whole stamps its seal down onto the shelf ("Juz 18
   sealed", "That's 4 of 30"), with a haptic; the thirtieth opens the Qur'an seal ("The whole Qur'an"). A juz's stamp comes once, ever:
   the juz shown sealed are kept with the account (`sealsSeen`), so a seal that goes and comes back (SEAL-2) never stamps again, and
   an account that has never kept them is shown none: what is whole then is kept as shown, quietly. Reduce Motion: the same, still.
   The surah he is memorizing, memorized whole however it was marked, is no longer chosen (SEAL-3); its moment's button, "Choose your
   next surah", opens What's next, where a card chooses the next.
-- **SEAL-8.** (Revisely Dev) A pick's card chooses it (Majd, Dec 4 2026: "how do i actually start memorizing? i'm gonna start with
+- **SEAL-8.** A pick's card chooses it (Majd, Dec 4 2026: "how do i actually start memorizing? i'm gonna start with
   isra"): a tap on it, on Your surahs, a set's page (a seal opens it) or What's next, makes it the surah he is memorizing (SEAL-3) and
   opens the memorizing page (MEM-16, with Mark) at its first ayah not memorized (Al-Isra 17:1, page 282); one memorized whole opens
   the reader at its start and chooses nothing. Another surah while one is chosen asks first (Majd, Dec 5 2026: "clicking a different
   surah ... shouldn't automatically switch my surah there should be some confirmation pop up thing"): "Switch to Al-Kahf?", "Al-Isra
   keeps what you've memorized", Switch or Cancel; with none chosen it asks nothing. The one button is "Continue <surah>" with one chosen, straight to the memorizing page
   there; with none chosen and picks left, "Start a surah", which opens What's next; all done, "Choose surahs".
-- **SEAL-9.** (Revisely Dev) With a surah chosen (SEAL-3), Home's Memorize, the place its ring names, and Memorization's Pick up go
+- **SEAL-9.** With a surah chosen (SEAL-3), Home's Memorize, the place its ring names, and Memorization's Pick up go
   on in it, at its first ayah not memorized, from the moment it is chosen. With a goal, Home shows it under Memorize, on the ring, in
   the Today sheet and under the ring that opens: "Memorizing Al-Isra", how far along in pages ("0 of 11.7 pages · 11.7 left", as
   SEAL-4) with a gold bar,
@@ -3556,7 +3556,7 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   MEM-16; Majd, Dec 5 2026: "i dont think the button should be "switch" cuz thats not what users are most likely gonna do -- switching
   is just an additive feature not the main thing people do on a daily basis"). With none chosen, where they left
   off (MEM-14), as before, and "Choose a surah" in its place, which opens What's next.
-- **SEAL-7.** (Revisely Dev) Memorization's page has Your surahs' way in under where they left off: the surah he is memorizing
+- **SEAL-7.** Memorization's page has Your surahs' way in under where they left off: the surah he is memorizing
   ("Memorizing Al-Isra", and how far along), else the juz his picks are closest to sealing, or how many surahs are in his sets, or "Pick the surahs you
   love", and his seals, small, its juz dashed after them. Activity's Memorization row is always there
   with it, so a new account, and a beginner's with nothing memorized, can reach it.
@@ -3584,7 +3584,7 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   them on. Help is every account's since the November 2026 release (testers' before). (Majd, Nov 8
   2026: "the helper icons should be on by default for ex a new user account unless a user turns them
   off manually".)
-- **HELP-5.** (Revisely Dev) Home's help describes the Home it is on: where Memorized pages are off Home (MEM-9), its
+- **HELP-5.** Home's help describes the Home it is on: where Memorized pages are off Home (MEM-9), its
   Memorized topic says they're in Settings, and nothing tells of the memorized line or its dots. (Majd, Nov 29 2026, the
   redesign audit's small fixes: build. #1066 took the line off Home; its help still said "Tap the line".) Where there is memorizing
   (MEM-17), the topic points to Activity's Memorization too, and a row under the topics opens "How memorizing works": without a goal,
@@ -3763,7 +3763,7 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   with no letters, are where they always were. (Until December 2026 an iPhone put Arabic words in the English app at the left,
   as the app's language.)
 
-## The Ramadan theme (Revisely Dev)
+## The Ramadan theme
 
 - **THEME-1.** Settings → Appearance → Ramadan theme (kept on that phone, not the account; when it shows: THEME-2) dresses
   the app for Ramadan and changes nothing it does (Majd, Nov 21 2026): on Home, light falling softly over the glow,
@@ -3772,7 +3772,7 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   none of it takes a touch or is read by VoiceOver, and with Reduce Motion it stays still. The store app has no row and
   never shows it (`lib/ramadanTheme`, `components/ramadan`). At the next release (`RAMADAN_THEME_RELEASED`, Majd, Nov 21
   2026) every app has it, the same way.
-- **THEME-2.** (Revisely Dev) The Ramadan theme row offers Auto, On and Off (Majd, Nov 26 2026, his pick of the v2 mocks).
+- **THEME-2.** The Ramadan theme row offers Auto, On and Off (Majd, Nov 26 2026, his pick of the v2 mocks).
   - Auto shows the theme from two weeks before 1 Ramadan through the third day of Eid. Under the row it says when, for
     example "On from 25 January to 11 March".
   - On shows it every day, and Off never.
@@ -3787,20 +3787,20 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   - Revisely Dev only: Settings → Testing → Ramadan dates puts today at any point in the month (75 or 10 days before,
     day 1, 12, 23 or 29, Eid, after Eid). It sets the dates around today, so anything counted from the phone's own days
     still counts them, and the choice is kept on the phone.
-- **THEME-3.** (Revisely Dev) While the theme shows, Settings has a crescent beside its title, and the Appearance row
+- **THEME-3.** While the theme shows, Settings has a crescent beside its title, and the Appearance row
   reads "Light · Indigo · Ramadan" (the theme, the accent, then Ramadan).
-- **THEME-4.** (Revisely Dev) While the theme shows, every sheet and menu (`v2/Sheet`, `v2/ActionSheet`) has string
+- **THEME-4.** While the theme shows, every sheet and menu (`v2/Sheet`, `v2/ActionSheet`) has string
   lights along its top edge, inside its rounded corners, as the tab bar does (Majd, Nov 26 2026: "sheets i want option
   B"). The reader and a revision session draw none of it, nor does a sheet opened over them, so the mushaf page and a
   Recite take stay plain. The lights are drawn the same way as the tab bar's (THEME-1).
-- **THEME-5.** (Revisely Dev) While the theme shows, the one Activity tab (ACT-35) is dressed too:
+- **THEME-5.** While the theme shows, the one Activity tab (ACT-35) is dressed too:
   - lanterns hang in its top bar's empty start side, as on Home;
   - light falls softly behind this week;
   - the site's eight-point star sits before "Your revision";
   - Revo's button has its crescent (THEME-8).
   - The week's rings and marks keep their own colours, since they are figures.
   - In the last ten nights (the 21st on), five lanterns hang instead of three, and the light is denser.
-- **THEME-6.** (Revisely Dev) While the theme shows, Insights on the one Activity tab opens with a Ramadan row, before
+- **THEME-6.** While the theme shows, Insights on the one Activity tab opens with a Ramadan row, before
   the sections:
   - **Its look** (Majd, Nov 29 2026: "the ramadan card yes its supposed to stand out but we can explore ... how to do that
     without making it out of line with the other rows"; their pick, "The crescent and the moons", with "name in gold too"): a
@@ -3821,7 +3821,7 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
     - the pages and minutes revised and read.
     The figures are the end card's (THEME-7).
   - In Ramadan and on Eid, the day card shows the day's Hijri date beside its date, "12 Ramadan" or "1 Shawwal".
-- **THEME-7.** (Revisely Dev) In Ramadan, with the theme showing (Majd's pick of the v2 mocks, Nov 26 2026):
+- **THEME-7.** In Ramadan, with the theme showing (Majd's pick of the v2 mocks, Nov 26 2026):
   - **The end card.** When a session's end card shows every page done, gold falling light and a pair of lanterns at each
     top corner take the confetti's place. Under the count a line says "Day 12 of Ramadan", or "Eid Mubarak" on Eid's
     three days. The session's pages before it stay as they are (THEME-1).
@@ -3832,7 +3832,7 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   - **The theme's card.** The first time the theme shows on a phone, Home opens one card, "What's new: Ramadan theme".
     It says what the theme is and how to turn it off (with Auto, that it goes after Eid by itself), and once closed it
     never shows again on that phone. A phone that has seen What's new's Ramadan slide (NEW-2's tour) never shows it.
-- **THEME-8.** (Revisely Dev) Revo, while the theme shows (not inside the reader or a session):
+- **THEME-8.** Revo, while the theme shows (not inside the reader or a session):
   - Revo's mark, its button and the disc in its sheet's header, carries a small crescent.
   - While it thinks, its three dots are gold sparkles.
   - During Ramadan its first line opens "Ramadan Kareem, Majd." in place of "Assalamu alaikum, Majd.", and on Eid's

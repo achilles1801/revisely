@@ -12,6 +12,7 @@
 //   haraka or letter IS a word mistake"; markColours' tier colours). The two mistake sounds stay apart (his Nov 27 2026:
 //   "different mistakes should have different sounds like red vs yellow"): a sound follows what the mark is about.
 
+import { devAreaReleased } from './devFeatures';
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isDevVariant } from '../variant';
@@ -49,7 +50,7 @@ export function setUnclearLookForTests(look: UnclearLook | undefined): void {
 export function unclearLook(): UnclearLook {
   if (forTests !== undefined) return forTests;
   if (process.env.NODE_ENV === 'test' || process.env.EXPO_PUBLIC_E2E === '1') return 'amber';
-  return isDevVariant() ? chosen : 'amber';
+  return isDevVariant() ? chosen : devAreaReleased('picks') ? 'after' : 'amber';
 }
 
 /** The picker, from Settings › Testing. */

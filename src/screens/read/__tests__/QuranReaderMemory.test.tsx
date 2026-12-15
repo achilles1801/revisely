@@ -13,6 +13,11 @@ import { paletteV2 } from '../../../theme/v2';
 import { harakatClip } from '../../../../jest/arabicLines';
 import { setMistakeDetectionReleasedForTests } from '../../../lib/release/mistakeDetection';
 import { Sheet } from '../../../components/v2/Sheet';
+import { setDevAreaReleasedForTests } from '../../../lib/release/devFeatures';
+
+// Its store-app cases are the store app before 1.0.5: Recite's extras off there (Revisely Dev has them either way).
+beforeEach(() => setDevAreaReleasedForTests('reciteExtras', false));
+afterEach(() => setDevAreaReleasedForTests('reciteExtras', undefined));
 
 // The release's switch is the kill switch: these tests run with it as each says, and back to as it ships.
 afterEach(() => setMistakeDetectionReleasedForTests(undefined));

@@ -8,7 +8,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../context/ThemeContext';
 import ActivitySectionScreen from '../ActivitySectionScreen';
 
-let mockSection = 'memorization';
+// Weak spots: a section with a range (Memorization's page, the timeline from 1.0.5, has none).
+let mockSection = 'weak';
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ goBack: jest.fn(), navigate: mockNavigate }),
@@ -63,7 +64,7 @@ describe('[ACT-60] Coverage’s page, the shelf', () => {
     mockNavigate.mockClear();
   });
   afterEach(() => {
-    mockSection = 'memorization';
+    mockSection = 'weak';
   });
 
   it.each([

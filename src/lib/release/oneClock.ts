@@ -8,8 +8,9 @@
 // its line moving from Revo's Dev guide to the main guide. An E2E build turns it on with a link (lib/e2e/oneClock).
 
 import { isDevVariant } from '../variant';
+import { IN_105 } from './in105';
 
-export const ONE_CLOCK_RELEASED = false;
+export const ONE_CLOCK_RELEASED = IN_105;
 
 let forTests: boolean | undefined;
 

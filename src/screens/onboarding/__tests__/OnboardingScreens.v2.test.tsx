@@ -93,6 +93,11 @@ import { plainText } from '../../../lib/passages';
 import { arabicLines, clippedArabic } from '../../../../jest/arabicLines';
 import { DEFAULT_ACCENT, paletteV2 } from '../../../theme/v2';
 import type { UserPage } from '../../../types';
+import { storeAppBefore105 } from '../../../lib/release/testing';
+
+// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
+beforeEach(() => storeAppBefore105(true));
+afterEach(() => storeAppBefore105(false));
 
 // A new user hasn't chosen an accent: Indigo.
 const light = paletteV2(false, DEFAULT_ACCENT);

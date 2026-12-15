@@ -52,7 +52,7 @@ jest.mock('../../../design/DesignContext', () => ({
   useDesign: () => ({ accent: 'indigo' }),
 }));
 
-const mockApp: any = {};
+const mockApp: any = { pages: [] }; // memorizing (1.0.5) reads the memorized pages
 jest.mock('../../../context/AppContext', () => ({ useApp: () => mockApp }));
 
 const mockService: Record<string, jest.Mock> = {

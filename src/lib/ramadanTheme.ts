@@ -23,7 +23,7 @@ import { isDevVariant } from './variant';
 export const RAMADAN_THEME_KEY = '@revisely_ramadan_theme:v1';
 
 /** The release switch: true offers the theme in every app (Automatic by default). The release PR flips it. */
-export const RAMADAN_THEME_RELEASED = false;
+export const RAMADAN_THEME_RELEASED = true;
 
 export const RAMADAN_CHOICES = ['auto', 'on', 'off'] as const;
 export type RamadanChoice = (typeof RAMADAN_CHOICES)[number];

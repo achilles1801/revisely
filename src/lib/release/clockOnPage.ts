@@ -4,6 +4,7 @@
 // Count my time is turned off (SET-9), and the revision's and the memorizing page's timer is that clock, shown, with a tap to pause
 // (components/timer/ClockChip). The reader keeps its timer. The store app has neither.
 
+import { devAreaReleased } from './devFeatures';
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isDevVariant } from '../variant';
@@ -39,7 +40,7 @@ export function setClockForTests(id: ClockId | undefined): void {
 export function clockOnPage(): ClockId {
   if (forTests !== undefined) return forTests;
   if (process.env.NODE_ENV === 'test' || process.env.EXPO_PUBLIC_E2E === '1') return 'current';
-  return isDevVariant() ? chosen : 'current';
+  return isDevVariant() ? chosen : devAreaReleased('picks') ? 'clock' : 'current';
 }
 
 /** One clock is picked. */

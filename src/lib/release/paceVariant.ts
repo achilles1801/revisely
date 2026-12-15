@@ -3,6 +3,7 @@
 // 2026: "yes Surah as hero (Memorization) and One number pace should be the default now"), Original (ACT-63's page) or another version
 // in screens/activity/pace/variants, kept on this phone. An E2E build picks with a link (lib/e2e/paceVariant).
 
+import { devAreaReleased } from './devFeatures';
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isDevVariant } from '../variant';
@@ -53,7 +54,7 @@ export function paceVariant(): string {
   if (forTests !== undefined) return forTests;
   if (process.env.NODE_ENV === 'test') return CURRENT_PACE;
   if (process.env.EXPO_PUBLIC_E2E === '1') return (require('../e2e/paceVariant') as typeof import('../e2e/paceVariant')).e2ePaceVariant();
-  return isDevVariant() ? chosen : CURRENT_PACE;
+  return isDevVariant() ? chosen : devAreaReleased('picks') ? ONE_NUMBER_PACE : CURRENT_PACE;
 }
 
 /**
@@ -61,7 +62,7 @@ export function paceVariant(): string {
  * each version can be photographed (the link was all it had, and the store app's Pace page showed: Dec 6 2026).
  */
 export function paceOwnPage(): boolean {
-  if (isDevVariant()) return true;
+  if (isDevVariant() || devAreaReleased('picks')) return true;
   return process.env.EXPO_PUBLIC_E2E === '1' ? (require('../e2e/paceVariant') as typeof import('../e2e/paceVariant')).e2ePaceLinked() : false;
 }
 

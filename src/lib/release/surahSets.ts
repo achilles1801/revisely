@@ -9,8 +9,9 @@
 import { useEffect, useReducer } from 'react';
 import { isDevVariant } from '../variant';
 import { memorizingEnabled } from './memorizing';
+import { IN_105 } from './in105';
 
-export const SURAH_SETS_RELEASED = false;
+export const SURAH_SETS_RELEASED = IN_105;
 
 let forTests: boolean | undefined;
 

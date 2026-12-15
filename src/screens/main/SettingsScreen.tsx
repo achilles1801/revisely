@@ -1,3 +1,4 @@
+import { devAreaOn } from '../../lib/release/devFeatures';
 import React, { useRef, useCallback, useState, useEffect, useMemo } from 'react';
 import {
   View,
@@ -331,7 +332,7 @@ export default function SettingsScreen() {
   // still turn Revo off and delete its conversations.
   const revoOpen = useRevoAvailable(user);
   // Revo's answers from the tafsir: Revisely Dev's, and not switched off (REVO-48).
-  const revoTafsir = useRevoTafsirOn() && isDevVariant();
+  const revoTafsir = useRevoTafsirOn() && devAreaOn('revoQuran');
   // Revisely Dev: which version of Memorization's page this phone shows (MEM-20).
   const memorizationPage = useMemorizationPage();
   // Revisely Dev: "Check again at Stop" shows once the phone's engine says it has the small check (ONDEV-6).
@@ -1186,7 +1187,7 @@ export default function SettingsScreen() {
                     />
                   }
                 />
-                {isDevVariant() ? (
+                {devAreaOn('reciteExtras') ? (
                   <Row
                     icon="volume-medium-outline"
                     label={t('settings.recite.mistakeSound')}

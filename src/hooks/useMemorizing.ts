@@ -23,7 +23,7 @@ export function useMemorizing(): Memorizing {
   const beginner = useBeginnerHome();
   const enabled = memorizingEnabled();
   const memorizedPages = useMemo(
-    () => (enabled ? pages.filter((p) => p.status === 'memorized').length : 0),
+    () => (enabled ? (pages ?? []).filter((p) => p.status === 'memorized').length : 0),
     [enabled, pages],
   );
   const on = enabled && user != null && memorizingApplies({ beginnerHome: beginner.on, memorizedPages });

@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { currentAccount } from '../../lib/offline/queue';
 import { formatDuration } from '../../lib/readingTimer';
 import { navigateToActivityDay } from '../../navigation/navigationRef';
-import { isDevVariant } from '../../lib/variant';
+import { devAreaOn } from '../../lib/release/devFeatures';
 import type { SittingEnded } from '../../lib/sitting';
 import { t } from '../../i18n';
 
@@ -14,14 +14,14 @@ import { t } from '../../i18n';
  */
 export function alertSessionSaved(date: string, seconds: number, title: string = t('timer.saved.title'), ended?: SittingEnded) {
   const duration = formatDuration(seconds);
-  if (isDevVariant() && (ended?.into === 'revision' || ended?.into === 'held')) {
+  if (devAreaOn('countTime') && (ended?.into === 'revision' || ended?.into === 'held')) {
     Alert.alert(t('timer.saved.revisionTitle'), t('timer.saved.revisionBody', { duration }), [
       { text: t('common.done'), style: 'cancel' },
       { text: t('timer.saved.view'), onPress: () => navigateToActivityDay(date) },
     ]);
     return;
   }
-  if (isDevVariant() && ended?.into === 'reading' && ended.sessionId) {
+  if (devAreaOn('countTime') && ended?.into === 'reading' && ended.sessionId) {
     const sitting = ended.sessionId;
     Alert.alert(title, t('timer.saved.bodyRevised', { duration }), [
       { text: t('common.done'), style: 'cancel' },

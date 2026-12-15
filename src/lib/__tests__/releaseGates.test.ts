@@ -29,7 +29,8 @@ describe('the journal’s new look: one switch (ACT-33, ACT-34)', () => {
   afterEach(() => setJournalDesignReleasedForTests(undefined));
 
   it('[ACT-33] [ACT-34] is Revisely Dev’s until released, then everyone’s', () => {
-    expect(JOURNAL_DESIGN_RELEASED).toBe(false);
+    expect(JOURNAL_DESIGN_RELEASED).toBe(true); // on with 1.0.5 (Majd, Dec 15 2026)
+    setJournalDesignReleasedForTests(false);
     expect(journalDesignEnabled()).toBe(false);
     setJournalDesignReleasedForTests(true);
     expect(journalDesignEnabled()).toBe(true);
@@ -42,7 +43,8 @@ describe('the Account page’s new look: one switch (ACCOUNT-4 to ACCOUNT-7)', (
   afterEach(() => setAccountDesignReleasedForTests(undefined));
 
   it('[ACCOUNT-4] is Revisely Dev’s until released, then everyone’s', () => {
-    expect(ACCOUNT_DESIGN_RELEASED).toBe(false);
+    expect(ACCOUNT_DESIGN_RELEASED).toBe(true); // on with 1.0.5 (Majd, Dec 15 2026)
+    setAccountDesignReleasedForTests(false);
     expect(accountDesignEnabled()).toBe(false);
     setAccountDesignReleasedForTests(true);
     expect(accountDesignEnabled()).toBe(true);
@@ -96,10 +98,8 @@ describe('a mark’s card with the page’s own line: one switch (RECITE-37)', (
   });
 
   it('[RECITE-37] is Revisely Dev’s until released, then everyone’s', () => {
-    expect(MARK_CARD_LINE_RELEASED).toBe(false);
+    expect(MARK_CARD_LINE_RELEASED).toBe(true); // on with 1.0.5 (Majd, Dec 15 2026)
     jest.spyOn(variant, 'isDevVariant').mockReturnValue(false);
-    expect(markCardLineEnabled()).toBe(false);
-    jest.spyOn(variant, 'isDevVariant').mockReturnValue(true);
     expect(markCardLineEnabled()).toBe(true);
   });
 });
@@ -110,7 +110,8 @@ describe('Home, version 3: one switch (HOME-4, HOME-5)', () => {
   afterEach(() => setHomeV3ForTests(undefined));
 
   it('[HOME-4] [HOME-5] is Revisely Dev’s until released, then everyone’s', () => {
-    expect(HOME_V3_RELEASED).toBe(false);
+    expect(HOME_V3_RELEASED).toBe(true); // on with 1.0.5 (Majd, Dec 15 2026)
+    setHomeV3ForTests(false);
     expect(homeV3Enabled()).toBe(false);
     setHomeV3ForTests(true);
     expect(homeV3Enabled()).toBe(true);
@@ -291,8 +292,8 @@ describe('reminders while away (REMIND-2): everyone’s through one switch of it
     expect(remindersWhileAwayEnabled()).toBe(true);
   });
 
-  it('ships off until Majd opens it: Revisely Dev’s for now (Nov 21 2026)', () => {
-    expect(REMINDERS_WHILE_AWAY_RELEASED).toBe(false);
+  it('ships on with 1.0.5 (Majd, Dec 15 2026)', () => {
+    expect(REMINDERS_WHILE_AWAY_RELEASED).toBe(true); // on with 1.0.5 (Majd, Dec 15 2026)
   });
 });
 
@@ -351,8 +352,10 @@ describe('A word fixed on the spot stays a mistake (RECITE-33): kept take-backs 
   });
 
   it('[RECITE-33] off: the store app lets a take-back go, as before; Revisely Dev keeps it', () => {
+    setFixedStaysForTests(false);
     jest.spyOn(variant, 'isDevVariant').mockReturnValue(false);
     expect(takenBack()).toBeUndefined();
+    setFixedStaysForTests(undefined);
     jest.spyOn(variant, 'isDevVariant').mockReturnValue(true);
     expect(takenBack()).toEqual(MARK);
   });
@@ -363,7 +366,7 @@ describe('A word fixed on the spot stays a mistake (RECITE-33): kept take-backs 
     expect(takenBack()).toEqual(MARK);
   });
 
-  it('ships off: Revisely Dev’s for now (Dec 9 2026)', () => {
-    expect(FIXED_STAYS_RELEASED).toBe(false);
+  it('ships on with 1.0.5 (Majd, Dec 15 2026)', () => {
+    expect(FIXED_STAYS_RELEASED).toBe(true); // on with 1.0.5 (Majd, Dec 15 2026)
   });
 });

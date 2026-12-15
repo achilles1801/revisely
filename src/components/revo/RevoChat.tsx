@@ -1,3 +1,4 @@
+import { devAreaOn } from '../../lib/release/devFeatures';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Text } from '../v2/Text';
@@ -31,7 +32,6 @@ import { TafsirSources } from './TafsirSources';
 import { Chips, ContextChip, FeedbackRow, LimitCard, ReviewRow, RevoHeader, RevoText, Typing, UserBubble } from './RevoParts';
 import { pageScope, type RevoQuranOpen } from '../../lib/revo/open';
 import { describePassage, plainText } from '../../lib/passages';
-import { isDevVariant } from '../../lib/variant';
 import { t } from '../../i18n';
 
 /**
@@ -160,7 +160,7 @@ export function RevoChat({
   // Revisely Dev (REVO-46): while today isn't done, the greeting offers the tafsir of the next page to revise; not while
   // answers from the tafsir are switched off (REVO-48).
   const tafsirOn = useRevoTafsirOn();
-  const nextPage = !fromMushaf && !chatId && (place == null || place.kind === 'home') && isDevVariant() && tafsirOn && context && !context.today.done ? (context.today.nextPages[0] ?? null) : null;
+  const nextPage = !fromMushaf && !chatId && (place == null || place.kind === 'home') && devAreaOn('revoQuran') && tafsirOn && context && !context.today.done ? (context.today.nextPages[0] ?? null) : null;
   const nextOffer: RevoQuranOpen | null = nextPage ? { scope: pageScope(nextPage), label: plainText(describePassage([nextPage])), kind: 'page' } : null;
   const greeting = fromMushaf
     ? t(quran.kind === 'page' ? 'revo.tafsir.greetingPage' : 'revo.tafsir.greetingAyah', { books: booksInWords(tafsirBooks) })
@@ -209,7 +209,7 @@ export function RevoChat({
         ...(sent.length > 1 ? { attachments: sent } : {}),
         ...(about ? { quran: about.scope } : {}),
         ...(fromBook ? { tafsirBook: fromBook } : {}),
-      }, isDevVariant() ? { onText: setStreamed } : undefined);
+      }, devAreaOn('revoQuran') ? { onText: setStreamed } : undefined);
       // Checked by the backend, and read here, never inside a state update: React throws an
       // updater's error again while rendering, outside this try (REACT-NATIVE-10).
       const { question: asked, reply } = result;
