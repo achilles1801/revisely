@@ -323,13 +323,18 @@ it('[HELP-5] as 1.0.5 ships Home (Memorized pages off it, memorizing on): its Me
   await app.close();
 });
 
-it('[HELP-5] where there is memorizing, Home’s help points to Activity too and leads to how it works: without a goal how one is set, with one what Home shows', async () => {
+it('[HELP-5] where there is memorizing, Home’s help points to Activity too and leads to how it works: without a goal how one is set, with one what Home shows; Timeline and Days in a row only with the Original page', async () => {
   const phone = await account(false);
   const memorizing = (over: { hidden?: boolean }) => ({ goal: { kind: 'pages', n: 1 }, rest: [], hidden: false, pausedOn: null, past: [], ...over });
   let uid: string | null = null;
-  const at = async (kept: ReturnType<typeof memorizing> | null, on = true) => {
+  /** The store app's Memorization page is Surah as hero, as 1.0.5 ships it; Revisely Dev's Settings › Testing can pick the Original. */
+  type Page = { dev: boolean; page: 'surahHero' | 'current' };
+  const STORE: Page = { dev: false, page: 'surahHero' };
+  const at = async (kept: ReturnType<typeof memorizing> | null, on = true, where: Page = STORE) => {
     if (uid) await setServerDoc(`users/${uid}`, { memorizing: kept });
     const app = await phone.open((mods) => {
+      if (where.dev) mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+      mods.require<any>('src/lib/release/memorizationPage').setMemorizationPageForTests(where.page);
       mods.require<any>('src/lib/release/memorizedInSettings').setMemorizedInSettingsForTests(true);
       mods.require<any>('src/lib/release/memorizing').setMemorizingForTests(on);
       return homeAndSettings(mods);
@@ -351,7 +356,13 @@ it('[HELP-5] where there is memorizing, Home’s help points to Activity too and
     return { last: home[home.length - 1], n: home.length, how };
   };
   expect(await at(null, false)).toEqual({ last: 'home.memorizedInSettings', n: 4, how: [] });
-  expect(await at(null)).toEqual({ last: 'home.memorizedInActivity', n: 4, how: ['memorizing.goal', 'memorizing.timeline'] });
-  expect(await at(memorizing({}))).toEqual({ last: 'home.memorizedInActivity', n: 4, how: ['memorizing.home', 'memorizing.marking', 'memorizing.timeline', 'memorizing.streak'] });
-  expect(await at(memorizing({ hidden: true }))).toEqual({ last: 'home.memorizedInActivity', n: 4, how: ['memorizing.marking', 'memorizing.timeline', 'memorizing.streak'] });
+  // The store app, Surah as hero: no Timeline and no Days in a row (they are the Original page's).
+  expect(await at(null)).toEqual({ last: 'home.memorizedInActivity', n: 4, how: ['memorizing.goal'] });
+  expect(await at(memorizing({}))).toEqual({ last: 'home.memorizedInActivity', n: 4, how: ['memorizing.home', 'memorizing.marking'] });
+  expect(await at(memorizing({ hidden: true }))).toEqual({ last: 'home.memorizedInActivity', n: 4, how: ['memorizing.marking'] });
+  // Revisely Dev with the Original page picked: its timeline and days in a row too.
+  const ORIGINAL: Page = { dev: true, page: 'current' };
+  expect(await at(null, true, ORIGINAL)).toEqual({ last: 'home.memorizedInActivity', n: 4, how: ['memorizing.goal', 'memorizing.timeline'] });
+  expect(await at(memorizing({}), true, ORIGINAL)).toEqual({ last: 'home.memorizedInActivity', n: 4, how: ['memorizing.home', 'memorizing.marking', 'memorizing.timeline', 'memorizing.streak'] });
+  expect(await at(memorizing({ hidden: true }), true, ORIGINAL)).toEqual({ last: 'home.memorizedInActivity', n: 4, how: ['memorizing.marking', 'memorizing.timeline', 'memorizing.streak'] });
 });
