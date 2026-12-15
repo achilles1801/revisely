@@ -28,8 +28,12 @@ appId: com.revisionbuddy.app
       NAME: t01-saheeh
 
 # The picker: ⋯ → Select translation. Selected first, then every language.
-- tapOn:
-    id: verse-more
+# The ⋯ through tap-to-open: its tap was lost once on iOS (run 49618413538: a touch cancel on verse-more, no menu).
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: verse-more
+      OPENS: verse-select-translation
 - tapOn:
     id: verse-select-translation
 - extendedWaitUntil:
@@ -380,8 +384,12 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: t01-saheeh-dark
-- tapOn:
-    id: verse-more
+# The ⋯ through tap-to-open: its tap was lost once on iOS (run 49618413538: a touch cancel on verse-more, no menu).
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: verse-more
+      OPENS: verse-select-translation
 - tapOn:
     id: verse-select-translation
 - extendedWaitUntil:
