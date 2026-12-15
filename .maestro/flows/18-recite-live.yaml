@@ -601,17 +601,22 @@ appId: com.revisionbuddy.app
     id: tab-ActivityTab
 - extendedWaitUntil:
     visible:
-      id: activity-blocks-views
+      id: activity-sections-list
     timeout: 15000
 - tapOn:
     id: calendar-day-2026-11-14
-# The preview lists the day's takes (RMEM-5); its Recited row opens the day at them.
+# The day's entry counts its takes (RMEM-5; from 1.0.5 one entry on the one Activity tab, ACT-35, whose whole card opens
+# the day), and the day lists them.
 - extendedWaitUntil:
     visible:
-      id: preview-row-recited
+      id: preview-open
+      text: ".*[0-9]+ takes?.*"
     timeout: 10000
-- tapOn:
-    id: preview-row-recited
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: preview-open
+      OPENS: activity-day-v2
 # The day lists its takes (by now Test me's too), newest first, each a row with ▶ its audio.
 - scrollUntilVisible:
     element:

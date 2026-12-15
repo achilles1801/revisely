@@ -197,19 +197,39 @@ appId: com.revisionbuddy.app
 # Already on the sitting's ayahs: no "From your reading" offering them again.
 - assertNotVisible:
     id: add-memorized-from-reading
-# Part of it: Change opens the picker on the page (its own sheet); a tap on an ayah halfway down the page is the ayah
-# reached, so the choice runs from the page's first ayah to there. Done: the sheet names part of the page.
+# Part of it: Change opens the picker (its own sheet), at first to the end of the page the sitting held (12 ayahs). A tap
+# on ayah 6 is the ayah reached, so the choice runs from the page's first ayah to there. An E2E build has no page images,
+# so the picker lists each ayah's first words (MEM-8: a page not on the phone); on a page, a tap halfway down. Done: the
+# sheet names part of the page.
 - runFlow:
     file: ../subflows/tap-to-open.yaml
     env:
       ID: add-memorized-change
-      OPENS: memorized-picker-page
-- tapOn:
-    id: memorized-picker-page
-    point: 35%,55%
+      OPENS: "memorized-picker-list|memorized-picker-page"
 - extendedWaitUntil:
     visible:
-      id: memorized-picker-clear
+      id: memorized-picker-headline
+      text: ".*12 ayahs"
+    timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: memorized-picker-list
+    commands:
+      - tapOn:
+          id: memorized-picker-ayah-67006
+- runFlow:
+    when:
+      visible:
+        id: memorized-picker-page
+    commands:
+      - tapOn:
+          id: memorized-picker-page
+          point: 35%,55%
+- extendedWaitUntil:
+    notVisible:
+      id: memorized-picker-headline
+      text: ".*12 ayahs"
     timeout: 5000
 - tapOn:
     id: memorized-picker-done

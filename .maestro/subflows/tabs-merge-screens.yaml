@@ -1,6 +1,7 @@
 # Insights in Activity (ACT-12), as 1.0.5 has them (the one Activity tab, ACT-35): the tab bar is Home, Activity and Read
 # (TAB-2), and Weak spots' page ends in "See all pages by strength", every revised page by strength (the old tab's
-# Browse). With Smart Tracking off no page is rated, so Weak spots has no row (ACT-35); on again, it's back. Screenshots
+# Browse). With Smart Tracking off no page is rated: the open Weak spots page has the line that turns it on (ACT-12), and
+# the list has no Weak spots row (ACT-35); on again, it's back. Screenshots
 # named tabs-merge-<screen>-${THEME}. Run by 09-activity-light.yaml and 09-activity-dark.yaml after activity-screens.yaml,
 # which leaves Activity on its list (seed-activity.js turns Smart Tracking on).
 appId: com.revisionbuddy.app
@@ -88,7 +89,8 @@ appId: com.revisionbuddy.app
     file: shot.yaml
     env:
       NAME: tabs-merge-tabs-${THEME}
-# Smart Tracking off (Settings → Revision): Activity's list has no Weak spots row (ACT-35: none without Smart Tracking).
+# Smart Tracking off (Settings → Revision). Activity keeps the Weak spots page it was on (TAB-2), and the page shows the
+# line that turns it on in Weak spots' place (ACT-12); back on the list there is no Weak spots row (ACT-35).
 - tapOn:
     id: open-settings
 - runFlow:
@@ -104,12 +106,19 @@ appId: com.revisionbuddy.app
     id: tab-ActivityTab
 - extendedWaitUntil:
     visible:
-      id: activity-sections-list
+      id: insights-smart-tracking
     timeout: 15000
-# Activity is a tab and keeps where it was (TAB-2): a press on its tab, now that it shows, takes it back to its top.
-- tapOn:
-    id: tab-ActivityTab
-- waitForAnimationToEnd
+- assertNotVisible:
+    id: insights-see-all-pages
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: tabs-merge-invite-${THEME}
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: back
+      OPENS: activity-sections-list
 - scrollUntilVisible:
     element:
       id: activity-edit-sections
@@ -121,7 +130,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: shot.yaml
     env:
-      NAME: tabs-merge-invite-${THEME}
+      NAME: tabs-merge-no-weak-row-${THEME}
 # On again: Weak spots' row is back, and its page ends in "See all".
 - runFlow: back-home.yaml
 - tapOn:
