@@ -173,6 +173,7 @@ export function TodayRing({
   lines,
   footer,
   goalLine,
+  goalOffer,
   memorizing,
   onMemorize,
   onTimeline,
@@ -209,6 +210,8 @@ export function TodayRing({
   footer?: React.ReactNode;
   /** "Set a memorizing goal", last under the ring (HOME-12, Revisely Dev); none once a goal was set or it was dismissed. */
   goalLine?: React.ReactNode;
+  /** HOME-12's offer as Today shows it (HOME-15): its actions, which Today runs once it has gone. */
+  goalOffer?: { onSet: () => void; onDismiss: () => void } | null;
   /** Memorizing today (HOME-11, Revisely Dev): only with a goal. Without it everything here is as it was. */
   memorizing?: MemorizingToday | null;
   onMemorize?: (page: number) => void;
@@ -413,7 +416,7 @@ export function TodayRing({
           carrying={carrying}
           ahead={ahead && status === 'completed' && !lines.rest ? aheadLine(ahead.lead, ahead.first, partial) : null}
           onAhead={onAhead}
-          goalLine={goalLine}
+          goal={goalOffer}
         />
       ) : null}
       {separator ? <View style={[styles.separator, { backgroundColor: palette.separator }]} testID="today-post-separator" /> : null}
