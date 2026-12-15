@@ -67,14 +67,21 @@ module.exports = {
     // Terminal colouring the config loader pulls in only when it has a .env.local to announce.
     '**/node_modules/chalk/**/*',
     '**/node_modules/ansi-styles/**/*',
-    // Revisely Dev's engine: what core/fetch.js downloads at build time. Only its lock file counts, so a build with
-    // the token and one without hash the same. (Android's lands in the module's build/, ignored by default.)
-    'modules-dev/recite-engine/ios/core-bin/**/*',
+    // The on-device engine (modules/recite-engine, both apps since 1.0.5): what core/fetch.js downloads at build time.
+    // Only its lock file counts, so a build with the token and one without hash the same. (Android's lands in the
+    // module's build/, ignored by default.)
+    'modules/recite-engine/ios/core-bin/**/*',
   ],
   ...(process.env.APP_VARIANT === 'dev' ? { fileHookTransform: devWidgetAsCommitted } : {}),
 };
 
-// Revisely Dev only: plugins/withDevModules links the native modules in modules-dev/ (Recite on the phone) into its
+// Revisely Dev's own engine lock (core/recite-core.dev.lock: a Dev engine under Majd's waiver, while there is one) is read
+// by Dev's builds alone (core/fetch.js), so only Dev's fingerprint counts it: a new Dev engine never builds the store app.
+if (process.env.APP_VARIANT !== 'dev') {
+  module.exports.ignorePaths = [...module.exports.ignorePaths, 'modules/recite-engine/core/recite-core.dev.lock'];
+}
+
+// Revisely Dev only: plugins/withDevModules links the native modules in modules-dev/ (native code not yet in the store app) into its
 // builds through a search path autolinking's own resolve (which the fingerprint reads) doesn't know, so the folder
 // counts here, or a change to that native code would never build Dev again. The store app never links it, so its
 // fingerprints don't count it either.

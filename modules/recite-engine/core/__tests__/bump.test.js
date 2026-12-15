@@ -30,8 +30,8 @@ case "$cmd" in
 esac
 `;
 
-function bump(version = '0.2.0') {
-  return spawnSync(process.execPath, [BUMP, version], {
+function bump(version = '0.2.0', ...flags) {
+  return spawnSync(process.execPath, [BUMP, version, ...flags], {
     encoding: 'utf8',
     env: {
       PATH: `${path.join(dir, 'bin')}:${process.env.PATH}`,
@@ -45,19 +45,27 @@ const source = path.join('fake', 'achilles1801_revisely-internal');
 const target = path.join('fake', 'achilles1801_revisely-engine-releases');
 const lock = () => JSON.parse(fs.readFileSync(path.join(dir, 'lock'), 'utf8'));
 
-beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'recite-bump-'));
-  fs.mkdirSync(path.join(dir, 'bin'));
-  fs.writeFileSync(path.join(dir, 'bin', 'gh'), FAKE_GH, { mode: 0o755 });
-  fs.mkdirSync(path.join(dir, source), { recursive: true });
+/** The private repository's release 0.2.0, its VERSION file `info` over a signed store engine's. */
+function release(info = {}) {
   const pkg = path.join(dir, 'pkg');
+  fs.rmSync(pkg, { recursive: true, force: true });
+  fs.rmSync(path.join(dir, source, 'asset.zip'), { force: true });
   fs.mkdirSync(path.join(pkg, 'include'), { recursive: true });
-  fs.writeFileSync(path.join(pkg, 'VERSION'), JSON.stringify({ version: '0.2.0', commit: 'abcdef123', target: 'recite_core', abi: 3 }));
+  const base = { version: '0.2.0', commit: 'abcdef123', target: 'recite_core', abi: 3, channel: 'store', signed: true };
+  fs.writeFileSync(path.join(pkg, 'VERSION'), JSON.stringify({ ...base, ...info }));
   fs.writeFileSync(path.join(pkg, 'include', 'recite_core.h'), '/* new header */');
   spawnSync('zip', ['-q', '-r', path.join(dir, source, 'asset.zip'), '.'], { cwd: pkg });
   zip = fs.readFileSync(path.join(dir, source, 'asset.zip'));
   sha = crypto.createHash('sha256').update(zip).digest('hex');
   fs.writeFileSync(path.join(dir, source, 'notes'), `Compiled libraries. sha256 of recite-core-0.2.0.zip: ${sha}`);
+}
+
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'recite-bump-'));
+  fs.mkdirSync(path.join(dir, 'bin'));
+  fs.writeFileSync(path.join(dir, 'bin', 'gh'), FAKE_GH, { mode: 0o755 });
+  fs.mkdirSync(path.join(dir, source), { recursive: true });
+  release();
   fs.writeFileSync(path.join(dir, 'header.h'), '/* old header */');
   fs.writeFileSync(path.join(dir, 'lock'), JSON.stringify({ repo: 'achilles1801/revisely-engine-releases', version: '0.1.0', tag: 'recite-core-v0.1.0', asset: 'recite-core-0.1.0.zip', sha256: 'b'.repeat(64), abi: 1 }));
 });
@@ -104,6 +112,26 @@ describe('core/bump.js', () => {
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('holds a different');
     expect(lock().version).toBe('0.1.0');
+  });
+
+  it("refuses a Dev engine, or an unsigned one, for the store app's lock, and copies nothing", () => {
+    for (const info of [{ channel: 'dev', signed: false }, { channel: 'dev', signed: true }, { channel: 'store', signed: false }, { channel: undefined, signed: undefined }]) {
+      release(info);
+      const r = bump();
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('signed store engine only');
+      expect(r.stderr).toContain('--dev');
+      expect(fs.existsSync(path.join(dir, target))).toBe(false);
+      expect(lock().version).toBe('0.1.0');
+    }
+  });
+
+  it("takes a Dev engine with --dev, for Revisely Dev's own lock", () => {
+    release({ channel: 'dev', signed: false });
+    const r = bump('0.2.0', '--dev');
+    expect(r.status).toBe(0);
+    expect(lock().version).toBe('0.2.0');
+    expect(lock().sha256).toBe(sha);
   });
 
   it('run again on the same version changes nothing', () => {

@@ -1,4 +1,4 @@
-// A live take on the phone's own engine (modules-dev/recite-engine): the same frames as the checker's socket
+// A live take on the phone's own engine (modules/recite-engine): the same frames as the checker's socket
 // (lib/reciteLive/socket), so everything above this reads a take the same way (on-device-plan.md §5, §12). Nothing here
 // can drop: there is no connection, no resume, no keepalive, and no token.
 //

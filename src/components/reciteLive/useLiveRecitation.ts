@@ -53,6 +53,7 @@ import {
 } from '../../lib/reciteLive/state';
 import { deviceConnect } from '../../lib/onDevice/engine';
 import { isDevVariant } from '../../lib/variant';
+import { onDeviceReciteOn } from '../../lib/release/onDeviceRecite';
 import { useReduceMotion } from '../../design/motion';
 import { t } from '../../i18n';
 
@@ -151,8 +152,9 @@ const defaultConnect: LiveConnect = (start, handlers) => {
       token: async () => (await getAuth().currentUser?.getIdToken()) ?? null,
       app: `${r.version ?? '?'} (${r.build ?? '?'}) ${r.channel ?? 'dev'} ${r.updateShort ?? 'embedded'}`,
     });
-    // Revisely Dev: on the phone's engine when it can (lib/reciteLive/where). The store app has no engine.
-    realConnect = isDevVariant() ? deviceConnect(server) : server;
+    // On the phone's engine when it can (lib/reciteLive/where): Revisely Dev, and the store app once on-device Recite is
+    // released (release/onDeviceRecite). Otherwise the server.
+    realConnect = onDeviceReciteOn() ? deviceConnect(server) : server;
   }
   return realConnect(start, handlers);
 };

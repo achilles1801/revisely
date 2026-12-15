@@ -360,8 +360,8 @@ jobs:
             exit 1
           fi
           # What handles the private engine's token in a Revisely Dev build (core/fetch.js and the files that run it).
-          if grep -Eq '^modules-dev/recite-engine/(core/|ios/ReciteEngine\.podspec$|android/(build\.gradle|CMakeLists\.txt)$)' "$RUNNER_TEMP/paths.txt"; then
-            comment "Refused: the patch changes how the on-device engine is fetched (modules-dev/recite-engine/core and its build files). Nothing was pushed ([run]($RUN_URL))."
+          if grep -Eq '^modules/recite-engine/(core/|ios/ReciteEngine\.podspec$|android/(build\.gradle|CMakeLists\.txt)$)' "$RUNNER_TEMP/paths.txt"; then
+            comment "Refused: the patch changes how the on-device engine is fetched (modules/recite-engine/core and its build files). Nothing was pushed ([run]($RUN_URL))."
             exit 1
           fi
           # The Cloudflare worker holds the API keys' code path and deploys from main: not this way either.

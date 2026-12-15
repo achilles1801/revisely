@@ -67,7 +67,19 @@ describe('fingerprint.config.js', () => {
     expect(dev.fileHookTransform).toBe(dev.devWidgetAsCommitted);
   });
 
-  it("counts modules-dev/ (Recite on the phone) toward Revisely Dev's fingerprints only", () => {
+  it("counts Revisely Dev's own engine lock toward Dev's fingerprints only; the store app's lock and the fetched files toward neither or both as they should", () => {
+    const dev = loadConfig('dev').ignorePaths;
+    const store = loadConfig('store').ignorePaths;
+    expect(store).toContain('modules/recite-engine/core/recite-core.dev.lock');
+    expect(loadConfig().ignorePaths).toContain('modules/recite-engine/core/recite-core.dev.lock');
+    expect(dev).not.toContain('modules/recite-engine/core/recite-core.dev.lock');
+    for (const paths of [dev, store]) {
+      expect(paths).toContain('modules/recite-engine/ios/core-bin/**/*');
+      expect(paths.filter((p) => p.includes('recite-core.lock'))).toEqual([]);
+    }
+  });
+
+  it("counts modules-dev/ (native code not yet in the store app) toward Revisely Dev's fingerprints only", () => {
     const dirs = (config) => config.extraSources.map((s) => s.filePath);
     expect(dirs(loadConfig())).not.toContain('modules-dev');
     expect(dirs(loadConfig('store'))).not.toContain('modules-dev');

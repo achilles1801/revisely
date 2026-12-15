@@ -23,13 +23,14 @@ let seen; // every request: { host: 'api' | 'storage', url, auth }
 let zipBytes;
 let answer; // what the API does to the release lookup: 200 by default
 
-function makeZip({ version = '0.1.0', abi = 1, header = HEADER } = {}) {
+// A signed store engine unless told otherwise: what the store app's lock names.
+function makeZip({ version = '0.1.0', abi = 1, header = HEADER, channel = 'store', signed = true } = {}) {
   const pkg = path.join(dir, `pkg-${crypto.randomBytes(3).toString('hex')}`);
   const put = (p, body) => {
     fs.mkdirSync(path.dirname(path.join(pkg, p)), { recursive: true });
     fs.writeFileSync(path.join(pkg, p), body);
   };
-  put('VERSION', JSON.stringify({ version, commit: 'abc', target: 'recite_core_replay', abi }));
+  put('VERSION', JSON.stringify({ version, commit: 'abc', target: 'recite_core_replay', abi, channel, signed }));
   put('include/recite_core.h', header);
   put('ios/ReciteCore.xcframework/Info.plist', 'plist');
   put('ios/ReciteCore.xcframework/ios-arm64/librecite_core.a', 'ios-lib');
@@ -96,7 +97,7 @@ beforeEach(async () => {
       return res.end(
         JSON.stringify({
           // The address in the response points elsewhere on purpose: fetch.js builds its own, so the token can't follow it.
-          assets: [{ id: 7, name: 'recite-core-0.1.0.zip', url: `http://127.0.0.1:${portOf(storage)}/not-the-api` }],
+          assets: [{ id: 7, name: `recite-core-${(/recite-core-v([\d.]+)/.exec(req.url) || [])[1]}.zip`, url: `http://127.0.0.1:${portOf(storage)}/not-the-api` }],
         }),
       );
     }
@@ -162,6 +163,44 @@ describe('core/fetch.js', () => {
     }
     // An ABI the release doesn't carry links the stub.
     expect(fs.existsSync(path.join(out, 'stub', 'recite_core_stub.c'))).toBe(true);
+  });
+
+  it("the store app's build refuses a Dev or unsigned engine and leaves no engine; Revisely Dev takes it", async () => {
+    for (const kind of [{ channel: 'dev', signed: false }, { channel: 'store', signed: false }, { channel: 'dev', signed: true }]) {
+      zipBytes = makeZip(kind);
+      writeLock();
+      const out = path.join(dir, `out-${kind.channel}-${kind.signed}`);
+      const r = await run('ios', out, { RECITE_CORE_TOKEN: TOKEN });
+      expect(r.code).not.toBe(0);
+      expect(r.stderr).toContain('signed store engine');
+      expect(fs.existsSync(path.join(out, 'ReciteCore.xcframework'))).toBe(false);
+      const dev = await run('ios', `${out}-dev`, { RECITE_CORE_TOKEN: TOKEN, APP_VARIANT: 'dev' });
+      expect(dev.json.mode).toBe('engine');
+    }
+  });
+
+  it("Revisely Dev follows its own lock while there is one; the store app never does", async () => {
+    // fetch.js reads its locks beside itself: a copy of the core folder with both.
+    const core = path.join(dir, 'core');
+    for (const d of ['include', 'glue', 'stub']) fs.cpSync(path.join(CORE, d), path.join(core, d), { recursive: true });
+    fs.copyFileSync(FETCH, path.join(core, 'fetch.js'));
+    const store = makeZip({ version: '0.3.0' });
+    const devZip = makeZip({ version: '0.3.1', channel: 'dev', signed: false });
+    const lockOf = (version, bytes) => JSON.stringify({ repo: 'owner/private', version, tag: `recite-core-v${version}`, asset: `recite-core-${version}.zip`, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), abi: 1 });
+    fs.writeFileSync(path.join(core, 'recite-core.lock'), lockOf('0.3.0', store));
+    fs.writeFileSync(path.join(core, 'recite-core.dev.lock'), lockOf('0.3.1', devZip));
+    const runCopy = (out, env) => new Promise((resolve) => {
+      const child = spawn(process.execPath, [path.join(core, 'fetch.js'), 'ios', out], { env: { PATH: process.env.PATH, HOME: dir, CI: '1', RECITE_CORE_API: `http://127.0.0.1:${portOf(api)}`, RECITE_CORE_TOKEN: TOKEN, ...env } });
+      let stdout = '';
+      child.stdout.on('data', (d) => (stdout += d));
+      child.on('close', () => resolve(JSON.parse(stdout)));
+    });
+    zipBytes = devZip;
+    expect((await runCopy(path.join(dir, 'dev'), { APP_VARIANT: 'dev' })).version).toBe('0.3.1');
+    zipBytes = store;
+    expect((await runCopy(path.join(dir, 'store'), {})).version).toBe('0.3.0');
+    fs.rmSync(path.join(core, 'recite-core.dev.lock'));
+    expect((await runCopy(path.join(dir, 'dev2'), { APP_VARIANT: 'dev' })).version).toBe('0.3.0');
   });
 
   it('a second run with the same lock downloads nothing', async () => {

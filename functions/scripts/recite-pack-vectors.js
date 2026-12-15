@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Test vectors for the phone's pack readers (modules-dev/recite-engine: RecitePackReader.swift and .java), sealed by the
+ * Test vectors for the phone's pack readers (modules/recite-engine: RecitePackReader.swift and .java), sealed by the
  * server's own format code, so the three stay one format. Writes OUT/*.rcpk and OUT/vectors.txt (one case a line, tab
  * separated, because the Java check has no JSON). Needs `npm run build` in functions/. Run through
  * scripts/recite-pack-check/run.sh.

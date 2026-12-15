@@ -29,7 +29,7 @@ export default defineConfig([
     'metro/**',
     'modules/**',
     // Node scripts that run at build time and their tests, not app code (the on-device engine's fetch).
-    'modules-dev/recite-engine/core/**',
+    'modules/recite-engine/core/**',
     // Vendored as published (expo-speech-recognition, Revo's mic), not our code.
     'modules-dev/expo-speech-recognition/**',
     // Vendored as published (Expo's image picker and image loader, the account picture), not our code.

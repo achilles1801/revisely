@@ -325,8 +325,40 @@ describe('Settings → About → Licences (SET-5): everyone’s with on-device R
     expect(showsModelLicense()).toBe(true);
   });
 
-  it('ships off until on-device Recite is released (Nov 23 2026)', () => {
-    expect(MODEL_LICENSE_RELEASED).toBe(false);
+  it('ships on with on-device Recite in 1.0.5 (Majd, Dec 15 2026: "on device recite for 1.0.5 is the way")', () => {
+    expect(MODEL_LICENSE_RELEASED).toBe(true);
+  });
+});
+
+describe('Recite on the phone (ONDEV-2 to ONDEV-5): the store app’s through one switch, shipped with its licence', () => {
+  // The native module is in both apps from 1.0.5 (modules/recite-engine); this switch is what lets the store app's
+  // JavaScript load it, download the pack and run takes on it. config/app's `recite.where` still moves everyone.
+  const variant = require('../variant') as typeof import('../variant');
+  const { onDeviceReciteOn, ON_DEVICE_RECITE_RELEASED, setOnDeviceReciteReleasedForTests } =
+    require('../release/onDeviceRecite') as typeof import('../release/onDeviceRecite');
+  const { MODEL_LICENSE_RELEASED } = require('../release/modelLicense') as typeof import('../release/modelLicense');
+  afterEach(() => {
+    setOnDeviceReciteReleasedForTests(undefined);
+    jest.restoreAllMocks();
+  });
+
+  it('[ONDEV-4] off: Revisely Dev uses the engine, the store app doesn’t', () => {
+    setOnDeviceReciteReleasedForTests(false);
+    jest.spyOn(variant, 'isDevVariant').mockReturnValue(false);
+    expect(onDeviceReciteOn()).toBe(false);
+    jest.spyOn(variant, 'isDevVariant').mockReturnValue(true);
+    expect(onDeviceReciteOn()).toBe(true);
+  });
+
+  it('[ONDEV-4] on: the store app does too', () => {
+    setOnDeviceReciteReleasedForTests(true);
+    jest.spyOn(variant, 'isDevVariant').mockReturnValue(false);
+    expect(onDeviceReciteOn()).toBe(true);
+  });
+
+  it('ships on in 1.0.5, and never without the model’s licence', () => {
+    expect(ON_DEVICE_RECITE_RELEASED).toBe(true);
+    expect(!ON_DEVICE_RECITE_RELEASED || MODEL_LICENSE_RELEASED).toBe(true);
   });
 });
 

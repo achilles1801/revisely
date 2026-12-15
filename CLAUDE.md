@@ -209,8 +209,8 @@ Run this before and after any change to `app.config.js`, `fingerprint.config.js`
 a native dependency. If a change should not be native but the hash moved, find out why before
 merging. `eas fingerprint:generate --json` prints a banner before the JSON, so it does not pipe into `jq`.
 
-**The store app's fingerprints move only in a PR meant to move them** (Nov 23 2026: 1.0.5's on-device Recite is linked
-into Revisely Dev only until the release owner's native PR). CI's Fast checks fail a PR that moves either
+**The store app's fingerprints move only in a PR meant to move them** (Nov 23 2026; 1.0.5's on-device Recite moved into
+the store app in one such PR, Dec 2026). CI's Fast checks fail a PR that moves either
 (`scripts/check-store-fingerprints.js` against `scripts/store-fingerprints.json`; computed with no environment, so not
 the published runtime versions). A PR meant to move them runs the script with `--write` and commits the file. How to
 keep native work in Revisely Dev only: `handbook/dev-stack.md`, "Native code in Revisely Dev only".

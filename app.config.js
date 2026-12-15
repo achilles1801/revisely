@@ -171,6 +171,8 @@ export default {
       // Android Auto Backup leaves out the offline mushaf, the Arabic text and the
       // translations (they download again; with them the app passes the 25 MB quota).
       "./plugins/withAndroidBackupRules",
+      // Recite on the phone (modules/recite-engine, both apps since 1.0.5): ONNX Runtime's pod, pinned in the module.
+      "./plugins/withReciteEngine",
       "expo-web-browser",
       // The launch screen: the R, 200 pt wide, on black (in light and dark mode
       // alike). imageWidth needs this plugin: the top-level `splash` key shows the
@@ -216,7 +218,7 @@ export default {
         }
       ],
       // Revisely Dev only: its widget reads its own App Group and opens revisely-dev:// links, and the native modules
-      // in modules-dev/ (Recite on the phone, Revo's mic, the account picture) are linked into its builds alone.
+      // in modules-dev/ (Revo's mic, the account picture) are linked into its builds alone.
       ...(DEV
         ? [
             "./plugins/withDevVariant",

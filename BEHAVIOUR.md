@@ -744,7 +744,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **SET-7.** A screen's title is whole when the bar has room for it: with only the back arrow in the bar, its sides take the
   arrow's width and no more, and the title stays centred. (Majd, Nov 29 2026, board 12 of the redesign audit: build. On an
   SE the bar read "Downloads and stor…" beside 84 empty points.)
-- **SET-5.** (Revisely Dev until on-device Recite ships) Settings → About → Licences opens the Quran Muaalem License in
+- **SET-5.** (Everyone from 1.0.5, with on-device Recite; Revisely Dev's before) Settings → About → Licences opens the Quran Muaalem License in
   full, word for word, with no network: Revisely's recitation model is derived from Quran Muaalem's, and a copy of the
   model on the phone must carry the licence ("Every distribution of the Work or Derivative Works must reproduce this
   License in full", section 2.4). One quiet row and the licence's own text, nothing else (Majd, Nov 23 2026: "super
@@ -3859,9 +3859,9 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   - Asked for a khatmah by Eid, it divides the pages left by the days to Eid and offers to open the Qur'an at that
     first page.
 
-## Recite on the phone (Revisely Dev)
+## Recite on the phone (the store app from 1.0.5; the bench Revisely Dev's)
 
-- **ONDEV-1.** Settings → Testing → On-device model times Recite's model on this phone, the first step to checking
+- **ONDEV-1.** (Revisely Dev) Settings → Testing → On-device model times Recite's model on this phone, the first step to checking
   recitation on the phone instead of the server (Majd, Nov 23 2026). Under the phone's name it says which Recite engine
   this build carries: its version, "stub (server path)" for a build without the private engine, or that its self-test
   failed. With Recite's pack on the phone it opens the engine once, shows the load-time self-check (for each of v7 and v5,
@@ -3890,8 +3890,8 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   chip, cores and memory, the build, each run's numbers; never the account or any audio) and can be shared. On Firebase
   Test Lab's Android phones, launched by its game loop, the same runs go with nobody signed in: from the files pushed
   with the test (each checked by SHA-256), the record written to the test's results after every run, and the app
-  closing at the end. No other launch does it. The store app has none of it: the native module is linked into
-  Revisely Dev's builds only.
+  closing at the end. No other launch does it. The store app has none of it: the engine is in both apps from 1.0.5,
+  the bench and Test Lab's runs in Revisely Dev's alone.
 - **ONDEV-4.** A take runs on the phone's engine or on the checker's server, one pipeline in two places with the same
   frames, chosen per take: the account's pin (`entitlements/{uid}.reciteWhere`, which no client can write), else
   `config/app.recite.where` (phone, server or auto), else the phone (Majd, Dec 6 2026: "shouldn't the default now just be
@@ -3914,8 +3914,10 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   changed itself: the next take runs one step slower, until a clean check on a later launch. An engine that asks for it
   gets the teacher's second opinion as marks appear: its clips go to the server a few at a time, and each verdict goes
   back to the engine. A clip not answered, for any reason, leaves the phone's mark standing, and offline nothing is sent.
-  At Stop no new clip goes: the take waits at most 1 s for the verdicts already on their way, then ends. Revisely Dev
-  only.
+  At Stop no new clip goes: the take waits at most 1 s for the verdicts already on their way, then ends. Revisely Dev,
+  and the store app from 1.0.5 (Majd, Dec 15 2026: "on device recite for 1.0.5 is the way"), through one switch
+  shipped on with the model's licence (SET-5); the store app sends no health line and keeps no test data. With the switch
+  off, the store app's takes all go to the server.
 - **ONDEV-5.** A take checked on the server instead of the phone says so on its summary, under the take, in one plain
   sentence with what kept it off the phone (Majd, Dec 6 2026: "next thing i know it says server and there's no way to rly
   know"): "Checked on the server: the model is still downloading to this phone." The reasons: the model downloading,
@@ -3936,12 +3938,14 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   app has no row and never sends it.
 
 - **ONDEV-2.** Recite's pack (the model and its tables, sealed) reaches a phone only through the server's `recitePack`:
-  signed in, App Check from the Revisely Dev app, the pack's access claim, at most 6 calls and 3 device keys an account a
-  day. Its key comes wrapped to a key only that phone's Keychain or Keystore holds, so the app's JavaScript never sees
+  signed in, App Check from an app the pack names (Revisely Dev; the store app from 1.0.5), the pack's access claim when it
+  names one, at most 6 calls and 3 device keys an account a day. Its key comes wrapped to a key only that phone's Keychain or Keystore holds, so the app's JavaScript never sees
   it; the parts come only from Cloud Storage or the dev account's R2 bucket, by short-lived signed links (a link to any other
   host is refused). A part counts once its size, its checksum, every sealed chunk and every
-  file inside have checked out; anything else is deleted and fetched again. Production has no pack and refuses.
-- **ONDEV-3.** In Revisely Dev, Settings → Downloads and storage → "Recite on the phone" shows the pack's status and size,
+  file inside have checked out; anything else is deleted and fetched again. Production refuses until on-device Recite's
+  release gives it a pack.
+- **ONDEV-3.** In Revisely Dev, and the store app from 1.0.5 (ONDEV-4's switch), Settings → Downloads and storage →
+  "Recite on the phone" shows the pack's status and size,
   with Download now and Remove from this phone. It starts when a signed-in account opens the reader, in the foreground,
   under the offline mushaf's rules: Wi-Fi unless "Download over mobile data" is on or one Download now allowed it. It
   stays sealed on disk and out of iCloud and Android backups. A pack may carry a third part, the small check's two ears

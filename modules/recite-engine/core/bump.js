@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Moves the app to a released version of the engine (on-device-plan.md §14):
 //
-//   node modules-dev/recite-engine/core/bump.js 0.2.0
+//   node modules/recite-engine/core/bump.js 0.3.0           the store app's lock: a signed store engine only
+//   node modules/recite-engine/core/bump.js 0.2.9 --dev     Revisely Dev's own lock (recite-core.dev.lock): any engine
 //
 // Reads the release recite-core-v<version> of the private source repository with the laptop's `gh` sign-in and checks the
 // zip against the sha256 its CI published. It copies the zip to the releases repository named by the lock's "repo"
 // (compiled zips and nothing else: the builds' token can read that repository and no other), checks the copy, and
 // writes recite-core.lock (version, asset, sha256, ABI) and include/recite_core.h.
-// A new lock is a native change for Revisely Dev (its fingerprint counts this folder), once.
+// A new store lock is a native change for both apps (it moves the store fingerprints); a new Dev lock only for Revisely
+// Dev, whose fingerprint alone counts it (fingerprint.config.js). core/fetch.js says which build follows which.
 'use strict';
 
 const { spawnSync } = require('child_process');
@@ -17,7 +19,8 @@ const os = require('os');
 const path = require('path');
 
 const SOURCE = 'achilles1801/revisely-internal';
-const LOCK = process.env.RECITE_CORE_LOCK || path.join(__dirname, 'recite-core.lock');
+const DEV = process.argv.includes('--dev');
+const LOCK = process.env.RECITE_CORE_LOCK || path.join(__dirname, DEV ? 'recite-core.dev.lock' : 'recite-core.lock');
 const HEADER = process.env.RECITE_CORE_HEADER || path.join(__dirname, 'include', 'recite_core.h');
 
 function gh(args, quiet = false) {
@@ -26,9 +29,10 @@ function gh(args, quiet = false) {
 }
 
 function main() {
-  const version = process.argv[2];
-  if (!/^\d+\.\d+\.\d+$/.test(version || '')) throw new Error('usage: bump.js <x.y.z>');
-  const lock = JSON.parse(fs.readFileSync(LOCK, 'utf8'));
+  const version = process.argv.slice(2).find((a) => !a.startsWith('--'));
+  if (!/^\d+\.\d+\.\d+$/.test(version || '')) throw new Error('usage: bump.js <x.y.z> [--dev]');
+  // A Dev lock starts as a copy of the store app's (the same releases repository).
+  const lock = JSON.parse(fs.readFileSync(fs.existsSync(LOCK) ? LOCK : path.join(__dirname, 'recite-core.lock'), 'utf8'));
   const tag = `recite-core-v${version}`;
   const asset = `recite-core-${version}.zip`;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'recite-core-bump-'));
@@ -49,6 +53,10 @@ function main() {
     if (spawnSync('unzip', ['-q', zip, '-d', x]).status !== 0) throw new Error('the zip would not unpack');
     const info = JSON.parse(fs.readFileSync(path.join(x, 'VERSION'), 'utf8'));
     if (info.version !== version) throw new Error(`the zip says it is ${info.version}`);
+    if (!DEV && (info.channel !== 'store' || info.signed !== true)) {
+      throw new Error(`the store app's lock takes a signed store engine only, and ${version} is ${info.channel || 'no'} ` +
+        `channel, ${info.signed === true ? 'signed' : 'unsigned'} (for Revisely Dev alone: bump.js ${version} --dev)`);
+    }
 
     if (lock.repo !== SOURCE) {
       if (!gh(['release', 'view', tag, '--repo', lock.repo], true).ok) {
@@ -69,7 +77,7 @@ function main() {
     fs.copyFileSync(path.join(x, 'include', 'recite_core.h'), HEADER);
     const next = { repo: lock.repo, version, tag, asset, sha256, abi: info.abi };
     fs.writeFileSync(LOCK, `${JSON.stringify(next, null, 2)}\n`);
-    console.log(`recite-core.lock: ${version} (${info.target}, ABI ${info.abi}, commit ${String(info.commit).slice(0, 8)}), sha256 ${sha256}`);
+    console.log(`${path.basename(LOCK)}: ${version} (${info.target}, ABI ${info.abi}, commit ${String(info.commit).slice(0, 8)}), sha256 ${sha256}`);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

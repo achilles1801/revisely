@@ -1,6 +1,6 @@
 // The on-device bench's side effects (Revisely Dev; BEHAVIOUR.md ONDEV-1): the manifest and files from the dev
 // backend's Storage (signed in: storage.rules models/recite/), each checked by size and SHA-256; the runs, through the
-// native module (modules-dev/recite-engine, linked into Revisely Dev's builds only); and the record of a finished
+// native module (modules/recite-engine, linked into Revisely Dev's builds only); and the record of a finished
 // bench, sent to Firestore's onDeviceBench (create only: device and timings, no account, no audio).
 
 import { AppState, Platform } from 'react-native';
@@ -10,13 +10,14 @@ import { createDownloadResumable } from 'expo-file-system/legacy';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import RecitationAudio from '../../../modules/recitation-audio';
-import type { BenchResult, DeviceInfo } from '../../../modules-dev/recite-engine';
+import type { BenchResult, DeviceInfo } from '../../../modules/recite-engine';
 import { db } from '../firebase';
 import { logger } from '../logger';
 import { currentRelease } from '../releaseInfo';
 import { benchStarted } from './benchBusy';
 import { authHeaders, bucketName, objectUrl } from '../recordingCloud';
 import { isDevVariant } from '../variant';
+import { engineModule, type NativeEngine } from './nativeModule';
 import {
   cleanWindows,
   filesFor,
@@ -39,17 +40,12 @@ import { selfCheckRun, type SelfCheck } from './selfCheck';
 export const MANIFEST_PATH = 'models/recite/bench.json';
 const ROOT = 'models/recite';
 
-type EngineModule = typeof import('../../../modules-dev/recite-engine');
-type Engine = NonNullable<EngineModule['default']>;
+type Engine = NativeEngine;
 
-/** The native module, in Revisely Dev builds that have it; null in the store app, older Dev builds and tests. */
+/** The native module for the bench and Test Lab: Revisely Dev's builds that have it alone (nativeModule for the rest). */
 export function benchEngine(): Engine | null {
   if (!isDevVariant()) return null;
-  try {
-    return (require('../../../modules-dev/recite-engine') as EngineModule).default ?? null;
-  } catch {
-    return null;
-  }
+  return engineModule();
 }
 
 /** The bench's files: in documents (a model is a large download to repeat), kept out of iCloud backups. */

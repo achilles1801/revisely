@@ -1,7 +1,8 @@
-// plugins/withDevModules: Revisely Dev's builds link modules-dev/ (Recite on the phone) through autolinking's search
-// path and take ONNX Runtime's pod from the module's own podspec. The store app never loads the plugin.
-const { devBackupRules, devPodfile, devSettingsGradle, withTestLoopFilter } = require('../withDevModules');
-const { dataExtractionRulesXml, fullBackupContentXml } = require('../withAndroidBackupRules');
+// plugins/withDevModules: Revisely Dev's builds link modules-dev/ (native code not yet in the store app) through
+// autolinking's search path. The store app never loads the plugin. Recite on the phone left it for the store app in 1.0.5
+// (plugins/withReciteEngine).
+const { devPodfile, devSettingsGradle, withTestLoopFilter } = require('../withDevModules');
+const { enginePodfile } = require('../withReciteEngine');
 
 // The lines that matter in Expo SDK 54's bare template (expo-template-bare-minimum 54.0.54).
 const PODFILE = `prepare_react_native_project!
@@ -28,24 +29,21 @@ rootProject.name = 'Revisely Dev'
 `;
 
 describe('withDevModules', () => {
-  it('leaves Recite’s pack out of both of Android’s backup rules, once', () => {
-    for (const xml of [fullBackupContentXml(), dataExtractionRulesXml()]) {
-      const out = devBackupRules(xml);
-      expect(out.match(/path="recite-pack\/"/g)).toHaveLength(1);
-      expect(out).toContain('path="mushaf/"');
-      expect(devBackupRules(out)).toBe(out);
-    }
-    expect(() => devBackupRules('<full-backup-content />')).toThrow('no <exclude>');
-  });
-
-  it('puts modules-dev on the Podfile’s autolinking path and adds ONNX Runtime’s pod from the module', () => {
+  it('puts modules-dev on the Podfile’s autolinking path, and no longer adds ONNX Runtime’s pod', () => {
     const out = devPodfile(PODFILE);
     expect(out).toContain("  use_expo_modules!(searchPaths: [File.join(__dir__, '..', 'modules-dev')])");
-    expect(out).toContain(
-      "  pod 'ReviselyOnnxRuntime', :podspec => File.join(File.join(__dir__, '..', 'modules-dev'), 'recite-engine', 'ios', 'ReviselyOnnxRuntime.podspec.json')",
-    );
+    expect(out).not.toContain('ReviselyOnnxRuntime');
     expect(out.match(/use_expo_modules!/g)).toHaveLength(1);
     expect(devPodfile(out)).toBe(out);
+  });
+
+  it('and plugins/withReciteEngine’s pod line lands after it, whichever plugin runs first', () => {
+    const pod = "  pod 'ReviselyOnnxRuntime', :podspec => File.join(__dir__, '..', 'modules', 'recite-engine', 'ios', 'ReviselyOnnxRuntime.podspec.json')";
+    for (const out of [enginePodfile(devPodfile(PODFILE)), devPodfile(enginePodfile(PODFILE))]) {
+      expect(out).toContain("  use_expo_modules!(searchPaths: [File.join(__dir__, '..', 'modules-dev')])");
+      expect(out.match(/pod 'ReviselyOnnxRuntime'/g)).toHaveLength(1);
+      expect(out.indexOf(pod)).toBeGreaterThan(out.indexOf('use_expo_modules!'));
+    }
   });
 
   it('sets the search path in settings.gradle before Expo’s modules are linked', () => {

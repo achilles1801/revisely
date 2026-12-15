@@ -104,7 +104,7 @@ const engine = {
   sha256: jest.fn(async (_uri: string) => ''),
 };
 let mockEngine: typeof engine | null = engine;
-jest.mock('../benchRun', () => ({ benchEngine: () => mockEngine }));
+jest.mock('../nativeModule', () => ({ engineModule: () => mockEngine }));
 
 import { describePack, packMenuActions } from '../packUi';
 

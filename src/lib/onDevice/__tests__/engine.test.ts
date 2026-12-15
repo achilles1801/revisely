@@ -17,7 +17,7 @@ const mockModule = {
   memoryPeakMb: jest.fn(() => 400),
   engineOpenFiles: jest.fn(async () => ({ ok: true, code: 0 })),
 };
-jest.mock('../../../../modules-dev/recite-engine', () => ({
+jest.mock('../../../../modules/recite-engine', () => ({
   __esModule: true,
   get default() {
     return mockModule;

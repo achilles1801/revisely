@@ -9,8 +9,8 @@
 //   fetched beside the old one, which is used until the new core part is whole.
 // - "Remove from this phone" deletes it all and turns the download off until "Download now".
 //
-// The folder is Documents/recite-pack/<packId>: out of iCloud backups (excludeFromBackup), and out of Android's by Dev's
-// backup rules (plugins/withDevModules). Everything is sealed on disk.
+// The folder is Documents/recite-pack/<packId>: out of iCloud backups (excludeFromBackup), and out of Android's by the
+// app's backup rules (plugins/withAndroidBackupRules). Everything is sealed on disk.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
@@ -22,7 +22,7 @@ import { auth } from '../firebase';
 import { logger } from '../logger';
 import { getMushafStatus, prepareMushafOffline, SPACE_MARGIN } from '../mushafOffline';
 import { networkState, onNetworkState } from '../networkState';
-import { benchEngine } from './benchRun';
+import { engineModule } from './nativeModule';
 import { coreLine } from './coreInfo';
 import {
   mayDownloadPack,
@@ -297,7 +297,7 @@ export function requestPackDownload(): void {
 }
 
 async function askForPack(): Promise<PackAnswer | { refused: PackRefusal | null }> {
-  const engine = benchEngine();
+  const engine = engineModule();
   const user = auth.currentUser;
   if (!engine || !user) return { refused: null };
   const key = await engine.packPublicKey();
@@ -317,7 +317,7 @@ async function askForPack(): Promise<PackAnswer | { refused: PackRefusal | null 
 
 /** One part fetched and checked. False: stopped on purpose (the connection or the app), to carry on later. */
 async function fetchPart(dir: Directory, packId: string, p: PackPartAnswer, before: number, total: number): Promise<boolean> {
-  const engine = benchEngine();
+  const engine = engineModule();
   if (!engine) return false;
   const partial = new File(dir, `${p.part}.rcpk.part`);
   if (partial.exists) partial.delete();
@@ -379,10 +379,10 @@ function noteAsk(): void {
   saved.asks = { day, n: saved.asks?.day === day ? saved.asks.n + 1 : 1 };
 }
 
-const engineVersion = (): string | null => coreLine(benchEngine())?.version ?? null;
+const engineVersion = (): string | null => coreLine(engineModule())?.version ?? null;
 
 async function runOnce(): Promise<void> {
-  if (!benchEngine()) {
+  if (!engineModule()) {
     publish({ phase: 'unavailable', why: null });
     return;
   }
@@ -465,7 +465,7 @@ async function runOnce(): Promise<void> {
   };
   const todo = [...partsToFetch(answer, same ? saved.have : null)].sort((a, b) => Number(b.part === 'core') - Number(a.part === 'core'));
   const dir = packFolder(answer.packId);
-  const engine = benchEngine();
+  const engine = engineModule();
   if (!engine) return;
   await engine.packSaveKey(dir.uri, answer.wrappedKey);
 

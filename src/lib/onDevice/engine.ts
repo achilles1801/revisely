@@ -1,4 +1,4 @@
-// The Recite engine on this phone (modules-dev/recite-engine, Revisely Dev's builds only): the bridge the local transport
+// The Recite engine on this phone (modules/recite-engine; both apps since 1.0.5, release/onDeviceRecite): the bridge the local transport
 // uses, and where takes go. A build with the stub, or with no data pack yet, has no open engine, so takes stay on the
 // server (lib/reciteLive/where).
 //
@@ -23,24 +23,16 @@ import { runSpeedCheck, speedKeeper, type SpeedRun } from './speedCheck';
 import { postSecond, reportPhoneTake } from './takeReport';
 import { logger } from '../logger';
 import { knownOffline } from '../networkState';
-import { isDevVariant } from '../variant';
+import { engineModule, type NativeEngine } from './nativeModule';
 import { coreLine } from './coreInfo';
 import { runEngineTest, type EngineTestRun } from './engineTest';
 import { selfCheckFromOpen, type SelfCheck } from './selfCheck';
 
-type EngineModule = typeof import('../../../modules-dev/recite-engine');
-type Native = NonNullable<EngineModule['default']>;
+type Native = NativeEngine;
 
-function native(): Native | null {
-  if (!isDevVariant()) return null;
-  try {
-    return (require('../../../modules-dev/recite-engine') as EngineModule).default ?? null;
-  } catch {
-    return null;
-  }
-}
+const native = (): Native | null => engineModule();
 
-/** The native engine for the transport; null in the store app and in Dev builds from before it. */
+/** The native engine for the transport; null before on-device Recite's release in the store app, and in builds from before it. */
 export function engineBridge(): EngineBridge | null {
   const m = native();
   if (!m?.engineStart || !m.engineFeed || !m.engineControl || !m.engineFinish || !m.engineClose) return null;

@@ -19,6 +19,12 @@
 // storage host it redirects to is called without it.
 //
 // stdout is one JSON line: {"mode":"engine","version":…} or {"mode":"stub","why":…}. The token is never printed.
+//
+// Two locks (Dec 2026, when the module moved from modules-dev/ into modules/ for the store app): recite-core.lock is the
+// store app's and names a signed store engine only (recite-core's RECITE_CORE_CHANNEL=store: no error text, link-time
+// optimization, a parity record signed with Majd's key). A build that isn't Revisely Dev (APP_VARIANT=dev) refuses any
+// other zip. Revisely Dev follows recite-core.dev.lock while there is one, which may name a Dev engine released under
+// Majd's waiver, so a new engine rule reaches Dev without a store release; without it, Dev follows the store app's.
 'use strict';
 
 const { spawnSync } = require('child_process');
@@ -37,8 +43,25 @@ function apiBase() {
   return asked && /^http:\/\/127\.0\.0\.1:\d+$/.test(asked) ? asked : 'https://api.github.com';
 }
 
+/** Whether this build is Revisely Dev: anything else is the store app, which links only a signed store engine. */
+const forDev = () => process.env.APP_VARIANT === 'dev';
+
+/** The lock this build follows: Revisely Dev's own while there is one, else the store app's. */
+function lockPath() {
+  if (process.env.RECITE_CORE_LOCK) return process.env.RECITE_CORE_LOCK;
+  const dev = path.join(CORE, 'recite-core.dev.lock');
+  return forDev() && fs.existsSync(dev) ? dev : path.join(CORE, 'recite-core.lock');
+}
+
 function readLock() {
-  return JSON.parse(fs.readFileSync(process.env.RECITE_CORE_LOCK || path.join(CORE, 'recite-core.lock'), 'utf8'));
+  return JSON.parse(fs.readFileSync(lockPath(), 'utf8'));
+}
+
+/** Why the store app may not link this release (its VERSION), or null. */
+function storeRefusal(version) {
+  if (forDev() || (version.channel === 'store' && version.signed === true)) return null;
+  return `the store app links only a signed store engine, and ${version.version} is ${version.channel || 'no'} channel, ` +
+    `${version.signed === true ? 'signed' : 'unsigned'}`;
 }
 
 /** { token, from } or null. */
@@ -127,6 +150,8 @@ function placeEngine(zip, lock, platform, out) {
     const version = JSON.parse(fs.readFileSync(path.join(x, 'VERSION'), 'utf8'));
     if (version.version !== lock.version) throw new Error(`the zip is ${version.version}, the lock says ${lock.version}`);
     if (version.abi !== lock.abi) throw new Error(`the zip's ABI is ${version.abi}, the lock says ${lock.abi}`);
+    const refused = storeRefusal(version);
+    if (refused) throw new Error(refused);
     const theirs = fs.readFileSync(path.join(x, 'include', 'recite_core.h'));
     if (!theirs.equals(fs.readFileSync(path.join(CORE, 'include', 'recite_core.h')))) {
       throw new Error("the release's recite_core.h differs from core/include/recite_core.h");

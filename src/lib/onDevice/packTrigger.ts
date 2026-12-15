@@ -1,11 +1,11 @@
 // The one line the reader calls when it opens: Recite's pack starts downloading then (ONDEV-3), and the engine opens
-// from a pack already here, so the first take doesn't wait for it (ONDEV-4). Only Revisely Dev loads them, so the store
-// app and the reader's tests never touch the file system, the callable or the engine for it.
+// from a pack already here, so the first take doesn't wait for it (ONDEV-4). Revisely Dev, and the store app once on-device
+// Recite is released (release/onDeviceRecite); otherwise the file system, the callable and the engine are never touched.
 
-import { isDevVariant } from '../variant';
+import { onDeviceReciteOn } from '../release/onDeviceRecite';
 
 export function readerOpened(): void {
-  if (!isDevVariant()) return;
+  if (!onDeviceReciteOn()) return;
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   (require('./packRun') as typeof import('./packRun')).requestPackDownload();
   // eslint-disable-next-line @typescript-eslint/no-require-imports

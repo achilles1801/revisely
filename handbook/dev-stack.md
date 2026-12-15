@@ -513,7 +513,7 @@ ADPCM the phone already sends (4:1) instead of WAV would cut storage about four 
 5. The release PR: `TRAINING_TAKES_RELEASED = true` (the store default is already on), RECITE-26 loses "(Revisely Dev)",
    and its line moves from Revo's Dev guide to the main guide.
 
-## Native code for Revisely Dev only: `modules-dev/` (Recite on the phone, Nov 23 2026)
+## Native code for Revisely Dev only: `modules-dev/`; Recite on the phone, in both apps since 1.0.5
 
 Majd, Nov 23 2026: "our main priority right now is to get the model on phone to avoid all unnecessary costs". The
 work's notes and owners are in the shared notes (`on-device-recite.md`, the lead's `on-device-plan.md`, the release
@@ -525,9 +525,15 @@ owner's `on-device-release.md`).
   (`expoAutolinking.searchPaths`), and `fingerprint.config.js` counts `modules-dev/` toward Dev's fingerprints only.
   JavaScript loads the module lazily (`requireOptionalNativeModule`, behind `isDevVariant()`): null in the store app,
   older Dev builds and tests. Before merging a native change, compute both store fingerprints the CI way: they must not
-  move (Nov 23: iOS `d3acdfa5…`, Android `dd5fd2ad…`). The release-native PR (the release owner's) links the module
-  into the store app and moves them once.
-- **`modules-dev/recite-engine`** (the native module `ReciteEngine`): ONNX Runtime 1.31.1, the checker's version.
+  move (Nov 23: iOS `d3acdfa5…`, Android `dd5fd2ad…`). Recite on the phone started here (Nov 23 2026) and moved into
+  `modules/recite-engine` for the store app with 1.0.5 (Majd, Dec 15 2026: "on device recite for 1.0.5 is the way"), the
+  one PR meant to move the store fingerprints. `modules-dev/` keeps native code the store app doesn't have yet (Revo's
+  mic, the account picture).
+- **`modules/recite-engine`** (the native module `ReciteEngine`, both apps since 1.0.5): ONNX Runtime 1.31.1, the
+  checker's version. `plugins/withReciteEngine` adds its pod to the Podfile; Recite's pack stays out of Android's backups
+  through `plugins/withAndroidBackupRules`. The store app's JavaScript uses it through one switch,
+  `src/lib/release/onDeviceRecite.ts` (shipped on with the model's licence, `modelLicense.ts`); the bench and Test Lab
+  stay Revisely Dev's (`benchEngine`).
   - iOS: `ReviselyOnnxRuntime.podspec.json` takes the xcframework from Microsoft's signed NuGet package
     (`Microsoft.ML.OnnxRuntime` on nuget.org, pinned by SHA-256). ONNX Runtime's own pod (`onnxruntime-c`) downloads
     from download.onnxruntime.ai, which served a certificate for another name on Nov 23 2026, and its CocoaPods
@@ -547,11 +553,18 @@ owner's `on-device-release.md`).
     (arm64-v8a, armeabi-v7a, x86_64), each one prelinked object where only `rc_*` is global, zipped onto a private
     release. iOS spends that repository's small free macOS allowance, so tag versions the app needs, not every merge.
     The gate refuses anything but the replay stand-in until the golden takes' parity check is wired in.
-  - **Moving the app to it:** `node modules-dev/recite-engine/core/bump.js <x.y.z>` (the laptop's `gh`) checks the zip
+  - **Two locks (1.0.5):** `core/recite-core.lock` is the store app's and takes only a signed store engine
+    (recite-core's `RECITE_CORE_CHANNEL=store`: no error text, link-time optimization, a parity record signed with
+    Majd's key, which he types the passphrase for). `bump.js <x.y.z>` refuses anything else. Revisely Dev follows
+    `core/recite-core.dev.lock` while there is one (`bump.js <x.y.z> --dev`: a Dev engine under Majd's waiver), so a new
+    engine rule reaches Dev without a store release; only Dev's fingerprint counts that file. Without it Dev follows the
+    store app's lock. `fetch.js` picks the lock by `APP_VARIANT` and refuses an unsigned or Dev engine for the store app;
+    the build steps fail a store build that would get the stub.
+  - **Moving the app to it:** `node modules/recite-engine/core/bump.js <x.y.z> [--dev]` (the laptop's `gh`) checks the zip
     against the sha256 its CI published, copies it to `achilles1801/revisely-engine-releases`, a private repository of
     compiled zips and nothing else, reads the copy back, and writes `core/recite-core.lock` (repository, version, asset,
-    sha256, ABI) and `core/include/recite_core.h`. The lock is the engine's only trace in git and what Dev's fingerprint
-    hashes, so a new version is one Dev native build.
+    sha256, ABI) and `core/include/recite_core.h`. The lock is the engine's only trace in git and what the fingerprints
+    hash: a new store lock is a native build of both apps (it moves the store fingerprints), a new Dev lock one Dev build.
   - **The fetch:** `core/fetch.js` downloads the locked zip and fails the build if the sha256, version, ABI or header
     doesn't match. **With no token it leaves a stub**, which says "not available", and the app uses the server path:
     CI, E2E, forks and claude-fix. A token that is there but refused fails the build, so a release can't quietly ship
@@ -560,7 +573,7 @@ owner's `on-device-release.md`).
     On-device model shows which engine the build carries.
   - **The token:** the repository secret `RECITE_CORE_TOKEN`, a fine-grained token with read-only Contents on
     `revisely-engine-releases` alone, so a leak can't reach the source in `revisely-internal`. One step holds it: "Fetch
-    the on-device engine" in `ios-build.yml` and `android-build.yml`, for Dev, before `npm ci`, running only `fetch.js`
+    the on-device engine" in `ios-build.yml` and `android-build.yml`, for both apps, before `npm ci`, running only `fetch.js`
     (no dependencies). `eas build` then gets the folder (`RECITE_CORE_PREFETCHED`) and no token, so no install script
     runs beside it. It is sent to the GitHub API alone, never to the storage host a download redirects to.
     `core/__tests__/tokenScope.test.js` fails on anything else, and claude-fix refuses patches to the fetch. To rotate
