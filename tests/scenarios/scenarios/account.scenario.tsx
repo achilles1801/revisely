@@ -157,10 +157,11 @@ it('[ACCOUNT-8] the sign-in photo is the picture on Home and Account; Remove pho
 
   await press(app, 'today-picture');
   await app.until(() => app.screen.queryByTestId('account-picture-photo') != null, 'the photo on Account');
-  // This phone has no photo picker and the account no Google photo: Picture offers Remove photo alone.
+  // From 1.0.5 the store app has the photo picker, and the account no Google photo: Picture offers Choose, Take and Remove.
   await press(app, 'account-picture-button');
   await app.until(() => app.screen.queryByTestId('sheet-action-remove') != null, 'the Picture menu');
-  expect(app.screen.queryByTestId('sheet-action-choose')).toBeNull();
+  expect(app.screen.queryByTestId('sheet-action-choose')).not.toBeNull();
+  expect(app.screen.queryByTestId('sheet-action-take')).not.toBeNull();
   expect(app.screen.queryByTestId('sheet-action-google')).toBeNull();
   await press(app, 'sheet-action-remove');
   await app.until(() => app.screen.queryByTestId('account-picture-initial') != null, 'the first letter on Account', 15_000);
