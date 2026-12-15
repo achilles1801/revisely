@@ -86,6 +86,12 @@ export class AddToDay {
     return el ? ([el.props.children].flat() as unknown[]).join('') : '';
   }
 
+  /** The line under it: what Add does to the day's figure ("6 pages · today stays 0 of 5"), or that extra pages never change it. */
+  summaryDetail(): string {
+    const el = this.app.screen.queryByTestId('elsewhere-summary-detail');
+    return el ? ([el.props.children].flat() as unknown[]).join('').replace(/\u00a0/g, ' ') : '';
+  }
+
   /** + → Revised elsewhere → each pick (ACT-33's picker) → Add. Returns what was chosen, as the foot said it. */
   async revisedElsewhere(...picks: { juz: number; part?: ElsewherePart }[]): Promise<string> {
     await this.open();
