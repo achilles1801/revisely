@@ -3224,7 +3224,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     rewritten until the person changes something.
   - Before this, a surah ticked marked its pages whole, so An-Nas brought Al-Falaq and Al-Ikhlas with it. The switch is
     `src/lib/release/surahPicksByAyah.ts`.
-- **MEM-14.** Memorization's page opens on where they left off and a timeline (Majd, Nov 30 2026: "a continuous
+- **MEM-14.** Memorization's page, in its Original version (Revisely Dev's pick in Settings › Testing, MEM-20; the store app's Surah as
+  hero has no timeline and no place of its own), opens on where they left off and a timeline (Majd, Nov 30 2026: "a continuous
   timeline that's easy to distinguish the months/days on it and it visually shows those "breaks""; "Stretches, with their
   days" chosen). The place is the first ayah to go after their latest Memorized entry (MEM-8), named by its page, and Pick up
   opens that page. Under it one line from today backwards, in months:
@@ -3549,7 +3550,9 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   MEM-16; Majd, Dec 5 2026: "i dont think the button should be "switch" cuz thats not what users are most likely gonna do -- switching
   is just an additive feature not the main thing people do on a daily basis"). With none chosen, where they left
   off (MEM-14), as before, and "Choose a surah" in its place, which opens What's next.
-- **SEAL-7.** Memorization's page has Your surahs' way in under where they left off: the surah he is memorizing
+- **SEAL-7.** Memorization's page in its Original version (Revisely Dev's pick, MEM-20) has Your surahs' way in under where they
+  left off; the store app's Surah as hero has no such row, and reaches Your surahs from the surah's name, or "Choose a surah" while
+  none is chosen (MEM-20). Original's row: the surah he is memorizing
   ("Memorizing Al-Isra", and how far along), else the juz his picks are closest to sealing, or how many surahs are in his sets, or "Pick the surahs you
   love", and his seals, small, its juz dashed after them. Activity's Memorization row is always there
   with it, so a new account, and a beginner's with nothing memorized, can reach it. Its words stop growing at 1.4 times
