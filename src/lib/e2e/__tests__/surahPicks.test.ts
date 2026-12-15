@@ -1,12 +1,8 @@
 // The E2E build's link for the memorized pickers by the ayah (src/lib/e2e/surahPicks.ts; 26-memorized-by-ayah.yaml).
 
 import { e2eSurahPicksOn, handleSurahPicksLink } from '../surahPicks';
-import { surahPicksByAyahEnabled } from '../../release/surahPicksByAyah';
-import { storeAppBefore105 } from '../../release/testing';
+import { SURAH_PICKS_BY_AYAH_RELEASED, surahPicksByAyahEnabled } from '../../release/surahPicksByAyah';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 describe('e2e/surah-picks', () => {
   let log: jest.SpyInstance;
@@ -25,8 +21,10 @@ describe('e2e/surah-picks', () => {
     expect(handleSurahPicksLink('revisely://e2e/beginner-path?on=1')).toBe(false);
   });
 
-  it('never turns it on outside an E2E build (under tests it stays off)', () => {
-    handleSurahPicksLink('revisely://e2e/surah-picks?on=1');
-    expect(surahPicksByAyahEnabled()).toBe(false);
+  it('changes nothing outside an E2E build (the bundler inlines the build’s variables): the switch is as released', () => {
+    for (const on of ['0', '1']) {
+      handleSurahPicksLink('revisely://e2e/surah-picks?on=' + on);
+      expect(surahPicksByAyahEnabled()).toBe(SURAH_PICKS_BY_AYAH_RELEASED);
+    }
   });
 });

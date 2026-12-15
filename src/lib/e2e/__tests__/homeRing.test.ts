@@ -2,12 +2,8 @@
 // homeRingEnabled in an E2E build only, with Home v3 on.
 
 import { e2eHomeRingOn, handleHomeRingLink } from '../homeRing';
-import { homeRingEnabled } from '../../release/homeRing';
-import { storeAppBefore105 } from '../../release/testing';
+import { HOME_RING_RELEASED, homeRingEnabled } from '../../release/homeRing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 describe('e2e/home-ring', () => {
   let log: jest.SpyInstance;
@@ -28,8 +24,10 @@ describe('e2e/home-ring', () => {
     expect(handleHomeRingLink('revisely://e2e/home-v3?on=1')).toBe(false);
   });
 
-  it('never turns it on outside an E2E build (under tests it stays off)', () => {
-    handleHomeRingLink('revisely://e2e/home-ring?on=1');
-    expect(homeRingEnabled()).toBe(false);
+  it('changes nothing outside an E2E build (the bundler inlines the build’s variables): the switch is as released', () => {
+    for (const on of ['0', '1']) {
+      handleHomeRingLink('revisely://e2e/home-ring?on=' + on);
+      expect(homeRingEnabled()).toBe(HOME_RING_RELEASED);
+    }
   });
 });

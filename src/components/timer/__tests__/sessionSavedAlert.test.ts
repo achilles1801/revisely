@@ -3,11 +3,7 @@
 import { Alert } from 'react-native';
 import { alertSessionSaved } from '../sessionSavedAlert';
 import { navigateToActivityDay } from '../../../navigation/navigationRef';
-import { storeAppBefore105 } from '../../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 let mockDev = true;
 jest.mock('../../../lib/variant', () => ({ ...jest.requireActual('../../../lib/variant'), isDevVariant: () => mockDev }));
@@ -37,10 +33,10 @@ describe('[SESS-14] where a timer’s time went', () => {
     expect(navigateToActivityDay).toHaveBeenCalledWith('2026-12-05', undefined, undefined, { sitting: 'r1', minutes: 12 });
   });
 
-  it('the App Store app: its day in Activity, as before', () => {
+  it('the store app the same (released with 1.0.5): Add pages opens the Revised sheet with its minutes', () => {
     mockDev = false;
     alertSessionSaved('2026-12-05', 600, undefined, { pages: [], sessionId: 'r1', into: 'reading' });
     press('Add pages');
-    expect(navigateToActivityDay).toHaveBeenCalledWith('2026-12-05');
+    expect(navigateToActivityDay).toHaveBeenCalledWith('2026-12-05', undefined, undefined, { sitting: 'r1', minutes: 10 });
   });
 });

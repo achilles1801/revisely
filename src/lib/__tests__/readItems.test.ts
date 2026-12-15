@@ -1,9 +1,5 @@
 import { readItemFor } from '../readItems';
-import { storeAppBefore105 } from '../release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 describe('the Read item of a timed session', () => {
   it('carries the session’s day, start time, pages and minutes, linked to it', () => {
@@ -22,8 +18,10 @@ describe('the Read item of a timed session', () => {
     });
   });
 
-  it('rounds and caps minutes to a day', () => {
+  it('caps minutes to a day; under 15 seconds is none, from it a minute at least (SESS-10)', () => {
     expect(readItemFor('s', 'u', { date: '2026-11-04', startedAt: 1, durationSeconds: 2_000_000, pages: [] }).minutes).toBe(1440);
-    expect(readItemFor('s', 'u', { date: '2026-11-04', startedAt: 1, durationSeconds: 29, pages: [] }).minutes).toBe(0);
+    expect(readItemFor('s', 'u', { date: '2026-11-04', startedAt: 1, durationSeconds: 14, pages: [] }).minutes).toBe(0);
+    expect(readItemFor('s', 'u', { date: '2026-11-04', startedAt: 1, durationSeconds: 29, pages: [] }).minutes).toBe(1);
+    expect(readItemFor('s', 'u', { date: '2026-11-04', startedAt: 1, durationSeconds: 90, pages: [] }).minutes).toBe(2);
   });
 });

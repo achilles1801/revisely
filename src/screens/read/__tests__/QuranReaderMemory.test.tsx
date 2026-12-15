@@ -13,11 +13,7 @@ import { paletteV2 } from '../../../theme/v2';
 import { harakatClip } from '../../../../jest/arabicLines';
 import { setMistakeDetectionReleasedForTests } from '../../../lib/release/mistakeDetection';
 import { Sheet } from '../../../components/v2/Sheet';
-import { setDevAreaReleasedForTests } from '../../../lib/release/devFeatures';
 
-// Its store-app cases are the store app before 1.0.5: Recite's extras off there (Revisely Dev has them either way).
-beforeEach(() => setDevAreaReleasedForTests('reciteExtras', false));
-afterEach(() => setDevAreaReleasedForTests('reciteExtras', undefined));
 
 // The release's switch is the kill switch: these tests run with it as each says, and back to as it ships.
 afterEach(() => setMistakeDetectionReleasedForTests(undefined));
@@ -503,7 +499,7 @@ describe("Recite's memory in the take's summary", () => {
     expect(summary?.props.visible).toBe(false);
   });
 
-  it('[RMEM-7] the trend compares like with like: a whole-page take earlier never counts for a take of a few ayat (the store app keeps it)', async () => {
+  it('[RMEM-7] the trend compares like with like: a whole-page take earlier never counts for a take of a few ayat, in the store app too (released with 1.0.5)', async () => {
     const page = pastTake({ id: 'page', createdAt: NOW - 3 * 86_400_000, day: '2026-11-12', to: words.pageRange(379)[1] - 1, accuracy: 0.95, mistakes: 7 });
     const finish = async () => {
       await startTake('check');
@@ -511,8 +507,8 @@ describe("Recite's memory in the take's summary", () => {
       fireEvent.press(screen.getByTestId('recite-stop'));
       await flush();
       await event({ type: 'done', result: { v: 2, take: 't1', from: A23, to: UTIYAT + 25, secs: 12, marks: [], score: { reached: 30, mistakes: 0, tajweed: 0, accuracy: 1 }, start: A23 } });
-      // Revisely Dev: the summary opens from the bar's result (nothing opens by itself); the store app opens it as before.
-      if (mockState.dev) await openResult();
+      // The summary opens from the bar's result (nothing opens by itself), in both apps since 1.0.5.
+      await openResult();
     };
     mockMemory.records = [page, pastTake()];
     await finish();
@@ -522,18 +518,8 @@ describe("Recite's memory in the take's summary", () => {
     screen.unmount();
     mockState.dev = false;
     await finish();
-    expect(screen.getByTestId('take-summary-progress').props.accessibilityLabel).toMatch(/^Your progress here\. Up from 95\.0% on .* · 3 takes$/);
-  });
-
-  it('[RMEM-7] the store app has no passage history yet (Revisely Dev’s until the next release); the trend is there', async () => {
-    mockState.dev = false;
-    await startTake('check');
-    await event({ type: 'at', w: UTIYAT + 25 });
-    fireEvent.press(screen.getByTestId('recite-stop'));
-    await flush();
-    await event({ type: 'done', result: { v: 2, take: 't1', from: A23, to: UTIYAT + 25, secs: 12, marks: [], score: { reached: 30, mistakes: 0, tajweed: 0, accuracy: 1 }, start: A23 } });
-    expect(screen.getByTestId('take-summary-progress')).toBeTruthy();
-    expect(screen.queryByTestId('take-summary-history')).toBeNull();
+    // (Its summary is on one page there, Majd's pick: the passage's takes are a tap away, not listed under it.)
+    expect(screen.getByTestId('take-summary-progress').props.accessibilityLabel).toMatch(/^Your progress here\. Up from 99\.0% yesterday · 2 takes$/);
   });
 
   it('a second right day clears the word: the summary says so', async () => {
