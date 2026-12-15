@@ -3076,7 +3076,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   sitting or several. Adding ayahs to a memorized page, or ones already memorized, changes nothing.
 - **MEM-2.** How much is memorized is measured in pages. A partly memorized page counts for the share of
   the page its memorized ayahs fill: their length on the page, not how many they are. This holds for
-  Home's % memorized and its juz dots, the manager's progress, a juz's share, Insights' pages
+  the memorized pages' share and juz dots (on Home until 1.0.5; in Memorized pages since, MEM-9), the manager's progress, a juz's share, Insights' pages
   memorized each month and Revo's totals. Ayahs differ in length
   (Juz 30 is 9% of the ayahs and under 4% of the pages), so the share follows the text. A surah is
   memorized once every one of its own ayahs is, also when it ends partway down a page.
@@ -3178,7 +3178,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - A day's Memorized entry isn't edited here but in its own sheet (MEM-15).
 
 - **MEM-10.** Activity's Memorization section opens the memorized pages, and its chart goes by month or by
-  day (Majd, Nov 27 2026: "i kinda like the new ui/chart for the memorized stuff its way cleaner ... not necessarily
+  day (the chart is the page's with memorizing off: E2E builds until 1.0.5's flows; with it on, as 1.0.5 ships, the page is
+  MEM-20's, Surah as hero, and the Original page's timeline has none, MEM-14) (Majd, Nov 27 2026: "i kinda like the new ui/chart for the memorized stuff its way cleaner ... not necessarily
   having to show a bunch of empty previous months of no memorization especially if someone just joined revisely and also
   having a daily view").
   - Under the figure, the juz dots, then one row, "Edit memorized pages", which opens Memorized pages (MEM-9).

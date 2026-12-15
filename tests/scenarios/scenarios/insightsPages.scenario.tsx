@@ -54,11 +54,21 @@ async function revisedOn(uid: string, day: string, pages: number[]): Promise<voi
   for (const p of pages) await setServerDoc(`users/${uid}/pages/${p}`, { lastRevisedAt: timestamp(at) });
 }
 
+/**
+ * #1066's chart of Memorization (MEM-10, MEM-11, MEM-12) shows only with memorizing off: E2E builds until 1.0.5's flows. With it
+ * on, as 1.0.5 ships, Memorization's page is Surah as hero (MEM-20), and the Original page's timeline has no chart (MEM-14).
+ */
+let chart = false;
+afterEach(() => {
+  chart = false;
+});
+
 /** Activity in Revisely Dev: the one tab (ACT-35), Gaps' reading of the plan (gapsInsightsEnabled) and #1066's Memorization. */
 function devActivity(mods: Booted) {
   mods.require<{ setActivityOneTabForTests: (on: boolean) => void }>('src/lib/release/activityOneTab').setActivityOneTabForTests(true);
   // Memorization as #1066 built it (MEM-10).
   mods.require<{ setMemorizedInSettingsForTests: (on: boolean) => void }>('src/lib/release/memorizedInSettings').setMemorizedInSettingsForTests(true);
+  if (chart) mods.require<{ setMemorizingForTests: (on: boolean | undefined) => void }>('src/lib/release/memorizing').setMemorizingForTests(false);
   return activityStack(mods);
 }
 
@@ -85,6 +95,7 @@ async function memorizedOn(uid: string, day: string, pages: number[]): Promise<v
 }
 
 it('[MEM-11] Memorization’s page says when the juz in progress is done at this pace', async () => {
+  chart = true;
   setZone(ZONES.chicago);
   // An account since July: Juz 30 and the last 11 pages of Juz 29 memorized, 9 of Juz 29 to go.
   setNow('2026-07-01 20:00');
@@ -114,6 +125,7 @@ it('[MEM-11] Memorization’s page says when the juz in progress is done at this
 });
 
 it('[MEM-10] [MEM-12] Memorization with nothing in the last 30 days opens on Month; Day says so in one line, and Month is still there', async () => {
+  chart = true;
   setZone(ZONES.chicago);
   setNow('2026-07-01 20:00');
   const phone = new Phone();
@@ -136,6 +148,7 @@ it('[MEM-10] [MEM-12] Memorization with nothing in the last 30 days opens on Mon
 });
 
 it('[MEM-2] [MEM-10] part of a page counts by its share in Memorization’s row, figure and bars, and its day is named and counted by its ayahs', async () => {
+  chart = true;
   setZone(ZONES.chicago);
   setNow('2026-07-01 20:00');
   const phone = new Phone();
@@ -149,9 +162,10 @@ it('[MEM-2] [MEM-10] part of a page counts by its share in Memorization’s row,
   await setServerDoc(`users/${uid}/memorizations/${ago(1)}`, { id: ago(1), uid, day: ago(1), pages: [601], verses: asr, minutes: null });
 
   setNow(`${TODAY} 09:00`);
-  const app = await openSection(phone, 'insights-row-memorization', (list) => {
-    expect(text(list, 'insights-row-memorization')).toMatch(/0\.2\s*pages/);
-  });
+  // The row says its figure once the account's pages have loaded.
+  const app = await openSection(phone, 'insights-row-memorization', (list) =>
+    list.until(() => /0\.2\s*pages/.test(text(list, 'insights-row-memorization') ?? ''), 'the row’s 0.2 pages'),
+  );
   await app.until(() => shows(app, 'insights-memorization-bars-day'), 'Memorization’s chart, by day');
   // It said "0 pages" beside "+0.2 in 30 days".
   expect(text(app, 'insights-memorization-figure')).toMatch(/^0\.2\s*pages · under 1% of the Quran\s*\+0\.2 in 30 days/);
