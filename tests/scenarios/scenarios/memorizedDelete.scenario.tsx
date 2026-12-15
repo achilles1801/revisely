@@ -134,9 +134,9 @@ describe('deleting a Memorized entry (ACT-7, MEM-3)', () => {
     await new ActivityDayView(app).open(TODAY);
     const add = new AddToDay(app);
     await add.press('activity-add-memorized-sitting-1');
-    // The sitting's pages, chosen from the first ayah to go (MEM-5); the picker (MEM-8) changes it to 10–20.
-    await app.until(() => app.screen.queryByTestId('add-memorized-name') != null, 'the sitting’s pages, chosen');
-    await add.pickAyahs(67010, 67020);
+    await app.until(() => app.screen.queryByTestId('add-memorized-ayahs') != null, 'the Ayahs tab');
+    await add.pickAyah('from', 67010);
+    await add.pickAyah('to', 67020);
     await add.press('add-memorized-add');
     await app.untilSynced();
     expect(await page(app, 563)).toMatchObject({ status: 'learning', verses: alMulk(13, 20) });
