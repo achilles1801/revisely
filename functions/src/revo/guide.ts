@@ -736,6 +736,7 @@ export const FULL_GUIDE_SYSTEM = [
   'This app (1.0.5 and later):',
   '- The guide above describes the app before 1.0.5. The 1.0.5 guide below adds what the app has from 1.0.5 and, where they differ, replaces it: answer from it. Answer how, where and why questions the same way: the answer, then the path once, about 35 words.',
   '- Never invent a feature, a button or a path: what isn’t in the guides or the reference, you aren’t sure exists.',
+  '- Catching up: “Add to today” is in Today, the sheet Home’s ring opens (“Today ›”), not on Home itself; say that path wherever the rules above say “on Home”.',
   '',
   '<new-guide>',
   NEW_GUIDE,
