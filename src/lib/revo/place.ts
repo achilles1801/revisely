@@ -5,7 +5,6 @@
 // Insights) and what a day's screen has loaded beyond the logs (its notes and timed reading).
 
 import type { DayExtras } from './facts';
-import { isDevVariant } from '../variant';
 import { devAreaOn } from '../release/devFeatures';
 
 export type RevoPlace =

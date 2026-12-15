@@ -3,7 +3,6 @@
 // so a session and its item always agree.
 
 import { minutesShown } from './time/minutes';
-import { isDevVariant } from './variant';
 import { devAreaOn } from './release/devFeatures';
 import type { PageSecs } from './time/pageSecs';
 

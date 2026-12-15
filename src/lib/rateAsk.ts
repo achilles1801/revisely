@@ -15,7 +15,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Platform } from 'react-native';
 import { APP_STORE_ID, PLAY_PACKAGE } from './storeIds';
-import { isDevVariant } from './variant';
 import { devAreaOn } from './release/devFeatures';
 import { logger } from './logger';
 

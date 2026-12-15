@@ -3,7 +3,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { currentAccount } from '../../lib/offline/queue';
 import { formatDuration } from '../../lib/readingTimer';
 import { navigateToActivityDay } from '../../navigation/navigationRef';
-import { isDevVariant } from '../../lib/variant';
 import { devAreaOn } from '../../lib/release/devFeatures';
 import type { SittingEnded } from '../../lib/sitting';
 import { t } from '../../i18n';
