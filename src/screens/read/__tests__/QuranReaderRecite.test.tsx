@@ -18,11 +18,7 @@ import { ayahKey, ayahsBetween } from '../../../lib/ayahKeys';
 import { paletteV2 } from '../../../theme/v2';
 import { setMarkCardLineForTests } from '../../../lib/release/markCardLine';
 import { setMistakeDetectionReleasedForTests } from '../../../lib/release/mistakeDetection';
-import { setDevAreaReleasedForTests } from '../../../lib/release/devFeatures';
 
-// Its store-app cases are the store app before 1.0.5: Recite's extras off there (Revisely Dev has them either way).
-beforeEach(() => setDevAreaReleasedForTests('reciteExtras', false));
-afterEach(() => setDevAreaReleasedForTests('reciteExtras', undefined));
 
 // The release's switch is the kill switch: these tests run with it as each says, and back to as it ships.
 afterEach(() => setMistakeDetectionReleasedForTests(undefined));
@@ -3351,15 +3347,18 @@ describe('after Stop, the summary is on its way, and Skip leaves the page as it 
     }
   });
 
-  it('the store app keeps today’s summary after Stop until the release', async () => {
+  it('[RECITE-11] the store app the same (released with 1.0.5): “Checking your recitation…” at once, then the summary in that sheet', async () => {
     mockState.dev = false;
     try {
       await startTake('check');
+      await event({ type: 'said', upTo: A23 + 9 });
       fireEvent.press(screen.getByTestId('recite-stop'));
+      await flush();
+      expect(screen.getByTestId('take-checking')).toBeTruthy();
       await answer();
       await flush();
-      expect(screen.getByTestId('take-summary')).toBeTruthy();
-      expect(screen.queryByTestId('recite-result')).toBeNull();
+      expect(screen.queryByTestId('take-checking')).toBeNull();
+      expect(screen.getByTestId('take-summary-mistakes')).toHaveTextContent('1 mistake');
     } finally {
       mockState.dev = true;
     }
