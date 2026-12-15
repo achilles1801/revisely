@@ -43,14 +43,16 @@ beforeEach(async () => {
 });
 
 describe('<WhatsNewScreen /> the mistake detection release (1.0.5), live', () => {
-  it("an App Store account's walkthrough: mistake detection first, then Insights, then the rest", async () => {
+  it("[NEW-1] an App Store account's walkthrough: mistake detection first, then the rest; no Gaps on the one Activity tab", async () => {
     // The store app: the walkthrough is the current release's (the next one, the tour, is Revisely Dev's until released).
     expect(NEXT_RELEASE?.live).toBe(false);
     expect(CURRENT_RELEASE.id).toBe('1.0.5');
     // An iPhone at the usual text size: the moment plays (past 1.6× text, card 1 is its words, as any card).
     jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 402, height: 874, scale: 3, fontScale: 1 });
     await show('required');
-    const titles = CURRENT_RELEASE.cards.map((c) => c.title);
+    // Gaps' card drops out: the store app's Activity is the one tab from 1.0.5 (ACT-35), which has no Gaps (ACT-60).
+    const titles = CURRENT_RELEASE.cards.filter((c) => c.needs !== 'gaps').map((c) => c.title);
+    expect(titles).not.toContain('Gaps, in Insights');
     // Card 1 is a moment: a take plays, Skip goes to its end, where its words and Next are.
     expect(screen.getByTestId('recite-moment')).toBeTruthy();
     fireEvent.press(screen.getByTestId('recite-moment-skip'));
