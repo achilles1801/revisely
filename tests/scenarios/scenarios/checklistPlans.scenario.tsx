@@ -31,7 +31,7 @@ describe('1. New account', () => {
     await home.ready();
     expect(plain(home.title())).toBe(`Starts at ${place(582)}`);
     expect(plain(home.title())).toBe('Starts at An-Naba');
-    expect(home.detail()).toMatch(/^5\spages · /);
+    expect(home.ring()).toBe('5 pages today');
     // NAME-1: surahs and juz, never page numbers (amounts are fine).
     const noPageNumbers = /\bpp?\.\s?\d|\bPages?\s\d/;
     expect(home.today()).not.toMatch(noPageNumbers);
@@ -46,7 +46,7 @@ describe('1. New account', () => {
     expect(plain(session.endCard())).toBe("Revision complete An-Naba to At-Takwir 5 pages revised today");
     await session.back();
     await app.untilSynced();
-    expect(home.title()).toBe('Done · 5 pages');
+    expect(home.done()).toBe('5 pages');
     expect(home.cta()).toBe('Review session');
     await home.untilStreak(1);
     // The session just saved, in the recent list: by its surahs.
@@ -111,7 +111,8 @@ describe('3. Hafiz', () => {
     const home = new Home(app);
     await home.ready();
     expect(plain(home.title())).toBe('Starts at Al-Fatihah');
-    expect(home.detail()).toMatch(/^21\spages · .*Juz\s1$/);
+    expect(home.ring()).toBe('21 pages today');
+    expect(home.detail()).toMatch(/Juz\s1$/);
     // D−1, D−2, D−3: Juz 30, 29, 28, named by the juz, not their surahs.
     const rows = home.recent();
     expect(rows).toHaveLength(3);
@@ -127,7 +128,7 @@ describe('3. Hafiz', () => {
     await session.swipeThrough(21);
     await session.back();
     await app.untilSynced();
-    expect(home.title()).toBe('Done · 21 pages');
+    expect(home.done()).toBe('21 pages');
     await home.untilStreak(9);
     await app.close();
   });
@@ -140,7 +141,7 @@ describe('6. Revised ahead', () => {
     const { app } = await scenarioPhone('revise-ahead');
     const home = new Home(app);
     await home.ready();
-    expect(home.title()).toBe('Done · 5 pages');
+    expect(home.done()).toBe('5 pages');
     expect(plain(home.ahead())).toBe(`Tomorrow starts at ${place(596)}`);
     expect(await home.openReview()).toEqual([591, 592, 593, 594, 595]);
     await app.close();
@@ -164,7 +165,7 @@ describe('6. Revised ahead', () => {
     await ahead.back();
     await app.untilSynced();
     // Tomorrow is done ahead: the line goes on to Saturday.
-    expect(home.title()).toBe('Done · 6 pages');
+    expect(home.done()).toBe('6 pages');
     expect(plain(home.ahead())).toBe(`Sat starts at ${place(597)}`);
     await app.close();
   });
@@ -191,7 +192,7 @@ describe('7. Fajr edge', () => {
     await session.swipeThrough(3);
     await session.back();
     await app.untilSynced();
-    expect(home.title()).toBe('Done · 3 pages');
+    expect(home.done()).toBe('3 pages');
     await home.untilStreak(5);
     await app.close();
   });
@@ -222,7 +223,7 @@ describe('8. Custom reverse plan', () => {
     const home = new Home(app);
     await home.ready();
     expect(plain(home.title())).toBe(`Starts at ${place(598)}`);
-    expect(home.detail()).toMatch(/^4\spages/);
+    expect(home.ring()).toMatch(/\b4 pages/);
     const session = await home.startSession();
     expect(session.pages()).toEqual([598, 597, 596, 595]);
     await session.back();

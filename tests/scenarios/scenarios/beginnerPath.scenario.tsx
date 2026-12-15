@@ -47,7 +47,6 @@ const newEmail = () => `beginner-${Date.now()}-${Math.round(Math.random() * 1e6)
 /** Home with Your surahs behind it, as Revisely Dev. */
 function devHome(mods: Booted): ReactElement {
   const { React, require: req } = mods;
-  req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   // As Revisely Dev has it: the ring is the button (HOME-15).
   req<typeof import('../../../src/lib/release/ringOpens')>('src/lib/release/ringOpens').setRingOpensForTests(true);
   const { NavigationContainer } = req<any>('@react-navigation/native');

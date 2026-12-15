@@ -11,7 +11,6 @@ import { plain } from '../harness/words';
 import type { Mark } from '../../../src/lib/reciteLive/contract';
 import type { TakeRecord } from '../../../src/lib/reciteMemory/record';
 
-jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 jest.mock('../../../src/lib/recite/micSource', () => ({ ...jest.requireActual('../../../src/lib/recite/micSource'), isMicStreamAvailable: () => true }));
 jest.mock('../../../src/lib/reciteCheck/service', () => ({ ...jest.requireActual('../../../src/lib/reciteCheck/service'), warmUpReciteCheck: jest.fn() }));
 // What Revo is asked is Revo's own business (its scenarios); here, only that the take goes with the question.

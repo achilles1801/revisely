@@ -22,7 +22,8 @@ function expectWhole(home: Home): void {
   const today = home.today();
   expect(today).not.toMatch(/NaN|undefined|\bnull\b|Infinity|\[object|\{\{/);
   expect(plain(home.title()).trim()).not.toBe('');
-  expect(plain(home.memorized()).trim()).not.toBe('');
+  // No memorized line on Home (MEM-9): how much is memorized is in Settings › Memorized pages.
+  expect(home.memorized()).toBeNull();
 }
 
 async function openHome(phone: Phone): Promise<{ app: OpenApp; home: Home }> {
@@ -33,7 +34,7 @@ async function openHome(phone: Phone): Promise<{ app: OpenApp; home: Home }> {
 }
 
 describe('Home for every kind of user (USER-MATRIX.md)', () => {
-  it('[USER-1] nothing memorized: the new account’s words, its one button, and 0%', async () => {
+  it('[USER-1] [MEM-9] nothing memorized: the new account’s words, its one button, and no memorized line on Home', async () => {
     setZone(ZONES.london);
     setNow('2026-11-03 09:00');
     const phone = new Phone();
@@ -43,12 +44,12 @@ describe('Home for every kind of user (USER-MATRIX.md)', () => {
     const { app, home } = await openHome(phone);
     await app.until(() => home.title() === 'Nothing to revise yet', 'the new account’s words');
     expect(home.cta()).toBe('Mark memorized pages');
-    expect(home.memorized()).toMatch(/^0% of the Quran memorized/);
+    expect(home.memorized()).toBeNull();
     expectWhole(home);
     await app.close();
   });
 
-  it('[USER-1] [MEM-4] a single ayah memorized: today starts at it, and the memorized line says under 1%, never 0%', async () => {
+  it('[USER-1] [MEM-4] [MEM-9] a single ayah memorized: today starts at it, and Home has no memorized line', async () => {
     setZone(ZONES.london);
     setNow('2026-11-03 09:00');
     const phone = new Phone();
@@ -62,7 +63,7 @@ describe('Home for every kind of user (USER-MATRIX.md)', () => {
     await app.until(() => plain(home.title()).startsWith('Starts at Al-Fatihah'), 'today to start at Al-Fatihah');
     expect(home.cta()).toBe('Start revision');
     // A seventh of a page is 0.02% of the Qur'an: it read "0% of the Quran memorized"; under 1% reads "under 1%" (USER-1).
-    expect(home.memorized()).toMatch(/^under 1% of the Quran memorized/);
+    expect(home.memorized()).toBeNull();
     expect(home.today()).not.toContain('Mark memorized pages');
     expectWhole(home);
     // The session holds that one page, and finishes on the end card; Home then says Done.
@@ -73,11 +74,11 @@ describe('Home for every kind of user (USER-MATRIX.md)', () => {
     expect(session.endCard()).not.toMatch(/NaN|undefined|\{\{/);
     await session.back();
     await app.untilSynced();
-    await app.until(() => (home.title() ?? '').startsWith('Done · 1 page'), 'Home to say Done');
+    await app.until(() => home.done() === '1 page', 'Home to say Done');
     await app.close();
   });
 
-  it('[USER-1] [SCHED-2] all 604 pages on the juz plan: Juz 1 today, 100% memorized', async () => {
+  it('[USER-1] [SCHED-2] [MEM-9] all 604 pages on the juz plan: Juz 1 today, and Home has no memorized line', async () => {
     setZone(ZONES.riyadh);
     setNow('2026-11-03 09:00');
     const phone = new Phone();
@@ -88,7 +89,7 @@ describe('Home for every kind of user (USER-MATRIX.md)', () => {
     await app.until(() => plain(home.title()).startsWith('Starts at Al-Fatihah'), 'today to start at Al-Fatihah');
     expect(plain(home.detail())).toMatch(/Juz 1\b/);
     expect(home.cta()).toBe('Start revision');
-    expect(home.memorized()).toMatch(/^100% of the Quran memorized/);
+    expect(home.memorized()).toBeNull();
     expectWhole(home);
     // The session holds Juz 1, pages 1–21 in order, from its first.
     const session = await home.startSession();

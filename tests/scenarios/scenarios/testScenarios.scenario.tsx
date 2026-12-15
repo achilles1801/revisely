@@ -118,7 +118,7 @@ async function promise(app: OpenApp, scenario: ScenarioId, plan: SeedPlan): Prom
       // Two days missed and one left half done this week: the last three days' leftovers are offered.
       expect(offer.days.map((d) => d.day)).toEqual([addDays(D, -3), addDays(D, -2)]);
       expect(offer.days.find((d) => d.day === addDays(D, -2))?.missed).toBe(true);
-      expect(home.catchUp()).toMatch(/Revise/);
+      expect(home.catchUp()).toMatch(/^Left \d+ days? · /);
       break;
     case 'hafiz':
       expect(app.app.logs).toHaveLength(55);

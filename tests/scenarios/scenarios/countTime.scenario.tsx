@@ -132,7 +132,7 @@ it('[SET-9] off by default: a revision keeps its pages and no minutes, not one; 
   await app.close();
 });
 
-it('[SET-9] the store app has no switch and counts as it always has, whatever the account says', async () => {
+it('[SET-9] the store app has the switch too (released with 1.0.5), and counts as the account says', async () => {
   const { phone, uid } = await account();
   let app = await open(phone);
   await turn(app, true);
@@ -141,14 +141,14 @@ it('[SET-9] the store app has no switch and counts as it always has, whatever th
   app = await open(phone, null);
   await go(app, (n) => n.navigate('Settings', { page: 'revision' }));
   await app.idle(50);
-  expect(has(app, 'count-time-row')).toBe(false);
+  expect(has(app, 'count-time-row')).toBe(true);
   await go(app, (n) => n.goBack());
   const session = await new Home(app).startSession();
   await pages(session, 2, 4);
   await session.back();
   const d = await day(app, uid);
   expect(d.minutes).toBeGreaterThanOrEqual(8);
-  expect(d.timed).toBeNull();
+  expect(d.timed).not.toBeNull();
   await app.close();
 });
 
@@ -303,7 +303,7 @@ it('[SESS-12] counted, each page has its own time, over two openings, beside ano
   await app.close();
 });
 
-it('[SESS-12] not counted, a page has its time only while a timer runs; the store app keeps none', async () => {
+it('[SESS-12] not counted, a page has its time only while a timer runs; counted, the store app keeps them too (released with 1.0.5)', async () => {
   const { phone, uid } = await account();
   let app = await open(phone);
   const session = await new Home(app).startSession();
@@ -327,7 +327,7 @@ it('[SESS-12] not counted, a page has its time only while a timer runs; the stor
   const there = await new Home(app).startSession();
   await pages(there, 2, 4);
   await there.back();
-  expect(await pageTimes(app, store.uid)).toEqual({ session: null, item: null });
+  expect((await pageTimes(app, store.uid)).session).not.toBeNull();
   await app.close();
 });
 
@@ -512,7 +512,7 @@ it('[ACCOUNT-1] [SESS-11] the account deleted: the time counted here for it goes
   await app.close();
 });
 
-it('[SET-9] [ACT-63] the store app’s Pace, on an account Revisely Dev wrote to, is what it would be without it; Dev’s is a usual day’s minutes', async () => {
+it('[SET-9] [ACT-63] Pace reads the timed pages in the store app too (released with 1.0.5): a usual day’s minutes, as in Revisely Dev', async () => {
   const { phone, uid } = await account();
   // Twelve days of twenty pages, five of them timed: ten minutes.
   const twenty = pagesRange(582, 601);
@@ -538,14 +538,12 @@ it('[SET-9] [ACT-63] the store app’s Pace, on an account Revisely Dev wrote to
     // As what is read from the server comes in over what the phone kept, too.
     await app.settle(300);
     expect(said()).toBe(expected);
-    // Nor in what any screen of the store app is given, the server's copy in by now.
-    expect(app.app.logs.some((l) => l.timedPages !== undefined)).toBe(variant === 'dev');
+    // And in what every screen is given, the server's copy in by now.
+    expect(app.app.logs.some((l) => l.timedPages !== undefined)).toBe(true);
     await app.close();
   };
-  await write({});
-  await pace(null, '0.5 min a page');
   await write({ timedPages: twenty.slice(0, 5) });
-  await pace(null, '0.5 min a page');
+  await pace(null, '10 min a day');
   await pace('dev', '10 min a day');
 });
 

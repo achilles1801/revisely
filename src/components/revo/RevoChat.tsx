@@ -203,8 +203,8 @@ export function RevoChat({
         chatId,
         day,
         question,
-        // REVO-43: opened from Edit schedule (Revisely Dev), where Revo can draft a schedule.
-        context: place?.kind === 'schedule' && ctx.app === 'dev' ? { ...ctx, place: 'schedule' } : ctx,
+        // REVO-43: opened from Edit schedule (Revisely Dev, and the store app from 1.0.5: `full`), where Revo can draft a schedule.
+        context: place?.kind === 'schedule' && (ctx.app === 'dev' || ctx.full === true) ? { ...ctx, place: 'schedule' } : ctx,
         attach: sent.length === 1 ? sent[0] : null,
         ...(sent.length > 1 ? { attachments: sent } : {}),
         ...(about ? { quran: about.scope } : {}),

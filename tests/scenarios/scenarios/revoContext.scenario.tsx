@@ -45,13 +45,14 @@ function homeWithRevo(mods: Booted): ReactElement {
   return React.createElement(React.Fragment, null, homeStack(mods), React.createElement(RevoProbe));
 }
 
-/** Home's Today post, read off the screen: its numbers as Home states them. */
+/** Home's Today post, read off the screen: its numbers as Home states them (from 1.0.5 the ring holds the count, HOME-10). */
 function homeSays(home: Home): { planned?: number; done?: number; doneAll?: number; carried: number; isDone: boolean } {
   const title = home.title() ?? '';
-  const progress = home.today().match(/(\d+) of (\d+)/);
-  const doneAll = /Done · (\d+) pages?/.exec(title);
+  const ring = home.ring() ?? '';
+  const progress = ring.match(/^(\d+) of (\d+) pages?$/);
+  const doneAll = /^(\d+) pages?$/.exec(home.done() ?? '');
   const detail = home.detail() ?? '';
-  const pages = /^(\d+) pages?/.exec(detail);
+  const pages = /^(\d+) pages? today$/.exec(ring);
   const carried = /(\d+) from (?:yesterday|Insights) first/.exec(detail);
   if (doneAll) return { doneAll: Number(doneAll[1]), carried: 0, isDone: true };
   if (progress && title.startsWith('Continue at')) return { done: Number(progress[1]), planned: Number(progress[2]), carried: 0, isDone: false };
@@ -296,7 +297,7 @@ it('[REVO-26] Revo is asked with the state the phone shows now: after Jump to, a
     session = await home.openAhead();
     await session.swipeThrough(2);
     await session.back();
-    await app.until(() => /Done · 7 pages/.test(home.title() ?? ''), 'Home to count the pages revised ahead');
+    await app.until(() => home.done() === '7 pages', 'Home to count the pages revised ahead');
     ctx = await askRevo(app, asks, 'What did I do today?');
     expect([ctx.today.otherPages, ctx.week[6].pages]).toEqual([2, 7]);
 
@@ -354,7 +355,8 @@ it('[REVO-26] Add to today: the carried pages are in what Revo is told, as Home 
     expect(carried).toBeGreaterThan(0);
     const ctx = await askRevo(app, asks, 'What is today?');
     expect(ctx.today.carriedPages).toBe(carried);
-    expect(ctx.today.plannedPages).toBe(Number(/^(\d+) pages/.exec(home.detail() ?? '')?.[1]));
+    // The ring says the day's count (HOME-10): "8 pages today".
+    expect(ctx.today.plannedPages).toBe(Number(/^(\d+) pages? today$/.exec(home.ring() ?? '')?.[1]));
     expect(ctx.today.nextPages[0]).toBe(homeToday(home).page);
     await app.close();
   } finally {

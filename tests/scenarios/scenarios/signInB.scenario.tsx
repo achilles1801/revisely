@@ -73,7 +73,7 @@ class SignInB {
   }
 }
 
-it('[AUTH-3] [AUTH-4] the welcome, then email: an email already used, Sign in instead, a wrong password, then in', async () => {
+it('[AUTH-3] [AUTH-4] [ACCOUNT-2] the welcome, then email: an email already used, Sign in instead, a wrong password, then in', async () => {
   setZone(ZONES.chicago);
   setNow('2026-11-28 12:00');
   const email = newEmail('b-taken');

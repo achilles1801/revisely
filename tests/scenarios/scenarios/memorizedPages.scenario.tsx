@@ -39,7 +39,6 @@ const MONDAY = '2026-11-02';
 /** Home with the real Settings, Memorized pages and Activity's section page behind it, as Revisely Dev. */
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
-  req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');

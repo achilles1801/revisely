@@ -14,7 +14,6 @@ import { Phone, type Booted, type OpenApp } from '../harness/phone';
 import { plainText } from '../../../src/lib/passages';
 
 // Revisely Dev (the draft is Dev's only).
-jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 
 function stack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
