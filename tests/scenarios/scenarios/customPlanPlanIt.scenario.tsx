@@ -25,10 +25,20 @@ it('[ACT-24] [ACT-60] On a custom plan, Coverage’s “Revise these first tomor
   await home.close();
   const app = await phone.open(activityStack);
   await app.until(() => app.app.user?.customPlan != null, 'the account');
-  // The plan goes round in 8 days, from 604 down, four pages a day; its first two days (604–598) were revised. Pages 582–597,
-  // memorized ten days ago and never revised, have waited longer than the plan takes to go round: late (ACT-60, ACT-25), and
-  // 16 pages, few enough for the shelf's one action to put them first tomorrow.
-  const late = pagesRange(582, 597);
+  // The plan goes round in 8 days, from 604 down, four pages a day; its first two days (604–598) were revised. Pages 582–589
+  // logged as revised elsewhere yesterday (ACT-15), as the day's + does. Pages 590–597, memorized ten days ago and never revised,
+  // have waited longer than the plan takes to go round: late (ACT-60, ACT-25), and 8 of 23, so the shelf's one action is to put
+  // them first tomorrow (with over half late it would be Start with today's pages).
+  const late = pagesRange(590, 597);
+  const { queueChange } = app.mods.require<typeof import('../../../src/lib/offline/queue')>('src/lib/offline/queue');
+  const { manualRevisionItem } = app.mods.require<typeof import('../../../src/lib/manualRevision')>('src/lib/manualRevision');
+  await app.act(async () => {
+    await queueChange({ kind: 'revision.add', item: manualRevisionItem({ uid: app.uid, day: addDays(D, -1), now: Date.now(), pages: pagesRange(582, 589), minutes: null }) });
+  });
+  await app.untilSynced();
+  await app.act(async () => {
+    await app.app.refreshPageStates?.();
+  });
   await app.untilSynced();
   const planBefore = JSON.parse(JSON.stringify(app.app.user!.customPlan));
 
@@ -40,6 +50,12 @@ it('[ACT-24] [ACT-60] On a custom plan, Coverage’s “Revise these first tomor
   // The one Activity tab: Coverage's row opens the shelf.
   await tap(app, 'insights-row-coverage');
   await app.until(() => app.screen.queryByTestId('shelf-words') != null, 'the shelf');
+  const words = () => String(app.screen.queryByTestId('shelf-words')?.props.accessibilityLabel ?? '');
+  try {
+    await app.until(() => app.screen.queryByTestId('shelf-first-tomorrow') != null, 'Revise these first tomorrow');
+  } catch (e) {
+    throw new Error(`${(e as Error).message}\nthe shelf says: "${words()}"; its action: ${app.screen.queryByTestId('shelf-start-today') ? 'Start with today' : 'none'}`);
+  }
   await tap(app, 'shelf-first-tomorrow');
   await app.until(() => app.app.user?.carryOver?.day === addDays(D, 1), 'the late pages to go first tomorrow');
   await app.untilSynced();
