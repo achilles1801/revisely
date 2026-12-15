@@ -7,7 +7,6 @@
 //           only when turned off)
 //   on      a revision and memorizing count by themselves, the time their pages are in front
 
-import { isDevVariant } from '../variant';
 import { devAreaOn } from './devFeatures';
 import { oneClockOnPage } from './clockOnPage';
 

@@ -20,7 +20,6 @@ import {
 import { ayahsOfItem, memorizedAyahsOnPage, type PageMemorization } from './memorizedAyahs';
 import { getSurah } from './quranData';
 import { surahName } from './passages';
-import { isDevVariant } from './variant';
 import { devAreaOn } from './release/devFeatures';
 import { formatNumber, t } from '../i18n';
 

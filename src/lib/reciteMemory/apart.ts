@@ -9,7 +9,6 @@ import { deleteRecording, listRecordings, markTakeAudio, type RecordingMeta } fr
 import { getQuranWords, loadQuranWords, type QuranWords } from '../recite/quranWords';
 import { memoryId, type MemoryRecord, type TakeRecord } from './record';
 import { loadMemory, memoryRecords, remember } from './store';
-import { isDevVariant } from '../variant';
 import { devAreaOn } from '../release/devFeatures';
 import { queueChange } from '../offline/queue';
 import { TAKE, takeDeleted } from '../time/revising';

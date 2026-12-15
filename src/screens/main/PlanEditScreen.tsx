@@ -39,7 +39,6 @@ import {
 import { liveScheduleDays, scheduleAmount } from '../../lib/scheduleSummary';
 import { useRevoFootprint } from '../../lib/revo/presence';
 import { draftScheduleDays, validDraft, type ScheduleDraft } from '../../lib/revo/scheduleDraft';
-import { isDevVariant } from '../../lib/variant';
 import { devAreaOn } from '../../lib/release/devFeatures';
 import { pageCountLabel, summarizeDay } from '../../lib/planDisplay';
 import { CustomPlan, SavedPlan, User } from '../../types';

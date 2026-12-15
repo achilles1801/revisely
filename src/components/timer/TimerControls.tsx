@@ -21,7 +21,6 @@ import { PillTabs } from '../v2/PillTabs';
 import { Tap } from '../v2/Tap';
 import { t } from '../../i18n';
 import type { SittingEnded } from '../../lib/sitting';
-import { isDevVariant } from '../../lib/variant';
 import { devAreaOn } from '../../lib/release/devFeatures';
 import { formatMinutesLong } from '../../lib/activityFormat';
 import { sayTooShortOnce } from './sessionSavedAlert';
