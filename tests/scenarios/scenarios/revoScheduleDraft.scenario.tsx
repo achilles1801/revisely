@@ -14,6 +14,8 @@ import { Phone, type Booted, type OpenApp } from '../harness/phone';
 import { plainText } from '../../../src/lib/passages';
 
 // Revisely Dev (the draft is Dev's only).
+// Revisely Dev: Revo drafts a schedule only in Revisely Dev (RevoChat sends the place for Dev; REVO-43), asked of the Release lane.
+jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 
 function stack(mods: Booted): ReactElement {
   const { React, require: req } = mods;

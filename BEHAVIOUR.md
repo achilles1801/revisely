@@ -1637,8 +1637,8 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   gridline at 0, the middle and the top (an even number, 2 at least), never a percentage axis zoomed to the takes, where two
   equal takes at 98% sat on a 96–100% axis and a point's difference looked like a fall; and "Your takes here" gives each
   take its mistakes where its percentage was. Recitation's page is as before.
-- **RECITE-44.** A take's summary on one page, Settings › Testing › "Summary on one page", off unless turned
-  on (the after-the-take review, Dec 9 2026: the summary stacked about 30 parts in one scroll over the page; Majd's bar,
+- **RECITE-44.** A take's summary on one page: the store app's (Majd's pick, released with 1.0.5), and in Revisely Dev
+  Settings › Testing › "Summary on one page", off unless turned on (the after-the-take review, Dec 9 2026: the summary stacked about 30 parts in one scroll over the page; Majd's bar,
   "i shouldn't open it and feel like there's 100 different compartments"). Under its head the take is drawn as one line, right
   to left as the mushaf reads in every language, broken at each ayah's end, each finding a dot where its word is, in its
   highlight colour (Not clear hollow); with none the line is whole in the clean green. One finding shows at a time, as its card
@@ -3900,8 +3900,9 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   The summary reads it aloud with the rest. A past take's summary says the same from its record (its `ranWhy`; a model
   that wasn't ready, without the detail). A take on the phone has no such line, nor has the store app. Revisely Dev
   only.
-- **ONDEV-6.** (Revisely Dev) Settings → Testing → "Check again at Stop" chooses the summary at Stop with the fast final
-  marks (Majd, Dec 6 2026: "i thought im just gonna test stuff out in dev?"). With the fast final marks the phone's small
+- **ONDEV-6.** Settings → Testing → "Check again at Stop" (Revisely Dev) chooses the summary at Stop with the fast final
+  marks (Majd, Dec 6 2026: "i thought im just gonna test stuff out in dev?"). The store app checks again at Stop, Majd's
+  pick, released with 1.0.5. With the fast final marks the phone's small
   check holds a mark back while the reciter recites, and the pass over the whole take at Stop can find it again. Off (A,
   the default): that mark goes in the summary. On (B, the start frame's `stopCheck: true`, Mark mistakes takes only): it
   is checked again at Stop and stays out if held back again. Either way nothing shown during the take changes, and the

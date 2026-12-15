@@ -11,6 +11,8 @@ import { plain } from '../harness/words';
 import type { Mark } from '../../../src/lib/reciteLive/contract';
 import type { MemoryRecord, TakeRecord } from '../../../src/lib/reciteMemory/record';
 
+// Revisely Dev: the summary with its history below it (RECITE-44 off): the store app's is on one page, Majd's pick.
+jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 jest.mock('../../../src/lib/recite/micSource', () => ({ ...jest.requireActual('../../../src/lib/recite/micSource'), isMicStreamAvailable: () => true }));
 // The checker sleeps on Cloud Run; nothing here reaches it (Put back's label included).
 jest.mock('../../../src/lib/reciteCheck/service', () => ({ ...jest.requireActual('../../../src/lib/reciteCheck/service'), warmUpReciteCheck: jest.fn(), sendLabel: jest.fn() }));
