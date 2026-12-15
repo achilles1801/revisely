@@ -2,7 +2,7 @@
 // beginnerPathEnabled in an E2E build only (25-beginner-picker's screenshots show it there).
 
 import { e2eBeginnerPathOn, handleBeginnerPathLink } from '../beginnerPath';
-import { beginnerPathEnabled } from '../../release/beginnerPath';
+import { BEGINNER_PATH_RELEASED, beginnerPathEnabled } from '../../release/beginnerPath';
 
 
 describe('e2e/beginner-path', () => {
@@ -24,8 +24,10 @@ describe('e2e/beginner-path', () => {
     expect(handleBeginnerPathLink('revisely://e2e/home-v3?on=1')).toBe(false);
   });
 
-  it('never turns it on outside an E2E build (the bundler inlines the build’s variables, so under tests it stays off)', () => {
-    handleBeginnerPathLink('revisely://e2e/beginner-path?on=1');
-    expect(beginnerPathEnabled()).toBe(false);
+  it('changes nothing outside an E2E build (the bundler inlines the build’s variables): the switch is as released', () => {
+    for (const on of ['0', '1']) {
+      handleBeginnerPathLink('revisely://e2e/beginner-path?on=' + on);
+      expect(beginnerPathEnabled()).toBe(BEGINNER_PATH_RELEASED);
+    }
   });
 });

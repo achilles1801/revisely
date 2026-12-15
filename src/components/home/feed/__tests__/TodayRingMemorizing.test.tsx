@@ -1,4 +1,4 @@
-// Memorizing on Home's ring (BEHAVIOUR.md HOME-11, Revisely Dev): the inner ring in each state, what is under it and in what
+// Memorizing on Home's ring (BEHAVIOUR.md HOME-11): no ring of its own (Your surahs' bar carries it), what is under the ring and in what
 // order, and its words on an SE and a Pro Max at the usual and the largest text, in English and Arabic, with nothing, one, a few
 // and many marked. Widths by jest/staticFit: an estimate, never a device's layout.
 import React from 'react';
@@ -23,8 +23,7 @@ import type { MemorizingSession } from '../../../../lib/memorizing/session';
 import { todayLines, type TodayStatus } from '../../../../lib/todayLines';
 import { amiriRoom, arabicFullV2 } from '../../../../theme/v2';
 import { allOf, find, flatStyle, heightOf, lineWidth, tooWide, type HostNode } from '../../../../../jest/staticFit';
-import { INNER_INSET, INNER_STROKE } from '../../../memorizing/HomeMemorizing';
-import { RING_SIZE, TodayRing } from '../TodayRing';
+import { TodayRing } from '../TodayRing';
 
 
 const PHONES = { SE: { width: 375, height: 667 }, 'Pro Max': { width: 440, height: 956 } } as const;
@@ -79,9 +78,6 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
-/** The ring's words in Arabic as CoreText draws them at 12 pt (Nov 30 2026): the estimate, 0.6 em a letter, is far wider. */
-const ARABIC_AT_12: Record<string, number> = { 'صفحة اليوم': 55.7, 'من ٦٠٤ صفحات': 74.3, '٦٠٤ صفحات': 56.8, 'صفحات اليوم': 63.9 };
-const ringWidth = (words: string, size: number, weight?: string) => (ARABIC_AT_12[words] ? (ARABIC_AT_12[words] * size) / 12 : lineWidth(words, size, weight));
 
 describe('[HOME-11] without a goal', () => {
   it('Home’s ring is drawn exactly as it was, whatever else is passed', async () => {
@@ -120,28 +116,10 @@ describe('[HOME-11] with a goal', () => {
     expect(ids()).toContain('today-memorize');
   });
 
-  it.each([['zero', 'today-inner-track'], ['one', 'today-inner-arc'], ['many', 'today-inner-arc'], ['rest', 'today-inner-rest'], ['onBreak', 'today-inner-rest'], ['worked', 'today-inner-line'], ['workedMinutes', 'today-inner-line']] as const)('%s: %s', async (state, id) => {
+  it.each(['zero', 'one', 'many', 'rest', 'onBreak', 'worked', 'workedMinutes'] as const)('%s: memorizing has no ring of its own, the revision’s ring is there', async (state) => {
     await ring({ memorizing: mem(state) });
-    expect(screen.getByTestId(id, HIDDEN)).toBeTruthy();
     expect(screen.queryByTestId('today-ring-track', HIDDEN)).toBeTruthy();
-  });
-
-  it('worked on is a thin line where a mark is the whole stroke, and goes as far as its minutes', async () => {
-    const r = RING_SIZE / 2 - INNER_INSET;
-    const whole = 2 * Math.PI * r;
-    await ring({ memorizing: mem('worked') });
-    const line = screen.getByTestId('today-inner-line', HIDDEN).props;
-    // react-native-svg's numbers: 0 is a butt end.
-    expect([Number(line.strokeWidth), line.strokeLinecap]).toEqual([2.6, 0]);
-    const drawn = (p: { strokeDasharray: unknown }) => Number([p.strokeDasharray].flat()[0]);
-    expect(drawn(line)).toBeCloseTo(whole, 1);
-    screen.unmount();
-    await ring({ memorizing: mem('workedMinutes') });
-    expect(drawn(screen.getByTestId('today-inner-line', HIDDEN).props)).toBeCloseTo((whole * 464) / 480, 1);
-    screen.unmount();
-    await ring({ memorizing: mem('over') });
-    expect(Number(screen.getByTestId('today-inner-arc', HIDDEN).props.strokeWidth)).toBe(INNER_STROKE);
-    expect(screen.queryByTestId('today-inner-line', HIDDEN)).toBeNull();
+    for (const id of ['today-inner-track', 'today-inner-arc', 'today-inner-rest', 'today-inner-line']) expect(screen.queryByTestId(id, HIDDEN)).toBeNull();
   });
 
   it('the ring stays a picture: VoiceOver reads the lines, and the button says where it goes', async () => {
@@ -150,27 +128,6 @@ describe('[HOME-11] with a goal', () => {
     expect(hidden.props.accessibilityElementsHidden).toBe(true);
     expect(screen.getByTestId('memorizing-lines').props.accessibilityLabel).toMatch(/^Memorizing: An.Naml, 2nd page\. Half a page today$/);
     expect(screen.getByTestId('today-memorize').props.accessibilityLabel).toMatch(/^Memorize, Memorizing: An.Naml/);
-  });
-
-  it('what is inside the rings stays inside the inner one, for any count of pages', async () => {
-    const radius = RING_SIZE / 2 - INNER_INSET - INNER_STROKE / 2;
-    for (const lang of ['en', 'ar']) {
-      await i18n.changeLanguage(lang);
-      for (const [status, pages, done] of [['not_started', range(1, 1), []], ['not_started', range(1, 604), []], ['partial', range(1, 604), range(1, 300)], ['completed', range(1, 604), range(1, 604)]] as const) {
-        const { tree } = await ring({ memorizing: mem('one') }, status as TodayStatus, [...pages], [...done]);
-        const inside = find(tree, 'today-ring')!;
-        const texts = allOf(inside, 'Text').filter((n) => !String(n.props.testID).startsWith('icon-'));
-        const heights = texts.map((n) => flatStyle(n.props.style).lineHeight as number);
-        // Two lines, the pair centred: the lower one's lower edge is half of both from the middle.
-        const low = heights.reduce((a, b) => a + b, 0) / 2;
-        for (const n of texts) {
-          const st = flatStyle(n.props.style);
-          const words = (n.children ?? []).join('');
-          expect({ words, fits: ringWidth(words, st.fontSize, st.fontWeight) <= 2 * Math.sqrt(radius ** 2 - Math.min(radius, low) ** 2) }).toEqual({ words, fits: true });
-        }
-        screen.unmount();
-      }
-    }
   });
 });
 

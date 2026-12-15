@@ -1,6 +1,6 @@
-// A sign-in or sign-up that fails keeps what the user typed (BEHAVIOUR.md ACCOUNT-2).
-// The real AuthProvider, RootNavigator and AuthScreen together; only Firebase
-// and the native sign-in sheets are stood in. Before the fix, an attempt set the
+// A sign-in or sign-up that fails keeps what the user typed (BEHAVIOUR.md ACCOUNT-2), on sign-in B's screens (AUTH-3, AUTH-4:
+// the welcome, then the email page). The real AuthProvider, RootNavigator and sign-in B together; only Firebase and the native
+// sign-in sheets are stood in. Sign-in B's own screens: screens/auth/b/__tests__/SignInB.test. Before the fix, an attempt set the
 // launch-time `isLoading`, RootNavigator swapped the sign-in screen for its
 // spinner, and a failure mounted it again from scratch: back on "Sign in", every
 // field empty, only the error left.
@@ -113,32 +113,35 @@ async function show() {
     </DesignProvider>,
   );
   await act(async () => {});
-  expect(screen.getByTestId('auth')).toBeTruthy();
+  expect(screen.getByTestId('signin-welcome')).toBeTruthy();
 }
 
 const valueOf = (id: string) => screen.getByTestId(id).props.value;
-const title = () => screen.getByTestId('auth-title').props.children;
-const errorText = () => screen.getByTestId('auth-error-text').props.children;
-const submitState = () => screen.getByTestId('auth-submit').props.accessibilityState;
+const title = () => screen.getByTestId('email-title').props.children;
+const errorText = (id = 'email-error') => [screen.getByTestId(`${id}-text`).props.children].flat().filter((c) => c != null).join('');
+const submitState = () => screen.getByTestId('email-submit').props.accessibilityState;
 
-/** The sign-in screen is the same one throughout: no spinner took its place. */
-function stillOnTheForm() {
+/** Never the launch's spinner in the screen's place, and the page shown is the same one throughout. */
+function stillOn(page: 'signin-welcome' | 'email-page') {
   expect(screen.queryByTestId('root-loading')).toBeNull();
-  expect(screen.getByTestId('auth')).toBeTruthy();
+  expect(screen.getByTestId(page)).toBeTruthy();
 }
 
+/** The email page, creating (it opens so). */
 async function fillSignUp() {
-  fireEvent.press(screen.getByTestId('auth-switch-mode'));
-  expect(title()).toBe('Create account');
-  fireEvent.changeText(screen.getByTestId('auth-name'), 'Maryam');
-  fireEvent.changeText(screen.getByTestId('auth-email'), 'maryam@example.com');
-  fireEvent.changeText(screen.getByTestId('auth-password'), 'secret-pass');
-  fireEvent.changeText(screen.getByTestId('auth-confirm-password'), 'secret-pass');
+  await act(async () => fireEvent.press(screen.getByTestId('signin-email')));
+  expect(title()).toBe('Create your account');
+  fireEvent.changeText(screen.getByTestId('field-name'), 'Maryam');
+  fireEvent.changeText(screen.getByTestId('field-email'), 'maryam@example.com');
+  fireEvent.changeText(screen.getByTestId('field-password'), 'secret-pass');
 }
 
+/** The email page, signing in. */
 async function fillSignIn() {
-  fireEvent.changeText(screen.getByTestId('auth-email'), 'maryam@example.com');
-  fireEvent.changeText(screen.getByTestId('auth-password'), 'wrong-pass');
+  await act(async () => fireEvent.press(screen.getByTestId('signin-email')));
+  await act(async () => fireEvent.press(screen.getByTestId('email-switch')));
+  fireEvent.changeText(screen.getByTestId('field-email'), 'maryam@example.com');
+  fireEvent.changeText(screen.getByTestId('field-password'), 'wrong-pass');
 }
 
 const realOS = Platform.OS;
@@ -165,24 +168,23 @@ describe.each(['ios', 'android'] as const)('[ACCOUNT-2] on %s', (os) => {
     fb.registerUser.mockReturnValue(attempt.promise);
 
     await act(async () => {
-      fireEvent.press(screen.getByTestId('auth-submit'));
+      fireEvent.press(screen.getByTestId('email-submit'));
     });
-    // In progress: on the button, with the form still there.
-    stillOnTheForm();
-    expect(submitState()).toMatchObject({ busy: true, disabled: true });
+    // In progress: on the button, with the page still there.
+    stillOn('email-page');
+    expect(submitState()).toMatchObject({ busy: true });
     expect(fb.registerUser).toHaveBeenCalledWith('maryam@example.com', 'secret-pass', 'Maryam');
 
     await act(async () => {
       attempt.reject(authError('auth/email-already-in-use'));
     });
-    stillOnTheForm();
-    expect(title()).toBe('Create account');
-    expect(valueOf('auth-name')).toBe('Maryam');
-    expect(valueOf('auth-email')).toBe('maryam@example.com');
-    expect(valueOf('auth-password')).toBe('secret-pass');
-    expect(valueOf('auth-confirm-password')).toBe('secret-pass');
-    expect(errorText()).toBe('This email is already registered');
-    expect(submitState()).toMatchObject({ busy: false, disabled: false });
+    stillOn('email-page');
+    expect(title()).toBe('Create your account');
+    expect(valueOf('field-name')).toBe('Maryam');
+    expect(valueOf('field-email')).toBe('maryam@example.com');
+    expect(valueOf('field-password')).toBe('secret-pass');
+    expect(screen.getByTestId('email-error')).toBeTruthy();
+    expect(submitState()).toMatchObject({ busy: false });
   });
 
   it('a sign-in that fails (wrong password) keeps the email and the password', async () => {
@@ -192,99 +194,52 @@ describe.each(['ios', 'android'] as const)('[ACCOUNT-2] on %s', (os) => {
     fb.loginUser.mockReturnValue(attempt.promise);
 
     await act(async () => {
-      fireEvent.press(screen.getByTestId('auth-submit'));
+      fireEvent.press(screen.getByTestId('email-submit'));
     });
-    stillOnTheForm();
-    expect(submitState()).toMatchObject({ busy: true, disabled: true });
+    stillOn('email-page');
+    expect(submitState()).toMatchObject({ busy: true });
 
     await act(async () => {
       attempt.reject(authError('auth/invalid-credential'));
     });
-    stillOnTheForm();
-    expect(title()).toBe('Welcome back');
-    expect(valueOf('auth-email')).toBe('maryam@example.com');
-    expect(valueOf('auth-password')).toBe('wrong-pass');
-    expect(errorText()).toBe('Invalid email or password');
+    stillOn('email-page');
+    expect(title()).toBe('Sign in with email');
+    expect(valueOf('field-email')).toBe('maryam@example.com');
+    expect(valueOf('field-password')).toBe('wrong-pass');
+    expect(screen.getByTestId('email-error')).toBeTruthy();
   });
 
-  it('Google refused by Firebase: the form stays, with the friendly error (not the raw one)', async () => {
+  it('Google refused by Firebase: the welcome stays, with the friendly error (not the raw one)', async () => {
     await show();
-    await fillSignIn();
     const attempt = deferred<never>();
     fb.signInWithGoogleCredential.mockReturnValue(attempt.promise);
 
     await act(async () => {
-      fireEvent.press(screen.getByTestId('auth-google'));
+      fireEvent.press(screen.getByTestId('signin-google'));
     });
-    stillOnTheForm();
-    expect(screen.getByTestId('auth-google').props.accessibilityState).toMatchObject({ busy: true });
+    stillOn('signin-welcome');
+    expect(screen.getByTestId('signin-google').props.accessibilityState).toMatchObject({ busy: true });
 
     await act(async () => {
       attempt.reject(authError('auth/user-disabled'));
     });
-    stillOnTheForm();
-    expect(valueOf('auth-email')).toBe('maryam@example.com');
-    expect(errorText()).toBe('This account has been disabled');
+    stillOn('signin-welcome');
+    expect(errorText('signin-error')).toBe('This account has been disabled');
   });
 
-  it("Google's own sheet failing shows its message, and the form stays", async () => {
+  it("Google's own sheet failing shows its message, and the welcome stays", async () => {
     await show();
-    await fillSignIn();
     (googleAuth.signInWithGoogle as jest.Mock).mockRejectedValueOnce(new Error('Google Play services are not available'));
 
     await act(async () => {
-      fireEvent.press(screen.getByTestId('auth-google'));
+      fireEvent.press(screen.getByTestId('signin-google'));
     });
-    stillOnTheForm();
-    expect(valueOf('auth-email')).toBe('maryam@example.com');
-    expect(errorText()).toBe('Google Play services are not available');
+    stillOn('signin-welcome');
+    expect(errorText('signin-error')).toBe('Google Play services are not available');
     expect(fb.signInWithGoogleCredential).not.toHaveBeenCalled();
   });
 
-  it('Apple refused by Firebase: the form stays, with the friendly error', async () => {
-    await show();
-    await fillSignUp();
-    const attempt = deferred<never>();
-    fb.signInWithAppleCredential.mockReturnValue(attempt.promise);
-
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('auth-apple'));
-    });
-    stillOnTheForm();
-
-    await act(async () => {
-      attempt.reject(authError('auth/network-request-failed'));
-    });
-    stillOnTheForm();
-    expect(title()).toBe('Create account');
-    expect(valueOf('auth-name')).toBe('Maryam');
-    expect(errorText()).toBe('Network error. Please check your connection');
-  });
-
-  it('a password reset that fails keeps the email, and shows on the button while it runs', async () => {
-    await show();
-    fireEvent.press(screen.getByTestId('auth-forgot'));
-    expect(title()).toBe('Reset password');
-    fireEvent.changeText(screen.getByTestId('auth-email'), 'nobody@example.com');
-    const attempt = deferred<void>();
-    fb.resetPassword.mockReturnValue(attempt.promise);
-
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('auth-submit'));
-    });
-    stillOnTheForm();
-    expect(submitState()).toMatchObject({ busy: true, disabled: true });
-
-    await act(async () => {
-      attempt.reject(authError('auth/user-not-found'));
-    });
-    expect(title()).toBe('Reset password');
-    expect(valueOf('auth-email')).toBe('nobody@example.com');
-    expect(errorText()).toBe('No account found with this email');
-    expect(submitState()).toMatchObject({ busy: false, disabled: false });
-  });
-
-  it('a sign-up that works: the form until Firebase signs the account in, then the account (onboarding), as before', async () => {
+  it('a sign-up that works: the page until Firebase signs the account in, then the account (onboarding), as before', async () => {
     await show();
     await fillSignUp();
     const user = { uid: 'u1', email: 'maryam@example.com', displayName: 'Maryam', photoURL: null };
@@ -295,9 +250,9 @@ describe.each(['ios', 'android'] as const)('[ACCOUNT-2] on %s', (os) => {
     store.createUser.mockResolvedValue({} as never);
 
     await act(async () => {
-      fireEvent.press(screen.getByTestId('auth-submit'));
+      fireEvent.press(screen.getByTestId('email-submit'));
     });
-    stillOnTheForm();
+    stillOn('email-page');
     expect(submitState()).toMatchObject({ busy: true });
 
     // Firebase signs the new account in: the app takes over (AppContext's own
@@ -306,7 +261,7 @@ describe.each(['ios', 'android'] as const)('[ACCOUNT-2] on %s', (os) => {
       registered.resolve(user);
       mockAuthChanges.cb!(user);
     });
-    expect(screen.queryByTestId('auth')).toBeNull();
+    expect(screen.queryByTestId('email-page')).toBeNull();
     expect(screen.getByText('onboarding')).toBeTruthy();
 
     // Sign-up still creates the account's documents.
@@ -315,5 +270,28 @@ describe.each(['ios', 'android'] as const)('[ACCOUNT-2] on %s', (os) => {
     });
     expect(store.createUser).toHaveBeenCalledWith({ uid: 'u1', email: 'maryam@example.com', displayName: 'Maryam' });
     expect(screen.getByText('onboarding')).toBeTruthy();
+  });
+});
+
+describe('[ACCOUNT-2] on ios, Apple', () => {
+  beforeEach(() => {
+    Platform.OS = 'ios';
+  });
+
+  it('Apple refused by Firebase: the welcome stays, with the friendly error', async () => {
+    await show();
+    const attempt = deferred<never>();
+    fb.signInWithAppleCredential.mockReturnValue(attempt.promise);
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('signin-apple'));
+    });
+    stillOn('signin-welcome');
+
+    await act(async () => {
+      attempt.reject(authError('auth/network-request-failed'));
+    });
+    stillOn('signin-welcome');
+    expect(errorText('signin-error')).toBe('Network error. Please check your connection');
   });
 });

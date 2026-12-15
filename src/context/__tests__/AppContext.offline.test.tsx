@@ -366,7 +366,8 @@ describe('changes made offline', () => {
     await reviseOffline();
     expect(app.pendingChanges).toBe(2);
     expect(app.pages[2].lastRevisedDate).toBe('2026-11-02T09:00:00.000Z');
-    expect(app.logs[0]).toMatchObject({ id: today, pagesRevised: [3, 4], durationMinutes: 12 });
+    // Its minutes aren't written with its pages: the timer's come in a change of their own (SET-9, counting time).
+    expect(app.logs[0]).toMatchObject({ id: today, pagesRevised: [3, 4], durationMinutes: null });
     expect(mockServer.applied).toEqual([]);
   });
 
@@ -408,7 +409,7 @@ describe('changes made offline', () => {
     const ids = mockServer.applied.map((a) => a.entry.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(app.logs[0].pagesRevised).toEqual([3, 4, 5]);
-    expect(app.logs[0].durationMinutes).toBe(15);
+    expect(app.logs[0].durationMinutes).toBeNull();
     expect(await loadOutbox('u1')).toEqual([]);
   });
 

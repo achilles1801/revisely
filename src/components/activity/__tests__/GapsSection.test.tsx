@@ -1,10 +1,8 @@
-// Insights' Gaps (ACT-28): the figure, the line under it, the gaps listed, what each tap opens, and where it sits.
+// Insights' Gaps (ACT-28): the figure, the line under it, the gaps listed and what each tap opens.
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GAPS_IN_DAYS_KEY, GapsSection } from '../GapsSection';
-import { InsightsView, type InsightsData } from '../InsightsView';
 
 
 const mockPalette = new Proxy(
@@ -17,7 +15,6 @@ jest.mock('../../../lib/revo/open', () => ({ openRevo: jest.fn() }));
 jest.mock('../../../lib/revo/useRevoContext', () => ({ useRevoContext: () => ({ sources: () => null }) }));
 jest.mock('../../../services/firestoreService', () => ({ getActivityItemsBetween: jest.fn(async () => ({ revisions: [], memorized: [], reads: [] })) }));
 
-const METRICS = { frame: { x: 0, y: 0, width: 375, height: 667 }, insets: { top: 20, left: 0, right: 0, bottom: 0 } };
 const TODAY = '2026-11-15';
 // The board's account: revised most days from 17 Oct, nothing from 29 Oct to 5 Nov, then 6, 7 and 9 Nov.
 const BOARD = [
@@ -187,50 +184,5 @@ describe('Gaps', () => {
   it('from a page’s own record when no item reaches back: 56 days, "over a month"', () => {
     renderGaps([], { lastRevisedOn: new Map([[582, '2026-09-20T07:30:00.000Z']]) });
     expect(within(screen.getByTestId('insights-gaps-figure')).getByText('Over a month')).toBeTruthy();
-  });
-});
-
-describe('Gaps in Insights', () => {
-  const data: InsightsData = {
-    today: TODAY,
-    memorized: new Set([582, 583]),
-    learning: new Set(),
-    rating: () => undefined,
-    ratedWeak: new Map(),
-    revised: revisedOn(BOARD),
-    read: [],
-    memorizations: [],
-    capacity: 20,
-    revo: false,
-    // Recency only: Gaps is the same with Smart Tracking off.
-    smartTracking: false,
-    range: 30,
-    firstDay: '2026-09-01',
-    itemsFrom: '2026-08-17',
-    gaps: true,
-  };
-  const renderInsights = (d: InsightsData) =>
-    render(
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <InsightsView data={d} onReviseTomorrow={jest.fn()} onPlanIt={jest.fn()} onOpenPage={jest.fn()} onOpenDay={jest.fn()} onOpenCalendar={jest.fn()} onTurnOnSmartTracking={jest.fn()} />
-      </SafeAreaProvider>,
-    );
-
-  it('comes right after Consistency', () => {
-    renderInsights(data);
-    // The sections on screen, top to bottom (host views: a component and its view share a testID).
-    const sections = ['insights-coverage', 'insights-consistency', 'insights-gaps', 'insights-smart-tracking', 'insights-weak-spots', 'insights-memorization', 'insights-pace'];
-    const order = screen.UNSAFE_root
-      .findAll((n: { type: unknown; props: { testID?: string } }) => typeof n.type === 'string' && sections.includes(n.props.testID ?? ''))
-      .map((n: { props: { testID?: string } }) => n.props.testID);
-    expect(order.indexOf('insights-consistency')).toBeGreaterThanOrEqual(0);
-    expect(order.indexOf('insights-gaps')).toBe(order.indexOf('insights-consistency') + 1);
-    expect(within(screen.getByTestId('insights-gaps')).getByText('6 days')).toBeTruthy();
-  });
-
-  it('is not there for an account it isn’t open to yet', () => {
-    renderInsights({ ...data, gaps: false });
-    expect(screen.getByTestId('insights-consistency')).toBeTruthy();
-    expect(screen.queryByTestId('insights-gaps')).toBeNull();
   });
 });

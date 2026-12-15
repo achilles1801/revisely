@@ -55,10 +55,11 @@ describe('maybeAskForRating (SESS-8)', () => {
     expect(await maybeAskForRating({ streak: 7, accountCreatedAt: OLD_ACCOUNT, now: NOW })).toBe(true);
   });
 
-  it('never asks a new account, and never in the store app yet', async () => {
+  it('never asks a new account; the store app asks as Revisely Dev does (released with 1.0.5)', async () => {
     expect(await maybeAskForRating({ streak: 7, accountCreatedAt: new Date(NOW - 3 * DAY).toISOString(), now: NOW })).toBe(false);
     (isDevVariant as jest.Mock).mockReturnValue(false);
-    expect(await maybeAskForRating({ streak: 7, accountCreatedAt: OLD_ACCOUNT, now: NOW })).toBe(false);
+    expect(await maybeAskForRating({ streak: 7, accountCreatedAt: new Date(NOW - 3 * DAY).toISOString(), now: NOW })).toBe(false);
+    expect(await maybeAskForRating({ streak: 7, accountCreatedAt: OLD_ACCOUNT, now: NOW })).toBe(true);
   });
 
   it('asks nothing when storage fails', async () => {

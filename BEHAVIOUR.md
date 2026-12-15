@@ -722,13 +722,12 @@ current basic sounds". October 2026's version was removed for the voices it offe
 ## Settings
 
 - **SET-1.** Settings opens on a short first level (Majd, Nov 22 2026, the Settings audit's option B: "i feel like
-  option B is way better and cleaner let's do that"): your account at the top (name, email, and Premium when the account
-  has it), then a row per page with what it is set to (Revision the schedule's amount, "10 pages a day", or "Smart
+  option B is way better and cleaner let's do that"): your account at the top (its picture, name and badge: ACCOUNT-4), then a row per page with what it is set to (Revision the schedule's amount, "10 pages a day", or "Smart
   Tracking on" with nothing memorized, Reminders "On · 3 prayers", Prayer
   its method and city, Mushaf and Recite the mushaf, Revo AI, Downloads and storage how much is on the phone,
   Appearance "Light · Indigo"), then Help and support, About and, for testers, Testing, and the version. Each row opens
   its own page with that group's rows and nothing else:
-  - Account: Display name, Premium, Time in app, Sign out and Delete account;
+  - Account: its header and figures, Name and email (with Delete account at its foot), then Sign out (ACCOUNT-4);
   - Revision: Schedule first (Majd, Nov 25 2026: "as for the edit schedule i guess the most intuitive is to just put it
     in settings"), saying what Edit schedule's header says ("10 pages a day", "Every page comes round every 11 days";
     SCHED-7) and opening it, then Smart Tracking, Keep daily amount, Start day at fajr (always here, with prayer times or
@@ -764,7 +763,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   be treated as an optional feature", then "the default should be that the switch is turned off by default"). Settings → Revision → Count
   my time, off until it is turned on, kept with the account, so every phone does the same. Off, nothing counts by itself: a revision keeps its
   pages and no minutes but the timer's and its takes' (SESS-11), and a memorizing session (MEM-19) its pages, marks and no time, "Kept as worked on". The timer counts either
-  way, for what they are doing (SESS-11, MEM-16; reading, as ever). The store app has no switch and counts as it always has.
+  way, for what they are doing (SESS-11, MEM-16; reading, as ever).
 - **SET-8.** Mushaf and Recite says who hears a take once, in its footer ("Recordings are checked by software; nobody
   listens."). Spot tests' rows have icons like every other row's, their chosen pill is the accent's, and on an iPhone SE
   Where from's value is whole. (Majd, Nov 29 2026, the redesign audit's small fixes: build.)
@@ -858,18 +857,13 @@ current basic sounds". October 2026's version was removed for the voices it offe
   and a tap on the lines does too. The button is the post's (HOME-5), and "Add to today" and "Tomorrow starts at …" stay
   quiet lines under it (CARRY-1). The ring is a picture: VoiceOver reads the lines. (Before: the Today post's lines
   beside the picture, with its button under them.)
-- **HOME-11.** With Your surahs (SEAL-9) memorizing has no ring of its own, on Home or in Activity's day card: the
-  memorize card's bar carries it (Majd, Dec 5 2026: "is it rly needed to have memorize have its own ring? there's already the progress
-  bar on home in the memorize card right"). Without it: with a memorizing goal (MEM-17), Home's ring has an inner ring for memorizing today (Majd, Nov 30
-  2026: "i like the inner ring idea", and of the boards "i like this design"). Without a goal, hidden from Home, for a beginner's
-  Home or with all 604 pages memorized, Home is exactly as HOME-10 has it but for HOME-12's line, and nothing of memorizing is read
-  for it.
-  - The outer ring, its lines and its button are the revision's, unchanged, and neither ring moves the other. The inner ring
-    fills with what is marked today toward the goal: ayahs, pages by their share (MEM-2), or minutes (those given with the marks and
-    those of the sessions that aren't in them, each once). A goal in pages is reached within a line of it, since an ayah's end
-    rarely falls on the half. On a day off with nothing marked or worked on it is dots; something marked on one counts as on any
-    day. Marked and unmarked, it moves at once, offline too.
-  - Worked on with nothing marked (MEM-19), it is a thin line, whole; for a goal in minutes, as far as the minutes go.
+- **HOME-11.** Memorizing has no ring of its own, on Home or in Activity's day card: Your surahs' memorize card (SEAL-9) and its
+  bar carry it (Majd, Dec 5 2026: "is it rly needed to have memorize have its own ring? there's already the progress bar on home in
+  the memorize card right"). With a memorizing goal (MEM-17), Home says it under the ring. Without a goal, hidden from Home, for a
+  beginner's Home or with all 604 pages memorized, Home is exactly as HOME-10 has it but for HOME-12's line, and nothing of
+  memorizing is read for it.
+  - The ring, its lines and its button are the revision's, unchanged. Memorizing's lines move at once when something is marked or
+    unmarked, offline too.
   - Under the revision's lines: where they left off, by its page (MEM-14), over today in words: "Half a page today", then "40% of
     today's goal" or "1 of 3 ayahs today", "Half a page today, done", or over it "1 page today, goal half a page", with no +; worked on
     and nothing marked, "Worked on today, nothing marked yet" (a goal in minutes says its minutes); a goal in minutes with something
@@ -877,7 +871,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
     few seconds and marked the first ayah as memorized. the home ring didn't update"); on a day off, "Rest day for memorizing". From the third day with nothing marked it says "Where you left off", with the page's first words
     when that is the page's top, and nothing about the days between.
   - Memorize ("Pick up", coming back) is an outline beside the revision's button, under it where the two don't fit, and opens
-    that page. Timeline opens Memorization's page. The rings are a picture: VoiceOver reads the lines.
+    that page. Timeline opens Memorization's page. The ring is a picture: VoiceOver reads the lines.
   - ⋯ on Memorization's page has Hide from Home, and Show on Home once hidden; the goal is kept.
   - Where it is all more than the screen holds (an SE), today's ayah comes after it, a scroll away, as after any of Home's posts
     (HOME-7).
@@ -886,7 +880,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
   "Set a memorizing goal", with a × beside it. (Majd, Nov 30 2026, looking for memorizing in Dev: "i don't see any of the new
   memorization flow".)
   - A tap on its words opens the goal's sheet over Home, and only then is anything of memorizing read. Once saved the line is gone,
-    Home says the goal, and the inner ring is there (HOME-11). It doesn't come back if the goal is taken away.
+    and Home says the goal (HOME-11). It doesn't come back if the goal is taken away.
   - × takes it off Home for good, on every phone the account is on, at once and offline too; a bar then says where a goal is set,
     with Undo, which puts the line back only while nothing else was kept meanwhile (a goal set on another phone stays). Home is then
     exactly as HOME-10 has it. Dismissed, the offer on a day (MEM-17) isn't made either; a goal can still be set from Memorization's
@@ -1831,8 +1825,7 @@ What a user's takes with Mark mistakes show over time, and Revo knowing it (Majd
   range (its own page since Nov 28 2026: ACT-44): the score (each take's own score weighted by the words it
   recited); the passages with words still marked, the most slipped first, each with those words on their
   highlights, opening the reader there; and the similar ayahs gone on with, Not clear never counted. With
-  Smart Tracking on, a passage rated strong that still slips is named, and Weak spots say how many words
-  Recite still marks there. Off, nothing about strength: a passage's row says when it was last recited
+  Smart Tracking on, a passage rated strong that still slips is named. Off, nothing about strength: a passage's row says when it was last recited
   instead of how often it went wrong.
 - **RINS-3.** A take in a day's Recited block that slipped into a similar ayah says so under its line ("You
   went on with Yusuf 90, a similar ayah"; an ending, "You ended Al-Falaq 3 as ayah 5 ends"), two at most.
@@ -3340,7 +3333,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     waiting for today". Coming back ("Where you left off") it says nothing of it.
   - Memorization's page says it under the place, with "Longest: 10 days" from two; ended, "Starts again today". With nothing ever
     marked there is no line, and without a goal none of it.
-  - Take a break (⋯) keeps the streak and the place for as long as it lasts: Home's inner ring is dots, "On a break · 10 days kept",
+  - Take a break (⋯) keeps the streak and the place for as long as it lasts: Home says "On a break · 10 days kept",
     and the button is "I'm back", which ends it, as ⋯'s "I'm back" does. Anything marked ends it too, from that day; nothing is
     written for that, so taken back, they are on the break again. A day worked on doesn't end it, and is
     said as on any day.
@@ -3588,7 +3581,7 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   Memorized topic says they're in Settings, and nothing tells of the memorized line or its dots. (Majd, Nov 29 2026, the
   redesign audit's small fixes: build. #1066 took the line off Home; its help still said "Tap the line".) Where there is memorizing
   (MEM-17), the topic points to Activity's Memorization too, and a row under the topics opens "How memorizing works": without a goal,
-  how one is set and the timeline; with one, Home's inner ring, Memorize and Timeline, marking, the timeline, and the days in a row
+  how one is set and the timeline; with one, Memorize and Timeline, marking, the timeline, and the days in a row
   (nothing of the ring while it is hidden from Home).
 
 ## What's new

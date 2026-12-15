@@ -71,8 +71,8 @@ describe('[PATH-1] the path an account is on', () => {
     expect(pathOf({ path: 'hafiz' }, false)).toBe('middle');
   });
 
-  it('under Jest the switch is off unless a test turns it on, so every other test runs today’s setup and Home', () => {
-    expect(pathOf({ path: 'beginner' }, false)).toBe('middle');
+  it('released with 1.0.5: an account that chose the beginner path is on it, with no switch turned on by the test', () => {
+    expect(pathOf({ path: 'beginner' }, false)).toBe('beginner');
   });
 });
 

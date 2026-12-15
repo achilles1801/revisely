@@ -1,4 +1,4 @@
-// Insights' Recitation (Revisely Dev, ACT-44 and RINS-2), through InsightsView: the trend first (mistakes a page against
+// Recitation's own page on the one Activity tab (ACT-35, ACT-44 and RINS-2), through InsightsView: the trend first (mistakes a page against
 // the period before), mistakes by kind week by week on the one chart (a tap on a week, a tap on a kind), the words fixed
 // against those still slipping with the worst passage and See all (its similar ayahs and, with Smart Tracking, passages
 // rated strong), your takes' length, and each row opening the reader at its ayahs. The page with 0, 1, a few and many
@@ -89,7 +89,7 @@ async function open(d: InsightsData) {
   onOpenAyahs = jest.fn();
   render(
     <SafeAreaProvider initialMetrics={METRICS}>
-      <InsightsView data={d} onReviseTomorrow={jest.fn()} onPlanIt={jest.fn()} onOpenPage={jest.fn()} onOpenAyahs={onOpenAyahs} onTurnOnSmartTracking={jest.fn()} />
+      <InsightsView data={d} onReviseTomorrow={jest.fn()} onPlanIt={jest.fn()} onOpenPage={jest.fn()} onOpenAyahs={onOpenAyahs} onTurnOnSmartTracking={jest.fn()} sections={{ order: ['recitation'], hidden: [] }} alone />
     </SafeAreaProvider>,
   );
   await act(async () => {});
@@ -109,8 +109,7 @@ describe('Insights: Recitation’s page (ACT-44, RINS-2)', () => {
 
   it('[ACT-44] starts from the trend: mistakes a page in the range, against the month before', async () => {
     await open(data());
-    const section = text('insights-recitation');
-    expect(section).toContain('Recitation');
+    expect(screen.getByTestId('insights-recitation')).toBeTruthy();
     // Five takes in the range: 6 mistakes (the Not clear letter in Al-Kahf 23 never counts). The take 30 days ago, the
     // month before, had none: so up, from 0.
     const now = rateOf(inRange(), words);
@@ -265,11 +264,6 @@ describe('Insights: Recitation’s page (ACT-44, RINS-2)', () => {
     expect(onOpenAyahs).toHaveBeenLastCalledWith(2, 48, 48);
     await act(async () => fireEvent.press(screen.getByTestId('insights-recitation-ask')));
     expect(openRevo).toHaveBeenCalledWith({ attach: { kind: 'insight', label: 'Recitation', insight: 'recitation' } });
-  });
-
-  it('[RINS-2] Smart Tracking on: Weak spots count Recite’s marks', async () => {
-    await open(data());
-    expect(text(`weak-spot-${KAHF_PAGE}`)).toContain('3 words still marked in Recite');
   });
 
   it('[RINS-2] Smart Tracking off: nothing about strength; rows say when the passage was last recited', async () => {

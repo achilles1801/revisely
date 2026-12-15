@@ -3,7 +3,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { DayBlocks, timeRange } from '../DayBlocks';
-import { setMemorizedLineForTests } from '../../../lib/release/memorizedLine';
 import * as firestoreService from '../../../services/firestoreService';
 import type { JournalNote } from '../../../types';
 import { describePassage, plainText } from '../../../lib/passages';
@@ -99,17 +98,7 @@ describe('the blocks as mock d1 and d2 read them', () => {
   const items = firestoreService.getActivityItemsForDay as jest.Mock;
   const assigned = Array.from({ length: 20 }, (_, i) => 522 + i);
 
-  it('Memorized: its chip and sub-line name the surah and which page of it ("Al-Mulk, 1st page · 25 min")', async () => {
-    items.mockResolvedValueOnce({ revisions: [], memorized: [{ id: '2026-11-03', day: '2026-11-03', pages: [562], minutes: 25 }], reads: [], doneAhead: [] });
-    render(<DayBlocks {...base} day="2026-11-03" today="2026-11-03" />);
-    expect(await screen.findByText('Al-Mulk, 1st page', { normalizer: plainText })).toBeTruthy();
-    expect(screen.getByText('Al-Mulk, 1st page · 25 min', { normalizer: plainText })).toBeTruthy();
-    expect(screen.queryByText(/p\. 562|Page 562/)).toBeNull();
-  });
-
-  describe('[MEM-5] Revisely Dev: the Memorized entry as one line', () => {
-    beforeEach(() => setMemorizedLineForTests(true));
-    afterEach(() => setMemorizedLineForTests(undefined));
+  describe('[MEM-5] the Memorized entry as one line', () => {
     it('[MEM-5] Memorized: one line, what and where ("Al-Mulk, 1st page · 1 page"), its time under the title', async () => {
       items.mockResolvedValueOnce({ revisions: [], memorized: [{ id: '2026-11-03', day: '2026-11-03', pages: [562], minutes: 25 }], reads: [], doneAhead: [] });
       render(<DayBlocks {...base} day="2026-11-03" today="2026-11-03" />);

@@ -34,30 +34,23 @@ jest.mock('../../../lib/notifications', () => ({
   scheduleDailyReminder: jest.fn(async () => undefined),
 }));
 // The browser has its own owner and tests; here it only has to be there.
-// The browser stands in for its rows; "mark Juz 2" does what its check does:
-// the pages it covers go into the selection, on top of what is there.
+// The browser stands in for its rows; "mark Juz 2" does what its check does: the pages it covers go into the selection, on
+// top of what is there. By the ayah (MEM-13, released with 1.0.5) the check is the choice's own (byAyah.toggleScope).
+type MockBrowserProps = { pendingChanges: Map<number, string>; onChange: (m: Map<number, string>) => void; byAyah?: { toggleScope: (pages: number[]) => void } };
 jest.mock('../../../components/MemorizationBrowser', () => {
   const { Pressable, Text } = require('react-native');
+  const mark = ({ pendingChanges, onChange, byAyah }: MockBrowserProps, pages: number[]) => {
+    if (byAyah) return byAyah.toggleScope(pages);
+    const next = new Map(pendingChanges);
+    for (const p of pages) next.set(p, 'memorized');
+    onChange(next);
+  };
   return {
-    MemorizationBrowser: ({ pendingChanges, onChange }: { pendingChanges: Map<number, string>; onChange: (m: Map<number, string>) => void }) => (
+    MemorizationBrowser: (props: MockBrowserProps) => (
       <>
         <Text testID="memorization-browser">browser</Text>
-        <Pressable
-          testID="mark-juz-2"
-          onPress={() => {
-            const next = new Map(pendingChanges);
-            for (let p = 22; p <= 41; p++) next.set(p, 'memorized');
-            onChange(next);
-          }}
-        />
-        <Pressable
-          testID="mark-page-5"
-          onPress={() => {
-            const next = new Map(pendingChanges);
-            next.set(5, 'memorized');
-            onChange(next);
-          }}
-        />
+        <Pressable testID="mark-juz-2" onPress={() => mark(props, Array.from({ length: 20 }, (_, i) => 22 + i))} />
+        <Pressable testID="mark-page-5" onPress={() => mark(props, [5])} />
       </>
     ),
   };

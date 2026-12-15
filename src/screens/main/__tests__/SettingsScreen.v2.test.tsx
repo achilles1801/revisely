@@ -164,9 +164,9 @@ describe('Settings in the new design: its sheets and rows', () => {
     expect(screen.queryByTestId('time-sheet')).toBeNull();
   });
 
-  it('display name: a field on the quiet fill, saved from the header', async () => {
-    await renderV2('account');
-    fireEvent.press(screen.getByLabelText('Display name, Majd'));
+  it('the name (Account › Name and email): a field on the quiet fill, saved from the header', async () => {
+    await renderV2('accountDetails');
+    fireEvent.press(screen.getByTestId('settings-name'));
     await act(async () => {});
     const input = screen.getByTestId('name-sheet-input');
     expect(flat(input.props.style)).toMatchObject({ backgroundColor: palette.fill, color: palette.text });
@@ -587,7 +587,8 @@ describe('[ACCOUNT-3] Delete account', () => {
         code: 'deadline-exceeded',
       }),
     );
-    await renderV2('account');
+    // Delete account is at the foot of Name and email (ACCOUNT-4).
+    await renderV2('accountDetails');
     fireEvent.press(screen.getByText('Delete account'));
     await press(alert, 'Delete account?', 'Delete');
     await press(alert, 'Are you absolutely sure?', 'I understand, delete');
@@ -610,7 +611,9 @@ describe('[SET-1] Settings: a short first level, a page per group', () => {
 
   it('the first level: your account, then each page with what it is set to; a row opens its page', async () => {
     await renderV2();
-    expect(screen.getByLabelText('Majd, majd@example.com. Your account')).toBeTruthy();
+    // The account's row: its picture and name, no email (ACCOUNT-4).
+    expect(screen.getByLabelText('Majd. Your account')).toBeTruthy();
+    expect(screen.queryByText('majd@example.com')).toBeNull();
     const value = (id: string, label: string) => {
       const row = screen.getByTestId(id);
       expect(row.props.accessibilityLabel.startsWith(label)).toBe(true);
@@ -643,13 +646,16 @@ describe('[SET-1] Settings: a short first level, a page per group', () => {
     expect(screen.queryByText(/^Revisely · v/)).toBeNull();
   });
 
-  it('the Account page: your name, Display name, Time in app, then Sign out and Delete account', async () => {
+  it('the Account page (ACCOUNT-4): the header with its figures and time in Revisely, then Name and email, then Sign out', async () => {
     await renderV2('account');
-    expect(screen.getByTestId('settings-account-header')).toBeTruthy();
-    expect(screen.getByLabelText('Display name, Majd')).toBeTruthy();
-    expect(screen.getByText('Time in app')).toBeTruthy();
+    expect(screen.getByTestId('account-header')).toBeTruthy();
+    expect(screen.getByTestId('account-time')).toBeTruthy();
+    expect(screen.getByLabelText('Name and email, Majd')).toBeTruthy();
     expect(screen.getByTestId('settings-sign-out')).toBeTruthy();
-    expect(screen.getByTestId('settings-delete-account')).toBeTruthy();
+    // Delete account is on Name and email, not here.
+    expect(screen.queryByTestId('settings-delete-account')).toBeNull();
+    fireEvent.press(screen.getByTestId('settings-account-details'));
+    expect(mockNavigation.push).toHaveBeenCalledWith('Settings', { page: 'accountDetails' });
   });
 
   it('Revision says the schedule’s amount, and its first row, Schedule, says what Edit schedule says and opens it', async () => {

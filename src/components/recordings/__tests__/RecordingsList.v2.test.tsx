@@ -660,12 +660,13 @@ describe("the recorder (Variant B)", () => {
     },
   );
 
-  it("beside the timer (crowded): no red dot", async () => {
+  it("beside the timer (crowded): the red dot and “Recording”, the timer’s the one time shown (One clock, SESS-15)", async () => {
     await renderV2(
       <RecordButton recorder={recorder("recording", levelFeed())} crowded />,
     );
     expect(screen.getByTestId("record-pill-recording")).toBeTruthy();
-    expect(screen.queryByTestId("recorder-dot")).toBeNull();
+    expect(screen.getByTestId("recorder-dot")).toBeTruthy();
+    expect(screen.getByTestId("recorder-recording").props.children).toBe("Recording");
   });
 
   it('saving after Stop: "Saving…", the bars frozen and dim, pause and stop off', async () => {
