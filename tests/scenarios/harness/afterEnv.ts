@@ -10,6 +10,15 @@ import { resetNotifications } from './notifications';
 // them (Report a problem's Sentry stand-in, SET-3, was bypassed that way).
 const ramadan = () => require('../../../src/lib/ramadanTheme') as typeof import('../../../src/lib/ramadanTheme');
 
+// Each test is its own account's day, but the day's Revo spend (coachLedgerDay, REVO-4's daily share) is the emulator's,
+// shared by every test that ran on that date in this worker before it. From 1.0.5 a store question also asks where it is
+// (revo-locate) and sends the full guide, so earlier tests' spend put Revo to rest in later ones (REVO-34, REVO-40 on
+// #1441). Each starts from a day with nothing spent, as a real day does; REVO-4's resting is the property test's.
+beforeEach(async () => {
+  const { deleteServerDoc, listServerDocs } = require('./serverDocs') as typeof import('./serverDocs');
+  for (const day of await listServerDocs('coachLedgerDay')) await deleteServerDoc(`coachLedgerDay/${day.id}`);
+});
+
 afterEach(async () => {
   ramadan().__resetRamadanThemeForTests();
   await closeAllPhones();

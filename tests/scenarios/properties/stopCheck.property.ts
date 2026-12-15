@@ -29,8 +29,10 @@ describe('Check again at Stop', () => {
           mockApp.dev = dev;
           const frame = startFrameFor(page, mode, { ...RECITE_CHECK_DEFAULTS, level, stopCheck: on }, anywhere);
           expect(frame.stopCheck).toBe(mode === 'check' && (dev ? on : true) ? true : undefined);
+          // Nothing else changes: the frame with the switch off, its own stopCheck aside (the store app asks whatever it is).
           const { stopCheck: _b, ...rest } = frame;
-          expect(rest).toEqual(startFrameFor(page, mode, { ...RECITE_CHECK_DEFAULTS, level, stopCheck: false }, anywhere));
+          const { stopCheck: _off, ...offRest } = startFrameFor(page, mode, { ...RECITE_CHECK_DEFAULTS, level, stopCheck: false }, anywhere);
+          expect(rest).toEqual(offRest);
         },
       ),
       { numRuns: runs(300) },

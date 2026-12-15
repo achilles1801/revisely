@@ -88,8 +88,9 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
     );
     await monday.untilSynced();
     // Monday is done (its congratulation alone), and Tuesday was revised ahead: none of Tuesday's reminders asks for it.
+    // Wednesday, the day after tomorrow, has its one reminder for someone away (REMIND-2, the store app's from 1.0.5).
     await monday.close();
-    await openReminders(phone, () => remindersFor(WEDNESDAY).length === 0 && remindersFor(MONDAY).join() === 'congrat', 'Monday’s congratulation');
+    await openReminders(phone, () => remindersFor(WEDNESDAY).join() === 'away' && remindersFor(MONDAY).join() === 'congrat', 'Monday’s congratulation');
     expect(remindersFor(TUESDAY)).toEqual([]);
 
     // Tuesday morning.

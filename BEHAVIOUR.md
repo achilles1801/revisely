@@ -454,7 +454,8 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   In Revisely Dev (HOME-5) the line sits under today's button instead, grey and without "Revise", and ends in
   "Add to today" in the accent colour, which adds them: "Missed yesterday · Juz 28  Add to today" (Majd, Nov 26
   2026: the button "looks so off compared to everything else and completely knocks off the "start revision"
-  button").
+  button"). From 1.0.5, in both apps, that line (grey, without "Revise", ending in "Add to today") is a row of Today,
+  which the ring opens (HOME-15).
 - **CARRY-2.** Keep daily amount (`shift`, the default): today keeps its size. The leftovers come
   first, and the rest of the plan slides back by as many pages. With as many leftovers as today holds or
   more, today is the leftovers alone, all of them, and the whole of today's plan moves on a day: revising
@@ -813,7 +814,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **HOME-5.** Home has one solid button, the Today post's ("Start revision", "Continue revision",
   "Mark memorized pages"; "Review session" is an outline). Al-Kahf's "Read" is an outline like "Mark as read", and the
   catch-up's "Add to today" is the accent words ending a grey line under the Today post's button (CARRY-1), never a
-  button of its own. A tap anywhere on that line adds the pages.
+  button of its own. A tap anywhere on that line adds the pages. From 1.0.5, where the ring is the button (HOME-15), that
+  line is a row of Today, the same words, and Home's one button is the revision's.
 - **HOME-6.** Home's background runs from the top to the tab bar as one piece, with no edge and no plain
   block under the posts (Majd, Nov 26 2026: "connect it to the top in a way with the rest of the theme/gradient so that it
   doesn't just look like one huge empty black rectangle", then "build a, b, and c and just have them as appearance options
@@ -852,7 +854,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   first words and the day's juz; done, the surahs and juz it covered. "Change" ends the second line and opens Jump to,
   and a tap on the lines does too. The button is the post's (HOME-5), and "Add to today" and "Tomorrow starts at …" stay
   quiet lines under it (CARRY-1). The ring is a picture: VoiceOver reads the lines. (Before: the Today post's lines
-  beside the picture, with its button under them.)
+  beside the picture, with its button under them.) From 1.0.5, in both apps, the ring is the button (HOME-15): "Change",
+  "Add to today" and the next day's pages are in Today, the second line ends without "Change", and once today is done
+  Home has no button, tomorrow's line in its place (HOME-16).
 - **HOME-11.** Memorizing has no ring of its own, on Home or in Activity's day card: Your surahs' memorize card (SEAL-9) and its
   bar carry it (Majd, Dec 5 2026: "is it rly needed to have memorize have its own ring? there's already the progress bar on home in
   the memorize card right"). With a memorizing goal (MEM-17), Home's memorizing card says it, under the ring (HOME-16). Without a goal,
@@ -1614,7 +1618,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   in time it starts as Recite, and the take's bar says it has no marks and why. A spot test waits too, and with no answer asks
   the checker, which knows. Leaving the screen first starts nothing. The answer kept on the phone from before counts: only an
   account's first time on a phone waits at all. (Until Nov 30 2026 a tap before it started a take with no marks and said
-  nothing, as the store app still does.)
+  nothing, as the store app did until 1.0.5.)
 - **RECITE-39.** (Revisely Dev) A finished take's marks can be graded, for the model's truth set (Majd, Dec 6 2026: "if
   improving our model to be better than tarteel is an option then why r we not doing that, there's no point in waiting").
   Each finding in the take's summary, and each mark on its card, has Right (a real mistake) and Wrong (it was said right):

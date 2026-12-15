@@ -10,7 +10,7 @@ import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester, watchFunction } from '../harness/admin';
 import { withAuthRetry } from '../harness/authRetry';
-import { deleteServerDoc, getServerDoc, listServerDocs, setServerDoc } from '../harness/serverDocs';
+import { getServerDoc, listServerDocs, setServerDoc } from '../harness/serverDocs';
 import { flatText, Home, homeStack } from '../harness/screens';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
 import { TAFSIR_SWITCH, sharedSwitchTurn } from '../harness/sharedSwitch';
@@ -55,14 +55,6 @@ function revoStack(mods: Booted): ReactElement {
     h(RevoHost),
   );
 }
-
-// Each scenario is a day of its own account's, but the day's Revo spend (coachLedgerDay, REVO-20's daily share) is the
-// emulator's, shared by every test that ran on that date before it. From 1.0.5 a store question also asks where it is
-// (revo-locate) and sends the full guide, so by REVO-34's follow-up the earlier tests' spend had put Revo to rest. Each
-// starts from a day with nothing spent, as a real day does.
-beforeEach(async () => {
-  for (const day of await listServerDocs('coachLedgerDay')) await deleteServerDoc(`coachLedgerDay/${day.id}`);
-});
 
 /** What the model says next for this account: this text, in the recorded reply (functions/src/emulator.ts). */
 const modelSays = (uid: string, text: string, stopReason = 'end_turn') =>

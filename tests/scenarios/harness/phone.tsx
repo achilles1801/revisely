@@ -43,6 +43,8 @@ export interface AppValue {
   completeOnboarding: () => Promise<void>;
   resetOnboarding: () => Promise<void>;
   createDefaultUser: (overrides?: Partial<User>) => User;
+  /** The pages' states made again from the logs (AppContext's self-heal; pull to refresh does the same). */
+  refreshPageStates: () => Promise<void>;
   [key: string]: unknown;
 }
 

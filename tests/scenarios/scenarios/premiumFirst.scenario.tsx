@@ -187,12 +187,16 @@ it('[RECITE-38] another screen opened over the session before the answer: nothin
   await app.close();
 });
 
-it('[RECITE-38] the store app, as it is until its switch is on: a tap before the answer starts a take with no marks', async () => {
+it('[RECITE-38] the store app waits too, as 1.0.5 ships it: a tap before the answer starts nothing until it comes, and the take is marked', async () => {
   mockDev = false;
-  const { app, tap } = await atTheMic();
+  const { app, tap, starting } = await atTheMic();
   await tap();
-  await app.until(() => mockChecker.start != null, 'the take to start', WAIT_MS / 2);
-  expect(mockChecker.start).toMatchObject({ follow: true });
+  await app.idle(800);
+  expect(mockChecker.start).toBeUndefined();
+  expect(starting()).toBe(true);
+  await answer(app);
+  await app.until(() => mockChecker.start != null, 'the take to start');
+  expect(mockChecker.start).toMatchObject({ follow: false });
   expect(has(app, 'recite-note')).toBe(false);
   await app.close();
 });

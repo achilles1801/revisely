@@ -1,6 +1,7 @@
-// Home's today section as a ring, in Revisely Dev (BEHAVIOUR.md HOME-10; Majd, Nov 27 2026, his pick of the Home revision
-// boards: "home direction C"). A ring of today's pages, the Today post's two lines without the page count, the one button,
-// and the catch-up or the next day as a quiet line, in every state the section meets.
+// Home's today section as a ring (BEHAVIOUR.md HOME-10; Majd, Nov 27 2026, his pick of the Home revision boards: "home
+// direction C"). A ring of today's pages, the Today post's two lines without the page count and the one button, in every
+// state the section meets. From 1.0.5, in both apps, the ring is the button (HOME-15): Change, the catch-up and the next day
+// are in Today, and a finished day has no button (HOME-16).
 
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange, saveCustomPlan } from '../harness/account';
@@ -84,22 +85,22 @@ async function revise(phone: Phone, at: string, n: number): Promise<void> {
   await app.close();
 }
 
-describe('Home as a ring (Revisely Dev)', () => {
-  it('[HOME-10] a day not started: the ring holds its count, the lines the post’s without it, Change at the end, one solid button', async () => {
+describe('Home as a ring', () => {
+  it('[HOME-10] [HOME-15] a day not started: the ring holds its count, the lines the post’s without it, one solid button; Change is in Today', async () => {
     const phone = await account();
     const { app, home } = await openHome(phone, `${MONDAY} 21:00`);
     expect(ring(app)).toMatchObject({ shown: true, count: '5', label: 'pages today', arc: false, dashed: false });
     expect(plain(home.title())).toBe('Starts at Al-Fatihah');
     // "5 pages · to Al-Baqarah · Juz 1" without the count, which the ring holds.
-    expect(plain(home.detail())).toBe('to Al-Baqarah · Juz 1 · Change');
-    expect(app.screen.queryByTestId('today-change')).not.toBeNull();
+    expect(plain(home.detail())).toBe('to Al-Baqarah · Juz 1');
+    expect(app.screen.queryByTestId('today-change')).toBeNull();
     // Under the ring: the lines, then the one button; no memorized line on the ring.
     expect(order(app)).toEqual(['today-ring', 'today-summary', 'today-cta']);
     expect(home.cta()).toBe('Start revision');
     expect(solid(app, 'today-cta')).toBe(true);
     expect(app.screen.queryByTestId('today-memorized')).toBeNull();
-    // VoiceOver reads the lines, with the count, not the ring.
-    expect(app.screen.getByTestId('today-summary').props.accessibilityLabel).toMatch(/^Starts at Al-Fatihah\. 5 pages/);
+    // VoiceOver has the ring as a button that says the lines (HOME-15).
+    expect(app.screen.getByTestId('today-ring-button').props.accessibilityLabel).toMatch(/^Today: Starts at Al-Fatihah/);
     await app.close();
   });
 
@@ -109,40 +110,38 @@ describe('Home as a ring (Revisely Dev)', () => {
     const { app, home } = await openHome(phone, `${MONDAY} 21:30`);
     expect(ring(app)).toMatchObject({ count: '2', label: 'of 5 pages', arc: true, check: false });
     expect(plain(home.title())).toMatch(/^Continue at /);
-    expect(plain(home.detail())).toBe('Juz 1 · Change');
+    expect(plain(home.detail())).toBe('Juz 1');
     expect(home.cta()).toBe('Continue revision');
     await app.close();
   });
 
-  it('[HOME-10] done: a full ring with a check, "Done for today", Review session (outline), then where tomorrow starts', async () => {
+  it('[HOME-10] [HOME-16] done: a full ring with a check, "Done for today", no button, then where tomorrow starts', async () => {
     const phone = await account();
     await revise(phone, `${MONDAY} 21:00`, 5);
     const { app, home } = await openHome(phone, `${MONDAY} 21:30`);
     expect(ring(app)).toMatchObject({ check: true, arc: true, label: '5 pages', count: null });
     expect(home.title()).toBe('Done for today');
     expect(app.screen.queryByTestId('today-change')).toBeNull();
-    expect(home.cta()).toBe('Review session');
-    expect(solid(app, 'today-cta')).toBe(false);
-    expect(home.ahead()).toMatch(/^Tomorrow starts at /);
-    expect(order(app)).toEqual(['today-ring', 'today-summary', 'today-cta', 'today-ahead']);
+    expect(home.cta()).toBeNull();
+    expect(plain(flatText(app.screen.getByTestId('today-tomorrow')))).toMatch(/^Tomorrow · /);
+    expect(order(app)).toEqual(['today-ring', 'today-summary']);
     await app.close();
   });
 
-  it('[HOME-10] [CARRY-1] yesterday’s pages are a quiet line under the button; a tap adds them and the line says so', async () => {
+  it('[HOME-10] [HOME-15] [CARRY-1] yesterday’s pages are a line in Today, not on Home; a tap adds them and the line says so', async () => {
     const phone = await account();
     await revise(phone, `${MONDAY} 21:00`, 2);
     const { app, home } = await openHome(phone, `${TUESDAY} 09:00`);
     expect(plain(home.catchUp())).toBe(`Left yesterday · ${catchUpWhat([3, 4, 5])}`);
-    expect(order(app)).toEqual(['today-ring', 'today-summary', 'today-cta', 'today-carry-over']);
+    expect(order(app)).toEqual(['today-ring', 'today-summary', 'today-cta']);
     expect(solid(app, 'today-cta')).toBe(true);
-    expect(solid(app, 'today-carry-over')).toBe(false);
 
     await home.tap('today-carry-over');
     await app.untilSynced();
-    await app.until(() => app.screen.queryByTestId('today-carry-over') == null, 'the line to go');
+    await app.until(() => home.catchUp() == null, 'the line to go');
     // Today starts at the added pages, which the line says come first; the ring still counts the day's amount (Keep daily
     // amount: they take the place of the day's last pages).
-    await app.until(() => plain(home.detail()) === '3 from yesterday first · Change', 'the line to say they come first');
+    await app.until(() => plain(home.detail()) === '3 from yesterday first', 'the line to say they come first');
     expect(plain(home.title())).toBe('Starts at Al-Baqarah, 2nd page');
     expect(ring(app).count).toBe('5');
     await app.close();
@@ -177,13 +176,13 @@ describe('Home as a ring (Revisely Dev)', () => {
   });
 });
 
-/** Home as Revisely Dev has it: the ring is the button (HOME-15's switch, off under Jest unless a test turns it on). */
+/** Home as Revisely Dev has it: the ring is the button (HOME-15's switch, on from 1.0.5; set here as Dev sets it). */
 const devHome = (mods: Booted) => {
   mods.require<typeof import('../../../src/lib/release/ringOpens')>('src/lib/release/ringOpens').setRingOpensForTests(true);
   return homeStack(mods);
 };
 
-it('[HOME-15] in Revisely Dev the ring is the button: “Today ›” in it opens Today, and under it are one title, one line and one button; the store app’s Home is as it was', async () => {
+it('[HOME-15] the ring is the button: “Today ›” in it opens Today, and under it are one title, one line and one button; the store app’s Home is the same (1.0.5)', async () => {
   const phone = await account();
   setNow(`${MONDAY} 20:00`);
   let app = await phone.open(devHome);
@@ -196,11 +195,11 @@ it('[HOME-15] in Revisely Dev the ring is the button: “Today ›” in it open
   await app.act(async () => void app.mods.rtl.fireEvent.press(button));
   await app.until(() => app.screen.queryByTestId('today-sheet-revision') != null, 'Today, opened from the ring');
   await app.close();
-  // The store app: the ring is a picture, and its lines and button are where they were.
+  // The store app as 1.0.5 ships it: the same (RING_OPENS_RELEASED).
   app = await phone.open(homeStack);
   await new Home(app).ready();
-  expect(app.screen.queryByTestId('today-ring-button')).toBeNull();
-  expect(app.screen.queryByTestId('today-ring-opens', HIDDEN)).toBeNull();
+  expect(app.screen.getByTestId('today-ring-button').props.accessibilityLabel).toMatch(/^Today: /);
+  expect(app.screen.queryByTestId('today-ring-opens', HIDDEN)).not.toBeNull();
   expect(order(app)).toEqual(['today-ring', 'today-summary', 'today-cta']);
   await app.close();
 });
