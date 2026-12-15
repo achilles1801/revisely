@@ -6,7 +6,7 @@
 import { execFileSync } from 'child_process';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { DEV_GUIDE, DEV_GUIDE_SECTIONS, DEV_GUIDE_SYSTEM, GUIDE_INTERNAL, GUIDE_INTERNAL_KINDS, GUIDE_SECTIONS, REVO_GUIDE } from './guide';
+import { DEV_GUIDE, DEV_GUIDE_SECTIONS, DEV_GUIDE_SYSTEM, FULL_GUIDE_SYSTEM, GUIDE_INTERNAL, GUIDE_INTERNAL_KINDS, GUIDE_SECTIONS, NEW_GUIDE_SECTIONS, REVO_GUIDE } from './guide';
 import { DEV_REFERENCE } from './devReference';
 import { barePageNumbers, replyWords } from './pageWords';
 import { ARABIC_SYSTEM, REVO_SYSTEM_PROMPT, buildAskRequest, buildReviewRequest, contextText, ramadanText } from './prompt';
@@ -32,7 +32,8 @@ const devRules = [
     .flatMap((part) => [...part.matchAll(/^- \*\*([A-Z]+-\d+)\.\*\*/gm)].map((m) => m[1])),
   ...[...behaviour.matchAll(/^- \*\*([A-Z]+-\d+)\.\*\* \(Revisely Dev\b/gm)].map((m) => m[1]),
 ].filter((id, i, all) => all.indexOf(id) === i);
-const mainCovered = GUIDE_SECTIONS.flatMap((s) => [...s.covers]);
+// The guide every app gets and the 1.0.5 guide (apps from 1.0.5): both are every account's.
+const mainCovered = [...GUIDE_SECTIONS, ...NEW_GUIDE_SECTIONS].flatMap((s) => [...s.covers]);
 const devCovered = DEV_GUIDE_SECTIONS.flatMap((s) => [...s.covers]);
 const covered = [...mainCovered, ...devCovered];
 const allSections = [...GUIDE_SECTIONS, ...DEV_GUIDE_SECTIONS];
@@ -62,9 +63,12 @@ const BUDGETS: { name: string; text: () => string; tokens: number }[] = [
   // Every question from every user, the store app's too, in the cached main prompt (34,994 characters on Dec 7 2026; last
   // raised Nov 18 2026, for mistake detection reaching the store app). Nearly full: the next store change trims first.
   { name: 'The guide (REVO_GUIDE)', text: () => REVO_GUIDE, tokens: 9_750 },
-  // Questions from Revisely Dev only, cached as a block of its own: the Dev guide, the Revisely Dev reference (REVO-50)
-  // and their instructions, as sent (35,319 characters on Dec 7 2026, when the two parts' own caps became this one).
-  { name: 'The Dev block (DEV_GUIDE_SYSTEM)', text: () => DEV_GUIDE_SYSTEM, tokens: 14_000 },
+  // Questions from apps with 1.0.5's features (`full`) and Revisely Dev, cached as a block of its own: the 1.0.5 guide, the
+  // reference (REVO-50) and their instructions (28,362 characters on Dec 15 2026, when they left the Dev block). It costs a
+  // 1.0.5 question about 7,900 more cached tokens (a cache read each question, a cache write on a miss).
+  { name: 'The 1.0.5 block (FULL_GUIDE_SYSTEM)', text: () => FULL_GUIDE_SYSTEM, tokens: 8_500 },
+  // Questions from Revisely Dev only: the Dev guide and its instructions (17,411 characters on Dec 15 2026).
+  { name: 'The Dev block (DEV_GUIDE_SYSTEM)', text: () => DEV_GUIDE_SYSTEM, tokens: 5_500 },
 ];
 
 describe('Revo’s guide covers BEHAVIOUR.md', () => {
@@ -168,11 +172,12 @@ describe('Revo’s guide names what the app has', () => {
     expect(DEV_GUIDE).not.toMatch(/\b[A-Z]+-\d+\b/);
   });
 
-  it('[REVO-50] the Revisely Dev reference: in the Dev block only, no rule ids', () => {
+  it('[REVO-50] the reference: in the 1.0.5 block only, no rule ids', () => {
     // Every screen of Revisely Dev, how to reach it and how its numbers are worked out (Majd, Dec 2 2026). The Dev guide
     // holds what only Revisely Dev has; this is the place for "where is it, and how is it worked out".
     expect(DEV_REFERENCE).not.toMatch(/\b[A-Z]+-\d+\b/);
-    expect(DEV_GUIDE_SYSTEM).toContain(DEV_REFERENCE);
+    expect(FULL_GUIDE_SYSTEM).toContain(DEV_REFERENCE);
+    expect(DEV_GUIDE_SYSTEM).not.toContain(DEV_REFERENCE);
     expect(REVO_SYSTEM_PROMPT).not.toContain('dev-reference');
   });
 });
@@ -204,20 +209,27 @@ describe('the Dev guide goes only with questions from Revisely Dev', () => {
   };
   const ask = (c: RevoContext) => buildAskRequest({ day: DAY, question: 'How do I recite with the page hidden?', context: c, attached: [], memory: [], history: [] });
 
+  it('apps from 1.0.5 (`full`) carry the 1.0.5 guide and the reference, never the Dev guide', () => {
+    const full = ask(context({ full: true }));
+    expect(full.system.map((s) => s.text)).toEqual([REVO_SYSTEM_PROMPT, FULL_GUIDE_SYSTEM]);
+    expect(full.system[0]).toEqual(ask(context()).system[0]);
+  });
+
   it('the store app’s questions are exactly as before: one system block', () => {
     expect(ask(context()).system).toEqual([{ type: 'text', text: REVO_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }]);
   });
 
   it('Revisely Dev’s carry it after the main prompt, the main prompt unchanged', () => {
     const dev = ask(context({ app: 'dev' }));
-    expect(dev.system.map((s) => s.text)).toEqual([REVO_SYSTEM_PROMPT, DEV_GUIDE_SYSTEM]);
+    expect(dev.system.map((s) => s.text)).toEqual([REVO_SYSTEM_PROMPT, FULL_GUIDE_SYSTEM, DEV_GUIDE_SYSTEM]);
     expect(dev.system[0]).toEqual(ask(context()).system[0]);
     expect(dev.system[1].cache_control).toEqual({ type: 'ephemeral' });
+    expect(dev.system[2].cache_control).toEqual({ type: 'ephemeral' });
     expect(DEV_GUIDE_SYSTEM).toContain(DEV_GUIDE);
   });
 
   it('with a recitation, the recitation rules come after it', () => {
-    expect(ask(context({ app: 'dev', recitation })).system.map((s) => s.text)).toEqual([REVO_SYSTEM_PROMPT, DEV_GUIDE_SYSTEM, RECITATION_SYSTEM]);
+    expect(ask(context({ app: 'dev', recitation })).system.map((s) => s.text)).toEqual([REVO_SYSTEM_PROMPT, FULL_GUIDE_SYSTEM, DEV_GUIDE_SYSTEM, RECITATION_SYSTEM]);
   });
 
   it('a day in review never carries it', () => {
@@ -254,9 +266,9 @@ describe('the Dev guide goes only with questions from Revisely Dev', () => {
 
   it('the app in Arabic asks for the answer in Arabic: its own block last, the rest unchanged; a day in review too', () => {
     const ar = ask(context({ app: 'dev', language: 'ar' }));
-    expect(ar.system.map((s) => s.text)).toEqual([REVO_SYSTEM_PROMPT, DEV_GUIDE_SYSTEM, ARABIC_SYSTEM]);
+    expect(ar.system.map((s) => s.text)).toEqual([REVO_SYSTEM_PROMPT, FULL_GUIDE_SYSTEM, DEV_GUIDE_SYSTEM, ARABIC_SYSTEM]);
     expect(ar.system[2].cache_control).toEqual({ type: 'ephemeral' });
-    expect(ask(context({ app: 'dev', language: 'ar', recitation })).system.map((s) => s.text)).toEqual([REVO_SYSTEM_PROMPT, DEV_GUIDE_SYSTEM, RECITATION_SYSTEM, ARABIC_SYSTEM]);
+    expect(ask(context({ app: 'dev', language: 'ar', recitation })).system.map((s) => s.text)).toEqual([REVO_SYSTEM_PROMPT, FULL_GUIDE_SYSTEM, DEV_GUIDE_SYSTEM, RECITATION_SYSTEM, ARABIC_SYSTEM]);
     expect(buildReviewRequest({ day: DAY, context: context({ app: 'dev', language: 'ar' }), memory: [] }).system.map((s) => s.text)).toEqual([REVO_SYSTEM_PROMPT, ARABIC_SYSTEM]);
     // In English nothing changes.
     expect(ask(context({ app: 'dev' })).system.map((s) => s.text)).not.toContain(ARABIC_SYSTEM);
@@ -302,7 +314,7 @@ describe('the Dev guide goes only with questions from Revisely Dev', () => {
     expect(request).toContain('pushed back 5 days');
     expect(request).toContain('Al-Kahf 9 days ago');
     // They go with the question, not the system blocks (which stay cached as they were).
-    expect(ask(dev).system.map((s) => s.text)).toEqual([REVO_SYSTEM_PROMPT, DEV_GUIDE_SYSTEM]);
+    expect(ask(dev).system.map((s) => s.text)).toEqual([REVO_SYSTEM_PROMPT, FULL_GUIDE_SYSTEM, DEV_GUIDE_SYSTEM]);
   });
 });
 

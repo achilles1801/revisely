@@ -71,8 +71,14 @@ export interface RevoContext {
    */
   app?: 'dev';
   /**
+   * true from apps with 1.0.5's features (the store app from 1.0.5; Majd, Dec 15 2026): the request carries the 1.0.5
+   * guide and the reference (guide.ts FULL_GUIDE_SYSTEM), and Revo's Qur'an answers, schedule drafts and Ramadan context
+   * work as in Revisely Dev. Apps before 1.0.5 never send it.
+   */
+  full?: true;
+  /**
    * 'schedule' when Revo was opened from Edit schedule in Revisely Dev (REVO-43, from Nov 26 2026): the question then
-   * goes with the schedule schema, which has the drafted schedule (replySchema.ts). Kept only with `app: 'dev'`.
+   * goes with the schedule schema, which has the drafted schedule (replySchema.ts). Kept only with `app: 'dev'` or `full`.
    */
   place?: 'schedule';
   /**

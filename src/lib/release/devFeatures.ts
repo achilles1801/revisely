@@ -29,7 +29,7 @@ export type DevArea =
 export const DEV_AREAS_RELEASED: Readonly<Record<DevArea, boolean>> = {
   countTime: true,
   rateAsk: true,
-  revoQuran: false,
+  revoQuran: true,
   memorizingExtras: true,
   picks: true,
 };

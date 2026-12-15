@@ -4,6 +4,7 @@
 // Since the November 2026 release every gate here is open to every account except Revo's, which
 // follows its own release switch (config/app.revo, lib/revo/release).
 
+import { devAreaOn } from '../../lib/release/devFeatures';
 import { useCallback } from 'react';
 import type { User } from '../../types';
 import type { WhatsNewNeed } from '../../lib/help/whatsNew';
@@ -52,10 +53,10 @@ export function needOpen(need: WhatsNewNeed, user: Who, revo: RevoRelease, tafsi
     // The tour's (1.0.6). Revo's answers from the tafsir and Revo in the mushaf (REVO-44, REVO-45): Revisely Dev's, with
     // Revo open to the account and the answers not switched off (REVO-48).
     case 'tafsir':
-      return isDevVariant() && revoAvailable(user, revo) && tafsirOn;
+      return devAreaOn('revoQuran') && revoAvailable(user, revo) && tafsirOn;
     case 'revoDev':
       // Revo's schedule drafts and its greeting's tafsir (REVO-43, REVO-46): Revisely Dev's, as the tafsir.
-      return isDevVariant() && revoAvailable(user, revo);
+      return devAreaOn('revoQuran') && revoAvailable(user, revo);
     case 'recitePage':
       // The page turning once its last ayah is said (RECITE-30): Revisely Dev's, with Recite.
       return isDevVariant() && reciteLiveForAccount(user);

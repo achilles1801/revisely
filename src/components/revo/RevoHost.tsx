@@ -1,3 +1,4 @@
+import { devAreaOn } from '../../lib/release/devFeatures';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Keyboard, Modal, Platform, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -28,7 +29,6 @@ import { smartTrackingOn } from '../../lib/smartTracking';
 import { listRecordings } from '../../lib/recordings';
 import { openScreen } from '../../lib/revo/screens';
 import { setRevoButtonRoute, setRevoInMushaf, setRevoPresent } from '../../lib/revo/presence';
-import { isDevVariant } from '../../lib/variant';
 import type { RevoAction, RevoAttachment, RevoSettings } from '../../lib/revo/types';
 import { useRevoContext } from '../../lib/revo/useRevoContext';
 import { RevoBoundary } from './RevoBoundary';
@@ -136,7 +136,7 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
   // tafsir not switched off for everyone (REVO-48).
   const tafsirOn = useRevoTafsirOn();
   useEffect(() => {
-    setRevoInMushaf(isDevVariant() && tafsirOn && settings?.optIn === true && settings.mushafOn !== false);
+    setRevoInMushaf(devAreaOn('revoQuran') && tafsirOn && settings?.optIn === true && settings.mushafOn !== false);
     return () => setRevoInMushaf(false);
   }, [settings, tafsirOn]);
   const [usage, setUsage] = useState({ day: '', count: 0 });

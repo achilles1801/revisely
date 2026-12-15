@@ -41,7 +41,7 @@ if (!key && !DRY) {
 
 const { ANTHROPIC_URL, ANTHROPIC_VERSION } = require(path.join(lib, 'coach/call.js'));
 const { buildAskRequest, REVO_SYSTEM_PROMPT } = require(path.join(lib, 'revo/prompt.js'));
-const { DEV_GUIDE, DEV_GUIDE_SYSTEM, REVO_GUIDE } = require(path.join(lib, 'revo/guide.js'));
+const { DEV_GUIDE, DEV_GUIDE_SYSTEM, FULL_GUIDE_SYSTEM, NEW_GUIDE, REVO_GUIDE } = require(path.join(lib, 'revo/guide.js'));
 const { parseReply } = require(path.join(lib, 'revo/reply.js'));
 const { contextPages, validateContext } = require(path.join(lib, 'revo/validate.js'));
 const { barePageNumbers, replyWords } = require(path.join(lib, 'revo/pageWords.js'));
@@ -543,14 +543,15 @@ function show(s, r) {
     if (!REVO_SYSTEM_PROMPT.includes(REVO_GUIDE)) problems.push('the system prompt does not carry the guide');
     if (!DEV_GUIDE_SYSTEM.includes(DEV_GUIDE)) problems.push('the Dev guide block does not carry the Dev guide');
     const guide = REVO_GUIDE.replace(/'/g, '’');
-    const devGuide = `${guide}\n${DEV_GUIDE.replace(/'/g, '’')}`;
+    const devGuide = `${guide}\n${NEW_GUIDE.replace(/'/g, '’')}\n${DEV_GUIDE.replace(/'/g, '’')}`;
     for (const s of samples) {
       validateContext(s.ctx);
       const body = buildAskRequest({ day: DAY, question: s.q, context: s.ctx, attached: [], memory: [], history: [], ...(s.dev ? { tester: true } : {}) });
       if (body.system[0].text !== REVO_SYSTEM_PROMPT) problems.push(`${s.n}: the system prompt differs`);
       // The store's questions carry the main prompt alone; Revisely Dev's add the Dev guide after it.
       const blocks = body.system.map((b) => b.text);
-      if (s.dev && (blocks.length !== 2 || blocks[1] !== DEV_GUIDE_SYSTEM)) problems.push(`${s.n}: a Revisely Dev question without the Dev guide`);
+      // From 1.0.5 (Dec 15 2026) Revisely Dev's carry the 1.0.5 block, then the Dev guide.
+      if (s.dev && (blocks.length !== 3 || blocks[1] !== FULL_GUIDE_SYSTEM || blocks[2] !== DEV_GUIDE_SYSTEM)) problems.push(`${s.n}: a Revisely Dev question without the Dev guide`);
       if (!s.dev && blocks.length !== 1) problems.push(`${s.n}: a store question with more than the main prompt`);
       if (s.facts.length === 0) problems.push(`${s.n}: no facts`);
       for (const f of s.facts) if (f.guide && !f.re.test(s.dev ? devGuide : guide)) problems.push(`${s.n}: “${f.label}” is not in the guide`);

@@ -273,8 +273,8 @@ describe('where Revo is opened from (REVO-38) and where its button shows (REVO-2
     expect([...REVO_BUTTON_ROUTES].sort()).toEqual(['Activity', 'ActivityAll', 'ActivityDay', 'ActivityMonth', 'ActivitySection', 'Dashboard', 'PagesByStrength', 'PlanEdit']);
     // Edit schedule has no tab bar: the button sits just above the bottom edge there, and only there.
     expect([...REVO_BUTTON_NO_TAB_BAR]).toEqual(['PlanEdit']);
-    // Opened there, Revo starts as from Home.
-    expect(revoPlaceOf({ name: 'PlanEdit' })).toEqual(revoPlaceOf({ name: 'Dashboard' }));
+    // Opened there, Revo starts on the schedule (REVO-43; every app from 1.0.5).
+    expect(revoPlaceOf({ name: 'PlanEdit' })).toEqual({ kind: 'schedule' });
     for (const name of ['ReadIndex', 'QuranReader', 'ActiveRevision', 'PlanDayEdit', 'Memorization', 'Settings', 'JournalEntry']) {
       expect(REVO_BUTTON_ROUTES.has(name)).toBe(false);
     }
