@@ -14,6 +14,11 @@ import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { HELP, HELP_INLINE_ICONS, helpTextParts, linksFor, MAX_TOPICS, topicsFor, type HelpOpts, type HelpScreen } from '../topics';
 import { appSource, readRepo, ruleHash as hash, ruleTexts } from '../../../../jest/behaviourRules';
+import { storeAppBefore105 } from '../../release/testing';
+
+// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
+beforeEach(() => storeAppBefore105(true));
+afterEach(() => storeAppBefore105(false));
 
 const REVIEWED = join(__dirname, '../reviewed.json');
 const read = readRepo;

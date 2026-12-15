@@ -1,3 +1,4 @@
+import { devAreaOn } from '../../lib/release/devFeatures';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '../../components/v2/Text';
@@ -33,7 +34,6 @@ import { JournalFilter, journalFilterLabel } from '../../lib/journal';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { layoutV2, radiusV2, typeV2 } from '../../theme/v2';
 import { reciteLiveForAccount } from '../../lib/reciteLive/availability';
-import { isDevVariant } from '../../lib/variant';
 import { useMemoryRecords } from '../../lib/reciteMemory/store';
 import type { SpotTestRecord, TakeRecord } from '../../lib/reciteMemory/record';
 import { takeWhen } from '../../lib/reciteMemory/describe';
@@ -158,7 +158,7 @@ export default function ActivityAllScreen() {
   const months = useMemo(() => [...new Set(items.map((i) => i.day.slice(0, 7)))].sort().reverse(), [items]);
 
   const open = (it: ActivityItem) =>
-    it.take && isDevVariant()
+    it.take && devAreaOn('reciteExtras')
       ? // A spot test, on its page with its marks, as Recitations' takes open (RMEM-8).
         navigation.navigate('QuranReader', { pageNumber: it.take.page, showTake: it.take.id })
       : navigation.navigate('ActivityDay', { date: it.day, ...(it.recordingId ? { focusRecordingId: it.recordingId } : {}) });
@@ -271,7 +271,7 @@ export default function ActivityAllScreen() {
                 onPress={() =>
                   // Revisely Dev: on its page with its marks, as a day's take opens, so its card opens its summary (RMEM-8);
                   // the summary links back to its day.
-                  isDevVariant() && takeWords
+                  devAreaOn('reciteExtras') && takeWords
                     ? navigation.navigate('QuranReader', { pageNumber: takeWords.pageOf(item.from), showTake: item.id })
                     : navigation.navigate('ActivityDay', { date: item.day })
                 }

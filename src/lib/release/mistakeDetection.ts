@@ -22,7 +22,7 @@ export function setMistakeDetectionReleasedForTests(on: boolean | undefined): vo
 // Revisely Dev's alone: everyone else marks Words & harakat, Settings offers no choice of level or madd lengths, and
 // What's new shows no tajweed mark. Turning the release on doesn't turn this on.
 
-export const STRICT_RELEASED = false;
+export const STRICT_RELEASED = true; // 1.0.5, with Recite's extras (Majd, Dec 15 2026: everything in his Dev)
 
 let strictForTests: boolean | undefined;
 

@@ -16,7 +16,6 @@ import { revoAvailable } from '../../lib/revo/availability';
 import { revoTafsirOn, useRevoRelease, useRevoTafsirOn, type RevoRelease } from '../../lib/revo/release';
 import { reciteLiveForAccount } from '../../lib/reciteLive/availability';
 import { gapsInsightsEnabled } from '../../lib/insightsGaps';
-import { isDevVariant } from '../../lib/variant';
 import { activityOneTabEnabled } from '../../lib/release/activityOneTab';
 import { homeV3Enabled } from '../../lib/release/homeV3';
 import { accountDesignEnabled } from '../../lib/release/accountDesign';
@@ -59,10 +58,10 @@ export function needOpen(need: WhatsNewNeed, user: Who, revo: RevoRelease, tafsi
       return devAreaOn('revoQuran') && revoAvailable(user, revo);
     case 'recitePage':
       // The page turning once its last ayah is said (RECITE-30): Revisely Dev's, with Recite.
-      return isDevVariant() && reciteLiveForAccount(user);
+      return devAreaOn('reciteExtras') && reciteLiveForAccount(user);
     case 'spotTests':
       // A spot test's own entry in Activity (ACT-34, RMEM-5): Revisely Dev's, with Recite.
-      return isDevVariant() && reciteLiveForAccount(user);
+      return devAreaOn('reciteExtras') && reciteLiveForAccount(user);
     case 'activityTab':
       return activityOneTabEnabled();
     case 'homeToday':

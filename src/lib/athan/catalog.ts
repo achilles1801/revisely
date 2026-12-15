@@ -10,10 +10,16 @@
 // text is capped, and anything odd is dropped rather than shown. A voice that is withdrawn
 // (enabled: false, or gone) is not listed, and phones delete their copy of it (store.ts).
 
+import { isDevVariant } from '../variant';
 import { formatNumeral, t } from '../../i18n';
 
-export const ATHAN_BASE_URL = 'https://storage.googleapis.com/revisely-dev.firebasestorage.app/athan/';
-export const ATHAN_CATALOG_URL = `${ATHAN_BASE_URL}catalog.json`;
+// Each app reads its own project's copy: Revisely Dev the dev project's, the store app production's (the same voices,
+// copied there for 1.0.5 with catalog.json's links rewritten to that bucket).
+const DEV_ATHAN_BASE = 'https://storage.googleapis.com/revisely-dev.firebasestorage.app/athan/';
+const STORE_ATHAN_BASE = 'https://storage.googleapis.com/revision-buddy-3a398.firebasestorage.app/athan/';
+/** Read when used, not when the module loads (the variant is known by then, and tests can set it). */
+export const athanBaseUrl = (): string => (isDevVariant() ? DEV_ATHAN_BASE : STORE_ATHAN_BASE);
+export const athanCatalogUrl = (): string => `${athanBaseUrl()}catalog.json`;
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -54,8 +60,8 @@ const text = (v: unknown, max: number): string | null =>
 
 /** Only our own files, under /athan/. */
 const ours = (v: unknown): string | null => {
-  if (typeof v !== 'string' || !v.startsWith(ATHAN_BASE_URL)) return null;
-  const rest = v.slice(ATHAN_BASE_URL.length);
+  if (typeof v !== 'string' || !v.startsWith(athanBaseUrl())) return null;
+  const rest = v.slice(athanBaseUrl().length);
   return /^(?:notif|full|previews)\/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:caf|m4a)$/.test(rest) ? v : null;
 };
 
@@ -76,7 +82,7 @@ function parseVoice(raw: unknown): AthanVoice | null {
   const clipUrl = notif ? ours(notif.ios_caf) : null;
   const clipM4a = notif ? ours(notif.m4a) : null;
   const clip =
-    clipUrl === `${ATHAN_BASE_URL}notif/${v.id}.caf`
+    clipUrl === `${athanBaseUrl()}notif/${v.id}.caf`
       ? { url: clipUrl, seconds: num(notif?.duration_s) ?? 30, bytes: num(notif?.ios_caf_bytes) }
       : null;
   const fullUrl = full ? ours(full.url) : null;

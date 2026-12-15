@@ -10,6 +10,9 @@ import { OpenApp, Phone, type Booted } from '../harness/phone';
 import { activityStack, readerStack } from '../harness/screens';
 import type { TakeRecord } from '../../../src/lib/reciteMemory/record';
 
+// Overview's day preview, from before the one Activity tab (1.0.5): its switch off in each cold start (harness/phone).
+(globalThis as { __scenarioSwitchesOff?: string[] }).__scenarioSwitchesOff = ['activityOneTab'];
+
 jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 jest.mock('../../../src/lib/recite/micSource', () => ({ ...jest.requireActual('../../../src/lib/recite/micSource'), isMicStreamAvailable: () => true }));
 jest.mock('../../../src/lib/reciteCheck/service', () => ({ ...jest.requireActual('../../../src/lib/reciteCheck/service'), warmUpReciteCheck: jest.fn() }));

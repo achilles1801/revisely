@@ -37,6 +37,11 @@ import { __resetRamadanDatesForTests } from '../../../lib/ramadanDates';
 import { ACCENTS, paletteV2, ramadanV2 } from '../../../theme/v2';
 import { MOTES, moteOpacity } from '../RamadanSky';
 import { bulbBrightness, scallops } from '../StringLights';
+import { storeAppBefore105 } from '../../../lib/release/testing';
+
+// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
+beforeEach(() => storeAppBefore105(true));
+afterEach(() => storeAppBefore105(false));
 
 const lum = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -135,6 +140,8 @@ async function tabBar() {
 describe('[THEME-1] [THEME-2] the choice: Automatic, On or Off', () => {
   beforeEach(async () => {
     __resetRamadanThemeForTests();
+    // As before the release (it shipped with 1.0.5); a test about the release turns it on itself.
+    __setRamadanReleasedForTests(false);
     __resetRamadanDatesForTests();
     mockVariant.dev = true;
     await AsyncStorage.clear();
@@ -188,8 +195,8 @@ describe('[THEME-1] [THEME-2] the choice: Automatic, On or Off', () => {
     expect(ramadanThemeShows('2027-02-20', 'on')).toBe(false);
   });
 
-  it('is Revisely Dev’s until the release flips RAMADAN_THEME_RELEASED (the release PR changes this line)', () => {
-    expect(RAMADAN_THEME_RELEASED).toBe(false);
+  it('is everyone’s from 1.0.5: the release flipped RAMADAN_THEME_RELEASED', () => {
+    expect(RAMADAN_THEME_RELEASED).toBe(true);
   });
 
   it('once released, every app offers it, Automatic unless this phone chose', async () => {

@@ -98,11 +98,11 @@ import {
   refreshAthanCatalog,
   resetAthanStoreForTests,
 } from '../store';
-import { ATHAN_BASE_URL, ATHAN_CATALOG_URL } from '../catalog';
+import { athanBaseUrl, athanCatalogUrl } from '../catalog';
 
 const SOUNDS = 'file:///app/Library/Sounds';
 const CLIP = 345_754;
-const B = ATHAN_BASE_URL;
+const B = athanBaseUrl();
 const voice = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
   name: `Voice ${id}`,
@@ -170,7 +170,7 @@ describe('the catalog', () => {
     serve(CATALOG);
     await refreshAthanCatalog();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe(ATHAN_CATALOG_URL);
+    expect(fetchMock.mock.calls[0][0]).toBe(athanCatalogUrl());
     expect(getAthanCatalog().map((v) => v.id)).toEqual(['madinah-regular', 'makkah-regular', 'makkah-fajr', 'listen-only']);
     await refreshAthanCatalog();
     expect(fetchMock).toHaveBeenCalledTimes(1);

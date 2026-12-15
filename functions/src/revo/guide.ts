@@ -483,11 +483,7 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Settings → Help and support → “Rate Revisely” opens the store’s review page. After a day’s revision with a streak of 7 days or more, the end card may show “Enjoying Revisely? Rate it”: at most 3 times, 4 months apart, not in the first week, never after a tap or dismissal. Nothing is given for rating.',
     ),
   },
-];
-
-export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
-    // The athan (Majd, Nov 22 2026): Revisely Dev on iPhone until a version has its sounds built in for Android.
     title: 'The athan as a prayer’s notification sound (iPhone)',
     covers: ['ATHAN-1', 'ATHAN-2', 'ATHAN-3', 'ATHAN-4', 'ATHAN-5'],
     routes: ['Settings', 'PrayerNotifications', 'AthanVoice'],
@@ -499,35 +495,6 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
-    // Mistake detection reached the store app with 1.0.5 (its lines are in GUIDE_SECTIONS). Strict stays Revisely Dev's
-    // until it has a release of its own (Majd, Nov 17 2026).
-    title: 'Only in Revisely Dev',
-    covers: ['LANG-2', 'LANG-3', 'LANG-4', 'REVO-50', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-39', 'RECITE-51', 'RECITE-52', 'SET-5', 'ONBOARD-5'],
-    routes: ['Settings'],
-    text: lines(
-      '- Settings → Testing → “Preview onboarding”: the first setup on a blank account, saving nothing.',
-      '- Revo’s mic (field empty): tap and speak; the words appear as heard, in the app’s language (Arabic or English). A pause or Stop ends it; nothing is sent until send.',
-      '- Settings → Mushaf and Recite → “Mistakes to mark”: “Mistakes”, or “Strict (Beta)”, which also marks tajweed in violet: ghunnah, ikhfa, qalqalah, idgham (with and without ghunnah), iqlab, a natural madd dropped, “Madd munfasil” at 4 or 5 counts, a lazim madd held short, and “Madd ʿarid” once it’s set to a length. It doesn’t check “Madd muttasil”, munfasil at 2 counts or ikhfa of meem yet, so never say it checks every tajweed rule. It’s Beta: it can miss a slip or note a correct word.',
-      '- Two tiers of marks. Mistakes: a wrong or skipped word, a hesitation (“Hesitated here”, on the word they didn’t know; after the end, “Extra word”), a wrong haraka or letter, each named on its card (“Wrong word”, “Wrong haraka”, “Wrong letter”, “Wrong shadda”) and in the summary, counted in the score, never a “slip”. Tajweed notes (Strict): “(Beta)” after the name. Never counted: tajweed and “Not clear”. A word said wrong and put right at once is still a mistake: it stays marked and counts, as Tarteel keeps it. Red: words; amber: harakat, letters and Not clear; violet: tajweed. A take kept before December 9 2026 may show a green “Corrected”: a word put right at once, never counted then.',
-      // The main guide's two lines on this go with the release's re-record of its replies.
-      '- “Recite the mistakes again” and "Recite your N mistakes here" are gone: never offer them. To work on a mistake, recite the passage again.',
-      '- A take needs at least one ayah recited (or about a mushaf line of a very long one). Less isn’t kept.',
-      // The main guide's line on a take in a session goes with the release's re-record of its replies.
-      '- In a session, turning the page while reciting marks the page left revised, as a swipe does (✓ or “Pages” takes it back); a jump to a mark’s page marks nothing. Once a page’s last ayah is said, the session’s next page shows and waits (on its last page, the end card).',
-      '- The bar writes each word once they’ve said it, in the order said: a repeat or going back shows again, and nothing ahead of their voice.',
-      '- What’s running: a take’s first seconds say where it runs and how many fixes are on (“Listening on the phone · … fixes on”); a tap lists them with the day each arrived. Settings → Testing → On-device model opens with “What’s on in this build”: the app update, the engine and pack in use, and each fix.',
-      '- Settings → Testing → “Show each word as you reach it” (off unless turned on): with the page hidden, the word they’re on shows at once, not once the next word starts. Long words may show before they finish them.',
-      '- “Test me” here is one spot test: a random verse, the page hidden but for it. How far, where from and “Show progress” are in Settings → Mushaf and Recite → Spot tests; it finishes a surah ending near. Its bar says “Starting…” then “Listening…” until it finds them, then the test’s length. It ends with “Hasbuk”, or “Stopped early”.',
-      '- Settings → Mushaf and Recite → “Help improve mistake detection” (on by default) keeps each take and its result to train it; software checks them, nobody listens. Every account that recites has it. Settings → Testing → “Premium” turns Premium off to see Mark mistakes locked.',
-      '- Settings → About → “Licences”: the recitation model’s licence (Quran Muaalem License).',
-      '- Settings → Testing → “Mistake detection model”: the model the checker runs.',
-      '- Settings → Testing → “Grade Recite’s marks” (on): after a take, “Right” or “Wrong” on each mark (summary, card), and a tap on an unmarked word notes a missed one. Labels for the checker only; no mark or score changes.',
-      '- Settings → Appearance → “Language”: “Phone’s language”, English or العربية (Arabic). It restarts Revisely (“Restart” or “Not now”). In Arabic, Revo answers in Arabic too. Untranslated text shows in English. In Arabic the mushaf turns as a printed one does.',
-    ),
-  },
-  {
-    // Long takes (Nov 20 2026), in Revisely Dev until the mistake detection release brings them to the main guide (with
-    // its re-record).
     title: 'Takes that end without their final check',
     covers: ['RECITE-11', 'RECITE-12'],
     routes: ['QuranReader', 'ActiveRevision', 'ActivityDay', 'ActivityAll'],
@@ -538,8 +505,6 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
-    // RMEM-7 (Nov 22 2026; Majd, after the Tarteel analysis): Revisely Dev's until the next release brings it to the main
-    // guide (with its re-record).
     title: 'A passage’s earlier takes, in the take’s summary',
     covers: ['RMEM-7'],
     routes: ['QuranReader', 'ActiveRevision'],
@@ -550,8 +515,6 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
-    // RMEM-8 (Nov 22 2026; Majd: "make that take card clickable and have it open that days summary popup sheet"):
-    // Revisely Dev's until the next release brings it to the main guide (with its re-record).
     title: 'A take’s summary, opened again',
     covers: ['RMEM-8'],
     routes: ['QuranReader', 'ActivityDay', 'ActivityAll'],
@@ -561,7 +524,6 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
-    // Long recitations (Nov 22 2026), in Revisely Dev until the mistake detection release brings them to the main guide.
     title: 'Reciting for longer than 15 minutes',
     covers: ['RECITE-22'],
     routes: ['QuranReader', 'ActiveRevision'],
@@ -571,16 +533,13 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
-    // Majd's Nov 20 2026 asks, in Revisely Dev until the next release (Not clear's line too: the store app has it, and
-    // the release's re-record brings it to the main guide).
     title: 'Mistakes on a hidden page, Not clear, the mistake sound, Your recitation, and how highlights look',
-    covers: ['RECITE-13', 'RECITE-15', 'RECITE-16', 'RECITE-17', 'RECITE-18', 'RECITE-19', 'RECITE-20', 'RECITE-21', 'RECITE-24', 'RECITE-40', 'RECITE-44', 'RMEM-10', 'RECITE-43', 'RECITE-42', 'RECITE-45', 'RECITE-46', 'RECITE-47', 'RECITE-48', 'RECITE-49', 'RECITE-50', 'ACT-44'],
+    covers: ['RECITE-13', 'RECITE-15', 'RECITE-16', 'RECITE-17', 'RECITE-18', 'RECITE-19', 'RECITE-20', 'RECITE-21', 'RECITE-24', 'RECITE-40', 'RECITE-44', 'RMEM-10', 'RECITE-43', 'RECITE-42', 'RECITE-45', 'RECITE-46', 'RECITE-47', 'RECITE-48', 'RECITE-49', 'ACT-44'],
     routes: ['QuranReader', 'ActiveRevision', 'Settings'],
     text: lines(
       '- With the page hidden (the eye) and no take running, a word with a mistake keeps its highlight on its place, the word still hidden: the take’s marks in their colour after it, past mistakes lighter (with “Show past mistakes” on), so they know where they slip. During a take nothing is drawn on a word still hidden, past mistakes included; each shows once its word does. A tap on one opens its card (it shows the word).',
       '- Pause on the bar keeps the take open; its summary only comes after Stop. During a take the bar’s score opens what it has found so far (Done goes back); after it, the summary again.',
       '- “Not clear” words stay amber on the page after the take too (and on a hidden page’s covers), remembered like a wrong haraka until the word is said clearly in 2 takes on 2 days; heard as Not clear again, it isn’t.',
-      '- In Revisely Dev, Settings → Testing → “Not clear on the page” picks how Not clear shows: “A line under the word” (the default: a soft amber line, never counted), “Amber, like a wrong haraka”, “Only after the take” (not drawn while reciting), or “Red for every mistake” (a wrong haraka or letter red too, amber only Not clear; the sounds stay apart). When the first amber thing they see is a Not clear, the bar’s one-time explanation starts with Not clear (“Not clear: a line under a word, never counted…”), not with a wrong haraka.',
       '- Mark mistakes checks Hafs ʿan ʿĀṣim only, no other riwayah yet.',
       '- When checking falls a few seconds behind, the bar says “Slow connection” until it catches up.',
       '- Each new mistake plays a sound and a tap (two notes for red, one for amber; none for Not clear or tajweed), in silent mode too; Mushaf and Recite → “Sound on a mistake” turns it off. While recording, it plays from the earpiece.',
@@ -590,16 +549,48 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- A mistake marked after its page has turned (a slip in the page’s last words: marks come a few seconds after the word) says so in the bar (“… mistake on page …”). A tap opens it; the page stays where they are.',
       '- Each take with Mark mistakes keeps how long its first seconds took (to “Listening…”, the first word, their place found) and how far the screen fell behind while they recited, numbers only, so takes can start and follow faster.',
       '- The page follows them forward at once; it turns back to an earlier page only once their place has stayed there about a second and a half, so a moment’s slip back over a page’s edge no longer flicks the page back and forth. Back on the last word of the page before, the page doesn’t turn back at all (that word shows the next page anyway).',
-      '- After a take it is shown by its mistakes, never a %: the summary’s head ("2 mistakes"; “No mistakes” in green; "1.5 a page" under it from 2 pages), Recited, All activity, “This passage” and a shown take. Off unless Settings → Testing → “Takes by their mistakes” is on (then the bar during a take says its mistakes too, as the count alone where a small phone has no room for more); otherwise the %. Settings → Testing → “Summary on one page” keeps the head to two lines under the passage (its mistakes by kind, then any note: unfinished, checked on the server, grading), draws the take as a line with its mistakes as dots and the words peeked and marks taken off as grey ones, one shown at a time (‹ ›; a mark taken off has Put back there), the words cleared under its progress line, Done the one button and the rest in ⋯. Each wrong word or haraka shows “Expected” and what was recited, with the words around.',
       '- With “Takes by their mistakes” on, “Your progress” follows it too: the latest take’s mistakes at the top, a chart of each take’s mistakes counted up from 0, and each take’s mistakes in “Your takes here”.',
-      '- Settings → Testing → “Recited by passage” makes a day’s takes of one passage one row in its “Recited” ("3 takes · 9:41 PM–10:05 PM · 2, 1, 0 mistakes", the newest take’s figure beside it); a tap shows its takes under it, each as before.',
       '- Activity → “Recitation”: mistakes a page against the period before; “Your mistakes, week by week” by kind (tap a week or kind); “Fixed and still slipping” (said right on 2 days vs still marked; “See all”); “Your takes” (usual length, 2+ pages vs one).',
-      '- Settings → Testing → “Calmer Recitation page” makes Activity → “Recitation” one chart in one colour, the week’s mistakes by kind said in its line ("Week of 9 Nov · 0.7 a page: 4 words, 1 haraka or letter"), and “Still to fix” one line ("0 of 4 words fixed · 4 still marked") with no tiles or red and green bar.',
       '- When a take starts, the cursor shows where they seem to be within a second or two of their first word (the page shown only), and settles once the app is sure where they started; "Listening…" stays until then.',
       '- On a hidden page a word shows once it has been said in full or the next word has begun (a long madd waits for its end), never a word ahead. Nothing is drawn on the word being said; the newest word shown is in green ink, and when they go back to a word already shown the green goes back with them; a marked word keeps its highlight. The bar shows no more than the page.',
       '- A hidden page shows a faint line where words are hidden, the ayah markers whole.',
       '- Hiding the page during a take keeps what they have passed shown (the page before where they started, and what they recited) and hides what comes next. When a take stops, what they recited stays shown (with anything shown by hand) until they hide the page again. Hiding it after a take hides everything; the take’s mistakes still show and can be tapped.',
       '- Highlights on the page are soft pastel washes behind the word, not boxes: the mistakes’ red, amber and violet, past mistakes lighter. With the page shown, a flat grey band lies behind the ayah being recited and a firmer grey rectangle follows the word, never ahead',
+    ),
+  },
+  {
+    title: 'Mistakes to mark, a take’s length, the bar and Test me',
+    covers: ['RECITE-7', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30'],
+    routes: ['QuranReader', 'ActiveRevision', 'Settings'],
+    text: lines(
+      '- Settings → Mushaf and Recite → “Mistakes to mark”: “Mistakes”, or “Strict (Beta)”, which also marks tajweed in violet: ghunnah, ikhfa, qalqalah, idgham (with and without ghunnah), iqlab, a natural madd dropped, “Madd munfasil” at 4 or 5 counts, a lazim madd held short, and “Madd ʿarid” once it’s set to a length. It doesn’t check “Madd muttasil”, munfasil at 2 counts or ikhfa of meem yet, so never say it checks every tajweed rule. It’s Beta: it can miss a slip or note a correct word.',
+      '- Two tiers of marks. Mistakes: a wrong or skipped word, a hesitation (“Hesitated here”, on the word they didn’t know; after the end, “Extra word”), a wrong haraka or letter, each named on its card (“Wrong word”, “Wrong haraka”, “Wrong letter”, “Wrong shadda”) and in the summary, counted in the score, never a “slip”. Tajweed notes (Strict): “(Beta)” after the name. Never counted: tajweed and “Not clear”. A word said wrong and put right at once is still a mistake: it stays marked and counts, as Tarteel keeps it. Red: words; amber: harakat, letters and Not clear; violet: tajweed. A take kept before December 9 2026 may show a green “Corrected”: a word put right at once, never counted then.',
+      '- “Recite the mistakes again” and "Recite your N mistakes here" are gone: never offer them. To work on a mistake, recite the passage again.',
+      '- A take needs at least one ayah recited (or about a mushaf line of a very long one). Less isn’t kept.',
+      '- In a session, turning the page while reciting marks the page left revised, as a swipe does (✓ or “Pages” takes it back); a jump to a mark’s page marks nothing. Once a page’s last ayah is said, the session’s next page shows and waits (on its last page, the end card).',
+      '- The bar writes each word once they’ve said it, in the order said: a repeat or going back shows again, and nothing ahead of their voice.',
+      '- “Test me” here is one spot test: a random verse, the page hidden but for it. How far, where from and “Show progress” are in Settings → Mushaf and Recite → Spot tests; it finishes a surah ending near. Its bar says “Starting…” then “Listening…” until it finds them, then the test’s length. It ends with “Hasbuk”, or “Stopped early”.',
+    ),
+  },
+];
+
+export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
+  {
+    // Mistake detection reached the store app with 1.0.5 (its lines are in GUIDE_SECTIONS). Strict stays Revisely Dev's
+    // until it has a release of its own (Majd, Nov 17 2026).
+    title: 'Only in Revisely Dev',
+    covers: ['RECITE-50', 'LANG-2', 'LANG-3', 'LANG-4', 'REVO-50', 'RECITE-26', 'RECITE-39', 'RECITE-51', 'RECITE-52', 'SET-5', 'ONBOARD-5'],
+    routes: ['Settings'],
+    text: lines(
+      '- Settings → Testing → “Preview onboarding”: the first setup on a blank account, saving nothing.',
+      '- Revo’s mic (field empty): tap and speak; the words appear as heard, in the app’s language (Arabic or English). A pause or Stop ends it; nothing is sent until send.',
+      '- What’s running: a take’s first seconds say where it runs and how many fixes are on (“Listening on the phone · … fixes on”); a tap lists them with the day each arrived. Settings → Testing → On-device model opens with “What’s on in this build”: the app update, the engine and pack in use, and each fix.',
+      '- Settings → Testing → “Show each word as you reach it” (off unless turned on): with the page hidden, the word they’re on shows at once, not once the next word starts. Long words may show before they finish them.',
+      '- Settings → Mushaf and Recite → “Help improve mistake detection” (on by default) keeps each take and its result to train it; software checks them, nobody listens. Every account that recites has it. Settings → Testing → “Premium” turns Premium off to see Mark mistakes locked.',
+      '- Settings → About → “Licences”: the recitation model’s licence (Quran Muaalem License).',
+      '- Settings → Testing → “Mistake detection model”: the model the checker runs.',
+      '- Settings → Testing → “Grade Recite’s marks” (on): after a take, “Right” or “Wrong” on each mark (summary, card), and a tap on an unmarked word notes a missed one. Labels for the checker only; no mark or score changes.',
+      '- Settings → Appearance → “Language”: “Phone’s language”, English or العربية (Arabic). It restarts Revisely (“Restart” or “Not now”). In Arabic, Revo answers in Arabic too. Untranslated text shows in English. In Arabic the mushaf turns as a printed one does.',
     ),
   },
   {

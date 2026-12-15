@@ -6,6 +6,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CalendarMonth } from '../../../src/components/activity/CalendarMonth';
 import type { Revised } from '../../../src/lib/activityInsights';
 
+// The store app as 1.0.5 ships it (lib/release/testing: the harness leaves its switches as released).
+(globalThis as { __storeAs105?: boolean }).__storeAs105 = true;
+
 const mockPalette = new Proxy({}, { get: () => '#000000' });
 jest.mock('../../../src/context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: false }) }));
 jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));

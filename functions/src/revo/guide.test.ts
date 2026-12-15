@@ -65,10 +65,10 @@ const BUDGETS: { name: string; text: () => string; tokens: number }[] = [
   { name: 'The guide (REVO_GUIDE)', text: () => REVO_GUIDE, tokens: 9_750 },
   // Questions from apps with 1.0.5's features (`full`) and Revisely Dev, cached as a block of its own: the 1.0.5 guide, the
   // reference (REVO-50) and their instructions (28,362 characters on Dec 15 2026, when they left the Dev block). It costs a
-  // 1.0.5 question about 9,500 more cached tokens (a cache read each question, a cache write on a miss). It holds the
-  // mistake detection sections too (Recite, takes, Gaps), which 1.0.3 and 1.0.4 don't have: their guide lost about 4,700
-  // characters (34,121 here on Dec 15 2026).
-  { name: 'The 1.0.5 block (FULL_GUIDE_SYSTEM)', text: () => FULL_GUIDE_SYSTEM, tokens: 10_000 },
+  // 1.0.5 question about 12,000 more cached tokens (a cache read each question, a cache write on a miss): the mistake
+  // detection sections (Recite, takes, Gaps, which 1.0.3 and 1.0.4 don't have), Recite's extras and the athan joined it
+  // (Dec 15 2026).
+  { name: 'The 1.0.5 block (FULL_GUIDE_SYSTEM)', text: () => FULL_GUIDE_SYSTEM, tokens: 13_000 },
   // Questions from Revisely Dev only: the Dev guide and its instructions (17,411 characters on Dec 15 2026).
   { name: 'The Dev block (DEV_GUIDE_SYSTEM)', text: () => DEV_GUIDE_SYSTEM, tokens: 5_500 },
 ];
@@ -142,7 +142,7 @@ describe('Revo’s guide names what the app has', () => {
     // needs Majd's yes), and the Dev guide tells Revo it's gone. Take this out with that re-record.
     const untilReRecord = 'Recite the mistakes again';
     expect(NEW_GUIDE).toContain(`“${untilReRecord}”`);
-    expect(DEV_GUIDE).toContain(`“${untilReRecord}” and "Recite your N mistakes here" are gone`);
+    expect(NEW_GUIDE).toContain(`“${untilReRecord}” and "Recite your N mistakes here" are gone`);
     const absent = labels.filter((l) => l !== untilReRecord).filter((l) =>
       l
         .split('…')
@@ -186,9 +186,9 @@ describe('Revo’s guide names what the app has', () => {
 
 describe('the Dev guide goes only with questions from Revisely Dev', () => {
   it('[RECITE-33] a word put right at once is a mistake: the Dev guide says so, and names Corrected only for old takes', () => {
-    expect(DEV_GUIDE).toContain('A word said wrong and put right at once is still a mistake: it stays marked and counts');
-    expect(DEV_GUIDE).not.toMatch(/Never counted:[^.]*Corrected/);
-    expect(DEV_GUIDE).not.toContain('green: Corrected');
+    expect(NEW_GUIDE).toContain('A word said wrong and put right at once is still a mistake: it stays marked and counts');
+    expect(NEW_GUIDE).not.toMatch(/Never counted:[^.]*Corrected/);
+    expect(NEW_GUIDE).not.toContain('green: Corrected');
     expect(REVO_GUIDE).not.toMatch(/\bCorrected\b/);
   });
 

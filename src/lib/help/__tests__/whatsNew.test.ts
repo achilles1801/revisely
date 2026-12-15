@@ -29,6 +29,11 @@ import {
   type WhatsNewRelease,
 } from '../whatsNew';
 import { needOpen } from '../../../components/whatsNew/needs';
+import { storeAppBefore105 } from '../../release/testing';
+
+// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
+beforeEach(() => storeAppBefore105(true));
+afterEach(() => storeAppBefore105(false));
 
 // A phone that streams the microphone (every 1.0.5 binary): Recite's cards need it, as the app does.
 jest.mock('../../recite/micSource', () => ({ isMicStreamAvailable: () => true }));
