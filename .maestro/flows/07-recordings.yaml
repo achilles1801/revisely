@@ -52,8 +52,11 @@ appId: com.revisionbuddy.app
 - tapOn:
     id: record-stop
     waitToSettleTimeoutMs: 500
+# Saved: the toast, or the backup notice that follows it about 2 s later and hides it from Maestro (one modal on
+# top). On a loaded runner the tap on Stop can take 9 s to come back, after the notice is up (#1438's iOS run,
+# Dec 15 2026). Either one says the recording was saved; the day below finds it.
 - extendedWaitUntil:
-    visible: "Recording saved"
+    visible: "Recording saved|Your recordings are backed up"
     timeout: 10000
 # The backup notice comes about now; a tap on View under it would be lost.
 - runFlow: ../subflows/backup-notice.yaml
