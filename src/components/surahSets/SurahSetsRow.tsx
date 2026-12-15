@@ -1,6 +1,6 @@
 // Your surahs' way in (SEAL-7, Revisely Dev): on Memorization's page, under where they left off. What it says: the surah he is memorizing,
 // else the juz his picks are closest to sealing, or how many surahs are in his sets, or an invitation with none; and his seals, small,
-// the juz he is memorizing in dashed after them (SEAL-4).
+// the juz he is memorizing in dashed after them (SEAL-4). Chrome, as the rest of Insights: it stops growing at 1.4×.
 
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -16,6 +16,7 @@ import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import { Text } from '../v2/Text';
+import { CHROME_MAX_SCALE } from '../activity/ChromeText';
 import { GOLD, Seal } from './Seal';
 import { progressWords } from './SurahCard';
 
@@ -45,10 +46,10 @@ export function SurahSetsRow() {
     >
       <View style={styles.top}>
         <View style={styles.flex}>
-          <Text style={[typeV2.body, styles.strong, { color: palette.text }]}>{t('surahSets.title')}</Text>
-          <Text style={[typeV2.meta, styles.strong, { color: palette.accentText }]}>{line}</Text>
+          <Text style={[typeV2.body, styles.strong, { color: palette.text }]} maxFontSizeMultiplier={CHROME_MAX_SCALE}>{t('surahSets.title')}</Text>
+          <Text style={[typeV2.meta, styles.strong, { color: palette.accentText }]} maxFontSizeMultiplier={CHROME_MAX_SCALE}>{line}</Text>
           {model.current ? (
-            <Text style={[typeV2.meta, { color: palette.secondary }]} testID="surah-sets-row-progress">
+            <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_MAX_SCALE} testID="surah-sets-row-progress">
               {progressWords(model.current.memorized, model.current.pages)}
             </Text>
           ) : null}

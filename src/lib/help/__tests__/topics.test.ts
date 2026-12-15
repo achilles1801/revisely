@@ -14,11 +14,7 @@ import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { HELP, HELP_INLINE_ICONS, helpTextParts, linksFor, MAX_TOPICS, topicsFor, type HelpOpts, type HelpScreen } from '../topics';
 import { appSource, readRepo, ruleHash as hash, ruleTexts } from '../../../../jest/behaviourRules';
-import { storeAppBefore105 } from '../../release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 const REVIEWED = join(__dirname, '../reviewed.json');
 const read = readRepo;
@@ -148,7 +144,7 @@ describe('the help stays short and plain', () => {
     expect(linksFor('day', { smartTracking: true, liveRecite: false })).toEqual([]);
   });
 
-  it('[HELP-5] memorizing is told of only where it is, by whether there is a goal and Home shows it', () => {
+  it('[HELP-5] memorizing is told of only where it is, by whether there is a goal, Home shows it and the page has it', () => {
     const of = (memorizing?: HelpOpts['memorizing']) => ({ smartTracking: true, memorizedInSettings: true, memorizing });
     const ids = (screen: HelpScreen, memorizing?: HelpOpts['memorizing']) => topicsFor(screen, of(memorizing)).map((t) => t.id.slice(t.id.indexOf('.') + 1));
     expect(ids('home')).toEqual(['today', 'missed', 'streak', 'memorizedInSettings']);
@@ -161,9 +157,16 @@ describe('the help stays short and plain', () => {
     expect(ids('memorizing', 'none')).toEqual(['goal', 'timeline']);
     expect(ids('memorizing', 'goal')).toEqual(['home', 'marking', 'timeline', 'streak']);
     expect(ids('memorizing', 'hidden')).toEqual(['marking', 'timeline', 'streak']);
+    // Surah as hero, the store app's page (MEM-20), has no timeline and no streak line: its help tells of neither.
+    const hero = (memorizing: HelpOpts['memorizing']) => topicsFor('memorizing', { ...of(memorizing), memorizationPage: 'surahHero' }).map((t) => t.id.slice(t.id.indexOf('.') + 1));
+    expect(hero('none')).toEqual(['goal']);
+    expect(hero('goal')).toEqual(['home', 'marking']);
+    expect(hero('hidden')).toEqual(['marking']);
     // What Revo's Dev guide names too (functions/src/revo/guide).
     const text = HELP.memorizing.topics.map((t) => t.text).join(' ');
-    for (const said of ['{{Set a memorizing goal}}', '{{Memorization}}', 'inner ring', '{{Memorize}}', '{{Timeline}}', '{{Mark}}', 'thin line', 'worked on', '{{Take a break}}']) expect(text).toContain(said);
+    for (const said of ['{{Set a memorizing goal}}', '{{Memorization}}', '{{Memorize}}', '{{Timeline}}', '{{Mark}}', 'worked on', '{{Take a break}}']) expect(text).toContain(said);
+    // Memorizing has no ring of its own on Home (HOME-11): its help never tells of one.
+    expect(text).not.toMatch(/ring/);
   });
 
   it('Insights’ second sheet tells of Gaps, Last revised, Recitation and sections only where they are', () => {

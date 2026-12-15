@@ -122,11 +122,6 @@ import { writeAccountPart, readAccount } from '../../lib/offline/accountCache';
 import { enqueue, loadOutbox, resetOutboxForTests } from '../../lib/offline/outbox';
 import { resetSyncForTests, settleSync } from '../../lib/offline/sync';
 import { CURRENT_RELEASE } from '../../lib/help/whatsNew';
-import { storeAppBefore105 } from '../../lib/release/testing';
-
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 // ---- an account
 const ts = (iso: string) => Timestamp.fromMillis(new Date(iso).getTime());
@@ -370,7 +365,8 @@ describe('changes made offline', () => {
     await reviseOffline();
     expect(app.pendingChanges).toBe(2);
     expect(app.pages[2].lastRevisedDate).toBe('2026-11-02T09:00:00.000Z');
-    expect(app.logs[0]).toMatchObject({ id: today, pagesRevised: [3, 4], durationMinutes: 12 });
+    // Its minutes aren't written with its pages: the timer's come in a change of their own (SET-9, counting time).
+    expect(app.logs[0]).toMatchObject({ id: today, pagesRevised: [3, 4], durationMinutes: null });
     expect(mockServer.applied).toEqual([]);
   });
 
@@ -412,7 +408,7 @@ describe('changes made offline', () => {
     const ids = mockServer.applied.map((a) => a.entry.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(app.logs[0].pagesRevised).toEqual([3, 4, 5]);
-    expect(app.logs[0].durationMinutes).toBe(15);
+    expect(app.logs[0].durationMinutes).toBeNull();
     expect(await loadOutbox('u1')).toEqual([]);
   });
 

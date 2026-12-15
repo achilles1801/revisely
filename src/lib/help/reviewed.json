@@ -29,19 +29,19 @@
   },
   "home.memorizedInSettings": {
     "MEM-9": "d62f7b03186f8b12",
-    "HELP-5": "b4e4c0c52e2b6294"
+    "HELP-5": "d63775cc04582478"
   },
   "home.memorizedInActivity": {
     "MEM-9": "d62f7b03186f8b12",
     "MEM-14": "7e4d05c8c2da156b",
-    "HELP-5": "b4e4c0c52e2b6294"
+    "HELP-5": "d63775cc04582478"
   },
   "memorizing.goal": {
     "MEM-17": "2ebfeeb3f3910c6b",
-    "HOME-12": "a8c6efcea6b9ddbe"
+    "HOME-12": "d1048665daf837a4"
   },
   "memorizing.home": {
-    "HOME-11": "5196dbbbb06e768d"
+    "HOME-11": "cf9f27c2d6dd1f80"
   },
   "memorizing.marking": {
     "MEM-16": "8082a04c58e69050",
@@ -51,7 +51,7 @@
     "MEM-14": "7e4d05c8c2da156b"
   },
   "memorizing.streak": {
-    "MEM-18": "60aea2ad90690e56"
+    "MEM-18": "47494a5997fdd9e5"
   },
   "session.marking": {
     "SESS-1": "6dbfd33bc4a89de6"
@@ -209,7 +209,7 @@
     "ACT-62": "d171e82db716dbdd"
   },
   "insightsMore.recitation": {
-    "RINS-2": "68b8c954a2e38654",
+    "RINS-2": "a5648df8f0d1f29b",
     "ACT-44": "4be95615eb2807d5"
   },
   "insightsMore.sections": {

@@ -3,13 +3,9 @@
 // worked on and memorized)"). A session worked on, on a page the day marked, is a row of Memorized; its minutes are its rows' added up.
 import React from 'react';
 import { act, render, within } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DayBlocks } from '../DayBlocks';
-import { setMemorizedLineForTests } from '../../../lib/release/memorizedLine';
-import { storeAppBefore105 } from '../../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 jest.mock('@react-navigation/native', () => {
   const mockReact = require('react');
@@ -69,9 +65,12 @@ async function flush() {
   }
 }
 const noop = jest.fn();
+// The day's sheets read the safe area, as on a phone.
+const METRICS = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top: 59, left: 0, right: 0, bottom: 34 } };
 function day() {
   return render(
     (
+      <SafeAreaProvider initialMetrics={METRICS}>
       <DayBlocks
         day={DAY}
         revisionNotes={[]}
@@ -88,6 +87,7 @@ function day() {
         onOpenRecording={noop}
         onDeleteReading={noop}
       />
+      </SafeAreaProvider>
     ) as never,
   );
 }
@@ -97,10 +97,8 @@ const sessionOrder = (block: ReturnType<typeof render>['getByTestId'] extends (i
     .map((n) => n.props.testID);
 
 beforeEach(() => {
-  setMemorizedLineForTests(true);
   mockMenus.length = 0;
 });
-afterEach(() => setMemorizedLineForTests(undefined));
 
 describe('[MEM-19] [ACT-64] Memorized’s rows and its minutes', () => {
   it('Majd’s Dec 8: the four sessions worked on the page he then marked are Memorized’s rows, in time order; 1 + 1 + 2 + 5 + 15 make 24', async () => {

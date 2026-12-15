@@ -37,11 +37,7 @@ import { __resetRamadanDatesForTests } from '../../../lib/ramadanDates';
 import { ACCENTS, paletteV2, ramadanV2 } from '../../../theme/v2';
 import { MOTES, moteOpacity } from '../RamadanSky';
 import { bulbBrightness, scallops } from '../StringLights';
-import { storeAppBefore105 } from '../../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 const lum = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);

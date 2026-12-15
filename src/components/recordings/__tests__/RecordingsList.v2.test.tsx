@@ -12,11 +12,7 @@ import { ThemeProvider } from "../../../context/ThemeContext";
 import { DesignProvider } from "../../../design/DesignContext";
 import { ACCENTS, AccentName, paletteV2 } from "../../../theme/v2";
 import { describePassage, plainText } from "../../../lib/passages";
-import { storeAppBefore105 } from '../../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 // Icons render their name and colour, so a test can read both.
 jest.mock("@expo/vector-icons", () => {
@@ -664,12 +660,13 @@ describe("the recorder (Variant B)", () => {
     },
   );
 
-  it("beside the timer (crowded): no red dot", async () => {
+  it("beside the timer (crowded): the red dot and “Recording”, the timer’s the one time shown (One clock, SESS-15)", async () => {
     await renderV2(
       <RecordButton recorder={recorder("recording", levelFeed())} crowded />,
     );
     expect(screen.getByTestId("record-pill-recording")).toBeTruthy();
-    expect(screen.queryByTestId("recorder-dot")).toBeNull();
+    expect(screen.getByTestId("recorder-dot")).toBeTruthy();
+    expect(screen.getByTestId("recorder-recording").props.children).toBe("Recording");
   });
 
   it('saving after Stop: "Saving…", the bars frozen and dim, pause and stop off', async () => {

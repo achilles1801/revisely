@@ -1410,11 +1410,12 @@ export function useReciteLayer({
   }, [takeListening, screenReader, dismissHint, onTapPage]);
   const barPhase: 'live' | 'checking' | 'done' =
     liveStatus === 'checking' ? 'checking' : liveStatus === 'done' || liveStatus === 'failed' ? 'done' : 'live';
-  // What's running (RECITE-52): once each take is listening, in Revisely Dev (a spot test keeps its own lines, RECITE-8).
+  // What's running (RECITE-52): once each take is listening, in Revisely Dev only (a spot test keeps its own lines, RECITE-8). A tester's
+  // tool, not one of Recite's extras: the store app never says it, whatever reciteExtras's switch.
   const runningFor = useRef<number | null>(null);
   const showRunning = runningNote.show;
   useEffect(() => {
-    if (!runningLineShown(devAreaOn('reciteExtras')) || test || liveStatus !== 'listening' || runningFor.current === live.takeNo) return;
+    if (!runningLineShown(isDevVariant()) || test || liveStatus !== 'listening' || runningFor.current === live.takeNo) return;
     runningFor.current = live.takeNo;
     const release = currentRelease();
     setRunning(

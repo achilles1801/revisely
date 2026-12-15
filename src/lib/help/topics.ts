@@ -66,13 +66,20 @@ export type HelpWhen =
   | 'memorizing'
   | 'memorizingNoGoal'
   | 'memorizingGoal'
-  | 'memorizingOnHome';
+  | 'memorizingOnHome'
+  | 'memorizingTimeline'
+  | 'memorizingStreak';
 
 /** What decides which topics an account sees (HELP-3). */
 export interface HelpOpts {
   smartTracking: boolean;
   /** Memorized pages are off Home and in Settings (MEM-9, Revisely Dev): Home's help says so (HELP-5). */
   memorizedInSettings?: boolean;
+  /**
+   * Memorization's page (MEM-20). Surah as hero, the store app's, has no timeline (MEM-14) and no streak line (MEM-18): its help
+   * tells of neither.
+   */
+  memorizationPage?: string;
   /** Memorizing (MEM-17, Revisely Dev): no goal, a goal, or one hidden from Home. Absent: not for this account. */
   memorizing?: 'none' | 'goal' | 'hidden';
   liveRecite?: boolean;
@@ -221,7 +228,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         title: 'A goal',
         text:
           '{{Set a memorizing goal}}, on Home until you close it or in Activity, under {{Memorization}}: an amount or a ' +
-          'time each day. Once set, Home has a ring for it.',
+          'time each day. Once set, Home shows how far you’ve got today.',
         covers: ['MEM-17', 'HOME-12'],
         when: 'memorizingNoGoal',
       },
@@ -230,7 +237,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'radio-button-on-outline',
         title: 'On Home',
         text:
-          'Where Home has an inner ring, it fills with what you mark today, a thin line if only worked on. {{Memorize}} opens your page, {{Timeline}} your days.',
+          'On Home, the bar under what you’re memorizing fills with what you mark today. {{Memorize}} opens your page, {{Timeline}} your days.',
         covers: ['HOME-11'],
         when: 'memorizingOnHome',
       },
@@ -250,7 +257,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
           'In Activity, under {{Memorization}}: where you left off, then the days you memorized, the days you only ' +
           'worked on, in dots, and the breaks between.',
         covers: ['MEM-14'],
-        when: 'memorizing',
+        when: 'memorizingTimeline',
       },
       {
         id: 'memorizing.streak',
@@ -260,7 +267,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
           'A marked day adds one. A day worked on, a day off or a break ({{Take a break}}, under [[more]] there) keeps ' +
           'them. One empty day waits; two end it.',
         covers: ['MEM-18'],
-        when: 'memorizingGoal',
+        when: 'memorizingStreak',
       },
     ],
   },
@@ -817,6 +824,8 @@ export function topicsFor(screen: HelpScreen, opts: HelpOpts): HelpTopic[] {
     if (t.when === 'memorizingNoGoal') return opts.memorizing === 'none';
     if (t.when === 'memorizingGoal') return opts.memorizing === 'goal' || opts.memorizing === 'hidden';
     if (t.when === 'memorizingOnHome') return opts.memorizing === 'goal';
+    if (t.when === 'memorizingTimeline') return opts.memorizing != null && opts.memorizationPage !== 'surahHero';
+    if (t.when === 'memorizingStreak') return (opts.memorizing === 'goal' || opts.memorizing === 'hidden') && opts.memorizationPage !== 'surahHero';
     if (t.when === 'memorizedInSettings') return opts.memorizedInSettings === true && opts.memorizing == null;
     if (t.when === 'memorizedOnHome') return opts.memorizedInSettings !== true && opts.memorizing == null;
     if (t.when === 'beginner') return opts.beginner === true;

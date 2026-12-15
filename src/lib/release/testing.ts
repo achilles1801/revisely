@@ -1,6 +1,6 @@
-// For tests only: the store app as it was before 1.0.5 (Majd, Dec 15 2026, released everything in his Revisely Dev). A
-// test written for the store app's earlier screens keeps testing them, switched off; the released ones are tested where
-// their switches are on, and in Revisely Dev. Never imported by the app.
+// For the scenario harness only, until the scenarios are rewritten to 1.0.5's screens (Store scenarios 1.0.5, the PR after
+// this one): the store app as it was before 1.0.5 (Majd, Dec 15 2026, released everything in his Revisely Dev). The unit
+// tests no longer use it: they test the store app as it ships. Never imported by the app.
 import { setAccountDesignReleasedForTests } from './accountDesign';
 import { setActivityOneTabForTests } from './activityOneTab';
 import { setBeginnerPathForTests } from './beginnerPath';

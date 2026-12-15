@@ -1,22 +1,20 @@
-// Insights at the largest text (CLAUDE.md, UI traps; Overview had the same fix, #390): every piece is
-// chrome, so it stops growing at 1.4×; numbers shrink to fit rather than clip; side-by-side figures stack.
-// The juz sheet, what wasn't revised and Pace's timed revisions too.
+// Activity's sections at the largest text (CLAUDE.md, UI traps; Overview had the same fix, #390): the one tab's rows and
+// each section's own page (ACT-35). Every piece is chrome, so it stops growing at 1.4×; side-by-side figures stack.
 import React from 'react';
-import { Dimensions, Modal, Text } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Dimensions, Text } from 'react-native';
+import { act, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { InsightsView, type InsightsData } from '../InsightsView';
-import { storeAppBefore105 } from '../../../lib/release/testing';
+import { INSIGHTS_SECTIONS, type InsightsSection } from '../../../lib/activitySections';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 const mockPalette = new Proxy({}, { get: (_t, k) => (k === 'heat' || k === 'heatInk' ? ['#000000', '#000000', '#000000', '#000000', '#000000'] : '#000000') });
 jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: false }) }));
 jest.mock('../../../context/AppContext', () => ({ useApp: () => ({ pages: [], user: { smartTrackingEnabled: true } }) }));
 jest.mock('../../../lib/revo/open', () => ({ openRevo: jest.fn() }));
 jest.mock('../../../lib/revo/useRevoContext', () => ({ useRevoContext: () => ({ sources: () => null }) }));
+// Memorization's page holds Your surahs' row, which navigates (SEAL-7).
+jest.mock('@react-navigation/native', () => ({ ...jest.requireActual('@react-navigation/native'), useNavigation: () => ({ navigate: jest.fn() }) }));
 jest.mock('../../../services/firestoreService', () => ({ getActivityItemsBetween: jest.fn(async () => ({ revisions: [], memorized: [], reads: [] })) }));
 
 const METRICS = { frame: { x: 0, y: 0, width: 375, height: 667 }, insets: { top: 20, left: 0, right: 0, bottom: 0 } };
@@ -58,22 +56,24 @@ const uncapped = () =>
     .filter((t) => words(t.props.children).trim() !== '')
     .filter((t) => !(typeof t.props.maxFontSizeMultiplier === 'number' && t.props.maxFontSizeMultiplier <= 1.4))
     .map((t) => words(t.props.children));
-const sheetGone = () =>
-  act(() => {
-    screen.UNSAFE_getAllByType(Modal).forEach((m: { props: { onDismiss?: () => void } }) => m.props.onDismiss?.());
-  });
 
 let dims: jest.SpyInstance;
-function open(fontScale = 3.1) {
+const actions = { onReviseTomorrow: jest.fn(), onPlanIt: jest.fn(), onOpenPage: jest.fn(), onOpenDay: jest.fn(), onOpenCalendar: jest.fn() };
+/** A section's own page, or with none the tab's rows. */
+function open(section?: InsightsSection, fontScale = 3.1) {
   dims = jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 375, height: 667, scale: 2, fontScale });
   render(
     <SafeAreaProvider initialMetrics={METRICS}>
-      <InsightsView data={data} onReviseTomorrow={jest.fn()} onPlanIt={jest.fn()} onOpenPage={jest.fn()} onOpenDay={jest.fn()} onOpenCalendar={jest.fn()} />
+      {section ? (
+        <InsightsView data={data} {...actions} sections={{ order: [section], hidden: [] }} alone />
+      ) : (
+        <InsightsView data={data} {...actions} mode="rows" onOpenSection={jest.fn()} />
+      )}
     </SafeAreaProvider>,
   );
 }
 
-describe('Insights at the largest text', () => {
+describe('Activity’s sections at the largest text', () => {
   afterEach(async () => {
     dims?.mockRestore();
     await act(async () => {
@@ -81,51 +81,27 @@ describe('Insights at the largest text', () => {
     });
   });
 
-  it('every text in every section stops growing at 1.4×', () => {
+  it('every text in the rows stops growing at 1.4×', () => {
     open();
-    expect(screen.getByTestId('insights-pace')).toBeTruthy();
-    expect(screen.getByTestId('insights-weak-spots')).toBeTruthy();
+    expect(screen.getByTestId('insights-row-coverage')).toBeTruthy();
     expect(uncapped()).toEqual([]);
   });
 
-  it('the juz sheet, what wasn’t revised and Pace’s timed revisions: capped too', () => {
-    open();
-    fireEvent.press(screen.getByTestId('juz-tile-30'));
-    expect(screen.getByText('Juz 30')).toBeTruthy();
-    expect(uncapped()).toEqual([]);
-    fireEvent.press(screen.getByTestId('juz-sheet-open'));
-    sheetGone();
-    fireEvent.press(screen.getByTestId('insights-coverage-figure'));
-    expect(screen.getByTestId('insights-uncovered')).toBeTruthy();
-    expect(uncapped()).toEqual([]);
-    fireEvent.press(screen.getByTestId('uncovered-62'));
-    sheetGone();
-    // The row opened its juz's sheet: it goes first, as it must on a phone (one sheet at a time, SHEET-1).
-    fireEvent.press(screen.getByTestId('juz-sheet-open'));
-    sheetGone();
-    fireEvent.press(screen.getByTestId('insights-pace-revisions'));
-    expect(screen.getByTestId('pace-chart')).toBeTruthy();
+  it.each(INSIGHTS_SECTIONS.filter((id) => id !== 'recitation' && id !== 'gaps'))('every text on %s’s page stops growing at 1.4×', (id) => {
+    open(id);
     expect(uncapped()).toEqual([]);
   });
 
-  it('numbers shrink inside their tiles and bars’ labels rather than clip; the tiles grow', () => {
-    open();
-    const tile = screen.getByTestId('juz-tile-30');
-    expect(flat(tile.props.style).height).toBeUndefined();
-    expect(flat(tile.props.style).minHeight).toBe(32);
-    const number = screen.getAllByText('30').find((t) => t.props.adjustsFontSizeToFit);
-    expect(number?.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
+  it('[SEAL-7] Your surahs’ row on Memorization’s page: its words stop growing at 1.4× too', () => {
+    open('memorization');
+    const row = screen.getByTestId('surah-sets-row');
+    const texts = within(row).UNSAFE_getAllByType(Text).filter((t) => words(t.props.children).trim() !== '');
+    expect(texts.map((t) => words(t.props.children))).toEqual(expect.arrayContaining(['Your surahs']));
+    expect(texts.filter((t) => !(typeof t.props.maxFontSizeMultiplier === 'number' && t.props.maxFontSizeMultiplier <= 1.4)).map((t) => words(t.props.children))).toEqual([]);
   });
 
-  it('side-by-side figures stack: Pace’s tiles, a figure’s right-hand words', () => {
-    open();
-    expect(flat(screen.getByTestId('insights-pace-tiles').props.style).flexDirection).toBe('column');
+  it('a figure’s right-hand words go under it rather than squeeze it', () => {
+    open('memorization');
     expect(flat(screen.getByTestId('insights-memorization-figure').props.style).flexWrap).toBe('wrap');
-  });
-
-  it('at the default size Pace’s tiles stay side by side', () => {
-    open(1);
-    expect(flat(screen.getByTestId('insights-pace-tiles').props.style).flexDirection).toBe('row');
-    expect(flat(screen.getByTestId('insights-memorization-figure').props.style).flexWrap).toBeUndefined();
   });
 });
