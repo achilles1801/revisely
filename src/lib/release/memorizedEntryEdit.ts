@@ -8,9 +8,8 @@
 
 import { isDevVariant } from '../variant';
 import { memorizedPickerOn } from '../memorizedPick';
-import { IN_105 } from './in105';
 
-export const MEMORIZED_ENTRY_EDIT_RELEASED = IN_105;
+export const MEMORIZED_ENTRY_EDIT_RELEASED = true;
 
 let forTests: boolean | undefined;
 
