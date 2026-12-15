@@ -206,9 +206,46 @@ export class Onboarding {
   }
 }
 
-/** What Home shows, read from its own elements (testIDs in components/home/feed/TodayPost). */
+/**
+ * What Home shows, read from its own elements (testIDs in components/home/feed/TodayPost and TodayRing). From 1.0.5 the ring is
+ * the button (HOME-15): the catch-up, Add to today, the next day's pages and Jump to are in Today, the sheet it opens
+ * (TodaySheet). Reads take them from that sheet's own props (it is on Home, closed, while there are any); a tap on one of
+ * them opens Today and taps it there, as a finger would, and the sheet acts once it has gone.
+ */
 export class Home {
   constructor(private readonly app: OpenApp) {}
+
+  /** Today's sheet as Home holds it (closed or open): its props, or null where Home has none. */
+  private todaySheet(): { ahead: { text: string } | null; onAhead?: unknown; catchUp: { title: string } | null } | null {
+    const { TodaySheet } = this.app.mods.require<{ TodaySheet: unknown }>('src/components/home/feed/TodaySheet');
+    const found = this.app.screen.UNSAFE_queryAllByType(TodaySheet as never);
+    return found.length > 0 ? (found[0].props as never) : null;
+  }
+
+  /** The Today sheet's row for a part of Home that moved into it (HOME-15). */
+  private static readonly IN_SHEET: Readonly<Record<string, string>> = {
+    'today-carry-over': 'today-sheet-carry-over',
+    'today-ahead': 'today-sheet-ahead',
+    'today-summary': 'today-sheet-revision',
+  };
+
+  /** Opens Today (the ring, or tomorrow's line once the day is done: HOME-15, HOME-16). */
+  async openToday(): Promise<void> {
+    const opener = this.app.screen.queryByTestId('today-ring-button') ?? this.app.screen.queryByTestId('today-tomorrow');
+    if (!opener) throw new Error('Home has no ring to open Today with');
+    await this.app.act(async () => {
+      this.app.mods.rtl.fireEvent.press(opener);
+    });
+    await this.app.until(() => this.app.screen.queryByTestId('today-sheet') != null, 'Today, opened from the ring');
+  }
+
+  /** A part of Home, or its row in Today when it moved there (opening Today first). */
+  private async reach(testID: string): Promise<string> {
+    const sheetID = Home.IN_SHEET[testID];
+    if (this.app.screen.queryByTestId(testID) != null || !sheetID) return testID;
+    if (this.app.screen.queryByTestId(sheetID) == null) await this.openToday();
+    return sheetID;
+  }
 
   private text(testID: string): string | null {
     const { queryByTestId } = this.app.screen;
@@ -238,17 +275,18 @@ export class Home {
 
   /** "Tomorrow starts at …" (or "Thu starts at …") once today is done; null otherwise. */
   ahead(): string | null {
-    return this.text('today-ahead');
+    const sheet = this.todaySheet();
+    return this.text('today-ahead') ?? (sheet?.ahead && sheet.onAhead ? sheet.ahead.text : null);
   }
 
   /** The button that adds the catch-up pages to today ("Add to today"). */
   carryOver(): string | null {
-    return this.text('today-carry-over');
+    return this.text('today-carry-over') ?? (this.todaySheet()?.catchUp ? this.app.mods.require<typeof import('../../../src/i18n')>('src/i18n').t('home.today.addToToday') : null);
   }
 
   /** The catch-up line above it: "Missed yesterday · Revise Al-Fatihah to Al-Baqarah" (harness/words catchUpWhat). */
   catchUp(): string | null {
-    return this.text('today-catch-up');
+    return this.text('today-catch-up') ?? this.todaySheet()?.catchUp?.title ?? null;
   }
 
   /** The Today post's button: Start, Continue, Review session… */
@@ -303,11 +341,14 @@ export class Home {
 
   async tap(testID: string): Promise<void> {
     const { fireEvent } = this.app.mods.rtl;
-    const el = this.app.screen.getByTestId(testID);
-    assertTouchable(this.app, el, testID);
+    const id = await this.reach(testID);
+    const el = this.app.screen.getByTestId(id);
+    assertTouchable(this.app, el, id);
     await this.app.act(async () => {
       fireEvent.press(el);
     });
+    // A row of Today acts once the sheet has gone (SHEET-1).
+    if (id !== testID) await this.app.until(() => this.app.screen.queryByTestId('today-sheet') == null, 'Today to close');
     await this.app.idle(50);
   }
 
