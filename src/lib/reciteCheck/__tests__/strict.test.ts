@@ -22,24 +22,32 @@ afterEach(() => {
   setMistakeDetectionReleasedForTests(undefined);
 });
 
-describe('[RECITE-2] Strict, off (as develop ships it)', () => {
-  it('is off on develop', () => {
-    expect(STRICT_RELEASED).toBe(false);
+describe('[RECITE-2] Strict: everyone’s from 1.0.5; off, Revisely Dev’s alone', () => {
+  it('is on with 1.0.5 (Majd, Dec 15 2026: everything in his Dev)', () => {
+    expect(STRICT_RELEASED).toBe(true);
+    setStrictReleasedForTests(undefined);
+    expect(strictOffered()).toBe(true);
+    expect(checkLevel(strict)).toBe('strict');
+    expect(startFrameFor(562, 'check', strict).tajweed).toBe(true);
+    expect(demoMarks()).toEqual(TAKE.marks);
   });
 
-  it('the store app: not offered, even once the mistake detection release is on', () => {
+  it('switched off, the store app: not offered, even once the mistake detection release is on', () => {
+    setStrictReleasedForTests(false);
     for (const released of [false, true]) {
       setMistakeDetectionReleasedForTests(released);
       expect(strictOffered()).toBe(false);
     }
   });
 
-  it('the store app: a Strict kept on the phone checks Words & harakat, and the checker is asked for no tajweed', () => {
+  it('switched off, the store app: a Strict kept on the phone checks Words & harakat, and the checker is asked for no tajweed', () => {
+    setStrictReleasedForTests(false);
     expect(checkLevel(strict)).toBe('words');
     expect(startFrameFor(562, 'check', strict).tajweed).toBe(false);
   });
 
-  it('the store app: What’s new’s take shows its word and haraka marks, and no tajweed note', () => {
+  it('switched off, the store app: What’s new’s take shows its word and haraka marks, and no tajweed note', () => {
+    setStrictReleasedForTests(false);
     expect(TAKE.marks.map((m) => m.kind)).toContain('tajweed');
     expect(demoMarks().map((m) => m.kind)).toEqual(TAKE.marks.filter((m) => m.kind !== 'tajweed').map((m) => m.kind));
     expect(demoMarks().length).toBeGreaterThan(0);

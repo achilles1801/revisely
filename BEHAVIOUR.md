@@ -514,7 +514,7 @@ permission when "Daily reminders" is on, and a no saves reminders off.
   asks, and a no leaves it off. (In the store app, until the reminders-while-away switch is on, the switch
   shows the account's choice whatever the phone allows.)
 
-## The athan (Revisely Dev)
+## The athan
 
 On iPhone only, until a version with the athan's sounds built in (Android plays a notification's sound from sounds
 inside the app). Majd, Nov 22 2026: "genuine adthan notifications like the athan actually playing instead of our
@@ -1280,7 +1280,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   word being said at once, RECITE-51). ‹ shows the next hidden word and ‹‹ the rest of its ayah: a word shown by hand is peeked, never counts in the score. While something else is said where the next word goes, that word's cover
   turns red. It goes once the word is reached or said, the reciter goes back, or a mark lands on it (or an extra word
   just before it); it is never a mark and never counts.
-- **RECITE-7.** (Revisely Dev) Nothing offers a take over just a take's mistakes (Majd, Nov 23 2026: "we should completely
+- **RECITE-7.** Nothing offers a take over just a take's mistakes (Majd, Nov 23 2026: "we should completely
   get rid of the retry ur mistakes option everywhere -- it just doesn't make sense to be honest"). A take's summary, right
   after it or opened again later, has no such button, and the held mic's menu has no row for the page's remembered
   mistakes. A take saved from that option before it went is kept, and opens and reads like any other. Remembered
@@ -1323,7 +1323,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   checker that sends a heartbeat is watched: about 8 s without a word from it counts as a dropped connection, and the
   take resumes, so a connection that goes quiet without closing never leaves the page not following. (Majd, Nov 19
   2026: "being able to keep up with longer sessions like 3min+ at least"; his take stopped following for 76 s.)
-- **RECITE-11.** (Revisely Dev) Stop always ends in the take's summary within a few seconds. Right after Stop the
+- **RECITE-11.** Stop always ends in the take's summary within a few seconds. Right after Stop the
   summary's sheet says "Checking your recitation…", with a line that fills over Stop's wait, and it becomes the summary
   when the take's answer comes (Majd, Dec 7 2026: "shouldn't we show some aesthetic loading screen or something so the
   users atleast know that a summary is about to be generated with an option to skip the summary and view it later
@@ -1342,11 +1342,11 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   distrust to the user"): the take is kept with it at once (its card, RMEM-8, opens the answered take), and the summary,
   the bar and the page show it the next time the summary is opened, from the bar or back from the passage's progress, in
   either layout (RECITE-44). Nothing says an answer came.
-- **RECITE-12.** (Revisely Dev) Leaving the screen during a take, or while Stop waits, keeps the take as unfinished, with its
+- **RECITE-12.** Leaving the screen during a take, or while Stop waits, keeps the take as unfinished, with its
   recording; one whose start was never found leaves nothing. A take that ends without its final answer is reported
   (Revisely Dev, numbers only). A take's audio that no take names (saved before takes were kept this way) shows in
   Recited as an unfinished take of its own, never checked: no score, and no part in any.
-- **RECITE-13.** (Revisely Dev) With the page hidden and no take running, a word with a mistake keeps its wash on its
+- **RECITE-13.** With the page hidden and no take running, a word with a mistake keeps its wash on its
   place, the word still hidden: a take's marks in their colour, after it, and the words Recite's memory still holds on
   the page, lighter (with Show past mistakes on). During a take nothing is drawn on a word still hidden, its marks and
   past mistakes included (Majd's Dev take, Nov 22 2026: boxes on lines not yet recited gave words away); each shows
@@ -1359,7 +1359,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   a mistake: one the checker's final answer leaves out stays as it was shown and counts as it did, unless the final
   answer judged that word itself (its mark there replaces it). (Majd, Nov 20 2026: "As soon as a mistake is made, the
   color should be highlighted immediately and should stay that way".)
-- **RECITE-15.** (Revisely Dev) Each new mistake that counts (a word wrong, skipped or added, a wrong haraka or letter)
+- **RECITE-15.** Each new mistake that counts (a word wrong, skipped or added, a wrong haraka or letter)
   plays a short sound and a tap as it is marked during a take: never for Not clear or a tajweed note, never twice for
   one mark (a resume sends marks again), and at most one every 0.7 s (a burst sounds once, as its first mark). A red
   mark (a word wrong, skipped or added) and an amber one (a wrong haraka or letter) sound different: two bell notes
@@ -1369,15 +1369,15 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   turns it off. (Majd, Nov 20 2026: "there should be some like error sound ... so I know I just made a mistake"; Nov 27:
   "the error sounds when making mistakes are SUPER quiet i can barely hear it even with my max volume on. also different
   mistakes should have different sounds like red vs yellow".)
-- **RECITE-16.** (Revisely Dev) Pause keeps the take open however long the pause lasts: nothing ends it or opens its
+- **RECITE-16.** Pause keeps the take open however long the pause lasts: nothing ends it or opens its
   summary until Stop, ✕ or leaving the app, and Resume carries on the same take. A checker that let a paused take go
   anyway is reconnected to, never taken as the take's end. (Majd, Nov 21 2026: a session's take, paused with nothing
   wrong, opened its summary by itself.)
-- **RECITE-17.** (Revisely Dev) The bar's score can be tapped throughout a take: while it runs, or Stop waits, it opens
+- **RECITE-17.** The bar's score can be tapped throughout a take: while it runs, or Stop waits, it opens
   what the take has found so far, with Done only, and the take goes on; once it's done, it opens the take's summary
   again. A take's summary carries no line about test data or Premium. (Majd, Nov 21 2026: "the percentage score
   should be clickable throughout the whole process".)
-- **RECITE-18.** (Revisely Dev) "Your recitation" on a mark's card plays the phrase the mistake is in, not the mark's
+- **RECITE-18.** "Your recitation" on a mark's card plays the phrase the mistake is in, not the mark's
   second alone: from the word after the last pause mark before it (or its ayah's start) to the next word that carries
   one, its own included (or its ayah's end). Every pause mark ends a phrase but ۙ (don't stop), and a phrase never
   leaves its ayah. A short ayah (12 words or fewer, or 8 seconds or less in the take) plays whole. It is never longer
@@ -1386,7 +1386,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   before it, so the jump is heard; an extra word, the phrase of the word it came after, up to the word after it.
   (Majd, Nov 21 2026: "the playback should be 'smart' it should know based on where and what the mistake is, what
   exactly and how much of the recording they need to playback in order to benefit".)
-- **RECITE-19.** (Revisely Dev) Recite's highlights on a page are soft pastel washes behind the word, never boxes: each a
+- **RECITE-19.** Recite's highlights on a page are soft pastel washes behind the word, never boxes: each a
   rounded core with an edge that fades out all round, reaching a little past its word on every side, with no outline
   and the ink as it is. That holds for the mistakes (red for words, amber for harakat, letters and Not clear, violet for
   tajweed; the mark a card is open for a firmer shade), Recite's memory's past mistakes (lighter), and what marks a hidden
@@ -1397,7 +1397,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   shading each word and i like how it looks essentially like a boxed rectangle kinda that moves side to side"). (Majd,
   Nov 21 2026: Tarteel's shading "is way more elegant than ours and also seems like a blurb or splash … I also like their
   color shades its like more pastel which is what we should aim for".)
-- **RECITE-20.** (Revisely Dev) A hidden page is an empty page, ready at once when it is hidden: a faint rule where each
+- **RECITE-20.** A hidden page is an empty page, ready at once when it is hidden: a faint rule where each
   line's words are still hidden, the ayah markers whole, and each word shown (recited, peeked, or in an ayah shown whole)
   in place in its own ink. Surah headers and the basmala are never covered: only the ayahs' words are hidden (Majd,
   Nov 27 2026: "Keep them visible"). Nothing over or under a marker shows while the word beside it on that side is hidden (a
@@ -1421,7 +1421,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   inked (RECITE-19). (Majd, Nov 22 2026, of Tarteel's hidden page: "i dont see the words being a different color as its
   recited with page hidden, why are we not taking that up?"; and of the empty page with rules: "let's do it and test
   it".)
-- **RECITE-21.** (Revisely Dev) Switched to hidden during a take, the page keeps everything behind the reciter on
+- **RECITE-21.** Switched to hidden during a take, the page keeps everything behind the reciter on
   show: the words before where the take started on the page, and the words recited. Only what is ahead hides. Switched
   to hidden after a take, the page hides everything, the words recited too. The take's mistakes still show on their
   words' places, and a tap still opens them. Stop alone changes nothing on the page: when a take stops, the words it
@@ -1430,7 +1430,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   far as the take reached, the word said last before Stop too (it shows once the take stops) and any its answer says it
   reached: closing the take hides nothing again (Dec 9 2026: the word said last showed at Stop and hid on ✕). (Majd, Nov 22 2026, of Tarteel's
   smart switching: "do the same".)
-- **RECITE-22.** (Revisely Dev) A recitation goes on past the checker's 15 minutes a take, as long as the reciter does
+- **RECITE-22.** A recitation goes on past the checker's 15 minutes a take, as long as the reciter does
   (a 20-page session runs 30–45 minutes), and shows as one take. From 14 minutes into a take, at a pause after an
   ayah's or a phrase's last word (later at any pause, and five seconds before the cap at once), the take ends and the
   next starts by itself, looking for the reciter from the ayah they are continuing in to the end of its page (and then
@@ -1446,7 +1446,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   the file as saved); with Save recordings off nothing keeps an earlier take's audio, and its marks have none. (The
   release owner's plan, Nov 22 2026: Recite in a revision session stopped at 15 minutes.)
 
-- **RECITE-24.** (Revisely Dev) A take's summary: a take that touches 2 pages or more (its first word's page to its last's, so
+- **RECITE-24.** A take's summary: a take that touches 2 pages or more (its first word's page to its last's, so
   one of 1½ pages that crosses a page turn) and recites a page or more says its mistakes per page beside the count ("3
   mistakes · 2 a page"; never in the bar), where a % alone hides how many there were. Its pages are the share of each page
   recited, here, on Recitation's page and for Revo (until Nov 30 2026 a summary and Revo counted the pages touched, so one take was
@@ -1479,7 +1479,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   for a take to be kept. Off, takes are no longer kept, and the ones already kept stay. Kept takes are held with no
   time limit (Majd, Nov 26 2026, on how long to hold them and whether turning it off deletes them: "forever; keep it").
   Deleting the account deletes the takes it kept.
-- **RECITE-27.** (Revisely Dev) A take needs at least one ayah recited, in every mode, on the server and on the phone.
+- **RECITE-27.** A take needs at least one ayah recited, in every mode, on the server and on the phone.
   Less than that (the mic pressed for two seconds, nothing said) isn't a take: no summary, a short line saying to recite
   at least one ayah, nothing in Activity, Insights or Revo, no remembered marks and no saved audio. In Test me that place
   counts as not recited. An ayah too long to finish counts from about a line of the mushaf (9 words). A take that came
@@ -1522,7 +1522,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   - The words are plain, never an internal name or a code. The pack's list is its own: what the pack turns on, each in
     its words and with the day it reached a Dev pack, as the phone keeps it with the pack (a pack downloaded before it
     came shows its id alone, until its next check).
-- **RECITE-28.** (Revisely Dev) The live words in the take's bar name a word only once it has been said: when the cursor has moved on
+- **RECITE-28.** The live words in the take's bar name a word only once it has been said: when the cursor has moved on
   from it, when `said` reaches it at a pause, or, so the line never looks stuck, once it has been under the cursor as long
   as RECITE-6's wait (0.7–2.5 s, or 1.5–4 s with a checker whose `said` follows the voice). On the server and on the phone
   alike (Majd, Nov 23 2026: "i would basically start reciting a word (didn't finish saying it yet) and it shows me the
@@ -1531,7 +1531,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   earlier and gone back to waits the same way. Once the take has stopped, the line ends on the word it stopped on. The
   newest word named is in the following ink. The page's own following (RECITE-19, RECITE-20, the hidden page) doesn't
   change.
-- **RECITE-29.** (Revisely Dev) With a checker that sends each word as it finishes (`ready.words`), the live words in the
+- **RECITE-29.** With a checker that sends each word as it finishes (`ready.words`), the live words in the
   take's bar are what the reciter said, each written once it has finished, in the order said, on the server and on the
   phone alike (Majd, Nov 24 2026: "It should just be exactly what is that user saying", "the word is only getting written
   down in the text when the word finishes"). A word said again, or gone back to, is written again. A word not heard as
@@ -1540,7 +1540,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   a word once passed, redrawn if a mark comes later); it takes its place. The take's end shows each word as its answer
   says. A word the checker takes back comes off the line. Without those
   frames, or outside Revisely Dev, the bar is RECITE-28's.
-- **RECITE-30.** (Revisely Dev) Once the page's last ayah is said (the checker's `said` reaches its last word, the
+- **RECITE-30.** Once the page's last ayah is said (the checker's `said` reaches its last word, the
   reciter's place on that page, or the place has stayed on that last word for 1.5 s: in a noisy room `said` often doesn't
   reach it until the next word is begun; Majd, Nov 26 2026, "homie it didn't work"), the next page shows at once and the take waits there for the reciter, whether or not
   they have begun it; it doesn't wait for a word of the next page (Majd, Nov 25 2026: "when i finish reciting the last
@@ -1633,7 +1633,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   nothing else: the marks, the score and what Recite remembers stay as they were ("Not a mistake" is still how a mark
   goes). Settings › Testing › Grade Recite's marks turns it off (on by default); off, there is nothing to grade. The lab
   exports the graded takes with `functions/scripts/recite-truth.js`.
-- **RECITE-40.** (Revisely Dev) After a take, a take is shown by its mistakes, never by a percentage coloured like a
+- **RECITE-40.** After a take, a take is shown by its mistakes, never by a percentage coloured like a
   mistake. Its summary's head says how many, large ("2 mistakes", "No mistakes"), in ink, or in the clean green with none,
   with its mistakes a page under them from a page (RECITE-24). A day's Recited, the Recited sheet, All activity's Recitations
   and the summary's "This passage" give each take its mistakes where its percentage was, and its line no longer says them
@@ -1647,7 +1647,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   gridline at 0, the middle and the top (an even number, 2 at least), never a percentage axis zoomed to the takes, where two
   equal takes at 98% sat on a 96–100% axis and a point's difference looked like a fall; and "Your takes here" gives each
   take its mistakes where its percentage was. Recitation's page is as before.
-- **RECITE-44.** (Revisely Dev) A take's summary on one page, Settings › Testing › "Summary on one page", off unless turned
+- **RECITE-44.** A take's summary on one page, Settings › Testing › "Summary on one page", off unless turned
   on (the after-the-take review, Dec 9 2026: the summary stacked about 30 parts in one scroll over the page; Majd's bar,
   "i shouldn't open it and feel like there's 100 different compartments"). Under its head the take is drawn as one line, right
   to left as the mushaf reads in every language, broken at each ayah's end, each finding a dot where its word is, in its
@@ -1724,7 +1724,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   100) and 1 last letter in 133 (67:9, word 12; at most 4.1 in 100). The times hide some of his pauses (2:255, word 40,
   2.5 s), so a clip can begin with silence.
 
-- **RECITE-43.** (Revisely Dev) A mistake marked during a take on a page that isn't on screen says so in the take's bar. A
+- **RECITE-43.** A mistake marked during a take on a page that isn't on screen says so in the take's bar. A
   mark comes about 3 s after its word, and the page turns as soon as its last ayah is said (RECITE-30), so a slip in a
   page's last words is marked on the page just left: its sound played (RECITE-15) and nothing on screen showed it, at the
   end of an ayah, where memorizers slip most (Majd, Nov 14 2026: "forgetting which word, especially near the end of an
@@ -1753,7 +1753,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   Nothing else changes: it is never a mistake, never sounds, never shows in the bar, and the summary lists it as before.
   The store app, tests and E2E builds draw it as amber.
 
-- **RECITE-42.** (Revisely Dev) A new mistake blooms once where it lands: its wash's shape, in its firm colour, grows out
+- **RECITE-42.** A new mistake blooms once where it lands: its wash's shape, in its firm colour, grows out
   from the word to about twice its size and fades, in about half a second, behind the ink. A mark comes about 3 s after
   its word (engine 0.2.5 on an iPhone: about 3.1 s for a vowel, 3.8 s for a wrong word), a few words behind the reciter,
   and its sound (RECITE-15) sent the eye hunting for a still wash: the motion shows where. Only a mistake that sounds:
@@ -1765,7 +1765,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   (Majd, Nov 30 2026: a shown mark never changes by itself); a bloom a busy frame loses leaves the page as it would be
   without one.
 
-- **RECITE-45.** (Revisely Dev) A mark that names where the reciter went (a live `into`: a jump into a similar ayah, a
+- **RECITE-45.** A mark that names where the reciter went (a live `into`: a jump into a similar ayah, a
   wrong word on the word they left, what they said there as heard) says so in the take's bar as it comes: "Luqman 31:6,
   a similar ayah", or "Ended as Luqman 31:6 ends" for an ending swapped (RECITE-49), with a dot in the mark's colour, for 8
   seconds (Majd, Nov 14 2026: memorizers most often jump "into a mutashabih (a similar passage) without noticing until
@@ -1775,7 +1775,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   and the amber line have the line first (RECITE-25, RECITE-31); it comes before a mistake on another page's (RECITE-43).
   VoiceOver reads it with the surah and ayah in words ("You continued with Luqman, ayah 6, a similar ayah").
 
-- **RECITE-46.** (Revisely Dev) When the take has lost the reciter's place and is looking for it (the checker's `seek`,
+- **RECITE-46.** When the take has lost the reciter's place and is looking for it (the checker's `seek`,
   contract draft 17: find-again's search, open from `seek on` until `seek off`, a new `locked` or a place that moves), and
   the search has been open 3 seconds, the bar's line says "Finding your place…" and the cursor's box and the ayah's band
   step aside, so a cursor left on the last word never reads as a frozen app while the reciter goes on. Once the place is
@@ -1788,7 +1788,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   the time (Follow-along, Dec 9 2026). Quiet, as the slow line is (RECITE-5): never a sound, speech or pop-up, nothing marked, never while paused or
   before the reciter was first found. Undo, the amber line and the lines of RECITE-45 and RECITE-43 have the line first.
 
-- **RECITE-47.** (Revisely Dev) With Settings › Testing › Takes by their mistakes on (RECITE-40), the take's bar says the
+- **RECITE-47.** With Settings › Testing › Takes by their mistakes on (RECITE-40), the take's bar says the
   take's mistakes in its score's place while it runs and after, as everything after the take does: "2 mistakes" in the
   bar's own grey, "No mistakes" in the clean green, never the percentage, and never a mistake's amber or red. A tap on it
   opens what the take has found so far, or its summary, as the score's did (RECITE-17); VoiceOver says "2 mistakes. Show
@@ -1796,7 +1796,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   RECITE-35). Where the whole of it would leave no room for a word even in the time's place, it is the count alone ("2",
   "0" in the clean green), as Tarteel's pill is: "No mistakes" is 37 pt wider than "98.5%", and an SE with the page
   hidden had 19 pt left for the words, 3 at the largest text (Dec 9 2026, measured). VoiceOver says it in full.
-- **RECITE-48.** (Revisely Dev) During a take the page follows the reciter's place forward at once, and back to an
+- **RECITE-48.** During a take the page follows the reciter's place forward at once, and back to an
   earlier page only once the place has stayed on earlier pages for 1.5 s from its first step there (as long as RECITE-30's
   wait on a page's last word); it then turns to where the place is. A step back over a page's edge is mostly the
   checker's own and gone again within a second, so the page flicked back and forward: on real long recitation 29 of 52
@@ -1804,7 +1804,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   wait, 24 of the 52 are left, and the time on a wrong page is the same (Follow-along, Dec 9 2026). The first place found
   on an earlier page, at the take's start or after a page turned by hand, still turns to it at once. The place back on
   the last word of the page before the one shown never turns it back: that word shows its next page anyway (RECITE-30).
-- **RECITE-49.** (Revisely Dev) The bar's lines that are read rather than opened (where the reciter went, RECITE-45; a
+- **RECITE-49.** The bar's lines that are read rather than opened (where the reciter went, RECITE-45; a
   mistake on a page not on screen, RECITE-43; "Finding your place…", RECITE-46; "No marks: couldn't check Premium",
   RECITE-38) show whole, every word of them in their two lines, on every phone and at every text size: beside the time
   where they fit, else in its place (RECITE-34), else in the score's place too, which steps aside while the line shows and
@@ -1922,7 +1922,7 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   Settings' recordings or what Revo is told of a day's recordings, and Settings' Delete all recordings
   leaves it. A take saved before as a plain recording becomes a take's audio again once its take is on the
   phone; Recite alone's old audio has no take, so it stays a recording.
-- **RMEM-7.** (Revisely Dev) A take's summary lists the user's earlier takes of the same stretch, newest first, five at
+- **RMEM-7.** A take's summary lists the user's earlier takes of the same stretch, newest first, five at
   most: "This passage: your last 3 takes" (Majd, Nov 22 2026, after the Tarteel analysis: "we can queue up another
   session to implement this, no reason to wait until later"). An earlier take counts when the two share at least half
   of each one's words, so a whole-page take isn't the history of two of its ayat, nor the other way round; a take
@@ -1941,7 +1941,7 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   of the same stretch, by the same rule. "Your takes here" still lists every take covering half of the passage, each
   with its ayat on screen and for VoiceOver, and the page says "The score and chart count only your takes of these
   ayat" when it lists takes the chart leaves out.
-- **RMEM-8.** (Revisely Dev) A finished take's summary opens again from its card (Majd, Nov 22 2026: "make that take card
+- **RMEM-8.** A finished take's summary opens again from its card (Majd, Nov 22 2026: "make that take card
   clickable and have it open that days summary popup sheet"). A take shown on its page (RMEM-5: from a day's Recited, the
   progress page's takes, or a row of "This passage", RMEM-7) has its card in the player's place under the page (RECITE-25),
   "Your take · Yesterday, 9:41 PM", with ▶ and Done as before; a tap anywhere else on the card opens that take's summary. All activity's Recitations show a
@@ -1967,7 +1967,7 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   take's times when they are from one day ("10:03 AM" and "10:07 AM", the first with its date when that day isn't today),
   else their dates ("12 Nov" and "Today"). Placed by the clock before Nov 29 2026, the takes of one day were drawn as one
   dot in an empty chart (Majd, Nov 27 2026, of another chart: "plz ensure something like this never happens").
-- **RMEM-10.** (Revisely Dev) Recited by passage, Settings › Testing › "Recited by passage", off unless turned on (the
+- **RMEM-10.** Recited by passage, Settings › Testing › "Recited by passage", off unless turned on (the
   after-the-take review, Dec 9 2026: three takes of one page were three rows that looked alike, each with a value beside
   it, where the day asks how that passage went). A day's takes of one stretch (sharing at least half of each one's words,
   as RMEM-7 compares them) are one row in its Recited, where they were: the passage, "3 takes · 9:41 PM–10:05 PM · 2, 1,
@@ -2344,7 +2344,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   at the foot. The lighter red is this page's alone: a day, a juz's sheet and Pages by strength keep moderate grey, and
   Recite's amber means a wrong haraka or letter. (Majd, Nov 29 2026, the redesign audit's board 5, "Build it".) Without
   Smart Tracking it is ACT-12's line, as before.
-- **ACT-44.** (Revisely Dev) Recitation's own page starts from its point, "Am I getting better at reciting from memory,
+- **ACT-44.** Recitation's own page starts from its point, "Am I getting better at reciting from memory,
   and what do I still need to fix?" (Majd, Nov 27 2026: "the point of the graph is to illustrate a users trend in making
   mistakes categorized by the type of mistake and also taking into account other metrics that are USEFUL like knowing
   what mistakes has the user corrected and doesn't make anymore and which are still slipping all the time and maybe even
