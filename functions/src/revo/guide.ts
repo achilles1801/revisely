@@ -269,14 +269,14 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     title: 'Settings, section by section',
-    covers: ['SET-1', 'REVO-39', 'REMIND-1', 'REMIND-3', 'REMIND-4', 'SET-2', 'SET-3', 'SET-4'],
+    covers: ['SET-1', 'REVO-39', 'REMIND-1', 'REMIND-3', 'REMIND-4', 'SET-2', 'SET-3', 'SET-4', 'SET-5'],
     routes: ['Settings'],
     text: lines(
       '- Settings is a short list: your name (display name, “Premium”, “Time in app”, “Sign out”, “Delete account”), then a row per page.',
       '- Revision: “Schedule”, “Smart Tracking”, “Keep daily amount”, “Start day at fajr”, “Memorized pages”, “Activity”. Reminders: “Revision reminders” (8:00 AM, after Asr, an hour before the day ends, until today is done; times can’t be set), “Prayer notifications”, “Friday Al-Kahf reminder”.',
       '- Mushaf and Recite: “Mushaf”, and Recite’s settings. Revo AI: its switch, “What Revo can do” (its short introduction, also played before Revo is first on; Skip ends it), “Memory”, “Delete conversations”.',
       '- Downloads and storage: “Offline mushaf”, “Download over mobile data”, “Recordings”, “Back up recordings”, “Back up over mobile data”, and “Speech model” (iPhone). Appearance: “Theme”, “Accent” (Indigo, Crimson, Jade).',
-      '- Help and support: “Help buttons”, “Share Revisely”, “Send feedback”, “Report a problem” (with “Add a screenshot”), “Contact support”. About: “What’s new”, “Privacy Policy”, “Terms of Service”. Testing (testers only): “Reset my data”, “Load test scenario”.',
+      '- Help and support: “Help buttons”, “Share Revisely”, “Send feedback”, “Report a problem” (with “Add a screenshot”), “Contact support”. About: “What’s new”, “Privacy Policy”, “Terms of Service”, “Licences” (the recitation model’s licence, the Quran Muaalem License, in full). Testing (testers only): “Reset my data”, “Load test scenario”.',
       '- Widgets: Today, Verse of the day, Qibla and Prayer times, added like any widget: on an iPhone (Home Screen, Lock Screen) and, from 1.0.4, on Android.',
     ),
   },
@@ -451,7 +451,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Mistake detection reached the store app with 1.0.5 (its lines are in GUIDE_SECTIONS). Strict stays Revisely Dev's
     // until it has a release of its own (Majd, Nov 17 2026).
     title: 'Only in Revisely Dev',
-    covers: ['SESS-8', 'LANG-2', 'LANG-3', 'LANG-4', 'REVO-50', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-33', 'RECITE-38', 'RECITE-39', 'RECITE-51', 'RECITE-52', 'SET-5', 'ONBOARD-5'],
+    covers: ['SESS-8', 'LANG-2', 'LANG-3', 'LANG-4', 'REVO-50', 'RECITE-7', 'RECITE-26', 'RECITE-27', 'RECITE-28', 'RECITE-29', 'RECITE-30', 'RECITE-33', 'RECITE-38', 'RECITE-39', 'RECITE-51', 'RECITE-52', 'ONBOARD-5'],
     routes: ['Settings'],
     text: lines(
       '- Settings → Testing → “Preview onboarding”: the first setup on a blank account, saving nothing.',
@@ -468,7 +468,6 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Settings → Testing → “Show each word as you reach it” (off unless turned on): with the page hidden, the word they’re on shows at once, not once the next word starts. Long words may show before they finish them.',
       '- “Test me” here is one spot test: a random verse, the page hidden but for it. How far, where from and “Show progress” are in Settings → Mushaf and Recite → Spot tests; it finishes a surah ending near. Its bar says “Starting…” then “Listening…” until it finds them, then the test’s length. It ends with “Hasbuk”, or “Stopped early”.',
       '- Settings → Mushaf and Recite → “Help improve mistake detection” (on by default) keeps each take and its result to train it; software checks them, nobody listens. Every account that recites has it. Settings → Testing → “Premium” turns Premium off to see Mark mistakes locked.',
-      '- Settings → About → “Licences”: the recitation model’s licence (Quran Muaalem License).',
       '- Settings → Testing → “Mistake detection model”: the model the checker runs.',
       '- Settings → Testing → “Grade Recite’s marks” (on): after a take, “Right” or “Wrong” on each mark (summary, card), and a tap on an unmarked word notes a missed one. Labels for the checker only; no mark or score changes.',
       '- Settings → Appearance → “Language”: “Phone’s language”, English or العربية (Arabic). It restarts Revisely (“Restart” or “Not now”). In Arabic, Revo answers in Arabic too. Untranslated text shows in English. In Arabic the mushaf turns as a printed one does.',
