@@ -23,6 +23,7 @@ import { setRingOpensForTests } from './ringOpens';
 import { setSignInBForTests } from './signInB';
 import { setSurahPicksByAyahForTests } from './surahPicksByAyah';
 import { setSurahSetsForTests } from './surahSets';
+import { isDevVariant } from '../variant';
 
 const AREAS: readonly DevArea[] = ['countTime', 'rateAsk', 'revoQuran', 'memorizingExtras', 'picks', 'reciteExtras', 'athan'];
 
@@ -56,7 +57,9 @@ const SETTERS: readonly ((on: boolean | undefined) => void)[] = [
  *   afterEach(() => storeAppBefore105(false));
  * true turns every 1.0.5 release off (as the store app was); false puts each back as its switch says.
  */
-export function storeAppBefore105(on: boolean): void {
+export function storeAppBefore105(on: boolean, opts: { storeOnly?: boolean } = {}): void {
+  // storeOnly (the scenario harness): a file run as Revisely Dev keeps everything as Dev has it.
+  if (on && opts.storeOnly && isDevVariant()) return;
   // A test that mocks a release module has no setter there: it decides that switch itself.
   for (const set of SETTERS) if (typeof set === 'function') set(on ? false : undefined);
   for (const area of AREAS) setDevAreaReleasedForTests(area, on ? false : undefined);
