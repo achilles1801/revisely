@@ -28,7 +28,6 @@ async function tap(app: OpenApp, testID: string): Promise<void> {
 
 /** Revisely Dev's Activity stack, the one tab on. */
 function devActivity(mods: Booted): ReactElement {
-  mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   return activityStack(mods);
 }
 

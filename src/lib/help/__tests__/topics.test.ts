@@ -164,7 +164,8 @@ describe('the help stays short and plain', () => {
     expect(hero('hidden')).toEqual(['marking']);
     // What Revo's Dev guide names too (functions/src/revo/guide).
     const text = HELP.memorizing.topics.map((t) => t.text).join(' ');
-    for (const said of ['{{Set a memorizing goal}}', '{{Memorization}}', '{{Memorize}}', '{{Timeline}}', '{{Mark}}', 'worked on', '{{Take a break}}']) expect(text).toContain(said);
+    // (No {{Timeline}}: Home has none from 1.0.5, HOME-15.)
+    for (const said of ['{{Set a memorizing goal}}', '{{Memorization}}', '{{Memorize}}', '{{Mark}}', 'worked on', '{{Take a break}}']) expect(text).toContain(said);
     // Memorizing has no ring of its own on Home (HOME-11): its help never tells of one.
     expect(text).not.toMatch(/ring/);
   });

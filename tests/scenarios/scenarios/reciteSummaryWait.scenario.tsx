@@ -17,6 +17,7 @@ import { Home, readerStack } from '../harness/screens';
 import { OpenApp, Phone } from '../harness/phone';
 import type { LiveEvent, Mark } from '../../../src/lib/reciteLive/contract';
 
+// Revisely Dev: the summary as RECITE-44 has it off: the store app's is on one page, Majd's pick.
 jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 jest.mock('../../../src/lib/recite/micSource', () => ({
   ...jest.requireActual('../../../src/lib/recite/micSource'),

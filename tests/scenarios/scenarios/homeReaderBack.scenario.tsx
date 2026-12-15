@@ -22,7 +22,6 @@ const FRIDAY = '2026-11-20';
 /** The app's tabs as MainNavigator mounts them, as Revisely Dev. */
 function devTabs(mods: Booted): ReactElement {
   const { React, require: req } = mods;
-  req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { MainNavigator } = req<any>('src/navigation/MainNavigator');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');

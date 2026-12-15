@@ -28,7 +28,6 @@ async function revise(phone: Phone, at: string | Date): Promise<void> {
 
 /** Activity in Revisely Dev, where Gaps is (gapsInsightsEnabled). */
 function devActivity(mods: Booted) {
-  mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   return activityStack(mods);
 }
 

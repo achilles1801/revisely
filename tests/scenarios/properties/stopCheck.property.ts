@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 describe('Check again at Stop', () => {
-  it('[ONDEV-6] only Revisely Dev’s Mark mistakes take with the switch on asks for B, and nothing else in the frame changes', () => {
+  it('[ONDEV-6] a Mark mistakes take asks for B in the store app (Majd’s pick, 1.0.5) and in Revisely Dev with the switch on; nothing else in the frame changes', () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 604 }),
@@ -28,7 +28,7 @@ describe('Check again at Stop', () => {
         (page, mode, dev, on, level, anywhere) => {
           mockApp.dev = dev;
           const frame = startFrameFor(page, mode, { ...RECITE_CHECK_DEFAULTS, level, stopCheck: on }, anywhere);
-          expect(frame.stopCheck).toBe(dev && mode === 'check' && on ? true : undefined);
+          expect(frame.stopCheck).toBe(mode === 'check' && (dev ? on : true) ? true : undefined);
           const { stopCheck: _b, ...rest } = frame;
           expect(rest).toEqual(startFrameFor(page, mode, { ...RECITE_CHECK_DEFAULTS, level, stopCheck: false }, anywhere));
         },

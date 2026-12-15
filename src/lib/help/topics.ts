@@ -227,8 +227,8 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'flag-outline',
         title: 'A goal',
         text:
-          '{{Set a memorizing goal}}, on Home until you close it or in Activity, under {{Memorization}}: an amount or a ' +
-          'time each day. Once set, Home shows how far you’ve got today.',
+          '{{Set a memorizing goal}} in Today, from Home, or in Activity, under {{Memorization}}: an amount or a time each ' +
+          'day. Once set, Home shows how far you’ve got today.',
         covers: ['MEM-17', 'HOME-12'],
         when: 'memorizingNoGoal',
       },
@@ -237,7 +237,7 @@ export const HELP: Readonly<Record<HelpScreen, HelpEntry>> = {
         icon: 'radio-button-on-outline',
         title: 'On Home',
         text:
-          'On Home, the bar under what you’re memorizing fills with what you mark today. {{Memorize}} opens your page, {{Timeline}} your days.',
+          'On Home, the card under today’s revision says how far you’ve got today, and {{Memorize}} opens your page. Your days are in Activity, under {{Memorization}}.',
         covers: ['HOME-11'],
         when: 'memorizingOnHome',
       },

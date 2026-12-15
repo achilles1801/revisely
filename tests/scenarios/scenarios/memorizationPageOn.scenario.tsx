@@ -22,7 +22,6 @@ jest.mock('../../../src/lib/release/memorizationPage', () => ({
 /** Home with Activity's section page behind it, as Revisely Dev; the memorizing page and Your surahs are places to arrive at. */
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
-  req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');

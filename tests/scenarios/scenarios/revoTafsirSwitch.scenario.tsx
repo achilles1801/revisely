@@ -12,7 +12,6 @@ import { Home } from '../harness/screens';
 import { Phone, type Booted, type OpenApp, revoMomentSeen } from '../harness/phone';
 import { TAFSIR_SWITCH, takeTurnsWith } from '../harness/sharedSwitch';
 
-jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 
 // On again before the turn ends (afterEach run in the order written), and before each scenario, whatever the last run left.
 afterEach(() => deleteServerFields('config/app', ['revoTafsirOff']));

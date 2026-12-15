@@ -188,7 +188,7 @@ it('[ACT-63] another period is that period’s days; the days open as a month wi
   await app.close();
 });
 
-it('[ACT-58] [SESS-12] with each page’s own time kept, a juz says its time and no "about"; read from the sessions, offline too; the store app reads none of it', async () => {
+it('[ACT-58] [SESS-12] with each page’s own time kept, a juz says its time and no "about"; read from the sessions, offline too; the store app reads them too (released with 1.0.5)', async () => {
   const { phone, uid } = await account();
   // Juz 30 over five days, each page two minutes by itself, but the last day's three: the phone that counted them has them on the session.
   const juz = pagesRange(582, 604);
@@ -220,7 +220,7 @@ it('[ACT-58] [SESS-12] with each page’s own time kept, a juz says its time and
   await app.close();
   await phone.goOnline();
   app = await open(phone, null);
-  expect(app.app.logs.some((l) => 'pageSecs' in l)).toBe(false);
+  await app.until(() => app.app.logs.some((l) => 'pageSecs' in l), 'the pages’ own times, in the store app');
   await app.close();
 });
 

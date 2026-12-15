@@ -11,8 +11,6 @@ import { fitPage } from '../../../src/lib/pageFit';
 import { plainText } from '../../../src/lib/passages';
 import { quranWords } from '../../../src/lib/recite/__fixtures__/quranWords';
 
-// The store app as 1.0.5 ships it (lib/release/testing: the harness leaves its switches as released).
-(globalThis as { __storeAs105?: boolean }).__storeAs105 = true;
 
 const PAGE = 379;
 const here = ayahsOnPage(PAGE);
@@ -32,7 +30,6 @@ jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 jest.mock('../../../src/context/AppContext', () => ({
   useApp: () => ({ user: { id: 'u1' }, pages: mockPages, updatePages: (...a: unknown[]) => mockUpdatePages(...a) }),
 }));
