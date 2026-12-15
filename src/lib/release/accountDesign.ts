@@ -8,7 +8,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const ACCOUNT_DESIGN_RELEASED = false;
+export const ACCOUNT_DESIGN_RELEASED = true;
 
 let forTests: boolean | undefined;
 

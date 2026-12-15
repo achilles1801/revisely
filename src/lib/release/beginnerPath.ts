@@ -12,7 +12,7 @@ import { useEffect, useReducer } from 'react';
 import { isDevVariant } from '../variant';
 import { homeRingEnabled } from './homeRing';
 
-export const BEGINNER_PATH_RELEASED = false;
+export const BEGINNER_PATH_RELEASED = true;
 
 let forTests: boolean | undefined;
 

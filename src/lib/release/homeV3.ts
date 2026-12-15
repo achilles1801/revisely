@@ -10,7 +10,7 @@
 import { useEffect, useReducer } from 'react';
 import { isDevVariant } from '../variant';
 
-export const HOME_V3_RELEASED = false;
+export const HOME_V3_RELEASED = true;
 
 let forTests: boolean | undefined;
 

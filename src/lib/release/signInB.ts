@@ -7,7 +7,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const SIGN_IN_B_RELEASED = false;
+export const SIGN_IN_B_RELEASED = true;
 
 let forTests: boolean | undefined;
 

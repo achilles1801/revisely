@@ -10,7 +10,7 @@ import { useEffect, useReducer } from 'react';
 import { isDevVariant } from '../variant';
 import { memorizingEnabled } from './memorizing';
 
-export const SURAH_SETS_RELEASED = false;
+export const SURAH_SETS_RELEASED = true;
 
 let forTests: boolean | undefined;
 

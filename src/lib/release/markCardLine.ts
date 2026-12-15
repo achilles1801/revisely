@@ -7,7 +7,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const MARK_CARD_LINE_RELEASED = false;
+export const MARK_CARD_LINE_RELEASED = true;
 
 let forTests: boolean | undefined;
 

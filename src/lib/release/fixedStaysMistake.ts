@@ -12,7 +12,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const FIXED_STAYS_RELEASED = false;
+export const FIXED_STAYS_RELEASED = true;
 
 let forTests: boolean | undefined;
 

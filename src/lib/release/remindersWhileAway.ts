@@ -13,7 +13,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const REMINDERS_WHILE_AWAY_RELEASED = false;
+export const REMINDERS_WHILE_AWAY_RELEASED = true;
 
 let forTests: boolean | undefined;
 

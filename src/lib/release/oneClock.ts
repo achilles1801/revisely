@@ -9,7 +9,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const ONE_CLOCK_RELEASED = false;
+export const ONE_CLOCK_RELEASED = true;
 
 let forTests: boolean | undefined;
 

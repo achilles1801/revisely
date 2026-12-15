@@ -9,7 +9,7 @@
 import { isDevVariant } from '../variant';
 import { memorizedPickerOn } from '../memorizedPick';
 
-export const MEMORIZED_ENTRY_EDIT_RELEASED = false;
+export const MEMORIZED_ENTRY_EDIT_RELEASED = true;
 
 let forTests: boolean | undefined;
 

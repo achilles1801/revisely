@@ -6,7 +6,7 @@
 
 import { isDevVariant } from '../variant';
 
-export const HEAR_PHRASE_RELEASED = false;
+export const HEAR_PHRASE_RELEASED = true;
 
 let forTests: boolean | undefined;
 
