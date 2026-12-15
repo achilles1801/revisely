@@ -8,11 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { InsightsView, type InsightsData } from '../InsightsView';
 import { paletteV2 } from '../../../theme/v2';
 import { COVERAGE_OPEN_KEY, COVERAGE_VIEW_KEY } from '../../../lib/coverageViews';
-import { storeAppBefore105 } from '../../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 const mockPalette = paletteV2(false, 'indigo');
 jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: false }) }));

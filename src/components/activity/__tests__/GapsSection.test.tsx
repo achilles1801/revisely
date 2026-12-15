@@ -5,11 +5,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GAPS_IN_DAYS_KEY, GapsSection } from '../GapsSection';
 import { InsightsView, type InsightsData } from '../InsightsView';
-import { storeAppBefore105 } from '../../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 const mockPalette = new Proxy(
   {},

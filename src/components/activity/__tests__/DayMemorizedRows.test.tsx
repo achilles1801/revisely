@@ -5,11 +5,7 @@ import React from 'react';
 import { act, render, within } from '@testing-library/react-native';
 import { DayBlocks } from '../DayBlocks';
 import { setMemorizedLineForTests } from '../../../lib/release/memorizedLine';
-import { storeAppBefore105 } from '../../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 jest.mock('@react-navigation/native', () => {
   const mockReact = require('react');

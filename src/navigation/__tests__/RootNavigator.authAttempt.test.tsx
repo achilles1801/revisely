@@ -84,11 +84,7 @@ import { ThemeProvider } from '../../context/ThemeContext';
 import * as firebase from '../../lib/firebase';
 import * as firestoreService from '../../services/firestoreService';
 import * as googleAuth from '../../lib/googleAuth';
-import { storeAppBefore105 } from '../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 const fb = firebase as jest.Mocked<typeof firebase>;
 const store = firestoreService as jest.Mocked<typeof firestoreService>;

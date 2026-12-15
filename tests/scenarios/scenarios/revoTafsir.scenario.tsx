@@ -14,7 +14,6 @@ import { Home } from '../harness/screens';
 import { Phone, type Booted, type OpenApp, revoMomentSeen } from '../harness/phone';
 import { TAFSIR_SWITCH, takeTurnsWith } from '../harness/sharedSwitch';
 
-jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 
 // Not while revoTafsirSwitch.scenario has the answers switched off for everyone (REVO-48).
 takeTurnsWith(TAFSIR_SWITCH, 'shared');

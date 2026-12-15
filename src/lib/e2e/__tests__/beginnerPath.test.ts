@@ -3,11 +3,7 @@
 
 import { e2eBeginnerPathOn, handleBeginnerPathLink } from '../beginnerPath';
 import { beginnerPathEnabled } from '../../release/beginnerPath';
-import { storeAppBefore105 } from '../../release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 describe('e2e/beginner-path', () => {
   let log: jest.SpyInstance;

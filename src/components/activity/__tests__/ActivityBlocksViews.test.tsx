@@ -8,11 +8,7 @@ import { ActivityBlocksViews } from '../ActivityBlocksViews';
 import { plainText } from '../../../lib/passages';
 import * as insightsGaps from '../../../lib/insightsGaps';
 import * as gapsCycle from '../../../lib/gapsCycle';
-import { storeAppBefore105 } from '../../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(() => Promise.resolve(null)),

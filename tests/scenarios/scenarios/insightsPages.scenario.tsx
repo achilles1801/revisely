@@ -56,7 +56,6 @@ async function revisedOn(uid: string, day: string, pages: number[]): Promise<voi
 
 /** Activity in Revisely Dev: the one tab (ACT-35), Gaps' reading of the plan (gapsInsightsEnabled) and #1066's Memorization. */
 function devActivity(mods: Booted) {
-  mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   mods.require<{ setActivityOneTabForTests: (on: boolean) => void }>('src/lib/release/activityOneTab').setActivityOneTabForTests(true);
   // Memorization as #1066 built it (MEM-10).
   mods.require<{ setMemorizedInSettingsForTests: (on: boolean) => void }>('src/lib/release/memorizedInSettings').setMemorizedInSettingsForTests(true);

@@ -122,11 +122,7 @@ import { writeAccountPart, readAccount } from '../../lib/offline/accountCache';
 import { enqueue, loadOutbox, resetOutboxForTests } from '../../lib/offline/outbox';
 import { resetSyncForTests, settleSync } from '../../lib/offline/sync';
 import { CURRENT_RELEASE } from '../../lib/help/whatsNew';
-import { storeAppBefore105 } from '../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 // ---- an account
 const ts = (iso: string) => Timestamp.fromMillis(new Date(iso).getTime());

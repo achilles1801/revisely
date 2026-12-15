@@ -7,11 +7,7 @@ import { setMemorizedLineForTests } from '../../../lib/release/memorizedLine';
 import * as firestoreService from '../../../services/firestoreService';
 import type { JournalNote } from '../../../types';
 import { describePassage, plainText } from '../../../lib/passages';
-import { storeAppBefore105 } from '../../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 jest.mock('../../../context/ThemeContext', () => {
   const mockPalette = new Proxy({}, { get: () => '#000000' });

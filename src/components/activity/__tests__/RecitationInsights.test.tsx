@@ -21,11 +21,7 @@ import { pageAccuracy } from '../../../lib/reciteLive/score';
 import { liveTakes } from '../../../lib/reciteInsights/insights';
 import { kindBars, perPage, rateOf, takeLengths } from '../../../lib/reciteInsights/trend';
 import { perPageText, takesLine, takesTitle } from '../../../lib/reciteInsights/trendWords';
-import { storeAppBefore105 } from '../../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 const mockPalette = paletteV2(false, 'indigo');
 jest.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ palette: mockPalette, theme: mockPalette, isDark: false }) }));

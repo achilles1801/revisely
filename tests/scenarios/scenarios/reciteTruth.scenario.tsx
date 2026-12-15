@@ -15,7 +15,6 @@ import { tapPoint } from '../harness/pager';
 import type { LiveEvent, Mark } from '../../../src/lib/reciteLive/contract';
 import type { TakeRecord } from '../../../src/lib/reciteMemory/record';
 
-jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 jest.mock('../../../src/lib/recite/micSource', () => ({
   ...jest.requireActual('../../../src/lib/recite/micSource'),
   isMicStreamAvailable: () => true,

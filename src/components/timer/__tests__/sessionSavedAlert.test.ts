@@ -3,11 +3,7 @@
 import { Alert } from 'react-native';
 import { alertSessionSaved } from '../sessionSavedAlert';
 import { navigateToActivityDay } from '../../../navigation/navigationRef';
-import { storeAppBefore105 } from '../../../lib/release/testing';
 
-// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
-beforeEach(() => storeAppBefore105(true));
-afterEach(() => storeAppBefore105(false));
 
 let mockDev = true;
 jest.mock('../../../lib/variant', () => ({ ...jest.requireActual('../../../lib/variant'), isDevVariant: () => mockDev }));
