@@ -159,7 +159,9 @@ describe('the help stays short and plain', () => {
     expect(ids('memorizing', 'hidden')).toEqual(['marking', 'timeline', 'streak']);
     // What Revo's Dev guide names too (functions/src/revo/guide).
     const text = HELP.memorizing.topics.map((t) => t.text).join(' ');
-    for (const said of ['{{Set a memorizing goal}}', '{{Memorization}}', 'inner ring', '{{Memorize}}', '{{Timeline}}', '{{Mark}}', 'thin line', 'worked on', '{{Take a break}}']) expect(text).toContain(said);
+    for (const said of ['{{Set a memorizing goal}}', '{{Memorization}}', '{{Memorize}}', '{{Timeline}}', '{{Mark}}', 'worked on', '{{Take a break}}']) expect(text).toContain(said);
+    // Memorizing has no ring of its own on Home (HOME-11): its help never tells of one.
+    expect(text).not.toMatch(/ring/);
   });
 
   it('Insights’ second sheet tells of Gaps, Last revised, Recitation and sections only where they are', () => {

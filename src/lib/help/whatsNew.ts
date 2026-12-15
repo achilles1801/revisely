@@ -368,7 +368,7 @@ export const NEXT_RELEASE: WhatsNewRelease | null = {
       id: 'memorizing',
       title: 'Memorize with a goal',
       text:
-        'Choose a little each day: a few ayahs, a page, or minutes. Home’s ring gets a ring inside it that fills as you memorize. ' +
+        'Choose a little each day: a few ayahs, a page, or minutes. Home shows how far you’ve got, and the bar fills as you memorize. ' +
         'Start from {{Set a memorizing goal}}.',
       picture: 'memorizing',
       covers: ['MEM-17', 'HOME-11', 'HOME-12'],
