@@ -2101,8 +2101,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   entry takes off exactly the ayahs it added (MEM-3), and its item is removed: a page it memorized goes back
   to not memorized, and a page it added part of keeps only its other ayahs (Nov 8 2026: before, a page it
   added part of kept the entry's ayahs). Ayahs another day's entry also holds stay, and so does a page that
-  was memorized before any entry that holds it (marked in the memorized pages, or at sign-up). Home's %
-  memorized, the juz dots, the plan and Revo follow the pages; a custom plan drops the pages that are no
+  was memorized before any entry that holds it (marked in the memorized pages, or at sign-up). The memorized
+  pages' share (Home's % memorized until 1.0.5, MEM-9), the juz dots, the plan and Revo follow the pages; a custom plan drops the pages that are no
   longer memorized, as editing the memorized pages does. Undo of an add takes its ayahs out of that day's
   entry only, so Undo straight after an add and Delete leave the same pages. A failed removal is kept and
   retried, never dropped.
