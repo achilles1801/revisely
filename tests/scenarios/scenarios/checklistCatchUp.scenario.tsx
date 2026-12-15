@@ -368,10 +368,11 @@ describe('5. Missed days', () => {
       nav.current.navigate('Activity');
     });
     await a.until(() => a.screen.queryByTestId('activity-blocks-views') != null, 'Activity');
-    const cell = (d: string) => a.screen.queryByTestId(`calendar-day-${d}`)?.props.accessibilityLabel as string | undefined;
+    // The week strip, as the one Activity tab shows it (ACT-35): each day's disc says how much of it was revised.
+    const cell = (d: string) => a.screen.queryByTestId(`calendar-day-${d}`, { includeHiddenElements: true })?.props.accessibilityLabel as string | undefined;
     // Today shaded whole; the missed days had nothing revised on them (their pages were, today).
-    await a.until(() => cell(D) === `${D}, revised 100 percent`, 'today shaded as revised');
-    expect([cell(addDays(D, -1)), cell(addDays(D, -2))]).toEqual([addDays(D, -1), addDays(D, -2)]);
+    await a.until(() => cell(D) === 'Thursday 5 November, revised 100 percent', 'today shaded as revised');
+    expect([cell(addDays(D, -1)), cell(addDays(D, -2))]).toEqual(['Wednesday 4 November', 'Tuesday 3 November']);
     await a.close();
   });
 

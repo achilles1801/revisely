@@ -1956,7 +1956,8 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   take's times when they are from one day ("10:03 AM" and "10:07 AM", the first with its date when that day isn't today),
   else their dates ("12 Nov" and "Today"). Placed by the clock before Nov 29 2026, the takes of one day were drawn as one
   dot in an empty chart (Majd, Nov 27 2026, of another chart: "plz ensure something like this never happens").
-- **RMEM-10.** Recited by passage, Settings › Testing › "Recited by passage", off unless turned on (the
+- **RMEM-10.** Recited by passage: the store app's (Majd's pick, released with 1.0.5), and in Revisely Dev Settings ›
+  Testing › "Recited by passage", off unless turned on (the
   after-the-take review, Dec 9 2026: three takes of one page were three rows that looked alike, each with a value beside
   it, where the day asks how that passage went). A day's takes of one stretch (sharing at least half of each one's words,
   as RMEM-7 compares them) are one row in its Recited, where they were: the passage, "3 takes · 9:41 PM–10:05 PM · 2, 1,
