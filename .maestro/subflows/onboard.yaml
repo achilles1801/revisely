@@ -183,10 +183,11 @@ appId: com.revisionbuddy.app
           visible:
             id: today-post
           timeout: 30000
-# What onboarding saved, on Home: from 1.0.5 Home has no memorized line (MEM-9); its ring holds today's 10 pages, the plan
-# made from the memorized pages (page 1, then 582–590 of Juz 30).
+# What onboarding saved, on Home: from 1.0.5 Home has no memorized line (MEM-9). Its ring (its figures are hidden from
+# accessibility; the ring button speaks for them, "Today: …") starts today at Al-Fatihah, the plan made from the memorized
+# pages (page 1, then 582–590 of Juz 30).
 - extendedWaitUntil:
     visible:
-      id: today-ring-count
-      text: "10"
+      id: today-ring-button
+      text: "Today: .*Al-Fatihah.*"
     timeout: 15000
