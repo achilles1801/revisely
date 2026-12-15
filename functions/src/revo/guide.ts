@@ -367,7 +367,7 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: ['ACT-28', 'ACT-29', 'ACT-30'],
     routes: ['Activity', 'ActivityDay', 'LastRevised', 'QuranReader'],
     text: lines(
-      '- Activity → “Coverage”: Gaps is in Coverage’s page (no row of its own). A gap is 2 days or more in a row without revising (Monday, then Thursday, is 2 days; one missed day is not one). It shows the days since the last revision (red from 3), how many gaps and how often they usually revise ("No gaps yet" at first), then each gap, latest first, with its days and a bar; a tap marks it on the calendar. “Days” shows exact days. "Full revision pushed back 5 days" (or "Full revision on schedule", after a gap) says how late their plan’s pages come round.',
+      '- Activity has no Gaps section: Activity → “Coverage”, the shelf, shows how long each juz has waited, and its line under the shelf how the full cycle is going. A gap (Revo is told them) is 2 days or more in a row without revising (Monday, then Thursday, is 2 days; one missed day is not one).',
       '- “When did I last revise…?” opens “Last revised”: “Surahs”, “Juz”, “Hizbs” or “Pages”, sorted “Recent first”, “Longest waiting first” or “Mushaf order”, filtered “Revised this week”, “2 weeks or more” or “Not revised yet”; a page opens the reader. Say long gaps in weeks or months, welcome them back, never scold.',
       '- “Edit sections” (the last row under “Your revision”) shows, hides and reorders the sections (hold one, then drag); “Show all, in the usual order” puts it back. Kept on this phone.',
     ),
