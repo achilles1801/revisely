@@ -183,8 +183,10 @@ appId: com.revisionbuddy.app
           visible:
             id: today-post
           timeout: 30000
-# Juz 30 memorized (24 pages, 4.0%): what onboarding saved, on Home.
+# What onboarding saved, on Home: from 1.0.5 Home has no memorized line (MEM-9); its ring holds today's 10 pages, the plan
+# made from the memorized pages (page 1, then 582–590 of Juz 30).
 - extendedWaitUntil:
     visible:
-      text: ".*4.0% of the Quran memorized.*"
+      id: today-ring-count
+      text: "10"
     timeout: 15000
