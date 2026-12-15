@@ -9,7 +9,8 @@
  *                              names, signed the same way; Storage keeps its copy, the fallback)
  *
  * Signing a URL needs the functions' service account to hold Service Account Token Creator on itself
- * (iam.serviceAccounts.signBlob). revisely-dev has it; production has neither the role nor a pack.
+ * (iam.serviceAccounts.signBlob). Both projects have it; production's pack is the store app's from 1.0.5 (current from Dec 15
+ * 2026, Majd's yes).
  */
 import type { Firestore } from 'firebase-admin/firestore';
 import type { Storage } from 'firebase-admin/storage';
