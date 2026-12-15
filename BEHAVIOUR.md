@@ -3328,7 +3328,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - A day something is marked adds one. A day worked on (MEM-19), a day off (MEM-17) and a day on a break keep it and add nothing.
     One other day with nothing waits; a second ends it, and only a marked or worked-on day between two makes them not two. Today
     isn't a day with nothing until it's over. The days off are those that held then.
-  - Memorization's page says it under the place, from two days ("8 days in a row"; after a day with nothing, "10 days, waiting for
+  - Memorization's page, in its Original version (MEM-14's, Revisely Dev's pick, MEM-20; Surah as hero has no such line), says it under
+    the place, from two days ("8 days in a row"; after a day with nothing, "10 days, waiting for
     today"), with "Longest: 10 days" from two; ended, "Starts again today". With nothing ever marked there is no line, and without a
     goal none of it. Home doesn't say it: its memorizing card says today's goal alone (HOME-16; until 1.0.5 Home said it after
     today's words, "Half a page today · 8 days in a row", and nothing of it coming back).

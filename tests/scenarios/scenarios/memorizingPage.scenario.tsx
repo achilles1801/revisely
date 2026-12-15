@@ -19,9 +19,19 @@ jest.mock('../../../src/lib/release/homeRing', () => ({ ...jest.requireActual('.
 
 const MONDAY = '2026-11-02';
 
+/** Revisely Dev with Memorization's Original page picked (MEM-20), for a test of its timeline (MEM-14); else the store app. */
+let original = false;
+afterEach(() => {
+  original = false;
+});
+
 /** Home with the real Activity, a section's page, a day and Memorized pages behind it, as the store app has them from 1.0.5. */
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
+  // Memorization's page: the store app's from 1.0.5 is Surah as hero (MEM-20, lib/release/devFeatures' picks); under Jest it is Original
+  // unless picked. The timeline is Original's, Revisely Dev's pick in Settings › Testing. Set in this phone's own modules.
+  if (original) req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+  req<typeof import('../../../src/lib/release/memorizationPage')>('src/lib/release/memorizationPage').setMemorizationPageForTests(original ? 'current' : 'surahHero');
   // The store app's memorizing card from 1.0.5 is Gold thread (HOME-17); under Jest it is Original unless picked.
   req<typeof import('../../../src/lib/release/homeMemorizingCard')>('src/lib/release/homeMemorizingCard').setHomeCardForTests('thread');
   const { NavigationContainer } = req<any>('@react-navigation/native');
@@ -469,7 +479,8 @@ const home = async (app: OpenApp) => {
 };
 const dayLabel = (app: OpenApp, day: string) => app.screen.queryByTestId(`memorizing-day-${day}`)?.props.accessibilityLabel as string | undefined;
 
-it('[MEM-19] [HOME-11] [MEM-14] worked on with nothing marked shows at once, before it is sent: Home, the day, the timeline, All activity; deleted, it leaves them all', async () => {
+it('[MEM-19] [HOME-11] [MEM-14] worked on with nothing marked shows at once, before it is sent: Home, the day, the timeline (Revisely Dev’s Original page), All activity; deleted, it leaves them all', async () => {
+  original = true;
   const { phone, uid } = await account();
   const app = await memorizingPage(phone);
   confirmDeletes(app);
@@ -655,7 +666,8 @@ it('[HOME-11] [MEM-17] a goal in minutes counts the time on the page, marked or 
   await again.close();
 });
 
-it('[MEM-16] Pick up, on Memorization’s page, opens the memorizing page with a goal; left, the page it was opened from says what was kept', async () => {
+it('[MEM-16] Pick up, on Memorization’s page (Revisely Dev’s Original), opens the memorizing page with a goal; left, the page it was opened from says what was kept', async () => {
+  original = true;
   const { phone, uid } = await account();
   await setServerDoc(`users/${uid}/pages/22`, { pageNumber: 22, status: 'in_progress', verses: ayahsOnPage(22).slice(0, 2), weaknessRating: 3, totalRevisionCount: 0, skipCount: 0, dateMemorized: null, lastRevisedDate: null, nextRevisionDate: null });
   // Memorization's page has its timeline, and Pick up, once something is in it: two weeks before.

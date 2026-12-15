@@ -25,9 +25,12 @@ beforeEach(() => {
   mockBeginner = false;
 });
 
-/** Home with the real Activity, a section's page, a day and Memorized pages behind it, as Revisely Dev. */
+/** Home with the real Activity, a section's page, a day and Memorized pages behind it, as the store app has them from 1.0.5. */
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
+  // Memorization's page as the store app ships it from 1.0.5: Surah as hero (MEM-20, lib/release/devFeatures' picks); under Jest it
+  // is Original unless picked. Set in this phone's own modules (each boot loads them afresh).
+  req<typeof import('../../../src/lib/release/memorizationPage')>('src/lib/release/memorizationPage').setMemorizationPageForTests('surahHero');
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');

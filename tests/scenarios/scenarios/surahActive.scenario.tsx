@@ -20,6 +20,9 @@ const MONDAY = '2026-11-02';
 
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
+  // Home's memorizing card as the store app ships it from 1.0.5: Gold thread (HOME-17); under Jest it is Original unless picked. Set in
+  // this phone's own modules (each boot loads them afresh).
+  req<typeof import('../../../src/lib/release/homeMemorizingCard')>('src/lib/release/homeMemorizingCard').setHomeCardForTests('thread');
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');
@@ -145,7 +148,7 @@ it('[HOME-16] Today, the sheet the ring opens, has none of memorizing: Home’s 
   const app = await phone.open(devStack);
   await new Home(app).ready();
   await app.until(() => /^Memorizing Al-Isra/.test(text(app, 'today-active-name') ?? ''), 'the memorizing card on Home');
-  expect(text(app, 'today-active-continue')).toBe('Continue');
+  expect(text(app, 'today-active-continue')).toMatch(/^Continue/);
   await tap(app, 'today-ring-button');
   await app.until(() => has(app, 'today-sheet-revision'), 'Today, opened from the ring');
   const sheet = app.screen.getByTestId('today-sheet');
@@ -297,6 +300,8 @@ it('[HOME-17] Settings › Testing’s versions of Home’s memorizing card: eac
     app.mods.require<{ setHomeCardForTests: (id: string | undefined) => void }>('src/lib/release/homeMemorizingCard').setHomeCardForTests(id);
   const background = () => Object.assign({}, ...[app.screen.getByTestId('today-active-surah').props.style].flat(Infinity).filter(Boolean)).backgroundColor;
   // Original: the card on its grey, and what it says.
+  await app.act(async () => pick('original'));
+  await app.idle(50);
   await app.until(() => has(app, 'today-active-surah'), 'the memorizing card');
   expect(background()).toBeDefined();
   const said = { name: text(app, 'today-active-name'), progress: text(app, 'today-active-progress'), goal: text(app, 'today-active-goal') };

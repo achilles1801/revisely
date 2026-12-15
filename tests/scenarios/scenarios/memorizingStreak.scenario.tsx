@@ -1,6 +1,7 @@
 // The memorizing streak and a break from it (BEHAVIOUR.md MEM-18, Revisely Dev; Majd, Nov 30 2026, chose "Only a marked day adds. A
 // worked-on day keeps it."), and changes still waiting in the timeline (MEM-14): the real Home, page, outbox and rules. From 1.0.5 Home's
-// memorizing card says today's goal alone, never the streak (HOME-16): Memorization's page says it.
+// memorizing card says today's goal alone, never the streak (HOME-16): Memorization's page says it, in Revisely Dev's Original version
+// (MEM-20); the store app's page, Surah as hero, has none.
 
 import type { ReactElement } from 'react';
 import { setNow, setZone, ZONES } from '../harness/clock';
@@ -22,6 +23,11 @@ const MONDAY = '2026-11-02';
 /** Home with the real Activity, a section's page, a day and Memorized pages behind it, as Revisely Dev. */
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
+  // The timeline and its streak are Memorization's Original page (MEM-14, MEM-18): Revisely Dev's, picked in Settings › Testing
+  // (MEM-20). The store app's Surah as hero has neither. Home's card as Revisely Dev has it, Gold thread (HOME-17).
+  req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+  req<typeof import('../../../src/lib/release/memorizationPage')>('src/lib/release/memorizationPage').setMemorizationPageForTests('current');
+  req<typeof import('../../../src/lib/release/homeMemorizingCard')>('src/lib/release/homeMemorizingCard').setHomeCardForTests('thread');
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');

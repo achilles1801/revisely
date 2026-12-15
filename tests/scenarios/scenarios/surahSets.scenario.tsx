@@ -33,6 +33,10 @@ const MONDAY = '2026-11-02';
 
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
+  // Memorization's page with Your surahs' row (SEAL-7) is its Original version: Revisely Dev's pick in Settings › Testing (MEM-20). The
+  // store app's, Surah as hero, opens Your surahs from the surah's name instead. Set in this phone's own modules.
+  req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+  req<typeof import('../../../src/lib/release/memorizationPage')>('src/lib/release/memorizationPage').setMemorizationPageForTests('current');
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');

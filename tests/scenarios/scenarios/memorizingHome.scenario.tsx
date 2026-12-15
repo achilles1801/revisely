@@ -21,6 +21,9 @@ function stack(mods: Booted): ReactElement {
   // The store app's memorizing card from 1.0.5 is Gold thread (HOME-17, lib/release/devFeatures' picks); under Jest it is Original
   // unless picked. Both say the same things under the same names.
   req<typeof import('../../../src/lib/release/homeMemorizingCard')>('src/lib/release/homeMemorizingCard').setHomeCardForTests('thread');
+  // Memorization's page as the store app ships it from 1.0.5: Surah as hero (MEM-20, lib/release/devFeatures' picks); under Jest it
+  // is Original unless picked. Set in this phone's own modules (each boot loads them afresh).
+  req<typeof import('../../../src/lib/release/memorizationPage')>('src/lib/release/memorizationPage').setMemorizationPageForTests('surahHero');
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');
@@ -324,7 +327,7 @@ it('[HOME-14] the hadith is never on Home; in the goal’s sheet it stands under
   await app.close();
 });
 
-it('[MEM-14] where they left off is after their latest entry: going on with a page begun before another one, Home and the page say that page', async () => {
+it('[MEM-14] [HOME-17] where they left off is after their latest entry: going on with a page begun before another one, Home says that page', async () => {
   const { phone } = await account({ memorizing: goal() });
   const KAHF = 300;
   const IMRAN = 50;
@@ -359,9 +362,7 @@ it('[MEM-14] where they left off is after their latest entry: going on with a pa
   await tap(kahf, 'today-active-continue');
   expect(nav(kahf).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: KAHF } });
   await go(kahf, (n) => n.goBack());
-  await go(kahf, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
-  await kahf.until(() => /Al-Kahf, 8th page/.test(text(kahf, 'memorizing-timeline') ?? ''), 'the timeline');
-  expect(text(kahf, 'memorizing-timeline')).toMatch(/^Where you left off\s*Al-Kahf, 8th page/);
+  // (The timeline's place, Revisely Dev's Original page: memorizingStreak and memorizingPage.)
   await kahf.close();
 
   // Started again with no connection, from what the phone kept.
