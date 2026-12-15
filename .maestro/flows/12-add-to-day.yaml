@@ -115,7 +115,7 @@ appId: com.revisionbuddy.app
       id: add-revised-sheet
     timeout: 10000
 
-# Memorized (ACT-5, ACT-13): "From your reading" (p. 563), Add: the block shows it at once.
+# Memorized (ACT-5, ACT-13): "From your reading" (p. 563), Add: the block reads 2 pages at once.
 - tapOn:
     id: day-add
 - extendedWaitUntil:
@@ -137,15 +137,10 @@ appId: com.revisionbuddy.app
     notVisible:
       id: add-memorized-sheet
     timeout: 10000
-# At once, the 2nd page by its ayahs (MEM-1). Not the block's total: from 1.0.5 its one line counts a whole-page entry and
-# an ayahs entry beside it as the ayahs alone ("Memorized, 14 ayahs" for the 1st page and the 2nd's 14), a display bug
-# reported apart; the chip is checked for the 2nd page (or both, once it counts them), the header for a change.
+# At once: the 1st page (seeded) and all of the 2nd, added by its ayahs, are 2 pages (MEM-1, MEM-5).
 - extendedWaitUntil:
-    visible:
-      id: activity-memorized-chip-.*
-      text: ".*Al.Mulk.*(2nd.page|2.pages).*"
+    visible: "Memorized, 2 pages"
     timeout: 10000
-- assertNotVisible: "Memorized, 1 page"
 
 # Note (ACT-13): shows in the day's Notes at once.
 - tapOn:
