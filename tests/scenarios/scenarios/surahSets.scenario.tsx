@@ -307,7 +307,8 @@ it('[SEAL-7] [MEM-20] the store app’s Memorization page, Surah as hero, reache
   await setServerDoc(`users/${app.uid}`, { memorizingPicks: [17], activeSurah: 17 });
   await app.until(() => app.app.user?.activeSurah === 17, 'Al-Isra chosen');
   await go(app, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
-  await app.until(() => text(app, 'hero-name-text') === 'Al-Isra', 'Al-Isra on the page');
+  // Names keep their hyphen whole (U+2011).
+  await app.until(() => text(app, 'hero-name-text')?.replace(/\u2011/g, '-') === 'Al-Isra', 'Al-Isra on the page');
   await tap(app, 'hero-name');
   await app.until(() => route()?.name === 'SurahSets', 'Your surahs, from its name');
   await app.close();
