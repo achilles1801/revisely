@@ -2063,12 +2063,12 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   untouched longest).
 
 - **ACT-5.** The day's + offers, for today and yesterday, Revised elsewhere, Memorized and Note (Majd, Nov 7
-  2026: "yes trim it"). There is no Read (the reader logs reading by itself). Revised elsewhere lists the day's scheduled pages (its
-  session's assignment, or the plan's) that are memorized and not revised for it yet, each ticked; untick the ones not
-  done. "Add other pages" adds any other memorized pages, From and To (Majd, Nov 23 2026: "independent of the schedule
-  and what a user needs to revise that day"). Add logs them for that day by hand, with no strength and no minutes. A
-  page already revised for the day is never offered again: the list, and Add, wait for the day's own log to be read (a few seconds
-  at most; a read that fails, or offline, ends the wait, so adding is never stopped). In Revisely Dev the sheet is ACT-33's search and juz grid. A day with any pages logged is a revised day: it has its
+  2026: "yes trim it"). There is no Read (the reader logs reading by itself). Revised elsewhere is ACT-33's search and juz grid: only memorized
+  pages not revised for the day yet can be chosen (until 1.0.5 the store app's listed the day's scheduled pages not revised yet,
+  each ticked, with "Add other pages", From and To; Majd, Nov 23 2026: "independent of the schedule and what a user needs to
+  revise that day"). Add logs them for that day by hand, with no strength and no minutes. A page already revised for the day is
+  never offered again: the grid, and Add, wait for the day's own log to be read (a few seconds at most; a read that fails, or
+  offline, ends the wait, so adding is never stopped). A day with any pages logged is a revised day: it has its
   calendar ring and counts in "Revised N days". Memorized opens its own sheet: the ayahs chosen on the real
   page, or a surah or juz (MEM-8), and optional minutes; what is already memorized is never added again. Add marks those ayahs
   memorized (the composer's two writes) and records a Memorized item for that day, dated that day; its minutes join the
@@ -3080,13 +3080,10 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   Home, the widget and Revo name it by its memorized ayahs: with only An-Nas memorized on the Qur'an's
   last page, the day "Starts at An-Nas", not Al-Ikhlas.
 - **MEM-5.** On a day in Activity, a sitting from the reader whose pages aren't all memorized
-  offers Add to memorized. The Memorized sheet opens on Ayahs, From and To never outside the pages the
-  sitting held. From starts at the first ayah not yet memorized there, To at the end of those pages, and
-  the sitting's minutes come with it. Whole pages and Surah are its other tabs; Whole pages keeps to the
-  sitting's pages too, from the first not yet memorized to its last.
-  - After adding, the sitting stands under Memorized. The block counts in ayahs when part of a page was
-    memorized ("20 ayahs"), and says what finishes the page ("Rest of Al-Mulk, 2nd page to go").
-  - (Revisely Dev, lib/release/memorizedLine) The block is one line (Majd, Dec 4 2026: "there's like 3 lines basically saying the
+  offers Add to memorized. The Memorized sheet (MEM-8) opens with the sitting's pages chosen, from the first ayah not yet
+  memorized there to the end of those pages, and the sitting's minutes come with it; its picker never leaves the pages the
+  sitting held. (Until 1.0.5 the store app's sheet opened on Ayahs, From and To, with Whole pages and Surah as its other tabs.)
+  - After adding, the sitting stands under Memorized. The block is one line (Majd, Dec 4 2026: "there's like 3 lines basically saying the
     same thing and the 16.8% quran line is kinda irrelevant ... it should rly just be one line saying what i memorized and where"):
     for each run of pages, where and how much, by the ayah where part of a page was ("Al-Isra, 1st page · start · 1 ayah"), else by
     the page ("Al-Mulk, 1st page · 1 page"); its time under the title, its amount said with the title to VoiceOver. A tap opens that
@@ -3097,6 +3094,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
       is "Al-Mulk, first 2 pages · 20 ayahs", the other way round too, never the ayahs alone. Pages left whole by the two read by the
       page ("Start of Al-Mulk · 2 pages"). The amount said with the title is the same: every ayah of the day once any run is by the
       ayah ("Memorized, 20 ayahs"), else its pages.
+    - (Until 1.0.5 the store app's block counted in ayahs on lines of its own and said what finishes the page ("Rest of Al-Mulk,
+      2nd page to go").)
   - Undo puts every page back as it was and takes the ayahs out of the day (MEM-3).
   - Memorized today, the block says where the pages stand in the plan. On an automatic plan it says when
     they first come up, with Revise them tomorrow and Edit schedule. On a custom plan, which doesn't

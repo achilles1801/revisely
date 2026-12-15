@@ -73,7 +73,7 @@
   "reader.sitting": {
     "REC-1": "a862b6861cbd8a65",
     "REC-2": "89b0e5f74e690dbb",
-    "MEM-5": "667f76a938c9d99d",
+    "MEM-5": "2be5569facc76738",
     "DAY-9": "d1f48e9dc60411f1"
   },
   "reader.recite": {
@@ -162,7 +162,7 @@
     "ACT-1": "27b4c2094c950cdf"
   },
   "activity.adding": {
-    "ACT-5": "0077cd25e4fdb2d8",
+    "ACT-5": "7c04d4e66caaafa0",
     "ACT-17": "62b54494328e1e9d"
   },
   "activity.sections": {
@@ -228,7 +228,7 @@
     "ACT-19": "26b92511a47d4f09"
   },
   "day.adding": {
-    "ACT-5": "0077cd25e4fdb2d8",
+    "ACT-5": "7c04d4e66caaafa0",
     "ACT-17": "62b54494328e1e9d"
   },
   "day.notes": {
