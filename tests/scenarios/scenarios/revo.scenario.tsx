@@ -117,7 +117,8 @@ it('[REVO-21] [REVO-20] [REVO-22] [REVO-46] Revo from Home: the opt-in first, a 
   await tap(app, 'revo-chip-How was my week?');
   await app.until(() => app.screen.queryAllByTestId('revo-answer').length === 1, 'the answer');
   expect(await getServerDoc(`revoUsage/${uid}`)).toMatchObject({ day: '2026-11-06', count: 1 });
-  expect((await modelRequests(uid)).map((r) => [r.kind, r.problems])).toEqual([['revo-ask', []]]);
+  // From 1.0.5 a question first asks where in the Qur'an it is (revo-locate, Revo's Qur'an answers: REVO-43 to REVO-49).
+  expect((await modelRequests(uid)).map((r) => [r.kind, r.problems])).toEqual([['revo-locate', []], ['revo-ask', []]]);
 
   // [REVO-22] The day's questions used: the composer is greyed and says when Revo is back.
   // As the server counts them (revoUsage, which the app reads and only the functions write).

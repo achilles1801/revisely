@@ -11,6 +11,8 @@ import { Home, homeStack } from '../harness/screens';
 import { OpenApp, Phone } from '../harness/phone';
 import type { LiveEvent, Mark } from '../../../src/lib/reciteLive/contract';
 
+// Revisely Dev: a take's first moments are a tester's diagnostic (RECITE-50, Revisely Dev); the store app keeps none.
+jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 jest.mock('../../../src/lib/recite/micSource', () => ({
   ...jest.requireActual('../../../src/lib/recite/micSource'),
   isMicStreamAvailable: () => true,
