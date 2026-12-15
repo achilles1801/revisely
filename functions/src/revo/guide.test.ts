@@ -6,7 +6,7 @@
 import { execFileSync } from 'child_process';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { DEV_GUIDE, DEV_GUIDE_SECTIONS, DEV_GUIDE_SYSTEM, FULL_GUIDE_SYSTEM, GUIDE_INTERNAL, GUIDE_INTERNAL_KINDS, GUIDE_SECTIONS, NEW_GUIDE_SECTIONS, REVO_GUIDE } from './guide';
+import { DEV_GUIDE, DEV_GUIDE_SECTIONS, DEV_GUIDE_SYSTEM, FULL_GUIDE_SYSTEM, GUIDE_INTERNAL, GUIDE_INTERNAL_KINDS, GUIDE_SECTIONS, NEW_GUIDE, NEW_GUIDE_SECTIONS, REVO_GUIDE } from './guide';
 import { DEV_REFERENCE } from './devReference';
 import { barePageNumbers, replyWords } from './pageWords';
 import { ARABIC_SYSTEM, REVO_SYSTEM_PROMPT, buildAskRequest, buildReviewRequest, contextText, ramadanText } from './prompt';
@@ -65,8 +65,10 @@ const BUDGETS: { name: string; text: () => string; tokens: number }[] = [
   { name: 'The guide (REVO_GUIDE)', text: () => REVO_GUIDE, tokens: 9_750 },
   // Questions from apps with 1.0.5's features (`full`) and Revisely Dev, cached as a block of its own: the 1.0.5 guide, the
   // reference (REVO-50) and their instructions (28,362 characters on Dec 15 2026, when they left the Dev block). It costs a
-  // 1.0.5 question about 7,900 more cached tokens (a cache read each question, a cache write on a miss).
-  { name: 'The 1.0.5 block (FULL_GUIDE_SYSTEM)', text: () => FULL_GUIDE_SYSTEM, tokens: 8_500 },
+  // 1.0.5 question about 9,500 more cached tokens (a cache read each question, a cache write on a miss). It holds the
+  // mistake detection sections too (Recite, takes, Gaps), which 1.0.3 and 1.0.4 don't have: their guide lost about 4,700
+  // characters (34,121 here on Dec 15 2026).
+  { name: 'The 1.0.5 block (FULL_GUIDE_SYSTEM)', text: () => FULL_GUIDE_SYSTEM, tokens: 10_000 },
   // Questions from Revisely Dev only: the Dev guide and its instructions (17,411 characters on Dec 15 2026).
   { name: 'The Dev block (DEV_GUIDE_SYSTEM)', text: () => DEV_GUIDE_SYSTEM, tokens: 5_500 },
 ];
@@ -139,7 +141,7 @@ describe('Revo’s guide names what the app has', () => {
     // RECITE-7: gone from the app. The main guide still names it until the release's re-record of its replies (that
     // needs Majd's yes), and the Dev guide tells Revo it's gone. Take this out with that re-record.
     const untilReRecord = 'Recite the mistakes again';
-    expect(REVO_GUIDE).toContain(`“${untilReRecord}”`);
+    expect(NEW_GUIDE).toContain(`“${untilReRecord}”`);
     expect(DEV_GUIDE).toContain(`“${untilReRecord}” and "Recite your N mistakes here" are gone`);
     const absent = labels.filter((l) => l !== untilReRecord).filter((l) =>
       l

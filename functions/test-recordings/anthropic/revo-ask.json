@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-15T04:59:07.250Z",
+  "recordedAt": "2026-12-15T05:20:17.049Z",
   "how": "functions/scripts/record-anthropic.js",
   "request": {
     "model": "claude-sonnet-5-5",
@@ -7,19 +7,19 @@
     "thinking": {
       "type": "between_tools"
     },
-    "systemSha256": "751c195f45af5e54a201b831b1058c3eb1596ea2ceacb45863640632b6177228",
+    "systemSha256": "0bad58b44ef89b41ca2eaf7f5029b31056c4392c7ce523c16035864f4b7a14c0",
     "outputSchemaSha256": "99217a031e7b0bf1b1c1b14e5cb5b4f7e65299f4b42c8d5a6b6837df88e07673"
   },
   "status": 200,
   "body": {
     "model": "claude-sonnet-5-5",
-    "id": "msg_011Ci2vMSA6fXMArAzr1wFSy",
+    "id": "msg_011Ci2wyA1rwjbo8RDdpf2TX",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "{\"text\":\"Five of the last six days were full or close, and a gap on Saturday is the only real miss. You're at 9 pages a day against a plan of 10, and you've revised on 24 of the last 30 days.\",\"chart\":{\"kind\":\"weeks\",\"title\":\"Your last weeks, day by day\",\"weeks\":4},\"textAfter\":\"Today still has 6 pages to go, starting at Al-Infitar, and Al-Inshiqaq is the weak one among them.\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, from Al-Infitar to Al-Ghashiyah\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which pages are weakest?\",\"What should I revise first?\",\"How is my pace?\"]}"
+        "text": "{\"text\":\"You revised on six of the last seven days and finished the whole plan on four of them, and the 2-day streak is alive with 4 of today's 10 pages done. Saturday was the only day you missed.\",\"chart\":{\"kind\":\"weeks\",\"title\":\"Your last 4 weeks\",\"weeks\":4},\"textAfter\":\"Six pages are left today, starting at Al-Infitar, and Al-Inshiqaq is the weak one among them.\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, from Al-Infitar to Al-Ghashiyah\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which pages are weakest?\",\"How is my streak?\",\"Why did I miss Saturday?\"]}"
       }
     ],
     "container": null,
@@ -34,7 +34,7 @@
         "ephemeral_5m_input_tokens": 30306,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 254,
+      "output_tokens": 251,
       "output_tokens_details": {
         "thinking_tokens": 0
       },
