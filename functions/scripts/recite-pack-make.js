@@ -4,7 +4,11 @@
  * private path packs/recite/<id>/, keeps the key in recitePackKeys/<id>, and last points recitePacks/current at it, so
  * the callable recitePack never answers for a pack that isn't all there.
  *
- * Dev only. A pack id is one key and one set of files, for good: a new model, table or engine data version is a new id.
+ * The dev backend, or production with --production (the store app's pack, from 1.0.5: Majd, Dec 15 2026, "on device
+ * recite for 1.0.5 is the way"); a key for the other project is refused either way. A production pack names the store
+ * app's App Check ids (--apps, required) and, unless --claim says otherwise, no claim: every signed-in account of the
+ * store app may fetch it. Production is changed only on Majd's word.
+ * A pack id is one key and one set of files, for good: a new model, table or engine data version is a new id.
  * The key and the plain files are never printed, logged or written anywhere.
  *
  * The usual way, one command from the functions/ directory, after `npm run build`:
@@ -57,7 +61,8 @@
  *                       check its sha256, then have phones download that pack from R2 (`host: 'r2'` on
  *                       recitePacks/current and its held record). Storage keeps its copy: the callable falls back to it.
  *   --host storage ID   back to Storage (R2's copies stay)
- *   --no-claim  any signed-in account of the listed apps (the default claim is onDeviceBench)
+ *   --no-claim  any signed-in account of the listed apps (the default claim is onDeviceBench; production's is none)
+ *   --production  production's backend (revision-buddy-3a398) with its admin key, for every command above; needs --apps
  */
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
@@ -115,13 +120,16 @@ function fail(message) {
 }
 
 function args(argv) {
-  const out = { claim: 'onDeviceBench', dry: false };
+  const out = { claim: 'onDeviceBench', claimSet: false, dry: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry') out.dry = true;
     else if (a === '--lab') out.lab = true;
     else if (a === '--small') out.small = true;
-    else if (a === '--no-claim') out.claim = null;
+    else if (a === '--no-claim') {
+      out.claim = null;
+      out.claimSet = true;
+    } else if (a === '--production') out.production = true;
     else if (a === '--hold') out.hold = true;
     else if (a === '--about') out.about = argv[++i];
     else if (a === '--make-current') {
@@ -134,6 +142,7 @@ function args(argv) {
     } else if (['--id', '--core', '--strict', '--apps', '--claim', '--marks'].includes(a)) {
       if (argv[i + 1] === undefined) fail(`${a} needs a value`);
       out[a.slice(2)] = argv[++i];
+      if (a === '--claim') out.claimSet = true;
     } else fail(`unknown argument ${a}`);
   }
   return out;
@@ -263,14 +272,22 @@ function makePart(packId, part, list, key) {
   return { sealed, info };
 }
 
-/** The dev backend, from the admin key. Refuses any other project. */
-function devBackend() {
+/** --production: production's backend instead of the dev one (main sets it from the arguments). */
+let PRODUCTION = false;
+const PROJECTS = { dev: 'revisely-dev', production: 'revision-buddy-3a398' };
+
+/** The backend from the admin key: the dev project, or production with --production. Refuses a key for the other. */
+function backend() {
+  const want = PRODUCTION ? PROJECTS.production : PROJECTS.dev;
   const keyFile = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-  if (!keyFile) fail('Set GOOGLE_APPLICATION_CREDENTIALS to the dev project service account JSON path.');
+  if (!keyFile) fail(`Set GOOGLE_APPLICATION_CREDENTIALS to the ${want} project's service account JSON path.`);
   const project = JSON.parse(fs.readFileSync(keyFile, 'utf8')).project_id;
-  if (project !== 'revisely-dev') fail(`The pack lives on the dev backend only; this key is for ${project}.`);
+  if (project !== want) {
+    fail(PRODUCTION ? `--production needs production's admin key; this key is for ${project}.`
+      : `Without --production the pack goes to the dev backend only; this key is for ${project}.`);
+  }
   const admin = require('firebase-admin');
-  admin.initializeApp({ storageBucket: 'revisely-dev.firebasestorage.app' });
+  admin.initializeApp({ storageBucket: `${want}.firebasestorage.app` });
   return { admin, db: admin.firestore() };
 }
 
@@ -303,7 +320,7 @@ const heldDoc = (id) => `recitePacks/held-${id}`;
 /** Points recitePacks/current at a held pack, after checking its key and its uploaded files are all there. */
 async function makeCurrent(id) {
   if (!PACK_ID.test(id)) fail('--make-current: not a pack id');
-  const { admin, db } = devBackend();
+  const { admin, db } = backend();
   const held = (await db.doc(heldDoc(id)).get()).data();
   if (!held || held.packId !== id) fail(`${id} isn't a held pack`);
   if (!(await db.doc(`recitePackKeys/${id}`).get()).exists) fail(`${id} has no key`);
@@ -331,7 +348,7 @@ async function packRecords(db, id) {
 /** --host: where phones download pack `id` from. To R2, its parts are copied there and checked first. */
 async function setHost(host, id) {
   if (!PACK_ID.test(id)) fail('--host: not a pack id');
-  const { admin, db } = devBackend();
+  const { admin, db } = backend();
   const refs = await packRecords(db, id);
   if (refs.length === 0) fail(`${id} is neither the current pack nor a held one`);
   if (host === 'r2') {
@@ -367,6 +384,10 @@ async function setHost(host, id) {
 
 async function main() {
   const o = args(process.argv.slice(2));
+  PRODUCTION = o.production === true;
+  if (PRODUCTION && !o.claimSet) o.claim = null;
+  // A production pack is for the store app: its App Check ids are named, never Revisely Dev's by default.
+  if (PRODUCTION && !o.host && !o.makeCurrent && !o.apps) fail("--production needs --apps: the store app's App Check app ids");
   if (o.host) {
     if (o.lab || o.hold || o.dry || o.core || o.makeCurrent) fail('--host takes only r2 or storage and the pack id');
     await setHost(o.host, o.hostId);
@@ -387,7 +408,7 @@ async function main() {
   if (o.about) {
     if (!lab || o.hold || o.dry) fail('--about goes with --lab alone');
     if (o.about !== o.id) fail(`the lab's files make ${o.id}, not ${o.about}: RECITE_TABLES picks the tables folder`);
-    const { db } = devBackend();
+    const { db } = backend();
     const held = (await db.doc(heldDoc(o.id)).get()).data();
     const made = (held?.updatedAt?.toDate?.() ?? new Date()).toISOString().slice(0, 10);
     await writeAbout(db, o.id, aboutOfCore(lab.core, made));
@@ -411,7 +432,7 @@ async function main() {
   let admin;
   let db;
   if (!o.dry) {
-    ({ admin, db } = devBackend());
+    ({ admin, db } = backend());
     if ((await db.doc(`recitePackKeys/${o.id}`).get()).exists) {
       if (lab && (await db.doc('recitePacks/current').get()).data()?.packId === o.id) {
         console.log(`${o.id} is already the current pack: nothing to do.`);
