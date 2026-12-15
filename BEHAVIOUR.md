@@ -3552,7 +3552,8 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
 - **SEAL-7.** Memorization's page has Your surahs' way in under where they left off: the surah he is memorizing
   ("Memorizing Al-Isra", and how far along), else the juz his picks are closest to sealing, or how many surahs are in his sets, or "Pick the surahs you
   love", and his seals, small, its juz dashed after them. Activity's Memorization row is always there
-  with it, so a new account, and a beginner's with nothing memorized, can reach it.
+  with it, so a new account, and a beginner's with nothing memorized, can reach it. Its words stop growing at 1.4 times
+  the usual text, as the rest of Activity's sections do (at the largest text they grew past every other line there).
 
 ## Help
 

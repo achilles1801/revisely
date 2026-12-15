@@ -2,7 +2,7 @@
 // each section's own page (ACT-35). Every piece is chrome, so it stops growing at 1.4×; side-by-side figures stack.
 import React from 'react';
 import { Dimensions, Text } from 'react-native';
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { InsightsView, type InsightsData } from '../InsightsView';
 import { INSIGHTS_SECTIONS, type InsightsSection } from '../../../lib/activitySections';
@@ -90,6 +90,14 @@ describe('Activity’s sections at the largest text', () => {
   it.each(INSIGHTS_SECTIONS.filter((id) => id !== 'recitation' && id !== 'gaps'))('every text on %s’s page stops growing at 1.4×', (id) => {
     open(id);
     expect(uncapped()).toEqual([]);
+  });
+
+  it('[SEAL-7] Your surahs’ row on Memorization’s page: its words stop growing at 1.4× too', () => {
+    open('memorization');
+    const row = screen.getByTestId('surah-sets-row');
+    const texts = within(row).UNSAFE_getAllByType(Text).filter((t) => words(t.props.children).trim() !== '');
+    expect(texts.map((t) => words(t.props.children))).toEqual(expect.arrayContaining(['Your surahs']));
+    expect(texts.filter((t) => !(typeof t.props.maxFontSizeMultiplier === 'number' && t.props.maxFontSizeMultiplier <= 1.4)).map((t) => words(t.props.children))).toEqual([]);
   });
 
   it('a figure’s right-hand words go under it rather than squeeze it', () => {
