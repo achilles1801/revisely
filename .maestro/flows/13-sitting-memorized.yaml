@@ -2,10 +2,10 @@
 # undone (the memorization flow approved Nov 7 2026). In the reader, the timer and a recording run
 # together; End stops both and one note says what was saved ("Saved to today: Al-Mulk, ayahs 1–12,
 # 1 min · View"), with no "Recording saved" of its own. The Day (through Activity): the sitting, named
-# by its ayahs, offers Add to memorized. The sheet opens on its ayahs; To moved back a few ayahs, Add shows
+# by its ayahs, offers Add to memorized. The sheet opens on its page (MEM-8); part of it chosen on the page, Add shows
 # them at once ("Memorized, 8 ayahs", what finishes the page), and they come off again (Undo on
 # Android, the Memorized menu's Delete on iOS: see the end).
-# Rules (BEHAVIOUR.md): REC-1, REC-2, MEM-1, MEM-3, MEM-5, ACT-6, ACT-7
+# Rules (BEHAVIOUR.md): REC-1, REC-2, MEM-1, MEM-3, MEM-5, MEM-8, ACT-6, ACT-7
 # The account: onboarded (Juz 30 and Al-Fatihah memorized, so Al-Mulk's first page, 562, is not), and
 # not a tester: sittings and the Day's blocks are every account's since the November 2026 release
 # (sittingsEnabled, activityBlocksEnabled).
@@ -183,7 +183,7 @@ appId: com.revisionbuddy.app
     env:
       NAME: 13-day-sitting
 
-# Add to memorized: the sheet opens on the Ayahs tab, on the sitting's ayahs (all 12).
+# Add to memorized: the sheet opens on the page (MEM-8), on what the sitting held (MEM-5): Al-Mulk's 1st page.
 - tapOn:
     id: activity-add-memorized-.*
 - extendedWaitUntil:
@@ -192,39 +192,38 @@ appId: com.revisionbuddy.app
     timeout: 10000
 - waitForAnimationToEnd
 - assertVisible:
-    id: add-memorized-ayahs
-    text: "Al.Mulk.1.12 · 12 ayahs"
+    id: add-memorized-name
+    text: "Al.Mulk, 1st.page"
 # Already on the sitting's ayahs: no "From your reading" offering them again.
 - assertNotVisible:
     id: add-memorized-from-reading
-# To, a few ayahs back: its wheels, then the ayah wheel flicked down (it moves to earlier ayahs). The
-# wheel is one adjustable element on iOS, so it is moved by a swipe, not a tap on a row; again if a
-# flick didn't take.
+# Part of it: Change opens the picker on the page (its own sheet); a tap on an ayah halfway down the page is the ayah
+# reached, so the choice runs from the page's first ayah to there. Done: the sheet names part of the page.
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: add-memorized-change
+      OPENS: memorized-picker-page
 - tapOn:
-    id: add-memorized-to-ayah
+    id: memorized-picker-page
+    point: 35%,55%
 - extendedWaitUntil:
     visible:
-      id: add-memorized-to-ayah-picker-ayah
+      id: memorized-picker-clear
     timeout: 5000
-- repeat:
-    while:
-      visible:
-        id: add-memorized-ayahs
-        text: ".* · 12 ayahs"
-    times: 3
-    commands:
-      - swipe:
-          from:
-            id: add-memorized-to-ayah-picker-ayah
-          direction: DOWN
-          duration: 400
-      - waitForAnimationToEnd
-# A long flick can land on ayah 1, which reads "Al-Mulk 1 · 1 ayah" (iOS, run 45137501362, both attempts).
-- assertVisible:
-    id: add-memorized-ayahs
-    text: "Al.Mulk.1(.([2-9]|1[01]))? · ([1-9]|1[01]) ayahs?"
-- assertVisible:
-    id: add-memorized-share
+- tapOn:
+    id: memorized-picker-done
+- extendedWaitUntil:
+    notVisible:
+      id: memorized-picker-page
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: add-memorized-preview-562
+    timeout: 10000
+- assertNotVisible:
+    id: add-memorized-name
+    text: "Al.Mulk, 1st.page"
 - runFlow:
     file: ../subflows/shot.yaml
     env:

@@ -63,10 +63,10 @@ appId: com.revisionbuddy.app
     env:
       NAME: 03-home-tomorrow
 
-# AHEAD-6: the pages revised ahead are revised today wherever recency shows. Activity's Insights:
-# Coverage counts Tuesday's 10 and the 3 ahead, 13 of the 24 memorized pages, and the Page view shows them
-# this week. (It read the day credited, Wednesday, and showed 10.) The screenshots come before the check, so
-# a run without the fix shows what it got.
+# AHEAD-6: the pages revised ahead are revised today wherever recency shows. Activity's Coverage counts
+# Tuesday's 10 and the 3 ahead, 13 of the 24 memorized pages, and its shelf shows them this week.
+# (It read the day credited, Wednesday, and showed 10.) The screenshots come before the check, so a run without
+# the fix shows what it got.
 # Every account has Insights in Activity since the November 2026 release, so the account stays as it is,
 # with no relaunch. It was made a tester and relaunched here before, and Activity, opened just after
 # the relaunch, was dropped when the server's copy brought the tester flag: "What's new" reads the
@@ -78,30 +78,34 @@ appId: com.revisionbuddy.app
     visible:
       id: activity-blocks-views
     timeout: 20000
-- tapOn:
-    id: pill-insights
-- extendedWaitUntil:
-    visible:
-      id: insights-coverage-figure
-    timeout: 15000
+# From 1.0.5 Activity is one tab (ACT-35): Coverage is a row under the week, its figure over the range (30 days), and
+# its page is the shelf (ACT-60).
+- scrollUntilVisible:
+    element:
+      id: insights-row-coverage
+    direction: DOWN
+    timeout: 20000
 - runFlow:
     file: ../subflows/shot.yaml
     env:
       NAME: 03-coverage-ahead
-- tapOn:
-    id: pill-page
-- extendedWaitUntil:
-    visible:
-      id: coverage-pages
-    timeout: 10000
+- assertVisible:
+    id: insights-row-coverage
+    text: "Coverage, 13 of 24 pages"
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: insights-row-coverage
+      OPENS: insights-coverage
 - runFlow:
     file: ../subflows/shot.yaml
     env:
       NAME: 03-coverage-ahead-page
-- assertVisible:
-    text: ".*13 of 24 memorized pages in 30 days.*"
-- tapOn:
-    id: pill-juz
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: back
+      OPENS: activity-blocks-views
 - runFlow: ../subflows/back-home.yaml
 
 # AHEAD-2: on Wednesday, the three pages revised ahead count for it.

@@ -251,12 +251,7 @@ appId: com.revisionbuddy.app
     timeout: 5000
 
 # Stop: the final answer and its summary; then the page with its marks, and ✕.
-- tapOn:
-    id: recite-stop
-- extendedWaitUntil:
-    visible:
-      id: take-summary
-    timeout: 10000
+- runFlow: ../subflows/recite-stop-summary.yaml
 - runFlow:
     file: ../subflows/shot.yaml
     env:
@@ -416,12 +411,7 @@ appId: com.revisionbuddy.app
       NAME: rl09-hidden-dark
 - tapOn:
     id: recite-eye
-- tapOn:
-    id: recite-stop
-- extendedWaitUntil:
-    visible:
-      id: take-summary
-    timeout: 10000
+- runFlow: ../subflows/recite-stop-summary.yaml
 - runFlow:
     file: ../subflows/shot.yaml
     env:
@@ -568,8 +558,7 @@ appId: com.revisionbuddy.app
     visible:
       id: recite-stop
     timeout: 5000
-- tapOn:
-    id: recite-stop
+- runFlow: ../subflows/recite-stop-summary.yaml
 - extendedWaitUntil:
     visible:
       id: take-summary-passage

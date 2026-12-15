@@ -1,14 +1,25 @@
-# Insights moved into Activity (ACT-12): the tab bar is Home, Activity and Read (TAB-2), and Weak spots' "See all
-# pages by strength" opens every revised page by strength (the old tab's Browse). With Smart Tracking
-# off, one line in Weak spots' place opens Settings at its switch. Screenshots named
-# tabs-merge-<screen>-${THEME}. Run by 09-activity-light.yaml and 09-activity-dark.yaml after
-# activity-screens.yaml, which leaves Activity on Insights (seed-activity.js turns Smart Tracking on).
+# Insights in Activity (ACT-12), as 1.0.5 has them (the one Activity tab, ACT-35): the tab bar is Home, Activity and Read
+# (TAB-2), and Weak spots' page ends in "See all pages by strength", every revised page by strength (the old tab's
+# Browse). With Smart Tracking off no page is rated, so Weak spots has no row (ACT-35); on again, it's back. Screenshots
+# named tabs-merge-<screen>-${THEME}. Run by 09-activity-light.yaml and 09-activity-dark.yaml after activity-screens.yaml,
+# which leaves Activity on its list (seed-activity.js turns Smart Tracking on).
 appId: com.revisionbuddy.app
 ---
 - scrollUntilVisible:
     element:
+      id: insights-row-weak
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: insights-row-weak
+      OPENS: activity-section
+- scrollUntilVisible:
+    element:
       id: insights-see-all-pages
-    direction: UP
+    direction: DOWN
     centerElement: true
     timeout: 15000
 - runFlow:
@@ -58,7 +69,7 @@ appId: com.revisionbuddy.app
     id: back
 - extendedWaitUntil:
     visible:
-      id: activity-insights
+      id: activity-section
     timeout: 10000
 # Home, from its tab (Activity is a tab with no Back, TAB-2): the tab bar is Home, Activity and Read; no Insights tab.
 - tapOn:
@@ -77,7 +88,7 @@ appId: com.revisionbuddy.app
     file: shot.yaml
     env:
       NAME: tabs-merge-tabs-${THEME}
-# Smart Tracking off (Settings → Revision): Insights shows the line that turns it on, in Weak spots' place.
+# Smart Tracking off (Settings → Revision): Activity's list has no Weak spots row (ACT-35: none without Smart Tracking).
 - tapOn:
     id: open-settings
 - runFlow:
@@ -89,59 +100,65 @@ appId: com.revisionbuddy.app
     id: smart-tracking-switch
 # Back from Revision, then from Settings' first level.
 - runFlow: back-home.yaml
-- extendedWaitUntil:
-    visible:
-      id: today-post
-    timeout: 10000
 - tapOn:
     id: tab-ActivityTab
 - extendedWaitUntil:
     visible:
-      id: activity-blocks-views
+      id: activity-sections-list
     timeout: 15000
 # Activity is a tab and keeps where it was (TAB-2): a press on its tab, now that it shows, takes it back to its top.
 - tapOn:
     id: tab-ActivityTab
 - waitForAnimationToEnd
-- tapOn:
-    id: pill-insights
 - scrollUntilVisible:
     element:
-      id: insights-smart-tracking
+      id: activity-edit-sections
     direction: DOWN
     centerElement: true
     timeout: 15000
 - assertNotVisible:
-    id: insights-see-all-pages
+    id: insights-row-weak
 - runFlow:
     file: shot.yaml
     env:
       NAME: tabs-merge-invite-${THEME}
-# The line opens Settings at Revision (its page, SET-1), the switch in view.
+# On again: Weak spots' row is back, and its page ends in "See all".
+- runFlow: back-home.yaml
 - tapOn:
-    id: insights-smart-tracking
-- extendedWaitUntil:
-    visible:
-      id: smart-tracking-switch
-    timeout: 10000
+    id: open-settings
 - runFlow:
-    file: shot.yaml
+    file: settings-row.yaml
     env:
-      NAME: tabs-merge-invite-settings-${THEME}
-# On again: back in Insights (where the line was), Weak spots and, at its foot, its "See all" are there.
+      PAGE: revision
+      ROW: smart-tracking-switch
 - tapOn:
     id: smart-tracking-switch
+- runFlow: back-home.yaml
 - tapOn:
-    id: back
+    id: tab-ActivityTab
 - extendedWaitUntil:
     visible:
-      id: activity-insights
-    timeout: 10000
+      id: activity-sections-list
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: insights-row-weak
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: insights-row-weak
+      OPENS: activity-section
 - scrollUntilVisible:
     element:
       id: insights-see-all-pages
     direction: DOWN
     centerElement: true
     timeout: 15000
-- assertNotVisible:
-    id: insights-smart-tracking
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: back
+      OPENS: activity-sections-list

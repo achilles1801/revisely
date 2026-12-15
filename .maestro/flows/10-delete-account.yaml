@@ -1,4 +1,4 @@
-# Delete account: Settings → your account → Delete account, confirmed twice. The real deleteUserAccount function
+# Delete account: Settings → your account → Name and email → Delete account, confirmed twice. The real deleteUserAccount function
 # (in the functions emulator) removes the account and its data from the server, and the app is
 # back at sign-in.
 # Rules (BEHAVIOUR.md): ACCOUNT-1
@@ -36,11 +36,17 @@ appId: com.revisionbuddy.app
 
 - tapOn:
     id: open-settings
-# Settings → your account (SET-1: the first level's top row) → Delete account, at the Account page's foot.
+# Settings → your account (SET-1: the first level's top row) → Name and email → Delete account, quiet at that page's foot
+# (from 1.0.5, the account's own page, ACCOUNT-4).
 - runFlow:
     file: ../subflows/tap-to-open.yaml
     env:
       ID: settings-account
+      OPENS: settings-account-details
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: settings-account-details
       OPENS: settings-delete-account
 - tapOn:
     id: settings-delete-account

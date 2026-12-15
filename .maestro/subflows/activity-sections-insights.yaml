@@ -1,5 +1,5 @@
-# Edit sections on Insights (ACT-29; the account is a tester), from anywhere on Activity: the editor, then Insights
-# without Consistency and Memorization. Last in a flow: the layout stays on the phone.
+# Edit sections (ACT-29) on the one Activity tab (ACT-35): the list's last row opens Insights' sections (the week and the
+# day stay); the list without Memorization, which it hid. Last in a flow: the layout stays on the phone.
 #   env THEME  light or dark (in the screenshots' names)
 # Screenshots 09-activity-sections-insights-<THEME> and 09-activity-sections-insights-edited-<THEME>.
 appId: com.revisionbuddy.app
@@ -7,26 +7,18 @@ appId: com.revisionbuddy.app
 - scrollUntilVisible:
     element:
       id: activity-edit-sections
-    direction: UP
+    direction: DOWN
+    centerElement: true
     timeout: 20000
-- tapOn:
-    id: pill-insights
-- extendedWaitUntil:
-    visible:
-      id: activity-insights
-    timeout: 10000
-- tapOn:
-    id: activity-edit-sections
-- extendedWaitUntil:
-    visible:
-      id: sections-item-pace
-    timeout: 10000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: activity-edit-sections
+      OPENS: sections-item-pace
 - runFlow:
     file: shot.yaml
     env:
       NAME: 09-activity-sections-insights-${THEME}
-- tapOn:
-    id: sections-item-consistency
 - tapOn:
     id: sections-item-memorization
 - tapOn:
@@ -35,8 +27,16 @@ appId: com.revisionbuddy.app
     notVisible:
       id: sections-done
     timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: activity-edit-sections
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - assertNotVisible:
-    id: insights-consistency
+    id: insights-row-memorization
+- assertVisible:
+    id: insights-row-coverage
 - runFlow:
     file: shot.yaml
     env:

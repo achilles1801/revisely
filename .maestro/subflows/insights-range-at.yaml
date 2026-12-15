@@ -1,0 +1,60 @@
+# One range on the one Activity tab (ACT-22, ACT-35): the range chip set to it, the rows' shot, then Consistency's page,
+# whose chip shows the same range, if its row is there (a section shows once it has something to say). Back on the list.
+# Run by insights-ranges.yaml, from the list with the chip on screen.
+#   env RANGE: 30, 90 or all (the sheet's action and the screenshots' names)
+#   env LABEL: the chip's label at that range, a pattern ("Insights for 3 months")
+#   env AGE, THEME: the screenshots' names
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: insights-range
+      OPENS: sheet-action-range-${RANGE}
+- tapOn:
+    id: sheet-action-range-${RANGE}
+- extendedWaitUntil:
+    visible:
+      id: insights-range
+      text: ${LABEL}
+    timeout: 10000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 09-insights-${AGE}-${RANGE}-${THEME}
+- scrollUntilVisible:
+    element:
+      id: insights-row-consistency
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: insights-row-consistency
+    commands:
+      - runFlow:
+          file: tap-to-open.yaml
+          env:
+            ID: insights-row-consistency
+            OPENS: activity-section
+      - extendedWaitUntil:
+          visible:
+            id: section-range
+            text: ${LABEL}
+          timeout: 10000
+      - runFlow:
+          file: shot.yaml
+          env:
+            NAME: 09-insights-${AGE}-${RANGE}-consistency-${THEME}
+      - runFlow:
+          file: tap-to-open.yaml
+          env:
+            ID: back
+            OPENS: activity-blocks-views
+- scrollUntilVisible:
+    element:
+      id: insights-range
+    direction: UP
+    timeout: 15000
