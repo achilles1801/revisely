@@ -31,6 +31,19 @@ export async function getTestEnv(): Promise<RulesTestEnvironment> {
         ...hostPort(process.env.FIREBASE_STORAGE_EMULATOR_HOST, 9199),
       },
     });
+    // Check only (never merge): the store apps (1.0.3, 1.0.4) always have the account's document before anything under
+    // it (sign-up makes it). Seed it after each clear, except where the account's own document is under test.
+    if (!/users\.test/.test(expect.getState().testPath ?? '')) {
+      const env = testEnv;
+      const clear = env.clearFirestore.bind(env);
+      env.clearFirestore = async () => {
+        await clear();
+        await env.withSecurityRulesDisabled(async (ctx) => {
+          const { doc, setDoc } = await import('firebase/firestore');
+          for (const uid of ['alice', 'bob']) await setDoc(doc(ctx.firestore(), `users/${uid}`), { email: `${uid}@example.com` });
+        });
+      };
+    }
   }
   return testEnv;
 }
