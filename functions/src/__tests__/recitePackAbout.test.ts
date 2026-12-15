@@ -20,6 +20,7 @@ const dev027 = {
   env: { ...dev026la.env, RECITE_MADD_PAUSE: '1', RECITE_LA_STAY: '20' },
   constants: { live: { ...dev026la.constants.live, LA_STAY: 20.0, LA_STAY_WORDS: 16 }, engine: { QALQ_BAR: 2.0, MADD_PAUSE: true } },
 };
+const dev028 = { env: { ...dev027.env, RECITE_HELD_TAIL: '0.7' }, P: { held_tail: 0.7 }, constants: dev027.constants };
 const on = (a: ReturnType<typeof aboutOf>) => a.features.filter((f) => f.on).map((f) => f.key);
 
 describe('aboutOf', () => {
@@ -47,6 +48,19 @@ describe('aboutOf', () => {
     expect(p.features.find((f) => f.key === 'maddPause')).toMatchObject({ on: true, since: '0.2.7', added: '2026-12-10' });
     expect(p.features.find((f) => f.key === 'latch')).toMatchObject({ on: false });
     expect(parseAbout(JSON.parse(JSON.stringify(p)))).toEqual(p);
+  });
+
+  it('names 0.2.8 Dev pack’s held tail, and not at a dial of 0', () => {
+    const p = aboutOf(dev028, { version: 'pack-dev028' }, '2026-12-14');
+    expect(on(p)).toEqual([
+      'smallCheck', 'heardReplaced', 'findAgain', 'notClearVowels', 'qalqBar', 'findTail', 'seekFrame', 'lookalike', 'maddPause', 'lookalikeStay', 'heldTail',
+    ]);
+    expect(p.features.find((f) => f.key === 'heldTail')).toMatchObject({ on: true, since: '0.2.8' });
+    expect(p.features).toHaveLength(12); // the phone's cap (src/lib/onDevice/pack.ts): a 13th drops the whole list there
+    expect(parseAbout(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    const zero = aboutOf({ ...dev028, env: { ...dev028.env, RECITE_HELD_TAIL: '0' } }, { version: 'pack-dev028-0' }, '2026-12-14');
+    expect(on(zero)).not.toContain('heldTail');
+    expect(on(aboutOf(dev027, { version: 'pack-dev027' }, '2026-12-10'))).not.toContain('heldTail');
   });
 
   it('refuses a pack it can’t name or a day that isn’t one', () => {
