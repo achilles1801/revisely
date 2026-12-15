@@ -2591,7 +2591,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   mocks i7, i8, i10 and i11.)
 
 - **ACT-24.** "Revise these first tomorrow" (Weak spots, and the one tab's Coverage, ACT-60), Plan it (the untouched juz, on every plan),
-  the juz sheet's "Plan it for tomorrow first" (those two the two tabs', before 1.0.5) and the Day's "Revise them tomorrow" put the pages in front of
+  the juz sheet's "Plan it for tomorrow first" and the Day's "Revise them tomorrow" put the pages in front of
   tomorrow's session (Insights' carry). They come in addition to tomorrow's scheduled pages, never in place
   of any: nothing shifts, whatever Keep daily amount says, and tomorrow is done (for the streak and Home's
   Done) when its own pages are, with or without them. A page tomorrow has anyway stays one of its own, put
