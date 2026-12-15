@@ -355,7 +355,8 @@ it('[REVO-26] Add to today: the carried pages are in what Revo is told, as Home 
     expect(carried).toBeGreaterThan(0);
     const ctx = await askRevo(app, asks, 'What is today?');
     expect(ctx.today.carriedPages).toBe(carried);
-    expect(ctx.today.plannedPages).toBe(Number(/^(\d+) pages/.exec(home.detail() ?? '')?.[1]));
+    // The ring says the day's count (HOME-10): "8 pages today".
+    expect(ctx.today.plannedPages).toBe(Number(/^(\d+) pages? today$/.exec(home.ring() ?? '')?.[1]));
     expect(ctx.today.nextPages[0]).toBe(homeToday(home).page);
     await app.close();
   } finally {

@@ -247,9 +247,9 @@ export class Home {
     return sheetID;
   }
 
-  private text(testID: string): string | null {
+  private text(testID: string, hidden = false): string | null {
     const { queryByTestId } = this.app.screen;
-    const el = queryByTestId(testID);
+    const el = queryByTestId(testID, hidden ? { includeHiddenElements: true } : undefined);
     if (!el) return null;
     return flatText(el);
   }
@@ -291,8 +291,9 @@ export class Home {
 
   /** The ring's figure as one line (HOME-10): "5 pages today", "2 of 5 pages"; the count Today's detail had before 1.0.5. */
   ring(): string | null {
-    const count = this.text('today-ring-count');
-    const label = this.text('today-ring-label');
+    // The ring is a picture, hidden from VoiceOver (its lines say it): read with the hidden elements.
+    const count = this.text('today-ring-count', true);
+    const label = this.text('today-ring-label', true);
     return count == null ? label : `${count} ${label ?? ''}`.trim();
   }
 
@@ -301,7 +302,7 @@ export class Home {
    * count in the ring rather than "Done · 5 pages"); null while today isn't done.
    */
   done(): string | null {
-    return this.app.screen.queryByTestId('today-ring-check') != null ? this.text('today-ring-label') : null;
+    return this.app.screen.queryByTestId('today-ring-check', { includeHiddenElements: true }) != null ? this.text('today-ring-label', true) : null;
   }
 
   /** The Today post's button: Start, Continue, Review session… */
