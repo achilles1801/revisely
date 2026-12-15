@@ -486,18 +486,19 @@ it('[HOME-12] × takes it off for good, offline too and through a restart: Home 
   const before = drawn(app);
   await openToday(app);
   await tap(app, 'home-set-goal-dismiss');
-  await app.until(() => !has(app, 'home-set-goal-line'), 'gone');
-  expect(app.screen.queryByText('Still in Activity, under Memorization')).toBeTruthy();
+  // Today goes (a row of Today acts once it has gone, HOME-15), and Home's bar says where a goal is set, with Undo.
+  await app.until(() => !has(app, 'today-sheet') && app.screen.queryByText('Still in Activity, under Memorization') != null, 'Today gone, the bar on Home');
   await app.untilSynced();
   expect(await onServer(uid)).toEqual(DISMISSED);
   await press(app, 'Undo');
-  await app.until(() => has(app, 'home-set-goal-line'), 'back');
   await app.untilSynced();
   expect(await onServer(uid)).toBeNull();
+  await openToday(app);
+  await app.until(() => has(app, 'home-set-goal-line'), 'back in Today');
 
   await phone.goOffline();
   await tap(app, 'home-set-goal-dismiss');
-  await app.until(() => !has(app, 'home-set-goal-line'), 'gone, offline');
+  await app.until(() => !has(app, 'today-sheet') && !has(app, 'home-set-goal-line'), 'gone, offline');
   await app.close();
   const again = await open(phone);
   await again.idle(300);
@@ -543,7 +544,7 @@ it('[HOME-12] a goal set on another phone between × and Undo stays', async () =
   const app = await open(phone);
   await openToday(app);
   await tap(app, 'home-set-goal-dismiss');
-  await app.until(() => app.screen.queryByText('Undo') != null, 'Undo');
+  await app.until(() => !has(app, 'today-sheet') && app.screen.queryByText('Undo') != null, 'Today gone, Undo on Home');
   await app.untilSynced();
   await setServerDoc(`users/${uid}`, { memorizing: goal() });
   await app.until(() => has(app, 'today-active-surah'), 'the other phone’s goal');
@@ -551,7 +552,9 @@ it('[HOME-12] a goal set on another phone between × and Undo stays', async () =
   await app.idle(200);
   await app.untilSynced();
   expect(await onServer(uid)).toEqual(goal());
-  expect([has(app, 'today-active-surah'), has(app, 'home-set-goal-line')]).toEqual([true, false]);
+  expect(has(app, 'today-active-surah')).toBe(true);
+  await openToday(app);
+  expect(has(app, 'home-set-goal-line')).toBe(false);
   await app.close();
 });
 

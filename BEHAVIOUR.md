@@ -878,8 +878,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   - A tap on its words opens the goal's sheet over Home once Today has gone, and only then is anything of memorizing read. Closed
     without saving, Home and the offer are as they were. Once saved the offer is gone, and Home's card says the goal (HOME-11). It
     doesn't come back if the goal is taken away.
-  - × takes it off for good, on every phone the account is on, at once and offline too; a bar then says where a goal is set, with
-    Undo, which puts the offer back only while nothing else was kept meanwhile (a goal set on another phone stays). Home is then
+  - × takes it off for good, on every phone the account is on, at once and offline too; Today closes, and a bar on Home then says
+    where a goal is set, with Undo, which puts the offer back only while nothing else was kept meanwhile (a goal set on another phone stays). Home is then
     exactly as it was. Dismissed, the offer on a day (MEM-17) isn't made either; a goal can still be set from Memorization's page,
     and shows on Home.
   - A beginner's Home and an account with all 604 pages memorized never have it.
