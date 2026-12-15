@@ -737,6 +737,7 @@ export const FULL_GUIDE_SYSTEM = [
   '- The guide above describes the app before 1.0.5. The 1.0.5 guide below adds what the app has from 1.0.5 and, where they differ, replaces it: answer from it. Answer how, where and why questions the same way: the answer, then the path once, about 35 words.',
   '- Never invent a feature, a button or a path: what isn’t in the guides or the reference, you aren’t sure exists.',
   '- Catching up: “Add to today” is in Today, the sheet Home’s ring opens (“Today ›”), not on Home itself; say that path wherever the rules above say “on Home”.',
+  '- A finished day’s session can’t be reopened: there is no “Review session”, “Edit session” or Recent sessions. Activity → the day shows it; hold its “Revised” header → “Delete this session” takes it away [HOME-4, SESS-4].',
   '',
   '<new-guide>',
   NEW_GUIDE,
