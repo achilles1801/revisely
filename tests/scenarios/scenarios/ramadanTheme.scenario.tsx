@@ -1,8 +1,8 @@
-// The Ramadan theme (BEHAVIOUR.md THEME-1 to THEME-4, Revisely Dev): On until Settings → Appearance → Ramadan theme
-// chooses Auto or Off (Majd, Nov 22 2026: "yes ramadan theme as default for dev too"), the choice kept on the phone. It
-// dresses Home (falling light, lanterns, a crescent), Settings' title and every sheet, and never a session's page or a
-// sheet over it. Auto follows the dates config/app can correct. The store app has no row and shows nothing, whatever
-// the phone has stored.
+// The Ramadan theme (BEHAVIOUR.md THEME-1 to THEME-4; every app since 1.0.5): Settings → Appearance → Ramadan theme, Auto
+// by default, On or Off, the choice kept on the phone. It dresses Home (falling light, lanterns, a crescent), Settings' title
+// and every sheet, and never a session's page or a sheet over it. Auto follows the dates config/app can correct. The phones
+// here have chosen On (November is outside Auto's span), but for the day-12 ones, which Revisely Dev's Testing dates put in
+// the month.
 
 import type { ReactElement } from 'react';
 import { setNow, setZone, ZONES } from '../harness/clock';
@@ -61,6 +61,7 @@ async function account(): Promise<Phone> {
   await app.close();
   revoMomentSeen(phone, uid);
   ramadanIntroSeen(phone);
+  phone.storage.set('@revisely_ramadan_theme:v1', 'on');
   return phone;
 }
 
@@ -106,12 +107,10 @@ async function navigate(app: OpenApp, how: (nav: { navigate: (name: string) => v
 }
 
 describe('the Ramadan theme', () => {
-  it('[THEME-1] in Revisely Dev it is On until Settings → Appearance turns it off: Home has its falling light, lanterns and crescent, a session’s page none of it, and Off is kept on the phone', async () => {
+  it('[THEME-1] On, until Settings → Appearance turns it off: Home has its falling light, lanterns and crescent, a session’s page none of it, and Off is kept on the phone', async () => {
     const phone = await account();
-    let { app, home } = await openHome(phone, true);
-    // On by default: drawn with nothing stored (no choice made on this phone).
+    let { app, home } = await openHome(phone, false);
     await app.until(() => shown(app).length === DECORATIONS.length, 'Home’s decorations');
-    expect(phone.storage.has('@revisely_ramadan_theme:v1')).toBe(false);
     // Decorations only: none of it is a control or read by VoiceOver.
     for (const id of DECORATIONS) {
       const el = app.screen.getByTestId(id, HIDDEN);
@@ -300,15 +299,14 @@ describe('the Ramadan theme', () => {
     await app.close();
   });
 
-  it('[THEME-1] the store app has no switch and shows nothing, even with it stored on', async () => {
+  it('[THEME-1] the store app has it too (released with 1.0.5): stored on from before (1), Home is dressed and Appearance has the row', async () => {
     const phone = await account();
     phone.storage.set('@revisely_ramadan_theme:v1', '1');
     const { app } = await openHome(phone, false);
-    await app.idle(300);
-    expect(shown(app)).toEqual([]);
+    await app.until(() => shown(app).length === DECORATIONS.length, 'Home’s decorations');
     await navigate(app, (n) => (n.navigate as (name: string, params?: object) => void)('Settings', { page: 'appearance' }));
     await app.until(() => app.screen.queryByTestId('accent-row') != null, 'Settings');
-    expect(app.screen.queryByTestId('settings-ramadan-theme')).toBeNull();
+    expect(app.screen.queryByTestId('settings-ramadan-theme')).not.toBeNull();
     await app.close();
   });
 });

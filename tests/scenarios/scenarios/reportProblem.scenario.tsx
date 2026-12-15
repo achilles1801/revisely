@@ -27,8 +27,6 @@ import { getReportState, openReportProblem } from '../../../src/lib/report/state
 import { REVISELY_LINK, shareRevisely } from '../../../src/lib/shareApp';
 import { en } from '../../../src/i18n/en';
 
-// The store app as 1.0.5 ships it (lib/release/testing: the harness leaves its switches as released).
-(globalThis as { __storeAs105?: boolean }).__storeAs105 = true;
 
 const METRICS = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 /** The form as MainNavigator mounts it. */

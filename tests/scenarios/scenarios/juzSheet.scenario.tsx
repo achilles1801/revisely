@@ -29,7 +29,8 @@ jest.mock('../../../src/context/ThemeContext', () => ({
 }));
 jest.mock('@react-navigation/native', () => {
   const React = require('react');
-  return { useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]) };
+  // The sheet's Continue navigates (MEM-16): a navigation that goes nowhere, as the sheet's own tests have it.
+  return { useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]), useNavigation: () => ({ navigate: () => undefined }) };
 });
 jest.mock('../../../src/context/ReadingTimerContext', () => ({ useReadingTimer: () => ({ timer: null }) }));
 jest.mock('../../../src/lib/revo/open', () => ({ openRevo: jest.fn() }));

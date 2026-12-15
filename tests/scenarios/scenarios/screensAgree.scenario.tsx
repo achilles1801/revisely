@@ -88,8 +88,9 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
     );
     await monday.untilSynced();
     // Monday is done (its congratulation alone), and Tuesday was revised ahead: none of Tuesday's reminders asks for it.
+    // Wednesday, the day after tomorrow, has its one reminder for someone away (REMIND-2, the store app's from 1.0.5).
     await monday.close();
-    await openReminders(phone, () => remindersFor(WEDNESDAY).length === 0 && remindersFor(MONDAY).join() === 'congrat', 'Monday’s congratulation');
+    await openReminders(phone, () => remindersFor(WEDNESDAY).join() === 'away' && remindersFor(MONDAY).join() === 'congrat', 'Monday’s congratulation');
     expect(remindersFor(TUESDAY)).toEqual([]);
 
     // Tuesday morning.
@@ -97,7 +98,7 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
     const app = await phone.open(homeStack);
     const home = new Home(app);
     await home.ready();
-    await app.until(() => (home.title() ?? '').startsWith('Done · 5 pages'), 'Home to say Tuesday is done');
+    await app.until(() => home.done() === '5 pages', 'Home to say Tuesday is done');
     const days = await widgetDays(app, TUESDAY);
     expect(days[0]).toMatchObject({ day: TUESDAY, completed: true, total: 5, done: 5 });
     await app.close();
@@ -126,7 +127,7 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
     const again = await phone.open(homeStack);
     const back = new Home(again);
     await back.ready();
-    await again.until(() => (back.title() ?? '').startsWith('Done · 5 pages'), 'Home to say Tuesday is done');
+    await again.until(() => back.done() === '5 pages', 'Home to say Tuesday is done');
     const days = await widgetDays(again, TUESDAY);
     expect(days[0]).toMatchObject({ day: TUESDAY, completed: true, total: 5, done: 5 });
     await again.close();
@@ -134,7 +135,7 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
     expect(remindersFor(TUESDAY)).toEqual(['congrat']);
   });
 
-  it('[USER-2] [MEM-4] ayahs of Al-Fatihah and whole pages memorized: Activity’s Revised elsewhere offers today’s pages as Home has them', async () => {
+  it('[USER-2] [MEM-4] ayahs of Al-Fatihah and whole pages memorized: Activity’s Revised elsewhere takes today’s pages as Home has them', async () => {
     setZone(ZONES.london);
     setNow('2026-11-03 09:00');
     const phone = new Phone();
@@ -156,7 +157,10 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
     await add.open();
     await add.choose('revised');
     await app.idle(400);
-    expect(add.offered()).toEqual(pagesRange(1, 5));
+    // ACT-33's picker: Juz 1's first part is pages 1–5, Al-Fatihah's among them. Chosen, they are all of today's: 5 of 5 (a plan
+    // without page 1 would make them 4 of 5).
+    await add.pickElsewhere(1, 0);
+    expect(add.summaryDetail()).toBe('5 pages · today becomes 5 of 5');
     await app.close();
   });
 
@@ -182,7 +186,7 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
 
   it('[SESS-9] [USER-2] 3 of Tuesday’s 5 pages logged by hand: Continue opens where Home says, the 4th page, with them checked; unchecking one takes it off', async () => {
     const { app, home } = await loggedByHand([6, 7, 8]);
-    await app.until(() => /3 of 5/.test(home.today()), 'Home to count the pages logged by hand');
+    await app.until(() => home.ring() === '3 of 5 pages', 'Home to count the pages logged by hand');
     const session = await home.startSession();
     try {
       // Home says "Continue at …" page 9: the session opens there (it opened on page 6, nothing checked).
@@ -195,7 +199,7 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
       expect(await session.isChecked()).toBe(false);
       await session.back();
       await app.untilSynced();
-      await app.until(() => /2 of 5/.test(home.today()), 'Home to count 2 of 5');
+      await app.until(() => home.ring() === '2 of 5 pages', 'Home to count 2 of 5');
       // The session took none of the others into its own record (ACT-14); the entry keeps 7 and 8.
       expect(app.app.logs.filter((l) => l.date === TUESDAY).flatMap((l) => l.pagesRevised)).toEqual([]);
       const items = await listServerDocs(`users/${app.uid}/revisions`);
@@ -207,7 +211,7 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
 
   it('[SESS-4] [USER-2] all of Tuesday logged by hand: Review session holds the 5 pages Home counts as Done, all checked; unchecking one takes it off', async () => {
     const { app, home } = await loggedByHand(pagesRange(6, 10));
-    await app.until(() => (home.title() ?? '').startsWith('Done · 5 pages'), 'Home to say Tuesday is done');
+    await app.until(() => home.done() === '5 pages', 'Home to say Tuesday is done');
     try {
       // It opened with no pages.
       expect(await home.openReview()).toEqual(pagesRange(6, 10));
@@ -218,7 +222,7 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
       expect(review.isChecked()).toBe(false);
       await review.close();
       await app.untilSynced();
-      await app.until(() => /4 of 5/.test(home.today()), 'Home to count 4 of 5');
+      await app.until(() => home.ring() === '4 of 5 pages', 'Home to count 4 of 5');
     } finally {
       await app.close();
     }
@@ -245,7 +249,7 @@ describe('Home, the widget and the reminders agree about a day (USER-2)', () => 
         await queueChange({ kind: 'revision.add', item: manualRevisionItem({ uid: app.uid, day: TUESDAY, now: Date.now(), pages: pagesRange(6, 10), minutes: null }) });
       });
       // Home says Done, and the reminders follow at once, with no relaunch: they kept asking until the next launch.
-      await app.until(() => (home.title() ?? '').startsWith('Done · 5 pages'), 'Home to say Tuesday is done');
+      await app.until(() => home.done() === '5 pages', 'Home to say Tuesday is done');
       await app.until(() => remindersFor(TUESDAY).join() === 'congrat', 'Tuesday’s reminders to go but the congratulation');
       // Back online, sent: still done.
       await phone.goOnline();

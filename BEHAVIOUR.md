@@ -67,7 +67,7 @@ How the tests are made: `tests/scenarios/README.md`.
   `whatsNewSeen`, and no system prompt for location or notifications. ✕, or the last answer, returns to Settings with the
   account as it was.
 - **ONBOARD-6.** Setup's last answer keeps the surahs chosen as surahs earlier in setup: those ticked in "Choose by surah
-  instead", and every one with "All of it". Later, taking a surah off in Memorized pages keeps a page it shares with one
+  instead" (by the ayah from 1.0.5, MEM-13: a surah's own ayahs, never its whole page), and every one with "All of it". Later, taking a surah off in Memorized pages keeps a page it shares with one
   of them (Al-Ikhlas chosen in setup keeps the last page when An-Nas is taken off). (Before: the last answer saved a new
   account's empty list over them, so that page went too.)
 
@@ -82,7 +82,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   exactly as before (ONBOARD-3, ONBOARD-4). Only the first answer makes an account a beginner's: setup's last question
   saves it on the account, and nothing else does, so an account set up before the beginner path, or with today's answers,
   is never on it and its Home, plan and document are as they were. Setting up again with today's answers takes a
-  beginner off it. The store app keeps two answers.
+  beginner off it.
 - **BEGIN-1.** The beginner path asks four questions: how much is memorized, which surahs, when the day
   starts and a daily reminder. "Which surahs do you know?" ("Tick the ones you can recite. Most people start with these.")
   lists Al-Fatihah, then An-Nas back to Al-Fil, each with its ayahs, and nothing past them (Majd, Nov 28 2026: "it should
@@ -334,20 +334,19 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   - Reading, timed: while its page is in front, up to the end a timed session has. Memorizing: counted, by the session's clock; not
     counted, the timer's alone. A timer thrown away takes its pages' times with it, unless time was being counted.
   - What reads a page's time takes only what can be one: whole seconds, a second to a day, of pages 1 to 604. Anything else there says
-    nothing, rather than a wrong time. The App Store app writes none of it and reads none.
+    nothing, rather than a wrong time.
 - **SESS-13.** A stopwatch left running with nobody there stops by itself (Majd, Dec 5 2026: "i did part of my revision but
   then i left and forgot to end the timer so when i came back it was still going"). It runs on the signs time counted by itself waits for
   (SESS-10): a touch anywhere in the app, a page turned, a sound playing or made (a recitation, a recording, Recite's mic). With none for 10
   minutes, 20 when it was started on the memorizing page, it stops at the last sign plus those minutes, keeping what it had then, the app
   open, away or closed alike. A touch after that never starts it again: it says "Timer stopped at 14 min: you'd been away." at the top until
   a few seconds after they're back, or tapped, and its card says "Stopped at 14 min: you'd been away"; Resume goes on from there, End saves
-  the 14 minutes, ended where it stopped. A timer of a set length ends at its length, as it always has. The store app's timer runs as before.
+  the 14 minutes, ended where it stopped. A timer of a set length ends at its length, as it always has.
 - **SESS-14.** Ending a timer says where its time went (Majd, Dec 5 2026: "i ended the timer and clicked add pages so it
   took me to today's journal but there was no where to do that"). Run in a revision (SESS-11), it is "Added to your revision: 25m of
   revising time, with the pages you marked." with View (its day), never Add pages. Otherwise it is a timed reading, and its Add pages opens
   that day's Revised sheet (the + menu's) saying "With your timer's 12 min": the pages added are revised in those minutes, and the timed
-  reading goes, so the time counts once. Closed without adding, the timed reading stays, with its own Add pages. The store app's Add pages
-  opens the day, as before.
+  reading goes, so the time counts once. Closed without adding, the timed reading stays, with its own Add pages.
   - Under 15 seconds nothing is kept (Majd, Dec 5 2026: "i just timed a revision page for like 5 seconds then when it took me to today's
     journal i don't see it anywhere", then "should be under 15 seconds isn't saved, also this text doesn't need to be spammed all the
     time just seeing it once is enough"). The first time, End says so where it was ended, "Not saved. Under 15 seconds isn't kept.";
@@ -363,7 +362,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   its clock. Without a timer, a recording's or a take's own time is the clock, as before. Ending either says what it ends: the
   recording's stop ends the recording alone (REC-1); the timer's card, with a recording on, says "Ending the timer stops your
   recording too." where End ends both (the reader, REC-1) and "Ending the timer leaves your recording going." where it doesn't (a
-  revision). Time is counted once, as SESS-11 has it. The App Store app keeps the recording's time beside the timer's.
+  revision). Time is counted once, as SESS-11 has it.
   - Neither waits for the other: a timer starts while the mic is on (a recording or a take), and the mic while a timer runs (Majd,
     Dec 9 2026, asked whether one should block the other; on Dec 7 he had timed first and wanted to record partway).
 - **SESS-16.** One clock, picked in Settings › Testing › Clock, kept on this phone; Current, everything as it was, until
@@ -455,7 +454,8 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   In Revisely Dev (HOME-5) the line sits under today's button instead, grey and without "Revise", and ends in
   "Add to today" in the accent colour, which adds them: "Missed yesterday · Juz 28  Add to today" (Majd, Nov 26
   2026: the button "looks so off compared to everything else and completely knocks off the "start revision"
-  button").
+  button"). From 1.0.5, in both apps, that line (grey, without "Revise", ending in "Add to today") is a row of Today,
+  which the ring opens (HOME-15).
 - **CARRY-2.** Keep daily amount (`shift`, the default): today keeps its size. The leftovers come
   first, and the rest of the plan slides back by as many pages. With as many leftovers as today holds or
   more, today is the leftovers alone, all of them, and the whole of today's plan moves on a day: revising
@@ -497,9 +497,7 @@ permission when "Daily reminders" is on, and a no saves reminders off.
 - **REMIND-2.** Someone who doesn't open the app still gets one reminder a day, at the morning time,
   on each day after tomorrow, for a week counting the day the app was last open. It names where that day's
   revision is, in words that change from one day to the next, and is never a second reminder on a day. Then they stop until
-  it's opened again, which plans the week again from that day. In the store app, until its switch is
-  on (`lib/release/remindersWhileAway`), only today and tomorrow are planned, so someone who doesn't open
-  the app on their second day hears nothing more.
+  it's opened again, which plans the week again from that day.
 - **REMIND-3.** None is scheduled while the phone doesn't allow notifications, or while reminders are
   off in Settings. Allowed later in the phone's Settings, they're planned once the app is back in front.
 - **REMIND-4.** Home asks for notification permission only for an account with reminders on whose phone
@@ -511,8 +509,7 @@ permission when "Daily reminders" is on, and a no saves reminders off.
   While the phone refuses Revisely's notifications, it shows off and says so ("Off in your phone's
   Settings"), and turning it on offers Open Settings instead of a switch that does nothing. Allowed there
   and back in the app, it shows on again if reminders were on. Turned on with the phone not asked yet, it
-  asks, and a no leaves it off. (In the store app, until the reminders-while-away switch is on, the switch
-  shows the account's choice whatever the phone allows.)
+  asks, and a no leaves it off.
 
 ## The athan
 
@@ -817,7 +814,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **HOME-5.** Home has one solid button, the Today post's ("Start revision", "Continue revision",
   "Mark memorized pages"; "Review session" is an outline). Al-Kahf's "Read" is an outline like "Mark as read", and the
   catch-up's "Add to today" is the accent words ending a grey line under the Today post's button (CARRY-1), never a
-  button of its own. A tap anywhere on that line adds the pages.
+  button of its own. A tap anywhere on that line adds the pages. From 1.0.5, where the ring is the button (HOME-15), that
+  line is a row of Today, the same words, and Home's one button is the revision's.
 - **HOME-6.** Home's background runs from the top to the tab bar as one piece, with no edge and no plain
   block under the posts (Majd, Nov 26 2026: "connect it to the top in a way with the rest of the theme/gradient so that it
   doesn't just look like one huge empty black rectangle", then "build a, b, and c and just have them as appearance options
@@ -856,36 +854,40 @@ current basic sounds". October 2026's version was removed for the voices it offe
   first words and the day's juz; done, the surahs and juz it covered. "Change" ends the second line and opens Jump to,
   and a tap on the lines does too. The button is the post's (HOME-5), and "Add to today" and "Tomorrow starts at …" stay
   quiet lines under it (CARRY-1). The ring is a picture: VoiceOver reads the lines. (Before: the Today post's lines
-  beside the picture, with its button under them.)
+  beside the picture, with its button under them.) From 1.0.5, in both apps, the ring is the button (HOME-15): "Change",
+  "Add to today" and the next day's pages are in Today, the second line ends without "Change", and once today is done
+  Home has no button, tomorrow's line in its place (HOME-16).
 - **HOME-11.** Memorizing has no ring of its own, on Home or in Activity's day card: Your surahs' memorize card (SEAL-9) and its
   bar carry it (Majd, Dec 5 2026: "is it rly needed to have memorize have its own ring? there's already the progress bar on home in
-  the memorize card right"). With a memorizing goal (MEM-17), Home says it under the ring. Without a goal, hidden from Home, for a
-  beginner's Home or with all 604 pages memorized, Home is exactly as HOME-10 has it but for HOME-12's line, and nothing of
+  the memorize card right"). With a memorizing goal (MEM-17), Home's memorizing card says it, under the ring (HOME-16). Without a goal,
+  hidden from Home, for a beginner's Home or with all 604 pages memorized, Home has none of it, the same each time, and nothing of
   memorizing is read for it.
-  - The ring, its lines and its button are the revision's, unchanged. Memorizing's lines move at once when something is marked or
+  - The ring, its lines and its button are the revision's, unchanged. The card's words move at once when something is marked or
     unmarked, offline too.
-  - Under the revision's lines: where they left off, by its page (MEM-14), over today in words: "Half a page today", then "40% of
-    today's goal" or "1 of 3 ayahs today", "Half a page today, done", or over it "1 page today, goal half a page", with no +; worked on
-    and nothing marked, "Worked on today, nothing marked yet" (a goal in minutes says its minutes); a goal in minutes with something
-    marked says what before the time, "1 ayah memorized · 0 of 20 minutes today" (Majd, Dec 4 2026: "i turned on the timer, waited a
-    few seconds and marked the first ayah as memorized. the home ring didn't update"); on a day off, "Rest day for memorizing". From the third day with nothing marked it says "Where you left off", with the page's first words
-    when that is the page's top, and nothing about the days between.
-  - Memorize ("Pick up", coming back) is an outline beside the revision's button, under it where the two don't fit, and opens
-    that page. Timeline opens Memorization's page. The ring is a picture: VoiceOver reads the lines.
+  - With no surah chosen the card is "Memorizing", where they left off by its page (MEM-14), and today in words: "Today's goal: half a
+    page", then "40% of today's goal" or "1 of 3 ayahs today", "Half a page today, done", or over it "1 page today, goal half a page",
+    with no +; worked on and nothing marked, "Worked on today, nothing marked yet" (a goal in minutes says its minutes); a goal in
+    minutes with something marked says what before the time, "1 ayah memorized · 0 of 20 minutes today" (Majd, Dec 4 2026: "i turned
+    on the timer, waited a few seconds and marked the first ayah as memorized. the home ring didn't update"); on a day off, "Rest day
+    for memorizing". From the third day with nothing marked it says "Where you left off", and nothing about the days between.
+  - Its button is Memorize ("Pick up", coming back), which opens that page. There is no Timeline on Home: Memorization's page is in
+    Activity (HOME-15).
   - ⋯ on Memorization's page has Hide from Home, and Show on Home once hidden; the goal is kept.
-  - Where it is all more than the screen holds (an SE), today's ayah comes after it, a scroll away, as after any of Home's posts
-    (HOME-7).
   - The revision streak, the widget and the reminders don't move with any of it.
-- **HOME-12.** An account that has never had a memorizing goal (MEM-17) has a quiet line last under Home's ring:
-  "Set a memorizing goal", with a × beside it. (Majd, Nov 30 2026, looking for memorizing in Dev: "i don't see any of the new
-  memorization flow".)
-  - A tap on its words opens the goal's sheet over Home, and only then is anything of memorizing read. Once saved the line is gone,
-    and Home says the goal (HOME-11). It doesn't come back if the goal is taken away.
-  - × takes it off Home for good, on every phone the account is on, at once and offline too; a bar then says where a goal is set,
-    with Undo, which puts the line back only while nothing else was kept meanwhile (a goal set on another phone stays). Home is then
-    exactly as HOME-10 has it. Dismissed, the offer on a day (MEM-17) isn't made either; a goal can still be set from Memorization's
-    page, and shows on Home.
+  - (Until 1.0.5, Revisely Dev's Home had an inner ring for the goal and these words under the revision's lines, Memorize beside its
+    button, and Timeline.)
+- **HOME-12.** An account that has never had a memorizing goal (MEM-17) is offered one in Today, the sheet Home's ring opens
+  (HOME-15): "Set a memorizing goal", with a × beside it. (Majd, Nov 30 2026, looking for memorizing in Dev: "i don't see any of the
+  new memorization flow".) Home itself doesn't show it (HOME-16).
+  - A tap on its words opens the goal's sheet over Home once Today has gone, and only then is anything of memorizing read. Closed
+    without saving, Home and the offer are as they were. Once saved the offer is gone, and Home's card says the goal (HOME-11). It
+    doesn't come back if the goal is taken away.
+  - × takes it off for good, on every phone the account is on, at once and offline too; Today closes, and a bar on Home then says
+    where a goal is set, with Undo, which puts the offer back only while nothing else was kept meanwhile (a goal set on another phone stays). Home is then
+    exactly as it was. Dismissed, the offer on a day (MEM-17) isn't made either; a goal can still be set from Memorization's page,
+    and shows on Home.
   - A beginner's Home and an account with all 604 pages memorized never have it.
+  - (Until 1.0.5 it was a quiet line last under Home's ring.)
 
 - **HOME-16.** Once today's revision is done, Home says what tomorrow holds, and memorizing lives in its card alone
   (Majd, Dec 7 2026: "that line confused me because i thought it was telling me what's coming for tmr but it's actually for my
@@ -928,17 +930,17 @@ current basic sounds". October 2026's version was removed for the voices it offe
   button, "Today: <the lines>", "Opens today". Under the ring are one title, one line and one button: the revision's button while it
   isn't done; done, tomorrow's line and no button (HOME-16; until Dec 7 2026 the goal's place was the line, with Memorize). A
   beginner's line stays under it. There is no Timeline and no hadith on Home (Timeline is on the memorizing page and in Activity, Memorization); the verse of the day stays at the
-  foot, clear of Revo's button. The store app's Home is as it was.
-- **HOME-14.** The hadith on small, steady deeds: where the ring is the button (HOME-15, Revisely Dev), in the memorizing goal's sheet, under its days, and on the end card of a revision that is done, and not on Home; with memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), it stands last under its ring, under the buttons and
-  Timeline (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original hadith from
-  bukhari or muslim … english translation for english and original arabic for arabic phones"). Its words are Majd's, and no one
-  else changes them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are small."
-  over "Sahih Muslim 783", in Arabic أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ over صحيح مسلم ٧٨٣, with
+  foot, clear of Revo's button.
+- **HOME-14.** The hadith on small, steady deeds: in the memorizing goal's sheet, under its days, and on the end card of a
+  revision that is done; never on Home (HOME-15; until 1.0.5 the store app's ring, a picture, had it last under the ring with
+  memorizing on Home). (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original
+  hadith from bukhari or muslim … english translation for english and original arabic for arabic phones".) Its words are Majd's, and
+  no one else changes them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are
+  small." over "Sahih Muslim 783", in Arabic أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ over صحيح مسلم ٧٨٣, with
   no translator's name (Dec 1: "don't need the translators name we can just say the sahih muslim reference"). It is whole at any
-  text size: it wraps, and is never cut, shrunk or held to a size; but for the accessibility sizes its lines are in today's ayah's
-  column, clear of Revo's button. The Arabic is in the app's Arabic font with the room an ayah has (WORD-3), but it is no ayah: it
-  has none of the mushaf's signs, and a tap does nothing. VoiceOver reads it and its reference as one, in its own language. Without
-  memorizing on Home it isn't there.
+  text size: it wraps, and is never cut, shrunk or held to a size. The Arabic is in the app's Arabic font with the room an ayah has
+  (WORD-3), but it is no ayah: it has none of the mushaf's signs, and a tap does nothing. VoiceOver reads it and its reference as
+  one, in its own language.
 
 ## Sheets and updates
 
@@ -1128,7 +1130,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
 Activity → Insights for every account, from the mistake detection release (`gapsInsightsEnabled`); Revo's main guide
 has them.
 
-- **ACT-28.** Insights' Gaps (the two tabs'; on the one tab it is in Coverage's page, ACT-60), after Consistency, says how long the user goes without revising. A revision day is a
+- **ACT-28.** Insights' Gaps (the two tabs', the store app's before 1.0.5; the one tab has no Gaps section: what it was for is Coverage's
+  page, the shelf, ACT-60, and Revo is still told its figures, below), after Consistency, says how long the user goes without revising. A revision day is a
   revision day (DAY-2, DAY-9) with at least one page revised: a session, pages revised ahead (on the day they were
   done) or pages logged as revised elsewhere; reading and memorizing don't count. A gap is 2 days or more in a row
   without a revision day, counted as the calendar shows them (Monday, then Thursday, is a 2-day gap: Tuesday and
@@ -1615,7 +1618,7 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   in time it starts as Recite, and the take's bar says it has no marks and why. A spot test waits too, and with no answer asks
   the checker, which knows. Leaving the screen first starts nothing. The answer kept on the phone from before counts: only an
   account's first time on a phone waits at all. (Until Nov 30 2026 a tap before it started a take with no marks and said
-  nothing, as the store app still does.)
+  nothing, as the store app did until 1.0.5.)
 - **RECITE-39.** (Revisely Dev) A finished take's marks can be graded, for the model's truth set (Majd, Dec 6 2026: "if
   improving our model to be better than tarteel is an option then why r we not doing that, there's no point in waiting").
   Each finding in the take's summary, and each mark on its card, has Right (a real mistake) and Wrong (it was said right):
@@ -1641,8 +1644,8 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   gridline at 0, the middle and the top (an even number, 2 at least), never a percentage axis zoomed to the takes, where two
   equal takes at 98% sat on a 96–100% axis and a point's difference looked like a fall; and "Your takes here" gives each
   take its mistakes where its percentage was. Recitation's page is as before.
-- **RECITE-44.** A take's summary on one page, Settings › Testing › "Summary on one page", off unless turned
-  on (the after-the-take review, Dec 9 2026: the summary stacked about 30 parts in one scroll over the page; Majd's bar,
+- **RECITE-44.** A take's summary on one page: the store app's (Majd's pick, released with 1.0.5), and in Revisely Dev
+  Settings › Testing › "Summary on one page", off unless turned on (the after-the-take review, Dec 9 2026: the summary stacked about 30 parts in one scroll over the page; Majd's bar,
   "i shouldn't open it and feel like there's 100 different compartments"). Under its head the take is drawn as one line, right
   to left as the mushaf reads in every language, broken at each ayah's end, each finding a dot where its word is, in its
   highlight colour (Not clear hollow); with none the line is whole in the clean green. One finding shows at a time, as its card
@@ -1894,8 +1897,9 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   those made in the revision are its rows and those made memorizing their session's, ACT-64; Recited has the rest),
   each take a row: its passage, its line (time, length, mistakes, Not clear, words cleared, page hidden), its score by
   the page, and ▶ its audio while that is on the phone; a tap shows it on the page, a hold opens its menu. A day with
-  more than five shows the newest four and "All N takes". Overview's preview of the picked day has a Recited row (its
-  passages and how many takes) that opens the day at its takes. (Majd, Nov 20 2026: "after I finished my recording, I
+  more than five shows the newest four and "All N takes". The picked day's card on the one Activity tab says how many
+  takes in its quiet line, and opens the day (ACT-35, ACT-45; before 1.0.5 Overview's preview had a Recited row, its passages
+  and how many takes, that opened the day at its takes). (Majd, Nov 20 2026: "after I finished my recording, I
   go to my journal to go take a look at it ... today is Thursday, so I'll go to Thursday to see what I did". Before,
   the preview had no takes and the day one quiet "1 take ›" row.) All activity has
   Recitations, with All takes, With mistakes and Page hidden. In Revisely Dev a spot test is its own kind there too (ACT-34;
@@ -1960,7 +1964,8 @@ Recite with Mark mistakes remembers each take (Majd, Nov 15 2026; Tarteel's bigg
   take's times when they are from one day ("10:03 AM" and "10:07 AM", the first with its date when that day isn't today),
   else their dates ("12 Nov" and "Today"). Placed by the clock before Nov 29 2026, the takes of one day were drawn as one
   dot in an empty chart (Majd, Nov 27 2026, of another chart: "plz ensure something like this never happens").
-- **RMEM-10.** Recited by passage, Settings › Testing › "Recited by passage", off unless turned on (the
+- **RMEM-10.** Recited by passage: the store app's (Majd's pick, released with 1.0.5), and in Revisely Dev Settings ›
+  Testing › "Recited by passage", off unless turned on (the
   after-the-take review, Dec 9 2026: three takes of one page were three rows that looked alike, each with a value beside
   it, where the day asks how that passage went). A day's takes of one stretch (sharing at least half of each one's words,
   as RMEM-7 compares them) are one row in its Recited, where they were: the passage, "3 takes · 9:41 PM–10:05 PM · 2, 1,
@@ -2057,7 +2062,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   memorized item, a read item and a note on that day. A month steps with ‹ ›. Every account's since the
   November 2026 release (testers' before).
 - **ACT-4.** Insights use one definition each: coverage is the share of memorized pages revised within the range
-  (ACT-22; a longer range never covers less, and it never shows 100% while a page is left); consistency is the days with a revision or a read (the store app's; Revisely Dev has no Consistency, ACT-71); pace is shown
+  (ACT-22; a longer range never covers less, and it never shows 100% while a page is left); consistency is the days with a revision or a read (the two tabs' before 1.0.5; the one tab has no Consistency, ACT-71); pace is shown
   only from at least ten timed items, each a session's minutes over every page they went into, those it revised ahead or
   caught up too (a session that went on with Keep going read as twice as long a page, Dec 14 2026); juz untouched longest is the juz whose least recently revised page is
   oldest, or never revised in the 30 or more days on record (ACT-25), among the juz at least half memorized
@@ -2065,14 +2070,16 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   untouched longest).
 
 - **ACT-5.** The day's + offers, for today and yesterday, Revised elsewhere, Memorized and Note (Majd, Nov 7
-  2026: "yes trim it"). There is no Read (the reader logs reading by itself). Revised elsewhere lists the day's scheduled pages (its
-  session's assignment, or the plan's) that are memorized and not revised for it yet, each ticked; untick the ones not
-  done. "Add other pages" adds any other memorized pages, From and To (Majd, Nov 23 2026: "independent of the schedule
-  and what a user needs to revise that day"). Add logs them for that day by hand, with no strength and no minutes. A
-  page already revised for the day is never offered again: the list, and Add, wait for the day's own log to be read (a few seconds
-  at most; a read that fails, or offline, ends the wait, so adding is never stopped). In Revisely Dev the sheet is ACT-33's search and juz grid. A day with any pages logged is a revised day: it has its
-  calendar ring and counts in "Revised N days". Memorized opens its own sheet: From and To, or a surah, and
-  optional minutes. From and To are rows that open wheels, the same on its Ayahs and Whole pages tabs
+  2026: "yes trim it"). There is no Read (the reader logs reading by itself). Revised elsewhere is ACT-33's search and juz grid
+  (since 1.0.5; before, the store app's listed the day's scheduled pages, its session's assignment or the plan's, that are
+  memorized and not revised for it yet, each ticked, untick the ones not done, and "Add other pages" added any other memorized
+  pages, From and To; Majd, Nov 23 2026: "independent of the schedule and what a user needs to revise that day"). Add logs them
+  for that day by hand, with no strength and no minutes. A page already revised for the day is never offered again: the
+  sheet, and Add, wait for the day's own log to be read (a few seconds at most; a read that fails, or offline, ends the wait,
+  so adding is never stopped). A day with any pages logged is a revised day: it has its
+  calendar ring and counts in "Revised N days". Memorized opens its own sheet, MEM-8's since 1.0.5: chosen on the page,
+  or a whole surah or juz from a wheel ("Use these pages"), shown as a row of its pages with its name and how many, and
+  optional minutes. Before 1.0.5 the store app's was From and To, or a surah: From and To were rows that open wheels, the same on its Ayahs and Whole pages tabs
   (Majd, Nov 8 2026): a surah and an ayah wheel, or one wheel of pages whose rows name the surah each page
   starts in ("542 · Al-Mujadila"). To is never before From, and each opens on the first ayah or page not
   yet memorized. Under them, the passage in words and how many ayahs or pages. Add marks the pages memorized (the composer's two writes) and records a Memorized item
@@ -2090,8 +2097,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Timed reads have no hold or swipe of their own. A block
   header (Revised, Memorized, Read) holds a menu: Edit for a timed read, Delete for each item (confirmed first).
   A Memorized entry's menu is exactly Edit and Delete (each named when the day has several entries); Edit opens
-  the memorized pages ready to edit, at that entry: its surah open and scrolled to, its pages ringed (in Revisely
-  Dev, the entry itself: MEM-15). A
+  the entry itself (MEM-15; until 1.0.5 the store app's opened the memorized pages at that entry). A
   recording has no swipe either: a hold opens its menu (Listen back, Delete). (Majd, Nov 8 2026.)
   VoiceOver offers the same actions as custom actions on the header (a recording's Delete, on its play button).
   The menu is the iOS-style long-press menu: a preview of the held item (its label and text) with its actions
@@ -2102,8 +2108,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   entry takes off exactly the ayahs it added (MEM-3), and its item is removed: a page it memorized goes back
   to not memorized, and a page it added part of keeps only its other ayahs (Nov 8 2026: before, a page it
   added part of kept the entry's ayahs). Ayahs another day's entry also holds stay, and so does a page that
-  was memorized before any entry that holds it (marked in the memorized pages, or at sign-up). Home's %
-  memorized, the juz dots, the plan and Revo follow the pages; a custom plan drops the pages that are no
+  was memorized before any entry that holds it (marked in the memorized pages, or at sign-up). The memorized
+  pages' share (Home's % memorized until 1.0.5, MEM-9), the juz dots, the plan and Revo follow the pages; a custom plan drops the pages that are no
   longer memorized, as editing the memorized pages does. Undo of an add takes its ayahs out of that day's
   entry only, so Undo straight after an add and Delete leave the same pages. A failed removal is kept and
   retried, never dropped.
@@ -2125,13 +2131,15 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   like how under revised is an option", then "notes: yes to all"). A tagged note whose item is gone, or whose take the day
   doesn't list (one only in the Recited sheet), and an untagged note, stay in the Notes block. While the day's items load,
   a tagged note shows nowhere (it never flickers into Notes).
-- **ACT-12.** Insights live in Activity (Calendar | Insights), for every account since the November 2026 release
+- **ACT-12.** Insights live in Activity, for every account since the November 2026 release
   (testers' before): the tab bar is Home, Activity and Read (TAB-2), with or without Smart Tracking, and there is no Insights tab
-  to reach. Without Smart Tracking no page is rated, so Activity's Insights has no Weak spots (no Ask,
-  no "See all"): one line stands in its place, "Turn on Smart Tracking to see your weak spots ›" (a link, not a
-  guide), which opens Settings at Revision, where its switch is; once it is on, Weak spots shows. With it, Weak
-  spots ends in "See all pages by strength": every revised page, weakest first, by page, surah or juz, filtered by
-  juz and by strength (the Insights tab's Browse). (Majd, Nov 6 2026; the line, Nov 7.)
+  to reach. Since 1.0.5 they are the one tab's sections, each a row that opens its own page (ACT-35; before, Activity's
+  Calendar | Insights). Without Smart Tracking no page is rated, so there are no weak spots: Weak spots has no row (Edit
+  sections says Smart Tracking is off, ACT-29), and its page has no Ask and no "See all": one line stands in its place, "Turn
+  on Smart Tracking to see your weak spots ›" (a link, not a guide), which opens Settings at Revision, where its switch is;
+  once it is on, Weak spots shows. With it, Weak spots' page ends in "See all pages by strength": every revised page, weakest
+  first, by page, surah or juz, filtered by juz and by strength (the Insights tab's Browse). (Majd, Nov 6 2026; the line,
+  Nov 7.)
 - **ACT-13.** What the day's + adds (pages revised elsewhere, Memorized, a note) shows on
   that day the moment its sheet closes, without leaving the screen, and offline too: the day lays the
   changes still waiting on the phone over what it read. Once the server has them, the day shows the
@@ -2155,21 +2163,21 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   launch, so Pages by strength, Coverage and weakest-first plans see revision done elsewhere. They carry
   no rating: a page keeps the one its sessions gave it. Deleting the log takes them back. (Nov 7 2026: the
   pages were re-derived from sessions alone.)
-- **ACT-18.** Activity has two tabs, Overview and Insights (in Revisely Dev one tab, ACT-35). Overview's calendar shows a month or a week:
+- **ACT-18.** Activity's full calendar is a page of its own, opened by "Month ›" over this week (the one tab, ACT-35; before
+  1.0.5 the store app had it on Overview, one of two tabs, Overview and Insights). It shows a month or a week:
   a chip beside its title ("Month ⌄") opens the two, and the choice is kept on the phone. Switching keeps
   the picked day (or else today) on screen. When the calendar shows another month or week than today's,
   Today, beside the arrows, brings back today's with today picked: its cell highlighted as a tapped day's
-  is, and its preview below (Majd, Nov 8 2026). The picked day's whole preview opens
-  that day: its date and Open at the top, each of its rows (Revised, Memorized, Read, Notes) scrolled to
-  that block. In Revisely Dev it is ACT-34's one entry. (Majd, Nov 8 2026: Week and Month as a second row of pills was "a whole tab just to show
-  weeks instead of month"; Open alone was easy to miss.) The month's four totals are one size (an SE drew "Memorized" smaller
+  is, and its preview below (Majd, Nov 8 2026). The picked day is one button that opens that day (ACT-34, in C2's form,
+  ACT-35); a day opened at a block (a take's, RMEM-6) is scrolled to that block. (Majd, Nov 8 2026: Week and Month as a
+  second row of pills was "a whole tab just to show weeks instead of month"; Open alone was easy to miss.) The month's four totals are one size (an SE drew "Memorized" smaller
   than the other three): each column is as wide as its own words, and they go two by two where four don't fit. One page memorized
   is "+1 page". (The redesign audit's small fixes, Nov 29 2026.) A week's title in Arabic says the month once, last, in
   Arabic's digits («١ – ٧ نوفمبر»).
 - **ACT-32.** A day's Revised figure in the calendar counts only that day's plan: "3 of 5" is how many of its 5 planned
   pages were revised, and pages revised beyond the plan never take it past 5 or fill the day's ring. A day with no plan
-  (pages logged by hand with no session) never says "2 of 0": it names what was revised and how much ("Al-Baqarah · 2
-  pages", and "Revised 2 pages" in the week view). (Majd, Nov 23 2026: "not sure what 2 of 0 even means".)
+  (pages logged by hand with no session) never says "2 of 0": it names what was revised and how much ("2 pages revised"
+  over "Al-Baqarah, 4th to 5th page" on the day's card, and "Revised 2 pages" in the week view). (Majd, Nov 23 2026: "not sure what 2 of 0 even means".)
   A planned page revised ahead on an earlier day counts for the day (AHEAD-2): a day whose pages left were all revised
   is done everywhere it shows, "10 of 10" with its ring full in the week, Month, the day's card and the day itself
   (whose strip shows that page revised and whose line under the block names it, "Done ahead on Saturday 12 December:
@@ -2279,7 +2287,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   - Coverage's row on the list says the title in short, from the account's pages alone, so it waits for no items and follows no range:
     "3 juz late", "None late", "12 of 43 pages"; its name alone with nothing memorized or in the plan. The list button in the top bar
     opens Last revised by juz, longest waiting first, for that visit. There is no range, no tiles, no juz sheet and no Gaps on the one
-    tab. The store app's two tabs have Coverage and Gaps as ACT-4, ACT-21 to ACT-28 say.
+    tab.
 - **ACT-71.** Coverage's page has full cycles in one quiet line under the shelf (Majd, Dec 7 2026, cutting Consistency:
   "yes ur pick" to "full cycles go into Coverage"). A cycle runs from its first day until every page it needs (those memorized by then)
   has been revised once, and the next begins the day after. The line says the one under way against the plan's days for one (ACT-28's
@@ -2435,7 +2443,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
 - **ACT-63.** Pace's own page on the one tab is a question answered on a clock (Majd, Dec 1 2026, of the time tab: "it's so
   hard to understand what i'm looking at"; their pick, "A: a question, answered on a clock: Chosen", and of its row "i don't think edit
   schedule should be here and also “day” sits awkwardly with juz/page/surah and so “everything” becomes unclear what it's for";
-  `~/Documents/revisely-today-mocks/meaning-dec1/`, time-a). Its name is Pace. It is in Revisely Dev alone (the store app's Pace is as it was, the one tab or not).
+  `~/Documents/revisely-today-mocks/meaning-dec1/`, time-a). Its name is Pace.
   - Over it, Revising | Reading | Memorizing, those they have minutes of in three months. A sentence asks and answers: "Revising Juz 30
     takes 50 minutes", "on 3 days in the last 3 months". Its coloured words are what can be changed: the thing (the magnifier's sheet), the
     days (they open as a month, each day's minutes written in it), the period (the last 3 months, this week, last week, and each month back
@@ -2458,7 +2466,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   version, and Pace's page shows the one picked, kept on this phone. One number (ACT-65) shows until another is picked, and for a
   version that is gone (Majd, Dec 7 2026: "yes Surah as hero (Memorization) and One number pace should be the default now"); a pick
   kept before then is dropped, so every Dev phone shows it, and the others stay in the list to switch back. The store app has no row
-  and always shows ACT-63's page.
+  and shows One number.
 - **ACT-65.** Pace, "One number", one of ACT-66's versions (Majd, Dec 6 2026: "i rly just wanna how long it takes me to x
   on y thing in a simple manner"), answered the way a map says how long a trip takes. One pill says what it is about (a page, a juz, a
   surah, all of their pages); a tap opens the magnifier with a page and all of it above every juz and surah they have, each with its time.
@@ -2528,7 +2536,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   apart by their surahs ("Yusuf and 2 more", as the day's card says), never by the first and last alone, which says the surahs between
   too; and "Juz N" before them only when the day was that juz, every memorized page of it and nothing else. (Majd's Dec 7 2026, two
   pages of Yusuf, three of Al-Isra, all he has of Juz 15, and five of Maryam, read "Juz 15 · Yusuf to Maryam".)
-- **ACT-21.** One juz opens in a sheet from its Coverage tile (the store app's; the one tab's Coverage has none, ACT-60), from the untouched row (whose Plan it stays its
+- **ACT-21.** One juz opens in a sheet from the untouched row (whose Plan it stays its
   own button), and from a day's Revised block (the juz most of its pages were in). It names the juz by its
   surahs and says when a memorized page of it was last revised and on how many days in the last 30. A strip
   of its pages and a row per surah follow: strength with Smart Tracking ("Last page weak", "Strong ·
@@ -2537,12 +2545,14 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   reader open the reader there, once the sheet has gone; a stale juz offers Plan it for tomorrow first.
   (Majd, Nov 7 2026: "not being able to click on anything in coverage"; mocks i5 and i6.)
 - **ACT-22.** Insights read one range for the whole tab: 7 days, 30 days (at first), 3 months or All time, from a
-  chip at the end of the Overview | Insights row ("30 days ⌄", on Insights only; in Revisely Dev on the sections' list and each
-  section's page but Coverage's, ACT-35, ACT-60) that opens the four (All time
-  names its start, "Since 9 September"); the choice is kept on the phone. Coverage's figure, Consistency's days and hours, Weak spots' counts, Memorization's
+  chip ("30 days ⌄") on the one tab's sections' list and each section's page but Coverage's (ACT-35, ACT-60; before 1.0.5, at
+  the end of the Overview | Insights row, on Insights only) that opens the four (All time
+  names its start, "Since 9 September"); the choice is kept on the phone. Weak spots' counts, Memorization's
   "+N" and Pace (against the same length before it) follow it, and so does the juz sheet's "times"; the juz
   tiles always show where each juz stands now. A range longer than the account counts from its first day,
-  and says so by its date at every range ("50 of 56 days since 9 September"). At 3 months Consistency shows a
+  and says so by its date at every range ("50 of 56 days since 9 September"). The rest of this rule was the two tabs' (the
+  store app before 1.0.5), whose Coverage figure and Consistency followed the range too; the one tab has Coverage's shelf
+  (ACT-60) and no Consistency (ACT-71). At 3 months Consistency showed a
   weeks grid by weekday and, when there is one, the missed days' pattern by weekday ("Every missed day was a
   Saturday"). The grid has a column per week since the account's first (up to 13 at 3 months, 26 All time),
   its cells one fixed size whatever the history (at most 18 pt), drawn from the left, with each row's
@@ -2566,8 +2576,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   revised on 9 March had eight days in a row marked "One day missed", and "187 of 248 days"): Gaps and Consistency count
   from the first day with a page revised, as they count from the account's first day otherwise, in every figure, chart,
   pattern and comparison, and say so by its date whenever the range is longer, All time too ("since 9 March"; the range
-  chip and the other sections keep the account's first day). Where a read counts as well (Consistency in the store app,
-  and Reading on its page) it is the first day with either. With nothing on record yet, today. When the items read don't
+  chip and the other sections keep the account's first day). Where a read counts as well (Reading on Pace's page) it is the first day with either. With nothing on record yet, today. When the items read don't
   reach back to the account's first day and something older is on record, or may be, it is the account's first day.
   Memorization's month bars show once a month among them has a page memorized; until then the figure
   alone. Gaps says "No gaps yet" and draws nothing (ACT-28).
@@ -2592,7 +2601,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   first; a day with no pages of its own (an off day) is done once the pages from Insights are revised.
   (Nov 8 2026: with every page of the day put first, none was its own, and Home said "28 of 28" and Continue
   revision for good.) On a custom plan this is temporary too, and the plan is never changed by it: under
-  Plan it's "First tomorrow" (the untouched row, the juz sheet), "Add to plan ›" opens tomorrow's day of
+  Plan it's "First tomorrow" (the untouched row, the juz sheet; on the one tab, Coverage's "Revise these first tomorrow",
+  ACT-60), "Add to plan ›" opens tomorrow's day of
   the plan with the pages added after its own, saying "… to this day in every cycle"; the plan changes
   only when it is saved (Majd, Nov 8 2026: "a temp change by default with the option to make it a perm
   change"; Plan it used to open that day with the juz alone, and saving replaced the day). The session
@@ -2608,33 +2618,26 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   no catch-up was offered that day.)
 - **ACT-25.** A memorized page never revised counts from when it was memorized, or from the account's first
   day when that is later (nothing before it is on record). For 30 days it is "not revised yet", never "30+
-  days": its Coverage tile, a page of the juz sheet's strip and a surah row there are neutral (a grey outline,
+  days": its juz's book on Coverage's shelf says "not yet" along its spine, and the wait isn't late on that account (ACT-60);
+  after 30 days on record it says "never". On the two tabs (the store app before 1.0.5) its Coverage tile, a page of the juz
+  sheet's strip and a surah row there are neutral (a grey outline,
   "Not revised yet" in the legend while one shows), the juz sheet's headline says "Not revised yet" when none
   of the juz was revised, and it is never untouched the longest. A juz is as recent as its least recently
   revised page, so one with a page not revised yet (and none 30+ days) is "not revised yet": "Juz 30, 5 of
   23 pages revised, the rest not revised yet" for VoiceOver. After 30 days on record it is 30+ days, as a page
   revised 30 or more days ago is. Revo's juz map draws the same. (Majd, Nov 8 2026: a new account with Juz 30
   memorized and five pages revised showed Juz 30 red a day after it began.)
-- **ACT-26.** On the two tabs (the one tab's is the shelf, ACT-60) Coverage shows the memorized pages three ways, Juz | Surah | Page (small pills under the
-  figure; the choice is kept on the phone, like Week | Month), each coloured by ACT-25's recency, with the
-  same legend, figure and untouched row (always juz). A juz tile, a juz's header and a surah chip fill from
-  the left by the share of its memorized pages revised this week (dark) then this month (light), like
-  Home's juz dots; the outline says what the rest is (grey not revised yet, red 30+ days), and the label is
-  drawn in each part's own colour so it reads wherever the fill ends. A juz revised in full looks as before.
-  Surah: a header per juz with memorized pages (its tile, filled, and where it stands: "5 of 23 pages
-  revised, the rest not revised yet"); a tap shows or hides its surahs, by name, each with its pages in that
-  juz (a surah running on into the next juz is under both, as the juz sheet's rows are). Open at first: the
-  juz with something to act on (a page 30+ days or not revised yet), or with none the one revised least
-  recently; what the user opens or closes is kept on the phone over that. A chip opens its juz's sheet.
-  Page: a row per juz with memorized pages, a cell per page; a cell opens the reader there, a row's juz
-  number its sheet. VoiceOver reads each: "Juz 30, 5 of 23 pages revised, the rest not revised yet", "An-Naba,
-  revised this week", "At-Takwir, page 586, not revised yet". Revo's juz map fills the same way. (Majd, Nov 8
-  2026: "for coverage shouldn't we allow for different views, not just juz?"; on the mocks: "fill is nicer
-  than the bar", Surah filterable by juz, "having both surah and page is fine".)
-- **ACT-27.** Activity's Overview and Insights show a change as soon as the server has it, without leaving the
+- **ACT-26.** Revo's juz map fills each juz from the left by the share of its memorized pages revised this week (dark) then
+  this month (light), like Home's juz dots; the outline says what the rest is (grey not revised yet, red 30+ days, ACT-25), and
+  the label is drawn in each part's own colour so it reads wherever the fill ends. A juz under half memorized is the quiet tile,
+  with no fill. A juz revised in full looks as before. (Before 1.0.5 the store app's two tabs had Coverage show the memorized
+  pages three ways with this fill, Juz | Surah | Page, kept on the phone; the one tab's Coverage is the shelf, ACT-60. Majd,
+  Nov 8 2026: "for coverage shouldn't we allow for different views, not just juz?"; on the mocks: "fill is nicer than the bar".)
+- **ACT-27.** Activity (the one tab and a section's own page, ACT-35; before 1.0.5 Overview and Insights) shows a change as
+  soon as the server has it, without leaving the
   screen: a session or a revise-ahead saved before or while it is open shows once the phone has sent it (the
-  screen reads its items again whenever a change leaves the outbox), as well as on coming back to it. Pull to
-  refresh reads everything again, the items Overview and Insights read included, and its spinner always ends
+  screen reads its items again whenever a change leaves the outbox), as well as on coming back to it. Activity's pull to
+  refresh reads everything again, the items its week, day and sections read included, and its spinner always ends
   (after 10 s at most), on a transparent ground as Home's. (Majd, Nov 9 2026: "shouldnt this update whenever
   a user scrolls down to refresh the page instead of having to close out the app?")
 - **ACT-29.** Activity's sections are the user's to arrange (every account from the mistake detection release): Edit sections (an icon at the end
@@ -3073,7 +3076,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   sitting or several. Adding ayahs to a memorized page, or ones already memorized, changes nothing.
 - **MEM-2.** How much is memorized is measured in pages. A partly memorized page counts for the share of
   the page its memorized ayahs fill: their length on the page, not how many they are. This holds for
-  Home's % memorized and its juz dots, the manager's progress, a juz's share, Insights' pages
+  the memorized pages' share and juz dots (on Home until 1.0.5; in Memorized pages since, MEM-9), the manager's progress, a juz's share, Insights' pages
   memorized each month and Revo's totals. Ayahs differ in length
   (Juz 30 is 9% of the ayahs and under 4% of the pages), so the share follows the text. A surah is
   memorized once every one of its own ayahs is, also when it ends partway down a page.
@@ -3086,13 +3089,10 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   Home, the widget and Revo name it by its memorized ayahs: with only An-Nas memorized on the Qur'an's
   last page, the day "Starts at An-Nas", not Al-Ikhlas.
 - **MEM-5.** On a day in Activity, a sitting from the reader whose pages aren't all memorized
-  offers Add to memorized. The Memorized sheet opens on Ayahs, From and To never outside the pages the
-  sitting held. From starts at the first ayah not yet memorized there, To at the end of those pages, and
-  the sitting's minutes come with it. Whole pages and Surah are its other tabs; Whole pages keeps to the
-  sitting's pages too, from the first not yet memorized to its last.
-  - After adding, the sitting stands under Memorized. The block counts in ayahs when part of a page was
-    memorized ("20 ayahs"), and says what finishes the page ("Rest of Al-Mulk, 2nd page to go").
-  - (Revisely Dev, lib/release/memorizedLine) The block is one line (Majd, Dec 4 2026: "there's like 3 lines basically saying the
+  offers Add to memorized. The Memorized sheet (MEM-8) opens with the sitting's pages chosen, from the first ayah not yet
+  memorized there to the end of those pages, and the sitting's minutes come with it; its picker never leaves the pages the
+  sitting held. (Until 1.0.5 the store app's sheet opened on Ayahs, From and To, with Whole pages and Surah as its other tabs.)
+  - After adding, the sitting stands under Memorized. The block is one line (Majd, Dec 4 2026: "there's like 3 lines basically saying the
     same thing and the 16.8% quran line is kinda irrelevant ... it should rly just be one line saying what i memorized and where"):
     for each run of pages, where and how much, by the ayah where part of a page was ("Al-Isra, 1st page · start · 1 ayah"), else by
     the page ("Al-Mulk, 1st page · 1 page"); its time under the title, its amount said with the title to VoiceOver. A tap opens that
@@ -3103,6 +3103,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
       is "Al-Mulk, first 2 pages · 20 ayahs", the other way round too, never the ayahs alone. Pages left whole by the two read by the
       page ("Start of Al-Mulk · 2 pages"). The amount said with the title is the same: every ayah of the day once any run is by the
       ayah ("Memorized, 20 ayahs"), else its pages.
+    - (Until 1.0.5 the store app's block counted in ayahs on lines of its own and said what finishes the page ("Rest of Al-Mulk,
+      2nd page to go").)
   - Undo puts every page back as it was and takes the ayahs out of the day (MEM-3).
   - Memorized today, the block says where the pages stand in the plan. On an automatic plan it says when
     they first come up, with Revise them tomorrow and Edit schedule. On a custom plan, which doesn't
@@ -3176,7 +3178,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - A day's Memorized entry isn't edited here but in its own sheet (MEM-15).
 
 - **MEM-10.** Activity's Memorization section opens the memorized pages, and its chart goes by month or by
-  day (Majd, Nov 27 2026: "i kinda like the new ui/chart for the memorized stuff its way cleaner ... not necessarily
+  day (the chart is the page's with memorizing off: E2E builds until 1.0.5's flows; with it on, as 1.0.5 ships, the page is
+  MEM-20's, Surah as hero, and the Original page's timeline has none, MEM-14) (Majd, Nov 27 2026: "i kinda like the new ui/chart for the memorized stuff its way cleaner ... not necessarily
   having to show a bunch of empty previous months of no memorization especially if someone just joined revisely and also
   having a daily view").
   - Under the figure, the juz dots, then one row, "Edit memorized pages", which opens Memorized pages (MEM-9).
@@ -3213,7 +3216,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
 - **MEM-13.** The memorized pickers mark by the ayah (Majd, Nov 28 2026: "ticking a surah as memorized
   means they literally only memorized that surah. we just need to understand and take into account that multiple surahs
   can be on the same page and those edge cases"). This covers setup's juz grid and "Choose by surah", Memorized pages in
-  Settings, and the store app's Memorization.
+  Settings.
   - A surah ticked is its own ayahs and no more. An-Nas ticked is its six ayahs, and Al-Falaq and Al-Ikhlas on the same
     page stay as they were. The same holds for a surah that starts or ends partway down a page.
   - A page, a juz or a hizb ticked is every ayah on it. A surah inside a juz or a hizb is its ayahs there.
@@ -3230,7 +3233,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     rewritten until the person changes something.
   - Before this, a surah ticked marked its pages whole, so An-Nas brought Al-Falaq and Al-Ikhlas with it. The switch is
     `src/lib/release/surahPicksByAyah.ts`.
-- **MEM-14.** Memorization's page opens on where they left off and a timeline (Majd, Nov 30 2026: "a continuous
+- **MEM-14.** Memorization's page, in its Original version (Revisely Dev's pick in Settings › Testing, MEM-20; the store app's Surah as
+  hero has no timeline and no place of its own), opens on where they left off and a timeline (Majd, Nov 30 2026: "a continuous
   timeline that's easy to distinguish the months/days on it and it visually shows those "breaks""; "Stretches, with their
   days" chosen). The place is the first ayah to go after their latest Memorized entry (MEM-8), named by its page, and Pick up
   opens that page. Under it one line from today backwards, in months:
@@ -3334,16 +3338,17 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - A day something is marked adds one. A day worked on (MEM-19), a day off (MEM-17) and a day on a break keep it and add nothing.
     One other day with nothing waits; a second ends it, and only a marked or worked-on day between two makes them not two. Today
     isn't a day with nothing until it's over. The days off are those that held then.
-  - Home says it after today's words, from two days: "Half a page today · 8 days in a row"; after a day with nothing, "10 days,
-    waiting for today". Coming back ("Where you left off") it says nothing of it.
-  - Memorization's page says it under the place, with "Longest: 10 days" from two; ended, "Starts again today". With nothing ever
-    marked there is no line, and without a goal none of it.
-  - Take a break (⋯) keeps the streak and the place for as long as it lasts: Home says "On a break · 10 days kept",
-    and the button is "I'm back", which ends it, as ⋯'s "I'm back" does. Anything marked ends it too, from that day; nothing is
+  - Memorization's page, in its Original version (MEM-14's, Revisely Dev's pick, MEM-20; Surah as hero has no such line), says it under
+    the place, from two days ("8 days in a row"; after a day with nothing, "10 days, waiting for
+    today"), with "Longest: 10 days" from two; ended, "Starts again today". With nothing ever marked there is no line, and without a
+    goal none of it. Home doesn't say it: its memorizing card says today's goal alone (HOME-16; until 1.0.5 Home said it after
+    today's words, "Half a page today · 8 days in a row", and nothing of it coming back).
+  - Take a break (⋯) keeps the streak and the place for as long as it lasts: Memorization's page says "On a break · 10 days kept",
+    Home's card "On a break", and its button is "I'm back", which ends it, as ⋯'s "I'm back" does. Anything marked ends it too, from that day; nothing is
     written for that, so taken back, they are on the break again. A day worked on doesn't end it, and is
     said as on any day.
-  - With something already marked today, a break begins tomorrow and is on from now: today's own mark doesn't end it, and stays in
-    the ring. That day, something more marked ends it, "I'm back" leaves nothing of it, and everything marked taken back makes
+  - With something already marked today, a break begins tomorrow and is on from now: today's own mark doesn't end it, and stays
+    today's. That day, something more marked ends it, "I'm back" leaves nothing of it, and everything marked taken back makes
     today part of it (the first and the last are the only times a mark writes the goal's prefs). From tomorrow it is as any break.
   - It never counts in the revision streak (SESS-2), the widget or the reminders, and they never count in it.
 - **MEM-17.** A memorizing goal is what puts memorizing in the app (Majd, Nov 30 2026: "i thought a goal would be a
@@ -3546,15 +3551,17 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   surah ... shouldn't automatically switch my surah there should be some confirmation pop up thing"): "Switch to Al-Kahf?", "Al-Isra
   keeps what you've memorized", Switch or Cancel; with none chosen it asks nothing. The one button is "Continue <surah>" with one chosen, straight to the memorizing page
   there; with none chosen and picks left, "Start a surah", which opens What's next; all done, "Choose surahs".
-- **SEAL-9.** With a surah chosen (SEAL-3), Home's Memorize, the place its ring names, and Memorization's Pick up go
-  on in it, at its first ayah not memorized, from the moment it is chosen. With a goal, Home shows it under Memorize, on the ring, in
-  the Today sheet and under the ring that opens: "Memorizing Al-Isra", how far along in pages ("0 of 11.7 pages · 11.7 left", as
-  SEAL-4) with a gold bar,
+- **SEAL-9.** With a surah chosen (SEAL-3), Home's memorizing card and Memorization's Pick up go on in it, at its first ayah not
+  memorized, from the moment it is chosen. With a goal, Home's card shows it under the ring (HOME-16; until 1.0.5 also under
+  Memorize, on the store app's ring, and in the Today sheet): "Memorizing Al-Isra", how far along in pages ("0 of 11.7 pages · 11.7
+  left", as SEAL-4) with a gold bar,
   which opens Your surahs (where Switch is), and Continue, which opens the memorizing page where he stopped ("You stopped here",
   MEM-16; Majd, Dec 5 2026: "i dont think the button should be "switch" cuz thats not what users are most likely gonna do -- switching
   is just an additive feature not the main thing people do on a daily basis"). With none chosen, where they left
   off (MEM-14), as before, and "Choose a surah" in its place, which opens What's next.
-- **SEAL-7.** Memorization's page has Your surahs' way in under where they left off: the surah he is memorizing
+- **SEAL-7.** Memorization's page in its Original version (Revisely Dev's pick, MEM-20) has Your surahs' way in under where they
+  left off; the store app's Surah as hero has no such row, and reaches Your surahs from the surah's name, or "Choose a surah" while
+  none is chosen (MEM-20). Original's row: the surah he is memorizing
   ("Memorizing Al-Isra", and how far along), else the juz his picks are closest to sealing, or how many surahs are in his sets, or "Pick the surahs you
   love", and his seals, small, its juz dashed after them. Activity's Memorization row is always there
   with it, so a new account, and a beginner's with nothing memorized, can reach it. Its words stop growing at 1.4 times
@@ -3565,7 +3572,8 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
 - **HELP-1.** Screens that need explaining have a ?. Home's sits at the right of the Today
   post's header; the schedule editor's before Save; the reader's is a round button at the right of its
   header; a session's is the last row of its Pages sheet, "Help";
-  Activity's is in its top bar before search, and explains the tab on show (Overview or Insights); a
+  Activity's is in its top bar before search ("How Activity works"), and a section's own page has one in its top bar ("How
+  Insights work"; ACT-35; before 1.0.5 Activity's explained the tab on show, Overview or Insights); a
   day's is before +. It opens
   that screen's help ("How Home works"): at most four short topics, then "Ask Revo ›" when the account has
   Revo (it opens Revo; nothing is counted until a question is sent; never in the reader's or a session's help,
@@ -3769,15 +3777,15 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   the app for Ramadan and changes nothing it does (Majd, Nov 21 2026): on Home, light falling softly over the glow,
   lanterns hanging in the top bar's empty side (gone while the timer chip shows there) and a crescent by the greeting;
   string lights along the tab bar. None of it is drawn over the mushaf page, a revision session's page or a Recite take,
-  none of it takes a touch or is read by VoiceOver, and with Reduce Motion it stays still. The store app has no row and
-  never shows it (`lib/ramadanTheme`, `components/ramadan`). At the next release (`RAMADAN_THEME_RELEASED`, Majd, Nov 21
-  2026) every app has it, the same way.
+  none of it takes a touch or is read by VoiceOver, and with Reduce Motion it stays still. Every app has it since 1.0.5
+  (`RAMADAN_THEME_RELEASED`, Majd, Nov 21 2026: "When we release the next update the ramadan theme should be on by default with the
+  option to take it off in settings"; `lib/ramadanTheme`, `components/ramadan`).
 - **THEME-2.** The Ramadan theme row offers Auto, On and Off (Majd, Nov 26 2026, his pick of the v2 mocks).
   - Auto shows the theme from two weeks before 1 Ramadan through the third day of Eid. Under the row it says when, for
     example "On from 25 January to 11 March".
   - On shows it every day, and Off never.
-  - A phone that hasn't chosen is On in Revisely Dev (Majd, Nov 22 2026: "yes ramadan theme as default for dev too"), and
-    Auto in every app once the theme is released.
+  - A phone that hasn't chosen is Auto in every app since 1.0.5, the theme released (until then Revisely Dev's was On: Majd, Nov 22
+    2026, "yes ramadan theme as default for dev too").
   - A choice made before Auto existed is kept: on is On, off is Off.
   - The dates are the first day of fasting and Eid al-Fitr. They come from config/app's `ramadan`, read once a launch
     (set with `set-app-config.js --ramadan`), so they can be corrected after the moon sighting without an update. The
@@ -3911,8 +3919,9 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   The summary reads it aloud with the rest. A past take's summary says the same from its record (its `ranWhy`; a model
   that wasn't ready, without the detail). A take on the phone has no such line, nor has the store app. Revisely Dev
   only.
-- **ONDEV-6.** (Revisely Dev) Settings → Testing → "Check again at Stop" chooses the summary at Stop with the fast final
-  marks (Majd, Dec 6 2026: "i thought im just gonna test stuff out in dev?"). With the fast final marks the phone's small
+- **ONDEV-6.** Settings → Testing → "Check again at Stop" (Revisely Dev) chooses the summary at Stop with the fast final
+  marks (Majd, Dec 6 2026: "i thought im just gonna test stuff out in dev?"). The store app checks again at Stop, Majd's
+  pick, released with 1.0.5. With the fast final marks the phone's small
   check holds a mark back while the reciter recites, and the pass over the whole take at Stop can find it again. Off (A,
   the default): that mark goes in the summary. On (B, the start frame's `stopCheck: true`, Mark mistakes takes only): it
   is checked again at Stop and stays out if held back again. Either way nothing shown during the take changes, and the

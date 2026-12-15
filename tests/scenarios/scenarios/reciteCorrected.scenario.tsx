@@ -158,9 +158,9 @@ it('[RECITE-33] in Revisely Dev a word said wrong, then right straight away, sta
   await app.close();
 });
 
-it('[RECITE-33] in the store app a corrected mark stays red too, and a take-back goes as before', async () => {
+it('[RECITE-33] in the store app the same (released with 1.0.5): a corrected mark stays red, and a take-back for it keeps the mistake', async () => {
   mockDev = false;
-  const { app, words, first, wrong, target, fireEvent } = await saidWrong();
+  const { app, words, first, wrong, target } = await saidWrong();
 
   // The same mark again, corrected: still a wrong word, still red, still one mark.
   await say(app, { type: 'mark', mark: { ...wrong, corrected: true } });
@@ -169,17 +169,10 @@ it('[RECITE-33] in the store app a corrected mark stays red too, and a take-back
   expect(app.screen.queryByTestId('live-highlight-word', { includeHiddenElements: true })).toBeTruthy();
   expect(target().props.accessibilityLabel).toBe(`Wrong word, ${words.uthmani(first + 1)}`);
 
-  // Taken back: off the page, and out of the take, as it always was there.
+  // Taken back for being corrected: it stays on the page, a mistake, as in Revisely Dev (the summary's count: the test above).
   await say(app, { type: 'unmark', id: 'c', why: 'corrected' });
-  await app.until(() => app.screen.queryByTestId('live-mark-word', { includeHiddenElements: true }) == null, 'the mark to go');
-  await app.act(async () => {
-    fireEvent.press(app.screen.getByTestId('recite-stop'));
-  });
-  await say(app, {
-    type: 'done',
-    result: { v: 2, take: 't1', from: first, to: first + 7, secs: 20, marks: [], score: { reached: 7, mistakes: 0, tajweed: 0, unclear: 0, accuracy: 1 }, start: first },
-  });
-  await app.until(() => app.screen.queryByTestId('take-summary-mistakes') != null, 'the summary');
-  expect(plain(app.screen.getByTestId('take-summary-mistakes').props.children)).toBe('No mistakes');
+  await app.idle(50);
+  expect(app.screen.queryByTestId('live-highlight-word', { includeHiddenElements: true })).toBeTruthy();
+  expect(target().props.accessibilityLabel).toBe(`Wrong word, ${words.uthmani(first + 1)}`);
   await app.close();
 });

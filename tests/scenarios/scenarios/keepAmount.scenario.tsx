@@ -52,7 +52,7 @@ describe('Keep daily amount, the missed pages filling today', () => {
   it('[CARRY-2] [SESS-7] [SESS-6] [SESS-2] a missed day added to today: today is its pages alone; revised, yesterday is back and today is done', async () => {
     const phone = await missedWednesday();
     const { app, home } = await openHome(phone, '2026-11-05 09:00');
-    expect(plain(home.catchUp())).toBe(`Missed yesterday · Revise ${catchUpWhat(pagesRange(11, 15))}`);
+    expect(plain(home.catchUp())).toBe(`Missed yesterday · ${catchUpWhat(pagesRange(11, 15))}`);
     // Wednesday missed after two days done: the grace.
     await home.untilStreak(2, true);
 
@@ -69,7 +69,7 @@ describe('Keep daily amount, the missed pages filling today', () => {
     // Credited to Wednesday, not today (SESS-7); yet today is done, and it counts.
     expect(creditedTo(app, '2026-11-04')).toEqual(pagesRange(11, 15));
     expect(creditedTo(app, '2026-11-05')).toEqual([]);
-    expect(home.title()).toBe('Done · 5 pages');
+    expect(home.done()).toBe('5 pages');
     expect(home.cta()).toBe('Review session');
     // Monday, Tuesday, Wednesday (back in its grace window) and today.
     await home.untilStreak(4);
@@ -96,12 +96,12 @@ describe('Keep daily amount, the missed pages filling today', () => {
     await ahead.back();
     await app.untilSynced();
     expect(creditedTo(app, '2026-11-06')).toEqual(pagesRange(16, 20));
-    expect(home.title()).toBe('Done · 10 pages');
+    expect(home.done()).toBe('10 pages');
     await app.close();
 
     // Friday: its pages were revised ahead, so Friday is done already (AHEAD-2).
     const friday = await openHome(phone, '2026-11-06 09:00');
-    expect(friday.home.title()).toBe('Done · 5 pages');
+    expect(friday.home.done()).toBe('5 pages');
     expect(friday.home.catchUp()).toBeNull();
     await friday.app.close();
   });

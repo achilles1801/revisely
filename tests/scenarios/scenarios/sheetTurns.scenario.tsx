@@ -49,8 +49,9 @@ describe('one sheet at a time', () => {
     await app.untilSynced();
     expect(plain(home.title())).toMatch(/^Done/);
 
-    // Today's line opens Jump to directly (HOME-3), and a preview update downloads while it is up.
-    await home.tap('today-summary');
+    // Today's line opens Jump to (HOME-3; from 1.0.5 the line is Today's first row, the ring opening Today: HOME-15), and a
+    // preview update downloads while it is up.
+    await home.tap('today-summary-in-sheet');
     await app.until(() => shows(app, 'jump-go'), 'the Jump to… sheet');
     expect(shows(app, 'today-menu')).toBe(false);
     const ota = app.mods.require<Ota>('src/lib/updates/ota');

@@ -26,31 +26,29 @@ async function open(): Promise<{ app: OpenApp; home: Home; add: AddToDay }> {
   return { app, home, add: new AddToDay(app) };
 }
 
-/** The + → Revised elsewhere, today's pages unticked but `keep`, and From–To as other pages, then Add. */
-async function log(app: OpenApp, add: AddToDay, from: number, to: number, keep: number[] = []): Promise<void> {
-  const { fireEvent } = app.mods.rtl;
+/**
+ * The + → Revised elsewhere (ACT-33's picker) → a juz or part of it → Add. Juz 1's four parts are pages 1–5, 6–10, 11–16 and
+ * 17–21, its halves 1–10 and 11–21. Returns what the foot said Add would do to the day.
+ */
+async function log(app: OpenApp, add: AddToDay, juz: number, part: 'whole' | 'first' | 'second' | number): Promise<string> {
   await add.open();
   await add.choose('revised');
   await app.idle(400);
-  for (const p of add.offered()) {
-    if (keep.includes(p)) continue;
-    await app.act(async () => {
-      fireEvent.press(app.screen.getByTestId(`add-revised-page-${p}`));
-    });
-  }
-  await app.act(async () => {
-    fireEvent.press(app.screen.getByTestId('add-revised-add-other'));
-  });
-  const { PageRangeFields } = app.mods.require<typeof import('../../../src/components/activity/PageRangeFields')>('src/components/activity/PageRangeFields');
-  await app.act(async () => {
-    app.screen.UNSAFE_getByType(PageRangeFields).props.onFrom(from);
-  });
-  await app.act(async () => {
-    app.screen.UNSAFE_getByType(PageRangeFields).props.onTo(to);
-  });
+  await add.pickElsewhere(juz, part);
+  const said = add.summaryDetail();
   await add.add('revised');
   await app.untilSynced();
   await app.idle(400);
+  return said;
+}
+
+/** The + → Revised elsewhere → a pick, and what the foot says Add would do, without adding. */
+async function wouldDo(app: OpenApp, add: AddToDay, juz: number, part: 'whole' | 'first' | 'second' | number): Promise<string> {
+  await add.open();
+  await add.choose('revised');
+  await app.idle(400);
+  await add.pickElsewhere(juz, part);
+  return add.summaryDetail();
 }
 
 async function loggedPages(app: OpenApp): Promise<number[]> {
@@ -66,14 +64,12 @@ describe('Revised elsewhere, independent of the schedule', () => {
     const before = { today: home.today(), title: home.title(), detail: home.detail() };
     await new ActivityDayView(app).open(TUESDAY);
 
-    await log(app, add, 15, 16);
-    expect(await loggedPages(app)).toEqual([15, 16]);
+    // Juz 1's third part, 11–16: off today's plan, so today stays 0 of its 5.
+    expect(await log(app, add, 1, 2)).toBe('6 pages · today stays 0 of 5');
+    expect(await loggedPages(app)).toEqual(pagesRange(11, 16));
 
-    // The day still asks for all its own pages.
-    await add.open();
-    await add.choose('revised');
-    await app.idle(400);
-    expect(add.offered()).toEqual([6, 7, 8, 9, 10]);
+    // The day still asks for all its own pages: today's five, chosen, would make it 5 of 5.
+    expect(await wouldDo(app, add, 1, 1)).toBe('5 pages · today becomes 5 of 5');
     await app.close();
     expect(before.title).not.toMatch(/Done/);
 
@@ -88,12 +84,11 @@ describe('Revised elsewhere, independent of the schedule', () => {
 
   it('[ACT-15] a page on the day’s schedule logged through other pages ticks off and is not asked for again', async () => {
     const { app, add } = await open();
-    await log(app, add, 6, 7);
-    expect(await loggedPages(app)).toEqual([6, 7]);
-    await add.open();
-    await add.choose('revised');
-    await app.idle(400);
-    expect(add.offered()).toEqual([8, 9, 10]);
+    // Juz 1's first half, 1–10: today's 6–10 among them, ticked off.
+    expect(await log(app, add, 1, 'first')).toBe('10 pages · today becomes 5 of 5');
+    expect(await loggedPages(app)).toEqual(pagesRange(1, 10));
+    // Not asked for again: the whole juz now takes only the ten not logged, and today stays done.
+    expect(await wouldDo(app, add, 1, 'whole')).toBe('10 pages · today stays 5 of 5');
     await app.close();
   });
 });

@@ -72,7 +72,7 @@ describe('4. Partly done today', () => {
     const { app } = await scenarioPhone('partial-today');
     const home = new Home(app);
     await home.ready();
-    expect(plain(home.catchUp())).toBe(`Left yesterday · Revise ${catchUpWhat(pagesRange(585, 586))}`);
+    expect(plain(home.catchUp())).toBe(`Left yesterday · ${catchUpWhat(pagesRange(585, 586))}`);
     expect(plain(home.title())).toBe(`Continue at ${place(589)}`);
     expect(home.today()).toContain('2 of 5');
     expect(home.cta()).toBe('Continue revision');
@@ -128,7 +128,7 @@ describe('4. Partly done today', () => {
     await app.untilSynced();
     // Saving today's last page keeps the catch-up credit saved before it.
     expect(creditedTo(app, addDays(D, -1))).toEqual(pagesRange(582, 586));
-    expect(home.title()).toBe('Done · 5 pages');
+    expect(home.done()).toBe('5 pages');
     expect(home.cta()).toBe('Review session');
     await app.close();
   });
@@ -152,7 +152,7 @@ describe('4. Partly done today', () => {
     await rest.swipe();
     await rest.back();
     await app.untilSynced();
-    expect(home.title()).toBe('Done · 5 pages');
+    expect(home.done()).toBe('5 pages');
     await home.untilStreak(6);
     const svc = app.mods.require<typeof import('../../../src/services/firestoreService')>('src/services/firestoreService');
     const onServer = await app.act(() => svc.getSession('2026-11-05', app.uid));
@@ -179,7 +179,7 @@ describe('4. Partly done today', () => {
     await rest.swipe();
     await rest.back();
     await app.untilSynced();
-    expect(home.title()).toBe('Done · 5 pages');
+    expect(home.done()).toBe('5 pages');
     await home.untilStreak(6);
     await app.close();
 
@@ -234,7 +234,7 @@ describe('4. Partly done today', () => {
     expect(session.endCard()).toMatch(/Revision complete/);
     await session.back();
     await app.untilSynced();
-    expect(home.title()).toMatch(/^Done · 5 pages/);
+    expect(home.done()).toBe('5 pages');
     expect(creditedTo(app, D)).toEqual(pagesRange(587, 591));
     // Today is done, yesterday still missed: today's own pages don't bring the run back.
     await app.until(() => !home.streak().grace, 'the streak to take today in');
@@ -242,7 +242,7 @@ describe('4. Partly done today', () => {
 
     // Yesterday's two pages are still offered until today ends (SESS-6), and revising them
     // restores the run: yesterday, the four days before it, and today.
-    expect(plain(home.catchUp())).toBe(`Left yesterday · Revise ${catchUpWhat(pagesRange(585, 586))}`);
+    expect(plain(home.catchUp())).toBe(`Left yesterday · ${catchUpWhat(pagesRange(585, 586))}`);
     await addToToday(app, home);
     const catchUp = await home.startSession();
     expect(catchUp.pages()).toEqual(expect.arrayContaining([585, 586]));
@@ -264,9 +264,9 @@ describe('5. Missed days', () => {
     const { app } = await scenarioPhone('missed-days');
     const home = new Home(app);
     await home.ready();
-    expect(plain(home.catchUp())).toBe(`Missed 2 days · Revise ${catchUpWhat(pagesRange(583, 588))}`);
+    expect(plain(home.catchUp())).toBe(`Missed 2 days · ${catchUpWhat(pagesRange(583, 588))}`);
     expect(plain(home.title())).toBe(`Starts at ${place(589)}`);
-    expect(home.detail()).toMatch(/^3\spages/);
+    expect(home.ring()).toMatch(/\b3 pages/);
     expect(home.cta()).toBe('Start revision');
     // No grace: two days missed in a row.
     await home.untilStreak(0);
@@ -292,7 +292,7 @@ describe('5. Missed days', () => {
     expect(creditedTo(app, addDays(D, -2))).toEqual([583, 584, 585]);
     expect(creditedTo(app, addDays(D, -1))).toEqual([586, 587, 588]);
     expect(creditedTo(app, D)).toEqual([]);
-    expect(home.title()).toBe('Done · 6 pages');
+    expect(home.done()).toBe('6 pages');
     expect(home.cta()).toBe('Review session');
     // Today's own three (589–591) are tomorrow's now.
     expect(plain(home.ahead())).toMatch(aheadAt('Tomorrow', 589));
@@ -368,10 +368,11 @@ describe('5. Missed days', () => {
       nav.current.navigate('Activity');
     });
     await a.until(() => a.screen.queryByTestId('activity-blocks-views') != null, 'Activity');
-    const cell = (d: string) => a.screen.queryByTestId(`calendar-day-${d}`)?.props.accessibilityLabel as string | undefined;
+    // The week strip, as the one Activity tab shows it (ACT-35): each day's disc says how much of it was revised.
+    const cell = (d: string) => a.screen.queryByTestId(`calendar-day-${d}`, { includeHiddenElements: true })?.props.accessibilityLabel as string | undefined;
     // Today shaded whole; the missed days had nothing revised on them (their pages were, today).
-    await a.until(() => cell(D) === `${D}, revised 100 percent`, 'today shaded as revised');
-    expect([cell(addDays(D, -1)), cell(addDays(D, -2))]).toEqual([addDays(D, -1), addDays(D, -2)]);
+    await a.until(() => cell(D) === 'Thursday 5 November, revised 100 percent', 'today shaded as revised');
+    expect([cell(addDays(D, -1)), cell(addDays(D, -2))]).toEqual(['Wednesday 4 November', 'Tuesday 3 November']);
     await a.close();
   });
 
@@ -387,7 +388,7 @@ describe('5. Missed days', () => {
     home = new Home(next);
     await home.ready();
     expect(addDays(D, 1)).toBe('2026-11-06');
-    expect(plain(home.catchUp())).toBe(`Missed yesterday · Revise ${catchUpWhat(pagesRange(583, 588))}`);
+    expect(plain(home.catchUp())).toBe(`Missed yesterday · ${catchUpWhat(pagesRange(583, 588))}`);
     await next.close();
   });
 });
@@ -402,7 +403,7 @@ describe('2. Beginner', () => {
     const home = new Home(app);
     await home.ready();
     // Pages revised in the last three days (590, 594, 595) are never offered.
-    expect(plain(home.catchUp())).toBe(`Left 2 days · Revise ${catchUpWhat(pagesRange(591, 593))}`);
+    expect(plain(home.catchUp())).toBe(`Left 2 days · ${catchUpWhat(pagesRange(591, 593))}`);
     // D−1 was done: no grace, a one-day streak.
     await home.untilStreak(1);
 
@@ -416,7 +417,7 @@ describe('2. Beginner', () => {
     expect(creditedTo(app, addDays(D, -3))).toEqual([590, 591]);
     expect(creditedTo(app, addDays(D, -2))).toEqual([592, 593]);
     expect(creditedTo(app, D)).toEqual([]);
-    expect(home.title()).toBe('Done · 3 pages');
+    expect(home.done()).toBe('3 pages');
     expect(home.cta()).toBe('Review session');
     expect(plain(home.ahead())).toMatch(aheadAt('Tomorrow', 596));
     // D−1 and today. D−2 is whole now, but done after its grace window (D−1): it doesn't join the run before it.
@@ -442,7 +443,7 @@ describe('2. Beginner', () => {
     await app.untilSynced();
     expect(creditedTo(app, addDays(D, 1))).toEqual([596, 597]);
     // Today's five: its three, and tomorrow's two revised ahead. Tomorrow is done: Home goes on to Saturday.
-    expect(home.title()).toBe('Done · 5 pages');
+    expect(home.done()).toBe('5 pages');
     expect(plain(home.ahead())).toMatch(aheadAt('Sat', 598));
     await app.close();
   });

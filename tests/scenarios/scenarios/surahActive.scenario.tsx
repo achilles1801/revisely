@@ -20,7 +20,9 @@ const MONDAY = '2026-11-02';
 
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
-  req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+  // Home's memorizing card as the store app ships it from 1.0.5: Gold thread (HOME-17); under Jest it is Original unless picked. Set in
+  // this phone's own modules (each boot loads them afresh).
+  req<typeof import('../../../src/lib/release/homeMemorizingCard')>('src/lib/release/homeMemorizingCard').setHomeCardForTests('thread');
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');
@@ -131,25 +133,22 @@ async function home(phone: Phone): Promise<OpenApp> {
   setNow(`${MONDAY} 09:00`);
   const app = await phone.open(devStack);
   await new Home(app).ready();
-  await app.until(() => has(app, 'memorizing-lines'), 'memorizing on Home');
+  await app.until(() => has(app, 'today-active-surah'), 'memorizing on Home');
   return app;
 }
 async function backHome(app: OpenApp): Promise<void> {
   await go(app, (n) => n.navigate('Dashboard'));
-  await app.until(() => has(app, 'memorizing-lines'), 'Home');
+  await app.until(() => has(app, 'today-active-surah'), 'Home');
 }
 
 it('[HOME-16] Today, the sheet the ring opens, has none of memorizing: Home’s memorizing card has it (Majd, Dec 7 2026: "is the whole memorized stuff even needed on that pop up? it\'s redundant since we already show it on home")', async () => {
   const { phone } = await account([17], { activeSurah: 17 });
   setNow(`${MONDAY} 09:00`);
-  // Home as Revisely Dev has it: the ring is the button (HOME-15).
-  const app = await phone.open((mods) => {
-    mods.require<typeof import('../../../src/lib/release/ringOpens')>('src/lib/release/ringOpens').setRingOpensForTests(true);
-    return devStack(mods);
-  });
+  // The ring is the button (HOME-15), as 1.0.5 ships it.
+  const app = await phone.open(devStack);
   await new Home(app).ready();
   await app.until(() => /^Memorizing Al-Isra/.test(text(app, 'today-active-name') ?? ''), 'the memorizing card on Home');
-  expect(text(app, 'today-active-continue')).toBe('Continue');
+  expect(text(app, 'today-active-continue')).toMatch(/^Continue/);
   await tap(app, 'today-ring-button');
   await app.until(() => has(app, 'today-sheet-revision'), 'Today, opened from the ring');
   const sheet = app.screen.getByTestId('today-sheet');
@@ -164,8 +163,8 @@ it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with n
   // With Your surahs, memorizing has no ring of its own on Home: the memorize card's bar carries it (Majd, Dec 5 2026: "is it rly needed
   // to have memorize have its own ring? there's already the progress bar on home in the memorize card right").
   expect([has(app, 'today-inner-track'), has(app, 'today-inner-arc')]).toEqual([false, false]);
-  // None chosen: Home goes on where he left off, and offers choosing one.
-  expect(text(app, 'memorizing-place')).toBe('Juz 1, last page');
+  // None chosen: Home's card goes on where he left off, and Home offers choosing one.
+  expect([text(app, 'today-active-name'), text(app, 'today-active-progress')]).toEqual(['Memorizing', 'Juz 1, last page']);
   await tap(app, 'today-choose-surah');
   expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'SurahSets' });
   // Choosing opens What's next; a card there chooses it and opens the memorizing page at its first ayah. None was chosen: nothing asked.
@@ -176,7 +175,7 @@ it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with n
   await app.until(() => app.app.user?.activeSurah === 17, 'Al-Isra chosen');
 
   await backHome(app);
-  await app.until(() => /^Al-Isra/.test(text(app, 'memorizing-place') ?? ''), 'Home on Al-Isra');
+  await app.until(() => text(app, 'today-active-name') === 'Memorizing Al-Isra', 'Home on Al-Isra');
   expect(has(app, 'today-choose-surah')).toBe(false);
   // At a glance: its name and how far along (Majd: "i just want it to be clear what my active surah i'm memorizing is").
   expect(text(app, 'today-active-name')).toBe('Memorizing Al-Isra');
@@ -184,7 +183,7 @@ it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with n
   const israLength = app.mods.require<typeof import('../../../src/lib/surahSets/model')>('src/lib/surahSets/model').surahLength(17);
   const tenth = (x: number) => (Math.round(x * 10) / 10).toString();
   expect(text(app, 'today-active-progress')).toBe(`0 of ${tenth(israLength)} pages · ${tenth(israLength)} left`);
-  await tap(app, 'today-memorize');
+  await tap(app, 'today-active-continue');
   expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: 282, memorizing: true } });
 
   // Its first page memorized: Home goes on at the next, and shows how far along it is now.
@@ -194,7 +193,7 @@ it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with n
   const share = app.mods.require<typeof import('../../../src/lib/surahSets/model')>('src/lib/surahSets/model').surahMemorizedPages(17, new Set(app.mods.require<typeof import('../../../src/lib/ayahKeys')>('src/lib/ayahKeys').ayahsOnPage(282)));
   const progress = `${tenth(share)} of ${tenth(israLength)} pages · ${tenth(israLength - share)} left`;
   await app.until(() => text(app, 'today-active-progress') === progress, 'its progress on Home');
-  await tap(app, 'today-memorize');
+  await tap(app, 'today-active-continue');
   expect(nav(app).getCurrentRoute()).toMatchObject({ name: 'QuranReader', params: { pageNumber: 283 } });
 
   // Your surahs leads with it: "Memorizing now", its name, how far along, Continue and Switch surah; its card glowing.
@@ -240,14 +239,14 @@ it('[SEAL-3] [SEAL-8] [SEAL-9] choosing a surah makes it the one at once, with n
   expect(label(app, 'surah-card-17')).not.toContain('memorizing now');
   expect(label(app, 'surah-card-17')).toBe(`Al-Isra, ${tenth(share)} of ${tenth(israLength)} pages memorized`);
   await backHome(app);
-  await app.until(() => /^An-Nur/.test(text(app, 'memorizing-place') ?? ''), 'Home on An-Nur');
+  await app.until(() => text(app, 'today-active-name') === 'Memorizing An-Nur', 'Home on An-Nur');
   await app.untilSynced();
   await app.close();
 
   // Kept with the account: another launch has it.
   expect((await getServerDoc(`users/${uid}`))?.activeSurah).toBe(24);
   app = await home(phone);
-  await app.until(() => /^An-Nur/.test(text(app, 'memorizing-place') ?? ''), 'An-Nur again');
+  await app.until(() => text(app, 'today-active-name') === 'Memorizing An-Nur', 'An-Nur again');
   await app.close();
 });
 
@@ -301,6 +300,8 @@ it('[HOME-17] Settings › Testing’s versions of Home’s memorizing card: eac
     app.mods.require<{ setHomeCardForTests: (id: string | undefined) => void }>('src/lib/release/homeMemorizingCard').setHomeCardForTests(id);
   const background = () => Object.assign({}, ...[app.screen.getByTestId('today-active-surah').props.style].flat(Infinity).filter(Boolean)).backgroundColor;
   // Original: the card on its grey, and what it says.
+  await app.act(async () => pick('original'));
+  await app.idle(50);
   await app.until(() => has(app, 'today-active-surah'), 'the memorizing card');
   expect(background()).toBeDefined();
   const said = { name: text(app, 'today-active-name'), progress: text(app, 'today-active-progress'), goal: text(app, 'today-active-goal') };

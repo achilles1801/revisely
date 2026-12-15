@@ -227,8 +227,10 @@ it('[ONBOARD-6] a surah chosen in "Choose by surah instead" is still chosen once
   await flow.press('juz-by-surah-done');
   await flow.press('juz-continue');
   await flow.reach('daily-amount');
-  // Saved with the juz screen's Continue.
-  await app.until(() => (app.app.user?.memorizedSurahs ?? []).includes(112), 'Al-Ikhlas saved as a surah');
+  // Saved with the juz screen's Continue, by the ayah (MEM-13): Al-Ikhlas's four ayahs on the last page, not the page.
+  const ikhlas = [112001, 112002, 112003, 112004];
+  const lastPage = (a: typeof app) => a.app.pages.find((p) => p.pageNumber === 604);
+  await app.until(() => JSON.stringify(lastPage(app)?.verses ?? []) === JSON.stringify(ikhlas), 'Al-Ikhlas saved as its ayahs');
   await flow.press('amount-continue');
   await flow.reach('day-start');
   await flow.press('day-midnight');
@@ -237,12 +239,11 @@ it('[ONBOARD-6] a surah chosen in "Choose by surah instead" is still chosen once
   await app.until(() => app.app.onboardingComplete, 'onboarding to complete');
   await app.untilSynced();
 
-  // The last answer saves the plan and keeps it (it wrote an empty list over it).
-  expect(app.app.user?.memorizedSurahs).toEqual([112]);
-  expect(memorizedOnServer(email)).toEqual([1, 604]);
+  // The last answer saves the plan and keeps the choice (it wrote an empty list over it).
+  expect(lastPage(app)?.verses).toEqual(ikhlas);
   await app.close();
   const again = await phone.open(onboardingFlow);
   await again.untilLoaded();
-  expect(again.app.user?.memorizedSurahs).toEqual([112]);
+  expect(lastPage(again)?.verses).toEqual(ikhlas);
   await again.close();
 });
