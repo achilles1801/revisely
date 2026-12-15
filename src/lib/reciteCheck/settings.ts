@@ -1,3 +1,4 @@
+import { devAreaReleased } from '../release/devFeatures';
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isDevVariant } from '../variant';
@@ -170,14 +171,14 @@ export function setMistakesFirstForTests(on: boolean): void {
  * Under Jest only where a test turns it on too, so the tests that run as Revisely Dev keep the score they check.
  */
 export const takesByMistakes = (s: Pick<ReciteCheckSettings, 'mistakesFirst'>): boolean =>
-  (process.env.NODE_ENV !== 'test' || mistakesFirstInTests) && ((isDevVariant() && s.mistakesFirst) || e2eMistakesFirst());
+  (process.env.NODE_ENV !== 'test' || mistakesFirstInTests) && ((isDevVariant() ? s.mistakesFirst : devAreaReleased('picks')) || e2eMistakesFirst());
 
 /** Whether a hidden page shows the word the take has the reciter on at once (RECITE-51): Revisely Dev only, with its switch on. */
 export const wordAtPlaceOn = (s: Pick<ReciteCheckSettings, 'wordAtPlace'>): boolean => isDevVariant() && s.wordAtPlace;
 
 /** Whether a take's summary is one page (RECITE-44): Revisely Dev only, with "Summary on one page" on; E2E builds with its link. */
 export const summaryOnePage = (s: Pick<ReciteCheckSettings, 'summaryPage'>): boolean =>
-  (isDevVariant() && s.summaryPage) ||
+  (isDevVariant() ? s.summaryPage : devAreaReleased('picks')) ||
   (process.env.EXPO_PUBLIC_E2E === '1' && (require('../e2e/mistakesFirst') as typeof import('../e2e/mistakesFirst')).e2eSummaryPageOn());
 
 /** E2E builds: as if switched on, with a link (lib/e2e/mistakesFirst): they have no Testing section. Every other build drops this. */

@@ -40,6 +40,7 @@ import { liveScheduleDays, scheduleAmount } from '../../lib/scheduleSummary';
 import { useRevoFootprint } from '../../lib/revo/presence';
 import { draftScheduleDays, validDraft, type ScheduleDraft } from '../../lib/revo/scheduleDraft';
 import { isDevVariant } from '../../lib/variant';
+import { devAreaOn } from '../../lib/release/devFeatures';
 import { pageCountLabel, summarizeDay } from '../../lib/planDisplay';
 import { CustomPlan, SavedPlan, User } from '../../types';
 import { GroupedRow, GroupedSection } from '../../components/plan/Grouped';
@@ -602,7 +603,7 @@ export default function PlanEditScreen() {
               icon="speedometer-outline"
               // REVO-43 (Revisely Dev): with Revo's draft open, or a custom plan, the amount its days hold, in the header's
               // words ("7–8 pages"), so the two never disagree; the draft's is marked as not saved.
-              value={draftOpen || (isDevVariant() && user.customPlan && days.length > 0) ? amount : quotaSummary}
+              value={draftOpen || (devAreaOn('revoQuran') && user.customPlan && days.length > 0) ? amount : quotaSummary}
               subtitle={draftOpen ? t('plan.edit.amountDraft') : undefined}
               accessibilityLabel={draftOpen ? `${t('plan.edit.dailyAmount')}, ${amount}, ${t('plan.edit.amountDraft')}` : undefined}
               accessory="chevron"

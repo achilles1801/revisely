@@ -21,6 +21,7 @@ import { ayahsOfItem, memorizedAyahsOnPage, type PageMemorization } from './memo
 import { getSurah } from './quranData';
 import { surahName } from './passages';
 import { isDevVariant } from './variant';
+import { devAreaOn } from './release/devFeatures';
 import { formatNumber, t } from '../i18n';
 
 export interface AyahPick {
@@ -30,7 +31,7 @@ export interface AyahPick {
 
 /** The picker is Revisely Dev's until it ships; an E2E build turns it on with a link (lib/e2e/memorizedPicker). */
 export function memorizedPickerOn(): boolean {
-  if (isDevVariant()) return true;
+  if (devAreaOn('memorizingExtras')) return true;
   return process.env.EXPO_PUBLIC_E2E === '1'
     ? (require('./e2e/memorizedPicker') as typeof import('./e2e/memorizedPicker')).e2eMemorizedPickerOn()
     : false;

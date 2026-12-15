@@ -16,6 +16,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Platform } from 'react-native';
 import { APP_STORE_ID, PLAY_PACKAGE } from './storeIds';
 import { isDevVariant } from './variant';
+import { devAreaOn } from './release/devFeatures';
 import { logger } from './logger';
 
 /** The streak (days in a row) that makes finishing a day a good moment to ask. */
@@ -41,7 +42,7 @@ export interface RateAskState {
 
 /** Revisely Dev only, until the release that opens it to everyone. */
 export function rateAskEnabled(): boolean {
-  return isDevVariant();
+  return devAreaOn('rateAsk');
 }
 
 /**

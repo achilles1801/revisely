@@ -5,6 +5,7 @@
 // components/memorizing/homeCards, kept on this phone. An E2E build picks with a link (lib/e2e/homeMemorizingCard). The store app
 // shows Original.
 
+import { devAreaReleased } from './devFeatures';
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isDevVariant } from '../variant';
@@ -55,7 +56,7 @@ export function homeCard(): string {
   if (forTests !== undefined) return forTests;
   if (process.env.NODE_ENV === 'test') return ORIGINAL_HOME_CARD;
   if (process.env.EXPO_PUBLIC_E2E === '1') return (require('../e2e/homeMemorizingCard') as typeof import('../e2e/homeMemorizingCard')).e2eHomeCard();
-  return isDevVariant() ? chosen : ORIGINAL_HOME_CARD;
+  return isDevVariant() ? chosen : devAreaReleased('picks') ? GOLD_THREAD_HOME_CARD : ORIGINAL_HOME_CARD;
 }
 
 /** The picker, from Settings › Testing. */
