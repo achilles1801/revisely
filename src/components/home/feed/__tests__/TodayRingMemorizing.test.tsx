@@ -25,6 +25,11 @@ import { amiriRoom, arabicFullV2 } from '../../../../theme/v2';
 import { allOf, find, flatStyle, heightOf, lineWidth, tooWide, type HostNode } from '../../../../../jest/staticFit';
 import { INNER_INSET, INNER_STROKE } from '../../../memorizing/HomeMemorizing';
 import { RING_SIZE, TodayRing } from '../TodayRing';
+import { storeAppBefore105 } from '../../../../lib/release/testing';
+
+// Written for the store app's screens before 1.0.5: they stay tested, switched off (lib/release/testing).
+beforeEach(() => storeAppBefore105(true));
+afterEach(() => storeAppBefore105(false));
 
 const PHONES = { SE: { width: 375, height: 667 }, 'Pro Max': { width: 440, height: 956 } } as const;
 const SIZES = { usual: 1, largest: 3.12 } as const;
