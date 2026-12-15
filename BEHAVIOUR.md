@@ -2063,12 +2063,12 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   untouched longest).
 
 - **ACT-5.** The day's + offers, for today and yesterday, Revised elsewhere, Memorized and Note (Majd, Nov 7
-  2026: "yes trim it"). There is no Read (the reader logs reading by itself). Revised elsewhere is ACT-33's search and juz grid: only memorized
-  pages not revised for the day yet can be chosen (until 1.0.5 the store app's listed the day's scheduled pages not revised yet,
-  each ticked, with "Add other pages", From and To; Majd, Nov 23 2026: "independent of the schedule and what a user needs to
-  revise that day"). Add logs them for that day by hand, with no strength and no minutes. A page already revised for the day is
-  never offered again: the grid, and Add, wait for the day's own log to be read (a few seconds at most; a read that fails, or
-  offline, ends the wait, so adding is never stopped). A day with any pages logged is a revised day: it has its
+  2026: "yes trim it"). There is no Read (the reader logs reading by itself). Revised elsewhere lists the day's scheduled pages (its
+  session's assignment, or the plan's) that are memorized and not revised for it yet, each ticked; untick the ones not
+  done. "Add other pages" adds any other memorized pages, From and To (Majd, Nov 23 2026: "independent of the schedule
+  and what a user needs to revise that day"). Add logs them for that day by hand, with no strength and no minutes. A
+  page already revised for the day is never offered again: the list, and Add, wait for the day's own log to be read (a few seconds
+  at most; a read that fails, or offline, ends the wait, so adding is never stopped). In Revisely Dev the sheet is ACT-33's search and juz grid. A day with any pages logged is a revised day: it has its
   calendar ring and counts in "Revised N days". Memorized opens its own sheet: the ayahs chosen on the real
   page, or a surah or juz (MEM-8), and optional minutes; what is already memorized is never added again. Add marks those ayahs
   memorized (the composer's two writes) and records a Memorized item for that day, dated that day; its minutes join the
