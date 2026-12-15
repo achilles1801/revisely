@@ -4,7 +4,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import AthanVoiceScreen from '../../../src/screens/prayer/AthanVoiceScreen';
-import { ATHAN_BASE_URL } from '../../../src/lib/athan/catalog';
+import { athanBaseUrl } from '../../../src/lib/athan/catalog';
 import { refreshAthanCatalog } from '../../../src/lib/athan/store';
 
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
@@ -30,7 +30,7 @@ const CATALOG = {
       license: 'Public Domain Mark 1.0',
       license_url: 'https://creativecommons.org/publicdomain/mark/1.0/',
       source_page: 'https://archive.org/details/azzam-dweik',
-      notif: { ios_caf: `${ATHAN_BASE_URL}notif/azzam-dweik.caf`, m4a: `${ATHAN_BASE_URL}notif/azzam-dweik.m4a`, duration_s: 29, ios_caf_bytes: 346000 },
+      notif: { ios_caf: `${athanBaseUrl()}notif/azzam-dweik.caf`, m4a: `${athanBaseUrl()}notif/azzam-dweik.m4a`, duration_s: 29, ios_caf_bytes: 346000 },
     },
   ],
 };
