@@ -271,7 +271,7 @@ it('[MEM-14] Memorization opens on where they left off and the timeline: the str
   }
 });
 
-it('[MEM-20] Memorization, the week bars picked in Settings › Testing: the week bars, a tapped day in one line, a run of weeks with nothing as one page; off, the timeline as before', async () => {
+it('[MEM-20] Memorization, the week bars picked in Revisely Dev’s Settings › Testing: the week bars, a tapped day in one line, a run of weeks with nothing as one page; off, the timeline as before', async () => {
   const phone = await account('2026-10-12');
   mockMemorizing = true;
   try {
@@ -300,8 +300,12 @@ it('[MEM-20] Memorization, the week bars picked in Settings › Testing: the wee
     expect(has(before, 'memorization-weeks')).toBe(false);
     await before.close();
 
+    // Picked in Settings › Testing, which only Revisely Dev has (MEM-20).
     mockPage = 'weekBars';
-    const app = await phone.open(devStack);
+    const app = await phone.open((mods) => {
+      mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+      return devStack(mods);
+    });
     await new Home(app).ready();
     await go(app, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
     await app.until(() => has(app, 'memorization-weeks'), 'version B');

@@ -25,9 +25,12 @@ beforeEach(() => {
   mockBeginner = false;
 });
 
-/** Home with the real Activity, a section's page, a day and Memorized pages behind it, as Revisely Dev. */
+/** Home with the real Activity, a section's page, a day and Memorized pages behind it, as the store app has them from 1.0.5. */
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
+  // Memorization's page as the store app ships it from 1.0.5: Surah as hero (MEM-20, lib/release/devFeatures' picks); under Jest it
+  // is Original unless picked. Set in this phone's own modules (each boot loads them afresh).
+  req<typeof import('../../../src/lib/release/memorizationPage')>('src/lib/release/memorizationPage').setMemorizationPageForTests('surahHero');
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');
@@ -214,7 +217,7 @@ it('[MEM-17] Remove goal takes it away at once, with Undo; what went with it is 
   await again.close();
 });
 
-it('[MEM-17] Activity’s row is there for someone starting: “Set a memorizing goal” with nothing memorized, its pages with some, gone with the switch off', async () => {
+it('[MEM-17] Activity’s row is there for someone starting: “Set a memorizing goal” with nothing memorized, its pages with some', async () => {
   const { phone, uid: startingUid } = await account([]);
   setNow(`${MONDAY} 09:00`);
   const row = async (on: Phone) => {
@@ -245,11 +248,7 @@ it('[MEM-17] Activity’s row is there for someone starting: “Set a memorizing
   await some.until(() => /^43/.test(text(some, 'insights-row-memorization-figure') ?? ''), 'the pages');
   expect(text(some, 'insights-row-memorization-name')).toBe('Memorization');
   await some.close();
-
-  mockMemorizing = false;
-  const off = await row(before);
-  expect(has(off, 'insights-row-memorization')).toBe(false);
-  await off.close();
+  // (Memorizing switched off, the store app before 1.0.5, had no row: no app is that now.)
 });
 
 it('[MEM-17] offered once, under today’s Memorized entry: the link sets a goal there, and it never comes again', async () => {

@@ -5,6 +5,7 @@ import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester } from '../harness/admin';
 import { Home, flatText } from '../harness/screens';
+import { setServerDoc } from '../harness/serverDocs';
 import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
 
 // The switches, read by every phone the test opens (each has modules of its own).
@@ -31,8 +32,18 @@ jest.mock('../../../src/lib/release/surahSets', () => ({
 
 const MONDAY = '2026-11-02';
 
+/** The store app as 1.0.5 ships it (Surah as hero); else Revisely Dev with Memorization's Original page picked. */
+let store = false;
+afterEach(() => {
+  store = false;
+});
+
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
+  // Memorization's page with Your surahs' row (SEAL-7) is its Original version: Revisely Dev's pick in Settings › Testing (MEM-20). The
+  // store app's, Surah as hero, opens Your surahs from the surah's name or Choose a surah (`store`). Set in this phone's own modules.
+  if (!store) req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+  req<typeof import('../../../src/lib/release/memorizationPage')>('src/lib/release/memorizationPage').setMemorizationPageForTests(store ? 'surahHero' : 'current');
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const nav = req<{ navigation: { current: unknown } }>('./navRef');
@@ -273,5 +284,32 @@ it('[SEAL-8] [SEAL-5] a card starts its surah on the memorizing page at its firs
   await app.until(() => route()?.params?.juz === 15, 'Juz 15’s page');
   // Juz 15: Al-Isra's card (picked) starts it; Al-Kahf's first pages (not picked) can be added.
   await app.until(() => has(app, 'surah-card-17') && has(app, 'surah-set-add-18'), 'Al-Isra and Al-Kahf');
+  await app.close();
+});
+
+it('[SEAL-7] [MEM-20] the store app’s Memorization page, Surah as hero, reaches Your surahs: Choose a surah with none chosen, the surah’s name with one', async () => {
+  const phone = await account();
+  store = true;
+  mockOn = true;
+  setNow(`${MONDAY} 09:00`);
+  const app = await phone.open(devStack);
+  await new Home(app).ready();
+  const route = () => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation.current.getCurrentRoute();
+  await go(app, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
+  await app.until(() => has(app, 'surah-hero'), 'Surah as hero');
+  // None of Original's: no row of Your surahs, no timeline.
+  expect([has(app, 'surah-sets-row'), has(app, 'memorizing-timeline')]).toEqual([false, false]);
+  expect(text(app, 'hero-continue')).toBe('Choose a surah');
+  await tap(app, 'hero-continue');
+  await app.until(() => route()?.name === 'SurahSets', 'Your surahs, to choose');
+
+  // One chosen: its name on the page opens Your surahs.
+  await setServerDoc(`users/${app.uid}`, { memorizingPicks: [17], activeSurah: 17 });
+  await app.until(() => app.app.user?.activeSurah === 17, 'Al-Isra chosen');
+  await go(app, (n) => n.navigate('ActivitySection', { section: 'memorization' }));
+  // Names keep their hyphen whole (U+2011).
+  await app.until(() => text(app, 'hero-name-text')?.replace(/\u2011/g, '-') === 'Al-Isra', 'Al-Isra on the page');
+  await tap(app, 'hero-name');
+  await app.until(() => route()?.name === 'SurahSets', 'Your surahs, from its name');
   await app.close();
 });

@@ -33,25 +33,25 @@
   },
   "home.memorizedInActivity": {
     "MEM-9": "d62f7b03186f8b12",
-    "MEM-14": "7e4d05c8c2da156b",
+    "MEM-14": "c37b84c786b222f0",
     "HELP-5": "d63775cc04582478"
   },
   "memorizing.goal": {
     "MEM-17": "2ebfeeb3f3910c6b",
-    "HOME-12": "d1048665daf837a4"
+    "HOME-12": "8b506d6dfdfeaf22"
   },
   "memorizing.home": {
-    "HOME-11": "cf9f27c2d6dd1f80"
+    "HOME-11": "1de56d5127613f37"
   },
   "memorizing.marking": {
     "MEM-16": "8082a04c58e69050",
     "MEM-19": "2cde946b77ac1c34"
   },
   "memorizing.timeline": {
-    "MEM-14": "7e4d05c8c2da156b"
+    "MEM-14": "c37b84c786b222f0"
   },
   "memorizing.streak": {
-    "MEM-18": "47494a5997fdd9e5"
+    "MEM-18": "a29e1bddb8b6db1c"
   },
   "session.marking": {
     "SESS-1": "6dbfd33bc4a89de6"
@@ -73,7 +73,7 @@
   "reader.sitting": {
     "REC-1": "a862b6861cbd8a65",
     "REC-2": "89b0e5f74e690dbb",
-    "MEM-5": "667f76a938c9d99d",
+    "MEM-5": "2be5569facc76738",
     "DAY-9": "d1f48e9dc60411f1"
   },
   "reader.recite": {
@@ -216,8 +216,8 @@
     "ACT-29": "e8d8d4b8b9bf7b25"
   },
   "day.change": {
-    "ACT-6": "cc78785fe25700c9",
-    "ACT-7": "a1a7e5301dc5560c"
+    "ACT-6": "c7e845da0c573690",
+    "ACT-7": "bcd819a424d8a5b8"
   },
   "day.pages": {
     "ACT-20": "50796da5f6fdef53",
@@ -233,7 +233,7 @@
   },
   "day.notes": {
     "ACT-11": "d3458d7b71362ed6",
-    "ACT-6": "cc78785fe25700c9",
+    "ACT-6": "c7e845da0c573690",
     "LOG-2": "da9323046be62b09"
   }
 }

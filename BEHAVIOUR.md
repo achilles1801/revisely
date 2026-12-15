@@ -855,33 +855,35 @@ current basic sounds". October 2026's version was removed for the voices it offe
   beside the picture, with its button under them.)
 - **HOME-11.** Memorizing has no ring of its own, on Home or in Activity's day card: Your surahs' memorize card (SEAL-9) and its
   bar carry it (Majd, Dec 5 2026: "is it rly needed to have memorize have its own ring? there's already the progress bar on home in
-  the memorize card right"). With a memorizing goal (MEM-17), Home says it under the ring. Without a goal, hidden from Home, for a
-  beginner's Home or with all 604 pages memorized, Home is exactly as HOME-10 has it but for HOME-12's line, and nothing of
+  the memorize card right"). With a memorizing goal (MEM-17), Home's memorizing card says it, under the ring (HOME-16). Without a goal,
+  hidden from Home, for a beginner's Home or with all 604 pages memorized, Home has none of it, the same each time, and nothing of
   memorizing is read for it.
-  - The ring, its lines and its button are the revision's, unchanged. Memorizing's lines move at once when something is marked or
+  - The ring, its lines and its button are the revision's, unchanged. The card's words move at once when something is marked or
     unmarked, offline too.
-  - Under the revision's lines: where they left off, by its page (MEM-14), over today in words: "Half a page today", then "40% of
-    today's goal" or "1 of 3 ayahs today", "Half a page today, done", or over it "1 page today, goal half a page", with no +; worked on
-    and nothing marked, "Worked on today, nothing marked yet" (a goal in minutes says its minutes); a goal in minutes with something
-    marked says what before the time, "1 ayah memorized · 0 of 20 minutes today" (Majd, Dec 4 2026: "i turned on the timer, waited a
-    few seconds and marked the first ayah as memorized. the home ring didn't update"); on a day off, "Rest day for memorizing". From the third day with nothing marked it says "Where you left off", with the page's first words
-    when that is the page's top, and nothing about the days between.
-  - Memorize ("Pick up", coming back) is an outline beside the revision's button, under it where the two don't fit, and opens
-    that page. Timeline opens Memorization's page. The ring is a picture: VoiceOver reads the lines.
+  - With no surah chosen the card is "Memorizing", where they left off by its page (MEM-14), and today in words: "Today's goal: half a
+    page", then "40% of today's goal" or "1 of 3 ayahs today", "Half a page today, done", or over it "1 page today, goal half a page",
+    with no +; worked on and nothing marked, "Worked on today, nothing marked yet" (a goal in minutes says its minutes); a goal in
+    minutes with something marked says what before the time, "1 ayah memorized · 0 of 20 minutes today" (Majd, Dec 4 2026: "i turned
+    on the timer, waited a few seconds and marked the first ayah as memorized. the home ring didn't update"); on a day off, "Rest day
+    for memorizing". From the third day with nothing marked it says "Where you left off", and nothing about the days between.
+  - Its button is Memorize ("Pick up", coming back), which opens that page. There is no Timeline on Home: Memorization's page is in
+    Activity (HOME-15).
   - ⋯ on Memorization's page has Hide from Home, and Show on Home once hidden; the goal is kept.
-  - Where it is all more than the screen holds (an SE), today's ayah comes after it, a scroll away, as after any of Home's posts
-    (HOME-7).
   - The revision streak, the widget and the reminders don't move with any of it.
-- **HOME-12.** An account that has never had a memorizing goal (MEM-17) has a quiet line last under Home's ring:
-  "Set a memorizing goal", with a × beside it. (Majd, Nov 30 2026, looking for memorizing in Dev: "i don't see any of the new
-  memorization flow".)
-  - A tap on its words opens the goal's sheet over Home, and only then is anything of memorizing read. Once saved the line is gone,
-    and Home says the goal (HOME-11). It doesn't come back if the goal is taken away.
-  - × takes it off Home for good, on every phone the account is on, at once and offline too; a bar then says where a goal is set,
-    with Undo, which puts the line back only while nothing else was kept meanwhile (a goal set on another phone stays). Home is then
-    exactly as HOME-10 has it. Dismissed, the offer on a day (MEM-17) isn't made either; a goal can still be set from Memorization's
-    page, and shows on Home.
+  - (Until 1.0.5, Revisely Dev's Home had an inner ring for the goal and these words under the revision's lines, Memorize beside its
+    button, and Timeline.)
+- **HOME-12.** An account that has never had a memorizing goal (MEM-17) is offered one in Today, the sheet Home's ring opens
+  (HOME-15): "Set a memorizing goal", with a × beside it. (Majd, Nov 30 2026, looking for memorizing in Dev: "i don't see any of the
+  new memorization flow".) Home itself doesn't show it (HOME-16).
+  - A tap on its words opens the goal's sheet over Home once Today has gone, and only then is anything of memorizing read. Closed
+    without saving, Home and the offer are as they were. Once saved the offer is gone, and Home's card says the goal (HOME-11). It
+    doesn't come back if the goal is taken away.
+  - × takes it off for good, on every phone the account is on, at once and offline too; Today closes, and a bar on Home then says
+    where a goal is set, with Undo, which puts the offer back only while nothing else was kept meanwhile (a goal set on another phone stays). Home is then
+    exactly as it was. Dismissed, the offer on a day (MEM-17) isn't made either; a goal can still be set from Memorization's page,
+    and shows on Home.
   - A beginner's Home and an account with all 604 pages memorized never have it.
+  - (Until 1.0.5 it was a quiet line last under Home's ring.)
 
 - **HOME-16.** Once today's revision is done, Home says what tomorrow holds, and memorizing lives in its card alone
   (Majd, Dec 7 2026: "that line confused me because i thought it was telling me what's coming for tmr but it's actually for my
@@ -925,16 +927,16 @@ current basic sounds". October 2026's version was removed for the voices it offe
   isn't done; done, tomorrow's line and no button (HOME-16; until Dec 7 2026 the goal's place was the line, with Memorize). A
   beginner's line stays under it. There is no Timeline and no hadith on Home (Timeline is on the memorizing page and in Activity, Memorization); the verse of the day stays at the
   foot, clear of Revo's button.
-- **HOME-14.** The hadith on small, steady deeds: where the ring is the button (HOME-15), in the memorizing goal's sheet, under its days, and on the end card of a revision that is done, and not on Home; with memorizing on Home (HOME-11) and the ring a picture (the store app's ring, not HOME-15's), it stands last under its ring, under the buttons and
-  Timeline (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original hadith from
-  bukhari or muslim … english translation for english and original arabic for arabic phones"). Its words are Majd's, and no one
-  else changes them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are small."
-  over "Sahih Muslim 783", in Arabic أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ over صحيح مسلم ٧٨٣, with
+- **HOME-14.** The hadith on small, steady deeds: in the memorizing goal's sheet, under its days, and on the end card of a
+  revision that is done; never on Home (HOME-15; until 1.0.5 the store app's ring, a picture, had it last under the ring with
+  memorizing on Home). (Majd, Nov 30 2026: "The hadith on small, steady deeds", chosen, and "shouldn't we just put the original
+  hadith from bukhari or muslim … english translation for english and original arabic for arabic phones".) Its words are Majd's, and
+  no one else changes them: in English "The acts most pleasing to Allah are those which are done continuously, even if they are
+  small." over "Sahih Muslim 783", in Arabic أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ over صحيح مسلم ٧٨٣, with
   no translator's name (Dec 1: "don't need the translators name we can just say the sahih muslim reference"). It is whole at any
-  text size: it wraps, and is never cut, shrunk or held to a size; but for the accessibility sizes its lines are in today's ayah's
-  column, clear of Revo's button. The Arabic is in the app's Arabic font with the room an ayah has (WORD-3), but it is no ayah: it
-  has none of the mushaf's signs, and a tap does nothing. VoiceOver reads it and its reference as one, in its own language. Without
-  memorizing on Home it isn't there.
+  text size: it wraps, and is never cut, shrunk or held to a size. The Arabic is in the app's Arabic font with the room an ayah has
+  (WORD-3), but it is no ayah: it has none of the mushaf's signs, and a tap does nothing. VoiceOver reads it and its reference as
+  one, in its own language.
 
 ## Sheets and updates
 
@@ -2091,8 +2093,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Timed reads have no hold or swipe of their own. A block
   header (Revised, Memorized, Read) holds a menu: Edit for a timed read, Delete for each item (confirmed first).
   A Memorized entry's menu is exactly Edit and Delete (each named when the day has several entries); Edit opens
-  the memorized pages ready to edit, at that entry: its surah open and scrolled to, its pages ringed (in Revisely
-  Dev, the entry itself: MEM-15). A
+  the entry itself (MEM-15; until 1.0.5 the store app's opened the memorized pages at that entry). A
   recording has no swipe either: a hold opens its menu (Listen back, Delete). (Majd, Nov 8 2026.)
   VoiceOver offers the same actions as custom actions on the header (a recording's Delete, on its play button).
   The menu is the iOS-style long-press menu: a preview of the held item (its label and text) with its actions
@@ -2103,8 +2104,8 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   entry takes off exactly the ayahs it added (MEM-3), and its item is removed: a page it memorized goes back
   to not memorized, and a page it added part of keeps only its other ayahs (Nov 8 2026: before, a page it
   added part of kept the entry's ayahs). Ayahs another day's entry also holds stay, and so does a page that
-  was memorized before any entry that holds it (marked in the memorized pages, or at sign-up). Home's %
-  memorized, the juz dots, the plan and Revo follow the pages; a custom plan drops the pages that are no
+  was memorized before any entry that holds it (marked in the memorized pages, or at sign-up). The memorized
+  pages' share (Home's % memorized until 1.0.5, MEM-9), the juz dots, the plan and Revo follow the pages; a custom plan drops the pages that are no
   longer memorized, as editing the memorized pages does. Undo of an add takes its ayahs out of that day's
   entry only, so Undo straight after an add and Delete leave the same pages. A failed removal is kept and
   retried, never dropped.
@@ -3084,13 +3085,10 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   Home, the widget and Revo name it by its memorized ayahs: with only An-Nas memorized on the Qur'an's
   last page, the day "Starts at An-Nas", not Al-Ikhlas.
 - **MEM-5.** On a day in Activity, a sitting from the reader whose pages aren't all memorized
-  offers Add to memorized. The Memorized sheet opens on Ayahs, From and To never outside the pages the
-  sitting held. From starts at the first ayah not yet memorized there, To at the end of those pages, and
-  the sitting's minutes come with it. Whole pages and Surah are its other tabs; Whole pages keeps to the
-  sitting's pages too, from the first not yet memorized to its last.
-  - After adding, the sitting stands under Memorized. The block counts in ayahs when part of a page was
-    memorized ("20 ayahs"), and says what finishes the page ("Rest of Al-Mulk, 2nd page to go").
-  - (Revisely Dev, lib/release/memorizedLine) The block is one line (Majd, Dec 4 2026: "there's like 3 lines basically saying the
+  offers Add to memorized. The Memorized sheet (MEM-8) opens with the sitting's pages chosen, from the first ayah not yet
+  memorized there to the end of those pages, and the sitting's minutes come with it; its picker never leaves the pages the
+  sitting held. (Until 1.0.5 the store app's sheet opened on Ayahs, From and To, with Whole pages and Surah as its other tabs.)
+  - After adding, the sitting stands under Memorized. The block is one line (Majd, Dec 4 2026: "there's like 3 lines basically saying the
     same thing and the 16.8% quran line is kinda irrelevant ... it should rly just be one line saying what i memorized and where"):
     for each run of pages, where and how much, by the ayah where part of a page was ("Al-Isra, 1st page · start · 1 ayah"), else by
     the page ("Al-Mulk, 1st page · 1 page"); its time under the title, its amount said with the title to VoiceOver. A tap opens that
@@ -3101,6 +3099,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
       is "Al-Mulk, first 2 pages · 20 ayahs", the other way round too, never the ayahs alone. Pages left whole by the two read by the
       page ("Start of Al-Mulk · 2 pages"). The amount said with the title is the same: every ayah of the day once any run is by the
       ayah ("Memorized, 20 ayahs"), else its pages.
+    - (Until 1.0.5 the store app's block counted in ayahs on lines of its own and said what finishes the page ("Rest of Al-Mulk,
+      2nd page to go").)
   - Undo puts every page back as it was and takes the ayahs out of the day (MEM-3).
   - Memorized today, the block says where the pages stand in the plan. On an automatic plan it says when
     they first come up, with Revise them tomorrow and Edit schedule. On a custom plan, which doesn't
@@ -3228,7 +3228,8 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     rewritten until the person changes something.
   - Before this, a surah ticked marked its pages whole, so An-Nas brought Al-Falaq and Al-Ikhlas with it. The switch is
     `src/lib/release/surahPicksByAyah.ts`.
-- **MEM-14.** Memorization's page opens on where they left off and a timeline (Majd, Nov 30 2026: "a continuous
+- **MEM-14.** Memorization's page, in its Original version (Revisely Dev's pick in Settings › Testing, MEM-20; the store app's Surah as
+  hero has no timeline and no place of its own), opens on where they left off and a timeline (Majd, Nov 30 2026: "a continuous
   timeline that's easy to distinguish the months/days on it and it visually shows those "breaks""; "Stretches, with their
   days" chosen). The place is the first ayah to go after their latest Memorized entry (MEM-8), named by its page, and Pick up
   opens that page. Under it one line from today backwards, in months:
@@ -3332,16 +3333,17 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - A day something is marked adds one. A day worked on (MEM-19), a day off (MEM-17) and a day on a break keep it and add nothing.
     One other day with nothing waits; a second ends it, and only a marked or worked-on day between two makes them not two. Today
     isn't a day with nothing until it's over. The days off are those that held then.
-  - Home says it after today's words, from two days: "Half a page today · 8 days in a row"; after a day with nothing, "10 days,
-    waiting for today". Coming back ("Where you left off") it says nothing of it.
-  - Memorization's page says it under the place, with "Longest: 10 days" from two; ended, "Starts again today". With nothing ever
-    marked there is no line, and without a goal none of it.
-  - Take a break (⋯) keeps the streak and the place for as long as it lasts: Home says "On a break · 10 days kept",
-    and the button is "I'm back", which ends it, as ⋯'s "I'm back" does. Anything marked ends it too, from that day; nothing is
+  - Memorization's page, in its Original version (MEM-14's, Revisely Dev's pick, MEM-20; Surah as hero has no such line), says it under
+    the place, from two days ("8 days in a row"; after a day with nothing, "10 days, waiting for
+    today"), with "Longest: 10 days" from two; ended, "Starts again today". With nothing ever marked there is no line, and without a
+    goal none of it. Home doesn't say it: its memorizing card says today's goal alone (HOME-16; until 1.0.5 Home said it after
+    today's words, "Half a page today · 8 days in a row", and nothing of it coming back).
+  - Take a break (⋯) keeps the streak and the place for as long as it lasts: Memorization's page says "On a break · 10 days kept",
+    Home's card "On a break", and its button is "I'm back", which ends it, as ⋯'s "I'm back" does. Anything marked ends it too, from that day; nothing is
     written for that, so taken back, they are on the break again. A day worked on doesn't end it, and is
     said as on any day.
-  - With something already marked today, a break begins tomorrow and is on from now: today's own mark doesn't end it, and stays in
-    the ring. That day, something more marked ends it, "I'm back" leaves nothing of it, and everything marked taken back makes
+  - With something already marked today, a break begins tomorrow and is on from now: today's own mark doesn't end it, and stays
+    today's. That day, something more marked ends it, "I'm back" leaves nothing of it, and everything marked taken back makes
     today part of it (the first and the last are the only times a mark writes the goal's prefs). From tomorrow it is as any break.
   - It never counts in the revision streak (SESS-2), the widget or the reminders, and they never count in it.
 - **MEM-17.** A memorizing goal is what puts memorizing in the app (Majd, Nov 30 2026: "i thought a goal would be a
@@ -3544,15 +3546,17 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   surah ... shouldn't automatically switch my surah there should be some confirmation pop up thing"): "Switch to Al-Kahf?", "Al-Isra
   keeps what you've memorized", Switch or Cancel; with none chosen it asks nothing. The one button is "Continue <surah>" with one chosen, straight to the memorizing page
   there; with none chosen and picks left, "Start a surah", which opens What's next; all done, "Choose surahs".
-- **SEAL-9.** With a surah chosen (SEAL-3), Home's Memorize, the place its ring names, and Memorization's Pick up go
-  on in it, at its first ayah not memorized, from the moment it is chosen. With a goal, Home shows it under Memorize, on the ring, in
-  the Today sheet and under the ring that opens: "Memorizing Al-Isra", how far along in pages ("0 of 11.7 pages · 11.7 left", as
-  SEAL-4) with a gold bar,
+- **SEAL-9.** With a surah chosen (SEAL-3), Home's memorizing card and Memorization's Pick up go on in it, at its first ayah not
+  memorized, from the moment it is chosen. With a goal, Home's card shows it under the ring (HOME-16; until 1.0.5 also under
+  Memorize, on the store app's ring, and in the Today sheet): "Memorizing Al-Isra", how far along in pages ("0 of 11.7 pages · 11.7
+  left", as SEAL-4) with a gold bar,
   which opens Your surahs (where Switch is), and Continue, which opens the memorizing page where he stopped ("You stopped here",
   MEM-16; Majd, Dec 5 2026: "i dont think the button should be "switch" cuz thats not what users are most likely gonna do -- switching
   is just an additive feature not the main thing people do on a daily basis"). With none chosen, where they left
   off (MEM-14), as before, and "Choose a surah" in its place, which opens What's next.
-- **SEAL-7.** Memorization's page has Your surahs' way in under where they left off: the surah he is memorizing
+- **SEAL-7.** Memorization's page in its Original version (Revisely Dev's pick, MEM-20) has Your surahs' way in under where they
+  left off; the store app's Surah as hero has no such row, and reaches Your surahs from the surah's name, or "Choose a surah" while
+  none is chosen (MEM-20). Original's row: the surah he is memorizing
   ("Memorizing Al-Isra", and how far along), else the juz his picks are closest to sealing, or how many surahs are in his sets, or "Pick the surahs you
   love", and his seals, small, its juz dashed after them. Activity's Memorization row is always there
   with it, so a new account, and a beginner's with nothing memorized, can reach it. Its words stop growing at 1.4 times
