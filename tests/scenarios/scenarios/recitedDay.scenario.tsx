@@ -1,19 +1,17 @@
 // A take is where the day is looked at (RMEM-5; Majd, Nov 20 2026: "after I finished my recording, I go to my journal
-// to go take a look at it ... today is Thursday, so I'll go to Thursday to see what I did"). Activity opens on Overview
-// with today picked: its preview lists the day's takes beside what was revised, and the row opens the day at them,
-// where each take is a row of its own. Before, the preview had no takes at all, and the day one quiet "1 take ›" row.
-// His account had been reset that evening (Reset my data), as here.
+// to go take a look at it ... today is Thursday, so I'll go to Thursday to see what I did"). Activity opens with today
+// picked: on the one tab (1.0.5, ACT-35) its card says the day's takes in its quiet line beside what was revised, and the
+// card opens the day, where each take is a row of its own. Before, the preview had no takes at all, and the day one quiet
+// "1 take ›" row. His account had been reset that evening (Reset my data), as here.
 
 import { withAuthRetry } from '../harness/authRetry';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester } from '../harness/admin';
 import { OpenApp, Phone, type Booted } from '../harness/phone';
-import { activityStack } from '../harness/screens';
+import { activityStack, flatText } from '../harness/screens';
 import type { Mark } from '../../../src/lib/reciteLive/contract';
 import type { TakeRecord } from '../../../src/lib/reciteMemory/record';
-
-// Overview's day preview, from before the one Activity tab (1.0.5): its switch off in each cold start (harness/phone).
 
 jest.mock('../../../src/lib/recite/micSource', () => ({ ...jest.requireActual('../../../src/lib/recite/micSource'), isMicStreamAvailable: () => true }));
 jest.mock('../../../src/lib/reciteCheck/service', () => ({ ...jest.requireActual('../../../src/lib/reciteCheck/service'), warmUpReciteCheck: jest.fn() }));
@@ -27,6 +25,11 @@ function take(id: string, at: number, day: string, fields: Partial<TakeRecord> =
   return { id, kind: 'take', take: null, createdAt: at, rev: at, day, level: 'words', hidden: false, from: 31413, to: 31458, secs: 100, mistakes: 0, tajweed: 0, unclear: 0, accuracy: 1, marks: [], passed: [], recordingId: null, ...fields };
 }
 
+/** One fact of the picked day's card, as its quiet line says it. */
+const fact = (app: OpenApp, key: string) => {
+  const el = app.screen.queryByTestId(`preview-extra-${key}`);
+  return el ? flatText(el).replace(/\u00a0/g, ' ') : null;
+};
 const nav = (app: OpenApp) => app.mods.require<{ navigation: { current: any } }>('./navRef').navigation;
 
 async function tap(app: OpenApp, testID: string): Promise<void> {
@@ -44,7 +47,7 @@ function stack(mods: Booted) {
   return activityStack(mods);
 }
 
-it('[RMEM-5] [RMEM-6] after Reset my data, a take on Thursday evening is in Overview’s preview of Thursday; its row opens the day, where the take is a row of its own', async () => {
+it('[RMEM-5] [RMEM-6] after Reset my data, a take on Thursday evening is on Thursday’s card on the one Activity tab; the card opens the day, where the take is a row of its own', async () => {
   setZone(ZONES.chicago);
   setNow('2026-11-19 20:00');
   const phone = new Phone('phone');
@@ -71,28 +74,26 @@ it('[RMEM-5] [RMEM-6] after Reset my data, a take on Thursday evening is in Over
   await app.untilSynced();
   await app.close();
 
-  // Activity: Overview, today picked. The preview lists the take beside what was revised.
+  // Activity, today picked: its card says the take in its quiet line, how many (ACT-35, ACT-45).
   setNow('2026-11-19 21:46');
   app = await phone.open(stack);
   await app.untilLoaded();
   await app.act(async () => nav(app).current.navigate('Activity'));
-  await app.until(() => app.screen.queryByTestId('preview-row-recited') != null, 'Thursday’s Recited row in the preview');
-  const value = String(app.screen.getByTestId('preview-value-recited').props.children);
-  // Revisely Dev's day entry (ACT-34): the place, then how many.
-  expect(value).toMatch(/^Yusuf/);
-  expect(String(app.screen.getByTestId('preview-tail-recited').props.children)).toContain('1 take');
+  await app.until(() => fact(app, 'recited') != null, 'Thursday’s takes on its card');
+  expect(fact(app, 'recited')).toBe('1 take');
   // The take from before the reset went with it, on this phone too, once the phone knows of the reset; Thursday's stays.
   const store = app.mods.require<typeof import('../../../src/lib/reciteMemory/store')>('src/lib/reciteMemory/store');
   await app.until(() => store.memoryRecords(app.uid).map((r) => r.id).join() === 'take-thu', 'only Thursday’s take on the phone');
 
-  // The row opens Thursday at its takes: the take itself, with its time, length, mistakes and Not clear.
-  await tap(app, 'preview-row-recited');
+  // The card opens Thursday: the take itself, with its time, length, mistakes and Not clear.
+  await tap(app, 'preview-open');
   await app.until(() => nav(app).current.getCurrentRoute()?.name === 'ActivityDay', 'Thursday');
   expect(nav(app).current.getCurrentRoute()?.params).toMatchObject({ date: '2026-11-19' });
   await app.until(() => app.screen.queryByTestId('activity-take-head') != null, 'the take, in the day');
   expect(app.screen.getByTestId('activity-take-line').props.children).toBe('9:41 PM · 4 min · 1 mistake · 2 not clear · page hidden');
   expect(app.screen.getByTestId('activity-take-score').props.children).toBe('99.0%');
-  expect(app.screen.getByText('1 take')).toBeTruthy();
+  // The day's Recited block says how many (the card under it says it too).
+  expect(flatText(app.screen.getByTestId('activity-block-recited'))).toContain('1 take');
   // A tap shows it on the page, with its marks.
   await tap(app, 'activity-take-head');
   await app.until(() => nav(app).current.getCurrentRoute()?.name === 'QuranReader', 'the reader');
@@ -116,9 +117,10 @@ it('[ACT-34] a spot test is its own block in the day, apart from Recited, saying
   app = await phone.open(stack);
   await app.untilLoaded();
   await app.act(async () => nav(app).current.navigate('Activity'));
-  await app.until(() => app.screen.queryByTestId('preview-row-spot') != null, 'the spot test’s line');
-  expect(String(app.screen.getByTestId('preview-tail-spot').props.children)).toContain('Stopped early');
-  expect(String(app.screen.getByTestId('preview-tail-recited').props.children)).toContain('1 take');
+  // Today's card: the spot test apart from the takes, each in the quiet line (ACT-35).
+  await app.until(() => fact(app, 'spot') != null, 'the spot test on the card');
+  expect(fact(app, 'spot')).toMatch(/^Spot test\b.*Stopped early/);
+  expect(fact(app, 'recited')).toBe('1 take');
   await tap(app, 'preview-open');
   await app.until(() => app.screen.queryByTestId('activity-block-spot') != null, 'the spot test’s block');
   expect(app.screen.getByTestId('activity-block-recited')).toBeTruthy();

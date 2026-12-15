@@ -21,6 +21,8 @@ function homeAndSettings(mods: Booted): ReactElement {
   const Session = req<any>('src/screens/revision/ActiveRevisionScreen').default;
   const Activity = req<any>('src/screens/activity/ActivityScreen').default;
   const ActivityDay = req<any>('src/screens/activity/ActivityDayScreen').default;
+  // A section's own page on the one Activity tab (ACT-35), with its own ?.
+  const ActivitySection = req<any>('src/screens/activity/ActivitySectionScreen').default;
   const nav = req<{ navigation: { current: unknown } }>('./navRef');
   const { ReadingTimerProvider } = req<any>('src/context/ReadingTimerContext');
   // Revo, as MainNavigator mounts it: "Ask Revo" opens it.
@@ -48,7 +50,8 @@ function homeAndSettings(mods: Booted): ReactElement {
         h(Stack.Screen, { name: 'ActiveRevision', component: Session }),
         h(Stack.Screen, { name: 'Activity', component: Activity }),
         h(Stack.Screen, { name: 'ActivityDay', component: ActivityDay }),
-        ...['PlanEdit', 'PlanDayEdit', 'Memorization', 'ActivityAll', 'Insights', 'QuranReader', 'PagesByStrength', 'ListenBack'].map(
+        h(Stack.Screen, { name: 'ActivitySection', component: ActivitySection }),
+        ...['PlanEdit', 'PlanDayEdit', 'Memorization', 'ActivityAll', 'Insights', 'QuranReader', 'PagesByStrength', 'ListenBack', 'ActivityMonth', 'LastRevised'].map(
           (name) => h(Stack.Screen, { key: name, name, component: Elsewhere }),
         ),
       ),
@@ -105,7 +108,8 @@ describe('the help on Home', () => {
     await app.until(() => app.screen.queryByTestId('help-sheet-home') != null, 'How Home works');
     expect(app.screen.queryByText('How Home works')).not.toBeNull();
     const topics = app.screen.queryAllByTestId(/^help-topic-/).map((t) => t.props.testID);
-    expect(topics).toEqual(['help-topic-home.today', 'help-topic-home.missed', 'help-topic-home.streak', 'help-topic-home.memorized']);
+    // Memorizing is everyone's from 1.0.5: Memorized is in Settings and in Activity (HELP-5).
+    expect(topics).toEqual(['help-topic-home.today', 'help-topic-home.missed', 'help-topic-home.streak', 'help-topic-home.memorizedInActivity']);
     // Each topic is one element for VoiceOver and TalkBack: its title, then its words, and no icon
     // glyph (iOS read the mark's font character first: "\uf539, Missed days, …").
     const labels = app.screen.queryAllByTestId(/^help-topic-/).map((t) => String(t.props.accessibilityLabel));
@@ -256,7 +260,7 @@ describe('the help follows Smart Tracking', () => {
 });
 
 describe('the help in Activity', () => {
-  it('[HELP-1] [HELP-3] Activity’s ? explains the tab on show: How Activity works on Overview, How Insights work on Insights (no Weak spots without Smart Tracking)', async () => {
+  it('[HELP-1] [HELP-3] Activity’s ? is How Activity works, and a section’s page’s is How Insights work (no Weak spots without Smart Tracking)', async () => {
     const phone = await account(false, false);
     const { app } = await openHome(phone, false);
     await app.until(() => helpButton(app) != null, 'the ? on the Today post');
@@ -268,16 +272,21 @@ describe('the help in Activity', () => {
     await app.until(() => app.screen.queryByTestId('help-button-activity') != null, 'Activity’s ?');
     await press(app, 'help-button-activity');
     await app.until(() => app.screen.queryByTestId('help-sheet-activity') != null, 'How Activity works');
-    // Activity's sections are every account's from the mistake detection release (ACT-29): their topic shows too.
-    expect(topicIds(app)).toEqual(['activity.calendar', 'activity.day', 'activity.adding', 'activity.sections']);
+    // The one tab (ACT-35): this week, not the month's calendar. Activity's sections are every account's from the mistake
+    // detection release (ACT-29): their topic shows too.
+    expect(topicIds(app)).toEqual(['activity.week', 'activity.day', 'activity.adding', 'activity.sections']);
     await press(app, 'help-done');
     await app.until(() => app.screen.queryByTestId('help-sheet-activity') == null, 'the sheet to close');
 
-    await press(app, 'pill-insights');
-    await app.until(() => app.screen.queryByTestId('help-button-insights') != null, 'the ? for Insights');
+    // No Overview | Insights switch: a section's own page has the ? for Insights (Coverage's, the shelf).
+    expect(app.screen.queryByTestId('pill-insights')).toBeNull();
+    expect(app.screen.queryByTestId('help-button-insights')).toBeNull();
+    await press(app, 'insights-row-coverage');
+    await app.until(() => app.screen.queryByTestId('help-button-insights') != null, 'the ? on Coverage’s page');
     await press(app, 'help-button-insights');
     await app.until(() => app.screen.queryByTestId('help-sheet-insights') != null, 'How Insights work');
-    expect(topicIds(app)).toEqual(['insights.coverage', 'insights.consistency', 'insights.pace']);
+    // The shelf and Pace's clock (ACT-60, ACT-63); no Consistency on the one tab (ACT-71), no Weak spots without Smart Tracking.
+    expect(topicIds(app)).toEqual(['insights.shelf', 'insights.paceClock']);
     expect(flatText(app.screen.getByTestId('help-sheet-insights'))).not.toMatch(/\b(rate|rated|rating|weak|strong|strength)\b/i);
     await app.close();
   });
@@ -296,29 +305,22 @@ describe('the help in Activity', () => {
   });
 });
 
-it('[HELP-5] with Memorized pages off Home, its help says they are in Settings and nothing of the line or its dots', async () => {
-  for (const off of [true, false]) {
-    const phone = await account(false);
-    const app = await phone.open((mods) => {
-      mods.require<any>('src/lib/release/memorizedInSettings').setMemorizedInSettingsForTests(off);
-      return homeAndSettings(mods);
-    });
-    const home = new Home(app);
-    await home.ready();
-    await press(app, 'help-button-home');
-    await app.until(() => app.screen.queryByTestId('help-topic-home.today') != null, 'Home’s help');
-    const shown = (id: string) => app.screen.queryByTestId(`help-topic-home.${id}`) != null;
-    expect([off, shown('memorizedInSettings'), shown('memorized')]).toEqual([off, off, !off]);
-    if (off) {
-      expect(app.screen.getByTestId('help-topic-home.memorizedInSettings').props.accessibilityLabel).toBe(
-        "Memorized, What you've memorized is in Settings, under Memorized pages, by surah, juz or hizb. Change it there.",
-      );
-      expect(app.screen.queryByText(/Each dot is a juz|Tap the line/)).toBeNull();
-      // And they are there: Settings' first level has the row it names (MEM-9).
-      expect(app.screen.queryByTestId('home-memorized')).toBeNull();
-    }
-    await app.close();
-  }
+it('[HELP-5] as 1.0.5 ships Home (Memorized pages off it, memorizing on): its Memorized topic says they are in Settings and Activity, and nothing of the line or its dots', async () => {
+  const phone = await account(false);
+  const app = await phone.open(homeAndSettings);
+  const home = new Home(app);
+  await home.ready();
+  await press(app, 'help-button-home');
+  await app.until(() => app.screen.queryByTestId('help-topic-home.today') != null, 'Home’s help');
+  const shown = (id: string) => app.screen.queryByTestId(`help-topic-home.${id}`) != null;
+  expect([shown('memorizedInActivity'), shown('memorizedInSettings'), shown('memorized')]).toEqual([true, false, false]);
+  expect(app.screen.getByTestId('help-topic-home.memorizedInActivity').props.accessibilityLabel).toBe(
+    "Memorized, What you've memorized is in Settings, under Memorized pages, and in Activity, under Memorization. Change it in either.",
+  );
+  expect(app.screen.queryByText(/Each dot is a juz|Tap the line/)).toBeNull();
+  // And they are there: Home has no memorized line (MEM-9).
+  expect(app.screen.queryByTestId('home-memorized')).toBeNull();
+  await app.close();
 });
 
 it('[HELP-5] where there is memorizing, Home’s help points to Activity too and leads to how it works: without a goal how one is set, with one what Home shows', async () => {

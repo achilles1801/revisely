@@ -26,15 +26,14 @@ async function tap(app: OpenApp, testID: string): Promise<void> {
   await app.idle(50);
 }
 
-/** Revisely Dev's Activity stack, the one tab on. */
+/** Revisely Dev's Activity stack: the Ramadan dates are Settings › Testing's, a testers' tool (the store app follows the real dates). */
 function devActivity(mods: Booted): ReactElement {
+  mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   return activityStack(mods);
 }
 
 async function openActivity(phone: Phone): Promise<OpenApp> {
   const app = await phone.open(devActivity);
-  app.mods.require<{ setActivityOneTabForTests: (on: boolean) => void }>('src/lib/release/activityOneTab').setActivityOneTabForTests(true);
-  app.mods.require<{ setJournalDesignReleasedForTests: (on: boolean) => void }>('src/lib/release/journalDesign').setJournalDesignReleasedForTests(true);
   await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
   const nav = app.mods.require<{ navigation: { current: any } }>('./navRef').navigation;
   await app.act(async () => {

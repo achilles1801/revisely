@@ -10,7 +10,6 @@ import { OpenApp, Phone, type Booted } from '../harness/phone';
 import { activityStack, readerStack } from '../harness/screens';
 import type { TakeRecord } from '../../../src/lib/reciteMemory/record';
 
-// Overview's day preview, from before the one Activity tab (1.0.5): its switch off in each cold start (harness/phone).
 
 jest.mock('../../../src/lib/recite/micSource', () => ({ ...jest.requireActual('../../../src/lib/recite/micSource'), isMicStreamAvailable: () => true }));
 jest.mock('../../../src/lib/reciteCheck/service', () => ({ ...jest.requireActual('../../../src/lib/reciteCheck/service'), warmUpReciteCheck: jest.fn() }));
@@ -60,7 +59,9 @@ function prepare(mods: Booted) {
   mods.require<Settings>('src/lib/reciteCheck/settings').setMistakesFirstForTests(true);
 }
 
-function stack(mods: Booted) {
+/** Revisely Dev, where "Takes by their mistakes" is a Settings › Testing pick: 1.0.5's store app always has it ('picks'). */
+function devStack(mods: Booted) {
+  mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   prepare(mods);
   return activityStack(mods);
 }
@@ -79,11 +80,11 @@ it('[RECITE-40] with Testing’s "Takes by their mistakes" on, a day’s Recited
   await app.close();
 
   setNow('2026-12-09 20:05');
-  app = await phone.open(stack);
+  app = await phone.open(devStack);
   await app.untilLoaded();
-  // Off unless turned on: the percentage first.
+  // Off unless turned on: the percentage first. Today's card on the one Activity tab opens the day (ACT-35).
   await app.act(async () => nav(app).current.navigate('Activity'));
-  await tap(app, 'preview-row-recited');
+  await tap(app, 'preview-open');
   await app.until(() => nav(app).current.getCurrentRoute()?.name === 'ActivityDay', 'the day');
   await app.until(() => texts(app, 'activity-take-score').join() === '100%,98.5%', 'the percentages');
   // Settings → Testing → "Takes by their mistakes" on.
