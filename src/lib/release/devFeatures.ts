@@ -4,8 +4,9 @@
 // (as it was); on, everyone's.
 //
 // Not here, and still Revisely Dev's: the testers' tools (Settings › Testing, Preview onboarding, the on-device bench, lab
-// reciters, Grade Recite's marks), training recordings (lib/release/trainingTakes, Majd's Nov 26 word), and what needs
-// native code the store binary doesn't have yet (Arabic, the athan's sounds on iPhone, the account photo picker).
+// reciters, Grade Recite's marks, a take's diagnostics for Sentry), training recordings (lib/release/trainingTakes, Majd's
+// Nov 26 word), and what needs native code the store binary doesn't have yet (Arabic, the athan on Android, the account
+// photo picker, Revo's mic).
 import { isDevVariant } from '../variant';
 
 export type DevArea =
@@ -24,7 +25,17 @@ export type DevArea =
    * take, Takes by their mistakes and Summary on one page; Recited by passage and the Calmer Recitation page (his second
    * screenshot; Show each word as you reach it stays off). Check again at Stop (on for him) goes with the recite extras.
    */
-  | 'picks';
+  | 'picks'
+  /**
+   * Recite's extras (RECITE-7, RECITE-11 to RECITE-30, RECITE-39 to RECITE-52, RMEM-7, RMEM-8, RMEM-10, ACT-44): the take's
+   * own screens and marks as Revisely Dev has them, the audio sent 4:1 (ADPCM), each word as it is said, the end's counts,
+   * Check again at Stop (Majd's pick), and Strict (mistakeDetection's STRICT_RELEASED). Their server side is production's
+   * recite-check at Dev's build (the Checker lane's deploy, before the release); with an older checker the app falls back
+   * where the checker says so (`ready`).
+   */
+  | 'reciteExtras'
+  /** The athan as a prayer's sound on iPhone (ATHAN-1 to ATHAN-5), its voices from production's Storage `athan/`. */
+  | 'athan';
 
 export const DEV_AREAS_RELEASED: Readonly<Record<DevArea, boolean>> = {
   countTime: true,
@@ -32,6 +43,8 @@ export const DEV_AREAS_RELEASED: Readonly<Record<DevArea, boolean>> = {
   revoQuran: true,
   memorizingExtras: true,
   picks: true,
+  reciteExtras: true,
+  athan: true,
 };
 
 let forTests: Partial<Record<DevArea, boolean>> = {};

@@ -1187,7 +1187,7 @@ export default function SettingsScreen() {
                     />
                   }
                 />
-                {isDevVariant() ? (
+                {devAreaOn('reciteExtras') ? (
                   <Row
                     icon="volume-medium-outline"
                     label={t('settings.recite.mistakeSound')}

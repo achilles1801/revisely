@@ -157,7 +157,7 @@ export const gradesMarks = (s: Pick<ReciteCheckSettings, 'truthMarks'>): boolean
  * with "Check again at Stop" on. An engine or checker without the small check ignores the field: A.
  */
 export const checksAgainAtStop = (mode: 'recite' | 'check', s: Pick<ReciteCheckSettings, 'stopCheck'>): boolean =>
-  mode === 'check' && isDevVariant() && s.stopCheck;
+  mode === 'check' && (isDevVariant() ? s.stopCheck : devAreaReleased('reciteExtras'));
 
 let mistakesFirstInTests = false;
 

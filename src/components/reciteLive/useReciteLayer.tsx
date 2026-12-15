@@ -13,6 +13,7 @@
 // A take never marks a session's page revised: its own page turns go through `showPage` (MushafPager's scrollToPage,
 // which never reports an advance), so only the session's swipe or ✓ marks a page (RECITE-9, SESS-1).
 
+import { devAreaOn } from '../../lib/release/devFeatures';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -715,7 +716,7 @@ export function useReciteLayer({
   // recitations); the line holds OFF_PAGE_NOTE_MS after the latest, and says nothing once that page is turned to.
   const offSeen = useRef(new Set<string>());
   const [offPage, setOffPage] = useState<{ ids: string[]; until: number } | null>(null);
-  const offPageOn = isDevVariant() && checkTake && live.state.status === 'listening' && qw != null;
+  const offPageOn = devAreaOn('reciteExtras') && checkTake && live.state.status === 'listening' && qw != null;
   useEffect(() => {
     if (live.active) return;
     offSeen.current = new Set();
@@ -737,7 +738,7 @@ export function useReciteLayer({
   // ayah). Each mark is seen once (`intoSeen`, cleared between recitations); the line holds INTO_NOTE_MS after the latest.
   const intoSeen = useRef(new Set<string>());
   const [intoNote, setIntoNote] = useState<{ id: string; until: number } | null>(null);
-  const intoOn = isDevVariant() && checkTake && live.state.status === 'listening';
+  const intoOn = devAreaOn('reciteExtras') && checkTake && live.state.status === 'listening';
   useEffect(() => {
     if (live.active) return;
     intoSeen.current = new Set();
@@ -762,7 +763,7 @@ export function useReciteLayer({
   const [lostFor, setLostFor] = useState<0 | 1 | 2>(0);
   useEffect(() => {
     setLostFor(0);
-    if (!lostNow || !isDevVariant()) return undefined;
+    if (!lostNow || !devAreaOn('reciteExtras')) return undefined;
     const shown = setTimeout(() => setLostFor(1), LOST_SHOW_MS);
     const help = setTimeout(() => setLostFor(2), LOST_HELP_MS);
     return () => {
@@ -779,7 +780,7 @@ export function useReciteLayer({
   const bloomSeen = useRef(new Set<string>());
   const bloomTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const [blooms, setBlooms] = useState<Mark[]>([]);
-  const bloomOn = isDevVariant() && checkTake && live.state.status === 'listening' && !reduceMotion;
+  const bloomOn = devAreaOn('reciteExtras') && checkTake && live.state.status === 'listening' && !reduceMotion;
   useEffect(() => {
     if (live.active) return;
     bloomSeen.current = new Set();
@@ -881,7 +882,7 @@ export function useReciteLayer({
   // The shown take's summary, opened from its card (RMEM-8, Revisely Dev; Majd, Nov 22 2026: "make that take card
   // clickable and have it open that days summary popup sheet"). Revisely Dev's until the next release (its Dev guide says
   // so).
-  const pastSummaryOn = isDevVariant();
+  const pastSummaryOn = devAreaOn('reciteExtras');
   const [pastOpen, setPastOpen] = useState(false);
   const endShowing = useCallback(() => {
     setShowTakeId(null);
@@ -965,9 +966,9 @@ export function useReciteLayer({
   // The hidden view keeps mistakes on the covers (Majd, Nov 20 2026; RECITE-13): a take's marks in their colour, and the
   // words Recite's memory still holds, lighter (with Show past mistakes on), during a take and outside one.
   // Revisely Dev's until the next release (its Dev guide says so).
-  const coversKeepMarks = isDevVariant();
+  const coversKeepMarks = devAreaOn('reciteExtras');
   // Stop ends in the bar's result, the summary only on a tap (Majd, Nov 22 2026): Revisely Dev's until the release.
-  const quietEnd = isDevVariant();
+  const quietEnd = devAreaOn('reciteExtras');
   const pastOnCovers = coversKeepMarks && liveOn && !!qw && hidden && reciteSettings.showPast && !showing;
   const pastOnPage = useCallback(
     (page: number): WordMemory[] => (showPast && qw ? openInRange(memories, ...qw.pageRange(page)) : []),
@@ -999,7 +1000,7 @@ export function useReciteLayer({
   );
   // The take's summary: this passage's takes before it, newest first, and its progress comparing like with like (RMEM-7).
   // Revisely Dev's until the next release (its Dev guide says so).
-  const historyOn = isDevVariant();
+  const historyOn = devAreaOn('reciteExtras');
   // The take's summary: the words it cleared, and its passage's trend (with this take in, before it has synced): in
   // Revisely Dev only the takes of the same stretch, so a longer take's mistakes elsewhere never count for or against it.
   const summaryMemory = useMemo(() => {
@@ -1047,7 +1048,7 @@ export function useReciteLayer({
   // summary, with Skip (Majd, Dec 7 2026: "shouldn't we show some aesthetic loading screen or something so the users
   // atleast know that a summary is about to be generated with an option to skip the summary and view it later
   // somewhere?"). Revisely Dev's until the release. `checkingSince`: when it opened, null once the answer came (or for a take with no sheet).
-  const stopSheet = isDevVariant();
+  const stopSheet = devAreaOn('reciteExtras');
   const [checkingSince, setCheckingSince] = useState<number | null>(null);
   // Skip pressed on this take's checking: the sheet goes, the bar says when its summary is ready, nothing opens by itself.
   const [skipped, setSkipped] = useState(false);
@@ -1413,7 +1414,7 @@ export function useReciteLayer({
   const runningFor = useRef<number | null>(null);
   const showRunning = runningNote.show;
   useEffect(() => {
-    if (!runningLineShown(isDevVariant()) || test || liveStatus !== 'listening' || runningFor.current === live.takeNo) return;
+    if (!runningLineShown(devAreaOn('reciteExtras')) || test || liveStatus !== 'listening' || runningFor.current === live.takeNo) return;
     runningFor.current = live.takeNo;
     const release = currentRelease();
     setRunning(
@@ -1488,7 +1489,7 @@ export function useReciteLayer({
   const pageShowsPlace = liveStatus === 'listening' && !findingPlace && (hidden ? liveInfo.saidUpTo != null && live.startWord != null : (live.state.cursor ?? guessCursor(live.state)) != null);
   useEffect(() => {
     const at = live.startedAt;
-    if (!isDevVariant() || !live.active || at == null) return;
+    if (!devAreaOn('reciteExtras') || !live.active || at == null) return;
     if (starts.current.take !== live.takeNo) starts.current = { take: live.takeNo, times: {} };
     starts.current.times = noteStarts(
       starts.current.times,

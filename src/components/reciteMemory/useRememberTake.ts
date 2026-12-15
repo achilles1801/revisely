@@ -1,3 +1,4 @@
+import { devAreaOn } from '../../lib/release/devFeatures';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logger } from '../../lib/logger';
 import type { StartTimes } from '../../lib/reciteLive/startTimes';
@@ -18,7 +19,6 @@ import type { TakeTruth } from '../../lib/reciteMemory/truth';
 import { deleteRecording } from '../../lib/recordings';
 import { bankNow, revisionOpen, takeEnded } from '../../lib/time/revising';
 import { takePageMs } from '../../lib/time/takePages';
-import { isDevVariant } from '../../lib/variant';
 
 /** "Not a mistake" and Put back come in bursts: one write for them. */
 const SETTLE_MS = 800;
@@ -137,7 +137,7 @@ export function useRememberTake({
     sent.current.add(r.id);
     remember(forUid, r).catch((err) => logger.warn('Recite memory: the take was not kept', err));
     // Made in a revision (Revisely Dev): its time is the revision's, counted once with the clock's and the timer's (SESS-11).
-    if (isDevVariant() && revisionOpen()) {
+    if (devAreaOn('reciteExtras') && revisionOpen()) {
       // Its pages' own seconds too, by when it reached each (SESS-12): Pace knows a page by them.
       const words = liveRef.current.words;
       const pages = words ? takePageMs(words, r.from, r.to, r.secs, liveRef.current.wordTime) : {};

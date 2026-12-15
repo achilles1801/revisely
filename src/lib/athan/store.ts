@@ -10,6 +10,7 @@
 // Android plays a notification's sound from its channel, and expo-notifications gives a channel only
 // sounds built into the app: that waits for a native build (1.0.6).
 
+import { devAreaOn } from '../release/devFeatures';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -18,7 +19,6 @@ import { createDownloadResumable, type DownloadResumable } from 'expo-file-syste
 import RecitationAudio from '../../../modules/recitation-audio';
 import { logger } from '../logger';
 import { t } from '../../i18n';
-import { isDevVariant } from '../variant';
 import {
   ATHAN_BASE_URL,
   ATHAN_CATALOG_URL,
@@ -38,7 +38,7 @@ export const ATHAN_DOWNLOADS_SUPPORTED = Platform.OS === 'ios';
 
 /** The athan is offered: Revisely Dev on iPhone, until the release that opens it. */
 export function athanEnabled(): boolean {
-  return ATHAN_DOWNLOADS_SUPPORTED && isDevVariant();
+  return ATHAN_DOWNLOADS_SUPPORTED && devAreaOn('athan');
 }
 
 const CATALOG_KEY = '@revisely_athan_catalog';

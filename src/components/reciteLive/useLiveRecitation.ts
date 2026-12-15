@@ -1,3 +1,4 @@
+import { devAreaOn } from '../../lib/release/devFeatures';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, LayoutAnimation } from 'react-native';
 import { getAuth } from 'firebase/auth';
@@ -200,7 +201,7 @@ export function startFrameFor(
     // Each word as it finishes, for the bar's line (RECITE-29); off until the frames are on Dev.
     ...(wordLineOn() ? { words: true } : {}),
     // The audio 4:1 (contract "ADPCM uplink"), if the checker's `ready` agrees; Revisely Dev only until Majd's word.
-    ...(isDevVariant() ? { audio: 'adpcm' as const } : {}),
+    ...(devAreaOn('reciteExtras') ? { audio: 'adpcm' as const } : {}),
   };
 }
 
@@ -488,7 +489,7 @@ export function useLiveRecitation({
     // A new mistake while reciting: its sound and tap at once (never one called Not a mistake, or after Stop).
     if (e.type === 'mark' && traceRef.current.state.status === 'listening' && !traceRef.current.state.dismissed.includes(e.mark.id)) {
       // Revisely Dev's until the next release.
-      cue.mark(e.mark, soundRef.current && traceRef.current.mode === 'check' && isDevVariant());
+      cue.mark(e.mark, soundRef.current && traceRef.current.mode === 'check' && devAreaOn('reciteExtras'));
     }
     // The checker's heartbeat is for the connection and the numbers, and a slow connection's note (lib/reciteLive/socket).
     if (e.type === 'beat') {
@@ -634,7 +635,7 @@ export function useLiveRecitation({
 
   /** The current link's `end`: on Revisely Dev with its counts (what it showed, the taps, its resumes). */
   const endFrame = useCallback((): Exclude<ClientFrame, StartFrame> => {
-    if (!isDevVariant()) return { type: 'end' };
+    if (!devAreaOn('reciteExtras')) return { type: 'end' };
     const st = curRef.current;
     return {
       type: 'end',

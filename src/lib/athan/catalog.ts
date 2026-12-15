@@ -10,9 +10,14 @@
 // text is capped, and anything odd is dropped rather than shown. A voice that is withdrawn
 // (enabled: false, or gone) is not listed, and phones delete their copy of it (store.ts).
 
+import { isDevVariant } from '../variant';
 import { formatNumeral, t } from '../../i18n';
 
-export const ATHAN_BASE_URL = 'https://storage.googleapis.com/revisely-dev.firebasestorage.app/athan/';
+// Each app reads its own project's copy: Revisely Dev the dev project's, the store app production's (the same voices,
+// copied there for 1.0.5 with catalog.json's links rewritten to that bucket).
+export const ATHAN_BASE_URL = isDevVariant()
+  ? 'https://storage.googleapis.com/revisely-dev.firebasestorage.app/athan/'
+  : 'https://storage.googleapis.com/revision-buddy-3a398.firebasestorage.app/athan/';
 export const ATHAN_CATALOG_URL = `${ATHAN_BASE_URL}catalog.json`;
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
