@@ -2067,12 +2067,10 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   and what a user needs to revise that day"). Add logs them for that day by hand, with no strength and no minutes. A
   page already revised for the day is never offered again: the list, and Add, wait for the day's own log to be read (a few seconds
   at most; a read that fails, or offline, ends the wait, so adding is never stopped). In Revisely Dev the sheet is ACT-33's search and juz grid. A day with any pages logged is a revised day: it has its
-  calendar ring and counts in "Revised N days". Memorized opens its own sheet: From and To, or a surah, and
-  optional minutes. From and To are rows that open wheels, the same on its Ayahs and Whole pages tabs
-  (Majd, Nov 8 2026): a surah and an ayah wheel, or one wheel of pages whose rows name the surah each page
-  starts in ("542 · Al-Mujadila"). To is never before From, and each opens on the first ayah or page not
-  yet memorized. Under them, the passage in words and how many ayahs or pages. Add marks the pages memorized (the composer's two writes) and records a Memorized item
-  for that day, dated that day; its minutes join the day's item once (an add sent again adds none). "From
+  calendar ring and counts in "Revised N days". Memorized opens its own sheet: the ayahs chosen on the real
+  page, or a surah or juz (MEM-8), and optional minutes; what is already memorized is never added again. Add marks those ayahs
+  memorized (the composer's two writes) and records a Memorized item for that day, dated that day; its minutes join the
+  day's item once (an add sent again adds none). (Until 1.0.5, From and To rows opened wheels of ayahs or pages, Majd, Nov 8 2026.) "From
   your reading" offers the pages read that day that are not memorized yet. Note opens its own sheet: its
   text, and an optional "Show under" choice of the day's Revised, Memorized or Read item (the note's tag).
   Add is a new note with its own id and time; an empty note cannot be added, and a day holds at most 50 entries. The +
