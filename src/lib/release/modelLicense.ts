@@ -4,11 +4,12 @@
 // server nothing is distributed, so the store app doesn't need it yet.
 //
 // One switch, flipped with on-device Recite's release (release checklist rows 40 and 41): off, the row is Revisely
-// Dev's; on, everyone's. On since 1.0.5, with release/onDeviceRecite. releaseGates.test.ts holds both ways.
+// Dev's; on, everyone's. On since 1.0.5 (IN_105), with release/onDeviceRecite. releaseGates.test.ts holds both ways.
 
 import { isDevVariant } from '../variant';
+import { IN_105 } from './in105';
 
-export const MODEL_LICENSE_RELEASED = true;
+export const MODEL_LICENSE_RELEASED = IN_105;
 
 let forTests: boolean | undefined;
 
