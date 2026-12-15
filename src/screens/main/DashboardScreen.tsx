@@ -762,6 +762,7 @@ export default function DashboardScreen() {
             lines={beginnerHome?.lines ?? home.lines}
             footer={beginnerHome?.footer}
             goalLine={homeGoal.line}
+            goalOffer={homeGoal.offer}
             memorizing={memorizing}
             onMemorize={(page) => (memorizing?.onBreak ? endBreak() : navigation.navigate('QuranReader', { pageNumber: page, memorizing: true }))}
             onTimeline={() => navigation.navigate('ActivitySection', { section: 'memorization' })}

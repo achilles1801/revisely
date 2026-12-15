@@ -391,7 +391,7 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     routes: ['Settings', 'Memorization', 'ActivitySection'],
     text: lines(
       '- Home shows no memorized line or juz dots. Settings → “Memorized pages” opens them to edit: “Show by” “Surahs”, “Juz” or “Hizb”; a row’s circle marks it all (a surah: just its ayahs), the row opens it.',
-      '- Home (× hides it) or Activity → “Memorization”: “Set a memorizing goal”, then ⋯ (“Take a break”), where you left off (“Pick up”), a timeline, the juz’s end. A goal: an inner ring, “Memorize” (“Mark”, or a thin line and “Worked on”), a streak, a hadith (Muslim 783).',
+      '- Home (× hides it) or Activity → “Memorization”: “Set a memorizing goal”, then ⋯ (“Take a break”). The page is the surah you’re memorizing as mushaf pages (memorized ayahs in gold), “Continue”, and the week under it; no timeline or streak line. A goal: today’s share under the memorizing card’s bar (no ring of its own), “Mark” or “Worked on”, a hadith (Muslim 783).',
       '- Hold a day’s Memorized header → “Edit”: ayahs, minutes.',
     ),
   },
@@ -400,7 +400,7 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: ['SEAL-1', 'SEAL-2', 'SEAL-3', 'SEAL-4', 'SEAL-5', 'SEAL-6', 'SEAL-7', 'SEAL-8', 'SEAL-9'],
     routes: ['ActivitySection', 'SurahSets'],
     text: lines(
-      '- Activity → “Memorization” → “Your surahs”: “Edit” picks surahs; tap one to memorize it: one at a time, Home’s Memorize goes there. A card turns gold when its surah is memorized; a set is the picks in one juz; a seal, a whole juz memorized (un-marking takes it back); 30 seals open the Qur’an seal. “See all 30”: seals, badges. A new seal stamps once.',
+      '- Your surahs (the surah’s name on Activity → “Memorization”, or on Home’s memorizing card): “Edit” picks surahs; tap one to memorize it: one at a time, Home’s Memorize goes there. A card turns gold when its surah is memorized; a set is the picks in one juz; a seal, a whole juz memorized (un-marking takes it back); 30 seals open the Qur’an seal. “See all 30”: seals, badges. A new seal stamps once.',
     ),
   },
   {

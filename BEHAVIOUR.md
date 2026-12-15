@@ -905,8 +905,8 @@ current basic sounds". October 2026's version was removed for the voices it offe
   the revisely aesthetic it's kinda displaced like just a random gray box with info in it -- let's get different subtle yet aesthetic
   ideas going for me to test in testing settings"). Settings › Testing › "Memorizing on Home" lists Original (HOME-16's card) and three
   versions, the one picked ticked and kept on this phone. With none picked Revisely Dev shows Gold thread (Majd, Dec 7 2026, asked
-  "should Gold thread become the default?": "yes"); a pick kept before then is dropped, so every Dev phone shows it. The store app is
-  always Original. Each version says what
+  "should Gold thread become the default?": "yes"); a pick kept before then is dropped, so every Dev phone shows it. The store app
+  shows Gold thread from 1.0.5, with no picker (lib/release/devFeatures, picks), and Original before. Each version says what
   Original says (the surah, how far along, today's goal, Continue or "I'm back") with no background or frame of its own; its words
   open Your surahs, Continue the memorizing page:
   - Quiet line: the words centred as Home's lines are, a short hairline of gold for how far, the goal's line, Continue as a link.
@@ -3093,6 +3093,11 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
     the page ("Al-Mulk, 1st page · 1 page"); its time under the title, its amount said with the title to VoiceOver. A tap opens that
     page with the day's ayahs on it highlighted ("i expected to see that one verse that i memorized highlited"); a whole page opens
     as it is.
+    - A run that joins a page added whole and ayahs added by the ayah (Add to memorized from a sitting adds by the ayah) is one run
+      of all its pages, the whole page's ayahs counted with the rest: Al-Mulk's 1st page whole, then the first 8 ayahs of its 2nd,
+      is "Al-Mulk, first 2 pages · 20 ayahs", the other way round too, never the ayahs alone. Pages left whole by the two read by the
+      page ("Start of Al-Mulk · 2 pages"). The amount said with the title is the same: every ayah of the day once any run is by the
+      ayah ("Memorized, 20 ayahs"), else its pages.
   - Undo puts every page back as it was and takes the ayahs out of the day (MEM-3).
   - Memorized today, the block says where the pages stand in the plan. On an automatic plan it says when
     they first come up, with Revise them tomorrow and Edit schedule. On a custom plan, which doesn't
@@ -3578,7 +3583,8 @@ boards `~/Documents/revisely-today-mocks/surah-map-dec3/round5`). Behind lib/rel
   redesign audit's small fixes: build. #1066 took the line off Home; its help still said "Tap the line".) Where there is memorizing
   (MEM-17), the topic points to Activity's Memorization too, and a row under the topics opens "How memorizing works": without a goal,
   how one is set and the timeline; with one, Memorize and Timeline, marking, the timeline, and the days in a row
-  (nothing of the ring while it is hidden from Home).
+  (nothing of the ring while it is hidden from Home). Where Memorization's page is Surah as hero (the store app's, MEM-20), which
+  has no timeline and no days in a row, it tells of neither.
 
 ## What's new
 

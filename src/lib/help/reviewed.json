@@ -29,12 +29,12 @@
   },
   "home.memorizedInSettings": {
     "MEM-9": "d62f7b03186f8b12",
-    "HELP-5": "0679f2ea4ce43699"
+    "HELP-5": "d63775cc04582478"
   },
   "home.memorizedInActivity": {
     "MEM-9": "d62f7b03186f8b12",
     "MEM-14": "7e4d05c8c2da156b",
-    "HELP-5": "0679f2ea4ce43699"
+    "HELP-5": "d63775cc04582478"
   },
   "memorizing.goal": {
     "MEM-17": "2ebfeeb3f3910c6b",
@@ -73,7 +73,7 @@
   "reader.sitting": {
     "REC-1": "a862b6861cbd8a65",
     "REC-2": "89b0e5f74e690dbb",
-    "MEM-5": "f18ed872d3a280c0",
+    "MEM-5": "667f76a938c9d99d",
     "DAY-9": "d1f48e9dc60411f1"
   },
   "reader.recite": {
@@ -169,16 +169,16 @@
     "ACT-29": "e8d8d4b8b9bf7b25"
   },
   "insights.coverage": {
-    "ACT-4": "af3391f745b71507",
-    "ACT-21": "24382dde13849e9b",
+    "ACT-4": "e513d2b4d1744784",
+    "ACT-21": "5db18fb09c891eb4",
     "ACT-22": "6b05540d61a62bbe",
     "ACT-26": "2d79c33bc2c6bbb1"
   },
   "insights.shelf": {
-    "ACT-60": "040425d1d539771f"
+    "ACT-60": "328b6f2933cd3f72"
   },
   "insights.consistency": {
-    "ACT-4": "af3391f745b71507",
+    "ACT-4": "e513d2b4d1744784",
     "ACT-23": "43460228c488f899"
   },
   "insights.weak": {
@@ -188,11 +188,11 @@
     "ACT-24": "65a108b795a7684e"
   },
   "insights.pace": {
-    "ACT-4": "af3391f745b71507",
+    "ACT-4": "e513d2b4d1744784",
     "ACT-23": "43460228c488f899"
   },
   "insights.paceClock": {
-    "ACT-63": "dc232cfa8bba06aa"
+    "ACT-63": "b383dfa0c273fd85"
   },
   "insightsMore.gaps": {
     "ACT-28": "9644a878daa07469"
@@ -202,7 +202,7 @@
   },
   "insightsMore.lastRevisedList": {
     "ACT-30": "0b4944a64ea87545",
-    "ACT-60": "040425d1d539771f"
+    "ACT-60": "328b6f2933cd3f72"
   },
   "insightsMore.find": {
     "ACT-61": "ceb063add735a9ac",

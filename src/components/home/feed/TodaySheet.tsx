@@ -2,7 +2,8 @@
 // away so Home itself is one ring, one title, one line and one button. The revision's pages and where they start (Change: Jump to), the
 // catch-up (HOME-5), the next day's pages ahead, and the goal's offer (HOME-12). Each acts once the sheet has gone (SHEET-1). Nothing of
 // memorizing beyond that offer: Home's memorizing card has it (HOME-16; Majd, Dec 7 2026: "is the whole memorized stuff even needed on
-// that pop up? it's redundant since we already show it on home").
+// that pop up? it's redundant since we already show it on home"). The offer's words and × act once Today has gone too: the goal's
+// sheet is Home's, and waited behind Today's turn until Today was closed by hand (SHEET-1).
 
 import React, { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -16,6 +17,7 @@ import { typeV2 } from '../../../theme/v2';
 import { FirstWords } from '../../v2/FirstWords';
 import { Sheet } from '../../v2/Sheet';
 import { Tap } from '../../v2/Tap';
+import { SetGoalLine } from '../../memorizing/SetGoalLine';
 
 export function TodaySheet({
   visible,
@@ -29,7 +31,7 @@ export function TodaySheet({
   carrying,
   ahead,
   onAhead,
-  goalLine,
+  goal,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -42,7 +44,8 @@ export function TodaySheet({
   carrying: boolean;
   ahead: { text: string; label: string } | null;
   onAhead?: () => void;
-  goalLine?: React.ReactNode;
+  /** The goal's offer (HOME-12): its line's actions, each run once Today has gone. */
+  goal?: { onSet: () => void; onDismiss: () => void } | null;
 }) {
   const { palette } = useTheme();
   const then = useRef<(() => void) | null>(null);
@@ -111,7 +114,11 @@ export function TodaySheet({
             </Text>
           </Tap>
         ) : null}
-        {goalLine ? <View style={[styles.row, styles.rule, { borderTopColor: palette.separator }]}>{goalLine}</View> : null}
+        {goal ? (
+          <View style={[styles.row, styles.rule, { borderTopColor: palette.separator }]}>
+            <SetGoalLine onSet={after(goal.onSet)} onDismiss={after(goal.onDismiss)} />
+          </View>
+        ) : null}
       </View>
     </Sheet>
   );

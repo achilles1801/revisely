@@ -694,7 +694,9 @@ export function DayBlocks({
   const memorizedMinutes = memorized.items.reduce((n, i) => n + (i.minutes ?? 0), 0);
   // By the ayah (MEM-1): the day's ayahs, and the pages it left partly memorized.
   const pageByNumber = new Map<number, UserPage>(pages.map((p) => [p.pageNumber, p]));
-  const dayAyahs = sortedAyahs(memorized.items.flatMap((i) => i.verses ?? []));
+  // Every ayah the day's items hold, a page added whole counting with all of its ayahs (MEM-5): Al-Mulk's 1st page whole and its 2nd
+  // by the ayah is one run of both pages, not the 2nd page's ayahs alone (E2E flow 12, Dec 2026).
+  const dayAyahs = sortedAyahs([...new Set(memorized.items.flatMap((i) => ayahsOfItem(i)))]);
   const partlyHere = memorizedPages.filter((p) => pageByNumber.get(p)?.status === 'in_progress');
   const lastPartly = partlyHere.length > 0 ? pageByNumber.get(Math.max(...partlyHere)) : undefined;
   const finishesIt = lastPartly
@@ -1093,7 +1095,7 @@ export function DayBlocks({
                 ? formatMinutesLong(memorizedTime)
                 : undefined
               : subline([
-                  dayAyahs.length > 0 ? describeAyahs(dayAyahs, { form: 'compact' }) : memorizedPages.length > 0 ? describePassage(memorizedPages, { form: 'compact' }) : null,
+                  memorized.items.some((i) => (i.verses?.length ?? 0) > 0) ? describeAyahs(dayAyahs, { form: 'compact' }) : memorizedPages.length > 0 ? describePassage(memorizedPages, { form: 'compact' }) : null,
                   memorizedTime > 0 ? formatMinutesLong(memorizedTime) : null,
                 ])
           }
