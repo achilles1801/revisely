@@ -205,7 +205,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: add-memorized-name
-      text: "Al.Fatihah"
+      text: "Al.F.ti.ah"
     timeout: 10000
 - extendedWaitUntil:
     visible:

@@ -241,9 +241,10 @@ appId: com.revisionbuddy.app
     visible:
       id: add-memorized-preview-562
     timeout: 10000
-- assertNotVisible:
-    id: add-memorized-name
-    text: "Al.Mulk, 1st.page"
+# The page's name stays; under it, how much and where it stops ("6 ayahs · up to …", by the ayah's first words).
+- assertVisible:
+    id: add-memorized-sub
+    text: "6 ayahs.*"
 - runFlow:
     file: ../subflows/shot.yaml
     env:
