@@ -648,6 +648,28 @@ describe('[RECITE-5] a take resumed after a dropped connection shows the same ta
     expect(once.score).toEqual({ reached: 29, mistakes: 0, tajweed: 0, unclear: 0, accuracy: 1 });
     expect(fold(once, all)).toEqual(once);
   });
+
+  // A 50× sweep's counterexample (seed 278996351): a mark the search took back went as before, but a resume's re-check
+  // sends the take again from its start, search and all, onto a take already found. The take-back then read as a word
+  // fixed on the spot (RECITE-33), and the search's mark came back as a mistake.
+  it('a mark the search took back, sent again by a re-check once the take is found, goes again', () => {
+    const lock = 16019;
+    const r = words.ref(lock);
+    const mark: Mark = { id: '16174:added:0', w: 16174, ayah: [5, 120], kind: 'added', sure: 'clear' };
+    const all: LiveEvent[] = [
+      { type: 'mark', mark },
+      { type: 'unmark', id: mark.id, why: 'corrected' },
+      { type: 'ready', take: 't', protocol: 7 },
+      { type: 'locked', w: lock, s: r.sura, a: r.ayah },
+    ];
+    const once = fold(anywhere(127), all);
+    expect(once.marks).toEqual({});
+    // The hook skips a replayed `locked` once the take has a start (useLiveRecitation's REPLAYED): the marks still apply.
+    const again = fold(once, all.filter((e) => e.type !== 'locked'));
+    expect(again.marks).toEqual({});
+    expect(again.held).toBeUndefined();
+    expect(fold(once, all)).toEqual(once);
+  });
 });
 
 describe('[RECITE-6] the hidden page: words show as recited, peeks are words shown by hand, the red cover is only a hint', () => {

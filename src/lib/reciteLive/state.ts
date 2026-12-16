@@ -98,6 +98,11 @@ export interface LiveState {
   held?: readonly string[];
   /** The take-backs in a row just received: a jump's own if the take locks somewhere else straight after (they go). */
   pending?: readonly string[];
+  /**
+   * The take-backs that went as the search's (taken back while the take looked for the reciter, or just before it locked
+   * somewhere else). A resume's re-check sends them again once the take is found, and they go again (RECITE-5).
+   */
+  searchTookBack?: readonly string[];
 }
 
 /** A mark taken off with "Not a mistake": the mark, and what it had counted in the score (taken off with it). */
@@ -274,7 +279,8 @@ function recount(state: LiveState): LiveState {
 function jumpTookBack(state: LiveState): LiveState {
   const gone = new Set(state.pending ?? []);
   const marks = Object.fromEntries(Object.entries(state.marks).filter(([id]) => !gone.has(id)));
-  return { ...state, marks, held: heldLeft((state.held ?? []).filter((id) => !gone.has(id))), pending: undefined };
+  const searchTookBack = [...(state.searchTookBack ?? []), ...[...gone].filter((id) => !state.searchTookBack?.includes(id))];
+  return { ...state, marks, held: heldLeft((state.held ?? []).filter((id) => !gone.has(id))), pending: undefined, searchTookBack };
 }
 
 /** None left is none at all, as before any was kept: a resume that replays the take ends where it was (RECITE-5). */
@@ -371,15 +377,17 @@ function applyNow(state: LiveState, raw: LiveEvent): LiveState {
       // A word fixed on the spot stays a mistake (RECITE-33; Majd, Dec 9 2026: "i think tarteel keeps it as a mistake even
       // if the user goes back in the same take to correct themselves"): taken back as the reciter went on, its mark stays,
       // shown and counted (`held`). Taken back while the take looks for the reciter, or just before it locks somewhere
-      // else (`pending`), it was that search's: those words were never said there, and it goes as before.
-      if (e.why === 'corrected' && !state.lost && !state.seeking && fixedStaysMistake()) {
+      // else (`pending`), it was that search's: those words were never said there, and it goes as before. A resume's
+      // re-check sends the search's again once the take is found (RECITE-5): it goes again.
+      const search = e.why === 'corrected' && (state.lost != null || state.seeking);
+      if (e.why === 'corrected' && !search && !state.searchTookBack?.includes(e.id) && fixedStaysMistake()) {
         if (state.held?.includes(e.id)) return state; // a resume sends it again
         return { ...state, held: [...(state.held ?? []), e.id], pending: [...(state.pending ?? []), e.id] };
       }
       if (state.status === 'done') return state;
       const marks = { ...state.marks };
       delete marks[e.id];
-      return { ...state, marks };
+      return search && !state.searchTookBack?.includes(e.id) ? { ...state, marks, searchTookBack: [...(state.searchTookBack ?? []), e.id] } : { ...state, marks };
     }
     case 'off':
       // Only while reciting, once the reciter is found, and for a word not reached yet (a resume replays it).
