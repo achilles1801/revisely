@@ -6,7 +6,7 @@
 // And it sits on the keys, with nothing of the screen between them: Majd's Timer sheet (Dec 7 2026, "clicking notes opens up some
 // weird ui bug") had a see-through bar with a floating Done over the page, and the journal showing between the sheet and the keys.
 import React from 'react';
-import { DeviceEventEmitter, Dimensions, StyleSheet } from 'react-native';
+import { Animated, DeviceEventEmitter, Dimensions, StyleSheet } from 'react-native';
 import { act, render } from '@testing-library/react-native';
 import fc from 'fast-check';
 import { AddNoteSheet } from '../../../src/components/activity/AddNoteSheet';
@@ -71,6 +71,46 @@ describe('a sheet over the keyboard (SHEET-2)', () => {
 
     keyboard('keyboardWillHide', 0);
     expect(maxHeightOf(screen)).toBe(window.height * 0.9);
+  });
+
+  it('[SHEET-2] the keyboard coming up as a sheet opens never leaves it at the start of its slide, under the keys', async () => {
+    // #1440's and #1466's iOS E2E, 05-daily-log (Dec 16 2026, 3 openings in about 20): the Note sheet's second opening stayed
+    // 0.6 of the screen down (y 857 of 874, its container rightly above the keys), the day dimmed and the typed note out of
+    // sight with its Add. The keyboard resizes the sheet as it slides in, and on iOS a view whose size changes takes its
+    // transform again from its props. E2E logs showed the keyboard's render landing after the native slide had ended and
+    // before JS heard so (its value still 0), so the resize put the view back at the start; 5 of 24 runs failed that way, none
+    // of 24 that slid on JS. A sheet with a text field slides on the JS thread, so its props always hold where it is: every slide
+    // it makes, in and out, again and again.
+    const window = Dimensions.get('window');
+    const timing = jest.spyOn(Animated, 'timing');
+    const slides = () =>
+      timing.mock.calls
+        .map(([, config]) => config as Animated.TimingAnimationConfig)
+        .filter((config) => config.duration === 260 || config.duration === 180);
+    try {
+      const onClose = jest.fn();
+      const screen = render(<AddNoteSheet visible onClose={onClose} day="2026-11-03" />);
+      await flush();
+      // The keyboard comes up under the opening sheet and the predictive bar moves its top: each resizes it.
+      keyboard('keyboardWillShow', KEYBOARD);
+      act(() => {
+        DeviceEventEmitter.emit('keyboardWillChangeFrame', { endCoordinates: { height: KEYBOARD + 44, screenY: window.height - KEYBOARD - 44, screenX: 0, width: window.width }, duration: 250 });
+      });
+      expect(StyleSheet.flatten(screen.getByTestId('add-note-sheet').props.style).maxHeight).toBe(window.height - KEYBOARD - 44 - TOP - KEYBOARD_TOP_GAP);
+      // Closed and opened again, as the flow's second note.
+      keyboard('keyboardWillHide', 0);
+      screen.rerender(<AddNoteSheet visible={false} onClose={onClose} day="2026-11-03" noteCount={1} />);
+      await flush();
+      screen.rerender(<AddNoteSheet visible onClose={onClose} day="2026-11-03" noteCount={1} />);
+      await flush();
+      keyboard('keyboardWillShow', KEYBOARD);
+
+      // In, out and in again: never on the native driver.
+      expect(slides().map((config) => config.toValue)).toEqual([1, 0, 1]);
+      expect(slides().map((config) => config.useNativeDriver)).toEqual([false, false, false]);
+    } finally {
+      timing.mockRestore();
+    }
   });
 
   it('[SHEET-2] for any window, keyboard and status bar, a sheet over the keyboard never reaches under the status bar', () => {

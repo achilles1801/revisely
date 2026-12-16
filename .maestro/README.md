@@ -93,6 +93,14 @@ retry is a warning on the run, and the job keeps its results as for a failure.
     happened again in run 42565390013 (09-revo-attach): for two minutes the runner was loaded
     (the app answered every look in 0.1 s; Maestro took 5–7 s over each tree it got, and the
     simulator's status bar took 1.8 s instead of 0.12), so a swipe and a look took 20 s.
+  - One look at the screen can take longer than a wait. Maestro's iOS view hierarchy snapshot often
+    takes 5–11 s on the runner, and once 26.5 s (sign-up, nothing moving). While it runs, the app's main
+    thread answers it and nothing else, and a wait whose time runs out during the look fails on what the
+    screen was when the look began. In run 49809895910 a 14 s look began just before the Note sheet
+    came. The sheet was presented at 13 s, behind the look (the + menu's dismissal went unreported
+    meanwhile, so `v2/Sheet`'s fallback replaced it), and the 10 s wait failed with the sheet in place.
+    A sheet whose wait failed that way waits 60 s, twice the slowest look measured (`subflows/add-day-note.yaml`,
+    05-daily-log). A wait ends as soon as it's met, so a passing run costs nothing.
   - So a long screen is scrolled by counted swipes: `repeat` while the row isn't visible, `scroll`,
     at most so many times, then `scrollUntilVisible` only to centre it. Every Settings row goes
     through `subflows/settings-row.yaml` (by id) or `subflows/theme.yaml` (Theme has none).

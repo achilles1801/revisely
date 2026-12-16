@@ -3,6 +3,10 @@ import { closeAllPhones } from './phone';
 import { restoreClock } from './clock';
 import { setOnline } from './netinfo';
 import { resetNotifications } from './notifications';
+import { runAnimationsOnFrameTime } from './animationFrames';
+
+// JS-driven animations run on frame time (harness/animationFrames), in screens rendered on their own too.
+runAnimationsOnFrameTime((path) => require(path));
 
 // The scenarios drive the store app as 1.0.5 ships it: every release switch as it is set. A file run as Revisely Dev
 // sets that variant itself.
@@ -14,7 +18,9 @@ const ramadan = () => require('../../../src/lib/ramadanTheme') as typeof import(
 // shared by every test that ran on that date in this worker before it. From 1.0.5 a store question also asks where it is
 // (revo-locate) and sends the full guide, so earlier tests' spend put Revo to rest in later ones (REVO-34, REVO-40 on
 // #1441). Each starts from a day with nothing spent, as a real day does; REVO-4's resting is the property test's.
+// Scenarios only: most property files need no emulator, and run without one.
 beforeEach(async () => {
+  if (/\.property\.tsx?$/.test(expect.getState().testPath ?? '')) return;
   const { deleteServerDoc, listServerDocs } = require('./serverDocs') as typeof import('./serverDocs');
   for (const day of await listServerDocs('coachLedgerDay')) await deleteServerDoc(`coachLedgerDay/${day.id}`);
 });

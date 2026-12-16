@@ -41,6 +41,11 @@ export interface LiveState {
   /** Those marks as they were, so "Put back" can restore them (the summary's Removed list, the card's Undo). */
   removed: Readonly<Record<string, Removed>>;
   score: LiveScore | null;
+  /**
+   * The checker's last score as it sent it (with what Not a mistake took off or Put back brought back since): `score` is
+   * it with the kept take-backs (`held`) counted in, so one the checker marks again can leave the count (RECITE-5).
+   */
+  checkerScore?: LiveScore;
   final: FinalResult | null;
   failure: LiveFailure | null;
   /** The last ayah judged in full. */
@@ -253,6 +258,16 @@ function withHeld(score: LiveScore, state: LiveState): LiveScore {
 }
 
 /**
+ * The score again from the checker's last, once a kept take-back is the checker's own again (it marked the word again,
+ * RECITE-33): from its next score, as any mark is. Kept, it had been counted in on top of the checker's score; left
+ * there, a resume that replays the take (an older score, then that mark, then the take-back again) ended with the
+ * take-back counted in a score the checker sent before it was even marked (RECITE-5).
+ */
+function recount(state: LiveState): LiveState {
+  return state.checkerScore ? { ...state, score: withHeld(state.checkerScore, state) } : state;
+}
+
+/**
  * The take-backs that came just before the take locked somewhere else (a find-again jump: the checker heard those words
  * against the wrong place, and they were never said there) go, as they always did (RECITE-33).
  */
@@ -345,8 +360,9 @@ function applyNow(state: LiveState, raw: LiveEvent): LiveState {
     case 'mark': {
       if (state.status === 'done' || state.dismissed.includes(e.mark.id) || beforeStart(e.mark, state.start)) return state;
       // A kept take-back sent again as a mark (RECITE-33) is the checker's to count again.
-      const held = state.held?.includes(e.mark.id) ? { held: heldLeft(state.held.filter((id) => id !== e.mark.id)) } : {};
-      return { ...state, ...held, marks: { ...state.marks, [e.mark.id]: e.mark } };
+      const marked: LiveState = { ...state, marks: { ...state.marks, [e.mark.id]: e.mark } };
+      if (!state.held?.includes(e.mark.id)) return marked;
+      return recount({ ...marked, held: heldLeft(state.held.filter((id) => id !== e.mark.id)) });
     }
     case 'unmark': {
       // After the final answer nothing is taken back; an unfinished take's late events (RECITE-11) can only keep a mark.
@@ -372,7 +388,7 @@ function applyNow(state: LiveState, raw: LiveEvent): LiveState {
     case 'ayah':
       return { ...state, lastAyah: [e.s, e.a] };
     case 'score':
-      return { ...state, score: withHeld(e.score, state) };
+      return { ...state, checkerScore: e.score, score: withHeld(e.score, state) };
     case 'done': {
       const start = state.start ?? e.result.start ?? null;
       const marks: Record<string, Mark> = {};
@@ -473,23 +489,52 @@ export function dismissMark(state: LiveState, id: string): LiveState {
   if (!mark || state.dismissed.includes(id)) return state;
   const marks = { ...state.marks };
   delete marks[id];
-  let score = state.score;
-  let counted: Removed['counted'] = null;
-  if (score && score.unclear != null && isUnclear(mark)) {
-    if (score.unclear > 0) counted = 'unclear';
-    score = { ...score, unclear: Math.max(0, score.unclear - 1) };
-  } else if (score && score.corrected != null && isCorrected(mark)) {
-    if (score.corrected > 0) counted = 'corrected';
-    score = { ...score, corrected: Math.max(0, score.corrected - 1) };
-  } else if (score && countsAsMistake(mark) && score.mistakes > 0) {
-    counted = 'mistakes';
-    const mistakes = score.mistakes - 1;
-    score = { ...score, mistakes, accuracy: score.reached > 0 ? 1 - mistakes / score.reached : 1 };
-  } else if (score && mark.kind === 'tajweed' && score.tajweed > 0) {
-    counted = 'tajweed';
-    score = { ...score, tajweed: score.tajweed - 1 };
+  const { score, counted } = state.score ? takenOff(state.score, mark) : { score: null, counted: null };
+  return {
+    ...state,
+    marks,
+    score,
+    ...checkersToo(state, id, (s) => takenOff(s, mark).score),
+    dismissed: [...state.dismissed, id],
+    removed: { ...state.removed, [id]: { mark, counted } },
+  };
+}
+
+/** A score with `mark` taken off, and what it had counted there. */
+function takenOff(score: LiveScore, mark: Mark): { score: LiveScore; counted: Removed['counted'] } {
+  if (score.unclear != null && isUnclear(mark)) {
+    return { score: { ...score, unclear: Math.max(0, score.unclear - 1) }, counted: score.unclear > 0 ? 'unclear' : null };
   }
-  return { ...state, marks, score, dismissed: [...state.dismissed, id], removed: { ...state.removed, [id]: { mark, counted } } };
+  if (score.corrected != null && isCorrected(mark)) {
+    return { score: { ...score, corrected: Math.max(0, score.corrected - 1) }, counted: score.corrected > 0 ? 'corrected' : null };
+  }
+  if (countsAsMistake(mark) && score.mistakes > 0) {
+    const mistakes = score.mistakes - 1;
+    return { score: { ...score, mistakes, accuracy: score.reached > 0 ? 1 - mistakes / score.reached : 1 }, counted: 'mistakes' };
+  }
+  if (mark.kind === 'tajweed' && score.tajweed > 0) return { score: { ...score, tajweed: score.tajweed - 1 }, counted: 'tajweed' };
+  return { score, counted: null };
+}
+
+/** A score with what a mark taken off had counted there counted again. */
+function putBack(score: LiveScore, counted: Removed['counted']): LiveScore {
+  if (counted === 'unclear' && score.unclear != null) return { ...score, unclear: score.unclear + 1 };
+  if (counted === 'corrected' && score.corrected != null) return { ...score, corrected: score.corrected + 1 };
+  if (counted === 'mistakes') {
+    const mistakes = score.mistakes + 1;
+    return { ...score, mistakes, accuracy: score.reached > 0 ? 1 - mistakes / score.reached : 1 };
+  }
+  if (counted === 'tajweed') return { ...score, tajweed: score.tajweed + 1 };
+  return score;
+}
+
+/**
+ * The checker's own score changed as the shown one was, for a mark it counts: one it took back and the app keeps (`held`)
+ * isn't in it (the shown score counts it from the marks), so a later recount neither brings a taken-off mark back nor
+ * counts a put-back one twice.
+ */
+function checkersToo(state: LiveState, id: string, change: (s: LiveScore) => LiveScore): Partial<Pick<LiveState, 'checkerScore'>> {
+  return state.checkerScore && !state.held?.includes(id) ? { checkerScore: change(state.checkerScore) } : {};
 }
 
 /**
@@ -502,17 +547,11 @@ export function restoreMark(state: LiveState, id: string): LiveState {
   if (!r) return state;
   const removed = { ...state.removed };
   delete removed[id];
-  let score = state.score;
-  if (score && r.counted === 'unclear' && score.unclear != null) score = { ...score, unclear: score.unclear + 1 };
-  else if (score && r.counted === 'corrected' && score.corrected != null) score = { ...score, corrected: score.corrected + 1 };
-  else if (score && r.counted === 'mistakes') {
-    const mistakes = score.mistakes + 1;
-    score = { ...score, mistakes, accuracy: score.reached > 0 ? 1 - mistakes / score.reached : 1 };
-  } else if (score && r.counted === 'tajweed') score = { ...score, tajweed: score.tajweed + 1 };
   return {
     ...state,
     marks: { ...state.marks, [id]: r.mark },
-    score,
+    score: state.score ? putBack(state.score, r.counted) : state.score,
+    ...checkersToo(state, id, (s) => putBack(s, r.counted)),
     dismissed: state.dismissed.filter((d) => d !== id),
     removed,
   };
