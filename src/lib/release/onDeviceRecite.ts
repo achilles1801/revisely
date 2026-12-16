@@ -6,13 +6,12 @@
 // set), so turning everyone back to the server needs no app release.
 //
 // It ships on with the module (the release-native PR), together with MODEL_LICENSE_RELEASED: once the model is on the
-// phone, every copy of the app distributes it. releaseGates.test.ts holds both ways. Both read IN_105, as 1.0.5's switches
-// do: an E2E build stays the store app before 1.0.5.
+// phone, every copy of the app distributes it. releaseGates.test.ts holds both ways. Both on since 1.0.5, E2E builds
+// too (they test what ships).
 
 import { isDevVariant } from '../variant';
-import { IN_105 } from './in105';
 
-export const ON_DEVICE_RECITE_RELEASED = IN_105;
+export const ON_DEVICE_RECITE_RELEASED = true;
 
 let forTests: boolean | undefined;
 
