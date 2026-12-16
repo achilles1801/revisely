@@ -1654,7 +1654,10 @@ describe('[RECITE-18] Your recitation plays the phrase the mistake is in', () =>
       kind: fc.constantFrom(...KINDS),
       tail: fc.double({ min: 0, max: 20, noNaN: true }),
     })
-    .map(overAyah);
+    .map(overAyah)
+    // A take reaches a word (RECITE-27). Only at the end of the Qur'an, with no words after the ayah, could every word be
+    // skipped: nothing heard, nothing to play (the test below).
+    .filter((t) => t.times.size > 0);
   /** phrase.ts's AROUND: a phrase's words never reached play from this long before the next word that was. */
   const ACROSS_SECONDS = 2;
 
@@ -1718,6 +1721,19 @@ describe('[RECITE-18] Your recitation plays the phrase the mistake is in', () =>
         }
       }),
     );
+  });
+});
+
+describe('[RECITE-18] a take that reached no word has nothing to play', () => {
+  // PR #1466's Scenarios failed on this (seed 1605428877, Dec 16 2026): the property's take, not the clip. Its take was
+  // the Qur'an's last ayah with all three words skipped, and no ayah after it: no word reached at all, so no take
+  // (RECITE-27) and nothing to play. The property's takes now reach a word.
+  it('the last ayah of the Qur’an with every word skipped plays nothing', () => {
+    const w = 77427;
+    const [a0, a1] = words.verseRange(words.ref(w).sura, words.ref(w).ayah);
+    expect([words.ref(w).sura, words.ref(w).ayah, a0, a1, words.count]).toEqual([114, 6, 77426, 77429, 77429]);
+    const mark = { id: 'm', w, ayah: [114, 6], kind: 'skipped', sure: 'clear' } as Mark;
+    expect(clipRange(words, mark, () => null, 2.75)).toBeNull();
   });
 });
 
