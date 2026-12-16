@@ -1,25 +1,25 @@
 {
-  "recordedAt": null,
-  "how": "functions/scripts/record-anthropic.js, recorded 2026-12-15T17:12:33.363Z; request hash moved by hand on 2026-12-15 (#1438) with no recording key at hand: the reply answers the older prompt. Record again.",
+  "recordedAt": "2026-12-16T04:35:17.926Z",
+  "how": "functions/scripts/record-anthropic.js",
   "request": {
     "model": "claude-sonnet-5-5",
     "max_tokens": 800,
     "thinking": {
       "type": "between_tools"
     },
-    "systemSha256": "ba67011b8d4615c46a7c961090c48e2952c6e7ce9c9cac1fd8eedaef960d1a9f",
+    "systemSha256": "0dd361dc81d9e6fdd7e8625b01d77cdd0d6561001124cafe28d919b8d3757a96",
     "outputSchemaSha256": "99217a031e7b0bf1b1c1b14e5cb5b4f7e65299f4b42c8d5a6b6837df88e07673"
   },
   "status": 200,
   "body": {
     "model": "claude-sonnet-5-5",
-    "id": "msg_011Ci3tHQss8jRnv3KEjsBxZ",
+    "id": "msg_011Ci4nM5YgrhgoLitZCUExL",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "{\"text\":\"You revised on six of the last seven days, and four of them were the whole plan. Saturday was missed and Thursday fell one page short, but you've kept a steady rhythm around them.\",\"chart\":{\"kind\":\"weeks\",\"title\":\"Your last 8 weeks\",\"weeks\":8},\"textAfter\":\"Today still has 6 pages left, starting at Al-Infitar.\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, from Al-Infitar to Al-Ghashiyah\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which days do I miss?\",\"What are my weak pages?\",\"How is my pace?\"]}"
+        "text": "{\"text\":\"Most of this week was solid: you finished the whole plan on four days, and the 22 minutes so far today are real effort. Saturday was missed, but the streak is back to 2 days.\",\"chart\":{\"kind\":\"weeks\",\"title\":\"Your last weeks, day by day\",\"weeks\":4},\"textAfter\":\"Today still has 6 pages to go, starting from Al-Infitar.\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, from Al-Infitar to Al-Ghashiyah\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which pages are weak?\",\"Can I finish tonight?\",\"Why was Saturday missed?\"]}"
       }
     ],
     "container": null,
@@ -28,13 +28,13 @@
     "stop_details": null,
     "usage": {
       "input_tokens": 501,
-      "cache_creation_input_tokens": 34422,
+      "cache_creation_input_tokens": 34853,
       "cache_read_input_tokens": 0,
       "cache_creation": {
-        "ephemeral_5m_input_tokens": 34422,
+        "ephemeral_5m_input_tokens": 34853,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 226,
+      "output_tokens": 234,
       "output_tokens_details": {
         "thinking_tokens": 0
       },
