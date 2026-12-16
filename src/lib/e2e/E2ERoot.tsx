@@ -76,11 +76,11 @@ function Status() {
   return (
     <View pointerEvents="none" style={styles.status}>
       {take ? (
-        <Text testID="e2e-take-stats" style={styles.text} allowFontScaling={false}>
+        <Text testID="e2e-take-stats" style={[styles.text, { color: "rgba(255,255,255,0)" }]} allowFontScaling={false}>
           {take}
         </Text>
       ) : null}
-      <Text testID="e2e-status" style={styles.text} allowFontScaling={false} accessibilityLabel={`${text}${outbox}`}>
+      <Text testID="e2e-status" style={[styles.text, { color: "rgba(255,255,255,0)" }]} allowFontScaling={false} accessibilityLabel={`${text}${outbox}`}>
         {text}
       </Text>
     </View>

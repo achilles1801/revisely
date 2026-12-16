@@ -1,0 +1,67 @@
+# Store capture branch only (never merged): 1.0.5's store screenshots of Home (three accents, light and dark), the
+# Activity tab and its sections, on the Activity mocks' account (scripts/seed-activity.js), signed up as "Asiyah".
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T20:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/seed-activity.yaml
+- runFlow:
+    file: ../subflows/relaunch-recordings.yaml
+    env:
+      SET: activity
+- runFlow: ../subflows/backup-notice.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 15000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: s05-home-indigo-light
+- runFlow:
+    file: ../subflows/accent.yaml
+    env:
+      ACCENT: jade
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: s09-home-jade-light
+- runFlow:
+    file: ../subflows/theme.yaml
+    env:
+      THEME: Dark
+- runFlow:
+    file: ../subflows/accent.yaml
+    env:
+      ACCENT: crimson
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: s09-home-crimson-dark
+- runFlow:
+    file: ../subflows/accent.yaml
+    env:
+      ACCENT: indigo
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: s09-home-indigo-dark
+- runFlow:
+    file: ../subflows/theme.yaml
+    env:
+      THEME: Light
+- runFlow:
+    file: ../subflows/activity-screens.yaml
+    env:
+      THEME: light
+- runFlow:
+    file: ../subflows/tabs-merge-screens.yaml
+    env:
+      THEME: light
+- runFlow:
+    file: ../subflows/activity-sections-insights.yaml
+    env:
+      THEME: light

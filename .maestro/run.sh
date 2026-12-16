@@ -215,6 +215,17 @@ run_flow() {
     echo "    couldn't empty the emulators ($FIRESTORE_URL, $AUTH_URL) before $(basename "$flow" .yaml)" | tee "$out/maestro.log"
     return 1
   fi
+  # Store capture branch only: the store screenshots' status bar (9:41, full, no charging bolt).
+  if [ "$PLATFORM" = ios ]; then
+    xcrun simctl status_bar "$DEVICE" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+      --cellularMode active --cellularBars 4 --operatorName '' --batteryState discharging --batteryLevel 100 >/dev/null 2>&1 || true
+  else
+    adb -s "$DEVICE" shell settings put global sysui_demo_allowed 1 >/dev/null 2>&1
+    for c in "-e command enter" "-e command clock -e hhmm 0941" "-e command battery -e level 100 -e plugged false" \
+      "-e command network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4" "-e command notifications -e visible false"; do
+      adb -s "$DEVICE" shell am broadcast -a com.android.systemui.demo $c >/dev/null 2>&1
+    done
+  fi
   if [ "$PLATFORM" = ios ]; then
     # No position on the Simulator: a flow that wants one sets it (subflows/location.yaml), and the
     # app is denied location otherwise. The emulator's position can't be cleared; its permission is.

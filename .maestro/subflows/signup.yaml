@@ -66,11 +66,11 @@ appId: com.revisionbuddy.app
           when:
             notVisible:
               id: auth-name
-              text: E2E
+              text: Asiyah
           file: type-in-field.yaml
           env:
             ID: auth-name
-            TEXT: E2E
+            TEXT: Asiyah
       - runFlow:
           when:
             notVisible:
@@ -124,7 +124,7 @@ appId: com.revisionbuddy.app
       - waitForAnimationToEnd
       - assertVisible:
           id: auth-name
-          text: E2E
+          text: Asiyah
       - assertVisible:
           id: auth-email
           text: ${output.email}

@@ -1,0 +1,36 @@
+# Store capture branch only: Settings → Appearance → the accent ACCENT (indigo, crimson or jade), back on Home.
+#   env ACCENT
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: open-settings
+      OPENS: back
+- runFlow:
+    file: settings-page-row.yaml
+    env:
+      PAGE: appearance
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: settings-page-appearance
+      OPENS: accent-row
+- tapOn:
+    id: accent-${ACCENT}
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: back
+      OPENS: settings-page-appearance
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: back
+      OPENS: today-post
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 10000
