@@ -264,6 +264,15 @@ export function Sheet({
     opacity: 1 - Math.min(1, drag.value / Math.max(1, sheetHeight.value)),
   }));
 
+  // A sheet with a text field slides on the JS thread, so its view's props always say where it is (SHEET-2). Its size
+  // changes as it slides in, with the keyboard (its maxHeight and foot, above). On iOS a view whose size changes takes its
+  // transform again from its props (RCTViewComponentView's updateLayoutMetrics), and with the native driver a React commit
+  // during the slide leaves those at the slide's start, while the commit after the slide, with the end, no longer reaches a
+  // transform Animated has moved. So the Note sheet stayed 0.6 of the screen down, under the keys, the day dimmed and its
+  // Add out of reach (#1440's and #1466's iOS E2E, 05-daily-log, 3 openings in about 20, Dec 16 2026). The other sheets keep
+  // the native driver, smoother when the JS thread is busy: no keyboard resizes them as they slide.
+  const nativeSlide = !keyboard;
+
   useEffect(() => {
     if (turn) {
       // Reopened while going: this close is called off.
@@ -277,7 +286,7 @@ export function Sheet({
         toValue: 1,
         duration: 260,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: nativeSlide,
       }).start(
         e2eSheet
           ? (result) => {
@@ -293,7 +302,7 @@ export function Sheet({
         toValue: 0,
         duration: 180,
         easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: nativeSlide,
       }).start(({ finished }) => {
         e2eSheet?.(testID, `slide out end finished=${finished}`);
         // Reopened before it had gone: the opening animation took over. Any
@@ -327,11 +336,7 @@ export function Sheet({
     return () => clearTimeout(timer);
   }, [dismissing, finish, testID]);
 
-  // One node for the sheet's whole life, never one per render (SHEET-2). React Native gives the view a new animated-props
-  // node whenever an animated value in its style is a new one, and a node attached as the native slide ends never hears
-  // that it ended: the view keeps the start of the slide. The keyboard re-renders the sheet just then (its height, above),
-  // so the Note sheet's second opening stayed 0.6 of the screen down, under the keys, with the backdrop dimmed over the
-  // day (#1440's iOS E2E, 05-daily-log, two runs in a row, Dec 16 2026).
+  // One node for the sheet's whole life: a new one each render gives the view a new animated-props node each time.
   const translateY = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [height * 0.6, 0] }), [progress, height]);
   const hasHeader = !!(title || left || right);
 
