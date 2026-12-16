@@ -39,6 +39,11 @@ export const DISMISS_FALLBACK_MS = 1000;
 // other build drops this (the bundler inlines the variable).
 const e2eModal =
   process.env.EXPO_PUBLIC_E2E === '1' ? (require('../../lib/e2e/screens') as typeof import('../../lib/e2e/screens')).sayModal : undefined;
+// And what its slide does: start, end, keyboard events, renders, layout, where it measures (lib/e2e/screens' saySheet).
+const e2eSheet =
+  process.env.EXPO_PUBLIC_E2E === '1' ? (require('../../lib/e2e/screens') as typeof import('../../lib/e2e/screens')).saySheet : undefined;
+/** An Animated value's JS-side value (E2E logs only): with the native driver it stays at the start until the slide ends. */
+const jsValue = (value: Animated.Value) => Math.round((value as unknown as { __getValue(): number }).__getValue() * 1000) / 1000;
 
 /** A button in a sheet's header: text ("Cancel", "Save") or an icon (✕, ▶). */
 export interface SheetHeaderAction {
@@ -192,6 +197,26 @@ export function Sheet({
   visibleRef.current = turn;
   const reduceMotion = useReduceMotion();
 
+  // E2E builds: what the slide does, for a sheet that ends up out of place (saySheet).
+  const sheetRef = useRef<View>(null);
+  const slideStart = useRef(0);
+  if (e2eSheet && (shown || turn)) e2eSheet(testID, `render turn=${turn} shown=${shown} kb=${keyboardHeight} js=${jsValue(progress)}`);
+  useEffect(() => {
+    if (!e2eSheet || !keyboard) return;
+    const events = ['keyboardWillShow', 'keyboardDidShow', 'keyboardWillChangeFrame', 'keyboardDidChangeFrame', 'keyboardWillHide', 'keyboardDidHide'] as const;
+    const subs = events.map((name) =>
+      Keyboard.addListener(name, (e) =>
+        e2eSheet(testID, `${name} h=${e?.endCoordinates?.height ?? '?'} y=${e?.endCoordinates?.screenY ?? '?'} ms=${e?.duration ?? '?'} +${Date.now() - slideStart.current}ms js=${jsValue(progress)}`),
+      ),
+    );
+    return () => subs.forEach((s) => s.remove());
+  }, [keyboard, testID, progress]);
+  const measure = useCallback(
+    (when: string) =>
+      sheetRef.current?.measureInWindow((x, y, w, h) => e2eSheet?.(testID, `measured ${when}: y=${Math.round(y)} h=${Math.round(h)} js=${jsValue(progress)}`)),
+    [testID, progress],
+  );
+
   // Gone: the turn passes on and onHidden runs, once per close. A dismissal reported while the
   // sheet is wanted again is an old one (it was opened again before it had gone).
   const finishedRef = useRef(true);
@@ -246,19 +271,31 @@ export function Sheet({
       setDismissing(false);
       drag.value = 0;
       setShown(true);
+      slideStart.current = Date.now();
+      e2eSheet?.(testID, `slide in start js=${jsValue(progress)}`);
       Animated.timing(progress, {
         toValue: 1,
         duration: 260,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
-      }).start();
+      }).start(
+        e2eSheet
+          ? (result) => {
+              e2eSheet(testID, `slide in end finished=${result.finished} value=${(result as { value?: number }).value ?? '?'} +${Date.now() - slideStart.current}ms js=${jsValue(progress)}`);
+              setTimeout(() => measure('300ms after the slide'), 300);
+              setTimeout(() => measure('2s after the slide'), 2000);
+            }
+          : undefined,
+      );
     } else if (shown) {
+      e2eSheet?.(testID, `slide out start js=${jsValue(progress)}`);
       Animated.timing(progress, {
         toValue: 0,
         duration: 180,
         easing: Easing.in(Easing.cubic),
         useNativeDriver: true,
       }).start(({ finished }) => {
+        e2eSheet?.(testID, `slide out end finished=${finished}`);
         // Reopened before it had gone: the opening animation took over. Any
         // other interruption still closes it, so no invisible sheet is left
         // holding the touches.
@@ -302,10 +339,13 @@ export function Sheet({
     <View style={styles.bottom} pointerEvents="box-none">
       <Reanimated.View style={dragged}>
         <Animated.View
+          ref={sheetRef}
           accessibilityViewIsModal
           onAccessibilityEscape={onClose}
           onLayout={(e) => {
             sheetHeight.value = e.nativeEvent.layout.height;
+            const { y, height: h } = e.nativeEvent.layout;
+            e2eSheet?.(testID, `layout y=${Math.round(y)} h=${Math.round(h)} +${Date.now() - slideStart.current}ms js=${jsValue(progress)}`);
           }}
           style={[
             styles.sheet,
