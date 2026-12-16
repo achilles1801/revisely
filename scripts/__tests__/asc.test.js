@@ -1,9 +1,26 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { LIMITS, parseArgs, listingFile, readListing, checkLimits, whatsNewText, localePlan, describeChanges, checkAll } = require('../asc');
+const { LIMITS, storeApp, parseArgs, listingFile, readListing, checkLimits, whatsNewText, localePlan, describeChanges, checkAll } = require('../asc');
 
 const ISOLATES = /[⁦-⁩]/g;
+
+describe('storeApp', () => {
+  // What Apple's /v1/apps?filter[bundleId]=com.revisionbuddy.app returned on Dec 16 2026: Revisely Dev first.
+  const apps = [
+    { id: '6833565026', attributes: { bundleId: 'com.revisionbuddy.app.dev', name: 'Revisely Dev' } },
+    { id: '6767990248', attributes: { bundleId: 'com.revisionbuddy.app', name: 'Revisely' } },
+  ];
+
+  it('picks the store app by its exact bundle id, never Revisely Dev listed before it', () => {
+    expect(storeApp(apps).id).toBe('6767990248');
+  });
+
+  it('refuses when the store app is missing, naming what came back', () => {
+    expect(() => storeApp([apps[0]])).toThrow(/com\.revisionbuddy\.app\.dev/);
+    expect(() => storeApp([])).toThrow(/none/);
+  });
+});
 
 describe('parseArgs', () => {
   it('reads the command, valued flags and bare flags', () => {
