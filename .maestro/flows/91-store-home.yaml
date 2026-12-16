@@ -1,0 +1,67 @@
+# Store capture branch only (never merged): 1.0.5's Home (the ring, HOME-10) for the store screenshots, three accents in
+# light and dark, on the Activity mocks' account (scripts/seed-activity.js), signed up as "Asiyah". E2E builds keep
+# today's post unless e2e/home-ring turns the ring on (lib/release/homeRing), so the links go first and every shot waits
+# for the ring's header.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T20:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/seed-activity.yaml
+- runFlow:
+    file: ../subflows/relaunch-recordings.yaml
+    env:
+      SET: activity
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow: ../subflows/store-ring.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: s05-ring-indigo-light
+- runFlow:
+    file: ../subflows/accent.yaml
+    env:
+      ACCENT: jade
+- runFlow: ../subflows/store-ring.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: s09-ring-jade-light
+- runFlow:
+    file: ../subflows/accent.yaml
+    env:
+      ACCENT: crimson
+- runFlow: ../subflows/store-ring.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: s09-ring-crimson-light
+- runFlow:
+    file: ../subflows/theme.yaml
+    env:
+      THEME: Dark
+- runFlow: ../subflows/store-ring.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: s09-ring-crimson-dark
+- runFlow:
+    file: ../subflows/accent.yaml
+    env:
+      ACCENT: indigo
+- runFlow: ../subflows/store-ring.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: s09-ring-indigo-dark
+- runFlow:
+    file: ../subflows/accent.yaml
+    env:
+      ACCENT: jade
+- runFlow: ../subflows/store-ring.yaml
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: s09-ring-jade-dark

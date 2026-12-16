@@ -1,0 +1,29 @@
+# Store capture branch only: Home's ring (HOME-10) on in an E2E build, as 1.0.5 shows it (lib/e2e/homeV3, homeRing).
+# Sent again until the ring's header shows (as arabic-dev-links.yaml does); it fails if it never does.
+appId: com.revisionbuddy.app
+---
+- repeat:
+    while:
+      notVisible:
+        id: today-ring-header
+    times: 4
+    commands:
+      - openLink:
+          link: revisely://e2e/home-v3?on=1
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - openLink:
+          link: revisely://e2e/home-ring?on=1
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: today-ring-header
+          timeout: 8000
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-ring-header
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 2000
