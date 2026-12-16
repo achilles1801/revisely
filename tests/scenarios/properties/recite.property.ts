@@ -630,6 +630,24 @@ describe('[RECITE-5] a take resumed after a dropped connection shows the same ta
       { numRuns: runs(200) },
     );
   });
+
+  // The property's counterexample on develop (Preview run 49787908143, seed 495798370): the checker's last score came
+  // before the word was marked, so it counts nothing yet, and the take shows 0 mistakes until its next score. Replayed
+  // after a resume, that score met the take-back already kept (RECITE-33) and counted it in; the mark sent again then
+  // made it the checker's own, still counted, and the take ended with 1.
+  it('a score sent before its word was marked, replayed after the take-back was kept, ends as the take was', () => {
+    const r = words.ref(0);
+    const all: LiveEvent[] = [
+      { type: 'score', score: { reached: 29, mistakes: 0, tajweed: 0, unclear: 0, accuracy: 1 } },
+      { type: 'mark', mark: { id: '3:word:1', w: 3, ayah: [1, 1], kind: 'word', sure: 'clear' } },
+      { type: 'locked', w: 0, s: r.sura, a: r.ayah },
+      { type: 'unmark', id: '3:word:1', why: 'corrected' },
+    ];
+    const once = fold(anywhere(1), all);
+    expect(once.marks['3:word:1']).toBeDefined();
+    expect(once.score).toEqual({ reached: 29, mistakes: 0, tajweed: 0, unclear: 0, accuracy: 1 });
+    expect(fold(once, all)).toEqual(once);
+  });
 });
 
 describe('[RECITE-6] the hidden page: words show as recited, peeks are words shown by hand, the red cover is only a hint', () => {
