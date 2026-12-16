@@ -6,7 +6,7 @@
 // And it sits on the keys, with nothing of the screen between them: Majd's Timer sheet (Dec 7 2026, "clicking notes opens up some
 // weird ui bug") had a see-through bar with a floating Done over the page, and the journal showing between the sheet and the keys.
 import React from 'react';
-import { DeviceEventEmitter, Dimensions, StyleSheet } from 'react-native';
+import { Animated, DeviceEventEmitter, Dimensions, StyleSheet } from 'react-native';
 import { act, render } from '@testing-library/react-native';
 import fc from 'fast-check';
 import { AddNoteSheet } from '../../../src/components/activity/AddNoteSheet';
@@ -71,6 +71,41 @@ describe('a sheet over the keyboard (SHEET-2)', () => {
 
     keyboard('keyboardWillHide', 0);
     expect(maxHeightOf(screen)).toBe(window.height * 0.9);
+  });
+
+  it('[SHEET-2] the keyboard coming up as a sheet opens never leaves it at the start of its slide, under the keys', async () => {
+    // #1440's iOS E2E, 05-daily-log, two runs in a row (Dec 16 2026): the Note sheet's second opening stayed 0.6 of the screen
+    // down (y 857 of 874, its container rightly above the keys), the day dimmed and the typed note out of sight with its Add.
+    // The slide is a native-driven Animated value, and React Native gives the view a new animated-props node whenever a
+    // value in its style is a new one; a node attached as the slide ends never hears that it ended, so the view keeps the
+    // slide's start. The keyboard's height re-renders the sheet just then: the slide must be the same node across renders.
+    const window = Dimensions.get('window');
+    const interpolate = jest.spyOn(Animated.Value.prototype, 'interpolate');
+    const slides = () => interpolate.mock.calls.filter(([config]) => (config as { outputRange?: number[] }).outputRange?.[0] === window.height * 0.6).length;
+    try {
+      const onClose = jest.fn();
+      const screen = render(<AddNoteSheet visible onClose={onClose} day="2026-11-03" />);
+      await flush();
+      const opened = slides();
+      expect(opened).toBeGreaterThan(0);
+
+      // The keyboard comes up under the opening sheet, the predictive bar moves its top, the day's tags load: each re-renders it.
+      keyboard('keyboardWillShow', KEYBOARD);
+      act(() => {
+        DeviceEventEmitter.emit('keyboardWillChangeFrame', { endCoordinates: { height: KEYBOARD + 44, screenY: window.height - KEYBOARD - 44, screenX: 0, width: window.width }, duration: 250 });
+      });
+      expect(screen.getByTestId('add-note-sheet-under-keyboard')).toBeTruthy();
+      // Closed and opened again, as the flow's second note: the same node still.
+      keyboard('keyboardWillHide', 0);
+      screen.rerender(<AddNoteSheet visible={false} onClose={onClose} day="2026-11-03" noteCount={1} />);
+      await flush();
+      screen.rerender(<AddNoteSheet visible onClose={onClose} day="2026-11-03" noteCount={1} />);
+      await flush();
+      keyboard('keyboardWillShow', KEYBOARD);
+      expect(slides()).toBe(opened);
+    } finally {
+      interpolate.mockRestore();
+    }
   });
 
   it('[SHEET-2] for any window, keyboard and status bar, a sheet over the keyboard never reaches under the status bar', () => {
