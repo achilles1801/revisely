@@ -1,0 +1,69 @@
+// Recite on the phone, in both apps from 1.0.5 (before, Revisely Dev's alone, from modules-dev/).
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.revisely.reciteengine'
+version = '0.1.0'
+
+// The engine (recite-core) is private: core/fetch.js brings its compiled libraries into build/recite-core when the build
+// holds RECITE_CORE_TOKEN, checked against core/recite-core.lock, and otherwise puts a stub there, which CMake compiles
+// (the app then uses the server path). build/ is gitignored and left out of the fingerprint.
+def reciteCoreOut = layout.buildDirectory.dir('recite-core').get().asFile
+def fetchReciteCore = tasks.register('fetchReciteCore', Exec) {
+  commandLine 'node', file('../core/fetch.js').absolutePath, 'android', reciteCoreOut.absolutePath
+  standardOutput = new ByteArrayOutputStream()
+  outputs.upToDateWhen { false }
+}
+
+// The real engine calls ONNX Runtime's C API. The library's only copy is inside its AAR, which has no prefab, so CMake
+// links against the file taken out here. The app still packages it once, from the AAR.
+configurations {
+  onnxRuntimeAar {
+    canBeConsumed = false
+    canBeResolved = true
+  }
+}
+def onnxRuntimeOut = layout.buildDirectory.dir('onnxruntime').get().asFile
+def extractOnnxRuntime = tasks.register('extractOnnxRuntime', Copy) {
+  from({ zipTree(configurations.onnxRuntimeAar.singleFile) }) { include 'jni/*/libonnxruntime.so' }
+  into onnxRuntimeOut
+}
+tasks.matching { it.name == 'preBuild' || it.name.startsWith('configureCMake') || it.name.startsWith('buildCMake') }
+  .configureEach { dependsOn fetchReciteCore, extractOnnxRuntime }
+
+android {
+  namespace "app.revisely.reciteengine"
+  ndkVersion rootProject.ext.has('ndkVersion') ? rootProject.ext.ndkVersion : '27.1.12297006'
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+    ndk {
+      abiFilters(*(findProperty('reactNativeArchitectures') ?: 'armeabi-v7a,arm64-v8a,x86,x86_64').split(',').collect { it.trim() })
+    }
+    externalNativeBuild {
+      cmake {
+        arguments "-DRECITE_CORE_OUT=${reciteCoreOut.absolutePath}", "-DONNXRUNTIME_JNI=${onnxRuntimeOut.absolutePath}/jni",
+          '-DANDROID_STL=c++_shared'
+      }
+    }
+  }
+  externalNativeBuild {
+    cmake {
+      path 'CMakeLists.txt'
+    }
+  }
+  packagingOptions {
+    jniLibs {
+      // React Native's copy and ONNX Runtime's AAR are the app's; a second one from this library would clash.
+      excludes += ['**/libc++_shared.so', '**/libonnxruntime.so']
+    }
+  }
+}
+
+dependencies {
+  // One version, the checker's (onnxruntime==1.31.1), from Maven Central: CPU, XNNPACK and NNAPI providers.
+  implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.31.1'
+  onnxRuntimeAar 'com.microsoft.onnxruntime:onnxruntime-android:1.31.1@aar'
+}

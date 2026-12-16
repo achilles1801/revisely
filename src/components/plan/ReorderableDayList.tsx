@@ -1,13 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   AccessibilityActionEvent,
   AccessibilityInfo,
   LayoutChangeEvent,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../v2/Text';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   AnimatedRef,
@@ -25,6 +25,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+import { CHROME_SCALE, useLargeText } from '../v2/NameValue';
 import { useHaptics } from '../../design/haptics';
 import { summarizeDay } from '../../lib/planDisplay';
 import { moveDay, removeDay } from '../../lib/planBuilder';
@@ -39,6 +40,8 @@ import {
 } from '../../lib/reorder';
 import { layoutV2, radiusV2, typeV2 } from '../../theme/v2';
 import { DateBadge, DAY_ROW_INSET, dayTitle } from './DayRow';
+import { t } from '../../i18n';
+import { forwardIcon } from '../../i18n/direction';
 
 /** The scroll view the list sits in, for scrolling while a row is dragged near an edge. */
 export interface ScrollLink {
@@ -60,6 +63,8 @@ const CLIP_GAP = 8;
 const SPRING = { damping: 24, stiffness: 280, mass: 0.9 };
 /** How far a held row dims (v2/Tap's 0.55). */
 const PRESS_DIM = 0.45;
+/** How long the list takes to its new height when days come or go. */
+const GLIDE_MS = 220;
 
 let keySeq = 0;
 const makeKey = () => `day-${++keySeq}`;
@@ -301,7 +306,7 @@ export function ReorderableDayList({
       applyMove(from, to);
       latest.current.haptics.selection();
       AccessibilityInfo.announceForAccessibility(
-        `${summarizeDay(pages).title} moved to ${dayTitle(to, latest.current.today)}`,
+        t('plan.days.moved', { what: summarizeDay(pages).title, day: dayTitle(to, latest.current.today) }),
       );
     },
     [applyMove],
@@ -311,17 +316,37 @@ export function ReorderableDayList({
     width.value = e.nativeEvent.layout.width;
   };
 
-  const listHeight = useSharedValue(visible * rowHeight);
-  const sized = useRef(false);
+  // SCHED-9: what rests is React's. Reanimated draws the list's height, and React holds it between two bounds, which meet at what
+  // its rows take and open only while days come or go. (Taking the animated style off after a glide wouldn't do: Reanimated
+  // goes on putting the last height it drew over React's.)
+  const target = visible * rowHeight;
+  const listHeight = useSharedValue(target);
+  const [, settled] = useReducer((n: number) => n + 1, 0);
+  const rest = useRef({ visible, target, from: target, gliding: false }).current;
+  if (rest.visible !== visible) {
+    rest.from = rest.target;
+    rest.visible = visible;
+    rest.gliding = true;
+  }
+  rest.target = target;
   useEffect(() => {
-    const target = visible * rowHeight;
-    listHeight.value = sized.current ? withTiming(target, { duration: 220 }) : target;
-    sized.current = true;
-  }, [visible, rowHeight, listHeight]);
+    listHeight.value = rest.gliding ? withTiming(target, { duration: GLIDE_MS }) : target;
+  }, [visible, target, listHeight, rest]);
+  useEffect(() => {
+    if (!rest.gliding) return undefined;
+    const timer = setTimeout(() => {
+      rest.gliding = false;
+      settled();
+    }, GLIDE_MS + 60);
+    return () => clearTimeout(timer);
+  }, [visible, rest]);
   const listStyle = useAnimatedStyle(() => ({ height: listHeight.value }));
+  const bounds = rest.gliding
+    ? { minHeight: Math.min(rest.from, target), maxHeight: Math.max(rest.from, target) }
+    : { minHeight: target, maxHeight: target };
 
   return (
-    <Animated.View style={[styles.list, listStyle]} onLayout={onLayout} testID="day-list">
+    <Animated.View style={[styles.list, bounds, listStyle]} onLayout={onLayout} testID="day-list">
       {Array.from({ length: visible }, (_, i) => (
         <Slot
           key={`slot-${i}`}
@@ -440,10 +465,16 @@ function DayItem({
   onA11yMove: (from: number, to: number) => void;
 }) {
   const { palette } = useTheme();
+  const large = useLargeText();
   const summary = summarizeDay(pages);
   const { positions, activeId, openId, dragTop, rowH, width } = shared;
 
-  const y = useSharedValue(index * height);
+  // SCHED-9: React places the row where it first is (`top`), and Reanimated only how far it is from there: nothing, until a day is
+  // moved, added or deleted. Reanimated on Android keeps what it has to draw while a React commit waits to be mounted, and once
+  // (Nov 30 2026) never drew it: the rows rested where they were before they were measured, over each other. Its first place,
+  // not its place now: that changes with the order, and the two would meet a frame apart.
+  const home = useRef(index).current;
+  const y = useSharedValue(0);
   const x = useSharedValue(0);
   const startX = useSharedValue(0);
   const armed = useSharedValue(false);
@@ -454,7 +485,7 @@ function DayItem({
   useAnimatedReaction(
     () => ({
       active: activeId.value === id,
-      y: activeId.value === id ? dragTop.value : (positions.value[id] ?? index) * rowH.value,
+      y: (activeId.value === id ? dragTop.value : (positions.value[id] ?? index) * rowH.value) - home * rowH.value,
       h: rowH.value,
     }),
     (cur, prev) => {
@@ -464,7 +495,7 @@ function DayItem({
         y.value = withSpring(cur.y, SPRING);
       }
     },
-    [id, index],
+    [id, index, home],
   );
 
   // Another row opened (or a tap anywhere closed them): close this one.
@@ -576,12 +607,12 @@ function DayItem({
   const dimStyle = useAnimatedStyle(() => ({ opacity: 1 - pressed.value * PRESS_DIM }));
   const actionStyle = useAnimatedStyle(() => ({ width: Math.max(0, -x.value) }));
 
-  const name = `${dayTitle(index, today)}: ${summary.title}, ${summary.subtitle}`;
+  const name = t('plan.days.label', { day: dayTitle(index, today), title: summary.title, subtitle: summary.subtitle });
   const actions = [
-    { name: 'activate', label: 'Edit' },
-    ...(index > 0 ? [{ name: 'moveUp', label: 'Move up' }] : []),
-    ...(index < count - 1 ? [{ name: 'moveDown', label: 'Move down' }] : []),
-    ...(canDelete ? [{ name: 'delete', label: 'Delete' }] : []),
+    { name: 'activate', label: t('common.edit') },
+    ...(index > 0 ? [{ name: 'moveUp', label: t('plan.days.moveUp') }] : []),
+    ...(index < count - 1 ? [{ name: 'moveDown', label: t('plan.days.moveDown') }] : []),
+    ...(canDelete ? [{ name: 'delete', label: t('common.delete') }] : []),
   ];
   const onAction = (e: AccessibilityActionEvent) => {
     switch (e.nativeEvent.actionName) {
@@ -602,8 +633,9 @@ function DayItem({
 
   return (
     <Animated.View
-      style={[styles.item, { height, zIndex: raised ? 2 : 1 }, itemStyle]}
+      style={[styles.item, { top: home * height, height, zIndex: raised ? 2 : 1 }, itemStyle]}
       pointerEvents="box-none"
+      testID={`day-row-${index}`}
     >
       <GestureDetector gesture={gesture}>
         <Animated.View
@@ -611,7 +643,7 @@ function DayItem({
           accessible
           accessibilityRole="button"
           accessibilityLabel={name}
-          accessibilityHint="Double-tap to change what's on this day."
+          accessibilityHint={t('plan.days.hint')}
           accessibilityActions={actions}
           onAccessibilityAction={onAction}
           testID={`day-item-${index}`}
@@ -632,18 +664,19 @@ function DayItem({
               >
                 <Text
                   style={[typeV2.name, { color: summary.isRest ? palette.secondary : palette.text }]}
-                  numberOfLines={1}
+                  numberOfLines={large ? 2 : 1}
+                  maxFontSizeMultiplier={CHROME_SCALE}
                   testID={`day-title-${index}`}
                 >
                   {summary.title}
                 </Text>
                 {summary.subtitle ? (
-                  <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={2}>
+                  <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={large ? 4 : 2} maxFontSizeMultiplier={CHROME_SCALE}>
                     {summary.subtitle}
                   </Text>
                 ) : null}
               </View>
-              <Ionicons name="chevron-forward" size={16} color={palette.secondary} />
+              <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />
             </Animated.View>
           </Animated.View>
         </Animated.View>
@@ -658,11 +691,11 @@ function DayItem({
             onPress={deleteNow}
             style={styles.actionButton}
             accessibilityRole="button"
-            accessibilityLabel={`Delete ${dayTitle(index, today)}`}
+            accessibilityLabel={t('plan.days.deleteDay', { day: dayTitle(index, today) })}
             testID={`day-delete-${index}`}
           >
             <Text style={[typeV2.button, { color: palette.onRedFill }]} maxFontSizeMultiplier={1.4}>
-              Delete
+              {t('common.delete')}
             </Text>
           </Pressable>
         </Animated.View>
@@ -696,7 +729,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     height: layoutV2.hairline,
   },
-  item: { position: 'absolute', left: 0, right: 0, top: 0 },
+  item: { position: 'absolute', left: 0, right: 0 },
   action: {
     position: 'absolute',
     right: 0,

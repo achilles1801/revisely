@@ -1,0 +1,18 @@
+[
+  "components/MushafScrubber.tsx",
+  "components/mushaf/MushafPickerSheet.tsx",
+  "components/prayer/PrayerSheet.tsx",
+  "components/qibla/QiblaSheet.tsx",
+  "components/reader/PlayerCapsule.tsx",
+  "components/reader/ReaderActivity.tsx",
+  "components/reader/SpeedMenu.tsx",
+  "components/revision/PagesSheet.tsx",
+  "components/revision/SessionEndCard.tsx",
+  "components/timer/TimerChip.tsx",
+  "components/timer/TimerControls.tsx",
+  "components/verse/ReciterList.tsx",
+  "components/verse/TranslationPicker.tsx",
+  "screens/read/QuranReaderScreen.tsx",
+  "screens/read/ReadIndexScreen.tsx",
+  "screens/revision/ActiveRevisionScreen.tsx"
+]

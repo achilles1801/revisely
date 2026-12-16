@@ -1,3 +1,4 @@
+import { memorizedItemShare } from '../memorizedAyahs';
 import {
   activeDays,
   beforeWords,
@@ -123,7 +124,7 @@ describe('Insights’ range', () => {
     expect(missedPattern(activeExcept(90, friSat), TODAY, 30)).toBe('Every missed day was a Friday or a Saturday');
     // Mostly Sundays.
     const suns = ['2026-11-01', '2026-10-25', '2026-10-18', '2026-10-28'];
-    expect(missedPattern(activeExcept(90, suns), TODAY, 30)).toBe('Most missed days were Sundays (3 of 4)');
+    expect(missedPattern(activeExcept(90, suns), TODAY, 30)).toBe('Most missed days were Sundays (3\u00a0of\u00a04)');
     // Too few, or no pattern.
     expect(missedPattern(activeExcept(90, sats.slice(0, 2)), TODAY, 30)).toBeNull();
     expect(missedPattern(activeExcept(90, ['2026-11-01', '2026-10-27', '2026-10-22', '2026-10-15']), TODAY, 30)).toBeNull();
@@ -140,6 +141,18 @@ describe('Insights’ range', () => {
     expect(memorizedIn(items, TODAY, 7)).toBe(1);
     expect(memorizedIn(items, TODAY, 30)).toBe(3);
     expect(memorizedIn(items, TODAY, 90)).toBe(3);
+  });
+
+  it('[MEM-12] counts by page share, as the bars do: a few ayahs of a page are part of a page, not a page', () => {
+    // Al-Baqarah 6–7 are part of its second page (page 3, 6–16); a whole page counts one.
+    const items = [
+      { day: TODAY, pages: [3], verses: [2006, 2007] },
+      { day: TODAY, pages: [4] },
+    ];
+    const n = memorizedIn(items, TODAY, 7);
+    expect(n).toBeGreaterThan(1);
+    expect(n).toBeLessThan(2);
+    expect(n).toBe(Math.round((memorizedItemShare(items[0]) + 1) * 10) / 10);
   });
 });
 

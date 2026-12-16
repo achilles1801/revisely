@@ -10,6 +10,8 @@ const THEME = path.join(SRC, 'theme');
 
 /** Files allowed raw colours, and why. Keep this list short. */
 const ALLOWED: Record<string, string> = {
+  'lib/e2e/MarkCardBoard.tsx':
+    'E2E builds only: the script that checks the letters in the screenshots finds their boxes by colours no theme has',
   'components/GoogleGIcon.tsx': "Google's multicolour G (Google's branding guidelines)",
 };
 
@@ -53,7 +55,7 @@ describe('colours come from the theme', () => {
       "// '#fff' in a comment",
       "{ uri: 'https://revisely.app/#top' }",
       "testID: 'item-1'",
-      "const label = `Page ${n}`;",
+      'const label = `Page ${n}`;',
       "backgroundColor: 'transparent',",
     ]) {
       expect(coloursIn(line)).toBe(false);

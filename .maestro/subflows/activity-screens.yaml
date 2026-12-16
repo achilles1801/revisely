@@ -1,29 +1,48 @@
-# The Activity screens for the visual check (gap audit; activity-redesign/verify): Overview's month (with
-# Today, since October isn't today's month), its Week | Month menu and the week; a day, a page of its
-# strip in the reader, its juz (from the Revised header), the day's block menus (Revised, d10a;
-# Memorized, whose Edit opens the memorized pages), the + (d5), its Revised, Memorized and Note sheets
-# (d6–d8), the day's end, a light day (d2), and Insights (d4: top; a juz from its tile and the stale one
-# from the untouched row, i5 and i6; Coverage's Surah view (as it opens, Juz 1 open and hidden), Page and
-# Juz views, ACT-26; the range's menu, 3 months and All time, i1, i2 and i4; what wasn't
-# revised, i7; Weak spots; a month's bar, i10; the end; Pace's timed revisions, i11). Each is a
-# screenshot named 09-<screen>-${THEME}.
+# The Activity screens for the visual check, as 1.0.5 has them (the one Activity tab, ACT-35): the tab (this week and
+# the picked day); its full calendar ("Month ›", ActivityMonth) at October with the 28th picked, its Week | Month menu
+# and the week; a day (from Today's), a page of its strip in the reader, its juz (from the Revised header), the day's
+# block menus (Revised; Memorized, whose Edit edits the entry over the day, MEM-15), the + , its Revised (the juz grid,
+# ACT-33), Memorized and Note sheets, the day's end, a light day; then Insights' rows (the range's menu, 3 months and All
+# time, ACT-22) and Coverage's shelf (ACT-60): a juz picked, and its list (When did I last revise…?, ACT-30). The other
+# pages are 09-insights-pages'. Each is a screenshot named 09-<screen>-${THEME}.
 # Run by 09-activity-light.yaml and 09-activity-dark.yaml, after seed-activity.yaml.
 appId: com.revisionbuddy.app
 ---
 - tapOn:
-    id: open-activity
+    id: tab-ActivityTab
 - extendedWaitUntil:
     visible:
-      id: activity-blocks-views
+      id: activity-sections-list
     timeout: 20000
-# As the mock (d3): October, with the 28th picked.
+# Activity is a tab and keeps where it was (TAB-2): a press on its tab, now that it shows, takes it back to its top.
+- tapOn:
+    id: tab-ActivityTab
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: calendar-month-link
+    timeout: 10000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 09-overview-tab-${THEME}
+# The full calendar: October, with the 28th picked.
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: calendar-month-link
+      OPENS: activity-month
+- extendedWaitUntil:
+    visible:
+      id: calendar-span
+    timeout: 10000
 - tapOn: "Previous month"
 - tapOn:
     id: calendar-day-2026-10-28
-# The day's recording (the app writes the demo ones after the relaunch): its mic and count.
+# The day's recording (the app writes the demo ones after the relaunch) is under the day's entry.
 - extendedWaitUntil:
     visible:
-      id: preview-recordings-revised
+      id: preview-open
     timeout: 30000
 - runFlow:
     file: shot.yaml
@@ -63,8 +82,7 @@ appId: com.revisionbuddy.app
     visible:
       id: calendar-totals
     timeout: 10000
-# As the mock (d1): today, Tuesday 3 November. Today brings back today's month with today picked; the
-# picked day's rows open it (ACT-18).
+# Today brings back today's month with today picked; the picked day's entry opens it (ACT-18).
 - tapOn:
     id: calendar-today
 - extendedWaitUntil:
@@ -73,8 +91,11 @@ appId: com.revisionbuddy.app
     timeout: 10000
 - tapOn:
     id: calendar-day-2026-11-03
+# Near its top: on an iPhone SE the entry runs under the tab bar, and a tap at its middle opened Read (SE run
+# 43873599186, the old preview's row).
 - tapOn:
-    id: preview-row-revised
+    id: preview-open
+    point: 50%,10%
 - extendedWaitUntil:
     visible:
       id: activity-day-v2
@@ -145,8 +166,8 @@ appId: com.revisionbuddy.app
 - tapOn:
     text: "Close menu"
     optional: true
-# The Memorized block's menu: exactly Edit and Delete (ACT-6, Majd, Nov 8 2026). Edit opens the
-# memorized pages at the entry: Al-Mulk open and scrolled to, p. 562 ringed. Back returns to the day.
+# The Memorized block's menu: exactly Edit and Delete (ACT-6, Majd, Nov 8 2026). Edit edits the entry itself, in a sheet
+# over the day (MEM-15).
 - scrollUntilVisible:
     element:
       id: activity-block-memorized-header
@@ -165,18 +186,17 @@ appId: com.revisionbuddy.app
 - tapOn: "Edit"
 - extendedWaitUntil:
     visible:
-      id: memorization-v2
+      id: edit-memorized-sheet
     timeout: 10000
 - waitForAnimationToEnd
 - runFlow:
     file: shot.yaml
     env:
       NAME: 09-memorized-edit-${THEME}
-- tapOn:
-    id: back
+- tapOn: "Cancel"
 - extendedWaitUntil:
-    visible:
-      id: activity-day-v2
+    notVisible:
+      id: edit-memorized-sheet
     timeout: 10000
 # Back to the day's top, which the add sheets' mocks show behind them.
 - scrollUntilVisible:
@@ -195,19 +215,19 @@ appId: com.revisionbuddy.app
     file: shot.yaml
     env:
       NAME: 09-add-menu-${THEME}
-# Revised elsewhere (the trimmed +, Nov 7 2026): today's two pages not revised (At-Taghabun), ticked.
+# Revised elsewhere: the memorized juz as a grid (ACT-33).
 - tapOn:
     id: sheet-action-revised
 - extendedWaitUntil:
     visible:
-      id: add-revised-info
+      id: add-revised-body
     timeout: 10000
 - waitForAnimationToEnd
 - runFlow:
     file: shot.yaml
     env:
       NAME: 09-add-revised-${THEME}
-- tapOn: "Cancel"
+- runFlow: close-sheet.yaml
 - extendedWaitUntil:
     notVisible:
       id: add-revised-sheet
@@ -277,13 +297,14 @@ appId: com.revisionbuddy.app
     id: back
 - extendedWaitUntil:
     visible:
-      id: activity-blocks-views
+      id: activity-month
     timeout: 10000
-# A light day (d2): Sunday 1 November, stopped after 6 pages.
+# A light day: Sunday 1 November, stopped after 6 pages.
 - tapOn:
     id: calendar-day-2026-11-01
 - tapOn:
     id: preview-open
+    point: 50%,10%
 - extendedWaitUntil:
     visible:
       id: activity-day-v2
@@ -296,109 +317,26 @@ appId: com.revisionbuddy.app
     id: back
 - extendedWaitUntil:
     visible:
-      id: activity-blocks-views
+      id: activity-month
     timeout: 10000
 - tapOn:
-    id: pill-insights
+    id: back
 - extendedWaitUntil:
     visible:
-      id: activity-insights
+      id: activity-sections-list
+    timeout: 10000
+# Insights' rows under the week (ACT-35), at 30 days.
+- scrollUntilVisible:
+    element:
+      id: insights-range
+    direction: DOWN
+    centerElement: true
     timeout: 15000
 - runFlow:
     file: shot.yaml
     env:
       NAME: 09-insights-${THEME}
-# A Coverage tile opens its juz (mock i5), and the untouched row the stale one (i6), ACT-21.
-- tapOn:
-    id: juz-tile-28
-- extendedWaitUntil:
-    visible:
-      id: juz-sheet-strip
-    timeout: 10000
-- waitForAnimationToEnd
-- runFlow:
-    file: shot.yaml
-    env:
-      NAME: 09-juz-sheet-${THEME}
-- runFlow: close-sheet.yaml
-- extendedWaitUntil:
-    notVisible:
-      id: juz-sheet-strip
-    timeout: 10000
-- tapOn:
-    id: insights-untouched
-- extendedWaitUntil:
-    visible:
-      id: juz-sheet-plan-it
-    timeout: 10000
-- waitForAnimationToEnd
-- runFlow:
-    file: shot.yaml
-    env:
-      NAME: 09-juz-stale-${THEME}
-- runFlow: close-sheet.yaml
-- extendedWaitUntil:
-    notVisible:
-      id: juz-sheet-strip
-    timeout: 10000
-# Coverage's views (ACT-26): Surah as it opens (the juz with something to act on), Juz 1 open and then
-# hidden, then Page; back to Juz for the rest.
-- tapOn:
-    id: pill-surah
-- extendedWaitUntil:
-    visible:
-      id: coverage-surahs
-    timeout: 10000
-- runFlow:
-    file: shot.yaml
-    env:
-      NAME: 09-coverage-surah-${THEME}
-- runFlow:
-    when:
-      notVisible:
-        id: coverage-juz-1-surahs
-    commands:
-      - tapOn:
-          id: coverage-juz-1
-- extendedWaitUntil:
-    visible:
-      id: coverage-juz-1-surahs
-    timeout: 10000
-- runFlow:
-    file: shot.yaml
-    env:
-      NAME: 09-coverage-surah-open-${THEME}
-- tapOn:
-    id: coverage-juz-1
-- extendedWaitUntil:
-    notVisible:
-      id: coverage-juz-1-surahs
-    timeout: 10000
-- runFlow:
-    file: shot.yaml
-    env:
-      NAME: 09-coverage-surah-closed-${THEME}
-- tapOn:
-    id: pill-page
-- extendedWaitUntil:
-    visible:
-      id: coverage-pages
-    timeout: 10000
-- runFlow:
-    file: shot.yaml
-    env:
-      NAME: 09-coverage-page-${THEME}
-- tapOn:
-    id: pill-juz
-- extendedWaitUntil:
-    visible:
-      id: coverage-juz
-    timeout: 10000
-- runFlow:
-    file: shot.yaml
-    env:
-      NAME: 09-coverage-juz-${THEME}
-# The range (ACT-22; mocks i1, i2): the chip's menu, then 3 months, then back to 30 days for the rest.
+# The range (ACT-22; mocks i1, i2): the chip's menu, then 3 months, All time, and back to 30 days for the rest.
 - tapOn:
     id: insights-range
 - extendedWaitUntil:
@@ -414,13 +352,13 @@ appId: com.revisionbuddy.app
     id: sheet-action-range-90
 - extendedWaitUntil:
     visible:
-      text: ".*memorized pages in 3 months.*"
+      id: insights-range
+      text: "Insights for 3 months"
     timeout: 10000
 - runFlow:
     file: shot.yaml
     env:
       NAME: 09-insights-3-months-${THEME}
-# All time (mock i4): Coverage in cycles since the account's first day.
 - tapOn:
     id: insights-range
 - extendedWaitUntil:
@@ -431,7 +369,8 @@ appId: com.revisionbuddy.app
     id: sheet-action-range-all
 - extendedWaitUntil:
     visible:
-      text: ".*cycles? of your .*"
+      id: insights-range
+      text: "(?i)Insights for all time"
     timeout: 10000
 - runFlow:
     file: shot.yaml
@@ -447,89 +386,55 @@ appId: com.revisionbuddy.app
     id: sheet-action-range-30
 - extendedWaitUntil:
     visible:
-      text: ".*memorized pages in 30 days.*"
+      id: insights-range
+      text: "Insights for 30 days"
     timeout: 10000
-# Coverage's figure lists what wasn't revised (ACT-23, mock i7).
-- tapOn:
-    id: insights-coverage-figure
+# Coverage is the shelf (ACT-60): the juz as books, one picked (Juz 28, with its sentence and its surahs), then the list
+# of every juz and its date (When did I last revise…?, ACT-30), its first row opened.
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: insights-row-coverage
+      OPENS: insights-coverage
 - extendedWaitUntil:
     visible:
-      id: insights-uncovered
+      id: shelf
     timeout: 10000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 09-coverage-shelf-${THEME}
+- tapOn:
+    id: shelf-book-28
+- extendedWaitUntil:
+    visible:
+      id: shelf-surahs
+    timeout: 10000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 09-coverage-shelf-juz-${THEME}
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: shelf-list
+      OPENS: last-revised-controls
+- tapOn:
+    id: "last-revised-row-.*"
+    index: 0
 - waitForAnimationToEnd
 - runFlow:
     file: shot.yaml
     env:
-      NAME: 09-insights-uncovered-${THEME}
-- runFlow: close-sheet.yaml
-- extendedWaitUntil:
-    notVisible:
-      id: insights-uncovered
-    timeout: 10000
-# Weak spots in the middle of the screen, with Revo's Ask beside its title (d4's middle).
-- scrollUntilVisible:
-    element:
-      id: insights-ask-revo
-    direction: DOWN
-    centerElement: true
-    timeout: 15000
-- runFlow:
-    file: shot.yaml
-    env:
-      NAME: 09-insights-weak-${THEME}
-# A month's bar under Memorization (ACT-23, mock i10): October and its memorizations.
-- scrollUntilVisible:
-    element:
-      id: insights-month-2026-10
-    direction: DOWN
-    centerElement: true
-    timeout: 15000
+      NAME: 09-last-revised-${THEME}
 - tapOn:
-    id: insights-month-2026-10
+    id: back
 - extendedWaitUntil:
     visible:
-      id: insights-month-list
+      id: insights-coverage
     timeout: 10000
 - runFlow:
-    file: shot.yaml
+    file: tap-to-open.yaml
     env:
-      NAME: 09-insights-month-${THEME}
-- tapOn:
-    id: insights-month-2026-10
-# The rest of Insights (d4 is taller than a screen): Weak spots to Pace.
-- scrollUntilVisible:
-    element:
-      id: insights-pace
-    direction: DOWN
-    visibilityPercentage: 100
-    timeout: 15000
-    optional: true
-- runFlow:
-    file: shot.yaml
-    env:
-      NAME: 09-insights-end-${THEME}
-# Pace's timed revisions (ACT-23, mock i11). (The hours scrub is a press that slides: no Maestro step.)
-# To the middle first: left at the foot of the screen, the link sat partly under the tab bar, and a
-# tap on its centre landed on the bar's Read half (Android, #328's run 42462860603: the app went to
-# Read and tabs-merge-screens.yaml found no Insights).
-- scrollUntilVisible:
-    element:
-      id: insights-pace-revisions
-    direction: DOWN
-    centerElement: true
-    timeout: 15000
-    optional: true
-- tapOn:
-    id: insights-pace-revisions
-    optional: true
-- runFlow:
-    when:
-      visible:
-        id: pace-chart
-    commands:
-      - waitForAnimationToEnd
-      - runFlow:
-          file: shot.yaml
-          env:
-            NAME: 09-insights-pace-${THEME}
-      - runFlow: close-sheet.yaml
+      ID: back
+      OPENS: activity-sections-list

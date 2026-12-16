@@ -34,6 +34,7 @@ import { copyText } from '../../lib/clipboard';
 import { verseShareText } from '../../lib/verseShare';
 import { everyTranslationOffered } from '../../lib/translationsOffered';
 import { spacing } from '../../theme/spacing';
+import { between, t } from '../../i18n';
 
 // The last To chosen by hand (Custom), for the next Play while it still fits.
 let lastCustomTo: VerseKey | null = null;
@@ -49,6 +50,8 @@ interface Options {
   /** The screen is the one in front (useIsFocused). A focused screen whose
    *  pages hold the verse playing takes the recitation over. */
   focused?: boolean;
+  /** The reader, with Revo in the mushaf (REVO-45): the menu offers "Ask Revo" about the held ayah. Never a session. */
+  onAskRevo?: (verse: AyahRef) => void;
 }
 
 /**
@@ -58,7 +61,7 @@ interface Options {
  * by the Quran tab and revision sessions. Returns the props for MushafPager and
  * the overlay to render on top of it.
  */
-export function useVerseActions({ pages, onShowPage, currentPage, focused = true }: Options) {
+export function useVerseActions({ pages, onShowPage, currentPage, focused = true, onAskRevo }: Options) {
   const { user, saveUser } = useApp();
   // A held verse is an outcome (it's selected): Medium; the Haptics setting
   // can turn it off.
@@ -130,7 +133,7 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
   const onLongPressAyah = useCallback((ayah: AyahRef, point?: { x: number; y: number }, verse?: Box | null) => {
     haptics.impact();
     // The menu offers Translation: its text starts loading now, not on the tap.
-    prefetchVerseText(ayah.page, ayah.sura, ayah.ayah, translationIdRef.current);
+    prefetchVerseText(ayah.sura, ayah.ayah, translationIdRef.current);
     setSelected(ayah);
     setMenuAnchor(verse ?? null);
     const { width, height } = Dimensions.get('window');
@@ -166,7 +169,7 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
       // It would play into the microphone.
       setMenuPoint(null);
       setSelected(null);
-      Alert.alert('Recording in progress', 'Pause the recording to play the recitation.');
+      Alert.alert(t('recordings.inProgress.title'), t('verse.actions.recordingBody'));
       return;
     }
     start(rangeFrom(selected));
@@ -182,7 +185,7 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
       const first = verses.find((v) => pageOfVerse(v) === page) ?? verses[0];
       if (!first || !allowed.has(page)) return;
       if (isRecordingActive()) {
-        Alert.alert('Recording in progress', 'Pause the recording to play the recitation.');
+        Alert.alert(t('recordings.inProgress.title'), t('verse.actions.recordingBody'));
         return;
       }
       start(rangeFrom(first));
@@ -210,15 +213,15 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
     setMenuPoint(null);
     setSelected(null);
     if (!verse) return;
-    verseShareText(verse.page, verse.sura, verse.ayah)
+    verseShareText(verse.sura, verse.ayah)
       .then((text) => {
         copyText(text);
         haptics.light();
-        showNote('Copied');
+        showNote(t('verse.actions.copied'));
       })
       .catch((err) => {
         logger.warn('Could not copy the verse', err);
-        showNote('Couldn’t copy. Check your connection.');
+        showNote(t('verse.actions.copyFailed'));
       });
   }, [selected, haptics, showNote]);
 
@@ -227,11 +230,11 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
     setMenuPoint(null);
     setSelected(null);
     if (!verse) return;
-    verseShareText(verse.page, verse.sura, verse.ayah)
+    verseShareText(verse.sura, verse.ayah)
       .then((message) => Share.share({ message }))
       .catch((err) => {
         logger.warn('Could not share the verse', err);
-        showNote('Couldn’t share. Check your connection.');
+        showNote(t('verse.actions.shareFailed'));
       });
   }, [selected, showNote]);
 
@@ -301,7 +304,7 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
       setOptionsOpen(false);
       if (audio.playUpTo === 'custom') lastCustomTo = r.to;
       if (isRecordingActive()) {
-        Alert.alert('Recording in progress', 'Pause the recording to play the recitation.');
+        Alert.alert(t('recordings.inProgress.title'), t('verse.actions.recordingBody'));
         return;
       }
       start(r);
@@ -344,11 +347,20 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
         point={menuPoint}
         anchor={menuAnchor}
         verseLabel={selected ? `${selectedSurah ? `${selectedSurah} ` : ''}${selected.sura}:${selected.ayah}` : undefined}
-        playSubtitle={`${resolveVoice(user?.reciter).reciter.short} · ${playUpToPhrase(selected, audio.playUpTo)}`}
+        playSubtitle={`${resolveVoice(user?.reciter).reciter.short}${between()}${playUpToPhrase(selected, audio.playUpTo)}`}
         onPlay={play}
         onTranslation={openTranslation}
         onCopy={copyVerse}
         onShare={shareVerse}
+        onAskRevo={
+          onAskRevo && selected
+            ? () => {
+                const verse = selected;
+                closeMenu();
+                onAskRevo(verse);
+              }
+            : undefined
+        }
         onClose={closeMenu}
       />
       <VerseSheet
@@ -362,7 +374,7 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
         onNavigate={navigateSheet}
         onClose={closeSheet}
       />
-      <Sheet visible={reciterPickerOpen} onClose={closeReciters} title="Reciter" testID="reciter-sheet">
+      <Sheet visible={reciterPickerOpen} onClose={closeReciters} title={t('verse.actions.reciter')} testID="reciter-sheet">
         {reciterList}
       </Sheet>
       <SpeedMenu
@@ -385,7 +397,7 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
         visible={note != null}
         message={note ?? ''}
         // "Copied" is a glance; a failure gets time to be read.
-        duration={note === 'Copied' ? 1500 : 3500}
+        duration={note === t('verse.actions.copied') ? 1500 : 3500}
         onDismiss={() => setNote(null)}
         // At the bottom of the room under the page, never over the text.
         bottomInset={insets.bottom - spacing.sm}
@@ -407,9 +419,9 @@ export function useVerseActions({ pages, onShowPage, currentPage, focused = true
 function playUpToPhrase(from: AyahRef | null, upTo: keyof typeof PLAY_UP_TO_LABELS): string {
   if (upTo === 'custom') {
     const to = from && lastCustomTo && compareVerses(lastCustomTo, from) >= 0 ? lastCustomTo : null;
-    return to ? `to ${verseLabel(to)}` : 'to the end of the surah';
+    return to ? t('verse.playTo.verse', { verse: verseLabel(to) }) : t('verse.playTo.surah');
   }
-  return `to the end of the ${upTo === 'juz' ? 'juz' : upTo}`;
+  return t(upTo === 'juz' ? 'verse.playTo.juz' : upTo === 'page' ? 'verse.playTo.page' : 'verse.playTo.surah');
 }
 
 function playerVisibleState(mine: boolean, playback: RecitationState): boolean {

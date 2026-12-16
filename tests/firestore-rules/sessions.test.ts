@@ -4,7 +4,7 @@ import {
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { doc, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
-import { getTestEnv, cleanupTestEnv } from './setup';
+import { accountsThere, getTestEnv, cleanupTestEnv } from './setup';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -25,6 +25,10 @@ describe('users/{userId}/sessions/{sessionId}', () => {
 
   beforeAll(async () => {
     env = await getTestEnv();
+  });
+
+  beforeEach(async () => {
+    await accountsThere(env, ALICE, BOB);
   });
 
   afterEach(async () => {
@@ -137,6 +141,62 @@ describe('users/{userId}/sessions/{sessionId}', () => {
       await assertSucceeds(setDoc(ref, full()));
       await assertSucceeds(updateDoc(ref, mutable(full({ ahead: { '2026-11-03': [4, 5] } }))));
       await assertSucceeds(updateDoc(ref, mutable(full({ ahead: {} }))));
+    });
+
+    it('[SESS-10] a stretch of time: minutes and the pages they went into, alone; none of either is fine', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const ref = doc(alice, `users/${ALICE}/sessions/2026-11-02`);
+      await assertSucceeds(setDoc(ref, full({ durationMinutes: null })));
+      await assertSucceeds(updateDoc(ref, { durationMinutes: 4, timedPages: [1, 2], updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(ref, { durationMinutes: null, timedPages: [1, 2, 3], updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(ref, mutable(full({ durationMinutes: 9 }))));
+      for (const bad of [{ 1: true }, 'all', 3, null, Array.from({ length: 605 }, (_, i) => i)]) {
+        await assertFails(updateDoc(ref, { durationMinutes: 5, timedPages: bad, updatedAt: serverTimestamp() }));
+      }
+      await assertFails(updateDoc(ref, { durationMinutes: 0, timedPages: [1], updatedAt: serverTimestamp() }));
+      const bob = env.authenticatedContext('bob').firestore();
+      await assertFails(updateDoc(doc(bob, `users/${ALICE}/sessions/2026-11-02`), { durationMinutes: 5, timedPages: [1], updatedAt: serverTimestamp() }));
+    });
+
+    it('[SESS-12] how long each page took, by the phone that counted it: each phone’s own map, with the minutes or alone', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const ref = doc(alice, `users/${ALICE}/sessions/2026-11-02`);
+      await assertSucceeds(setDoc(ref, full()));
+      await assertSucceeds(updateDoc(ref, { pageSecs: { phoneA: { 1: 95, 2: 130 } }, updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(ref, { durationMinutes: 4, timedPages: [1, 2], pageSecs: { phoneA: { 1: 95 }, phoneB: { 2: 60 } }, updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(ref, mutable(full({ durationMinutes: 9 }))));
+      for (const pageSecs of [[95], 'x', 3, null, Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`p${i}`, { 1: 5 }]))]) {
+        await assertFails(updateDoc(ref, { pageSecs, updatedAt: serverTimestamp() } as any));
+      }
+      const bob = env.authenticatedContext('bob').firestore();
+      await assertFails(updateDoc(doc(bob, `users/${ALICE}/sessions/2026-11-02`), { pageSecs: { phoneA: { 1: 5 } }, updatedAt: serverTimestamp() }));
+    });
+
+    it('[ACT-64] the timers run in it, a row each: a list of 100 at most, with the minutes or alone', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const ref = doc(alice, `users/${ALICE}/sessions/2026-11-02`);
+      await assertSucceeds(setDoc(ref, full()));
+      const t = (id: string) => ({ id, from: 1, to: 2, minutes: 25, added: 25 });
+      await assertSucceeds(updateDoc(ref, { durationMinutes: 25, timed: [t('t1')], updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(ref, { timed: [], updatedAt: serverTimestamp() }));
+      for (const timed of [{ t1: 1 }, 'x', 3, null, Array.from({ length: 101 }, (_, i) => t(`t${i}`))]) {
+        await assertFails(updateDoc(ref, { timed, updatedAt: serverTimestamp() } as any));
+      }
+      const bob = env.authenticatedContext('bob').firestore();
+      await assertFails(updateDoc(doc(bob, `users/${ALICE}/sessions/2026-11-02`), { timed: [t('t1')], updatedAt: serverTimestamp() }));
+    });
+
+    it('[ACT-32] the pages added to the day from earlier days, kept with it: a list of 604 at most, on their own', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const ref = doc(alice, `users/${ALICE}/sessions/2026-11-02`);
+      await assertSucceeds(setDoc(ref, full()));
+      await assertSucceeds(updateDoc(ref, { carriedPages: [584, 585, 586], updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(ref, { carriedPages: [], updatedAt: serverTimestamp() }));
+      for (const carriedPages of [{ 584: true }, 'x', 3, null, Array.from({ length: 605 }, (_, i) => i)]) {
+        await assertFails(updateDoc(ref, { carriedPages, updatedAt: serverTimestamp() } as any));
+      }
+      const bob = env.authenticatedContext('bob').firestore();
+      await assertFails(updateDoc(doc(bob, `users/${ALICE}/sessions/2026-11-02`), { carriedPages: [584], updatedAt: serverTimestamp() }));
     });
 
     it('rejects ahead credit that is not a map', async () => {

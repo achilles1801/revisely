@@ -1,0 +1,37 @@
+# Taps a row that ticks or unticks something and checks it took by the line that counts what's chosen, tapping again
+# only while the line still reads as before (a tap again after one that took would undo it). Scrolls to the row first.
+#   env ID:     the row's id, e.g. beginner-surah-114
+#   env LINE:   the id of the line that counts, e.g. beginner-more
+#   env BEFORE: the line before the tap (a regex), e.g. "1 surah chosen.*"
+#   env AFTER:  the line once it took (a regex), e.g. "2 surahs chosen.*"
+appId: com.revisionbuddy.app
+---
+- scrollUntilVisible:
+    element:
+      id: ${ID}
+    direction: DOWN
+    timeout: 90000
+- tapOn:
+    id: ${ID}
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: ${LINE}
+      text: ${AFTER}
+    timeout: 6000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: ${LINE}
+        text: ${BEFORE}
+    commands:
+      - evalScript: "${console.log('WARNING tick-line - ' + LINE + ' still reads as before the tap on ' + ID + '; tapping it again')}"
+      - tapOn:
+          id: ${ID}
+          retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: ${LINE}
+      text: ${AFTER}
+    timeout: 8000

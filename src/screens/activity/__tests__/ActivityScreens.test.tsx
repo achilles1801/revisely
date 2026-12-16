@@ -29,6 +29,7 @@ jest.mock('@react-navigation/native', () => {
     useNavigation: () => mockNavigation,
     useRoute: () => mockRoute,
     useFocusEffect: (cb: () => void) => useEffect(cb, [cb]),
+    useScrollToTop: () => undefined,
   };
 });
 
@@ -41,7 +42,7 @@ jest.mock('../../../context/ThemeContext', () => {
   return { useTheme: () => ({ theme: v2ThemeColors(false), isDark: false, palette: paletteLight }) };
 });
 
-const mockApp: any = {};
+const mockApp: any = { pages: [] }; // memorizing (1.0.5) reads the memorized pages
 jest.mock('../../../context/AppContext', () => ({ useApp: () => mockApp }));
 
 const mockService: Record<string, jest.Mock> = {

@@ -4,6 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { Tap } from './Tap';
+import { t } from '../../i18n';
+import { backIcon } from '../../i18n/direction';
+import { shrinkToFit } from './shrinkToFit';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -38,6 +41,9 @@ export function IconButton({
   );
 }
 
+/** A bar's sides with the back arrow alone: its 28 points and 8 more before the title. */
+export const BACK_ONLY_SIDE = 36;
+
 /**
  * A screen's top bar: back on the left, the title (or something else) in the
  * middle, actions on the right. The sides are the same width, so the middle is
@@ -50,7 +56,7 @@ export function TopBar({
   left,
   right,
   separator,
-  sideWidth = 84,
+  sideWidth,
 }: {
   title?: string;
   center?: React.ReactNode;
@@ -58,10 +64,14 @@ export function TopBar({
   left?: React.ReactNode;
   right?: React.ReactNode;
   separator?: boolean;
-  /** Each side's width (equal, so the middle stays centred): 84 fits two icons, 120 three. */
+  /**
+   * Each side's width (equal, so the middle stays centred): 84 fits two icons, 120 three. Left out, it is 84, or just
+   * the back arrow's with nothing on the right: a title isn't cut beside an empty side (SET-7).
+   */
   sideWidth?: number;
 }) {
   const { palette } = useTheme();
+  const width = sideWidth ?? (!right && (onBack || !left) ? BACK_ONLY_SIDE : 84);
   return (
     <View
       style={[
@@ -69,28 +79,40 @@ export function TopBar({
         separator && { borderBottomWidth: layoutV2.hairline, borderBottomColor: palette.separator },
       ]}
     >
-      <View style={[styles.side, styles.left, { width: sideWidth }]}>
-        {onBack ? <IconButton icon="chevron-back" onPress={onBack} label="Back" size={26} testID="back" /> : left}
+      <View style={[styles.side, styles.left, { width }]}>
+        {onBack ? <IconButton icon={backIcon()} onPress={onBack} label={t('common.back')} size={26} testID="back" /> : left}
       </View>
       <View style={styles.center}>
-        {center ??
-          (title ? (
-            <Text
-              style={[typeV2.barTitle, { color: palette.text }]}
-              numberOfLines={1}
-              accessibilityRole="header"
-              maxFontSizeMultiplier={1.4}
-            >
-              {title}
-            </Text>
-          ) : null)}
+        {center ?? (title ? <BarTitle title={title} /> : null)}
       </View>
-      <View style={[styles.side, styles.right, { width: sideWidth }]}>{right}</View>
+      <View style={[styles.side, styles.right, { width }]}>{right}</View>
     </View>
   );
 }
 
-/** A switch in the new design's colours: ink when on. */
+/**
+ * The top bar's title, for a `center` that adds to it (Settings' crescent in Ramadan, THEME-3). With `fit`, a name a little
+ * too long for the middle shrinks (to 80%) before it is cut (an Insights page's, beside its range chip).
+ */
+export function BarTitle({ title, fit }: { title: string; fit?: boolean }) {
+  const { palette } = useTheme();
+  return (
+    <Text
+      {...(fit ? shrinkToFit([typeV2.barTitle, { color: palette.text }]) : { style: [typeV2.barTitle, { color: palette.text }] })}
+      numberOfLines={1}
+      accessibilityRole="header"
+      maxFontSizeMultiplier={1.4}
+      minimumFontScale={fit ? 0.8 : undefined}
+    >
+      {title}
+    </Text>
+  );
+}
+
+/**
+ * A switch in the new design's colours: ink when on. In the middle of its row (SET-6): React Native's iPhone switch
+ * otherwise puts itself at the row's top (`alignSelf: 'flex-start'`), above an icon centred beside two or three lines.
+ */
 export function Toggle({
   value,
   onValueChange,
@@ -114,6 +136,7 @@ export function Toggle({
       thumbColor={value ? palette.onPrimary : palette.switchThumb}
       ios_backgroundColor={palette.switchOff}
       accessibilityLabel={accessibilityLabel}
+      style={styles.toggle}
       testID={testID}
     />
   );
@@ -126,9 +149,10 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: layoutV2.gutter,
   },
-  side: { width: 84, flexDirection: 'row', alignItems: 'center', gap: 18 },
+  side: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   left: { justifyContent: 'flex-start' },
   right: { justifyContent: 'flex-end' },
   center: { flex: 1, alignItems: 'center' },
+  toggle: { alignSelf: 'center' },
   iconButton: { alignItems: 'center', justifyContent: 'center', minWidth: 28, minHeight: 28 },
 });

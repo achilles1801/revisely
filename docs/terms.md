@@ -70,7 +70,7 @@ The Holy Quran itself is in the public domain. Page images displayed in the app 
 
 ## 7. Third-party services
 
-Revisely relies on third-party services to operate, including Apple, Google (Firebase), Sentry, Expo and Anthropic (Revo's answers). Your use of Sign in with Apple or Google Sign-In is also subject to their terms. Section 5 of the [Privacy Policy](/privacy/) lists each service and what it is used for.
+Revisely relies on third-party services to operate, including Apple, Google (Firebase), Sentry, Expo and Anthropic (Revo's answers). Your use of Sign in with Apple or Google Sign-In is also subject to their terms. Section 3 of the [Privacy Policy](/privacy/) lists each service and what it is used for.
 
 ## 8. Pricing and Premium early access
 

@@ -29,7 +29,8 @@ jest.mock('../../../src/context/ThemeContext', () => ({
 }));
 jest.mock('@react-navigation/native', () => {
   const React = require('react');
-  return { useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]) };
+  // The sheet's Continue navigates (MEM-16): a navigation that goes nowhere, as the sheet's own tests have it.
+  return { useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]), useNavigation: () => ({ navigate: () => undefined }) };
 });
 jest.mock('../../../src/context/ReadingTimerContext', () => ({ useReadingTimer: () => ({ timer: null }) }));
 jest.mock('../../../src/lib/revo/open', () => ({ openRevo: jest.fn() }));
@@ -115,7 +116,7 @@ describe('the juz sheet', () => {
     await flush();
     expect(screen.getByText('this week')).toBeTruthy();
     expect(screen.queryByText(/^(weak|moderate|strong)$/)).toBeNull();
-    expect(screen.queryByText(/Ayahs .* weak/)).toBeNull();
+    expect(screen.queryByText(/page weak$/)).toBeNull();
   });
 
   it('[ACT-19] with Smart Tracking the sheet shows strength', async () => {
@@ -123,7 +124,7 @@ describe('the juz sheet', () => {
     fireEvent.press(screen.getByTestId('juz-tile-28'));
     await flush();
     expect(screen.getByText('weak')).toBeTruthy();
-    expect(screen.getByText(/^Ayahs \d+–\d+ weak$/)).toBeTruthy();
+    expect(screen.getByText(/page weak$/)).toBeTruthy();
   });
 
   it('[ACT-21] a page, a surah and Open in the reader open the reader, once the sheet has gone', async () => {
@@ -175,7 +176,7 @@ describe('the juz sheet', () => {
     fireEvent.press(screen.getByTestId('juz-tile-29'));
     await flush();
     expect(screen.getByTestId('juz-sheet-headline').props.children).toBe('Being learned');
-    expect(plainText(String(screen.getByTestId('juz-sheet-learning').props.children)).trim()).toBe('Al-Mulk 1–20 so far');
+    expect(plainText(String(screen.getByTestId('juz-sheet-learning').props.children)).trim()).toBe('Al-Mulk, first 2 pages so far');
     // The page in part is filled by how much of it is memorized; the legend says what that means.
     const fill = Number(String(screen.getByTestId('juz-cell-part-563').props.style.flat().find((x: { height?: string }) => x?.height)?.height).replace('%', ''));
     expect(fill).toBeGreaterThan(40);
@@ -183,12 +184,38 @@ describe('the juz sheet', () => {
     expect(screen.queryByTestId('juz-cell-part-564')).toBeNull();
     expect(screen.getByText('Part of a page')).toBeTruthy();
     // Its row, as VoiceOver reads it (ranges spoken: "1 to 20").
-    expect(plainText(String(screen.getByTestId('juz-surah-67').props.accessibilityLabel))).toBe('Al-Mulk, Ayahs 1 to 20 · 21 to 30 to go');
+    expect(plainText(String(screen.getByTestId('juz-surah-67').props.accessibilityLabel))).toBe('Al-Mulk, Part of the page · rest of the page to go');
     // Continue at the first ayah not memorized, once the sheet has gone.
     expect(screen.queryByTestId('juz-sheet-open')).toBeNull();
     fireEvent.press(screen.getByTestId('juz-sheet-continue'));
     sheetGone();
     expect(onOpenPage).toHaveBeenLastCalledWith(563);
+  });
+
+  it('[MEM-16] with a memorizing goal its Continue goes to the memorizing page, and only its Continue', async () => {
+    mockApp.pages = [
+      { ...page(562, ''), lastRevisedDate: null },
+      { pageNumber: 563, status: 'in_progress', verses: Array.from({ length: 8 }, (_, i) => 67013 + i), weaknessRating: 4, lastRevisedDate: null, skipCount: 0 },
+    ];
+    mockApp.user = { smartTrackingEnabled: false };
+    const [onOpenPage, onPickUp] = [jest.fn(), jest.fn()];
+    const data: InsightsData = { today: TODAY, memorized: new Set([562]), learning: new Set([563]), rating: () => 4, ratedWeak: new Map(), revised: [], read: [], memorizations: [], capacity: 20, revo: false, smartTracking: false };
+    render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <InsightsView data={data} onReviseTomorrow={jest.fn()} onPlanIt={jest.fn()} onOpenPage={onOpenPage} onPickUp={onPickUp} />
+      </SafeAreaProvider>,
+    );
+    fireEvent.press(screen.getByTestId('juz-tile-29'));
+    await flush();
+    fireEvent.press(screen.getByTestId('juz-cell-562'));
+    sheetGone();
+    expect([onOpenPage.mock.calls, onPickUp.mock.calls]).toEqual([[[562]], []]);
+    fireEvent.press(screen.getByTestId('juz-tile-29'));
+    await flush();
+    fireEvent.press(screen.getByTestId('juz-sheet-continue'));
+    sheetGone();
+    expect(onPickUp.mock.calls).toEqual([[563]]);
+    expect(onOpenPage).toHaveBeenCalledTimes(1);
   });
 
   it('[ACT-21] the untouched row opens its juz, stale, and plans it for tomorrow', async () => {
@@ -215,7 +242,7 @@ describe('the juz sheet', () => {
           readings={[]}
           notes={[]}
           onEditReading={noop}
-          onOpenLog={noop}
+          onEditNote={noop} onDeleteNote={noop} onDeleteAllNotes={noop}
           revisedLog={null}
           onDeleteRevised={noop}
           onDeleteMemorized={noop}

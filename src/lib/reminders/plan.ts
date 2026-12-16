@@ -11,13 +11,22 @@
 // Done for today: the rest of today's reminders go, and the next one becomes a
 // single silent congratulation (none if it would land overnight).
 // Two within 30 minutes become one (the later one stays).
+//
+// The plan is made again each time the app runs (RevisionRemindersSync), so
+// only today's and tomorrow's are planned in full. The days after get one each
+// (laterDays, REMIND-2; behind its own switch, lib/release/remindersWhileAway):
+// someone who doesn't open the app would otherwise hear nothing after tomorrow. Nov 2026: of the accounts that never came back after
+// their first day, almost none opened the app again, and those with reminders
+// on came back no more often than those without.
 
 import { generateDailyAssignment } from '../algorithm';
-import { getFajrTimeFor, getNextRevisionDayStart, getRevisionDateForUser, getRevisionDayForUser } from '../fajrBoundary';
+import { getNextRevisionDayStart, getRevisionDateForUser, getRevisionDayForUser } from '../fajrBoundary';
 import type { Place } from '../prayer/prefs';
 import { dayTimes, type CalcSettings } from '../prayer/times';
 import { streakFromLogs } from '../streak';
+import { dayProgress } from '../todaySnapshot';
 import { streakReadingFromItems, type HistoryItem } from '../streakFromItems';
+import { partlyMemorizedAyahs } from '../memorizedAyahs';
 import type { QuranPage, RevisionLog, User, UserPage } from '../../types';
 import { reminderCopy, type ReminderKind } from './copy';
 
@@ -28,6 +37,12 @@ const NO_PLACE_MIDDAY = { hour: 15, minute: 0 };
 const HOUR_MS = 3_600_000;
 const MERGE_WITHIN_MS = 30 * 60_000;
 const DEFAULT_MORNING = { hour: 8, minute: 0 };
+/**
+ * Revision days after tomorrow that still get one reminder (the morning one, or
+ * the day's first): a week of them counting today, then none until the app is
+ * opened again. Only someone who hasn't opened it since sees them (REMIND-2).
+ */
+export const LATER_DAYS = 6;
 
 /**
  * The morning reminder's clock time: 8:00 AM, or the time the account picked
@@ -67,6 +82,8 @@ export interface PlanReminderInput {
   /** Where Asr is worked out (the prayer place), if the phone has one. */
   place: Place | null;
   settings: CalcSettings;
+  /** Days after tomorrow with one reminder each (REMIND-2): LATER_DAYS, or 0 (the default) for none. */
+  laterDays?: number;
 }
 
 interface Revision {
@@ -81,12 +98,29 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 const dayKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-/** The revision day that holds `instant`, with its span (fajr or midnight to the next). */
-function revisionAt(user: User, instant: Date): Revision {
+/**
+ * When the revision day holding `instant` began: the last time the day changed at or before it (Fajr or midnight, read
+ * from where the phone is, DAY-8). Not "Fajr on its date": with the saved place far from the phone (a flight, USER-2)
+ * that Fajr can be a day off, and the days' spans overlapped, so one 3 PM was planned for two days (the user-matrix
+ * sweep, Nov 27 2026).
+ */
+function revisionDayStart(user: User, instant: Date): Date {
+  let t = new Date(instant.getTime() - 36 * HOUR_MS);
+  let start = t;
+  for (let i = 0; i < 4; i++) {
+    const next = getNextRevisionDayStart(user, t);
+    if (next.getTime() <= t.getTime() || next.getTime() > instant.getTime()) break;
+    start = next;
+    t = next;
+  }
+  return start;
+}
+
+/** The revision day that holds `instant`, with its span: from `start` (when it began) to the next change. */
+function revisionAt(user: User, instant: Date, start: Date = revisionDayStart(user, instant)): Revision {
   const day = getRevisionDayForUser(user, instant);
   const date = getRevisionDateForUser(user, instant);
-  const fajr = user.fajrBoundaryEnabled && user.locationCoords ? getFajrTimeFor(date, user) : null;
-  return { day, date, start: fajr ?? date, end: getNextRevisionDayStart(user, instant) };
+  return { day, date, start, end: getNextRevisionDayStart(user, instant) };
 }
 
 function dayOrdinal(day: string): number {
@@ -122,22 +156,47 @@ function slotsFor(rev: Revision, input: PlanReminderInput): Slot[] {
   const evening = new Date(rev.end.getTime() - HOUR_MS);
   if (inDay(evening)) slots.push({ kind: 'evening', at: evening });
 
+  // One of each a day (REMIND-1), the first: a revision day can be longer than a day of the clock (with the saved place
+  // far from the phone, a day with no Fajr there turns at midnight and the next at Fajr), and it planned two mornings
+  // under one id, the second replacing the first (the user-matrix sweep, Nov 27 2026).
+  const byTime = slots.sort((a, b) => a.at.getTime() - b.at.getTime());
+  const sorted = byTime.filter((s, i) => byTime.findIndex((o) => o.kind === s.kind) === i);
   // Two due within 30 minutes become one: the earlier is dropped.
-  const sorted = slots.sort((a, b) => a.at.getTime() - b.at.getTime());
-  return sorted.filter((s, i) => !(i + 1 < sorted.length && sorted[i + 1].at.getTime() - s.at.getTime() <= MERGE_WITHIN_MS));
+  return sorted.filter(
+    (s, i) => !(i + 1 < sorted.length && sorted[i + 1].at.getTime() - s.at.getTime() <= MERGE_WITHIN_MS),
+  );
 }
 
 export function planRevisionReminders(input: PlanReminderInput): PlannedReminder[] {
   const { user, now } = input;
   const today = revisionAt(user, now);
-  const tomorrow = revisionAt(user, today.end);
+  // Each day begins where the one before it ends, so no two days' reminders overlap (DAY-8, USER-2).
+  const tomorrow = revisionAt(user, today.end, today.end);
   const pagesOf = (rev: Revision) => generateDailyAssignment(input.pages, input.quranData, user, rev.date).pages;
+  // A page two surahs share is named by what is memorized of it (MEM-24).
+  const partial = partlyMemorizedAyahs(input.pages);
   const todayPages = pagesOf(today);
   const tomorrowPages = pagesOf(tomorrow);
 
-  const todayRevised = new Set(input.logs.filter((l) => l.date === today.day).flatMap((l) => l.pagesRevised));
-  // As Home and the widget: done once as many pages were revised as are assigned.
-  const doneToday = todayRevised.size > 0 && todayRevised.size >= todayPages.length;
+  // As Home and the widget count it (USER-2, lib/todaySnapshot dayProgress): a day is done once the pages that finish it
+  // are, revised that day, ahead the day before (AHEAD-2) or logged by hand (ACT-15). A day done ahead gets no reminder
+  // asking for it, and a page done ahead isn't named as one still to revise.
+  const progressOf = (rev: Revision, pages: number[]) =>
+    dayProgress({
+      user,
+      pages: input.pages,
+      logs: input.logs,
+      day: rev.day,
+      assignment: pages,
+      history: input.history ?? null,
+    });
+  const todayProgress = progressOf(today, todayPages);
+  const tomorrowProgress = progressOf(tomorrow, tomorrowPages);
+  // Tomorrow as Home names it: from its first page not revised ahead (AHEAD-2). Named from its first page, the
+  // congratulation sent the user to a page already done; with all of it done ahead, it names none.
+  const tomorrowLeft = tomorrowPages.filter((p) => !tomorrowProgress.done.has(p));
+  const todayRevised = todayProgress.done;
+  const doneToday = todayProgress.status === 'completed';
   // The streak as Home and the widget count it (lib/streak).
   const streak = input.history
     ? streakReadingFromItems({ user, pages: input.pages, items: input.history, today: today.day }).streak
@@ -146,9 +205,18 @@ export function planRevisionReminders(input: PlanReminderInput): PlannedReminder
   const juzPlan = user.scheduleMode === 'juz';
 
   const planned: PlannedReminder[] = [];
-  const add = (rev: Revision, all: number[], revised: Set<number>, kind: ReminderKind, at: Date, index: number) => {
+  const add = (
+    rev: Revision,
+    all: number[],
+    revised: ReadonlySet<number>,
+    kind: ReminderKind,
+    at: Date,
+    index: number,
+  ) => {
     const overnight = dayKey(at) !== dayKey(rev.start);
-    const remaining = all.filter((p) => !revised.has(p));
+    const left = all.filter((p) => !revised.has(p));
+    // Every page done but the day not (a page done twice over, never both ways at once): it names the day from its start.
+    const remaining = left.length > 0 ? left : all;
     const copy = reminderCopy({
       kind,
       juzPlan,
@@ -158,8 +226,9 @@ export function planRevisionReminders(input: PlanReminderInput): PlannedReminder
       remaining: kind === 'congrat' ? [] : remaining,
       overnight,
       streak,
-      tomorrow: tomorrowPages,
+      tomorrow: tomorrowLeft,
       variant: dayOrdinal(rev.day) + index,
+      partial,
     });
     planned.push({
       id: `${REVISION_REMINDER_PREFIX}${rev.day}-${kind}`,
@@ -181,9 +250,26 @@ export function planRevisionReminders(input: PlanReminderInput): PlannedReminder
     todaySlots.forEach((slot, i) => add(today, todayPages, todayRevised, slot.kind, slot.at, i));
   }
 
-  // Tomorrow: nothing revised yet.
-  if (tomorrowPages.length > 0) {
-    slotsFor(tomorrow, input).forEach((slot, i) => add(tomorrow, tomorrowPages, new Set(), slot.kind, slot.at, i + 1));
+  // Tomorrow: what is left of it once the pages revised ahead are counted; none if they finished it.
+  if (tomorrowPages.length > 0 && tomorrowProgress.status !== 'completed') {
+    slotsFor(tomorrow, input).forEach((slot, i) =>
+      add(tomorrow, tomorrowPages, tomorrowProgress.done, slot.kind, slot.at, i + 1),
+    );
+  }
+
+  // The days after (REMIND-2): one each, never more than one a day. A day with no pages, or already revised ahead, gets none.
+  let later = tomorrow;
+  for (let n = 0; n < (input.laterDays ?? 0); n++) {
+    later = revisionAt(user, later.end, later.end);
+    const pages = pagesOf(later);
+    if (pages.length === 0) continue;
+    // A day already revised ahead needs no reminder (USER-2).
+    const progress = progressOf(later, pages);
+    if (progress.status === 'completed') continue;
+    const slots = slotsFor(later, input);
+    const slot = slots.find((s) => s.kind === 'morning') ?? slots[0];
+    // At the morning time, worded for a day away; the wording turns with the day (copy's variant).
+    if (slot) add(later, pages, progress.done, 'away', slot.at, 0);
   }
 
   return planned;

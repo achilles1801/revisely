@@ -35,6 +35,20 @@ export interface TextSearchResult {
   words: string[];
 }
 
+/** What searches did, counted (for tests: their speed, without a clock). */
+export interface SearchWork {
+  /** Line-ups of a query with the whole text. */
+  alignments: number;
+  /** Query words lined up, over all the line-ups. */
+  queryWords: number;
+  /** Query words times the places in the text they were lined up at (stretches that match
+   *  nothing are passed over). */
+  cells: number;
+  /** Words of the Qur'an compared with a query word letter by letter (most are told apart by
+   *  their length or letters first). */
+  edits: number;
+}
+
 /** Words beyond this are not searched (a long recitation: its start says where it is). */
 const MAX_QUERY_WORDS = 24;
 /** A word printed as one is said as at most this many (يا ابن ام). */
@@ -216,9 +230,10 @@ function conjunctionOnly(a: string, b: string): boolean {
 }
 
 /** How near two words are, from how many letters differ (0 when too far). */
-function nearness(q: string, qMask: number, k: string, kMask: number): number {
+function nearness(q: string, qMask: number, k: string, kMask: number, work?: SearchWork): number {
   if (conjunctionOnly(q, k)) return CONJUNCTION;
   if (q.length < 3 || Math.abs(q.length - k.length) > 2 || bitCount(qMask ^ kMask) > 4) return 0;
+  if (work) work.edits++;
   const d = editDistance(q, k, 2);
   const len = Math.max(q.length, k.length);
   if (d === 1 && len >= 4) return NEAR_ONE;
@@ -227,19 +242,24 @@ function nearness(q: string, qMask: number, k: string, kMask: number): number {
 }
 
 /** How well a query word matches each distinct word of the Qur'an (0: not at all, 1: exactly). */
-function similarities(index: Index, q: QueryWord): Float32Array {
+function similarities(index: Index, q: QueryWord, work?: SearchWork): Float32Array {
   const n = index.key.length;
   const out = new Float32Array(n);
   const qMask = letterMask(q.key);
   for (let v = 0; v < n; v++) {
     const k = index.key[v];
     const a = index.alt[v];
-    if (q.key === k || q.key === a || q.loose === index.loose[v] || (q.alike != null && (q.alike === k || q.alike === a))) {
+    if (
+      q.key === k ||
+      q.key === a ||
+      q.loose === index.loose[v] ||
+      (q.alike != null && (q.alike === k || q.alike === a))
+    ) {
       out[v] = 1;
       continue;
     }
-    let s = nearness(q.key, qMask, k, index.keyMask[v]);
-    if (a && s < NEAR_ONE) s = Math.max(s, nearness(q.key, qMask, a, index.altMask[v]));
+    let s = nearness(q.key, qMask, k, index.keyMask[v], work);
+    if (a && s < NEAR_ONE) s = Math.max(s, nearness(q.key, qMask, a, index.altMask[v], work));
     out[v] = s;
   }
   return out;
@@ -273,9 +293,10 @@ function sameWord(a: QueryWord, b: QueryWord, near: boolean): boolean {
 /**
  * A phrase said again straight after itself, kept once. Speech recognition sometimes
  * repeats itself ("إياك نعبد وإياك نعبد وإياك نعبد…"), and reciters repeat a phrase to
- * get it right; the ayah is found from the phrase once.
+ * get it right; the ayah is found from the phrase once. With `near` off, only a phrase said
+ * again word for word is folded.
  */
-export function withoutRepeats<T extends QueryWord>(list: T[]): T[] {
+export function withoutRepeats<T extends QueryWord>(list: T[], near = true): T[] {
   let out = list.slice();
   let changed = true;
   while (changed) {
@@ -286,7 +307,7 @@ export function withoutRepeats<T extends QueryWord>(list: T[]): T[] {
         // A phrase said again may be heard a little differently the second time. One word
         // must be the very same word: neighbours a letter apart are common in the text
         // (إنما أنا, 22:49).
-        for (let k = 0; k < p && same; k++) same = sameWord(out[s + k], out[s + p + k], p > 1);
+        for (let k = 0; k < p && same; k++) same = sameWord(out[s + k], out[s + p + k], near && p > 1);
         // One word said twice is kept twice when it is short (لا لا, a real repetition in the text).
         if (same && (p > 1 || out[s].key.length >= 4)) {
           out = [...out.slice(0, s + p), ...out.slice(s + 2 * p)];
@@ -308,14 +329,19 @@ interface Found {
 
 /** The query lined up with the whole text: the matches good enough to show, best first, and
  *  which distinct words match some query word (`matches`). */
-function align(words: QuranWords, index: Index, query: QueryWord[]): { found: Found[]; matches: Uint8Array } {
+function align(
+  words: QuranWords,
+  index: Index,
+  query: QueryWord[],
+  work?: SearchWork,
+): { found: Found[]; matches: Uint8Array } {
   const m = query.length;
   const V = index.key.length;
   const sim = new Float32Array(m * V);
   const weight = new Float32Array(m);
   let total = 0;
   for (let j = 0; j < m; j++) {
-    const s = similarities(index, query[j]);
+    const s = similarities(index, query[j], work);
     sim.set(s, j * V);
     weight[j] = weightOf(index, s);
     total += weight[j];
@@ -338,7 +364,10 @@ function align(words: QuranWords, index: Index, query: QueryWord[]): { found: Fo
   const joinedEnds = new Int32Array(V);
   for (let j = 2; j <= m; j++) {
     for (let k = 2; k <= Math.min(MAX_PARTS, j); k++) {
-      const said = query.slice(j - k, j).map((w) => w.key).join(' ');
+      const said = query
+        .slice(j - k, j)
+        .map((w) => w.key)
+        .join(' ');
       for (const v of index.joined.get(said) ?? []) {
         if (index.partCount[v] !== k) continue;
         joinedEnds[v] |= 1 << j;
@@ -363,6 +392,7 @@ function align(words: QuranWords, index: Index, query: QueryWord[]): { found: Fo
     prev[j] = prev[j - 1] - UNMATCHED * weight[j - 1];
     prevStart[j] = 0;
   }
+  let lined = 0;
   for (let i = 1; i <= N; i++) {
     const v = index.wordVocab[i - 1];
     if (isSettled) {
@@ -373,6 +403,7 @@ function align(words: QuranWords, index: Index, query: QueryWord[]): { found: Fo
       }
       isSettled = false;
     }
+    lined++;
     cur[0] = 0;
     curStart[0] = i;
     let alive = false;
@@ -412,6 +443,11 @@ function align(words: QuranWords, index: Index, query: QueryWord[]): { found: Fo
     [prevStart, curStart] = [curStart, prevStart];
     if (!alive && i >= m) isSettled = true;
   }
+  if (work) {
+    work.alignments++;
+    work.queryWords += m;
+    work.cells += lined * m;
+  }
 
   // The best end of each match (one phrase is found at several ends as words are
   // skipped after it); then the best overall, and those close to it.
@@ -438,9 +474,10 @@ function align(words: QuranWords, index: Index, query: QueryWord[]): { found: Fo
  * that runs on into the next ayah (or more) says where it ends (`last`).
  *
  * When nothing is found, the first or last word is left out and it looks again: speech
- * recognition often gets the word cut off at either end wrong.
+ * recognition often gets the word cut off at either end wrong. `work`, when given, counts
+ * what the search did.
  */
-export function searchText(words: QuranWords, text: string, limit = 50): TextSearchResult {
+export function searchText(words: QuranWords, text: string, limit = 50, work?: SearchWork): TextSearchResult {
   const index = indexFor(words);
   const heard = heardWords(text);
   const said = withoutOpening(heard);
@@ -449,14 +486,31 @@ export function searchText(words: QuranWords, text: string, limit = 50): TextSea
   // after it, said twice, leave the second basmala in the middle of what's left, which then
   // no longer looks like a repeat (the Fatihah from its start, said twice). The fewer words
   // left is searched.
-  const after = withoutRepeats(said);
-  const before = withoutOpening(withoutRepeats(heard));
-  const once = before.length < after.length ? before : after;
+  const folded = (near: boolean) => {
+    const after = withoutRepeats(said, near);
+    const before = withoutOpening(withoutRepeats(heard, near));
+    return before.length < after.length ? before : after;
+  };
+  const once = folded(true);
   // Words said twice that the text itself has twice (ليلة القدر ليلة القدر, 97:2–3; لم يلد
   // ولم يولد, 112:3) are found as said; a repeat that isn't in the text is searched once.
+  // A phrase "said again a little differently" can be the text too: 24:61 runs بيوت إخوانكم
+  // أو بيوت أخواتكم أو …, and with one of its words misheard the text no longer holds the words
+  // exactly, while the phrase once (بيوت إخوالكم أو) is another place's word for word. So the
+  // words as said, and with only word-for-word repeats folded (that run said twice), are
+  // searched first: found nearly whole, one word off, they are listed with the matches for
+  // the phrase once.
+  let asSaid: { hits: VerseHit[]; words: string[] } | null = null;
   if (once.length < said.length) {
-    const asSaid = align(words, index, said);
-    if (asSaid.found.length > 0 && asSaid.found[0].score >= EXACT) return resultOf(index, said, asSaid, 1, limit);
+    const exactly = folded(false);
+    const fuller = exactly.length < said.length && exactly.length > once.length ? [said, exactly] : [said];
+    for (const q of fuller) {
+      const aligned = align(words, index, q, work);
+      if (aligned.found.length > 0 && aligned.found[0].score >= EXACT) return resultOf(index, q, aligned, 1, limit);
+      const nearly = resultOf(index, q, aligned, 1, limit);
+      const hits = nearly.hits.filter((h) => h.score >= CLOSE_TO_EXACT);
+      if (!asSaid && hits.length > 0) asSaid = { hits, words: nearly.words };
+    }
   }
   const m = once.length;
   const tries: QueryWord[][] = [once];
@@ -464,33 +518,49 @@ export function searchText(words: QuranWords, text: string, limit = 50): TextSea
   if (m >= 4) tries.push(once.slice(1, -1));
   let result: TextSearchResult | null = null;
   for (const q of tries) {
-    const aligned = align(words, index, q);
+    const aligned = align(words, index, q, work);
     if (aligned.found.length === 0) continue;
     // A shorter query found the place; its score still counts the words left out.
     result = resultOf(index, q, aligned, q === once ? 1 : q.length / m, limit);
     break;
   }
+  if (asSaid) result = withMore(result, asSaid.hits, asSaid.words, limit);
   // The basmala is in the text too (1:1, 27:30). Set aside with only two words after it,
   // little is left to go on, and a misheard word can make those two another ayah's
   // (27:30's basmala and ألا تعلوا heard as ألا تكلوا, 6:119's words): they are searched
   // with it too, and its nearly exact matches that reach past it are listed as well.
   const whole = withoutIstiadha(withoutRepeats(heard)).slice(0, MAX_QUERY_WORDS);
   if (m <= 2 && whole.length > m) {
-    const aligned = align(words, index, whole);
+    const aligned = align(words, index, whole, work);
     const more = resultOf(index, whole, aligned, 1, limit).hits.filter(
-      (h) =>
-        h.score >= CLOSE_TO_EXACT &&
-        h.to - h.from > BASMALA.length &&
-        !result?.hits.some((x) => x.from < h.to && h.from < x.to),
+      (h) => h.score >= CLOSE_TO_EXACT && h.to - h.from > BASMALA.length,
     );
-    if (more.length > 0) {
-      const hits = [...(result?.hits ?? []), ...more].sort(
-        (a, b) => Number(b.score >= EXACT) - Number(a.score >= EXACT) || b.score - a.score || a.from - b.from,
-      );
-      result = { hits: hits.slice(0, limit), total: (result?.total ?? 0) + more.length, words: whole.map((w) => w.key) };
-    }
+    result = withMore(
+      result,
+      more,
+      whole.map((w) => w.key),
+      limit,
+    );
   }
   return result ?? { hits: [], total: 0, words: once.map((w) => w.key) };
+}
+
+/** `result` with another query's matches (its words `words`, usually fuller) that don't overlap
+ *  its own, in the order matches are listed. */
+function withMore(
+  result: TextSearchResult | null,
+  more: VerseHit[],
+  words: string[],
+  limit: number,
+): TextSearchResult | null {
+  const added = more.filter((h) => !result?.hits.some((x) => x.from < h.to && h.from < x.to));
+  if (added.length === 0) return result;
+  const hits = [...(result?.hits ?? []), ...added].sort(
+    (a, b) => Number(b.score >= EXACT) - Number(a.score >= EXACT) || b.score - a.score || a.from - b.from,
+  );
+  // Every word either query searched for, so each match's words can be highlighted.
+  const all = [...words, ...(result?.words ?? []).filter((w) => !words.includes(w))];
+  return { hits: hits.slice(0, limit), total: (result?.total ?? 0) + added.length, words: all };
 }
 
 /** The matches as ayat: where each starts and ends, from the first word matched to the last. */
@@ -529,7 +599,8 @@ export function matchedWords(words: QuranWords, hit: VerseHit, query: string[]):
   // Words printed as one that the query said apart (يا أيها).
   const joined = new Set<number>();
   for (let k = 2; k <= MAX_PARTS; k++) {
-    for (let j = 0; j + k <= query.length; j++) for (const v of index.joined.get(query.slice(j, j + k).join(' ')) ?? []) joined.add(v);
+    for (let j = 0; j + k <= query.length; j++)
+      for (const v of index.joined.get(query.slice(j, j + k).join(' ')) ?? []) joined.add(v);
   }
   for (let i = hit.from; i < hit.to; i++) {
     const v = index.wordVocab[i];
@@ -540,7 +611,12 @@ export function matchedWords(words: QuranWords, hit: VerseHit, query: string[]):
       continue;
     }
     for (const q of query) {
-      if (q.length >= 3 && Math.abs(q.length - k.length) <= 1 && editDistance(q, k, 1) <= 1 && Math.max(q.length, k.length) >= 4) {
+      if (
+        q.length >= 3 &&
+        Math.abs(q.length - k.length) <= 1 &&
+        editDistance(q, k, 1) <= 1 &&
+        Math.max(q.length, k.length) >= 4
+      ) {
         set.add(i);
         break;
       }

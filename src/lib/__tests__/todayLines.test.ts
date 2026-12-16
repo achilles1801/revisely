@@ -1,5 +1,6 @@
 // Today's two lines (option E): the examples are the mocks' own.
-import { juzSpan, NBHY, NBSP, rangesText, runsInOrder, todayLines } from '../todayLines';
+import { juzSpan, NBHY, NBSP, runsInOrder, todayLines, tomorrowLine } from '../todayLines';
+import { i18n } from '../../i18n';
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 /** No-break spaces and hyphens as plain ones, to read the expectations. */
@@ -28,7 +29,7 @@ describe('Today’s lines (E: "Starts at")', () => {
 
   it('in progress: the first page not revised yet, and a bar with "6 of 20"', () => {
     expect(lines('partial', range(542, 561), new Set(range(542, 547)))).toEqual({
-      title: 'Continue at Al-Hashr, ayah 17',
+      title: 'Continue at Al-Hashr, last page',
       detail: { kind: 'progress', done: 6, total: 20 },
       chevron: true,
       dot: false,
@@ -59,10 +60,10 @@ describe('Today’s lines (E: "Starts at")', () => {
       title: 'Starts at Ash-Shams',
       detail: '20 pages · then Al-Fatihah',
     });
-    // A start mid-surah names its ayah, never the page.
+    // A start mid-surah names which page of it, never an ayah number.
     expect(lines('not_started', [...range(596, 604), ...range(22, 32)], new Set())).toMatchObject({
-      title: 'Starts at Al-Layl, ayah 15',
-      detail: '20 pages · then Al-Baqarah, ayah 142',
+      title: 'Starts at Ad-Duhaa',
+      detail: '20 pages · then Juz 2',
     });
   });
 
@@ -76,7 +77,7 @@ describe('Today’s lines (E: "Starts at")', () => {
 
   it('pages carried in from yesterday: said once', () => {
     expect(lines('not_started', range(538, 557), new Set(), 4)).toMatchObject({
-      title: 'Starts at Al-Hadid, ayah 4',
+      title: 'Starts at Al-Hadid, 2nd page',
       detail: '20 pages · 4 from yesterday first',
     });
   });
@@ -97,23 +98,22 @@ describe('Today’s lines (E: "Starts at")', () => {
     });
   });
 
-  it('keeps "ayah 17", "20 pages", "Juz 28" and "Al-Mujadila" together (no-break spaces and hyphens)', () => {
+  it('[HOME-9] no pages today with pages memorized: a rest day, where the next day starts, "Revise ahead" (an outline)', () => {
+    const rest = todayLines('not_started', [], new Set(), 0, 0, undefined, 0, { memorized: true, next: { lead: 'Tomorrow', first: 1 } });
+    expect(rest).toMatchObject({ title: { text: 'Rest day' }, rest: true, empty: true, cta: 'Revise ahead', solid: false });
+    expect(rest.detail).toEqual({ kind: 'text', text: expect.stringMatching(/^Tomorrow starts at /) });
+    // No next revision day: says so, and no button.
+    const none = todayLines('completed', [], new Set([3]), 0, 0, undefined, 0, { memorized: true });
+    expect(none).toMatchObject({ title: { text: 'Rest day' }, detail: { kind: 'text', text: 'Nothing is scheduled today.' }, cta: '' });
+  });
+
+  it('keeps "last page", "20 pages", "Juz 28" and "Al-Mujadila" together (no-break spaces and hyphens)', () => {
     const t = todayLines('not_started', range(542, 561), new Set());
     expect(t.title.text).toBe(`Starts at Al${NBHY}Mujadila`);
     expect(todayLines('partial', range(542, 561), new Set(range(542, 547))).title.text).toBe(
-      `Continue at Al${NBHY}Hashr, ayah${NBSP}17`,
+      `Continue at Al${NBHY}Hashr, last${NBSP}page`,
     );
     expect(t.detail).toEqual({ kind: 'text', text: `20${NBSP}pages · to At${NBHY}Tahrim · Juz${NBSP}28` });
-  });
-
-  it('the › sheet’s header: the surahs and juz first, in order, then the pages as a quiet detail', () => {
-    expect(plain(rangesText(range(542, 561)))).toBe('Al-Mujadila to At-Tahrim · Juz 28 · pp. 542–561');
-    expect(plain(rangesText([...range(595, 604), ...range(1, 10)]))).toBe(
-      'Ash-Shams to An-Nas, then Al-Fatihah to Al-Baqarah 69 · pp. 595–604, 1–10',
-    );
-    expect(plain(rangesText([5]))).toBe('Al-Baqarah, ayahs 25–29 · Juz 1 · p. 5');
-    expect(plain(rangesText(range(522, 541)))).toBe('Adh-Dhariyat 31 to Al-Hadid · Juz 27 · pp. 522–541');
-    expect(rangesText([])).toBe('');
   });
 
   it('VoiceOver reads both lines in words ("page 542", "to"); in progress, how many are done', () => {
@@ -121,7 +121,7 @@ describe('Today’s lines (E: "Starts at")', () => {
       'Starts at Al-Mujadila. 20 pages · to At-Tahrim · Juz 28',
     );
     expect(todayLines('partial', range(542, 561), new Set(range(542, 547))).label).toBe(
-      'Continue at Al-Hashr, ayah 17. 6 of 20 pages done',
+      'Continue at Al-Hashr, last page. 6 of 20 pages done',
     );
     expect(todayLines('completed', range(522, 541), new Set(range(522, 541))).label).toBe(
       'Done · 20 pages. Adh-Dhariyat to Al-Hadid · Juz 27',
@@ -156,13 +156,49 @@ describe('Today’s lines with a partly memorized page (MEM-4)', () => {
     expect(lines('not_started', range(560, 563), new Set(), 0, 0, alMulk).detail).toBe('4 pages · to Al-Mulk · Juz 28–29');
   });
 
-  it('the › sheet’s header names only the memorized ayahs', () => {
-    expect(plain(rangesText([562, 563], alMulk))).toBe('Al-Mulk, ayahs 1–20 · Juz 29 · pp. 562–563');
-    expect(plain(rangesText([603, 604, 1], partial))).toBe('Al-Kafirun to Al-Masad and An-Nas, then Al-Fatihah · pp. 603–604, 1');
-  });
-
   it('with no partly memorized page among them, the lines are exactly as before', () => {
     expect(todayLines('not_started', range(542, 561), new Set(), 0, 0, partial)).toEqual(todayLines('not_started', range(542, 561), new Set()));
-    expect(rangesText(range(595, 604))).toBe(rangesText(range(595, 604), new Map()));
+  });
+});
+
+describe('Home’s ring (HOME-10): the line without the page count', () => {
+  const brief = (...args: Parameters<typeof todayLines>) => plain(todayLines(...args).brief);
+  it('not started: to where and the juz; across the cycle’s end, then where; with carried pages, those first', () => {
+    expect(brief('not_started', range(542, 561), new Set())).toBe('to At-Tahrim · Juz 28');
+    expect(brief('not_started', [...range(595, 604), ...range(1, 10)], new Set())).toBe('then Al-Fatihah');
+    expect(brief('not_started', range(538, 561), new Set(), 4)).toBe('4 from yesterday first');
+  });
+  it('one surah and juz: the juz alone; started: the day’s juz; done and rest: their detail as it is', () => {
+    expect(brief('not_started', range(3, 5), new Set())).toBe('Juz 1');
+    expect(brief('partial', range(542, 561), new Set(range(542, 547)))).toBe('Juz 28');
+    const done = todayLines('completed', range(522, 541), new Set(range(522, 541)));
+    expect(done.brief).toBe(done.detail.kind === 'text' ? done.detail.text : '');
+    expect(brief('not_started', [], new Set(), 0, 0, undefined, 0, { memorized: true })).toBe('Nothing is scheduled today.');
+  });
+});
+
+describe('[HOME-16] tomorrow’s line under the ring, once today is done (Majd, Dec 7 2026)', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('where its pages start and how many; what is left of them; a rest day; all revised ahead; it always starts with Tomorrow', () => {
+    expect(plain(tomorrowLine({ kind: 'pages', first: 6, count: 5, left: false }).text)).toBe('Tomorrow · Al-Baqarah, 5th page · 5 pages');
+    expect(plain(tomorrowLine({ kind: 'pages', first: 6, count: 1, left: false }).text)).toBe('Tomorrow · Al-Baqarah, 5th page · 1 page');
+    expect(plain(tomorrowLine({ kind: 'pages', first: 8, count: 3, left: true }).text)).toBe('Tomorrow · Al-Baqarah, 7th page · 3 pages left');
+    expect(plain(tomorrowLine({ kind: 'rest' }).text)).toBe('Tomorrow · rest day');
+    expect(plain(tomorrowLine({ kind: 'revised' }).text)).toBe('Tomorrow · revised ahead');
+  });
+
+  it('a line breaks before a dot, never after it, and the count stays with its pages', () => {
+    const line = tomorrowLine({ kind: 'pages', first: 6, count: 10, left: false });
+    expect(line.text).toContain(`·${NBSP}`);
+    expect(line.text).toMatch(new RegExp(`10${NBSP}pages$`));
+  });
+
+  it('in Arabic, Arabic words and its own plurals', async () => {
+    await i18n.changeLanguage('ar');
+    expect(plain(tomorrowLine({ kind: 'pages', first: 6, count: 2, left: false }).text)).toMatch(/^غدًا، .+، صفحتان$/);
+    expect(plain(tomorrowLine({ kind: 'rest' }).text)).toBe('غدًا، يوم راحة');
   });
 });

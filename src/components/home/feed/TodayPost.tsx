@@ -1,43 +1,26 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
+import { Text } from '../../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
-import { computeMemorizationStats } from '../../../lib/memorizationStats';
-import { aheadLine, NBSP, todayLines, type TodayStatus, type PartialPages } from '../../../lib/todayLines';
+import { aheadLine, NBSP, todayLines, type TodayLines, type TodayStatus, type PartialPages } from '../../../lib/todayLines';
 import type { UserPage } from '../../../types';
 import { typeV2 } from '../../../theme/v2';
 import { ProgressRing } from '../../activity/DayParts';
-import { ActionSheet, SheetAction } from '../../v2/ActionSheet';
+import { FirstWords } from '../../v2/FirstWords';
 import { Mark } from '../../v2/Mark';
 import { JuzDots } from '../../v2/JuzDots';
 import { PillButton } from '../../v2/PillButton';
 import { ThreadRow } from '../../v2/ThreadRow';
 import { ProgressBar } from '../../ProgressBar';
 import { Tap } from '../../v2/Tap';
+import { t } from '../../../i18n';
+import { forwardIcon } from '../../../i18n/direction';
+import { shrinkToFit } from '../../v2/shrinkToFit';
 
 export type { TodayStatus } from '../../../lib/todayLines';
-
-/** "17.9%": of the 604 pages, to one decimal ("0%", "100%" at the ends). */
-export function formatPercent(fraction: number): string {
-  const percent = Math.round(fraction * 1000) / 10;
-  if (percent <= 0) return '0%';
-  if (percent >= 100) return '100%';
-  return `${percent.toFixed(1)}%`;
-}
-
-/** How much is memorized: "17.9% of the Quran memorized", and each juz's share (the dots). */
-export function memorizedText(pages: UserPage[]) {
-  const stats = computeMemorizationStats(pages);
-  // A partly memorized page counts by its share of the page (MEM-2).
-  const fraction = stats.share / 604;
-  return {
-    body: `${formatPercent(fraction)} of the Quran memorized`,
-    /** Of the 604 pages. */
-    fraction,
-    /** Each juz's memorized share, juz 1 first (the juz dots). */
-    juz: stats.juzFractions,
-  };
-}
+// How much is memorized, worked out with the rest of Home's today (lib/homeToday).
+export { formatPercent, memorizedText } from '../../../lib/homeToday';
 
 /**
  * How far the assignment lines and the memorized line grow with Dynamic Type:
@@ -53,19 +36,21 @@ export const HEADER_MAX_SCALE = 1.4;
  * Put a no-break space before it so it never starts a line alone.
  */
 function Chevron({ color }: { color: string }) {
-  return <Ionicons name="chevron-forward" size={14} color={color} allowFontScaling />;
+  return <Ionicons name={forwardIcon()} size={14} color={color} allowFontScaling />;
 }
 
 /**
  * Today on Home, in one post (lib/todayLines): where today starts and how much
- * it is, with a › that opens Jump to… and Edit schedule (the exact pages in the
- * sheet's header); the one action (start, continue, review); then how much of
- * the Quran is memorized (its › opens the memorized pages to edit), with a dot
- * per juz. No ⋯: those are the menus.
+ * it is, with "Change", which opens Jump to (HOME-3; Edit schedule is in
+ * Settings → Revision); the one action (start, continue, review); then how much
+ * of the Quran is memorized (its › opens the memorized pages to edit), with a
+ * dot per juz. No ⋯ and no menu.
  */
 export function TodayPost({
   name,
   initial,
+  picture,
+  onPicture,
   status,
   pages,
   done,
@@ -77,18 +62,25 @@ export function TodayPost({
   streakGrace,
   memorized,
   onPrimary,
-  onEditSchedule,
   onMemorization,
+  memorizedLine = true,
   onJump,
   catchUp,
   onCarryOver,
   carrying,
+  quietCatchUp = false,
+  separator = true,
   ahead,
   onAhead,
   help,
+  lines: given,
 }: {
   name: string;
   initial: string;
+  /** The account's picture in the mark's place (ACCOUNT-7, the Account page's new look), with the latest badge. */
+  picture?: React.ReactNode;
+  /** A tap on the picture: Account. */
+  onPicture?: () => void;
   status: TodayStatus;
   /** Today's pages, in the session's order. */
   pages: number[];
@@ -107,46 +99,50 @@ export function TodayPost({
   /** How much is memorized (memorizedText): the line and the juz dots. */
   memorized: { body: string; fraction: number; juz: number[] };
   onPrimary: () => void;
-  onEditSchedule: () => void;
   /** Opens the memorized pages, ready to edit. */
   onMemorization: () => void;
-  /** Where today starts (Jump to…). */
+  /** The memorized line and the juz dots at the post's end; Revisely Dev has them off Home (MEM-9). Default true. */
+  memorizedLine?: boolean;
+  /** Where today starts: "Change" (and a tap on the line) opens Jump to. */
   onJump: () => void;
   /** The catch-up offer for pages missed on earlier days (catchUpLine), or none. */
   catchUp: { title: string; label: string } | null;
   onCarryOver: () => void;
   carrying: boolean;
-  /** Done today: the next revision day, for the quiet line that opens it (revise ahead). */
+  /**
+   * HOME-5 (Revisely Dev): the catch-up is a grey line under the button, ending in "Add to today" in the accent colour
+   * (catchUpLine's quiet form); else the line, then "Add to today" as a button, above it (CARRY-1).
+   */
+  quietCatchUp?: boolean;
+  /** The hairline under the post: only when something follows it (HOME-6: with nothing under it, Home's ground runs on). */
+  separator?: boolean;
+  /** Done today, or a rest day (HOME-9): the next revision day, for the quiet line (or the rest day's detail) that opens it. */
   ahead?: { lead: string; first: number } | null;
   onAhead?: () => void;
   /** Home's ? (HELP-1), at the right of the header, where ⋯ was. */
   help?: React.ReactNode;
+  /** The lines as Home worked them out (lib/homeToday), so Home draws exactly what the user-matrix test checks. */
+  lines?: TodayLines;
 }) {
   const { palette } = useTheme();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const lines = todayLines(status, pages, done, carried, carriedLeft, partial, carriedInsights);
+  // With pages memorized, a day with no pages is a rest day (HOME-9): never "Mark memorized pages".
+  const lines =
+    given ??
+    todayLines(status, pages, done, carried, carriedLeft, partial, carriedInsights, {
+      memorized: memorized.fraction > 0,
+      next: ahead ?? null,
+    });
   const grace = streakGrace ?? null;
   // In grace the streak that can come back shows dimmed, with a ring for the missed pages (SESS-6).
   const meta = grace
-    ? `Today · ${grace.previous}-day streak`
+    ? t('home.today.streak', { days: grace.previous })
     : streak > 0
-      ? `Today · ${streak}-day streak`
-      : 'Today';
-
-  const actions: SheetAction[] = [
-    {
-      key: 'jump',
-      label: 'Jump to…',
-      subtitle: 'Start today at another juz, surah or page',
-      icon: 'locate-outline',
-      onPress: onJump,
-    },
-    { key: 'schedule', label: 'Edit schedule', icon: 'calendar-outline', onPress: onEditSchedule },
-  ];
+      ? t('home.today.streak', { days: streak })
+      : t('common.today');
 
   // Two lines, each at most two lines tall: where today starts (ink), then how
   // much it is (grey), or how far it has got (a thin bar and "6 of 20").
-  const fit = { numberOfLines: 2, adjustsFontSizeToFit: true, minimumFontScale: 0.7, maxFontSizeMultiplier: LINES_MAX_SCALE };
+  const fit = (style: StyleProp<TextStyle>) => ({ ...shrinkToFit(style), numberOfLines: 2, minimumFontScale: 0.7, maxFontSizeMultiplier: LINES_MAX_SCALE });
   const detail = lines.detail;
   const summary = (
     <>
@@ -154,16 +150,21 @@ export function TodayPost({
         {lines.title.dot ? (
           <View style={[styles.dot, { backgroundColor: palette.done }]} accessibilityElementsHidden testID="today-done-dot" />
         ) : null}
-        <Text style={[typeV2.name, styles.shrink, { color: palette.text }]} {...fit} testID="today-title">
+        <Text {...fit([typeV2.name, styles.shrink, { color: palette.text }])} testID="today-title">
           {lines.title.text}
           {lines.title.chevron ? (
+            // "Change", held to the line's last word so it never starts a line alone (HOME-3).
             <>
               {NBSP}
-              <Chevron color={palette.secondary} />
+              {NBSP}
+              <Text style={{ color: palette.accentText }} testID="today-change">
+                {t('home.today.change')}
+              </Text>
             </>
           ) : null}
         </Text>
       </View>
+      <FirstWords words={lines.words} testID="today-first-words" />
       {detail.kind === 'progress' ? (
         <View style={styles.progressRow} testID="today-progress">
           <View style={styles.bar}>
@@ -174,11 +175,11 @@ export function TodayPost({
             numberOfLines={1}
             maxFontSizeMultiplier={LINES_MAX_SCALE}
           >
-            {`${detail.done} of ${detail.total}`}
+            {t('common.nOfTotal', { n: detail.done, total: detail.total })}
           </Text>
         </View>
       ) : (
-        <Text style={[typeV2.body, { color: palette.secondary }]} {...fit} testID="today-detail">
+        <Text {...fit([typeV2.body, { color: palette.secondary }])} testID="today-detail">
           {detail.text}
         </Text>
       )}
@@ -188,8 +189,16 @@ export function TodayPost({
   return (
     <View testID="today-thread">
       <ThreadRow
-        mark={<Mark label={initial} />}
-        name={name || 'Today'}
+        mark={
+          picture ? (
+            <Tap onPress={onPicture} accessibilityRole="button" accessibilityLabel={t('home.today.openAccount')} testID="today-picture">
+              {picture}
+            </Tap>
+          ) : (
+            <Mark label={initial} />
+          )
+        }
+        name={name || t('common.today')}
         meta={name ? meta : undefined}
         figure={
           grace || help ? (
@@ -206,32 +215,59 @@ export function TodayPost({
           ) : undefined
         }
         headerMaxScale={HEADER_MAX_SCALE}
+        separator={separator}
+        separatorTestID="today-post-separator"
         testID="today-post"
         footer={
           <>
-            {catchUp ? (
+            {catchUp && !quietCatchUp ? (
               // The missed pages come first: one line, then the button that adds them to today.
               <View style={styles.catchUp}>
-                <Text style={[typeV2.body, { color: palette.secondary }]} {...fit} testID="today-catch-up">
+                <Text {...fit([typeV2.body, { color: palette.secondary }])} testID="today-catch-up">
                   {catchUp.title}
                 </Text>
                 <PillButton
-                  title={carrying ? 'Adding…' : 'Add to today'}
+                  title={carrying ? t('home.today.adding') : t('home.today.addToToday')}
                   variant="outline"
                   onPress={onCarryOver}
                   disabled={carrying}
-                  accessibilityLabel={`${catchUp.label}. Add to today`}
+                  accessibilityLabel={t('home.today.addToTodayLabel', { line: catchUp.label })}
                   testID="today-carry-over"
                 />
               </View>
             ) : null}
-            <PillButton
-              title={lines.cta}
-              onPress={onPrimary}
-              variant={lines.solid ? 'solid' : 'outline'}
-              testID="today-cta"
-            />
-            {ahead && onAhead && status === 'completed' ? (
+            {lines.cta ? (
+              <PillButton
+                title={lines.cta}
+                onPress={onPrimary}
+                variant={lines.solid ? 'solid' : 'outline'}
+                testID="today-cta"
+              />
+            ) : null}
+            {catchUp && quietCatchUp ? (
+              // HOME-5: Home's one button stays the Today post's; the missed pages are a quiet line under it, and a tap
+              // anywhere on it adds them. "Add to today" is held together so it never breaks across lines.
+              <Tap
+                onPress={onCarryOver}
+                disabled={carrying}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t('home.today.addToTodayLabel', { line: catchUp.label })}
+                accessibilityState={{ disabled: carrying }}
+                style={styles.memorized}
+                testID="today-carry-over"
+              >
+                <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={LINES_MAX_SCALE}>
+                  <Text testID="today-catch-up">{catchUp.title}</Text>
+                  {NBSP}
+                  {NBSP}
+                  <Text style={[styles.add, { color: palette.accentText }]} testID="today-add">
+                    {(carrying ? t('home.today.adding') : t('home.today.addToToday')).split(' ').join(NBSP)}
+                  </Text>
+                </Text>
+              </Tap>
+            ) : null}
+            {ahead && onAhead && status === 'completed' && !lines.rest ? (
               // Quiet: a grey line, not a second button. Opens that day's pages.
               <Tap
                 onPress={onAhead}
@@ -248,52 +284,45 @@ export function TodayPost({
                 </Text>
               </Tap>
             ) : null}
-            <Tap
-              onPress={onMemorization}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel={`${memorized.body}. Edit memorized pages`}
-              style={styles.memorized}
-              testID="today-memorized"
-            >
-              {/* The › inside the text, held to its last word, so a long line wraps instead of cutting off. */}
-              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={LINES_MAX_SCALE}>
-                {memorized.body}
-                {NBSP}
-                <Chevron color={palette.secondary} />
-              </Text>
-            </Tap>
-            <JuzDots juz={memorized.juz} progress={memorized.fraction} label={memorized.body} testID="today-dots" />
+            {/* Revisely Dev (MEM-9): memorized pages are off Home, in Settings under Revision and in Activity. */}
+            {memorizedLine ? (
+              <>
+                <Tap
+                  onPress={onMemorization}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('home.today.editMemorizedLabel', { line: memorized.body })}
+                  style={styles.memorized}
+                  testID="today-memorized"
+                >
+                  {/* The › inside the text, held to its last word, so a long line wraps instead of cutting off. */}
+                  <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={LINES_MAX_SCALE}>
+                    {memorized.body}
+                    {NBSP}
+                    <Chevron color={palette.secondary} />
+                  </Text>
+                </Tap>
+                <JuzDots juz={memorized.juz} progress={memorized.fraction} label={memorized.body} testID="today-dots" />
+              </>
+            ) : null}
           </>
         }
       >
         {lines.empty ? (
           <View testID="today-summary">{summary}</View>
         ) : (
-          // Done, it shows no ›, but a tap still opens Jump to… and Edit schedule.
+          // Done, it shows no "Change", but a tap still opens Jump to (HOME-3).
           <Tap
-            onPress={() => setMenuOpen(true)}
+            onPress={onJump}
             accessibilityRole="button"
             accessibilityLabel={lines.label}
-            accessibilityHint="Jump to another start, or edit the schedule"
+            accessibilityHint={t('home.today.changeHint')}
             testID="today-summary"
           >
             {summary}
           </Tap>
         )}
       </ThreadRow>
-
-      <ActionSheet
-        visible={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        title="Today"
-        message={lines.ranges}
-        // A header line, like the title and the rows (1.4): at the largest
-        // sizes a surah name would otherwise split mid-word on a small phone.
-        messageMaxScale={HEADER_MAX_SCALE}
-        actions={actions}
-        testID="today-menu"
-      />
     </View>
   );
 }
@@ -307,4 +336,5 @@ const styles = StyleSheet.create({
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
   bar: { flex: 1 },
   memorized: { width: '100%', marginTop: 4 },
+  add: { fontWeight: '600' },
 });

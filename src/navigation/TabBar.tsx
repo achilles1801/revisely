@@ -9,20 +9,31 @@ import { layoutV2 } from '../theme/v2';
 import { useReduceMotion } from '../design/motion';
 import { useMiniPlayer } from '../lib/nowPlaying';
 import { MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT } from '../components/player/MiniPlayer';
+import { StringLights } from '../components/ramadan/StringLights';
+import { useRamadanTheme } from '../lib/ramadanTheme';
+import { t } from '../i18n';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
 // Icon-only: outline when idle, filled when selected.
 const TAB_ICONS: Record<string, { active: IconName; inactive: IconName }> = {
   Home: { active: 'home', inactive: 'home-outline' },
+  // Revisely Dev's Activity tab (TAB-2): the pulse, as on the button it replaces at the top of Home.
+  ActivityTab: { active: 'pulse', inactive: 'pulse-outline' },
   Read: { active: 'book', inactive: 'book-outline' },
   Insights: { active: 'stats-chart', inactive: 'stats-chart-outline' },
+};
+
+// What VoiceOver says for a tab: its route's name, but for a route named apart from its screen.
+const TAB_LABELS: Record<string, () => string> = {
+  ActivityTab: () => t('home.screen.activityTab'),
 };
 
 const BAR_HEIGHT = 52;
 const BAR_PADDING = 12;
 
-function useBottomGap() {
+/** The room under the bottom edge's chrome: the home indicator's, or 14 without one. */
+export function useBottomGap() {
   const insets = useSafeAreaInsets();
   return insets.bottom > 0 ? insets.bottom : 14;
 }
@@ -38,9 +49,11 @@ export function useTabBarHeight() {
  * of scrollable content.
  */
 export function useTabBarFootprint() {
-  const { visible } = useMiniPlayer();
+  // The mini player's room while a recitation goes on, which is when it shows over this screen: not whether it shows
+  // now. The reader playing it hides it while in front, and the screen beneath kept moving as it came and went (TAB-3).
+  const { active } = useMiniPlayer();
   // Revo's button is the screens' own to clear (lib/revo/presence useRevoFootprint).
-  return useTabBarHeight() + (visible ? MINI_PLAYER_HEIGHT + MINI_PLAYER_GAP : 0);
+  return useTabBarHeight() + (active ? MINI_PLAYER_HEIGHT + MINI_PLAYER_GAP : 0);
 }
 
 function isHidden(tabBarStyle: unknown): boolean {
@@ -64,6 +77,7 @@ type TabBarProps = Omit<PagerTabBarProps, 'position'> & {
 export function TabBar({ state, descriptors, navigation, position, showInsightsTab = true, onInsightsTabPress }: TabBarProps) {
   const { palette } = useTheme();
   const bottomGap = useBottomGap();
+  const ramadan = useRamadanTheme();
   const still = useSharedValue(state.index);
   still.value = state.index;
   const progress = position ?? still;
@@ -81,6 +95,8 @@ export function TabBar({ state, descriptors, navigation, position, showInsightsT
       style={[styles.bar, { backgroundColor: palette.bg, borderTopColor: palette.separator, paddingBottom: bottomGap }]}
       testID="tab-bar-v2"
     >
+      {/* Revisely Dev's Ramadan theme (THEME-1): string lights along the top edge. */}
+      {ramadan ? <StringLights /> : null}
       <SwipeAccent progress={progress} count={visibleRoutes.length} />
       {visibleRoutes.map((route) => (
         <Tab
@@ -227,7 +243,7 @@ function Tab({
     <Pressable
       accessibilityRole="button"
       accessibilityState={focused ? { selected: true } : {}}
-      accessibilityLabel={routeName}
+      accessibilityLabel={TAB_LABELS[routeName]?.() ?? routeName}
       onPress={onPress}
       hitSlop={6}
       style={({ pressed }) => [styles.tab, pressed && { opacity: 0.55 }]}

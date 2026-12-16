@@ -4,12 +4,16 @@
 // sheet's From and To are RangeFields.
 
 import React from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { Tap } from '../v2/Tap';
+import { Text } from '../v2/Text';
 import { typeV2 } from '../../theme/v2';
 import { BLOCK_ICON, REVISED_ICON, type BlockKind } from './BlockMark';
+import { formatNumber, i18n, t } from '../../i18n';
+import { localDigits, westernDigits } from '../../i18n/digits';
+import { startInput } from '../../i18n/direction';
 
 const MAX_SCALE = 1.4;
 
@@ -17,6 +21,13 @@ const MAX_SCALE = 1.4;
  * The number pad has no return key (and an accessory bar above it doesn't show inside a sheet's
  * modal): a tap on the sheet's empty space, a segment or a strength puts the keyboard away.
  */
+/** The day an add sheet adds to ('today', 'yesterday' or the day's own name), in words for a sentence. */
+export function dayWords(dayName: string): string {
+  if (dayName === 'today') return t('activity.add.today');
+  if (dayName === 'yesterday') return t('activity.add.yesterday');
+  return dayName;
+}
+
 export function DismissArea({ children }: { children: React.ReactNode }) {
   return (
     <Pressable onPress={Keyboard.dismiss} accessible={false} testID="activity-sheet-body">
@@ -82,25 +93,25 @@ export function Segmented<T extends string>({
   );
 }
 
-/** The minutes, with "min" on the right. */
+/** The minutes, with "min" at the end. Kept in Western digits, shown in the app's; typed in either. */
 export function MinutesField({ value, onChange, testID }: { value: string; onChange: (v: string) => void; testID: string }) {
   const { palette, isDark } = useTheme();
   return (
     <View style={[styles.field, { backgroundColor: palette.bubble }]}>
       <TextInput
         testID={testID}
-        value={value}
-        onChangeText={(v) => onChange(v.replace(/[^0-9]/g, ''))}
-        placeholder="0"
+        value={localDigits(value, i18n.language)}
+        onChangeText={(v) => onChange(westernDigits(v).replace(/[^0-9]/g, ''))}
+        placeholder={formatNumber(0)}
         placeholderTextColor={palette.secondary}
         keyboardType="number-pad"
         keyboardAppearance={isDark ? 'dark' : 'light'}
-        accessibilityLabel="Minutes"
+        accessibilityLabel={t('activity.add.minutes')}
         maxFontSizeMultiplier={MAX_SCALE}
-        style={[styles.input, { color: palette.text }]}
+        style={[styles.input, startInput(), { color: palette.text }]}
       />
       <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={MAX_SCALE}>
-        min
+        {t('activity.insights.min')}
       </Text>
     </View>
   );

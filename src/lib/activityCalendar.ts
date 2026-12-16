@@ -2,10 +2,11 @@
 // Week | Month toggle. The screen's label is one constant until Majd confirms the name.
 
 import { shiftDay } from './journal';
-import { weekOf, weekStart } from './activityHeatmap';
+import { weekOf, weekSpan, weekStart } from './activityHeatmap';
+import { t } from '../i18n';
 
 /** The name of the calendar screen (Majd chose "Overview"). */
-export const CALENDAR_SCREEN_LABEL = 'Overview';
+export const calendarScreenLabel = () => t('lib.activity.overview');
 
 export type CalendarSpan = 'week' | 'month';
 export const CALENDAR_SPAN_KEY = 'activity.calendarSpan';
@@ -24,18 +25,11 @@ export function shiftWeek(start: string, delta: number): string {
   return shiftDay(start, 7 * delta);
 }
 
-/** "Nov 1 – 7" or "Oct 26 – Nov 1" for a week. */
+/** "Nov 1 – 7" or "Oct 26 – Nov 1" for a week; «١ – ٧ نوفمبر» in Arabic. */
 export function weekTitle(start: string): string {
   const days = weekDays(start);
-  const fmt = (d: string, opts: Intl.DateTimeFormatOptions) => {
-    const [y, m, day] = d.split('-').map(Number);
-    return new Date(y, m - 1, day).toLocaleDateString('en-US', opts);
-  };
-  const first = fmt(days[0], { month: 'short', day: 'numeric' });
-  const last = days[6].slice(5, 7) === days[0].slice(5, 7)
-    ? fmt(days[6], { day: 'numeric' })
-    : fmt(days[6], { month: 'short', day: 'numeric' });
-  return `${first} – ${last}`;
+  const date = (d: string) => new Date(`${d}T00:00:00`);
+  return weekSpan(date(days[0]), date(days[6]));
 }
 
 export { weekStart };
@@ -65,4 +59,51 @@ export function periodForSpan(
 /** Whether the calendar shows today's month (or week): when it doesn't, Today brings it back. */
 export function showsToday(span: CalendarSpan, { month, week }: CalendarPeriod, today: string): boolean {
   return span === 'week' ? week === weekStart(today) : month === today.slice(0, 7);
+}
+
+// ── A gap on the calendar (ACT-28) ──────────────────────────────────────
+//
+// A gap in Insights opens Overview with the gap marked on it (Majd, Nov 16 2026: "it should take them to the
+// overview tab with some 'animation' or visual que showing the user their gap on the calendar itself"). The band
+// covers its days without a revision (an open gap: up to today), as the gap is counted (lib/insightsGaps).
+
+/** The gap marked: its two ends (days), the words above the grid, and a key per opening (it draws in once). */
+export interface CalendarGap {
+  from: string;
+  to: string;
+  cue: string;
+  key: number;
+}
+
+/**
+ * Where the calendar opens for a gap. Month: the month holding most of its days (the earlier of equals), so as
+ * much of it shows as can. Week: the week it begins in, so it reads forwards; › carries on with it. Both are set,
+ * each kept while the other span shows (as periodForSpan keeps them).
+ */
+export function periodForGap(gap: Pick<CalendarGap, 'from' | 'to'>): CalendarPeriod {
+  const counts = new Map<string, number>();
+  for (let d = gap.from; d <= gap.to; d = shiftDay(d, 1)) counts.set(d.slice(0, 7), (counts.get(d.slice(0, 7)) ?? 0) + 1);
+  let month = gap.from.slice(0, 7);
+  for (const [m, n] of counts) if (n > (counts.get(month) ?? 0)) month = m;
+  return { month, week: weekStart(gap.from) };
+}
+
+/**
+ * The part of the band in one row of the grid (seven days, null for a blank cell): the first and last column it
+ * covers, and whether it begins and ends there (a rounded end) or carries on past the row, the month or the week
+ * (a flat end). null when the row holds none of it.
+ */
+export function bandInRow(
+  row: readonly (string | null)[],
+  gap: Pick<CalendarGap, 'from' | 'to'>,
+): { first: number; last: number; starts: boolean; ends: boolean } | null {
+  let first = -1;
+  let last = -1;
+  row.forEach((d, i) => {
+    if (d == null || d < gap.from || d > gap.to) return;
+    if (first < 0) first = i;
+    last = i;
+  });
+  if (first < 0) return null;
+  return { first, last, starts: row[first] === gap.from, ends: row[last] === gap.to };
 }

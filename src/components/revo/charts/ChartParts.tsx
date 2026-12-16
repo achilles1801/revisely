@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../v2/Text';
+import { wordsStart } from '../../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
 import type { RatingBand } from '../../../lib/revo/charts';
 import { PillButton } from '../../v2/PillButton';
 import { CHART_TEXT_MAX } from './ChartFrame';
+import { t } from '../../../i18n';
 
 export function useBandColor(): (band: RatingBand | null) => string {
   const { palette } = useTheme();
@@ -15,7 +18,7 @@ export function useBandColor(): (band: RatingBand | null) => string {
 export function DetailTitle({ text, note, testID }: { text: string; note?: string; testID?: string }) {
   const { palette } = useTheme();
   return (
-    <Text style={[styles.title, { color: palette.text }]} maxFontSizeMultiplier={CHART_TEXT_MAX} testID={testID}>
+    <Text style={[styles.title, wordsStart(text), { color: palette.text }]} maxFontSizeMultiplier={CHART_TEXT_MAX} testID={testID}>
       {text}
       {note ? <Text style={[styles.note, { color: palette.secondary }]}>{`  ${note}`}</Text> : null}
     </Text>
@@ -25,7 +28,7 @@ export function DetailTitle({ text, note, testID }: { text: string; note?: strin
 export function DetailLine({ text, testID }: { text: string; testID?: string }) {
   const { palette } = useTheme();
   return (
-    <Text style={[styles.line, { color: palette.secondary }]} maxFontSizeMultiplier={CHART_TEXT_MAX} testID={testID}>
+    <Text style={[styles.line, wordsStart(text), { color: palette.secondary }]} maxFontSizeMultiplier={CHART_TEXT_MAX} testID={testID}>
       {text}
     </Text>
   );
@@ -86,7 +89,7 @@ export function Legend({ items }: { items: { color: string; label: string; round
       {items.map((it) => (
         <View key={it.label} style={styles.count}>
           <View style={[it.round ? styles.dot : styles.swatch, it.outline ? { borderWidth: 1.5, borderColor: it.color } : { backgroundColor: it.color }]} />
-          <Text style={[styles.line, { color: palette.secondary }]} maxFontSizeMultiplier={CHART_TEXT_MAX}>
+          <Text style={[styles.line, wordsStart(it.label), { color: palette.secondary }]} maxFontSizeMultiplier={CHART_TEXT_MAX}>
             {it.label}
           </Text>
         </View>
@@ -120,12 +123,12 @@ export function ChartButtons({
           <View style={styles.added} testID={`${testID}-revise-added`}>
             <Ionicons name="checkmark-circle" size={18} color={palette.doneText} />
             <Text style={[styles.line, { color: palette.text }]} maxFontSizeMultiplier={CHART_TEXT_MAX}>
-              First in tomorrow’s revision
+              {t('revo.chart.firstTomorrow')}
             </Text>
           </View>
         ) : (
           <PillButton
-            title="Revise first tomorrow"
+            title={t('revo.chart.reviseFirst')}
             size="sm"
             busy={busy}
             onPress={async () => {
@@ -142,8 +145,8 @@ export function ChartButtons({
           />
         )
       ) : null}
-      {openPage ? <PillButton title="Open in the reader" size="sm" variant="outline" onPress={openPage} style={styles.button} testID={`${testID}-reader`} /> : null}
-      {openDay ? <PillButton title="Open in Activity" size="sm" variant="outline" onPress={openDay} style={styles.button} testID={`${testID}-day`} /> : null}
+      {openPage ? <PillButton title={t('revo.card.openPage')} size="sm" variant="outline" onPress={openPage} style={styles.button} testID={`${testID}-reader`} /> : null}
+      {openDay ? <PillButton title={t('revo.chart.openActivity')} size="sm" variant="outline" onPress={openDay} style={styles.button} testID={`${testID}-day`} /> : null}
     </View>
   );
 }

@@ -45,7 +45,7 @@ describe('10. Offline queue', () => {
     await home.ready();
     const sync = app.mods.require<Sync>('src/lib/offline/sync');
     expect(sync.isSyncHeld(app.uid)).toBe(true);
-    expect(home.title()).toBe('Done · 3 pages');
+    expect(home.done()).toBe('3 pages');
     expect(held(app)).toEqual(['session.add', 'journal.entry.add', 'reading.add']);
     expect(await onServer(app, D)).toEqual({ session: null, notes: [], readings: [] });
 
@@ -64,7 +64,7 @@ describe('10. Offline queue', () => {
     await app2.signIn(phone.email!);
     const home2 = new Home(app2);
     await home2.ready();
-    await app2.until(() => home2.title() === 'Done · 3 pages', 'the other phone to show today done');
+    await app2.until(() => home2.done() === '3 pages', 'the other phone to show today done');
     await home2.untilStreak(3);
     const log = new DailyLog(app2);
     await log.open(D);
@@ -94,7 +94,7 @@ describe('10. Offline queue', () => {
     await app.act(async () => sync.releaseSync(app.uid));
     await app.idle(3000);
     expect(held(app)).toEqual(['session.add', 'journal.entry.add', 'reading.add']);
-    expect(home.title()).toBe('Done · 3 pages');
+    expect(home.done()).toBe('3 pages');
     await phone.goOnline();
     await app.until(() => app.app.pendingChanges === 0, 'the held changes to be sent once online');
     expect(await onServer(app, D)).toEqual({ session: [588, 589, 590], notes: ['Revised offline, held to test syncing'], readings: [8] });

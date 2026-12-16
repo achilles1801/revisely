@@ -19,6 +19,8 @@ jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 // Any glass card the controls render shows up as this.
 jest.mock('../../../navigation/navigationRef', () => ({ navigateToActivityDay: jest.fn() }));
+let mockDev = false;
+jest.mock('../../../lib/variant', () => ({ ...jest.requireActual('../../../lib/variant'), isDevVariant: () => mockDev }));
 
 const mockTimer: { timer: ActiveReadingTimer | null } = { timer: null };
 const mockActions = {
@@ -211,6 +213,29 @@ describe('<TimerControls /> in the new design', () => {
     expect(screen.getByTestId('timer-progress')).toBeTruthy();
   });
 
+  it('[SESS-14] Revisely Dev: ended too short to keep, End says so the first time only, and nothing else is said', async () => {
+    mockDev = true;
+    await AsyncStorage.clear();
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const onSaved = jest.fn();
+    for (let i = 0; i < 2; i++) {
+      mockTimer.timer = running();
+      mockActions.finish.mockResolvedValueOnce({ sessionId: null, into: 'none' } as never);
+      const view = v2(<TimerControls onClose={jest.fn()} onSaved={onSaved} onOpenQuran={jest.fn()} />);
+      await act(async () => {});
+      await act(async () => {
+        fireEvent.press(screen.getByLabelText('Stop and save timer'));
+      });
+      await act(async () => {});
+      view.unmount();
+    }
+    // Said once (Majd, Dec 5 2026: "just seeing it once is enough"); the second time, quietly not kept.
+    expect(alert.mock.calls.map((c) => c.slice(0, 2))).toEqual([['Not saved', 'Under 15 seconds isn’t kept.']]);
+    expect(onSaved).not.toHaveBeenCalled();
+    alert.mockRestore();
+    mockDev = false;
+  });
+
   it('running: Pause (outline) and End (solid); End saves, marks it with a haptic and closes', async () => {
     mockTimer.timer = running();
     const onClose = jest.fn();
@@ -232,7 +257,25 @@ describe('<TimerControls /> in the new design', () => {
     expect(mockActions.finish).toHaveBeenCalled();
     expect(Haptics.notificationAsync).toHaveBeenCalledWith('s');
     expect(onClose).toHaveBeenCalled();
-    expect(onSaved).toHaveBeenCalledWith('2026-10-26', expect.any(Number), { pages: [] });
+    expect(onSaved).toHaveBeenCalledWith('2026-10-26', expect.any(Number), { pages: [], sessionId: null });
+  });
+
+  it('[REC-1] End tells the screen the session it saved (for its note’s Undo); a failed save tells nothing', async () => {
+    mockTimer.timer = running();
+    const onSaved = jest.fn();
+    mockActions.finish.mockImplementationOnce(async () => ({ sessionId: 's1' }) as never);
+    v2(<TimerControls onClose={jest.fn()} onSaved={onSaved} onOpenQuran={jest.fn()} />);
+    await act(async () => {});
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Stop and save timer'));
+    });
+    expect(onSaved).toHaveBeenCalledWith('2026-10-26', expect.any(Number), { pages: [], sessionId: 's1' });
+    onSaved.mockClear();
+    mockActions.finish.mockImplementationOnce(async () => null as never);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Stop and save timer'));
+    });
+    expect(onSaved).not.toHaveBeenCalled();
   });
 
   it('[REC-1] End waits for what runs before it (the reader’s recording), then tells the pages the sitting held', async () => {
@@ -259,7 +302,7 @@ describe('<TimerControls /> in the new design', () => {
       fireEvent.press(screen.getByLabelText('Stop and save timer'));
     });
     expect(order).toEqual(['recording saved', 'finish']);
-    expect(onSaved).toHaveBeenCalledWith('2026-10-26', expect.any(Number), { pages: [562, 563] });
+    expect(onSaved).toHaveBeenCalledWith('2026-10-26', expect.any(Number), { pages: [562, 563], sessionId: null });
   });
 
   it('paused: Resume, and "Paused" under the clock', async () => {
@@ -313,5 +356,45 @@ describe('<TimerChip /> in the new design', () => {
     expect(await screen.findByLabelText(/Timer paused/)).toBeTruthy();
     expect(flat(screen.getByTestId('timer-chip-paused').props.style).backgroundColor).toBe(palette.fill);
     expect(flat(screen.getByTestId('timer-chip-clock').props.style).color).toBe(palette.text);
+  });
+});
+
+// [SESS-15] One clock on screen (Revisely Dev; Majd, Dec 7 2026: "now there's like essentially 2 timers going on"): ending either
+// says what it ends. With a recording on, the timer's card says what End does to it.
+describe('[SESS-15] the timer’s card with a recording on: what End does to it', () => {
+  const { setOneClockForTests } = require('../../../lib/release/oneClock');
+  afterEach(() => setOneClockForTests(undefined));
+
+  it('where End ends both (the reader, REC-1): "Ending the timer stops your recording too."', async () => {
+    setOneClockForTests(true);
+    mockTimer.timer = running();
+    v2(<TimerControls onClose={jest.fn()} recording beforeEnd={async () => undefined} />);
+    expect((await screen.findByTestId('timer-recording-note')).props.children).toBe('Ending the timer stops your recording too.');
+  });
+
+  it('where End leaves it (a revision): "Ending the timer leaves your recording going."', async () => {
+    setOneClockForTests(true);
+    mockTimer.timer = running();
+    v2(<TimerControls onClose={jest.fn()} recording />);
+    expect((await screen.findByTestId('timer-recording-note')).props.children).toBe('Ending the timer leaves your recording going.');
+  });
+
+  it('no recording, no timer yet, or the App Store app: no line', async () => {
+    setOneClockForTests(true);
+    mockTimer.timer = running();
+    v2(<TimerControls onClose={jest.fn()} />);
+    await screen.findByTestId('timer-end');
+    expect(screen.queryByTestId('timer-recording-note')).toBeNull();
+    screen.unmount();
+    mockTimer.timer = null;
+    v2(<TimerControls onClose={jest.fn()} recording />);
+    await screen.findByTestId('timer-start');
+    expect(screen.queryByTestId('timer-recording-note')).toBeNull();
+    screen.unmount();
+    setOneClockForTests(false);
+    mockTimer.timer = running();
+    v2(<TimerControls onClose={jest.fn()} recording />);
+    await screen.findByTestId('timer-end');
+    expect(screen.queryByTestId('timer-recording-note')).toBeNull();
   });
 });

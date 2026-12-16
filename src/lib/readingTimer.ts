@@ -1,9 +1,14 @@
 import { ReadingSession, ReadingTimerMode } from '../types';
+import { westernDigits } from '../i18n/digits';
+import { formatNumber, t } from '../i18n';
+import { anyPageSecs, pageSecsFromMs } from './time/pageSecs';
+import { MAX_STILL } from './time/clock';
 
 /** What a timer was started for. Kept on the persisted timer for
  *  compatibility; since there is one floating timer, both behave the same
  *  (revision timers used to pause on leaving the revision screen). */
-export type ReadingTimerPurpose = 'reading' | 'revision';
+/** 'memorizing': started on the memorizing page (MEM-16), whose time is held for what is marked there. */
+export type ReadingTimerPurpose = 'reading' | 'revision' | 'memorizing';
 
 /**
  * State of an in-progress reading timer. Wall-clock based (not tick-counted)
@@ -36,12 +41,30 @@ export interface ActiveReadingTimer {
   pageTimes?: Record<string, number>;
   /** The reader page on screen now, and since when (ms), while running. */
   onPage?: { page: number; since: number } | null;
+  /**
+   * How long each reader page was in front while it ran (ms, by page number): not with the reader left or the app away, as pageTimes
+   * counts. Saved with the session in Revisely Dev (SESS-12).
+   */
+  frontTimes?: Record<string, number>;
+  /** The reader page in front, and since when; `since` of nothing: the app is away. Absent: the reader isn't in front. */
+  front?: { page: number; since: number | null } | null;
+  /** The account's data it was started on (offline/reset): one reset since, it goes. Absent on one started before that was kept. */
+  made?: { mark?: number | null; at: number };
+  /** The last sign that someone was there (a touch, a page turned, a sound), while it ran (SESS-13, Revisely Dev). */
+  sign?: number;
+  /** Stopped by itself, nobody having been there (SESS-13): when, and the time it kept. `said`: its note has been seen. */
+  away?: { at: number; ms: number; said?: boolean } | null;
+  /** When it ran (ms): each start or resume to its pause, the last open while it runs. A revision counts a take under it once (SESS-11). */
+  runs?: Array<[number, number | null]>;
 }
 
 export const TIMER_PRESET_MINUTES = [10, 15, 20, 30, 45, 60, 90, 120];
 
 /** Sessions shorter than this aren't saved — almost certainly a mis-tap. */
 export const MIN_SESSION_SECONDS = 5;
+
+/** In Revisely Dev, a timing shorter than this is not kept (SESS-14, lib/time/minutes). */
+export { KEEP_SECONDS } from './time/minutes';
 
 export function startTimer(
   mode: ReadingTimerMode,
@@ -60,6 +83,8 @@ export function startTimer(
     pagesVisited: [],
     purpose,
     pagesRevised: [],
+    sign: now,
+    runs: [[now, null]],
   };
 }
 
@@ -73,13 +98,92 @@ export function elapsedMs(timer: ActiveReadingTimer, now: number): number {
 
 export function pauseTimer(timer: ActiveReadingTimer, now: number): ActiveReadingTimer {
   if (timer.runningSince == null) return timer;
-  return { ...timer, accumulatedMs: elapsedMs(timer, now), runningSince: null, pageTimes: pageTimesAt(timer, now) };
+  return {
+    ...timer,
+    accumulatedMs: elapsedMs(timer, now),
+    runningSince: null,
+    pageTimes: pageTimesAt(timer, now),
+    ...(timer.front ? { frontTimes: frontTimesAt(timer, now) } : {}),
+    ...(timer.runs ? { runs: timerRuns(timer, now) ?? undefined } : {}),
+  };
+}
+
+/** When it ran, closed at `now` (a timed one at its own end): null for a timer kept before runs were. */
+export function timerRuns(timer: ActiveReadingTimer, now: number): Array<[number, number]> | null {
+  if (!timer.runs) return null;
+  const end = until(timer, now);
+  return timer.runs.map(([from, to]): [number, number] => [from, to ?? Math.max(from, end)]);
 }
 
 export function resumeTimer(timer: ActiveReadingTimer, now: number): ActiveReadingTimer {
   if (timer.runningSince != null) return timer;
-  return { ...timer, runningSince: now, onPage: timer.onPage ? { page: timer.onPage.page, since: now } : timer.onPage };
+  return {
+    ...timer,
+    runningSince: now,
+    sign: now,
+    away: null,
+    ...(timer.runs ? { runs: [...timer.runs, [now, null] as [number, number | null]] } : {}),
+    onPage: timer.onPage ? { page: timer.onPage.page, since: now } : timer.onPage,
+    ...(timer.front ? { front: { page: timer.front.page, since: now } } : {}),
+  };
 }
+
+/**
+ * How long a stopwatch runs with no sign that someone is there (SESS-13): as long as time counted by itself does (SESS-10), 10 minutes,
+ * and 20 when it was started on the memorizing page, where a page is said over and over with no touch.
+ */
+export const timerStill = (timer: Pick<ActiveReadingTimer, 'purpose'>): number => (timer.purpose === 'memorizing' ? MAX_STILL.memorize : MAX_STILL.revise);
+
+/** A sign that someone is there, while it runs. */
+export const signTimer = (timer: ActiveReadingTimer, now: number): ActiveReadingTimer =>
+  timer.runningSince == null || (timer.sign ?? 0) >= now ? timer : { ...timer, sign: now };
+
+/**
+ * A stopwatch left running with nobody there stops by itself (SESS-13; Majd, Dec 5 2026: "i left and forgot to end the timer so when i
+ * came back it was still going"): at the last sign plus timerStill, with what it had then, and says so (`away`). A timer of a set length
+ * ends by itself at its length, as it always has.
+ */
+export function stopIfAway(timer: ActiveReadingTimer, now: number): ActiveReadingTimer {
+  if (timer.runningSince == null || timer.targetSeconds != null) return timer;
+  const sign = Math.max(timer.sign ?? timer.runningSince, timer.runningSince);
+  const stopAt = sign + timerStill(timer);
+  if (now <= stopAt) return timer;
+  const stopped = pauseTimer(timer, stopAt);
+  return { ...stopped, away: { at: stopAt, ms: stopped.accumulatedMs } };
+}
+
+/** A timed session's own end, where it has one: nothing after it is its time. */
+const until = (timer: ActiveReadingTimer, now: number): number =>
+  timer.targetSeconds == null || timer.runningSince == null
+    ? now
+    : Math.min(now, timer.runningSince + Math.max(0, timer.targetSeconds * 1000 - timer.accumulatedMs));
+
+/** Each page's time in front so far (ms, by page number): what is banked, and the one in front while it runs. */
+export function frontTimesAt(timer: ActiveReadingTimer, now: number): Record<string, number> {
+  const times = { ...(timer.frontTimes ?? {}) };
+  const at = timer.front;
+  if (at?.since != null && timer.runningSince != null) {
+    const ms = until(timer, now) - Math.max(at.since, timer.runningSince);
+    if (ms > 0) times[String(at.page)] = (times[String(at.page)] ?? 0) + ms;
+  }
+  return times;
+}
+
+/** A reader page came in front, or is there again (SESS-12). */
+export function noteInFront(timer: ActiveReadingTimer, page: number, now: number): ActiveReadingTimer {
+  if (timer.front?.page === page && timer.front.since != null) return timer;
+  return { ...timer, frontTimes: frontTimesAt(timer, now), front: { page, since: now } };
+}
+
+/** The reader was left, or is under another screen. */
+export const noteLeft = (timer: ActiveReadingTimer, now: number): ActiveReadingTimer =>
+  timer.front ? { ...timer, frontTimes: frontTimesAt(timer, now), front: null } : timer;
+
+/** The app went away, with the page it was on; and came back to it. */
+export const noteAway = (timer: ActiveReadingTimer, now: number): ActiveReadingTimer =>
+  timer.front?.since != null ? { ...timer, frontTimes: frontTimesAt(timer, now), front: { page: timer.front.page, since: null } } : timer;
+export const noteBack = (timer: ActiveReadingTimer, now: number): ActiveReadingTimer =>
+  timer.front && timer.front.since == null ? { ...timer, front: { page: timer.front.page, since: now } } : timer;
 
 /** Each page's time on screen so far (ms, by page number): what is banked, and the page on screen while running. */
 export function pageTimesAt(timer: ActiveReadingTimer, now: number): Record<string, number> {
@@ -155,9 +259,11 @@ export function noteRevisedPages(timer: ActiveReadingTimer, pages: number[]): Ac
 export function readingSessionFromTimer(
   timer: ActiveReadingTimer,
   now: number,
-  opts: { pagesHeld?: boolean } = {},
+  opts: { pagesHeld?: boolean; pageSecs?: boolean } = {},
 ): Omit<ReadingSession, 'id'> {
   const revised = timer.pagesRevised ?? [];
+  // How long each page was in front (SESS-12): only where it is kept.
+  const pageSecs = opts.pageSecs ? pageSecsFromMs(frontTimesAt(timer, now)) : {};
   return {
     date: timer.date,
     startedAt: timer.startedAt,
@@ -170,6 +276,7 @@ export function readingSessionFromTimer(
     // the day in Activity.
     pages: revised.length > 0 ? revised : opts.pagesHeld ? pagesHeld(timer, now) : [],
     pagesVisited: timer.pagesVisited,
+    ...(anyPageSecs(pageSecs) ? { pageSecs } : {}),
   };
 }
 
@@ -197,12 +304,13 @@ export function formatClock(ms: number): string {
 
 /** Human duration: "45s", "12m", "1h 5m". */
 export function formatDuration(seconds: number): string {
-  if (seconds < 60) return `${Math.max(0, Math.round(seconds))}s`;
+  // In the app's language: "18m", «١٨ د» in Arabic.
+  if (seconds < 60) return t('lib.duration.seconds', { n: Math.max(0, Math.round(seconds)) });
   const totalMin = Math.round(seconds / 60);
-  if (totalMin < 60) return `${totalMin}m`;
+  if (totalMin < 60) return t('lib.duration.minutes', { n: totalMin });
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+  return m === 0 ? t('lib.duration.hours', { h }) : t('lib.duration.hoursMinutes', { h, m });
 }
 
 // ---------------------------------------------------------------------------
@@ -215,8 +323,8 @@ export function formatDuration(seconds: number): string {
  * outside 1–604.
  */
 export function parsePageRanges(text: string): number[] | null {
-  const parts = text
-    .split(/[,\s]+/)
+  const parts = westernDigits(text)
+    .split(/[,،\s]+/)
     .map((p) => p.trim())
     .filter(Boolean);
   const pages = new Set<number>();
@@ -232,7 +340,7 @@ export function parsePageRanges(text: string): number[] | null {
   return [...pages].sort((x, y) => x - y);
 }
 
-/** [45,46,47,60] → "45–47, 60". */
+/** [45,46,47,60] → "45–47, 60"; in Arabic «٤٥–٤٧، ٦٠», which parsePageRanges reads back. */
 export function formatPageRanges(pages: number[]): string {
   const sorted = [...new Set(pages)].sort((a, b) => a - b);
   const out: string[] = [];
@@ -240,8 +348,8 @@ export function formatPageRanges(pages: number[]): string {
   while (i < sorted.length) {
     let j = i;
     while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++;
-    out.push(i === j ? `${sorted[i]}` : `${sorted[i]}–${sorted[j]}`);
+    out.push(i === j ? formatNumber(sorted[i]) : `${formatNumber(sorted[i])}–${formatNumber(sorted[j])}`);
     i = j + 1;
   }
-  return out.join(', ');
+  return out.join(t('lib.passages.listSeparator'));
 }

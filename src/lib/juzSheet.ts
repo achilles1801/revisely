@@ -8,8 +8,10 @@ import { ayahOf, ayahsOnPage, pageOfAyah, suraOf } from './ayahKeys';
 import { memorizedAyahsOnPage, pageShare } from './memorizedAyahs';
 import { coverageRecency, coverageSince, daysSince, lastRevisedWords, recencyLine, timesWord } from './recency';
 import { describeSurahs } from './pageRanges';
-import { describeAyahs, pageRunEnds, surahName } from './passages';
+import { describeAyahs, pageRunEnds, partOfSurah, placeOfAyah, surahName } from './passages';
+import { firstWordsOfAyah } from './recite/quranWords';
 import { strengthOf, type Strength } from './activityDayParts';
+import { t } from '../i18n';
 
 /** How recently a memorized page was revised: the Coverage tiles' bands (ACT-4); `new`: not revised yet (ACT-25). */
 export type Recency = 'week' | 'month' | 'new' | 'older';
@@ -90,7 +92,7 @@ export interface JuzSheetModel {
 }
 
 /** "3 times" for a count of skips (recency's "once", "twice" are for revisions: lib/recency). */
-const skipsWord = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;
+const skipsWord = (n: number) => t('lib.juzSheet.times', { count: n });
 
 /** A memorized page's band; never revised, it is `new` for 30 days from `since` (lib/recency coverageRecency). */
 export function recencyOf(lastDay: string | null | undefined, today: string, since?: string | null): Recency {
@@ -98,21 +100,9 @@ export function recencyOf(lastDay: string | null | undefined, today: string, sin
   return where === 'stale' ? 'older' : where;
 }
 
-/** Ayah numbers' first run: "17–24" ("5"), and ", …" when more follow. */
-function firstRun(nums: number[]): { text: string; one: boolean } {
-  const sorted = [...new Set(nums)].sort((a, b) => a - b);
-  let end = 0;
-  while (end + 1 < sorted.length && sorted[end + 1] === sorted[end] + 1) end++;
-  const more = end + 1 < sorted.length ? ', …' : '';
-  return sorted[0] === sorted[end] ? { text: `${sorted[0]}${more}`, one: true } : { text: `${sorted[0]}–${sorted[end]}${more}`, one: false };
-}
-
-/** The ayahs of some pages inside one surah, as "Ayahs 17–24" ("Ayah 5"); a second run is "…". */
+/** Some pages inside one surah, by which of its pages: "Last page", "3rd to 5th page". */
 function ayahsIn(sura: number, pages: number[]): string {
-  const keys = pages.flatMap((p) => ayahsOnPage(p)).filter((k) => suraOf(k) === sura).map(ayahOf);
-  if (keys.length === 0) return '';
-  const run = firstRun(keys);
-  return `${run.one ? 'Ayah' : 'Ayahs'} ${run.text}`;
+  return partOfSurah(sura, pages);
 }
 
 const ORDER: Record<Strength, number> = { weak: 0, moderate: 1, strong: 2 };
@@ -174,13 +164,13 @@ export function juzSheetModel(input: JuzSheetInput): JuzSheetModel {
   };
   const learningSuras = new Set(learning.flatMap((p) => ayahsHere(p).map(suraOf)));
   const learned = new Set(juzPages.flatMap(ayahsHere).filter((k) => learningSuras.has(suraOf(k))));
-  const learningText = learned.size > 0 ? `${describeAyahs(learned, { form: 'compact' })} so far` : null;
+  const learningText = learned.size > 0 ? t('lib.juzSheet.soFar', { what: describeAyahs(learned, { form: 'compact' }) }) : null;
   let continueAt: JuzSheetModel['continueAt'] = null;
   for (const p of learning) {
     const mine = new Set(ayahsHere(p));
     const next = ayahsOnPage(p).find((k) => !mine.has(k));
     if (next != null) {
-      continueAt = { page: p, label: `${surahName(suraOf(next))} ${ayahOf(next)}` };
+      continueAt = { page: p, label: placeOfAyah(next) };
       break;
     }
   }
@@ -191,11 +181,15 @@ export function juzSheetModel(input: JuzSheetInput): JuzSheetModel {
   const stale = staleByDays && !beingLearned;
 
   // One wording with Revo (lib/recency): "Last revised 3 days ago · twice in 30 days".
-  const inWords = input.windowWords ?? `in ${windowDays} days`;
-  const inTheLast = input.windowInTheLast ?? `in the last ${windowDays} days`;
-  const timesText = (n: number) => (n > 0 ? `${timesWord(n)} ${inWords}` : `not ${inTheLast}`);
+  const inWords = input.windowWords ?? t('lib.juzSheet.inDays', { count: windowDays });
+  const inTheLast = input.windowInTheLast ?? t('lib.juzSheet.inTheLastDays', { count: windowDays });
+  const timesText = (n: number) => (n > 0 ? t('lib.juzSheet.timesIn', { times: timesWord(n), span: inWords }) : t('lib.juzSheet.notIn', { span: inTheLast }));
   const recency = (ago: number | null, n: number) =>
-    input.windowWords ? (ago == null ? lastRevisedWords(null) : `${lastRevisedWords(ago)} · ${timesText(n)}`) : recencyLine(ago, n, windowDays);
+    input.windowWords
+      ? ago == null
+        ? lastRevisedWords(null)
+        : t('lib.juzSheet.recency', { last: lastRevisedWords(ago), times: timesText(n) })
+      : recencyLine(ago, n, windowDays);
 
   const strength = (p: number): Strength => strengthOf(byNumber.get(p)?.weaknessRating ?? 4);
   const cellState = (p: number): JuzCellState =>
@@ -237,43 +231,50 @@ export function juzSheetModel(input: JuzSheetInput): JuzSheetModel {
       const all = [...new Set(pages.flatMap((p) => ayahsOnPage(p)).filter((k) => suraOf(k) === sura))].sort((a, b) => a - b);
       const done = all.filter((k) => learned.has(k));
       const toGo = all.filter((k) => !learned.has(k));
-      const doneRun = firstRun(done.map(ayahOf));
-      const text = [`${doneRun.one ? 'Ayah' : 'Ayahs'} ${doneRun.text}`, toGo.length > 0 ? `${firstRun(toGo.map(ayahOf)).text} to go` : null]
+      // Up to the ayah they reached, by its words once the word data has loaded (NAME-2).
+      const last = done[done.length - 1];
+      const upTo = last != null ? firstWordsOfAyah(suraOf(last), ayahOf(last)) : null;
+      const text = [
+        upTo ? t('lib.juzSheet.upTo', { words: upTo }) : t('lib.juzSheet.partLearned'),
+        toGo.length > 0 ? t('lib.juzSheet.restToGo') : null,
+      ]
         .filter(Boolean)
         .join(' · ');
       return { ...base, firstPage: toGo.length > 0 ? pageOfAyah(toGo[0]) : base.firstPage, text, alert: false, state: 'learning' as const };
     }
     if (mine.length === 0) {
-      const partly = pages.some((p) => byNumber.get(p)?.status === 'in_progress');
-      return { ...base, text: 'Not memorized', alert: false, state: partly ? ('learning' as const) : ('not-memorized' as const) };
+      // A page in progress is this surah's by its own ayahs there (MEM-24): Yusuf begun on page 235 isn't Hud being learned. One with
+      // no ayahs saved can't say whose it is, so it is each surah's on it, as before.
+      const partly = pages.some((p) => byNumber.get(p)?.status === 'in_progress' && (ayahsHere(p).length === 0 || ayahsHere(p).some((k) => suraOf(k) === sura)));
+      return { ...base, text: t('lib.juzSheet.notMemorized'), alert: false, state: partly ? ('learning' as const) : ('not-memorized' as const) };
     }
     if (smartTracking) {
       const weakest = mine.reduce<Strength>((w, p) => (ORDER[strength(p)] < ORDER[w] ? strength(p) : w), 'strong');
       if (weakest !== 'strong') {
         const at = ayahsIn(sura, mine.filter((p) => strength(p) === weakest));
-        return { ...base, text: `${at} ${weakest}`.trim(), alert: weakest === 'weak', state: weakest };
+        return { ...base, text: t('lib.juzSheet.atStrength', { at, strength: t(`lib.juzSheet.${weakest}`) }).trim(), alert: weakest === 'weak', state: weakest };
       }
       const skips = mine.reduce((n, p) => n + (byNumber.get(p)?.skipCount ?? 0), 0);
-      return { ...base, text: skips > 0 ? `Strong · skipped ${skipsWord(skips)}` : 'Strong', alert: false, state: 'strong' as const };
+      return { ...base, text: skips > 0 ? t('lib.juzSheet.strongSkipped', { times: skipsWord(skips) }) : t('lib.juzSheet.strong'), alert: false, state: 'strong' as const };
     }
     const ago = lastOf(mine);
     const n = daysOf(mine);
     // Never revised yet, and none of it 30+ days on record: not revised yet, not stale (ACT-25).
-    if (ago == null && !mine.some((p) => bandOf(p) === 'older')) return { ...base, text: 'Not revised yet', alert: false, state: 'new' as const };
+    if (ago == null && !mine.some((p) => bandOf(p) === 'older')) return { ...base, text: t('lib.juzSheet.notRevised'), alert: false, state: 'new' as const };
     const state: Recency = ago == null || ago >= 30 ? 'older' : ago < 7 ? 'week' : 'month';
     return { ...base, text: recency(ago, n), alert: state === 'older', state };
   });
 
   return {
     juz,
-    title: `Juz ${juz}`,
+    title: t('lib.juzSheet.juz', { n: juz }),
     subtitle: describeSurahs({ first: start, last: end }),
     headline: beingLearned
-      ? 'Being learned'
+      ? t('lib.juzSheet.beingLearned')
       : memorized.length === 0
-        ? 'Not memorized yet'
+        ? t('lib.juzSheet.notMemorizedYet')
         : newest == null && !stale
-          ? 'Not revised yet'
+          ? t('lib.juzSheet.notRevised')
           : lastRevisedWords(newest),
     times: memorized.length === 0 || newest == null || beingLearned ? '' : timesText(daysOf(memorized)),
     stale,

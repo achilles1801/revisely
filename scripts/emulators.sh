@@ -26,6 +26,7 @@
 #                                 Firestore websocket +5, Functions +6
 #   REVISELY_EMU_FIRESTORE_PORT / REVISELY_EMU_AUTH_PORT / REVISELY_EMU_STORAGE_PORT /
 #   REVISELY_EMU_FUNCTIONS_PORT   one port each (hub, logging and functions go beside Auth)
+#   REVISELY_EMU_BUILT=1          functions/lib is built already (a second set inside a first)
 #
 # Lock: one run per Firestore port, a folder in /tmp (REVISELY_EMU_LOCK_DIR) holding the
 # owner's pid. A run waits for it (REVISELY_EMU_LOCK_WAIT seconds, default 1800), takes
@@ -142,8 +143,12 @@ if [ "$WITH_FUNCTIONS" = true ]; then
     echo "emulators: functions need their packages first: (cd functions && npm ci)" >&2
     exit 64
   fi
-  echo "emulators: building functions/" >&2
-  npm --prefix "$ROOT/functions" run --silent build >&2
+  # REVISELY_EMU_BUILT=1: a second set beside one that built them (tests/scenarios/harness/perWorker.sh) runs the same
+  # build; building again would rewrite functions/lib under the first set's running functions.
+  if [ "${REVISELY_EMU_BUILT:-}" != 1 ]; then
+    echo "emulators: building functions/" >&2
+    npm --prefix "$ROOT/functions" run --silent build >&2
+  fi
   [ -f "$ROOT/functions/.secret.local" ] || echo 'ANTHROPIC_COACH_KEY=emulator-only-recorded-replies' >"$ROOT/functions/.secret.local"
   export REVISELY_FUNCTIONS_EMULATOR="127.0.0.1:$FUNCTIONS"
 fi
@@ -178,17 +183,32 @@ ROOT="$ROOT" FIRESTORE="$FIRESTORE" AUTH="$AUTH" STORAGE="$STORAGE" HUB="$HUB" L
 cp "$ROOT/.firebaserc" "$WORK/" 2>/dev/null || true
 echo "emulators: $ONLY on firestore $FIRESTORE, auth $AUTH, storage $STORAGE, functions $FUNCTIONS (hub $HUB)" >&2
 
-# The functions emulator gives our code 10 s to load, then serves no functions at all and still
-# says "All emulators ready": on a loaded macOS runner it took longer, and every function call in
-# that E2E job answered 404 (deleteUserAccount in 10-delete-account, run 42573714262). 60 s.
-export FUNCTIONS_DISCOVERY_TIMEOUT=${FUNCTIONS_DISCOVERY_TIMEOUT:-60}
+# Seconds the functions emulator gives our code, twice over (firebase-tools 15.15 reads this one
+# variable for both, runtimes/discovery and functionsRuntimeWorker.js):
+# - to load at the start: 10 s by default, then it serves no functions at all and still says "All
+#   emulators ready". On a loaded macOS runner it took longer, and every function call in that E2E
+#   job answered 404 (deleteUserAccount in 10-delete-account, run 42573714262).
+# - for each function's worker to start: 30 s by default, then the request is dropped unanswered
+#   ("Failed to load function"), so the caller waits for good (run 42423019809: the app's
+#   deleteUserAccount got no answer).
+# A deployed function's slow start is a late answer or an error, never silence; the callers' own
+# limits judge.
+export FUNCTIONS_DISCOVERY_TIMEOUT=${FUNCTIONS_DISCOVERY_TIMEOUT:-120}
+
+# The emulators' temporary files go in this run's folder, not the computer's. The Storage emulator keeps its files in
+# $TMPDIR/firebase/storage/blobs whatever its ports, and empties it when it stops: one session's run ending crashed
+# another's, which left Firestore on its ports for the next run to wait on (Nov 30 2026). Not the command's own: Jest's
+# cache is there, and a folder of its own would be a cold one every run. Short enough for the functions emulator's
+# sockets, which refuse a path over 103 characters (EINVAL): mktemp's is (on a Mac it doesn't look at TMPDIR).
+BACK="unset TMPDIR"
+[ -z "${TMPDIR:-}" ] || BACK="export TMPDIR=$(printf '%q' "$TMPDIR")"
 
 cd "$WORK"
 if [ "$MODE" = exec ]; then
-  "$FIREBASE" emulators:exec --config "$CONFIG" --only "$ONLY" --project "$PROJECT" \
-    "cd $(printf '%q' "$CALLER") && $COMMAND" &
+  TMPDIR="$WORK" "$FIREBASE" emulators:exec --config "$CONFIG" --only "$ONLY" --project "$PROJECT" \
+    "$BACK; cd $(printf '%q' "$CALLER") && $COMMAND" &
 else
-  "$FIREBASE" emulators:start --config "$CONFIG" --only "$ONLY" --project "$PROJECT" &
+  TMPDIR="$WORK" "$FIREBASE" emulators:start --config "$CONFIG" --only "$ONLY" --project "$PROJECT" &
 fi
 CHILD=$!
 set +e

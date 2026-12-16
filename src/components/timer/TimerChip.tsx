@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { Frame, TimerCard } from './TimerCard';
 import { useTheme } from '../../context/ThemeContext';
@@ -9,6 +10,8 @@ import { spacing } from '../../theme/spacing';
 import { radius } from '../../theme/radius';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
+import { t } from '../../i18n';
+import type { SittingEnded } from '../../lib/sitting';
 
 /** Height of the chip (it sits in the reader's control capsule). */
 export const TIMER_CHIP_SIZE = 36;
@@ -19,8 +22,10 @@ interface TimerChipProps {
   /** Crowded: the clock without its icon. */
   compact?: boolean;
   /** Passed to the card's controls: how a saved session is told, and what runs before End (REC-1). */
-  onSaved?: (date: string, seconds: number, ended: { pages: number[] }) => void;
+  onSaved?: (date: string, seconds: number, ended: SittingEnded) => void;
   beforeEnd?: () => Promise<void>;
+  /** A recording is on (recording or paused): its card says what End does to it (SESS-15). */
+  recording?: boolean;
 }
 
 /**
@@ -29,7 +34,7 @@ interface TimerChipProps {
  * progress for a timed one). Tapping grows it into the timer's card
  * (TimerCard), which shrinks back into it when closed: the chip is the bubble.
  */
-export function TimerChip({ onOpenQuran, compact, onSaved, beforeEnd }: TimerChipProps) {
+export function TimerChip({ onOpenQuran, compact, onSaved, beforeEnd, recording }: TimerChipProps) {
   const { palette } = useTheme();
   const { timer } = useReadingTimer();
   const [open, setOpen] = useState(false);
@@ -52,7 +57,7 @@ export function TimerChip({ onOpenQuran, compact, onSaved, beforeEnd }: TimerChi
     setOpen(true);
   };
 
-  const label = `${running ? 'Timer running' : 'Timer paused'}, ${clock}. Open timer controls`;
+  const label = t(running ? 'timer.chip.running' : 'timer.chip.paused', { clock });
 
   // A bare stopwatch while idle; while timing, the clock on the accent's tint
   // (running) or the quiet fill (paused). Taps don't buzz.
@@ -96,7 +101,7 @@ export function TimerChip({ onOpenQuran, compact, onSaved, beforeEnd }: TimerChi
       onPress={openCard}
       hitSlop={4}
       accessibilityRole="button"
-      accessibilityLabel="Open timer"
+      accessibilityLabel={t('timer.chip.open')}
       style={styles.bare}
       testID="timer-chip-idle"
     >
@@ -116,6 +121,7 @@ export function TimerChip({ onOpenQuran, compact, onSaved, beforeEnd }: TimerChi
         onHidden={() => setAway(false)}
         onSaved={onSaved}
         beforeEnd={beforeEnd}
+        recording={recording}
         onOpenQuran={
           onOpenQuran
             ? () => {

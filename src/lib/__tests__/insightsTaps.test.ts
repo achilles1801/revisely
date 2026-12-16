@@ -1,3 +1,4 @@
+import { i18n } from '../../i18n';
 import { hourDetail, minutesWords, monthOfMemorizing, timedRevisions, uncoveredRows } from '../insightsTaps';
 import { plainText } from '../passages';
 import { getJuzForPage, getPagesForJuz } from '../quranData';
@@ -51,6 +52,25 @@ describe('a month of memorizing (i10)', () => {
     expect(m.items.map((i) => i.day)).toEqual(['2026-10-29', '2026-10-20']);
     expect(m.items[1].when).toBe('Tuesday 20 October · 2 pages');
   });
+  // Al-'Asr is three ayahs at the top of page 601, a fifth of it: it read "Al-'Asr to Al-Fil · 1 page" under a bar of 0.2.
+  it('part of a page is named by its ayahs and counted in them, and counts in the month by its share (MEM-2)', () => {
+    const part = { day: '2026-10-30', pages: [601], verses: [103001, 103002, 103003] };
+    const m = monthOfMemorizing([...items, part], '2026-10');
+    expect(m.items[0]).toMatchObject({ day: '2026-10-30', when: 'Friday 30 October · 3 ayahs' });
+    expect(plainText(m.items[0].label)).toBe("Al-'Asr");
+    expect(m.pages).toBe(3.2);
+    expect(plainText(m.passage)).toContain("Al-'Asr");
+    expect(plainText(m.passage)).not.toContain('Al-Fil');
+    // Added by the ayah but every ayah of its page: a page again.
+    const whole = monthOfMemorizing([{ day: '2026-10-30', pages: [1], verses: [1001, 1002, 1003, 1004, 1005, 1006, 1007] }], '2026-10');
+    expect(whole.items[0].when).toBe('Friday 30 October · 1 page');
+    expect(whole.pages).toBe(1);
+  });
+  it('one short ayah is never 0 pages', () => {
+    const m = monthOfMemorizing([{ day: '2026-10-30', pages: [601], verses: [103001] }], '2026-10');
+    expect(m.pages).toBe(0.1);
+    expect(m.items[0].when).toBe('Friday 30 October · 1 ayah');
+  });
   it('a month with none', () => {
     expect(monthOfMemorizing(items, '2026-08')).toMatchObject({ pages: 0, items: [] });
   });
@@ -69,6 +89,16 @@ describe('the hours scrub (i8)', () => {
     expect(hourDetail(items, TODAY, 30, 'in 30 days', 6)).toEqual({ title: '6–7 AM · 1 h 20 min', detail: '2 sessions in 30 days, the last yesterday' });
     expect(hourDetail(items, TODAY, 30, 'in 30 days', 22)).toEqual({ title: '10–11 PM · 20 min', detail: '1 session in 30 days, the last today' });
     expect(hourDetail(items, TODAY, 30, 'in 30 days', 11)).toEqual({ title: '11 AM–12 PM', detail: 'Nothing timed in 30 days' });
+  });
+  it('names the hour in the app’s language: it said "6–7 AM" in Arabic too', async () => {
+    await i18n.changeLanguage('ar');
+    try {
+      const { title } = hourDetail(items, TODAY, 30, 'في ٣٠ يومًا', 6);
+      expect(title).not.toMatch(/[A-Za-z0-9]/);
+      expect(title).toContain('ص');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
   it('minutes in words', () => {
     expect(minutesWords(54)).toBe('54 min');

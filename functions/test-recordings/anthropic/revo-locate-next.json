@@ -1,0 +1,47 @@
+{
+  "recordedAt": "2026-11-30T05:56:47.042Z",
+  "how": "scripts/tafsir/record-replies.js: the real API, a question that is not about the Qur’an, next in a conversation that is.",
+  "request": {
+    "model": "claude-haiku-5-5",
+    "max_tokens": 200,
+    "thinking": {
+      "type": "disabled"
+    },
+    "systemSha256": "4470696b26e78db22c5b50fd1e744299b9e2c1614b772ce674a7a24bc1d0d2ae",
+    "outputSchemaSha256": "685c4ff5473466b261c2db1c8ddbaf696aba07bc341f598ae61860f520856abe"
+  },
+  "status": 200,
+  "body": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011ChYbcwV4DHTa9c8Yyn5XJ",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"about_quran\":false,\"ayat\":[]}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 719,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 18,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  }
+}

@@ -3,13 +3,14 @@
 // offline reaches the server once when the connection is back.
 import React from 'react';
 import { Text } from 'react-native';
-import { act, render, waitFor } from '@testing-library/react-native';
+import { act, cleanup, render, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Timestamp } from 'firebase/firestore';
 import type { FirestorePage, FirestoreSession, FirestoreUser } from '../../types/firestore';
 import type { OutboxEntry } from '../../lib/offline/ops';
 
 // ---- the signed-in account (AuthContext) and Firebase Auth's current user
+const mockSignOut = jest.fn(async () => undefined);
 const mockAuth: { firebaseUser: { uid: string } | null; provisionalUid: string | null; appGone?: boolean } = {
   firebaseUser: { uid: 'u1' },
   provisionalUid: null,
@@ -19,7 +20,7 @@ jest.mock('firebase/auth', () => ({
   getAuth: () => {
     // Firebase's app deleted (a scenario's phone closed): Auth can't be asked any more.
     if (mockAuth.appGone) throw new Error("Firebase: No Firebase App '[DEFAULT]' has been created (app/no-app).");
-    return { currentUser: mockAuth.firebaseUser };
+    return { currentUser: mockAuth.firebaseUser, signOut: mockSignOut };
   },
 }));
 
@@ -36,12 +37,15 @@ const mockService = {
   createUser: jest.fn(async () => undefined),
   initializeAllPages: jest.fn(async () => undefined),
   userDocExistsOnServer: jest.fn(async () => true),
+  askAuthForAccount: jest.fn(async (): Promise<'there' | 'gone' | 'unknown'> => 'there'),
   pagesExistOnServer: jest.fn(async () => true),
   getUserFromServer: jest.fn(),
   getAllPagesFromServer: jest.fn(),
   getRecentSessionsFromServer: jest.fn(),
   createMissingPages: jest.fn(async () => 0),
 };
+const mockMadeUnsure = jest.fn();
+jest.mock('../../lib/askAuth', () => ({ reportMadeUnsure: () => mockMadeUnsure() }));
 jest.mock('../../services/firestoreService', () => {
   const actual = jest.requireActual('../../services/firestoreService');
   return {
@@ -49,6 +53,9 @@ jest.mock('../../services/firestoreService', () => {
     isDeletingAccount: () => false,
     isResettingAccount: () => false,
     isInitializingPages: () => false,
+    pagesBeingWritten: () => null,
+    onPagesWritten: () => () => {},
+    accountCreatorDone: () => Promise.resolve(),
     createMissingPages: (...a: unknown[]) => mockService.createMissingPages(...(a as [])),
     subscribeToUser: (cb: never, _uid: string, onError: never) => {
       mockListeners.user = cb;
@@ -67,6 +74,7 @@ jest.mock('../../services/firestoreService', () => {
     createUser: (...a: unknown[]) => mockService.createUser(...(a as [])),
     initializeAllPages: (...a: unknown[]) => mockService.initializeAllPages(...(a as [])),
     userDocExistsOnServer: (...a: unknown[]) => mockService.userDocExistsOnServer(...(a as [])),
+    askAuthForAccount: (...a: unknown[]) => mockService.askAuthForAccount(...(a as [])),
     pagesExistOnServer: (...a: unknown[]) => mockService.pagesExistOnServer(...(a as [])),
     getUserFromServer: (...a: unknown[]) => mockService.getUserFromServer(...(a as [])),
     getAllPagesFromServer: (...a: unknown[]) => mockService.getAllPagesFromServer(...(a as [])),
@@ -102,7 +110,10 @@ jest.mock('@react-native-community/netinfo', () => ({
 jest.mock('../../lib/firebase', () => ({ db: {}, updateAuthDisplayName: jest.fn(async () => undefined) }));
 jest.mock('../../lib/notifications', () => ({ scheduleDailyReminder: jest.fn(async () => undefined) }));
 jest.mock('../../lib/updateChannel', () => ({ applyUpdateChannel: jest.fn(() => null) }));
-jest.mock('../../lib/recordings', () => ({ deleteRecordings: jest.fn(async () => undefined), isRevisionRecordingOf: () => () => false }));
+jest.mock('../../lib/recordings', () => ({
+  deleteRecordings: jest.fn(async () => undefined),
+  isRevisionRecordingOf: () => () => false,
+}));
 jest.mock('@sentry/react-native', () => ({ setTag: jest.fn() }));
 jest.mock('../../lib/logger', () => ({ logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 
@@ -163,10 +174,16 @@ function Probe() {
   app = useApp();
   return <Text>{app.loading ? 'loading' : 'ready'}</Text>;
 }
-const view = () => render(<AppProvider><Probe /></AppProvider>);
-const settle = () => act(async () => {
-  await new Promise((r) => setTimeout(r, 0));
-});
+const view = () =>
+  render(
+    <AppProvider>
+      <Probe />
+    </AppProvider>,
+  );
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
 const goOffline = () => act(() => mockNet.listener?.({ isConnected: false, isInternetReachable: false }));
 const goOnline = async () => {
   mockServer.online = true;
@@ -202,6 +219,7 @@ describe('cold start offline', () => {
     await keepCopyOnPhone();
     view();
     await settle();
+    goOffline();
     expect(app.loading).toBe(false);
     expect(app.connectionNeeded).toBe(false);
     expect(app.onboardingComplete).toBe(true);
@@ -229,6 +247,7 @@ describe('cold start offline', () => {
     view();
     await settle();
     expect(app.loading).toBe(true);
+    goOffline();
     act(() => mockListeners.user!(null, { fromCache: true }));
     expect(app.connectionNeeded).toBe(true);
     expect(app.loading).toBe(false);
@@ -263,6 +282,48 @@ describe('cold start offline', () => {
     expect(app.connectionNeeded).toBe(true);
     // NetInfo saying "offline" shows it at once, too (checked in the next test).
   });
+
+  // SYNC-7 (Majd, Nov 28 2026: "everyone i login for a split second i get the no wifi / disconnected "error" screen"):
+  // every sign-in reads the user document once, so Firestore's first answer comes from its memory while it connects.
+  it.each([
+    ['no copy (a sign-in on this phone)', false],
+    ['a copy on the phone', true],
+  ])(
+    '[SYNC-7] online, Firestore answering from its memory first is not offline (%s): no connect screen, no "Offline"; the server silent 6 s is',
+    async (_, copy) => {
+      jest.useFakeTimers();
+      if (copy) await keepCopyOnPhone();
+      view();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(100);
+      });
+      act(() => mockListeners.user!(fsUser, { fromCache: true }));
+      expect(app.connectionNeeded).toBe(false);
+      expect(app.offline).toBe(false);
+      // The server answers a moment later: never offline.
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(800);
+      });
+      act(() => {
+        mockListeners.user!(fsUser, { fromCache: false });
+        mockListeners.pages!(fsPages, { fromCache: false });
+        mockListeners.sessions!([yesterday], { fromCache: false });
+      });
+      expect(app.connectionNeeded).toBe(false);
+      expect(app.offline).toBe(false);
+      expect(app.user?.name).toBe('Asiyah');
+      // Later the connection drops without NetInfo noticing: Firestore's memory again, and after 6 s of silence, "Offline".
+      act(() => mockListeners.user!(fsUser, { fromCache: true }));
+      expect(app.offline).toBe(false);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(SERVER_WAIT_MS);
+      });
+      expect(app.offline).toBe(true);
+      // The server back: not offline.
+      act(() => mockListeners.user!(fsUser, { fromCache: false }));
+      expect(app.offline).toBe(false);
+    },
+  );
 
   it('NetInfo offline with no copy: the connect screen straight away', async () => {
     view();
@@ -304,7 +365,8 @@ describe('changes made offline', () => {
     await reviseOffline();
     expect(app.pendingChanges).toBe(2);
     expect(app.pages[2].lastRevisedDate).toBe('2026-11-02T09:00:00.000Z');
-    expect(app.logs[0]).toMatchObject({ id: today, pagesRevised: [3, 4], durationMinutes: 12 });
+    // Its minutes aren't written with its pages: the timer's come in a change of their own (SET-9, counting time).
+    expect(app.logs[0]).toMatchObject({ id: today, pagesRevised: [3, 4], durationMinutes: null });
     expect(mockServer.applied).toEqual([]);
   });
 
@@ -331,7 +393,14 @@ describe('changes made offline', () => {
     expect(app.logs[0]).toMatchObject({ id: today, pagesRevised: [3, 4] });
     // The next page of the same session, now online.
     await act(async () => {
-      await app.addLog({ date: today, assignedPages: [3, 4, 5], pagesRevised: [5], pagesSkipped: [], weaknessUpdates: [], durationMinutes: 3 });
+      await app.addLog({
+        date: today,
+        assignedPages: [3, 4, 5],
+        pagesRevised: [5],
+        pagesSkipped: [],
+        weaknessUpdates: [],
+        durationMinutes: 3,
+      });
     });
     await act(async () => settleSync('u1'));
     expect(mockServer.applied.map((a) => a.entry.op.kind)).toEqual(['pages', 'session.add', 'session.add']);
@@ -339,7 +408,7 @@ describe('changes made offline', () => {
     const ids = mockServer.applied.map((a) => a.entry.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(app.logs[0].pagesRevised).toEqual([3, 4, 5]);
-    expect(app.logs[0].durationMinutes).toBe(15);
+    expect(app.logs[0].durationMinutes).toBeNull();
     expect(await loadOutbox('u1')).toEqual([]);
   });
 
@@ -387,6 +456,172 @@ describe('changes made offline', () => {
   });
 });
 
+// Firestore's first answer for the pages can lack one this app has just written: a write acknowledged before that answer
+// leaves the SDK nothing to show for the page until the server sends it (measured Nov 29 2026, SDK and emulator alone: 603
+// documents, then 604). Seen as a lost unmark in CI (runs 46314834468 and 46320767382).
+describe('[SYNC-8] a page just written, missing from the server’s first answer', () => {
+  const page = (n: number) => app.pages.find((p) => p.pageNumber === n);
+  const without = (...gone: number[]) => fsPages.filter((p) => !gone.includes(p.pageNumber));
+  const answer = (pages: FirestorePage[]) => act(() => mockListeners.pages!(pages, { fromCache: false }));
+  const save = async (numbers: number[], status: 'memorized' | 'not_memorized') => {
+    // As every screen saves: from the pages it is shown.
+    const next = app.pages.map((p) =>
+      numbers.includes(p.pageNumber)
+        ? { ...p, status, dateMemorized: status === 'memorized' ? '2026-11-02T09:00:00.000Z' : null }
+        : p,
+    );
+    await act(async () => app.updatePages(next, numbers));
+    await settle();
+  };
+  const sent = () =>
+    mockServer.applied.flatMap((a) =>
+      a.entry.op.kind === 'pages' ? a.entry.op.pages.map((p) => [p.pageNumber, p.status]) : [],
+    );
+  async function coldStart() {
+    await keepCopyOnPhone();
+    mockServer.online = true;
+    mockService.getUserFromServer.mockResolvedValue(fsUser);
+    view();
+    await settle();
+    act(() => mockListeners.user!(fsUser, { fromCache: false }));
+  }
+
+  it('stays as it was written, and what is done to it then isn’t lost', async () => {
+    await coldStart();
+    await save([50], 'memorized');
+    await act(async () => settleSync('u1'));
+    answer(without(50));
+    expect(app.pages).toHaveLength(604);
+    expect(page(50)?.status).toBe('memorized');
+    expect(app.pages.map((p) => p.pageNumber)).toEqual(fsPages.map((p) => p.pageNumber));
+    // Not the half-made account of a sign-up that stopped part way (ONBOARD-1): nothing to create.
+    expect(mockService.createMissingPages).not.toHaveBeenCalled();
+    await save([50], 'not_memorized');
+    await act(async () => settleSync('u1'));
+    expect(sent()).toEqual([
+      [50, 'memorized'],
+      [50, 'not_memorized'],
+    ]);
+    // The answer that has it, read between the two, then the next.
+    answer(fsPages);
+    expect(page(50)?.status).toBe('not_memorized');
+  });
+
+  it('several at once, and one still waiting to be sent', async () => {
+    await coldStart();
+    await save([50, 51, 52], 'memorized');
+    await act(async () => settleSync('u1'));
+    mockServer.online = false;
+    await save([53], 'memorized');
+    answer(without(50, 51, 52, 53));
+    for (const n of [50, 51, 52]) expect([n, page(n)?.status]).toEqual([n, 'memorized']);
+  });
+
+  it('a rating taken back in that moment isn’t lost, nor are two changes in a row', async () => {
+    await coldStart();
+    const rate = async (weaknessRating: 1 | 4) => {
+      const next = app.pages.map((p) => (p.pageNumber === 10 ? { ...p, weaknessRating } : p));
+      await act(async () => app.updatePages(next, [10]));
+      await settle();
+    };
+    await rate(1);
+    await act(async () => settleSync('u1'));
+    answer(without(10));
+    expect([app.pages.length, page(10)?.weaknessRating]).toEqual([604, 1]);
+    await rate(4);
+    await save([10], 'not_memorized');
+    await act(async () => settleSync('u1'));
+    const ops = mockServer.applied.flatMap((a) => (a.entry.op.kind === 'pages' ? a.entry.op.pages : []));
+    expect(ops.map(({ pageNumber: _n, ...fields }) => fields)).toEqual([
+      { weaknessRating: 1 },
+      { weaknessRating: 4 },
+      { status: 'not_memorized' },
+    ]);
+    expect([page(10)?.weaknessRating, page(10)?.status]).toEqual([4, 'not_memorized']);
+  });
+
+  it('the connection lost in that moment, a change made meanwhile, and the connection back: it is sent', async () => {
+    await coldStart();
+    await save([50], 'memorized');
+    await act(async () => settleSync('u1'));
+    answer(without(50));
+    mockServer.online = false;
+    goOffline();
+    act(() => mockListeners.pages!(without(50), { fromCache: true }));
+    await save([50], 'not_memorized');
+    // The page, and beside it the plan's place kept for today (SCHED-5: a page memorized or not moves no day).
+    expect([page(50)?.status, app.pendingChanges]).toEqual(['not_memorized', 2]);
+    await goOnline();
+    expect(sent()).toEqual([
+      [50, 'memorized'],
+      [50, 'not_memorized'],
+    ]);
+    answer(fsPages);
+    expect([page(50)?.status, app.pendingChanges]).toEqual(['not_memorized', 0]);
+  });
+
+  it('an answer that is genuinely newer, from another phone, wins', async () => {
+    await coldStart();
+    await save([50], 'memorized');
+    await act(async () => settleSync('u1'));
+    // Straight away, or after the answer without it.
+    answer(without(50));
+    const theirs = fsPages.map((p) =>
+      p.pageNumber === 50 ? ({ ...p, status: 'learning', verses: [2030] } as FirestorePage) : p,
+    );
+    answer(theirs);
+    expect([page(50)?.status, page(50)?.verses]).toEqual(['in_progress', [2030]]);
+    // And a page gone from a later answer isn't brought back as this phone wrote it.
+    answer(theirs.filter((p) => p.pageNumber !== 50));
+    expect(page(50)).toBeUndefined();
+  });
+
+  it('changes everywhere else in the same answer show as the server has them', async () => {
+    await coldStart();
+    await save([50], 'memorized');
+    await act(async () => settleSync('u1'));
+    answer(
+      without(50).map((p) =>
+        p.pageNumber === 60 ? ({ ...p, status: 'memorized', weaknessRating: 2 } as FirestorePage) : p,
+      ),
+    );
+    expect([page(60)?.status, page(60)?.weaknessRating, page(50)?.status]).toEqual(['memorized', 2, 'memorized']);
+  });
+
+  it('once an answer has it, the server’s answers are what shows again', async () => {
+    await coldStart();
+    await save([50], 'memorized');
+    await act(async () => settleSync('u1'));
+    answer(without(50));
+    answer(fsPages.map((p) => (p.pageNumber === 50 ? ({ ...p, status: 'memorized' } as FirestorePage) : p)));
+    answer(fsPages);
+    expect(page(50)?.status).toBe('not_memorized');
+  });
+
+  it('a page the server lacks that this app never wrote is still created (ONBOARD-1)', async () => {
+    await coldStart();
+    answer(without(601, 602, 603, 604));
+    expect(app.pages).toHaveLength(600);
+    await settle();
+    expect(mockService.createMissingPages).toHaveBeenCalledTimes(1);
+  });
+
+  it('signed out, nothing of it is kept for the next account', async () => {
+    const shown = view;
+    await coldStart();
+    await save([50], 'memorized');
+    await act(async () => settleSync('u1'));
+    mockAuth.firebaseUser = { uid: 'u2' };
+    cleanup();
+    await writeAccountPart('u2', 'user', { ...fsUser, uid: 'u2' });
+    await writeAccountPart('u2', 'pages', fsPages);
+    shown();
+    await settle();
+    answer(without(50));
+    expect(app.pages).toHaveLength(603);
+  });
+});
+
 describe('the review’s cases', () => {
   it('a save built on an older copy sends only what it changes (another phone’s newer plan stays)', async () => {
     await keepCopyOnPhone();
@@ -415,7 +650,10 @@ describe('the review’s cases', () => {
     });
     expect(app.pendingChanges).toBe(1);
     await goOnline();
-    expect(mockServer.applied[0].entry.op).toEqual({ kind: 'pages', pages: [{ pageNumber: 3, totalRevisionCount: 1 }] });
+    expect(mockServer.applied[0].entry.op).toEqual({
+      kind: 'pages',
+      pages: [{ pageNumber: 3, totalRevisionCount: 1 }],
+    });
   });
 
   it('a change the server took is in the copy on the phone before it leaves the outbox', async () => {
@@ -424,7 +662,14 @@ describe('the review’s cases', () => {
     await settle();
     goOffline();
     await act(async () => {
-      await app.addLog({ date: '2026-11-02', assignedPages: [3], pagesRevised: [3], pagesSkipped: [], weaknessUpdates: [], durationMinutes: 4 });
+      await app.addLog({
+        date: '2026-11-02',
+        assignedPages: [3],
+        pagesRevised: [3],
+        pagesSkipped: [],
+        weaknessUpdates: [],
+        durationMinutes: 4,
+      });
     });
     await goOnline();
     // No snapshot has come (the listener didn't fire), and the copy has it anyway.
@@ -453,6 +698,7 @@ describe('the review’s cases', () => {
   it('"Try again" subscribes again at once', async () => {
     view();
     await settle();
+    goOffline();
     act(() => mockListeners.user!(null, { fromCache: true }));
     expect(app.connectionNeeded).toBe(true);
     const before = mockListeners.subscribed;
@@ -482,7 +728,11 @@ describe('a sign-in that lapsed offline', () => {
     // Auth comes back: the sign-in is no longer valid. The app shows sign-in;
     // the change stays on the phone for this account.
     mockAuth.provisionalUid = null;
-    r.rerender(<AppProvider><Probe /></AppProvider>);
+    r.rerender(
+      <AppProvider>
+        <Probe />
+      </AppProvider>,
+    );
     await settle();
     expect(app.isAuthenticated).toBe(false);
     expect(app.user).toBeNull();
@@ -491,7 +741,11 @@ describe('a sign-in that lapsed offline', () => {
 
     // Signing in again as the same account sends it.
     mockAuth.firebaseUser = { uid: 'u1' };
-    r.rerender(<AppProvider><Probe /></AppProvider>);
+    r.rerender(
+      <AppProvider>
+        <Probe />
+      </AppProvider>,
+    );
     await settle();
     await act(async () => settleSync('u1'));
     expect(mockServer.applied.map((a) => a.entry.op)).toEqual([
@@ -651,16 +905,103 @@ describe('an account reset on the server (functions/scripts/reset-account.js)', 
 });
 
 describe('online, as before', () => {
-  it('a missing user document is created only once the server confirms it is missing', async () => {
-    mockService.userDocExistsOnServer.mockResolvedValueOnce(false);
+  // Missing on the server: Auth is asked twice, five seconds apart, and the server again (ACCOUNT-9).
+  const missing = async () => {
+    jest.useFakeTimers();
+    mockService.userDocExistsOnServer.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
     view();
-    await settle();
+    const run = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+    await run(10);
     act(() => mockListeners.user!(null, { fromCache: true }));
+    await run(10);
     expect(mockService.userDocExistsOnServer).not.toHaveBeenCalled();
     act(() => mockListeners.user!(null, { fromCache: false }));
-    await settle();
+    await run(10);
+    return run;
+  };
+  afterEach(() => {
+    mockService.userDocExistsOnServer.mockReset().mockImplementation(async () => true);
+    jest.useRealTimers();
+  });
+
+  it('a missing user document is created only once the server confirms it is missing, and Auth twice that the account exists', async () => {
+    const run = await missing();
     expect(mockService.userDocExistsOnServer).toHaveBeenCalledWith('u1');
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(1);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u1' }));
+    expect(mockService.createUser).not.toHaveBeenCalled();
+    await run(5_000);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(2);
     expect(mockService.createUser).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u1' }));
+  });
+
+  it('[ACCOUNT-9] an account deleted on another phone is never made again, asked the first time or the second', async () => {
+    mockService.askAuthForAccount.mockResolvedValueOnce('there').mockResolvedValueOnce('gone');
+    const run = await missing();
+    await run(60_000);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(2);
+    expect(mockService.createUser).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, () => Promise<void>, number]>([
+    ['Firebase signs it out itself', () => Promise.resolve(), 0],
+    [
+      'Firebase cannot (no connection by then): it is signed out here',
+      () => Promise.reject(new Error('auth/network-request-failed')),
+      1,
+    ],
+  ])('[ACCOUNT-9] an account that was deleted ends signed out: %s', async (_, reload, signedOutHere) => {
+    const asked = jest.fn(reload);
+    mockSignOut.mockClear();
+    mockAuth.firebaseUser = { uid: 'u1', reload: asked } as never;
+    mockService.askAuthForAccount.mockResolvedValueOnce('gone');
+    const run = await missing();
+    await run(1_000);
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(mockSignOut).toHaveBeenCalledTimes(signedOutHere);
+    expect(mockService.createUser).not.toHaveBeenCalled();
+  });
+
+  it('[ACCOUNT-9] with no answer from Auth it asks again, and after the third it makes it as it always did: about 25 s', async () => {
+    mockService.askAuthForAccount.mockImplementation(async () => 'unknown');
+    const run = await missing();
+    mockService.userDocExistsOnServer.mockReset().mockImplementation(async () => false);
+    await run(4_900);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(1);
+    await run(15_000);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(2);
+    expect(mockService.createUser).not.toHaveBeenCalled();
+    await run(10_000);
+    expect(mockService.createUser).toHaveBeenCalledTimes(1);
+    expect(mockService.createUser).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u1' }));
+    // Seen in Sentry, once, so it can be told how often this happens.
+    expect(mockMadeUnsure).toHaveBeenCalledTimes(1);
+    mockService.askAuthForAccount.mockReset().mockImplementation(async () => 'there');
+  });
+
+  it('[ACCOUNT-9] an answer that comes the second time is taken: there, it is made; gone, never', async () => {
+    mockService.askAuthForAccount.mockResolvedValueOnce('unknown').mockResolvedValueOnce('gone');
+    const run = await missing();
+    mockService.userDocExistsOnServer.mockReset().mockImplementation(async () => false);
+    await run(120_000);
+    expect(mockService.askAuthForAccount).toHaveBeenCalledTimes(2);
+    expect(mockService.createUser).not.toHaveBeenCalled();
+  });
+
+  it('[ACCOUNT-9] an account with no pages gets them only while its document is on the server', async () => {
+    jest.useFakeTimers();
+    mockService.pagesExistOnServer.mockResolvedValue(false);
+    mockService.userDocExistsOnServer.mockResolvedValue(false);
+    view();
+    const run = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+    await run(10);
+    act(() => mockListeners.pages!([], { fromCache: false }));
+    await run(4_000);
+    expect(mockService.initializeAllPages).not.toHaveBeenCalled();
+    mockService.userDocExistsOnServer.mockResolvedValue(true);
+    await run(60_000);
+    expect(mockService.initializeAllPages).toHaveBeenCalledWith('u1');
+    mockService.pagesExistOnServer.mockReset().mockImplementation(async () => true);
   });
 });
 

@@ -1,0 +1,144 @@
+# Memorization's version B (`e2e/memorization-weeks`, Revisely Dev's behind Settings › Testing), dark, on Majd's account as of
+# Saturday 5 December 2026 with a heavier history before it (scripts/seed-memorization-weeks.js): the page now, Friday tapped, the
+# week before, the two weeks with nothing, a full week and a day of it; then Home, Your surahs and Activity, to see it beside them.
+# It looks; the scenarios test the rules. For the other sizes, by hand (.maestro/README.md): -f device=se or promax, -f text=largest.
+# Rules (BEHAVIOUR.md): MEM-20
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-12-05T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow: ../subflows/app-sent.yaml
+- runScript:
+    file: ../scripts/seed-memorization-weeks.js
+# Dark from the next cold start.
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow: ../subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+# The links' switches are the app's memory: after the cold start. Your surahs first, then version B (memorizing with it).
+- openLink:
+    link: revisely://e2e/surah-sets?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+# Until it has taken: the app's screens can be put up again just after the relaunch (flow 33, run 47284743301).
+- repeat:
+    while:
+      notVisible:
+        id: memorization-weeks
+    times: 5
+    commands:
+      - openLink:
+          link: revisely://e2e/memorization-weeks?on=1&open=1
+          optional: true
+      - runFlow: ../subflows/open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: memorization-weeks
+          timeout: 6000
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: weeks-chart
+    timeout: 10000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-weeks-now
+- tapOn:
+    id: weeks-bar-2026-12-04
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-weeks-day
+# Earlier weeks: a swipe each.
+- swipe:
+    start: 20%, 37%
+    end: 85%, 37%
+    duration: 800
+- extendedWaitUntil:
+    visible:
+      id: weeks-bar-2026-11-26
+    timeout: 6000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-weeks-last-week
+- swipe:
+    start: 20%, 37%
+    end: 85%, 37%
+    duration: 800
+- extendedWaitUntil:
+    visible:
+      id: weeks-break-2026-11-08
+    timeout: 6000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-weeks-break
+- swipe:
+    start: 20%, 37%
+    end: 85%, 37%
+    duration: 800
+- extendedWaitUntil:
+    visible:
+      id: weeks-bar-2026-11-04
+    timeout: 6000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-weeks-full
+- tapOn:
+    id: weeks-bar-2026-11-04
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-weeks-full-day
+# Beside it: Your surahs (the card's name opens it), Home and Activity.
+- tapOn:
+    id: today-active-name
+- extendedWaitUntil:
+    visible:
+      id: surah-sets-title
+    timeout: 10000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-your-surahs
+- tapOn:
+    id: back
+- tapOn:
+    id: back
+- tapOn:
+    id: tab-Home
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 10000
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-home
+- tapOn:
+    id: tab-ActivityTab
+- extendedWaitUntil:
+    visible:
+      id: activity-v2
+    timeout: 10000
+    optional: true
+- runFlow:
+    file: ../subflows/shot.yaml
+    env:
+      NAME: 34-activity

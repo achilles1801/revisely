@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { setCurrentAccount } from '../../../lib/offline/queue';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 jest.mock('@expo/vector-icons', () => {
@@ -34,6 +35,7 @@ import ReadIndexScreen from '../ReadIndexScreen';
 import { DesignProvider } from '../../../design/DesignContext';
 import { ThemeProvider } from '../../../context/ThemeContext';
 import { DEFAULT_ACCENT, paletteV2 } from '../../../theme/v2';
+import { clippedArabic } from '../../../../jest/arabicLines';
 
 const palette = paletteV2(false, DEFAULT_ACCENT);
 const flat = (style: unknown) => Object.assign({}, ...[style].flat(5).filter(Boolean));
@@ -76,6 +78,8 @@ describe('the Read index in the new design', () => {
     expect(within(baqarah).getByText('Madani · 286 verses · page 2')).toBeTruthy();
     const arabic = within(baqarah).getByText('الْبَقَرَة');
     expect(flat(arabic.props.style)).toMatchObject({ fontFamily: 'Amiri-Regular', color: palette.text });
+    // The voweled names whole: a line that holds every haraka (arabicFullV2).
+    expect(clippedArabic(screen.UNSAFE_root as never)).toEqual([]);
     // No card behind the rows.
     expect(flat(baqarah.props.style)).toMatchObject({ borderBottomWidth: 0.5, borderBottomColor: palette.separator });
     expect(flat(baqarah.props.style).borderRadius).toBeUndefined();
@@ -84,14 +88,15 @@ describe('the Read index in the new design', () => {
   });
 
   it('recent pages: a section with the ayahs, the page as a quiet detail, and when', async () => {
+    setCurrentAccount('reader');
     await AsyncStorage.setItem(
-      '@revisely_reading_history',
+      '@revisely_reading_history:v1:reader',
       JSON.stringify([{ pageNumber: 50, lastReadAt: new Date().toISOString() }]),
     );
     await renderIndex();
     expect(screen.getByText('Recent pages')).toBeTruthy();
     const row = screen.getByTestId('recent-50');
-    expect(within(row).getByText(/^Ayahs.1–9 · p\. 50 · /)).toBeTruthy();
+    expect(within(row).getByText(/^1st.page · p\. 50 · /)).toBeTruthy();
     fireEvent.press(row);
     expect(mockNavigation.navigate).toHaveBeenCalledWith('QuranReader', { pageNumber: 50, source: 'index' });
   });

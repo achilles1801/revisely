@@ -1,10 +1,13 @@
 // Recorded translations for the verse sheet's screenshots (E2E builds only: EXPO_PUBLIC_E2E=1).
 //
-// E2E builds reach nothing but the emulators (network.ts), so no translation or Arabic text can be
-// fetched there. At install the app writes Al-Ikhlas in one QuranEnc translation per script, and
-// page 604's Arabic, where the app keeps what it has read (fixtures/translations.json, from
-// scripts/e2e/record-translations.js): the verse sheet then reads them as it would after reading
-// them online. Versions are the catalogue's, so nothing is fetched again.
+// E2E builds reach nothing but the emulators (network.ts), so no translation can be fetched there.
+// At install the app writes Al-Ikhlas in one QuranEnc translation per script where the app keeps
+// what it has read (fixtures/translations.json, from scripts/e2e/record-translations.js): the verse
+// sheet then reads them as it would after reading them online (its Arabic is the app's own, WORD-5).
+// Versions are the catalogue's, so nothing is fetched again.
+//
+// And Ash-Sharh in Saheeh International (fixtures/saheeh94.json, as recorded in tests/scenarios/fixtures/quranenc): on a
+// day whose ayah on Home is from it (Nov 12 2026: 94:6), a beginner's Home shows its meaning (BEGIN-4).
 //
 // A flow can't hold a verse in the reader there (the page images are blocked too), so a link opens
 // the real verse sheet over whatever shows (E2ERoot), as a tester, on a verse and a translation:
@@ -19,32 +22,31 @@ const files = () => require('expo-file-system') as typeof import('expo-file-syst
 
 interface Fixtures {
   sura: number;
-  page: number;
-  arabic: { surahNumber: number; surahName: string; ayahNumber: number; text: string }[];
   suras: Record<string, { version: string; verses: [string, string][] }>;
 }
 
-/** Writes the recorded suras and page, unless they are there already. Never fails. */
+/** A sura as the app keeps it on the phone (lib/quranenc). */
+interface Kept {
+  key: string;
+  version: string;
+  sura: number;
+  verses: [string, string][];
+}
+
+/** Writes the recorded suras, unless they are there already. Never fails. */
 export function installDemoTranslations(): void {
   try {
     const { Directory, File, Paths } = files();
     const fx = require('./fixtures/translations.json') as Fixtures;
-    for (const [key, s] of Object.entries(fx.suras)) {
+    const sharh = require('./fixtures/saheeh94.json') as Kept;
+    const kept: Kept[] = [...Object.entries(fx.suras).map(([key, s]) => ({ key, version: s.version, sura: fx.sura, verses: s.verses })), sharh];
+    for (const { key, version, sura, verses } of kept) {
       const dir = new Directory(Paths.document, 'translations', key);
       if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-      const name = `${String(fx.sura).padStart(3, '0')}-${s.version}.json`;
-      const file = new File(dir, name);
+      const file = new File(dir, `${String(sura).padStart(3, '0')}-${version}.json`);
       if (file.exists) continue;
       file.create();
-      file.write(JSON.stringify({ key, version: s.version, sura: fx.sura, verses: s.verses }));
-    }
-    // lib/translation's cache of a page of Arabic, read before.
-    const cache = new Directory(Paths.cache, 'translation', 'quran-uthmani');
-    if (!cache.exists) cache.create({ intermediates: true, idempotent: true });
-    const page = new File(cache, `${fx.page}.json`);
-    if (!page.exists) {
-      page.create();
-      page.write(JSON.stringify(fx.arabic));
+      file.write(JSON.stringify({ key, version, sura, verses }));
     }
     // eslint-disable-next-line no-console
     console.log(`[e2e] translations: ${Object.keys(fx.suras).length} of sura ${fx.sura} on the phone`);

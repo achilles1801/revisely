@@ -1,10 +1,16 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
+import { CHROME_SCALE, useLargeText } from '../v2/NameValue';
 import { Tap } from '../v2/Tap';
 import { useTheme } from '../../context/ThemeContext';
 import { summarizeDay } from '../../lib/planDisplay';
 import { layoutV2, typeV2 } from '../../theme/v2';
+import { formatDate, formatNumber } from '../../i18n';
+import { t } from '../../i18n';
+import { forwardIcon } from '../../i18n/direction';
+import { shrinkToFit } from '../v2/shrinkToFit';
 
 export function addDays(date: Date, days: number): Date {
   const next = new Date(date);
@@ -14,13 +20,13 @@ export function addDays(date: Date, days: number): Date {
 
 /** "Today", "Tomorrow", "Thursday, 3 Oct" */
 export function dayTitle(index: number, today: Date): string {
-  if (index === 0) return 'Today';
-  if (index === 1) return 'Tomorrow';
-  return addDays(today, index).toLocaleDateString(undefined, {
+  if (index === 0) return t('common.today');
+  if (index === 1) return t('common.tomorrow');
+  return formatDate(addDays(today, index), {
     weekday: 'long',
     day: 'numeric',
     month: 'short',
-  });
+  }, 'device');
 }
 
 /**
@@ -31,23 +37,22 @@ export function DateBadge({ index, today }: { index: number; today: Date }) {
   const { palette } = useTheme();
   const date = addDays(today, index);
   const isToday = index === 0;
-  const weekday = date.toLocaleDateString(undefined, { weekday: 'short' });
+  const weekday = formatDate(date, { weekday: 'short' }, 'device');
   return (
     <View style={styles.badge} testID={`date-badge-${index}`}>
       <Text
-        style={[styles.weekdayV2, { color: isToday ? palette.accentText : palette.secondary }]}
+        {...shrinkToFit([styles.weekdayV2, { color: isToday ? palette.accentText : palette.secondary }])}
         numberOfLines={1}
-        adjustsFontSizeToFit
         maxFontSizeMultiplier={1.3}
       >
-        {isToday ? 'Today' : weekday}
+        {isToday ? t('common.today') : weekday}
       </Text>
       {/* A 40pt column: the date grows only so far, like other chrome text. */}
       <Text
         style={[styles.dateV2, typeV2.numeral, { color: isToday ? palette.accentText : palette.text }]}
         maxFontSizeMultiplier={1.3}
       >
-        {date.getDate()}
+        {formatNumber(date.getDate())}
       </Text>
     </View>
   );
@@ -77,6 +82,7 @@ export function DayRow({
   showChevron?: boolean;
 }) {
   const { palette } = useTheme();
+  const large = useLargeText();
   const summary = summarizeDay(pages);
   const label = `${dayTitle(index, today)}: ${summary.title}, ${summary.subtitle}`;
 
@@ -86,18 +92,18 @@ export function DayRow({
       {leading}
       <DateBadge index={index} today={today} />
       <View style={styles.textV2}>
-        <Text style={[typeV2.name, { color: summary.isRest ? palette.secondary : palette.text }]} numberOfLines={1}>
+        <Text style={[typeV2.name, { color: summary.isRest ? palette.secondary : palette.text }]} numberOfLines={large ? 2 : 1} maxFontSizeMultiplier={CHROME_SCALE}>
           {summary.title}
         </Text>
         {summary.subtitle ? (
-          <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={2}>
+          <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={large ? 4 : 2} maxFontSizeMultiplier={CHROME_SCALE}>
             {summary.subtitle}
           </Text>
         ) : null}
       </View>
       {trailing}
       {showChevron && (onPress || onLongPress) ? (
-        <Ionicons name="chevron-forward" size={16} color={palette.secondary} />
+        <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />
       ) : null}
     </View>
   );

@@ -18,6 +18,9 @@ rules_version = '2';
  * - users/{userId}/revisions|memorizations|reads/{id} - Activity items
  * - users/{userId}/stats/usage - Time spent in the app
  * - config/app - Supported and latest app versions (read by every install)
+ * - entitlements/{userId} - Revisely Premium (the owner reads; only the functions write)
+ * - supportApplications/{userId} - The support program (the owner reads; only the functions write)
+ * - supportDecisions/{id}, consoleAudit/{id} - Revisely Console's audit log (closed: the console reads it through its callables)
  */
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -34,6 +37,15 @@ service cloud.firestore {
     // Check if the authenticated user owns this document
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // A new document under an account only while the account's own is there (ACCOUNT-9): a sign-in stays good for up
+    // to an hour after its account is deleted, and nothing would delete what a phone still sent. Only `create` asks: a
+    // change is to a document that is there, and a deletion leaves none, so a change costs no read. Never in an `allow`
+    // shared with update, nor behind `resource != null ||`: both sides of || are evaluated, and it would cost one on
+    // every change. After: a batch may make both.
+    function accountThere(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId));
     }
 
     // Check if a field exists in the request data
@@ -151,6 +163,20 @@ service cloud.firestore {
         // The last "What's new" walkthrough this account finished (a release id,
         // lib/whatsNew), set by onboarding too so new accounts never see it.
         'whatsNewSeen',
+        // The path setup's first answer put the account on (PATH-1, src/lib/paths):
+        // 'beginner' (Revisely Dev); absent is today's path, null clears it.
+        'path',
+        // A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11, src/lib/paths);
+        // absent or null: on until the path is finished.
+        'beginnerHome',
+        // Memorizing (MEM-17, src/lib/memorizing; Revisely Dev): the goal, the days off, a break, hidden from Home; absent or
+        // null, or with a null goal: no goal, and nothing of memorizing on Home.
+        'memorizing',
+        // Time is counted by itself, revising and memorizing (SET-9, src/lib/release/countTime; Revisely Dev); absent: off.
+        'countTime',
+        // Your surahs (SEAL-1, SEAL-3, SEAL-6, src/lib/surahSets; Revisely Dev): the surahs he chooses to memorize, the one he is
+        // memorizing now, and the juz whose sealing has been shown. Absent: none.
+        'memorizingPicks', 'activeSurah', 'sealsSeen',
         // Stat fields — currently client-written; will move server-side later.
         'streak', 'totalMemorizedPages', 'totalLearningPages',
         'totalSessionsCompleted', 'totalPagesRevisedAllTime', 'lastRevisionDate',
@@ -181,6 +207,14 @@ service cloud.firestore {
         'assignedPages', 'totalAssignedPages',
         // Pages revised ahead, credited to later days (lib/aheadCredit).
         'ahead',
+        // The pages durationMinutes went into (SESS-10, src/lib/time).
+        'timedPages',
+        // How long each page took, by the phone that counted it: each phone puts its own whole (SESS-12).
+        'pageSecs',
+        // The timers run in it, each its own row in the day (ACT-64).
+        'timed',
+        // The pages added to the day from earlier days, kept once its carry-over has moved on (ACT-32).
+        'carriedPages',
         'updatedAt'
       ];
     }
@@ -282,6 +316,19 @@ service cloud.firestore {
                          incomingData().translationId.size() <= 40)) &&
                        (!hasField('accent') ||
                         incomingData().accent in ['indigo', 'crimson', 'jade']) &&
+                       (!hasField('path') || incomingData().path == null ||
+                        incomingData().path in ['beginner', 'hafiz']) &&
+                       (!hasField('beginnerHome') || incomingData().beginnerHome == null ||
+                        incomingData().beginnerHome in ['on', 'off', 'switched']) &&
+                       (!hasField('memorizing') || incomingData().memorizing == null ||
+                        isValidMemorizingPrefs(incomingData().memorizing)) &&
+                       (!hasField('countTime') || incomingData().countTime is bool) &&
+                       // Your surahs' lists are checked when they change: a list of 1 to 114 written out costs over a hundred of
+                       // the rules' 1,000 expressions, and every update of the document checked them (a choice refused, Dec 4 2026).
+                       (!('memorizingPicks' in changedKeys()) || isValidPickList(incomingData().memorizingPicks, 114)) &&
+                       (!hasField('activeSurah') || incomingData().activeSurah == null ||
+                        (incomingData().activeSurah is int && isInRange(incomingData().activeSurah, 1, 114))) &&
+                       (!('sealsSeen' in changedKeys()) || isValidPickList(incomingData().sealsSeen, 30)) &&
                        (!hasField('whatsNewSeen') ||
                         (incomingData().whatsNewSeen is string &&
                          incomingData().whatsNewSeen.matches('^[a-z0-9.-]{1,20}$'))) &&
@@ -309,7 +356,9 @@ service cloud.firestore {
         // Users can read their own pages
         allow read: if isOwner(userId);
 
-        // Users can create pages (during initialization)
+        // Users can create pages (during initialization). Not through accountThere: sign-up makes 450 in one batch, and a
+        // request may look at 20 documents; should looking at one 450 times ever count as 450, no one could sign up. The app
+        // looks instead, before it makes them (createMissingPages, AppContext).
         allow create: if isOwner(userId) &&
                          hasField('pageNumber') &&
                          isValidPageNumber(incomingData().pageNumber) &&
@@ -360,7 +409,7 @@ service cloud.firestore {
         allow read: if isOwner(userId);
 
         // Users can create sessions
-        allow create: if isOwner(userId) &&
+        allow create: if isOwner(userId) && accountThere(userId) &&
                          hasField('id') &&
                          incomingData().id == sessionId &&
                          hasField('date') &&
@@ -417,6 +466,22 @@ service cloud.firestore {
                            incomingData().state in ['IN_PROGRESS', 'COMPLETED']) ||
                           (currentData().state == 'COMPLETED' &&
                            incomingData().state == 'COMPLETED')) &&
+                         // The pages the minutes went into (SESS-10)
+                         (!hasField('timedPages') ||
+                          (incomingData().timedPages is list &&
+                           incomingData().timedPages.size() <= 604)) &&
+                         // A phone's own map in each; nobody counts one day on more than 20
+                         (!hasField('pageSecs') ||
+                          (incomingData().pageSecs is map &&
+                           incomingData().pageSecs.size() <= 20)) &&
+                         // The timers run in it, a row each (ACT-64)
+                         (!hasField('timed') ||
+                          (incomingData().timed is list &&
+                           incomingData().timed.size() <= 100)) &&
+                         // The pages added to the day from earlier days (ACT-32)
+                         (!hasField('carriedPages') ||
+                          (incomingData().carriedPages is list &&
+                           incomingData().carriedPages.size() <= 604)) &&
                          // Duration must be positive if set
                          (!hasField('durationMinutes') ||
                           incomingData().durationMinutes == null ||
@@ -437,28 +502,34 @@ service cloud.firestore {
 
       match /journal/{day} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidJournalEntry(day);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidJournalEntry(day);
+        allow update: if isOwner(userId) && isValidJournalEntry(day);
 
         // Timestamped notes of the day (lib/journal). The count per day is
         // kept by the app: rules can't count documents.
         match /entries/{entryId} {
           allow read, delete: if isOwner(userId);
-          allow create, update: if isOwner(userId) && isValidJournalNote(day, entryId, userId);
+          allow create: if isOwner(userId) && accountThere(userId) && isValidJournalNote(day, entryId, userId);
+          allow update: if isOwner(userId) && isValidJournalNote(day, entryId, userId);
         }
       }
 
       // ======================================================================
       // READING SESSION RULES (reading timer)
       // ======================================================================
-      // Finished timed reading sessions. Only `pages` (+ updatedAt) can be
-      // edited afterwards — timing is immutable once logged.
+      // Finished timed reading sessions. Their pages, and their minutes (ACT-64: the
+      // seconds and the end with them), can be edited afterwards; the start can't.
 
       match /readingSessions/{sessionId} {
         allow read, delete: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidReadingSession();
+        allow create: if isOwner(userId) && accountThere(userId) && isValidReadingSession();
         allow update: if isOwner(userId) &&
-                         changedKeys().hasOnly(['pages', 'updatedAt']) &&
-                         isValidPageList(incomingData().pages);
+                         changedKeys().hasOnly(['pages', 'durationSeconds', 'endedAt', 'updatedAt']) &&
+                         isValidPageList(incomingData().pages) &&
+                         incomingData().durationSeconds is int &&
+                         isInRange(incomingData().durationSeconds, 0, 86400) &&
+                         incomingData().endedAt is timestamp &&
+                         incomingData().endedAt >= incomingData().startedAt;
       }
 
       // ======================================================================
@@ -471,17 +542,20 @@ service cloud.firestore {
 
       match /revisions/{itemId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidRevisionItem(itemId, userId);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidRevisionItem(itemId, userId);
+        allow update: if isOwner(userId) && isValidRevisionItem(itemId, userId);
       }
 
       match /memorizations/{itemId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidMemorizationItem(itemId, userId);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidMemorizationItem(itemId, userId);
+        allow update: if isOwner(userId) && isValidMemorizationItem(itemId, userId);
       }
 
       match /reads/{itemId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidReadItem(itemId, userId);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidReadItem(itemId, userId);
+        allow update: if isOwner(userId) && isValidReadItem(itemId, userId);
       }
 
       // ======================================================================
@@ -498,7 +572,7 @@ service cloud.firestore {
       match /recordings/{recordingId} {
         allow read: if isOwner(userId);
         allow delete: if isOwner(userId) && !isTombstoned();
-        allow create: if isOwner(userId) &&
+        allow create: if isOwner(userId) && accountThere(userId) &&
                          (isRecordingTombstone() || (isValidRecordingDoc() && recordingBackupOn(userId)));
         allow update: if isOwner(userId) &&
                          (isRecordingTombstone() ||
@@ -511,12 +585,14 @@ service cloud.firestore {
 
       match /stats/usage {
         allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId) &&
-                                 incomingData().keys().hasOnly(['appSeconds', 'updatedAt']) &&
-                                 incomingData().appSeconds is int &&
-                                 incomingData().appSeconds >= 0 &&
-                                 (resource == null ||
-                                  incomingData().appSeconds >= resource.data.appSeconds);
+        function isValidUsage() {
+          return incomingData().keys().hasOnly(['appSeconds', 'updatedAt']) &&
+                 incomingData().appSeconds is int &&
+                 incomingData().appSeconds >= 0;
+        }
+        allow create: if isOwner(userId) && accountThere(userId) && isValidUsage();
+        allow update: if isOwner(userId) && isValidUsage() &&
+                         incomingData().appSeconds >= resource.data.appSeconds;
       }
 
       // ======================================================================
@@ -546,6 +622,181 @@ service cloud.firestore {
       match /revoMemory/{itemId} {
         allow read, delete: if isOwner(userId);
       }
+
+      // ======================================================================
+      // MEMORIZING (src/lib/memorizing; Revisely Dev, deployed to revisely-dev)
+      // ======================================================================
+      // One memorizing session: when, the pages worked on, the ayahs marked in it (none: worked on), and the recordings, takes
+      // and listening that belong to it. Text only, never audio. What is memorized stays in pages and memorizations. Written
+      // whole by the owner under an id made on the phone, so the outbox may send it twice; `updatedAt` is the server's time.
+
+      match /memorizing/{sessionId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidMemorizingSession();
+        allow update: if isOwner(userId) && isValidMemorizingSession();
+      }
+
+      // ======================================================================
+      // RECITE'S MEMORY (lib/reciteMemory; Revisely Dev, deployed to revisely-dev)
+      // ======================================================================
+      // Each take with Mark mistakes, and each word cleared by hand: text only
+      // (marks, where the take ran, how it went), never audio. Written whole by
+      // the owner (the outbox may send a version twice); `updatedAt` is the
+      // server's time, which a phone reads from (incremental pulls).
+
+      match /reciteTakes/{recordId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && accountThere(userId) && isValidReciteRecord();
+        allow update: if isOwner(userId) && isValidReciteRecord();
+      }
+    }
+
+    // The memorizing goal and what goes with it, written whole. A goal is what puts memorizing on Home; a null one is no goal at all,
+    // and keeps what went with it (days off, a break, what held before) for a goal set again.
+    // `rest` and `pausedOn` are what holds now. `past` is what held before, oldest first: { to, rest, paused }, each up to and with its
+    // day `to`, so a break that ended and days off since changed never turn into missed days. Rules can't look inside a list: the
+    // app writes each entry, keeps at most 60 (the oldest goes), and reads none it doesn't know (src/lib/memorizing/prefs).
+    function isValidMemorizingPrefs(m) {
+      return m is map &&
+             m.keys().hasOnly(['goal', 'rest', 'hidden', 'pausedOn', 'past']) &&
+             m.keys().hasAll(['goal', 'rest', 'hidden', 'pausedOn', 'past']) &&
+             (m.goal == null || isValidMemorizingGoal(m.goal)) &&
+             // The days off, Sunday 0: each once, never all seven.
+             m.rest is list && m.rest.size() <= 6 &&
+             m.rest.toSet().size() == m.rest.size() && [0, 1, 2, 3, 4, 5, 6].toSet().hasAll(m.rest.toSet()) &&
+             m.hidden is bool &&
+             (m.pausedOn == null || isValidDateString(m.pausedOn)) &&
+             m.past is list && m.past.size() <= 60;
+    }
+
+    // A list of whole numbers from 1 to `top`, each once (Your surahs, SEAL-1: surahs, top 114; SEAL-6: juz, top 30).
+    function isValidPickList(v, top) {
+      return v is list && v.size() <= top && v.toSet().size() == v.size() &&
+             [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114].toSet().hasAll(v.toSet()) &&
+             (top == 114 || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30].toSet().hasAll(v.toSet()));
+    }
+
+    function isValidMemorizingGoal(g) {
+      return g is map && g.keys().hasOnly(['kind', 'n']) && g.keys().hasAll(['kind', 'n']) &&
+             ((g.kind == 'ayahs' && g.n is int && g.n >= 1 && g.n <= 100) ||
+              (g.kind == 'pages' && g.n is number && g.n >= 0.25 && g.n <= 20) ||
+              (g.kind == 'minutes' && g.n is int && g.n >= 1 && g.n <= 480));
+    }
+
+    function isValidMemorizingSession() {
+      let d = incomingData();
+      return d.keys().hasOnly(['v', 'day', 'startedAt', 'endedAt', 'timedSecs', 'heldSecs', 'pages', 'ayahs', 'recordings',
+                               'takes', 'listened', 'pageSecs', 'updatedAt']) &&
+             d.keys().hasAll(['v', 'day', 'startedAt', 'endedAt', 'timedSecs', 'heldSecs', 'pages', 'ayahs', 'recordings',
+                              'takes', 'listened', 'updatedAt']) &&
+             d.v == 1 && isValidDateString(d.day) &&
+             d.startedAt is int && d.startedAt > 0 && d.endedAt is int && d.endedAt >= d.startedAt &&
+             d.timedSecs is int && isInRange(d.timedSecs, 0, 86400) &&
+             d.heldSecs is int && isInRange(d.heldSecs, 0, 86400) &&
+             isValidPageList(d.pages) &&
+             d.ayahs is list && d.ayahs.size() <= 2000 &&
+             d.recordings is list && d.recordings.size() <= 50 &&
+             d.takes is list && d.takes.size() <= 50 &&
+             (d.listened == null || isValidListened(d.listened)) &&
+             (!('pageSecs' in d) || isValidPageSecs(d.pageSecs)) &&
+             d.updatedAt == request.time;
+    }
+
+    // How long the reciter was listened to in it, and which ('<reciter>:<style>').
+    function isValidListened(l) {
+      return l is map && l.keys().hasOnly(['secs', 'reciter']) && l.keys().hasAll(['secs', 'reciter']) &&
+             l.secs is int && isInRange(l.secs, 0, 86400) &&
+             l.reciter is string && l.reciter.size() <= 60;
+    }
+
+    function isValidReciteRecord() {
+      let d = incomingData();
+      return d.get('v', 0) == 1 &&
+             d.get('updatedAt', null) == request.time &&
+             d.get('createdAt', null) is int &&
+             d.get('rev', null) is int &&
+             d.get('day', null) is string && d.day.size() == 10 &&
+             d.get('deleted', null) is bool &&
+             ((d.get('kind', '') == 'take' && isValidReciteTake(d)) ||
+              (d.get('kind', '') == 'clear' && isValidReciteClear(d)));
+    }
+
+    function isValidReciteTake(d) {
+      return d.keys().hasOnly(['v', 'kind', 'take', 'createdAt', 'rev', 'day', 'level', 'hidden', 'from', 'to',
+                               'secs', 'mistakes', 'tajweed', 'unclear', 'accuracy', 'marks', 'passed',
+                               'recordingId', 'deleted', 'updatedAt', 'unfinished', 'links', 'peeked', 'removed', 'ranOn', 'ranWhy',
+                               'spotTest', 'truth', 'starts', 'screen']) &&
+             d.keys().hasAll(['take', 'level', 'hidden', 'from', 'to', 'secs', 'mistakes', 'tajweed', 'unclear',
+                              'accuracy', 'marks', 'passed', 'recordingId']) &&
+             (d.take == null || (d.take is string && d.take.size() <= 100)) &&
+             d.level in ['words', 'strict'] &&
+             d.hidden is bool &&
+             // Words are numbered from 0, Al-Fatihah's بِسْمِ (src/lib/recite/quranWords.ts): a take may start there.
+             d.from is int && d.to is int && d.from >= 0 && d.to >= d.from && d.to <= 100000 &&
+             d.secs is int && d.secs >= 0 &&
+             d.mistakes is int && d.mistakes >= 0 &&
+             d.tajweed is int && d.tajweed >= 0 &&
+             d.unclear is int && d.unclear >= 0 &&
+             d.accuracy is number && d.accuracy >= 0 && d.accuracy <= 1 &&
+             d.marks is list && d.marks.size() <= 400 &&
+             d.passed is list && d.passed.size() <= 400 &&
+             (d.recordingId == null || (d.recordingId is string && d.recordingId.size() <= 100)) &&
+             // A take kept without its final answer (long takes, Nov 20 2026): written only as true.
+             d.get('unfinished', true) == true &&
+             // Where it was checked and why (ONDEV-4, Revisely Dev): the app's closed list (lib/reciteLive/where).
+             d.get('ranOn', 'phone') in ['phone', 'server'] &&
+             d.get('ranWhy', 'config') in ['forced', 'pin', 'config', 'no-pack', 'self-check', 'lacks', 'slow', 'no-speed',
+                                           'demoted', 'refused', 'replay'] &&
+             // A recitation longer than the checker's cap: its takes, each one's id and first word (RECITE-22).
+             (!('links' in d) || (d.links is list && d.links.size() >= 2 && d.links.size() <= 20)) &&
+             // The words shown by hand during the take, for its summary later (RMEM-8): their numbers.
+             (!('peeked' in d) || (d.peeked is list && d.peeked.size() >= 1 && d.peeked.size() <= 300)) &&
+             // The marks called Not a mistake, listed apart so the summary can put them back later (RMEM-8).
+             (!('removed' in d) || (d.removed is list && d.removed.size() >= 1 && d.removed.size() <= 100)) &&
+             // A spot test (RECITE-8): the length it was set to in pages, and whether it reached it.
+             (!('spotTest' in d) || (d.spotTest is map && d.spotTest.keys().hasOnly(['pages', 'finished']) &&
+                                     d.spotTest.keys().hasAll(['pages', 'finished']) &&
+                                     d.spotTest.pages is number && d.spotTest.pages > 0 && d.spotTest.pages <= 30 &&
+                                     d.spotTest.finished is bool)) &&
+             // Majd's answers on the checker (RECITE-39, Revisely Dev): each mark right or wrong, the words it missed.
+             // Written only once something is answered; the app keeps one entry per mark and per word.
+             (!('truth' in d) || (d.truth is map && d.truth.keys().hasOnly(['marks', 'missed']) &&
+                                  d.truth.keys().hasAll(['marks', 'missed']) &&
+                                  d.truth.marks is list && d.truth.marks.size() <= 500 &&
+                                  d.truth.missed is list && d.truth.missed.size() <= 300 &&
+                                  d.truth.marks.size() + d.truth.missed.size() >= 1)) &&
+             // What the reciter saw in the take's first seconds (RECITE-50, Revisely Dev): whole milliseconds from its
+             // start to each moment that came, numbers only.
+             (!('starts' in d) || isValidStartTimes(d.starts)) &&
+             // How well the screen kept up with it (RECITE-50, Revisely Dev): whole numbers, event-to-screen ms, stalls.
+             (!('screen' in d) || isValidScreenNumbers(d.screen));
+    }
+
+    function isValidScreenNumbers(s) {
+      return s is map && s.size() >= 1 &&
+             s.keys().hasOnly(['applyAvg', 'applyMax', 'stallMax', 'stalls', 'events', 'lagMax']) &&
+             isValidScreenNumber(s, 'applyAvg') && isValidScreenNumber(s, 'applyMax') && isValidScreenNumber(s, 'stallMax') &&
+             isValidScreenNumber(s, 'stalls') && isValidScreenNumber(s, 'events') && isValidScreenNumber(s, 'lagMax');
+    }
+
+    function isValidScreenNumber(s, k) {
+      return !(k in s) || (s[k] is int && isInRange(s[k], 0, 3600000));
+    }
+
+    function isValidStartTime(s, k) {
+      return !(k in s) || (s[k] is int && isInRange(s[k], 0, 900000));
+    }
+
+    function isValidStartTimes(s) {
+      return s is map && s.size() >= 1 && s.keys().hasOnly(['mic', 'listening', 'cursor', 'word', 'locked']) &&
+             isValidStartTime(s, 'mic') && isValidStartTime(s, 'listening') && isValidStartTime(s, 'cursor') &&
+             isValidStartTime(s, 'word') && isValidStartTime(s, 'locked');
+    }
+
+    function isValidReciteClear(d) {
+      return d.keys().hasOnly(['v', 'kind', 'createdAt', 'rev', 'day', 'w', 'group', 'deleted', 'updatedAt']) &&
+             d.get('w', null) is int && d.w >= 0 && d.w <= 100000 &&
+             d.get('group', '') in ['word', 'slip', 'tajweed'];
     }
 
     function isValidRecordingDoc() {
@@ -580,7 +831,7 @@ service cloud.firestore {
       let data = incomingData();
       return data.keys().hasOnly([
                'date', 'startedAt', 'endedAt', 'durationSeconds', 'mode',
-               'targetSeconds', 'pages', 'pagesVisited', 'createdAt', 'updatedAt'
+               'targetSeconds', 'pages', 'pagesVisited', 'pageSecs', 'createdAt', 'updatedAt'
              ]) &&
              data.keys().hasAll([
                'date', 'startedAt', 'endedAt', 'durationSeconds', 'mode',
@@ -596,7 +847,14 @@ service cloud.firestore {
              (data.targetSeconds == null ||
               (data.targetSeconds is int && isInRange(data.targetSeconds, 60, 86400))) &&
              isValidPageList(data.pages) &&
-             isValidPageList(data.pagesVisited);
+             isValidPageList(data.pagesVisited) &&
+             (!('pageSecs' in data) || isValidPageSecs(data.pageSecs));
+    }
+
+    // How long each page was in front, in seconds, by its number (SESS-12): only where time was counted or timed. Rules can't look
+    // into each of a map's values; what reads it takes whole seconds and leaves out the rest.
+    function isValidPageSecs(value) {
+      return value is map && value.size() <= 604;
     }
 
     function isValidJournalMinutes(value) {
@@ -623,13 +881,15 @@ service cloud.firestore {
       let data = incomingData();
       return isValidActivityItem(itemId, userId,
                ['id', 'uid', 'day', 'occurredAt', 'countsFor', 'source', 'pages', 'skipped',
-                'ratings', 'assigned', 'minutes', 'recordings', 'createdAt', 'updatedAt'],
+                'ratings', 'assigned', 'minutes', 'timedPages', 'pageSecs', 'recordings', 'createdAt', 'updatedAt'],
                ['id', 'uid', 'day', 'occurredAt', 'countsFor', 'source', 'pages', 'skipped',
                 'assigned', 'minutes']) &&
              isValidDateString(data.countsFor) &&
              data.source in ['session', 'manual'] &&
              data.skipped is list && data.skipped.size() <= 604 &&
              data.assigned is list && data.assigned.size() <= 604 &&
+             (!('timedPages' in data) || (data.timedPages is list && data.timedPages.size() <= 604)) &&
+             (!('pageSecs' in data) || isValidPageSecs(data.pageSecs)) &&
              (!('ratings' in data) || data.ratings == null || data.ratings is map);
     }
 
@@ -648,9 +908,10 @@ service cloud.firestore {
       let data = incomingData();
       return isValidActivityItem(itemId, userId,
                ['id', 'uid', 'day', 'occurredAt', 'source', 'pages', 'minutes',
-                'recordings', 'readingSessionId', 'createdAt', 'updatedAt'],
+                'recordings', 'readingSessionId', 'pageSecs', 'createdAt', 'updatedAt'],
                ['id', 'uid', 'day', 'occurredAt', 'source', 'pages', 'minutes']) &&
              data.source in ['auto', 'manual'] &&
+             (!('pageSecs' in data) || isValidPageSecs(data.pageSecs)) &&
              (!('readingSessionId' in data) ||
               data.readingSessionId == null ||
               (data.readingSessionId is string && data.readingSessionId.size() <= 60));
@@ -715,6 +976,25 @@ service cloud.firestore {
     }
 
     // ========================================================================
+    // ON-DEVICE BENCH (Revisely Dev, BEHAVIOUR.md ONDEV-1)
+    // ========================================================================
+    // Settings → Testing → On-device model sends one record per finished bench: the phone (model, chip, cores,
+    // memory), the build, and each run's timings and check. No uid, no account data, no audio. Create only;
+    // the team reads it with the admin SDK.
+    match /onDeviceBench/{benchId} {
+      allow create: if isAuthenticated() &&
+                       incomingData().keys().hasOnly(['createdAt', 'platform', 'device', 'app', 'windows', 'runs']) &&
+                       incomingData().keys().hasAll(['createdAt', 'platform', 'device', 'app', 'windows', 'runs']) &&
+                       incomingData().createdAt == request.time &&
+                       incomingData().platform in ['ios', 'android'] &&
+                       incomingData().device is map && incomingData().device.size() <= 20 &&
+                       incomingData().app is map && incomingData().app.size() <= 10 &&
+                       incomingData().windows is int && incomingData().windows > 0 && incomingData().windows <= 20000 &&
+                       incomingData().runs is list && incomingData().runs.size() >= 1 && incomingData().runs.size() <= 40;
+      allow read, update, delete: if false;
+    }
+
+    // ========================================================================
     // APP CONFIG
     // ========================================================================
     // config/app: the oldest supported version on each platform and the
@@ -746,10 +1026,60 @@ service cloud.firestore {
       allow get: if isOwner(userId);
     }
 
+    // Revisely Premium (functions/src/support): `premium`, the grant the app and the
+    // recitation checker read, and `grants`, one per source. The owner may get and
+    // listen to their own; only the admin SDK writes it, so Premium can't be given
+    // from a phone.
+    match /entitlements/{userId} {
+      allow get: if isOwner(userId);
+    }
+
+    // The support program's application (functions supportApplication): the owner
+    // may read its status; only the functions write it, after checking the answers.
+    match /supportApplications/{userId} {
+      allow get: if isOwner(userId);
+    }
+
+    // The program's one-time links (hashed) and daily limits: functions only, the
+    // account itself included (a client could otherwise lift its own limits).
+    match /supportCodes/{codeId} {
+      allow read, write: if false;
+    }
+
+    match /supportLimits/{userId} {
+      allow read, write: if false;
+    }
+
+    // Revisely Console's audit log: Open Door decisions (who, when, the reviewer's
+    // internal note; never an applicant's answers) and role changes. Closed to every
+    // client, staff included: the console reads it through its callables, which check
+    // the caller's role (functions/src/console/roles.ts). No role opens anything here.
+    match /supportDecisions/{decisionId} {
+      allow read, write: if false;
+    }
+
+    match /consoleAudit/{entryId} {
+      allow read, write: if false;
+    }
+
     // Tester resets (functions resetMyData): how often each account reset.
     // Written by the function only; no client reads or writes it, its own
     // account included.
     match /adminResets/{userId} {
+      allow read, write: if false;
+    }
+
+    // Recite's pack for the phone (functions recitePack, Revisely Dev): which pack to give, its key, and each account's
+    // daily limits. Functions and the admin SDK only: a client could otherwise read the key or lift its own limit.
+    match /recitePacks/{packDoc} {
+      allow read, write: if false;
+    }
+
+    match /recitePackKeys/{packId} {
+      allow read, write: if false;
+    }
+
+    match /recitePackLimits/{userId} {
       allow read, write: if false;
     }
 

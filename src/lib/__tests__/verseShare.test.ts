@@ -6,6 +6,8 @@ jest.mock('../clearQuran', () => ({
   prefetchClearQuranAround: jest.fn(),
 }));
 
+import { quranWords, wordsData } from '../recite/__fixtures__/quranWords';
+import { setQuranWordsForTests } from '../recite/quranWords';
 import {
   arabicDigits,
   formatVerseForSharing,
@@ -87,64 +89,49 @@ describe('the reference', () => {
   });
 });
 
-describe('verseShareText: the verse sheet’s Arabic', () => {
-  const ayah = (sura: number, numberInSurah: number, text: string) => ({
-    numberInSurah,
-    text,
-    surah: { number: sura, englishName: 'x' },
-  });
-  let pages: Record<number, ReturnType<typeof ayah>[]>;
-  let singles: Record<string, ReturnType<typeof ayah>>;
+describe('verseShareText: the verse sheet’s Arabic, the app’s own words (WORD-5)', () => {
+  const words = quranWords();
+  const ayah = (sura: number, n: number) => words.verseRange(sura, n);
+  const word = (sura: number, n: number, k: number) => words.uthmani(ayah(sura, n)[0] + k - 1);
   let fetchMock: jest.Mock;
 
   beforeEach(() => {
-    pages = {};
-    singles = {};
-    fetchMock = jest.fn(async (url: string) => {
-      const page = url.match(/\/page\/(\d+)\/quran-uthmani$/);
-      if (page) return { ok: true, json: async () => ({ data: { ayahs: pages[Number(page[1])] ?? [] } }) };
-      const single = url.match(/\/ayah\/(\d+:\d+)\/quran-uthmani$/);
-      if (single && singles[single[1]]) return { ok: true, json: async () => ({ data: singles[single[1]] }) };
-      return { ok: false, status: 404, json: async () => ({}) };
+    setQuranWordsForTests(wordsData());
+    fetchMock = jest.fn(async () => {
+      throw new TypeError('Network request failed');
     });
     (global as unknown as { fetch: jest.Mock }).fetch = fetchMock;
   });
 
-  it('the Uthmani edition, from the page the verse is held on', async () => {
-    pages[50] = [ayah(3, 5, AL_IMRAN_5)];
-    await expect(verseShareText(50, 3, 5)).resolves.toBe(`${RLE}${AL_IMRAN_5}﴿ ٥ ﴾${PDF}\n\nĀli-'Imrān, Ayah 5`);
-    expect(fetchMock).toHaveBeenCalledWith('https://api.alquran.cloud/v1/page/50/quran-uthmani');
+  it('offline: the ayah, its number and its reference, with nothing asked of anyone', async () => {
+    const text = Array.from({ length: ayah(3, 5)[1] - ayah(3, 5)[0] }, (_, k) => word(3, 5, k + 1)).join(' ');
+    await expect(verseShareText(3, 5)).resolves.toBe(`${RLE}${text}﴿ ٥ ﴾${PDF}\n\nĀli-'Imrān, Ayah 5`);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('the whole verse, however long: 2:282 fills page 48 by itself', async () => {
-    const whole = 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓا۟ إِذَا تَدَايَنتُم … وَٱللَّهُ بِكُلِّ شَىْءٍ عَلِيمٌ';
-    pages[48] = [ayah(2, 282, whole)];
-    await expect(verseShareText(48, 2, 282)).resolves.toBe(`${RLE}${whole}﴿ ٢٨٢ ﴾${PDF}\n\nAl-Baqarah, Ayah 282`);
+  it('the pause marks, each after an ordinary space: 2:2’s three dots', async () => {
+    const at = (k: number) => word(2, 2, k);
+    await expect(verseShareText(2, 2)).resolves.toBe(
+      `${RLE}${at(1)} ${at(2)} ${at(3)} ${at(4)} \u06DB ${at(5)} \u06DB ${at(6)} ${at(7)}﴿ ٢ ﴾${PDF}\n\nAl-Baqarah, Ayah 2`,
+    );
   });
 
-  it('a verse its page’s listing lacks is fetched on its own, whole', async () => {
-    // Should the API's page differ from the mushaf's, the verse comes by its key.
-    const whole = 'وَإِن كُنتُمْ عَلَىٰ سَفَرٍ … وَٱللَّهُ بِمَا تَعْمَلُونَ عَلِيمٌ';
-    pages[49] = [ayah(2, 284, 'لِّلَّهِ مَا فِى ٱلسَّمَٰوَٰتِ')];
-    singles['2:283'] = ayah(2, 283, whole);
-    await expect(verseShareText(49, 2, 283)).resolves.toBe(`${RLE}${whole}﴿ ٢٨٣ ﴾${PDF}\n\nAl-Baqarah, Ayah 283`);
-    expect(fetchMock).toHaveBeenCalledWith('https://api.alquran.cloud/v1/ayah/2:283/quran-uthmani');
+  it('12:39 and 12:41 have no ى after their ص, as the page', async () => {
+    for (const n of [39, 41]) expect(await verseShareText(12, n)).not.toMatch(/\u0635\u0649/);
   });
 
-  it('without the basmala the API puts before a surah’s first verse, as the sheet shows it', async () => {
-    pages[2] = [ayah(2, 1, 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ الٓمٓ')];
-    await expect(verseShareText(2, 2, 1)).resolves.toBe(`${RLE}الٓمٓ﴿ ١ ﴾${PDF}\n\nAl-Baqarah, Ayah 1`);
+  it('the whole verse, however long: 2:282', async () => {
+    const text = (await verseShareText(2, 282)).replace(/ [\u06D6-\u06DC](?= |\uFD3F)/g, '');
+    expect(text.split('\n')[0].slice(1).replace(/\uFD3F.*$/, '').split(' ')).toHaveLength(ayah(2, 282)[1] - ayah(2, 282)[0]);
   });
 
-  it('Al-Fātiḥah 1 is the basmala, and keeps it', async () => {
-    pages[1] = [ayah(1, 1, 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ')];
-    await expect(verseShareText(1, 1, 1)).resolves.toMatch(/^\u202Bبِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ﴿ ١ ﴾/);
+  it('a surah’s first verse is its own words: the basmala is Al-Fātiḥah’s first', async () => {
+    await expect(verseShareText(2, 1)).resolves.toBe(`${RLE}${word(2, 1, 1)}﴿ ١ ﴾${PDF}\n\nAl-Baqarah, Ayah 1`);
+    expect(await verseShareText(1, 1)).toContain([1, 2, 3, 4].map((k) => word(1, 1, k)).join(' '));
   });
 
-  it('fails, rather than copying something else, when the verse can’t be loaded', async () => {
-    fetchMock.mockImplementation(async () => {
-      throw new Error('offline');
-    });
-    await expect(verseShareText(200, 9, 1)).rejects.toThrow();
+  it('the quarter’s sign before its ayah and the sajdah’s after its, as the mushaf prints them', async () => {
+    expect(await verseShareText(2, 26)).toContain(`${RLE}\u06DE ${word(2, 26, 1)} `);
+    expect(await verseShareText(96, 19)).toContain(`${word(96, 19, 5)} \u06E9﴿ ١٩ ﴾`);
   });
 });

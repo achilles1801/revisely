@@ -15,10 +15,10 @@ import {
   BackHandler,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Text } from '../v2/Text';
 import { Directions, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,11 +31,13 @@ import { Tap } from '../v2/Tap';
 import { Stepper } from '../Stepper';
 import { RevoMark } from '../revo/RevoMark';
 import {
-  CURRENT_RELEASE,
+  releaseFor,
   cardsFor,
+  isTourMoment,
   whatsNewParts,
   whatsNewPlainText,
   type WhatsNewCard,
+  type WhatsNewRelease,
   type WhatsNewRow,
 } from '../../lib/help/whatsNew';
 import { finishWhatsNew, saveCard, savedCard, setWhatsNewShowing } from '../../lib/whatsNew/state';
@@ -43,10 +45,15 @@ import { logger } from '../../lib/logger';
 import { useNeedOpen } from './needs';
 import { pictureFor } from './pictures';
 import { RevoMoment } from './RevoMoment';
+import { ReciteMoment } from './ReciteMoment';
+import { TourMoment } from './tour/TourMoment';
 import { markRevoMomentSeen } from '../../lib/revo/momentSeen';
+import { isDevVariant } from '../../lib/variant';
+import { loadQuranWords } from '../../lib/recite/quranWords';
 import { auth } from '../../lib/firebase';
 import { greetingName } from '../../lib/displayName';
 import { smartTrackingOn } from '../../lib/smartTracking';
+import { t } from '../../i18n';
 
 export type WhatsNewMode = 'required' | 'forced' | 'replay';
 
@@ -111,7 +118,7 @@ function Page({ card, step, total }: { card: WhatsNewCard; step: number; total: 
     <Text
       style={[typeV2.largeTitle, styles.center, { color: palette.text }]}
       accessibilityRole="header"
-      accessibilityLabel={`Step ${step} of ${total}. ${card.title}`}
+      accessibilityLabel={t('whatsNew.step', { step, total, title: card.title })}
       maxFontSizeMultiplier={TITLE_MAX_SCALE}
       testID="whats-new-title"
     >
@@ -151,17 +158,30 @@ function Page({ card, step, total }: { card: WhatsNewCard; step: number; total: 
   );
 }
 
-export function WhatsNewScreen({ mode, onClose }: { mode: WhatsNewMode; onClose?: () => void }) {
+export function WhatsNewScreen({
+  mode,
+  onClose,
+  release: given,
+}: {
+  mode: WhatsNewMode;
+  onClose?: () => void;
+  /** Tests pass a release to run its cards; otherwise the current one, or the next for a tester in Revisely Dev. */
+  release?: WhatsNewRelease;
+}) {
+  const release = given ?? releaseFor(mode, isDevVariant());
   const { palette } = useTheme();
   const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { user, markWhatsNewSeen } = useApp();
   const open = useNeedOpen(user);
-  const release = CURRENT_RELEASE;
   const uid = user?.id;
   // Kept current: Revo's switch is read after launch, and its card joins the list when it says
   // everyone. The card on screen is kept by its id, so the list changing never moves it.
   const cards = useMemo(() => cardsFor(release, open), [release, open]);
+  // A mark's card in a picture reads the word data (3 MB, loaded in the background): start now, cards before it.
+  useEffect(() => {
+    if (cards.some((c) => c.picture === 'marks')) loadQuranWords().catch(() => undefined);
+  }, [cards]);
   const keeps = mode !== 'replay';
   const [at, setAt] = useState<{ id: string | undefined; index: number }>(() => ({
     id: keeps && uid ? savedCard(uid, release.id) : undefined,
@@ -193,9 +213,9 @@ export function WhatsNewScreen({ mode, onClose }: { mode: WhatsNewMode; onClose?
   // Each card starts at its top, and shows it can scroll when it can.
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
-    const t = setTimeout(() => scroll.current?.flashScrollIndicators(), 350);
-    if (card) AccessibilityInfo.announceForAccessibility(`Step ${index + 1} of ${cards.length}. ${card.title}`);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => scroll.current?.flashScrollIndicators(), 350);
+    if (card) AccessibilityInfo.announceForAccessibility(t('whatsNew.step', { step: index + 1, total: cards.length, title: card.title }));
+    return () => clearTimeout(timer);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const done = useCallback(() => {
@@ -243,6 +263,54 @@ export function WhatsNewScreen({ mode, onClose }: { mode: WhatsNewMode; onClose?
   const chrome = Math.min(fontScale, CHROME_MAX_SCALE);
   const advance = () => (last ? done() : go(index + 1));
 
+  // Card 1 of the mistake detection release: a take plays by itself, then its words and Next (past 1.6× text, its words
+  // as any card's).
+  if (card.moment === 'recite' && fontScale <= PICTURE_UP_TO) {
+    return (
+      <View style={[styles.screen, { backgroundColor: palette.bg }]} testID={`whats-new-${mode}`}>
+        <GestureDetector gesture={Gesture.Race(back, forward)}>
+          <View style={styles.flex} testID={`whats-new-card-${card.id}`}>
+            <ReciteMoment
+              key={card.id}
+              step={index + 1}
+              total={cards.length}
+              title={card.title}
+              words={<CardText text={card.text ?? ''} style={[typeV2.body, styles.center, styles.text, { color: palette.secondary }]} />}
+              closable={mode === 'replay'}
+              onNext={advance}
+              onClose={onClose}
+            />
+          </View>
+        </GestureDetector>
+      </View>
+    );
+  }
+
+  // The tour (1.0.6): each card a slide that plays by itself, then its words and Next (past 1.6× text, its words as any
+  // card's). Skip jumps the slide to its words; the walkthrough stays required as a whole (NEW-2).
+  if (isTourMoment(card.moment) && fontScale <= PICTURE_UP_TO) {
+    return (
+      <View style={[styles.screen, { backgroundColor: palette.bg }]} testID={`whats-new-${mode}`}>
+        <GestureDetector gesture={Gesture.Race(back, forward)}>
+          <View style={styles.flex} testID={`whats-new-card-${card.id}`}>
+            <TourMoment
+              key={card.id}
+              moment={card.moment}
+              step={index + 1}
+              total={cards.length}
+              title={card.title}
+              words={<CardText text={card.text ?? ''} style={[typeV2.body, styles.center, styles.text, { color: palette.secondary }]} />}
+              last={last}
+              closable={mode === 'replay'}
+              onNext={advance}
+              onClose={onClose}
+            />
+          </View>
+        </GestureDetector>
+      </View>
+    );
+  }
+
   // A moment plays full screen and ends on its own buttons (past 1.6× text, its words as any card's).
   if (card.moment === 'revo' && fontScale <= PICTURE_UP_TO) {
     return (
@@ -279,13 +347,13 @@ export function WhatsNewScreen({ mode, onClose }: { mode: WhatsNewMode; onClose?
       <View style={[styles.bar, { minHeight: 44 * chrome }]}>
         <View style={styles.barSide}>
           {mode === 'replay' ? (
-            <Tap onPress={() => onClose?.()} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} testID="whats-new-close">
+            <Tap onPress={() => onClose?.()} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={12} testID="whats-new-close">
               <Ionicons name="close" size={26} color={palette.text} />
             </Tap>
           ) : null}
         </View>
         <Text style={[typeV2.barTitle, styles.barTitle, { color: palette.text }]} maxFontSizeMultiplier={CHROME_MAX_SCALE} numberOfLines={1}>
-          What’s new
+          {t('whatsNew.title')}
         </Text>
         <View style={styles.barSide} />
       </View>
@@ -305,7 +373,7 @@ export function WhatsNewScreen({ mode, onClose }: { mode: WhatsNewMode; onClose?
           <Stepper total={cards.length} current={index + 1} />
         </View>
         <PillButton
-          title={last ? 'Done' : 'Next'}
+          title={last ? t('common.done') : t('whatsNew.next')}
           size="lg"
           onPress={advance}
           testID={last ? 'whats-new-done' : 'whats-new-next'}

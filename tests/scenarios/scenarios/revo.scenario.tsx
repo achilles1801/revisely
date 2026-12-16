@@ -11,8 +11,9 @@ import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester, watchFunction } from '../harness/admin';
 import { withAuthRetry } from '../harness/authRetry';
 import { getServerDoc, listServerDocs, setServerDoc } from '../harness/serverDocs';
-import { Home } from '../harness/screens';
-import { Phone, type Booted, type OpenApp, revoMomentSeen } from '../harness/phone';
+import { flatText, Home, homeStack } from '../harness/screens';
+import { Phone, type Booted, type OpenApp, ramadanIntroSeen, revoMomentSeen } from '../harness/phone';
+import { TAFSIR_SWITCH, sharedSwitchTurn } from '../harness/sharedSwitch';
 import { plainText } from '../../../src/lib/passages';
 
 /** Home and the session in a stack, with Revo mounted as MainNavigator mounts it. */
@@ -46,7 +47,7 @@ function revoStack(mods: Booted): ReactElement {
         { screenOptions: { headerShown: false, animation: 'none' } },
         h(Stack.Screen, { name: 'Dashboard', component: Dashboard }),
         h(Stack.Screen, { name: 'ActiveRevision', component: Session }),
-        ...['Settings', 'PlanEdit', 'PlanDayEdit', 'Activity', 'ActivityAll', 'ActivityDay', 'JournalEntry', 'Memorization', 'Insights'].map((name) =>
+        ...['Settings', 'PlanEdit', 'PlanDayEdit', 'Activity', 'ActivityAll', 'ActivityDay', 'Memorization', 'Insights'].map((name) =>
           h(Stack.Screen, { key: name, name, component: Elsewhere }),
         ),
       ),
@@ -72,7 +73,7 @@ const tap = async (app: OpenApp, testID: string) => {
   });
 };
 
-it('[REVO-21] [REVO-20] [REVO-22] Revo from Home: the opt-in first, a greeting from today’s plan, the day’s limit, and no button in a session', async () => {
+it('[REVO-21] [REVO-20] [REVO-22] [REVO-46] Revo from Home: the opt-in first, a greeting from today’s plan, the day’s limit, and no button in a session', async () => {
   setZone(ZONES.amman);
   setNow('2026-11-06 10:00');
   const phone = new Phone('phone');
@@ -108,7 +109,7 @@ it('[REVO-21] [REVO-20] [REVO-22] Revo from Home: the opt-in first, a greeting f
   await app.until(() => app.screen.queryByTestId('revo-greeting') != null, 'the greeting');
   const greeting = String(app.screen.getByTestId('revo-greeting').props.children);
   // Where today starts, by surah (lib/passages), not by page number.
-  expect(plainText(greeting)).toMatch(/^Assalamu alaikum(, [^.]+)?\. Today is 5 pages, starting at Al-Fatihah\. Ask me anything about your revision\.$/);
+  expect(plainText(greeting)).toMatch(/^Assalamu alaikum(, [^.]+)?\. Today is 5 pages, starting at Al-Fatihah\. Ask me anything about your revision\. Want what the tafsir says about Al-Fatihah before you go on\?$/);
   expect(app.screen.getByTestId('revo-chip-How was my week?')).toBeTruthy();
   expect((await getServerDoc(`revoUsage/${uid}`))?.count ?? 0).toBe(0);
 
@@ -116,7 +117,8 @@ it('[REVO-21] [REVO-20] [REVO-22] Revo from Home: the opt-in first, a greeting f
   await tap(app, 'revo-chip-How was my week?');
   await app.until(() => app.screen.queryAllByTestId('revo-answer').length === 1, 'the answer');
   expect(await getServerDoc(`revoUsage/${uid}`)).toMatchObject({ day: '2026-11-06', count: 1 });
-  expect((await modelRequests(uid)).map((r) => [r.kind, r.problems])).toEqual([['revo-ask', []]]);
+  // From 1.0.5 a question first asks where in the Qur'an it is (revo-locate, Revo's Qur'an answers: REVO-43 to REVO-49).
+  expect((await modelRequests(uid)).map((r) => [r.kind, r.problems])).toEqual([['revo-locate', []], ['revo-ask', []]]);
 
   // [REVO-22] The day's questions used: the composer is greyed and says when Revo is back.
   // As the server counts them (revoUsage, which the app reads and only the functions write).
@@ -140,7 +142,7 @@ it('[REVO-21] [REVO-20] [REVO-22] Revo from Home: the opt-in first, a greeting f
 
 const reply = (text: string, more: Record<string, unknown> = {}) => JSON.stringify({ text, chart: null, textAfter: null, action: null, remember: [], title: 'My week', chips: ['How is my pace?'], ...more });
 
-it('[REVO-23] [REVO-3] answers come through the real callables, a first question and a follow-up; a failure says why and can be tried again', async () => {
+it('[REVO-23] [REVO-3] [REVO-42] answers come through the real callables, a first question and a follow-up; a failure says why and can be tried again; the field has no dead mic', async () => {
   setZone(ZONES.amman);
   setNow('2026-11-06 10:00');
   const phone = new Phone('phone');
@@ -164,6 +166,10 @@ it('[REVO-23] [REVO-3] answers come through the real callables, a first question
     await tap(app, 'revo-turn-on');
     await app.until(() => app.screen.queryByTestId('revo-greeting') != null, 'the greeting');
     expect([setOptions.calls, asks.calls, reviews.calls]).toEqual([1, 0, 0]);
+    // REVO-42: no mic that only put the cursor in the field; send is there, and does nothing until there is a question
+    expect(app.screen.queryByTestId('revo-mic')).toBeNull();
+    await tap(app, 'revo-send');
+    expect(asks.calls).toBe(0);
 
     // A first question: the answer the server stored shows in a new conversation.
     await modelSays(uid, reply('You revised steadily this week.'));
@@ -406,7 +412,7 @@ it('[REVO-21] [REVO-1] [REVO-9] Revo’s own switch: with the Ask coach on, Revo
   }
 });
 
-it('[REVO-34] [REVO-35] [REVO-9] [REVO-20] every open starts on a greeting written then: after a session, a question, today finished and the next day; an earlier conversation or the Day in review only when picked, the review offered until it is opened', async () => {
+it('[REVO-34] [REVO-35] [REVO-9] [REVO-20] [REVO-46] every open starts on a greeting written then: after a session, a question, today finished and the next day; an earlier conversation or the Day in review only when picked, the review offered until it is opened', async () => {
   setZone(ZONES.amman);
   setNow('2026-11-06 10:00');
   const phone = new Phone('phone');
@@ -478,7 +484,7 @@ it('[REVO-34] [REVO-35] [REVO-9] [REVO-20] every open starts on a greeting writt
     await closeRevo();
     await openRevo();
     // [REVO-35] The second open with nothing changed: today's line, then something else.
-    expect(await fresh('after a question')).toMatch(/^Assalamu alaikum(, [^.]+)?\. You’re 2 pages into today, and .+ is next\. This week you’ve revised 2 pages on 1 day\.$/);
+    expect(await fresh('after a question')).toMatch(/^Assalamu alaikum(, [^.]+)?\. You’re 2 pages into today, and .+ is next\. This week you’ve revised 2 pages on 1 day\. Want what the tafsir says about .+ before you go on\?$/);
     await tap(app, 'revo-history');
     await app.until(() => app.screen.queryByText('My week') != null, 'the conversation in History');
     await tap(app, 'revo-back');
@@ -511,7 +517,7 @@ it('[REVO-34] [REVO-35] [REVO-9] [REVO-20] every open starts on a greeting writt
     expect(app.screen.queryByTestId('revo-button-dot')).toBeNull();
     await openRevo();
     const second = await fresh('after the review');
-    expect(second).toMatch(/^Assalamu alaikum(, [^.]+)?\. Tomorrow starts at Al-Baqarah, ayah \d+, 5 pages\.$/);
+    expect(second).toMatch(/^Assalamu alaikum(, [^.]+)?\. Tomorrow starts at Al-Baqarah, \d+(st|nd|rd|th) page, 5 pages\.$/);
     expect(app.screen.getByTestId('revo-chip-How do I revise ahead?')).toBeTruthy();
     expect(app.screen.queryByTestId('revo-review')).toBeNull();
     await closeRevo();
@@ -531,5 +537,122 @@ it('[REVO-34] [REVO-35] [REVO-9] [REVO-20] every open starts on a greeting writt
     await app.close();
   } finally {
     reviews.restore();
+  }
+});
+
+it('[ACT-28] [ACT-30] [REVO-23] Revisely Dev tells Revo what Insights’ Gaps and Last revised show, once Home has read the items, and the real revoAsk takes it', async () => {
+  setZone(ZONES.amman);
+  setNow('2026-11-02 10:00');
+  const phone = new Phone('phone');
+  let app = await newAccount(phone, { memorized: pagesRange(1, 20), user: { dailyPageCapacity: 5 } });
+  const uid = app.uid;
+  await app.untilSynced();
+  await app.close();
+  // Monday 2 and Tuesday 3 November, five pages each, then nothing until Monday 9.
+  for (const at of ['2026-11-02 10:30', '2026-11-03 10:30']) {
+    setNow(at);
+    app = await phone.open(homeStack);
+    const home = new Home(app);
+    await home.ready();
+    const session = await home.startSession();
+    await session.swipeThrough(5);
+    await session.back();
+    await app.untilSynced();
+    await app.close();
+  }
+  setNow('2026-11-09 10:00');
+  await markPreviewTester(uid);
+  revoMomentSeen(phone, uid);
+  ramadanIntroSeen(phone);
+
+  const asks = watchFunction('revoAsk');
+  try {
+    app = await phone.open((mods) => {
+      mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+      return revoStack(mods);
+    });
+    await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
+    await new Home(app).ready();
+    // What Revo reads: the items Home read. Without them it sends no Gaps at all, rather than figures from none.
+    const history = app.mods.require<typeof import('../../../src/lib/activityHistory')>('src/lib/activityHistory');
+    await app.until(() => history.sharedActivityHistory(uid, '2026-11-09') != null, 'Home’s items');
+    await tap(app, 'revo-button');
+    await tap(app, 'revo-turn-on');
+    await app.until(() => app.screen.queryByTestId('revo-greeting') != null, 'the greeting');
+
+    await modelSays(uid, reply('Your last revision was 6 days ago.'));
+    await app.act(async () => {
+      app.mods.rtl.fireEvent.changeText(app.screen.getByTestId('revo-input'), 'How are my gaps?');
+    });
+    await tap(app, 'revo-send');
+    await app.until(() => app.screen.queryByText('Your last revision was 6 days ago.') != null, 'the answer');
+    expect(asks.sent[asks.sent.length - 1]).toMatchObject({ context: { app: 'dev', gaps: { lastRevisedDaysAgo: 6, longGaps: 1 } } });
+
+    // The figures Gaps shows, in the words the server writes for the model: the gap still open is the longest, and
+    // Al-Fatihah (page 1, revised on the 2nd) has waited a week.
+    const asked = (await modelRequests(uid)).pop()!;
+    const text = asked.messages[0].content;
+    expect(text).toContain('last revised 6 days ago; 1 gap, the longest 6 days without revising (still going).');
+    expect(text).toContain('Full revision: ');
+    expect(text).toMatch(/Last revised, each memorized surah, the longest since first [^\n]*Al-Fatihah 7 days ago/);
+    await app.close();
+  } finally {
+    asks.restore();
+  }
+});
+
+it('[THEME-8] in Ramadan with the theme on, Revisely Dev’s Revo opens “Ramadan Kareem” with Ramadan suggestions, wears a crescent, and is told the month so far', async () => {
+  setZone(ZONES.amman);
+  setNow('2026-11-02 10:00');
+  const phone = new Phone('phone');
+  let app = await newAccount(phone, { memorized: pagesRange(1, 20), user: { dailyPageCapacity: 5 } });
+  const uid = app.uid;
+  await app.untilSynced();
+  await app.close();
+  // Revised on 2 November: day 3 of Ramadan on these test dates (Settings → Testing → Ramadan dates, day 12 on the 11th).
+  setNow('2026-11-02 10:30');
+  app = await phone.open(homeStack);
+  const session = await new Home(app).startSession();
+  await session.swipeThrough(5);
+  await session.back();
+  await app.untilSynced();
+  await app.close();
+  setNow('2026-11-11 10:00');
+  await markPreviewTester(uid);
+  revoMomentSeen(phone, uid);
+  ramadanIntroSeen(phone);
+  phone.storage.set('@revisely_ramadan_test:v1', 'day12');
+
+  const asks = watchFunction('revoAsk');
+  // The greeting below has REVO-46's offer: not while another file has answers from the tafsir switched off (REVO-48).
+  const endTurn = await sharedSwitchTurn(TAFSIR_SWITCH, 'shared');
+  try {
+    app = await phone.open((mods) => {
+      mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
+      return revoStack(mods);
+    });
+    await app.until(() => app.app.user?.previewTester === true, 'the account to be a tester');
+    await new Home(app).ready();
+    // Its button wears a crescent (a decoration: no touches, not read by VoiceOver).
+    await app.until(() => app.screen.queryAllByTestId('ramadan-revo-crescent', { includeHiddenElements: true }).length > 0, 'the crescent on Revo’s button');
+    await tap(app, 'revo-button');
+    await tap(app, 'revo-turn-on');
+    await app.until(() => app.screen.queryByTestId('revo-greeting') != null, 'the greeting');
+    expect(flatText(app.screen.getByTestId('revo-greeting'))).toMatch(/^Ramadan Kareem/);
+    // After REVO-46's offer of the next page's tafsir (today isn't done here), all three of them.
+    for (const chip of ['What does the tafsir say?', 'Plan a khatmah by Eid', 'What should I revise for taraweeh?', 'How’s my Ramadan going?']) {
+      expect(app.screen.queryByTestId(`revo-chip-${chip}`)).not.toBeNull();
+    }
+
+    await modelSays(uid, reply('Here is a plan for the rest of Ramadan.'));
+    await tap(app, 'revo-chip-Plan a khatmah by Eid');
+    await app.until(() => app.screen.queryByText('Here is a plan for the rest of Ramadan.') != null, 'the answer');
+    expect(asks.sent[asks.sent.length - 1]).toMatchObject({ context: { app: 'dev', ramadan: { day: 12, length: 30, revisedDays: 1, covered: 5 } } });
+    const text = (await modelRequests(uid)).pop()!.messages[0].content;
+    expect(text).toContain('Ramadan: day 12 of 30, 19 days to Eid (counting today). Revised on 1 of the 12 days so far. 5 of the Qur’an’s 604 pages revised or read since 1 Ramadan; the first not yet is');
+    await app.close();
+  } finally {
+    endTurn();
+    asks.restore();
   }
 });

@@ -14,9 +14,10 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { auth, db } from '../firebase';
-import { callFunction } from '../../services/firestoreService';
+import { callFunction, callFunctionStreaming } from '../../services/firestoreService';
 import { knownOffline } from '../networkState';
 import type {
+  QuranScope,
   RevoAskResult,
   RevoAttachment,
   RevoChat,
@@ -25,7 +26,10 @@ import type {
   RevoMessage,
   RevoRefusal,
   RevoSettings,
+  TafsirBook,
 } from './types';
+import { chosenTafsirBooks } from './tafsirBooks';
+import { t } from '../../i18n';
 
 export interface RevoBackend {
   watchSettings(uid: string, cb: (s: RevoSettings) => void): () => void;
@@ -35,7 +39,24 @@ export interface RevoBackend {
   watchMessages(uid: string, chatId: string, cb: (messages: RevoMessage[]) => void): () => void;
   watchMemory(uid: string, cb: (items: RevoMemoryItem[]) => void): () => void;
   /** One attachment goes as `attach`; several (at most REVO_MAX_ATTACHMENTS) as `attachments`. */
-  ask(input: { chatId: string | null; day: string; question: string; context: RevoContext; attach: RevoAttachment | null; attachments?: RevoAttachment[] }): Promise<RevoAskResult>;
+  ask(input: {
+    chatId: string | null;
+    day: string;
+    question: string;
+    context: RevoContext;
+    attach: RevoAttachment | null;
+    attachments?: RevoAttachment[];
+    /** A question about these ayat, answered from the tafsir (Revisely Dev: the page open in the mushaf, or a held ayah). */
+    quran?: QuranScope;
+    /** (REVO-47) The offer of another book's view, taken: answered from that book alone. */
+    tafsirBook?: TafsirBook;
+  }, opts?: {
+    /**
+     * The answer so far, as it is written (Revisely Dev: an answer from the tafsir streams; others come whole). The
+     * result is the finished answer either way.
+     */
+    onText?: (soFar: string) => void;
+  }): Promise<RevoAskResult>;
   dayInReview(input: { day: string; context: RevoContext }): Promise<{ chatId: string } | null>;
   setOptions(input: Partial<RevoSettings>): Promise<RevoSettings>;
   clear(what: 'memory' | 'history'): Promise<void>;
@@ -55,11 +76,19 @@ export class RevoError extends Error {
 }
 
 export const REVO_MESSAGES = {
-  unavailable: 'Revo couldn’t answer. Try again.',
-  offline: 'You’re offline. Revo needs the internet.',
-  signIn: 'Revo couldn’t check your sign-in. Try again.',
-  busy: 'Revo is busy. Try again in a moment.',
-} as const;
+  get unavailable() {
+    return t('revo.errors.unavailable');
+  },
+  get offline() {
+    return t('revo.errors.offline');
+  },
+  get signIn() {
+    return t('revo.errors.signIn');
+  },
+  get busy() {
+    return t('revo.errors.busy');
+  },
+};
 
 /** A failure of the connection itself (fetch, or Auth refreshing the token), not an answer. */
 function isNetworkFailure(err: unknown): boolean {
@@ -126,6 +155,23 @@ async function call(name: string, data: Record<string, unknown>): Promise<unknow
   return callableResult(out);
 }
 
+/** A call whose answer streams: each piece of text (functions RevoStreamChunk) adds to what `onText` shows. */
+async function callStreaming(name: string, data: Record<string, unknown>, onText: (soFar: string) => void): Promise<unknown> {
+  let soFar = '';
+  let out: unknown;
+  try {
+    out = await callFunctionStreaming(signedIn(), name, data, (chunk) => {
+      const text = (chunk as { text?: unknown } | null)?.text;
+      if (typeof text !== 'string' || text === '') return;
+      soFar += text;
+      onText(soFar.trimStart());
+    });
+  } catch (err) {
+    throw refusalOf(err);
+  }
+  return callableResult(out);
+}
+
 const isStr = (v: unknown): v is string => typeof v === 'string';
 const isMessage = (v: unknown): v is RevoMessage => {
   const m = v as Partial<RevoMessage> | null;
@@ -154,8 +200,14 @@ const firebaseRevo: RevoBackend = {
     return onSnapshot(
       doc(db, 'coachSettings', uid),
       // Revo's own switch (functions/src/revo/admin.ts REVO_ON); `optIn` is the Ask coach's.
-      (snap) => cb({ optIn: snap.get('revoOn') === true, memoryOn: snap.get('memoryOn') !== false }),
-      () => cb({ optIn: false, memoryOn: true }),
+      (snap) =>
+        cb({
+          optIn: snap.get('revoOn') === true,
+          memoryOn: snap.get('memoryOn') !== false,
+          mushafOn: snap.get('mushafOn') !== false,
+          tafsirBooks: chosenTafsirBooks(snap.get('tafsirBooks')),
+        }),
+      () => cb({ optIn: false, memoryOn: true, mushafOn: true, tafsirBooks: chosenTafsirBooks(undefined) }),
     );
   },
   watchUsage(uid, cb) {
@@ -180,8 +232,14 @@ const firebaseRevo: RevoBackend = {
       (snap) =>
         cb(
           snap.docs.map((d) => {
-            // The attachments themselves (attachData, attachList) stay out of the screen's state.
-            const { attachData: _a, attachList: _l, uid: _u, ...m } = d.data() as RevoMessage & { attachData?: unknown; attachList?: unknown; uid?: string };
+            // The attachments themselves (attachData, attachList) and an offered book's answer (backup, REVO-47) stay
+            // out of the screen's state.
+            const { attachData: _a, attachList: _l, uid: _u, backup: _b, ...m } = d.data() as RevoMessage & {
+              attachData?: unknown;
+              attachList?: unknown;
+              uid?: string;
+              backup?: unknown;
+            };
             return { ...m, id: d.id };
           }),
         ),
@@ -196,8 +254,10 @@ const firebaseRevo: RevoBackend = {
       () => cb([]),
     );
   },
-  async ask(input) {
-    const result = askResultOf(await call('revoAsk', input as unknown as Record<string, unknown>));
+  async ask(input, opts) {
+    const onText = opts?.onText;
+    const out = onText ? await callStreaming('revoAsk', input as unknown as Record<string, unknown>, onText) : await call('revoAsk', input as unknown as Record<string, unknown>);
+    const result = askResultOf(out);
     if (!result) throw new RevoError('unavailable', REVO_MESSAGES.unavailable);
     return result;
   },
@@ -209,7 +269,7 @@ const firebaseRevo: RevoBackend = {
   },
   async setOptions(input) {
     const out = (await call('revoSetOptions', input)) as Partial<RevoSettings> | null;
-    return { optIn: out?.optIn === true, memoryOn: out?.memoryOn !== false };
+    return { optIn: out?.optIn === true, memoryOn: out?.memoryOn !== false, mushafOn: out?.mushafOn !== false, tafsirBooks: chosenTafsirBooks(out?.tafsirBooks) };
   },
   async clear(what) {
     await call('revoClear', { what });
@@ -219,7 +279,7 @@ const firebaseRevo: RevoBackend = {
   },
   async setActionState(uid, chatId, messageId, state) {
     await updateDoc(doc(db, 'users', uid, 'revoChats', chatId, 'messages', messageId), { actionState: state });
-    if (state === 'added') await updateDoc(doc(db, 'users', uid, 'revoChats', chatId), { meta: 'plan added' });
+    if (state === 'added') await updateDoc(doc(db, 'users', uid, 'revoChats', chatId), { meta: 'plan added' }); // i18n-ignore (the stored mark: firestore.rules allow only it; History shows it in words)
   },
   async deleteMemory(uid, id) {
     await deleteDoc(doc(db, 'users', uid, 'revoMemory', id));

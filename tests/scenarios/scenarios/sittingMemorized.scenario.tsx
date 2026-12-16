@@ -1,13 +1,13 @@
 // A sitting in the reader, then the Day (MEM-1, MEM-3, REC-2): the sitting is saved with the pages it
-// held (Al-Mulk's first two pages); on the Day it offers Add to memorized; the sheet opens on Ayahs
-// inside those pages, To set to ayah 20; the server then holds Al-Mulk's first page memorized and its
-// second partly ("learning", ayahs 13–20), the day's item the 20 ayahs, and the Day shows the sitting
-// under Memorized as "20 ayahs". Undo puts it all back. The real rules run in the emulator.
+// held (Al-Mulk's first two pages); on the Day it offers Add to memorized; the 1.0.5 sheet opens with those pages chosen, and
+// the picker (MEM-8, its VoiceOver list) moves the end to ayah 20; the server then holds Al-Mulk's first page memorized and its
+// second partly ("learning", ayahs 13–20), the day's item the 20 ayahs, and the Day shows the sitting under Memorized, its one
+// line "Al-Mulk, first 2 pages · 20 ayahs". Undo puts it all back. The real rules run in the emulator.
 
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { getServerDoc } from '../harness/serverDocs';
-import { ActivityDayView, Home, homeStack } from '../harness/screens';
+import { ActivityDayView, Home, flatText, homeStack } from '../harness/screens';
 import { Phone } from '../harness/phone';
 
 const DAY = '2026-11-03';
@@ -31,6 +31,9 @@ describe('a sitting memorized from the Day (MEM-1, MEM-3, MEM-5)', () => {
     setNow(`${DAY} 08:23`);
     app = await phone.open(homeStack);
     await new Home(app).ready();
+    // The picker as a list of each ayah's first words, as VoiceOver has it: a drawn page has no size under the harness.
+    const { AccessibilityInfo } = app.mods.require<typeof import('react-native')>('react-native');
+    (AccessibilityInfo as { isScreenReaderEnabled: unknown }).isScreenReaderEnabled = async () => true;
     // The sitting, as the reading timer saves it for a tester: the pages it held (REC-2).
     const { queueChange } = app.mods.require<Queue>('src/lib/offline/queue');
     const startedAt = Date.now() - 41 * 60_000;
@@ -53,13 +56,18 @@ describe('a sitting memorized from the Day (MEM-1, MEM-3, MEM-5)', () => {
       });
     };
     await press('activity-add-memorized-sitting-1');
-    await app.until(() => app.screen.queryByTestId('add-memorized-ayahs') != null, 'the Ayahs tab');
+    // Its pages already chosen, from the first ayah to go to their end (MEM-5).
+    await app.until(() => app.screen.queryByTestId('add-memorized-name') != null, 'the sitting’s pages, chosen');
+    expect(plain(flatText(app.screen.getByTestId('add-memorized-name')))).toBe('Al-Mulk, first 2 pages');
     // Already on the sitting's ayahs: no "From your reading" offering the same pages again. (The
     // day's readings load as the sheet opens.)
     await app.idle(600);
     expect(app.screen.queryByTestId('add-memorized-from-reading')).toBeNull();
-    await press('add-memorized-to-ayah');
-    await press('add-memorized-to-ayah-picker-ayah-20');
+    // Where it stopped: ayah 20, on the second page.
+    await press('add-memorized-preview-563');
+    await press(`memorized-picker-ayah-${alMulk(20, 20)[0]}`);
+    await press('memorized-picker-done');
+    await app.until(() => app.screen.queryByTestId('memorized-picker-done') == null, 'the picker to go');
     await press('add-memorized-add');
     await app.untilSynced();
 
@@ -68,12 +76,12 @@ describe('a sitting memorized from the Day (MEM-1, MEM-3, MEM-5)', () => {
     expect(await getServerDoc(`users/${uid}/pages/563`)).toMatchObject({ status: 'learning', verses: alMulk(13, 20) });
     expect(await getServerDoc(`users/${uid}/memorizations/${DAY}`)).toMatchObject({ pages: [562, 563], verses: alMulk(1, 20), minutes: 41 });
 
-    // The Day: the sitting under Memorized, in ayahs, with what finishes the page.
+    // The Day: the sitting under Memorized, its one line where and how much (MEM-5), the amount said with the title.
     await app.until(() => app.screen.queryByTestId('activity-sitting-sitting-1') != null, 'the sitting under Memorized');
     await app.until(() => app.screen.queryAllByLabelText(/^Memorized, 20 ayahs/).length > 0, 'Memorized, 20 ayahs');
-    await app.until(() => app.screen.queryByTestId('activity-finishes-page') != null, 'what finishes the page');
-    const finishes = app.screen.getByTestId('activity-finishes-page').props.children as string;
-    expect(plain(finishes)).toBe('Al-Mulk 21–26 finishes the page');
+    await app.until(() => app.screen.queryByTestId('activity-memorized-chip-562') != null, 'the one line');
+    expect(plain(flatText(app.screen.getByTestId('activity-memorized-chip-562')))).toBe('Al-Mulk, first 2 pages · 20 ayahs');
+    expect(app.screen.queryByTestId('activity-finishes-page')).toBeNull();
     expect(app.screen.queryByTestId('activity-block-read')).toBeNull();
 
     // Undo sits on the screen, not at the end of the day's scrolling list (where a long day hid it).

@@ -23,6 +23,15 @@ jest.mock('expo-file-system', () => {
     delete() {
       for (const k of [...mockFs.keys()]) if (k.startsWith(this.uri + '/')) mockFs.delete(k);
     }
+    list() {
+      const names = new Set<string>();
+      for (const k of mockFs.keys()) {
+        if (!k.startsWith(this.uri + '/')) continue;
+        const rest = k.slice(this.uri.length + 1);
+        if (rest && !rest.includes('/')) names.add(rest);
+      }
+      return [...names].map((n) => new File(this.uri, n));
+    }
   }
   class File {
     uri: string;
@@ -102,8 +111,15 @@ import {
   findRevisionRecording as findForDay,
   segmentFile,
   CloudRecording,
+  holdUpload,
+  releaseUpload,
+  uploadHeld,
+  undoRecording,
+  UPLOAD_HOLD_MS,
+  markTakeAudio,
 } from '../recordings';
-import { formatBytes, formatRecordingTime } from '../recordingFormat';
+import { formatBytes, formatRecordingTime, GLANCE_MS, recordingPages, recordingPlace } from '../recordingFormat';
+import { describePassage, plainText } from '../passages';
 
 // A one-segment recording, as a finished session used to be saved.
 async function saveRecording(
@@ -234,6 +250,44 @@ describe('formatting', () => {
     expect(formatBytes(400_000)).toBe('0.4 MB');
     expect(formatBytes(12 * 1024 * 1024)).toBe('12 MB');
     expect(formatBytes(1.5 * 1024 * 1024 * 1024)).toBe('1.5 GB');
+  });
+});
+
+describe('a recording’s pages (REC-4)', () => {
+  it('one a page however often it came back, in page order, each from its longest time on screen', () => {
+    // 10: 0–20 s; 9: 20–26 s; 10 again: 26–60 s; 11: 60–90 s (the end).
+    const marks = [
+      { atMs: 26_000, page: 10 },
+      { atMs: 0, page: 10 },
+      { atMs: 60_000, page: 11 },
+      { atMs: 20_000, page: 9 },
+    ];
+    expect(recordingPages(marks, 90_000)).toEqual([
+      { page: 9, atMs: 20_000 },
+      { page: 10, atMs: 26_000 },
+      { page: 11, atMs: 60_000 },
+    ]);
+  });
+
+  it('two stretches as long: the earlier', () => {
+    expect(recordingPages([{ atMs: 0, page: 4 }, { atMs: 10_000, page: 5 }, { atMs: 20_000, page: 4 }], 30_000)).toEqual([
+      { page: 4, atMs: 0 },
+      { page: 5, atMs: 10_000 },
+    ]);
+  });
+
+  it(`a page never on screen ${GLANCE_MS / 1000} s at a time was turned past: left out, unless all were`, () => {
+    const marks = [{ atMs: 0, page: 4 }, { atMs: 30_000, page: 5 }, { atMs: 34_000, page: 6 }, { atMs: 38_000, page: 5 }];
+    expect(recordingPages(marks, 60_000).map((p) => p.page)).toEqual([4, 5]);
+    expect(recordingPages([{ atMs: 0, page: 4 }, { atMs: 2_000, page: 5 }], 4_000).map((p) => p.page)).toEqual([4, 5]);
+    expect(recordingPages([], 4_000)).toEqual([]);
+  });
+
+  it('names them as the app names pages, page first', () => {
+    expect(plainText(recordingPlace([{ page: 237, atMs: 0 }, { page: 246, atMs: 9 }, { page: 240, atMs: 3 }]))).toBe(
+      plainText(describePassage([237, 240, 246])),
+    );
+    expect(recordingPlace([])).toBe('');
   });
 });
 
@@ -452,6 +506,22 @@ describe('backup bookkeeping', () => {
     expect(list.find((r) => r.id === b!.id)?.backedUp).toBe(false);
   });
 
+  it('a live take kept on this phone only is listed like any recording but never uploaded', async () => {
+    const a = await save('a', 100);
+    const { id: take } = await appendSegment(null, temp('take'), {
+      kind: 'reading',
+      day: '2026-10-20',
+      segmentMs: 5000,
+      pageMarks: [{ atMs: 0, page: 379 }],
+      createdAt: 300,
+      localOnly: true,
+    });
+    expect(take).not.toBeNull();
+    expect((await listRecordings()).map((r) => r.id).sort()).toEqual([a!.id, take!].sort());
+    expect((await pendingUploads(U)).map((p) => p.recordingId)).toEqual([a!.id]);
+    expect((await listRecordings()).find((r) => r.id === take)?.backedUp).toBe(false);
+  });
+
   it('keeps where an upload got to, until it is done', async () => {
     const a = await save('a', 100);
     const session = { url: 'https://upload/s1', offset: 4194304, sizeBytes: 11 };
@@ -526,6 +596,87 @@ describe('backup bookkeeping', () => {
       });
       expect(out.id).not.toBe('r1');
       expect(out.restarted).toBe(true);
+    });
+  });
+
+  describe('"Recording saved · Undo": the upload waits, and Undo takes back one go', () => {
+    const go = (id: string | null, name: string, segmentMs: number, pageMarks: any[] = [], hold = true) =>
+      appendSegment(id, temp(name), { kind: 'revision', day: 'd', segmentMs, pageMarks, createdAt: 9, holdUpload: hold });
+
+    it('a segment saved with holdUpload is held before anything lists it; released, it uploads (the backup runs)', async () => {
+      const changes = jest.fn();
+      const off = onRecordingsChanged(changes);
+      const { id } = await go(null, 'a', 4000);
+      expect(uploadHeld(id!)).toBe(true);
+      expect(await pendingUploads(U)).toEqual([]);
+      changes.mockClear();
+      releaseUpload(id!);
+      expect(changes).toHaveBeenCalledTimes(1); // the controller's cue to run the backup
+      expect((await pendingUploads(U)).map((p) => p.recordingId)).toEqual([id]);
+      releaseUpload(id!); // twice: nothing more
+      expect(changes).toHaveBeenCalledTimes(1);
+      off();
+    });
+
+    it('a timed hold lets go by itself (the note went without telling)', async () => {
+      const { id } = await go(null, 'a', 4000, [], false);
+      jest.useFakeTimers();
+      try {
+        holdUpload(id!);
+        expect(uploadHeld(id!)).toBe(true);
+        jest.advanceTimersByTime(UPLOAD_HOLD_MS - 1);
+        expect(uploadHeld(id!)).toBe(true);
+        jest.advanceTimersByTime(1);
+        expect(uploadHeld(id!)).toBe(false);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('Undo on a recording that began with this go deletes it, as a delete does', async () => {
+      const { id } = await go(null, 'a', 4000);
+      await go(id, 'b', 3000);
+      expect(await undoRecording(id!, { created: true, segments: [], fromMs: 0 })).toBe('deleted');
+      expect(await listRecordings()).toEqual([]);
+      expect(uploadHeld(id!)).toBe(false);
+      // Never in the backup: nothing there to tombstone.
+      expect(pendingCloudDeletes(U).items).toEqual([{ id, tombstone: false }]);
+      expect([...mockFs.keys()].some((k) => k.includes(`${id}-`))).toBe(false);
+    });
+
+    it('a take (no undo given) is the whole recording', async () => {
+      const { id } = await go(null, 'a', 4000);
+      expect(await undoRecording(id!)).toBe('deleted');
+      expect(await listRecordings()).toEqual([]);
+    });
+
+    it('Undo on a session’s recording carried on takes back only this go: what was recorded before stays', async () => {
+      const first = await go(null, 'a', 60_000, [{ atMs: 0, page: 3 }], false);
+      await markSegmentUploaded(U, first.id!, first.fileName!, 11);
+      const later = await go(first.id, 'b', 20_000, [{ atMs: 0, page: 3 }, { atMs: 60_000, page: 4 }]);
+      expect(later.fileName).not.toBe(first.fileName);
+      expect(await undoRecording(first.id!, { created: false, segments: [later.fileName!], fromMs: 60_000 })).toBe('dropped');
+      const [r] = await listRecordings();
+      expect(r).toMatchObject({ id: first.id, durationMs: 60_000, pageMarks: [{ atMs: 0, page: 3 }] });
+      expect(r.segments.map((s) => s.fileName)).toEqual([first.fileName]);
+      expect(mockFs.has(`doc/recordings/alice/${later.fileName}`)).toBe(false);
+      expect(uploadHeld(first.id!)).toBe(false);
+      expect(pendingCloudDeletes(U).items).toEqual([]); // the backup keeps what it has
+    });
+
+    it('a part of this go already backed up is never dropped on its own (it can’t leave the backup alone)', async () => {
+      const first = await go(null, 'a', 60_000, [], false);
+      const later = await go(first.id, 'b', 20_000, [], false);
+      await markSegmentUploaded(U, first.id!, later.fileName!, 11);
+      expect(await undoRecording(first.id!, { created: false, segments: [later.fileName!], fromMs: 60_000 })).toBe('backedUp');
+      expect((await listRecordings())[0].segments).toHaveLength(2);
+    });
+
+    it('a recording deleted since is gone; deleting a held recording forgets its hold', async () => {
+      const { id } = await go(null, 'a', 4000);
+      await deleteRecording(id!);
+      expect(uploadHeld(id!)).toBe(false);
+      expect(await undoRecording(id!, { created: true, segments: [], fromMs: 0 })).toBe('gone');
     });
   });
 
@@ -955,5 +1106,60 @@ describe('waveform levels (kept on this phone only)', () => {
     entries[0].segments[0].levels = [1, 'x'];
     mockFs.set(indexUri, JSON.stringify(entries));
     expect((await listRecordings())[0].segments[0]).not.toHaveProperty('levels');
+  });
+});
+
+describe('Recite takes’ audio, never a recording (RMEM-6)', () => {
+  const wav = (name: string) => {
+    const uri = `cache/${name}.wav`;
+    mockFs.set(uri, 'pcm');
+    return uri;
+  };
+  const take = (name: string, createdAt: number, extra: { take?: boolean } = { take: true }) =>
+    appendSegment(null, wav(name), { kind: 'reading', day: '2026-11-16', segmentMs: 5000, pageMarks: [{ atMs: 0, page: 246 }], createdAt, localOnly: true, ...extra });
+  const recording = (name: string, createdAt: number) =>
+    saveRecording(temp(name), { kind: 'reading', day: '2026-11-16', durationMs: 5000, pageMarks: [], createdAt });
+
+  it('is left out of the recordings, and listed only when asked for', async () => {
+    const mine = await recording('mine', 100);
+    const { id: t } = await take('t', 200);
+    expect((await listRecordings()).map((r) => r.id)).toEqual([mine!.id]);
+    expect((await listRecordings('takes')).map((r) => r.id)).toEqual([t]);
+    expect((await listRecordings('all')).map((r) => r.id)).toEqual([t, mine!.id]);
+    expect((await listRecordings('takes'))[0].take).toBe(true);
+  });
+
+  it('a take saved before (a plain recording) becomes a take only when a take record names it, and only its own WAV', async () => {
+    const mine = await recording('mine', 100);
+    const { id: old } = await take('old', 200, {});
+    const { id: unnamed } = await take('unnamed', 300, {});
+    expect((await listRecordings()).length).toBe(3);
+    const before = new Map(mockFs);
+    expect(await markTakeAudio([old!, mine!.id, 'gone'])).toBe(1);
+    expect((await listRecordings()).map((r) => r.id).sort()).toEqual([mine!.id, unnamed!].sort());
+    expect((await listRecordings('takes')).map((r) => r.id)).toEqual([old]);
+    // The index alone changes: every file is where it was.
+    expect([...mockFs.keys()].filter((k) => !k.endsWith('index.json')).sort()).toEqual([...before.keys()].filter((k) => !k.endsWith('index.json')).sort());
+    expect(await markTakeAudio([old!])).toBe(0);
+  });
+
+  it('Settings’ Delete all recordings keeps the takes’ audio; signing out or a reset takes everything', async () => {
+    const mine = await recording('mine', 100);
+    const { id: t } = await take('t', 200);
+    const takeFile = (await listRecordings('takes'))[0].uri;
+    await deleteAllRecordings('alice', { keepTakes: true });
+    expect(mockFs.has(mine!.uri)).toBe(false);
+    expect(mockFs.has(takeFile)).toBe(true);
+    expect(await listRecordings()).toEqual([]);
+    expect((await listRecordings('takes')).map((r) => r.id)).toEqual([t]);
+    await deleteAllRecordings('alice');
+    expect([...mockFs.keys()].some((k) => k.startsWith('doc/recordings/alice'))).toBe(false);
+  });
+
+  it('deleting a timed session’s recordings leaves the takes recited during it', async () => {
+    await recording('mine', 300);
+    await take('t', 400);
+    expect(await deleteRecordings(isReadingRecordingDuring(250, 500))).toBe(1);
+    expect((await listRecordings('takes')).length).toBe(1);
   });
 });

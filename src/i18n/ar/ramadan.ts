@@ -1,0 +1,66 @@
+// Arabic for src/i18n/en/ramadan.ts. Words and forms: src/i18n/ar-glossary.md.
+import type { ArStrings } from './types';
+
+export const ramadan: NonNullable<ArStrings['ramadan']> = {
+  hijri: {
+    ramadan: '{{day}} رمضان',
+    shawwal: '{{day}} شوال',
+  },
+  test: {
+    real: 'التواريخ الحقيقية',
+    before_zero: '{{count}} يوم قبل رمضان',
+    before_one: 'يوم واحد قبل رمضان',
+    before_two: 'يومان قبل رمضان',
+    before_few: '{{count}} أيام قبل رمضان',
+    before_many: '{{count}} يومًا قبل رمضان',
+    before_other: '{{count}} يوم قبل رمضان',
+    day: 'اليوم {{day}} من رمضان',
+    eid: 'العيد',
+    after: 'بعد العيد',
+  },
+  endCard: {
+    day: 'اليوم {{day}} من رمضان',
+    eid: 'عيد مبارك',
+  },
+  khatmah: {
+    title: 'مررتَ على القرآن كله في رمضان هذا',
+    line: '٦٠٤ صفحات من ١ رمضان إلى اليوم',
+  },
+  intro: {
+    kicker: 'الجديد',
+    title: 'سمة رمضان',
+    bodyOn: 'فوانيس ونور يتساقط وأضواء معلّقة لرمضان. أوقفها متى شئت من الإعدادات ← المظهر.',
+    bodyAuto: 'فوانيس ونور يتساقط وأضواء معلّقة طوال رمضان. تختفي وحدها بعد العيد، أو أوقفها الآن من الإعدادات ← المظهر.',
+    done: 'حسنًا',
+  },
+  row: {
+    title: 'رمضان',
+    eid: 'عيد مبارك',
+    daysTo_zero: 'يوم',
+    daysTo_one: 'يوم',
+    daysTo_two: 'يومان',
+    daysTo_few: 'أيام',
+    daysTo_many: 'يومًا',
+    daysTo_other: 'يوم',
+    ofDays_zero: 'من {{count}} يوم',
+    ofDays_one: 'من يوم واحد',
+    ofDays_two: 'من يومين',
+    ofDays_few: 'من {{count}} أيام',
+    ofDays_many: 'من {{count}} يومًا',
+    ofDays_other: 'من {{count}} يوم',
+    opens: 'يفتح رمضان',
+  },
+  page: {
+    title: 'رمضان',
+    ayahCite: 'البقرة، الآية ١٨٥',
+    ofDays: '{{done}} من {{days}}',
+    daysRevised: 'أيام راجعتَ فيها',
+    sub: 'اليوم {{day}}، {{date}}',
+    lastTen: 'العشر الأواخر',
+    khatmah: 'الختمة',
+    khatmahUnit: 'من ٦٠٤ صفحات',
+    khatmahLine: 'صفحات راجعتَها أو قرأتَها منذ ١ رمضان',
+    revised: 'المراجعة',
+    read: 'القراءة',
+  },
+};

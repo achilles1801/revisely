@@ -1,14 +1,17 @@
 // What Insights' one-line taps open (the NOTE's proposals; mocks i7 and i10): the memorized pages not
 // revised in the range, and a month of memorizing. Pure: InsightsView draws them.
 
+import { timedPageCount } from './time/timed';
 import { getJuzForPage, getPagesForJuz } from './quranData';
-import { describePassage } from './passages';
+import { ayahsOfItem, memorizedItemAyahs, memorizedItemShare, shareTenths, type MemorizationItemLike } from './memorizedAyahs';
+import { describeAyahs, describePassage } from './passages';
 import { formatDayLong } from './activityFormat';
 import { lastRevisedWords } from './recency';
+import { t, weekdayName } from '../i18n';
+import { dayNumber, daysBetween } from './dayKeys';
+import { hourRange } from './insightsView';
 
 // A day, or a timestamp whose first ten characters are its day (a page's record).
-const dayNumber = (day: string) => Math.round(Date.parse(`${day.slice(0, 10)}T00:00:00Z`) / 86_400_000);
-const daysBetween = (from: string, to: string) => dayNumber(to) - dayNumber(from);
 
 export interface UncoveredRow {
   /** A whole memorized juz not revised in the range, or a run of pages inside a juz. */
@@ -70,8 +73,8 @@ export function uncoveredRows(input: {
       rows.push({
         kind: 'juz',
         juz,
-        label: `Juz ${juz}`,
-        detail: `${describePassage(open, { form: 'short', wholeJuz: false })} · ${lastRevisedWords(age(open))}`,
+        label: t('lib.insights.juz', { n: juz }),
+        detail: t('lib.insights.detail', { what: describePassage(open, { form: 'short', wholeJuz: false }), last: lastRevisedWords(age(open)) }),
         pages: open,
       });
       continue;
@@ -84,7 +87,11 @@ export function uncoveredRows(input: {
         kind: 'passage',
         juz,
         label: describePassage(run, { form: 'short' }),
-        detail: fresh ? `Memorized ${on === today ? 'today' : formatDayLong(on!)}, not revised yet` : lastRevisedWords(ago),
+        detail: fresh
+          ? on === today
+            ? t('lib.insights.memorizedToday')
+            : t('lib.insights.memorizedOn', { day: formatDayLong(on!) })
+          : lastRevisedWords(ago),
         pages: run,
       });
     }
@@ -101,20 +108,36 @@ export interface MonthOfMemorizing {
   items: { day: string; label: string; when: string; pages: number }[];
 }
 
-/** One month of memorization items (i10): its total, its passage, its items newest first. */
-export function monthOfMemorizing(items: { day: string; pages: number[] }[], month: string): MonthOfMemorizing {
+/** A memorization in words: by its ayahs when it was added by the ayah ("Al-'Asr", never its whole page), else its pages. */
+function memorizationWords(items: readonly MemorizationItemLike[]): string {
+  return items.some((i) => i.verses && i.verses.length > 0)
+    ? describeAyahs(new Set(items.flatMap((i) => ayahsOfItem(i))), { form: 'short' })
+    : describePassage([...new Set(items.flatMap((i) => i.pages))], { form: 'short' });
+}
+
+/**
+ * One month of memorization items (i10): its total by page share (MEM-2), its passage, its items newest first. An item
+ * that left part of a page is counted in ayahs, as its day counts it (MEM-1).
+ */
+export function monthOfMemorizing(items: readonly MemorizationItemLike[], month: string): MonthOfMemorizing {
   const mine = items.filter((i) => i.day.startsWith(`${month}-`) && i.pages.length > 0).sort((a, b) => b.day.localeCompare(a.day));
-  const all = [...new Set(mine.flatMap((i) => i.pages))];
   return {
     month,
-    pages: mine.reduce((n, i) => n + i.pages.length, 0),
-    passage: describePassage(all, { form: 'short' }),
-    items: mine.map((i) => ({
-      day: i.day,
-      label: describePassage(i.pages, { form: 'short' }),
-      when: `${formatDayLong(i.day)} · ${i.pages.length} ${i.pages.length === 1 ? 'page' : 'pages'}`,
-      pages: i.pages.length,
-    })),
+    pages: shareTenths(mine.reduce((n, i) => n + memorizedItemShare(i), 0)),
+    passage: memorizationWords(mine),
+    items: mine.map((i) => {
+      const share = memorizedItemShare(i);
+      const day = formatDayLong(i.day);
+      return {
+        day: i.day,
+        label: memorizationWords([i]),
+        when:
+          Math.abs(share - Math.round(share)) < 1e-6
+            ? t('lib.insights.dayPages', { day, count: Math.round(share) })
+            : t('lib.insights.dayAyahs', { day, count: memorizedItemAyahs(i) }),
+        pages: shareTenths(share),
+      };
+    }),
   };
 }
 
@@ -123,16 +146,11 @@ export function monthOfMemorizing(items: { day: string; pages: number[] }[], mon
 /** Minutes as "54 min", "5 h 54 min", "2 h". */
 export function minutesWords(minutes: number): string {
   const m = Math.round(minutes);
-  if (m < 60) return `${m} min`;
+  if (m < 60) return t('lib.insights.minutes', { n: m });
   const h = Math.floor(m / 60);
   const rest = m % 60;
-  return rest > 0 ? `${h} h ${rest} min` : `${h} h`;
+  return rest > 0 ? t('lib.insights.hoursMinutes', { h, m: rest }) : t('lib.insights.hours', { h });
 }
-
-const hourWord = (h: number) => {
-  const n = h % 12 === 0 ? 12 : h % 12;
-  return { n, p: h < 12 ? 'AM' : 'PM' };
-};
 
 /** One hour held on the bars: "6–7 AM · 5 h 54 min" over "15 sessions in 30 days, the last on Monday". */
 export function hourDetail(
@@ -164,23 +182,22 @@ export function hourDetail(
       days.push(i.day);
     }
   }
-  const a = hourWord(hour);
-  const b = hourWord((hour + 1) % 24);
-  const range = a.p === b.p ? `${a.n}–${b.n} ${b.p}` : `${a.n} ${a.p}–${b.n} ${b.p}`;
-  if (sessions === 0) return { title: range, detail: `Nothing timed ${inWords}` };
+  // In the app's language («٦–٧ ص» in Arabic): it was written "6–7 AM" in every language.
+  const range = hourRange(hour, hour + 1);
+  if (sessions === 0) return { title: range, detail: t('lib.insights.nothingTimed', { span: inWords }) };
   const last = days.sort().pop()!;
   const ago = daysBetween(last, today);
   const when =
     ago === 0
-      ? 'today'
+      ? t('lib.insights.today')
       : ago === 1
-        ? 'yesterday'
+        ? t('lib.insights.yesterday')
         : ago < 7
-          ? `on ${new Date(`${last}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })}`
-          : `on ${formatDayLong(last)}`;
+          ? t('lib.insights.onDay', { day: weekdayName(new Date(`${last}T00:00:00Z`), 'long', 'UTC') })
+          : t('lib.insights.onDay', { day: formatDayLong(last) });
   return {
-    title: `${range} · ${minutesWords(minutes)}`,
-    detail: `${sessions} ${sessions === 1 ? 'session' : 'sessions'} ${inWords}, the last ${when}`,
+    title: t('lib.insights.hourTitle', { range, time: minutesWords(minutes) }),
+    detail: t('lib.insights.sessions', { count: sessions, span: inWords, when }),
   };
 }
 
@@ -201,7 +218,7 @@ export interface TimedRevision {
  * time (Pace counts only timed ones, ACT-4).
  */
 export function timedRevisions(
-  revised: { day: string; countsFor?: string; pages: number[]; minutes: number | null }[],
+  revised: { day: string; countsFor?: string; pages: number[]; timedPages?: number[]; minutes: number | null }[],
   today: string,
   window: number,
 ): { list: TimedRevision[]; untimed: number } {
@@ -212,17 +229,17 @@ export function timedRevisions(
   const timed = inWindow.filter((r) => r.minutes != null && r.minutes > 0).sort((a, b) => b.day.localeCompare(a.day));
   const dayWord = (day: string) => {
     const ago = daysBetween(day, today);
-    if (ago === 0) return 'Today';
-    if (ago === 1) return 'Yesterday';
-    if (ago < 7) return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+    if (ago === 0) return t('lib.insights.todayTitle');
+    if (ago === 1) return t('lib.insights.yesterdayTitle');
+    if (ago < 7) return weekdayName(new Date(`${day}T00:00:00Z`), 'long', 'UTC');
     return formatDayLong(day);
   };
   return {
     list: timed.map((r) => ({
       day: r.day,
       label: describePassage(r.pages, { form: 'short' }),
-      detail: `${dayWord(r.day)} · ${r.pages.length} ${r.pages.length === 1 ? 'page' : 'pages'} in ${minutesWords(r.minutes!)}`,
-      perPage: r.minutes! / r.pages.length,
+      detail: t('lib.insights.timedDetail', { day: dayWord(r.day), count: timedPageCount(r), time: minutesWords(r.minutes!) }),
+      perPage: r.minutes! / timedPageCount(r),
     })),
     untimed: inWindow.length - timed.length,
   };

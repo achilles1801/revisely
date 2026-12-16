@@ -34,6 +34,20 @@ worktree path); the harness reads them from the environment the script sets. The
 npx jest --config tests/scenarios/jest.config.js properties
 ```
 
+**More than one file at a time: give each its own emulators.** CI runs two files at a time, each Jest worker on its own
+set (`harness/perWorker.sh` starts the second set inside the first, `harness/workerSet.js` hands them out):
+
+```bash
+REVISELY_EMU_PORT_BASE=auto REVISELY_EMU_SECOND_PORT_BASE=21000 scripts/emulators.sh exec auth,firestore,functions,storage demo-revisely 'tests/scenarios/harness/perWorker.sh bash -c "cd tests/scenarios && npx jest --config jest.config.js --maxWorkers=2 --forceExit"'
+```
+
+Files sharing one Firestore emulator can stop it. A listener added while a BulkWriter's batch writes are in flight
+deadlocks it: the listener holds its ListenStreamManager while it waits for the writes, and the writes need the
+ListenStreamManager to finish. Every write then waits until that phone closes. Our account deletion, tester reset and Load
+test scenario all delete with BulkWriter. Beside another file's phone, an account deletion stopped for 55 s (Dec 7 2026,
+#1339's thread dumps). Run alone, a 20,000-document bulk delete takes 0.8 s; with another client adding listeners it
+stalls past 30 s. With more workers than sets, the workers take turns on the sets, and those sharing a set can still meet it.
+
 `PROPERTY_SCALE=10` makes every property search ten times longer. `node tests/scenarios/check-spec.js`
 checks that `BEHAVIOUR.md` and the tests agree.
 
@@ -58,7 +72,8 @@ Only a phone's edges are stand-ins, in `harness/`:
 | Leaving and returning to the app | `appState.ts` (`app.background()`, `app.foreground()`). |
 | The disk | `fileSystem.ts`: a folder per phone. |
 | The pager | `pager.tsx`: the Qur'an page images. |
-| Native SDKs with no JS side | `firebaseSetup.ts`: Google Sign-In, Sentry, notifications. |
+| Native SDKs with no JS side | `firebaseSetup.ts`: Google Sign-In, Sentry. |
+| Notifications | `notifications.ts`: the phone's permission (refused unless `allowNotifications()`) and its pending local notifications (`pendingNotifications()`), kept across launches; one whose time has passed is no longer pending. |
 | App Check's attestation (App Attest, Play Integrity) | `appCheck.ts`: a token the functions emulator accepts, or none (`failAppCheck()`). |
 | The route to our functions | `functions.ts`: the app's `cloudfunctions.net` URL goes to the emulator, refused while offline, with the scenario's clock (`X-Revisely-Test-Now`). |
 | Anthropic (inside the functions) | `functions/src/emulator.ts`: a recorded reply; per account, `emulator/anthropic/accounts/<uid>` `mode` makes it fail (`rejected`, `overloaded`, `network`). |
@@ -91,6 +106,10 @@ Only a phone's edges are stand-ins, in `harness/`:
    change to several documents reaches the phone in more than one snapshot, and the last one written
    can come later. That's why `loadScenario` waits for the plan as well as the pages and sessions.
 4. A bug fix: the scenario must fail without the fix. Check it does before committing the fix.
+
+**A wait that ran out** (`app.until`) has written in the log, where it happened, what the emulators were doing: whether each
+answers, and the Firestore one's memory, garbage collection and threads (`harness/emulatorState`, at most twice a file). Read
+it before anything else: an emulator that doesn't answer, or whose Java doesn't, is not the test's fault.
 
 **A rule that is broken now** gets an `it.failing('KNOWN BUG: …')` test, a comment with the cause, and
 a row under "Known bugs" in `BEHAVIOUR.md`. It passes while the bug stands. Once the bug is fixed it

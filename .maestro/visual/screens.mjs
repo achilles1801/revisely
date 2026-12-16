@@ -46,6 +46,14 @@ const revoButton = {
   android: [{ x: 872, y: 1990, w: 208, h: 240, why: "Revo's button" }],
 };
 
+// The next prayer's time ("2:18 PM", after "Asr") where Android reads the emulator's position (subflows/location.yaml):
+// the app asks for coarse location only since 1.0.5 (ACCESS_FINE_LOCATION blocked), and Android moves a coarse position
+// by up to a couple of kilometres, so Chicago's Asr came out 2:17 PM in one run and 2:18 PM in the next (#1440, Dec 16 2026).
+// iOS and the account's own position (23's) don't move. `android`: the top of the prayer line.
+const prayerTimeFromDevice = (android) => ({
+  android: [{ x: 190, y: android, w: 156, h: 53, why: 'prayer time (coarse position)' }],
+});
+
 const merge = (...sets) => ({
   ios: sets.flatMap((s) => s.ios ?? []),
   android: sets.flatMap((s) => s.android ?? []),
@@ -53,73 +61,46 @@ const merge = (...sets) => ({
 
 export const SCREEN_MASKS = {
   '01-home-day-one': merge(revoButton),
-  '02-home-continue': merge(revoButton, sessionMinutes(1194, 1012)),
+  // Two lines each: where the minutes are now, under the card's first words (NAME-1), and where they were, which the
+  // approved baselines still show masked. The older one can go the next time these baselines are approved.
+  '02-home-continue': merge(revoButton, sessionMinutes(1194, 1012), sessionMinutes(1308, 1112)),
   '02-home-done': merge(revoButton, sessionMinutes(1272, 1081)),
   '03-home-tomorrow': merge(revoButton, sessionMinutes(1272, 1081)),
-  '04-home-done': merge(revoButton, sessionMinutes(1392, 1186), {
+  '04-home-done': merge(revoButton, sessionMinutes(1392, 1186), prayerTimeFromDevice(279), {
     // The next prayer's countdown ("in 2h 15m"), right-aligned before its chevron.
     ios: [{ x: 880, y: 360, w: 242, h: 60, why: 'prayer countdown' }],
     android: [{ x: 800, y: 279, w: 205, h: 53, why: 'prayer countdown' }],
   }),
-  // The log at 03:00 (04-fajr-boundary) opens on the note added from the day: its time, typed under a
-  // clock that runs on.
-  '04-daily-log': {
-    ios: [{ x: 316, y: 384, w: 210, h: 56, why: 'note time' }],
-    android: [{ x: 272, y: 296, w: 196, h: 50, why: 'note time' }],
-  },
-  '05-daily-log-notes': {
-    // Each note's time ("8:02pm"): when the flow typed it.
-    ios: [
-      { x: 320, y: 386, w: 220, h: 48, why: 'note time' },
-      { x: 320, y: 608, w: 220, h: 48, why: 'note time' },
-    ],
-    android: [
-      { x: 276, y: 302, w: 184, h: 44, why: 'note time' },
-      { x: 276, y: 497, w: 184, h: 44, why: 'note time' },
-    ],
-  },
-  '06-home-offline': merge(revoButton, sessionMinutes(1272, 1186), {
+  '06-home-offline': merge(revoButton, sessionMinutes(1272, 1186), sessionMinutes(1386, 1286), prayerTimeFromDevice(348), {
     // The next prayer's countdown, under the offline note: on Android the flow sets Chicago, so Home
     // has the prayer line; on iOS it sets no position and has none.
     android: [{ x: 800, y: 348, w: 205, h: 53, why: 'prayer countdown' }],
   }),
   '08-home-kathmandu': merge(revoButton),
-  // 11-surah-names: Home done after a session, alone and under today's menu and Jump to, in light
+  // 11-surah-names: Home done after a session, alone and under Jump to, in light
   // and dark: 02-home-done's layout. The flow sets no position (subflows/location.yaml), so Home has
   // no prayer line, whatever ran before it in its job.
   ...Object.fromEntries(
-    ['11-home', '11-today-menu', '11-jump-juz', '11-jump-surah']
+    ['11-home', '11-jump-juz', '11-jump-surah']
       .flatMap((n) => [n, `${n}-dark`])
       .map((n) => [n, merge(revoButton, sessionMinutes(1272, 1081))]),
   ),
+  // 17-jump-after-ahead: Home done after a session (02-home-done's layout), alone and under "A new update is
+  // ready". Its session took a different number of minutes in each run.
+  ...Object.fromEntries(
+    ['17-home-after-jump', '17-update-after-jump'].map((n) => [n, sessionMinutes(1272, 1081)]),
+  ),
   // All activity: the session's row, its minutes.
   ...Object.fromEntries(['11-see-all', '11-see-all-dark'].map((n) => [n, sessionMinutes(777, 640)])),
-  // The daily log: the times ("12:03 pm") of the note added from the day (it opens the log, ACT-5)
-  // and of the Memorized entry under it.
+  // 23-journal-design: Home v3 (HOME-4) in each background (HOME-6), light and dark. The flow's account is in Chicago, so the next prayer's line
+  // sits under the top bar, as on 04-home-done.
   ...Object.fromEntries(
-    ['11-daily-log', '11-daily-log-dark'].map((n) => [
+    ['23-home', '23-home-glows', '23-home-glow'].flatMap((n) => [`${n}-light`, `${n}-dark`]).map((n) => [
       n,
-      {
-        ios: [
-          { x: 316, y: 384, w: 210, h: 56, why: 'note time' },
-          { x: 510, y: 606, w: 260, h: 56, why: 'entry time' },
-          // Dark is shot straight after Add, with the To field still focused: its cursor blinks,
-          // and the number pad stays up unless Maestro found the keyboard's Done bar (optional in
-          // keyboard-done.yaml). Nothing on the log reaches that low, keyboard or not.
-          ...(n.endsWith('-dark')
-            ? [
-                { x: 858, y: 1018, w: 20, h: 76, why: 'text cursor' },
-                { x: 0, y: 1680, w: 1206, h: 894, why: 'keyboard (up or down)' },
-              ]
-            : []),
-        ],
-        android: [
-          { x: 272, y: 296, w: 196, h: 50, why: 'note time' },
-          { x: 430, y: 489, w: 230, h: 50, why: 'entry time' },
-          // The To field keeps the focus after Add: its cursor blinks.
-          { x: 740, y: 855, w: 120, h: 76, why: 'text cursor' },
-        ],
-      },
+      merge(revoButton, {
+        ios: [{ x: 880, y: 360, w: 242, h: 60, why: 'prayer countdown' }],
+        android: [{ x: 800, y: 279, w: 205, h: 53, why: 'prayer countdown' }],
+      }),
     ]),
   ),
 };

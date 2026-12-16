@@ -5,12 +5,14 @@
 // the user's own data (lib/revo/facts), the same figures the attachment sends.
 
 import React, { useMemo, useRef, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { startInput } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { describePassage, pagesNote, plainText } from '../../lib/passages';
 import { getAllSurahs, getJuzForPage } from '../../lib/quranData';
-import { juzPages, surahPages } from '../../lib/revo/attachments';
+import { juzPages, ownSurahPages, surahPages } from '../../lib/revo/attachments';
 import { searchAdd, type AddFound } from '../../lib/revo/addSearch';
 import { buildAttachments, dayName, isChosen, keyId, keyOf, toggleKey, type AddKey } from '../../lib/revo/addSelection';
 import { dayFacts, dayPreview, passageFacts, passagePreview, prepare, type Prepared } from '../../lib/revo/facts';
@@ -26,13 +28,14 @@ import { Tap } from '../v2/Tap';
 import { ContextChip } from './RevoParts';
 import { RevoMonth, ringOf } from './RevoMonth';
 import { RevoPagesGrid } from './RevoPagesGrid';
+import { between, t } from '../../i18n';
 
 type Tab = 'surahs' | 'juz' | 'days' | 'pages';
-const TABS: { value: Tab; label: string }[] = [
-  { value: 'surahs', label: 'Surahs' },
-  { value: 'juz', label: 'Juz' },
-  { value: 'days', label: 'Days' },
-  { value: 'pages', label: 'Pages' },
+const tabs = (): { value: Tab; label: string }[] => [
+  { value: 'surahs', label: t('revo.add.surahs') },
+  { value: 'juz', label: t('common.juz') },
+  { value: 'days', label: t('revo.add.days') },
+  { value: 'pages', label: t('revo.add.pages') },
 ];
 const SURAHS = getAllSurahs();
 const JUZ = Array.from({ length: 30 }, (_, i) => i + 1);
@@ -97,12 +100,13 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
   const chipLabel = (k: AddKey) => {
     if (k.kind !== 'day') return k.label;
     const n = notesOn(k.day);
-    return `${dayName(k.day, today)}${n ? ` · ${n} ${n === 1 ? 'note' : 'notes'}` : ''}`;
+    return `${dayName(k.day, today)}${n ? `${between()}${n} ${n === 1 ? 'note' : 'notes'}` : ''}`;
   };
 
   const surahRow = (n: number, last: boolean) => {
     const s = SURAHS[n - 1];
-    const f = facts(`surah:${n}`, () => surahPages(n));
+    // What it says of a surah counts a page it shares only by its own memorized ayahs there (MEM-24).
+    const f = facts(`surah:${n}`, () => (prepared ? ownSurahPages(n, prepared.src.pages) : surahPages(n)));
     const key: AddKey = { kind: 'surah', surah: n, label: plainText(s.name) };
     return (
       <AddRow
@@ -110,7 +114,7 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
         mark={<Mark label={String(n)} />}
         name={plainText(s.name)}
         arabic={s.nameArabic}
-        line={`${plainText(juzOf(surahPages(n)))} · ${f ? passagePreview(f) : ''}`}
+        line={`${plainText(juzOf(surahPages(n)))}${between()}${f ? passagePreview(f) : ''}`}
         dim={f?.memorized === 0}
         on={isChosen(keys, key)}
         disabled={!canAdd}
@@ -122,13 +126,13 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
   };
   const juzRow = (n: number, last: boolean) => {
     const f = facts(`juz:${n}`, () => juzPages(n));
-    const key: AddKey = { kind: 'juz', juz: n, label: `Juz ${n}` };
+    const key: AddKey = { kind: 'juz', juz: n, label: t('common.juzN', { n }) };
     return (
       <AddRow
         key={keyId(key)}
         mark={<Mark label={String(n)} />}
-        name={`Juz ${n}`}
-        line={`${plainText(describePassage(juzPages(n), { form: 'short', wholeJuz: false }))} · ${f ? passagePreview(f) : ''}`}
+        name={t('common.juzN', { n })}
+        line={`${plainText(describePassage(juzPages(n), { form: 'short', wholeJuz: false }))}${between()}${f ? passagePreview(f) : ''}`}
         dim={f?.memorized === 0}
         on={isChosen(keys, key)}
         disabled={!canAdd}
@@ -149,7 +153,7 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
           key={`r-${i}`}
           mark={<Mark icon="document-text-outline" />}
           name={r.label}
-          line={[plainText(pagesNote(r.pages)), plainText(juzOf(r.pages)), f ? passagePreview(f) : ''].filter(Boolean).join(' · ')}
+          line={[plainText(pagesNote(r.pages)), plainText(juzOf(r.pages)), f ? passagePreview(f) : ''].filter(Boolean).join(between())}
           on={isChosen(keys, key)}
           disabled={!canAdd}
           last={last}
@@ -176,32 +180,42 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
     );
   };
 
-  const GROUP: Record<AddFound['kind'], string> = { surah: 'Surah', juz: 'Juz', pages: 'Pages', day: 'Days' };
-  const groupOf = (r: AddFound) => (r.kind === 'pages' && r.ayahs ? 'Ayahs' : r.kind === 'surah' && results.filter((x) => x.kind === 'surah').length > 1 ? 'Surahs' : GROUP[r.kind]);
+  const GROUP: Record<AddFound['kind'], string> = {
+    surah: t('common.surah'),
+    juz: t('common.juz'),
+    pages: t('revo.add.pages'),
+    day: t('revo.add.days'),
+  };
+  const groupOf = (r: AddFound) =>
+    r.kind === 'pages' && r.ayahs
+      ? t('revo.add.ayahs')
+      : r.kind === 'surah' && results.filter((x) => x.kind === 'surah').length > 1
+        ? t('revo.add.surahs')
+        : GROUP[r.kind];
   const initialJuz = getJuzForPage(context?.today.nextPages[0] ?? prepared?.src.pages.find((p) => p.status === 'memorized')?.pageNumber ?? 1);
 
   return (
     <View style={styles.fill} testID="revo-add-sheet">
       <View style={styles.head}>
-        <Tap onPress={onCancel} accessibilityRole="button" accessibilityLabel="Cancel" style={styles.side} testID="revo-add-cancel">
+        <Tap onPress={onCancel} accessibilityRole="button" accessibilityLabel={t('common.cancel')} style={styles.side} testID="revo-add-cancel">
           <Text style={[typeV2.menu, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
-            Cancel
+            {t('common.cancel')}
           </Text>
         </Tap>
         <Text style={[typeV2.sheetTitle, styles.title, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
-          Add to chat
+          {t('revo.add.title')}
         </Text>
         <Tap
           onPress={() => prepared && onAdd([...others, ...buildAttachments(keys, prepared, extras ?? {})])}
           disabled={!addEnabled}
           accessibilityRole="button"
-          accessibilityLabel={count ? `Add ${count}` : 'Add'}
+          accessibilityLabel={count ? t('revo.add.addN', { n: count }) : t('revo.add.add')}
           accessibilityState={{ disabled: !addEnabled }}
           style={[styles.side, styles.right]}
           testID="revo-add-done"
         >
           <Text style={[typeV2.button, styles.addText, { color: addEnabled && count ? palette.link : palette.secondary }]} maxFontSizeMultiplier={1.4}>
-            {count ? `Add ${count}` : 'Add'}
+            {count ? t('revo.add.addN', { n: count }) : t('revo.add.add')}
           </Text>
         </Tap>
       </View>
@@ -211,16 +225,16 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
         <TextInput
           value={q}
           onChangeText={setQ}
-          placeholder="Surah, juz, day or page"
+          placeholder={t('revo.add.search')}
           placeholderTextColor={palette.secondary}
-          style={[styles.searchInput, { color: palette.text }]}
+          style={[styles.searchInput, startInput(), { color: palette.text }]}
           returnKeyType="search"
           autoCorrect={false}
-          accessibilityLabel="Search a surah, juz, day or page"
+          accessibilityLabel={t('revo.add.searchLabel')}
           testID="revo-add-search"
         />
         {q ? (
-          <Tap onPress={() => setQ('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear the search" testID="revo-add-search-clear">
+          <Tap onPress={() => setQ('')} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('revo.add.clearSearch')} testID="revo-add-search-clear">
             <Ionicons name="close-circle" size={17} color={palette.secondary} />
           </Tap>
         ) : null}
@@ -241,7 +255,7 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
         <ScrollView style={styles.fill} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" testID="revo-add-results">
           {results.length === 0 ? (
             <Text style={[typeV2.body, styles.empty, { color: palette.secondary }]} testID="revo-add-empty">
-              Nothing found. Try a surah, “Juz 14”, “Tuesday” or “p. 288”.
+              {t('revo.add.nothingFound')}
             </Text>
           ) : null}
           {results.map((r, i) => (
@@ -259,7 +273,7 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
         <>
           <View style={styles.tabs}>
             <PillTabs<Tab>
-              options={TABS}
+              options={tabs()}
               value={tab}
               onChange={(t) => {
                 juzScrolled.current = false;

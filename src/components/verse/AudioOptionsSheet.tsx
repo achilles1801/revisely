@@ -19,6 +19,7 @@ import {
   VerseRange,
 } from '../../lib/playbackPlan';
 import { resolveVoice, shortVoiceLabel } from '../../lib/recitation';
+import { useLabReciters } from '../../lib/labReciters';
 import type { VerseKey } from '../../lib/verses';
 import { layoutV2 } from '../../theme/v2';
 import { GroupedRow, GroupedSection, Separator } from '../plan/Grouped';
@@ -27,15 +28,22 @@ import { PillTabs } from '../v2/PillTabs';
 import { Sheet } from '../v2/Sheet';
 import { WheelItem, WheelPicker } from '../v2/WheelPicker';
 import { ReciterList } from './ReciterList';
+import { between, currentLanguage, formatNumber, t } from '../../i18n';
+import { surahNameIn } from '../../lib/passages';
+import { backIcon } from '../../i18n/direction';
 
 /** Slowest first, for the stepper's − and +. */
 const SPEEDS_UP = [...SPEEDS].sort((a, b) => a - b);
 
-export const verseLabel = (v: VerseKey) => `${getSurahDisplay(v.sura)?.nameDisplay ?? `Surah ${v.sura}`} ${v.sura}:${v.ayah}`;
+/** From's and To's verse: "Al-Fātiḥah 1:1"; in Arabic its Arabic name and digits, «الفاتحة ١:١». */
+export const verseLabel = (v: VerseKey) =>
+  currentLanguage() === 'ar'
+    ? `${surahNameIn(v.sura)} ${formatNumber(v.sura)}:${formatNumber(v.ayah)}`
+    : `${getSurahDisplay(v.sura)?.nameDisplay ?? t('common.surahN', { n: v.sura })} ${v.sura}:${v.ayah}`;
 
 const SURAHS: WheelItem[] = Array.from({ length: 114 }, (_, i) => {
   const s = getSurahDisplay(i + 1);
-  return { key: String(i + 1), label: `${i + 1} · ${s?.nameDisplay ?? ''}`, arabic: s?.nameArabicVoweled };
+  return { key: String(i + 1), label: `${i + 1}${between()}${s?.nameDisplay ?? ''}`, arabic: s?.nameArabicVoweled };
 });
 
 const ayahCount = (sura: number) => getSurahDisplay(sura)?.ayahCount ?? 1;
@@ -59,7 +67,7 @@ function VersePicker({
     () =>
       Array.from({ length: ayahCount(value.sura) - firstAyah + 1 }, (_, i) => ({
         key: String(firstAyah + i),
-        label: `Ayah ${firstAyah + i}`,
+        label: t('verse.audio.ayahN', { n: firstAyah + i }),
       })),
     [value.sura, firstAyah],
   );
@@ -74,21 +82,22 @@ function VersePicker({
           const ayah = Math.min(value.ayah, ayahCount(sura));
           onChange(min ? clampTo(min, { sura, ayah }) : { sura, ayah });
         }}
-        label="Surah"
+        label={t('verse.audio.surah')}
         testID={`${testID}-surah`}
       />
       <WheelPicker
         items={ayahs}
         index={value.ayah - firstAyah}
         onChange={(i) => onChange({ sura: value.sura, ayah: firstAyah + i })}
-        label="Ayah"
+        label={t('verse.audio.ayah')}
         testID={`${testID}-ayah`}
       />
     </View>
   );
 }
 
-const REPEAT_ITEMS: WheelItem[] = REPEATS.map((r) => ({ key: String(r), label: r === Infinity ? 'Loop ∞' : repeatLabel(r) }));
+const repeatItems = (): WheelItem[] =>
+  REPEATS.map((r) => ({ key: String(r), label: r === Infinity ? t('verse.audio.loop') : repeatLabel(r) }));
 
 /**
  * Audio Options: the reciter, the speed, which ayahs to play (From, To, and
@@ -118,6 +127,8 @@ export function AudioOptionsSheet({
   onPlay: (range: VerseRange) => void;
 }) {
   const { palette } = useTheme();
+  // A lab reciter chosen shows by name once the account's claim is read (lib/labReciters).
+  useLabReciters();
   const [view, setView] = useState<'options' | 'reciter'>('options');
   const [from, setFrom] = useState<VerseKey>(start);
   const [to, setTo] = useState<VerseKey>(() => rangeEnd(start, options.playUpTo));
@@ -136,7 +147,7 @@ export function AudioOptionsSheet({
 
   const changeFrom = (v: VerseKey) => {
     setFrom(v);
-    setTo((t) => (options.playUpTo === 'custom' ? clampTo(v, t) : rangeEnd(v, options.playUpTo)));
+    setTo((prev) => (options.playUpTo === 'custom' ? clampTo(v, prev) : rangeEnd(v, options.playUpTo)));
   };
   const changeTo = (v: VerseKey) => {
     setTo(clampTo(from, v));
@@ -155,7 +166,7 @@ export function AudioOptionsSheet({
     <View>
       <GroupedSection>
         <GroupedRow
-          title="Reciter"
+          title={t('verse.audio.reciter')}
           value={shortVoiceLabel(resolveVoice(reciter))}
           accessory="chevron"
           onPress={() => setView('reciter')}
@@ -163,14 +174,14 @@ export function AudioOptionsSheet({
         />
         <Separator />
         <GroupedRow
-          title="Playback speed"
+          title={t('verse.audio.speed')}
           trailing={
             <InlineStepper
               value={speedIndex}
               min={0}
               max={SPEEDS_UP.length - 1}
               onChange={(i) => onChangeOptions({ speed: SPEEDS_UP[i] })}
-              label="playback speed"
+              label={t('verse.audio.speedLabel')}
               formatValue={(i) => speedLabel(SPEEDS_UP[i])}
             />
           }
@@ -179,32 +190,33 @@ export function AudioOptionsSheet({
       </GroupedSection>
 
       <GroupedSection
-        header="Ayahs to play"
-        footer="Page, Surah and Juz’ set To for you, and are kept for next time. Choose To yourself and it’s Custom."
+        header={t('verse.audio.ayahs')}
+        footer={t('verse.audio.ayahsFooter')}
       >
         <GroupedRow
-          title="From"
+          title={t('verse.audio.from')}
           value={verseLabel(from)}
           accessory="chevron"
           onPress={() => toggle('from')}
-          accessibilityHint="Shows a picker"
+          accessibilityHint={t('verse.audio.showsPicker')}
           testID="audio-from"
         />
         {open === 'from' ? <VersePicker value={from} onChange={changeFrom} testID="audio-from-picker" /> : null}
         <Separator />
         <GroupedRow
-          title="To"
+          title={t('verse.audio.to')}
           value={verseLabel(to)}
           accessory="chevron"
           onPress={() => toggle('to')}
-          accessibilityHint="Shows a picker"
+          accessibilityHint={t('verse.audio.showsPicker')}
           testID="audio-to"
         />
         {open === 'to' ? <VersePicker value={to} min={from} onChange={changeTo} testID="audio-to-picker" /> : null}
         <Separator />
         <View style={styles.block}>
-          <GroupedRow title="Play up to" style={styles.flatRow} />
+          <GroupedRow title={t('verse.audio.playUpTo')} style={styles.flatRow} />
           <PillTabs
+            wraps
             options={PLAY_UP_TO.map((u) => ({ value: u, label: PLAY_UP_TO_LABELS[u] }))}
             value={options.playUpTo}
             onChange={changeUpTo}
@@ -214,33 +226,34 @@ export function AudioOptionsSheet({
       </GroupedSection>
 
       <GroupedSection
-        header="Each verse"
-        footer="A pause about as long as the verse (1×) leaves time to recite it back from memory before the next one."
+        header={t('verse.audio.eachVerse')}
+        footer={t('verse.audio.eachVerseFooter')}
         divider={false}
       >
         <GroupedRow
-          title="Repeat"
+          title={t('verse.audio.repeat')}
           value={repeatLabel(options.repeat)}
           accessory="chevron"
           onPress={() => toggle('repeat')}
-          accessibilityHint="Shows a picker"
+          accessibilityHint={t('verse.audio.showsPicker')}
           testID="audio-repeat"
         />
         {open === 'repeat' ? (
           <View style={styles.wheels}>
             <WheelPicker
-              items={REPEAT_ITEMS}
+              items={repeatItems()}
               index={REPEATS.indexOf(options.repeat as (typeof REPEATS)[number])}
               onChange={(i) => onChangeOptions({ repeat: REPEATS[i] })}
-              label="Repeat"
+              label={t('verse.audio.repeat')}
               testID="audio-repeat-picker"
             />
           </View>
         ) : null}
         <Separator />
         <View style={styles.block}>
-          <GroupedRow title="Pause after each verse" style={styles.flatRow} />
+          <GroupedRow title={t('verse.audio.pause')} style={styles.flatRow} />
           <PillTabs
+            wraps
             options={PAUSES.map((p) => ({ value: String(p), label: pauseLabel(p) }))}
             value={String(options.pauseFactor)}
             onChange={(p) => onChangeOptions({ pauseFactor: Number(p) })}
@@ -255,16 +268,16 @@ export function AudioOptionsSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={view === 'options' ? 'Audio Options' : 'Reciter'}
+      title={view === 'options' ? t('verse.audio.title') : t('verse.audio.reciter')}
       left={
         view === 'options'
-          ? { label: 'Close', icon: 'close', onPress: onClose, testID: 'audio-close' }
-          : { label: 'Back', icon: 'chevron-back', onPress: () => setView('options'), testID: 'audio-back' }
+          ? { label: t('common.close'), icon: 'close', onPress: onClose, testID: 'audio-close' }
+          : { label: t('common.back'), icon: backIcon(), onPress: () => setView('options'), testID: 'audio-back' }
       }
       right={
         view === 'options'
           ? {
-              label: 'Play with these settings',
+              label: t('verse.audio.play'),
               icon: 'play',
               round: true,
               onPress: () => onPlay({ from, to: compareVerses(to, from) < 0 ? from : to }),

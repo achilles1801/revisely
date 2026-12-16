@@ -1,5 +1,6 @@
+import { devAreaOn } from '../../lib/release/devFeatures';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Keyboard, Modal, Platform, View } from 'react-native';
+import { Animated, Keyboard, Modal, Platform, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -8,16 +9,18 @@ import { loadRevoMomentSeen, markRevoMomentSeen, revoMomentSeen } from '../../li
 import { RevoMoment } from '../whatsNew/RevoMoment';
 import { auth } from '../../lib/firebase';
 import { logger } from '../../lib/logger';
-import { navigationRef } from '../../navigation/navigationRef';
-import { useTabBarHeight } from '../../navigation/TabBar';
+import { navigationRef, navigateToActivityDay } from '../../navigation/navigationRef';
+import { useBottomGap, useTabBarHeight } from '../../navigation/TabBar';
+import { fade, front, useReveal, type Front } from '../../navigation/tabReveal';
 import { MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT } from '../player/MiniPlayer';
 import { useMiniPlayer } from '../../lib/nowPlaying';
-import { refreshRevoRelease } from '../../lib/revo/release';
-import { REVO_BUTTON_ROUTES, useRevoAvailable } from '../../lib/revo/availability';
+import { refreshRevoRelease, useRevoTafsirOn } from '../../lib/revo/release';
+import { REVO_BUTTON_NO_TAB_BAR, REVO_BUTTON_ROUTES, useRevoAvailable } from '../../lib/revo/availability';
+import { useRevoButtonSide } from '../../lib/revo/buttonSide';
 import { revoBackend } from '../../lib/revo/backend';
 import { dayHadActivity } from '../../lib/revo/context';
 import { greetingState, nextPlaceOpens, readPlaceOpens, type GreetingOpens, type PlaceOpens } from '../../lib/revo/greeting';
-import { onRevoOpen, type RevoOpenRequest } from '../../lib/revo/open';
+import { onRevoOpen, type RevoOpenRequest, type RevoQuranOpen } from '../../lib/revo/open';
 import { HOME, placeKey, revoPlaceOf, type RevoPlace } from '../../lib/revo/place';
 import { dayAttachment, dayLabel } from '../../lib/revo/attachments';
 import { prepare } from '../../lib/revo/facts';
@@ -25,7 +28,7 @@ import { shiftDay } from '../../lib/journal';
 import { smartTrackingOn } from '../../lib/smartTracking';
 import { listRecordings } from '../../lib/recordings';
 import { openScreen } from '../../lib/revo/screens';
-import { setRevoButtonRoute, setRevoPresent } from '../../lib/revo/presence';
+import { setRevoButtonRoute, setRevoInMushaf, setRevoPresent } from '../../lib/revo/presence';
 import type { RevoAction, RevoAttachment, RevoSettings } from '../../lib/revo/types';
 import { useRevoContext } from '../../lib/revo/useRevoContext';
 import { RevoBoundary } from './RevoBoundary';
@@ -35,6 +38,7 @@ import { RevoHistory, RevoMemory, RevoOptIn } from './RevoPages';
 import { RevoAddSheet } from './RevoAddSheet';
 import { RevoSheetFrame } from './RevoSheetFrame';
 import { useModalHold } from '../v2/modalTurn';
+import { t } from '../../i18n';
 
 type View_ = { name: 'chat' } | { name: 'history' } | { name: 'memory' } | { name: 'optin' } | { name: 'add' };
 
@@ -48,11 +52,15 @@ const reviewSeenKey = (uid: string) => `@revo_review_seen:${uid}`;
 /** How many times today's greeting has opened from each place, and in which state (lib/revo/greeting nextPlaceOpens). */
 const greetingOpensKey = (uid: string) => `@revo_greeting_opens:${uid}`;
 
-/** The focused route's name, following navigation. */
-function useRouteName(): string | null {
-  const [name, setName] = useState<string | null>(null);
+/** The focused route (its name and key), following navigation. */
+function useFrontRoute(): Front | null {
+  const [at, setAt] = useState<Front | null>(null);
   useEffect(() => {
-    const read = () => setName(navigationRef.isReady() ? (navigationRef.getCurrentRoute()?.name ?? null) : null);
+    const read = () => {
+      const r = navigationRef.isReady() ? navigationRef.getCurrentRoute() : undefined;
+      // The same route keeps the same object, so a state change elsewhere renders nothing here.
+      setAt((prev) => (!r ? null : prev && prev.key === r.key && prev.name === r.name ? prev : { name: r.name, key: r.key }));
+    };
     read();
     const unsub = navigationRef.addListener('state', read);
     const id = setInterval(() => {
@@ -66,7 +74,7 @@ function useRouteName(): string | null {
       clearInterval(id);
     };
   }, []);
-  return name;
+  return at;
 }
 
 function useKeyboardUp(): boolean {
@@ -102,25 +110,43 @@ export function RevoHost() {
 
 function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpenChange: (open: boolean) => void }) {
   const uid = auth.currentUser?.uid ?? '';
+  // The corner its button sits in, kept per account on this phone (REVO-41).
+  const { side: buttonSide, setSide: setButtonSide } = useRevoButtonSide(uid);
   const { user } = useApp();
   useEffect(() => {
     setRevoPresent(true);
     return () => setRevoPresent(false);
   }, []);
   const backend = revoBackend();
-  const route = useRouteName();
+  // The screen in front, or the one a back swipe is bringing back, from its first moment (navigation/tabReveal, TAB-3):
+  // the button is there with it, fading in as the swipe reveals it, not after the swipe has ended.
+  const stackAt = useFrontRoute();
+  const reveal = useReveal();
+  const route = front(stackAt, reveal)?.name ?? null;
+  const fading = fade(stackAt, reveal, (name) => REVO_BUTTON_ROUTES.has(name));
   const keyboard = useKeyboardUp();
   const tabBar = useTabBarHeight();
-  const { visible: miniPlayer } = useMiniPlayer();
+  const bottomGap = useBottomGap();
+  // The mini player's room while a recitation goes on: it shows on every screen the button does (TAB-3).
+  const { active: miniPlayer } = useMiniPlayer();
   const { day, build, sources } = useRevoContext();
 
   const [settings, setSettings] = useState<RevoSettings | null>(null);
+  // Revo in the mushaf (REVO-45): Revisely Dev only, Revo on, the switch on (on unless turned off), and answers from the
+  // tafsir not switched off for everyone (REVO-48).
+  const tafsirOn = useRevoTafsirOn();
+  useEffect(() => {
+    setRevoInMushaf(devAreaOn('revoQuran') && tafsirOn && settings?.optIn === true && settings.mushafOn !== false);
+    return () => setRevoInMushaf(false);
+  }, [settings, tafsirOn]);
   const [usage, setUsage] = useState({ day: '', count: 0 });
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
   const [view, setView] = useState<View_>({ name: 'chat' });
   const [chatId, setChatId] = useState<string | null>(null);
   const [attachments, setAttachments] = useState<RevoAttachment[]>([]);
+  // Opened from the mushaf: the page or ayah the next questions are about (REVO-45).
+  const [quran, setQuran] = useState<RevoQuranOpen | null>(null);
   // The sheet's height before Add to chat took it to full height: back to it after (mock a7).
   const fullBeforeAdd = useRef(false);
   const [optInBusy, setOptInBusy] = useState(false);
@@ -232,6 +258,7 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
       setPlace(at);
       setView({ name: 'chat' });
       setChatId(null);
+      setQuran(null);
       setReviewOffer(reviewNow.current);
       countOpen(at);
     },
@@ -324,6 +351,7 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
         // A new conversation, its greeting written now (REVO-34), whatever was open before.
         startFresh(at);
         setFull(false);
+        setQuran(request.quran ?? null);
         if (request.attach) setAttachments([request.attach]);
         else if (at.kind === 'day') attachDay(at);
       }
@@ -394,10 +422,14 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
     if (!navigationRef.isReady()) return;
     if (action.kind === 'openPage') {
       navigationRef.navigate('Read', { screen: 'QuranReader', params: { pageNumber: action.page } });
+    } else if (action.kind === 'draftSchedule') {
+      // REVO-43: Edit schedule filled in with the draft, not saved; Home stays beneath, so Back comes home.
+      const { mode, perDay, restDays, reverse } = action;
+      navigationRef.navigate('Home', { screen: 'PlanEdit', params: { draft: { mode, perDay, restDays, reverse } }, initial: false });
     } else if (action.kind === 'startRevision') {
       navigationRef.navigate('Home', { screen: 'ActiveRevision', params: undefined, initial: false });
     } else if (action.kind === 'openScreen') {
-      openScreen((name, params) => (navigationRef.navigate as (n: string, p: object) => void)(name, params), action);
+      openScreen((name, params) => (navigationRef.navigate as (n: string, p: object) => void)(name, params), action, day);
     }
   };
 
@@ -407,11 +439,19 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
     return () => setRevoButtonRoute(false);
   }, [buttonRoute]);
   const buttonShown = available && buttonRoute && !open && !keyboard;
-  const bottom = tabBar + (miniPlayer ? MINI_PLAYER_HEIGHT + MINI_PLAYER_GAP : 0) + REVO_BUTTON_GAP;
+  // Above the tab bar and the mini player; on Edit schedule, which has neither, just above the bottom edge.
+  const bottom =
+    route != null && REVO_BUTTON_NO_TAB_BAR.has(route)
+      ? bottomGap + REVO_BUTTON_GAP
+      : tabBar + (miniPlayer ? MINI_PLAYER_HEIGHT + MINI_PLAYER_GAP : 0) + REVO_BUTTON_GAP;
 
   return (
     <>
-      {buttonShown ? <RevoButton bottom={bottom} dot={reviewWaiting} onPress={() => show()} /> : null}
+      {buttonShown && buttonSide ? (
+        <Animated.View pointerEvents={fading ? 'none' : 'box-none'} style={[StyleSheet.absoluteFill, fading ? { opacity: fading } : null]}>
+          <RevoButton bottom={bottom} dot={reviewWaiting} onPress={() => show()} side={buttonSide} onSide={setButtonSide} />
+        </Animated.View>
+      ) : null}
       <Modal
         visible={intro}
         animationType="fade"
@@ -423,7 +463,7 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
         <View style={{ flex: 1, backgroundColor: palette.bg }} testID="revo-intro">
           <RevoMoment
             mode="intro"
-            title="Meet Revo"
+            title={t('revo.meet')}
             text=""
             firstName={greetingName(user?.name, auth.currentUser?.displayName ?? null).split(' ')[0]}
             smartTracking={smartTrackingOn(user)}
@@ -467,6 +507,9 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
               usage={usage}
               attachments={attachments}
               onAttachments={setAttachments}
+              quran={quran}
+              onQuran={setQuran}
+              tafsirBooks={settings?.tafsirBooks}
               onAdd={() => {
                 fullBeforeAdd.current = full;
                 setView({ name: 'add' });
@@ -484,7 +527,8 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
               onAction={doAction}
               onOpenDay={(date) => {
                 close();
-                if (navigationRef.isReady()) navigationRef.navigate('Home', { screen: 'ActivityDay', params: { date }, initial: false });
+                // In Activity's tab (TAB-2).
+                navigateToActivityDay(date);
               }}
               onOff={() => {
                 setView({ name: 'optin' });

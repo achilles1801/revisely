@@ -1,21 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   Alert,
   ActivityIndicator,
 } from 'react-native';
+import { Text } from '../../components/v2/Text';
 // Pads on Android too (React Native's own is a plain View there: the top bar sat under the clock).
 import { SafeAreaView } from '../../components/SafeAreaView';
 import Animated, { useAnimatedRef, useScrollOffset, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { usePreventRemove, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BottomSheetModal, BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import { HomeStackParamList } from '../../navigation/MainNavigator';
+import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { spacing } from '../../theme/spacing';
@@ -24,7 +23,7 @@ import {
   buildJuzCycleDays,
   buildWeakestFirstPlanDays,
 } from '../../lib/algorithm';
-import { createCustomPlanFromDraft, customPlanTitle } from '../../lib/schedulePlans';
+import { createCustomPlanFromDraft } from '../../lib/schedulePlans';
 import { userWithNewSchedule } from '../../lib/planChange';
 import {
   defaultStartPage,
@@ -36,15 +35,20 @@ import {
   PlanDirection,
   planStats,
   removeDay,
-  liveCustomPlanDays,
 } from '../../lib/planBuilder';
+import { liveScheduleDays, scheduleAmount } from '../../lib/scheduleSummary';
+import { useRevoFootprint } from '../../lib/revo/presence';
+import { draftScheduleDays, validDraft, type ScheduleDraft } from '../../lib/revo/scheduleDraft';
+import { devAreaOn } from '../../lib/release/devFeatures';
 import { pageCountLabel, summarizeDay } from '../../lib/planDisplay';
 import { CustomPlan, SavedPlan, User } from '../../types';
 import { GroupedRow, GroupedSection } from '../../components/plan/Grouped';
+import { CHROME_SCALE } from '../../components/v2/NameValue';
 import { PlanSheet } from '../../components/plan/PlanSheet';
 import { InlineStepper } from '../../components/plan/InlineStepper';
 import { DAY_ROW_INSET } from '../../components/plan/DayRow';
 import { ReorderableDayList, ScrollLink } from '../../components/plan/ReorderableDayList';
+import { SavedPlansSheet } from '../../components/plan/SavedPlansSheet';
 import { UndoToast } from '../../components/revision/UndoToast';
 import { HelpButton } from '../../components/help/HelpButton';
 import { HelpToast } from '../../components/help/HelpToast';
@@ -63,6 +67,7 @@ import { getRevisionDateForUser } from '../../lib/fajrBoundary';
 import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { describePagesToRevise } from '../../lib/passages';
 import { sittingsEnabled } from '../../lib/sitting';
+import { t } from '../../i18n';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'PlanEdit'>;
 type RouteProps = RouteProp<HomeStackParamList, 'PlanEdit'>;
@@ -72,8 +77,6 @@ type QuotaMode = 'pages' | 'juz';
 const LONG_CYCLE_DAYS = 14;
 /** Days shown before "Show All". */
 const COLLAPSED_DAYS = 7;
-/** Per-device memory of whether the Cycle block is folded away. */
-const CYCLE_COLLAPSED_KEY = '@revisely_plan_cycle_collapsed';
 
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.round(Math.random() * 1e9).toString(36)}`;
@@ -111,6 +114,7 @@ export default function PlanEditScreen() {
   const builderRef = useRef<PlanBuilderHandle>(null);
   const quotaSheetRef = useRef<BottomSheetModal>(null);
   const saveNameSheetRef = useRef<BottomSheetModal>(null);
+  const savedSheetRef = useRef<BottomSheetModal>(null);
   const nameInputRef = useRef<React.ComponentRef<typeof BottomSheetTextInput>>(null);
   const leavingRef = useRef(false);
 
@@ -123,26 +127,12 @@ export default function PlanEditScreen() {
     [memorizedPages],
   );
 
-  const isJuzMode = !!user && user.scheduleMode === 'juz' && (user.dailyJuzCount ?? 0) > 0;
-
   // What's live right now, rotated so index 0 is today (the editor re-anchors
-  // the cycle to today on save).
-  const initialState = useMemo(() => {
-    if (user?.customPlan && user.customPlan.days.length > 0) {
-      // With a carry-over shift, the days as they are now scheduled ("Add to plan" reads the same).
-      return {
-        days: liveCustomPlanDays(user, memorizedPages, revisionDate),
-        direction: user.customPlan.direction as PlanDirection,
-      };
-    }
-    if (isJuzMode && user) {
-      return { days: buildJuzCycleDays(user, memorizedPages, revisionDate), direction: 'forward' as PlanDirection };
-    }
-    return {
-      days: user ? buildDefaultPlanDays(user, memorizedPages, 'forward', revisionDate) : [],
-      direction: 'forward' as PlanDirection,
-    };
-  }, [user, memorizedPages, isJuzMode, revisionDate]);
+  // the cycle to today on save). Settings → Revision's Schedule row reads the same days (lib/scheduleSummary).
+  const initialState = useMemo(
+    () => (user ? liveScheduleDays(user, memorizedPages, revisionDate) : { days: [], direction: 'forward' as PlanDirection }),
+    [user, memorizedPages, revisionDate],
+  );
 
   const [days, setDays] = useState<number[][]>(initialState.days);
   const [direction, setDirection] = useState<PlanDirection>(initialState.direction);
@@ -160,6 +150,8 @@ export default function PlanEditScreen() {
   // switches today to it, even where its first day matches today's.
   const [newPlan, setNewPlan] = useState(false);
   const insets = useSafeAreaInsets();
+  // Revo's button sits in a bottom corner here (REVO-25): the list's end scrolls clear of it.
+  const revoFootprint = useRevoFootprint();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollOffset = useScrollOffset(scrollRef);
   const contentHeight = useSharedValue(0);
@@ -167,32 +159,17 @@ export default function PlanEditScreen() {
     () => ({ ref: scrollRef, offset: scrollOffset, contentHeight }),
     [scrollRef, scrollOffset, contentHeight],
   );
-  const [cycleCollapsed, setCycleCollapsed] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [tempMode, setTempMode] = useState<QuotaMode>(user?.scheduleMode ?? 'pages');
   const [tempCapacity, setTempCapacity] = useState(user?.dailyPageCapacity ?? 20);
   const [tempJuzCount, setTempJuzCount] = useState(user?.dailyJuzCount ?? 1);
-  // Menus are v2/ActionSheet: a saved plan's Load / Delete.
-  const [menuPlan, setMenuPlan] = useState<SavedPlan | null>(null);
   // "Not in your plan" (MEM-6): its Add's choices.
   const [notInPlanOpen, setNotInPlanOpen] = useState(false);
-  const [planMenuOpen, setPlanMenuOpen] = useState(false);
 
   const savedPlans = useMemo(
     () => [...(user?.savedPlans ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [user?.savedPlans],
   );
-
-  useEffect(() => {
-    AsyncStorage.getItem(CYCLE_COLLAPSED_KEY)
-      .then((v) => setCycleCollapsed(v === 'true'))
-      .catch(() => {});
-  }, []);
-
-  const setCycleCollapsedPersisted = useCallback((next: boolean) => {
-    setCycleCollapsed(next);
-    AsyncStorage.setItem(CYCLE_COLLAPSED_KEY, next ? 'true' : 'false').catch(() => {});
-  }, []);
 
   // Merge an edited day coming back from PlanDayEdit.
   useEffect(() => {
@@ -230,31 +207,32 @@ export default function PlanEditScreen() {
   };
 
   // ---- Leaving with unsaved edits ------------------------------------------
-  // Native swipe-back can't be intercepted, so it's disabled while dirty; the
-  // back button / Android back go through the confirm below.
+  // The swipe back is off while there are edits, and any way out goes through the confirm below. usePreventRemove, not a
+  // 'beforeRemove' listener: the native stack then refuses a removal it can't otherwise stop (a back swipe) itself
+  // (TAB-4). A listener couldn't: the screen went natively while navigation kept it in front, every swipe out of
+  // Settings after it left Edit schedule "in front" of Home, and the tab bar stayed faded out (Majd, Dec 6 2026: "weird
+  // bug where my tabs disappear after leaving settings").
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: !isDirty });
   }, [navigation, isDirty]);
 
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (e) => {
-        if (!isDirty || leavingRef.current) return;
-        e.preventDefault();
-        Alert.alert('Discard changes?', "Your schedule edits haven't been saved.", [
-          { text: 'Keep Editing', style: 'cancel' },
-          {
-            text: 'Discard',
-            style: 'destructive',
-            onPress: () => {
-              leavingRef.current = true;
-              navigation.dispatch(e.data.action);
-            },
-          },
-        ]);
-      }),
-    [navigation, isDirty],
-  );
+  usePreventRemove(isDirty, ({ data }) => {
+    if (leavingRef.current) {
+      navigation.dispatch(data.action);
+      return;
+    }
+    Alert.alert(t('plan.edit.discardTitle'), t('plan.edit.discardBody'), [
+      { text: t('plan.edit.keepEditing'), style: 'cancel' },
+      {
+        text: t('plan.edit.discard'),
+        style: 'destructive',
+        onPress: () => {
+          leavingRef.current = true;
+          navigation.dispatch(data.action);
+        },
+      },
+    ]);
+  });
 
   const leave = useCallback(() => {
     leavingRef.current = true;
@@ -264,21 +242,20 @@ export default function PlanEditScreen() {
   // ---- Save ------------------------------------------------------------------
   // Today switches to the new schedule at once: pages already revised today
   // stay on it (done), then the new day's pages (lib/planChange).
-  const saveSchedule = async (customPlan: CustomPlan | null, isNewPlan: boolean) => {
+  const saveSchedule = async (customPlan: CustomPlan | null, isNewPlan: boolean, amount: Partial<User> = {}) => {
     if (!user) return;
     setSaving(true);
     try {
-      const next: User = userWithNewSchedule(
-        user,
-        { customPlan },
-        { revisionDate, memorized: memorizedPages, logs, newPlan: isNewPlan },
-      );
+      const next: User = {
+        ...userWithNewSchedule(user, { customPlan }, { revisionDate, memorized: memorizedPages, logs, newPlan: isNewPlan }),
+        ...amount,
+      };
       await saveUser(next);
       haptics.success();
       leave();
     } catch {
       setSaving(false);
-      Alert.alert("Couldn't save", 'Please try again.');
+      Alert.alert(t('plan.edit.saveFailed'), t('common.pleaseTryAgain'));
     }
   };
 
@@ -290,7 +267,14 @@ export default function PlanEditScreen() {
     // that anchor so saving an edit doesn't silently undo it.
     const liveStart = user.customPlan?.cycleStartDate;
     if (!newPlan && liveStart && liveStart > plan.cycleStartDate) plan.cycleStartDate = liveStart;
-    saveSchedule(plan, newPlan);
+    // REVO-43: Revo's draft saves its daily amount with its days, so Daily amount, Home and Revo agree afterwards: pages a
+    // day as the most on any of its days (a round with rest days spreads them, "7–8 pages"), or its juz a day.
+    const amount: Partial<User> = !revoDraft
+      ? {}
+      : revoDraft.mode === 'juz'
+        ? { scheduleMode: 'juz', dailyJuzCount: revoDraft.perDay }
+        : { scheduleMode: 'pages', dailyPageCapacity: Math.max(1, planStats(days).maxPerDay) };
+    saveSchedule(plan, newPlan, amount);
   };
 
   // ---- Day actions -------------------------------------------------------------
@@ -341,6 +325,33 @@ export default function PlanEditScreen() {
   }, []);
   const applyBuiltPlan = useCallback((next: number[][], dir: PlanDirection) => startPlan(next, dir), [startPlan]);
 
+  // A schedule Revo drafted (REVO-43): its days and its daily amount, not saved. Only Save keeps them; Back leaves the
+  // schedule and the amount as they were.
+  const [revoDraft, setRevoDraft] = useState<ScheduleDraft | null>(null);
+  const openDraft = useCallback(
+    (draft: ScheduleDraft) => {
+      if (!user) return false;
+      const built = draftScheduleDays(user, memorizedPages, revisionDate, draft);
+      if (built.days.length === 0) return false;
+      startPlan(built.days, built.direction);
+      setRevoDraft(draft);
+      return true;
+    },
+    [user, memorizedPages, revisionDate, startPlan],
+  );
+  useEffect(() => {
+    const draft = route.params?.draft;
+    if (!draft || !user) return;
+    navigation.setParams({ draft: undefined });
+    if (validDraft(draft)) openDraft(draft);
+  }, [route.params?.draft, user, navigation, openDraft]);
+  // Saved (or put back as it was): no longer a draft. Only on the change, so the open that fills it in keeps it.
+  const wasDirty = useRef(isDirty);
+  useEffect(() => {
+    if (wasDirty.current && !isDirty) setRevoDraft(null);
+    wasDirty.current = isDirty;
+  }, [isDirty]);
+
   // ---- Saved plans ----------------------------------------------------------------
   const openSaveName = () => {
     if (days.length === 0) return;
@@ -372,17 +383,17 @@ export default function PlanEditScreen() {
       if (nameLive || isDirty) setPlanName(name);
       haptics.success();
     } catch {
-      Alert.alert("Couldn't save plan", 'Please try again.');
+      Alert.alert(t('plan.edit.savePlanFailed'), t('common.pleaseTryAgain'));
     }
   }, [user, nameDraft, days, direction, saveUser, haptics, isDirty]);
 
   const deleteSavedPlan = useCallback(
     (plan: SavedPlan) => {
       if (!user) return;
-      Alert.alert(`Delete "${plan.name}"?`, 'This saved plan will be removed.', [
-        { text: 'Cancel', style: 'cancel' },
+      Alert.alert(t('plan.edit.deletePlanTitle', { name: plan.name }), t('plan.edit.deletePlanBody'), [
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: async () => {
             try {
@@ -391,7 +402,7 @@ export default function PlanEditScreen() {
                 savedPlans: (user.savedPlans ?? []).filter((p) => p.id !== plan.id),
               });
             } catch {
-              Alert.alert("Couldn't delete", 'Please try again.');
+              Alert.alert(t('plan.edit.deleteFailed'), t('common.pleaseTryAgain'));
             }
           },
         },
@@ -405,25 +416,29 @@ export default function PlanEditScreen() {
     startPlan(plan.days.map((d) => [...d]), plan.direction, plan.name);
   };
 
-  const savedPlanMessage = (plan: SavedPlan) =>
-    `${plan.days.length}-day cycle${plan.direction === 'reverse' ? ', reverse order' : ''}. Loading it replaces the days above — tap Save to keep it.`;
-
-  const openSavedPlan = (plan: SavedPlan) => {
-    setMenuPlan(plan);
-    setPlanMenuOpen(true);
-  };
-
   // ---- Automatic schedule / quota ---------------------------------------------------
   const presentQuota = () => {
     if (!user) return;
-    setTempMode(user.scheduleMode ?? 'pages');
-    setTempCapacity(user.dailyPageCapacity);
-    setTempJuzCount(user.dailyJuzCount ?? 1);
+    // Revo's draft open (REVO-43): the sheet starts from its amount, and changes the draft, not the setting.
+    const draft = revoDraft && isDirty ? revoDraft : null;
+    setTempMode(draft?.mode ?? user.scheduleMode ?? 'pages');
+    setTempCapacity(draft?.mode === 'pages' ? Math.max(1, planStats(days).maxPerDay) : user.dailyPageCapacity);
+    setTempJuzCount(draft?.mode === 'juz' ? draft.perDay : (user.dailyJuzCount ?? 1));
     quotaSheetRef.current?.present();
   };
 
   const handleSaveQuota = useCallback(async () => {
     if (!user || saving) return;
+    // Revo's draft open (REVO-43): the amount is part of the draft. Its days are built again with it (its rest days and
+    // order kept, rest days on pages only), and nothing is saved until Save.
+    if (revoDraft && isDirty) {
+      const perDay = tempMode === 'juz' ? tempJuzCount : tempCapacity;
+      const next: ScheduleDraft = { mode: tempMode, perDay, reverse: revoDraft.reverse, ...(tempMode === 'pages' && revoDraft.restDays ? { restDays: revoDraft.restDays } : {}) };
+      openDraft(next);
+      quotaSheetRef.current?.dismiss();
+      haptics.selection();
+      return;
+    }
     const updatedUser = {
       ...user,
       dailyPageCapacity: tempCapacity,
@@ -446,21 +461,21 @@ export default function PlanEditScreen() {
       quotaSheetRef.current?.dismiss();
       haptics.success();
     } catch {
-      Alert.alert("Couldn't save", 'Please try again.');
+      Alert.alert(t('plan.edit.saveFailed'), t('common.pleaseTryAgain'));
     } finally {
       setSaving(false);
     }
-  }, [user, saving, tempCapacity, tempMode, tempJuzCount, saveUser, isDirty, memorizedPages, direction, haptics]);
+  }, [user, saving, tempCapacity, tempMode, tempJuzCount, saveUser, isDirty, memorizedPages, direction, haptics, revoDraft, openDraft]);
 
   const handleUseAutomatic = () => {
     if (!user || saving) return;
     Alert.alert(
-      'Use the automatic schedule?',
-      'Your custom plan will be removed and Revisely will go back to moving through your memorized pages by your daily amount.',
+      t('plan.edit.automaticTitle'),
+      t('plan.edit.automaticBody'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Use Automatic',
+          text: t('plan.edit.useAutomatic'),
           style: 'destructive',
           onPress: () => saveSchedule(null, true),
         },
@@ -489,52 +504,47 @@ export default function PlanEditScreen() {
 
   const quotaSummary =
     user.scheduleMode === 'juz'
-      ? `${user.dailyJuzCount ?? 1} juz`
+      ? t('common.juzCount', { count: user.dailyJuzCount ?? 1 })
       : pageCountLabel(user.dailyPageCapacity);
+  const draftOpen = revoDraft != null && isDirty;
 
-  const perDay =
-    stats.minPerDay === stats.maxPerDay
-      ? pageCountLabel(stats.maxPerDay)
-      : `${stats.minPerDay}–${stats.maxPerDay} pages`;
-  const cycleSummary = `${days.length}-day cycle · ${perDay} a day${
-    stats.restDays > 0 ? ` · ${stats.restDays} rest day${stats.restDays === 1 ? '' : 's'}` : ''
-  }. Tap Cycle to show the days.`;
+  const daysFooter = isLongCycle ? t('plan.edit.longCycle', { n: days.length }) : t('plan.edit.dayFooter');
 
-  const cycleFooter = isLongCycle
-    ? `A ${days.length}-day cycle is a long gap between revisions. Past about two weeks, pages usually need more reinforcement.`
-    : 'Tap a day to change what’s on it. Touch and hold to move it to another date; swipe left to delete it.';
-
-  const planKind = !hasMemorized
-    ? 'Nothing to schedule yet'
+  // The header (SCHED-7): how much a day, then how often each page comes round; a named plan's name above.
+  const amount = scheduleAmount(user, days, isDirty);
+  // A plan of rest days alone (Majd, Nov 27 2026: "Rest days only"), not "0 pages a day".
+  const restOnly = days.length > 0 && days.every((d) => d.length === 0);
+  const heroTitle = !hasMemorized
+    ? t('plan.edit.nothingToSchedule')
     : days.length === 0
-      ? 'No days in this cycle'
-      : user.customPlan || isDirty
-        ? customPlanTitle(planName)
-        : 'Automatic';
-  const repeats = `Repeats every ${days.length === 1 ? 'day' : `${days.length} days`}`;
+      ? t('plan.edit.noDays')
+      : restOnly
+        ? t('plan.edit.restDaysOnly')
+        : t('plan.edit.perDay', { amount });
+  const repeats = t('plan.edit.everyPage', { count: days.length });
 
   const removedSummary = removed ? summarizeDay(removed.pages) : null;
   const removedMessage = removedSummary
     ? removedSummary.isRest
-      ? 'Rest day deleted'
-      : `${removedSummary.title} deleted`
+      ? t('plan.edit.restDayDeleted')
+      : t('plan.edit.dayDeleted', { title: removedSummary.title })
     : '';
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: palette.bg }]} testID="plan-edit">
       <TopBar
-        title="Schedule"
+        title={t('plan.edit.title')}
         onBack={() => navigation.goBack()}
         right={
           <>
             <HelpButton screen="schedule" />
             <PillButton
-              title="Save"
+              title={t('common.save')}
               size="sm"
               onPress={handleSave}
               disabled={!canSave}
               busy={saving}
-              accessibilityLabel="Save schedule"
+              accessibilityLabel={t('plan.edit.saveLabel')}
               testID="plan-save"
             />
           </>
@@ -547,7 +557,7 @@ export default function PlanEditScreen() {
       <Animated.ScrollView
         ref={scrollRef}
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContentV2}
+        contentContainerStyle={[styles.scrollContentV2, revoFootprint > 0 ? { paddingBottom: spacing.huge + insets.bottom + revoFootprint } : null]}
         showsVerticalScrollIndicator={false}
         scrollEnabled={!dragging}
         scrollEventThrottle={16}
@@ -557,27 +567,61 @@ export default function PlanEditScreen() {
       >
         {/* What the plan is, as the day screen shows what's on a day. */}
         <View style={styles.heroV2} testID="plan-hero">
-          <Text style={[typeV2.title, { color: palette.text }]}>{planKind}</Text>
-          {hasMemorized && days.length > 0 ? (
-            <Text style={[typeV2.body, styles.heroLineV2, { color: palette.secondary }]}>{repeats}</Text>
+          {planName && (user.customPlan || isDirty) ? (
+            <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, { color: palette.secondary }]} testID="plan-name-line">
+              {planName}
+            </Text>
+          ) : null}
+          <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.title, { color: palette.text }]}>{heroTitle}</Text>
+          {hasMemorized && days.length > 0 && !restOnly ? (
+            <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.body, styles.heroLineV2, { color: palette.secondary }]}>{repeats}</Text>
+          ) : null}
+          {draftOpen ? (
+            <View style={[styles.revoDraftV2, { backgroundColor: palette.accentSubtle }]} testID="plan-revo-draft" accessibilityLiveRegion="polite">
+              <Ionicons name="sparkles-outline" size={18} color={palette.accentText} />
+              <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, styles.revoDraftTextV2, { color: palette.accentText }]}>{t('plan.edit.revoDraft')}</Text>
+            </View>
+          ) : null}
+          {/* MEM-6: saving an edit turns the automatic schedule into a custom plan; say so before Save. */}
+          {!user.customPlan && isDirty && hasMemorized ? (
+            <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, styles.heroNoteV2, { color: palette.secondary }]} testID="plan-custom-note">
+              {t('plan.edit.customNote')}
+            </Text>
           ) : null}
           {isDirty ? (
-            <Text style={[typeV2.meta, styles.heroLineV2, { color: palette.accentText }]} testID="plan-dirty">
-              Unsaved changes
+            <Text maxFontSizeMultiplier={CHROME_SCALE} style={[typeV2.meta, styles.heroLineV2, { color: palette.accentText }]} testID="plan-dirty">
+              {t('plan.edit.unsaved')}
             </Text>
           ) : null}
         </View>
 
+        {hasMemorized ? (
+          <GroupedSection>
+            <GroupedRow
+              title={t('plan.edit.dailyAmount')}
+              icon="speedometer-outline"
+              // REVO-43 (Revisely Dev): with Revo's draft open, or a custom plan, the amount its days hold, in the header's
+              // words ("7–8 pages"), so the two never disagree; the draft's is marked as not saved.
+              value={draftOpen || (devAreaOn('revoQuran') && user.customPlan && days.length > 0) ? amount : quotaSummary}
+              subtitle={draftOpen ? t('plan.edit.amountDraft') : undefined}
+              accessibilityLabel={draftOpen ? `${t('plan.edit.dailyAmount')}, ${amount}, ${t('plan.edit.amountDraft')}` : undefined}
+              accessory="chevron"
+              onPress={presentQuota}
+              testID="plan-quota"
+            />
+          </GroupedSection>
+        ) : null}
+
         {outsidePlan.length > 0 ? (
           <GroupedSection
-            header="Not in your plan"
-            footer="Your custom plan doesn’t add new pages by itself. Add them where they fit, then Save."
+            header={t('plan.edit.notInPlan')}
+            footer={t('plan.edit.notInPlanFooter')}
           >
             <GroupedRow
               title={outsideName}
               subtitle={pageCountLabel(outsidePlan.length)}
               icon="leaf-outline"
-              value="Add"
+              value={t('plan.edit.add')}
               accessory="chevron"
               onPress={() => setNotInPlanOpen(true)}
               testID="plan-not-in-plan"
@@ -587,11 +631,8 @@ export default function PlanEditScreen() {
 
         {days.length > 0 ? (
           <GroupedSection
-            header="Cycle"
-            collapsed={cycleCollapsed}
-            onToggleCollapsed={() => setCycleCollapsedPersisted(!cycleCollapsed)}
-            collapsedFooter={cycleSummary}
-            footer={cycleFooter}
+            header={t('plan.edit.yourDays')}
+            footer={daysFooter}
             footerTone={isLongCycle ? 'warning' : 'default'}
             separatorInset={DAY_ROW_INSET}
           >
@@ -607,7 +648,7 @@ export default function PlanEditScreen() {
             />
             {!showAll ? (
               <GroupedRow
-                title={`Show all ${days.length} days`}
+                title={t('plan.edit.showAll', { n: days.length })}
                 tone="link"
                 onPress={() => setExpanded(true)}
                 // In line with the days' content.
@@ -617,7 +658,7 @@ export default function PlanEditScreen() {
             ) : null}
             {/* A new day: the + in the date column, the label where a day's content is. */}
             <GroupedRow
-              title="Add rest day"
+              title={t('plan.edit.addRestDay')}
               leading={
                 <View style={styles.dateColumnV2}>
                   <Ionicons name="add-circle-outline" size={24} color={palette.text} />
@@ -632,75 +673,35 @@ export default function PlanEditScreen() {
           <GroupedSection
             footer={
               hasMemorized
-                ? 'Create a plan to get started.'
-                : "You haven't marked any pages as memorized yet, so there's nothing to schedule."
+                ? t('plan.edit.createToStart')
+                : t('plan.edit.nothingMemorized')
             }
           >
             {null}
           </GroupedSection>
         )}
 
-        {hasMemorized ? (
-          <GroupedSection
-            footer={
-              smartTrackingEnabled
-                ? 'Auto-balance from any starting point, plan by juz, or put your weakest pages first.'
-                : 'Auto-balance from any starting point, or plan by juz.'
-            }
-          >
+        <GroupedSection divider={false}>
+          {hasMemorized ? (
             <GroupedRow
-              title="Create new plan"
+              title={t('plan.edit.create')}
               icon="sparkles-outline"
               accessory="chevron"
               onPress={() => builderRef.current?.present()}
               testID="plan-create"
             />
-          </GroupedSection>
-        ) : null}
-
-        <GroupedSection
-          header="Saved plans"
-          footer={savedPlans.length > 0 ? 'Tap a saved plan to load or delete it.' : undefined}
-        >
-          {savedPlans.map((plan) => (
-            <GroupedRow
-              key={plan.id}
-              title={plan.name}
-              value={`${plan.days.length} day${plan.days.length === 1 ? '' : 's'}`}
-              onPress={() => openSavedPlan(plan)}
-              onLongPress={() => deleteSavedPlan(plan)}
-              accessory="chevron"
-              testID={`saved-plan-${plan.id}`}
-            />
-          ))}
+          ) : null}
           <GroupedRow
-            title="Save current plan…"
+            title={t('plan.edit.savedPlans')}
             icon="bookmark-outline"
-            onPress={openSaveName}
-            disabled={days.length === 0}
-            testID="plan-save-current"
-          />
-        </GroupedSection>
-
-        <GroupedSection
-          header="More"
-          footer={
-            user.customPlan
-              ? 'Your daily amount drives the automatic schedule and is the starting point for new plans.'
-              : 'Without a custom plan, Revisely moves through your memorized pages in order using your daily amount.'
-          }
-        >
-          <GroupedRow
-            title="Daily amount"
-            icon="speedometer-outline"
-            value={quotaSummary}
+            value={savedPlans.length > 0 ? String(savedPlans.length) : undefined}
             accessory="chevron"
-            onPress={presentQuota}
-            testID="plan-quota"
+            onPress={() => savedSheetRef.current?.present()}
+            testID="plan-saved-plans"
           />
           {user.customPlan ? (
             <GroupedRow
-              title="Use automatic schedule"
+              title={t('plan.edit.useAutomaticSchedule')}
               icon="refresh-outline"
               tone="destructive"
               onPress={handleUseAutomatic}
@@ -738,19 +739,25 @@ export default function PlanEditScreen() {
       <ActionSheet
         visible={notInPlanOpen}
         onClose={() => setNotInPlanOpen(false)}
-        title={`Add ${outsideName}`}
+        title={t('plan.edit.addOutside', { name: outsideName })}
         actions={[
           {
             key: 'tomorrow',
-            label: 'With tomorrow’s pages',
-            subtitle: days.length > 1 ? `${pageCountLabel(days[1].length)}, then ${pageCountLabel(days[1].length + outsidePlan.length)}` : undefined,
+            label: t('plan.edit.withTomorrow'),
+            subtitle:
+              days.length > 1
+                ? t('plan.edit.thenTotal', {
+                    now: pageCountLabel(days[1].length),
+                    after: pageCountLabel(days[1].length + outsidePlan.length),
+                  })
+                : undefined,
             icon: 'add-circle-outline',
             onPress: () => addOutsideTo('tomorrow'),
           },
           {
             key: 'own',
-            label: 'As a day of its own, tomorrow',
-            subtitle: `The cycle becomes ${days.length + 1} days`,
+            label: t('plan.edit.ownDay'),
+            subtitle: t('plan.edit.cycleBecomes', { n: days.length + 1 }),
             icon: 'calendar-outline',
             onPress: () => addOutsideTo('own'),
           },
@@ -758,43 +765,31 @@ export default function PlanEditScreen() {
         testID="plan-not-in-plan-menu"
       />
 
-      <ActionSheet
-        visible={planMenuOpen}
-        onClose={() => setPlanMenuOpen(false)}
-        title={menuPlan?.name}
-        message={menuPlan ? savedPlanMessage(menuPlan) : undefined}
-        actions={
-          menuPlan
-            ? [
-                { key: 'load', label: 'Load plan', icon: 'download-outline', onPress: () => loadSavedPlan(menuPlan) },
-                {
-                  key: 'delete',
-                  label: 'Delete plan',
-                  icon: 'trash-outline',
-                  destructive: true,
-                  onPress: () => deleteSavedPlan(menuPlan),
-                },
-              ]
-            : []
-        }
-        testID="saved-plan-menu"
+      <SavedPlansSheet
+        ref={savedSheetRef}
+        plans={savedPlans}
+        canSaveCopy={days.length > 0}
+        onLoad={loadSavedPlan}
+        onDelete={deleteSavedPlan}
+        onSaveCopy={openSaveName}
       />
 
       <PlanSheet
         ref={quotaSheetRef}
-        title="Daily amount"
-        leftLabel="Cancel"
+        title={t('plan.edit.dailyAmount')}
+        leftLabel={t('common.cancel')}
         onLeft={() => quotaSheetRef.current?.dismiss()}
-        rightLabel="Save"
+        rightLabel={t('common.save')}
         onRight={handleSaveQuota}
         rightLoading={saving}
       >
         <View style={styles.sheetBodyV2}>
           <View style={styles.sheetPillsV2}>
             <PillTabs<QuotaMode>
+              wraps
               options={[
-                { value: 'pages', label: 'Pages' },
-                { value: 'juz', label: 'Juz' },
+                { value: 'pages', label: t('plan.edit.pages') },
+                { value: 'juz', label: t('common.juz') },
               ]}
               value={tempMode}
               onChange={setTempMode}
@@ -804,34 +799,38 @@ export default function PlanEditScreen() {
           <GroupedSection
             divider={false}
             footer={
-              tempMode === 'pages'
-                ? 'How many pages you revise on a typical day.'
-                : 'How many whole ajzaʼ you revise on a typical day.'
+              draftOpen
+                ? t('plan.edit.amountDraftFooter')
+                : user.customPlan
+                ? t('plan.edit.amountCustomFooter')
+                : tempMode === 'pages'
+                  ? t('plan.edit.pagesFooter')
+                  : t('plan.edit.juzFooter')
             }
           >
             {tempMode === 'pages' ? (
               <GroupedRow
-                title="Pages per day"
+                title={t('plan.builder.pagesPerDay')}
                 trailing={
                   <InlineStepper
                     value={tempCapacity}
                     min={1}
                     max={60}
                     onChange={setTempCapacity}
-                    label="pages per day"
+                    label={t('plan.builder.pagesPerDayLower')}
                   />
                 }
               />
             ) : (
               <GroupedRow
-                title="Ajzaʼ per day"
+                title={t('plan.edit.ajzaPerDay')}
                 trailing={
                   <InlineStepper
                     value={tempJuzCount}
                     min={1}
                     max={5}
                     onChange={setTempJuzCount}
-                    label="ajzaʼ per day"
+                    label={t('plan.edit.ajzaPerDayLower')}
                   />
                 }
               />
@@ -842,10 +841,10 @@ export default function PlanEditScreen() {
 
       <PlanSheet
         ref={saveNameSheetRef}
-        title="Save plan"
-        leftLabel="Cancel"
+        title={t('plan.edit.savePlan')}
+        leftLabel={t('common.cancel')}
         onLeft={() => saveNameSheetRef.current?.dismiss()}
-        rightLabel="Save"
+        rightLabel={t('common.save')}
         onRight={confirmSavePlan}
         rightDisabled={!nameDraft.trim()}
         onPresented={() => nameInputRef.current?.focus()}
@@ -856,18 +855,18 @@ export default function PlanEditScreen() {
               ref={nameInputRef}
               value={nameDraft}
               onChangeText={setNameDraft}
-              placeholder="Name, e.g. Ramadan rotation"
+              placeholder={t('plan.edit.namePlaceholder')}
               placeholderTextColor={palette.secondary}
               style={[typeV2.body, styles.nameInputV2, { color: palette.text }]}
               maxLength={40}
               returnKeyType="done"
               onSubmitEditing={confirmSavePlan}
-              accessibilityLabel="Plan name"
+              accessibilityLabel={t('plan.edit.nameLabel')}
               testID="plan-name"
             />
           </View>
           <Text style={[typeV2.meta, styles.nameFooterV2, { color: palette.secondary }]}>
-            {`${stats.dayCount}-day cycle. You can load it again any time from this screen.`}
+            {t('plan.edit.nameFooter', { n: stats.dayCount })}
           </Text>
         </View>
       </PlanSheet>
@@ -881,8 +880,11 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   // Rows carry their own 16pt gutter, so the content is full width.
   scrollContentV2: { paddingBottom: spacing.huge },
+  revoDraftV2: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 14, padding: 12, marginTop: 12 },
+  revoDraftTextV2: { flex: 1, fontSize: 14, lineHeight: 19 },
   heroV2: { paddingHorizontal: layoutV2.gutter, paddingTop: layoutV2.rowPad, paddingBottom: 8 },
   heroLineV2: { marginTop: 2 },
+  heroNoteV2: { marginTop: 6 },
   // A row in line with the cycle's days: past the date column (gutter, 40, 12).
   dayContentV2: { paddingLeft: DAY_ROW_INSET },
   dayRowV2: { gap: 12 },

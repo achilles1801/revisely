@@ -31,7 +31,7 @@ describe('1. New account', () => {
     await home.ready();
     expect(plain(home.title())).toBe(`Starts at ${place(582)}`);
     expect(plain(home.title())).toBe('Starts at An-Naba');
-    expect(home.detail()).toMatch(/^5\spages · /);
+    expect(home.ring()).toBe('5 pages today');
     // NAME-1: surahs and juz, never page numbers (amounts are fine).
     const noPageNumbers = /\bpp?\.\s?\d|\bPages?\s\d/;
     expect(home.today()).not.toMatch(noPageNumbers);
@@ -46,13 +46,12 @@ describe('1. New account', () => {
     expect(plain(session.endCard())).toBe("Revision complete An-Naba to At-Takwir 5 pages revised today");
     await session.back();
     await app.untilSynced();
-    expect(home.title()).toBe('Done · 5 pages');
-    expect(home.cta()).toBe('Review session');
+    expect(home.done()).toBe('5 pages');
+    // Done: no button on Home (HOME-16); the day's session is in Activity, on its day (HOME-4).
+    expect(home.cta()).toBeNull();
     await home.untilStreak(1);
-    // The session just saved, in the recent list: by its surahs.
-    await app.until(() => home.recent().length === 1, 'the session in the recent list');
-    expect(plain(home.recent()[0])).toMatch(/Revised 5 pages.*An-Naba to At-Takwir/);
-    expect(home.recent()[0]).not.toMatch(noPageNumbers);
+    // Home lists no sessions (HOME-4): the session's name is All activity's (sessionLabel.scenario, SESS-5).
+    expect(home.recent()).toEqual([]);
     await app.close();
   });
 
@@ -106,19 +105,14 @@ describe('1. New account', () => {
 // Hafiz: all 604 pages, one juz a day from D−60 (day 60 of a 30-day cycle is Juz 1 again).
 // Missed: D−55, D−41, D−33, D−20, D−9; D−12 half done.
 describe('3. Hafiz', () => {
-  it('[SCHED-2] [SESS-5] [SESS-2] today is Juz 1 (pp. 1–21); recent sessions read "Juz N"; the streak is 8 days, 9 once today is done', async () => {
+  it('[SCHED-2] [SESS-2] [HOME-4] today is Juz 1 (pp. 1–21), no sessions listed on Home; the streak is 8 days, 9 once today is done', async () => {
     const { app } = await scenarioPhone('hafiz');
     const home = new Home(app);
     await home.ready();
     expect(plain(home.title())).toBe('Starts at Al-Fatihah');
-    expect(home.detail()).toMatch(/^21\spages · .*Juz\s1$/);
-    // D−1, D−2, D−3: Juz 30, 29, 28, named by the juz, not their surahs.
-    const rows = home.recent();
-    expect(rows).toHaveLength(3);
-    expect(rows[0]).toMatch(/Juz 30/);
-    expect(rows[1]).toMatch(/Juz 29/);
-    expect(rows[2]).toMatch(/Juz 28/);
-    expect(rows[0]).not.toMatch(/An.Naba/);
+    expect(home.ring()).toBe('21 pages today');
+    expect(home.detail()).toMatch(/Juz\s1$/);
+    // Home lists no sessions (HOME-4); a juz-plan session named by its juz in All activity: sessionLabel.scenario (SESS-5).
     // D−9 was missed: D−1 back to D−8.
     await home.untilStreak(8);
 
@@ -127,7 +121,7 @@ describe('3. Hafiz', () => {
     await session.swipeThrough(21);
     await session.back();
     await app.untilSynced();
-    expect(home.title()).toBe('Done · 21 pages');
+    expect(home.done()).toBe('21 pages');
     await home.untilStreak(9);
     await app.close();
   });
@@ -136,33 +130,36 @@ describe('3. Hafiz', () => {
 // Revised ahead: Juz 30, three a day from D−3. Today 591–593 done, and 594–595 of tomorrow's
 // 594–596 revised ahead. The day after is 597–599.
 describe('6. Revised ahead', () => {
-  it('[SESS-4] [AHEAD-1] Done · 5 pages; the review holds today’s three then the two ahead; Tomorrow starts at page 596', async () => {
+  // Until 1.0.5 the review held today's three then the two ahead; from 1.0.5 a finished day's session can't be reopened (HOME-4).
+  it('[SESS-4] [AHEAD-1] Done, 5 pages: today’s three and the two ahead; no button; Tomorrow starts at page 596', async () => {
     const { app } = await scenarioPhone('revise-ahead');
     const home = new Home(app);
     await home.ready();
-    expect(home.title()).toBe('Done · 5 pages');
+    expect(home.done()).toBe('5 pages');
     expect(plain(home.ahead())).toBe(`Tomorrow starts at ${place(596)}`);
-    expect(await home.openReview()).toEqual([591, 592, 593, 594, 595]);
+    expect(home.cta()).toBeNull();
     await app.close();
   });
 
-  it('[AHEAD-1] [AHEAD-3] [AHEAD-4] tomorrow’s last page, alone; done, Keep going holds the day after alone, and Home passes over tomorrow', async () => {
+  it('[AHEAD-1] [AHEAD-3] [AHEAD-4] tomorrow, its pages done ahead checked, on its last page; done, Keep going holds the day after alone, and Home passes over tomorrow', async () => {
     const { app } = await scenarioPhone('revise-ahead');
     const home = new Home(app);
     await home.ready();
+    // The whole of tomorrow (AHEAD-1): the pages revised ahead before are behind 596, checked.
     const ahead = await home.openAhead();
-    expect(ahead.pages()).toEqual([596]);
+    expect(ahead.pages()[ahead.pages().length - 1]).toBe(596);
     expect(ahead.current()).toBe(596);
-    expect(ahead.canSwipeBack()).toBe(false);
+    expect(ahead.canSwipeBack()).toBe(true);
     await ahead.swipe();
-    expect(ahead.endCard()).toMatch(/Revision complete .+ 1 page revised /);
+    // The day's whole count: its two pages revised ahead before and this one (AHEAD-1).
+    expect(ahead.endCard()).toMatch(/Revision complete .+ 3 pages revised /);
     await ahead.keepGoing();
     expect(ahead.pages()).toEqual([597, 598, 599]);
     expect(ahead.canSwipeBack()).toBe(false);
     await ahead.back();
     await app.untilSynced();
     // Tomorrow is done ahead: the line goes on to Saturday.
-    expect(home.title()).toBe('Done · 6 pages');
+    expect(home.done()).toBe('6 pages');
     expect(plain(home.ahead())).toBe(`Sat starts at ${place(597)}`);
     await app.close();
   });
@@ -189,7 +186,7 @@ describe('7. Fajr edge', () => {
     await session.swipeThrough(3);
     await session.back();
     await app.untilSynced();
-    expect(home.title()).toBe('Done · 3 pages');
+    expect(home.done()).toBe('3 pages');
     await home.untilStreak(5);
     await app.close();
   });
@@ -220,7 +217,7 @@ describe('8. Custom reverse plan', () => {
     const home = new Home(app);
     await home.ready();
     expect(plain(home.title())).toBe(`Starts at ${place(598)}`);
-    expect(home.detail()).toMatch(/^4\spages/);
+    expect(home.ring()).toMatch(/\b4 pages/);
     const session = await home.startSession();
     expect(session.pages()).toEqual([598, 597, 596, 595]);
     await session.back();

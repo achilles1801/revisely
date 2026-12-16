@@ -6,9 +6,10 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../../components/v2/Text';
+import { wordsStart } from '../../i18n/direction';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -20,9 +21,14 @@ import { setRevoDayExtras } from '../../lib/revo/place';
 import { ReadingPagesSheet } from '../../components/activity/ReadingPagesSheet';
 import { DayBlocks, activityBlocksEnabled, type UndoOffer } from '../../components/activity/DayBlocks';
 import { UndoToast } from '../../components/revision/UndoToast';
+import { MemorizedToast } from '../../components/memorizing/MemorizedToast';
+import { useMemorizing } from '../../hooks/useMemorizing';
 import { HelpButton } from '../../components/help/HelpButton';
 import { HelpToast } from '../../components/help/HelpToast';
 import { useActivityReload } from '../../components/activity/useActivityReload';
+import { EditMemorizedSheet } from '../../components/activity/EditMemorizedSheet';
+import { useMemorizedEntryEdit } from '../../components/activity/useMemorizedEntryEdit';
+import { memorizedEntryEditEnabled } from '../../lib/release/memorizedEntryEdit';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import * as firestoreService from '../../services/firestoreService';
@@ -46,11 +52,14 @@ import { getQuranData } from '../../lib/quranData';
 import { logger } from '../../lib/logger';
 import { spacing } from '../../theme/spacing';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
-import type { JournalEntry, ReadingSession, RevisionLog } from '../../types';
+import type { JournalEntry, JournalNote, ReadingSession, RevisionLog } from '../../types';
+import { UndoQueue } from '../../lib/activityAdd';
+import { AddNoteSheet } from '../../components/activity/AddNoteSheet';
 import { RecordingsList } from '../../components/recordings/RecordingsList';
 import { deleteRecordings, isReadingRecordingDuring } from '../../lib/recordings';
 import { IconButton, TopBar } from '../../components/v2/TopBar';
 import { AddToDaySheet } from '../../components/activity/AddToDaySheet';
+import { RevisedPickerSheet } from '../../components/activity/RevisedPickerSheet';
 import { dayTitle } from '../../lib/activityFormat';
 import { Mark } from '../../components/v2/Mark';
 import { PillButton } from '../../components/v2/PillButton';
@@ -63,17 +72,18 @@ import { describePageRuns, describeRevised, pageRuns } from '../../lib/pageRange
 import { ownRevised } from '../../lib/activityItems';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { addToPlanParams, putFirstTomorrow } from '../../lib/weakSpotActions';
-import { pagesAfterDeletingItem, revisablePages } from '../../lib/memorizedAyahs';
+import { pagesAfterDeletingItem, partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { customPlanAfterUnmemorizing } from '../../lib/memorizationChanges';
 import { MemorizationItem, memorizationItemsWithWaiting } from '../../lib/offline/memorizationItems';
 import { describePassage } from '../../lib/passages';
 import { shiftDay } from '../../lib/journal';
+import { between, formatDate, formatTime, t, weekdayName } from '../../i18n';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'ActivityDay'>;
 type ScreenRoute = RouteProp<HomeStackParamList, 'ActivityDay'>;
 
 function formatTimeOfDay(ms: number): string {
-  return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return formatTime(new Date(ms));
 }
 
 // 'YYYY-MM-DD' as a local date; new Date('YYYY-MM-DD') is UTC midnight,
@@ -85,14 +95,14 @@ function aheadSummary(log: RevisionLog): string | null {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([day, pages]) => {
       const [y, m, d] = day.split('-').map(Number);
-      return `${pages.length} ahead for ${new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short' })}`;
+      return t('activity.dayScreen.aheadFor', { count: pages.length, day: weekdayName(new Date(y, m - 1, d), 'short') });
     });
   return parts.length > 0 ? parts.join(', ') : null;
 }
 
 function formatLongDay(date: string): string {
   const [y, m, d] = date.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
+  return formatDate(new Date(y, m - 1, d), {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
@@ -115,6 +125,8 @@ function sessionPagesOf(log: RevisionLog): number[] {
  */
 /** How long Delete waits for the other memorization items before going on without them (offline). */
 const OTHER_ITEMS_MS = 5000;
+/** How long a deleted note can be brought back (ACT-6). */
+const NOTE_UNDO_MS = 5000;
 
 /** `promise`, or a rejection after `ms`. */
 function withinMs<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -148,6 +160,7 @@ export default function ActivityDayScreen() {
   const { theme, palette } = useTheme();
   // Room for the tab bar (and the mini player) and for Revo's button.
   const tabFootprint = useTabBarFootprint() + useRevoFootprint();
+  const memorizing = useMemorizing();
   // An add the day's blocks offer to undo (MEM-3), shown on the screen, above the tab bar and Revo.
   const [undoOffer, setUndoOffer] = useState<UndoOffer | null>(null);
   const { day: today, date: revisionDate } = useRevisionDay(user);
@@ -168,6 +181,25 @@ export default function ActivityDayScreen() {
   const [timedMenu, setTimedMenu] = useState<ReadingSession | null>(null);
   // The + (blocks): add to this day (mock d5).
   const [addOpen, setAddOpen] = useState(false);
+  // The day entry's Add a note (ACT-34): the Note sheet at once, whichever day it is, once the screen has come in.
+  const [noteFirst, setNoteFirst] = useState(false);
+  const addNote = route.params.addNote;
+  useEffect(() => {
+    if (!addNote) return;
+    navigation.setParams({ addNote: undefined });
+    setNoteFirst(true);
+    const opening = setTimeout(() => setAddOpen(true), 350);
+    return () => clearTimeout(opening);
+  }, [addNote, navigation]);
+  // A timed sitting just ended, its Add pages tapped (SESS-14, Revisely Dev): the Revised sheet at once, its minutes with the pages.
+  const [sittingToRevise, setSittingToRevise] = useState<{ id: string; minutes: number } | null>(null);
+  const addRevised = route.params.addRevised;
+  useEffect(() => {
+    if (!addRevised) return;
+    // Opened at once: the sheet waits its turn for the screen (v2/modalTurn). Clearing the param doesn't close it.
+    setSittingToRevise({ id: addRevised.sitting, minutes: addRevised.minutes });
+    navigation.setParams({ addRevised: undefined });
+  }, [addRevised, navigation]);
 
   // Only the newest load's answer is shown: loads overlap when a note joins the outbox and then
   // reaches the server, and an older read could land last without it.
@@ -241,23 +273,28 @@ export default function ActivityDayScreen() {
     [logs, date],
   );
 
-  const savePages = async (session: ReadingSession, pages: number[]) => {
-    setReadings((prev) => prev.map((s) => (s.id === session.id ? { ...s, pages } : s)));
+  const savePages = async (session: ReadingSession, pages: number[], minutes: number | null = null) => {
+    // Its minutes edited (ACT-64): its seconds, and its end its start plus them.
+    const seconds = minutes == null ? null : minutes * 60;
+    setReadings((prev) =>
+      prev.map((s) => (s.id === session.id ? { ...s, pages, ...(seconds != null ? { durationSeconds: seconds, endedAt: s.startedAt + seconds * 1000 } : {}) } : s)),
+    );
     setEditingReading(null);
     try {
       await queueChange({ kind: 'reading.pages', id: session.id, pages });
+      if (seconds != null) await queueChange({ kind: 'reading.time', id: session.id, seconds });
     } catch (err) {
       logger.error('Failed to update session pages', err);
-      Alert.alert("Couldn't save pages", 'Please try again.');
+      Alert.alert(t('activity.dayScreen.couldntSavePages'), t('common.pleaseTryAgain'));
       load();
     }
   };
 
   const removeReading = (session: ReadingSession) => {
-    Alert.alert('Delete session?', `${formatDuration(session.durationSeconds)} of reading will be removed, with any recordings made during it.`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('activity.dayScreen.deleteSessionTitle'), t('activity.dayScreen.deleteReadingBody', { duration: formatDuration(session.durationSeconds) }), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('common.delete'),
         style: 'destructive',
         onPress: async () => {
           setEditingReading(null);
@@ -282,7 +319,60 @@ export default function ActivityDayScreen() {
     ]);
   };
 
-  const openJournal = () => navigation.navigate('JournalEntry', { date });
+  // A note's menu (ACT-6). Edit opens the Note sheet filled in. Delete takes it off at once, with Undo; it is saved
+  // once the undo window has passed, and leaving the screen saves any still waiting.
+  const [editingNote, setEditingNote] = useState<JournalNote | null>(null);
+  /** A new note's tag, set by a take's "Add a note" (ACT-11). */
+  const [noteTag, setNoteTag] = useState<string | null>(null);
+  const [writingNote, setWritingNote] = useState(false);
+  const noteUndo = useRef(new UndoQueue());
+  const [goneNotes, setGoneNotes] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    const queue = noteUndo.current;
+    return () => queue.flush();
+  }, []);
+  const shownNotes = (journal?.entries ?? []).filter((n) => !goneNotes.has(n.id));
+  const deleteNote = (note: JournalNote) => {
+    const key = `note-${note.id}`;
+    setGoneNotes((g) => new Set(g).add(note.id));
+    noteUndo.current.schedule(key, () => {
+      queueChange({ kind: 'journal.entry.delete', date, id: note.id }).catch((err) => logger.error('Failed to delete a note', err));
+    }, NOTE_UNDO_MS);
+    setUndoOffer({
+      text: t('journal.noteDeleted'),
+      duration: NOTE_UNDO_MS,
+      undo: () => {
+        if (!noteUndo.current.undo(key)) return;
+        setGoneNotes((g) => {
+          const next = new Set(g);
+          next.delete(note.id);
+          return next;
+        });
+      },
+    });
+  };
+  const deleteAllNotes = () => {
+    const all = shownNotes.filter((n) => n.kind === 'note');
+    Alert.alert(t('activity.day.deleteAllNotesTitle'), t('activity.day.deleteAllNotesBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: () => {
+          setGoneNotes((g) => new Set([...g, ...all.map((n) => n.id)]));
+          void (async () => {
+            try {
+              for (const n of all) await queueChange({ kind: 'journal.entry.delete', date, id: n.id });
+            } catch (err) {
+              logger.error('Failed to delete the day’s notes', err);
+              Alert.alert(t('journal.deleteFailed'), t('common.pleaseTryAgain'));
+              load();
+            }
+          })();
+        },
+      },
+    ]);
+  };
 
   // Opened from "Recording saved · View": scroll to the recordings once laid out.
   const onRecordingsLayout = (e: { nativeEvent: { layout: { y: number; height: number } } }) => {
@@ -316,17 +406,17 @@ export default function ActivityDayScreen() {
       return {
         key: log.id,
         mark: <Mark size="reply" done />,
-        name: `${n} ${n === 1 ? 'page' : 'pages'} revised`,
+        name: t('activity.dayScreen.pagesRevised', { count: n }),
         meta: log.durationMinutes != null ? formatMinutes(log.durationMinutes) : undefined,
         body: (
           <RowText secondary numberOfLines={2}>
-            {`${describePageRuns(runs)} · ${describeRevised(ownRevised(log), { juzPlan })}${
-              log.pagesSkipped.length > 0 ? ` · ${log.pagesSkipped.length} skipped` : ''
-            }${ahead ? ` · ${ahead}` : ''}`}
+            {`${describePageRuns(runs)}${between()}${describeRevised(ownRevised(log), { juzPlan, partial: partlyMemorizedAyahs(pages ?? []) })}${
+              log.pagesSkipped.length > 0 ? `${between()}${t('activity.dayScreen.skipped', { n: log.pagesSkipped.length })}` : ''
+            }${ahead ? `${between()}${ahead}` : ''}`}
           </RowText>
         ),
         onPress: () => setEditingLog(log),
-        a11y: `Revision session, ${n} pages revised${ahead ? `, ${ahead}` : ''}. Edit`,
+        a11y: ahead ? t('activity.dayScreen.revisionA11yAhead', { count: n, ahead }) : t('activity.dayScreen.revisionA11y', { count: n }),
       };
     })),
     ...(blocks ? [] : readings.map((r): Reply => ({
@@ -336,53 +426,53 @@ export default function ActivityDayScreen() {
       meta: r.startedAt > 0 ? `${formatTimeOfDay(r.startedAt)} – ${formatTimeOfDay(r.endedAt)}` : undefined,
       body:
         r.pages.length > 0 ? (
-          <RowText secondary numberOfLines={1}>{`Pages ${formatPageRanges(r.pages)}`}</RowText>
+          <RowText secondary numberOfLines={1}>{t('activity.dayScreen.pagesList', { ranges: formatPageRanges(r.pages) })}</RowText>
         ) : (
           <RowText secondary>
-            {r.mode !== 'stopwatch' && r.targetSeconds ? `${Math.round(r.targetSeconds / 60)} min timer` : 'Timed session'}
+            {r.mode !== 'stopwatch' && r.targetSeconds ? t('activity.dayScreen.minTimer', { n: Math.round(r.targetSeconds / 60) }) : t('activity.dayScreen.timedSession')}
           </RowText>
         ),
       footer:
         r.pages.length === 0 ? (
-          <PillButton title="Add pages" size="sm" variant="outline" icon="add" onPress={() => setEditingReading(r)} />
+          <PillButton title={t('activity.dayScreen.addPages')} size="sm" variant="outline" icon="add" onPress={() => setEditingReading(r)} />
         ) : undefined,
       onPress: () => setEditingReading(r),
       onMenu: () => setTimedMenu(r),
-      a11y: `Timed session, ${formatDuration(r.durationSeconds)}. Edit pages`,
+      a11y: t('activity.dayScreen.timedA11y', { duration: formatDuration(r.durationSeconds) }),
     }))),
     // One row per note, in the order they were written.
     ...(blocks
       ? []
       : journal
-      ? journal.entries.map((n): Reply => {
+      ? shownNotes.map((n): Reply => {
           const text = n.text.trim();
           const time = formatEntryTime(n.at, date, user);
           return {
             key: `journal-${n.id}`,
             mark: <Mark size="reply" icon={JOURNAL_KIND_ICONS[n.kind]} />,
             name: JOURNAL_KIND_LABELS[n.kind],
-            meta: n.minutes != null ? `${time} · ${formatMinutes(n.minutes)}` : time,
-            body: text ? <RowText numberOfLines={4}>{text}</RowText> : undefined,
-            onPress: openJournal,
-            a11y: `Daily log, ${JOURNAL_KIND_LABELS[n.kind]} at ${time}. Open the log`,
+            meta: n.minutes != null ? `${time}${between()}${formatMinutes(n.minutes)}` : time,
+            body: text ? <RowText numberOfLines={4} style={wordsStart(text) ?? undefined}>{text}</RowText> : undefined,
+            onPress: () => setEditingNote(n),
+            a11y: t('activity.dayScreen.logA11y', { kind: JOURNAL_KIND_LABELS[n.kind], time }),
           };
         })
       : [
           {
             key: 'journal',
             mark: <Mark size="reply" icon="create-outline" />,
-            name: 'Daily log',
-            meta: 'Nothing written',
-            footer: <PillButton title="Write" size="sm" variant="outline" icon="create-outline" onPress={openJournal} />,
-            onPress: openJournal,
-            a11y: 'Daily log: nothing written. Write',
+            name: t('activity.dayScreen.dailyLog'),
+            meta: t('activity.dayScreen.nothingWritten'),
+            footer: <PillButton title={t('activity.dayScreen.write')} size="sm" variant="outline" icon="create-outline" onPress={() => setWritingNote(true)} />,
+            onPress: () => setWritingNote(true),
+            a11y: t('activity.dayScreen.logEmptyA11y'),
           } as Reply,
         ]),
   ];
   const parts = [
-    revisions.length > 0 ? `${revisions.length} revision ${revisions.length === 1 ? 'session' : 'sessions'}` : null,
-    readings.length > 0 ? `${readings.length} timed` : null,
-    journal ? 'daily log' : null,
+    revisions.length > 0 ? t('activity.dayScreen.revisionSessions', { count: revisions.length }) : null,
+    readings.length > 0 ? t('activity.dayScreen.timedCount', { n: readings.length }) : null,
+    journal ? t('activity.dayScreen.dailyLogLower') : null,
   ].filter(Boolean);
   // Deleting a memorization (ACT-7): it takes off exactly the ayahs it added, keeping those another
   // item holds and pages memorized before it (one change to the pages, which also updates this
@@ -408,6 +498,11 @@ export default function ActivityDayScreen() {
     await queueChange({ kind: 'memorization.delete', day: item.day, id: item.id });
   };
 
+  const entryEdit = useMemorizedEntryEdit({
+    onUndoOffer: setUndoOffer,
+    onDelete: (item) => void onDeleteMemorized(item).catch((err) => logger.warn('Could not delete a memorization', err)),
+  });
+
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]}>
       {blocks ? (
@@ -429,7 +524,7 @@ export default function ActivityDayScreen() {
               <HelpButton screen="day" />
               <IconButton
                 icon="add"
-                label={date === today || date === previousIsoDay(today) ? 'Add' : 'Add a note'}
+                label={date === today || date === previousIsoDay(today) ? t('activity.add.add') : t('activity.dayScreen.addNote')}
                 onPress={() => setAddOpen(true)}
                 size={28}
                 testID="day-add"
@@ -461,7 +556,7 @@ export default function ActivityDayScreen() {
           {loadError && (
             <Tap onPress={load} style={[v2.banner, { borderBottomColor: palette.separator }]} accessibilityRole="button">
               <Ionicons name="cloud-offline-outline" size={18} color={palette.secondary} />
-              <Text style={[typeV2.body, { color: palette.text, flex: 1 }]}>Couldn't load all of this day. Tap to retry.</Text>
+              <Text style={[typeV2.body, { color: palette.text, flex: 1 }]}>{t('activity.dayScreen.couldntLoad')}</Text>
             </Tap>
           )}
           {!blocks && (
@@ -473,31 +568,43 @@ export default function ActivityDayScreen() {
               separator={false}
               testID="day-post"
             >
-              <RowText secondary>{parts.length > 0 ? parts.join(' · ') : 'Nothing logged yet'}</RowText>
+              <RowText secondary>{parts.length > 0 ? parts.join(between()) : t('activity.dayScreen.nothingLoggedYet')}</RowText>
             </ThreadRow>
           )}
           {blocks && (
             <DayBlocks
               day={date}
               today={today}
-              revisionNotes={(journal?.entries ?? []).filter((n) => n.kind === 'revision')}
-              memorizationNotes={(journal?.entries ?? []).filter((n) => n.kind === 'memorization')}
+              revisionNotes={shownNotes.filter((n) => n.kind === 'revision')}
+              memorizationNotes={shownNotes.filter((n) => n.kind === 'memorization')}
               readings={readings}
-              notes={(journal?.entries ?? []).filter((n) => n.kind === 'note')}
+              notes={shownNotes.filter((n) => n.kind === 'note')}
               onEditReading={setEditingReading}
-              onOpenLog={openJournal}
+              onEditNote={setEditingNote}
+              onAddTakeNote={(tag) => {
+                setNoteTag(tag);
+                setWritingNote(true);
+              }}
+              onDeleteNote={deleteNote}
+              onDeleteAllNotes={deleteAllNotes}
               revisedLog={logs.find((l) => l.date === date) ?? null}
               onDeleteRevised={(log) => {
                 void deleteLog(log.id);
               }}
               onDeleteMemorized={onDeleteMemorized}
-              onEditMemorized={(focusPages) => navigation.navigate('Memorization', { edit: true, focusPages })}
+              // The entry itself, over the day (MEM-15); the store app's opens the memorized pages at it.
+              onEditMemorized={(item) =>
+                memorizedEntryEditEnabled() ? entryEdit.open(item) : navigation.navigate('Memorization', { edit: true, focusPages: item.pages })
+              }
               // The reader over the day, so back returns here (ACT-20).
-              onOpenPage={(pageNumber) => navigation.navigate('QuranReader', { pageNumber })}
+              onOpenPage={(pageNumber, highlight) => navigation.navigate('QuranReader', highlight ? { pageNumber, highlight } : { pageNumber })}
+              onMemorize={memorizing.prefs ? (pageNumber) => navigation.navigate('QuranReader', { pageNumber, memorizing: true }) : undefined}
               // Opened at a block (ACT-18): scrolled to it once it is laid out.
               focusBlock={focusBlock}
               onFocusBlockLayout={(y) => scrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.md), animated: true })}
               onOpenRecording={(id) => navigation.navigate('ListenBack', { recordingId: id })}
+              onShowTake={(take, page) => navigation.navigate('QuranReader', { pageNumber: page, showTake: take.id })}
+              onSeeAllTakes={() => navigation.navigate('ActivityAll', { kind: 'recitation' })}
               onDeleteReading={removeReading}
               // Memorized today (MEM-4): first tomorrow on an automatic plan, or onto a custom plan's day.
               // A toast says so, with Undo (ACT-24): the tap used to save with no sign of it.
@@ -524,7 +631,7 @@ export default function ActivityDayScreen() {
                 meta={r.meta}
                 onPress={r.onPress}
                 onMenu={r.onMenu}
-                menuLabel="Session options"
+                menuLabel={t('activity.row.sessionOptions')}
                 lineAbove
                 lineBelow={!last}
                 separator={last}
@@ -546,7 +653,7 @@ export default function ActivityDayScreen() {
               onOpen={(r) => navigation.navigate('ListenBack', { recordingId: r.id })}
               header={
                 <Text style={[typeV2.name, v2.section, { color: palette.text }]} accessibilityRole="header">
-                  Recordings
+                  {t('activity.dayScreen.recordings')}
                 </Text>
               }
             />
@@ -557,8 +664,8 @@ export default function ActivityDayScreen() {
       <UndoToast
         visible={undoOffer != null}
         message={undoOffer?.text ?? ''}
-        actionLabel="Undo"
-        duration={6000}
+        actionLabel={t('common.undo')}
+        duration={undoOffer?.duration ?? 6000}
         onUndo={() => {
           const offer = undoOffer;
           setUndoOffer(null);
@@ -567,17 +674,18 @@ export default function ActivityDayScreen() {
         onDismiss={() => setUndoOffer(null)}
         bottomInset={tabFootprint}
       />
+      {memorizing.prefs ? <MemorizedToast bottomInset={tabFootprint} onView={(on) => (on === date ? undefined : navigation.navigate('ActivityDay', { date: on }))} /> : null}
       <HelpToast screen="day" bottomInset={tabFootprint} />
       <ActionSheet
         visible={timedMenu != null}
         onClose={() => setTimedMenu(null)}
-        title="Timed session"
+        title={t('activity.dayScreen.timedSession')}
         message={timedMenu ? formatDuration(timedMenu.durationSeconds) : undefined}
         actions={
           timedMenu
             ? [
-                { key: 'pages', label: 'Edit pages', icon: 'create-outline', onPress: () => setEditingReading(timedMenu) },
-                { key: 'delete', label: 'Delete session', icon: 'trash-outline', destructive: true, onPress: () => removeReading(timedMenu) },
+                { key: 'pages', label: t('activity.dayScreen.editPages'), icon: 'create-outline', onPress: () => setEditingReading(timedMenu) },
+                { key: 'delete', label: t('activity.readingPages.deleteSession'), icon: 'trash-outline', destructive: true, onPress: () => removeReading(timedMenu) },
               ]
             : []
         }
@@ -585,15 +693,42 @@ export default function ActivityDayScreen() {
       {blocks && (
         <AddToDaySheet
           visible={addOpen}
-          onClose={() => setAddOpen(false)}
+          onClose={() => {
+            setAddOpen(false);
+            setNoteFirst(false);
+          }}
           day={date}
           dayName={date === today ? 'today' : date === previousIsoDay(today) ? 'yesterday' : heading.title}
           logs={logs}
           // Today and yesterday take Revised elsewhere, Memorized and a note; an older day only a
           // note, so its history and the streak can't be rewritten (ACT-17).
-          noteOnly={date !== today && date !== previousIsoDay(today)}
+          noteOnly={noteFirst || (date !== today && date !== previousIsoDay(today))}
+          noteCount={shownNotes.length}
         />
       )}
+      <RevisedPickerSheet
+        visible={sittingToRevise != null}
+        onClose={() => setSittingToRevise(null)}
+        day={date}
+        dayName={date === today ? 'today' : date === previousIsoDay(today) ? 'yesterday' : heading.title}
+        logs={logs}
+        sitting={sittingToRevise}
+      />
+      {blocks && memorizedEntryEditEnabled() ? <EditMemorizedSheet {...entryEdit.sheet} dayName={`${heading.title}${between()}${heading.subtitle}`} /> : null}
+      {/* A note being edited; and, without the blocks (which have the +), a new one. */}
+      <AddNoteSheet
+        visible={editingNote != null || writingNote}
+        onClose={() => {
+          setEditingNote(null);
+          setWritingNote(false);
+          setNoteTag(null);
+        }}
+        day={date}
+        dayName={date === today ? 'today' : date === previousIsoDay(today) ? 'yesterday' : heading.title}
+        note={editingNote}
+        noteCount={shownNotes.length}
+        presetTag={noteTag}
+      />
       <ReadingPagesSheet
         session={editingReading}
         onClose={() => setEditingReading(null)}

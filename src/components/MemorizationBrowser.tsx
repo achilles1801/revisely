@@ -3,10 +3,10 @@ import {
   LayoutAnimation,
   Platform,
   StyleSheet,
-  Text,
   UIManager,
   View,
 } from 'react-native';
+import { Text } from './v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useHaptics } from '../design/haptics';
@@ -34,6 +34,8 @@ import { UserPage } from '../types';
 import { describePageRange } from '../lib/passages';
 import { PageStatus } from '../lib/memorizationChanges';
 import { arabicLabelLines } from '../lib/platformUi';
+import { between, t } from '../i18n';
+import { checkStateOf, useMemorizationToggles } from './memorization/useMemorizationToggles';
 
 if (
   Platform.OS === 'android' &&
@@ -43,6 +45,30 @@ if (
 }
 
 export type BrowserMode = 'chapter' | 'juz' | 'hizb';
+
+/**
+ * Marking by the ayah instead of by the page (a beginner's setup, BEGIN-9): the parent's own choice and toggles, and a
+ * surah's mark from its own ayahs, so a surah that shares its page (An-Nas, on the last page with Al-Falaq and Al-Ikhlas)
+ * shows as itself and never ticks the others. Everyone else marks by the page, as before.
+ */
+export interface ByAyahToggles {
+  getStatus: (page: number) => PageStatus;
+  countMemorized: (pages: number[]) => number;
+  togglePage: (page: number) => void;
+  toggleSurah: (surah: number, pages: number[]) => void;
+  toggleScope: (pages: number[]) => void;
+  /** A surah's ayahs on these pages (all of them on its own pages): how many are chosen, of how many. */
+  surahShare: (surah: number, pages: number[]) => { chosen: number; total: number };
+}
+
+type SurahShare = ByAyahToggles['surahShare'];
+
+/** A surah row's mark and bar: from its ayahs when marking by the ayah, else from its pages. */
+function surahMark(memorized: number, pages: number, share: { chosen: number; total: number } | undefined) {
+  if (share) return { state: checkStateOf(share.chosen, share.total), progress: share.total > 0 ? share.chosen / share.total : 0 };
+  const state: 'empty' | 'partial' | 'full' = memorized === 0 ? 'empty' : memorized === pages ? 'full' : 'partial';
+  return { state, progress: pages > 0 ? memorized / pages : 0 };
+}
 
 interface MemorizationBrowserProps {
   pages: UserPage[];
@@ -68,6 +94,8 @@ interface MemorizationBrowserProps {
    */
   focusPages?: number[];
   onFocusOffset?: (y: number) => void;
+  /** Marking by the ayah (ByAyahToggles): the page drafts above are then not used. */
+  byAyah?: ByAyahToggles;
 }
 
 /** The surah an entry's pages are mostly in (the earliest on a tie): the one to open at. */
@@ -93,6 +121,7 @@ export function MemorizationBrowser({
   hideMarkToggle = false,
   focusPages,
   onFocusOffset,
+  byAyah,
 }: MemorizationBrowserProps) {
   const focusSurah = useMemo(() => (focusPages && focusPages.length > 0 ? surahOfPages(focusPages) : null), [focusPages]);
   const focusSet = useMemo(() => new Set(focusPages ?? []), [focusPages]);
@@ -118,133 +147,16 @@ export function MemorizationBrowser({
   const [expandedKey, setExpandedKey] = useState<string | null>(focusSurah != null ? `surah-${focusSurah}` : null);
   const [expandedChildKey, setExpandedChildKey] = useState<string | null>(null);
 
-  const surahTrackingEnabled = !!pendingSurahChanges && !!onSurahChange;
-
-  const baseSurahSet = useMemo(
-    () => new Set(baseMemorizedSurahs),
-    [baseMemorizedSurahs],
-  );
-
-  const effectiveSurahSet = useMemo(() => {
-    if (!surahTrackingEnabled) return new Set<number>();
-    const next = new Set(baseSurahSet);
-    pendingSurahChanges!.forEach((status, num) => {
-      if (status === 'memorized') next.add(num);
-      else next.delete(num);
-    });
-    return next;
-  }, [surahTrackingEnabled, baseSurahSet, pendingSurahChanges]);
-
-  const baseStatusByPage = useMemo(() => {
-    const map = new Map<number, PageStatus>();
-    for (const p of pages) {
-      map.set(p.pageNumber, p.status === 'memorized' ? 'memorized' : 'not_memorized');
-    }
-    return map;
-  }, [pages]);
-
-  const getStatus = useCallback(
-    (pageNumber: number): PageStatus => {
-      const override = pendingChanges.get(pageNumber);
-      if (override !== undefined) return override;
-      return baseStatusByPage.get(pageNumber) ?? 'not_memorized';
-    },
-    [baseStatusByPage, pendingChanges],
-  );
-
-  const applyBulk = useCallback(
-    (pageNumbers: number[], target: PageStatus) => {
-      const next = new Map(pendingChanges);
-      for (const pn of pageNumbers) {
-        const original = baseStatusByPage.get(pn) ?? 'not_memorized';
-        if (original === target) next.delete(pn);
-        else next.set(pn, target);
-      }
-      onChange(next);
-    },
-    [pendingChanges, baseStatusByPage, onChange],
-  );
-
-  const countMemorized = useCallback(
-    (pageNumbers: number[]) => {
-      let n = 0;
-      for (const pn of pageNumbers) if (getStatus(pn) === 'memorized') n++;
-      return n;
-    },
-    [getStatus],
-  );
-
-  const setSurahPending = useCallback(
-    (surahNumber: number, target: PageStatus) => {
-      if (!surahTrackingEnabled) return;
-      const next = new Map(pendingSurahChanges!);
-      const baseTarget: PageStatus = baseSurahSet.has(surahNumber)
-        ? 'memorized'
-        : 'not_memorized';
-      if (baseTarget === target) next.delete(surahNumber);
-      else next.set(surahNumber, target);
-      onSurahChange!(next);
-    },
-    [surahTrackingEnabled, pendingSurahChanges, baseSurahSet, onSurahChange],
-  );
-
-  // Tarteel-style cascading toggle for a surah. Updates surah-level intent
-  // plus the page-level state, with shared-page protection.
-  const toggleSurah = useCallback(
-    (surahNumber: number, surahPages: number[]) => {
-      const allMemorized =
-        countMemorized(surahPages) === surahPages.length;
-      const target: PageStatus = allMemorized ? 'not_memorized' : 'memorized';
-
-      if (surahTrackingEnabled) setSurahPending(surahNumber, target);
-
-      if (target === 'memorized') {
-        applyBulk(surahPages, 'memorized');
-        return;
-      }
-
-      if (!surahTrackingEnabled) {
-        applyBulk(surahPages, 'not_memorized');
-        return;
-      }
-
-      const futureSet = new Set(effectiveSurahSet);
-      futureSet.delete(surahNumber);
-      const pagesToClear = surahPages.filter((pn) => {
-        const surahsOnPage = getSurahsForPage(pn);
-        return !surahsOnPage.some((s) => futureSet.has(s.number));
-      });
-      if (pagesToClear.length > 0) applyBulk(pagesToClear, 'not_memorized');
-    },
-    [
-      countMemorized,
-      surahTrackingEnabled,
-      setSurahPending,
-      effectiveSurahSet,
-      applyBulk,
-    ],
-  );
-
-  const togglePage = useCallback(
-    (pageNumber: number) => {
-      applyBulk(
-        [pageNumber],
-        getStatus(pageNumber) === 'memorized' ? 'not_memorized' : 'memorized',
-      );
-    },
-    [applyBulk, getStatus],
-  );
-
-  const toggleScope = useCallback(
-    (pageNumbers: number[]) => {
-      const target: PageStatus =
-        countMemorized(pageNumbers) === pageNumbers.length
-          ? 'not_memorized'
-          : 'memorized';
-      applyBulk(pageNumbers, target);
-    },
-    [countMemorized, applyBulk],
-  );
+  const byPage = useMemorizationToggles({
+    pages,
+    pendingChanges,
+    onChange,
+    baseMemorizedSurahs,
+    pendingSurahChanges,
+    onSurahChange,
+  });
+  const { getStatus, countMemorized, togglePage, toggleSurah, toggleScope } = byAyah ?? byPage;
+  const surahShare = byAyah?.surahShare;
 
   const expand = useCallback((key: string | null) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -284,6 +196,7 @@ export function MemorizationBrowser({
           togglePage={togglePage}
           toggleSurah={toggleSurah}
           getStatus={getStatus}
+          surahShare={surahShare}
           focusSurah={focusSurah}
           focusSet={focusSet}
           onFocusRowLayout={setRowY}
@@ -301,6 +214,7 @@ export function MemorizationBrowser({
           toggleSurah={toggleSurah}
           toggleScope={toggleScope}
           getStatus={getStatus}
+          surahShare={surahShare}
         />
       )}
       {mode === 'hizb' && (
@@ -315,6 +229,7 @@ export function MemorizationBrowser({
           toggleSurah={toggleSurah}
           toggleScope={toggleScope}
           getStatus={getStatus}
+          surahShare={surahShare}
         />
       )}
       </View>
@@ -323,6 +238,14 @@ export function MemorizationBrowser({
 }
 
 // ===== Row helpers =====
+
+/**
+ * A row's name and details grow with Dynamic Type to this, then wrap by the word; the Arabic name to ARABIC_MAX_SCALE. A
+ * row is dense (the circle, the number, the name, the Arabic, the chevron): on an iPhone SE (375pt) the name's column
+ * keeps about 122pt, which the longest word of a surah's name ("Mumtahanah") fills at 1.3 (memorizationBrowserFit.test).
+ */
+export const ROW_MAX_SCALE = 1.3;
+export const ARABIC_MAX_SCALE = 1.2;
 
 interface BaseRowProps {
   number: number;
@@ -351,6 +274,7 @@ function ChapterList({
   togglePage,
   toggleSurah,
   getStatus,
+  surahShare,
   focusSurah,
   focusSet,
   onFocusRowLayout,
@@ -362,6 +286,7 @@ function ChapterList({
   togglePage: (page: number) => void;
   toggleSurah: (surah: number, pages: number[]) => void;
   getStatus: (page: number) => PageStatus;
+  surahShare?: SurahShare;
   focusSurah?: number | null;
   focusSet?: Set<number>;
   onFocusRowLayout?: (y: number) => void;
@@ -373,13 +298,7 @@ function ChapterList({
         const surahPages = getPagesForSurah(s.number);
         const memorized = countMemorized(surahPages);
         const isExpanded = expandedKey === `surah-${s.number}`;
-        const state: 'empty' | 'partial' | 'full' =
-          memorized === 0
-            ? 'empty'
-            : memorized === surahPages.length
-              ? 'full'
-              : 'partial';
-        const progress = surahPages.length > 0 ? memorized / surahPages.length : 0;
+        const { state, progress } = surahMark(memorized, surahPages.length, surahShare?.(s.number, surahPages));
         return (
           <View
             key={`c-${s.number}`}
@@ -389,7 +308,7 @@ function ChapterList({
             <BaseRow
               number={s.number}
               englishTitle={s.name}
-              englishSub={`${surahPages.length} page${surahPages.length === 1 ? '' : 's'}`}
+              englishSub={t('common.pages', { count: surahPages.length })}
               arabic={s.nameArabic}
               expanded={isExpanded}
               markMode={markMode}
@@ -428,6 +347,7 @@ function JuzList({
   toggleSurah,
   toggleScope,
   getStatus,
+  surahShare,
 }: {
   markMode: boolean;
   expandedKey: string | null;
@@ -439,6 +359,7 @@ function JuzList({
   toggleSurah: (surah: number, pages: number[]) => void;
   toggleScope: (pages: number[]) => void;
   getStatus: (page: number) => PageStatus;
+  surahShare?: SurahShare;
 }) {
   const juzes = Array.from({ length: 30 }, (_, i) => i + 1);
   return (
@@ -460,7 +381,7 @@ function JuzList({
           <View key={`j-${juzNumber}`}>
             <BaseRow
               number={juzNumber}
-              englishTitle={`Juz ${juzNumber}`}
+              englishTitle={t('common.juzN', { n: juzNumber })}
               // What the juz holds, by surah (surahs and juz first, never page numbers).
               englishSub={describePageRange(range.start, range.end, { form: 'short', wholeJuz: false })}
               arabic={startingSurah?.nameArabic ?? ''}
@@ -478,18 +399,13 @@ function JuzList({
                   const sMemorized = countMemorized(s.pagesInJuz);
                   const sExpanded =
                     expandedChildKey === `juz-${juzNumber}-surah-${s.number}`;
-                  const sState: 'empty' | 'partial' | 'full' =
-                    sMemorized === 0
-                      ? 'empty'
-                      : sMemorized === s.pagesInJuz.length
-                        ? 'full'
-                        : 'partial';
+                  const sState = surahMark(sMemorized, s.pagesInJuz.length, surahShare?.(s.number, s.pagesInJuz)).state;
                   return (
                     <View key={`js-${juzNumber}-${s.number}`}>
                       <BaseRow
                         number={s.number}
                         englishTitle={s.name}
-                        englishSub={`${s.pagesInJuz.length} page${s.pagesInJuz.length === 1 ? '' : 's'} in juz`}
+                        englishSub={t('memorization.browser.pagesInJuz', { count: s.pagesInJuz.length })}
                         arabic={s.nameArabic}
                         expanded={sExpanded}
                         markMode={markMode}
@@ -535,6 +451,7 @@ function HizbList({
   toggleSurah,
   toggleScope,
   getStatus,
+  surahShare,
 }: {
   markMode: boolean;
   expandedKey: string | null;
@@ -546,6 +463,7 @@ function HizbList({
   toggleSurah: (surah: number, pages: number[]) => void;
   toggleScope: (pages: number[]) => void;
   getStatus: (page: number) => PageStatus;
+  surahShare?: SurahShare;
 }) {
   const hizbs: HizbInfo[] = getAllHizbs();
   return (
@@ -564,6 +482,7 @@ function HizbList({
           toggleSurah={toggleSurah}
           toggleScope={toggleScope}
           getStatus={getStatus}
+          surahShare={surahShare}
         />
       ))}
     </ListGroup>
@@ -582,6 +501,7 @@ function HizbRow({
   toggleSurah,
   toggleScope,
   getStatus,
+  surahShare,
 }: {
   hizb: HizbInfo;
   markMode: boolean;
@@ -594,6 +514,7 @@ function HizbRow({
   toggleSurah: (surah: number, pages: number[]) => void;
   toggleScope: (pages: number[]) => void;
   getStatus: (page: number) => PageStatus;
+  surahShare?: SurahShare;
 }) {
   const hizbPages = useMemo(() => getPagesForHizb(hizb.number), [hizb.number]);
   const startingSurah = useMemo(
@@ -618,9 +539,9 @@ function HizbRow({
     <View>
       <BaseRow
         number={hizb.number}
-        englishTitle={`Hizb ${hizb.number}`}
+        englishTitle={t('memorization.browser.hizbN', { n: hizb.number })}
         englishSub={describePageRange(hizb.startPage, hizb.endPage, { form: 'short', wholeJuz: false })}
-        englishSubAlt={`Juz ${hizb.juzNumber}`}
+        englishSubAlt={t('common.juzN', { n: hizb.juzNumber })}
         arabic={startingSurah?.nameArabic ?? ''}
         expanded={expanded}
         markMode={markMode}
@@ -636,18 +557,13 @@ function HizbRow({
             const sMemorized = countMemorized(s.pagesInHizb);
             const sExpanded =
               expandedChildKey === `hizb-${hizb.number}-surah-${s.number}`;
-            const sState: 'empty' | 'partial' | 'full' =
-              sMemorized === 0
-                ? 'empty'
-                : sMemorized === s.pagesInHizb.length
-                  ? 'full'
-                  : 'partial';
+            const sState = surahMark(sMemorized, s.pagesInHizb.length, surahShare?.(s.number, s.pagesInHizb)).state;
             return (
               <View key={`hs-${hizb.number}-${s.number}`}>
                 <BaseRow
                   number={s.number}
                   englishTitle={s.name}
-                  englishSub={`${s.pagesInHizb.length} page${s.pagesInHizb.length === 1 ? '' : 's'} in hizb`}
+                  englishSub={t('memorization.browser.pagesInHizb', { count: s.pagesInHizb.length })}
                   arabic={s.nameArabic}
                   expanded={sExpanded}
                   markMode={markMode}
@@ -703,10 +619,10 @@ function ChildGroup({ children }: { children: React.ReactNode }) {
 
 // ===== Controls and rows =====
 
-const BROWSER_MODES_V2: { value: BrowserMode; label: string }[] = [
-  { value: 'chapter', label: 'Surahs' },
-  { value: 'juz', label: 'Juz' },
-  { value: 'hizb', label: 'Hizb' },
+const browserModes = (): { value: BrowserMode; label: string }[] => [
+  { value: 'chapter', label: t('memorization.browser.modes.surahs') },
+  { value: 'juz', label: t('memorization.browser.modes.juz') },
+  { value: 'hizb', label: t('memorization.browser.modes.hizb') },
 ];
 
 function ControlsV2({
@@ -725,12 +641,12 @@ function ControlsV2({
   return (
     <View style={[v2s.controls, { borderBottomColor: palette.separator }]}>
       <View style={v2s.flex}>
-        <PillTabs<BrowserMode> options={BROWSER_MODES_V2} value={mode} onChange={onMode} testID="browser-modes" />
+        <PillTabs<BrowserMode> options={browserModes()} value={mode} onChange={onMode} testID="browser-modes" />
       </View>
       {onMarkMode ? (
         <IconButton
           icon={markMode ? 'checkmark' : 'create-outline'}
-          label={markMode ? 'Done marking' : 'Mark memorized pages'}
+          label={markMode ? t('memorization.browser.doneMarking') : t('memorization.browser.markPages')}
           onPress={onMarkMode}
           testID="browser-mark-toggle"
         />
@@ -768,7 +684,7 @@ function CheckV2({
       disabled={!onPress}
       hitSlop={8}
       accessibilityRole="checkbox"
-      accessibilityLabel={`${label} memorized`}
+      accessibilityLabel={t('memorization.browser.checkLabel', { label })}
       accessibilityState={{ checked: full ? true : partial ? 'mixed' : false }}
       style={[
         v2s.check,
@@ -807,16 +723,16 @@ function BaseRow({
   testID,
 }: BaseRowProps) {
   const { palette } = useTheme();
-  const sub = [englishSub, englishSubAlt].filter(Boolean).join(' · ');
+  const sub = [englishSub, englishSubAlt].filter(Boolean).join(between());
   const partial = checkState === 'partial';
   const state =
     checkState === 'full'
-      ? 'memorized'
+      ? t('memorization.browser.memorized')
       : partial
         ? typeof progress === 'number'
-          ? `${Math.round(progress * 100)}% memorized`
-          : 'partly memorized'
-        : 'not memorized';
+          ? t('memorization.browser.percentMemorized', { percent: Math.round(progress * 100) })
+          : t('memorization.browser.partly')
+        : t('memorization.browser.notMemorized');
   return (
     <View style={[v2s.rowWrap, { borderBottomColor: palette.separator }]}>
       <View style={[v2s.row, nested && v2s.nestedRow]}>
@@ -834,8 +750,16 @@ function BaseRow({
           {/* While marking, the box says memorized or not; the mark keeps the number. */}
           <Mark size={nested ? 'nested' : 'reply'} label={String(number)} done={!markMode && checkState === 'full'} />
           <View style={v2s.main}>
-            <Text style={[typeV2.name, { color: palette.text }]}>{englishTitle}</Text>
-            {sub ? <Text style={[typeV2.meta, { color: palette.secondary }]}>{sub}</Text> : null}
+            {/* Chrome: they grow with Dynamic Type to ROW_MAX_SCALE, then wrap by the word. Uncapped, at the largest text on
+                an SE a name broke a syllable a line ("Ash / - / Shu / 'ara") and "10 pages" was cut. */}
+            <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={ROW_MAX_SCALE} testID={testID ? `${testID}-name` : undefined}>
+              {englishTitle}
+            </Text>
+            {sub ? (
+              <Text style={[typeV2.meta, { color: palette.secondary }]} maxFontSizeMultiplier={ROW_MAX_SCALE}>
+                {sub}
+              </Text>
+            ) : null}
             {partial && typeof progress === 'number' && progress > 0 ? (
               <View style={v2s.progress}>
                 <ProgressBar progress={progress * 100} height={3} />
@@ -843,7 +767,12 @@ function BaseRow({
             ) : null}
           </View>
           {arabic ? (
-            <Text style={[arabicV2(20), v2s.arabic, { color: palette.text }]} accessibilityLanguage="ar" numberOfLines={arabicLabelLines}>
+            <Text
+              style={[arabicV2(20, ARABIC_MAX_SCALE), v2s.arabic, { color: palette.text }]}
+              accessibilityLanguage="ar"
+              numberOfLines={arabicLabelLines}
+              maxFontSizeMultiplier={ARABIC_MAX_SCALE}
+            >
               {arabic}
             </Text>
           ) : null}
@@ -861,14 +790,13 @@ function PageGrid({ pages, getStatus, markMode, togglePage, nested, focusSet }: 
   return (
     <View style={[v2s.grid, nested && v2s.nestedGrid, { borderBottomColor: palette.separator }]}>
       <Text style={[typeV2.meta, { color: palette.secondary }]}>
-        {markMode ? 'Tap a page to mark it memorized, or not' : 'Memorized pages are filled'}
+        {markMode ? t('memorization.browser.tapToMark') : t('memorization.browser.filled')}
       </Text>
       <View style={v2s.chips}>
         {pages.map((p) => {
           const on = getStatus(p) === 'memorized';
           const focused = focusSet?.has(p) ?? false;
           const style = [v2s.chip, { backgroundColor: on ? palette.done : palette.fill }, focused && { borderWidth: 2, borderColor: palette.text }];
-          const where = focused ? ', in the entry you opened' : '';
           const label = (
             <Text
               style={[typeV2.meta, typeV2.numeral, on && v2s.chipOn, { color: on ? palette.onDone : palette.text }]}
@@ -885,7 +813,7 @@ function PageGrid({ pages, getStatus, markMode, togglePage, nested, focusSet }: 
                 togglePage(p);
               }}
               accessibilityRole="checkbox"
-              accessibilityLabel={`Page ${p}${where}`}
+              accessibilityLabel={t(focused ? 'memorization.browser.pageOpened' : 'memorization.browser.page', { page: p })}
               accessibilityState={{ checked: on }}
               style={style}
               testID={`page-chip-${p}`}
@@ -897,7 +825,10 @@ function PageGrid({ pages, getStatus, markMode, togglePage, nested, focusSet }: 
               key={`pg-${p}`}
               style={style}
               accessible
-              accessibilityLabel={`Page ${p}${where}, ${on ? 'memorized' : 'not memorized'}`}
+              accessibilityLabel={t(focused ? 'memorization.browser.pageOpenedState' : 'memorization.browser.pageState', {
+                page: p,
+                state: on ? t('memorization.browser.memorized') : t('memorization.browser.notMemorized'),
+              })}
               testID={`page-chip-${p}`}
             >
               {label}

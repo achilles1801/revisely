@@ -1,7 +1,7 @@
 // The Activity revision items of the last 400 days, for the streak (C5): the Dashboard, the
 // widget and the reminders read it through here. Until it loads, callers use the session logs.
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import * as firestoreService from '../services/firestoreService';
 import type { RevisionLog } from '../types';
 import { catchUpPagesOf } from './aheadCredit';
@@ -9,6 +9,7 @@ import { revisionItemId } from './revisionItems';
 import { dateToLocalISODay } from './schedulePlans';
 import type { HistoryItem } from './streakFromItems';
 import type { OutboxEntry } from './offline/ops';
+import { pendingEntries } from './offline/outbox';
 
 export const HISTORY_DAYS = 400;
 
@@ -18,6 +19,26 @@ export async function loadActivityHistory(day: string): Promise<HistoryItem[]> {
   const from = dateToLocalISODay(new Date(y, m - 1, d - HISTORY_DAYS));
   const r = await firestoreService.getActivityItemsBetween(from, day);
   return historyOf(r.revisions);
+}
+
+const samePages = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((p, i) => p === b[i]);
+
+/** Two reads of the history hold the same items, in the same order: Home keeps the one it has (no render). */
+export function sameHistory(a: readonly HistoryItem[], b: readonly HistoryItem[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((x, i) => {
+      const y = b[i];
+      return (
+        x.id === y.id &&
+        x.day === y.day &&
+        x.countsFor === y.countsFor &&
+        x.occurredAt === y.occurredAt &&
+        samePages(x.pages, y.pages) &&
+        samePages(x.assigned, y.assigned)
+      );
+    })
+  );
 }
 
 /** The server's Revised items as the streak reads them. */
@@ -102,6 +123,19 @@ export function useActivityHistory(day: string | null, enabled: boolean, key: un
   return history;
 }
 
+/**
+ * The Activity items as Home counts them, for the widget and the reminders (USER-2): read again whenever `key` changes
+ * (a session saved, the outbox changed: a page logged by hand queued or sent), with the pages logged by hand still
+ * waiting on the phone (offline, or not sent yet). Before (the user-matrix sweep, Nov 27 2026), both read the items only
+ * when the number of sessions changed and left the waiting ones out: today logged by hand in Activity stayed "5 pages
+ * left" on the widget, with its reminders still coming, until the next launch.
+ */
+export function useScreenHistory(uid: string | null | undefined, day: string | null, enabled: boolean, key: string): HistoryItem[] | null {
+  const own = useActivityHistory(day, enabled, key);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => withPendingHandLogs(own, uid ? pendingEntries(uid) : []), [own, uid, key]);
+}
+
 // The copy Home read last, shared: Revo builds its context from the same items Home's streak
 // reads (lib/todaySnapshot), without a second read of 400 days. Per account and day.
 let shared: { uid: string; day: string; items: HistoryItem[] } | null = null;
@@ -112,16 +146,21 @@ export function shareActivityHistory(uid: string, day: string, items: HistoryIte
   for (const l of listeners) l();
 }
 
+/** The history Home read last for this account and day, or null. */
+export function sharedActivityHistory(uid: string | null | undefined, day: string): HistoryItem[] | null {
+  return shared && uid && shared.uid === uid && shared.day === day ? shared.items : null;
+}
+
 /** The history Home read last for this account and day, or null (callers use the logs, as Home does). */
 export function useSharedActivityHistory(uid: string | null | undefined, day: string): HistoryItem[] | null {
-  const current = useSyncExternalStore(
+  useSyncExternalStore(
     (onChange) => {
       listeners.add(onChange);
       return () => void listeners.delete(onChange);
     },
     () => shared,
   );
-  return current && uid && current.uid === uid && current.day === day ? current.items : null;
+  return sharedActivityHistory(uid, day);
 }
 
 /** Whether a history item is pages logged by hand (Activity's + → Revised elsewhere). */

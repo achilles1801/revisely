@@ -1,0 +1,15 @@
+# Puts the flow's account on the beginner path with all of it but An-Naba memorized (scripts/seed-beginner.js), and its
+# Home drawn as a beginner's (beginner-open.yaml). Ends on Home with Learn next on An-Naba in view.
+appId: com.revisionbuddy.app
+---
+# What the app holds goes out first: a change sent after the seed would go over it (app-sent.yaml).
+- runFlow: app-sent.yaml
+- runScript:
+    file: ../scripts/seed-beginner.js
+- runFlow: beginner-open.yaml
+- scrollUntilVisible:
+    element:
+      id: learn-next-name
+      text: "An-Naba"
+    direction: DOWN
+    timeout: 60000

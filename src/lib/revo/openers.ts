@@ -5,10 +5,11 @@
 // pages, a juz. A day's and the Overview's line end with today's next part while today isn't done.
 // Opened again from the same place with nothing changed, its second sentence takes turns (REVO-35).
 
-import { surahName, placeOfPage } from '../passages';
+import { surahName, placeOfPage, withoutAmount, type PartialPages } from '../passages';
 import { shiftDay } from '../journal';
-import { isRevisable } from '../memorizedAyahs';
+import { isRevisable, partlyMemorizedAyahs, revisablePages } from '../memorizedAyahs';
 import { getJuzForPage, getSurahForPage } from '../quranData';
+import { firstSurahOfPage } from '../pageSurahs';
 import { timesWord } from '../recency';
 import { juzPages } from './attachments';
 import { dayFacts, daysBetween, passageFacts, type Prepared } from './facts';
@@ -16,6 +17,10 @@ import { asides, revoChips, revoGreeting, revoHello, todayDone, type Aside, type
 import type { RevoPlace } from './place';
 import type { RevoContext, RevoDayFacts, RevoPassageFacts } from './types';
 import { passageLong, passageShort } from './words';
+import { currentLanguage, formatDate, t, weekdayName } from '../../i18n';
+import { scheduleSummary } from '../scheduleSummary';
+import type { UserPage } from '../../types';
+import * as arabic from './openers.ar';
 
 const NBSP = ' ';
 const juzName = (juz: number) => `Juz${NBSP}${juz}`;
@@ -34,6 +39,8 @@ export type PlaceFacts =
       revised: readonly number[];
     }
   | { kind: 'overview'; daysRevised: number; daysSoFar: number; pages: number }
+  /** Edit schedule (REVO-43): the schedule in its header's words, null with nothing to schedule. */
+  | { kind: 'schedule'; perDay: string | null; repeats: string | null }
   | {
       kind: 'insights';
       /** Smart Tracking: the weak part left longest, and days since it was revised (null: never). */
@@ -63,11 +70,11 @@ function weakLeftLongest(ctx: RevoContext): number[] {
   return ctx.weakPages.includes(first + 1) ? [first, first + 1] : [first];
 }
 
-/** The surah most of these pages are in (a tie goes to the earlier one). */
-function mostlyIn(pages: readonly number[]): string | null {
+/** The surah most of these pages are in (a tie goes to the earlier one); a page two surahs share is the one it counts for (MEM-24). */
+function mostlyIn(pages: readonly number[], partial?: PartialPages): string | null {
   const count = new Map<number, number>();
   for (const p of pages) {
-    const s = getSurahForPage(p).number;
+    const s = firstSurahOfPage(p, partial) ?? getSurahForPage(p).number;
     count.set(s, (count.get(s) ?? 0) + 1);
   }
   let best: number | null = null;
@@ -106,7 +113,7 @@ export function placeFacts(place: RevoPlace | null | undefined, prepared: Prepar
     case 'weakSpots':
     case 'strength':
       if (strength) {
-        return { kind: 'weak', from: place.kind, count: ctx.totals.weakPages, mostIn: mostlyIn(ctx.weakPages), longest: weakLeftLongest(ctx) };
+        return { kind: 'weak', from: place.kind, count: ctx.totals.weakPages, mostIn: mostlyIn(ctx.weakPages, partlyMemorizedAyahs(prepared.src.pages)), longest: weakLeftLongest(ctx) };
       }
       return placeFacts({ kind: 'insights' }, prepared, ctx, strength);
     case 'insights': {
@@ -136,19 +143,24 @@ export function placeFacts(place: RevoPlace | null | undefined, prepared: Prepar
     }
     case 'juz':
       return { kind: 'juz', juz: place.juz, facts: passageFacts(juzPages(place.juz), prepared) };
+    case 'schedule': {
+      const [y, m, d] = today.split('-').map(Number);
+      const s = scheduleSummary(prepared.src.user, revisablePages(prepared.src.pages) as UserPage[], new Date(y, m - 1, d));
+      return { kind: 'schedule', perDay: s?.perDay ?? null, repeats: s?.repeats ?? null };
+    }
     default:
       return null;
   }
 }
 
 /** One sentence and the suggestion that goes with it. */
-interface Line {
+export interface Line {
   text: string;
   chip?: string | null;
 }
 
 /** What a place's line is made of: its lead, the sentence after it, and what takes that sentence's turn when opened again. */
-interface Built {
+export interface Built {
   lead: string;
   second: Line | null;
   /** The second sentence's turns (REVO-35), from the second open on. */
@@ -156,8 +168,8 @@ interface Built {
   chips: (string | null | undefined)[];
 }
 
-const weekdayOf = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' });
-const dateOf = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+const weekdayOf = (day: string) => weekdayName(new Date(`${day}T12:00:00`));
+const dateOf = (day: string) => formatDate(new Date(`${day}T12:00:00`), { weekday: 'long', day: 'numeric', month: 'long' }, 'device');
 
 /** How a day is named from today: "Yesterday", "Tuesday" (within a week), else its date. */
 function dayWords(day: string, today: string): { name: string; on: string; bare: string; near: boolean } {
@@ -215,7 +227,7 @@ function dayLine(f: Extract<PlaceFacts, { kind: 'day' }>, ctx: RevoContext): Bui
   let lead: string;
   let chips: (string | null)[];
   if (plan && plan.pages > 0) {
-    const name = passageLong(f.plan);
+    const name = withoutAmount(passageLong(f.plan));
     const done = plan.pages - plan.notDone;
     // "all 28 pages", "both pages", "its page".
     const every = plan.pages === 1 ? 'its page' : plan.pages === 2 ? 'both pages' : `all ${plural(plan.pages, 'page')}`;
@@ -366,6 +378,21 @@ export interface Opener {
   chips: string[];
 }
 
+/**
+ * Opened from Edit schedule (REVO-43, Revisely Dev): the schedule, an offer to draft a change, and four starters (a
+ * draft only ever opens in Edit schedule, unsaved).
+ */
+function scheduleOpener(name: string | null, f: Extract<PlaceFacts, { kind: 'schedule' }>): Opener {
+  const lead =
+    f.perDay && f.repeats
+      ? t('revo.schedule.line', { perDay: f.perDay, repeats: f.repeats.charAt(0).toLocaleLowerCase() + f.repeats.slice(1) })
+      : t('revo.schedule.empty');
+  return {
+    text: [revoHello(name), lead].join(' '),
+    chips: [t('revo.schedule.lighter'), t('revo.schedule.sooner'), t('revo.schedule.rest'), t('revo.schedule.newPlan')],
+  };
+}
+
 const uniq = (list: (string | null | undefined)[]) => [...new Set(list.filter((c): c is string => !!c))].slice(0, 3);
 
 /**
@@ -380,21 +407,24 @@ export function revoOpener(
   extras: GreetingExtras = {},
 ): Opener {
   if (facts == null) return { text: revoGreeting(name, ctx, open, extras), chips: revoChips(ctx, open, extras) };
+  if (facts.kind === 'schedule') return scheduleOpener(name, facts);
   const strength = extras.strength !== false;
+  // In Arabic, the same facts in Arabic sentences (openers.ar.ts).
+  const L = currentLanguage() === 'ar' ? arabic : { dayLine, overviewLine, insightLines, weakLine, juzLine };
   if (facts.kind === 'insights') {
-    const lines = insightLines(facts, ctx);
+    const lines = L.insightLines(facts, ctx);
     if (lines.length === 0) return { text: revoGreeting(name, ctx, open, extras), chips: revoChips(ctx, open, extras) };
     const pick = lines[open % lines.length];
     return { text: [revoHello(name), ...pick.lines.map((l) => l.text)].join(' '), chips: uniq(pick.chips) };
   }
   const built =
     facts.kind === 'day'
-      ? dayLine(facts, ctx)
+      ? L.dayLine(facts, ctx)
       : facts.kind === 'overview'
-        ? overviewLine(facts, ctx)
+        ? L.overviewLine(facts, ctx)
         : facts.kind === 'weak'
-          ? weakLine(facts)
-          : juzLine(facts, strength);
+          ? L.weakLine(facts)
+          : L.juzLine(facts, strength);
   const turns = [...built.turns, ...placeTurns(ctx, extras)];
   // Opened again with nothing changed: the second sentence takes its turn, so two opens in a row differ.
   const second = open > 0 && turns.length > 0 ? turns[(open - 1) % turns.length] : built.second;

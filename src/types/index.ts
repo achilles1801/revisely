@@ -2,10 +2,19 @@
 export type PageStatus = 'not_memorized' | 'in_progress' | 'memorized';
 
 // User profile and preferences
+/** The paths an account can be set to (lib/paths); today's path is the field's absence. */
+/**
+ * A beginner's Home once it isn't just the path's (lib/paths): 'switched', it went by itself and stays gone (BEGIN-10);
+ * 'off', turned off in Settings before that; 'on', turned back on after it switched or with the path finished, theirs to
+ * keep (BEGIN-11).
+ */
+export type BeginnerHomeField = 'on' | 'off' | 'switched';
+export type RevisionPathField = 'beginner' | 'hafiz';
+
 export interface User {
   id: string;
   createdAt: string;
-  name?: string;                    // User's display name
+  name?: string; // User's display name
   /** Set by an admin only (clients can't write it): this account's TestFlight
    *  installs follow the preview update channel (lib/updateChannel). */
   previewTester?: boolean;
@@ -15,7 +24,7 @@ export interface User {
   hasSeenSmartTrackingPreview: boolean;
 
   // Preferences
-  dailyPageCapacity: number;        // e.g., 20 pages
+  dailyPageCapacity: number; // e.g., 20 pages
   // How the daily quota is interpreted. 'pages' uses dailyPageCapacity as a
   // raw page count; 'juz' uses dailyJuzCount and ignores dailyPageCapacity.
   // 'pages' is the historical default; 'juz' was added so users who think
@@ -24,7 +33,7 @@ export interface User {
   scheduleMode: 'pages' | 'juz';
   // Only meaningful when scheduleMode === 'juz'. Defaults to 1 for new users.
   dailyJuzCount: number;
-  reminderTime: string;             // "08:00"
+  reminderTime: string; // "08:00"
   notificationsEnabled: boolean;
 
   // Current progress
@@ -76,6 +85,27 @@ export interface User {
   accent?: 'indigo' | 'crimson' | 'jade';
   /** The last "What's new" release this account finished, or set up on (lib/help/whatsNew, NEW-1). */
   whatsNewSeen?: string;
+  /**
+   * Which path setup put the account on (PATH-1, lib/paths): 'beginner' from setup's first answer "None yet, or a few
+   * surahs" (Revisely Dev). Absent: today's path, as every account set up before it. Null clears it. 'hafiz' is kept for
+   * a path not built yet.
+   */
+  path?: RevisionPathField | null;
+  /**
+   * What became of a beginner's Home (BeginnerHomeField; BEGIN-10, BEGIN-11, lib/paths); absent or null: left to the path,
+   * on until it's finished. Read only for an account on the beginner path.
+   */
+  beginnerHome?: BeginnerHomeField | null;
+  /** Time is counted by itself, revising and memorizing (SET-9, lib/release/countTime; Revisely Dev); absent: only by the timer. */
+  countTime?: boolean;
+  /** Memorizing (MEM-17, lib/memorizing; Revisely Dev): the goal and what goes with it; absent, or with a null goal: no goal. */
+  memorizing?: import('../lib/memorizing/prefs').MemorizingKept;
+  /** The surahs he chooses to memorize (SEAL-1, lib/surahSets; Revisely Dev); absent: none. */
+  memorizingPicks?: number[];
+  /** The one surah he is memorizing (SEAL-3); null or absent: none chosen. */
+  activeSurah?: number | null;
+  /** The juz whose sealing has been shown (SEAL-6); each is shown once, ever. */
+  sealsSeen?: number[];
   // Pages carried into one revision day. They go first that day and replace its
   // first `skip` scheduled pages (the ones the shift moved back). Only applies
   // while `day` is the revision day.
@@ -84,7 +114,14 @@ export interface User {
    * `next`: the next day's pages put there that way while this day's carry still applies (read with
    * carryOverOn, lib/algorithm), so saving tomorrow's never drops today's.
    */
-  carryOver?: { day: string; pages: number[]; skip?: number; source?: 'insights' | null; from?: Record<string, string>; next?: { day: string; pages: number[]; source?: 'insights' | null } | null } | null;
+  carryOver?: {
+    day: string;
+    pages: number[];
+    skip?: number;
+    source?: 'insights' | null;
+    from?: Record<string, string>;
+    next?: { day: string; pages: number[]; source?: 'insights' | null } | null;
+  } | null;
   // Pages the whole schedule has been moved back by carry-overs; every day reads
   // its pages this many earlier in the cycle. Reset when a plan is saved.
   scheduleShiftPages?: number;
@@ -131,13 +168,13 @@ export interface SavedPlan {
 
 // User's relationship with each Quran page
 export interface UserPage {
-  pageNumber: number;               // 1-604
+  pageNumber: number; // 1-604
   status: PageStatus;
   dateMemorized: string | null;
-  weaknessRating: number;           // 1-5, default 4
+  weaknessRating: number; // 1-5, default 4
   lastRevisedDate: string | null;
   totalRevisionCount: number;
-  skipCount: number;                // times scheduled but not revised
+  skipCount: number; // times scheduled but not revised
   /**
    * A partly memorized page (status 'in_progress', Firestore's 'learning'): its memorized ayahs,
    * as sura × 1000 + ayah (lib/memorizedAyahs). Meaningless on any other status.
@@ -160,6 +197,14 @@ export interface RevisionLog {
   durationMinutes: number | null;
   // Pages revised in this session but credited to a later day (lib/aheadCredit).
   ahead?: Record<string, number[]>;
+  // The pages durationMinutes went into (SET-9), where that is known; absent: all of the day's.
+  timedPages?: number[];
+  // How long each page was in front, every phone's together (SESS-12), where that is kept.
+  pageSecs?: Record<string, number>;
+  // The timers run in it, each its own row in the day (ACT-64, Revisely Dev).
+  timed?: import('./firestore').TimedSitting[];
+  // The pages added to the day from earlier days (CARRY-2, CARRY-3), kept once its carry-over has moved on (ACT-32).
+  carriedPages?: number[];
 }
 
 // One day in the user's personal memorization/revision journal. Free-form text
@@ -187,7 +232,7 @@ export interface JournalNote {
  * (see journalDayFromEntries), so the day-level views read them as before.
  */
 export interface JournalEntry {
-  date: string;                     // YYYY-MM-DD
+  date: string; // YYYY-MM-DD
   entries: JournalNote[];
   memorization: string;
   memorizationMinutes: number | null;
@@ -211,22 +256,24 @@ export interface ReadingSession {
   id: string;
   /** Revision day (YYYY-MM-DD, fajr-aware) the session started on. */
   date: string;
-  startedAt: number;                // ms since epoch
-  endedAt: number;                  // ms since epoch
-  durationSeconds: number;          // active time (pauses excluded)
+  startedAt: number; // ms since epoch
+  endedAt: number; // ms since epoch
+  durationSeconds: number; // active time (pauses excluded)
   mode: ReadingTimerMode;
   targetSeconds: number | null;
   /** Pages the user says they read — assigned/edited after the fact. */
   pages: number[];
   /** Mushaf pages opened in the reader while the timer ran (a suggestion). */
   pagesVisited: number[];
+  /** How long each page was in front, in seconds, by its number (SESS-12, Revisely Dev). */
+  pageSecs?: Record<string, number>;
 }
 
 // Static Quran reference data
 export interface QuranPage {
-  pageNumber: number;               // 1-604
-  juzNumber: number;                // 1-30
-  surahNumber: number;              // 1-114
+  pageNumber: number; // 1-604
+  juzNumber: number; // 1-30
+  surahNumber: number; // 1-114
   surahName: string;
   surahNameArabic: string;
   startingAyah: number;
@@ -239,4 +286,3 @@ export interface DailyAssignment {
   juzBreakdown: { juz: number; pages: number[] }[];
   totalPages: number;
 }
-

@@ -194,9 +194,30 @@ export interface FirestoreUser {
   accent?: 'indigo' | 'crimson' | 'jade';
   /** The last "What's new" release this account finished, or set up on (lib/help/whatsNew). */
   whatsNewSeen?: string;
+  /** The path setup put the account on (PATH-1): 'beginner' (Revisely Dev); absent: today's path. */
+  path?: 'beginner' | 'hafiz' | null;
+  /** A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11); absent or null: the path's. */
+  beginnerHome?: 'on' | 'off' | 'switched' | null;
+  /** Time is counted by itself, revising and memorizing (SET-9); absent or false: only by the timer. */
+  countTime?: boolean;
+  /** Memorizing (MEM-17): the goal and what goes with it, as firestore.rules holds it; absent, null, or a null goal: no goal. */
+  memorizing?: unknown;
+  /** The surahs he chooses to memorize (SEAL-1); as firestore.rules holds it. */
+  memorizingPicks?: unknown;
+  /** The one surah he is memorizing (SEAL-3). */
+  activeSurah?: unknown;
+  /** The juz whose sealing has been shown (SEAL-6). */
+  sealsSeen?: unknown;
   /** Pages carried into one revision day (see User.carryOver). */
   /** Who put the pages there: 'insights' for "Revise these first tomorrow" (absent: the schedule's own). */
-  carryOver?: { day: string; pages: number[]; skip?: number; source?: 'insights' | null; from?: Record<string, string>; next?: { day: string; pages: number[]; source?: 'insights' | null } | null } | null;
+  carryOver?: {
+    day: string;
+    pages: number[];
+    skip?: number;
+    source?: 'insights' | null;
+    from?: Record<string, string>;
+    next?: { day: string; pages: number[]; source?: 'insights' | null } | null;
+  } | null;
   /** Pages the schedule has been moved back by carry-overs. */
   scheduleShiftPages?: number;
   /** Translation shown when holding a verse. */
@@ -255,8 +276,21 @@ export interface UpdateUserInput {
   accent?: 'indigo' | 'crimson' | 'jade';
   /** The last "What's new" release this account finished, or set up on (lib/help/whatsNew). */
   whatsNewSeen?: string;
+  /** The path setup put the account on (PATH-1): 'beginner' (Revisely Dev); absent: today's path. */
+  path?: 'beginner' | 'hafiz' | null;
+  /** A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11); absent or null: the path's. */
+  beginnerHome?: 'on' | 'off' | 'switched' | null;
+  /** Time is counted by itself, revising and memorizing (SET-9); absent or false: only by the timer. */
+  countTime?: boolean;
   /** Who put the pages there: 'insights' for "Revise these first tomorrow" (absent: the schedule's own). */
-  carryOver?: { day: string; pages: number[]; skip?: number; source?: 'insights' | null; from?: Record<string, string>; next?: { day: string; pages: number[]; source?: 'insights' | null } | null } | null;
+  carryOver?: {
+    day: string;
+    pages: number[];
+    skip?: number;
+    source?: 'insights' | null;
+    from?: Record<string, string>;
+    next?: { day: string; pages: number[]; source?: 'insights' | null } | null;
+  } | null;
   scheduleShiftPages?: number;
   translationId?: string;
   reciter?: string;
@@ -432,6 +466,15 @@ export interface WeaknessUpdate {
  * Constraint: Maximum one session per day per user
  * The date field should be used for uniqueness checking
  */
+/** A timer run in a revision, as its day lists it (ACT-64): its minutes as timed (edited by hand, as edited), and what it added. */
+export interface TimedSitting {
+  id: string;
+  from: number;
+  to: number;
+  minutes: number;
+  added: number;
+}
+
 export interface FirestoreSession {
   /** Unique session ID */
   id: string;
@@ -461,6 +504,12 @@ export interface FirestoreSession {
   pagesRevised: number[];
   /** Pages that were skipped (assigned but not revised) */
   pagesSkipped: number[];
+  /** The pages `durationMinutes` went into (SET-9), where that is known; absent: all of the day's. */
+  timedPages?: number[];
+  /** How long each page was in front, by the phone that counted it (SESS-12): phone → page → seconds. */
+  pageSecs?: Record<string, Record<string, number>>;
+  /** The timers run in it, each its own row in the day (ACT-64, Revisely Dev): when, its minutes, and the minutes it added (SESS-11). */
+  timed?: TimedSitting[];
   /** Weakness ratings updated during this session */
   weaknessUpdates: WeaknessUpdate[];
   /**
@@ -468,6 +517,11 @@ export interface FirestoreSession {
    * day ('YYYY-MM-DD') → page numbers. Those pages are also in pagesRevised.
    */
   ahead?: Record<string, number[]>;
+  /**
+   * The pages added to the day from earlier days (its carry-over, CARRY-2, CARRY-3), kept with it once the carry has moved on, so
+   * the day reads as its session held it, "2 of 10" (ACT-32). Written apart from the session's own saves (lib/carryOver).
+   */
+  carriedPages?: number[];
 
   // Computed on completion
   /** Percentage of assigned pages completed (0-100) */

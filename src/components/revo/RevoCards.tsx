@@ -1,14 +1,19 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
+import { wordsStart } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../../context/AppContext';
 import { journalFirstDay } from '../../lib/journal';
 import { useTheme } from '../../context/ThemeContext';
 import { knownChart, passagePagesOf, plannedOf, recencyLine, tableRows } from '../../lib/revo/charts';
 import { dayFacts, passageFacts, passagePreview, prepare, type FactSources } from '../../lib/revo/facts';
-import { SCREEN_BUTTON } from '../../lib/revo/screens';
+import { screenButton } from '../../lib/revo/screens';
 import { smartTrackingOn } from '../../lib/smartTracking';
 import type { RevoAction, RevoVisual } from '../../lib/revo/types';
+import { draftRows, type ScheduleDraft } from '../../lib/revo/scheduleDraft';
+import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
+import { getRevisionDateForUser } from '../../lib/fajrBoundary';
 import { PillButton } from '../v2/PillButton';
 import { DailyPagesChart } from './charts/DailyPagesChart';
 import { JuzMapChart } from './charts/JuzMapChart';
@@ -17,6 +22,7 @@ import { PageRatingsChart } from './charts/PageRatingsChart';
 import { TableChart } from './charts/TableChart';
 import { TimelineChart } from './charts/TimelineChart';
 import { WeeksChart } from './charts/WeeksChart';
+import { t } from '../../i18n';
 
 /** Where a chart's panel can take the user (RevoChat wires them; RevoHost closes Revo first). */
 export interface ChartHandlers {
@@ -54,8 +60,10 @@ export function ChartCard({ chart, day, sources, ...handlers }: { chart: RevoVis
       passage: (pages: number[], name: string) => passageFacts(pages, prepared, name),
     };
   }, [sources, smart]);
-  const passage = useMemo(() => (chart.kind === 'timeline' && knownChart(chart) ? passagePagesOf(chart) : []), [chart]);
-  const rows = useMemo(() => (chart.kind === 'table' && knownChart(chart) && reads ? tableRows(chart, reads.passage) : null), [chart, reads]);
+  // A page a surah shares is its only by its own memorized ayahs there (MEM-24).
+  const partial = useMemo(() => partlyMemorizedAyahs(pages), [pages]);
+  const passage = useMemo(() => (chart.kind === 'timeline' && knownChart(chart) ? passagePagesOf(chart, partial) : []), [chart, partial]);
+  const rows = useMemo(() => (chart.kind === 'table' && knownChart(chart) && reads ? tableRows(chart, reads.passage, partial) : null), [chart, reads, partial]);
   if (!knownChart(chart)) return null;
   if (chart.kind === 'memorized') {
     return <MemorizedChart title={chart.title} months={chart.months} today={day} onOpenDay={handlers.onOpenDay} />;
@@ -117,17 +125,12 @@ export function ChartCard({ chart, day, sources, ...handlers }: { chart: RevoVis
   );
 }
 
-const ACTION_BUTTON: Record<Exclude<RevoAction['kind'], 'openScreen'>, string> = {
-  reviseFirst: 'Add to my plan',
-  openPage: 'Open in the reader',
-  startRevision: 'Start revision',
-};
-
 /** The card's button: for a screen, what it opens (lib/revo/screens). */
-const actionButton = (a: RevoAction) => (a.kind === 'openScreen' ? SCREEN_BUTTON[a.screen] : ACTION_BUTTON[a.kind]);
+const actionButton = (a: RevoAction) => (a.kind === 'openScreen' ? screenButton(a.screen) : t(`revo.card.${a.kind}`));
 
 const ACTION_ICON: Record<RevoAction['kind'], keyof typeof Ionicons.glyphMap> = {
   reviseFirst: 'calendar-outline',
+  draftSchedule: 'calendar-outline',
   openPage: 'book-outline',
   startRevision: 'play-circle-outline',
   openScreen: 'arrow-forward-circle-outline',
@@ -139,44 +142,85 @@ export function PlanCard({
   state,
   onDo,
   onDismiss,
+  testID = 'revo-plan',
 }: {
   action: RevoAction;
   state?: 'added' | 'dismissed';
   onDo: () => void;
-  onDismiss: () => void;
+  /** Absent for a card that only opens a place (REVO-50's second card): its button alone, no Not now. */
+  onDismiss?: () => void;
+  testID?: string;
 }) {
   const { palette } = useTheme();
   return (
-    <View style={[styles.plan, { borderColor: palette.outline }]} testID="revo-plan">
+    <View style={[styles.plan, { borderColor: palette.outline }]} testID={testID}>
       <View style={styles.planHead}>
         <Ionicons name={ACTION_ICON[action.kind]} size={22} color={palette.text} />
-        <Text style={[styles.planTitle, { color: palette.text }]} maxFontSizeMultiplier={1.3}>
-          {action.title}
+        <Text style={[styles.planTitle, action.kind === 'draftSchedule' ? null : wordsStart(action.title), { color: palette.text }]} maxFontSizeMultiplier={1.3}>
+          {/* A drafted schedule is always "A new schedule" (REVO-43, the board); its detail says what changes. */}
+          {action.kind === 'draftSchedule' ? t('revo.card.newSchedule') : action.title}
         </Text>
       </View>
       {action.detail ? (
-        <Text style={[styles.planDetail, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
+        <Text style={[styles.planDetail, wordsStart(action.detail), { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
           {action.detail}
         </Text>
       ) : null}
+      {action.kind === 'draftSchedule' ? <DraftRows draft={action} /> : null}
       {state === 'added' ? (
         <View style={styles.planDone} testID="revo-plan-added">
           <Ionicons name="checkmark-circle" size={18} color={palette.doneText} />
           <Text style={[styles.planDetail, { color: palette.text }]}>
-            {action.kind === 'reviseFirst' ? 'Added to tomorrow’s revision' : 'Done'}
+            {action.kind === 'reviseFirst' ? t('revo.card.added') : t('common.done')}
           </Text>
         </View>
       ) : state === 'dismissed' ? null : (
         <View style={styles.planButtons}>
           <PillButton title={actionButton(action)} onPress={onDo} size="sm" testID="revo-plan-do" style={styles.planPrimary} />
-          <PillButton title="Not now" onPress={onDismiss} size="sm" variant="outline" testID="revo-plan-not-now" />
+          {onDismiss ? <PillButton title={t('common.notNow')} onPress={onDismiss} size="sm" variant="outline" testID="revo-plan-not-now" /> : null}
         </View>
       )}
     </View>
   );
 }
 
+/**
+ * What a drafted schedule changes (REVO-43): how much a day, how often each page comes round and rest days, now (struck
+ * through) and with the draft, worked out on the phone from the account's own pages, whatever Revo's words said.
+ */
+function DraftRows({ draft }: { draft: ScheduleDraft }) {
+  const { palette } = useTheme();
+  const { user, pages } = useApp();
+  const rows = useMemo(
+    () => (user ? draftRows(user, revisablePages(pages ?? []), getRevisionDateForUser(user), draft) : []),
+    [user, pages, draft],
+  );
+  if (rows.length === 0) return null;
+  return (
+    <View style={styles.rows} testID="revo-draft-rows">
+      {rows.map((r) => (
+        <View key={r.label} style={[styles.row, { borderTopColor: palette.separator }]} accessible accessibilityLabel={t('revo.card.rowLabel', { label: r.label, now: r.now, draft: r.draft })}>
+          <Text style={[styles.rowCell, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
+            {r.label}
+          </Text>
+          <Text style={[styles.rowCell, styles.struck, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
+            {r.now}
+          </Text>
+          <Text style={[styles.rowCell, styles.rowNew, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
+            {r.draft}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  rows: { marginTop: 6 },
+  row: { flexDirection: 'row', gap: 8, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  rowCell: { flex: 1, fontSize: 14, lineHeight: 19 },
+  struck: { textDecorationLine: 'line-through' },
+  rowNew: { fontWeight: '600' },
   plan: { borderRadius: 16, borderWidth: 1, padding: 14, gap: 6 },
   planHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   planTitle: { fontSize: 17, fontWeight: '600', flexShrink: 1 },

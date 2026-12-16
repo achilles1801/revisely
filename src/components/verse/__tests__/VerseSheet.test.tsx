@@ -3,6 +3,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { ThemeProvider } from '../../../context/ThemeContext';
 
+// Web links open through lib/openWebPage (the in-app browser first, LINK-1).
+const mockOpenWebPage = jest.fn(async (_url: string) => 'in-app');
+jest.mock('../../../lib/openWebPage', () => ({ openWebPage: (url: string) => mockOpenWebPage(url) }));
 jest.mock('firebase/auth', () => ({ getAuth: () => ({ currentUser: null }) }));
 // Shared values that last across renders, as on a device (the stock mock makes a
 // new one every render, and the sheet re-renders as its verse loads).
@@ -28,11 +31,10 @@ jest.mock('../../../lib/translation', () => {
   const actual = jest.requireActual('../../../lib/translation');
   return {
     ...actual,
-    getVerseText: jest.fn((page: number, sura: number, ayah: number) =>
+    getVerseText: jest.fn((sura: number, ayah: number) =>
       Promise.resolve({
         sura,
         ayah,
-        surahName: 'Al-Baqarah',
         arabic: mockLongArabic,
         translation: mockLongTranslation,
         translationName: 'Saheeh International',
@@ -40,11 +42,11 @@ jest.mock('../../../lib/translation', () => {
     ),
     // Nothing is in memory unless a test says so; fetching ahead is only recorded.
     peekVerseText: jest.fn(() => null),
+    // The Arabic by itself: the app's own words, on the phone (WORD-5).
+    getArabicVerse: jest.fn((sura: number, ayah: number) => Promise.resolve(`arabic ${sura}:${ayah}`)),
     prefetchVerseNeighbours: jest.fn(),
-    hasArabicForPage: (page: number) => mockHasArabicForPage(page),
   };
 });
-const mockHasArabicForPage = jest.fn((_page: number) => true);
 
 const mockHasSaheehSura = jest.fn((_sura: number) => true);
 jest.mock('../../../lib/saheeh', () => ({
@@ -223,6 +225,45 @@ describe('the sheet', () => {
     expect(verse.props.bounces).toBe(false);
   });
 
+  describe('[TRANS-9] another ayah starts at its top', () => {
+    const { getVerseText, peekVerseText } = jest.requireMock('../../../lib/translation') as Record<string, jest.Mock>;
+    afterEach(() => peekVerseText.mockReset().mockReturnValue(null));
+    const known = (sura: number, ayah: number) => ({ sura, ayah, arabic: `a${ayah}`, translation: `t${ayah}`, translationName: 'Saheeh International' });
+
+    it.each([
+      ['already in memory', () => peekVerseText.mockImplementation(known)],
+      ['loaded', () => getVerseText.mockImplementation((s: number, a: number) => Promise.resolve(known(s, a)))],
+    ])('%s: the last one, scrolled, leaves nothing of its scroll, and a drag down closes it', async (_how, make) => {
+      const before = getVerseText.getMockImplementation();
+      make();
+      const p = props({ page: 3, sura: 2, ayah: 6 });
+      render(wrap(<VerseSheet {...p} />));
+      await screen.findByText('t6', {}, { timeout: 10_000 });
+      const last = screen.getByTestId('verse-scroll');
+      fireEvent.scroll(last, { nativeEvent: { contentOffset: { x: 0, y: 300 } } });
+      screen.rerender(wrap(<VerseSheet {...p} verse={{ page: 3, sura: 2, ayah: 7 }} />));
+      await screen.findByText('t7', {}, { timeout: 10_000 });
+      // A scroll view of its own: the phone keeps a kept one's offset.
+      expect(screen.getByTestId('verse-scroll')).not.toBe(last);
+      await drag('verse-sheet-body-drag', DISMISS_DISTANCE + 60);
+      expect(p.onClose).toHaveBeenCalledTimes(1);
+      getVerseText.mockImplementation(before as never);
+    });
+
+    it('the same ayah in another translation stays where it was scrolled', async () => {
+      peekVerseText.mockImplementation(known);
+      const p = props({ page: 3, sura: 2, ayah: 6 });
+      render(wrap(<VerseSheet {...p} />));
+      await screen.findByText('t6', {}, { timeout: 10_000 });
+      const last = screen.getByTestId('verse-scroll');
+      fireEvent.scroll(last, { nativeEvent: { contentOffset: { x: 0, y: 300 } } });
+      screen.rerender(wrap(<VerseSheet {...p} translationId="en.khattab" />));
+      expect(screen.getByTestId('verse-scroll')).toBe(last);
+      await drag('verse-sheet-body-drag', DISMISS_DISTANCE + 60);
+      expect(p.onClose).not.toHaveBeenCalled();
+    });
+  });
+
   it('VoiceOver: the grabber has a Close action, and the escape gesture closes it', async () => {
     const p = await open();
     const handle = screen.getByTestId('verse-sheet-handle');
@@ -261,15 +302,15 @@ describe('verseSheetRelease', () => {
 describe('VerseSheet: The Clear Quran', () => {
   const { getVerseText } = jest.requireMock('../../../lib/translation');
   const { ClearQuranError } = jest.requireActual('../../../lib/clearQuran');
-  const { Linking } = require('react-native');
-  const tcqVerse = (translation: string) => (page: number, sura: number, ayah: number) =>
-    Promise.resolve({ sura, ayah, surahName: 'Al-Baqarah', arabic: mockLongArabic, translation, translationName: 'The Clear Quran®' });
+  const tcqVerse = (translation: string) => (sura: number, ayah: number) =>
+    Promise.resolve({ sura, ayah, arabic: mockLongArabic, translation, translationName: 'The Clear Quran®' });
 
   it('shows its text exactly as given, with one credit line pinned under the verse, linking to its site', async () => {
     getVerseText.mockImplementationOnce(
       tcqVerse('Indeed, those who persist in disbelief—it is the same whether you warn them or not—they will never believe.<footnote id="9" number="1"></footnote>'),
     );
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const open = mockOpenWebPage;
+    open.mockClear();
     render(wrap(<VerseSheet {...props({ page: 3, sura: 2, ayah: 6 })} translationId="en.khattab" />));
     await screen.findByTestId('verse-translation', {}, { timeout: 10_000 });
     // The words untouched; the footnote marker as its raised number.
@@ -286,7 +327,6 @@ describe('VerseSheet: The Clear Quran', () => {
     }
     fireEvent.press(screen.getByText('theclearquran.org'));
     expect(open).toHaveBeenCalledWith('https://theclearquran.org');
-    open.mockRestore();
   });
 
   it("when its text can't be loaded: \"Couldn't load translation\" and a retry, never another translation", async () => {
@@ -303,7 +343,7 @@ describe('VerseSheet: The Clear Quran', () => {
   });
 
   it('a result is shown only for the translation and verse it was loaded for', () => {
-    const text = { sura: 2, ayah: 6, surahName: 'Al-Baqarah', arabic: 'x', translation: 'Saheeh text', translationName: 'Saheeh International' };
+    const text = { sura: 2, ayah: 6, arabic: 'x', translation: 'Saheeh text', translationName: 'Saheeh International' };
     const saheeh = { status: 'ready' as const, text, for: 'en.sahih|2:6' };
     // The first render after choosing The Clear Quran (before its load starts):
     // Saheeh's text must not appear above The Clear Quran's credit.
@@ -325,7 +365,7 @@ describe('VerseSheet: The Clear Quran', () => {
     expect(screen.queryByText(/THE LAST WORDS/)).toBeNull();
     expect(screen.queryByTestId('translation-credit')).toBeNull();
     await act(async () =>
-      resolveTcq({ sura: 2, ayah: 282, surahName: 'Al-Baqarah', arabic: 'x', translation: 'O believers!', translationName: 'The Clear Quran®' }),
+      resolveTcq({ sura: 2, ayah: 282, arabic: 'x', translation: 'O believers!', translationName: 'The Clear Quran®' }),
     );
     expect(screen.getByText('O believers!')).toBeTruthy();
     expect(screen.getByTestId('translation-credit')).toBeTruthy();
@@ -339,11 +379,10 @@ describe('VerseSheet: The Clear Quran', () => {
   });
 
   it('Saheeh International: its text with raised markers, its footnotes as given, and the credit QuranEnc asks for', async () => {
-    getVerseText.mockImplementationOnce((page: number, sura: number, ayah: number) =>
+    getVerseText.mockImplementationOnce((sura: number, ayah: number) =>
       Promise.resolve({
         sura,
         ayah,
-        surahName: 'Al-Fatihah',
         arabic: 'بِسۡمِ',
         translation: 'In the name of Allāh,[2] the Entirely Merciful, the Especially Merciful.[3]',
         translationName: 'Saheeh International',
@@ -351,7 +390,8 @@ describe('VerseSheet: The Clear Quran', () => {
         version: '1.1.2',
       }),
     );
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const open = mockOpenWebPage;
+    open.mockClear();
     render(wrap(<VerseSheet {...props({ page: 1, sura: 1, ayah: 1 })} />));
     await screen.findByTestId('verse-translation', {}, { timeout: 10_000 });
     expect(screen.queryByText(/\[2\]/)).toBeNull();
@@ -367,14 +407,12 @@ describe('VerseSheet: The Clear Quran', () => {
     expect(screen.getByText('Arabic text: Tanzil Project · ')).toBeTruthy();
     fireEvent.press(screen.getByText('tanzil.net'));
     expect(open).toHaveBeenCalledWith('https://tanzil.net');
-    open.mockRestore();
   });
 
   describe('offline', () => {
     beforeEach(() => {
       setNetworkState({ connected: false, type: 'none' });
       mockHasSaheehSura.mockReset().mockReturnValue(true);
-      mockHasArabicForPage.mockReset().mockReturnValue(true);
     });
     afterEach(() => __resetNetworkStateForTests());
 
@@ -400,18 +438,6 @@ describe('VerseSheet: The Clear Quran', () => {
       expect(screen.queryByText('Show Saheeh International')).toBeNull();
     });
 
-    it('the Arabic of that page isn’t here either: not downloaded yet, and no Saheeh offer it can’t keep', async () => {
-      mockHasArabicForPage.mockReturnValue(false);
-      getVerseText.mockImplementationOnce(() => Promise.reject(new ClearQuranError('NETWORK', 'offline')));
-      render(wrap(<VerseSheet {...props({ page: 48, sura: 2, ayah: 280 })} translationId="en.khattab" />));
-      expect(
-        await screen.findByText("This verse isn't downloaded yet. It shows when you're back online.", {}, { timeout: 10_000 }),
-      ).toBeTruthy();
-      expect(mockHasArabicForPage).toHaveBeenCalledWith(48);
-      expect(screen.queryByText('The Clear Quran® needs the internet')).toBeNull();
-      expect(screen.queryByText('Show Saheeh International')).toBeNull();
-    });
-
     it('loads again by itself when the connection comes back', async () => {
       getVerseText
         .mockImplementationOnce(() => Promise.reject(new ClearQuranError('NETWORK', 'offline')))
@@ -426,8 +452,89 @@ describe('VerseSheet: The Clear Quran', () => {
       getVerseText.mockImplementationOnce(() => Promise.reject(new Error('Network request failed')));
       render(wrap(<VerseSheet {...props({ page: 50, sura: 2, ayah: 280 })} />));
       expect(
-        await screen.findByText("This verse isn't downloaded yet. It shows when you're back online.", {}, { timeout: 10_000 }),
+        await screen.findByText("This verse's translation isn't downloaded yet. It shows when you're back online.", {}, { timeout: 10_000 }),
       ).toBeTruthy();
+    });
+
+    describe('[TRANS-7] the Arabic stays, over what is said of its translation', () => {
+      const { getArabicVerse } = jest.requireMock('../../../lib/translation') as { getArabicVerse: jest.Mock };
+      /** The test ids of what the sheet scrolls, first to last. */
+      const scrolled = () => {
+        const ids: string[] = [];
+        const walk = (n: { props: { testID?: string }; children: unknown[] }) => {
+          if (n.props.testID) ids.push(n.props.testID);
+          for (const c of n.children) if (c && typeof c === 'object') walk(c as never);
+        };
+        walk(screen.getByTestId('verse-scroll') as never);
+        return [...new Set(ids)].filter((id) => /^(verse-arabic|verse-error|verse-retry|verse-translation|arabic-credit)$/.test(id));
+      };
+      const offlineOn = async (id: string | undefined, ayah = 280) => {
+        getVerseText.mockImplementationOnce(() => Promise.reject(new ClearQuranError('NETWORK', 'offline')));
+        render(wrap(<VerseSheet {...props({ page: 50, sura: 2, ayah })} translationId={id} />));
+        await screen.findByTestId('verse-error', {}, { timeout: 10_000 });
+      };
+
+      it.each([['en.khattab'], ['en.sahih'], ['qe.urdu_junagarhi']])('%s: the ayah, then the message and Try again, then the Arabic’s source, all in what scrolls', async (id) => {
+        await offlineOn(id);
+        expect(await screen.findByText('arabic 2:280')).toBeTruthy();
+        expect(scrolled()).toEqual(['verse-arabic', 'verse-error', 'verse-retry', 'arabic-credit']);
+        // No translation's credit under what isn't one.
+        expect(screen.queryByTestId('translation-credit')).toBeNull();
+        expect(touchHandlingAncestor(screen.getByTestId('verse-scroll'))).toBeNull();
+      });
+
+      it.each([
+        ['The Clear Quran®', 'en.khattab', true],
+        ['Saheeh International', 'en.sahih', true],
+        ['another translation', 'qe.urdu_junagarhi', true],
+        ['The Clear Quran®, online', 'en.khattab', false],
+        ['another translation, online', 'qe.urdu_junagarhi', false],
+      ])('%s: the message is the sheet’s own words, so it stops growing where the header does', async (_what, id, offline) => {
+        if (!offline) setNetworkState({ connected: true, type: 'wifi' });
+        await offlineOn(id);
+        const header = screen.getByText('Ayah 280').props.maxFontSizeMultiplier as number;
+        expect(header).toBe(1.4);
+        // Every text of it, the buttons' too.
+        const texts = screen.getByTestId('verse-error').findAll((n: { type: unknown }) => n.type === 'Text') as { props: { maxFontSizeMultiplier?: number } }[];
+        expect(texts.length).toBeGreaterThan(1);
+        expect(texts.map((n) => n.props.maxFontSizeMultiplier)).toEqual(texts.map(() => header));
+      });
+
+      it('the words unread: the message alone, as before', async () => {
+        getArabicVerse.mockImplementationOnce(() => Promise.reject(new Error('unreadable')));
+        await offlineOn('en.khattab');
+        expect(screen.queryByTestId('verse-arabic')).toBeNull();
+        expect(screen.getByTestId('verse-retry')).toBeTruthy();
+      });
+
+      it('another ayah’s Arabic never stands under its reference', async () => {
+        let give: (text: string) => void = () => undefined;
+        await offlineOn('en.khattab');
+        await screen.findByText('arabic 2:280');
+        getArabicVerse.mockImplementationOnce(() => new Promise((r) => (give = r)));
+        getVerseText.mockImplementationOnce(() => Promise.reject(new ClearQuranError('NETWORK', 'offline')));
+        screen.rerender(wrap(<VerseSheet {...props({ page: 50, sura: 2, ayah: 281 })} translationId="en.khattab" />));
+        await screen.findByTestId('verse-error', {}, { timeout: 10_000 });
+        expect(screen.queryByText('arabic 2:280')).toBeNull();
+        await act(async () => give('arabic 2:281'));
+        expect(screen.getByText('arabic 2:281')).toBeTruthy();
+        expect(screen.getByText('2:281')).toBeTruthy();
+      });
+
+      it('online, a verse that could not load says so by itself', async () => {
+        setNetworkState({ connected: true, type: 'wifi' });
+        await offlineOn('en.khattab');
+        expect(screen.queryByTestId('verse-arabic')).toBeNull();
+      });
+
+      it('back online it is the verse again, its translation under it', async () => {
+        getVerseText.mockImplementationOnce(() => Promise.reject(new ClearQuranError('NETWORK', 'offline'))).mockImplementationOnce(tcqVerse('O believers!'));
+        render(wrap(<VerseSheet {...props({ page: 50, sura: 2, ayah: 280 })} translationId="en.khattab" />));
+        await screen.findByText('arabic 2:280', {}, { timeout: 10_000 });
+        await act(async () => setNetworkState({ connected: true, type: 'wifi' }));
+        await screen.findByText('O believers!', {}, { timeout: 10_000 });
+        expect(scrolled()).toEqual(['verse-arabic', 'verse-translation', 'arabic-credit']);
+      });
     });
   });
 
@@ -460,9 +567,9 @@ describe('VerseSheet: moving between verses', () => {
 
   it('a verse fetched ahead shows in the first frame: no spinner, no wait', async () => {
     getVerseText.mockClear();
-    peekVerseText.mockImplementation((page: number, sura: number, ayah: number, id: string) =>
+    peekVerseText.mockImplementation((sura: number, ayah: number, id: string) =>
       sura === 2 && ayah === 7 && id === 'en.khattab'
-        ? { sura, ayah, surahName: 'Al-Baqarah', arabic: 'x', translation: 'Already here.', translationName: 'The Clear Quran®' }
+        ? { sura, ayah, arabic: 'x', translation: 'Already here.', translationName: 'The Clear Quran®' }
         : null,
     );
     render(wrap(<VerseSheet {...props({ page: 3, sura: 2, ayah: 7 })} translationId="en.khattab" />));
@@ -470,5 +577,63 @@ describe('VerseSheet: moving between verses', () => {
     expect(await screen.findByText('Already here.', {}, { timeout: 10_000 })).toBeTruthy();
     expect(screen.getByTestId('translation-credit')).toBeTruthy();
     expect(getVerseText).not.toHaveBeenCalled();
+  });
+});
+
+// The Play listing's own picture of the sheet (found Nov 30 2026): 67:3 with no pause mark on its first line, its small alifs cut flat.
+describe('[WORD-3] a pause mark on the ayah’s first line', () => {
+  const { AMIRI_PAUSE_MARK_ABOVE, AMIRI_SIDE_INK, amiriRoom, layoutV2 } = require('../../../theme/v2');
+  const { getVerseText } = require('../../../lib/translation') as { getVerseText: jest.Mock };
+  // The Arabic edition's own way: a mark after a space. Escapes: combining marks side by side get reordered.
+  const MARKED = 'سبع طباقاً ۖ ما ترى ۚ من';
+  const PLAIN = 'سبع طباقاً ما ترى من';
+  const sheet = async (arabic: string, fontScale: number) => {
+    getVerseText.mockResolvedValueOnce({ sura: 67, ayah: 3, arabic, translation: 'x', translationName: 'Saheeh International' });
+    const window = Dimensions.get('window');
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ ...window, fontScale });
+    render(wrap(<VerseSheet {...props({ page: 562, sura: 67, ayah: 3 })} />));
+    const el = await screen.findByText(arabic.replace(/ (?=[\u06D6-\u06DC])/g, '\u00a0'), {}, { timeout: 10_000 });
+    return { el, s: StyleSheet.flatten(el.props.style) as Record<string, number> };
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([0.8, 1, 1.35, 2, 3.571])('text ×%s: it is whole, over the chip’s foot at most', async (fontScale) => {
+    const { el, s } = await sheet(MARKED, fontScale);
+    const grown = Math.min(fontScale, el.props.maxFontSizeMultiplier);
+    expect(el.props.maxFontSizeMultiplier).toBe(2);
+    const above = amiriRoom(s.fontSize * grown, s.lineHeight * grown).above;
+    const ink = AMIRI_PAUSE_MARK_ABOVE * s.fontSize * grown;
+    // The line alone has never held it: without the room above, its top was cut (half of it at the normal size).
+    expect(above).toBeLessThan(ink);
+    expect(above + (s.paddingTop ?? 0)).toBeGreaterThanOrEqual(ink);
+    // The room is above the ayah, not in it: it moves up into the space under the chip, and down only by what doesn't fit there.
+    expect(-(s.marginTop ?? 0)).toBe(Math.min(s.paddingTop, layoutV2.gutter));
+    expect(s.paddingTop).toBeLessThanOrEqual(2 * layoutV2.gutter);
+  });
+
+  it('is held to its word: a line never ends between them, where the mark would begin the next and not be drawn', async () => {
+    const { el } = await sheet(MARKED, 1);
+    const drawn = [el.props.children].flat().join('');
+    expect(drawn).not.toMatch(/ [\u06D6-\u06DC]/);
+    expect(drawn.match(/\u00a0[\u06D6-\u06DC] /g)).toHaveLength(2);
+  });
+
+  // Seen on an SE (Nov 30 2026): at a line's start لِّـ had lost part of its shadda and kasra, and the room at the ayah's sides alone
+  // changed nothing: the scroll view ended where the ayah did, and it draws nothing past its own frame.
+  it.each([1, 3.571])('text ×%s: the ink past a line’s ends has its room, inside a scroll view as wide as the sheet', async (fontScale) => {
+    const { s } = await sheet(MARKED, fontScale);
+    const scroll = screen.getByTestId('verse-scroll').props;
+    const [frame, content] = [StyleSheet.flatten(scroll.style), StyleSheet.flatten(scroll.contentContainerStyle)];
+    expect(frame.marginHorizontal).toBe(-layoutV2.gutter);
+    expect(content.paddingHorizontal).toBe(layoutV2.gutter);
+    expect(s.paddingHorizontal).toBeGreaterThanOrEqual(AMIRI_SIDE_INK.end * s.fontSize * Math.min(fontScale, 2));
+    expect(s.paddingHorizontal).toBeLessThanOrEqual(layoutV2.gutter);
+    expect(s.marginHorizontal).toBe(-s.paddingHorizontal);
+  });
+
+  it('an ayah with none is as it was', async () => {
+    const { s } = await sheet(PLAIN, 1);
+    expect([s.paddingTop, s.marginTop].map((x) => x || 0)).toEqual([0, 0]);
+    expect(s.textAlign).toBe('right');
   });
 });

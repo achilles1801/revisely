@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
@@ -44,6 +45,7 @@ import AuthScreen from '../AuthScreen';
 import { DesignProvider } from '../../../design/DesignContext';
 import { ThemeProvider } from '../../../context/ThemeContext';
 import { PillButton } from '../../../components/v2/PillButton';
+import { arabicLines, clippedArabic } from '../../../../jest/arabicLines';
 import { DEFAULT_ACCENT, paletteV2 } from '../../../theme/v2';
 
 // A new user hasn't chosen an accent: Indigo.
@@ -85,6 +87,9 @@ describe('<AuthScreen /> in the new design: sign in', () => {
     await showV2();
     expect(styleOf('auth').backgroundColor).toBe(light.bg);
     expect(screen.getByTestId('auth-title').props.children).toBe('Welcome back');
+    // The bismillah's every haraka (arabicFullV2).
+    expect(arabicLines(screen.UNSAFE_root as never)).toHaveLength(1);
+    expect(clippedArabic(screen.UNSAFE_root as never)).toEqual([]);
     expect(screen.queryByTestId('auth-name')).toBeNull();
     expect(screen.queryByTestId('auth-confirm-password')).toBeNull();
 
@@ -222,6 +227,38 @@ describe('<AuthScreen /> in the new design: sign up', () => {
     // And back.
     fireEvent.press(screen.getByTestId('auth-switch-mode'));
     expect(screen.getByTestId('auth-title').props.children).toBe('Welcome back');
+  });
+});
+
+describe('<AuthScreen /> in an E2E build', () => {
+  const was = process.env.EXPO_PUBLIC_E2E;
+  afterEach(() => {
+    if (was === undefined) delete process.env.EXPO_PUBLIC_E2E;
+    else process.env.EXPO_PUBLIC_E2E = was;
+  });
+  const FIELDS = ['auth-name', 'auth-email', 'auth-password', 'auth-confirm-password'];
+
+  it('a tap on a sign-up field selects its text, so the E2E retype replaces all of it; never in any other build', async () => {
+    // #1354's run: on iOS a tap left the caret mid-address and erasing kept what was after it ("…@example.com.com.com").
+    delete process.env.EXPO_PUBLIC_E2E;
+    await showV2();
+    fireEvent.press(screen.getByTestId('auth-switch-mode'));
+    for (const id of FIELDS) expect([id, screen.getByTestId(id).props.selectTextOnFocus ?? false]).toEqual([id, false]);
+    screen.unmount();
+
+    process.env.EXPO_PUBLIC_E2E = '1';
+    await showV2();
+    fireEvent.press(screen.getByTestId('auth-switch-mode'));
+    for (const id of FIELDS) expect([id, screen.getByTestId(id).props.selectTextOnFocus]).toEqual([id, true]);
+  });
+
+  it('never on Android, E2E build or not: Maestro’s typing there fights a field that selects itself', async () => {
+    // #1357's run: every Android flow's first email came out "…@example.commple.comple.com".
+    jest.replaceProperty(Platform, 'OS', 'android');
+    process.env.EXPO_PUBLIC_E2E = '1';
+    await showV2();
+    fireEvent.press(screen.getByTestId('auth-switch-mode'));
+    for (const id of FIELDS) expect([id, screen.getByTestId(id).props.selectTextOnFocus ?? false]).toEqual([id, false]);
   });
 });
 

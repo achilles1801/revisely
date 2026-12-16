@@ -1,15 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Linking,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Text } from '../v2/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Reanimated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -20,7 +19,7 @@ import { Backdrop } from '../Backdrop';
 import { useTheme } from '../../context/ThemeContext';
 import { spacing } from '../../theme/spacing';
 import { shadows } from '../../theme/shadows';
-import { arabicV2, layoutV2, PaletteV2, radiusV2, typeV2 } from '../../theme/v2';
+import { arabicFullV2, layoutV2, PaletteV2, radiusV2, typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import { PillButton } from '../v2/PillButton';
 import { getSurahDisplay } from '../../lib/quranData';
@@ -30,7 +29,7 @@ import {
   DEFAULT_TRANSLATION_ID,
   getVerseText,
   fallbackTranslation,
-  hasArabicForPage,
+  getArabicVerse,
   hasTranslationSura,
   isTranslationAvailable,
   nameWithLanguage,
@@ -48,9 +47,14 @@ import { hasSaheehSura, saheehFootnotes, saheehSegments } from '../../lib/saheeh
 import { knownOffline, onNetworkState } from '../../lib/networkState';
 import { nextVerse, previousVerse } from '../../lib/verses';
 import { resolveVoice, voiceLabel } from '../../lib/recitation';
+import { useLabReciters } from '../../lib/labReciters';
 import { ReciterList } from './ReciterList';
 import { TranslationPicker } from './TranslationPicker';
 import { AyahRef } from '../../lib/ayahBounds';
+import { between, formatNumber, t } from '../../i18n';
+import { openWebPage } from '../../lib/openWebPage';
+import { forwardIcon, backIcon, rtlWordsStart, startOfDirection, wordsStart } from '../../i18n/direction';
+import { AyahArabic } from '../home/feed/AyahArabic';
 
 interface VerseSheetProps {
   /** Verse shown; null hides the sheet. */
@@ -93,6 +97,9 @@ export function sheetMaxHeight(screenHeight: number, topInset: number, expanded:
 
 /** Header and credit text grow with Dynamic Type only this far, so the verse keeps the room. */
 const CHROME_TEXT_SCALE = 1.4;
+/** The ayah's Arabic, and as far as it grows with the text size. */
+const ARABIC = 28;
+const ARABIC_MAX = 2;
 
 const SPRING_BACK = { damping: 22, stiffness: 320, mass: 0.8 };
 
@@ -148,6 +155,8 @@ export function VerseSheet({
   onClose,
 }: VerseSheetProps) {
   const { palette } = useTheme();
+  // A lab reciter chosen shows by name once the account's claim is read (lib/labReciters).
+  useLabReciters();
   const styles = useMemo(() => makeStylesV2(palette), [palette]);
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -162,8 +171,7 @@ export function VerseSheet({
   const insets = useSafeAreaInsets();
   const maxHeight = sheetMaxHeight(screenHeight, insets.top, expanded);
 
-  // A closed sheet reopens at normal height. (Another verse starts at its top
-  // by itself: loading it replaces the scrolling part.)
+  // A closed sheet reopens at normal height.
   useEffect(() => {
     if (verse == null) setExpanded(false);
   }, [verse]);
@@ -278,19 +286,33 @@ export function VerseSheet({
     const loadFor = `${translation.id}|${verse.sura}:${verse.ayah}`;
     // The verses either side, so previous / next show at once.
     prefetchVerseNeighbours(verse, translation.id);
-    const known = peekVerseText(verse.page, verse.sura, verse.ayah, translation.id);
+    const known = peekVerseText(verse.sura, verse.ayah, translation.id);
     if (known) {
       setState({ status: 'ready', text: known, for: loadFor });
       return;
     }
     setState({ status: 'loading' });
-    getVerseText(verse.page, verse.sura, verse.ayah, translation.id)
+    getVerseText(verse.sura, verse.ayah, translation.id)
       .then((text) => live && setState({ status: 'ready', text, for: loadFor }))
       .catch((error) => live && setState({ status: 'error', error, for: loadFor }));
     return () => {
       live = false;
     };
   }, [verse, translation.id, attempt]);
+
+  // The verse's Arabic by itself: on the phone whatever the connection (WORD-5), so it shows when its translation can't (TRANS-7).
+  const [arabic, setArabic] = useState<{ sura: number; ayah: number; text: string } | null>(null);
+  useEffect(() => {
+    if (verse == null) return;
+    const { sura, ayah } = verse;
+    let live = true;
+    getArabicVerse(sura, ayah)
+      .then((text) => live && setArabic({ sura, ayah, text }))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [verse]);
 
   const surah = verse ? getSurahDisplay(verse.sura) : undefined;
   // What this render may show: a result for another translation or verse is
@@ -299,32 +321,99 @@ export function VerseSheet({
   let view = visibleLoadState(state, current);
   if (view.status === 'loading' && verse) {
     // Fetched ahead (a neighbour): shown in this very frame, without a spinner.
-    const known = peekVerseText(verse.page, verse.sura, verse.ayah, translation.id);
+    const known = peekVerseText(verse.sura, verse.ayah, translation.id);
     if (known) view = { status: 'ready', text: known, for: current };
   }
   const prev = verse ? previousVerse(verse) : null;
   const next = verse ? nextVerse(verse) : null;
   failedRef.current = view.status === 'error';
-  // Offline, with this page's Arabic here: the translation is what's missing, and another one on the
+  // Offline the translation is what's missing (the Arabic is the app's own), and another one on the
   // phone can show the verse (TRANS-7): the same language first, then Saheeh International.
   const offline = view.status === 'error' && knownOffline();
-  const arabicHere = offline && !!verse && hasArabicForPage(verse.page);
   const alternative =
-    arabicHere && verse
-      ? fallbackTranslation(translation, verse.sura, offeredTranslations(everyTranslation), (t, sura) =>
-          t.id === DEFAULT_TRANSLATION_ID ? hasSaheehSura(sura) : hasTranslationSura(t, sura),
+    offline && verse
+      ? fallbackTranslation(translation, verse.sura, offeredTranslations(everyTranslation), (option, sura) =>
+          option.id === DEFAULT_TRANSLATION_ID ? hasSaheehSura(sura) : hasTranslationSura(option, sura),
         )
       : null;
-  const notDownloaded = arabicHere && translation.source === 'quranenc' && translation.id !== DEFAULT_TRANSLATION_ID;
+  const notDownloaded = offline && translation.source === 'quranenc' && translation.id !== DEFAULT_TRANSLATION_ID;
   // Urdu, Persian, Kurdish, Pashto, Uyghur, N'Ko: the translation reads right to left.
   const rtl = translation.direction === 'rtl';
+
+  // Offline, the Arabic stays over what is said of its translation (the sheet's own words: capped, as its header and credits).
+  const own = offline && arabic && verse && arabic.sura === verse.sura && arabic.ayah === verse.ayah ? arabic : null;
+  const shown = view.status === 'ready' ? view.text : own ? { sura: own.sura, ayah: own.ayah, arabic: own.text } : null;
+  const error = view.status === 'error' ? view.error : null;
+  // Another verse starts at its top (TRANS-9): the scrolling part is each verse's own, or one already in memory took over the
+  // last one's, scrolled as it was left; and the drag knows it is at its top.
+  const shownKey = shown ? `${shown.sura}:${shown.ayah}` : '';
+  useEffect(() => {
+    scrollY.value = 0;
+  }, [shownKey, scrollY]);
+  const message = (
+    <View style={styles.center} testID="verse-error">
+      {translation.id === CLEAR_QURAN_ID && offline ? (
+        // Offline: kept only as read (its terms), so a verse not read before can't
+        // show. Saheeh International can, once it's on the phone; only if chosen.
+        <>
+          <Text style={[typeV2.name, v2Only.centerText, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE} testID="verse-offline">
+            {t('verse.sheet.clearQuranOffline')}
+          </Text>
+          <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
+            {alternative
+              ? t('verse.sheet.availableOffline', { name: nameWithLanguage(alternative) })
+              : t('verse.sheet.readBefore')}
+          </Text>
+        </>
+      ) : notDownloaded ? (
+        // A QuranEnc translation with this sura not on the phone (TRANS-7).
+        <>
+          <Text style={[typeV2.name, v2Only.centerText, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE} testID="verse-offline">
+            {t('verse.sheet.notDownloaded')}
+          </Text>
+          <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
+            {alternative
+              ? t('verse.sheet.availableOffline', { name: nameWithLanguage(alternative) })
+              : t('verse.sheet.downloadIt')}
+          </Text>
+        </>
+      ) : offline ? (
+        <Text style={[typeV2.body, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
+          {t('verse.sheet.verseNotDownloaded')}
+        </Text>
+      ) : translation.id === CLEAR_QURAN_ID ? (
+        // Only ever this, or its own text: never another translation under its name.
+        <>
+          <Text style={[typeV2.name, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>{t('verse.sheet.couldNotLoadTranslation')}</Text>
+          <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
+            {clearQuranErrorHint(error)}
+          </Text>
+        </>
+      ) : (
+        <Text style={[typeV2.body, v2Only.centerText, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
+          {t('verse.sheet.couldNotLoadVerse')}
+        </Text>
+      )}
+      <View style={styles.errorActions}>
+        {alternative && (
+          <PillButton
+            title={t('verse.sheet.show', { name: nameWithLanguage(alternative) })}
+            variant="outline"
+            onPress={() => onChangeTranslation(alternative.id)}
+            testID={alternative.id === DEFAULT_TRANSLATION_ID ? 'verse-use-saheeh' : 'verse-use-offline'}
+          />
+        )}
+        <PillButton title={t('common.tryAgain')} onPress={() => setAttempt((a) => a + 1)} testID="verse-retry" />
+      </View>
+    </View>
+  );
 
   return (
     <Modal visible={verse != null} transparent animationType="slide" onRequestClose={onClose}>
       {/* Gestures inside a native modal need their own root (iOS). */}
       <GestureHandlerRootView style={styles.overlay}>
         <Reanimated.View style={[StyleSheet.absoluteFill, styles.dim, dimmed]} pointerEvents="none" />
-        <Backdrop onPress={onClose} label="Close translation" />
+        <Backdrop onPress={onClose} label={t('verse.sheet.closeTranslation')} />
         <Reanimated.View style={dragged}>
           <View
             style={[
@@ -353,11 +442,11 @@ export function VerseSheet({
                     hitSlop={{ top: 8, bottom: 8, left: 40, right: 40 }}
                     style={styles.grabberHit}
                     accessibilityRole="button"
-                    accessibilityLabel={expanded ? 'Make the translation smaller' : 'Expand the translation'}
+                    accessibilityLabel={expanded ? t('verse.sheet.smaller') : t('verse.sheet.expand')}
                     // VoiceOver: the grabber also closes the sheet (Actions rotor).
                     accessibilityActions={[
-                      { name: 'activate', label: expanded ? 'Make smaller' : 'Expand' },
-                      { name: 'close', label: 'Close' },
+                      { name: 'activate', label: expanded ? t('verse.sheet.smallerAction') : t('verse.sheet.expandAction') },
+                      { name: 'close', label: t('common.close') },
                     ]}
                     onAccessibilityAction={(e) => {
                       if (e.nativeEvent.actionName === 'close') onClose();
@@ -373,7 +462,7 @@ export function VerseSheet({
                       hitSlop={8}
                       style={styles.roundBtn}
                       accessibilityRole="button"
-                      accessibilityLabel="Close"
+                      accessibilityLabel={t('common.close')}
                     >
                       <Ionicons name="close" size={24} color={palette.text} />
                     </Tap>
@@ -389,7 +478,7 @@ export function VerseSheet({
                         ) : null}
                       </View>
                       <Text style={styles.ayahLabel} accessibilityRole="header" maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
-                        Ayah {verse?.ayah}
+                        {t('verse.sheet.ayah', { n: verse?.ayah ?? '' })}
                       </Text>
                     </View>
                     <View style={styles.pill}>
@@ -398,22 +487,22 @@ export function VerseSheet({
                         disabled={!prev}
                         hitSlop={6}
                         accessibilityRole="button"
-                        accessibilityLabel="Previous verse"
+                        accessibilityLabel={t('verse.sheet.previous')}
                         accessibilityState={{ disabled: !prev }}
                         style={[styles.pillBtn, !prev && v2Only.disabled]}
                       >
-                        <Ionicons name="chevron-back" size={22} color={prev ? palette.text : palette.secondary} />
+                        <Ionicons name={backIcon()} size={22} color={prev ? palette.text : palette.secondary} />
                       </Tap>
                       <Tap
                         onPress={() => next && onNavigate(next)}
                         disabled={!next}
                         hitSlop={6}
                         accessibilityRole="button"
-                        accessibilityLabel="Next verse"
+                        accessibilityLabel={t('verse.sheet.next')}
                         accessibilityState={{ disabled: !next }}
                         style={[styles.pillBtn, !next && v2Only.disabled]}
                       >
-                        <Ionicons name="chevron-forward" size={22} color={next ? palette.text : palette.secondary} />
+                        <Ionicons name={forwardIcon()} size={22} color={next ? palette.text : palette.secondary} />
                       </Tap>
                     </View>
                     <Tap
@@ -421,7 +510,7 @@ export function VerseSheet({
                       hitSlop={8}
                       style={styles.roundBtn}
                       accessibilityRole="button"
-                      accessibilityLabel="More"
+                      accessibilityLabel={t('common.more')}
                       accessibilityState={{ expanded: menu !== 'closed' }}
                       testID="verse-more"
                     >
@@ -462,13 +551,13 @@ export function VerseSheet({
                           }
                         }}
                         accessibilityRole="button"
-                        accessibilityLabel={`Select translation, ${pickerTitle(translation)}`}
+                        accessibilityLabel={t('verse.sheet.selectTranslationLabel', { name: pickerTitle(translation) })}
                         testID="verse-select-translation"
                       >
                         <Ionicons name="language-outline" size={22} color={palette.text} />
                         <View style={v2Only.flex}>
                           <Text style={[typeV2.menu, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
-                            Select translation
+                            {t('verse.sheet.selectTranslation')}
                           </Text>
                           <Text
                             style={[typeV2.meta, { color: palette.secondary }]}
@@ -478,18 +567,18 @@ export function VerseSheet({
                             {translation.name}
                           </Text>
                         </View>
-                        <Ionicons name="chevron-forward" size={16} color={palette.secondary} />
+                        <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />
                       </Tap>
                       <Tap
                         style={styles.dropRow}
                         onPress={() => setMenu('reciters')}
                         accessibilityRole="button"
-                        accessibilityLabel={`Select reciter, ${voiceLabel(resolveVoice(reciter))}`}
+                        accessibilityLabel={t('verse.sheet.selectReciterLabel', { name: voiceLabel(resolveVoice(reciter)) })}
                       >
                         <Ionicons name="volume-high-outline" size={22} color={palette.text} />
                         <View style={v2Only.flex}>
                           <Text style={[typeV2.menu, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
-                            Select reciter
+                            {t('verse.sheet.selectReciter')}
                           </Text>
                           <Text
                             style={[typeV2.meta, { color: palette.secondary }]}
@@ -499,7 +588,7 @@ export function VerseSheet({
                             {voiceLabel(resolveVoice(reciter))}
                           </Text>
                         </View>
-                        <Ionicons name="chevron-forward" size={16} color={palette.secondary} />
+                        <Ionicons name={forwardIcon()} size={16} color={palette.secondary} />
                       </Tap>
                     </>
                   ) : menu === 'reciters' ? (
@@ -512,16 +601,16 @@ export function VerseSheet({
                       maxHeight={Math.max(160, Math.min(320, sheetHeight - headerBottom - spacing.md))}
                     />
                   ) : (
-                    TRANSLATIONS.map((t) => {
-                      const available = isTranslationAvailable(t);
-                      const chosen = t.id === translation.id;
+                    TRANSLATIONS.map((option) => {
+                      const available = isTranslationAvailable(option);
+                      const chosen = option.id === translation.id;
                       return (
                         <Tap
-                          key={t.id}
+                          key={option.id}
                           style={[styles.dropRow, !available && v2Only.disabled]}
                           disabled={!available}
                           onPress={() => {
-                            onChangeTranslation(t.id);
+                            onChangeTranslation(option.id);
                             setMenu('closed');
                           }}
                           accessibilityRole="button"
@@ -529,12 +618,12 @@ export function VerseSheet({
                         >
                           <View style={v2Only.flex}>
                             <Text style={[typeV2.menu, { color: palette.text }]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
-                              {pickerTitle(t)}
+                              {pickerTitle(option)}
                             </Text>
                             {/* Credited as in the sheet: the source's site. */}
                             <Text style={styles.creditText} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
-                              {available ? `${t.language} · ` : 'Not available yet · '}
-                              <Text style={styles.creditLink}>{t.credit.linkLabel}</Text>
+                              {available ? `${option.language}${between()}` : `${t('verse.sheet.notAvailable')}${between()}`}
+                              <Text style={styles.creditLink}>{option.credit.linkLabel}</Text>
                             </Text>
                           </View>
                           {chosen && <Ionicons name="checkmark" size={20} color={palette.text} />}
@@ -549,66 +638,11 @@ export function VerseSheet({
                   <ActivityIndicator color={palette.secondary} />
                 </View>
               )}
-              {view.status === 'error' && (
-                <View style={styles.center} testID="verse-error">
-                  {translation.id === CLEAR_QURAN_ID && arabicHere ? (
-                    // Offline: kept only as read (its terms), so a verse not read before can't
-                    // show. Saheeh International can, once it's on the phone; only if chosen.
-                    <>
-                      <Text style={[typeV2.name, v2Only.centerText, { color: palette.text }]} testID="verse-offline">
-                        The Clear Quran® needs the internet
-                      </Text>
-                      <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]}>
-                        {alternative
-                          ? `${nameWithLanguage(alternative)} is available offline.`
-                          : "Verses you've read before show offline. Try again once you're online."}
-                      </Text>
-                    </>
-                  ) : notDownloaded ? (
-                    // A QuranEnc translation with this sura not on the phone (TRANS-7).
-                    <>
-                      <Text style={[typeV2.name, v2Only.centerText, { color: palette.text }]} testID="verse-offline">
-                        This translation isn't downloaded
-                      </Text>
-                      <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]}>
-                        {alternative
-                          ? `${nameWithLanguage(alternative)} is available offline.`
-                          : 'Download it from Select translation to read it offline.'}
-                      </Text>
-                    </>
-                  ) : offline ? (
-                    <Text style={[typeV2.body, v2Only.centerText, { color: palette.secondary }]}>
-                      This verse isn't downloaded yet. It shows when you're back online.
-                    </Text>
-                  ) : translation.id === CLEAR_QURAN_ID ? (
-                    // Only ever this, or its own text: never another translation under its name.
-                    <>
-                      <Text style={[typeV2.name, { color: palette.text }]}>Couldn't load translation</Text>
-                      <Text style={[typeV2.meta, v2Only.centerText, { color: palette.secondary }]}>
-                        {clearQuranErrorHint(view.error)}
-                      </Text>
-                    </>
-                  ) : (
-                    <Text style={[typeV2.body, v2Only.centerText, { color: palette.secondary }]}>
-                      Couldn't load this verse. Check your connection.
-                    </Text>
-                  )}
-                  <View style={styles.errorActions}>
-                    {alternative && (
-                      <PillButton
-                        title={`Show ${nameWithLanguage(alternative)}`}
-                        variant="outline"
-                        onPress={() => onChangeTranslation(alternative.id)}
-                        testID={alternative.id === DEFAULT_TRANSLATION_ID ? 'verse-use-saheeh' : 'verse-use-offline'}
-                      />
-                    )}
-                    <PillButton title="Try again" onPress={() => setAttempt((a) => a + 1)} testID="verse-retry" />
-                  </View>
-                </View>
-              )}
-              {view.status === 'ready' && (
+              {view.status === 'error' && !shown && message}
+              {shown && (
                 <GestureDetector gesture={Gesture.Simultaneous(bodyScroll, bodyPan)}>
                   <ScrollView
+                    key={shownKey}
                     style={styles.scroll}
                     contentContainerStyle={styles.scrollContent}
                     showsVerticalScrollIndicator
@@ -625,54 +659,58 @@ export function VerseSheet({
                         style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]}
                         maxFontSizeMultiplier={CHROME_TEXT_SCALE}
                       >
-                        {view.text.sura}:{view.text.ayah}
+                        {formatNumber(shown.sura)}:{formatNumber(shown.ayah)}
                       </Text>
                     </View>
                     {/* The Arabic grows to twice its size; the translation as far as the reader's setting goes. */}
-                    <Text style={styles.arabic} maxFontSizeMultiplier={2}>
-                      {view.text.arabic}
-                    </Text>
-                    <Text
-                      style={[styles.translation, rtl && styles.rtlText]}
-                      accessibilityLanguage={translation.languageCode}
-                      testID="verse-translation"
-                    >
-                      {/* Exactly as given; footnote markers shown as raised numbers. */}
-                      {(translation.id === CLEAR_QURAN_ID
-                        ? clearQuranSegments(view.text.translation)
-                        : saheehSegments(view.text.translation, view.text.footnotes ?? '')
-                      ).map((seg, i) =>
-                        'footnote' in seg ? (
-                          <Text key={i} style={styles.footnote}>
-                            {seg.footnote}
-                          </Text>
-                        ) : (
-                          seg.text
-                        ),
-                      )}
-                    </Text>
-                    {view.text.footnotes ? (
-                      // A QuranEnc translation's footnotes, as given (its terms: nothing cut).
-                      <View style={styles.footnotes} testID="verse-footnotes">
-                        {saheehFootnotes(view.text.footnotes).map((f, i) => (
-                          <Text key={i} style={[styles.footnoteText, rtl && styles.rtlFootnote]} accessibilityLanguage={translation.languageCode}>
-                            {f.mark ? <Text style={styles.footnote}>{`${f.mark} `}</Text> : null}
-                            {f.text}
-                          </Text>
-                        ))}
-                      </View>
-                    ) : null}
+                    <AyahArabic text={shown.arabic} size={ARABIC} max={ARABIC_MAX} space={layoutV2.gutter} style={styles.arabic} testID="verse-arabic" />
+                    {view.status === 'ready' ? (
+                      <>
+                        <Text
+                          style={[styles.translation, rtl ? styles.rtlText : startOfDirection('ltr')]}
+                          accessibilityLanguage={translation.languageCode}
+                          testID="verse-translation"
+                        >
+                          {/* Exactly as given; footnote markers shown as raised numbers. */}
+                          {(translation.id === CLEAR_QURAN_ID
+                            ? clearQuranSegments(view.text.translation)
+                            : saheehSegments(view.text.translation, view.text.footnotes ?? '')
+                          ).map((seg, i) =>
+                            'footnote' in seg ? (
+                              <Text key={i} style={styles.footnote}>
+                                {seg.footnote}
+                              </Text>
+                            ) : (
+                              seg.text
+                            ),
+                          )}
+                        </Text>
+                        {view.text.footnotes ? (
+                          // A QuranEnc translation's footnotes, as given (its terms: nothing cut).
+                          <View style={styles.footnotes} testID="verse-footnotes">
+                            {saheehFootnotes(view.text.footnotes).map((f, i) => (
+                              <Text key={i} style={[styles.footnoteText, rtl ? styles.rtlFootnote : startOfDirection('ltr')]} accessibilityLanguage={translation.languageCode}>
+                                {f.mark ? <Text style={styles.footnote}>{`${f.mark} `}</Text> : null}
+                                {f.text}
+                              </Text>
+                            ))}
+                          </View>
+                        ) : null}
+                      </>
+                    ) : (
+                      message
+                    )}
                     {/* The Arabic's source, as Tanzil's terms ask; the translation's credit is pinned below. */}
                     <View style={styles.arabicCredit} testID="arabic-credit">
                       <Text style={styles.creditText} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
-                        {`${ARABIC_CREDIT.text} · `}
+                        {`${ARABIC_CREDIT.text}${between()}`}
                       </Text>
                       <Text
                         style={styles.creditLink}
                         maxFontSizeMultiplier={CHROME_TEXT_SCALE}
-                        onPress={() => Linking.openURL(ARABIC_CREDIT.url).catch(() => undefined)}
+                        onPress={() => void openWebPage(ARABIC_CREDIT.url)}
                         accessibilityRole="link"
-                        accessibilityLabel={`${ARABIC_CREDIT.linkLabel}, opens the website`}
+                        accessibilityLabel={t('verse.sheet.opensWebsite', { name: ARABIC_CREDIT.linkLabel })}
                         suppressHighlighting={false}
                       >
                         {ARABIC_CREDIT.linkLabel}
@@ -684,15 +722,15 @@ export function VerseSheet({
               {view.status === 'ready' && (
                 // Pinned under the verse, however long it is: always in view.
                 <View style={styles.credit} testID="translation-credit">
-                  <Text style={styles.creditText} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
+                  <Text style={[styles.creditText, wordsStart(creditLine(translation, view.text.version))]} maxFontSizeMultiplier={CHROME_TEXT_SCALE}>
                     {creditLine(translation, view.text.version)}
                   </Text>
                   <Text
                     style={styles.creditLink}
                     maxFontSizeMultiplier={CHROME_TEXT_SCALE}
-                    onPress={() => Linking.openURL(translation.credit.url).catch(() => undefined)}
+                    onPress={() => void openWebPage(translation.credit.url)}
                     accessibilityRole="link"
-                    accessibilityLabel={`${translation.credit.linkLabel}, opens the website`}
+                    accessibilityLabel={t('verse.sheet.opensWebsite', { name: translation.credit.linkLabel })}
                     suppressHighlighting={false}
                   >
                     {translation.credit.linkLabel}
@@ -741,7 +779,7 @@ const makeStylesV2 = (p: PaletteV2) =>
     titleBox: { flex: 1, minWidth: 0 },
     titleLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
     surahName: { ...typeV2.meta, color: p.secondary, flexShrink: 1 },
-    surahArabic: { ...arabicV2(15), lineHeight: undefined, color: p.secondary },
+    surahArabic: { ...arabicFullV2(15, CHROME_TEXT_SCALE), color: p.secondary },
     ayahLabel: { ...typeV2.sheetTitle, color: p.text },
     pill: { flexDirection: 'row', alignItems: 'center' },
     pillBtn: { minWidth: 32, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
@@ -769,8 +807,10 @@ const makeStylesV2 = (p: PaletteV2) =>
     center: { paddingVertical: spacing.xl, paddingHorizontal: layoutV2.gutter, alignItems: 'center', gap: 12 },
     // Sized to the verse up to the room left between the header and the credit,
     // then scrolls: without flexShrink a long verse grew past the sheet.
-    scroll: { flexGrow: 0, flexShrink: 1 },
-    scrollContent: { paddingBottom: spacing.lg },
+    // Out to the sheet's edges, its content in from them by as much: a scroll view draws nothing past its own frame, and the ayah's
+    // ink reaches a little past its lines (AyahArabic's sideRoom).
+    scroll: { flexGrow: 0, flexShrink: 1, marginHorizontal: -layoutV2.gutter },
+    scrollContent: { paddingBottom: spacing.lg, paddingHorizontal: layoutV2.gutter },
     keyChip: {
       alignSelf: 'flex-start',
       paddingHorizontal: 10,
@@ -779,20 +819,18 @@ const makeStylesV2 = (p: PaletteV2) =>
       backgroundColor: p.fill,
       marginBottom: layoutV2.gutter,
     },
-    // Amiri's stacked marks need this line height on the longest verses.
+    // Every haraka whole, stacked marks too, and a first line's pause mark (AyahArabic: a 54 pt line cut the first line's top and
+    // the last's bottom, and until Nov 30 2026 a pause mark on the first line had lost its top half).
     arabic: {
-      ...arabicV2(28),
-      lineHeight: 54,
       color: p.text,
-      textAlign: 'right',
-      writingDirection: 'rtl',
+      ...rtlWordsStart(),
       marginBottom: layoutV2.gutter,
     },
     // Reading text: grows with Dynamic Type, uncapped.
     translation: { ...typeV2.body, fontSize: 18, lineHeight: 27, color: p.text },
     // A right-to-left translation: laid out from the right, with room for its script's marks.
-    rtlText: { writingDirection: 'rtl', textAlign: 'right', lineHeight: 34 },
-    rtlFootnote: { writingDirection: 'rtl', textAlign: 'right', lineHeight: 26 },
+    rtlText: { writingDirection: 'rtl', ...rtlWordsStart(), lineHeight: 34 },
+    rtlFootnote: { writingDirection: 'rtl', ...rtlWordsStart(), lineHeight: 26 },
     // The picker of every translation: fills the sheet under the header.
     pickerPanel: {
       position: 'absolute',

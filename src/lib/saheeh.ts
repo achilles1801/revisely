@@ -43,6 +43,8 @@ export const latestSaheehInfo = (): Promise<SaheehInfo> => saheeh().latestInfo()
 export const getSaheehVerse = (sura: number, ayah: number): Promise<SaheehVerse> => saheeh().getVerse(sura, ayah);
 /** One verse, if this launch already has its sura in memory. */
 export const peekSaheehVerse = (sura: number, ayah: number): SaheehVerse | null => saheeh().peekVerse(sura, ayah);
+/** One verse, if its sura is on the phone. Never asks QuranEnc for anything. */
+export const saheehVerseOnPhone = (sura: number, ayah: number): Promise<SaheehVerse | null> => saheeh().verseOnPhone(sura, ayah);
 /** Starts loading a sura. Never fails. */
 export const prefetchSaheeh = (sura: number): void => saheeh().prefetch(sura);
 /** This sura is on the phone (or in memory): it shows offline. */

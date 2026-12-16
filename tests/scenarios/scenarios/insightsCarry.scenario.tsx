@@ -53,7 +53,7 @@ it('[SESS-7] [CARRY-2] [ACT-24] Partly done today: Add to today, then "Revise th
   const tomorrow = new Home(next);
   await tomorrow.ready();
   // Home names where they came from: Insights, not yesterday (ACT-24).
-  expect(plain(tomorrow.detail() ?? '')).toMatch(/ 2 from Insights first$/);
+  expect(plain(tomorrow.detail() ?? '')).toMatch(/2 from Insights first$/);
   const s2 = await tomorrow.startSession();
   expect(s2.pages().slice(0, 2)).toEqual([600, 601]);
   expect(next.screen.queryByTestId('session-from-insights')).not.toBeNull();
@@ -67,7 +67,7 @@ it('[CARRY-2] [CARRY-1] "Revise these first tomorrow" first, then Add to today: 
   await home.ready();
   await reviseFirstTomorrow(app, D, [600, 601]);
   // The leftovers are still offered today.
-  expect(plain(home.catchUp())).toBe(`Left yesterday · Revise ${catchUpWhat(pagesRange(585, 586))}`);
+  expect(plain(home.catchUp())).toBe(`Left yesterday · ${catchUpWhat(pagesRange(585, 586))}`);
   await home.tap('today-carry-over');
   await app.until(() => home.catchUp() == null, 'the leftovers to be added');
   await app.untilSynced();
@@ -94,7 +94,7 @@ it('[ACT-24] [CARRY-1] [SESS-7] The day the Insights pages are due, the leftover
   const next = await phone.open(homeStack);
   const tomorrow = new Home(next);
   await tomorrow.ready();
-  expect(plain(tomorrow.catchUp() ?? '')).toMatch(/ · Revise /);
+  expect(plain(tomorrow.catchUp() ?? '')).toMatch(/^Left 2 days · /);
   await tomorrow.tap('today-carry-over');
   await next.until(() => tomorrow.catchUp() == null, 'the leftovers to be added');
   await next.untilSynced();
@@ -106,7 +106,7 @@ it('[ACT-24] [CARRY-1] [SESS-7] The day the Insights pages are due, the leftover
   expect(carry.source).toBe('insights');
   // Only the leftovers have a day they were missed; the Insights pages have none.
   expect(carry.from).toEqual({ 585: addDays(D, -1), 586: addDays(D, -1), 589: D, 590: D, 591: D });
-  expect(plain(tomorrow.detail() ?? '')).toMatch(/ 2 from Insights, 5 from yesterday first$/);
+  expect(plain(tomorrow.detail() ?? '')).toMatch(/2 from Insights, 5 from yesterday first$/);
 
   const session = await tomorrow.startSession();
   expect(session.pages()).toEqual([600, 601, 585, 586, 589, 590, 591]);
@@ -152,8 +152,9 @@ it('[ACT-24] [SESS-7] Tomorrow’s own pages among the pages put first from Insi
   await session.swipeThrough(own.length + 2);
   await session.back();
   await next.untilSynced();
-  await next.until(() => /^Done · /.test(plain(tomorrow.title() ?? '')), 'Home to say tomorrow is done');
-  expect(plain(tomorrow.cta() ?? '')).toBe('Review session');
+  await next.until(() => tomorrow.done() != null, 'Home to say tomorrow is done');
+  // Done: no button on Home (HOME-16).
+  expect(tomorrow.cta()).toBeNull();
   await next.close();
 });
 
@@ -185,6 +186,6 @@ it('[ACT-24] [DAY-2] With Fajr on, pages put first at 00:30 wait for the day tha
   const morning = await phone.open(homeStack);
   const after = new Home(morning);
   await after.ready();
-  expect(plain(after.detail() ?? '')).toMatch(/ 2 from Insights first$/);
+  expect(plain(after.detail() ?? '')).toMatch(/2 from Insights first$/);
   await morning.close();
 });

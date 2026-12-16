@@ -18,7 +18,7 @@ of gap this file exists to prevent.
 | Unit and component tests | `src/**/__tests__`, `scripts/**/__tests__`, `worker/__tests__` (Jest, ~2,300) | A function or a component does what it says, fast | Every push and PR (`Unit + component tests`) |
 | Cloud Functions tests | `functions/src/__tests__` | The functions' own logic (GitHub OIDC callers, the reset's rules, the emulator stand-ins being off in production, the recorded replies matching today's requests) | Every push and PR |
 | Firestore rules tests | `tests/firestore-rules` | `firestore.rules` allows and refuses exactly what it should, in the real emulator | Every push and PR |
-| **Scenario tests** | `tests/scenarios/scenarios` (`BEHAVIOUR.md`'s rules) | The app's real providers, screens and offline copy, against the Auth, Firestore, Storage and **Functions** emulators with the real rules, at a time and zone the test sets. A user's day, two phones, offline, resets, every callable the app uses | Every push and PR, four shards (`Scenarios`); `preview.yml` publishes nothing unless they pass |
+| **Scenario tests** | `tests/scenarios/scenarios` (`BEHAVIOUR.md`'s rules) | The app's real providers, screens and offline copy, against the Auth, Firestore, Storage and **Functions** emulators with the real rules, at a time and zone the test sets. A user's day, two phones, offline, resets, every callable the app uses | Every push and PR, five shards (`Scenarios`); a PR that changes nothing the suite reads (only docs, the site, store, flows, the worker) skips them (`.github/scripts/scenarios-needed.js`); `preview.yml` publishes nothing unless they pass |
 | Property tests | `tests/scenarios/properties` | The schedule, day and limit rules over thousands of generated cases | With the scenarios |
 | **E2E** | `.maestro/flows` (`.maestro/README.md`) | The release build on the iOS Simulator and the Android emulator: native modules, navigation, gestures, the keyboard, cold starts, airplane mode, against the same emulators and our functions | A single PR: the Android smoke set; the top of a stack, a PR into main, a push to develop, nightly: more (`.maestro/README.md`) |
 | **Live smoke check** | `scripts/smoke/live.js`, `live-smoke.yml` | Production works today: sign-in, App Check, Revo answering for real, the worker serving The Clear Quran | Daily, once its account exists (below) |
@@ -86,9 +86,14 @@ per kind of request our functions send (`revo-ask`, `revo-review`, `coach`), plu
 The Cloud Functions tests fail when a request our code sends no longer matches the one its recording
 was made with (model, `max_tokens`, `thinking`, the system prompt): record it again.
 
-**Not recorded yet:** the files are written by hand in the Messages API's shape (`recordedAt: null`),
-because recording needs an Anthropic key. To record real ones (a few cents, from the repository
-root):
+**What they hold now** (each file's `how` says): `revo-ask` and `revo-review` are real replies, recorded
+on Nov 10 2026. Since then the guide changed the system prompt without the coach key at hand, so their
+request hash was moved by hand (`recordedAt: null`, the recording's time kept in `how`): the replies
+answer an older prompt. `coach` is still written by hand in the Messages API's shape. `revo-tafsir`, `revo-locate` and `revo-locate-next` (Nov 30)
+(Revo's answers from the tafsir) are real replies: `revo-tafsir` on Sonnet 5.5, recorded Nov 30 2026 from Ibn Kathir alone, the
+books everyone starts with (REVO-47), and the other two on Haiku 5.5, with
+`functions/scripts/tafsir/record-replies.js`, which records them again. To record real
+ones (a few cents, with the coach key, from the repository root):
 
 ```bash
 cd functions && npm run build && ANTHROPIC_API_KEY=… node scripts/record-anthropic.js
@@ -96,6 +101,17 @@ cd functions && npm run build && ANTHROPIC_API_KEY=… node scripts/record-anthr
 
 The key is read from the environment and sent only to api.anthropic.com; response headers are not
 kept. The 529 stays as Anthropic documents it (an overload can't be produced on demand).
+
+**Reply schemas.** The API also refuses a reply schema whose compiled grammar is too big, a limit it
+doesn't publish (Nov 26 2026: Revisely Dev's, with the drafted schedule, on every question, so Revo
+never showed the card). The emulator answers each schema as the real API did
+(`test-recordings/anthropic/compiled-schemas.json`) and treats one never checked as malformed, and the
+Cloud Functions tests fail while a schema Revo sends isn't recorded as compiled. After changing
+`functions/src/revo/replySchema.ts` (about a cent a schema):
+
+```bash
+cd functions && npm run build && ANTHROPIC_API_KEY=… node scripts/check-revo-schemas.js
+```
 
 ## Adding a test
 
@@ -113,10 +129,76 @@ kept. The 529 stays as Anthropic documents it (an overload can't be produced on 
 5. **A new outside service**: stand it in at its outermost edge with a recorded real response, list it
    in the tables above, and add it to the live smoke check if production depends on it.
 
+## Changing the tests themselves
+
+A PR into develop that changes code the tests share must prove it on everything that uses it, before
+it merges (`plan` in ci.yml, `.github/scripts/affected-flows.js`): #286 changed `swipe-page.yaml`,
+passed 06 once in the smoke set, and broke 06 on develop for everyone.
+
+- **A subflow or a script under `.maestro/`, or a flow:** every flow that uses it (followed through
+  other subflows), on **both platforms**, once with run.sh's one retry. A pass on the retry passes,
+  and the weekly flake report counts it (`attempts.json`); a flow it marks under 95% is fixed like a
+  failing one. Android adds the smoke set it runs anyway; iOS runs only the flows touched. (Until
+  Nov 16 2026 each ran twice with no reruns, which doubled the macOS minutes of every PR that edits a
+  flow; the flake report is now how a change that makes a flow flaky shows.)
+- **`run.sh`, `.maestro/config.yaml`, `e2e.yml` or `ci.yml`:** every flow on Android; on iOS the
+  smoke set (one job) and the flows the PR's other test files touch. Every iOS flow still
+  runs nightly and on PRs into main. macOS runners are five at a time: on Nov 16 2026, every iOS flow
+  twice for #627 (an `e2e.yml` change) held a runner for over six hours, and Recite PRs that each
+  edited flow 18 ran 02 04 05 06 18 on iOS in three jobs, until 24 iOS jobs waited for up to 2.5 hours.
+- **The job lists (`scripts/e2e/jobs.json`):** the full run's jobs and the smoke sets, which `e2e.yml`
+  reads. A change to the file alone runs the flows whose job it changed (what the job runs, in order,
+  against the base's file), on both platforms: a long flow split into a file of its own runs that job,
+  not every flow. Until Nov 16 2026 the lists were in `e2e.yml`, and #663's split would have run every
+  flow; it moved the steps into another flow instead.
+- **The jobs:** five flows or fewer run in one job a platform, in the full run's order with 10 first
+  (the five slowest, with a retry, fit its limit); more run in the full run's jobs, each keeping only
+  the flows touched
+  (`scripts/e2e/__tests__/shards.test.js`). Two jobs didn't: #574 touched 21 flows through
+  `signup.yaml`, and its iOS job of 11 ran out of time with every flow passing (run 43706009559).
+  A run with one iOS job has no separate `ios-build` job (a second wait in the macOS queue): the job
+  restores the app or builds it itself, inside its 120 minutes.
+- **PRs built on one another** (each into develop, each branch holding the commits of the one before,
+  without GitHub's stacks): the top one tests them all. A PR whose commits another open, non-draft PR
+  into develop holds runs the fast checks and scenarios only, and its check is "Required (under #N)".
+  #N's run cancels the runs of the PRs under it (`layers` and `supersede` in ci.yml), and once it has
+  passed it posts "Required" on each one's head (`pass-lower`, `.github/scripts/pass-lower.js`): still
+  open, the same head, no failed run of its own. So a lower PR merges with #N or on its own, and two
+  separate PRs, one of which holds the other's commits, don't keep the lower one waiting. If #N's run
+  fails, mark #N a draft (or close it) and run the lower PR's CI again.
+- **Drafts:** whether a PR is a draft is read from GitHub when its run starts (`live` in ci.yml's plan),
+  not from the event: a push and `gh pr ready` seconds apart once made a single run with the draft
+  payload, no E2E and "Required (draft)", and the PR sat with every check green (#674, Nov 16 2026).
+- **The scenario harness, its Jest config or `scripts/emulators.sh`:** the scenario suite twice. The
+  second run starts from empty Firestore, Auth and Storage emulators (`harness/clearEmulators.js`), as
+  the first does: it had found the first run's data, and the day's Revo spend put Revo to rest halfway
+  through REVO-26 (#328's run 42586241564). Emptying can't reset one thing: the Firestore emulator's
+  `listCollections` goes through every document it has ever held, deleted ones too, so it slows as a run
+  goes on (0.7 ms a call new, 14 ms after one run of a shard, 34 ms after two) and stays slow after
+  emptying. Code the scenarios run mustn't call it once per document: the tester backup did, about 1,400
+  times a test scenario load, so a load took 30–128 s late in a run and REVO-26 hung past the app's 70 s
+  (runs 45782607100, 45770868685). It reads an account with one query since Nov 26 2026
+  (`documentsUnder` in `functions/src/testerResetAdmin.ts`, checked by its emulator test). Within one run, files still share the emulators, so a
+  test sets up every document it reads that other accounts share (the month's coach ledger: COACH-4
+  and REVO-37 each take a month no other test uses and clear its ledger first).
+
+Drafts and a stack's lower layers wait until they are ready (or the top). It is slow on purpose:
+one slow PR instead of a broken develop.
+
 ## Flakes
 
 - **Fix the cause.** A flaky test is a bug in the test or the app, found. Never add a retry, a longer
   timeout to hide it, a skip or a looser assertion.
+- **A scenario shard that stops moving or runs long fails with names**, not GitHub's kill at the job's
+  limit, which names nothing (`tests/scenarios/harness/watchdog.js`, a reporter in Jest's main process).
+  It fails the run when one test, or the gap between a file's tests, goes 7 minutes without finishing
+  (Jest's own 180 s timeout would have failed one that was only waiting), and 90 s before the job's
+  limit (`REVISELY_SCENARIO_DEADLINE`, set in `scenarios.yml`), printing each running file and its test.
+  Out of time with nothing stuck means the suite has outgrown its shards: refresh
+  `tests/scenarios/durations.json` (`node tests/scenarios/harness/durations.js <run id>`) and add a shard
+  once a balanced one passes about 22 minutes. Dec 10 2026: four had grown to 20–29 minutes of 30 (the
+  suite doubled since they took 12), and #1404's shard 3 was cancelled three seconds after its last file
+  passed, so it went to five.
 - The one retry is E2E's (`E2E_RETRIES=1`): a pass on the retry is a warning on the run, the job keeps
   its results, and the weekly flake report (`e2e-flakes.yml`) lists every flow under 95%.
 - An input a slow emulator loses may be made again only where the screen shows it didn't take: a tap
@@ -128,9 +210,10 @@ kept. The 529 stays as Anthropic documents it (an overload can't be produced on 
 
 ## When develop is red
 
-E2E failing on a push to develop, or in the nightly run, opens (or updates) one issue labelled
-**`develop-red`** (`scripts/e2e/develop-red.js`): per platform, the failing flows, the run and each
-flow's first failing step, and the **suspects**: the PRs merged since that platform's last green run,
+E2E failing on a push to develop, or in the nightly run, or the scenario suite failing on what landed
+(Revisely Dev gets a merged PR before that suite runs, so this is said at once), opens (or updates) one
+issue labelled **`develop-red`** (`scripts/e2e/develop-red.js`): per platform, the failing flows, the run
+and each flow's first failing step, and the **suspects**: the PRs merged since that platform's last green run,
 the ones that changed a file a failing flow uses in bold. The first run green on every platform that
 was red closes it. Fix it like any failure; don't wait for it to pass on its own.
 
@@ -138,6 +221,13 @@ was red closes it. Fix it like any failure; don't wait for it to pass on its own
 the PR's number (`scripts/e2e/revert-suspect.sh`). It opens a PR into develop that reverts that one
 merged PR, with auto-merge, and starts its CI; it refuses anything that isn't a PR merged into
 develop. The change comes back later with its fix.
+
+**A failure of SYNC-8 is a lost change: don't rerun it away.** `unmarkAtOnce.scenario.tsx` marks a page and unmarks it
+right after a cold start, with nothing waited for, and a failure prints what the screen showed, what the server holds and
+every send. Put those lines on the PR first. The page `undefined` on screen when it was unmarked: an answer came without it
+(`AppContext`'s pages listener; what Nov 29 2026's failures were, runs 46314834468 and 46320767382). Not `undefined`, and
+the server holds `memorized`: the outbox (`lib/offline`) or `savePages`. The server holds `not_memorized`: it was only not
+shown. `UNMARK_TIMES=100` runs it many times.
 
 ## The live smoke check (production)
 

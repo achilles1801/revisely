@@ -5,22 +5,25 @@
 // Notes option any more, Nov 7 2026). A recording goes as its length and pages, never the audio.
 
 import { getAllSurahs, getJuzRange, getSurah } from '../quranData';
-import { plainText } from '../passages';
+import { plainText, surahNameIn } from '../passages';
+import { partlyMemorizedAyahs, type PageMemorization } from '../memorizedAyahs';
+import { countsFor } from '../pageSurahs';
 import type { RecordingMeta } from '../recordings';
 import { dayFacts, type DayExtras, passageFacts, type Prepared } from './facts';
 import { juzOf, passageShort } from './words';
 import type { RevoAttachment, RevoInsight } from './types';
+import { between, t, formatDate, formatTime } from '../../i18n';
 
 /** At most this many pages in a pick of pages (Al-Baqarah has 48). */
 export const MAX_PICK_PAGES = 60;
 
 const shortDay = (day: string) =>
-  new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  formatDate(new Date(`${day}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'short' }, 'device');
 
 /** "Today · Tue 3 Nov", "Yesterday · Mon 2 Nov", or "Sun 1 Nov". */
 export function dayLabel(day: string, today: string, yesterday: string): string {
-  if (day === today) return `Today · ${shortDay(day)}`;
-  if (day === yesterday) return `Yesterday · ${shortDay(day)}`;
+  if (day === today) return t('revo.attach.today', { day: shortDay(day) });
+  if (day === yesterday) return t('revo.attach.yesterday', { day: shortDay(day) });
   return shortDay(day);
 }
 
@@ -31,20 +34,29 @@ export function surahPages(surahNumber: number): number[] {
   return Array.from({ length: s.endPage - s.startPage + 1 }, (_, i) => s.startPage + i);
 }
 
+/**
+ * A surah's pages as the account has them (MEM-24): a page it shares is its only by its own memorized ayahs there, so what Revo is told of
+ * Hud never counts page 235 when only Yusuf's start is memorized on it.
+ */
+export function ownSurahPages(surahNumber: number, pages: readonly PageMemorization[]): number[] {
+  const partial = partlyMemorizedAyahs(pages);
+  return surahPages(surahNumber).filter((p) => countsFor(p, surahNumber, partial));
+}
+
 export function juzPages(juz: number): number[] {
   const { start, end } = getJuzRange(juz);
   return Array.from({ length: end - start + 1 }, (_, i) => start + i);
 }
 
 export function surahAttachment(surah: number, prepared: Prepared): RevoAttachment {
-  const name = plainText(getSurah(surah)?.name ?? `Surah ${surah}`);
-  const pages = surahPages(surah);
+  const name = plainText(getSurah(surah) ? surahNameIn(surah) : t('common.surahN', { n: surah }));
+  const pages = ownSurahPages(surah, prepared.src.pages);
   // Named by the surah itself ("Yusuf · Juz 12–13"): its first page may end the surah before.
-  return { kind: 'surah', label: name, surah, facts: passageFacts(pages, prepared, `${name} · ${plainText(juzOf(pages))}`) };
+  return { kind: 'surah', label: name, surah, facts: passageFacts(pages, prepared, `${name}${between()}${plainText(juzOf(pages))}`) };
 }
 
 export function juzAttachment(juz: number, prepared: Prepared): RevoAttachment {
-  return { kind: 'juz', label: `Juz ${juz}`, juz, facts: passageFacts(juzPages(juz), prepared) };
+  return { kind: 'juz', label: t('common.juzN', { n: juz }), juz, facts: passageFacts(juzPages(juz), prepared) };
 }
 
 /** Pages the user picked (named by their surahs: "Al-Mulk", "Al-Baqarah 142–176"). */
@@ -57,7 +69,7 @@ export function pagesAttachment(pages: readonly number[], prepared: Prepared, la
 export function dayAttachment(day: string, label: string, prepared: Prepared, extras: DayExtras = {}): RevoAttachment {
   const facts = dayFacts(day, prepared, extras);
   const notes = facts.notes?.length ?? 0;
-  const withNotes = notes > 0 ? `${label} · ${notes} ${notes === 1 ? 'note' : 'notes'}` : label;
+  const withNotes = notes > 0 ? t('revo.attach.withNotes', { label, count: notes }) : label;
   return { kind: 'revisionDay', label: withNotes.slice(0, 60), day, facts };
 }
 
@@ -70,7 +82,7 @@ export function findPassages(text: string): Found[] {
   const juz = /^(?:juz'?|j)\s*(\d{1,2})$/.exec(q);
   if (juz) {
     const n = Number(juz[1]);
-    return n >= 1 && n <= 30 ? [{ kind: 'juz', juz: n, label: `Juz ${n}` }] : [];
+    return n >= 1 && n <= 30 ? [{ kind: 'juz', juz: n, label: t('common.juzN', { n }) }] : [];
   }
   const page = /^(?:p\.?|page)?\s*(\d{1,3})$/.exec(q);
   if (page) {
@@ -83,7 +95,7 @@ export function findPassages(text: string): Found[] {
   return getAllSurahs()
     .filter((s) => plain(s.name).includes(want) || s.nameArabic.includes(q))
     .slice(0, 8)
-    .map((s) => ({ kind: 'surah', surah: s.number, label: plainText(s.name) }));
+    .map((s) => ({ kind: 'surah', surah: s.number, label: plainText(surahNameIn(s.number)) }));
 }
 
 /** The attachment for what a search found. */
@@ -94,10 +106,10 @@ export function attachmentFor(found: Found, prepared: Prepared): RevoAttachment 
 }
 
 export function recordingAttachment(rec: Pick<RecordingMeta, 'day' | 'kind' | 'durationMs' | 'pageMarks' | 'createdAt'>): RevoAttachment {
-  const time = new Date(rec.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const time = formatTime(new Date(rec.createdAt));
   return {
     kind: 'recording',
-    label: `Recording · ${shortDay(rec.day)}, ${time}`.slice(0, 40),
+    label: t('revo.attach.recording', { day: shortDay(rec.day), time }).slice(0, 40),
     day: rec.day,
     of: rec.kind,
     seconds: Math.min(86400, Math.round(rec.durationMs / 1000)),
@@ -105,13 +117,6 @@ export function recordingAttachment(rec: Pick<RecordingMeta, 'day' | 'kind' | 'd
   };
 }
 
-const INSIGHT_LABEL: Record<RevoInsight, string> = {
-  coverage: 'Coverage',
-  consistency: 'Consistency',
-  weakSpots: 'Weak spots',
-  pace: 'Pace',
-};
-
 export function insightAttachment(insight: RevoInsight): RevoAttachment {
-  return { kind: 'insight', label: INSIGHT_LABEL[insight], insight };
+  return { kind: 'insight', label: t(`revo.attach.${insight}`), insight };
 }

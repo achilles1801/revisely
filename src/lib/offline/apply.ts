@@ -5,8 +5,17 @@ import type { FirestoreSession } from '../../types/firestore';
 import { logger } from '../logger';
 import { revisionItemsFor } from '../revisionItems';
 import type { OutboxEntry } from './ops';
-import { applySessionAssigned, applySessionEdit, mergeSessionAdd, pageUpdateData, sessionUpdateData } from './ops';
+import {
+  applySessionAssigned,
+  applySessionEdit,
+  applySessionTime,
+  applySessionTimed,
+  mergeSessionAdd,
+  pageUpdateData,
+  sessionUpdateData,
+} from './ops';
 import { readItemFor } from '../readItems';
+import { putMemoryRecord } from '../reciteMemory/remote';
 
 /** A document id like Firestore's own (20 letters and digits), made on the phone. */
 export function autoId(): string {
@@ -67,6 +76,9 @@ export async function applyEntry(uid: string, entry: OutboxEntry): Promise<void>
           pagesSkipped: s.pagesSkipped,
           durationMinutes: s.durationMinutes,
           weaknessUpdates: s.weaknessUpdates,
+          // The credit for other days, when the edit changes it (SESS-4, SESS-7, AHEAD-3): left out, a page unchecked
+          // in a review or a session kept its credit on the server, and came back once the phone heard from it.
+          ...(op.ahead !== undefined ? { ahead: s.ahead ?? {} } : {}),
         }),
         uid,
       );
@@ -89,6 +101,29 @@ export async function applyEntry(uid: string, entry: OutboxEntry): Promise<void>
       );
       return mirrorRevisionItems(uid, op.id, session);
     }
+    case 'session.time': {
+      const session = await firestoreService.mergeSessionOnServer(
+        op.id,
+        (existing) => applySessionTime(existing, op),
+        (s) => ({
+          durationMinutes: s.durationMinutes,
+          ...(s.timedPages ? { timedPages: s.timedPages } : {}),
+          ...(s.pageSecs ? { pageSecs: s.pageSecs } : {}),
+          ...(s.timed ? { timed: s.timed } : {}),
+        }),
+        uid,
+      );
+      return session ? mirrorRevisionItems(uid, op.id, session) : undefined;
+    }
+    case 'session.timed': {
+      const session = await firestoreService.mergeSessionOnServer(
+        op.id,
+        (existing) => applySessionTimed(existing, op),
+        (s) => ({ durationMinutes: s.durationMinutes, timed: s.timed ?? [] }),
+        uid,
+      );
+      return session ? mirrorRevisionItems(uid, op.id, session) : undefined;
+    }
     case 'memorization.delete':
       return firestoreService.deleteMemorizationItem(op.id, uid);
     case 'memorization.mark':
@@ -101,6 +136,8 @@ export async function applyEntry(uid: string, entry: OutboxEntry): Promise<void>
       return op.verses
         ? firestoreService.removeMemorizationPages(op.pages, uid, op.verses)
         : firestoreService.removeMemorizationPages(op.pages, uid);
+    case 'memorization.edit':
+      return firestoreService.editMemorizationItem(op, uid);
     case 'reading.add':
       await firestoreService.putReadingSession(op.id, op.session, entry.at, uid);
       return mirrorReadItem(uid, () => firestoreService.setReadItem(readItemFor(op.id, uid, op.session), uid));
@@ -110,6 +147,9 @@ export async function applyEntry(uid: string, entry: OutboxEntry): Promise<void>
     case 'reading.delete':
       await firestoreService.deleteReadingSession(op.id, uid);
       return mirrorReadItem(uid, () => firestoreService.deleteReadItem(op.id, uid));
+    case 'reading.time':
+      await firestoreService.updateReadingSessionTime(op.id, op.seconds, uid);
+      return mirrorReadItem(uid, () => firestoreService.patchReadItemMinutes(op.id, Math.round(op.seconds / 60), uid));
     case 'revision.add':
       return firestoreService.addRevisionItem(op.item, uid);
     case 'revision.delete':
@@ -125,5 +165,11 @@ export async function applyEntry(uid: string, entry: OutboxEntry): Promise<void>
       return firestoreService.deleteJournalEntry(op.date, uid);
     case 'usage':
       return firestoreService.addAppUsageSeconds(op.seconds, uid);
+    case 'reciteMemory.put':
+      return putMemoryRecord(uid, op.record);
+    case 'memorizing.put':
+      return firestoreService.putMemorizingSession(op.session, uid);
+    case 'memorizing.delete':
+      return firestoreService.deleteMemorizingSession(op.id, uid);
   }
 }

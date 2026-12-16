@@ -28,10 +28,16 @@
 import { getAuth } from 'firebase/auth';
 import { logger } from './logger';
 import { currentRelease } from './releaseInfo';
+import { apiBase } from './variant';
 import { getSurahDisplay } from './quranData';
 import { nextVerse, previousVerse, VerseKey } from './verses';
+import { t } from '../i18n';
 
-export const CLEAR_QURAN_API = 'https://revisely.app/api/tcq';
+/** The worker's Clear Quran routes: revisely.app's, or dev.revisely.app's in Revisely Dev (lib/variant). */
+export function clearQuranApi(): string {
+  return `${apiBase()}/api/tcq`;
+}
+
 const TIMEOUT_MS = 15_000;
 /** Verses kept in memory (30 blocks). */
 const KEEP = 900;
@@ -173,7 +179,7 @@ async function request(path: string, force: boolean, deps: ClearQuranDeps): Prom
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
-    return await deps.fetch(`${CLEAR_QURAN_API}/${path}`, {
+    return await deps.fetch(`${clearQuranApi()}/${path}`, {
       headers: {
         Authorization: `Bearer ${token}`,
         'X-Revisely-Channel': deps.channel() ?? 'development',
@@ -255,7 +261,7 @@ async function checkPolicy(store: ClearQuranStore, deps: ClearQuranDeps): Promis
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
-    const res = await deps.fetch(`${CLEAR_QURAN_API}/policy`, { headers: { Accept: 'application/json' }, signal: abort.signal });
+    const res = await deps.fetch(`${clearQuranApi()}/policy`, { headers: { Accept: 'application/json' }, signal: abort.signal });
     if (!res.ok) return; // a worker from before the policy: keep what we have
     const body = (await res.json()) as { version?: unknown; device?: { maxAgeSeconds?: unknown; staleSeconds?: unknown } };
     const max = body?.device?.maxAgeSeconds;
@@ -451,16 +457,16 @@ export function clearQuranErrorHint(err: unknown): string {
   const code = err instanceof ClearQuranError ? err.code : 'NETWORK';
   switch (code) {
     case 'RATE_LIMITED':
-      return 'Too many requests right now. Try again in a minute.';
+      return t('verse.tcq.rateLimited');
     case 'DAILY_LIMIT':
-      return 'The Clear Quran has reached its limit for today. Try again tomorrow.';
+      return t('verse.tcq.dailyLimit');
     case 'UNAUTHENTICATED':
-      return 'Sign in again, then try again.';
+      return t('verse.tcq.signIn');
     case 'NOT_FOUND':
-      return "This verse isn't available.";
+      return t('verse.tcq.notFound');
     case 'UNAVAILABLE':
-      return 'The Clear Quran is unavailable right now. Try again shortly.';
+      return t('verse.tcq.unavailable');
     default:
-      return 'Check your connection and try again.';
+      return t('verse.tcq.network');
   }
 }

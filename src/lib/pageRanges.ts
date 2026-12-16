@@ -2,7 +2,10 @@
 // the surahs they cover ("Pages 537–556 · Al-Hadid to At-Taghabun"), rather
 // than "Juz 27 + 1 more".
 
-import { getJuzForPage, getJuzRange, getSurahsForPage } from './quranData';
+import { getJuzForPage, getJuzRange } from './quranData';
+import { surahNameIn, type PartialPages } from './passages';
+import { surahsOfPage } from './pageSurahs';
+import { between, formatNumber, t } from '../i18n';
 
 export interface PageRun {
   first: number;
@@ -21,36 +24,43 @@ export function pageRuns(pages: Iterable<number>): PageRun[] {
   return runs;
 }
 
-const span = (r: PageRun) => (r.first === r.last ? `${r.first}` : `${r.first}–${r.last}`);
+const span = (r: PageRun) => (r.first === r.last ? formatNumber(r.first) : `${formatNumber(r.first)}–${formatNumber(r.last)}`);
 
 /** "Page 5", "Pages 537–556", "Pages 1–3, 7 and 20–22", "Pages 1–3, 7 and 3 more ranges". */
 export function describePageRuns(runs: PageRun[], show = 3): string {
   if (runs.length === 0) return '';
   const one = runs.length === 1 && runs[0].first === runs[0].last;
-  const label = one ? 'Page' : 'Pages';
+  const label = (list: string) => (one ? t('lib.pageRanges.page', { list }) : t('lib.pageRanges.pages', { list }));
+  const separator = t('lib.passages.listSeparator');
   if (runs.length <= show) {
     const parts = runs.map(span);
-    const text = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
-    return `${label} ${text}`;
+    const text =
+      parts.length > 1 ? t('lib.passages.listAnd', { list: parts.slice(0, -1).join(separator), last: parts[parts.length - 1] }) : parts[0];
+    return label(text);
   }
   const rest = runs.length - (show - 1);
-  return `${label} ${runs.slice(0, show - 1).map(span).join(', ')} and ${rest} more ranges`;
+  return label(t('lib.pageRanges.andMoreRanges', { list: runs.slice(0, show - 1).map(span).join(separator), count: rest }));
 }
 
-/** The surahs a run covers: "Al-Mulk", "Al-Hadid to At-Taghabun". */
-export function describeSurahs(run: PageRun): string {
-  const startSurahs = getSurahsForPage(run.first);
-  const endSurahs = getSurahsForPage(run.last);
-  const first = startSurahs[0]?.name ?? '';
-  const last = endSurahs[endSurahs.length - 1]?.name ?? first;
-  return first === last ? first : `${first} to ${last}`;
+/**
+ * The surahs a run covers: "Al-Mulk", "Al-Hadid to At-Taghabun". A first or last page two surahs share is named by the surahs it counts
+ * for (`partial`, the partly memorized pages; MEM-24): pages 235–237 with only Yusuf memorized on 235 are "Yusuf", not "Hud to Yusuf".
+ */
+export function describeSurahs(run: PageRun, partial?: PartialPages): string {
+  const startSurahs = surahsOfPage(run.first, partial);
+  const endSurahs = surahsOfPage(run.last, partial);
+  // In the app's language («الملك» in Arabic).
+  const first = startSurahs[0] ? surahNameIn(startSurahs[0]) : '';
+  const lastSurah = endSurahs[endSurahs.length - 1];
+  const last = lastSurah ? surahNameIn(lastSurah) : first;
+  return first === last ? first : t('lib.passages.fromTo', { from: first, to: last });
 }
 
 /** Surahs for up to two runs, joined; beyond that, the first and last. */
-export function describeSurahRuns(runs: PageRun[]): string {
+export function describeSurahRuns(runs: PageRun[], partial?: PartialPages): string {
   if (runs.length === 0) return '';
-  if (runs.length <= 2) return runs.map(describeSurahs).join(' · ');
-  return describeSurahs({ first: runs[0].first, last: runs[runs.length - 1].last });
+  if (runs.length <= 2) return runs.map((r) => describeSurahs(r, partial)).join(between());
+  return describeSurahs({ first: runs[0].first, last: runs[runs.length - 1].last }, partial);
 }
 
 /**
@@ -71,7 +81,7 @@ export function wholeJuzRun(pages: Iterable<number>): { first: number; last: num
 
 /** "Juz 1", "Juz 1–2". */
 export function juzRunLabel(run: { first: number; last: number }): string {
-  return run.first === run.last ? `Juz ${run.first}` : `Juz ${run.first}–${run.last}`;
+  return run.first === run.last ? t('lib.pageRanges.juz', { n: run.first }) : t('lib.pageRanges.juzRange', { from: run.first, to: run.last });
 }
 
 /**
@@ -83,11 +93,11 @@ export function juzRunLabel(run: { first: number; last: number }): string {
  */
 export function describeRevised(
   pages: readonly number[],
-  opts: { juzPlan?: boolean; revised?: readonly number[] } = {},
+  opts: { juzPlan?: boolean; revised?: readonly number[]; partial?: PartialPages } = {},
 ): string {
   if (opts.juzPlan) {
     const run = wholeJuzRun(opts.revised ?? pages);
     if (run) return juzRunLabel(run);
   }
-  return describeSurahRuns(pageRuns(pages));
+  return describeSurahRuns(pageRuns(pages), opts.partial);
 }

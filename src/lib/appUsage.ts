@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as firestoreService from '../services/firestoreService';
+import { sameStay, stayOf } from './offline/stay';
 import { logger } from './logger';
 import { currentAccount, pendingUsageSeconds, queueChange } from './offline/queue';
 
@@ -88,12 +89,16 @@ export async function getTotalAppUsageSeconds(): Promise<number> {
   return server + pendingUsageSeconds(uid) + pending + current;
 }
 
+/** The account's total, as last read, goes from the phone. */
+export const forgetUsage = (uid: string): Promise<void> => AsyncStorage.removeItem(SERVER_KEY(uid));
+
 /** The server's total (the last one read when it can't be reached). */
 async function serverSeconds(uid: string | null): Promise<number> {
   if (!uid) return 0;
+  const stay = stayOf(uid);
   try {
     const seconds = await firestoreService.getAppUsageSeconds(uid);
-    AsyncStorage.setItem(SERVER_KEY(uid), String(seconds)).catch(() => {});
+    if (sameStay(uid, stay)) AsyncStorage.setItem(SERVER_KEY(uid), String(seconds)).catch(() => {});
     return seconds;
   } catch {
     const raw = await AsyncStorage.getItem(SERVER_KEY(uid)).catch(() => null);

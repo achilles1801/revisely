@@ -1,17 +1,18 @@
-// The Activity calendar (gap audit §3) and Insights (§5): the Overview | Insights tabs, the month with its totals and
-// stepping, and Week | Month as a chip beside the title (Majd, Nov 8 2026: not a second row of tabs; ACT-18).
+// The one Activity tab's month page (ACT-35: "Month ›"): the month with its totals and stepping, Week | Month as a chip
+// beside the title (Majd, Nov 8 2026: not a second row of tabs; ACT-18), a gap marked on it (ACT-28); and a section's own
+// page (Weak spots, ACT-12). The tab itself: ActivityOneTab.test, WeekPanel.test.
 import React from 'react';
 import { Dimensions, Modal, Text } from 'react-native';
 import { act, fireEvent, render as rtlRender, screen, waitFor, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ActivityBlocksViews } from '../ActivityBlocksViews';
-import { plainText } from '../../../lib/passages';
+
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(() => Promise.resolve(null)),
   setItem: jest.fn(() => Promise.resolve()),
 }));
-let mockPages: { pageNumber: number; status: string; weaknessRating: number }[] = [];
+let mockPages: { pageNumber: number; status: string; weaknessRating: number; lastRevisedDate?: string }[] = [];
 // Smart Tracking on unless a test turns it off: Weak spots needs it (ACT-12).
 let mockUser: { smartTrackingEnabled: boolean } = { smartTrackingEnabled: true };
 jest.mock('../../../context/AppContext', () => ({ useApp: () => ({ pages: mockPages, user: mockUser, logs: [] }) }));
@@ -57,19 +58,19 @@ beforeEach(() => {
 });
 
 describe('the Activity calendar (gap audit §3)', () => {
-  it('shows the Overview and Insights tabs only; Week | Month is a chip beside the title (Majd, Nov 8 2026)', async () => {
-    render(<ActivityBlocksViews {...props} />);
+  it('has no Overview | Insights tabs; Week | Month is a chip beside the title (Majd, Nov 8 2026)', async () => {
+    render(<ActivityBlocksViews {...props} monthPage />);
     expect(await screen.findByTestId('calendar-month')).toBeTruthy();
-    expect(screen.getAllByRole('tab')).toHaveLength(2);
-    expect(screen.getByText('Overview')).toBeTruthy();
-    expect(screen.getByText('Insights')).toBeTruthy();
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.queryByText('Overview')).toBeNull();
+    expect(screen.queryByText('Insights')).toBeNull();
     expect(screen.getByLabelText('Month view')).toBeTruthy();
     expect(screen.queryByTestId('pill-week')).toBeNull();
   });
 
   it('Week (from the chip’s menu) shows the seven days of the week, each with its summary', async () => {
     const storage = jest.requireMock('@react-native-async-storage/async-storage') as { setItem: jest.Mock };
-    render(<ActivityBlocksViews {...props} />);
+    render(<ActivityBlocksViews {...props} monthPage />);
     fireEvent.press(await screen.findByTestId('calendar-span'));
     expect(await screen.findByText('Show the calendar by')).toBeTruthy();
     fireEvent.press(screen.getByTestId('sheet-action-week'));
@@ -82,7 +83,7 @@ describe('the Activity calendar (gap audit §3)', () => {
   });
 
   it('Today shows only away from today’s month, and brings it back', async () => {
-    render(<ActivityBlocksViews {...props} />);
+    render(<ActivityBlocksViews {...props} monthPage />);
     await screen.findByText('November 2026');
     expect(screen.queryByLabelText('Today')).toBeNull();
     fireEvent.press(screen.getByLabelText('Next month'));
@@ -93,39 +94,21 @@ describe('the Activity calendar (gap audit §3)', () => {
   });
 
   it('shows the month’s title and its four totals', async () => {
-    render(<ActivityBlocksViews {...props} />);
+    render(<ActivityBlocksViews {...props} monthPage />);
     expect(await screen.findByText('November 2026')).toBeTruthy();
     // Each label is in the totals and in the legend: at least one of each.
     for (const label of ['Revised', 'Memorized', 'Read', 'Notes']) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
   });
 
-  it('the picked day’s preview shows its recordings beside Revised (mock d3)', async () => {
-    const service = jest.requireMock('../../../services/firestoreService') as { getActivityItemsBetween: jest.Mock };
-    const empty = { revisions: [], memorized: [], reads: [] };
-    service.getActivityItemsBetween.mockResolvedValue({
-      revisions: [{ id: TODAY, day: TODAY, countsFor: TODAY, pages: [1, 2], skipped: [], assigned: [1, 2], minutes: 12, occurredAt: null }],
-      memorized: [],
-      reads: [],
-    });
-    try {
-      render(<ActivityBlocksViews {...props} />);
-      expect(await screen.findByTestId('preview-recordings-revised')).toBeTruthy();
-      expect(screen.getByLabelText('2 recordings')).toBeTruthy();
-    } finally {
-      service.getActivityItemsBetween.mockResolvedValue(empty);
-    }
-  });
 
-  // At the largest text the date pushed "Open" off the screen's edge and the rows clipped into each
-  // other (iOS, Nov 2026): the date gives way, the preview's chrome stops at 1.4×, rows may grow.
-  it('the picked day’s preview keeps Open on screen at the largest text', async () => {
-    render(<ActivityBlocksViews {...props} />);
-    await screen.findByLabelText('Open the day');
-    expect(screen.getByText('Open').props.maxFontSizeMultiplier).toBe(1.4);
+  // At the largest text the date pushed the day off the screen's edge and the rows clipped into each other (iOS, Nov
+  // 2026): the date gives way, the day's chrome stops at 1.4×, its rows may grow.
+  it('the picked day keeps on screen at the largest text', async () => {
+    render(<ActivityBlocksViews {...props} monthPage />);
+    await screen.findByTestId('preview-open');
     const flat = (st: unknown): Record<string, unknown> => (Array.isArray(st) ? Object.assign({}, ...st.map(flat)) : ((st as Record<string, unknown>) ?? {}));
     const head = screen.getByTestId('preview-open');
     expect(flat(head.props.style).height).toBeUndefined();
-    expect(flat(head.props.style).minHeight).toBeGreaterThan(0);
     const date = screen.getByTestId('preview-date');
     expect(date.props.maxFontSizeMultiplier).toBe(1.4);
     expect(flat(date.props.style).flexShrink).toBe(1);
@@ -144,7 +127,7 @@ describe('the Activity calendar (gap audit §3)', () => {
 
     it('every text in the Overview stops growing at 1.4×', async () => {
       atScale(3.1);
-      render(<ActivityBlocksViews {...props} />);
+      render(<ActivityBlocksViews {...props} monthPage />);
       await screen.findByText('November 2026');
       // Words and numbers only: an icon is a Text holding its glyph (a private-use character).
       const words = (c: unknown): string =>
@@ -155,11 +138,11 @@ describe('the Activity calendar (gap audit §3)', () => {
       expect(uncapped).toEqual([]);
     });
 
-    it('the pills grow with their label rather than clip it', async () => {
+    it('the Week | Month chip grows with its label rather than clip it', async () => {
       atScale(3.1);
-      render(<ActivityBlocksViews {...props} />);
+      render(<ActivityBlocksViews {...props} monthPage />);
       await screen.findByText('November 2026');
-      for (const id of ['pill-calendar', 'pill-insights', 'calendar-span']) {
+      for (const id of ['calendar-span']) {
         const style = flat(screen.getByTestId(id).props.style);
         expect(style.height).toBeUndefined();
         expect(style.minHeight).toBeGreaterThan(0);
@@ -168,18 +151,18 @@ describe('the Activity calendar (gap audit §3)', () => {
 
     it('Today and the arrows take a line of their own; at the default size the header is one line', async () => {
       atScale(3.1);
-      const big = render(<ActivityBlocksViews {...props} />);
+      const big = render(<ActivityBlocksViews {...props} monthPage />);
       expect(flat((await screen.findByTestId('calendar-head')).props.style).flexWrap).toBe('wrap');
       big.unmount();
       dims.mockRestore();
       atScale(1);
-      render(<ActivityBlocksViews {...props} />);
+      render(<ActivityBlocksViews {...props} monthPage />);
       expect(flat((await screen.findByTestId('calendar-head')).props.style).flexWrap).toBeUndefined();
     });
 
     it('the title gives way to the chevrons and shrinks to fit', async () => {
       atScale(3.1);
-      render(<ActivityBlocksViews {...props} />);
+      render(<ActivityBlocksViews {...props} monthPage />);
       const title = await screen.findByTestId('calendar-month-title');
       expect(title.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
       expect(flat(title.props.style).flexShrink).toBe(1);
@@ -188,7 +171,7 @@ describe('the Activity calendar (gap audit §3)', () => {
 
     it('the totals go two by two, their values on one line, shrinking to fit', async () => {
       atScale(3.1);
-      render(<ActivityBlocksViews {...props} />);
+      render(<ActivityBlocksViews {...props} monthPage />);
       await screen.findByTestId('calendar-totals');
       for (const label of ['revised', 'memorized', 'read', 'notes']) {
         const total = screen.getByTestId(`calendar-total-${label}`);
@@ -203,9 +186,9 @@ describe('the Activity calendar (gap audit §3)', () => {
       const service = jest.requireMock('../../../services/firestoreService') as { getActivityItemsBetween: jest.Mock };
       service.getActivityItemsBetween.mockResolvedValue({ revisions: [], memorized: [], reads: [{ id: 'r', day: TODAY, pages: [562], minutes: 18, occurredAt: null }] });
       try {
-        render(<ActivityBlocksViews {...props} />);
-        const value = await screen.findByTestId('preview-value-read');
-        expect(value.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
+        render(<ActivityBlocksViews {...props} monthPage />);
+        const value = within(await screen.findByTestId('preview-extra-read')).getByText('18 min read');
+        expect(value.props).toMatchObject({ numberOfLines: 1 });
       } finally {
         service.getActivityItemsBetween.mockResolvedValue({ revisions: [], memorized: [], reads: [] });
       }
@@ -213,136 +196,109 @@ describe('the Activity calendar (gap audit §3)', () => {
 
     it('at the default size the four totals stay in one row', async () => {
       atScale(1);
-      render(<ActivityBlocksViews {...props} />);
+      render(<ActivityBlocksViews {...props} monthPage />);
       await screen.findByTestId('calendar-totals');
-      expect(flat(screen.getByTestId('calendar-total-memorized').props.style)).toMatchObject({ flex: 1 });
+      expect(flat(screen.getByTestId('calendar-total-memorized').props.style)).toMatchObject({ flexGrow: 1, flexBasis: 'auto' });
     });
 
     it('a day’s number shrinks inside its disc rather than spill out', async () => {
       atScale(3.1);
-      render(<ActivityBlocksViews {...props} />);
+      render(<ActivityBlocksViews {...props} monthPage />);
       const day = await screen.findByTestId('calendar-day-2026-11-28');
       const number = within(day).getByText('28');
       expect(number.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
     });
   });
 
-  it('the preview names what was memorized and read by surah, not pages (Majd, Nov 7 2026)', async () => {
-    const service = jest.requireMock('../../../services/firestoreService') as { getActivityItemsBetween: jest.Mock };
-    service.getActivityItemsBetween.mockResolvedValue({
-      revisions: [],
-      memorized: [{ id: TODAY, day: TODAY, pages: [562] }],
-      reads: [{ id: 'r', day: TODAY, pages: [562, 563, 564], minutes: 22, occurredAt: null }],
-    });
-    try {
-      render(<ActivityBlocksViews {...props} />);
-      expect(await screen.findByText('Start of Al-Mulk', { normalizer: plainText })).toBeTruthy();
-      expect(screen.getByText('Al-Mulk to Al-Qalam · 22 min', { normalizer: plainText })).toBeTruthy();
-    } finally {
-      service.getActivityItemsBetween.mockResolvedValue({ revisions: [], memorized: [], reads: [] });
-    }
-  });
 
   it('steps to the next month and shows its title', async () => {
-    render(<ActivityBlocksViews {...props} />);
+    render(<ActivityBlocksViews {...props} monthPage />);
     await screen.findByText('November 2026');
     fireEvent.press(screen.getByLabelText('Next month'));
     await waitFor(() => expect(screen.getByText('December 2026')).toBeTruthy());
   });
 });
 
-describe('Insights (gap audit §5)', () => {
-  it('has the five sections in order, no captions and no "Ask the coach"', async () => {
-    render(<ActivityBlocksViews {...props} />);
-    fireEvent.press(await screen.findByText('Insights'));
-    expect(await screen.findByTestId('activity-insights')).toBeTruthy();
-    expect(screen.getByText('Coverage')).toBeTruthy();
-    expect(screen.getByText("Which juz you've revised lately")).toBeTruthy();
-    expect(screen.getByText('Consistency')).toBeTruthy();
-    expect(screen.getByText('Weak spots')).toBeTruthy();
-    expect(screen.getByText('Memorization')).toBeTruthy();
-    // Pace hides under ten timed items; the coach's entry is gone (Revo's Ask replaces it).
-    expect(screen.queryByText('Pace')).toBeNull();
-    expect(screen.queryByText('Ask the coach')).toBeNull();
-    expect(screen.queryByText(/as a share of all memorized pages/)).toBeNull();
-    expect(screen.getAllByTestId(/^juz-tile-/)).toHaveLength(30);
-  });
-
-  it('lists a weak page and sends its pages to tomorrow', async () => {
+describe('Weak spots’ own page (ACT-12)', () => {
+  it('counts this week’s weak pages and sends them to tomorrow', async () => {
     mockPages = [
       { pageNumber: 546, status: 'memorized', weaknessRating: 2 },
       { pageNumber: 547, status: 'memorized', weaknessRating: 2 },
       { pageNumber: 550, status: 'memorized', weaknessRating: 4 },
     ];
-    render(<ActivityBlocksViews {...props} />);
-    fireEvent.press(await screen.findByText('Insights'));
-    // By surah and ayahs, the pages a quiet detail after (Majd, Nov 7 2026).
-    expect(await screen.findByText('Al-Hashr, ayahs 4–16  pp. 546–547', { normalizer: plainText })).toBeTruthy();
-    expect(screen.getByText('Weak now')).toBeTruthy();
-    fireEvent.press(screen.getByText('Revise Al-Hashr 4–16 first tomorrow', { normalizer: plainText }));
+    render(<ActivityBlocksViews {...props} section="weak" />);
+    expect(await screen.findByTestId('insights-weak-week')).toHaveTextContent('This week · 2 weak · 0 moderate');
+    fireEvent.press(screen.getByText('Revise the 2 weak pages first tomorrow'));
     expect(props.onReviseTomorrow).toHaveBeenCalledWith([546, 547]);
-    fireEvent.press(screen.getByTestId('weak-spot-546'));
-    expect(props.onOpenPage).toHaveBeenCalledWith(546);
   });
 
-  it('names the juz untouched the longest and plans its pages', async () => {
-    const juz30 = Array.from({ length: 23 }, (_, i) => 582 + i);
-    mockPages = juz30.map((pageNumber) => ({ pageNumber, status: 'memorized', weaknessRating: 4 }));
-    render(<ActivityBlocksViews {...props} />);
-    fireEvent.press(await screen.findByText('Insights'));
-    expect(await screen.findByText('Juz 30, untouched the longest')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('insights-plan-it'));
-    expect(props.onPlanIt).toHaveBeenCalledWith(juz30);
-  });
-
-  it('a juz with one page memorized is being learned, never the one untouched the longest [ACT-4]', async () => {
-    mockPages = [{ pageNumber: 590, status: 'memorized', weaknessRating: 4 }];
-    render(<ActivityBlocksViews {...props} />);
-    fireEvent.press(await screen.findByText('Insights'));
-    expect(await screen.findByLabelText('Juz 30, not memorized, learning')).toBeTruthy();
-    expect(screen.queryByTestId('insights-untouched')).toBeNull();
-  });
-
-  it('Weak spots ends in "See all pages by strength", which opens every page by strength (ACT-12)', async () => {
+  it('ends in "See all pages by strength", which opens every page by strength', async () => {
     const onSeeAllPages = jest.fn();
-    render(<ActivityBlocksViews {...props} onSeeAllPages={onSeeAllPages} onTurnOnSmartTracking={jest.fn()} />);
-    fireEvent.press(await screen.findByText('Insights'));
-    expect(await screen.findByText('Weak spots')).toBeTruthy();
+    render(<ActivityBlocksViews {...props} section="weak" onSeeAllPages={onSeeAllPages} onTurnOnSmartTracking={jest.fn()} />);
+    expect(await screen.findByTestId('insights-weak-spots')).toBeTruthy();
     // With Smart Tracking on there is nothing to turn on.
     expect(screen.queryByTestId('insights-smart-tracking')).toBeNull();
     fireEvent.press(screen.getByText('See all pages by strength'));
     expect(onSeeAllPages).toHaveBeenCalledTimes(1);
   });
+});
 
-  it('without Smart Tracking one line in Weak spots’ place turns it on: a link, capped as chrome (ACT-12)', async () => {
-    mockUser = { smartTrackingEnabled: false };
-    const onTurnOnSmartTracking = jest.fn();
-    render(<ActivityBlocksViews {...props} onSeeAllPages={jest.fn()} onTurnOnSmartTracking={onTurnOnSmartTracking} />);
-    fireEvent.press(await screen.findByText('Insights'));
-    const line = await screen.findByRole('link', { name: 'Turn on Smart Tracking to see your weak spots' });
-    expect(screen.getByText('Turn on Smart Tracking to see your weak spots').props.maxFontSizeMultiplier).toBe(1.4);
-    // Between Consistency and Memorization, where Weak spots would be.
-    const order = ['Consistency', 'Turn on Smart Tracking to see your weak spots', 'Memorization'].map((t) =>
-      JSON.stringify(screen.toJSON()).indexOf(`"${t}"`),
-    );
-    expect(order).toEqual([...order].sort((x, y) => x - y));
-    expect(order.every((i) => i >= 0)).toBe(true);
-    fireEvent.press(line);
-    expect(onTurnOnSmartTracking).toHaveBeenCalledTimes(1);
+describe('a gap on the month page (ACT-28)', () => {
+  // Revised on 30 October and 4 November: a 4-day gap without revising, 31 October to 3 November (one day in October,
+  // three in November). A section's page sends the month page there with the gap (ActivitySectionScreen's onOpenCalendar).
+  const items = {
+    revisions: ['2026-10-30', '2026-11-04'].map((day) => ({ id: day, day, countsFor: day, pages: [582], skipped: [], assigned: [582], minutes: 10, occurredAt: null })),
+    memorized: [],
+    reads: [],
+  };
+  const gap = { from: '2026-10-31', to: '2026-11-03', cue: 'Gap, 31 Oct – 3 Nov · 4 days' };
+  const storage = () => jest.requireMock('@react-native-async-storage/async-storage') as { getItem: jest.Mock };
+  const service = () => jest.requireMock('../../../services/firestoreService') as { getActivityItemsBetween: jest.Mock };
+  const empty = () => Promise.resolve({ revisions: [], memorized: [], reads: [] });
+  beforeEach(() => {
+    service().getActivityItemsBetween.mockImplementation(() => Promise.resolve(items));
+  });
+  afterEach(() => {
+    service().getActivityItemsBetween.mockImplementation(empty);
+    storage().getItem.mockImplementation(() => Promise.resolve(null));
+  });
+  // Layout doesn't run in Jest: the grid's width is given, as a phone's would be.
+  const lay = (testID: string) => fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { width: 393 } } });
+
+  it('[ACT-28] opens at the month holding most of it, its days without a revision marked; a day picked clears it', async () => {
+    render(<ActivityBlocksViews {...props} monthPage calendarAt={{ month: '2026-11', gap }} />);
+    expect(await screen.findByText('November 2026')).toBeTruthy();
+    expect(await screen.findByTestId('calendar-gap-cue')).toHaveTextContent('Gap, 31 Oct – 3 Nov · 4 days');
+    lay('calendar-grid');
+    // November's first week holds 1–4 November; the band carries on from October, so it begins flat there.
+    expect(screen.getByTestId('calendar-gap-band-2026-11-01')).toBeTruthy();
+    expect(screen.queryByTestId('calendar-gap-band-2026-11-08')).toBeNull();
+    // Stepping back follows it into October.
+    fireEvent.press(screen.getByLabelText('Previous month'));
+    expect(await screen.findByText('October 2026')).toBeTruthy();
+    expect(screen.getByTestId('calendar-gap-band-2026-10-25')).toBeTruthy();
+    // A touch on the calendar: it goes (fading out: CalendarMonth.test).
+    fireEvent.press(screen.getByTestId('calendar-day-2026-10-12'));
+    expect(screen.queryByTestId('calendar-gap-cue')).toBeNull();
+    expect(screen.queryByTestId('calendar-gap-band-2026-10-25')).toBeNull();
   });
 
-  it('without Smart Tracking no page is rated: no Weak spots, no Ask, no "See all"; the rest stays (ACT-12)', async () => {
-    mockUser = { smartTrackingEnabled: false };
-    mockPages = [{ pageNumber: 546, status: 'memorized', weaknessRating: 2 }];
-    render(<ActivityBlocksViews {...props} onSeeAllPages={jest.fn()} />);
-    fireEvent.press(await screen.findByText('Insights'));
-    expect(await screen.findByText('Coverage')).toBeTruthy();
-    expect(screen.getByText('Consistency')).toBeTruthy();
-    expect(screen.getByText('Memorization')).toBeTruthy();
-    expect(screen.queryByText('Weak spots')).toBeNull();
-    expect(screen.queryByTestId('weak-spot-546')).toBeNull();
-    expect(screen.queryByText(/Al-Hashr/, { normalizer: plainText })).toBeNull();
-    expect(screen.queryByTestId('insights-see-all-pages')).toBeNull();
-    expect(screen.queryByTestId('insights-ask-revo')).toBeNull();
+  it('[ACT-28] in Week, the week it begins in, and › carries the band on into the next', async () => {
+    storage().getItem.mockImplementation((key: string) => Promise.resolve(key === 'activity.calendarSpan' ? 'week' : null));
+    render(<ActivityBlocksViews {...props} monthPage calendarAt={{ month: '2026-11', gap }} />);
+    expect(await screen.findByText('Oct 25 – 31')).toBeTruthy();
+    expect(screen.getByTestId('calendar-gap-cue')).toBeTruthy();
+    lay('calendar-week');
+    expect(screen.getByTestId('calendar-gap-band-2026-10-25')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Next week'));
+    expect(await screen.findByText('Nov 1 – 7')).toBeTruthy();
+    expect(screen.getByTestId('calendar-gap-band-2026-11-01')).toBeTruthy();
+    expect(screen.getByTestId('calendar-gap-cue')).toBeTruthy();
+  });
+
+  it('a month sent with no gap has nothing marked', async () => {
+    render(<ActivityBlocksViews {...props} monthPage calendarAt={{ month: '2026-10' }} />);
+    expect(await screen.findByText('October 2026')).toBeTruthy();
+    expect(screen.queryByTestId('calendar-gap-cue')).toBeNull();
   });
 });

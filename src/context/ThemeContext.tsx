@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { paletteV2, PaletteV2, v2ThemeColors } from '../theme/v2';
 import { useDesign } from '../design/DesignContext';
+import { useTextScale } from '../lib/textScale';
 
 /** Light, dark, or following the system (offered once the binary can). */
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -57,13 +58,19 @@ export function resolveThemeMode(
 /** Keys an earlier launch leaves behind: the sign-in, or the app's own settings. */
 export function isExistingInstall(keys: readonly string[]): boolean {
   return keys.some(
-    (k) => k.startsWith('firebase:authUser:') || k.startsWith('@revisely_') || k.startsWith('@revision_buddy') || k.startsWith('@revisley_'),
+    (k) =>
+      k.startsWith('firebase:authUser:') ||
+      k.startsWith('@revisely_') ||
+      k.startsWith('@revision_buddy') ||
+      k.startsWith('@revisley_'),
   );
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { accent } = useDesign();
   const system = useColorScheme();
+  // Nothing here uses it: every style drawn from this value is asked for again when the phone's text size changes (WORD-3).
+  useTextScale();
   const [themeMode, setMode] = useState<ThemeMode>('light');
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -97,7 +104,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider
-      value={{ themeMode, isDark, theme: v2ThemeColors(isDark, accent), palette: paletteV2(isDark, accent), setThemeMode }}
+      value={{
+        themeMode,
+        isDark,
+        theme: v2ThemeColors(isDark, accent),
+        palette: paletteV2(isDark, accent),
+        setThemeMode,
+      }}
     >
       {children}
     </ThemeContext.Provider>

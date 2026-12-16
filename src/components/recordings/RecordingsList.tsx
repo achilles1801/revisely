@@ -1,12 +1,12 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "../v2/Text";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
@@ -17,18 +17,20 @@ import {
   RecordingKind,
   RecordingMeta,
 } from "../../lib/recordings";
-import { formatRecordingTime } from "../../lib/recordingFormat";
+import { formatRecordingTime, recordingPages, recordingPlace, type RecordingPage } from "../../lib/recordingFormat";
 import { logger } from "../../lib/logger";
 import { useKeepScreenOn } from "../../hooks/useKeepScreenOn";
 import { useRecordingPlayback } from "../../hooks/useRecordingPlayback";
 import { useHaptics } from "../../design/haptics";
 import { playedFraction } from "../../lib/waveform";
-import { placeOfPage, spokenText } from "../../lib/passages";
+import { pageChipNames, spokenText } from "../../lib/passages";
 import { layoutV2, typeV2 } from "../../theme/v2";
 import { Tap } from "../v2/Tap";
 import { ActionSheet } from "../v2/ActionSheet";
 import { AudioWaveform } from "../v2/AudioWaveform";
 import { HoldRow } from "../v2/SwipeRow";
+import { between, formatTime, t } from '../../i18n';
+import { forwardIcon } from '../../i18n/direction';
 
 interface RecordingsListProps {
   day: string;
@@ -46,24 +48,33 @@ interface RecordingsListProps {
   emptyText?: string | null;
   /**
    * `block`: inside an Activity day block (mock d1, gap audit §4): the bubble across the column with no
-   * name line, no gutter and no "›" (Listen back is in its hold menu), the chips with the time on their
-   * right. `list` (the default): the day's own list, as before.
+   * name line, no gutter and no "›" (Listen back is in its hold menu), the place it covers with the time on
+   * its right, then its pages' chips. `list` (the default): the day's own list, as before.
    */
   variant?: "list" | "block";
+  /** Only the recordings this keeps (a day's Read block leaves out recitation takes, which have a block of their own). */
+  only?: (recording: RecordingMeta) => boolean;
 }
 
 const KIND_LABEL: Record<RecordingKind, string> = {
-  revision: "Revision",
-  reading: "Reading",
+  get revision() {
+    return t('recordings.kind.revision');
+  },
+  get reading() {
+    return t('recordings.kind.reading');
+  },
 };
 
 /**
  * A day's recordings as voice bubbles (Variant B): the name and time of day,
  * then a rounded bubble with play / pause, the voice bars (tap or drag to
  * seek) and the time, with "›" beside it to Listen back (the recording over its
- * pages); under it, the pages as chips: a tap plays from where that page was
- * reached, and the page playing is filled. A long press on a recording opens
- * its menu (Delete). None: one quiet line.
+ * pages); under it, one line, the place it covers, page first, then with two or
+ * more pages a chip for each, page first in page order: a tap plays from that page
+ * and the page playing is filled (REC-4). One chip a page, however often it was
+ * turned back to (Majd, Dec 7 2026: a chip a turn read as a wall of repeating page
+ * numbers; "keep the chips ... and instead fix the turning pages back and forth
+ * bug"). A long press on a recording opens its menu (Delete). None: one quiet line.
  */
 export function RecordingsList({
   day,
@@ -74,8 +85,11 @@ export function RecordingsList({
   highlightId,
   onOpen,  emptyText,
   variant = "list",
+  only,
 }: RecordingsListProps) {
   const block = variant === "block";
+  const onlyRef = useRef(only);
+  onlyRef.current = only;
   const { palette } = useTheme();
   const haptics = useHaptics();
   const [items, setItems] = useState<RecordingMeta[]>([]);
@@ -100,7 +114,7 @@ export function RecordingsList({
     listRecordings()
       .then((all) => {
         setItems(
-          all.filter((r) => r.day === day && (!kind || r.kind === kind)),
+          all.filter((r) => r.day === day && (!kind || r.kind === kind) && (!onlyRef.current || onlyRef.current(r))),
         );
         setLoaded(true);
       })
@@ -120,14 +134,12 @@ export function RecordingsList({
 
   const confirmDelete = (r: RecordingMeta) => {
     Alert.alert(
-      "Delete this recording?",
-      r.backedUp
-        ? "It is deleted from this phone and from your backup, and cannot be recovered."
-        : "It cannot be recovered.",
+      t('recordings.list.deleteTitle'),
+      r.backedUp ? t('recordings.list.deleteBackedUp') : t('recordings.list.deleteLocal'),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t('common.cancel'), style: "cancel" },
         {
-          text: "Delete",
+          text: t('common.delete'),
           style: "destructive",
           onPress: async () => {
             haptics.warning();
@@ -144,6 +156,43 @@ export function RecordingsList({
   // Listening back without touching the screen: don't let it lock.
   useKeepScreenOn(playingId != null && !paused);
 
+  // A recording's pages as chips (REC-4), with two or more: a tap plays from that page, the page playing is filled.
+  const pageChips = (r: RecordingMeta, pages: RecordingPage[], currentPage: number | null) => {
+    if (pages.length < 2) return null;
+    const names = pageChipNames(pages.map((p) => p.page));
+    return (
+      <View style={styles.chips} testID={`recording-pages-${r.id}`}>
+        {pages.map((p) => {
+          const current = currentPage === p.page;
+          return (
+            <Tap
+              key={p.page}
+              onPress={() => play(r, p.atMs)}
+              style={[
+                styles.chip,
+                current
+                  ? { backgroundColor: palette.text, borderColor: palette.text }
+                  : { backgroundColor: palette.fill, borderColor: palette.separator },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={t('recordings.list.playFrom', { place: spokenText(names.get(p.page)?.full ?? '') })}
+              accessibilityState={{ selected: current }}
+              testID={`recording-page-${r.id}-${p.page}`}
+            >
+              <Text
+                style={[styles.chipText, typeV2.numeral, { color: current ? palette.bg : palette.secondary }]}
+                maxFontSizeMultiplier={1.4}
+                testID={`recording-page-name-${r.id}-${p.page}`}
+              >
+                {names.get(p.page)?.name}
+              </Text>
+            </Tap>
+          );
+        })}
+      </View>
+    );
+  };
+
   if (items.length === 0) {
     if (!loaded || emptyText === null) return null;
     return (
@@ -158,7 +207,7 @@ export function RecordingsList({
           ]}
           testID="recordings-none"
         >
-          {emptyText ?? 'No recordings on this day'}
+          {emptyText ?? t('recordings.list.none')}
         </Text>
       </>
     );
@@ -171,11 +220,10 @@ export function RecordingsList({
         const playing = active && !paused;
         const downloading = downloadingId === r.id;
         const at = active ? position : 0;
+        const pages = recordingPages(r.pageMarks, r.durationMs);
+        const place = recordingPlace(pages);
         const currentPage = active ? pageAt(r.pageMarks, position) : null;
-        const time = new Date(r.createdAt).toLocaleTimeString([], {
-          hour: "numeric",
-          minute: "2-digit",
-        });
+        const time = formatTime(new Date(r.createdAt));
         const allLocal = r.segments.every((sg) => sg.local);
         const highlighted = r.id === highlightId;
         const name = KIND_LABEL[r.kind];
@@ -193,9 +241,12 @@ export function RecordingsList({
                 style={styles.head}
                 accessible
                 accessibilityRole="header"
-                accessibilityLabel={`${name} recording, ${time}${r.backedUp ? (allLocal ? ", backed up" : ", in your backup") : ""}`}
+                accessibilityLabel={t(
+                  r.backedUp ? (allLocal ? 'recordings.list.labelBackedUp' : 'recordings.list.labelInBackup') : 'recordings.list.label',
+                  { kind: name, time },
+                )}
                 accessibilityActions={[
-                  { name: "delete", label: "Delete recording" },
+                  { name: "delete", label: t('recordings.list.deleteRecording') },
                 ]}
                 onAccessibilityAction={(e) => {
                   if (e.nativeEvent.actionName === "delete") confirmDelete(r);
@@ -228,7 +279,7 @@ export function RecordingsList({
               <View style={block ? styles.blockLine : styles.line}>
                 <View
                   accessible={block ? false : undefined}
-                  accessibilityLabel={block ? `${name} recording, ${time}` : undefined}
+                  accessibilityLabel={block ? t('recordings.list.label', { kind: name, time }) : undefined}
                   style={[
                     styles.bubble,
                     block && styles.blockBubble,
@@ -250,13 +301,13 @@ export function RecordingsList({
                     accessibilityRole="button"
                     accessibilityLabel={
                       downloading
-                        ? "Downloading recording"
+                        ? t('recordings.list.downloading')
                         : playing
-                          ? "Pause recording"
-                          : "Play recording"
+                          ? t('recordings.list.pause')
+                          : t('recordings.list.play')
                     }
                     // In a block there is no header row: VoiceOver finds Delete on the play button.
-                    accessibilityActions={block ? [{ name: "delete", label: "Delete recording" }] : undefined}
+                    accessibilityActions={block ? [{ name: "delete", label: t('recordings.list.deleteRecording') }] : undefined}
                     onAccessibilityAction={
                       block
                         ? (e) => {
@@ -285,7 +336,7 @@ export function RecordingsList({
                       progress={playedFraction(at, r.durationMs)}
                       onSeek={(f) => play(r, Math.round(f * r.durationMs))}
                       height={24}
-                      valueText={`${formatRecordingTime(at)} of ${formatRecordingTime(r.durationMs)}`}
+                      valueText={t('recordings.list.position', { at: formatRecordingTime(at), total: formatRecordingTime(r.durationMs) })}
                       testID={`recording-waveform-${r.id}`}
                     />
                   </View>
@@ -312,11 +363,11 @@ export function RecordingsList({
                     hitSlop={{ top: 4, bottom: 4, left: 4, right: 8 }}
                     style={styles.open}
                     accessibilityRole="button"
-                    accessibilityLabel="Listen back with the pages"
+                    accessibilityLabel={t('recordings.list.listenBack')}
                     testID={`recording-open-${r.id}`}
                   >
                     <Ionicons
-                      name="chevron-forward"
+                      name={forwardIcon()}
                       size={18}
                       color={palette.secondary}
                     />
@@ -332,38 +383,22 @@ export function RecordingsList({
                   ]}
                   maxFontSizeMultiplier={1.4}
                 >
-                  In your backup · downloads when played
+                  {t('recordings.list.inBackup')}
                 </Text>
               ) : null}
               {block ? (
                 <View style={styles.blockFoot}>
-                  <View style={[styles.chips, styles.blockChips]}>
-                    {r.pageMarks.map((m) => {
-                      const current = currentPage === m.page;
-                      return (
-                        <Tap
-                          key={`${m.atMs}-${m.page}`}
-                          onPress={() => play(r, m.atMs)}
-                          style={[
-                            styles.chip,
-                            current
-                              ? { backgroundColor: palette.text, borderColor: palette.text }
-                              : { backgroundColor: palette.fill, borderColor: palette.separator },
-                          ]}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Play from ${spokenText(placeOfPage(m.page, { form: 'long' }))}`}
-                          accessibilityState={{ selected: current }}
-                          testID={`recording-page-${r.id}-${m.page}`}
-                        >
-                          <Text
-                            style={[styles.chipText, typeV2.numeral, { color: current ? palette.bg : palette.secondary }]}
-                            maxFontSizeMultiplier={1.4}
-                          >
-                            {placeOfPage(m.page, { form: "short" })}
-                          </Text>
-                        </Tap>
-                      );
-                    })}
+                  <View style={styles.blockPlace}>
+                    {place ? (
+                      <Text
+                        style={[typeV2.meta, { color: palette.secondary }]}
+                        maxFontSizeMultiplier={1.4}
+                        accessibilityLabel={spokenText(place)}
+                        testID={`recording-place-${r.id}`}
+                      >
+                        {place}
+                      </Text>
+                    ) : null}
                   </View>
                   <Text
                     style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]}
@@ -373,46 +408,17 @@ export function RecordingsList({
                     {time}
                   </Text>
                 </View>
-              ) : r.pageMarks.length > 0 ? (
-                <View style={styles.chips}>
-                  {r.pageMarks.map((m) => {
-                    const current = currentPage === m.page;
-                    return (
-                      <Tap
-                        key={`${m.atMs}-${m.page}`}
-                        onPress={() => play(r, m.atMs)}
-                        style={[
-                          styles.chip,
-                          current
-                            ? {
-                                backgroundColor: palette.text,
-                                borderColor: palette.text,
-                              }
-                            : {
-                                backgroundColor: palette.fill,
-                                borderColor: palette.separator,
-                              },
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Play from ${spokenText(placeOfPage(m.page, { form: 'long' }))}`}
-                        accessibilityState={{ selected: current }}
-                        testID={`recording-page-${r.id}-${m.page}`}
-                      >
-                        <Text
-                          style={[
-                            styles.chipText,
-                            typeV2.numeral,
-                            { color: current ? palette.bg : palette.secondary },
-                          ]}
-                          maxFontSizeMultiplier={1.4}
-                        >
-                          {placeOfPage(m.page, { form: "short" })}
-                        </Text>
-                      </Tap>
-                    );
-                  })}
-                </View>
+              ) : place ? (
+                <Text
+                  style={[typeV2.meta, styles.place, { color: palette.secondary }]}
+                  maxFontSizeMultiplier={1.4}
+                  accessibilityLabel={spokenText(place)}
+                  testID={`recording-place-${r.id}`}
+                >
+                  {place}
+                </Text>
               ) : null}
+              {pageChips(r, pages, currentPage)}
             </View>
           </HoldRow>
         );
@@ -420,10 +426,10 @@ export function RecordingsList({
       <ActionSheet
         visible={menuFor != null}
         onClose={() => setMenuFor(null)}
-        title="Recording"
+        title={t('recordings.list.menuTitle')}
         message={
           menuFor
-            ? `${KIND_LABEL[menuFor.kind]} · ${formatRecordingTime(menuFor.durationMs)}`
+            ? `${KIND_LABEL[menuFor.kind]}${between()}${formatRecordingTime(menuFor.durationMs)}`
             : undefined
         }
         actions={
@@ -433,7 +439,7 @@ export function RecordingsList({
                   ? [
                       {
                         key: "listen",
-                        label: "Listen back with the pages",
+                        label: t('recordings.list.listenBack'),
                         icon: "headset-outline" as const,
                         onPress: () => {
                           stopPlayback();
@@ -444,7 +450,7 @@ export function RecordingsList({
                   : []),
                 {
                   key: "delete",
-                  label: "Delete recording",
+                  label: t('recordings.list.deleteRecording'),
                   icon: "trash-outline",
                   destructive: true,
                   onPress: () => confirmDelete(menuFor),
@@ -505,7 +511,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   note: { marginTop: 6 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
+  // The place the recording covers, one line under the bubble (REC-4).
+  place: { marginTop: 8 },
+  // Its pages, a chip each, under that line (REC-4).
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
   chip: {
     minHeight: 26,
     paddingHorizontal: 10,
@@ -515,10 +524,10 @@ const styles = StyleSheet.create({
   },
   chipText: { fontSize: 13, lineHeight: 17 },
   // The block variant (Activity's day, gap audit §4): no gutter, the bubble across the column,
-  // the chips 8 below it with the time on their right.
+  // the place 8 below it with the time on its right (the time alone at the end when it has no pages), then the chips.
   blockRow: {},
   blockLine: { flexDirection: "row", alignItems: "center" },
   blockBubble: { maxWidth: undefined },
   blockFoot: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 8 },
-  blockChips: { flex: 1, marginTop: 0 },
+  blockPlace: { flex: 1, minWidth: 0 },
 });

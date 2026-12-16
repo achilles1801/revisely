@@ -15,7 +15,8 @@ module.exports = {
   roots: ['<rootDir>/tests/scenarios', '<rootDir>/src'],
   testMatch: ['<rootDir>/tests/scenarios/**/*.(scenario|property).ts?(x)'],
   testPathIgnorePatterns: ['/node_modules/'],
-  setupFiles: [...base.setupFiles, '<rootDir>/tests/scenarios/harness/firebaseSetup.ts'],
+  // workerSet first: each Jest worker's own emulators (harness/perWorker.sh), before anything reads their addresses.
+  setupFiles: ['<rootDir>/tests/scenarios/harness/workerSet.js', ...base.setupFiles, '<rootDir>/tests/scenarios/harness/firebaseSetup.ts'],
   setupFilesAfterEnv: ['<rootDir>/tests/scenarios/harness/afterEnv.ts'],
   moduleNameMapper: {
     ...base.moduleNameMapper,
@@ -30,6 +31,8 @@ module.exports = {
   testEnvironment: '<rootDir>/tests/scenarios/harness/environment.js',
   // CI's shards split by each file's time, not by a hash of its path (harness/sequencer.js).
   testSequencer: '<rootDir>/tests/scenarios/harness/sequencer.js',
+  // Names the file and test still running when a run stops moving or nears CI's limit (harness/watchdog.js).
+  reporters: ['default', '<rootDir>/tests/scenarios/harness/watchdog.js'],
   // A week of days is a minute on a CI runner.
   testTimeout: 180000,
   collectCoverageFrom: base.collectCoverageFrom,

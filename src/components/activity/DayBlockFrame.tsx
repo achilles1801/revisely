@@ -5,13 +5,19 @@
 // content from 64 to the right margin 16. The line is 2pt `outline`, from 4 below the mark down to the
 // last item's elbow, drawn only when the block has items. An elbow is 19 wide with a 12 radius and
 // ends at the centre of its item's first line. A hairline closes every block.
+//
+// Its text stops growing at 1.4×, and nothing of it is cut for the rest (TEXT-1): the figure goes under the title where both
+// don't fit, and at large text the sub-line and an item's time wrap under what they belong to.
 
 import React from 'react';
-import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+import { CHROME_SCALE, NameValue, useLargeText } from '../v2/NameValue';
 import { Tap } from '../v2/Tap';
 import { typeV2 } from '../../theme/v2';
+import { t } from '../../i18n';
 
 const GUTTER = 16;
 const MARK = 36;
@@ -35,6 +41,7 @@ export function DayBlock({
   mark,
   title,
   figure,
+  spokenFigure,
   subline,
   summary,
   items,
@@ -47,6 +54,8 @@ export function DayBlock({
   mark: React.ReactNode;
   title: string;
   figure?: string;
+  /** Said with the title to VoiceOver where the figure isn't drawn (the Memorized block's amount is in its one line, MEM-5). */
+  spokenFigure?: string;
   subline?: string;
   /** The block's own content under the header ("summary": the page strip, the chips). */
   summary?: React.ReactNode;
@@ -61,6 +70,7 @@ export function DayBlock({
   testID?: string;
 }) {
   const { palette } = useTheme();
+  const large = useLargeText();
   const hasItems = items.length > 0;
   // The line starts 4 below the mark: the header row is the mark's height, or the text's when taller.
   const headerTall = subline ? 38 : MARK;
@@ -77,7 +87,7 @@ export function DayBlock({
         disabled={!onPress && !header?.onLongPress && !header?.a11yActions}
         accessibilityHint={pressHint}
         accessibilityRole="button"
-        accessibilityLabel={figure ? `${title}, ${figure}` : title}
+        accessibilityLabel={figure ?? spokenFigure ? `${title}, ${figure ?? spokenFigure}` : title}
         accessibilityActions={header?.a11yActions}
         onAccessibilityAction={(e) => header?.onA11yAction?.(e.nativeEvent.actionName)}
         style={[styles.header, !subline && styles.headerCentred]}
@@ -85,14 +95,23 @@ export function DayBlock({
       >
         <View style={styles.mark}>{mark}</View>
         <View style={styles.headText}>
-          <View style={styles.titleRow}>
-            <Text style={[styles.title, { color: palette.text }]} numberOfLines={1}>
+          <NameValue testID={testID ? `${testID}-title` : undefined}>
+            <Text style={[styles.title, { color: palette.text }]} maxFontSizeMultiplier={CHROME_SCALE}>
               {title}
             </Text>
-            {figure ? <Text style={[styles.figure, { color: palette.text }]}>{figure}</Text> : null}
-          </View>
+            {figure ? (
+              <Text style={[styles.figure, { color: palette.text }]} maxFontSizeMultiplier={CHROME_SCALE}>
+                {figure}
+              </Text>
+            ) : null}
+          </NameValue>
           {subline ? (
-            <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={1}>
+            <Text
+              style={[typeV2.meta, { color: palette.secondary }]}
+              numberOfLines={large ? undefined : 1}
+              maxFontSizeMultiplier={CHROME_SCALE}
+              testID={testID ? `${testID}-subline` : undefined}
+            >
               {subline}
             </Text>
           ) : null}
@@ -113,13 +132,14 @@ export function DayBlock({
 /** One row's piece of the thread line: straight through, or an elbow into the row (and on past it). */
 function RailMark({ kind, top, itemTop }: { kind: Rail; top: number; itemTop: number }) {
   const { palette } = useTheme();
+  const { fontScale } = useWindowDimensions();
   if (kind === 'none') return null;
   const line = { backgroundColor: palette.outline };
   const elbow = (
     <View
       style={[
         styles.elbow,
-        { top, height: itemTop + FIRST_LINE - top + 1, borderColor: palette.outline },
+        { top, height: itemTop + FIRST_LINE * Math.max(1, Math.min(fontScale, CHROME_SCALE)) - top + 1, borderColor: palette.outline },
       ]}
     />
   );
@@ -145,11 +165,20 @@ export function ItemLine({
   right?: string;
 }) {
   const { palette } = useTheme();
+  const large = useLargeText();
+  const time = right ? (
+    <Text style={[typeV2.meta, styles.tabular, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_SCALE}>
+      {right}
+    </Text>
+  ) : null;
   return (
     <View style={styles.itemLine}>
       {icon ? <Ionicons name={icon} size={15} color={palette.secondary} style={styles.itemIcon} /> : null}
-      <View style={styles.itemBody}>{children}</View>
-      {right ? <Text style={[typeV2.meta, styles.tabular, { color: palette.secondary }]}>{right}</Text> : null}
+      <View style={styles.itemBody}>
+        {children}
+        {large ? time : null}
+      </View>
+      {large ? null : time}
     </View>
   );
 }
@@ -165,7 +194,7 @@ export function PageChip({ label, onPress, testID }: { label: string; onPress?: 
   );
   const style = [styles.chip, { backgroundColor: palette.fill, borderColor: palette.separator }];
   return onPress ? (
-    <Tap onPress={onPress} accessibilityRole="button" accessibilityHint="Opens in the reader" hitSlop={6} style={style} testID={testID}>
+    <Tap onPress={onPress} accessibilityRole="button" accessibilityHint={t('activity.juz.opensInReader')} hitSlop={6} style={style} testID={testID}>
       {text}
     </Tap>
   ) : (
@@ -181,8 +210,7 @@ const styles = StyleSheet.create({
   headerCentred: { alignItems: 'center' },
   mark: { width: MARK, height: MARK, alignItems: 'center', justifyContent: 'center' },
   headText: { flex: 1 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { flex: 1, fontSize: 16, lineHeight: 20, fontWeight: '600', letterSpacing: -0.3 },
+  title: { fontSize: 16, lineHeight: 20, fontWeight: '600', letterSpacing: -0.3 },
   figure: { fontSize: 15, lineHeight: 20, fontWeight: '600', letterSpacing: -0.23, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row' },
   rail: { width: RAIL_W, marginLeft: GUTTER },

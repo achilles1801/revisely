@@ -1,10 +1,12 @@
-// "Revise these first tomorrow", Plan it and the juz sheet's "Plan it for tomorrow first" (ACT-24).
-// Majd, Nov 8 2026: "the buttons on the activity screen don't work". They saved, silently: a toast says
-// so now, with Undo (lib/weakSpotActions putFirstTomorrow), and once the pages go first tomorrow each
-// button shows it ("First tomorrow ✓") and can't be tapped twice.
+// "Revise these first tomorrow" (ACT-24), as 1.0.5 ships it: on Weak spots' own page (ACT-39). Majd, Nov 8 2026: "the
+// buttons on the activity screen don't work". They saved, silently: a toast says so now, with Undo (lib/weakSpotActions
+// putFirstTomorrow), and once the pages go first tomorrow the button shows it ("First tomorrow ✓") and can't be tapped twice.
+// Plan it and the juz sheet were the two tabs' Coverage; the one tab's Coverage, the shelf, has its own (shelf.scenario,
+// customPlanPlanIt).
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NavigationContainer } from '@react-navigation/native';
 import { InsightsView, type InsightsData } from '../../../src/components/activity/InsightsView';
 
 const TODAY = '2026-11-03';
@@ -41,22 +43,26 @@ function data(firstTomorrow: number[]): InsightsData {
   };
 }
 
+/** Weak spots' own page (a section on a page of its own, ACT-35). */
 function open(firstTomorrow: number[], opts: { customPlan?: boolean } = {}) {
   const onReviseTomorrow = jest.fn();
-  const onPlanIt = jest.fn();
   const onAddToPlan = jest.fn();
   render(
-    <SafeAreaProvider initialMetrics={METRICS}>
-      <InsightsView
-        data={data(firstTomorrow)}
-        onReviseTomorrow={onReviseTomorrow}
-        onPlanIt={onPlanIt}
-        onAddToPlan={opts.customPlan ? onAddToPlan : undefined}
-        onOpenPage={jest.fn()}
-      />
-    </SafeAreaProvider>,
+    <NavigationContainer>
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <InsightsView
+          data={data(firstTomorrow)}
+          onReviseTomorrow={onReviseTomorrow}
+          onPlanIt={jest.fn()}
+          onAddToPlan={opts.customPlan ? onAddToPlan : undefined}
+          onOpenPage={jest.fn()}
+          sections={{ order: ['weak'], hidden: [] }}
+          alone
+        />
+      </SafeAreaProvider>
+    </NavigationContainer>,
   );
-  return { onReviseTomorrow, onPlanIt, onAddToPlan };
+  return { onReviseTomorrow, onAddToPlan };
 }
 
 describe('first tomorrow', () => {
@@ -66,44 +72,30 @@ describe('first tomorrow', () => {
     });
   });
 
-  it('[ACT-24] before: "Revise these first tomorrow" and Plan it put the pages first tomorrow', () => {
-    const { onReviseTomorrow, onPlanIt } = open([]);
-    fireEvent.press(screen.getByTestId('insights-revise-tomorrow'));
+  it('[ACT-24] before: "Revise these first tomorrow" puts the weak pages first tomorrow', () => {
+    const { onReviseTomorrow } = open([]);
+    fireEvent.press(screen.getByTestId('insights-revise-weak'));
     expect(onReviseTomorrow).toHaveBeenCalledWith([546, 547]);
-    fireEvent.press(screen.getByTestId('insights-plan-it'));
-    expect(onPlanIt).toHaveBeenCalledWith(JUZ4);
   });
 
-  it('[ACT-24] after: each says "First tomorrow" and can’t be tapped twice; so does the juz sheet’s Plan it', () => {
-    open([546, 547, ...JUZ4]);
-    expect(screen.queryByTestId('insights-revise-tomorrow')).toBeNull();
-    expect(screen.getByTestId('insights-revise-tomorrow-done')).toBeTruthy();
-    expect(screen.queryByTestId('insights-plan-it')).toBeNull();
-    expect(screen.getByTestId('insights-plan-it-done')).toBeTruthy();
-    expect(screen.getAllByText('First tomorrow')).toHaveLength(2);
-    fireEvent.press(screen.getByTestId('insights-untouched'));
-    expect(screen.getByTestId('juz-sheet-plan-it-done')).toBeTruthy();
-    expect(screen.queryByTestId('juz-sheet-plan-it')).toBeNull();
+  it('[ACT-24] after: it says "First tomorrow" and can’t be tapped twice', () => {
+    open([546, 547]);
+    expect(screen.queryByTestId('insights-revise-weak')).toBeNull();
+    expect(screen.getByTestId('insights-revise-weak-done')).toBeTruthy();
+    expect(screen.getAllByText('First tomorrow')).toHaveLength(1);
   });
 
-  it('[ACT-24] a custom plan: “Add to plan” under Plan it’s “First tomorrow” and in the juz sheet, never under Weak spots', () => {
-    const { onAddToPlan } = open([546, 547, ...JUZ4], { customPlan: true });
-    expect(screen.queryByTestId('insights-revise-tomorrow-add-to-plan')).toBeNull();
-    fireEvent.press(screen.getByTestId('insights-plan-it-add-to-plan'));
-    expect(onAddToPlan).toHaveBeenCalledWith(JUZ4);
-    fireEvent.press(screen.getByTestId('insights-untouched'));
-    expect(screen.getByTestId('juz-sheet-add-to-plan')).toBeTruthy();
-  });
-
-  it('[ACT-24] not a custom plan: no “Add to plan”', () => {
-    open([546, 547, ...JUZ4]);
-    expect(screen.queryByTestId('insights-plan-it-add-to-plan')).toBeNull();
-    fireEvent.press(screen.getByTestId('insights-untouched'));
-    expect(screen.queryByTestId('juz-sheet-add-to-plan')).toBeNull();
+  it('[ACT-24] a custom plan: never “Add to plan” under Weak spots (it is the shelf’s and Plan it’s, for a juz)', () => {
+    const { onAddToPlan } = open([546, 547], { customPlan: true });
+    expect(screen.getByTestId('insights-revise-weak-done')).toBeTruthy();
+    expect(screen.queryByTestId('insights-revise-weak-add-to-plan')).toBeNull();
+    expect(screen.queryByText(/Add to plan/)).toBeNull();
+    expect(onAddToPlan).not.toHaveBeenCalled();
   });
 
   it('[ACT-24] only the pages already first tomorrow count: one weak page more brings the button back', () => {
     open([546]);
-    expect(screen.getByTestId('insights-revise-tomorrow')).toBeTruthy();
+    expect(screen.getByTestId('insights-revise-weak')).toBeTruthy();
+    expect(screen.queryByTestId('insights-revise-weak-done')).toBeNull();
   });
 });

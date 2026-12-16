@@ -1,11 +1,11 @@
 # A sitting in the reader, then part of it added as memorized from the Day, by the ayah, and
 # undone (the memorization flow approved Nov 7 2026). In the reader, the timer and a recording run
 # together; End stops both and one note says what was saved ("Saved to today: Al-Mulk, ayahs 1–12,
-# 1 min · View"), with no "Recording saved" of its own. View opens the Day: the sitting, named by its
-# ayahs, offers Add to memorized. The sheet opens on its ayahs; To moved back a few ayahs, Add shows
-# them at once ("Memorized, 8 ayahs", what finishes the page), and they come off again (Undo on
+# 1 min · View"), with no "Recording saved" of its own. The Day (through Activity): the sitting, named
+# by its ayahs, offers Add to memorized. The sheet opens on its page (MEM-8); part of it chosen on the page, Add shows
+# them at once ("Memorized, 6 ayahs", where on the page), and they come off again (Undo on
 # Android, the Memorized menu's Delete on iOS: see the end).
-# Rules (BEHAVIOUR.md): REC-1, REC-2, MEM-1, MEM-3, MEM-5, ACT-6, ACT-7
+# Rules (BEHAVIOUR.md): REC-1, REC-2, MEM-1, MEM-3, MEM-5, MEM-8, ACT-6, ACT-7
 # The account: onboarded (Juz 30 and Al-Fatihah memorized, so Al-Mulk's first page, 562, is not), and
 # not a tester: sittings and the Day's blocks are every account's since the November 2026 release
 # (sittingsEnabled, activityBlocksEnabled).
@@ -27,12 +27,18 @@ appId: com.revisionbuddy.app
 # Down until Al-Haqqah (69), two rows below, is in view, then Al-Mulk: a row found at the list's foot
 # can sit behind the tab bar, and the tap then lands on Read, which scrolls the list back to the top
 # (Android, Nov 8 2026). Two rows up it is clear of the bar. (Centring the row instead never settled
-# on iOS: Maestro gave up after a minute with Al-Mulk mid-screen.)
-- scrollUntilVisible:
-    element:
-      id: surah-69
-    direction: DOWN
-    timeout: 60000
+# on iOS: Maestro gave up after a minute with Al-Mulk mid-screen.) Swipes, counted, never a time
+# limit: on the iOS runner a scroll by time ran out with Al-Haqqah just brought into view by its
+# 19th swipe (#328's run 42586241564). A swipe moves less than a screen, so no row is skipped.
+- repeat:
+    while:
+      notVisible:
+        id: surah-69
+    times: 40
+    commands:
+      - scroll
+- assertVisible:
+    id: surah-69
 - tapOn:
     id: surah-67
 # The reader opens with its controls hidden; a tap high on the page shows them (E2E builds load no
@@ -82,9 +88,7 @@ appId: com.revisionbuddy.app
 # A recording beside it. While recording, the screen never settles (a live timer and waveform):
 # don't wait for it after these taps. If the microphone's alert comes up (its grant didn't take: CI),
 # Allow, as a user would, and record if that didn't start it.
-- tapOn:
-    id: record-start
-    waitToSettleTimeoutMs: 500
+- runFlow: ../subflows/record-start.yaml
 - extendedWaitUntil:
     visible:
       id: record-stop
@@ -102,7 +106,7 @@ appId: com.revisionbuddy.app
           timeout: 3000
           optional: true
       - tapOn:
-          id: record-start
+          id: "record-start|recite-mic"
           optional: true
           waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
@@ -130,7 +134,7 @@ appId: com.revisionbuddy.app
     id: timer-end
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
-    visible: "Saved to today: Al.Mulk, ayahs.1.12, [1-3].min"
+    visible: "Saved to today: Al.Mulk, 1st.page, [1-3].min"
     timeout: 15000
 - assertNotVisible:
     id: record-stop
@@ -142,51 +146,23 @@ appId: com.revisionbuddy.app
 # The backup notice can come up about now (the first recording); a tap on View under it would be lost.
 - runFlow: ../subflows/backup-notice.yaml
 
-# View opens the Day, while the note is up (6 s). On a slow simulator it can go before the tap: then
-# the way a user finds the day later, Activity → the day.
-- runFlow:
-    when:
-      visible: "Saved to today: .*"
-    commands:
-      - tapOn:
-          text: "View"
-          optional: true
-      - extendedWaitUntil:
-          visible:
-            id: activity-day-v2
-          timeout: 4000
-          optional: true
-- runFlow:
-    when:
-      notVisible:
-        id: activity-day-v2
-    commands:
-      # A View tap as the note fades (after the backup notice, say) goes through to the timer chip
-      # under it and opens the card, which hides Back: close it with a tap outside, as above.
-      - runFlow:
-          when:
-            visible:
-              id: "timer-(start|end)"
-          commands:
-            - tapOn:
-                point: 50%, 25%
-            - extendedWaitUntil:
-                notVisible:
-                  id: "timer-(start|end)"
-                timeout: 10000
-      - tapOn: "Back"
-      - tapOn:
-          id: tab-Home
-      - tapOn:
-          id: open-activity
-      - extendedWaitUntil:
-          visible:
-            id: activity-blocks-views
-          timeout: 20000
-      - tapOn:
-          id: calendar-day-2026-11-03
-      - tapOn:
-          id: preview-open
+# The way a user finds the day later: Activity → the day. "Saved to today · View" opens it too, but a
+# flow never taps it: the note lasts 6 s, and a tap that comes as it goes lands on the timer chip under
+# it, which opens the card (.maestro/README.md, Notes; iOS run 42548149857). QuranReaderScreen.test
+# presses it.
+- tapOn: "Back"
+- tapOn:
+    id: tab-Home
+- tapOn:
+    id: tab-ActivityTab
+- extendedWaitUntil:
+    visible:
+      id: activity-blocks-views
+    timeout: 20000
+- tapOn:
+    id: calendar-day-2026-11-03
+- tapOn:
+    id: preview-open
 - extendedWaitUntil:
     visible:
       id: activity-day-v2
@@ -198,16 +174,16 @@ appId: com.revisionbuddy.app
     visible: "Read, 1 page"
     timeout: 15000
 # The row is one button for VoiceOver: its name and what a tap does read together.
-- assertVisible: "Al.Mulk, ayahs.1.12(. Edit pages)?"
+- assertVisible: "Al.Mulk, 1st.page(. Edit pages)?"
 - assertVisible:
     id: recording-play-.*
-- assertVisible: "Al.Mulk, ayahs.1.12 isn’t memorized yet."
+- assertVisible: "Al.Mulk, 1st.page isn’t memorized yet."
 - runFlow:
     file: ../subflows/shot.yaml
     env:
       NAME: 13-day-sitting
 
-# Add to memorized: the sheet opens on the Ayahs tab, on the sitting's ayahs (all 12).
+# Add to memorized: the sheet opens on the page (MEM-8), on what the sitting held (MEM-5): Al-Mulk's 1st page.
 - tapOn:
     id: activity-add-memorized-.*
 - extendedWaitUntil:
@@ -216,38 +192,59 @@ appId: com.revisionbuddy.app
     timeout: 10000
 - waitForAnimationToEnd
 - assertVisible:
-    id: add-memorized-ayahs
-    text: "Al.Mulk.1.12 · 12 ayahs"
+    id: add-memorized-name
+    text: "Al.Mulk, 1st.page"
 # Already on the sitting's ayahs: no "From your reading" offering them again.
 - assertNotVisible:
     id: add-memorized-from-reading
-# To, a few ayahs back: its wheels, then the ayah wheel flicked down (it moves to earlier ayahs). The
-# wheel is one adjustable element on iOS, so it is moved by a swipe, not a tap on a row; again if a
-# flick didn't take.
-- tapOn:
-    id: add-memorized-to-ayah
+# Part of it: Change opens the picker (its own sheet), at first to the end of the page the sitting held (12 ayahs). A tap
+# on ayah 6 is the ayah reached, so the choice runs from the page's first ayah to there. An E2E build has no page images,
+# so the picker lists each ayah's first words (MEM-8: a page not on the phone); on a page, a tap halfway down. Done: the
+# sheet names part of the page.
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: add-memorized-change
+      OPENS: "memorized-picker-list|memorized-picker-page"
 - extendedWaitUntil:
     visible:
-      id: add-memorized-to-ayah-picker-ayah
-    timeout: 5000
-- repeat:
-    while:
+      id: memorized-picker-headline
+      text: ".*12 ayahs"
+    timeout: 10000
+- runFlow:
+    when:
       visible:
-        id: add-memorized-ayahs
-        text: ".* · 12 ayahs"
-    times: 3
+        id: memorized-picker-list
     commands:
-      - swipe:
-          from:
-            id: add-memorized-to-ayah-picker-ayah
-          direction: DOWN
-          duration: 400
-      - waitForAnimationToEnd
+      - tapOn:
+          id: memorized-picker-ayah-67006
+- runFlow:
+    when:
+      visible:
+        id: memorized-picker-page
+    commands:
+      - tapOn:
+          id: memorized-picker-page
+          point: 35%,55%
+- extendedWaitUntil:
+    notVisible:
+      id: memorized-picker-headline
+      text: ".*12 ayahs"
+    timeout: 5000
+- tapOn:
+    id: memorized-picker-done
+- extendedWaitUntil:
+    notVisible:
+      id: memorized-picker-page
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: add-memorized-preview-562
+    timeout: 10000
+# The page's name stays; under it, how much and where it stops ("6 ayahs · up to …", by the ayah's first words).
 - assertVisible:
-    id: add-memorized-ayahs
-    text: "Al.Mulk.1.([1-9]|1[01]) · ([1-9]|1[01]) ayahs?"
-- assertVisible:
-    id: add-memorized-share
+    id: add-memorized-sub
+    text: "6 ayahs.*"
 - runFlow:
     file: ../subflows/shot.yaml
     env:
@@ -262,13 +259,14 @@ appId: com.revisionbuddy.app
       id: add-memorized-sheet
     timeout: 10000
 
-# At once (MEM-1, MEM-5): the Day counts ayahs (part of a page) and says what finishes the page.
+# At once (MEM-1, MEM-5): the Day counts ayahs (part of a page), and its one line says where on the page and how much
+# (from 1.0.5 the line is the chip: "Al-Mulk, 1st page · start · 6 ayahs").
 - extendedWaitUntil:
-    visible: "Memorized, ([1-9]|1[01]) ayahs?"
+    visible: "Memorized, 6 ayahs"
     timeout: 10000
 - assertVisible:
-    id: activity-finishes-page
-    text: "Al.Mulk.*12 finishes the page"
+    id: activity-memorized-chip-562
+    text: "Al.Mulk, 1st.page · start · 6 ayahs"
 - takeScreenshot: 13-day-memorized
 
 # Taken off again (MEM-3): the ayahs come off; the Day has nothing memorized and offers the page.
@@ -299,11 +297,11 @@ appId: com.revisionbuddy.app
       - extendedWaitUntil:
           visible: "Delete this memorization\\?"
           timeout: 10000
-      - assertVisible: "Al.Mulk.1(.([2-9]|1[01]))? goes back to not memorized\\."
+      - assertVisible: "Back to not memorized: Al.Mulk.*"
       - tapOn: "Delete"
 - extendedWaitUntil:
     notVisible:
       id: activity-block-memorized
     timeout: 10000
 # Either way the page is as it was before the add, and offered again (MEM-3, ACT-7).
-- assertVisible: "Al.Mulk, ayahs.1.12 isn’t memorized yet."
+- assertVisible: "Al.Mulk, 1st.page isn’t memorized yet."

@@ -1,0 +1,127 @@
+{
+  "about": "The made-up account behind Revo's recordings (functions/scripts/record-anthropic.js): no user's data. `passages` and `pageNames` are the app's own words for its pages (contextWords, src/lib/revo/words.ts). src/lib/revo/__tests__/recordingAccount.test.ts fails when they drift: put the app's words here, never the other way round.",
+  "todayPages": [
+    583,
+    584,
+    585,
+    586,
+    587,
+    588,
+    589,
+    590,
+    591,
+    592
+  ],
+  "context": {
+    "totals": {
+      "memorizedPages": 120,
+      "revisedWithin7Days": 64,
+      "revisedWithin30Days": 118,
+      "daysWithSession30": 24,
+      "streakDays": 2,
+      "sessions30": 27,
+      "weakPages": 4,
+      "moderatePages": 18,
+      "strongPages": 98,
+      "weakRevisedLast7Days": 2,
+      "pagesPerDay7": 9,
+      "pagesPerDay30": 8.4,
+      "plannedPerDay": 10
+    },
+    "today": {
+      "plannedPages": 10,
+      "revisedPages": 4,
+      "carriedPages": 0,
+      "doneEarlier": 0,
+      "otherPages": 0,
+      "minutes": 22,
+      "memorizedPages": 0,
+      "nextPages": [
+        587,
+        588,
+        589,
+        590,
+        591,
+        592
+      ],
+      "weakNext": [
+        589
+      ],
+      "done": false
+    },
+    "weakPages": [
+      589,
+      12,
+      595,
+      3
+    ],
+    "week": [
+      {
+        "day": "2026-10-28",
+        "pages": 10,
+        "planned": 10,
+        "done": true
+      },
+      {
+        "day": "2026-10-29",
+        "pages": 9,
+        "planned": 10,
+        "done": false
+      },
+      {
+        "day": "2026-10-30",
+        "pages": 10,
+        "planned": 10,
+        "done": true
+      },
+      {
+        "day": "2026-10-31",
+        "pages": 0,
+        "planned": 10,
+        "done": false
+      },
+      {
+        "day": "2026-11-01",
+        "pages": 10,
+        "planned": 10,
+        "done": true
+      },
+      {
+        "day": "2026-11-02",
+        "pages": 10,
+        "planned": 10,
+        "done": true
+      },
+      {
+        "day": "2026-11-03",
+        "pages": 4,
+        "planned": 10,
+        "done": false
+      }
+    ],
+    "streak": {
+      "days": 2,
+      "atRisk": null
+    },
+    "passages": {
+      "today": "An-Naba to Al-Ghashiyah · Juz 30",
+      "startsAt": "An-Naba, last page",
+      "next": "Al-Infitar to Al-Ghashiyah · Juz 30",
+      "nextAt": "Al-Infitar",
+      "weakNext": "Al-Inshiqaq · Juz 30",
+      "weak": "Al-Baqarah, 2nd page, Al-Baqarah, 11th page and 2 more"
+    },
+    "pageNames": {
+      "3": "Al-Baqarah, 2nd page · Juz 1",
+      "12": "Al-Baqarah, 11th page · Juz 1",
+      "587": "Al-Infitar · Juz 30",
+      "588": "Al-Mutaffifin, 2nd page · Juz 30",
+      "589": "Al-Inshiqaq · Juz 30",
+      "590": "Al-Buruj · Juz 30",
+      "591": "At-Tariq · Juz 30",
+      "592": "Al-Ghashiyah · Juz 30",
+      "595": "Ash-Shams · Juz 30"
+    },
+    "localTime": "19:40"
+  }
+}

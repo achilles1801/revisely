@@ -2,13 +2,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   RefreshControl,
-  ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../../components/v2/Text';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useScrollToTop } from '@react-navigation/native';
+// Gesture Handler's: the tab pager's swipe must be able to start on this screen (over React Native's own, the pager's
+// pan never started; CLAUDE.md, UI traps).
+import { ScrollView } from 'react-native-gesture-handler';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useTabBarFootprint } from '../../navigation/TabBar';
@@ -18,6 +20,7 @@ import { useActivitySources } from '../../components/activity/useActivitySources
 import { ActivityCalendar } from '../../components/activity/ActivityCalendar';
 import { ActivityBlocksViews, type ViewKind } from '../../components/activity/ActivityBlocksViews';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
+import { useReduceMotion } from '../../design/motion';
 import { HelpButton } from '../../components/help/HelpButton';
 import { HelpToast } from '../../components/help/HelpToast';
 import type { PreviewBlock } from '../../components/activity/CalendarMonth';
@@ -28,16 +31,17 @@ import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useRevisionDay } from '../../hooks/useRevisionDay';
 import { buildActivityDays } from '../../lib/activity';
-import { journalFirstDay, shiftDay } from '../../lib/journal';
-import { addToPlanParams, firstTomorrowPages, putFirstTomorrow } from '../../lib/weakSpotActions';
-import { revisablePages } from '../../lib/memorizedAyahs';
-import { describePassage } from '../../lib/passages';
-import { logger } from '../../lib/logger';
-import { UndoToast } from '../../components/revision/UndoToast';
+import { firstNoteText, journalFirstDay } from '../../lib/journal';
+import { useActivityOneTab } from '../../lib/release/activityOneTab';
+import { useInsightsActions } from './useInsightsActions';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { IconButton, TopBar } from '../../components/v2/TopBar';
 import { Tap } from '../../components/v2/Tap';
 import { layoutV2, typeV2 } from '../../theme/v2';
+import { t } from '../../i18n';
+import { RamadanActivity } from '../../components/ramadan';
+import { useRamadanDecor } from '../../components/ramadan/quiet';
+import { useRamadanMonth } from '../../components/ramadan/useRamadanMonth';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'Activity'>;
 
@@ -53,45 +57,34 @@ const RECENT_ITEMS = 3;
  */
 export default function ActivityScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const { user, logs, pages, saveUser } = useApp();
+  const { user, logs } = useApp();
   const { palette } = useTheme();
   // Room for the tab bar (and the mini player) and for Revo's button.
   const tabFootprint = useTabBarFootprint() + useRevoFootprint();
 
   // The day picked in the calendar (today until one is tapped).
   const [pickedDay, setPickedDay] = useState<string | null>(null);
-  // "Revise these first tomorrow" (Insights): the weak pages lead tomorrow's session, labelled From Insights,
-  // in front of its own pages (ACT-24). A toast says so, with Undo (it put the carry back as it was);
-  // before, the tap saved with no sign of it and read as a dead button (Majd, Nov 8 2026).
-  const [carryToast, setCarryToast] = useState<{ text: string; undo?: () => void } | null>(null);
-  const userRef = useRef(user);
-  userRef.current = user;
-  const reviseTomorrow = (weak: number[]) => {
-    if (!user || weak.length === 0) return;
-    putFirstTomorrow({ user, saveUser, today, pages: weak, name: describePassage(weak, { form: 'short' }), latest: () => userRef.current })
-      .then(({ text, undo }) =>
-        setCarryToast({ text, undo: () => void undo().catch((err) => logger.warn('Could not undo "first tomorrow"', err)) }),
-      )
-      .catch((err) => {
-        logger.warn('Could not put pages first tomorrow', err);
-        setCarryToast({ text: "Couldn't put them first tomorrow. Try again." });
-      });
-  };
-
-  const { day: today, date: revisionDate } = useRevisionDay(user);
-  // "Add to plan" (a custom plan, under "First tomorrow"): tomorrow's day of the plan with the pages
-  // added; the plan changes only when it is saved (ACT-24).
-  const addToPlan = (added: number[]) => {
-    if (user?.customPlan) navigation.navigate('PlanDayEdit', addToPlanParams(user, revisablePages(pages), revisionDate, added));
-  };
-  // Pages already first tomorrow: their buttons say so ("First tomorrow ✓") and can't be tapped again.
-  const firstTomorrow = useMemo(() => firstTomorrowPages(user, shiftDay(today, 1)), [user, today]);
+  const { day: today } = useRevisionDay(user);
+  // Insights' buttons (the weak pages first tomorrow, with its toast; the reader; Settings), shared with a section's page.
+  const { props: insightsActions, toast: carryToast } = useInsightsActions(tabFootprint);
+  const oneTab = useActivityOneTab();
+  // The Ramadan theme (THEME-5): lanterns and falling light, five lanterns and more light in the last ten nights.
+  const ramadan = useRamadanDecor();
+  const ramadanMonth = useRamadanMonth();
+  const lastTen = ramadanMonth?.phase.kind === 'during' && ramadanMonth.phase.lastTen;
   const { readings, journal, recordings, loading, loadError, load } = useActivitySources();
   // Pull to refresh reads everything again (ACT-27): the readings and notes, and Overview's and Insights'
   // items (they were left out, so a pull never changed Coverage). The spinner always ends (usePullToRefresh).
   const blocksRefresh = useRef<(() => Promise<unknown>) | null>(null);
   const refreshAll = useCallback(() => Promise.all([load(), blocksRefresh.current?.()]), [load]);
   const { refreshing, onRefresh } = usePullToRefresh(refreshAll);
+  // Insights opening Overview's calendar (the longest gap, a month's bar) starts it at the top: the two views share
+  // this scroll, so from deep in Insights the calendar's title was left under the header (ACT-28).
+  const scrollRef = useRef<ScrollView>(null);
+  // A press on the Activity tab while it shows scrolls to the top, as Home's and Read's do.
+  useScrollToTop(scrollRef);
+  const reduceMotion = useReduceMotion();
+  const showTop = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion }), [reduceMotion]);
   const recordingDays = useMemo(() => recordings.map((rec) => rec.day), [recordings]);
 
   const days = useMemo(
@@ -106,12 +99,16 @@ export default function ActivityScreen() {
   const firstDay = useMemo(() => journalFirstDay(user, days), [user, days]);
 
   const openDay = (date: string, focusBlock?: PreviewBlock) => navigation.navigate('ActivityDay', { date, ...(focusBlock ? { focusBlock } : {}) });
-  const logToday = () => navigation.navigate('JournalEntry', { date: today });
+  // Today's day, whose + adds a note (the old log page is gone, ACT-6).
+  const logToday = () => navigation.navigate('ActivityDay', { date: today });
   // Days with a note in the log (the flagged calendar's note dot).
   const noteDays = useMemo(
     () => new Set((journal ?? []).filter((d) => d.entries.some((n) => n.kind === 'note' && n.text.trim() !== '')).map((d) => d.date)),
     [journal],
   );
+  // Each day's note, for its entry under the calendar (ACT-34).
+  const noteTexts = useMemo(() => new Map((journal ?? []).map((d) => [d.date, firstNoteText(d)])), [journal]);
+  const noteOf = useCallback((day: string) => noteTexts.get(day) ?? null, [noteTexts]);
   const blocks = activityBlocksEnabled(user);
   const [view, setView] = useState<ViewKind>('calendar');
   // Revo opened from here starts on the tab on show (REVO-38).
@@ -126,18 +123,18 @@ export default function ActivityScreen() {
 
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]}>
+      {ramadan ? <RamadanActivity lastTen={lastTen} /> : null}
       <TopBar
-        title="Activity"
-        onBack={() => navigation.goBack()}
+        title={t('activity.screen.title')}
         right={
           blocks ? (
             <>
               {/* Its help (HELP-1) explains the tab on show. */}
-              <HelpButton screen={view === 'insights' ? 'insights' : 'activity'} />
-              <IconButton icon="search" label="Search" onPress={() => navigation.navigate('ActivityAll')} size={22} />
+              <HelpButton screen={view === 'insights' && !oneTab ? 'insights' : 'activity'} />
+              <IconButton icon="search" label={t('common.search')} onPress={() => navigation.navigate('ActivityAll')} size={22} />
             </>
           ) : (
-            <IconButton icon="add" label="Log today" onPress={logToday} size={28} />
+            <IconButton icon="add" label={t('activity.screen.logToday')} onPress={logToday} size={28} />
           )
         }
         separator
@@ -148,7 +145,10 @@ export default function ActivityScreen() {
         </View>
       ) : (
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
+          // Majd, Nov 29 2026: "having a dedicated visual scroll bar seems useless ... since the list cant even get that long" (ACT-35).
+          showsVerticalScrollIndicator={false}
           contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingBottom: tabFootprint + layoutV2.rowPad }}
           refreshControl={
             // Transparent, as Home's: iOS paints the pull area opaque otherwise.
@@ -159,26 +159,26 @@ export default function ActivityScreen() {
           {loadError && (
             <Tap onPress={load} style={[v2.banner, { borderBottomColor: palette.separator }]} accessibilityRole="button">
               <Ionicons name="cloud-offline-outline" size={18} color={palette.secondary} />
-              <Text style={[typeV2.body, { color: palette.text, flex: 1 }]}>Couldn't load all of your activity. Tap to retry.</Text>
+              <Text style={[typeV2.body, { color: palette.text, flex: 1 }]}>{t('activity.screen.couldntLoad')}</Text>
             </Tap>
           )}
           {blocks ? (
             <ActivityBlocksViews
+              {...insightsActions}
               today={today}
               noteDays={noteDays}
+              noteOf={noteOf}
+              onAddNote={(date) => navigation.navigate('ActivityDay', { date, addNote: true })}
               onOpenDay={openDay}
-              onReviseTomorrow={reviseTomorrow}
-              firstTomorrow={firstTomorrow}
-              // The reader over Activity, so back returns here (as a day's strip does, ACT-20).
-              onOpenPage={(pageNumber) => navigation.navigate('QuranReader', { pageNumber })}
-              onSeeAllPages={() => navigation.navigate('PagesByStrength')}
-              onTurnOnSmartTracking={() => navigation.navigate('Settings', { section: 'revision' })}
               onViewChange={setView}
+              onShowTop={showTop}
               refreshRef={blocksRefresh}
-              // First tomorrow on every plan, for that day only (Majd, Nov 8 2026: a custom plan's day
-              // used to open, and saving it replaced that day in every cycle).
-              onPlanIt={reviseTomorrow}
-              onAddToPlan={user?.customPlan ? addToPlan : undefined}
+              // The one tab's rows (ACT-35): each section on a page of its own.
+              onOpenSection={(section) => navigation.navigate('ActivitySection', { section })}
+              // This week's "Month ›" (Majd's T1): the full calendar on its own page.
+              onOpenMonth={() => navigation.navigate('ActivityMonth')}
+              // The Ramadan row's own page (THEME-6).
+              onOpenRamadan={() => navigation.navigate('ActivityRamadan')}
             />
           ) : (
             <View style={v2.graph}>
@@ -197,7 +197,7 @@ export default function ActivityScreen() {
           <View style={{ height: layoutV2.hairline, backgroundColor: palette.separator }} />
           <RecentSection
             count={recentItems.length}
-            emptyText="No sessions yet. Start your first revision from Home."
+            emptyText={t('activity.all.noSessions')}
             onSeeAll={() => navigation.navigate('ActivityAll')}
             testID="activity-recent"
           >
@@ -215,19 +215,7 @@ export default function ActivityScreen() {
           ) : null}
         </ScrollView>
       )}
-      <UndoToast
-        visible={carryToast != null}
-        message={carryToast?.text ?? ''}
-        onUndo={carryToast?.undo ? () => {
-          const undo = carryToast.undo;
-          setCarryToast(null);
-          undo?.();
-        } : undefined}
-        actionLabel="Undo"
-        duration={6000}
-        onDismiss={() => setCarryToast(null)}
-        bottomInset={tabFootprint}
-      />
+      {carryToast}
       <HelpToast screen="activity" bottomInset={tabFootprint} />
       <HelpToast screen="insights" bottomInset={tabFootprint} />
     </TopSafeAreaView>

@@ -1,0 +1,27 @@
+# Activity's rows at the longest they can be (`e2e/activity-rows`: the real rows on a board of their own, over the app, no
+# account), at the phone's width and at 320 pt, in English, then in Arabic, right to left. It looks; rowValuesFit.test
+# measures the same rows. For an SE and the largest text, by hand (.maestro/README.md): -f device=se -f text=largest.
+# Screenshots: 27-rows-<language>-<page>.
+# Rules (BEHAVIOUR.md): ACT-37
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/launch.yaml
+    env:
+      CLOCK: 2026-11-30T12:00
+- runFlow:
+    file: ../subflows/activity-rows.yaml
+    env:
+      LANG: en
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- extendedWaitUntil:
+    visible:
+      id: auth
+    timeout: 30000
+- runFlow:
+    file: ../subflows/activity-rows.yaml
+    env:
+      LANG: ar

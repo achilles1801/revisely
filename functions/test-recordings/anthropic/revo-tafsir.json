@@ -1,0 +1,115 @@
+{
+  "recordedAt": "2026-11-30T06:32:50.972Z",
+  "how": "scripts/tafsir/record-replies.js: the real API, the request revoAsk builds for the gift question on page 379 (test-recordings/tafsir/p379.json), from Ibn Kathir alone (the books everyone starts with).",
+  "request": {
+    "model": "claude-sonnet-5-5",
+    "max_tokens": 2000,
+    "thinking": {
+      "type": "between_tools"
+    },
+    "systemSha256": "c4d33cc21faba1c475a50e215275d3a3d094d0c6d0e698fcd6e66ff356edf9d4",
+    "outputSchemaSha256": "8f612858b9afa6f5335d36110bae1d040c3ae3886401fcb8660d60b9255e55e5"
+  },
+  "status": 200,
+  "body": {
+    "model": "claude-sonnet-5-5",
+    "id": "msg_011ChYeNDKyyVFsyjXb7QzGP",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "text",
+        "text": "She sent a gift because she feared that fighting Sulayman would bring ruin on her people, and she hoped a peaceful approach might work. The gift was a way to test him and, if possible, make peace: he might accept it and leave them alone, or ask for yearly tribute instead of war. She also saw how a gift affects people.\n\nIbn Kathir says she first feared the destruction war would bring: "
+      },
+      {
+        "citations": [
+          {
+            "type": "char_location",
+            "cited_text": "قال الحسن البصري، رحمه الله: فوضوا أمرهم إلى علجة تضطرب ثدياها، فلما قالوا لها ما قالوا، كانت هي أحزم رأيا منهم، وأعلم بأمر سليمان، وأنه لا قبل لها بجنوده وجيوشه، وما سخر له من الجن والإنس والطير، وقد شاهدت من قضية الكتاب مع الهدهد أمرا عجيبا بديعا، فقالت لهم:\n\nإني أخشى أن نحاربه ونمتنع عليه، فيقصدنا بجنوده، ويهلكنا بمن معه، ويخلص إلي وإليكم الهلاك والدمار دون غيرنا؛ ولهذا قالت: ﴿إن الملوك إذا دخلوا قرية أفسدوها﴾ .\n\n",
+            "document_index": 0,
+            "document_title": "Tafsir Ibn Kathir",
+            "start_char_index": 778,
+            "end_char_index": 1198
+          }
+        ],
+        "type": "text",
+        "text": "she told them she feared that if they fought and resisted him, he would come at them with his armies and destroy them, and ruin and destruction would reach her and them first."
+      },
+      {
+        "type": "text",
+        "text": "\n\nIbn Kathir then explains her plan: "
+      },
+      {
+        "citations": [
+          {
+            "type": "char_location",
+            "cited_text": "ثم عدلت إلى المهادنة والمصالحة والمسالمة والمخادعة والمصانعة، فقالت:\n\n﴿وإني مرسلة إليهم بهدية فناظرة بم يرجع المرسلون﴾ أي: سأبعث إليه بهدية تليق به وأنظر ماذا يكون جوابه بعد ذلك، فلعله يقبل ذلك ويكف عنا، أو يضرب علينا خراجا نحمله إليه في كل عام، ونلتزم له بذلك ويترك قتالنا ومحاربتنا.\n\n",
+            "document_index": 0,
+            "document_title": "Tafsir Ibn Kathir",
+            "start_char_index": 1482,
+            "end_char_index": 1768
+          }
+        ],
+        "type": "text",
+        "text": "she turned to truce, reconciliation and appeasement, saying she would send him a gift fitting for him and see his answer, hoping he would accept it and hold back from them, or impose a tribute they would carry to him every year so that he would leave off fighting them."
+      },
+      {
+        "type": "text",
+        "text": "\n\nIbn Kathir also quotes Qatada on her wisdom: "
+      },
+      {
+        "citations": [
+          {
+            "type": "char_location",
+            "cited_text": "[…]\n\nShe understood how gift-giving has a good effect on people.\" ",
+            "document_index": 1,
+            "document_title": "Tafsir Ibn Kathir (English, abridged)",
+            "start_char_index": 448,
+            "end_char_index": 514
+          }
+        ],
+        "type": "text",
+        "text": "\"She understood how gift-giving has a good effect on people.\""
+      },
+      {
+        "type": "text",
+        "text": "\n\nIbn 'Abbas and others add a second purpose, as a test: "
+      },
+      {
+        "citations": [
+          {
+            "type": "char_location",
+            "cited_text": "Ibn 'Abbas and others said: \"She said to her people, if he accepts the gift, he is a king, so fight him; but if he does not accept it, he is a Prophet, so follow him.\"",
+            "document_index": 1,
+            "document_title": "Tafsir Ibn Kathir (English, abridged)",
+            "start_char_index": 514,
+            "end_char_index": 681
+          }
+        ],
+        "type": "text",
+        "text": "she told her people that if he accepts the gift, he is a king and they should fight him, but if he does not, he is a Prophet and they should follow him."
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2237,
+      "cache_creation_input_tokens": 1651,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 1651,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 458,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  }
+}

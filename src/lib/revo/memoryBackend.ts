@@ -8,6 +8,7 @@ import { RevoError } from './backend';
 import { pagesLabel } from './greeting';
 import { REVO_DAILY_QUESTIONS, type RevoChat, type RevoContext, type RevoMemoryItem, type RevoMessage, type RevoSettings } from './types';
 
+// i18n-ignore-start (a stand-in for the server in component tests: its fixed answers aren't the app's text)
 type Listener<T> = (v: T) => void;
 
 export function createMemoryRevoBackend(opts: { now?: () => number; optIn?: boolean } = {}): RevoBackend & {
@@ -119,7 +120,12 @@ export function createMemoryRevoBackend(opts: { now?: () => number; optIn?: bool
       return chats.some((c) => c.id === chatId) ? { chatId } : null;
     },
     async setOptions(input) {
-      settings = { optIn: input.optIn ?? settings.optIn, memoryOn: input.memoryOn ?? settings.memoryOn };
+      settings = {
+        optIn: input.optIn ?? settings.optIn,
+        memoryOn: input.memoryOn ?? settings.memoryOn,
+        ...(input.mushafOn ?? settings.mushafOn) !== undefined ? { mushafOn: input.mushafOn ?? settings.mushafOn } : {},
+        ...(input.tafsirBooks ?? settings.tafsirBooks) ? { tafsirBooks: input.tafsirBooks ?? settings.tafsirBooks } : {},
+      };
       if (input.optIn === false) {
         chats = [];
         messages.clear();
@@ -170,3 +176,4 @@ export function createMemoryRevoBackend(opts: { now?: () => number; optIn?: bool
   };
   return backend;
 }
+// i18n-ignore-end

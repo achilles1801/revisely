@@ -11,7 +11,7 @@ import { prepare, type FactSources } from '../facts';
 import { nextPlaceOpens, readPlaceOpens } from '../greeting';
 import { placeFacts, revoOpener, type PlaceFacts } from '../openers';
 import { placeKey, resetRevoPlaceForTests, revoPlaceOf, setRevoActivityView, setRevoDayExtras, type RevoPlace } from '../place';
-import { REVO_BUTTON_ROUTES } from '../availability';
+import { REVO_BUTTON_NO_TAB_BAR, REVO_BUTTON_ROUTES } from '../availability';
 import type { RevoContext, RevoDayFacts } from '../types';
 
 const user = {
@@ -68,7 +68,7 @@ function opened(place: RevoPlace, { open = 0, strength = true, context = ctx }: 
   return { text: plainText(o.text), chips: o.chips.map(plainText) };
 }
 
-const TODAY_NEXT = 'Today, An-Nazi\'at 16 to \'Abasa is next.';
+const TODAY_NEXT = 'Today, An-Nazi\'at to \'Abasa is next.';
 /** Words no line may hold: a name left out, a page number alone. */
 const BROKEN = /\s{2}|\bundefined\b|\bNaN\b|\bnull\b|\bpages? \d|\bp\. ?\d/;
 const STRENGTH = /\b(weak|strong|strength|rated|rating)\b/i;
@@ -77,22 +77,22 @@ describe('Revo opened from a day in Activity (REVO-38)', () => {
   it('[REVO-38] a past day done on the day: its pages by surah, its minutes, its notes; then today’s next part', () => {
     const notes = { journal: [{ date: '2026-11-01', entries: [{ id: 'a', kind: 'note', text: 'Slow but steady' }, { id: 'b', kind: 'note', text: 'Revised after Fajr' }] }] };
     const { text, chips } = opened({ kind: 'day', day: '2026-11-01', extras: notes as never });
-    expect(text).toBe(`Assalamu alaikum, Majd. On Sunday you revised both pages, An-Naba to An-Nazi'at 15, in 20 minutes, and wrote 2 notes. ${TODAY_NEXT}`);
+    expect(text).toBe(`Assalamu alaikum, Majd. On Sunday you revised both pages, An-Naba to An-Nazi'at, in 20 minutes, and wrote 2 notes. ${TODAY_NEXT}`);
     expect(chips).toEqual(['How did Sunday go?', 'How was my week?', 'Which days do I miss?']);
   });
 
   it('[REVO-38] a day whose pages were caught up later, or revised ahead, says so', () => {
     expect(opened({ kind: 'day', day: '2026-11-02' }).text).toBe(
-      `Assalamu alaikum, Majd. On Monday, both pages, An-Nazi'at 16 to 'Abasa, were revised, 1 caught up later. ${TODAY_NEXT}`,
+      `Assalamu alaikum, Majd. On Monday, both pages, An-Nazi'at to 'Abasa, were revised, 1 caught up later. ${TODAY_NEXT}`,
     );
     expect(opened({ kind: 'day', day: '2026-11-06' }).text).toBe(
-      `Assalamu alaikum, Majd. Yesterday, both pages, An-Naba to An-Nazi'at 15, were revised, 1 revised ahead. ${TODAY_NEXT}`,
+      `Assalamu alaikum, Majd. Yesterday, both pages, An-Naba to An-Nazi'at, were revised, 1 revised ahead. ${TODAY_NEXT}`,
     );
   });
 
   it('[REVO-38] a missed day: its pages weren’t revised; catching up is offered only while it can be (three days)', () => {
     const missed = opened({ kind: 'day', day: '2026-11-03' });
-    expect(missed.text).toBe(`Assalamu alaikum, Majd. Tuesday’s 2 pages, At-Takwir to Al-Mutaffifin 6, weren’t revised. ${TODAY_NEXT}`);
+    expect(missed.text).toBe(`Assalamu alaikum, Majd. Tuesday’s 2 pages, At-Takwir to Al-Mutaffifin, weren’t revised. ${TODAY_NEXT}`);
     expect(missed.chips).toEqual(['Which days do I miss?', 'How is my pace?', 'How was my week?']);
     // Two days ago, on a 28-page plan: catching up is still a question.
     const facts: RevoDayFacts = {
@@ -108,7 +108,7 @@ describe('Revo opened from a day in Activity (REVO-38)', () => {
     };
     const recent: PlaceFacts = { kind: 'day', day: '2026-11-05', today: TODAY, facts, plan: Array.from({ length: 28 }, (_, i) => 2 + i), revised: [] };
     const o = revoOpener(null, ctx, recent);
-    expect(plainText(o.text)).toBe(`Assalamu alaikum. Thursday’s 28 pages, Al-Baqarah, ayahs 1–190, weren’t revised. ${TODAY_NEXT}`);
+    expect(plainText(o.text)).toBe(`Assalamu alaikum. Thursday’s 28 pages, Al-Baqarah, weren’t revised. ${TODAY_NEXT}`);
     expect(o.chips.map(plainText)[0]).toBe('Can I still catch up Thursday?');
   });
 
@@ -141,8 +141,8 @@ describe('Revo opened from Activity’s Overview and Insights (REVO-38)', () => 
 
   it('[REVO-38] Insights with Smart Tracking: the weak part left longest and when it was revised; opened again, coverage, then pace', () => {
     const first = opened({ kind: 'insights' });
-    expect(first.text).toBe("Assalamu alaikum, Majd. An-Naba 31 to An-Nazi'at 15 is rated weak and was last revised yesterday. Want a short plan for it?");
-    expect(first.chips).toEqual(["Plan An-Naba to An-Nazi'at", 'Which parts are weakest?', 'How is my pace?']);
+    expect(first.text).toBe("Assalamu alaikum, Majd. An-Naba, last page is rated weak and was last revised yesterday. Want a short plan for it?");
+    expect(first.chips).toEqual(["Plan An-Naba, last page", 'Which parts are weakest?', 'How is my pace?']);
     expect(opened({ kind: 'insights' }, { open: 1 }).text).toBe('Assalamu alaikum, Majd. In the last 30 days you’ve revised 80% of what you’ve memorized.');
     expect(opened({ kind: 'insights' }, { open: 2 }).text).toBe('Assalamu alaikum, Majd. Over the last 30 days you’ve revised less than a page a day, against a plan of 2.');
     expect(opened({ kind: 'insights' }, { open: 3 }).text).toBe(first.text);
@@ -167,7 +167,7 @@ describe('Revo opened from Activity’s Overview and Insights (REVO-38)', () => 
     expect(opened({ kind: 'weakSpots' }).text).toBe('Assalamu alaikum, Majd. You have 1 weak page, in An-Naba. Ask about it, or I can plan it.');
     expect(opened({ kind: 'strength' }).text).toBe('Assalamu alaikum, Majd. 1 page is rated weak, in An-Naba.');
     const many: PlaceFacts = { kind: 'weak', from: 'strength', count: 6, mostIn: 'Al-Hashr', longest: [547, 548] };
-    expect(plainText(revoOpener('Majd', ctx, many).text)).toBe('Assalamu alaikum, Majd. 6 pages are rated weak, most in Al-Hashr. The one left longest is Al-Hashr, ayahs 10–24.');
+    expect(plainText(revoOpener('Majd', ctx, many).text)).toBe('Assalamu alaikum, Majd. 6 pages are rated weak, most in Al-Hashr. The one left longest is Al-Hashr, last 2 pages.');
   });
 });
 
@@ -260,14 +260,82 @@ describe('where Revo is opened from (REVO-38) and where its button shows (REVO-2
     expect(revoPlaceOf({ name: 'ActivityDay', params: { date: '2026-11-01' } })).toEqual({ kind: 'day', day: '2026-11-01' });
     expect(revoPlaceOf({ name: 'ActivityDay', params: { date: 'soon' } })).toEqual({ kind: 'home' });
     expect(revoPlaceOf({ name: 'PagesByStrength' })).toEqual({ kind: 'strength' });
+    // [ACT-35] A section's own page opens as Insights; Weak spots' as its Ask.
+    expect(revoPlaceOf({ name: 'ActivitySection', params: { section: 'coverage' } })).toEqual({ kind: 'insights' });
+    expect(revoPlaceOf({ name: 'ActivitySection', params: { section: 'weak' } })).toEqual({ kind: 'weakSpots' });
+    // Its full calendar opens with the month's line.
+    expect(revoPlaceOf({ name: 'ActivityMonth' })).toEqual({ kind: 'overview' });
     for (const name of ['Dashboard', 'ActivityAll', 'Settings']) expect(revoPlaceOf({ name })).toEqual({ kind: 'home' });
     expect(revoPlaceOf(null)).toEqual({ kind: 'home' });
   });
 
-  it('[REVO-25] the button shows on Home and Activity’s screens, never on the Read tab, in a session, an editor or Settings', () => {
-    expect([...REVO_BUTTON_ROUTES].sort()).toEqual(['Activity', 'ActivityAll', 'ActivityDay', 'Dashboard', 'PagesByStrength']);
-    for (const name of ['ReadIndex', 'QuranReader', 'ActiveRevision', 'PlanEdit', 'PlanDayEdit', 'Memorization', 'Settings', 'JournalEntry']) {
+  it('[REVO-25] the button shows on Home and Activity’s screens and Edit schedule, never on the Read tab, in a session, another editor or Settings', () => {
+    expect([...REVO_BUTTON_ROUTES].sort()).toEqual(['Activity', 'ActivityAll', 'ActivityDay', 'ActivityMonth', 'ActivitySection', 'Dashboard', 'PagesByStrength', 'PlanEdit']);
+    // Edit schedule has no tab bar: the button sits just above the bottom edge there, and only there.
+    expect([...REVO_BUTTON_NO_TAB_BAR]).toEqual(['PlanEdit']);
+    // Opened there, Revo starts on the schedule (REVO-43; every app from 1.0.5).
+    expect(revoPlaceOf({ name: 'PlanEdit' })).toEqual({ kind: 'schedule' });
+    for (const name of ['ReadIndex', 'QuranReader', 'ActiveRevision', 'PlanDayEdit', 'Memorization', 'Settings', 'JournalEntry']) {
       expect(REVO_BUTTON_ROUTES.has(name)).toBe(false);
+    }
+  });
+});
+
+describe('Revo opened from Edit schedule (REVO-43)', () => {
+  it('[REVO-43] the schedule in Edit schedule’s words, an offer to draft it, and four starters', () => {
+    const { text, chips } = opened({ kind: 'schedule' });
+    expect(text).toBe('Assalamu alaikum, Majd. Your schedule is 2 pages a day: every page comes round every 5 days. Tell me what you’d like to change, and I’ll draft it for you to check.');
+    expect(chips).toEqual(['Make it lighter', 'Finish a round sooner', 'Rest one day a week', 'Start a new plan']);
+  });
+});
+
+describe('Revo’s first line in Arabic (REVO-38, openers.ar.ts)', () => {
+  const { i18n } = jest.requireActual('../../../i18n') as typeof import('../../../i18n');
+  beforeAll(() => i18n.changeLanguage('ar'));
+  afterAll(() => i18n.changeLanguage('en'));
+  /** What the English builders write: none of it may reach an Arabic line. */
+  const ENGLISH = /\b(On|you revised|were revised|was revised|Nothing (is|was)|starting at|is rated|are rated|hasn’t|haven’t|in the last|weak pages?|come round|Plan )\b/;
+
+  it('[REVO-38] a past day: what was revised, in how long, the notes, as Arabic writes it; Arabic questions', () => {
+    const notes = { journal: [{ date: '2026-11-01', entries: [{ id: 'a', kind: 'note', text: 'Slow but steady' }, { id: 'b', kind: 'note', text: 'Revised after Fajr' }] }] };
+    const { text, chips } = opened({ kind: 'day', day: '2026-11-01', extras: notes as never });
+    expect(text).toContain('يوم الأحد راجعت كل ما في الخطة: صفحتان، ');
+    expect(text).toContain('، في ٢٠ دقيقة، وكتبت ملاحظتين.');
+    expect(text).toContain('اليوم، التالي: ');
+    expect(chips).toEqual(['كيف كانت مراجعة الأحد؟', 'كيف كان أسبوعي؟', 'ما الأيام التي تفوتني؟']);
+  });
+
+  it('[REVO-38] a missed day, a caught-up one, the month, the weak pages and a juz', () => {
+    expect(opened({ kind: 'day', day: '2026-11-03' }).text).toContain('صفحات الثلاثاء (صفحتان)، ');
+    expect(opened({ kind: 'day', day: '2026-11-02' }).text).toContain('يوم الاثنين رُوجع كل ما في الخطة: صفحتان، ');
+    expect(opened({ kind: 'day', day: '2026-11-02' }).text).toContain('منها ١ استُدركت لاحقًا.');
+    expect(opened({ kind: 'overview' }).text).toMatch(/راجعت هذا الشهر في [٠-٩]+ من [٠-٩]+ أيام، /);
+    // plainText turns no-break spaces into spaces.
+    expect(opened({ kind: 'juz', juz: 30 }).text).toContain('الجزء ٣٠');
+    expect(opened({ kind: 'juz', juz: 1 }).text).toContain('لم تحفظ شيئًا من الجزء ١ بعد.');
+    expect(opened({ kind: 'weakSpots' }).chips[0]).toMatch(/^خطة لمواضع ضعفي$|^لماذا تضعف؟$|ما أضعف المواضع؟/);
+  });
+
+  it('[REVO-38] no Arabic line, from any place, on any open, holds the English builders’ words or a broken value', () => {
+    const places: RevoPlace[] = [
+      ...['2026-10-20', '2026-11-01', '2026-11-02', '2026-11-03', '2026-11-06', '2026-11-08', '2026-11-20'].map((day) => ({ kind: 'day' as const, day })),
+      { kind: 'overview' },
+      { kind: 'insights' },
+      { kind: 'weakSpots' },
+      { kind: 'strength' },
+      { kind: 'juz', juz: 1 },
+      { kind: 'juz', juz: 30 },
+    ];
+    for (const strength of [true, false]) {
+      for (const place of places) {
+        for (let open = 0; open < 4; open++) {
+          const { text, chips } = opened(place, { open, strength });
+          expect([place, open, text]).not.toEqual([place, open, expect.stringMatching(ENGLISH)]);
+          expect(text).not.toMatch(/\bundefined\b|\bNaN\b|\bnull\b|\s{2}/);
+          for (const c of chips) expect([place, c]).not.toEqual([place, expect.stringMatching(/[A-Za-z]{3}/)]);
+          expect(chips.length).toBeLessThanOrEqual(3);
+        }
+      }
     }
   });
 });

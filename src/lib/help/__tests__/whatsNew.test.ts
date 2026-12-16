@@ -13,23 +13,33 @@ import { join } from 'path';
 import { appSource, readRepo, ruleHash, ruleTexts } from '../../../../jest/behaviourRules';
 import { HELP_INLINE_ICONS } from '../topics';
 import {
+  ALL_RELEASES,
   CURRENT_RELEASE,
+  NEXT_RELEASE,
   RELEASES,
   SEEN_ALL,
+  TOUR_MOMENTS,
   cardsFor,
+  isTourMoment,
   hasSeen,
   needsOf,
+  releaseFor,
   whatsNewParts,
   whatsNewPlainText,
   type WhatsNewRelease,
 } from '../whatsNew';
-import { needOpen } from '../../../components/whatsNew/needs';
+import { RETIRED_NEEDS, needOpen } from '../../../components/whatsNew/needs';
+import { setActivityOneTabForTests } from '../../../lib/release/activityOneTab';
+
+
+// A phone that streams the microphone (every 1.0.5 binary): Recite's cards need it, as the app does.
+jest.mock('../../recite/micSource', () => ({ isMicStreamAvailable: () => true }));
 
 const REVIEWED = join(__dirname, '../whatsNewReviewed.json');
 const rules = ruleTexts(readRepo('BEHAVIOUR.md'));
 
 /** Every piece of text with rules: each card with words, each row of a rows card. */
-const pieces = RELEASES.flatMap((r) =>
+const pieces = ALL_RELEASES.flatMap((r) =>
   r.cards.flatMap((c) =>
     c.rows
       ? c.rows.map((row) => ({ id: `${r.id}/${c.id}.${row.id}`, text: row.text, title: row.title, covers: row.covers }))
@@ -39,23 +49,24 @@ const pieces = RELEASES.flatMap((r) =>
 
 describe("What's new: its releases", () => {
   it('each release has an id the rules accept, once', () => {
-    const ids = RELEASES.map((r) => r.id);
+    const ids = ALL_RELEASES.map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z0-9.-]{1,20}$/);
     expect(ids).not.toContain(SEEN_ALL);
     expect(CURRENT_RELEASE).toBe(RELEASES[RELEASES.length - 1]);
   });
 
-  it('a release is short: at most five cards, the last with at most four rows', () => {
-    for (const r of RELEASES) {
+  it('a release is short: at most five cards (a tour, one card a slide, with mistake detection’s three and Also new), rows at most four', () => {
+    for (const r of ALL_RELEASES) {
+      const tour = r.cards.some((c) => isTourMoment(c.moment));
       expect(r.cards.length).toBeGreaterThan(0);
-      expect(r.cards.length).toBeLessThanOrEqual(5);
+      expect(r.cards.length).toBeLessThanOrEqual(tour ? TOUR_MOMENTS.length + 4 : 5);
       for (const c of r.cards) if (c.rows) expect(c.rows.length).toBeLessThanOrEqual(4);
     }
   });
 
   it('a card has words and a picture or a moment, or rows', () => {
-    for (const r of RELEASES) {
+    for (const r of ALL_RELEASES) {
       for (const c of r.cards) {
         if (c.rows) expect(c.text).toBeUndefined();
         else {
@@ -157,34 +168,81 @@ describe('who has seen a release (NEW-1)', () => {
 });
 
 describe('the cards an account sees', () => {
+  const NOV = RELEASES.find((r) => r.id === '2026-11')!;
+  const RECITE_RELEASE = RELEASES.find((r) => r.id === '1.0.5')!;
+
   it('a card or row whose feature is closed to it is left out; a rows card with none left goes', () => {
-    const all = cardsFor(CURRENT_RELEASE, () => true);
-    expect(all.map((c) => c.id)).toEqual(CURRENT_RELEASE.cards.map((c) => c.id));
-    const none = cardsFor(CURRENT_RELEASE, () => false);
+    const all = cardsFor(NOV, () => true);
+    expect(all.map((c) => c.id)).toEqual(NOV.cards.map((c) => c.id));
+    const none = cardsFor(NOV, () => false);
     // Only what needs nothing is left: the last card, with its offline row.
     expect(none.map((c) => c.id)).toEqual(['more']);
     expect(none[0].rows?.map((r) => r.id)).toEqual(['offline']);
-    const noRevo = cardsFor(CURRENT_RELEASE, (n) => n !== 'revo');
+    const noRevo = cardsFor(NOV, (n) => n !== 'revo');
     expect(noRevo.map((c) => c.id)).not.toContain('revo');
   });
 
-  it('a tester has every card; so does an account that isn’t one, with only Revo’s waiting on its own switch', () => {
+  it('November 2026’s: a tester has every card; so does an account that isn’t one, with only Revo’s waiting on its own switch', () => {
     const tester = { previewTester: true };
-    expect(cardsFor(CURRENT_RELEASE, (n) => needOpen(n, tester, 'testers'))).toHaveLength(CURRENT_RELEASE.cards.length);
+    expect(cardsFor(NOV, (n) => needOpen(n, tester, 'testers'))).toHaveLength(NOV.cards.length);
     // previewTester unset and false: an App Store account.
     for (const account of [{}, { previewTester: false }]) {
-      const all = cardsFor(CURRENT_RELEASE, (n) => needOpen(n, account, 'everyone'));
-      expect(all.map((c) => c.id)).toEqual(CURRENT_RELEASE.cards.map((c) => c.id));
-      expect(all.find((c) => c.rows)?.rows?.map((r) => r.id)).toEqual(CURRENT_RELEASE.cards.find((c) => c.rows)?.rows?.map((r) => r.id));
+      const all = cardsFor(NOV, (n) => needOpen(n, account, 'everyone'));
+      expect(all.map((c) => c.id)).toEqual(NOV.cards.map((c) => c.id));
+      expect(all.find((c) => c.rows)?.rows?.map((r) => r.id)).toEqual(NOV.cards.find((c) => c.rows)?.rows?.map((r) => r.id));
       // Revo still for testers (config/app.revo unset): every card but Revo's.
-      const revoForTesters = cardsFor(CURRENT_RELEASE, (n) => needOpen(n, account, 'testers')).map((c) => c.id);
-      expect(revoForTesters).toEqual(CURRENT_RELEASE.cards.filter((c) => c.needs !== 'revo').map((c) => c.id));
+      const revoForTesters = cardsFor(NOV, (n) => needOpen(n, account, 'testers')).map((c) => c.id);
+      expect(revoForTesters).toEqual(NOV.cards.filter((c) => c.needs !== 'revo').map((c) => c.id));
+    }
+  });
+
+  it("the next release (the tour) is dark: only Revisely Dev's replay and run at launch show it", () => {
+    expect(NEXT_RELEASE?.live).toBe(false);
+    expect(CURRENT_RELEASE).toBe(RECITE_RELEASE);
+    expect(releaseFor('replay', true)).toBe(NEXT_RELEASE);
+    expect(releaseFor('forced', true)).toBe(NEXT_RELEASE);
+    // The walkthrough after an update, and every store app, are still the current release's.
+    expect(releaseFor('required', true)).toBe(CURRENT_RELEASE);
+    for (const mode of ['required', 'replay', 'forced'] as const) expect(releaseFor(mode, false)).toBe(CURRENT_RELEASE);
+  });
+
+  it('the tour: mistake detection first, the slides in order, two for the tafsir, Ramadan last; each covers its rules', () => {
+    const tour = NEXT_RELEASE!;
+    // Everything Revisely Dev has that the store app doesn't (Majd, Dec 3 2026), 1.0.5's cards included.
+    expect(tour.cards.map((c) => c.id)).toEqual([
+      'recite', 'marks', 'again', 'ask', 'books', 'schedule', 'spot', 'activity', 'home', 'memorizing', 'badges', 'more', 'ramadan',
+    ]);
+    const slides = tour.cards.map((c) => c.moment).filter(isTourMoment);
+    expect(slides).toEqual(TOUR_MOMENTS.filter((m) => slides.includes(m)));
+    expect(tour.cards.filter((c) => c.needs === 'tafsir')).toHaveLength(2);
+    expect(tour.cards[tour.cards.length - 1].id).toBe('ramadan');
+    // Also new's rows each cover their own (the card itself covers none, as 1.0.5's).
+    for (const c of tour.cards) expect(c.rows ? c.rows.every((r) => r.covers.length > 0) : c.covers.length > 0).toBe(true);
+  });
+
+  it('[NEW-1] the mistake detection release, live: an App Store account sees every card it has, mistake detection first; no Gaps on the one Activity tab', () => {
+    for (const account of [{}, { previewTester: false }, { previewTester: true }]) {
+      const shown = cardsFor(RECITE_RELEASE, (n) => needOpen(n, account, 'everyone'));
+      // 1.0.5's store app is the one Activity tab (ACT-35), which has no Gaps (ACT-60): "Gaps, in Insights" would describe nothing.
+      expect(shown.map((c) => c.id)).toEqual(['recite', 'marks', 'again', 'more']);
+      expect(shown[3].rows?.map((r) => r.id)).toEqual(['test', 'recitation', 'premium', 'search']);
+    }
+    expect(RECITE_RELEASE.live).toBe(true);
+  });
+
+  it('[NEW-1] Gaps’ card where the two tabs still are (an E2E build before the 1.0.5 flows)', () => {
+    setActivityOneTabForTests(false);
+    try {
+      expect(cardsFor(RECITE_RELEASE, (n) => needOpen(n, { previewTester: false }, 'everyone')).map((c) => c.id)).toEqual(['recite', 'marks', 'again', 'gaps', 'more']);
+    } finally {
+      setActivityOneTabForTests(undefined);
     }
   });
 
   it('a release switched on needs nothing that is still for testers only', () => {
     for (const r of RELEASES.filter((x) => x.live)) {
-      const closed = needsOf(r).filter((n) => !needOpen(n, { previewTester: false }, 'everyone'));
+      // A retired feature (the store app had it, and no longer shows it) drops out too, and isn't still for testers.
+      const closed = needsOf(r).filter((n) => !needOpen(n, { previewTester: false }, 'everyone') && !RETIRED_NEEDS.includes(n));
       // Make the feature public in the same PR, or take its card out of the release.
       expect({ release: r.id, closed }).toEqual({ release: r.id, closed: [] });
     }

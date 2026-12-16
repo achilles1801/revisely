@@ -1,0 +1,286 @@
+{
+ "recordedAt": "2026-11-30",
+ "how": "\"What's happening here?\" on al-Ma'idah 32-36 from al-Sa'di alone, as the function asks it (Batch, Nov 30 2026). Haiku's says repentance before capture does not free them from God's right: al-Sa'di says it does.",
+ "question": "What’s happening here?",
+ "from": [
+  5,
+  32
+ ],
+ "to": [
+  5,
+  36
+ ],
+ "replies": {
+  "haiku": {
+   "model": "claude-haiku-5-5",
+   "content": [
+    {
+     "type": "thinking",
+     "thinking": "",
+     "signature": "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"
+    },
+    {
+     "type": "text",
+     "text": "These verses open with the story of Adam's two sons and the principle that killing a person without right is like killing all of humanity, while saving one life is like saving all. They then describe the consequences for those who wage war on God and spread corruption on earth, and say that repentance before capture is accepted. Finally, they call believers to draw near to God through worship and striving, and say the disbelievers will not be freed from punishment even if they offered the earth's gold.\n\nAl-Sa'di explains that "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "{ كتبنا على بني إسرائيل } أهل الكتب السماوية { أنه من قتل نفسا بغير نفس أو فساد في الأرض } أي:\n\nبغير حق { فكأنما قتل الناس جميعا } ؛ لأنه ليس معه داع يدعوه إلى التبيين، وأنه لا يقدم على القتل إلا بحق، فلما تجرأ على قتل النفس التي لم تستحق القتل علم أنه لا فرق عنده بين هذا المقتول وبين غيره، وإنما ذلك بحسب ما تدعوه إليه نفسه الأمارة بالسوء.\n\n",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 143,
+       "end_char_index": 486
+      }
+     ],
+     "type": "text",
+     "text": "God wrote for the People of the Scriptures that whoever kills a soul, without a soul or corruption on earth, it is as if he killed all people"
+    },
+    {
+     "type": "text",
+     "text": ", and that "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "وكذلك من أحيا نفسا أي: استبقى أحدا، فلم يقتله مع دعاء نفسه له إلى قتله، فمنعه خوف الله تعالى من قتله، فهذا كأنه أحيا الناس جميعا، لأن ما معه من الخوف يمنعه من قتل من لا يستحق القتل. ",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 525,
+       "end_char_index": 707
+      }
+     ],
+     "type": "text",
+     "text": "whoever saves a soul, by sparing someone when his own self urges him to kill, it is as if he saved all people"
+    },
+    {
+     "type": "text",
+     "text": ". He also notes that "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "[…]\n\n{ إلا الذين تابوا من قبل أن تقدروا عليهم } أي: من هؤلاء المحاربين، { فاعلموا أن الله غفور رحيم } أي: فيسقط عنه ما كان لله، من تحتم القتل والصلب والقطع والنفي، ومن حق الآدمي أيضا، إن كان المحارب كافرا ثم أسلم، فإن كان المحارب مسلما فإن حق الآدمي، لا يسقط عنه من القتل وأخذ المال.\n\n",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 2702,
+       "end_char_index": 2987
+      }
+     ],
+     "type": "text",
+     "text": "repentance before you have power over them does not free them from God's right, but it is accepted"
+    },
+    {
+     "type": "text",
+     "text": ", and he ends by saying that "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "{ وابتغوا إليه الوسيلة } أي: القرب منه، والحظوة لديه، والحب له، وذلك بأداء فرائضه القلبية، كالحب له وفيه، والخوف والرجاء، والإنابة والتوكل. ",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 3496,
+       "end_char_index": 3636
+      }
+     ],
+     "type": "text",
+     "text": "seeking the means of nearness to Him means drawing close to Him and gaining His favor, through performing the obligations of the heart"
+    },
+    {
+     "type": "text",
+     "text": "."
+    }
+   ]
+  },
+  "sonnet": {
+   "model": "claude-sonnet-5-5",
+   "content": [
+    {
+     "type": "text",
+     "text": "In these ayat Allah explains why killing is so grave, then gives the penalty for those who wage war on Him and His Messenger by spreading terror on the roads, and then turns to the believers. They are told to fear Allah, seek closeness to Him through good deeds, and strive in His cause. Finally, the disbelievers' fate on the Day of Judgment is described.\n\nAl-Sa'di says Allah decreed for the Children of Israel, because of the story of Adam's two sons, that "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "{ كتبنا على بني إسرائيل } أهل الكتب السماوية { أنه من قتل نفسا بغير نفس أو فساد في الأرض } أي:\n\nبغير حق { فكأنما قتل الناس جميعا } ؛ لأنه ليس معه داع يدعوه إلى التبيين، وأنه لا يقدم على القتل إلا بحق، فلما تجرأ على قتل النفس التي لم تستحق القتل علم أنه لا فرق عنده بين هذا المقتول وبين غيره، وإنما ذلك بحسب ما تدعوه إليه نفسه الأمارة بالسوء.\n\nفتجرؤه على قتله، كأنه قتل الناس جميعا. ",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 143,
+       "end_char_index": 525
+      }
+     ],
+     "type": "text",
+     "text": "whoever kills a soul without right is as if he killed all people, since daring to kill one who did not deserve it shows that this victim is no different to him from anyone else."
+    },
+    {
+     "type": "text",
+     "text": " The opposite also holds: "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "وكذلك من أحيا نفسا أي: استبقى أحدا، فلم يقتله مع دعاء نفسه له إلى قتله، فمنعه خوف الله تعالى من قتله، فهذا كأنه أحيا الناس جميعا، لأن ما معه من الخوف يمنعه من قتل من لا يستحق القتل. ",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 525,
+       "end_char_index": 707
+      }
+     ],
+     "type": "text",
+     "text": "whoever spares a life out of fear of Allah is as if he gave life to all people."
+    },
+    {
+     "type": "text",
+     "text": "\n\nOn Al-Ma'idah 33, he says "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "[…]\n\nالمحاربون لله ولرسوله، هم الذين بارزوه بالعداوة، وأفسدوا في الأرض بالكفر والقتل، وأخذ الأموال، وإخافة السبل. ",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 1292,
+       "end_char_index": 1406
+      }
+     ],
+     "type": "text",
+     "text": "those who fight Allah and His Messenger are those who openly showed enmity and spread corruption through disbelief, killing, taking property and terrorizing the roads."
+    },
+    {
+     "type": "text",
+     "text": " He adds that "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "والمشهور أن هذه الآية الكريمة في أحكام قطاع الطريق، الذين يعرضون للناس في القرى والبوادي، فيغصبونهم أموالهم، ويقتلونهم، ويخيفونهم، فيمتنع الناس من سلوك الطريق التي هم بها، فتنقطع بذلك.\n\n",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 1406,
+       "end_char_index": 1592
+      }
+     ],
+     "type": "text",
+     "text": "the well-known view is that this ayah concerns highway robbers."
+    },
+    {
+     "type": "text",
+     "text": " The scholars differ on how it is applied: "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "واختلف المفسرون: هل ذلك على التخيير، وأن كل قاطع طريق يفعل به الإمام أو نائبه ما رآه المصلحة من هذه الأمور المذكورة؟ وهذا ظاهر اللفظ، أو أن عقوبتهم تكون بحسب جرائمهم، فكل جريمة لها قسط يقابلها، كما تدل عليه الآية بحكمتها وموافقتها لحكمة الله تعالى.\n\n",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 1676,
+       "end_char_index": 1926
+      }
+     ],
+     "type": "text",
+     "text": "some say the ruler may choose among the listed punishments, while others say the punishment matches the crime."
+    },
+    {
+     "type": "text",
+     "text": " The exact rulings are for a qualified teacher to explain. Al-Sa'di also says "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "[…]\n\n{ إلا الذين تابوا من قبل أن تقدروا عليهم } أي: من هؤلاء المحاربين، { فاعلموا أن الله غفور رحيم } أي: فيسقط عنه ما كان لله، من تحتم القتل والصلب والقطع والنفي، ومن حق الآدمي أيضا، إن كان المحارب كافرا ثم أسلم، فإن كان المحارب مسلما فإن حق الآدمي، لا يسقط عنه من القتل وأخذ المال.\n\n",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 2702,
+       "end_char_index": 2987
+      }
+     ],
+     "type": "text",
+     "text": "those who repent before they are overpowered are forgiven by Allah, who is Forgiving and Merciful."
+    },
+    {
+     "type": "text",
+     "text": "\n\nOn Al-Ma'idah 35, he says "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "[…]\n\nهذا أمر من الله لعباده المؤمنين، بما يقتضيه الإيمان من تقوى الله والحذر من سخطه وغضبه، وذلك بأن يجتهد العبد، ويبذل غاية ما يمكنه من المقدور في اجتناب ما يسخطه الله، من معاصي القلب واللسان والجوارح، الظاهرة والباطنة. ",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 3218,
+       "end_char_index": 3439
+      }
+     ],
+     "type": "text",
+     "text": "Allah commands the believers to fear Him and to strive to avoid whatever angers Him, in heart, tongue and limbs."
+    },
+    {
+     "type": "text",
+     "text": " He explains that "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "{ وابتغوا إليه الوسيلة } أي: القرب منه، والحظوة لديه، والحب له، وذلك بأداء فرائضه القلبية، كالحب له وفيه، والخوف والرجاء، والإنابة والتوكل. ",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 3496,
+       "end_char_index": 3636
+      }
+     ],
+     "type": "text",
+     "text": "seeking the means (wasilah) is seeking nearness to Allah and His love by fulfilling obligations of the heart such as love, fear, hope and reliance on Him."
+    },
+    {
+     "type": "text",
+     "text": " He singles out "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "ثم خص تبارك وتعالى من العبادات المقربة إليه، الجهاد في سبيله، وهو: بذل الجهد في قتال الكافرين بالمال، والنفس، والرأي، واللسان، والسعي في نصر دين الله بكل ما يقدر عليه العبد، لأن هذا النوع من أجل الطاعات وأفضل القربات.\n\n",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 3995,
+       "end_char_index": 4214
+      }
+     ],
+     "type": "text",
+     "text": "jihad as one of the most excellent acts of drawing near to Him."
+    },
+    {
+     "type": "text",
+     "text": "\n\nOn Al-Ma'idah 36, he says "
+    },
+    {
+     "citations": [
+      {
+       "type": "char_location",
+       "cited_text": "[…]\n\nيخبر تعالى عن شناعة حال الكافرين بالله يوم القيامة ومآلهم الفظيع، وأنهم لو افتدوا من عذاب الله بملء الأرض ذهبا ومثله معه ما تقبل منهم، ولا أفاد، لأن محل الافتداء قد فات، ولم يبق إلا العذاب الأليم، الموجع الدائم الذي لا يخرجون منه أبدا، بل هم ماكثون فيه سرمدا.",
+       "document_index": 0,
+       "document_title": "Tafsir al-Sa'di",
+       "start_char_index": 4485,
+       "end_char_index": 4749
+      }
+     ],
+     "type": "text",
+     "text": "the disbelievers, even if they offered the earth full of gold and the like of it to ransom themselves, would not be accepted, because the time for ransom has passed and only painful, everlasting punishment remains."
+    }
+   ]
+  }
+ }
+}

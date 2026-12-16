@@ -22,6 +22,8 @@ import { shouldDismiss } from '../v2/Sheet';
 import { useModalHold } from '../v2/modalTurn';
 import { alertSessionSaved } from './sessionSavedAlert';
 import { TimerControls } from './TimerControls';
+import { t } from '../../i18n';
+import type { SittingEnded } from '../../lib/sitting';
 
 /** Where the card grows from and shrinks back to: the chip that opened it, on screen. */
 export interface Frame {
@@ -82,6 +84,7 @@ export function TimerCard({
   onOpenQuran,
   onSaved,
   beforeEnd,
+  recording,
 }: {
   visible: boolean;
   origin: Frame | null;
@@ -91,9 +94,11 @@ export function TimerCard({
   /** "Open the Quran" in the controls; omitted where the Quran is already open. */
   onOpenQuran?: () => void;
   /** A session was saved (TimerControls); by default the "Session saved" alert. The reader says it its own way (REC-1). */
-  onSaved?: (date: string, seconds: number, ended: { pages: number[] }) => void;
+  onSaved?: (date: string, seconds: number, ended: SittingEnded) => void;
   /** Runs before End finishes the session (TimerControls): the reader stops its recording (REC-1). */
   beforeEnd?: () => Promise<void>;
+  /** A recording is on: the controls say what End does to it (SESS-15). */
+  recording?: boolean;
 }) {
   const { palette, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -218,7 +223,7 @@ export function TimerCard({
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
       <GestureHandlerRootView style={StyleSheet.absoluteFill}>
-        <Backdrop onPress={onClose} label="Close timer" />
+        <Backdrop onPress={onClose} label={t('timer.card.close')} />
         <GestureDetector gesture={pan}>
           <Reanimated.View
             style={[
@@ -243,8 +248,8 @@ export function TimerCard({
                 style={styles.grabber}
                 accessible
                 accessibilityRole="button"
-                accessibilityLabel="Close"
-                accessibilityHint="Closes the timer"
+                accessibilityLabel={t('common.close')}
+                accessibilityHint={t('timer.card.closeHint')}
                 accessibilityActions={[{ name: 'activate' }]}
                 onAccessibilityAction={onClose}
                 testID="timer-card-handle"
@@ -254,8 +259,9 @@ export function TimerCard({
               <TimerControls
                 visible={visible}
                 onClose={onClose}
-                onSaved={onSaved ?? ((date, seconds) => alertSessionSaved(date, seconds))}
+                onSaved={onSaved ?? ((date, seconds, ended) => alertSessionSaved(date, seconds, undefined, ended))}
                 beforeEnd={beforeEnd}
+                recording={recording}
                 onOpenQuran={onOpenQuran}
               />
             </Reanimated.View>

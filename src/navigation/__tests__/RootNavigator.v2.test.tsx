@@ -13,9 +13,14 @@ jest.mock('../OnboardingNavigator', () => {
   const { Text } = require('react-native');
   return { OnboardingNavigator: () => <Text>onboarding</Text> };
 });
+// Signed out: sign-in B (AUTH-3), its own screens stood in; the sign-in screen before it is never shown.
 jest.mock('../../screens/auth/AuthScreen', () => {
   const { Text } = require('react-native');
-  return { __esModule: true, default: () => <Text>auth</Text> };
+  return { __esModule: true, default: () => <Text>sign-in before 1.0.5</Text> };
+});
+jest.mock('../AuthNavigator', () => {
+  const { Text } = require('react-native');
+  return { AuthNavigator: () => <Text>auth</Text> };
 });
 
 const mockApp = {
@@ -37,6 +42,7 @@ import { RootNavigator } from '../RootNavigator';
 import { DesignProvider } from '../../design/DesignContext';
 import { ThemeProvider } from '../../context/ThemeContext';
 import { DEFAULT_ACCENT, paletteV2 } from '../../theme/v2';
+
 
 const light = paletteV2(false, DEFAULT_ACCENT);
 const flat = (style: unknown) => Object.assign({}, ...[style].flat(5).filter(Boolean));
@@ -74,6 +80,7 @@ describe('<RootNavigator /> in the new design', () => {
   it('signed out: sign-in on the flat ground, no gradient', async () => {
     await show();
     expect(screen.getByText('auth')).toBeTruthy();
+    expect(screen.queryByText('sign-in before 1.0.5')).toBeNull();
     expect(screen.UNSAFE_queryAllByType(LinearGradient)).toHaveLength(0);
   });
 

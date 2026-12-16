@@ -1,16 +1,20 @@
 import React, { useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
+import { startInput } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import type { RevoAttachment } from '../../lib/revo/types';
 import { Tap } from '../v2/Tap';
 import { ContextChip } from './RevoParts';
+import { useDictation } from './useDictation';
+import { t } from '../../i18n';
 
 export const QUESTION_MAX = 600;
 
 /**
- * Where the user asks: + (Add to chat: RevoAddSheet), the field ("Ask Revo anything", with the mic
- * for dictation), and what's attached as chips above it, each with ×. Off (`disabled`) when the
+ * Where the user asks: + (Add to chat: RevoAddSheet), the field ("Ask Revo anything"), and what's attached as chips
+ * above it, each with ×. The field ends in its mic while it's empty, where the build has the speech module (REVO-42:
+ * Revisely Dev until the native release), and in send otherwise. Off (`disabled`) when the
  * day's questions are used: 45% and the placeholder says when Revo is back.
  */
 export function RevoComposer({
@@ -36,11 +40,20 @@ export function RevoComposer({
   const [text, setText] = useState('');
   const input = useRef<TextInput>(null);
   const canSend = !disabled && !busy && text.trim().length > 0;
+  const speech = useDictation((heard) => setText(heard.slice(0, QUESTION_MAX)));
   const send = () => {
     if (!canSend) return;
+    speech.stop();
     onSend(text.trim());
     setText('');
   };
+  const placeholder = disabled
+    ? disabledText
+    : speech.listening
+      ? t('revo.composer.listening')
+      : speech.denied
+        ? t('revo.composer.speechDenied')
+        : t('revo.composer.placeholder');
   return (
     <View style={[styles.wrap, disabled && styles.off]}>
       {attachments.length > 0 ? (
@@ -56,7 +69,7 @@ export function RevoComposer({
           disabled={disabled}
           style={[styles.plus, { backgroundColor: palette.bubble }]}
           accessibilityRole="button"
-          accessibilityLabel="Add to chat"
+          accessibilityLabel={t('revo.add.title')}
           accessibilityState={{ disabled }}
           testID="revo-plus"
         >
@@ -68,42 +81,53 @@ export function RevoComposer({
           <TextInput
             ref={input}
             value={text}
-            onChangeText={(t) => setText(t.slice(0, QUESTION_MAX))}
+            onChangeText={(value) => setText(value.slice(0, QUESTION_MAX))}
             editable={!disabled}
-            placeholder={disabled ? disabledText : 'Ask Revo anything'}
+            placeholder={placeholder}
             placeholderTextColor={palette.secondary}
-            style={[styles.input, { color: palette.text }]}
+            style={[styles.input, startInput(), { color: palette.text }]}
             multiline
             maxLength={QUESTION_MAX}
             onFocus={() => onFocus?.()}
             submitBehavior="blurAndSubmit"
             returnKeyType="send"
             onSubmitEditing={send}
-            accessibilityLabel="Ask Revo anything"
+            accessibilityLabel={t('revo.composer.placeholder')}
             testID="revo-input"
           />
-          {text.trim().length > 0 ? (
+          {speech.listening ? (
+            <Tap
+              onPress={speech.stop}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('revo.composer.stopDictating')}
+              testID="revo-dictate-stop"
+            >
+              <Ionicons name="stop-circle" size={30} color={palette.primary} />
+            </Tap>
+          ) : speech.available && text.trim().length === 0 ? (
+            // REVO-42: speak the question; the words appear in the field as they're heard
+            <Tap
+              onPress={() => speech.start(text)}
+              disabled={disabled}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('revo.composer.dictate')}
+              testID="revo-mic"
+            >
+              <Ionicons name="mic-outline" size={22} color={palette.secondary} />
+            </Tap>
+          ) : (
+            // send, grey until there is a question
             <Tap
               onPress={send}
               disabled={!canSend}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel="Send"
+              accessibilityLabel={t('revo.composer.send')}
               testID="revo-send"
             >
               <Ionicons name="arrow-up-circle" size={30} color={canSend ? palette.primary : palette.secondary} />
-            </Tap>
-          ) : (
-            <Tap
-              // Dictation is the keyboard's own: the mic opens the field with the keyboard up.
-              onPress={() => input.current?.focus()}
-              disabled={disabled}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Dictate with the keyboard"
-              testID="revo-mic"
-            >
-              <Ionicons name="mic-outline" size={20} color={palette.secondary} />
             </Tap>
           )}
         </View>

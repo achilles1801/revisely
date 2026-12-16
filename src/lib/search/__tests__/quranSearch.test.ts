@@ -1,5 +1,5 @@
 import { quranWords, say, verse, verses } from '../../recite/__fixtures__/quranWords';
-import { matchedWords, queryWords, searchText, withoutRepeats } from '../quranSearch';
+import { matchedWords, queryWords, searchText, withoutRepeats, type SearchWork } from '../quranSearch';
 
 const words = quranWords();
 const found = (text: string) => searchText(words, text).hits.map((h) => `${h.sura}:${h.ayah}`);
@@ -122,23 +122,87 @@ describe('searchText', () => {
     expect(searchText(words, 'لم يلد ولم يولد').hits[0]).toMatchObject({ sura: 112, ayah: 3, from, to });
   });
 
+  // From the property test's seed -256462220 (Nov 21 2026): 24:61 runs بيوت إخوانكم أو بيوت
+  // أخواتكم أو بيوت …, and with إخوانكم heard as إخوالكم the two halves read as one phrase said
+  // again a letter differently. That phrase once is the ayah's later بيوت أخوالكم أو, word for
+  // word, which was all that was found.
+  it('finds a run of a repetitive ayah with a word misheard, though it reads as a phrase said again', () => {
+    const [from] = words.verseRange(24, 61);
+    const misheard = 'بيوت إخوالكم أو بيوت أخواتكم أو';
+    for (const text of [misheard, `${misheard} ${misheard}`]) {
+      const r = searchText(words, text);
+      // The run as said, one word off, and the phrase once, word for word, are both listed.
+      expect(r.hits.map((h) => [h.sura, h.ayah, h.from - from, h.to - from])).toEqual([
+        [24, 61, 38, 41],
+        [24, 61, 26, 32],
+      ]);
+      expect(r.hits[1].score).toBeGreaterThan(0.9);
+      expect(r.hits[1].score).toBeLessThan(1);
+      expect([...matchedWords(words, r.hits[1], r.words)].map((i) => i - from)).toEqual([26, 27, 28, 29, 30, 31]);
+    }
+    // Said right, the run alone; a phrase said again that the text doesn't run on with, once.
+    expect(searchText(words, 'بيوت إخوانكم أو بيوت أخواتكم أو').hits.map((h) => [h.from - from, h.to - from])).toEqual([
+      [26, 32],
+    ]);
+    expect(found('بيوت أخوالكم أو بيوت أخوالكم أو')).toEqual(['24:61']);
+  });
+
   it('finds nothing in words that are not in the Quran', () => {
     expect(found('كيف حالك اليوم يا صديقي')).toEqual([]);
     expect(found('ترجمة نانسي قنقر')).toEqual([]);
     expect(found('')).toEqual([]);
   });
+});
 
-  it('answers quickly', () => {
-    const started = Date.now();
-    for (let i = 0; i < 5; i++) searchText(words, say(verse(2, 255).slice(0, 12)));
-    expect((Date.now() - started) / 5).toBeLessThan(500);
+describe('searchText: how much work a search does', () => {
+  // Counted, not timed: a time limit failed on a shared CI runner (507 ms against 500).
+  // Jest's own timeout still fails a search that hangs.
+  const places = words.count;
+  // Words compared letter by letter, per query word lined up: 2,400–3,500 today, and
+  // 6,100–9,400 with the letter check (letterMask) gone.
+  const EDITS_PER_WORD = 5000;
+  const counted = (text: string) => {
+    const work: SearchWork = { alignments: 0, queryWords: 0, cells: 0, edits: 0 };
+    searchText(words, text, 50, work);
+    return work;
+  };
+
+  it.each([
+    ['12 words of 2:255: lined up once', say(verse(2, 255).slice(0, 12)), 1, 12],
+    ['all of 2:255: its first 24 words, once', say(verse(2, 255)), 1, 24],
+    [
+      'words not in the Quran: as said, then without the last, the first, both',
+      'كيف حالك اليوم يا صديقي',
+      4,
+      5 + 4 + 4 + 3,
+    ],
+  ])('%s', (_, text, alignments, queryWords) => {
+    const work = counted(text);
+    expect(work.alignments).toBe(alignments);
+    expect(work.queryWords).toBe(queryWords);
+    // One pass over the text a line-up: each place at most once per query word.
+    expect(work.cells).toBeLessThanOrEqual(places * queryWords);
+    expect(work.edits).toBeLessThan(EDITS_PER_WORD * queryWords);
+  });
+
+  it('a short query passes over the stretches of text that match none of it', () => {
+    const work = counted('من الله');
+    expect(work.alignments).toBe(1);
+    // About 15% of the places today; every place without the shortcut.
+    expect(work.cells).toBeLessThan((places * 2) / 4);
+    expect(work.edits).toBeLessThan(EDITS_PER_WORD * 2);
   });
 });
 
 describe('withoutRepeats', () => {
   const ws = (text: string) => queryWords(text);
   it('keeps a phrase said twice in a row once', () => {
-    expect(withoutRepeats(ws('فارجع البصر فارجع البصر هل ترى')).map((w) => w.key)).toEqual(['فارجع', 'البصر', 'هل', 'تري']);
+    expect(withoutRepeats(ws('فارجع البصر فارجع البصر هل ترى')).map((w) => w.key)).toEqual([
+      'فارجع',
+      'البصر',
+      'هل',
+      'تري',
+    ]);
   });
   it('keeps a short word said twice (it can be in the text twice)', () => {
     expect(withoutRepeats(ws('كلا كلا')).map((w) => w.key)).toEqual(['كلا', 'كلا']);
@@ -146,6 +210,26 @@ describe('withoutRepeats', () => {
   it('keeps neighbouring words a letter apart: one word counts as said twice only when it is the same', () => {
     expect(withoutRepeats(ws('إنما أنا لكم')).map((w) => w.key)).toEqual(['انما', 'انا', 'لكم']);
     expect(withoutRepeats(ws('الرحمن الرحمن الرحيم')).map((w) => w.key)).toEqual(['الرحمن', 'الرحيم']);
+  });
+  it('folds a phrase said again a letter differently, or with near off only word for word', () => {
+    const run = 'بيوت إخوالكم أو بيوت أخواتكم أو';
+    expect(withoutRepeats(ws(run)).map((w) => w.key)).toEqual(['بيوت', 'اخوالكم', 'او']);
+    expect(withoutRepeats(ws(run), false).map((w) => w.key)).toEqual([
+      'بيوت',
+      'اخوالكم',
+      'او',
+      'بيوت',
+      'اخواتكم',
+      'او',
+    ]);
+    expect(withoutRepeats(ws(`${run} ${run}`), false).map((w) => w.key)).toEqual([
+      'بيوت',
+      'اخوالكم',
+      'او',
+      'بيوت',
+      'اخواتكم',
+      'او',
+    ]);
   });
 });
 
@@ -161,6 +245,16 @@ describe('matchedWords', () => {
     const set = matchedWords(words, r.hits[0], r.words);
     const [from] = words.verseRange(22, 49);
     const [next] = words.verseRange(22, 50);
-    expect([...set].sort((a, b) => a - b)).toEqual([from + 1, from + 2, from + 3, from + 4, from + 5, from + 6, from + 7, next, next + 1]);
+    expect([...set].sort((a, b) => a - b)).toEqual([
+      from + 1,
+      from + 2,
+      from + 3,
+      from + 4,
+      from + 5,
+      from + 6,
+      from + 7,
+      next,
+      next + 1,
+    ]);
   });
 });

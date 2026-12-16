@@ -7,6 +7,7 @@ import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { ThemeProvider } from '../../../context/ThemeContext';
 import { plainText } from '../../../lib/passages';
+import { i18n } from '../../../i18n';
 import type { RevisionLog, UserPage } from '../../../types';
 import { DailyPagesChart } from '../charts/DailyPagesChart';
 import { JuzMapChart } from '../charts/JuzMapChart';
@@ -14,6 +15,7 @@ import { MemorizedChart } from '../charts/MemorizedChart';
 import { PageRatingsChart } from '../charts/PageRatingsChart';
 import { TimelineChart } from '../charts/TimelineChart';
 import { WeeksChart } from '../charts/WeeksChart';
+import { TOUCH_END_WAIT_MS } from '../charts/ChartFrame';
 import { TableChart } from '../charts/TableChart';
 import type { RevoDayFacts, RevoPassageFacts } from '../../../lib/revo/types';
 import { ChartCard } from '../RevoCards';
@@ -209,6 +211,20 @@ describe('page ratings', () => {
     fireEvent(b, 'layout', { nativeEvent: { layout: { x: 0, y: 45, width: 310, height: 45 } } });
   };
 
+  it('[LANG-3] its legend names the bands in the app’s language: weak, moderate, strong; in Arabic their Arabic', async () => {
+    await ratings();
+    for (const w of ['weak', 'moderate', 'strong']) expect(screen.getByText(w, { includeHiddenElements: true })).toBeTruthy();
+    screen.unmount();
+    await i18n.changeLanguage('ar');
+    try {
+      await ratings();
+      for (const w of ['ضعيفة', 'متوسطة', 'متينة']) expect(screen.getByText(w, { includeHiddenElements: true })).toBeTruthy();
+      expect(screen.queryByText('weak', { includeHiddenElements: true })).toBeNull();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
   it('a tap on a dot: its rating, its day and the gap before it; the panel names the passage', async () => {
     await ratings();
     rows();
@@ -402,6 +418,51 @@ describe('weeks grid', () => {
     expect(text('revo-chart-weeks-title')).toBe('Since 1 November');
   });
 
+  // Gesture Handler's tap can end before JS has the touch's end (a busy iOS Simulator, flow 09 on Nov 14
+  // 2026): a day put away then shrank the chat under a touch JS still had down, and the next tap did nothing.
+  const touchStart = () => fireEvent(screen.getByTestId('revo-chart-weeks-plot'), 'touchStart', { nativeEvent: { touches: [{}], changedTouches: [{}] } });
+  const touchEnd = () => fireEvent(screen.getByTestId('revo-chart-weeks-plot'), 'touchEnd', { nativeEvent: { touches: [], changedTouches: [{}] } });
+
+  it('putting a day away waits until JS has the touch’s end, however late; then a weekday still picks', async () => {
+    await grid();
+    layout('revo-chart-weeks-plot', 370, 100);
+    await tap('revo-chart-weeks-plot-tap', 39 + 10, 90);
+    expect(text('revo-chart-weeks-title')).toBe('Sunday 1 November');
+    touchStart();
+    touch('revo-chart-weeks-plot-tap', 39 + 10, 90);
+    await nextFrame();
+    await nextFrame();
+    expect(text('revo-chart-weeks-title')).toBe('Sunday 1 November');
+    expect(screen.getByTestId('revo-chart-weeks-detail')).toBeTruthy();
+    touchEnd();
+    expect(text('revo-chart-weeks-title')).toBe('Sunday 1 November');
+    await nextFrame();
+    expect(text('revo-chart-weeks-title')).toBe('Since 1 November');
+    expect(screen.queryByTestId('revo-chart-weeks-detail')).toBeNull();
+    fireEvent.press(screen.getByTestId('revo-chart-weeks-col-6'));
+    expect(text('revo-chart-weeks-title')).toMatch(/^Saturdays · /);
+  });
+
+  it('a touch whose end never reaches JS holds the pick for a second at most', async () => {
+    await grid();
+    layout('revo-chart-weeks-plot', 370, 100);
+    jest.useFakeTimers();
+    try {
+      touchStart();
+      touch('revo-chart-weeks-plot-tap', 39 + 10, 90);
+      act(() => jest.advanceTimersByTime(TOUCH_END_WAIT_MS - 50));
+      expect(text('revo-chart-weeks-title')).toBe('Since 1 November');
+      act(() => jest.advanceTimersByTime(100));
+      expect(text('revo-chart-weeks-title')).toBe('Sunday 1 November');
+      // That touch is given up on: the next tap picks a frame later, as before.
+      touch('revo-chart-weeks-plot-tap', 39 + 10, 90);
+      act(() => jest.advanceTimersByTime(50));
+      expect(text('revo-chart-weeks-title')).toBe('Since 1 November');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('VoiceOver steps through the days from the first session', async () => {
     await grid();
     const plot = screen.getByTestId('revo-chart-weeks-plot');
@@ -496,7 +557,7 @@ describe('memorized by month', () => {
     layout('revo-chart-memorized-plot', 360, 120);
     await tap('revo-chart-memorized-plot-tap', 10.5 * 30);
     expect(text('revo-chart-memorized-title')).toBe('October · 4 pages');
-    expect(text('revo-chart-memorized-line')).toBe("Al-Ma'idah 32–50");
+    expect(text('revo-chart-memorized-line')).toBe("Al-Ma'idah, 8th to 11th page");
     fireEvent.press(screen.getByTestId('revo-chart-memorized-day-2026-10-13'));
     expect(onOpenDay).toHaveBeenCalledWith('2026-10-13');
     // A month with nothing: it says so.

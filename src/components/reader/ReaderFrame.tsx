@@ -9,6 +9,8 @@ export const READER_HEADER_HEIGHT = 48;
 interface ReaderFrameProps {
   /** The controls are showing (otherwise: reading, nothing but the page). */
   chromeVisible: boolean;
+  /** The status bar stays while the controls are put away (an immersive page during a take: the time and battery). */
+  keepStatusBar?: boolean;
   /** The screen is the focused one. Only then does it set the status bar,
    *  which is app-wide: hidden here must not stay hidden on the next screen. */
   active?: boolean;
@@ -21,6 +23,10 @@ interface ReaderFrameProps {
   header: ReactNode;
   /** While reading: a quiet line above the page (the juz, the surah). */
   quietHeader: ReactNode;
+  /** Above the header, in both states (a session's page strip). Its height is `stripHeight`. */
+  strip?: ReactNode;
+  /** The room `strip` takes, so the page never moves and nothing covers it. */
+  stripHeight?: number;
   /** With the controls: what goes under the page. */
   footer: ReactNode;
   /** The room under the page for `footer`. Kept in both states, so the page
@@ -30,6 +36,9 @@ interface ReaderFrameProps {
   pageLabel: ReactNode;
   /** While reading: what is running (a recording, a recitation), beside the page number. */
   activity?: ReactNode;
+  /** While reading: the other side of the page number (Revo in the mushaf, REVO-45). In the room kept under the page,
+   *  so it never covers it. */
+  quietEnd?: ReactNode;
   /** While reading: a line under the page number (a first-time hint). */
   hint?: ReactNode;
   /** The pages. */
@@ -60,21 +69,26 @@ function useStableInset(value: number): number {
  */
 export function ReaderFrame({
   chromeVisible,
+  keepStatusBar = false,
   active = true,
   onBackgroundPress,
   background,
   isDark,
   header,
   quietHeader,
+  strip,
+  stripHeight = 0,
   footer,
   footerHeight,
   pageLabel,
   activity,
+  quietEnd,
   hint,
   children,
 }: ReaderFrameProps) {
   const insets = useSafeAreaInsets();
-  const top = useStableInset(insets.top);
+  const stripTop = useStableInset(insets.top);
+  const top = stripTop + (strip ? stripHeight : 0);
   const shown = useRef(new Animated.Value(chromeVisible ? 1 : 0)).current;
   useEffect(() => {
     Animated.timing(shown, {
@@ -97,7 +111,7 @@ export function ReaderFrame({
     <View style={[styles.root, { backgroundColor: background }]}>
       {active && (
         <StatusBar
-          hidden={!chromeVisible}
+          hidden={!chromeVisible && !keepStatusBar}
           animated
           showHideTransition="fade"
           barStyle={isDark ? 'light-content' : 'dark-content'}
@@ -114,6 +128,12 @@ export function ReaderFrame({
       <View style={[styles.pages, { top: top + READER_HEADER_HEIGHT, bottom: insets.bottom + footerHeight }]}>
         {children}
       </View>
+
+      {strip ? (
+        <View pointerEvents="none" style={[styles.strip, { top: stripTop, height: stripHeight }]}>
+          {strip}
+        </View>
+      ) : null}
 
       {/* Reading */}
       <Animated.View
@@ -135,7 +155,9 @@ export function ReaderFrame({
             {activity}
           </View>
           <View pointerEvents="none">{pageLabel}</View>
-          <View style={styles.side} />
+          <View style={[styles.side, styles.sideEnd]} pointerEvents="box-none">
+            {quietEnd}
+          </View>
         </View>
         {hint ? (
           <View style={styles.hint} pointerEvents="none">
@@ -178,6 +200,7 @@ const styles = StyleSheet.create({
     height: READER_HEADER_HEIGHT,
     justifyContent: 'center',
   },
+  strip: { position: 'absolute', left: 0, right: 0 },
   bottom: { position: 'absolute', left: 0, right: 0 },
   quietRow: {
     flexDirection: 'row',
@@ -188,4 +211,5 @@ const styles = StyleSheet.create({
   side: { flex: 1, flexDirection: 'row' },
   hint: { alignItems: 'center', paddingTop: 2 },
   sideStart: { justifyContent: 'flex-start' },
+  sideEnd: { justifyContent: 'flex-end' },
 });

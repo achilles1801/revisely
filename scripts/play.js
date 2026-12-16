@@ -6,6 +6,8 @@
 //   node scripts/play.js latest internal [--json]                the newest build a track gives all its testers
 //   node scripts/play.js promote <versionCode> --to alpha        put a build on a track (alpha = Closed testing)
 //   node scripts/play.js promote <versionCode> --to production --rollout 0.2 --yes
+//   node scripts/play.js promote <versionCode> --to production --name 1.0.4 --notes "…"   a build on no track,
+//                                                                only in the library (replaced on its track)
 //   node scripts/play.js rollout 0.5|1 --yes                     widen production's staged rollout (1 = everyone)
 //   node scripts/play.js halt --yes                              stop production's staged rollout
 //
@@ -79,9 +81,14 @@ function findRelease(tracks, versionCode, only) {
  * The release to put on `to` for a build: its name and notes come from where it already is (or
  * `notes`). Testing tracks get it whole (completed); production gets it staged when rollout < 1.
  */
-function planPromote(tracks, { versionCode, to, from, rollout, notes }) {
+function planPromote(tracks, { versionCode, to, from, rollout, notes, library, name }) {
   if (!TRACKS.includes(to)) throw new Error(`Unknown track "${to}" (one of ${TRACKS.join(', ')}).`);
-  const source = findRelease(tracks, versionCode, from);
+  let source = from === 'library' ? null : findRelease(tracks, versionCode, from);
+  if (!source && (from === undefined || from === 'library') && (library || []).map(Number).includes(versionCode)) {
+    // Uploaded once and since replaced on its track: still in the app's library (bundles).
+    if (!name) throw new Error(`Version code ${versionCode} is on no track, only in the library: name the release (--name 1.0.4).`);
+    source = { track: 'library', release: { name: String(name) } };
+  }
   if (!source) {
     throw new Error(`Version code ${versionCode} is on no track${from ? ` named ${from}` : ''}. Upload it first (EAS Build).`);
   }
@@ -262,7 +269,10 @@ async function main(argv = process.argv.slice(2)) {
     if (!to || to === true) throw new Error('Name the track: --to internal|alpha|beta|production.');
     if (to === 'production' && !args.yes && !dryRun) throw new Error('Production reaches store users: add --yes (or --dry-run first).');
     await withEdit(api, async (edit) => {
+      const bundles = (await api('GET', `/edits/${edit}/bundles`)).bundles || [];
       const plan = planPromote(await tracksOf(api, edit), {
+        library: bundles.map((b) => b.versionCode),
+        name: args.name === true ? undefined : args.name,
         versionCode,
         to,
         from: args.from === true ? undefined : args.from,

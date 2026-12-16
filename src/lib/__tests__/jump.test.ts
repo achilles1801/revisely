@@ -1,6 +1,6 @@
 // "Jump to…": today starts at a juz, a surah or a page and the days after carry
 // on from it, on every kind of schedule, keeping what today already holds.
-import { describeStart, jumpablePages, jumpTo, targetStart, todayStartPage, undoJump } from '../jump';
+import { describeStart, jumpablePages, jumpTo, keepPlace, targetStart, todayStartPage, undoJump } from '../jump';
 import { getPagesForDay, getPagesScheduledForDate } from '../algorithm';
 import { hasCarriedOver } from '../carryOver';
 import type { RevisionLog, User, UserPage } from '../../types';
@@ -227,11 +227,11 @@ describe('undo, and what the sheet shows', () => {
     // Surahs and juz first, never the page.
     const plain = (t: string) => t.split('\u00A0').join(' ').split('\u2011').join('-');
     expect(plain(describeStart({ kind: 'juz', juz: 30 }, 582))).toBe('Juz 30');
-    expect(plain(describeStart({ kind: 'juz', juz: 12 }, 225))).toBe('Juz 12 · Hud, ayah 29');
-    expect(plain(describeStart({ kind: 'page', page: 600 }, 600))).toBe("Al-'Adiyat, ayah 10");
-    expect(plain(describeStart({ kind: 'surah', surah: 78 }, 583))).toBe('An-Naba, ayah 31');
+    expect(plain(describeStart({ kind: 'juz', juz: 12 }, 225))).toBe('Hud, 5th page');
+    expect(plain(describeStart({ kind: 'page', page: 600 }, 600))).toBe("Al-Qari'ah");
+    expect(plain(describeStart({ kind: 'surah', surah: 78 }, 583))).toBe('An-Naba, last page');
     expect(plain(describeStart({ kind: 'surah', surah: 18 }, 293))).toBe('Al-Kahf');
-    expect(plain(describeStart({ kind: 'surah', surah: 18 }, 300))).toBe('Al-Kahf, ayah 54');
+    expect(plain(describeStart({ kind: 'surah', surah: 18 }, 300))).toBe('Al-Kahf, 8th page');
   });
 
   it('targetStart: where a cycle reads into a target, from a given place', () => {
@@ -239,5 +239,54 @@ describe('undo, and what the sheet shows', () => {
     expect(targetStart([4, 5, 1, 2, 3], 3, new Set([3, 4]))).toBe(4);
     expect(targetStart([1, 2], 1, new Set([1, 2]))).toBe(0);
     expect(targetStart([1, 2], 0, new Set([9]))).toBeNull();
+  });
+});
+
+// Majd, Dec 13 2026: page 285 partly memorized at 01:07 moved the automatic plan back a page, so the day he had finished
+// began on yesterday's last page and tomorrow on a page he had revised that evening (SCHED-5).
+describe('[SCHED-5] keepPlace: a page newly memorized joins the plan without moving today', () => {
+  const partly = (pageNumber: number): UserPage => ({ ...mem([pageNumber])[0], status: 'in_progress', verses: [1] } as UserPage);
+  const before = mem([...range(1, 8), ...range(305, 341), ...range(562, 604)]);
+  const after = [...before, partly(285)];
+  const user: User = { ...baseUser, scheduleAnchorDate: '2026-10-01T12:00:00', scheduleShiftPages: 0 };
+
+  it('today and the days after start where they did; the new page comes round in its turn', () => {
+    const today = on(user, before, 17);
+    const tomorrow = on(user, before, 18);
+    // Without it, every day after the new page slides back: today begins on pages revised yesterday.
+    expect(on(user, after, 17)[0]).toBeLessThan(today[0]);
+    expect(on(user, before, 16)).toContain(on(user, after, 17)[0]);
+    const fields = keepPlace(user, TODAY, before, after);
+    expect(fields).not.toBeNull();
+    const kept = { ...user, ...fields };
+    expect(on(kept, after, 17)).toEqual(today);
+    expect(on(kept, after, 18)).toEqual(tomorrow);
+    // A cycle on, 285 is revised like any page.
+    const all = range(1, 30).flatMap((d) => on(kept, after, d));
+    expect(all).toContain(285);
+  });
+
+  it('a change among today’s own pages: today keeps its pages by a carry-over, and tomorrow its start', () => {
+    const today = on(user, before, 17);
+    const tomorrow = on(user, before, 18);
+    const withoutFirst = before.filter((p) => p.pageNumber !== today[0]);
+    const unmarked = keepPlace(user, TODAY, before, withoutFirst)!;
+    expect(unmarked.carryOver).toEqual({ day: TODAY_KEY, pages: today.slice(1), skip: 10 });
+    const u = { ...user, ...unmarked };
+    expect(getPagesForDay(u, TODAY, withoutFirst)).toEqual(today.slice(1));
+    expect(on(u, withoutFirst, 18)).toEqual(tomorrow);
+    // One memorized between today's pages (a gap in them): today as it was, tomorrow as it was.
+    const gap = before.filter((p) => p.pageNumber !== today[3]);
+    const gapToday = on(user, gap, 17);
+    const filled = keepPlace(user, TODAY, gap, before)!;
+    const f = { ...user, ...filled };
+    expect(getPagesForDay(f, TODAY, before)).toEqual(gapToday);
+    expect(on(f, before, 18)[0]).toBe(on(user, gap, 18)[0]);
+  });
+
+  it('nothing moves when today’s start is the same, on a juz plan, or with nothing memorized before', () => {
+    expect(keepPlace(user, TODAY, before, before)).toBeNull();
+    expect(keepPlace({ ...user, scheduleMode: 'juz', dailyJuzCount: 1 }, TODAY, before, after)).toBeNull();
+    expect(keepPlace(user, TODAY, [], after)).toBeNull();
   });
 });

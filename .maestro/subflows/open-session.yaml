@@ -29,8 +29,12 @@ appId: com.revisionbuddy.app
               id: today-cta
           commands:
             - evalScript: "${console.log('WARNING open-session - the session did not open 8 s after the tap; tapping today-cta again')}"
+            # Optional: Home can still show the button as the check runs and be gone by the tap, when the first tap took
+            # but the app was slow to open the session (iOS, 04 in run 49618413538: JS stalled 16 s after the tap, the
+            # session opened as this tap looked for the button). The loop then waits for the session again.
             - tapOn:
                 id: today-cta
+                optional: true
 - extendedWaitUntil:
     visible:
       id: session-quiet-count

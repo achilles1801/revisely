@@ -1,0 +1,83 @@
+# From Home: Activity, Insights at 30 days, then Recitation's page from its row (the one Activity tab, ACT-35; ACT-44,
+# RINS-2). Screenshots <NAME> (its trend and chart), then See all opened (the passages, the similar ayahs and, with Smart
+# Tracking, those rated strong) and <NAME>-end (Your takes, its last line). Stays on Recitation's page.
+#   env NAME
+appId: com.revisionbuddy.app
+---
+- tapOn:
+    id: tab-ActivityTab
+- extendedWaitUntil:
+    visible:
+      id: activity-blocks-views
+    timeout: 20000
+# Activity is a tab and keeps where it was (TAB-2): a press on its tab, now that it shows, takes it back to its top.
+- tapOn:
+    id: tab-ActivityTab
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: insights-range
+    direction: DOWN
+    timeout: 20000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: insights-range
+      OPENS: sheet-action-range-30
+- tapOn:
+    id: sheet-action-range-30
+# The takes are read from the account once the screen asks for them: give the row time to come (a section's row shows
+# once it has something to say).
+- scrollUntilVisible:
+    element:
+      id: insights-row-recitation
+    direction: DOWN
+    centerElement: true
+    timeout: 45000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: insights-row-recitation
+      OPENS: activity-section
+- scrollUntilVisible:
+    element:
+      id: insights-recitation-figure
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+# The trend, and the chart under it (the page's one range is the header's: no pills of the chart's own).
+- scrollUntilVisible:
+    element:
+      id: insights-recitation-chart
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: ${NAME}
+# The passage that slips most, under Fixed and still slipping.
+- scrollUntilVisible:
+    element:
+      id: insights-recitation-slip-78-9
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: insights-recitation-see-all
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: insights-recitation-see-all
+- scrollUntilVisible:
+    element:
+      id: insights-recitation-takes
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: ${NAME}-end

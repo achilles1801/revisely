@@ -11,7 +11,7 @@
 // Every "is this day done" question goes through creditedOnDay, so Home, the
 // widgets, Activity, the streak, Insights and carry-over agree.
 
-import { RevisionLog } from '../types';
+import type { RevisionLog, User } from '../types';
 
 /** Pages credited to each revision day across the sessions: day → page numbers. */
 export type CreditIndex = Map<string, Set<number>>;
@@ -20,7 +20,7 @@ export type CreditIndex = Map<string, Set<number>>;
  * Every day's credited pages in one pass: the pages revised in that day's own
  * session, plus the pages revised ahead for it in earlier sessions.
  */
-export function creditIndex(logs: readonly RevisionLog[]): CreditIndex {
+export function creditIndex(logs: readonly RevisionLog[], window = 0): CreditIndex {
   const index: CreditIndex = new Map();
   const add = (day: string, pages: readonly number[]) => {
     const set = index.get(day) ?? new Set<number>();
@@ -31,7 +31,38 @@ export function creditIndex(logs: readonly RevisionLog[]): CreditIndex {
     add(log.date, log.pagesRevised);
     for (const [day, pages] of Object.entries(log.ahead ?? {})) add(day, pages);
   }
+  // A page revised ahead for a day counts too for the `window` days after that day (creditWindow): where the plan has
+  // moved it on, that day doesn't ask for it again. Only credit ahead: a day's own pages and caught-up pages stay its own.
+  if (window > 0) {
+    for (const log of logs) {
+      for (const [day, pages] of Object.entries(log.ahead ?? {})) {
+        if (day <= log.date || pages.length === 0) continue;
+        for (let k = 1; k <= window; k++) add(dayAfter(day, k), pages);
+      }
+    }
+  }
   return index;
+}
+
+/** `day` (YYYY-MM-DD) plus `n` calendar days. */
+function dayAfter(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const at = new Date(Date.UTC(y, m - 1, d + n));
+  return at.toISOString().slice(0, 10);
+}
+
+/**
+ * How many days after the day it was revised ahead for a page still counts for a later day that holds it (creditIndex's
+ * `window`). On the automatic plan a page comes round once every memorized/perDay days, so within fewer days than that it is
+ * still this pass's: when the plan moves a page revised ahead onto a later day (a page memorized in between, SCHED-5), that
+ * day doesn't ask for it again (Majd, Dec 13 2026: "are there other edge cases we're missing tho when it comes to revising and
+ * marking things as memorized"). In a plan that doesn't move, no later day holds it in that time. 0 on a custom or juz plan,
+ * whose days hold their own pages.
+ */
+export function creditWindow(user: Pick<User, 'customPlan' | 'scheduleMode' | 'dailyPageCapacity'> | null | undefined, memorized: number): number {
+  if (!user || (user.customPlan?.days?.length ?? 0) > 0 || user.scheduleMode === 'juz') return 0;
+  const perDay = Math.max(1, user.dailyPageCapacity ?? 0);
+  return Math.max(0, Math.floor(memorized / perDay) - 1);
 }
 
 /** The catch-up pages a session revised: its credit for days before its own (SESS-7). */
@@ -89,8 +120,8 @@ export function needDoneCount(
 }
 
 /** The pages credited to `day` (see creditIndex). Empty when none. */
-export function creditedOnDay(logs: readonly RevisionLog[], day: string): ReadonlySet<number> {
-  return creditIndex(logs).get(day) ?? new Set<number>();
+export function creditedOnDay(logs: readonly RevisionLog[], day: string, window = 0): ReadonlySet<number> {
+  return creditIndex(logs, window).get(day) ?? new Set<number>();
 }
 
 /**
@@ -122,6 +153,21 @@ export function mergeAhead(
     for (const [day, pages] of Object.entries(source)) {
       out[day] = [...new Set([...(out[day] ?? []), ...pages])];
     }
+  }
+  return out;
+}
+
+/** `ahead` with `uncredit`'s pages taken off their days (a day left empty dropped). Unchanged without it. */
+export function withoutCredit(
+  ahead: Record<string, number[]>,
+  uncredit: Record<string, number[]> | undefined,
+): Record<string, number[]> {
+  if (!uncredit) return ahead;
+  const out: Record<string, number[]> = {};
+  for (const [day, pages] of Object.entries(ahead)) {
+    const remove = new Set(uncredit[day] ?? []);
+    const kept = pages.filter((p) => !remove.has(p));
+    if (kept.length > 0) out[day] = kept;
   }
   return out;
 }
@@ -174,8 +220,8 @@ export function reviewedOn(logs: readonly RevisionLog[], day: string): Set<numbe
 }
 
 /** Pages done for `day`: credited to it (see creditedOnDay) or reviewed in its own sessions. */
-export function doneOnDay(logs: readonly RevisionLog[], day: string): Set<number> {
-  return new Set([...creditedOnDay(logs, day), ...reviewedOn(logs, day)]);
+export function doneOnDay(logs: readonly RevisionLog[], day: string, window = 0): Set<number> {
+  return new Set([...creditedOnDay(logs, day, window), ...reviewedOn(logs, day)]);
 }
 
 /**
@@ -216,6 +262,67 @@ export function reviewPagesInOrder(
   for (const later of [...aheadByDay.keys()].sort()) for (const p of aheadByDay.get(later)!) push(p);
   // Anything else the day's sessions hold (nothing, unless a log is odd).
   for (const p of [...doneOnDay(logs, day)].sort((a, b) => a - b)) push(p);
+  return out;
+}
+
+/** The pages a session holds as revised: its pagesRevised and its credit for other days (a catch-up page is only credited, SESS-7). */
+function heldBy(log: Pick<RevisionLog, 'pagesRevised' | 'ahead'>): number[] {
+  return [...log.pagesRevised, ...Object.values(log.ahead ?? {}).flat()];
+}
+
+/**
+ * The pages done for `day` that another session holds, not `edited` (the day's own session, or a review's draft
+ * of one): revised ahead for the day in an earlier session (AHEAD-2), or in another session of the same day. A
+ * day's review shows them checked, and never copies them into its own session (SESS-4, AHEAD-6).
+ */
+export function heldElsewhere(
+  logs: readonly RevisionLog[],
+  day: string,
+  edited: Pick<RevisionLog, 'id' | 'pagesRevised' | 'ahead'>,
+): number[] {
+  const own = new Set(heldBy(edited));
+  const out = new Set<number>();
+  for (const log of logs) {
+    if (edited.id && log.id === edited.id) continue;
+    const pages = log.date === day ? heldBy(log) : (log.ahead?.[day] ?? []);
+    for (const p of pages) if (!own.has(p)) out.add(p);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+/**
+ * The sessions that change when `pages`, held elsewhere (heldElsewhere), are unchecked in `day`'s review: each
+ * page's credit to the day is taken back. A session of another day keeps its revision of the page (AHEAD-6); it
+ * only stops counting for `day`. Another session of the same day no longer holds it. Unchanged sessions are left out.
+ */
+export function takeBackCredit(
+  logs: readonly RevisionLog[],
+  day: string,
+  pages: readonly number[],
+  editedId: string,
+): RevisionLog[] {
+  if (pages.length === 0) return [];
+  const remove = new Set(pages);
+  const out: RevisionLog[] = [];
+  for (const log of logs) {
+    if (editedId && log.id === editedId) continue;
+    if (log.date === day) {
+      if (!heldBy(log).some((p) => remove.has(p))) continue;
+      out.push({
+        ...log,
+        pagesRevised: log.pagesRevised.filter((p) => !remove.has(p)),
+        ...(log.ahead ? { ahead: removeAheadPages(log.ahead, pages) } : {}),
+      });
+      continue;
+    }
+    const credited = log.ahead?.[day];
+    if (!credited?.some((p) => remove.has(p))) continue;
+    const ahead = { ...log.ahead };
+    const kept = credited.filter((p) => !remove.has(p));
+    if (kept.length > 0) ahead[day] = kept;
+    else delete ahead[day];
+    out.push({ ...log, ahead });
+  }
   return out;
 }
 

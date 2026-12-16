@@ -126,8 +126,10 @@ describe('a seven-day cycle, all revised ahead in one day', () => {
     expect(plain(home.title())).toMatch(/^Done/);
     // Next Monday goes on from its first page not done, still a new round.
     expect(plain(home.ahead())).toMatch(aheadAt('Mon 9 Nov', 3));
+    // The whole day, 1 and 2 checked, on 3 (AHEAD-1).
     const again = await home.openAhead();
-    expect(again.pages()).toEqual([3, 4, 5]);
+    expect(again.pages()).toEqual(dayPages(0));
+    expect(again.current()).toBe(3);
     expect(await again.isChecked()).toBe(false);
     await again.back();
     await app.close();
@@ -185,7 +187,7 @@ describe('every plan goes on into the next cycle', () => {
     await app.close();
   });
 
-  it('[AHEAD-3] [ACT-24] Plan it put two of Thursday’s pages first tomorrow: Thursday then repeats them, so it starts a new round, and Friday begins the next cycle', async () => {
+  it('[AHEAD-3] [ACT-24] Plan it put two of Thursday’s pages first tomorrow: revised there, they count for Thursday, which opens on the rest, with no new round; Friday begins the next cycle', async () => {
     // Pages a day over 20 pages: Mon 1–5, Tue 6–10, Wed 11–15, Thu 16–20.
     const phone = await account(pagesRange(1, 20), { dailyPageCapacity: 5 });
     const { app, home } = await openHome(phone, `${MON} 21:00`);
@@ -201,11 +203,14 @@ describe('every plan goes on into the next cycle', () => {
     await session.swipeThrough(7);
     await session.keepGoing();
     await session.swipeThrough(5);
-    // Thursday holds 16 and 17 again: revised for Tuesday in this session, so a new round.
+    // Thursday has 16 and 17 as its own: revised from Insights in front of Tuesday in this session, they count for
+    // Thursday now, so it opens on the rest, with no new round (AHEAD-3; it used to reopen 16–20 unchecked, Nov 26 2026).
     await session.keepGoing();
+    // The whole of Thursday, 16 and 17 checked, on 18 (AHEAD-1).
     expect(session.pages()).toEqual(pagesRange(16, 20));
+    expect(session.current()).toBe(18);
     expect(await session.isChecked()).toBe(false);
-    await session.swipeThrough(5);
+    await session.swipeThrough(3);
     expect(nextLine(app)).toMatch(/^Next cycle · .+ · 5 pages$/);
     await session.keepGoing();
     expect(session.pages()).toEqual(pagesRange(1, 5));
@@ -213,7 +218,8 @@ describe('every plan goes on into the next cycle', () => {
     await session.back();
     await app.untilSynced();
     const ahead = aheadOf(app, MON);
-    expect(ahead[day(1)]).toEqual([6, 7, 8, 9, 10, 16, 17]);
+    // Each page counts for one day: 16 and 17 for Thursday, not Tuesday too.
+    expect(ahead[day(1)]).toEqual(pagesRange(6, 10));
     expect(ahead[day(3)]).toEqual(pagesRange(16, 20));
     expect(ahead[day(4)]).toEqual(pagesRange(1, 5));
     await app.close();
@@ -319,7 +325,7 @@ describe('Activity and Insights after revising into the next cycle', () => {
   }
   const label = (app: OpenApp, testID: string) => app.screen.getByTestId(testID).props.accessibilityLabel as string;
 
-  it('[AHEAD-3] [AHEAD-6] [DAY-9] [ACT-26] the whole week and next Monday revised on Monday: Monday’s day shows its own pages done and each credit, and Coverage counts every page this week', async () => {
+  it('[AHEAD-3] [AHEAD-6] [DAY-9] [ACT-60] the whole week and next Monday revised on Monday: Monday’s day shows its own pages done and each credit, and Coverage’s shelf has every juz revised today', async () => {
     setZone(ZONES.chicago);
     setNow(`${MON} 20:00`);
     const phone = new Phone();
@@ -359,24 +365,25 @@ describe('Activity and Insights after revising into the next cycle', () => {
       nav.current.navigate('Activity');
     });
     await app.until(() => app.screen.queryByTestId('activity-blocks-views') != null, 'Activity');
-    // The calendar shades Monday as revised, all of its own pages.
+    // This week's days (the one Activity tab, ACT-35) shade Monday as revised, all of its own pages.
     await app.until(() => /revised 100 percent/.test(label(app, `calendar-day-${MON}`)), 'Monday shaded as revised');
-
-    await tap(app, 'pill-insights');
-    // Every page covered: the figure is plain text (nothing left uncovered to open), once the revisions load.
-    const coverage = () => {
-      const el = app.screen.queryByTestId('insights-coverage-figure');
+    // Monday counts as a day revised.
+    const weekLine = () => {
+      const el = app.screen.queryByTestId('calendar-week-line');
       return el ? plain(flatText(el)) : '';
     };
-    await app.until(() => /memorized pages/.test(coverage()), 'Coverage');
-    expect(coverage()).toMatch(/^100%\s*35 of 35 memorized pages in 30 days$/);
-    // Monday counts as a day revised.
-    expect(label(app, 'insights-consistency-figure')).toMatch(/^1 of /);
-    await tap(app, 'pill-page');
-    for (const page of [1, 5, 20, 35]) expect(label(app, `coverage-page-${page}`)).toMatch(new RegExp(`, page ${page}, revised this week$`));
-    await tap(app, 'coverage-page-row-1');
-    await app.until(() => app.screen.queryByTestId('juz-sheet-headline') != null, 'the juz sheet');
-    expect(app.screen.getByTestId('juz-sheet-headline').props.children).toBe('Last revised today');
+    await app.until(() => /^1 of 1 day revised\b/.test(weekLine()), `the week's line (it says "${weekLine()}")`);
+
+    // Coverage's page, the shelf (ACT-60): both juz revised today, and nothing late.
+    await tap(app, 'insights-row-coverage');
+    await app.until(() => app.screen.queryByTestId('shelf-words') != null, 'the shelf');
+    const book = (juz: number) => plain((app.screen.queryByTestId(`shelf-book-${juz}`)?.props.accessibilityLabel as string | undefined) ?? '');
+    await app.until(() => book(1) === 'Juz 1, revised today' && book(2) === 'Juz 2, revised today', `both juz revised today (they say "${book(1)}", "${book(2)}")`);
+    // Nothing late: every page revised today.
+    expect(plain(label(app, 'shelf-words'))).toBe('Nothing is late. You revised all of it today.');
+    // A book picked says so too.
+    await tap(app, 'shelf-book-1');
+    await app.until(() => /^Juz 1 was revised today\b/.test(plain(label(app, 'shelf-words'))), 'Juz 1, picked');
     await app.close();
   });
 });

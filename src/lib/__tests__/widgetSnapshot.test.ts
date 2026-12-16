@@ -146,9 +146,29 @@ describe('buildWidgetSnapshot', () => {
 
   it('carries the accent’s colours for light and dark', () => {
     expect(buildWidgetSnapshot(inputs()).colors).toEqual({
-      light: { accentText: '#624BD5', done: '#624BD5', onDone: '#FFFFFF', primary: '#624BD5', onPrimary: '#FFFFFF' },
-      dark: { accentText: '#9789DA', done: '#624BD5', onDone: '#FFFFFF', primary: '#624BD5', onPrimary: '#FFFFFF' },
+      light: {
+        accentText: '#624BD5',
+        done: '#624BD5',
+        onDone: '#FFFFFF',
+        primary: '#624BD5',
+        onPrimary: '#FFFFFF',
+        accentSubtle: '#EFECFB',
+        subtleText: '#624BD5',
+      },
+      dark: {
+        accentText: '#9789DA',
+        done: '#624BD5',
+        onDone: '#FFFFFF',
+        primary: '#624BD5',
+        onPrimary: '#FFFFFF',
+        accentSubtle: '#16113A',
+        subtleText: '#9789DA',
+      },
     });
+    // Android's 4×1 prayer widget tints the next prayer's cell: the theme's own pair, ≥ 4.5:1.
+    const crimson = buildWidgetSnapshot(inputs({ accent: 'crimson' }));
+    expect(crimson.colors.light).toMatchObject({ accentSubtle: '#FCE8EB', subtleText: '#B30F28' });
+    expect(crimson.colors.dark).toMatchObject({ accentSubtle: '#2E0E15', subtleText: '#F03C56' });
     const jade = buildWidgetSnapshot(inputs({ accent: 'jade' }));
     expect(jade.accent).toBe('jade');
     expect(jade.colors.light.done).toBe('#0E6B5A');
@@ -165,8 +185,8 @@ describe('buildWidgetSnapshot', () => {
       status: [10, 11, 50, 90].includes(p.pageNumber) ? 'memorized' : 'not_memorized',
     })) as UserPage[];
     const snap = buildWidgetSnapshot(inputs({ pages: scattered, user: { ...user, dailyPageCapacity: 4 } }));
-    expect(plainText(snap.days[0].title)).toBe('Al-Baqarah 62–76, then 2 more');
-    expect(plainText(snap.days[0].short)).toBe('Al-Baqarah 62');
+    expect(plainText(snap.days[0].title)).toBe('Al-Baqarah, 9th to 10th page, then 2 more');
+    expect(plainText(snap.days[0].short)).toBe('Al-Baqarah, 9th page');
   });
 });
 

@@ -1,10 +1,13 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { RECITERS, resolveVoice, STYLE_INFO } from '../../lib/recitation';
+import { useLabReciters } from '../../lib/labReciters';
 import { radiusV2, typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
+import { t } from '../../i18n';
 
 /** Names and chips grow with Dynamic Type only this far (chrome). */
 const CHROME_TEXT_SCALE = 1.4;
@@ -22,12 +25,14 @@ interface ReciterListProps {
  */
 export function ReciterList({ value, onChange, maxHeight = 360 }: ReciterListProps) {
   const { palette } = useTheme();
+  // Lab reciters (Revisely Dev, accounts with the labReciters claim) after the others.
+  const lab = useLabReciters(true);
   const current = resolveVoice(value);
 
   // Menu rows (the chosen one checked in ink), each style a pill: solid when chosen.
   return (
     <ScrollView style={{ maxHeight }} contentContainerStyle={v2.content} testID="reciter-list">
-      {RECITERS.map((r) => {
+      {[...RECITERS, ...lab].map((r) => {
         const selected = r.id === current.reciter.id;
         return (
           <View key={r.id} style={v2.row}>
@@ -77,8 +82,7 @@ export function ReciterList({ value, onChange, maxHeight = 360 }: ReciterListPro
         );
       })}
       <Text style={[typeV2.meta, v2.note, { color: palette.secondary }]}>
-        Murattal: measured. Mujawwad: melodic, slower. Mu'allim: teaching, with a pause to repeat
-        each verse.
+        {t('verse.reciters.styles')}
       </Text>
     </ScrollView>
   );

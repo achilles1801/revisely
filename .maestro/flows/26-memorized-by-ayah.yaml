@@ -1,0 +1,38 @@
+# Memorized pages by the ayah (Revisely Dev; `e2e/surah-picks` turns it on here, `e2e/insights-pages` puts Memorized
+# pages in Settings): Juz 30 saved at setup (by the page, the Quran's last page whole), then Al-Falaq taken off alone, and
+# An-Nas and Al-Ikhlas stay. Light, then dark. It looks; the scenarios test the rules (memorizedByAyah.scenario.tsx). Its
+# screenshots are the run's artifacts (26-memorized-<screen>-<theme>).
+# Rules (BEHAVIOUR.md): MEM-13
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+      BOUNDARY: midnight
+- openLink:
+    link: revisely://e2e/insights-pages?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/surah-picks?on=1
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 20000
+- runFlow:
+    file: ../subflows/memorized-by-ayah-screens.yaml
+    env:
+      THEME: light
+      SAVE: "no"
+- runFlow:
+    file: ../subflows/theme.yaml
+    env:
+      THEME: Dark
+- runFlow:
+    file: ../subflows/memorized-by-ayah-screens.yaml
+    env:
+      THEME: dark
+      SAVE: "yes"

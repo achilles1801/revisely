@@ -10,6 +10,8 @@ import { OpenApp, Phone } from '../harness/phone';
 import { AddToDay, goBack } from '../harness/addToDay';
 
 // The plan starts on Monday Nov 2 2026, 5 pages a day from 1–20 memorized: Mon 1–5, Tue 6–10, Wed 11–15.
+// Revised elsewhere is ACT-33's picker: Juz 1's four parts are pages 1–5, 6–10, 11–16 and 17–21, each holding only the
+// memorized pages not revised for the day yet.
 const MONDAY = '2026-11-02';
 const TUESDAY = '2026-11-03';
 
@@ -71,7 +73,8 @@ describe('pages revised elsewhere count on Home and for the streak (ACT-15)', ()
     expect(app.screen.getByText('Add to yesterday')).toBeTruthy();
     await add.choose('revised');
     await app.idle(400);
-    expect(add.offered()).toEqual([1, 2, 3, 4, 5]);
+    // Monday's pages: Juz 1's first part.
+    await add.pickElsewhere(1, 0);
     await add.add('revised');
     await app.untilSynced();
     await goBack(app);
@@ -97,7 +100,8 @@ describe('pages revised elsewhere count on Home and for the streak (ACT-15)', ()
     await add.open();
     await add.choose('revised');
     await app.idle(400);
-    expect(add.offered()).toEqual([8, 9, 10]);
+    // Juz 1's second part holds only 8–10 now: 6 and 7 are revised today, and can't be chosen again.
+    await add.pickElsewhere(1, 1);
     await add.add('revised');
     await app.untilSynced();
     await goBack(app);
@@ -111,7 +115,8 @@ describe('pages revised elsewhere count on Home and for the streak (ACT-15)', ()
     await home.untilStreak(0);
     await new ActivityDayView(app).open(TUESDAY);
     await phone.goOffline();
-    await new AddToDay(app).revisedElsewhere();
+    // Today's pages, 6–10: Juz 1's second part.
+    await new AddToDay(app).revisedElsewhere({ juz: 1, part: 1 });
     await goBack(app);
     await app.until(() => /Done/.test(home.title() ?? ''), 'Home to say today is done, offline');
     await phone.goOnline();

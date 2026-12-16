@@ -6,6 +6,7 @@ import {
   hourRange,
   juzTiles,
   memorizationMonths,
+  memorizationSeries,
   minutesByHour,
   monthCount,
   monthLabel,
@@ -19,6 +20,8 @@ import {
   untouchedJuz,
   weakSpotRows,
   weekCircles,
+  timedDays,
+  HOURS_FROM_DAYS,
 } from '../insightsView';
 
 const TODAY = '2026-11-03';
@@ -122,6 +125,13 @@ describe('Consistency', () => {
     const c = weekCircles(new Set([ago(0), ago(6)]), TODAY);
     expect(c.map((x) => x.letter).join('')).toBe('WTFSSMT');
     expect(c.map((x) => x.done)).toEqual([true, false, false, false, false, false, true]);
+    expect(c.every((x) => !x.before)).toBe(true);
+  });
+
+  it('[ACT-31] days before the account’s first day are before it, never missed', () => {
+    const c = weekCircles(new Set([ago(0)]), TODAY, ago(1));
+    expect(c.map((x) => x.before)).toEqual([true, true, true, true, true, false, false]);
+    expect(c.map((x) => x.done)).toEqual([false, false, false, false, false, false, true]);
   });
 
   it('reports on the month just ended for the first six days of a month', () => {
@@ -133,8 +143,25 @@ describe('Consistency', () => {
 
   it('counts a month’s active days out of its days so far', () => {
     const active = new Set(['2026-10-01', '2026-10-31', '2026-11-02']);
-    expect(monthCount(active, '2026-10', TODAY)).toEqual({ done: 2, of: 31 });
-    expect(monthCount(active, '2026-11', TODAY)).toEqual({ done: 1, of: 3 });
+    expect(monthCount(active, '2026-10', TODAY)).toEqual({ done: 2, of: 31, from: null });
+    expect(monthCount(active, '2026-11', TODAY)).toEqual({ done: 1, of: 3, from: null });
+  });
+
+  it('[ACT-31] counts a month the account began in from its first day, and none it began after', () => {
+    const active = new Set(['2026-10-20', '2026-10-31', '2026-11-02']);
+    expect(monthCount(active, '2026-10', TODAY, '2026-10-20')).toEqual({ done: 2, of: 12, from: '2026-10-20' });
+    expect(monthCount(active, '2026-10', TODAY, '2026-10-01')).toEqual({ done: 2, of: 31, from: null });
+    expect(monthCount(active, '2026-10', TODAY, '2026-11-01')).toBeNull();
+    expect(monthCount(active, '2026-11', TODAY, TODAY)).toEqual({ done: 0, of: 1, from: TODAY });
+  });
+
+  it('[ACT-31] counts the days of the range with something timed', () => {
+    const at = new Date(2026, 10, 2, 5, 40).getTime();
+    const timed = (day: string, minutes: number | null = 20) => ({ day, occurredAt: at, minutes });
+    expect(timedDays([timed(ago(0)), timed(ago(0)), timed(ago(1))], TODAY, 30)).toBe(2);
+    expect(timedDays([timed(ago(0)), timed(ago(1), null), timed(ago(2), 0), timed(ago(40))], TODAY, 30)).toBe(1);
+    expect(timedDays([{ day: ago(0), occurredAt: null, minutes: 20 }], TODAY, 30)).toBe(0);
+    expect(HOURS_FROM_DAYS).toBe(3);
   });
 
   it('spreads minutes over the hours they ran, in local time', () => {
@@ -172,7 +199,7 @@ describe('Weak spots', () => {
     });
     // By surah and ayahs, the pages a quiet detail (Majd, Nov 7 2026).
     expect(rows.map((r) => [r.surah, plainText(r.label), plainText(r.pagesNote), r.reason])).toEqual([
-      ['Al-Hashr', 'Al-Hashr, ayahs 4–16', 'pp. 546–547', 'Weak now · rated weak 3 times in 30 days'],
+      ['Al-Hashr', 'Al-Hashr, 2nd to 3rd page', 'pp. 546–547', 'Weak now · rated weak 3 times in 30 days'],
       ['At-Taghabun', 'At-Taghabun', 'pp. 556–557', 'Skipped 3 times in 30 days'],
     ]);
   });
@@ -185,7 +212,7 @@ describe('Weak spots', () => {
       revisions: [1, 5, 9].map((n) => ({ day: ago(n), skipped: [556, 557] })),
       today: TODAY,
     });
-    expect(rows.map((r) => plainText(r.label))).toEqual(['Al-Hashr, ayahs 4–16', 'At-Taghabun', 'Al-Baqarah, ayahs 246–252']);
+    expect(rows.map((r) => plainText(r.label))).toEqual(['Al-Hashr, 2nd to 3rd page', 'At-Taghabun', 'Juz 2, last 2 pages']);
     expect(plainText(reviseFirstLabel(rows))).toBe('Revise these weak spots first tomorrow');
     expect(plainText(reviseFirstLabel(rows.slice(1, 2)))).toBe('Revise At-Taghabun first tomorrow');
   });
@@ -193,8 +220,8 @@ describe('Weak spots', () => {
   it('splits a run where a surah begins (548 is Al-Hashr’s last page)', () => {
     const rows = weakSpotRows({ memorized: new Set([548, 549]), rating: () => 2, ratedWeak: new Map(), revisions: [], today: TODAY });
     expect(rows.map((r) => [r.surah, plainText(r.label)])).toEqual([
-      ['Al-Hashr', 'Al-Hashr, ayahs 17–24'],
-      ['Al-Mumtahanah', 'Al-Mumtahanah, ayahs 1–5'],
+      ['Al-Hashr', 'Al-Hashr, last page'],
+      ['Al-Mumtahanah', 'Al-Mumtahanah, 1st page'],
     ]);
   });
 
@@ -271,5 +298,34 @@ describe('formatPace', () => {
     expect(formatPace(6)).toBe('6');
     expect(formatPace(5.97)).toBe('6');
     expect(formatPace(12.4)).toBe('12');
+  });
+});
+
+describe('memorizationSeries (MEM-10): the chart from the first month or day memorized', () => {
+  const items = [
+    { day: '2026-09-14', pages: [600] },
+    { day: '2026-11-02', pages: [561, 562] },
+    { day: '2026-11-05', pages: [560] },
+  ];
+
+  it('by month: from the first month with a page, no empty months before it, up to this month', () => {
+    expect(memorizationSeries(items, '2026-11-27', 'month')).toEqual([
+      { key: '2026-09', pages: 1 },
+      { key: '2026-10', pages: 0 },
+      { key: '2026-11', pages: 3 },
+    ]);
+  });
+
+  it('by day: the 30 days up to today, from the first day with a page', () => {
+    const days = memorizationSeries(items, '2026-11-07', 'day');
+    expect(days.map((d) => d.key)).toEqual(['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07']);
+    expect(days.map((d) => d.pages)).toEqual([2, 0, 0, 1, 0, 0]);
+  });
+
+  it('a new account: only what it has, and nothing when nothing was memorized in the span', () => {
+    expect(memorizationSeries([{ day: '2026-11-27', pages: [1] }], '2026-11-27', 'month')).toEqual([{ key: '2026-11', pages: 1 }]);
+    expect(memorizationSeries([{ day: '2026-11-27', pages: [1] }], '2026-11-27', 'day')).toEqual([{ key: '2026-11-27', pages: 1 }]);
+    expect(memorizationSeries([], '2026-11-27', 'month')).toEqual([]);
+    expect(memorizationSeries([{ day: '2026-09-01', pages: [5] }], '2026-11-27', 'day')).toEqual([]);
   });
 });

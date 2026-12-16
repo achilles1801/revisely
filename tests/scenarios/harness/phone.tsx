@@ -16,6 +16,7 @@ import { withAuthRetry } from './authRetry';
 import type * as RTL from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import type { RevisionLog, User, UserPage } from '../../../src/types';
+import { sayEmulatorState } from './emulatorState';
 import { setOnline } from './netinfo';
 
 process.env.RNTL_SKIP_AUTO_CLEANUP = 'true';
@@ -42,6 +43,8 @@ export interface AppValue {
   completeOnboarding: () => Promise<void>;
   resetOnboarding: () => Promise<void>;
   createDefaultUser: (overrides?: Partial<User>) => User;
+  /** The pages' states made again from the logs (AppContext's self-heal; pull to refresh does the same). */
+  refreshPageStates: () => Promise<void>;
   [key: string]: unknown;
 }
 
@@ -87,6 +90,11 @@ export function revoMomentSeen(phone: Phone, uid: string): void {
   phone.storage.set(`@revisely_revo_moment_seen:v1:${uid}`, '1');
 }
 
+/** The Ramadan theme's one card (THEME-7) seen on this phone: every new Phone starts so (its constructor). */
+export function ramadanIntroSeen(phone: Phone): void {
+  phone.storage.set('@revisely_ramadan_intro:v1', '1');
+}
+
 export class Phone {
   /** What the app saved on this phone (AsyncStorage), kept across launches. */
   readonly storage = new Map<string, string>();
@@ -104,6 +112,10 @@ export class Phone {
     this.folder = fs.mkdtempSync(path.join(os.tmpdir(), `revisely-${name}-`));
     fs.mkdirSync(path.join(this.folder, 'Documents'), { recursive: true });
     fs.mkdirSync(path.join(this.folder, 'Caches'), { recursive: true });
+    // The Ramadan theme's one card (THEME-7) as seen: in Revisely Dev it would open over Home on a phone's first launch
+    // and hold the one modal turn (SHEET-1), so every Dev scenario's sheets would wait behind it. The scenario that tests
+    // the card deletes this.
+    ramadanIntroSeen(this);
   }
 
   /** Launches the app (a cold start). `screen` renders a screen of the app inside the providers. */
@@ -139,6 +151,11 @@ export interface Booted {
 export class OpenApp {
   private ctx: { app: AppValue | null; auth: AuthValue | null } = { app: null, auth: null };
   readonly renders = { n: 0 };
+  /**
+   * Whether any render so far had the "Connect to the internet to set up" screen (`connectionNeeded`) or Home's Offline
+   * note (`offline`) on: a flash for one render is caught, which polling `app` would miss (SYNC-7).
+   */
+  readonly seen = { connectionNeeded: false, offline: false };
   private view: RTL.RenderResult | null = null;
   private closed = false;
 
@@ -186,10 +203,13 @@ export class OpenApp {
     const { AppProvider, useApp } = req<any>('src/context/AppContext');
     const ctx = app.ctx;
     const renders = app.renders;
+    const seen = app.seen;
     function Probe() {
       renders.n++;
       ctx.auth = useAuth();
       ctx.app = useApp();
+      if (ctx.app?.connectionNeeded) seen.connectionNeeded = true;
+      if (ctx.app?.offline) seen.offline = true;
       return null;
     }
     const metrics = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top: 59, left: 0, right: 0, bottom: 34 } };
@@ -250,6 +270,7 @@ export class OpenApp {
       }
       if (ok) return;
       if (performance.now() - started > timeoutMs) {
+        sayEmulatorState(what);
         throw new Error(`${this.phone.name}: timed out waiting for ${what}\n${this.describe()}`);
       }
       await this.idle(25);

@@ -1,0 +1,6 @@
+# The app relaunched on the account as seed-beginner.js left it, with what Revisely Dev has on (beginner-links.yaml). Ends
+# on Home.
+appId: com.revisionbuddy.app
+---
+- runFlow: relaunch.yaml
+- runFlow: beginner-links.yaml

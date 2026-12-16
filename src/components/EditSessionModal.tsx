@@ -1,12 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   Modal,
   Alert,
   StatusBar,
 } from 'react-native';
+import { Text } from './v2/Text';
 import { SafeAreaView } from './SafeAreaView';
 import { useTheme } from '../context/ThemeContext';
 import { useApp } from '../context/AppContext';
@@ -26,6 +26,8 @@ import {
 } from '../lib/quranData';
 import { arabicLabelLines } from '../lib/platformUi';
 import { ModalNest, useModalHold } from './v2/modalTurn';
+import { removeAheadPages } from '../lib/aheadCredit';
+import { t } from '../i18n';
 
 interface EditSessionModalProps {
   visible: boolean;
@@ -33,8 +35,26 @@ interface EditSessionModalProps {
   log: RevisionLog;
   quranData: QuranPage[];
   sessionPages: number[];
-  onSave: (updatedLog: RevisionLog) => void;
+  /**
+   * Pages done for the log's day that another session holds (lib/aheadCredit heldElsewhere): Home's review shows
+   * them checked like its own, and never copies them into this log (SESS-4, AHEAD-6).
+   */
+  held?: readonly number[];
+  /**
+   * Of the held pages, those that stay checked here: pages logged by hand while lib/handLogged's HAND_LOGGED_UNCHECK
+   * is 'locked' (they come off in Activity, ACT-14).
+   */
+  locked?: readonly number[];
+  /** `released`: the held pages unchecked here, whose credit to the day the caller takes back (takeBackCredit). */
+  onSave: (updatedLog: RevisionLog, released: number[]) => void;
   onDelete: () => void;
+}
+
+const NONE: readonly number[] = [];
+
+/** Every page `log` holds as revised: its pagesRevised and the pages it credits to other days (SESS-7's catch-up pages are only credited). */
+function heldByLog(log: RevisionLog): number[] {
+  return [...log.pagesRevised, ...Object.values(log.ahead ?? {}).flat()];
 }
 
 export function EditSessionModal({
@@ -43,6 +63,8 @@ export function EditSessionModal({
   log,
   quranData,
   sessionPages,
+  held = NONE,
+  locked = NONE,
   onSave,
   onDelete,
 }: EditSessionModalProps) {
@@ -53,8 +75,9 @@ export function EditSessionModal({
   // Sheets wait for it (v2/modalTurn); its own menu and rating sheets show over it.
   useModalHold(visible);
 
+  // Every page done starts checked (SESS-4): the log's own, its catch-up pages, and the ones other sessions hold.
   const [revisedPages, setRevisedPages] = useState<Set<number>>(
-    new Set(log.pagesRevised),
+    () => new Set([...heldByLog(log), ...held]),
   );
   const [selectedPageForRating, setSelectedPageForRating] = useState<number | null>(null);
   const [localRatings, setLocalRatings] = useState<Map<number, number>>(new Map());
@@ -68,10 +91,10 @@ export function EditSessionModal({
       const ratingsMap = new Map<number, number>();
       log.weaknessUpdates?.forEach((wu) => ratingsMap.set(wu.page, wu.rating));
       setLocalRatings(ratingsMap);
-      setRevisedPages(new Set(log.pagesRevised));
+      setRevisedPages(new Set([...heldByLog(log), ...held]));
       setCurrentPageNumber(sessionPages[0] ?? 1);
     }
-  }, [visible, log.id, sessionPages]);
+  }, [visible, log.id, sessionPages, held]);
 
   // Save current edits then close — no separate Save button. Tapping X is the
   // commit action; if the user really wants to discard, they can use the
@@ -80,24 +103,34 @@ export function EditSessionModal({
     const weaknessUpdatesArray = Array.from(localRatings.entries()).map(
       ([page, rating]) => ({ page, rating }),
     );
-    onSave({
-      ...log,
-      pagesRevised: Array.from(revisedPages),
-      pagesSkipped: sessionPages.filter((p) => !revisedPages.has(p)),
-      weaknessUpdates: weaknessUpdatesArray,
-    });
+    // A page another session holds stays there (AHEAD-6): unchecked, its credit to the day is taken back; checked,
+    // nothing changes. A catch-up page stays out of pagesRevised (SESS-7): unchecked, it leaves the log's credit.
+    const heldSet = new Set(held);
+    const catchUp = new Set(Object.values(log.ahead ?? {}).flat().filter((p) => !log.pagesRevised.includes(p)));
+    const unchecked = heldByLog(log).filter((p) => !revisedPages.has(p));
+    onSave(
+      {
+        ...log,
+        pagesRevised: Array.from(revisedPages).filter((p) => !heldSet.has(p) && !catchUp.has(p)),
+        pagesSkipped: sessionPages.filter((p) => !revisedPages.has(p)),
+        weaknessUpdates: weaknessUpdatesArray,
+        ...(log.ahead ? { ahead: removeAheadPages(log.ahead, unchecked) } : {}),
+      },
+      held.filter((p) => !revisedPages.has(p)),
+    );
     onClose();
   };
 
   const handleDelete = () => {
-    Alert.alert('Delete session?', 'This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: onDelete },
+    Alert.alert(t('revision.edit.deleteTitle'), t('revision.edit.deleteBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: onDelete },
     ]);
   };
 
   const isCurrentRevised = revisedPages.has(currentPageNumber);
   const toggleCurrent = () => {
+    if (locked.includes(currentPageNumber) && revisedPages.has(currentPageNumber)) return;
     haptics.selection();
     setRevisedPages((prev) => {
       const next = new Set(prev);
@@ -121,14 +154,14 @@ export function EditSessionModal({
     if (smartTrackingEnabled) {
       actions.push({
         key: 'rate',
-        label: 'Rate strength for this page',
+        label: t('revision.edit.rate'),
         icon: 'stats-chart-outline',
         onPress: () => setSelectedPageForRating(currentPageNumber),
       });
     }
     actions.push({
       key: 'delete',
-      label: 'Delete session',
+      label: t('revision.edit.delete'),
       icon: 'trash-outline',
       destructive: true,
       onPress: handleDelete,
@@ -153,16 +186,17 @@ export function EditSessionModal({
           <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
           <View style={[styles.topBar, { backgroundColor: read.pageBg }]}>
-            <RoundButton icon="close" label="Close and save" onPress={handleCloseWithSave} palette={read} />
+            <RoundButton icon="close" label={t('revision.edit.closeAndSave')} onPress={handleCloseWithSave} palette={read} />
             <View style={styles.spacer} />
             <RoundButton
               icon={isCurrentRevised ? 'checkmark' : 'checkmark-outline'}
-              label={isCurrentRevised ? 'Unmark current page' : 'Mark current page as revised'}
+              label={isCurrentRevised ? t('revision.edit.unmarkCurrent') : t('revision.edit.markCurrent')}
               onPress={toggleCurrent}
               palette={read}
               active={isCurrentRevised}
+              text={t('revision.edit.revised')}
             />
-            <RoundButton icon="ellipsis-horizontal" label="Session menu" onPress={() => setMenuOpen(true)} palette={read} />
+            <RoundButton icon="ellipsis-horizontal" label={t('revision.edit.menu')} onPress={() => setMenuOpen(true)} palette={read} />
           </View>
 
           <View style={styles.viewerWrap}>
@@ -175,7 +209,7 @@ export function EditSessionModal({
 
             <View style={styles.breadcrumb} pointerEvents="none">
               <Text style={crumbText} maxFontSizeMultiplier={1.3}>
-                Juz {juz} · Hizb {hizb}
+                {t('revision.edit.crumb', { juz, hizb })}
               </Text>
               <View style={styles.crumbRight}>
                 {firstSurah?.name ? (
@@ -184,7 +218,7 @@ export function EditSessionModal({
                   </Text>
                 ) : null}
                 {firstSurah?.nameArabic ? (
-                  <Text style={[arabicV2(13), { color: read.textSecondary }]} maxFontSizeMultiplier={1.3} numberOfLines={arabicLabelLines}>
+                  <Text style={[arabicV2(13, 1.3), { color: read.textSecondary }]} maxFontSizeMultiplier={1.3} numberOfLines={arabicLabelLines}>
                     {firstSurah.nameArabic}
                   </Text>
                 ) : null}

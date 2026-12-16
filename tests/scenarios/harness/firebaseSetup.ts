@@ -3,6 +3,7 @@
 // mocked here is an edge of the phone (network state, native views), not app logic.
 jest.unmock('firebase/app');
 jest.unmock('firebase/auth');
+jest.unmock('@firebase/auth/internal');
 jest.unmock('firebase/firestore');
 
 jest.mock('@react-native-community/netinfo', () => require('./netinfo'));
@@ -11,11 +12,18 @@ jest.mock('@expo/vector-icons', () => {
   const Icon = ({ name }: { name: string }) => require('react').createElement(Text, null, `[${name}]`);
   return { Ionicons: Icon, MaterialCommunityIcons: Icon, Feather: Icon };
 });
-jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
+// Reanimated's own mock has no useFrameCallback (Edit schedule's day list scrolls near an edge with one): a frame
+// callback that never runs, as the unit tests stand it in.
+jest.mock('react-native-reanimated', () => ({
+  ...require('react-native-reanimated/mock'),
+  useFrameCallback: () => ({ setActive: () => undefined, isActive: false, callbackId: -1 }),
+}));
 jest.mock('react-native/Libraries/AppState/AppState', () => require('./appState'));
 
 // Our Cloud Functions: the app's calls go to the functions emulator (harness/functions).
 require('./functions').installFunctionsRoute();
+// expo/fetch (a native module: the app reads a streamed answer with it) goes the same way as the phone's fetch.
+jest.mock('expo/fetch', () => ({ fetch: (input: RequestInfo, init?: RequestInit) => global.fetch(input, init) }));
 // App Check: the phone's attestation (App Attest, Play Integrity) is the edge stood in for; the
 // token it hands out is one the functions emulator accepts (harness/appCheck).
 jest.mock('@react-native-firebase/app', () => require('./appCheck'), { virtual: true });
@@ -58,23 +66,9 @@ jest.mock('../../../src/lib/pageCache', () => ({
 
 // The phone's disk (harness/fileSystem): a folder per Phone.
 jest.mock('expo-file-system', () => require('./fileSystem'));
-// Notifications: nothing is shown or scheduled; permission is not given.
-jest.mock('expo-notifications', () => {
-  const base: Record<string, unknown> = {
-    __esModule: true,
-    SchedulableTriggerInputTypes: { DAILY: 'daily', DATE: 'date', WEEKLY: 'weekly', TIME_INTERVAL: 'timeInterval' },
-    AndroidImportance: { DEFAULT: 3, HIGH: 4, MAX: 5 },
-    getPermissionsAsync: async () => ({ status: 'denied', granted: false, canAskAgain: false }),
-    requestPermissionsAsync: async () => ({ status: 'denied', granted: false, canAskAgain: false }),
-    getAllScheduledNotificationsAsync: async () => [],
-    getPresentedNotificationsAsync: async () => [],
-    getExpoPushTokenAsync: async () => ({ data: 'scenario' }),
-  };
-  return new Proxy(base, {
-    get: (t, k: string) =>
-      k in t ? t[k] : k.startsWith('add') && k.endsWith('Listener') ? () => ({ remove: () => undefined }) : async () => undefined,
-  });
-});
+// Notifications (harness/notifications): permission refused and nothing pending, unless a
+// scenario allows them; then what the app schedules stays pending until its time.
+jest.mock('expo-notifications', () => require('./notifications'));
 
 // Modal with iOS's onShow and onDismiss (harness/modal).
 jest.mock('react-native/Libraries/Modal/Modal', () => require('./modal'));

@@ -1,30 +1,33 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-} from 'react-native';
-import { ScreenSafeAreaView } from '../../components/SafeAreaView';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { OnboardingStackParamList } from '../../navigation/OnboardingNavigator';
-import { Stepper } from '../../components/Stepper';
+import type { OnboardingStackParamList } from '../../navigation/OnboardingNavigator';
 import { MemorizationBrowser } from '../../components/MemorizationBrowser';
+import { JuzGrid } from '../../components/onboarding/JuzGrid';
+import { QuestionScreen } from '../../components/onboarding/QuestionScreen';
 import { PillButton } from '../../components/v2/PillButton';
-import { TopBar } from '../../components/v2/TopBar';
+import { Sheet } from '../../components/v2/Sheet';
+import { Tap } from '../../components/v2/Tap';
 import {
   PageStatus,
   applyPendingChanges,
   applyPendingSurahChanges,
   buildInitialPendingForJourney,
   buildInitialPendingSurahsForJourney,
-  countMemorizedWithPending,
   markedPagesNotLoaded,
 } from '../../lib/memorizationChanges';
+import { JUZ_NUMBERS, chosenCounts, juzState, memorizedWithPending, toggleJuz } from '../../lib/onboardingChoices';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2, typeV2 } from '../../theme/v2';
-import { useApp } from '../../context/AppContext';
+import { t } from '../../i18n';
+import { useOnboardingAccess } from './onboardingAccess';
+import { useAyahChoice } from '../../components/memorization/useAyahChoice';
+import { surahPicksByAyahEnabled } from '../../lib/release/surahPicksByAyah';
+import { choiceChanges, pageChosen, setAyahs } from '../../lib/ayahChoice';
+import { ayahsOfPages, pageOfAyah } from '../../lib/ayahKeys';
+import { saveSurahAyahs } from '../../lib/beginner/save';
+import { getPagesForJuz } from '../../lib/quranData';
 
 type NavigationProp = NativeStackNavigationProp<OnboardingStackParamList, 'JuzSelection'>;
 type RouteProps = RouteProp<OnboardingStackParamList, 'JuzSelection'>;
@@ -34,7 +37,9 @@ export default function JuzSelectionScreen() {
   const route = useRoute<RouteProps>();
   const { palette } = useTheme();
   const { journeyStage } = route.params;
-  const { user, pages, updatePages, saveUser } = useApp();
+  const { user, pages, updatePages, saveUser } = useOnboardingAccess();
+  const [bySurah, setBySurah] = useState(false);
+  const { height } = useWindowDimensions();
 
   // Local buffer for the user's selection. Stays in component state until
   // Continue is tapped, then flushes to global pages + Firestore in one batch.
@@ -51,11 +56,25 @@ export default function JuzSelectionScreen() {
   // the chosen journey stage. Subsequent edits replace this baseline. Anything
   // marked before the pages arrived (a slow first load) stays on top of it:
   // replacing the buffer threw it away, and Continue saved page 1 alone.
+  // By the ayah (MEM-13, Revisely Dev): one choice of ayahs, which the grid and "Choose by surah" both change; a surah
+  // ticked is its own ayahs, never its whole page. The page drafts above are then not used.
+  const [byAyahMode] = useState(surahPicksByAyahEnabled);
+  const ayahs = useAyahChoice(pages);
   const hasSeededRef = useRef(false);
   useEffect(() => {
     if (hasSeededRef.current) return;
     if (pages.length === 0) return;
     hasSeededRef.current = true;
+    if (byAyahMode) {
+      // As buildInitialPendingForJourney: everything for "All of it"; otherwise nothing but Al-Fatihah's page to start.
+      // Anything chosen before the pages arrived stays on top.
+      const start = journeyStage === 'complete' ? ayahsOfPages(pages.map((p) => p.pageNumber)) : ayahsOfPages([1]);
+      ayahs.setChoice((c) => {
+        const cleared = setAyahs(ayahs.saved, c, [...ayahs.saved].filter((k) => !c.added.has(k)), false);
+        return setAyahs(ayahs.saved, cleared, start, true);
+      });
+      return;
+    }
     setPendingChanges((marked) => {
       const seeded = buildInitialPendingForJourney(pages, journeyStage);
       marked.forEach((status, page) => seeded.set(page, status));
@@ -66,21 +85,54 @@ export default function JuzSelectionScreen() {
       marked.forEach((status, surah) => seeded.set(surah, status));
       return seeded;
     });
-  }, [pages, journeyStage, user]);
+  }, [pages, journeyStage, user, byAyahMode, ayahs]);
 
-  // Effective memorized count = base memorized status with pendingChanges
-  // applied, over every page number: a marked page counts before it has loaded,
-  // as its juz's check already shows it (ONBOARD-1).
-  const effectiveMemorizedCount = useMemo(
-    () => countMemorizedWithPending(pages, pendingChanges),
-    [pages, pendingChanges],
+  // What's chosen, over every page number: a marked page counts before it has
+  // loaded, as its juz's cell already shows it (ONBOARD-1).
+  // By the ayah: every page with any ayah chosen (a page partly chosen counts as one), and those chosen whole.
+  const touched = useMemo(
+    () => (byAyahMode ? [...new Set([...ayahs.chosen].map((k) => pageOfAyah(k)))].sort((a, b) => a - b) : []),
+    [byAyahMode, ayahs.chosen],
   );
+  const chosen = useMemo(
+    () => (byAyahMode ? touched : memorizedWithPending(pages, pendingChanges)),
+    [byAyahMode, touched, pages, pendingChanges],
+  );
+  const states = useMemo(() => {
+    const set = new Set(chosen);
+    if (!byAyahMode) return JUZ_NUMBERS.map((juz) => juzState(juz, set));
+    // A juz is whole only with every ayah on its pages chosen; any ayah of it chosen makes it part.
+    return JUZ_NUMBERS.map((juz) => {
+      const held = juzState(juz, set);
+      return held === 'all' && !getPagesForJuz(juz).every((p) => pageChosen(ayahs.chosen, p)) ? 'part' : held;
+    });
+  }, [chosen, byAyahMode, ayahs.chosen]);
   // Marked pages the phone hasn't loaded yet (a new account's pages arrive in
   // two batches): saving now would leave them out, so Continue waits for them.
-  const notLoaded = useMemo(() => markedPagesNotLoaded(pages, pendingChanges), [pages, pendingChanges]);
+  const notLoaded = useMemo(() => {
+    if (!byAyahMode) return markedPagesNotLoaded(pages, pendingChanges);
+    const loaded = new Set(pages.map((p) => p.pageNumber));
+    return [...new Set([...ayahs.choice.added].map((k) => pageOfAyah(k)))].filter((p) => !loaded.has(p));
+  }, [byAyahMode, pages, pendingChanges, ayahs.choice]);
+
+  const onToggleJuz = (juz: number) => {
+    if (byAyahMode) {
+      ayahs.byAyah.toggleScope(getPagesForJuz(juz));
+      return;
+    }
+    const next = toggleJuz(juz, pages, pendingChanges, user?.memorizedSurahs ?? [], pendingSurahChanges);
+    setPendingChanges(next.pending);
+    setPendingSurahChanges(next.pendingSurahs);
+  };
 
   const handleContinue = async () => {
     if (notLoaded.length > 0) return;
+    if (byAyahMode) {
+      // By the ayah (MEM-1), not logged: setup's pages are known from before.
+      await saveSurahAyahs({ pages, updatePages }, choiceChanges(ayahs.choice), { now: new Date().toISOString(), logDay: null });
+      navigation.navigate('DailyAmount', { journeyStage });
+      return;
+    }
     const { updatedPages, changedPageNumbers } = applyPendingChanges(
       pages,
       pendingChanges,
@@ -95,10 +147,10 @@ export default function JuzSelectionScreen() {
       );
       await saveUser({ ...user, memorizedSurahs: nextSurahs });
     }
-    navigation.navigate('Schedule', { journeyStage });
+    navigation.navigate('DailyAmount', { journeyStage });
   };
 
-  const canContinue = effectiveMemorizedCount > 0 && notLoaded.length === 0;
+  const canContinue = chosen.length > 0 && notLoaded.length === 0;
 
   // The button shows it's saving, and a second tap waits.
   const [saving, setSaving] = useState(false);
@@ -112,82 +164,96 @@ export default function JuzSelectionScreen() {
     }
   };
 
-  const subtext =
-    journeyStage === 'complete'
-      ? 'All marked as memorized — adjust if needed.'
-      : 'Mark your completed surahs and juz.';
+  // Counts only: "1 juz and 1 page chosen". A name here could carry ayah numbers.
+  const counts = chosenCounts(chosen);
+  const summary =
+    counts.juz > 0 && counts.pages > 0
+      ? t('onboarding.juz.chosenBoth', {
+          juz: t('common.juzCount', { count: counts.juz }),
+          pages: t('onboarding.juz.pagesCount', { count: counts.pages }),
+        })
+      : counts.juz > 0
+        ? t('onboarding.juz.chosenJuz', { count: counts.juz })
+        : counts.pages > 0
+          ? t('onboarding.juz.chosenPages', { count: counts.pages })
+          : t('onboarding.juz.none');
 
-  // The title scrolls with the list, so the largest text sizes still leave
-  // room for it; the count and the action stay at the foot, over a hairline.
   return (
-    <ScreenSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]} testID="juz-selection">
-      <TopBar onBack={() => navigation.goBack()} center={<Stepper total={3} current={2} />} />
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={v2.scroll}
-        showsVerticalScrollIndicator={false}
-        testID="juz-selection-scroll"
-      >
-        <View style={v2.header}>
+    <QuestionScreen
+      step={2}
+      title={t('onboarding.juz.title')}
+      subtitle={t('onboarding.juz.subtitle')}
+      onBack={() => navigation.goBack()}
+      testID="juz-selection"
+      foot={
+        <>
           <Text
-            style={[typeV2.title, { color: palette.text }]}
-            accessibilityRole="header"
+            style={[typeV2.meta, styles.summary, { color: palette.secondary }]}
             maxFontSizeMultiplier={1.6}
+            numberOfLines={2}
+            accessibilityLiveRegion="polite"
+            testID="juz-selection-summary"
           >
-            Select memorized portions
+            {summary}
           </Text>
-          <Text style={[typeV2.body, v2.subtext, { color: palette.secondary }]}>{subtext}</Text>
-        </View>
-        {/* Full-width rows with their own gutter, as on the Memorization screen. */}
-        <MemorizationBrowser
-          pages={pages}
-          pendingChanges={pendingChanges}
-          onChange={setPendingChanges}
-          baseMemorizedSurahs={user?.memorizedSurahs ?? []}
-          pendingSurahChanges={pendingSurahChanges}
-          onSurahChange={setPendingSurahChanges}
-          markMode
-          hideMarkToggle
-        />
-      </ScrollView>
-
-      <View style={[v2.footer, { borderTopColor: palette.separator }]} testID="juz-selection-footer">
-        <Text
-          style={[typeV2.body, v2.summary, { color: palette.secondary }]}
-          maxFontSizeMultiplier={1.6}
-          testID="juz-selection-summary"
-        >
-          <Text style={[typeV2.name, typeV2.numeral, { color: palette.accentText }]}>{effectiveMemorizedCount}</Text>
-          {' of 604 pages memorized'}
+          <PillButton
+            title={notLoaded.length > 0 ? t('onboarding.juz.loading') : t('onboarding.continue')}
+            size="lg"
+            onPress={continueV2}
+            disabled={!canContinue}
+            busy={saving}
+            testID="juz-continue"
+          />
+        </>
+      }
+    >
+      <JuzGrid states={states} onToggle={onToggleJuz} />
+      <Tap onPress={() => setBySurah(true)} accessibilityRole="button" style={styles.link} testID="juz-by-surah">
+        <Text style={[typeV2.button, styles.linkText, { color: palette.link }]} maxFontSizeMultiplier={1.6}>
+          {t('onboarding.juz.bySurah')}
         </Text>
-        <PillButton
-          title={notLoaded.length > 0 ? 'Loading your pages…' : 'Continue'}
-          size="lg"
-          onPress={continueV2}
-          disabled={!canContinue}
-          busy={saving}
-          testID="juz-continue"
-        />
-      </View>
-    </ScreenSafeAreaView>
+      </Tap>
+
+      {/* Today's list, on the same selection: what's marked there shows in the grid. */}
+      <Sheet
+        visible={bySurah}
+        onClose={() => setBySurah(false)}
+        title={t('onboarding.juz.bySurahTitle')}
+        pinned={
+          <View style={styles.sheetFoot}>
+            <Text style={[typeV2.meta, styles.summary, { color: palette.secondary }]} maxFontSizeMultiplier={1.6} numberOfLines={2}>
+              {summary}
+            </Text>
+            <PillButton title={t('common.done')} size="lg" onPress={() => setBySurah(false)} testID="juz-by-surah-done" />
+          </View>
+        }
+        testID="juz-by-surah-sheet"
+      >
+        {/* Out over the sheet's gutter: the list's rows bring their own. */}
+        <View style={styles.sheetList}>
+          <ScrollView style={{ maxHeight: height * 0.62 }} testID="juz-by-surah-scroll">
+            <MemorizationBrowser
+              pages={pages}
+              pendingChanges={pendingChanges}
+              onChange={setPendingChanges}
+              baseMemorizedSurahs={user?.memorizedSurahs ?? []}
+              pendingSurahChanges={pendingSurahChanges}
+              onSurahChange={setPendingSurahChanges}
+              markMode
+              hideMarkToggle
+              byAyah={byAyahMode ? ayahs.byAyah : undefined}
+            />
+          </ScrollView>
+        </View>
+      </Sheet>
+    </QuestionScreen>
   );
 }
 
-const v2 = StyleSheet.create({
-  scroll: { paddingBottom: 24 },
-  header: { paddingHorizontal: layoutV2.gutter, paddingTop: 8, paddingBottom: 16 },
-  subtext: { marginTop: 4 },
-  footer: {
-    paddingHorizontal: layoutV2.gutter,
-    paddingTop: 12,
-    paddingBottom: 16,
-    gap: 12,
-    borderTopWidth: layoutV2.hairline,
-  },
-  summary: { textAlign: 'center' },
-});
-
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  scrollView: { flex: 1 },
+  summary: { textAlign: 'center' },
+  link: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, marginTop: 10 },
+  linkText: { textAlign: 'center' },
+  sheetList: { marginHorizontal: -layoutV2.gutter },
+  sheetFoot: { paddingTop: 8, gap: 10 },
 });

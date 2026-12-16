@@ -7,7 +7,10 @@ emulators, at a time and in a time zone each flow sets. CI (`ci.yml`) runs them 
 | When | Flows | Jobs |
 | --- | --- | --- |
 | A single PR into `develop` (and claude-fix's runs) | the smoke set: 02, 04, 05, 06 | two Android (02 05, 04 06) |
-| A lower layer of a GitHub stack | none (the top layer tests the stack) | none |
+| A PR into `develop` that changes code flows share (subflows, scripts, flows) | the flows that use it, once with a retry (Android adds the smoke set) | both platforms: one job for five flows or fewer, else the full run's jobs with only those flows (TESTING.md, "Changing the tests themselves") |
+| A PR into `develop` that changes `run.sh`, `config.yaml`, `e2e.yml` or `ci.yml` | Android: every flow; iOS: the smoke set and the flows its other test files touch | Android: the full run's jobs; iOS: one job for the smoke set |
+| A lower layer of a GitHub stack, or a PR into `develop` whose commits another open PR into `develop` holds | none (the top tests them all; the lower PR's check is "Required (under #N)", and the top's passed run posts "Required" on it) | none |
+| By hand | every flow, or the flows asked for | iOS takes at most two macOS runners at a time |
 | The top of a stack into `develop`, a PR into `main`, a merge group | every flow | two iOS, two Android |
 | A push to `develop` (what just landed) | every flow on Android; iOS: the native build alone, kept for PRs | two Android, one iOS |
 | Every night (testing develop), by hand | every flow | two iOS, two Android |
@@ -69,7 +72,16 @@ retry is a warning on the run, and the job keeps its results as for a failure.
   - Runs of a fork's pull request are left out. A PR that changes the report prints it in its job
     summary instead of commenting; so does a run by hand with `dry_run`. Like every scheduled
     workflow it runs from `main`.
-- **Time limits:** `run.sh` stops a flow's attempt after 15 minutes (20 in e2e.yml's iOS job) and
+- **A clean start:** every attempt starts from empty emulators (`run.sh` deletes the Firestore
+  emulator's documents and the Auth emulator's accounts first), with the app's data wiped
+  (`launch.yaml`), online, and on iOS with no position. A flow makes everything it reads: its account,
+  any config or seed. After three seeded accounts, 10-delete-account's deletion took 30 s on iOS
+  against 3–4 s on an empty emulator (#217's run 42687083053).
+- **Shuffled at night:** the nightly run takes each job's flows in an order seeded by its run id, and
+  prints it. A flow that leans on another having run before it fails there. To run a night's order
+  again: Run workflow with `shuffle` set to that seed (and the same `flows`), or `E2E_SHUFFLE=<seed>`
+  for `run.sh`.
+- **Time limits:** `run.sh` stops a flow's attempt after 20 minutes on iOS and 15 on Android, and
   the warm-up after 6 (`E2E_FLOW_LIMIT`, `E2E_WARMUP_LIMIT`). Maestro can hang for good: once its
   iOS driver answered 500, its JVM never exited, and a job waited 55 minutes for it. iOS flows 09
   and 11 pass in 12 to 14.5 minutes on a busy runner; 11's first attempt in run 42649421053 was
@@ -84,8 +96,19 @@ retry is a warning on the run, and the job keeps its results as for a failure.
   - So a long screen is scrolled by counted swipes: `repeat` while the row isn't visible, `scroll`,
     at most so many times, then `scrollUntilVisible` only to centre it. Every Settings row goes
     through `subflows/settings-row.yaml` (by id) or `subflows/theme.yaml` (Theme has none).
+- **Maestro's iOS driver is installed once:** the warm-up installs it, and each flow uses it
+  (`--no-reinstall-driver`); the attempt after a failure installs it afresh. Before, every flow
+  installed it again with xcodebuild, much of the 35–160 s an iOS flow spent before its first step,
+  and once the simulator refused to launch the fresh install ("Unknown application display
+  identifier"), failing 09-revo-attach before it began (run 42746203992). Maestro still installs it
+  when it isn't running. Android keeps the default (it installs its driver only when missing).
+  `scripts/e2e/__tests__/driver.test.js` runs `run.sh` against a stand-in Maestro.
 - **Caches:** this workflow holds no release secrets, so it keeps `node_modules`, Maestro and the
   Firestore emulator's jar, as it keeps the native builds.
+- **The iOS build, once a run:** the job "E2E (iOS Simulator, the native build)" builds the app (or
+  finds it kept) before the iOS jobs, which each restore it. A PR's run sees only its own caches and its
+  base branch's, so a release PR's first run had none, and each iOS job built its own: 26 of its 90
+  minutes, and two ran out (#496's run 42727081470).
 
 They sit on top of the scenario tests (`tests/scenarios`, `BEHAVIOUR.md`): those run the app's
 providers and screens in Jest; these run the built app, with its native modules, its navigation,
@@ -97,14 +120,14 @@ rules it covers in its first lines; recordings have no rule there yet.
 | `01-onboarding` | Sign up, onboarding, Home's first day; a cold start; past midnight | SCHED-1, SYNC-4, DAY-1 |
 | `02-revision-session` | Leave with nothing marked; swipe; Back; the check; the end card; the tab bar is Home and Read | SESS-1, SESS-2, SESS-3, ACT-12 |
 | `03-revise-ahead` | Keep going; "Tomorrow starts at"; a day partly done ahead | AHEAD-1, -2, -3, -5, DAY-3, SESS-4 |
-| `04-fajr-boundary` | Settings → Start day at fajr; Home at 03:00 and 08:00; revise ahead and a note before Fajr (Activity's day, then its log) | DAY-1, -2, -3, -5, AHEAD-1, LOG-3 |
-| `05-daily-log` | Two notes (the first from Activity's day, +, which opens its log; the second in the log); one edited, the other deleted; each kept across a cold start | LOG-1, LOG-2, ACT-5 |
+| `04-fajr-boundary` | Settings → Revision → Start day at fajr; Home at 03:00 and 08:00; revise ahead and a note before Fajr (Activity's day, then its log) | DAY-1, -2, -3, -5, AHEAD-1, LOG-3 |
+| `05-daily-log` | Two notes from Activity's day (+); one edited and the other deleted from its menu; each kept across a cold start | LOG-1, LOG-2, ACT-5, ACT-6 |
 | `06-offline` | A session offline; a cold start offline; back online, the server has it | SYNC-1, SYNC-2, SESS-3 |
 | `07-recordings` | Record in a session, find it under Revised on Activity's day, play, delete | none yet |
 | `08-time-zone` | Kathmandu (UTC+5:45): the day turns at its midnight | DAY-1, DAY-6 |
-| `10-delete-account` | Settings → Delete account, confirmed twice: the account and its data leave the server, back at sign-in | ACCOUNT-1 |
-| `11-surah-names` | Every screen that names the Qur'an (Home, its › menu, Jump to, All activity, the schedule, the memorized pages, a session, the end card, the daily log), in light and then dark (`…-dark`). No position, so Home has no prayer line | NAME-1 |
-| `14-help` | An account that isn't a tester: Home's ? opens How Home works, with no Ask Revo (Revo is for testers here), closes; Hide help buttons, Undo, hidden again; still hidden after a cold start; Settings → Support → Help buttons brings it back. In the second job | HELP-1, HELP-2 |
+| `10-delete-account` | Settings → Account → Delete account, confirmed twice: the account and its data leave the server, back at sign-in | ACCOUNT-1 |
+| `11-surah-names` | Every screen that names the Qur'an (Home, its › menu, Jump to, All activity, the schedule, the memorized pages, a session, the end card), in light and then dark (`…-dark`). No position, so Home has no prayer line | NAME-1 |
+| `14-help` | An account that isn't a tester: Home's ? opens How Home works, with no Ask Revo (Revo is for testers here), closes; Hide help buttons, Undo, hidden again; still hidden after a cold start; Settings → Help and support → Help buttons brings it back. In the second job | HELP-1, HELP-2 |
 | `16-whats-new` | A tester: Settings → About → What's new replays the cards with a ✕; Testing → Show What's new at launch runs them after a cold start, no ✕, Android's back to the card before; a relaunch part way reopens the card it was on; after Done it doesn't come back. In the first job | NEW-2, NEW-3 |
 
 Every account is new: signed up in the flow (`subflows/signup.yaml`) with Al-Fatihah and Juz 30
@@ -128,13 +151,30 @@ Before Nov 7 2026 nothing did: Activity screens that didn't match the approved m
   (1080×2400). Every flow captures Indigo in light today. A capture in another accent or theme is
   its own screen, named with suffixes: `-crimson` or `-jade`, then `-dark` (`r4-sheet-jade-dark`;
   `VARIANTS` in `screens.mjs`).
+- **On an iPhone SE:** a run by hand can boot an iPhone SE (3rd generation) instead of the Pro, to check
+  small screens without the Mac's one simulator. Use `gh workflow run e2e.yml -f platform=ios -f device=se`
+  (add `-f flows='12-*'` for some flows). Its screenshots are kept in the screens artifact but not compared,
+  since the baselines are the Pro's size. CI and nightly runs always use the Pro. Flows see which iPhone
+  it is as `E2E_IPHONE` (`pro`, `se` or `promax`), for the steps an SE needs done another way (`revo-close.yaml`).
+- **On a Pro Max, or at the largest text** (Nov 28 2026): `-f device=promax` boots a Pro Max (Majd's phone's size),
+  and `-f text=largest` sets the Simulator's text to Dynamic Type's largest (AX5) before the app starts. Their
+  screenshots are kept and not compared, as an SE's are.
+- **Activity's rows at their longest** (flow 27; BEHAVIOUR.md ACT-37): a board of the real rows over the app
+  (`revisely://e2e/activity-rows?on=1`, `src/lib/e2e/ActivityRowsBoard`), at the phone's width and at 320 pt, in English
+  and then in Arabic, right to left (`subflows/language.yaml`). For what a phone draws of them on a small screen or at
+  the largest text: `-f platform=ios -f flows='27-*' -f device=se -f text=largest`. It also draws
+  each word and figure alone and checks, from the widths the phone drew, that nothing of any row would be cut
+  (`activity-rows-fit` says "fits"): what `jest/textWidth` and `jest/arabicWidth` can only stand in for.
+- **A mark's card** (flow 31; BEHAVIOUR.md RECITE-37): a board of the real card over the app (`revisely://e2e/mark-card`,
+  `src/lib/e2e/MarkCardBoard`), every kind of mark by its word on page 379, a past mistake's card with its history, and every letter a card can draw in a box of its
+  own. `scripts/verify/mark-card-letters.py <the screenshots' folder>` checks each letter's ink in them against the font's own
+  outlines: none cut, none outside its box. For an SE or the largest text: `-f flows='31-*' -f device=se -f text=largest`.
 - **Normalised** before comparing or approving (`lib.mjs`): the status bar cropped, what still
   varies between runs masked (pink), and halved (each pixel the mean of 2×2), which keeps a
   baseline at 40–160 KB. The masks (`screens.mjs`, in the raw capture's pixels):
   - the E2E status line's clock (every screen);
   - a session's minutes in Home's "Recent sessions" (real time spent);
   - the next prayer's countdown ("in 2h 15m");
-  - the daily log's note times;
   - Revo's button on Home (Revo is being rebuilt; unmask it when Revo's baselines are approved).
 - **Compared** with pixelmatch (colour distance 0.1, anti-aliasing left out). More than 12 changed
   pixels of the halved image is a change: a changed digit of the 9 pt status line is about 15, and
@@ -202,7 +242,9 @@ about a second a job.
   starts.
 - **A status line** at the foot of every screen (`e2e-status`): the app's time, the phone's zone,
   "offline" when the E2E network switch is off, and "net down" while NetInfo sees no connection.
-  Flows read it; failure screenshots show it.
+  Flows read it; failure screenshots show it. Its accessibility label adds "· 3 to send" while the
+  app holds changes it hasn't sent, "· nothing to send" otherwise (`src/lib/e2e/outboxStatus.ts`);
+  the line on screen doesn't show it, so screenshots don't change with it.
 - Every other build drops all of it. Each use is behind `process.env.EXPO_PUBLIC_E2E === '1'`, which
   the bundler inlines (as `undefined` when unset), so the test and the `require` behind it fold away
   in release bundles. Check: `npx expo export --platform ios --clear` without the variable, then
@@ -281,7 +323,10 @@ The app's `Date` runs at an offset from the device's own clock (`src/lib/e2e/clo
 | `revisely://e2e/clock?at=now` | the real clock again |
 | `revisely://e2e/network?offline=1` (`0`) | the E2E network off: the emulators unreachable (iOS) |
 | `revisely://e2e/update-ready` | as if an update had just downloaded: "A new update is ready" opens by itself, as on a tester's phone (`src/lib/e2e/updates.ts`; flow 17) |
+| `revisely://e2e/surah-sets?on=1&open=main` | Your surahs on (Revisely Dev's, SEAL-1 to SEAL-7), and that page opened (`main`, `sets` or `seals`; `src/lib/e2e/surahSets.ts`; flow 33) |
 | `revisely://e2e/recordings?set=activity` | the Activity mocks' recordings, written into the signed-in account's folder (`src/lib/e2e/demoRecordings.ts`; iOS takes `e2eRecordings` at launch instead: `subflows/relaunch-recordings.yaml`) |
+| `revisely://e2e/language?lang=ar` | the app in Arabic, kept until the install is cleared, right to left from the next launch (`src/lib/e2e/language.ts`; iOS takes `e2eLanguage` at launch instead; `subflows/language.yaml` does both and the relaunch; the Arabic flows only, 29-learn-new-surahs-arabic, 30-learn-arabic, 31's second half and 32-arabic: every other flow is English) |
+| `revisely://e2e/voice-search?heard=<words, URL-encoded>` (`?off=1`) | voice search on with no microphone or speech model: a search by voice shows Listening… for 4.5 s, then searches with these words (`src/lib/e2e/voiceSearch.ts`; flow 18) |
 
 - Time runs on from there, as on a phone; timers and animations use real time.
 - The offset is kept in a file in the app's Documents: a relaunch keeps the flow's time, and
@@ -343,6 +388,11 @@ A flow names its zone in a header line, `# e2e-zone: Asia/Kathmandu`; the rest r
 3. Select by `id:` (a `testID`). Add a `testID` to the app where one is missing.
 4. Work out what the user should see by hand from the plan, as the scenarios do, not with the app's
    code.
+5. A tap that opens something (a sheet, a modal, a screen) goes through `subflows/tap-to-open.yaml`
+   (`ID`, and `OPENS` as an id regex). On a loaded runner a tap can reach the app and be cancelled
+   before it's a press. This taps again only while `ID` is still there and nothing of `OPENS` has
+   come, at most twice. Each tap again saves a `lost-tap-<n>-<ID>` screenshot, which the weekly flake
+   report counts. Never use it for a switch, Next, or a button that stays on screen once it has worked.
 
 Things that bit:
 - Text with no-break spaces or hyphens (`p. 582`, `10 pages`, `Al‑Fatihah` on Home; the narrow
@@ -351,8 +401,8 @@ Things that bit:
 - An element made accessible as a group is read as one label: the end card is
   `", Revision complete, 10 pages revised today"`, and Home's ahead line is spoken
   ("Tomorrow starts at Al-Fajr, page 594"). Select by `id:` and match the label.
-- A multiline text field's `testID` doesn't reach iOS's accessibility tree: the log's field is
-  found by its label (`subflows/log-input.yaml`).
+- A multiline text field's `testID` doesn't reach iOS's accessibility tree: on iOS a field's
+  text is its value, which `text:` matches (`subflows/type.yaml`).
 - Percentages in `point:` must be whole numbers (CLAUDE.md). Maestro has no sleep: an optional
   wait for an element that never shows (`e2e-never-shown`) stands in.
 - The mushaf runs right to left: the next page comes in from the left. Swipe until a count or the
@@ -371,11 +421,52 @@ Things that bit:
   which waits for the session's header and taps again while Home's button is still on screen.
 - Android waits for the screen to settle after each command. A screen that never settles (a
   recording's timer) needs `waitToSettleTimeoutMs` on the tap, or each tap takes a minute.
-- On Android, text typed into a field as it gains focus can be lost; `subflows/type-in-log.yaml`
-  checks the field and types again. Android also writes times as "12:23 pm" and may show dialog
+- On Android, text typed into a field as it gains focus can be lost; `subflows/type.yaml`
+  waits for the field to hold it. Android also writes times as "12:23 pm" and may show dialog
   buttons in capitals: match with `(?i)`.
+- The iOS Simulator's keyboard can stall under load and drop what is typed meanwhile (run
+  42403217365: "Keyboard queue task timeout detected" in `device.log`, the keyboard connection
+  interrupted, 12 s before the first character; the sign-up email went out malformed, and again in
+  run 43583371303 as ".com"). So `subflows/signup.yaml` types each field through
+  `subflows/type-in-field.yaml`, which checks what the field holds and types it again if keys were
+  dropped (the passwords are shown first so their text can be read). Typing again needs the old text gone:
+  on iOS a tap puts the caret where it lands, mid-text in a long address, and `eraseText` deletes only what is
+  before it, so in #1354's run each retype left the tail ("…@example.com.com.com") and never matched. iOS E2E builds
+  select a sign-up field's text on focus (`AuthScreen`'s `selectsOnFocus`), so the erase takes all of it. Never on
+  Android: there Maestro's typing fights a field that selects itself (#1357's run: every first email came out
+  "…@example.commple.comple.com"). A sign-up the app still
+  refuses fails there on its own error (`auth-error`), not later as SYNC-4 (no Welcome). A swipe can stall the same way (27 s for one in run 43583371303): give a
+  `scrollUntilVisible` room for that, as onboarding's scroll to Juz 30 has (90 s). A tap can
+  stall too: held down for half a second, iOS cancelled it on release and nothing was pressed
+  (run 43619892917). Tap again only while the control still shows it wasn't taken, as onboarding's
+  Start does (only while it reads Start: once taken it reads "Setting up…" and ignores taps).
+- A tap meant for something under the iOS keyboard lands on a key. In run 43665041191 the tap on
+  the sign-up title that should have put the keyboard away was cancelled. The tap on Create account
+  then typed the "t" under it, and Confirm Password read "e2e-passwordt". On an SE the keyboard also
+  covers the lower fields. So on iOS, `subflows/keyboard-away.yaml` puts the keyboard away with
+  Return and checks it has gone (its keys are in the hierarchy only while it is up) before each tap
+  on the sign-up form. `signup.yaml` checks all four fields together right before Create account,
+  and taps Create account again only while the form is still there with the button enabled.
+- A `visible` condition (`when`, `repeat while`) on something that isn't there waits for it, polling
+  the screen, for up to 7 s after the last tap or key; `notVisible` on something that isn't there
+  answers at once. So a loop that asks "still visible?" after it has gone pays those 7 s each time:
+  `keyboard-away.yaml` did, after every Return, and in run 43721829261 Maestro's iOS driver crashed
+  during that poll. Ask `visible` once, then wait with `extendedWaitUntil: notVisible`.
+- A script that writes the server as its admin (a seed) runs once the app has sent its own changes
+  (`subflows/app-sent.yaml`). The app sends from its outbox, and a change it still held went out
+  after the script's writes and over them: on iOS, run 42414536111, a failed Firestore write stream
+  kept onboarding's three changes on the phone past `seed-activity.js`; they reached the server
+  after the relaunch (onboarding's 10 pages a day over the seed's 20), and the day showed neither
+  "Juz 28" nor "From your session".
 - One-time dialogs come when the app gets there, not at a fixed step (the recording backup notice,
   `subflows/backup-notice.yaml`). Wait for them a little where they belong, and accept them.
+- **Notes:** a flow never taps a note's action ("Saved to today: … · View",
+  "Recording saved · Undo · View"). A note lasts 6 s, and the backup notice comes 2 s into the first one.
+  On the iOS runner the steps between seeing it and the tap took 5.5 s (run 42548149857, 13 run 2):
+  Maestro found View as the note went, and the tap landed on the timer button under it, which opened
+  the timer card. 07's View tap never opened Activity on iOS in that run either. A flow takes the way
+  a user finds the thing later (Activity → the day). The action is pressed in a component test
+  (`QuranReaderScreen.test`, `ActiveRevisionScreen.test`).
 - A function's first signed-in call in the emulator is slow on a CI macOS runner: 17–22 s, against
   2–5 s for its later calls (run 42403200017: the app's first `revoSetOptions` 17.5 s, `revoAsk`
   21.9 s). The emulator runs each function in a worker of its own, so each pays it once. A step that
@@ -383,15 +474,51 @@ Things that bit:
   its account, in a way that changes nothing (09-revo: `scripts/server-revo.js`, `MODE=warm`, after
   the account exists). A call without an ID token isn't enough: refused before the token checks and
   Firestore, it starts the worker (1–3 s) and leaves the rest to the app's call. A worker stays up
-  until `functions/` changes.
+  until `functions/` changes. A function that can't run without changing the account runs as a
+  throwaway account (10-delete-account: `scripts/warm-delete.js`; 18-recite-live: `scripts/warm-premium.js`, before Get
+  Premium, whose first call passed the app's 20 s on iOS in run 43687556122).
+- A worker that takes longer to start than the emulator allows gets its request dropped, never
+  answered: the emulator logs "Failed to load function" and the caller waits for good (iOS, run
+  42423019809: the app's `deleteUserAccount`, on a spinner). It allowed 30 s; `scripts/emulators.sh`
+  gives it 120 (`FUNCTIONS_DISCOVERY_TIMEOUT`, which also gives our code 120 s to load at the start,
+  against 10), so a slow start is a late answer, as deployed.
+- The app's internet check waits as long as in a release build (15 s). At 5 s, the Auth emulator's
+  slow answers at a launch read as offline for 3 s (run 42423019809): Home's "Offline" note came and
+  went between Maestro reading the screen and tapping, and the tap landed on the row below.
 
 A failed attempt keeps Maestro's log and screenshots, a screenshot of the device and the app's logs
 in `.maestro/build/results/<platform>/<flow>/`:
 - `app.log` (iOS): the E2E build's own log (`src/lib/e2e/log.ts`). It has every console line the
   JavaScript wrote, including the app logger's, connectivity, the outbox and the root view's layout.
-  An iOS release build passes only `console.error` to the unified log.
+  An iOS release build passes only `console.error` to the unified log. Each press of a `v2/Tap`
+  with a testID is there in stages (`[e2e] tap <id> in`, `out`, `press`; `src/lib/e2e/taps.ts`):
+  a tap the app ignored says whether JavaScript never had the touch or cancelled the press. Every
+  touch that reaches JavaScript on the app's root is there too (`[e2e] touch start|end|cancel`, what
+  it landed on (the nearest testID) and how many touches JavaScript holds as down; a Modal's root
+  isn't covered). Three times on iOS in
+  #328's runs a tap reached the app's window, by `device.log`, and never pressed; the third had no
+  "in" at all. Each stack screen's focus and native transition is there (`[e2e] screen <name>
+  opening|closing start|end`, `focus`, `blur`), and each `v2/Sheet`'s native modal (`[e2e] sheet <id>
+  shown|dismissed|replaced`; `src/lib/e2e/screens.ts`). Twice on iOS (12 and 11, #328's runs) a
+  screen just pushed was drawn but missing from the accessibility tree for 16–25 s; these say
+  whether its push had ended, or a modal (which hides what is under it from that tree) was still
+  up. Since #478 (SHEET-1) a sheet whose modal iOS never reports gone is replaced after 1 s
+  (`replaced`): such a modal stayed over the screen, invisible, and took every touch.
+  Each line has the real time it was written, so a gap is time the JavaScript didn't run: a gap
+  over 2 s while the app is in front is its own line, `[e2e] js stalled 8.5 s, since 03:42:07.812`.
+  Native views (scrolling, a sheet's animation) carry on meanwhile, and what the JavaScript missed
+  arrives at once afterwards: in #328's run 42746203992 two swipes reached it together after a
+  30 s stall, and 04 lost a page's credit (fixed in #505: MushafPager now reads each drag's page
+  from the list's offset).
+- `Revisely-….ips` (iOS): the app's crash reports, with the attempt that found the app gone, and every one of the run in
+  `crashes/` (a warning names them, also when the flow passed on its retry). Read one with `python3 -m json.tool` on its
+  second line on; the thread with `triggered` is the one that crashed.
 - `device.log` (iOS): the unified log. Its `CFNetwork:Summary` lines give each request's length
-  (`transaction_duration_ms`; the emulators' ports name the service).
+  (`transaction_duration_ms`; the emulators' ports name the service). On CI the simulator's push
+  service (apsd) is switched off before the flows (`e2e.yml`): it couldn't reach Apple from the
+  runners and looped, writing nine lines in ten of this log. The job's step "The simulator's log,
+  by process" names the log's writers on every run; with apsd off the top ones are SpringBoard and
+  `testmanagerd` (Maestro reading the screen) and the app.
 - `logcat.txt` (Android): logcat, which has the same lines under `ReactNativeJS`.
 - `run/<time>/<flow>/screen-hierarchy/` and `screenshots/`: what Maestro saw when the step failed,
   and the screen. The screenshot is taken after the hierarchy, so something that arrived in between

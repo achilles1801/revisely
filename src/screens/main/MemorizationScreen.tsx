@@ -1,37 +1,39 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/v2/Text';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MemorizationBrowser } from '../../components/MemorizationBrowser';
-import {
-  PageStatus,
-  applyPendingChanges,
-  applyPendingSurahChanges,
-  pruneCustomPlanForMemorized,
-} from '../../lib/memorizationChanges';
+import type { PageStatus } from '../../lib/memorizationChanges';
 import { ActionBar, useTabBarFootprint } from '../../navigation/TabBar';
 import { ProgressBar } from '../../components/ProgressBar';
 import { IconButton, TopBar } from '../../components/v2/TopBar';
 import { PillButton } from '../../components/v2/PillButton';
 import { Sheet } from '../../components/v2/Sheet';
 import { computeMemorizationStats, formatFractional } from '../../lib/memorizationStats';
-import { defaultWhen, memorizationChangeSet, type WhenMemorized } from '../../lib/memorizationLog';
-import { queueChange } from '../../lib/offline/queue';
-import { getRevisionDayForUser } from '../../lib/fajrBoundary';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
-import type { User } from '../../types';
-import { revisablePages } from '../../lib/memorizedAyahs';
+import { t } from '../../i18n';
+import { useSaveMemorization } from '../../hooks/useSaveMemorization';
+import { memorizedInSettingsEnabled } from '../../lib/release/memorizedInSettings';
+import MemorizedPagesScreen from './MemorizedPagesScreen';
+import { useAyahChoice } from '../../components/memorization/useAyahChoice';
+import { surahPicksByAyahEnabled } from '../../lib/release/surahPicksByAyah';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'Memorization'>;
 
+/** The memorized pages: the Settings-style editor in Revisely Dev (MEM-9), the store app's Memorization otherwise. */
 export default function MemorizationScreen() {
+  return memorizedInSettingsEnabled() ? <MemorizedPagesScreen /> : <MemorizationClassic />;
+}
+
+function MemorizationClassic() {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteProp<HomeStackParamList, 'Memorization'>>();
-  const { user, pages, updatePages, saveUser } = useApp();
+  const { user, pages } = useApp();
   const { palette } = useTheme();
   const barFootprint = useTabBarFootprint();
   // "Schedule needs review" opens once the save sheet has gone (iOS can't
@@ -58,91 +60,34 @@ export default function MemorizationScreen() {
     Map<number, PageStatus>
   >(new Map());
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const { save, saveAyahs, saving, hasCustomPlan } = useSaveMemorization();
+  // By the ayah (MEM-13): a surah ticked is its own ayahs, never its whole page.
+  const [byAyahMode] = useState(surahPicksByAyahEnabled);
+  const ayahs = useAyahChoice(pages);
   const [reviewPromptOpen, setReviewPromptOpen] = useState(false);
 
   // The tab bar is hidden here (HIDE_TAB_BAR_ON in navigation/MainNavigator).
 
-  const changeCount = pendingChanges.size + pendingSurahChanges.size;
+  const changeCount = byAyahMode ? ayahs.changedPages.length : pendingChanges.size + pendingSurahChanges.size;
 
   const handleCancel = () => {
     setPendingChanges(new Map());
     setPendingSurahChanges(new Map());
+    ayahs.clear();
     setMarkMode(false);
   };
 
-  // Saves the manager's changes. Pages newly marked are logged for Today (one dated memorization
-  // item for the day) or not logged (Before). Unmarked pages come out of the items that hold them.
-  const commit = async (when: WhenMemorized | null) => {
-    setSaving(true);
-    try {
-      const { updatedPages, changedPageNumbers } = applyPendingChanges(
-        pages,
-        pendingChanges,
-      );
-      const { marked, unmarked } = memorizationChangeSet(pages, pendingChanges);
-      if (changedPageNumbers.length > 0) {
-        await updatePages(updatedPages, changedPageNumbers);
-      }
-      if (when === 'today' && marked.length > 0 && user) {
-        await queueChange({ kind: 'memorization.mark', day: getRevisionDayForUser(user), pages: marked, at: Date.now() });
-      }
-      if (unmarked.length > 0) {
-        await queueChange({ kind: 'memorization.unmark', pages: unmarked });
-      }
-
-      if (user) {
-        const userUpdates: Partial<User> = {};
-        if (pendingSurahChanges.size > 0) {
-          userUpdates.memorizedSurahs = applyPendingSurahChanges(
-            user.memorizedSurahs ?? [],
-            pendingSurahChanges,
-          );
-        }
-        // Strip un-memorized pages from the custom plan so the schedule
-        // doesn't surface pages the user no longer knows. We don't auto-add
-        // newly-memorized pages — the user slots those in the plan editor.
-        if (user.customPlan) {
-          const memorizedNumbers = revisablePages(updatedPages).map((p) => p.pageNumber);
-          const { plan } = pruneCustomPlanForMemorized(
-            user.customPlan,
-            memorizedNumbers,
-          );
-          userUpdates.customPlan = plan;
-        }
-        if (Object.keys(userUpdates).length > 0) {
-          await saveUser({ ...user, ...userUpdates });
-        }
-      }
-
-      const hadAnyChange = changedPageNumbers.length > 0 || pendingSurahChanges.size > 0;
-      setPendingChanges(new Map());
-      setPendingSurahChanges(new Map());
-      setMarkMode(false);
-      setConfirmOpen(false);
-
-      if (hadAnyChange && user?.customPlan) {
-        reviewAfterSave.current = true;
-      }
-    } finally {
-      setSaving(false);
-    }
+  // Saves the manager's changes (useSaveMemorization): "When did you memorize these?" for pages newly marked.
+  const afterSave = (changed: boolean) => {
+    setPendingChanges(new Map());
+    setPendingSurahChanges(new Map());
+    ayahs.clear();
+    setMarkMode(false);
+    setConfirmOpen(false);
+    if (changed && hasCustomPlan) reviewAfterSave.current = true;
   };
-
-  const handleSave = () => {
-    const { marked } = memorizationChangeSet(pages, pendingChanges);
-    if (marked.length === 0) {
-      void commit('before');
-      return;
-    }
-    const today = { text: 'Today', onPress: () => void commit('today') };
-    const before = { text: "Before (don't log)", onPress: () => void commit('before') };
-    Alert.alert(
-      'When did you memorize these?',
-      `${marked.length} ${marked.length === 1 ? 'page' : 'pages'} marked memorized.`,
-      defaultWhen(marked) === 'today' ? [today, before, { text: 'Cancel', style: 'cancel' }] : [before, today, { text: 'Cancel', style: 'cancel' }],
-    );
-  };
+  const handleSave = () =>
+    byAyahMode ? saveAyahs(ayahs.choice, afterSave) : save({ pages: pendingChanges, surahs: pendingSurahChanges }, afterSave);
 
   const handleReviewSchedule = () => {
     setReviewPromptOpen(false);
@@ -164,13 +109,13 @@ export default function MemorizationScreen() {
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: palette.bg }]}>
       <TopBar
-        title="Memorization"
+        title={t('memorization.screen.title')}
         onBack={backV2}
         right={
           markMode ? null : (
             <IconButton
               icon="create-outline"
-              label="Edit memorized pages"
+              label={t('memorization.screen.edit')}
               onPress={() => setMarkMode(true)}
               testID="memorization-edit"
             />
@@ -186,10 +131,10 @@ export default function MemorizationScreen() {
       >
         <View style={[v2.summary, { borderBottomColor: palette.separator }]} testID="memorization-summary">
           <Text style={[typeV2.title, typeV2.numeral, { color: palette.text }]}>
-            {`${stats.pages} of 604 pages`}
+            {t('memorization.screen.pagesOf', { n: stats.pages })}
           </Text>
           <Text style={[typeV2.meta, typeV2.numeral, { color: palette.secondary }]}>
-            {`${formatFractional(stats.fractionalJuz)} of 30 juz · ${stats.surahs} of 114 surahs`}
+            {t('memorization.screen.juzAndSurahs', { juz: formatFractional(stats.fractionalJuz), surahs: stats.surahs })}
           </Text>
           <View style={v2.bar}>
             <ProgressBar progress={(stats.share / 604) * 100} height={6} testID="memorization-progress" />
@@ -208,16 +153,17 @@ export default function MemorizationScreen() {
           hideMarkToggle
           focusPages={focusPages}
           onFocusOffset={setFocusY}
+          byAyah={byAyahMode ? ayahs.byAyah : undefined}
         />
         </View>
       </ScrollView>
 
       {markMode && (
         <ActionBar>
-          <PillButton title="Cancel" variant="outline" onPress={handleCancel} testID="memorization-cancel" />
+          <PillButton title={t('common.cancel')} variant="outline" onPress={handleCancel} testID="memorization-cancel" />
           <View style={{ flex: 1 }} />
           <PillButton
-            title={changeCount === 0 ? 'No changes' : `Save (${changeCount})`}
+            title={changeCount === 0 ? t('memorization.screen.noChanges') : t('memorization.screen.saveCount', { n: changeCount })}
             onPress={() => setConfirmOpen(true)}
             disabled={changeCount === 0}
             testID="memorization-save"
@@ -228,8 +174,8 @@ export default function MemorizationScreen() {
       <Sheet
         visible={confirmOpen}
         onClose={saving ? () => undefined : () => setConfirmOpen(false)}
-        title={`Save ${confirmCount.current} change${confirmCount.current === 1 ? '' : 's'}?`}
-        message="Your revision schedule follows what's memorized."
+        title={t('memorization.screen.confirmTitle', { count: confirmCount.current })}
+        message={t('memorization.screen.confirmBody')}
         onHidden={() => {
           if (!reviewAfterSave.current) return;
           reviewAfterSave.current = false;
@@ -238,11 +184,11 @@ export default function MemorizationScreen() {
         testID="memorization-confirm"
       >
         <View style={v2.sheetActions}>
-          <PillButton size="lg" title="Save" onPress={handleSave} busy={saving} testID="confirm-save" />
+          <PillButton size="lg" title={t('common.save')} onPress={handleSave} busy={saving} testID="confirm-save" />
           <PillButton
             size="lg"
             variant="outline"
-            title="Discard changes"
+            title={t('memorization.screen.discard')}
             onPress={() => {
               setConfirmOpen(false);
               handleCancel();
@@ -256,13 +202,13 @@ export default function MemorizationScreen() {
       <Sheet
         visible={reviewPromptOpen}
         onClose={() => setReviewPromptOpen(false)}
-        title="Schedule needs review"
-        message="Your custom schedule doesn't adjust itself. Pages you un-memorized were taken out; new ones aren't scheduled until you add them."
+        title={t('memorization.screen.reviewTitle')}
+        message={t('memorization.screen.reviewBody')}
         testID="memorization-review"
       >
         <View style={v2.sheetActions}>
-          <PillButton size="lg" title="Review schedule" onPress={handleReviewSchedule} testID="review-now" />
-          <PillButton size="lg" variant="outline" title="Later" onPress={() => setReviewPromptOpen(false)} testID="review-later" />
+          <PillButton size="lg" title={t('memorization.screen.review')} onPress={handleReviewSchedule} testID="review-now" />
+          <PillButton size="lg" variant="outline" title={t('memorization.screen.later')} onPress={() => setReviewPromptOpen(false)} testID="review-later" />
         </View>
       </Sheet>
     </TopSafeAreaView>

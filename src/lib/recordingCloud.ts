@@ -33,6 +33,21 @@ import type { UploadSession } from './recordings';
 
 export const STORAGE_HOST = 'https://firebasestorage.googleapis.com/v0/b';
 export const AUDIO_TYPE = 'audio/mp4';
+
+/** A recording file's type by its extension: the recorder's are .m4a (audio/mp4); a live take's are .wav. */
+export function audioTypeOf(fileName: string): string {
+  const ext = fileName.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+  switch (ext) {
+    case 'wav':
+      return 'audio/wav';
+    case 'aac':
+      return 'audio/aac';
+    case 'caf':
+      return 'audio/x-caf';
+    default:
+      return AUDIO_TYPE;
+  }
+}
 /** A multiple of 256 KB, as the protocol requires of every chunk but the last. */
 export const CHUNK_BYTES = 4 * 1024 * 1024;
 
@@ -59,7 +74,8 @@ export function uploadUrl(bucket: string, path: string): string {
   return `${STORAGE_HOST}/${bucket}/o?name=${encodeURIComponent(path)}`;
 }
 
-async function authHeaders(): Promise<Record<string, string>> {
+/** The user's Firebase ID token and, when there is one, an App Check token (also the on-device bench's downloads). */
+export async function authHeaders(): Promise<Record<string, string>> {
   const user = getAuth().currentUser;
   if (!user) throw new Error('Not signed in.');
   const headers: Record<string, string> = { Authorization: `Firebase ${await user.getIdToken()}` };
@@ -80,7 +96,7 @@ export class CloudError extends Error {
 /** A transfer stopped on purpose (cancelled, or the caller said stop). */
 export class TransferStopped extends Error {
   constructor() {
-    super('Transfer stopped');
+    super('Transfer stopped'); // i18n-ignore (an error's message, for the log)
     this.name = 'TransferStopped';
   }
 }
@@ -241,10 +257,10 @@ export async function uploadSegment(
         'X-Goog-Upload-Protocol': 'resumable',
         'X-Goog-Upload-Command': 'start',
         'X-Goog-Upload-Header-Content-Length': String(sizeBytes),
-        'X-Goog-Upload-Header-Content-Type': AUDIO_TYPE,
+        'X-Goog-Upload-Header-Content-Type': audioTypeOf(fileName),
         'Content-Type': 'application/json; charset=utf-8',
       },
-      body: JSON.stringify({ name: path, contentType: AUDIO_TYPE }),
+      body: JSON.stringify({ name: path, contentType: audioTypeOf(fileName) }),
     });
     const url = header(start.headers, 'X-Goog-Upload-URL');
     if (!start.ok || !url) throw new CloudError(`Backup upload refused (${start.status})`, start.status || 500);
@@ -259,7 +275,7 @@ export async function uploadSegment(
     const last = offset + length >= sizeBytes;
     const headers = {
       ...(await authHeaders()),
-      'X-Goog-Upload-Command': last ? 'upload, finalize' : 'upload',
+      'X-Goog-Upload-Command': last ? 'upload, finalize' : 'upload', // i18n-ignore (the protocol's words)
       'X-Goog-Upload-Offset': String(offset),
     };
     check(); // a cancel while the tokens were fetched

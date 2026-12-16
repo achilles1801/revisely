@@ -31,10 +31,11 @@ appId: com.revisionbuddy.app
     visible:
       id: revo-button
     timeout: 15000
-- tapOn:
-    id: revo-button
-    waitToSettleTimeoutMs: 500
-    retryTapIfNoChange: false
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: revo-button
+      OPENS: "whats-new-moment-skip|whats-new-revo-moment|revo-optin"
 # REVO-39: the first open while Revo is off plays Revo's moment, then its opt-in. Skip ends it; while
 # it plays the screen never settles, so these taps don't wait for it (.maestro/README.md).
 - runFlow: ../subflows/revo-moment-skip.yaml
@@ -52,30 +53,43 @@ appId: com.revisionbuddy.app
 
 # REVO-20: the greeting, from today's plan, and suggestions, once revoSetOptions has answered. By
 # surah, never page numbers (lib/passages; no-break hyphens and spaces inside, so "." between words).
-# 30 s, as for answers: on an iOS runner revoSetOptions has taken 14 s and 20 s (#328's run
+# 90 s, as for answers (below): on an iOS runner revoSetOptions has taken 14 s and 20 s (#328's run
 # 42498597405; the greeting showed just after these waits ran out at 10 s).
 - extendedWaitUntil:
     visible:
       id: revo-greeting
-      text: "Assalamu alaikum.* 6 pages into today, and Al.Hashr.17.to.Al.Mumtahanah.5 is next\\. It.s rated weak.*"
-    timeout: 30000
+      text: "Assalamu alaikum.* 6 pages into today, and Al.Hashr.to.Al.Mumtahanah is next\\. It.s rated weak.*"
+    timeout: 90000
 # The first suggestion is about them, by surah.
 - assertVisible:
     id: "revo-chip-Plan Al-Hashr to Al-Mumtahanah"
-# By id: on iOS a chip's accessibility label ("Ask: How was my week?") stands for its text. The id
-# is a pattern (Maestro reads it as one), so not its "?".
+# From 1.0.5 (Revo's questions about the Qur'an, REVO-43 to REVO-49) the other is about the tafsir of where they are.
+# By id: on iOS a chip's accessibility label ("Ask: What does the tafsir say?") stands for its text. The id is a pattern
+# (Maestro reads it as one), so not its "?".
 - assertVisible:
-    id: "revo-chip-How was my week.*"
+    id: "revo-chip-What does the tafsir say.*"
 - runFlow:
     file: ../subflows/shot.yaml
     env:
       NAME: r4-sheet
 
 # + : Add to chat (09-revo-attach takes each of its screens): today added from Days, as a chip.
+# The sheet slides up first: a tap while it moves lands where Days was a moment before (CI run 46939911919, Dec 2
+# 2026: the tap meant for Days hit Al-Ma'idah's row, 283 pt lower, and revo-add-day was never shown).
 - tapOn:
     id: revo-plus
+- extendedWaitUntil:
+    visible:
+      id: revo-add-surah-1
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: pill-days
+- extendedWaitUntil:
+    visible:
+      id: revo-add-day
+    timeout: 5000
 - tapOn:
     id: revo-add-day
 - tapOn:
@@ -120,11 +134,15 @@ appId: com.revisionbuddy.app
 - tapOn:
     id: revo-send
 # The answer's plan card, once revoAsk has answered (a few seconds on a CI runner, after the warm-up).
-# Every answer waits up to 30 s: on a loaded macOS runner one took over 20 (run 42444458733).
+# Every answer waits up to 90 s, as long as Revo's functions may run (timeoutSeconds in functions/src/index.ts), as long
+# as the app itself waits: this flow checks what Revo answers, not how fast a CI runner is. The Firestore emulator on a
+# loaded macOS runner stops answering for 5 to 20 s at a time (the app's own listener falls back to its cache meanwhile),
+# and an answer waits through each stall: one took over 20 s (run 42444458733), and in the nightly run 46812910532
+# (Dec 2 2026) revoAsk took 56 s, then 34 s on the retry, both right, both shown just after a 30 s wait had run out.
 - extendedWaitUntil:
     visible:
       id: revo-plan
-    timeout: 30000
+    timeout: 90000
 - assertVisible:
     id: revo-chart-pageRatings
 # The chart answers a touch (REVO-7): a tap on a row picks it, and its panel leads to the passage
@@ -184,7 +202,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-chart-dailyPages
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-chart-tap.yaml
     env:
@@ -228,7 +246,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-chart-juzMap
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-chart-tap.yaml
     env:
@@ -272,7 +290,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-chart-timeline
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-chart-tap.yaml
     env:
@@ -316,7 +334,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-chart-weeks
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-chart-tap.yaml
     env:
@@ -371,7 +389,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-chart-table
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-chart-tap.yaml
     env:
@@ -410,7 +428,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-chart-memorized-plot
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/revo-chart-tap.yaml
     env:
@@ -493,18 +511,7 @@ appId: com.revisionbuddy.app
 
 # Closed (a drag down halves a full sheet, a second closes it): the button on Home, its dot
 # for the Day in review not opened yet.
-- repeat:
-    while:
-      visible:
-        id: revo-sheet-handle
-    times: 3
-    commands:
-      - swipe:
-          from:
-            id: revo-sheet-handle
-          direction: DOWN
-      - waitForAnimationToEnd:
-          timeout: 1500
+- runFlow: ../subflows/revo-close.yaml
 - extendedWaitUntil:
     visible:
       id: revo-button-dot
@@ -516,7 +523,7 @@ appId: com.revisionbuddy.app
 
 # The button on Activity too.
 - tapOn:
-    id: open-activity
+    id: tab-ActivityTab
 - extendedWaitUntil:
     visible:
       id: revo-button
@@ -550,8 +557,11 @@ appId: com.revisionbuddy.app
     visible:
       id: revo-button
     timeout: 10000
-- tapOn:
-    id: revo-button
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: revo-button
+      OPENS: revo-optin
 - extendedWaitUntil:
     visible: "Meet Revo"
     timeout: 10000
@@ -564,7 +574,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-greeting
-    timeout: 30000
+    timeout: 90000
 - runFlow:
     file: ../subflows/shot.yaml
     env:
@@ -595,7 +605,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: revo-plan
-    timeout: 30000
+    timeout: 90000
 # The keyboard away: a tap on the chart picks a row (or only puts the keyboard away), and one more
 # leaves the conversation as the mock shows it.
 - runFlow:
@@ -617,18 +627,7 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: r5-conversation-dark
-- repeat:
-    while:
-      visible:
-        id: revo-sheet-handle
-    times: 3
-    commands:
-      - swipe:
-          from:
-            id: revo-sheet-handle
-          direction: DOWN
-      - waitForAnimationToEnd:
-          timeout: 1500
+- runFlow: ../subflows/revo-close.yaml
 - extendedWaitUntil:
     visible:
       id: revo-button
@@ -644,6 +643,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: ../subflows/settings-row.yaml
     env:
+      PAGE: revo
       ROW: settings-revo-moment
 - tapOn:
     id: settings-revo-moment

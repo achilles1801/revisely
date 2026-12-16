@@ -1,0 +1,28 @@
+# Memorization's page as "The page you're on" (MEM-22; picked in MEM-20's picker), opened by its link, with Your surahs on. The links' switches are
+# the app's memory, so this runs again after every cold start. Until it has taken: the app's screens can be put up again just
+# after a relaunch (flow 33, run 47284743301).
+appId: com.revisionbuddy.app
+---
+- openLink:
+    link: revisely://e2e/surah-sets?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- repeat:
+    while:
+      notVisible:
+        id: memorization-page-on
+    times: 5
+    commands:
+      - openLink:
+          link: revisely://e2e/memorization-page?v=pageYoureOn&open=1
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: memorization-page-on
+          timeout: 6000
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: pageon-sub
+    timeout: 10000

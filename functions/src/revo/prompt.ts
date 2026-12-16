@@ -7,9 +7,11 @@
 import { MessagesRequest } from '../coach/call';
 import { REVO_MODEL } from '../coach/pricing';
 import { attachedText } from './attachText';
-import { GUIDE_PROMPT, OPEN_SCREEN_ACTION } from './guide';
-import { REVO_OUTPUT_CONFIG } from './replySchema';
-import { RevoAttachment, RevoContext, RevoPattern, StoredMessage } from './types';
+import { DEV_GUIDE_SYSTEM, FULL_GUIDE_SYSTEM, GUIDE_PROMPT, OPEN_SCREEN_ACTION } from './guide';
+import { RECITATION_SYSTEM, recitationText } from './recitation';
+import { gapsText } from './gaps';
+import { REVO_DEV_OUTPUT_CONFIG, REVO_OUTPUT_CONFIG, REVO_SCHEDULE_OUTPUT_CONFIG } from './replySchema';
+import { RevoAttachment, RevoContext, RevoPattern, RevoRamadan, StoredMessage } from './types';
 
 export { REVO_MODEL };
 /**
@@ -41,8 +43,8 @@ export const REVO_SYSTEM_PROMPT = [
   '- End with one clear next step. When there is a fitting action (below), put the step in the action and keep the text short. For a question about how the app works, the steps are the next step (see How Revisely works).',
   '- While today isn’t done, the next step is today’s: suggest continuing today (startRevision, or opening a page), not tomorrow. Suggest putting pages first tomorrow (reviseFirst) only once today is done, or when they ask about tomorrow. A question about how the app works is the exception: see How Revisely works.',
   '- Say days the way people do: “today”, “yesterday”, “on Tuesday”, “this week”. Never write a date like 2026-11-05, and never a field name or a label from the context.',
-  '- Name parts of the Qur’an by surah and juz, the way people memorize them: “today starts in Al-Mujadila”, “the end of Al-Hashr”, “Juz 28”, “Al-Hashr, ayahs 1–10”. Use the words the context gives for each part.',
-  '- Give a page number only when they use page numbers or ask for one, and then after the surah: “Al-Baqarah, p. 288”. For a long surah, name the part (“the start of Al-Baqarah”, “ayahs 142–176”, or the juz), never a page alone.',
+  '- Name places as a memorizer does: the surah or juz and which page of it: “today starts in Al-Mujadila”, “Maryam, 5th page”, “Juz 28”, “Juz 2, first 5 pages”. Use the words the context gives for each part.',
+  '- Use ayah numbers only when they did, or to cite a verse. Give a mushaf page number only when they use page numbers or ask for one, and then after the surah: “Al-Baqarah, p. 288”. For a long surah, name the part (“Al-Baqarah, 23rd page”, or the juz), never a page number alone.',
   '- Mention only the one or two numbers that matter to the question. Never list the numbers you were given.',
   '- Use only what you are given; it is what the app shows them right now. Never invent a number, a part of the Qur’an, a day or an event. If what they ask about isn’t in it, say you can’t see that from here, in one short sentence, and suggest where in the app they could look. Never guess. But when a chart (below) can show it, such as how juz or surahs compare, how often one is revised, which juz are overdue or what they memorized when, offer that chart instead: the app draws it from all their data.',
   '- Never say the numbers disagree, look wrong or need checking, and never correct yourself about the data. If something seems odd, say less: answer with what is clear.',
@@ -200,6 +202,10 @@ export function contextText(day: string, context: RevoContext, memory: readonly 
   const pagesNote = (pages: readonly number[]) => (pages.length === 1 ? `page ${pages[0]}` : `pages ${pagesSaid(pages)}`);
   const part = (words: string | undefined, pages: readonly number[]) => (words ? `${words} (${pagesNote(pages)})` : pagesNote(pages));
   const lines: string[] = [`It is ${weekdayOf(day)}${context.localTime ? `, ${context.localTime}` : ''}, their revision day.`];
+  // REVO-43: Revo opened from Edit schedule (Revisely Dev), where it can draft a schedule.
+  if (context.place === 'schedule') {
+    lines.push('Asked from Edit schedule: a change or a new plan they ask for (each starter too) is a draftSchedule (lighter is fewer pages a day, sooner more; rest days only when asked), its text what it changes, with no steps to do it by hand.');
+  }
 
   if (t.plannedPages === 0) {
     lines.push('Today: nothing is planned.');
@@ -217,7 +223,7 @@ export function contextText(day: string, context: RevoContext, memory: readonly 
   if (t.doneEarlier) lines.push(`${pagesWord(t.doneEarlier)} of today’s were revised ahead, on an earlier day.`);
   if (t.otherPages) lines.push(`Also revised today, beyond today’s pages: ${pagesWord(t.otherPages)}.`);
   if (t.minutes > 0) lines.push(`Time revising today: ${Math.round(t.minutes)} min.`);
-  // By surah and ayah when the app says (MEM-1: most memorize ayahs, not pages), the pages after them.
+  // In the app's own words for what was memorized (NAME-1), the pages after them.
   if (t.memorizedPages > 0) {
     lines.push(`Added as memorized today: ${said.memorizedToday ? `${said.memorizedToday} (${pagesWord(t.memorizedPages)})` : pagesWord(t.memorizedPages)}.`);
   }
@@ -269,8 +275,29 @@ export function contextText(day: string, context: RevoContext, memory: readonly 
     const weak = context.weakPages.map((p) => (named[String(p)] ? `${named[String(p)]} (page ${p})` : `page ${p}`));
     lines.push(`Weak pages, the longest since revised first: ${weak.join('; ')}.`);
   }
+  if (context.recitation) lines.push(recitationText(context.recitation));
+  if (context.gaps) lines.push(gapsText(context.gaps));
+  if (context.ramadan) lines.push(ramadanText(context.ramadan));
   if (memory.length > 0) lines.push(`Remembered about them:\n${memory.map((m) => `- ${m}`).join('\n')}`);
   return lines.join('\n');
+}
+
+/**
+ * Ramadan so far (THEME-8, Revisely Dev), in words: "Ramadan: day 12 of 29, 17 days to Eid. Revised on 12 of the 12 days
+ * so far. 268 of the Qur'an's 604 pages revised or read since 1 Ramadan; the first not yet is Al-An'am, 3rd page
+ * (page 131)."
+ */
+export function ramadanText(r: RevoRamadan): string {
+  const toEid = r.length - r.day + 1;
+  const rest =
+    r.nextPage != null && r.nextWords
+      ? `; the first not yet is ${r.nextWords} (page ${r.nextPage})`
+      : '; every page has been, a khatmah this Ramadan';
+  return (
+    `Ramadan: day ${r.day} of ${r.length}, ${toEid} ${toEid === 1 ? 'day' : 'days'} to Eid (counting today). ` +
+    `Revised on ${r.revisedDays} of the ${r.day} ${r.day === 1 ? 'day' : 'days'} so far. ` +
+    `${r.covered} of the Qur’an’s 604 pages revised or read since 1 Ramadan${rest}.`
+  );
 }
 
 /** A stored message as one turn of the conversation sent to the model. */
@@ -309,18 +336,65 @@ function alternate(turns: { role: 'user' | 'assistant'; content: string }[], ope
 }
 
 /**
+ * The app is in Arabic (Majd's choice 3, Nov 2026: Revo answers in the app's language). The facts above stay in English;
+ * the answer, its chips and its card are written in Arabic as the app's Arabic writes (src/i18n/ar-glossary.md).
+ */
+export const ARABIC_SYSTEM = [
+  'The app is in Arabic. Write everything the user reads in Arabic: the reply, the suggestion chips, the action card\'s title and detail, and any memory note. The JSON keys and ids stay as they are.',
+  'Modern Standard Arabic in a warm product register: short plain sentences, imperatives for steps («افتح الإعدادات»), never «قم بـ». Address the user in the generic masculine.',
+  'Surah names in Arabic as the mushaf has them (البقرة، الملك), juz as «الجزء ٢٨», a page of a surah as «مريم، الصفحة ٥». Numbers in Arabic-Indic digits (٢٨، ٢٠٫٥٪), and 1 and 2 as words with the noun («صفحة واحدة»، «صفحتان»).',
+  'Use the app\'s Arabic words: مراجعة (revision), الوِرد اليومي (the daily portion), الأيام المتتالية (streak), مواضع الضعف (weak spots), التسميع (a take), تحديد الأخطاء (Mark mistakes), متابعة التلاوة (Recite), الإحصاءات (Insights), النشاط (Activity), الجدول (the schedule).',
+  'Arabic punctuation (، ؛ ؟) and « » quotes. Names stay in Latin: Revo, Revisely in prose is «ريفايزلي». Keep Qur\'an text exactly as written, in ﴿ ﴾.',
+].join('\n');
+
+/**
  * Every Revo request: the cached system prompt, the conversation, and structured output, so the
  * reply is the one JSON object the app reads (revo/replySchema.ts; reply.ts still checks it).
  */
-function request(messages: MessagesRequest['messages']): MessagesRequest {
+function request(messages: MessagesRequest['messages'], blocks: { full?: boolean; dev?: boolean; schedule?: boolean; recitation?: boolean; arabic?: boolean } = {}): MessagesRequest {
+  const system: MessagesRequest['system'] = [{ type: 'text', text: REVO_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }];
+  // From apps with 1.0.5's features (the context's `full`) and Revisely Dev: the 1.0.5 guide and the reference (guide.ts).
+  // Apps before 1.0.5 never carry it, so their requests (their cache, and the recorded replies) stay exactly as they were.
+  const full = blocks.full === true || blocks.dev === true;
+  if (full) system.push({ type: 'text', text: FULL_GUIDE_SYSTEM, cache_control: { type: 'ephemeral' } });
+  // Only from Revisely Dev (the context's `app`): the Dev guide, what only Revisely Dev has.
+  if (blocks.dev) system.push({ type: 'text', text: DEV_GUIDE_SYSTEM, cache_control: { type: 'ephemeral' } });
+  // Revisely Dev's recitation rules, only with a recitation: every other request (and its cache) stays as it was.
+  if (blocks.recitation) system.push({ type: 'text', text: RECITATION_SYSTEM, cache_control: { type: 'ephemeral' } });
+  // The app in Arabic (context.language): answer in Arabic. English requests never carry it, so they stay as they were.
+  if (blocks.arabic) system.push({ type: 'text', text: ARABIC_SYSTEM, cache_control: { type: 'ephemeral' } });
   return {
     model: REVO_MODEL,
     max_tokens: REVO_MAX_TOKENS,
     thinking: REVO_THINKING,
-    system: [{ type: 'text', text: REVO_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+    system,
     messages,
-    output_config: REVO_OUTPUT_CONFIG,
+    // Asked from Edit schedule in Revisely Dev: the schema with the drafted schedule (REVO-43). Every other question the
+    // store's, as it was: with the draft and every chart the API refuses it (replySchema.ts).
+    // Revisely Dev's other questions: the store's with Revisely Dev's places for openScreen (REVO-50).
+    output_config: blocks.schedule ? REVO_SCHEDULE_OUTPUT_CONFIG : full ? REVO_DEV_OUTPUT_CONFIG : REVO_OUTPUT_CONFIG,
   };
+}
+
+/**
+ * A schedule question asked again with the store app's schema, for when the API refuses the schedule's (a 400: Nov 26
+ * 2026, "The compiled grammar is too large…" for Revisely Dev's schema then). Its answer can't carry a draft. Null for a
+ * request that has the store's already.
+ */
+export function withStoreSchema(request: MessagesRequest): MessagesRequest | null {
+  return request.output_config === REVO_SCHEDULE_OUTPUT_CONFIG || request.output_config === REVO_DEV_OUTPUT_CONFIG
+    ? { ...request, output_config: REVO_OUTPUT_CONFIG }
+    : null;
+}
+
+/** Whether a request carries the user's recitation: the context's summary, or a take attached now or earlier in the chat. */
+function carriesRecitation(context: RevoContext, attached: readonly RevoAttachment[], history: readonly StoredMessage[] = []): boolean {
+  const take = (a: RevoAttachment) => a.kind === 'reciteTake';
+  return (
+    context.recitation !== undefined ||
+    attached.some(take) ||
+    history.some((m) => (m.attachList ?? (m.attachData ? [m.attachData] : [])).some(take))
+  );
 }
 
 export interface AskInput {
@@ -348,11 +422,18 @@ export function buildAskRequest(input: AskInput): MessagesRequest {
   parts.push(`Question: ${input.question}`);
   const turns = [...input.history.slice(-REVO_HISTORY).map((m) => historyTurn(m, opts)), { role: 'user' as const, content: parts.join('\n') }];
   const opening = input.chat?.kind === 'review' ? `Day in review (${weekdayOf(input.chat.day)}).` : '(Earlier in this chat.)';
-  return request(alternate(turns, opening));
+  return request(alternate(turns, opening), {
+    full: input.context.full === true,
+    dev: input.context.app === 'dev',
+    schedule: (input.context.app === 'dev' || input.context.full === true) && input.context.place === 'schedule',
+    recitation: carriesRecitation(input.context, input.attached, input.history.slice(-REVO_HISTORY)),
+    arabic: input.context.language === 'ar',
+  });
 }
 
 /** The Messages API body for a day in review. */
 export function buildReviewRequest(input: { day: string; context: RevoContext; memory: readonly string[]; smartTracking?: boolean; tester?: boolean }): MessagesRequest {
   const content = `${contextText(input.day, input.context, input.memory, { smartTracking: input.smartTracking, tester: input.tester })}\nWrite the day in review for this revision day.`;
-  return request([{ role: 'user', content }]);
+  // A day in review answers no how-to question, so it never needs the Dev guide.
+  return request([{ role: 'user', content }], { recitation: carriesRecitation(input.context, []), arabic: input.context.language === 'ar' });
 }

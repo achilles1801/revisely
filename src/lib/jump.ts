@@ -22,6 +22,7 @@ import { getPagesForJuz, getPagesForSurah } from './quranData';
 import { placeOfPage, surahName } from './passages';
 import {
   calendarDaysBetween,
+  carryOverOn,
   getPagesScheduledForDate,
   keepLaterCarry,
   juzKeyForPage,
@@ -30,6 +31,7 @@ import {
 } from './algorithm';
 import { dateToLocalISODay } from './schedulePlans';
 import type { RevisionLog, User, UserPage } from '../types';
+import { t } from '../i18n';
 
 export type JumpTarget = { kind: 'juz'; juz: number } | { kind: 'surah'; surah: number } | { kind: 'page'; page: number };
 
@@ -77,6 +79,57 @@ export function jumpablePages(user: User, memorized: UserPage[]): Set<number> {
 export function todayStartPage(user: User, revisionDate: Date, memorized: UserPage[]): number | null {
   return getPagesScheduledForDate(user, revisionDate, memorized)[0] ?? null;
 }
+
+/**
+ * What keeps the plan in place when the memorized pages change: a page newly memorized, or partly (MEM-24), joins the cycle
+ * in its place, and a page unmarked leaves it. The automatic plan reads a window over the memorized pages in order, so such
+ * a change before today's place moved every day after it (Majd, Dec 13 2026: page 285 partly memorized at 01:07 turned the
+ * day he had finished into 562-571 and tomorrow into Al-Jinn's first page, both done).
+ * - Before today's pages: the offset keeps today starting on the same page, and every day after with it.
+ * - Among today's own pages (one unmarked, or memorized between them): today keeps its pages (those still memorized), held
+ *   by a carry-over for today as Add to today and Jump hold theirs, and tomorrow keeps its start. Moving the start alone
+ *   took tomorrow's first page into a day already finished, or pushed one revised today onto tomorrow (Dec 13 2026).
+ * Null when nothing moves: a custom or juz plan (their days hold their own pages), nothing memorized before, or today
+ * unchanged. The new page comes round in its turn.
+ */
+export function keepPlace(
+  user: User,
+  revisionDate: Date,
+  before: UserPage[],
+  after: UserPage[],
+): Pick<User, 'scheduleShiftPages'> & Partial<Pick<User, 'carryOver'>> | null {
+  if (hasCustomPlan(user) || isJuzMode(user)) return null;
+  const todayBefore = getPagesScheduledForDate(user, revisionDate, before);
+  if (todayBefore.length === 0) return null;
+  const memorized = new Set(after.map((p) => p.pageNumber));
+  const was = todayBefore[0];
+  // Today's start kept: its pages as they were, or only the start moved.
+  const kept = memorized.has(was) ? startingAt(user, revisionDate, after, was) : null;
+  const keptToday = getPagesScheduledForDate({ ...user, ...(kept ?? {}) }, revisionDate, after);
+  if (kept && sameList(keptToday, todayBefore)) return kept.scheduleShiftPages === (user.scheduleShiftPages ?? 0) ? null : kept;
+  // A change among today's own pages: tomorrow keeps its start and today its pages. Today's own carry-over (pages added
+  // to it) stays as it is: the start alone, as before.
+  const today = dateToLocalISODay(revisionDate);
+  const tomorrow = new Date(revisionDate);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const next = todayStartPage(user, tomorrow, before);
+  if (carryOverOn(user, today) || next == null || !memorized.has(next)) return kept?.scheduleShiftPages !== (user.scheduleShiftPages ?? 0) ? kept : null;
+  const moved = startingAt(user, tomorrow, after, next);
+  if (!moved) return null;
+  const pages = todayBefore.filter((p) => memorized.has(p));
+  const perDay = Math.min(user.dailyPageCapacity, after.length);
+  return { ...moved, carryOver: { day: today, pages, skip: perDay } };
+}
+
+/** The offset that starts `date` on `page`, the user's own when it already does; null when the plan doesn't reach it. */
+function startingAt(user: User, date: Date, memorized: UserPage[], page: number): Pick<User, 'scheduleShiftPages'> | null {
+  if (todayStartPage(user, date, memorized) === page) return { scheduleShiftPages: user.scheduleShiftPages ?? 0 };
+  const moved = jumpPages(user, { revisionDate: date, memorized, logs: [] }, new Set([page]));
+  if (!moved || todayStartPage({ ...user, ...moved.fields }, date, memorized) !== page) return null;
+  return moved.fields;
+}
+
+const sameList = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((p, i) => p === b[i]);
 
 /**
  * Where a target starts in a cycle of pages read from `from` onward: the first
@@ -199,14 +252,12 @@ export function undoJump(current: User, before: User): User {
 }
 
 /**
- * Where today now starts, for the toast, surahs and juz first, never the page
- * (lib/passages): "Juz 12" at its start, else "Juz 12 · Hud, ayah 29"; the surah
- * chosen when today starts at its first page ("Al-Kahf", though that page opens
- * with the end of Al-Isra), else where the page begins ("Al-Kahf, ayah 75").
+ * Where today now starts, for the toast (lib/passages): "Juz 12" at its start; the surah chosen when today starts at its
+ * first page ("Al-Kahf", though that page opens with the end of Al-Isra); else the page it starts on ("Hud, 5th page").
  */
 export function describeStart(target: JumpTarget, startPage: number): string {
   if (target.kind === 'juz') {
-    return startPage === getPagesForJuz(target.juz)[0] ? `Juz ${target.juz}` : `Juz ${target.juz} · ${placeOfPage(startPage)}`;
+    if (startPage === getPagesForJuz(target.juz)[0]) return t('lib.plan.jumpJuz', { n: target.juz });
   }
   if (target.kind === 'surah' && startPage === getPagesForSurah(target.surah)[0]) return surahName(target.surah);
   return placeOfPage(startPage);

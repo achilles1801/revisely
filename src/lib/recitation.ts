@@ -9,8 +9,8 @@
 // not start within LOAD_TIMEOUT_MS (offline) gives up. The screens showing it
 // take it over in turn (`adopt`); elsewhere a mini player stands in
 // (components/player/MiniPlayer). On Android the lock screen's controls are a
-// media notification that can outlive its service; see lib/mediaNotification for
-// what that needs here.
+// media notification that, on binaries before 1.0.4, can outlive its service; see
+// lib/mediaNotification for what that needs here.
 //
 // Audio comes from EveryAyah (everyayah.com), one file per verse named
 // SSSAAA.mp3, in a folder per reciter and style. Every folder listed was checked
@@ -26,7 +26,15 @@ import type { VerseRange } from './playbackPlan';
 import { getSurahDisplay } from './quranData';
 import { lockScreenArtwork } from './nowPlayingArtwork';
 import { logger } from './logger';
-import { dismissNotifications, readMediaNotifications } from './mediaNotification';
+import {
+  dismissNotifications,
+  mediaControlsLevel,
+  onTrackCommand,
+  readMediaNotifications,
+  stillOnLockScreen,
+} from './mediaNotification';
+import { between, t } from '../i18n';
+import { LAB_RECITERS, labHas, labReciterOf, labRecitersAllowed, labSource, refreshLabAccess, type LabReciter } from './labReciters';
 
 /**
  * How a reciter recites. Per-verse audio is organised by these styles, not by
@@ -34,10 +42,20 @@ import { dismissNotifications, readMediaNotifications } from './mediaNotificatio
  */
 export type RecitationStyle = 'murattal' | 'mujawwad' | 'muallim';
 
+/** A style's words (src/i18n/en/verse.ts, `styles`). */
+const styleInfo = (style: RecitationStyle) => ({
+  get label() {
+    return t(`verse.styles.${style}`);
+  },
+  get description() {
+    return t(`verse.styles.${style}Sub`);
+  },
+});
+
 export const STYLE_INFO: Record<RecitationStyle, { label: string; description: string }> = {
-  murattal: { label: 'Murattal', description: 'Measured, at a steady pace' },
-  mujawwad: { label: 'Mujawwad', description: 'Melodic, slower, with longer pauses' },
-  muallim: { label: "Mu'allim", description: 'Teaching: each verse with a pause to repeat' },
+  murattal: styleInfo('murattal'),
+  mujawwad: styleInfo('mujawwad'),
+  muallim: styleInfo('muallim'),
 };
 
 export interface ReciterInfo {
@@ -51,8 +69,12 @@ export interface ReciterInfo {
 export const RECITERS: ReciterInfo[] = [
   {
     id: 'husary',
-    name: 'Mahmoud Khalil Al-Husary',
-    short: 'Al-Husary',
+    get name() {
+      return t('reciters.husary');
+    },
+    get short() {
+      return t('reciters.husaryShort');
+    },
     styles: [
       { style: 'murattal', folder: 'Husary_64kbps' },
       { style: 'mujawwad', folder: 'Husary_Mujawwad_64kbps' },
@@ -61,8 +83,12 @@ export const RECITERS: ReciterInfo[] = [
   },
   {
     id: 'minshawi',
-    name: 'Muhammad Siddiq Al-Minshawi',
-    short: 'Al-Minshawi',
+    get name() {
+      return t('reciters.minshawi');
+    },
+    get short() {
+      return t('reciters.minshawiShort');
+    },
     styles: [
       { style: 'murattal', folder: 'Minshawy_Murattal_128kbps' },
       // The 64 kbps folder is missing surahs 44-46.
@@ -71,8 +97,12 @@ export const RECITERS: ReciterInfo[] = [
   },
   {
     id: 'abdulbasit',
-    name: 'Abdul Basit Abdul Samad',
-    short: 'Abdul Basit',
+    get name() {
+      return t('reciters.abdulbasit');
+    },
+    get short() {
+      return t('reciters.abdulbasitShort');
+    },
     styles: [
       { style: 'murattal', folder: 'Abdul_Basit_Murattal_64kbps' },
       { style: 'mujawwad', folder: 'Abdul_Basit_Mujawwad_128kbps' },
@@ -80,68 +110,112 @@ export const RECITERS: ReciterInfo[] = [
   },
   {
     id: 'alafasy',
-    name: 'Mishary Rashid Alafasy',
-    short: 'Alafasy',
+    get name() {
+      return t('reciters.alafasy');
+    },
+    get short() {
+      return t('reciters.alafasyShort');
+    },
     styles: [{ style: 'murattal', folder: 'Alafasy_64kbps' }],
   },
   {
     id: 'sudais',
-    name: 'Abdur-Rahman As-Sudais',
-    short: 'As-Sudais',
+    get name() {
+      return t('reciters.sudais');
+    },
+    get short() {
+      return t('reciters.sudaisShort');
+    },
     styles: [{ style: 'murattal', folder: 'Abdurrahmaan_As-Sudais_64kbps' }],
   },
   {
     id: 'shuraim',
-    name: "Sa'ud Ash-Shuraim",
-    short: 'Ash-Shuraim',
+    get name() {
+      return t('reciters.shuraim');
+    },
+    get short() {
+      return t('reciters.shuraimShort');
+    },
     styles: [{ style: 'murattal', folder: 'Saood_ash-Shuraym_64kbps' }],
   },
   {
     id: 'muaiqly',
-    name: 'Maher Al-Muaiqly',
-    short: 'Al-Muaiqly',
+    get name() {
+      return t('reciters.muaiqly');
+    },
+    get short() {
+      return t('reciters.muaiqlyShort');
+    },
     styles: [{ style: 'murattal', folder: 'MaherAlMuaiqly128kbps' }],
   },
   {
     id: 'ghamdi',
-    name: "Sa'ad Al-Ghamdi",
-    short: 'Al-Ghamdi',
+    get name() {
+      return t('reciters.ghamdi');
+    },
+    get short() {
+      return t('reciters.ghamdiShort');
+    },
     styles: [{ style: 'murattal', folder: 'Ghamadi_40kbps' }],
   },
   {
     id: 'ajamy',
-    name: 'Ahmed ibn Ali Al-Ajamy',
-    short: 'Al-Ajamy',
+    get name() {
+      return t('reciters.ajamy');
+    },
+    get short() {
+      return t('reciters.ajamyShort');
+    },
     styles: [{ style: 'murattal', folder: 'ahmed_ibn_ali_al_ajamy_128kbps' }],
   },
   {
     id: 'shatri',
-    name: 'Abu Bakr Ash-Shatri',
-    short: 'Ash-Shatri',
+    get name() {
+      return t('reciters.shatri');
+    },
+    get short() {
+      return t('reciters.shatriShort');
+    },
     styles: [{ style: 'murattal', folder: 'Abu_Bakr_Ash-Shaatree_64kbps' }],
   },
   {
     id: 'hudhaify',
-    name: 'Ali Al-Hudhaify',
-    short: 'Al-Hudhaify',
+    get name() {
+      return t('reciters.hudhaify');
+    },
+    get short() {
+      return t('reciters.hudhaifyShort');
+    },
     styles: [{ style: 'murattal', folder: 'Hudhaify_128kbps' }],
   },
   {
     id: 'ayyub',
-    name: 'Muhammad Ayyub',
-    short: 'Muhammad Ayyub',
+    get name() {
+      return t('reciters.ayyub');
+    },
+    get short() {
+      return t('reciters.ayyubShort');
+    },
     styles: [{ style: 'murattal', folder: 'Muhammad_Ayyoub_64kbps' }],
   },
   {
     id: 'tablawi',
-    name: 'Mohammad Al-Tablawi',
-    short: 'Al-Tablawi',
+    get name() {
+      return t('reciters.tablawi');
+    },
+    get short() {
+      return t('reciters.tablawiShort');
+    },
     styles: [{ style: 'murattal', folder: 'Mohammad_al_Tablaway_64kbps' }],
   },
   {
     id: 'dossari',
-    name: 'Yasser Ad-Dossari',
-    short: 'Ad-Dossari',
+    get name() {
+      return t('reciters.dossari');
+    },
+    get short() {
+      return t('reciters.dossariShort');
+    },
     styles: [{ style: 'murattal', folder: 'Yasser_Ad-Dussary_128kbps' }],
   },
 ];
@@ -160,14 +234,16 @@ export interface Voice {
 /** The voice for a saved choice; unknown reciters or styles fall back sensibly. */
 export function resolveVoice(choice: string | null | undefined): Voice {
   const [reciterId, style] = (choice ?? '').split(':');
-  const reciter = RECITERS.find((r) => r.id === reciterId) ?? RECITERS[0];
+  // Lab reciters (lib/labReciters) only for the accounts that may hear them; for others a lab choice is the default.
+  const pool: readonly ReciterInfo[] = labRecitersAllowed() ? [...RECITERS, ...LAB_RECITERS] : RECITERS;
+  const reciter = pool.find((r) => r.id === reciterId) ?? RECITERS[0];
   const entry = reciter.styles.find((s) => s.style === style) ?? reciter.styles[0];
   return { reciter, style: entry.style, folder: entry.folder, id: `${reciter.id}:${entry.style}` };
 }
 
 export function voiceLabel(voice: Voice): string {
   return voice.reciter.styles.length > 1
-    ? `${voice.reciter.name} · ${STYLE_INFO[voice.style].label}`
+    ? `${voice.reciter.name}${between()}${STYLE_INFO[voice.style].label}`
     : voice.reciter.name;
 }
 
@@ -190,7 +266,7 @@ export type RecitationStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'erro
 
 /** "Al-Baqarah 2:13": the mini player's and the lock screen's title. */
 export function verseTitle(v: VerseKey): string {
-  return `${getSurahDisplay(v.sura)?.nameDisplay ?? `Surah ${v.sura}`} ${v.sura}:${v.ayah}`;
+  return `${getSurahDisplay(v.sura)?.nameDisplay ?? t('common.surahN', { n: v.sura })} ${v.sura}:${v.ayah}`; // i18n-ignore (a name, then its numbers)
 }
 
 // A second of silence, looped through the pause after a verse: with nothing
@@ -262,10 +338,14 @@ export class Recitation {
   private appActive = true;
   private checking = false;
   private recheck = false;
+  /** Android: the binary carries expo-audio's notification fix (1.0.4 on; lib/mediaNotification). */
+  private readonly nativeFix = isAndroid() && mediaControlsLevel() >= 1;
 
   constructor() {
-    // Previous and next on the lock screen and in Control Center.
+    // Previous and next on the lock screen and in Control Center; on Android's
+    // notification from 1.0.4 (lib/mediaNotification).
     NowPlayingCommands?.addListener('onRemoteCommand', ({ command }) => this.skip(command === 'next' ? 1 : -1));
+    if (isAndroid()) onTrackCommand((direction) => this.skip(direction));
     // A recording starting or playing takes over the audio.
     onAudioClaimed((activity) => {
       if (activity !== 'recitation') this.stop();
@@ -287,7 +367,9 @@ export class Recitation {
 
   /** Choose the reciter and style; a verse in progress restarts in the new voice. */
   setVoice(choice: string | null | undefined) {
-    const next = resolveVoice(choice).id;
+    // A lab choice is kept as it is: before the account's claim is read it would resolve to the default.
+    const lab = labReciterOf(choice);
+    const next = lab ? `${lab.id}:${lab.styles[0].style}` : resolveVoice(choice).id;
     if (next === this.voice) return;
     this.voice = next;
     const { status, verse } = this.state;
@@ -354,7 +436,7 @@ export class Recitation {
     const metadata = {
       title: verseTitle(verse),
       artist: shortVoiceLabel(resolveVoice(this.voice)),
-      albumTitle: 'Revisely',
+      albumTitle: 'Revisely', // i18n-ignore (the app's name)
       artworkUrl: lockScreenArtwork(),
     };
     try {
@@ -434,7 +516,15 @@ export class Recitation {
       const { media, orphans } = await readMediaNotifications();
       const leftOver = this.onLockScreen ? orphans : [...media, ...orphans];
       if (leftOver.length) await dismissNotifications(leftOver);
-      if (!this.onLockScreen || media.length) return;
+      if (!this.onLockScreen) return;
+      if (this.nativeFix) {
+        // A notification put away while paused keeps its session (▶ brings it
+        // back), so nothing on show proves nothing: the player says whether its
+        // controls went (the app's task was removed).
+        if (this.player && !stillOnLockScreen(this.player)) this.lostNotification();
+        return;
+      }
+      if (media.length) return;
       const { status } = this.state;
       const settled = Date.now() - this.lockScreenSince >= NOTIFICATION_SETTLE_MS;
       // Playing with no notification may only mean Revisely's notifications are
@@ -452,6 +542,8 @@ export class Recitation {
    * Android, so it reads what is on show again and again for a moment instead.
    */
   private sweepLeftOvers() {
+    // The fixed service leaves nothing behind.
+    if (this.nativeFix) return;
     if (this.appActive) {
       setTimeout(() => void this.checkNotification(), NOTIFICATION_CHECK_MS);
       setTimeout(() => void this.checkNotification(), NOTIFICATION_CHECK_MS * 4);
@@ -547,6 +639,19 @@ export class Recitation {
 
   /** Load and play `verse`; `round` counts its repeats. */
   private start(verse: VerseKey, round: number) {
+    const lab = labReciterOf(this.voice);
+    if (lab && labRecitersAllowed() && !labHas(lab, verse)) {
+      // A surah the lab reciter has no recording of: on to the next verse it has in the range.
+      const to = this.nextLabVerse(lab, verse);
+      if (!to) {
+        this.clearLoadTimer();
+        this.clearGap();
+        this.player?.pause();
+        this.set({ status: 'error', verse });
+        return;
+      }
+      verse = to;
+    }
     // Every time: recording or playing a recording may have changed the mode.
     setAudioMode(false);
     claimAudio('recitation', this.owner ?? 'recitation');
@@ -557,15 +662,19 @@ export class Recitation {
     this.duration = 0;
     this.started = false;
     this.set({ status: 'loading', verse });
-    try {
-      player.replace({ uri: recitationUrl(verse, this.voice) });
-      this.applySpeed();
-      player.play();
-      this.showNowPlaying(verse);
-    } catch (err) {
-      logger.warn('Recitation failed to start', err);
-      this.set({ status: 'error', verse });
-      return;
+    if (lab) {
+      this.loadLab(lab, verse, player);
+    } else {
+      try {
+        player.replace({ uri: recitationUrl(verse, this.voice) });
+        this.applySpeed();
+        player.play();
+        this.showNowPlaying(verse);
+      } catch (err) {
+        logger.warn('Recitation failed to start', err);
+        this.set({ status: 'error', verse });
+        return;
+      }
     }
     this.loadTimer = setTimeout(() => {
       if (this.state.status === 'loading' && this.state.verse === verse) {
@@ -573,6 +682,42 @@ export class Recitation {
         this.set({ status: 'error', verse });
       }
     }, LOAD_TIMEOUT_MS);
+  }
+
+  /** The next verse in the range whose surah the lab reciter recorded. */
+  private nextLabVerse(lab: LabReciter, verse: VerseKey): VerseKey | null {
+    let to: VerseKey | null = verse;
+    while (to && !labHas(lab, to)) to = this.advance(to);
+    return to;
+  }
+
+  /** A lab reciter's verse: its file needs the account's token (lib/labReciters), so it loads a moment later. */
+  private loadLab(lab: LabReciter, verse: VerseKey, player: AudioPlayer) {
+    const still = () => this.state.status === 'loading' && this.state.verse === verse;
+    (labRecitersAllowed() ? Promise.resolve(true) : refreshLabAccess())
+      .then(async (ok) => {
+        if (!still()) return;
+        // Not allowed (any more): the default reciter, as resolveVoice gives.
+        if (!ok) return { uri: recitationUrl(verse, this.voice) };
+        if (!labHas(lab, verse)) {
+          const to = this.nextLabVerse(lab, verse);
+          if (to) this.start(to, this.round);
+          else this.set({ status: 'error', verse });
+          return;
+        }
+        return labSource(lab.styles[0].folder, verse);
+      })
+      .then((source) => {
+        if (!source || !still()) return;
+        player.replace(source);
+        this.applySpeed();
+        player.play();
+      })
+      .catch((err) => {
+        logger.warn('Lab recitation failed to start', err);
+        if (still()) this.set({ status: 'error', verse });
+      });
+    this.showNowPlaying(verse);
   }
 
   pause() {
@@ -657,6 +802,13 @@ export class Recitation {
     if (s.playbackState === 'failed') {
       this.clearLoadTimer();
       this.set({ status: 'error', verse });
+      return;
+    }
+    // Android: stopped from outside (before 1.0.4, "Hide" on the system's media
+    // control sends stop): the verse is no longer loaded, so ▶ loads it again.
+    if (isAndroid() && s.playbackState === 'idle' && this.started && status !== 'loading') {
+      this.started = false;
+      if (status === 'playing') this.set({ status: 'paused', verse });
       return;
     }
     if (s.playing && status === 'loading') {

@@ -1,11 +1,12 @@
 // The threaded sub-rows of the Activity day view carry no actions (editing happens in the log):
 // no swipe, no Delete, and no empty thread item (Majd's TestFlight report).
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { DayBlocks, timeRange } from '../DayBlocks';
 import * as firestoreService from '../../../services/firestoreService';
 import type { JournalNote } from '../../../types';
 import { describePassage, plainText } from '../../../lib/passages';
+
 
 jest.mock('../../../context/ThemeContext', () => {
   const mockPalette = new Proxy({}, { get: () => '#000000' });
@@ -42,7 +43,7 @@ describe('the Notes block (sub-rows carry no actions)', () => {
         notes={[note('n1', 'fyy')]}
         onEditReading={jest.fn()}
         onDeleteReading={jest.fn()}
-        onOpenLog={jest.fn()}
+        onEditNote={jest.fn()} onDeleteNote={jest.fn()} onDeleteAllNotes={jest.fn()}
         revisedLog={null}
         onDeleteRevised={jest.fn()}
         onDeleteMemorized={jest.fn()}
@@ -59,7 +60,7 @@ describe('the Notes block (sub-rows carry no actions)', () => {
 
   it('a day with no notes shows no Notes block at all', async () => {
     render(
-      <DayBlocks day="2026-11-05" revisionNotes={[]} memorizationNotes={[]} readings={[]} notes={[]} onEditReading={jest.fn()} onDeleteReading={jest.fn()} onOpenLog={jest.fn()} revisedLog={null} onDeleteRevised={jest.fn()} onDeleteMemorized={jest.fn()} onOpenRecording={jest.fn()} />,
+      <DayBlocks day="2026-11-05" revisionNotes={[]} memorizationNotes={[]} readings={[]} notes={[]} onEditReading={jest.fn()} onDeleteReading={jest.fn()} onEditNote={jest.fn()} onDeleteNote={jest.fn()} onDeleteAllNotes={jest.fn()} revisedLog={null} onDeleteRevised={jest.fn()} onDeleteMemorized={jest.fn()} onOpenRecording={jest.fn()} />,
     );
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByTestId('activity-block-notes')).toBeNull();
@@ -88,7 +89,7 @@ describe('the blocks as mock d1 and d2 read them', () => {
     notes: [],
     onEditReading: jest.fn(),
     onDeleteReading: jest.fn(),
-    onOpenLog: jest.fn(),
+    onEditNote: jest.fn(), onDeleteNote: jest.fn(), onDeleteAllNotes: jest.fn(),
     revisedLog: null,
     onDeleteRevised: jest.fn(),
     onDeleteMemorized: jest.fn(),
@@ -97,12 +98,25 @@ describe('the blocks as mock d1 and d2 read them', () => {
   const items = firestoreService.getActivityItemsForDay as jest.Mock;
   const assigned = Array.from({ length: 20 }, (_, i) => 522 + i);
 
-  it('Memorized: its chip and sub-line name the surah, not the page ("Start of Al-Mulk", "Al-Mulk 1–12 · 25 min")', async () => {
-    items.mockResolvedValueOnce({ revisions: [], memorized: [{ id: '2026-11-03', day: '2026-11-03', pages: [562], minutes: 25 }], reads: [], doneAhead: [] });
-    render(<DayBlocks {...base} day="2026-11-03" today="2026-11-03" />);
-    expect(await screen.findByText('Start of Al-Mulk', { normalizer: plainText })).toBeTruthy();
-    expect(screen.getByText('Al-Mulk 1–12 · 25 min', { normalizer: plainText })).toBeTruthy();
-    expect(screen.queryByText(/p\. 562|Page 562/)).toBeNull();
+  describe('[MEM-5] the Memorized entry as one line', () => {
+    it('[MEM-5] Memorized: one line, what and where ("Al-Mulk, 1st page · 1 page"), its time under the title', async () => {
+      items.mockResolvedValueOnce({ revisions: [], memorized: [{ id: '2026-11-03', day: '2026-11-03', pages: [562], minutes: 25 }], reads: [], doneAhead: [] });
+      render(<DayBlocks {...base} day="2026-11-03" today="2026-11-03" />);
+      expect(await screen.findByText('Al-Mulk, 1st page · 1 page', { normalizer: plainText })).toBeTruthy();
+      expect(screen.getByText('25 min', { normalizer: plainText })).toBeTruthy();
+      expect(screen.queryByText(/p\. 562|Page 562|of the Quran in all|memorized in all/)).toBeNull();
+    });
+
+    it('[MEM-5] Memorized, part of a page: by the ayah, with how many, and it opens the page with them highlighted', async () => {
+      // Majd, Dec 4 2026: "it should rly just be one line saying what i memorized and where"; "i expected to see that one verse that i
+      // memorized highlited".
+      items.mockResolvedValueOnce({ revisions: [], memorized: [{ id: '2026-11-03', day: '2026-11-03', pages: [282], verses: [17001] }], reads: [], doneAhead: [] });
+      const onOpenPage = jest.fn();
+      render(<DayBlocks {...base} day="2026-11-03" today="2026-11-03" onOpenPage={onOpenPage} />);
+      expect(await screen.findByText('Al-Isra, 1st page · start · 1 ayah', { normalizer: plainText })).toBeTruthy();
+      fireEvent.press(screen.getByTestId('activity-memorized-chip-282'));
+      expect(onOpenPage).toHaveBeenCalledWith(282, { sura: 17, ayah: 1 });
+    });
   });
 
   it('[REC-2] a timed sitting is named by the pages it held; one with no pages, "Timed in Read"', async () => {
@@ -117,7 +131,7 @@ describe('the blocks as mock d1 and d2 read them', () => {
       doneAhead: [],
     });
     render(<DayBlocks {...base} day="2026-11-03" today="2026-11-03" />);
-    expect(await screen.findByText('Al-Mulk, ayahs 1–26', { normalizer: plainText })).toBeTruthy();
+    expect(await screen.findByText('Al-Mulk, first 2 pages', { normalizer: plainText })).toBeTruthy();
     expect(screen.getByText('Timed in Read')).toBeTruthy();
     expect(screen.getByText('2 pages')).toBeTruthy();
   });
@@ -133,7 +147,7 @@ describe('the blocks as mock d1 and d2 read them', () => {
       doneAhead: [{ fromDay: '2026-11-01', pages: [542] }],
     });
     render(<DayBlocks {...base} day="2026-11-03" today="2026-11-03" />);
-    expect(await screen.findByText('Ahead for Wednesday 4 November: Al-Mulk 1–26', { normalizer: plainText })).toBeTruthy();
+    expect(await screen.findByText('Ahead for Wednesday 4 November: Al-Mulk, first 2 pages', { normalizer: plainText })).toBeTruthy();
     expect(screen.getByText('Catch-up for Monday 2 November: At-Taghabun', { normalizer: plainText })).toBeTruthy();
     expect(screen.getByText(`Done ahead on Sunday 1 November: ${plainText(describePassage([542], { form: 'compact' }))}`, { normalizer: plainText })).toBeTruthy();
     expect(screen.queryByText(/\d{4}-\d{2}-\d{2}/)).toBeNull();

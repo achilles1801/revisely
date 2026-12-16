@@ -1,5 +1,7 @@
+import { devAreaOn } from '../../lib/release/devFeatures';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Text } from '../v2/Text';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useHaptics } from '../../design/haptics';
@@ -10,19 +12,27 @@ import { revoBackAt } from '../../lib/revo/availability';
 import { REVO_MESSAGES, RevoError, revoBackend } from '../../lib/revo/backend';
 import { greetingState, type GreetingOpens } from '../../lib/revo/greeting';
 import { placeFacts, revoOpener } from '../../lib/revo/openers';
+import { ramadanOpener } from '../../lib/revo/ramadan';
+import { ramadanPhase } from '../../lib/ramadanDates';
+import { useRamadanDecor } from '../ramadan/quiet';
 import { prepare } from '../../lib/revo/facts';
 import type { RevoPlace } from '../../lib/revo/place';
 import { useRevoContext } from '../../lib/revo/useRevoContext';
-import { REVO_DAILY_QUESTIONS, type RevoAction, type RevoAttachment, type RevoMessage, type RevoRefusal } from '../../lib/revo/types';
+import { REVO_DAILY_QUESTIONS, type RevoAction, type RevoAttachment, type RevoMessage, type RevoRefusal, type TafsirBook } from '../../lib/revo/types';
+import { booksInWords, DEFAULT_TAFSIR_BOOKS } from '../../lib/revo/tafsirBooks';
 import { atListEnd } from '../../lib/revo/sheetFit';
 import { carryForTomorrow } from '../../lib/weakSpotActions';
 import { greetingName } from '../../lib/displayName';
 import { auth } from '../../lib/firebase';
 import { ChartCard, PlanCard } from './RevoCards';
 import { knownAction } from '../../lib/revo/screens';
-import { refreshRevoRelease } from '../../lib/revo/release';
+import { refreshRevoRelease, useRevoTafsirOn } from '../../lib/revo/release';
 import { RevoComposer } from './RevoComposer';
-import { Chips, FeedbackRow, LimitCard, ReviewRow, RevoHeader, RevoText, Typing, UserBubble } from './RevoParts';
+import { TafsirSources } from './TafsirSources';
+import { Chips, ContextChip, FeedbackRow, LimitCard, ReviewRow, RevoHeader, RevoText, Typing, UserBubble } from './RevoParts';
+import { pageScope, type RevoQuranOpen } from '../../lib/revo/open';
+import { describePassage, plainText } from '../../lib/passages';
+import { t } from '../../i18n';
 
 /**
  * A conversation with Revo. A new one opens on a line written from today's data as it is now (no
@@ -38,6 +48,9 @@ export function RevoChat({
   usage,
   attachments,
   onAttachments,
+  quran = null,
+  onQuran,
+  tafsirBooks = DEFAULT_TAFSIR_BOOKS,
   onAdd,
   onHistory,
   onMemory,
@@ -57,6 +70,11 @@ export function RevoChat({
   /** What + attached to the next question (several at most REVO_MAX_ATTACHMENTS). */
   attachments: RevoAttachment[];
   onAttachments: (list: RevoAttachment[]) => void;
+  /** Opened from the mushaf (REVO-45): the page or ayah the questions are about, answered from the tafsir (REVO-44). */
+  quran?: RevoQuranOpen | null;
+  onQuran?: (q: RevoQuranOpen | null) => void;
+  /** The books Revo answers about the Qur'an from (Settings → Revo AI → Tafsir, REVO-47), named in its line from the mushaf. */
+  tafsirBooks?: readonly TafsirBook[];
   /** Opens Add to chat. */
   onAdd: () => void;
   onHistory: () => void;
@@ -84,6 +102,8 @@ export function RevoChat({
   const [messages, setMessages] = useState<RevoMessage[]>([]);
   // A question sent and not answered yet (shown with Revo thinking).
   const [pending, setPending] = useState<{ text: string; attached: { kind: string; label: string }[] } | null>(null);
+  // The pending question's answer so far, while it is written (Revisely Dev, an answer from the tafsir: REVO-44).
+  const [streamed, setStreamed] = useState('');
   const [refusal, setRefusal] = useState<{ kind: RevoRefusal; message: string; retry?: string } | null>(null);
   const scroll = useRef<ScrollView>(null);
   // Whether the list shows its end. A list that gets shorter (the keyboard coming up, the sheet
@@ -127,17 +147,54 @@ export function RevoChat({
       return null;
     }
   }, [context, place, sources, strength]);
-  const opener = useMemo(() => (context ? revoOpener(name, context, facts, open, extras) : null), [context, name, facts, open, extras]);
-  const greeting = opener?.text ?? null;
+  // In Ramadan with the theme showing (THEME-8): "Ramadan Kareem" first, and from Home the Ramadan suggestions.
+  const ramadanShows = useRamadanDecor();
+  const phase = ramadanShows ? ramadanPhase(day) : null;
+  const phaseKey = phase?.kind ?? null;
+  const opener = useMemo(
+    () => (context ? ramadanOpener(revoOpener(name, context, facts, open, extras), name, phase, facts != null) : null),
+    [context, name, facts, open, extras, phaseKey], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  // From the mushaf, a new conversation is about the page or ayah (REVO-45): its own line and starters.
+  const fromMushaf = quran != null && !chatId;
+  // Revisely Dev (REVO-46): while today isn't done, the greeting offers the tafsir of the next page to revise; not while
+  // answers from the tafsir are switched off (REVO-48).
+  const tafsirOn = useRevoTafsirOn();
+  const nextPage = !fromMushaf && !chatId && (place == null || place.kind === 'home') && devAreaOn('revoQuran') && tafsirOn && context && !context.today.done ? (context.today.nextPages[0] ?? null) : null;
+  const nextOffer: RevoQuranOpen | null = nextPage ? { scope: pageScope(nextPage), label: plainText(describePassage([nextPage])), kind: 'page' } : null;
+  const greeting = fromMushaf
+    ? t(quran.kind === 'page' ? 'revo.tafsir.greetingPage' : 'revo.tafsir.greetingAyah', { books: booksInWords(tafsirBooks) })
+    : opener?.text && nextOffer
+      ? `${opener.text} ${t('revo.tafsir.nextOffer', { place: nextOffer.label })}`
+      : (opener?.text ?? null);
   const lastRevo = [...messages].reverse().find((m) => m.role === 'revo');
-  const chips = chatId ? (lastRevo?.chips ?? []) : (opener?.chips ?? []);
+  // REVO-47: the chosen books said nothing, and another book does: its view is the one starter, until it's taken.
+  const offer = chatId && lastRevo?.offer && messages[messages.length - 1]?.id === lastRevo.id ? lastRevo.offer : null;
+  const offerChip = offer ? t('revo.tafsir.offerButton', { book: t(`revo.tafsir.bookIn.${offer}`) }) : null;
+  const chips = offerChip
+    ? [offerChip]
+    : chatId
+    ? (lastRevo?.chips ?? [])
+    : fromMushaf
+      ? quran.kind === 'page'
+        ? [t('revo.tafsir.startPage1'), t('revo.tafsir.startPage2'), t('revo.tafsir.startPage3')]
+        : [t('revo.tafsir.startAyah1'), t('revo.tafsir.startAyah2'), t('revo.tafsir.startAyah3')]
+      : nextOffer
+        ? // Three starters in all, but Ramadan's three suggestions from Home all stay (THEME-8).
+          [t('revo.tafsir.nextChip'), ...(opener?.chips ?? [])].slice(0, phase?.kind === 'during' && facts == null ? 4 : 3)
+        : (opener?.chips ?? []);
 
-  const ask = async (question: string) => {
+  const ask = async (question: string, fromBook: TafsirBook | null = null) => {
     const ctx = build();
     if (!ctx) return;
     const sent = attachments;
     setRefusal(null);
-    setPending({ text: question, attached: sent.map((a) => ({ kind: a.kind, label: a.label })) });
+    // The greeting's offer (REVO-46) asks about the next page; otherwise the page or ayah from the mushaf, if any.
+    const about = nextOffer && question === t('revo.tafsir.nextChip') ? nextOffer : quran;
+    setPending({
+      text: question,
+      attached: [...(about && !chatId ? [{ kind: 'quran', label: about.label }] : []), ...sent.map((a) => ({ kind: a.kind, label: a.label }))],
+    });
     onAttachments([]);
     onExpand();
     try {
@@ -146,10 +203,13 @@ export function RevoChat({
         chatId,
         day,
         question,
-        context: ctx,
+        // REVO-43: opened from Edit schedule (Revisely Dev, and the store app from 1.0.5: `full`), where Revo can draft a schedule.
+        context: place?.kind === 'schedule' && (ctx.app === 'dev' || ctx.full === true) ? { ...ctx, place: 'schedule' } : ctx,
         attach: sent.length === 1 ? sent[0] : null,
         ...(sent.length > 1 ? { attachments: sent } : {}),
-      });
+        ...(about ? { quran: about.scope } : {}),
+        ...(fromBook ? { tafsirBook: fromBook } : {}),
+      }, devAreaOn('revoQuran') ? { onText: setStreamed } : undefined);
       // Checked by the backend, and read here, never inside a state update: React throws an
       // updater's error again while rendering, outside this try (REACT-NATIVE-10).
       const { question: asked, reply } = result;
@@ -171,6 +231,7 @@ export function RevoChat({
       if (sent.length > 0) onAttachments(sent);
     } finally {
       setPending(null);
+      setStreamed('');
     }
   };
 
@@ -254,6 +315,8 @@ export function RevoChat({
                 />
               ) : null}
               {m.textAfter ? <RevoText text={m.textAfter} /> : null}
+              {m.sources?.length ? <TafsirSources sources={m.sources} /> : null}
+              {m.offer ? <RevoText text={t('revo.tafsir.offer', { book: t(`revo.tafsir.book.${m.offer}`) })} testID="revo-tafsir-offer" /> : null}
               {knownAction(m.action) ? (
                 <PlanCard
                   action={m.action}
@@ -261,6 +324,10 @@ export function RevoChat({
                   onDo={() => void act(m)}
                   onDismiss={() => chatId && void backend.setActionState(uid, chatId, m.id, 'dismissed')}
                 />
+              ) : null}
+              {/* (Revisely Dev, REVO-50) A second place the answer names: a second card that just opens it. */}
+              {m.also && m.also.kind === 'openScreen' && knownAction(m.also) ? (
+                <PlanCard action={m.also} onDo={() => onAction(m.also!)} testID="revo-also" />
               ) : null}
               <FeedbackRow
                 feedback={m.feedback}
@@ -274,7 +341,14 @@ export function RevoChat({
         {pending ? (
           <>
             <UserBubble text={pending.text} attached={pending.attached} testID="revo-question" />
-            <Typing />
+            {streamed ? (
+              // The answer as it is written; the finished one, with the books' words under it, takes its place.
+              <View style={styles.revo} testID="revo-streaming">
+                <RevoText text={streamed} />
+              </View>
+            ) : (
+              <Typing />
+            )}
           </>
         ) : null}
         {refusal && refusal.kind !== 'daily' && refusal.kind !== 'monthly' && refusal.kind !== 'resting' ? (
@@ -282,7 +356,8 @@ export function RevoChat({
             {refusalText(refusal)}
             {refusal.retry ? (
               <Text style={{ color: palette.link }} onPress={() => void ask(refusal.retry!)} suppressHighlighting>
-                {'  '}Try again
+                {'  '}
+                {t('common.tryAgain')}
               </Text>
             ) : null}
           </Text>
@@ -290,21 +365,33 @@ export function RevoChat({
       </ScrollView>
       <View style={[styles.gutter, styles.foot]}>
         {capped ? (
-          <LimitCard title="Revo is resting" body="Revo has reached this month’s limit for everyone. It’s back next month. Your conversations stay in History." />
+          <LimitCard title={t('revo.chat.resting')} body={t('revo.chat.capped')} />
         ) : resting ? (
-          <LimitCard title="Revo is resting" body={`${refusal?.message ?? ''} Your conversations stay in History.`} />
+          <LimitCard title={t('revo.chat.resting')} body={t('revo.chat.restingBody', { message: refusal?.message ?? '' })} />
         ) : outOfQuestions ? (
-          <LimitCard title={`That’s today’s ${REVO_DAILY_QUESTIONS} questions`} body={`${back.long} Your conversations stay in History.`} />
+          <LimitCard
+            title={t('revo.chat.dailyTitle', { n: REVO_DAILY_QUESTIONS })}
+            body={t('revo.chat.dailyBody', { back: back.long })}
+          />
         ) : (
-          <Chips chips={chips} onPick={(c) => void ask(c)} disabled={pending != null} />
+          <Chips
+            chips={chips}
+            onPick={(c) => void (offer && c === offerChip ? ask(t('revo.tafsir.offerAsk', { book: t(`revo.tafsir.bookIn.${offer}`) }), offer) : ask(c))}
+            disabled={pending != null}
+          />
         )}
+        {fromMushaf ? (
+          <View style={styles.quranChip}>
+            <ContextChip label={quran.label} kind="quran" onRemove={onQuran ? () => onQuran(null) : undefined} />
+          </View>
+        ) : null}
         <RevoComposer
-          onSend={(t) => void ask(t)}
+          onSend={(question) => void ask(question)}
           onAdd={onAdd}
           attachments={attachments}
           onRemoveAttach={(i) => onAttachments(attachments.filter((_, j) => j !== i))}
           disabled={outOfQuestions || capped || resting}
-          disabledText={capped ? 'Back next month' : resting ? 'Back later' : back.short}
+          disabledText={capped ? t('revo.chat.backNextMonth') : resting ? t('revo.chat.backLater') : back.short}
           busy={pending != null}
           onFocus={onExpand}
         />
@@ -325,5 +412,6 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, gap: 20 },
   revo: { gap: 14 },
   foot: { gap: 12, paddingTop: 8 },
+  quranChip: { flexDirection: 'row' },
   error: { fontSize: 15, lineHeight: 21 },
 });

@@ -4,9 +4,10 @@
 
 import { RevisionLog, User, UserPage } from '../types';
 import { calendarDaysBetween, getPagesForDay, juzModeCycle } from './algorithm';
-import { creditIndex } from './aheadCredit';
+import { creditIndex, creditWindow } from './aheadCredit';
 import { dateToLocalISODay } from './schedulePlans';
 import { revisablePages } from './memorizedAyahs';
+import { dayMonth, t, weekdayName } from '../i18n';
 
 const MAX_DAYS_AHEAD = 400;
 
@@ -22,7 +23,7 @@ export function revisionDayAfter(day: string): string {
 
 /** "Wed": a revision day's weekday, for the header and Activity. */
 export function weekdayLabel(day: string): string {
-  return parseDay(day).toLocaleDateString('en-US', { weekday: 'short' });
+  return weekdayName(parseDay(day), 'short');
 }
 
 /**
@@ -31,9 +32,9 @@ export function weekdayLabel(day: string): string {
  */
 export function aheadDayLabel(today: string, day: string, opts: { long?: boolean } = {}): string {
   const d = parseDay(day);
-  const weekday = opts.long ? d.toLocaleDateString('en-US', { weekday: 'long' }) : weekdayLabel(day);
-  if (calendarDaysBetween(parseDay(today), d) < 7) return weekday;
-  return `${weekday} ${d.getDate()} ${d.toLocaleDateString('en-US', { month: 'short' })}`;
+  const weekday = opts.long ? 'long' : 'short';
+  if (calendarDaysBetween(parseDay(today), d) < 7) return weekdayName(d, weekday);
+  return dayMonth(d, { weekday, month: 'short' });
 }
 
 function addDays(day: string, delta: number): string {
@@ -51,6 +52,12 @@ export interface RevisionDayPlan {
    * before it (AHEAD-3: Majd, Nov 9 2026, the cycle restarts). Absent otherwise.
    */
   round?: true;
+  /**
+   * Pages of this day, and of days passed over before it, that the session has already revised as pages from Insights
+   * (`covers`): day → pages. They count for that day now (AHEAD-3), so the plan leaves them out and a day they fill is
+   * passed over. Absent when none.
+   */
+  covered?: Record<string, number[]>;
 }
 
 /**
@@ -72,17 +79,36 @@ export function nextRevisionDayPlan(
   after: string,
   taken: ReadonlySet<number>,
   logs: readonly RevisionLog[] = [],
+  /**
+   * Pages the session has revised as pages from Insights (ACT-24), put in front of an earlier day that isn't
+   * theirs. They aren't the schedule coming round: each is done for the first later day that has it (`covered`).
+   */
+  covers: ReadonlySet<number> = new Set(),
 ): RevisionDayPlan | null {
   const memorized = revisablePages(pages);
   const index = creditIndex(logs);
+  // Pages revised ahead count for a later day the plan moved them to (creditWindow), but never pages from Insights the
+  // session revised in front of an earlier day: those go to the first later day that has them (`covered`, ACT-24).
+  const windowed = creditIndex(logs, creditWindow(user, memorized.length));
+  const left = new Set(covers);
+  const covered: Record<string, number[]> = {};
   for (let delta = 1; delta <= MAX_DAYS_AHEAD; delta++) {
     const day = addDays(after, delta);
     const scheduled = getPagesForDay(user, parseDay(day), memorized);
     if (scheduled.length === 0) continue;
-    const credited = index.get(day);
-    const remaining = credited ? scheduled.filter((p) => !credited.has(p)) : scheduled;
+    const exact = index.get(day);
+    const moved = windowed.get(day);
+    const credited = (p: number) => !!exact?.has(p) || (!!moved?.has(p) && !covers.has(p));
+    let remaining = scheduled.filter((p) => !credited(p));
+    const here = remaining.filter((p) => left.has(p));
+    if (here.length > 0) {
+      covered[day] = here;
+      for (const p of here) left.delete(p);
+      remaining = remaining.filter((p) => !here.includes(p));
+    }
     if (remaining.length === 0) continue;
-    return remaining.some((p) => taken.has(p)) ? { day, pages: remaining, round: true } : { day, pages: remaining };
+    const plan: RevisionDayPlan = { day, pages: remaining, ...(Object.keys(covered).length > 0 ? { covered } : {}) };
+    return remaining.some((p) => taken.has(p) && !covers.has(p)) ? { ...plan, round: true } : plan;
   }
   return null;
 }
@@ -128,26 +154,23 @@ export function aheadLead(
   /** The weekday in full ("Thursday"), as Revo words it. */
   opts: { long?: boolean } = {},
 ): string {
-  if (plan.day === revisionDayAfter(today)) return 'Tomorrow';
-  if (plan.pages.length > 0 && startsCycle(user, pages, plan.day, plan.pages[0])) return 'Next cycle';
+  if (plan.day === revisionDayAfter(today)) return t('lib.plan.tomorrow');
+  if (plan.pages.length > 0 && startsCycle(user, pages, plan.day, plan.pages[0])) return t('lib.plan.nextCycle');
   return aheadDayLabel(today, plan.day, opts);
 }
 
 /**
- * The pages of one revision day still to revise, as a plan (Home's "starts at"
- * line opens it). Pages of that day already done (`logs`, see creditedOnDay)
- * are left out, so the session opens on the first page not yet done.
+ * One revision day as its session holds it (Home's "starts at" line, Keep going): all of its pages, in the schedule's
+ * order, the ones already done too (AHEAD-1). The session shows those checked and opens on the first not done
+ * (firstNotDone); it used to leave them out, so a page done before leaving vanished from the day (Nov 26 2026).
  */
-export function revisionDayPlan(
-  user: User,
-  pages: readonly UserPage[],
-  day: string,
-  logs: readonly RevisionLog[] = [],
-): RevisionDayPlan {
-  const memorized = revisablePages(pages);
-  const credited = creditIndex(logs).get(day);
-  const scheduled = getPagesForDay(user, parseDay(day), memorized);
-  return { day, pages: credited ? scheduled.filter((p) => !credited.has(p)) : [...scheduled] };
+export function revisionDayPlan(user: User, pages: readonly UserPage[], day: string): RevisionDayPlan {
+  return { day, pages: [...getPagesForDay(user, parseDay(day), revisablePages(pages))] };
+}
+
+/** The first of a day's pages not yet done (`done`); its first page when all are. */
+export function firstNotDone(dayPages: readonly number[], done: ReadonlySet<number>): number | undefined {
+  return dayPages.find((p) => !done.has(p)) ?? dayPages[0];
 }
 
 /**
@@ -160,7 +183,7 @@ export function daysDoneAhead(
   logs: readonly RevisionLog[],
 ): Set<string> {
   const memorized = revisablePages(pages);
-  const index = creditIndex(logs);
+  const index = creditIndex(logs, creditWindow(user, memorized.length));
   const done = new Set<string>();
   for (const log of logs) {
     for (const day of Object.keys(log.ahead ?? {})) {

@@ -1,8 +1,8 @@
-# Activity's "Add to today" (the day's +, as trimmed on Nov 7 2026): Revised elsewhere logs today's
-# pages not revised and the day shows them at once, then has none left to offer; Memorized and a note
-# show at once; the Memorized picker has its wheel; pages logged by hand are deleted from the Revised
+# Activity's "Add to today" (the day's +, as trimmed on Nov 7 2026): Revised elsewhere (its search, ACT-33) logs today's
+# pages not revised and the day shows them at once, then has them no more; Memorized and a note
+# show at once; the Memorized sheet's Surah has its wheel; pages logged by hand are deleted from the Revised
 # block's menu; yesterday's + says "Add to yesterday"; an older day's + opens a note straight away.
-# Rules (BEHAVIOUR.md): ACT-5, ACT-13, ACT-14, ACT-17
+# Rules (BEHAVIOUR.md): ACT-5, ACT-13, ACT-14, ACT-17, ACT-33
 # The account is the Activity mocks' (scripts/seed-activity.js): today is Tuesday 3 November, its
 # session 18 of 20 with At-Taghabun (556–557) not revised, p. 562 memorized, 562–563 read at 8:05.
 appId: com.revisionbuddy.app
@@ -17,10 +17,10 @@ appId: com.revisionbuddy.app
 - runFlow: ../subflows/relaunch.yaml
 - runFlow: ../subflows/backup-notice.yaml
 - tapOn:
-    id: open-activity
+    id: tab-ActivityTab
 - extendedWaitUntil:
     visible:
-      id: activity-blocks-views
+      id: activity-sections-list
     timeout: 20000
 - tapOn:
     id: calendar-day-2026-11-03
@@ -42,17 +42,38 @@ appId: com.revisionbuddy.app
 - assertNotVisible:
     id: sheet-action-read
 
-# Revised elsewhere (ACT-5, ACT-13): today's two pages not revised, ticked; Add: 20 of 20 at once.
+# Revised elsewhere (ACT-5, ACT-13, ACT-33): nothing chosen at first; the search finds today's two pages not revised
+# (At-Taghabun); chosen, the foot says the day becomes 20 of 20; Add: 20 of 20 at once.
 - tapOn:
     id: sheet-action-revised
 - extendedWaitUntil:
     visible:
-      id: add-revised-page-557
+      id: elsewhere-search
     timeout: 10000
 # Each sheet slides up; a tap while it moves can miss (iOS).
 - waitForAnimationToEnd
-- assertVisible:
-    id: add-revised-page-556
+- extendedWaitUntil:
+    visible:
+      id: elsewhere-summary
+      text: "Nothing chosen yet"
+    timeout: 5000
+- tapOn:
+    id: elsewhere-search
+- inputText: taghabun
+- extendedWaitUntil:
+    visible:
+      id: elsewhere-result-surah-64
+    timeout: 10000
+- tapOn:
+    id: elsewhere-result-surah-64
+- extendedWaitUntil:
+    visible:
+      id: elsewhere-summary-detail
+      text: ".*20 of 20.*"
+    timeout: 10000
+# The field's search key puts the keyboard away, so Add is in reach.
+- pressKey: Enter
+- waitForAnimationToEnd
 - tapOn:
     id: add-revised-add
 - extendedWaitUntil:
@@ -63,7 +84,7 @@ appId: com.revisionbuddy.app
     visible: "Revised, 20 of 20"
     timeout: 10000
 
-# Nothing left to offer.
+# Nothing left to offer there: At-Taghabun is revised today, so the search no longer has it.
 - tapOn:
     id: day-add
 - extendedWaitUntil:
@@ -74,10 +95,21 @@ appId: com.revisionbuddy.app
     id: sheet-action-revised
 - extendedWaitUntil:
     visible:
-      id: add-revised-none
+      id: elsewhere-search
     timeout: 10000
 - waitForAnimationToEnd
-- tapOn: "Cancel"
+- tapOn:
+    id: elsewhere-search
+- inputText: taghabun
+- extendedWaitUntil:
+    visible:
+      id: "elsewhere-result-.*|elsewhere-no-results"
+    timeout: 10000
+- assertNotVisible:
+    id: elsewhere-result-surah-64
+- pressKey: Enter
+- waitForAnimationToEnd
+- runFlow: ../subflows/close-sheet.yaml
 - extendedWaitUntil:
     notVisible:
       id: add-revised-sheet
@@ -105,6 +137,7 @@ appId: com.revisionbuddy.app
     notVisible:
       id: add-memorized-sheet
     timeout: 10000
+# At once: the 1st page (seeded) and all of the 2nd, added by its ayahs, are 2 pages (MEM-1, MEM-5).
 - extendedWaitUntil:
     visible: "Memorized, 2 pages"
     timeout: 10000
@@ -141,8 +174,8 @@ appId: com.revisionbuddy.app
     direction: DOWN
     timeout: 10000
 
-# The Memorized picker (ACT-5): its wheel shows, and Use fills the surah's pages. It opens on
-# Al-Fatihah (its rows can't be tapped by id on iOS: the wheel is one adjustable element).
+# The Memorized sheet's Surah (ACT-5, MEM-8): its wheel shows at once, and Use names the surah, its page under it. It
+# opens on Al-Fatihah (its rows can't be tapped by id on iOS: the wheel is one adjustable element).
 - scrollUntilVisible:
     element:
       id: activity-block-revised
@@ -171,22 +204,13 @@ appId: com.revisionbuddy.app
     id: range-use
 - extendedWaitUntil:
     visible:
-      id: add-memorized-pages
-      text: "Al.Fatihah · 1 page"
+      id: add-memorized-name
+      text: "Al.F.ti.ah"
     timeout: 10000
-# Whole pages' To: a wheel of pages, each row naming the surah the page starts in ("2 · Al-Baqarah"),
-# from From on. A flick moves it on (no assertion: how far a flick goes varies), for the screenshot.
-- tapOn:
-    id: add-memorized-to
 - extendedWaitUntil:
     visible:
-      id: add-memorized-to-picker-page
-    timeout: 5000
-- swipe:
-    from:
-      id: add-memorized-to-picker-page
-    direction: UP
-    duration: 400
+      id: add-memorized-preview-1
+    timeout: 10000
 - waitForAnimationToEnd
 - runFlow:
     file: ../subflows/shot.yaml
@@ -212,7 +236,7 @@ appId: com.revisionbuddy.app
     id: back
 - extendedWaitUntil:
     visible:
-      id: activity-blocks-views
+      id: activity-sections-list
     timeout: 20000
 - tapOn:
     id: calendar-day-2026-11-02
@@ -235,7 +259,7 @@ appId: com.revisionbuddy.app
     id: back
 - extendedWaitUntil:
     visible:
-      id: activity-blocks-views
+      id: activity-sections-list
     timeout: 20000
 - tapOn:
     id: calendar-day-2026-11-01

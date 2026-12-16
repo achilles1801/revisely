@@ -1,0 +1,128 @@
+name: Dev backend
+
+# Deploys the dev Firebase project (CLAUDE.md "Dev stack": Revisely Dev's backend) from develop: the
+# Firestore rules and indexes, the Storage rules and every Cloud Function, when develop has a change
+# to them that dev doesn't, and by hand. Majd's standing OK for dev-only deploys (Nov 11 2026). Production
+# (revision-buddy-3a398) is never deployed from here: its deploys stay by hand, on his word.
+#
+# Every push to develop looks (a few seconds), and what goes out is develop's head, not the push's own
+# commit: a push GitHub started no run for is caught up by the next one, whatever it changed, and a run
+# that starts late never takes dev back. .github/scripts/dev-backend.sh says how and does the rest.
+#
+# Keyless: the job's GitHub OIDC token is exchanged through Google Workload Identity Federation for a
+# deploy service account of the dev project. The pool accepts only this repository's develop branch,
+# and the account has roles on the dev project only (PLAN §3.C; ~/Documents/revisely-dev-stack).
+#
+# Off until the dev project exists: the repository variable DEV_BACKEND is 'true' once
+# DEV_FIREBASE_PROJECT (the project id), DEV_WIF_PROVIDER (projects/<number>/locations/global/
+# workloadIdentityPools/github/providers/github) and DEV_DEPLOY_SA (the service account's email) are
+# set. None of them is a secret. The functions' secret (ANTHROPIC_COACH_KEY) lives in the dev
+# project's Secret Manager; a deploy fails until it is set there.
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Anything to deploy?
+    if: ${{ vars.DEV_BACKEND == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.check.outputs.needed }}
+    steps:
+      - name: Only from develop
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/develop" ]; then
+            echo "::error::Deploys come from develop only (this is $GITHUB_REF)."
+            exit 1
+          fi
+
+      # develop's head and its history; no file's contents but the head's.
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          filter: blob:none
+
+      - id: check
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+        run: sh .github/scripts/dev-backend.sh check >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy to the dev project
+    needs: check
+    if: ${{ vars.DEV_BACKEND == 'true' && needs.check.outputs.needed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One deploy at a time; a newer one waits rather than cancelling one halfway.
+    concurrency:
+      group: dev-backend
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation
+    outputs:
+      deployed: ${{ steps.deploy.outputs.deployed }}
+    env:
+      PROJECT: ${{ vars.DEV_FIREBASE_PROJECT }}
+    steps:
+      - name: Only ever the dev project, only from develop
+        run: |
+          if [ -z "$PROJECT" ] || [ "$PROJECT" = "revision-buddy-3a398" ]; then
+            echo "::error::DEV_FIREBASE_PROJECT must name the dev project, never production (it is '${PROJECT:-unset}')."
+            exit 1
+          fi
+          if [ "$GITHUB_REF" != "refs/heads/develop" ]; then
+            echo "::error::Deploys come from develop only (this is $GITHUB_REF)."
+            exit 1
+          fi
+
+      # develop's head as it is once this run's turn comes, not the push's own commit.
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - run: npm ci --prefix functions
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.DEV_WIF_PROVIDER }}
+          service_account: ${{ vars.DEV_DEPLOY_SA }}
+
+      - name: firebase deploy
+        id: deploy
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+        run: sh .github/scripts/dev-backend.sh deploy
+
+  # Apart from the deploy, which runs npm: only this job may write to the repository, and it runs git alone.
+  record:
+    name: Keep which commit is on dev
+    needs: deploy
+    if: ${{ needs.deploy.outputs.deployed != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # refs/deploys/dev-backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          filter: blob:none
+
+      - env:
+          COMMIT: ${{ needs.deploy.outputs.deployed }}
+        run: sh .github/scripts/dev-backend.sh record "$COMMIT"

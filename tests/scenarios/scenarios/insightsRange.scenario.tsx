@@ -1,9 +1,11 @@
 // Insights' range (ACT-22; mocks i1 and i2). Majd, Nov 7 2026: "why is insights restricted to just the
-// last 30 days?" One range for the whole tab, from a chip at the end of the tabs row, kept on the phone.
+// last 30 days?" One range for the whole tab, kept on the phone. As 1.0.5 ships it: a chip on the one Activity tab's
+// sections' list (ACT-35), and what Activity reads follows it.
 import React from 'react';
 import { Modal } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { resetInsightsRangeForTests } from '../../../src/components/activity/InsightsRangeChip';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ActivityBlocksViews } from '../../../src/components/activity/ActivityBlocksViews';
 import * as firestoreService from '../../../src/services/firestoreService';
@@ -71,6 +73,8 @@ async function choose(label: string) {
 describe('Insights’ range', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
+    // The range is one store for all of Activity (InsightsRangeChip): a fresh launch for each test.
+    resetInsightsRangeForTests();
     (firestoreService.getActivityItemsBetween as jest.Mock).mockClear();
   });
   // A sheet's closing animation ends on a timer: let it end while the test's world still stands.
@@ -80,70 +84,48 @@ describe('Insights’ range', () => {
     });
   });
 
-  it('[ACT-22] a chip at the end of the tabs row, on Insights only: 30 days at first; Coverage has no pills of its own', async () => {
+  /** The earliest day Activity asked the server for, after the range was chosen. */
+  const readFrom = () => (firestoreService.getActivityItemsBetween as jest.Mock).mock.calls.map((c) => c[0] as string).sort()[0];
+
+  it('[ACT-22] [ACT-35] a chip on the sections’ list, 30 days at first; it offers 7 days, 30 days, 3 months and All time, since the account’s first day', async () => {
     open();
-    await screen.findByText('November 2026');
-    expect(screen.queryByTestId('insights-range')).toBeNull();
-    fireEvent.press(screen.getByTestId('pill-insights'));
     expect(await screen.findByTestId('insights-range')).toBeTruthy();
+    // On the list, beside "Your revision"; no Overview | Insights switch, and Coverage has no window of its own.
+    expect(screen.queryByTestId('pill-insights')).toBeNull();
     expect(screen.getByLabelText('Insights for 30 days')).toBeTruthy();
     expect(screen.queryByTestId('coverage-window')).toBeNull();
-    await waitFor(() => expect(screen.getByText(/memorized pages in 30 days( ›)?$/)).toBeTruthy());
     fireEvent.press(screen.getByTestId('insights-range'));
     expect(await screen.findByText('Insights for')).toBeTruthy();
-    for (const label of ['7 days', '30 days', '3 months']) expect(screen.getByTestId(`sheet-action-range-${label === '3 months' ? 90 : label.split(' ')[0]}`)).toBeTruthy();
+    for (const key of ['7', '30', '90', 'all']) expect(screen.getByTestId(`sheet-action-range-${key}`)).toBeTruthy();
+    expect(screen.getByText('Since 1 September')).toBeTruthy();
   });
 
-  it('[ACT-22] 3 months: every section reads three months, the weeks grid and the missed days’ pattern; kept on the phone', async () => {
+  it('[ACT-22] 3 months: the chip says so, Activity reads three months and the three before (Pace compares them), kept on the phone', async () => {
     open();
-    await screen.findByText('November 2026');
-    fireEvent.press(screen.getByTestId('pill-insights'));
     await screen.findByTestId('insights-range');
     await choose('3 months');
-    await waitFor(() => expect(screen.getByText(/memorized pages in 3 months( ›)?$/)).toBeTruthy());
-    // The account is 66 days old: the days count from its start, named by its date as under All time.
-    expect(screen.getByText(/^of 66 days since 1 September( ›)?$/)).toBeTruthy();
-    expect(screen.getByTestId('insights-weeks-grid')).toBeTruthy();
-    expect(screen.getByTestId('insights-pattern').props.children).toBe('Every missed day was a Saturday');
-    expect(screen.getByText('Minutes by hour, last 3 months')).toBeTruthy();
-    expect(screen.getByText('+1 in 3 months')).toBeTruthy();
-    // Three months and the three before (Pace compares them).
-    const froms = (firestoreService.getActivityItemsBetween as jest.Mock).mock.calls.map((c) => c[0]);
-    expect(froms).toContain('2026-05-09');
+    expect(await screen.findByLabelText('Insights for 3 months')).toBeTruthy();
+    await waitFor(() => expect(readFrom() <= '2026-05-09').toBe(true));
+    expect((firestoreService.getActivityItemsBetween as jest.Mock).mock.calls.map((c) => c[0])).toContain('2026-05-09');
     expect(await AsyncStorage.getItem('activity.insightsRange')).toBe('90');
   });
 
-  it('[ACT-22] 7 days: the week’s circles and this month', async () => {
+  it('[ACT-22] 7 days kept on the phone: the next launch opens on it', async () => {
     await AsyncStorage.setItem('activity.insightsRange', '7');
     open();
-    await screen.findByText('November 2026');
-    fireEvent.press(screen.getByTestId('pill-insights'));
     expect(await screen.findByLabelText('Insights for 7 days')).toBeTruthy();
-    await waitFor(() => expect(screen.getByText(/memorized pages in 7 days( ›)?$/)).toBeTruthy());
-    expect(screen.getByText(/^of the last 7 days · /)).toBeTruthy();
-    expect(screen.queryByTestId('insights-weeks-grid')).toBeNull();
   });
 
-  it('[ACT-22] All time: since the account’s first day, Coverage in cycles, the grid from the start; read from the first day', async () => {
+  it('[ACT-22] All time: since the account’s first day, read from that day', async () => {
     open();
-    await screen.findByText('November 2026');
-    fireEvent.press(screen.getByTestId('pill-insights'));
     await screen.findByTestId('insights-range');
     fireEvent.press(screen.getByTestId('insights-range'));
     expect(await screen.findByText('Since 1 September')).toBeTruthy();
     fireEvent.press(screen.getByText('All time'));
     sheetGone();
-    await waitFor(() => expect(screen.getByText(/^cycles? of your 23 memorized pages since 1 September( ›)?$/)).toBeTruthy());
-    expect(screen.getByText(/^of 66 days since 1 September( ›)?$/)).toBeTruthy();
-    expect(screen.getByTestId('insights-weeks-grid')).toBeTruthy();
-    expect(screen.getByText('Minutes by hour, since 1 September')).toBeTruthy();
-    // Pace week by week, in place of a comparison.
-    expect(screen.getByTestId('insights-pace-weeks')).toBeTruthy();
-    expect(screen.getByText(/^Week by week: [\d.]+ → [\d.]+ min a page$/)).toBeTruthy();
+    expect(await screen.findByLabelText(/^Insights for all time/i)).toBeTruthy();
     // Read from the account's first day (90 days at least).
-    const froms = (firestoreService.getActivityItemsBetween as jest.Mock).mock.calls.map((c) => c[0]);
-    expect(froms.length).toBeGreaterThan(0);
-    expect(froms.every((d: string) => d <= '2026-09-01')).toBe(true);
+    await waitFor(() => expect(readFrom() <= '2026-09-01').toBe(true));
     expect(await AsyncStorage.getItem('activity.insightsRange')).toBe('all');
   });
 });

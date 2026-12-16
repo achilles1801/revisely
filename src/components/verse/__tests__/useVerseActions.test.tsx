@@ -138,7 +138,7 @@ describe('useVerseActions: Copy and Share', () => {
     mockImpact.mockClear();
     await act(async () => menu(result).props.onCopy());
     // The verse as held: on page 48, though it began on 47.
-    expect(mockShareText).toHaveBeenCalledWith(48, 2, 282);
+    expect(mockShareText).toHaveBeenCalledWith(2, 282);
     expect(mockCopy).toHaveBeenCalledWith('TEXT');
     expect(mockImpact).toHaveBeenCalledWith('l');
     expect(note(result).props).toMatchObject({ visible: true, message: 'Copied', duration: 1500 });
@@ -161,18 +161,18 @@ describe('useVerseActions: Copy and Share', () => {
     expect(mockCopy).not.toHaveBeenCalled();
   });
 
-  it('no text (offline, never loaded): nothing copied or shared, and it says why', async () => {
-    mockShareText.mockRejectedValue(new Error('offline'));
+  it('no text (the words couldn’t be read): nothing copied or shared, and it says so', async () => {
+    mockShareText.mockRejectedValue(new Error('unreadable'));
     const share = jest.spyOn(Share, 'share');
     const { result } = renderHook(() => useVerseActions({ pages: [48], currentPage: 48 }));
     hold(result);
     await act(async () => menu(result).props.onCopy());
     expect(mockCopy).not.toHaveBeenCalled();
-    expect(note(result).props).toMatchObject({ visible: true, message: 'Couldn’t copy. Check your connection.' });
+    expect(note(result).props).toMatchObject({ visible: true, message: 'Couldn’t copy.' });
     hold(result);
     await act(async () => menu(result).props.onShare());
     expect(share).not.toHaveBeenCalled();
-    expect(note(result).props.message).toBe('Couldn’t share. Check your connection.');
+    expect(note(result).props.message).toBe('Couldn’t share.');
   });
 });
 

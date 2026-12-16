@@ -1,12 +1,34 @@
 import 'dotenv/config';
 
+// Revisely Dev (APP_VARIANT=dev; CLAUDE.md "Dev stack"): the second app that installs beside the
+// store app. Its own bundle id and package, name, icon, deep-link scheme, App Group and widget
+// extension; it runs on the dev Firebase project (EAS `development` environment) and follows develop
+// on the `dev` channel. Without APP_VARIANT every value below resolves exactly as the store app's: the
+// fingerprint hashes the resolved config, not this file, so production's runtime doesn't move. Keep
+// it that way: a dev-only plugin or value goes behind DEV, never into the store app's config.
+const DEV = process.env.APP_VARIANT === 'dev';
+// The microphone's purpose string (iPhone), the app's own, for expo-audio and the speech module alike (Majd's yes, Dec 15 2026).
+const MIC_TEXT =
+  "Revisely uses the microphone to record your recitation, follow along and mark your mistakes as you recite, search the Quran by voice and ask Revo by voice. Marking mistakes runs on this iPhone once its model has downloaded; until then, and for some checks, your recitation's audio goes to Revisely's server.";
+// The photo library's and the camera's (the account picture, support's screenshots; Majd's yes, Dec 15 2026).
+const PHOTOS_TEXT =
+  "Revisely uses your photos when you choose a picture for your account or attach a screenshot when contacting support. Only you see your picture.";
+const CAMERA_TEXT = "Revisely uses the camera when you take a picture for your account. Only you see it.";
+const SPEECH_TEXT =
+  "Revisely turns what you say into text when you speak a question to Revo. Nothing is saved unless you send it.";
+const BUNDLE_ID = DEV ? "com.revisionbuddy.app.dev" : "com.revisionbuddy.app";
+const APP_GROUP = DEV ? "group.com.revisionbuddy.app.dev" : "group.com.revisionbuddy.app";
+const SCHEME = DEV ? "revisely-dev" : "revisely";
+// The Dev icon's ground (assets/dev/, assets/brand/dev/): amber, so it never passes for the store app.
+const DEV_ICON_GROUND = "#E8A33D";
+
 export default {
   expo: {
-    name: "Revisely",
+    name: DEV ? "Revisely Dev" : "Revisely",
     slug: "revision-buddy",
     owner: "achilles1802",
-    scheme: "revisely",
-    version: "1.0.3",
+    scheme: SCHEME,
+    version: "1.0.5",
     // A hash of the native side (see fingerprint.config.js). An update reaches only
     // binaries with the same one, so JS that needs new native code never lands on a
     // build that lacks it.
@@ -18,12 +40,15 @@ export default {
     // The gradient cursive R on black (Oct 27 2026; sources in assets/brand/). Opaque
     // 1024 with no alpha, as the App Store requires. The splash is the
     // expo-splash-screen plugin below.
-    icon: "./assets/icon.png",
-    userInterfaceStyle: "light",
+    icon: DEV ? "./assets/dev/icon.png" : "./assets/icon.png",
+    // Revisely Dev follows the phone's light or dark setting (Majd, Nov 25 2026: "system setting dark/light mode"):
+    // Settings → Appearance then offers System (ThemeContext's systemAppearanceAvailable). The store app stays "light"
+    // until its own native release, so its fingerprints don't move.
+    userInterfaceStyle: DEV ? "automatic" : "light",
     newArchEnabled: true,
     ios: {
       supportsTablet: false,
-      bundleIdentifier: "com.revisionbuddy.app",
+      bundleIdentifier: BUNDLE_ID,
       // The team that signs the app and the widget extension (as in eas.json).
       appleTeamId: "CH8N5V9MA6",
       // A fixed path: EAS copies its GOOGLE_SERVICES_INFO_PLIST file here before
@@ -33,7 +58,7 @@ export default {
       // Shared with the widget extension (targets/widget): the app writes what the
       // widgets show here (src/lib/widgets).
       entitlements: {
-        "com.apple.security.application-groups": ["group.com.revisionbuddy.app"],
+        "com.apple.security.application-groups": [APP_GROUP],
         // Prayer notifications at a prayer's time break through Focus and the
         // notification summary (interruptionLevel in lib/prayer/sync). A capability
         // on the App ID: EAS signing needs `eas credentials:configure-build` once.
@@ -41,15 +66,15 @@ export default {
       },
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
+        // The languages the app has (src/i18n/language.ts, SHIPPED): iOS then offers Arabic in Settings → Revisely →
+        // Language, and an Arabic phone gets the permission prompts in Arabic (locales below).
+        CFBundleLocalizations: ["en", "ar"],
         // Recitation goes on with the app in the background or the phone
         // locked, with Now Playing on the lock screen (lib/recitation).
         UIBackgroundModes: ["audio"],
-        // Apple requires these strings whenever the binary contains photo
-        // library API symbols, even if our app code never touches them.
-        // Some SDKs (Sentry attachments, Google Sign-In profile picture
-        // handling) link the symbols transitively.
-        NSPhotoLibraryUsageDescription:
-          "Allow Revisely to access your photos so you can attach screenshots when contacting support.",
+        // The account picture (modules/expo-image-picker) and support's screenshots. Apple also requires it whenever the
+        // binary has photo library symbols (Sentry attachments, Google Sign-In link them).
+        NSPhotoLibraryUsageDescription: PHOTOS_TEXT,
         NSPhotoLibraryAddUsageDescription:
           "Allow Revisely to save images to your photo library.",
         // Setting this makes Expo ignore `scheme` above, so revisely:// is listed
@@ -61,7 +86,7 @@ export default {
             ]
           },
           {
-            CFBundleURLSchemes: ["revisely"]
+            CFBundleURLSchemes: [SCHEME]
           }
         ]
       }
@@ -73,21 +98,29 @@ export default {
       icon: "./assets/notification-icon.png",
       color: "#624BD5"
     },
+    // The permission prompts in Arabic (iOS: ar.lproj/InfoPlist.strings). Required, so the text is part of the config
+    // and the fingerprint: a path alone would leave a wording change out of it, and no new build would carry it.
+    locales: {
+      ar: require("./locales/ar.json")
+    },
     android: {
-      package: "com.revisionbuddy.app",
+      package: BUNDLE_ID,
       // Expo adds these by default. The app never draws over other apps (only the dev menu
       // did) and stores files in its own folders (no storage permission since Android 10);
       // Play lists every permission on the store page.
       blockedPermissions: [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        // Prayer times, the Qibla and Fajr ask for Accuracy.Balanced: coarse location is enough, and Play asks for a
+        // declaration for precise location (Dec 15 2026).
+        "android.permission.ACCESS_FINE_LOCATION"
       ],
       googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
       adaptiveIcon: {
-        foregroundImage: "./assets/adaptive-icon.png",
+        foregroundImage: DEV ? "./assets/dev/adaptive-icon.png" : "./assets/adaptive-icon.png",
         monochromeImage: "./assets/adaptive-icon-monochrome.png",
-        backgroundColor: "#000000"
+        backgroundColor: DEV ? DEV_ICON_GROUND : "#000000"
       },
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false
@@ -149,6 +182,13 @@ export default {
       "expo-font",
       // Android dialogs', cursor's and selection handles' colour (ink, not Material's teal).
       "./plugins/withAndroidTheme",
+      // Android Auto Backup leaves out the offline mushaf, the Arabic text and the
+      // translations (they download again; with them the app passes the 25 MB quota).
+      "./plugins/withAndroidBackupRules",
+      // Recite on the phone (modules/recite-engine, both apps since 1.0.5): ONNX Runtime's pod, pinned in the module.
+      "./plugins/withReciteEngine",
+      // The languages declared to Android 13+ (Settings → Apps → Revisely → Language).
+      "./plugins/withAndroidLocales",
       "expo-web-browser",
       // The launch screen: the R, 200 pt wide, on black (in light and dark mode
       // alike). imageWidth needs this plugin: the top-level `splash` key shows the
@@ -163,14 +203,14 @@ export default {
           backgroundColor: "#000000",
         },
       ],
-      // Verse recitation (and, later, recording yourself reciting). The pod
-      // ships recording APIs, so Apple's upload check requires a microphone
-      // purpose string even before the app records.
+      // Verse recitation, and the microphone: recordings, Recite's following along and
+      // marking mistakes (checked on Revisely's server, nothing kept), and searching the
+      // Quran by voice (on-device Whisper). Apple's upload check requires the purpose
+      // string, since the pod ships recording APIs. 1.0.5's wording waits for Majd's OK.
       [
         "expo-audio",
         {
-          microphonePermission:
-            "Revisely uses the microphone to record your recitation, and to follow along word by word as you recite from memory. Following along happens on this iPhone; that audio isn't recorded or sent.",
+          microphonePermission: MIC_TEXT,
           recordAudioAndroid: false,
         },
       ],
@@ -192,7 +232,27 @@ export default {
           locationAlwaysAndWhenInUsePermission: "Revisely uses your location to work out prayer times, the Qibla direction and the Fajr time that starts your revision day. Only the Fajr setting saves it to your account; it is never shared or used for tracking.",
           locationWhenInUsePermission: "Revisely uses your location to work out prayer times, the Qibla direction and the Fajr time that starts your revision day. Only the Fajr setting saves it to your account; it is never shared or used for tracking."
         }
-      ]
+      ],
+      [
+        // Revo's mic (REVO-42): the speech module's own plugin, iPhone's speech recognition text and Android's
+        // RECORD_AUDIO and recognizer queries. The microphone's text stays the app's own.
+        "./modules/expo-speech-recognition/app.plugin.js",
+        {
+          microphonePermission: MIC_TEXT,
+          speechRecognitionPermission: SPEECH_TEXT
+        }
+      ],
+      [
+        // The account picture (ACCOUNT-8, Settings → Account): choose a photo or take one. Images only, never video.
+        "./modules/expo-image-picker/app.plugin.js",
+        {
+          photosPermission: PHOTOS_TEXT,
+          cameraPermission: CAMERA_TEXT
+        }
+      ],
+      // Revisely Dev only: its widget reads its own App Group and opens revisely-dev:// links, and Firebase Test Lab's
+      // game loop opens its on-device bench.
+      ...(DEV ? ["./plugins/withDevVariant", "./plugins/withTestLoop"] : [])
     ],
     extra: {
       firebase: {
@@ -210,6 +270,10 @@ export default {
       // Sentry crash reporting. Empty DSN → Sentry stays off (fine for dev).
       // Set SENTRY_DSN in EAS env vars + .env when you're ready to capture errors.
       sentryDsn: process.env.SENTRY_DSN,
+      // lib/variant: "dev" in Revisely Dev. apiBase: the API (worker/) it calls, dev.revisely.app
+      // there (API_BASE in the EAS development environment); unset, revisely.app.
+      variant: DEV ? "dev" : "store",
+      apiBase: process.env.API_BASE,
       eas: {
         projectId: "32c71b6d-0a13-454c-916d-11d27f168fa8"
       }

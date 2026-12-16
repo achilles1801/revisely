@@ -23,33 +23,66 @@ import {
   timestampToISOString,
 } from '../lib/schedulePersistence';
 import { logger } from '../lib/logger';
+import { carriedPagesFor } from '../lib/carryOver';
 import { applyUpdateChannel } from '../lib/updateChannel';
 import { setStoreTester } from '../lib/updates/storeUpdates';
-import { ensureOnServer, retryDelayMs } from '../lib/userDoc';
+import { reportMadeUnsure } from '../lib/askAuth';
+import { CONFIRM_AGAIN_MS, ensureOnServer, retryDelayMs, unsureThreeTimes } from '../lib/userDoc';
 import * as Sentry from '@sentry/react-native';
 import { deleteRecordings, isRevisionRecordingOf } from '../lib/recordings';
 import { useAuth } from './AuthContext';
+import { forgetActivity } from '../lib/activityKept';
 import { clearAccount, readAccount, writeAccountPart, AccountPart } from '../lib/offline/accountCache';
 import { enqueue, loadOutbox, pendingEntries, removeEntries, subscribeOutbox } from '../lib/offline/outbox';
 import { noteResetAdopted, resetMark, staleEntries, wasReset } from '../lib/offline/reset';
 import { configureSync, onApplied, requestFlush } from '../lib/offline/sync';
 import { applyEntry } from '../lib/offline/apply';
-import {
-  overlayAccount,
-  overlaySessions,
-  OutboxEntry,
-  OutboxOp,
-  PageFields,
-  WeaknessChange,
-} from '../lib/offline/ops';
+import { overlayAccount, overlaySessions, OutboxEntry, OutboxOp, PageFields, WeaknessChange } from '../lib/offline/ops';
 import { restartFirestore, watchConnectivity } from '../lib/offline/connectivity';
 import { setCurrentAccount } from '../lib/offline/queue';
 import { removeAheadPages } from '../lib/aheadCredit';
 import { CURRENT_RELEASE } from '../lib/help/whatsNew';
+import { homeSwitch, isBeginnerHomeField } from '../lib/paths';
+import { keepPlace } from '../lib/jump';
+import { getRevisionDateForUser } from '../lib/fajrBoundary';
+import { revisablePages } from '../lib/memorizedAyahs';
+import { readMemorizing } from '../lib/memorizing/prefs';
+import { readActive, readPicks, readSealsSeen } from '../lib/surahSets/picks';
+import { counting, readsTimedPages } from '../lib/release/countTime';
+import { phonesTogether } from '../lib/time/pageSecs';
 
 // ============================================================================
 // CONVERSION HELPERS - Convert between Firestore and local types
 // ============================================================================
+
+/** The user's `memorizing`, and no key at all where nothing is kept: such an account's user is as it was. */
+const memorizingOf = (value: unknown): Pick<User, 'memorizing'> => {
+  const memorizing = readMemorizing(value);
+  return memorizing ? { memorizing } : {};
+};
+
+/** The plan's offset that keeps today's start when these pages are saved over the shown ones (lib/jump keepPlace). */
+function placeKept(
+  fsUser: FirestoreUser | null,
+  shown: readonly UserPage[],
+  saved: readonly UserPage[],
+): { scheduleShiftPages: number; carryOver?: User['carryOver'] } | null {
+  if (!fsUser) return null;
+  const user = firestoreUserToLocal(fsUser);
+  const byPage = new Map(shown.map((p) => [p.pageNumber, p] as const));
+  for (const p of saved) byPage.set(p.pageNumber, p);
+  const fields = keepPlace(
+    user,
+    getRevisionDateForUser(user, new Date()),
+    revisablePages([...shown]),
+    revisablePages([...byPage.values()]),
+  );
+  if (fields?.scheduleShiftPages == null) return null;
+  return {
+    scheduleShiftPages: fields.scheduleShiftPages,
+    ...(fields.carryOver !== undefined ? { carryOver: fields.carryOver } : {}),
+  };
+}
 
 function firestoreUserToLocal(fsUser: FirestoreUser): User {
   return {
@@ -87,8 +120,22 @@ function firestoreUserToLocal(fsUser: FirestoreUser): User {
     recordingBackupCellular: fsUser.recordingBackupCellular,
     previewTester: fsUser.previewTester === true,
     whatsNewSeen: typeof fsUser.whatsNewSeen === 'string' ? fsUser.whatsNewSeen : undefined,
+    // Set only by setup's first answer (PATH-1); anything else, or none, is today's path.
+    ...(fsUser.path === 'beginner' || fsUser.path === 'hafiz' ? { path: fsUser.path } : {}),
+    // A beginner's Home switched by itself, or turned on or off (BEGIN-10, BEGIN-11); anything else is the path's own.
+    ...(isBeginnerHomeField(fsUser.beginnerHome) ? { beginnerHome: fsUser.beginnerHome } : {}),
+    ...(typeof fsUser.countTime === 'boolean' ? { countTime: fsUser.countTime } : {}),
+    // Memorizing (MEM-17), where something is kept; written by a change of its own, never by saveUser.
+    ...memorizingOf(fsUser.memorizing),
+    // Your surahs (SEAL-1, SEAL-6), each written by a change of its own; absent where nothing is kept.
+    ...(fsUser.memorizingPicks !== undefined ? { memorizingPicks: readPicks(fsUser.memorizingPicks) } : {}),
+    ...(fsUser.activeSurah !== undefined ? { activeSurah: readActive(fsUser.activeSurah) } : {}),
+    ...(fsUser.sealsSeen !== undefined ? { sealsSeen: readSealsSeen(fsUser.sealsSeen) } : {}),
   };
 }
+
+/** How many sessions (days) the app reads, the latest first (SYNC-6: the self-heal knows it holds no more). */
+export const SESSIONS_READ = 100;
 
 function firestorePageToLocal(fsPage: FirestorePage): UserPage {
   return {
@@ -100,7 +147,9 @@ function firestorePageToLocal(fsPage: FirestorePage): UserPage {
     totalRevisionCount: fsPage.totalRevisionCount || 0,
     skipCount: fsPage.skipCount || 0,
     // A partly memorized page keeps its memorized ayahs (MEM-1); any other page's are left behind.
-    ...(fsPage.status === 'learning' && Array.isArray(fsPage.verses) ? { verses: fsPage.verses.filter((k) => typeof k === 'number') } : {}),
+    ...(fsPage.status === 'learning' && Array.isArray(fsPage.verses)
+      ? { verses: fsPage.verses.filter((k) => typeof k === 'number') }
+      : {}),
   };
 }
 
@@ -111,12 +160,22 @@ function firestoreSessionToLog(fsSession: FirestoreSession): RevisionLog {
     assignedPages: fsSession.assignedPages,
     pagesRevised: fsSession.pagesRevised,
     pagesSkipped: fsSession.pagesSkipped,
-    weaknessUpdates: fsSession.weaknessUpdates.map(wu => ({
+    weaknessUpdates: fsSession.weaknessUpdates.map((wu) => ({
       page: wu.pageNumber,
       rating: wu.newRating,
     })),
     durationMinutes: fsSession.durationMinutes,
     ahead: fsSession.ahead ?? {},
+    ...(Array.isArray(fsSession.carriedPages) && fsSession.carriedPages.length > 0
+      ? { carriedPages: fsSession.carriedPages }
+      : {}),
+    ...(readsTimedPages() && fsSession.timedPages && fsSession.timedPages.length > 0
+      ? { timedPages: fsSession.timedPages }
+      : {}),
+    ...(readsTimedPages() && fsSession.pageSecs ? { pageSecs: phonesTogether(fsSession.pageSecs) } : {}),
+    ...(readsTimedPages() && Array.isArray(fsSession.timed) && fsSession.timed.length > 0
+      ? { timed: fsSession.timed }
+      : {}),
   };
 }
 
@@ -154,7 +213,16 @@ interface AppContextType extends AppState {
   updatePage: (page: UserPage) => Promise<void>;
   updatePages: (pages: UserPage[], changedPageNumbers?: number[]) => Promise<void>;
   /** `checked`: every page the session holds as revised, catch-up pages included (SESS-7). */
-  addLog: (log: Omit<RevisionLog, 'id'> & { checked?: number[]; assignedExact?: boolean }) => Promise<void>;
+  addLog: (
+    log: Omit<RevisionLog, 'id'> & { checked?: number[]; assignedExact?: boolean; uncredit?: Record<string, number[]> },
+  ) => Promise<void>;
+  /** The minutes the day's session has, changes still waiting included; null when nothing of the day is revised (SET-9). */
+  sessionMinutes: (day: string) => number | null;
+  /**
+   * The day's session as this phone holds it, changes still waiting included (SYNC-9: Activity lays it over what it read);
+   * null when it has none, undefined when it can't tell (the account not loaded, or a day past the sessions it holds).
+   */
+  sessionFor: (day: string) => FirestoreSession | null | undefined;
   updateLog: (log: RevisionLog & { checked?: number[] }) => Promise<void>;
   deleteLog: (logId: string) => Promise<void>;
   deleteLogs: (logIds: string[]) => Promise<void>;
@@ -227,10 +295,7 @@ interface ResetCheck {
 
 /** A change the server took, folded into `base` until its snapshot arrives. */
 function commitToBase(b: Base, entry: OutboxEntry): Base {
-  const view = overlayAccount(
-    { user: b.user ?? null, pages: b.pages ?? [], sessions: b.sessions ?? [] },
-    [entry],
-  );
+  const view = overlayAccount({ user: b.user ?? null, pages: b.pages ?? [], sessions: b.sessions ?? [] }, [entry]);
   return {
     ...b,
     user: b.user === undefined ? undefined : view.user,
@@ -328,6 +393,12 @@ function userFields(updatedUser: User): Record<string, unknown> {
     ...(updatedUser.recordingBackupCellular !== undefined && {
       recordingBackupCellular: updatedUser.recordingBackupCellular,
     }),
+    // Sent only once set (PATH-1): an account never on another path writes nothing new. Null clears it.
+    ...(updatedUser.path !== undefined && { path: updatedUser.path }),
+    // Sent only once switched, or turned on or off (BEGIN-10, BEGIN-11); null gives it back to the path.
+    ...(updatedUser.beginnerHome !== undefined && { beginnerHome: updatedUser.beginnerHome }),
+    // Sent only once turned on or off (SET-9).
+    ...(updatedUser.countTime !== undefined && { countTime: updatedUser.countTime }),
   });
 }
 
@@ -357,11 +428,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [cacheChecked, setCacheChecked] = useState<string | null>(null);
   const [waitedOut, setWaitedOut] = useState(false);
   const [netIsOffline, setNetIsOffline] = useState(false);
-  // From the user document's listener: false while Firestore can't reach the server.
+  // From the user document's listener: false while Firestore answers from its own memory, not the server.
   const [serverReachable, setServerReachable] = useState<boolean | null>(null);
+  // That memory answering is not being offline (SYNC-7): every sign-in reads the user document once (AuthContext), so
+  // the listener's first answer is from Firestore's memory while it is still connecting, and the app showed "Connect to
+  // the internet to set up" (with no copy on the phone yet) or "Offline" until the server's answer came. The server
+  // counts as unreachable once it has stayed silent this long after such an answer; NetInfo's "offline" counts at once.
+  const [serverLate, setServerLate] = useState(false);
+  useEffect(() => {
+    if (serverReachable !== false) {
+      setServerLate(false);
+      return;
+    }
+    const timer = setTimeout(() => setServerLate(true), SERVER_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [serverReachable]);
   const [error, setError] = useState<string | null>(null);
   // Bumped to subscribe the listeners again (one ended in an error, or "Try again").
   const [listenEpoch, setListenEpoch] = useState(0);
+
+  // The pages this app has written that no answer of the pages listener has held since (SYNC-8, see the listener).
+  const justWritten = useRef(new Set<number>());
 
   const uidRef = useRef<string | null>(uid);
   uidRef.current = uid;
@@ -413,6 +500,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
       await Promise.all([
         clearAccount(forUid, parts),
+        forgetActivity(forUid),
         removeEntries(
           forUid,
           stale.map((e) => e.id),
@@ -445,8 +533,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       isDeleting: (u) => firestoreService.isDeletingAccount(u) || firestoreService.isResettingAccount(u),
       apply: applyEntry,
       // A server read works: Auth and App Check are fine, so a permission
-      // error on a change is the rules refusing it.
-      probe: (u) => firestoreService.userDocExistsOnServer(u).then(() => true, () => false),
+      // error on a change is the rules refusing it. Not while the account's
+      // document is missing: the rules then refuse every new document, and the
+      // changes wait until it is there again (ACCOUNT-9).
+      probe: (u) => firestoreService.userDocExistsOnServer(u).catch(() => false),
       // The reset check, if the user document's listener hasn't done it yet.
       beforeSend: async (u) => {
         const r = resetCheck.current;
@@ -465,14 +555,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         next = commitToBase(b, entry);
         return next;
       });
+      if (next && entry.op.kind === 'pages') entry.op.pages.forEach((p) => justWritten.current.add(p.pageNumber));
       const committed = next as Base | null;
       if (!committed) return;
       const parts: AccountPart[] =
-        entry.op.kind === 'user' ? ['user'] : entry.op.kind === 'pages' ? ['pages'] : entry.op.kind.startsWith('session.') ? ['sessions'] : [];
+        entry.op.kind === 'user'
+          ? ['user']
+          : entry.op.kind === 'pages'
+            ? ['pages']
+            : entry.op.kind.startsWith('session.')
+              ? ['sessions']
+              : [];
       await Promise.all(
-        parts
-          .filter((part) => committed[part] !== undefined)
-          .map((part) => writeAccountPart(u, part, committed[part])),
+        parts.filter((part) => committed[part] !== undefined).map((part) => writeAccountPart(u, part, committed[part])),
       );
     });
     const offOutbox = subscribeOutbox((u) => {
@@ -535,6 +630,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     let active = true;
+    justWritten.current.clear();
     mutateBase(() => emptyBase(uid));
     setPending(pendingEntries(uid));
     setCacheChecked(null);
@@ -563,28 +659,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
         logger.error('Could not read the outbox', err);
         return [];
       }),
-    ]).then(([cached]) => {
-      if (!active) return;
-      // What the phone's changes are built on (none without a copy).
-      check.basis = cached ? resetMark(cached.user) : undefined;
-      check.copyRead = true;
-      if (cached) {
-        mutateBase((b) =>
-          b && b.uid === uid
-            ? {
-                ...b,
-                user: b.user === undefined ? cached.user : b.user,
-                pages: b.pages === undefined ? cached.pages : b.pages,
-                sessions: b.sessions === undefined ? cached.sessions : b.sessions,
-              }
-            : b,
-        );
-      }
-      setPending(pendingEntries(uid));
-      setCacheChecked(uid);
-      // The server may have answered first.
-      return settleResetCheck(uid);
-    }).finally(() => copyRead());
+    ])
+      .then(([cached]) => {
+        if (!active) return;
+        // What the phone's changes are built on (none without a copy).
+        check.basis = cached ? resetMark(cached.user) : undefined;
+        check.copyRead = true;
+        if (cached) {
+          mutateBase((b) =>
+            b && b.uid === uid
+              ? {
+                  ...b,
+                  user: b.user === undefined ? cached.user : b.user,
+                  pages: b.pages === undefined ? cached.pages : b.pages,
+                  sessions: b.sessions === undefined ? cached.sessions : b.sessions,
+                }
+              : b,
+          );
+        }
+        setPending(pendingEntries(uid));
+        setCacheChecked(uid);
+        // The server may have answered first.
+        return settleResetCheck(uid);
+      })
+      .finally(() => copyRead());
     const waitTimer = setTimeout(() => active && setWaitedOut(true), SERVER_WAIT_MS);
     return () => {
       active = false;
@@ -614,32 +712,52 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Missing data is created only when the server confirms it (lib/userDoc);
     // while offline, it is asked again on a backoff until it answers.
     const ensuring = { user: false, pages: false };
+    const askAuth = unsureThreeTimes(async () => {
+      const fbUser = getAuth().currentUser;
+      return fbUser?.uid === uid ? firestoreService.askAuthForAccount(fbUser) : 'unknown';
+    }, reportMadeUnsure);
     const ensure = (what: 'user' | 'pages', fromCache: boolean, attempt = 0) => {
       const fbUser = getAuth().currentUser;
       if (!active || !fbUser || fbUser.uid !== uid) return;
       if (ensuring[what]) return;
       ensuring[what] = true;
-      ensureOnServer({
-        fromCache,
-        skip: () =>
-          !active || firestoreService.isDeletingAccount(fbUser.uid) || firestoreService.isResettingAccount(fbUser.uid),
-        existsOnServer: () =>
-          what === 'user'
-            ? firestoreService.userDocExistsOnServer(fbUser.uid)
-            : firestoreService.pagesExistOnServer(fbUser.uid),
-        create: () =>
-          what === 'user'
-            ? firestoreService.createUser({
-                uid: fbUser.uid,
-                email: fbUser.email,
-                displayName: fbUser.displayName,
-                photoURL: fbUser.photoURL,
-              })
-            : firestoreService.initializeAllPages(fbUser.uid),
-        onLostRace: (err) => logger.warn(`User ${what} appeared while creating them`, err),
-        onError: (err) =>
-          logger.error(what === 'user' ? 'Failed to recreate missing user doc:' : 'Failed to initialize pages:', err),
-      })
+      // A sign-in creating the account (AuthContext) is its one creator: look once it is done.
+      firestoreService
+        .accountCreatorDone()
+        .then(() =>
+          ensureOnServer({
+            fromCache,
+            skip: () =>
+              !active ||
+              firestoreService.isDeletingAccount(fbUser.uid) ||
+              firestoreService.isResettingAccount(fbUser.uid),
+            existsOnServer: () =>
+              what === 'user'
+                ? firestoreService.userDocExistsOnServer(fbUser.uid)
+                : firestoreService.pagesExistOnServer(fbUser.uid),
+            create: () =>
+              what === 'user'
+                ? firestoreService.createUser({
+                    uid: fbUser.uid,
+                    email: fbUser.email,
+                    displayName: fbUser.displayName,
+                    photoURL: fbUser.photoURL,
+                  })
+                : firestoreService.initializeAllPages(fbUser.uid),
+            // Never an account deleted on another phone (ACCOUNT-9): its document waits for Auth, its pages for the document.
+            confirm: () =>
+              what === 'user'
+                ? askAuth()
+                : firestoreService.userDocExistsOnServer(fbUser.uid).then((there) => (there ? 'there' : 'unknown')),
+            confirmAgainMs: what === 'user' ? CONFIRM_AGAIN_MS : undefined,
+            onLostRace: (err) => logger.warn(`User ${what} appeared while creating them`, err),
+            onError: (err) =>
+              logger.error(
+                what === 'user' ? 'Failed to recreate missing user doc:' : 'Failed to initialize pages:',
+                err,
+              ),
+          }),
+        )
         .then((outcome) => {
           ensuring[what] = false;
           if (!active) return;
@@ -648,6 +766,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
             timers.push(setTimeout(() => ensure(what, false, attempt + 1), retryDelayMs(attempt)));
           } else if (outcome === 'failed' && what === 'user') {
             update((b) => ({ ...b, user: b.user ?? null }));
+          } else if (outcome === 'gone') {
+            // Auth has no such account. Firebase signs this phone out when it asks for it itself; if that fails for another
+            // reason (no connection by then), the phone would stay signed in to nothing, so it is signed out here.
+            fbUser.reload().catch(() => {
+              const auth = getAuth();
+              if (active && auth.currentUser?.uid === uid) return auth.signOut();
+            });
           }
           if (what === 'pages' && outcome !== 'created' && outcome !== 'exists') {
             update((b) => ({ ...b, pagesSettled: true }));
@@ -659,7 +784,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const unsubscribeUser = firestoreService.subscribeToUser(
       (fsUser, { fromCache }) => {
         if (!active) return;
-        if (serverReachableRef.current !== !fromCache) logger.log(`[net] the user document is ${fromCache ? 'from the cache' : 'from the server'}`);
+        if (serverReachableRef.current !== !fromCache)
+          logger.log(`[net] the user document is ${fromCache ? 'from the cache' : 'from the server'}`);
         setServerReachable(!fromCache);
         // Firestore's memory, not the server: the copy on the phone stands.
         if (fromCache) return;
@@ -721,13 +847,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ensure('pages', false);
           return;
         }
-        update((b) => ({ ...b, pages: fsPages, pagesFresh: true }));
-        saveCopy(uid, 'pages', fsPages);
-        if (fsPages.length < TOTAL_QURAN_PAGES) completePages();
+        // A write acknowledged before the listener's first answer leaves Firestore nothing to show for that page, and the
+        // answer comes without it: 603 pages, then 604 (measured Nov 29 2026). A change made from that list left the page
+        // out and was lost. So a page just written stays, as it was written, until an answer has it (SYNC-8).
+        const answered = new Set(fsPages.map((p) => p.pageNumber));
+        justWritten.current.forEach((n) => answered.has(n) && justWritten.current.delete(n));
+        const kept = (baseRef.current?.uid === uid ? (baseRef.current.pages ?? []) : []).filter((p) =>
+          justWritten.current.has(p.pageNumber),
+        );
+        const all = kept.length > 0 ? [...fsPages, ...kept].sort((a, b) => a.pageNumber - b.pageNumber) : fsPages;
+        update((b) => ({ ...b, pages: all, pagesFresh: true }));
+        saveCopy(uid, 'pages', all);
+        if (all.length < TOTAL_QURAN_PAGES) completePages();
       },
       uid,
       onListenError,
     );
+
+    // The pages this app writes for the account (it had none: sign-up, or the
+    // listener above) are shown as written, at once. The pages listener waits
+    // while they are written and then reads the server's, which replace them; the
+    // app used to wait for that, and a new account stayed on "loading" for as long
+    // as the server took to acknowledge 604 pages, over a minute on a CI simulator
+    // (SYNC-4, Nov 2026). Never over pages already shown.
+    const takeWritten = (written: FirestorePage[]) =>
+      update((b) => (b.pages === undefined || b.pages.length === 0 ? { ...b, pages: written } : b));
+    const offPagesWritten = firestoreService.onPagesWritten((u, written) => {
+      if (active && u === uid) takeWritten(written);
+    });
+    const writing = firestoreService.pagesBeingWritten(uid);
+    if (writing) takeWritten(writing);
 
     const unsubscribeSessions = firestoreService.subscribeToSessions(
       (sessions, { fromCache }) => {
@@ -736,7 +885,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         saveCopy(uid, 'sessions', sessions);
       },
       uid,
-      100,
+      SESSIONS_READ,
       onListenError,
     );
 
@@ -745,6 +894,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       timers.forEach(clearTimeout);
       unsubscribeUser();
       unsubscribePages();
+      offPagesWritten();
       unsubscribeSessions();
     };
   }, [uid, listenEpoch, saveCopy, mutateBase, noteServerUser]);
@@ -774,6 +924,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const pages = useMemo(() => (viewPages ?? []).map(firestorePageToLocal), [viewPages]);
   const viewSessions = view?.sessions;
   const logs = useMemo(() => (viewSessions ?? []).map(firestoreSessionToLog), [viewSessions]);
+
+  // The pages added to a day from earlier days (CARRY-2, CARRY-3) kept with its session, so the day still reads as its session held
+  // it once the carry-over has moved on: "2 of 10" tomorrow too, not "0 of 1" (ACT-32; Majd's Dev, Dec 15 2026). A write of its own,
+  // never part of a session save: rules that don't know the field refuse it alone, and then it isn't tried again.
+  const carriedKept = useRef<string | null>(null);
+  useEffect(() => {
+    const day = user?.carryOver?.day;
+    if (!user || !day) return;
+    const log = logs.find((l) => l.date === day);
+    if (!log) return;
+    const want = [...carriedPagesFor(user, day)].sort((a, b) => a - b);
+    const have = [...(log.carriedPages ?? [])].sort((a, b) => a - b);
+    if (want.length === 0 || (want.length === have.length && want.every((p, i) => p === have[i]))) return;
+    const key = `${user.id}:${day}:${want.join(',')}`;
+    if (carriedKept.current === key) return;
+    carriedKept.current = key;
+    firestoreService.setSessionCarriedPages(day, want, user.id).then(
+      () => {
+        // Written: a later save that drops it writes it again.
+        if (carriedKept.current === key) carriedKept.current = null;
+      },
+      (err: unknown) => {
+        const refused = (err as { code?: string } | null)?.code === 'permission-denied';
+        logger.warn('Could not keep the pages added to the day with its session', err);
+        // Not there yet (the session is still on its way): tried again with the next change. Refused: not again.
+        if (!refused && carriedKept.current === key) carriedKept.current = null;
+      },
+    );
+  }, [user, logs]);
   const onboardingComplete = viewUser?.onboardingComplete === true;
 
   // Latest values for the mutations, which don't re-create on every change.
@@ -783,12 +962,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   pagesRef.current = pages;
 
   const userKnown = !!forThisUid && forThisUid.user !== undefined;
-  const ready =
-    userKnown &&
-    (forThisUid!.user === null || forThisUid!.pages !== undefined || forThisUid!.pagesSettled);
-  const offline = netIsOffline || serverReachable === false;
-  const connectionNeeded =
-    !!uid && cacheChecked === uid && !userKnown && (waitedOut || offline);
+  const ready = userKnown && (forThisUid!.user === null || forThisUid!.pages !== undefined || forThisUid!.pagesSettled);
+  const offline = netIsOffline || serverLate;
+  const connectionNeeded = !!uid && cacheChecked === uid && !userKnown && (waitedOut || offline);
   const loading = !!uid && !connectionNeeded && (cacheChecked !== uid || !ready);
 
   // A tester's TestFlight install follows the preview update channel; anything
@@ -832,53 +1008,72 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // INITIALIZE USER IN FIRESTORE
   // ============================================================================
 
-  const initializeUserInFirestore = useCallback(async (
-    uid: string,
-    email?: string | null,
-    displayName?: string | null
-  ) => {
-    try {
-      // Check if user already exists
-      const existingUser = await firestoreService.getUser(uid);
-      if (existingUser) return;
+  const initializeUserInFirestore = useCallback(
+    async (uid: string, email?: string | null, displayName?: string | null) => {
+      try {
+        // Check if user already exists
+        const existingUser = await firestoreService.getUser(uid);
+        if (existingUser) return;
 
-      await firestoreService.createUser({ uid, email, displayName });
-    } catch (err) {
-      logger.error('Failed to initialize user in Firestore:', err);
-      setError(err instanceof Error ? err.message : 'Failed to initialize user');
-    }
-  }, []);
+        await firestoreService.createUser({ uid, email, displayName });
+      } catch (err) {
+        logger.error('Failed to initialize user in Firestore:', err);
+        setError(err instanceof Error ? err.message : 'Failed to initialize user');
+      }
+    },
+    [],
+  );
 
   // ============================================================================
   // PAGE OPERATIONS
   // ============================================================================
 
-  const savePages = useCallback(async (updatedPages: UserPage[], changedPageNumbers?: number[]) => {
-    if (!changedPageNumbers || changedPageNumbers.length === 0) return;
-    const changed = new Set(changedPageNumbers);
-    const pagesToSync = updatedPages.filter((p) => changed.has(p.pageNumber));
-    if (pagesToSync.length === 0) return;
-    // Never on top of pages the phone doesn't have (nothing loaded yet).
-    if (!viewRef.current || viewRef.current.pages.length === 0) {
-      logger.warn('[savePages] No pages loaded; change not saved');
-      return;
-    }
-    setError(null);
-    const shown = new Map(pagesRef.current.map((p) => [p.pageNumber, p] as const));
-    const changes = pagesToSync
-      .map((p) => pageChange(p, shown.get(p.pageNumber)))
-      .filter((c): c is PageFields => c != null);
-    if (changes.length === 0) return;
-    await enqueueOp({ kind: 'pages', pages: changes });
-  }, [enqueueOp]);
+  const savePages = useCallback(
+    async (updatedPages: UserPage[], changedPageNumbers?: number[]) => {
+      if (!changedPageNumbers || changedPageNumbers.length === 0) return;
+      const changed = new Set(changedPageNumbers);
+      const pagesToSync = updatedPages.filter((p) => changed.has(p.pageNumber));
+      if (pagesToSync.length === 0) return;
+      // Never on top of pages the phone doesn't have (nothing loaded yet).
+      if (!viewRef.current || viewRef.current.pages.length === 0) {
+        logger.warn('[savePages] No pages loaded; change not saved');
+        return;
+      }
+      setError(null);
+      const shown = new Map(pagesRef.current.map((p) => [p.pageNumber, p] as const));
+      const changes = pagesToSync
+        .map((p) => pageChange(p, shown.get(p.pageNumber)))
+        .filter((c): c is PageFields => c != null);
+      if (changes.length === 0) return;
+      // A beginner's Home that this finishes the path of, or that was already past it, has switched for good (BEGIN-10):
+      // kept on the account with the change, queued together so nothing shows between them. Null for everyone else.
+      const memorizing = changes.some((c) => 'status' in c || 'verses' in c);
+      const switched = memorizing ? homeSwitch(viewRef.current.user, pagesRef.current, pagesToSync) : null;
+      // A page newly memorized (or partly) joins the plan without moving today: today starts where it did and the days after
+      // go on from there (SCHED-5). Queued with the pages, so no phone sees one without the other.
+      const place = memorizing ? placeKept(viewRef.current.user, pagesRef.current, pagesToSync) : null;
+      const userFields = switched || place ? { ...(switched ?? {}), ...(place ?? {}) } : null;
+      await Promise.all([
+        ...(userFields ? [enqueueOp({ kind: 'user', fields: userFields })] : []),
+        enqueueOp({ kind: 'pages', pages: changes }),
+      ]);
+    },
+    [enqueueOp],
+  );
 
-  const updatePage = useCallback(async (page: UserPage) => {
-    await savePages([page], [page.pageNumber]);
-  }, [savePages]);
+  const updatePage = useCallback(
+    async (page: UserPage) => {
+      await savePages([page], [page.pageNumber]);
+    },
+    [savePages],
+  );
 
-  const updatePages = useCallback(async (updatedPages: UserPage[], changedPageNumbers?: number[]) => {
-    await savePages(updatedPages, changedPageNumbers);
-  }, [savePages]);
+  const updatePages = useCallback(
+    async (updatedPages: UserPage[], changedPageNumbers?: number[]) => {
+      await savePages(updatedPages, changedPageNumbers);
+    },
+    [savePages],
+  );
 
   // Re-derive per-page state (lastRevisedDate, totalRevisionCount, skipCount,
   // weaknessRating) from the canonical session logs and persist any diffs.
@@ -901,7 +1096,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const deleted = new Set(waiting.flatMap((e) => (e.op.kind === 'revision.delete' ? [e.op.id] : [])));
           const seen = new Set(server.map((h) => h.id));
           const added = waiting.flatMap((e) =>
-            e.op.kind === 'revision.add' && !seen.has(e.op.item.id) ? [{ id: e.op.item.id, day: e.op.item.day, pages: e.op.item.pages }] : [],
+            e.op.kind === 'revision.add' && !seen.has(e.op.item.id)
+              ? [{ id: e.op.item.id, day: e.op.item.day, pages: e.op.item.pages }]
+              : [],
           );
           hand = [...server, ...added].filter((h) => !deleted.has(h.id));
         } catch (err) {
@@ -911,7 +1108,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (uidRef.current !== forUid) return;
         if (pagesRef.current.length > 0) base = pagesRef.current;
       }
-      const next = recomputePagesFromLogs(base, freshLogs, hand);
+      // The app reads the latest SESSIONS_READ days of sessions: past that, older sessions aren't in the logs, and
+      // a page last revised before them keeps what it had (SYNC-6).
+      const read = baseRef.current?.uid === forUid ? baseRef.current?.sessions : undefined;
+      const completeSince =
+        read && read.length >= SESSIONS_READ ? read.reduce((d, s) => (s.date < d ? s.date : d), read[0].date) : null;
+      const next = recomputePagesFromLogs(base, freshLogs, hand, completeSince);
       const changed = next
         .filter((p) => {
           const old = base.find((c) => c.pageNumber === p.pageNumber);
@@ -988,22 +1190,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // USER OPERATIONS
   // ============================================================================
 
-  const saveUser = useCallback(async (updatedUser: User) => {
-    setError(null);
-    // Only what this save changes (see changedOnly).
-    const shown = viewRef.current?.user ? firestoreUserToLocal(viewRef.current.user) : null;
-    const fields = changedOnly(userFields(updatedUser), shown ? userFields(shown) : null);
-    if (Object.keys(fields).length > 0) await enqueueOp({ kind: 'user', fields });
-    // Also sync the Firebase Auth profile so screens that fall back to
-    // `firebaseUser.displayName` reflect the new name. Best-effort (it needs
-    // the network): the user document is the source of truth.
-    const authName = getAuth().currentUser?.displayName ?? null;
-    if ((updatedUser.name ?? null) !== authName) {
-      updateAuthDisplayName(updatedUser.name ?? null).catch((authErr) =>
-        logger.warn('Failed to sync Firebase Auth displayName', authErr),
-      );
-    }
-  }, [enqueueOp]);
+  const saveUser = useCallback(
+    async (updatedUser: User) => {
+      setError(null);
+      // Only what this save changes (see changedOnly).
+      const shown = viewRef.current?.user ? firestoreUserToLocal(viewRef.current.user) : null;
+      const fields = changedOnly(userFields(updatedUser), shown ? userFields(shown) : null);
+      if (Object.keys(fields).length > 0) await enqueueOp({ kind: 'user', fields });
+      // Also sync the Firebase Auth profile so screens that fall back to
+      // `firebaseUser.displayName` reflect the new name. Best-effort (it needs
+      // the network): the user document is the source of truth.
+      const authName = getAuth().currentUser?.displayName ?? null;
+      if ((updatedUser.name ?? null) !== authName) {
+        updateAuthDisplayName(updatedUser.name ?? null).catch((authErr) =>
+          logger.warn('Failed to sync Firebase Auth displayName', authErr),
+        );
+      }
+    },
+    [enqueueOp],
+  );
 
   const createDefaultUser = useCallback((overrides?: Partial<User>): User => {
     return {
@@ -1091,80 +1296,127 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const checkedOf = (log: { pagesRevised: number[]; ahead?: Record<string, number[]>; checked?: number[] }): number[] =>
     log.checked ?? [...new Set([...log.pagesRevised, ...Object.values(log.ahead ?? {}).flat()])];
 
-  const addLog = useCallback(async (log: Omit<RevisionLog, 'id'> & { checked?: number[]; assignedExact?: boolean }) => {
-    setError(null);
-    const at = Date.now();
-    const existing = viewRef.current?.sessions.find((s) => s.id === log.date);
-    await enqueueOp(
-      {
-        kind: 'session.add',
-        date: log.date,
-        assignedPages: log.assignedPages ?? [],
-        pagesRevised: log.pagesRevised,
-        pagesSkipped: log.pagesSkipped,
-        weaknessUpdates: weaknessChanges(log.weaknessUpdates, at),
-        // Minutes add up: what this phone knows plus this stretch.
-        durationAtLeast: (existing?.durationMinutes ?? 0) + (log.durationMinutes ?? 0),
-        durationAdd: log.durationMinutes ?? 0,
-        ...(log.ahead ? { ahead: log.ahead } : {}),
-        ...(log.ahead || log.checked ? { checked: checkedOf(log) } : {}),
+  const addLog = useCallback(
+    async (
+      log: Omit<RevisionLog, 'id'> & {
+        checked?: number[];
+        assignedExact?: boolean;
+        uncredit?: Record<string, number[]>;
       },
-      at,
-    );
-    // The day's own pages now (assignedExact): pages its session holds that left the day (Keep
-    // daily amount moved them to tomorrow) leave its assignment, in a change of their own.
-    const before = existing?.assignedPages ?? [];
-    if (log.assignedExact && log.assignedPages && before.some((p) => !log.assignedPages!.includes(p))) {
-      await enqueueOp({ kind: 'session.assigned', id: log.date, assignedPages: log.assignedPages }, at);
-    }
-  }, [enqueueOp]);
+    ) => {
+      setError(null);
+      const at = Date.now();
+      const existing = viewRef.current?.sessions.find((s) => s.id === log.date);
+      await enqueueOp(
+        {
+          kind: 'session.add',
+          date: log.date,
+          assignedPages: log.assignedPages ?? [],
+          pagesRevised: log.pagesRevised,
+          pagesSkipped: log.pagesSkipped,
+          weaknessUpdates: weaknessChanges(log.weaknessUpdates, at),
+          // Minutes add up: what this phone knows plus this stretch.
+          durationAtLeast: (existing?.durationMinutes ?? 0) + (log.durationMinutes ?? 0),
+          durationAdd: log.durationMinutes ?? 0,
+          // In Revisely Dev its minutes come in a change of their own, when there are any (SET-9).
+          ...(counting(viewRef.current?.user) !== 'before' ? { untimed: true } : {}),
+          ...(log.ahead ? { ahead: log.ahead } : {}),
+          ...(log.uncredit ? { uncredit: log.uncredit } : {}),
+          ...(log.ahead || log.checked ? { checked: checkedOf(log) } : {}),
+        },
+        at,
+      );
+      // The day's own pages now (assignedExact): pages its session holds that left the day (Keep
+      // daily amount moved them to tomorrow) leave its assignment, in a change of their own.
+      const before = existing?.assignedPages ?? [];
+      if (log.assignedExact && log.assignedPages && before.some((p) => !log.assignedPages!.includes(p))) {
+        await enqueueOp({ kind: 'session.assigned', id: log.date, assignedPages: log.assignedPages }, at);
+      }
+    },
+    [enqueueOp],
+  );
 
-  const updateLog = useCallback(async (log: RevisionLog & { checked?: number[] }) => {
-    setError(null);
-    const at = Date.now();
-    const before = viewRef.current?.sessions.find((s) => s.id === log.id);
-    const old = new Set(before?.pagesRevised ?? []);
-    const next = new Set(log.pagesRevised);
-    const op: OutboxOp = {
-      kind: 'session.edit',
-      id: log.id,
-      addRevised: log.pagesRevised.filter((p) => !old.has(p)),
-      removeRevised: [...old].filter((p) => !next.has(p)),
-      pagesSkipped: log.pagesSkipped,
-      durationMinutes: log.durationMinutes,
-      weaknessUpdates: weaknessChanges(log.weaknessUpdates, at),
-      // Pages no longer revised here are no longer credited ahead either.
-      ...(log.ahead ? { ahead: removeAheadPages(log.ahead, [...old].filter((p) => !next.has(p))) } : {}),
-      checked: checkedOf(log),
-    };
-    const forUid = uidRef.current;
-    const freshLogs = logsWith([op], at);
-    await enqueueOp(op, at);
-    // Signed out (or another account) meanwhile: nothing more for this one.
-    if (uidRef.current !== forUid) return;
-    await syncPagesFromLogs(pagesRef.current, freshLogs);
-  }, [enqueueOp, logsWith, syncPagesFromLogs]);
+  const updateLog = useCallback(
+    async (log: RevisionLog & { checked?: number[] }) => {
+      setError(null);
+      const at = Date.now();
+      const before = viewRef.current?.sessions.find((s) => s.id === log.id);
+      const old = new Set(before?.pagesRevised ?? []);
+      const next = new Set(log.pagesRevised);
+      const op: OutboxOp = {
+        kind: 'session.edit',
+        id: log.id,
+        addRevised: log.pagesRevised.filter((p) => !old.has(p)),
+        removeRevised: [...old].filter((p) => !next.has(p)),
+        pagesSkipped: log.pagesSkipped,
+        durationMinutes: log.durationMinutes,
+        weaknessUpdates: weaknessChanges(log.weaknessUpdates, at),
+        // Pages no longer revised here are no longer credited ahead either.
+        ...(log.ahead
+          ? {
+              ahead: removeAheadPages(
+                log.ahead,
+                [...old].filter((p) => !next.has(p)),
+              ),
+            }
+          : {}),
+        checked: checkedOf(log),
+      };
+      const forUid = uidRef.current;
+      const freshLogs = logsWith([op], at);
+      await enqueueOp(op, at);
+      // Signed out (or another account) meanwhile: nothing more for this one.
+      if (uidRef.current !== forUid) return;
+      await syncPagesFromLogs(pagesRef.current, freshLogs);
+    },
+    [enqueueOp, logsWith, syncPagesFromLogs],
+  );
 
-  const deleteLogs = useCallback(async (logIds: string[]) => {
-    if (logIds.length === 0) return;
-    setError(null);
-    const at = Date.now();
-    const ops: OutboxOp[] = logIds.map((id) => ({ kind: 'session.delete', id }));
-    const forUid = uidRef.current;
-    const freshLogs = logsWith(ops, at);
-    for (const op of ops) await enqueueOp(op, at);
-    // A session's id is its revision day; its recordings go with it. Awaited
-    // so a recordings list refreshed afterwards no longer shows them.
-    await deleteRecordings((r) => logIds.some((day) => isRevisionRecordingOf(day)(r))).catch((err) =>
-      logger.warn('Could not delete session recordings', err),
-    );
-    if (uidRef.current !== forUid) return;
-    await syncPagesFromLogs(pagesRef.current, freshLogs);
-  }, [enqueueOp, logsWith, syncPagesFromLogs]);
+  // From what is here this moment, not from the last render: the page just marked is in the outbox and may not have been drawn.
+  const sessionMinutes = useCallback((day: string): number | null => {
+    const b = baseRef.current;
+    if (!b || b.uid !== uidRef.current) return null;
+    const session = overlaySessions(b.sessions ?? [], pendingEntries(b.uid)).find((s) => s.id === day);
+    if (!session || (session.pagesRevised.length === 0 && Object.keys(session.ahead ?? {}).length === 0)) return null;
+    return session.durationMinutes ?? 0;
+  }, []);
 
-  const deleteLog = useCallback(async (logId: string) => {
-    await deleteLogs([logId]);
-  }, [deleteLogs]);
+  const sessionFor = useCallback((day: string): FirestoreSession | null | undefined => {
+    const b = baseRef.current;
+    if (!b || b.uid !== uidRef.current || !b.sessions) return undefined;
+    const waiting = pendingEntries(b.uid);
+    // Only the newest sessions are held: an older day's can't be told, unless a change here makes it.
+    if (!b.sessions.some((s) => s.id === day) && !waiting.some((e) => e.op.kind === 'session.add' && e.op.date === day))
+      return undefined;
+    return overlaySessions(b.sessions, waiting).find((s) => s.id === day) ?? null;
+  }, []);
+
+  const deleteLogs = useCallback(
+    async (logIds: string[]) => {
+      if (logIds.length === 0) return;
+      setError(null);
+      const at = Date.now();
+      const ops: OutboxOp[] = logIds.map((id) => ({ kind: 'session.delete', id }));
+      const forUid = uidRef.current;
+      const freshLogs = logsWith(ops, at);
+      for (const op of ops) await enqueueOp(op, at);
+      // A session's id is its revision day; its recordings go with it. Awaited
+      // so a recordings list refreshed afterwards no longer shows them.
+      await deleteRecordings((r) => logIds.some((day) => isRevisionRecordingOf(day)(r))).catch((err) =>
+        logger.warn('Could not delete session recordings', err),
+      );
+      if (uidRef.current !== forUid) return;
+      await syncPagesFromLogs(pagesRef.current, freshLogs);
+    },
+    [enqueueOp, logsWith, syncPagesFromLogs],
+  );
+
+  const deleteLog = useCallback(
+    async (logId: string) => {
+      await deleteLogs([logId]);
+    },
+    [deleteLogs],
+  );
 
   // ============================================================================
   // RENDER
@@ -1191,6 +1443,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updatePage,
         updatePages,
         addLog,
+        sessionMinutes,
+        sessionFor,
         updateLog,
         deleteLog,
         deleteLogs,

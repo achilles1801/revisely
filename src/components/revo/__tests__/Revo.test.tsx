@@ -1,3 +1,4 @@
+import { setDevAreaReleasedForTests } from '../../../lib/release/devFeatures';
 import React from 'react';
 import { Alert, ScrollView, DeviceEventEmitter, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -10,6 +11,7 @@ import { RevoBoundary } from '../RevoBoundary';
 import { RevoChat } from '../RevoChat';
 import { RevoSheetFrame } from '../RevoSheetFrame';
 import { RevoHistory, RevoMemory, RevoOptIn } from '../RevoPages';
+import { linesOf } from '../../../../jest/staticFit';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
@@ -108,6 +110,8 @@ function Chat({
 
 const flush = () => act(async () => {});
 
+afterEach(() => setDevAreaReleasedForTests('revoQuran', undefined));
+
 describe('Revo’s conversation', () => {
   it('[REVO-34] a new conversation offers today’s Day in review as a row under the greeting, never as what it opens on; a tap opens it', async () => {
     const onOpenReview = jest.fn();
@@ -126,10 +130,11 @@ describe('Revo’s conversation', () => {
   });
 
   it('[REVO-35] the open counted on the phone picks the greeting: a second open in the same state says something else; a stale count (another state or day) doesn’t', async () => {
+    setDevAreaReleasedForTests('revoQuran', false); // the greeting's own choice, without REVO-46's tafsir offer
     render(<Chat opening={{ day: DAY, state: 'todo:6', n: 1 }} />);
     await flush();
     expect(plainText(String(screen.getByTestId('revo-greeting').props.children))).toBe(
-      'Assalamu alaikum, Maryam. You’re 6 pages into today, and Al-Hashr 17 to Al-Mumtahanah 5 is next. This week you’ve revised 6 pages on 1 day.',
+      'Assalamu alaikum, Maryam. You’re 6 pages into today, and Al-Hashr to Al-Mumtahanah is next. This week you’ve revised 6 pages on 1 day.',
     );
     screen.unmount();
     render(<Chat opening={{ day: DAY, state: 'todo:2', n: 3 }} />);
@@ -161,10 +166,11 @@ describe('Revo’s conversation', () => {
   });
 
   it('opens on the greeting from today’s data, with suggestions; nothing asked yet', async () => {
+    setDevAreaReleasedForTests('revoQuran', false); // as before 1.0.5; the offer has its own test below
     render(<Chat />);
     await flush();
     expect(plainText(String(screen.getByTestId('revo-greeting').props.children))).toBe(
-      'Assalamu alaikum, Maryam. You’re 6 pages into today, and Al-Hashr 17 to Al-Mumtahanah 5 is next. It’s rated weak. Want a short plan for it?',
+      'Assalamu alaikum, Maryam. You’re 6 pages into today, and Al-Hashr to Al-Mumtahanah is next. It’s rated weak. Want a short plan for it?',
     );
     expect(screen.getByTestId('revo-chip-Plan Al-Hashr to Al-Mumtahanah')).toBeTruthy();
     expect(backend.state().usage.count).toBe(0);
@@ -224,6 +230,70 @@ describe('Revo’s conversation', () => {
     expect(screen.queryByTestId('revo-plan-do')).toBeNull();
     expect(mockSaveUser).not.toHaveBeenCalled();
     expect(screen.getByTestId('revo-answer-up').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('[REVO-44] in Revisely Dev an answer shows as it is written, then the finished one takes its place', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const dev = jest.spyOn(require('../../../lib/variant') as typeof import('../../../lib/variant'), 'isDevVariant').mockReturnValue(true);
+    let finish: () => void = () => undefined;
+    const streaming: RevoBackend = {
+      ...backend,
+      ask: jest.fn(async (input, opts) => {
+        opts?.onText?.('Her gift was');
+        opts?.onText?.('Her gift was a test of him.');
+        await new Promise<void>((resolve) => (finish = resolve));
+        return backend.ask(input);
+      }),
+    };
+    __setRevoBackendForTests(streaming);
+    try {
+      render(<Chat />);
+      await flush();
+      fireEvent.changeText(screen.getByTestId('revo-input'), 'Why did she send a gift?');
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('revo-send'));
+      });
+      await flush();
+      expect(screen.getByTestId('revo-streaming')).toHaveTextContent('Her gift was a test of him.');
+      expect(screen.queryByTestId('revo-typing')).toBeNull();
+      await act(async () => finish());
+      await flush();
+      expect(screen.queryByTestId('revo-streaming')).toBeNull();
+      expect(screen.getByTestId('revo-answer')).toBeTruthy();
+    } finally {
+      dev.mockRestore();
+    }
+  });
+
+  it('from 1.0.5 the greeting offers the next page’s tafsir while today isn’t done (REVO-46)', async () => {
+    render(<Chat />);
+    await flush();
+    expect(plainText(String(screen.getByTestId('revo-greeting').props.children))).toContain('Want what the tafsir says about Al-Hashr, last page before you go on?');
+  });
+
+  it('from 1.0.5 the store app’s answer streams in as it comes', async () => {
+    const ask = jest.spyOn(backend, 'ask');
+    render(<Chat />);
+    await flush();
+    fireEvent.changeText(screen.getByTestId('revo-input'), 'How is my pace?');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('revo-send'));
+    });
+    await flush();
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ question: 'How is my pace?' }), expect.objectContaining({ onText: expect.any(Function) }));
+  });
+
+  it('an app before 1.0.5’s features asks for the answer whole (no stream)', async () => {
+    setDevAreaReleasedForTests('revoQuran', false);
+    const ask = jest.spyOn(backend, 'ask');
+    render(<Chat />);
+    await flush();
+    fireEvent.changeText(screen.getByTestId('revo-input'), 'How is my pace?');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('revo-send'));
+    });
+    await flush();
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ question: 'How is my pace?' }), undefined);
   });
 
   it('a failed question says so and can be tried again; what was attached comes back', async () => {
@@ -476,6 +546,13 @@ describe('Revo’s Memory and History', () => {
       fireEvent.press(screen.getByTestId(`revo-memory-delete-${first.id}`));
     });
     expect(backend.state().memory).toHaveLength(1);
+    // [SET-6] Beside its switch on an SE at the largest text, no word of its name or line breaks (it read "rememb / er").
+    const beside = 375 - 2 * 16 - 2 * 16 - 51 - 12;
+    for (const [text, size, cap] of [['Let Revo remember', 17, 1.6], ['Short notes from your chats, so answers fit you', 14, 1.4]] as const) {
+      const at = screen.getByText(text).props.maxFontSizeMultiplier ?? 3.571;
+      expect([text, at]).toEqual([text, cap]);
+      for (const w of text.split(' ')) expect([w, linesOf(w, beside, size * at, '600')]).toEqual([w, 1]);
+    }
     await act(async () => {
       fireEvent(screen.getByTestId('revo-memory-switch'), 'valueChange', false);
     });

@@ -13,7 +13,7 @@ import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester, watchFunction } from '../harness/admin';
 import { failAppCheck } from '../harness/appCheck';
-import { deleteServerDoc, getServerDoc, listServerDocs, setServerDoc } from '../harness/serverDocs';
+import { deleteServerDoc, deleteServerFields, getServerDoc, listServerDocs, setServerDoc } from '../harness/serverDocs';
 import { Phone, PASSWORD, type Booted, type OpenApp } from '../harness/phone';
 
 type CoachApi = typeof import('../../../src/lib/coach/api');
@@ -82,8 +82,10 @@ const tap = async (app: OpenApp, testID: string) => {
 
 it('[COACH-4] [COACH-5] [COACH-2] the Ask coach sheet against the real function: turned on, an answer with the questions left, kept for the day', async () => {
   setZone(ZONES.chicago);
-  // A month of its own: the ledger is shared by every account in a month.
+  // A month of its own: the ledger is shared by every account in a month. Empty to start with: a
+  // second run of the suite (TESTING.md) uses the same emulators, and found this run's call there.
   setNow('2031-03-04 10:00');
+  await deleteServerDoc('coachLedger/2031-03');
   const phone = new Phone('phone');
   const sheet = (mods: Booted) => {
     const { AskCoachSheet } = mods.require<typeof import('../../../src/components/coach/AskCoachSheet')>('src/components/coach/AskCoachSheet');
@@ -369,7 +371,7 @@ it('[REVO-1] [REVO-3] [REVO-4] [REVO-23] Revo through the app’s own backend: a
   // A tester who hasn't turned it on.
   expect(await refusal(app, () => ask())).toBe('off');
   await app.act(async () => {
-    await expect(withAuthRetry(() => revo().setOptions({ optIn: true }))).resolves.toEqual({ optIn: true, memoryOn: true });
+    await expect(withAuthRetry(() => revo().setOptions({ optIn: true }))).resolves.toEqual({ optIn: true, memoryOn: true, mushafOn: true, tafsirBooks: ['ibnKathir'] });
   });
 
   // An answer, then a follow-up in its conversation.
@@ -436,8 +438,11 @@ type RevoAvailabilityMod = typeof import('../../../src/lib/revo/availability');
 // app's handling of "off" is in properties/revo.property.ts and the app's tests.
 it('[REVO-37] the release switch: everyone opens Revo to an account that isn’t a tester, with no new build, and the phone reads it', async () => {
   setZone(ZONES.chicago);
-  setNow('2031-10-14 20:10');
-  const DAY = '2031-10-14';
+  // A month of its own, its ledger empty to start with: [REVO-9] caps October's, and the suite's
+  // second run (TESTING.md) found that cap here when this test shared the month.
+  setNow('2031-11-11 20:10');
+  await deleteServerDoc('coachLedger/2031-11');
+  const DAY = '2031-11-11';
   const phone = new Phone('phone');
   const app = await newAccount(phone, { memorized: pagesRange(582, 604), user: { dailyPageCapacity: 5 } });
   const revo = () => app.mods.require<RevoBackendMod>('src/lib/revo/backend').revoBackend();
@@ -457,7 +462,7 @@ it('[REVO-37] the release switch: everyone opens Revo to an account that isn’t
     expect(release().currentRevoRelease()).toBe('everyone');
     expect(revoAvailable(app.app.user, release().currentRevoRelease())).toBe(true);
     await app.act(async () => {
-      await expect(withAuthRetry(() => revo().setOptions({ optIn: true }))).resolves.toEqual({ optIn: true, memoryOn: true });
+      await expect(withAuthRetry(() => revo().setOptions({ optIn: true }))).resolves.toEqual({ optIn: true, memoryOn: true, mushafOn: true, tafsirBooks: ['ibnKathir'] });
     });
     let answer: unknown;
     await app.act(async () => {
@@ -467,7 +472,7 @@ it('[REVO-37] the release switch: everyone opens Revo to an account that isn’t
     });
     expect(answer).toMatchObject({ reply: { role: 'revo' }, remainingToday: 19 });
   } finally {
-    await deleteServerDoc('config/app');
+    await deleteServerFields('config/app', ['revo']);
   }
   await app.close();
 });

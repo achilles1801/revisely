@@ -1,5 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
+import { devAreaOn } from '../../lib/release/devFeatures';
+import { Text } from '../v2/Text';
+import { startInput } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { PressableScale } from '../PressableScale';
 import { summarizeRevisedPages } from '../../lib/journal';
@@ -10,6 +13,7 @@ import { spacing } from '../../theme/spacing';
 import { radius } from '../../theme/radius';
 import type { ReadingSession } from '../../types';
 import { Sheet } from '../v2/Sheet';
+import { between, formatDate, t } from '../../i18n';
 
 /** Assign pages to a session: free-form ranges plus a one-tap suggestion. */
 export function ReadingPagesSheet({
@@ -21,45 +25,68 @@ export function ReadingPagesSheet({
 }: {
   session: ReadingSession | null;
   onClose: () => void;
-  onSave: (session: ReadingSession, pages: number[]) => void;
+  /** Its pages, and in Revisely Dev its minutes, edited (ACT-64): null when they stay as they were. */
+  onSave: (session: ReadingSession, pages: number[], minutes: number | null) => void;
   onDelete: (session: ReadingSession) => void;
   theme: ThemeColors;
 }) {
   const styles = useMemo(() => makeSheetStyles(theme), [theme]);
   const [text, setText] = useState('');
+  const [minutesText, setMinutesText] = useState('');
   const [lastId, setLastId] = useState<string | null>(null);
+  const editsTime = devAreaOn('countTime');
 
-  // Reset the field whenever a different session is opened.
+  // Reset the fields whenever a different session is opened.
   if (session && session.id !== lastId) {
     setLastId(session.id);
     setText(formatPageRanges(session.pages));
+    setMinutesText(String(Math.round(session.durationSeconds / 60)));
   }
   if (!session && lastId !== null) setLastId(null);
 
   const parsed = parsePageRanges(text);
   const suggestion = session ? formatPageRanges(session.pagesVisited) : '';
+  const typed = /^\d{1,4}$/.test(minutesText.trim()) ? Number(minutesText.trim()) : null;
+  const minutesOk = !editsTime || (typed != null && typed >= 1 && typed <= MAX_MINUTES);
+  const minutes = session && editsTime && typed != null && typed !== Math.round(session.durationSeconds / 60) ? typed : null;
 
-  const save = () => session && parsed && onSave(session, parsed);
+  const save = () => session && parsed && minutesOk && onSave(session, parsed, minutes);
   const body = session ? (
     <>
       <Text style={styles.meta}>
-        {formatDuration(session.durationSeconds)} ·{' '}
-        {new Date(session.startedAt).toLocaleDateString([], {
+        {formatDuration(session.durationSeconds)}
+        {between()}
+        {formatDate(new Date(session.startedAt), {
           weekday: 'short',
           month: 'short',
           day: 'numeric',
-        })}
+        }, 'device')}
       </Text>
+
+      {editsTime ? (
+        <View style={styles.minutesRow}>
+          <Text style={styles.minutesLabel}>{t('activity.readingPages.minutes')}</Text>
+          <TextInput
+            value={minutesText}
+            onChangeText={setMinutesText}
+            keyboardType="number-pad"
+            maxLength={4}
+            style={[styles.minutesInput, !minutesOk && { color: theme.error }]}
+            accessibilityLabel={t('activity.readingPages.minutes')}
+            testID="reading-minutes"
+          />
+        </View>
+      ) : null}
 
       <View style={styles.inputWrap}>
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="e.g. 45–52, 60"
+          placeholder={t('activity.readingPages.placeholder')}
           placeholderTextColor={theme.textMuted}
           keyboardType="numbers-and-punctuation"
           autoFocus={session.pages.length === 0 && session.pagesVisited.length === 0}
-          style={styles.input}
+          style={[styles.input, startInput()]}
           returnKeyType="done"
           onSubmitEditing={save}
         />
@@ -71,10 +98,10 @@ export function ReadingPagesSheet({
       </View>
       <Text style={[styles.help, !parsed && { color: theme.error }]}>
         {!parsed
-          ? 'Use page numbers 1–604, like 45–52, 60'
+          ? t('activity.readingPages.hintInvalid')
           : parsed.length > 0
             ? summarizeRevisedPages(parsed)
-            : 'Page numbers or ranges, separated by commas'}
+            : t('activity.readingPages.hintEmpty')}
       </Text>
 
       {suggestion !== '' && suggestion !== formatPageRanges(parsed ?? []) && (
@@ -84,9 +111,9 @@ export function ReadingPagesSheet({
         >
           <Ionicons name="book-outline" size={16} color={theme.accent} />
           <Text style={styles.suggestionText} numberOfLines={1}>
-            Opened in reader: {suggestion}
+            {t('activity.readingPages.openedInReader', { pages: suggestion })}
           </Text>
-          <Text style={styles.suggestionUse}>Use</Text>
+          <Text style={styles.suggestionUse}>{t('activity.add.use')}</Text>
         </PressableScale>
       )}
 
@@ -94,7 +121,7 @@ export function ReadingPagesSheet({
         onPress={() => onDelete(session)}
         style={styles.deleteBtn}
       >
-        <Text style={styles.deleteText}>Delete session</Text>
+        <Text style={styles.deleteText}>{t('activity.readingPages.deleteSession')}</Text>
       </PressableScale>
     </>
   ) : null;
@@ -103,10 +130,12 @@ export function ReadingPagesSheet({
     <Sheet
       visible={!!session}
       onClose={onClose}
-      title="Pages read"
-      left={{ label: 'Cancel', onPress: onClose }}
-      right={{ label: 'Done', onPress: save, strong: true, disabled: !parsed }}
+      title={t('activity.readingPages.title')}
+      left={{ label: t('common.cancel'), onPress: onClose }}
+      right={{ label: t('common.done'), onPress: save, strong: true, disabled: !parsed || !minutesOk }}
       keyboard
+      // Its minutes over its pages, at the largest text on an SE, are taller than the room above the keys: it scrolls (SHEET-3).
+      scroll
       testID="reading-pages-sheet"
     >
       {body}
@@ -114,8 +143,14 @@ export function ReadingPagesSheet({
   );
 }
 
+/** A timed reading's longest (firestore.rules: a day). */
+const MAX_MINUTES = 1440;
+
 const makeSheetStyles = (theme: ThemeColors) =>
   StyleSheet.create({
+    minutesRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
+    minutesLabel: { ...typography.bodyMedium, color: theme.textPrimary },
+    minutesInput: { ...typography.bodyMedium, color: theme.textPrimary, minWidth: 64, textAlign: 'right', paddingVertical: spacing.xs },
     meta: {
       ...typography.caption,
       color: theme.textMuted,

@@ -51,7 +51,24 @@ export function homeStackLive(mods: Booted): ReactElement {
 
 /** Home's stack with the Activity screen real (Overview and Insights), the rest of "elsewhere" empty. */
 export function activityStack(mods: Booted): ReactElement {
-  return homeStackWith(mods, { Activity: mods.require<any>('src/screens/activity/ActivityScreen').default });
+  return homeStackWith(mods, {
+    Activity: mods.require<any>('src/screens/activity/ActivityScreen').default,
+    LastRevised: mods.require<any>('src/screens/activity/LastRevisedScreen').default,
+    // A section's own page on the one Activity tab (ACT-35).
+    ActivitySection: mods.require<any>('src/screens/activity/ActivitySectionScreen').default,
+    // Its full calendar, from "Month ›" over this week (ACT-35).
+    ActivityMonth: mods.require<any>('src/screens/activity/ActivityMonthScreen').default,
+    // The Ramadan row's own page (THEME-6).
+    ActivityRamadan: mods.require<any>('src/screens/activity/ActivityRamadanScreen').default,
+  });
+}
+
+/** Home's stack with the reader and All activity real (the reader's pager is harness/pager), the rest of "elsewhere" empty. */
+export function readerStack(mods: Booted): ReactElement {
+  return homeStackWith(mods, {
+    QuranReader: mods.require<any>('src/screens/read/QuranReaderScreen').default,
+    ActivityAll: mods.require<any>('src/screens/activity/ActivityAllScreen').default,
+  });
 }
 
 function homeStackWith(mods: Booted, real: Record<string, unknown>, appRef = false): ReactElement {
@@ -60,7 +77,6 @@ function homeStackWith(mods: Booted, real: Record<string, unknown>, appRef = fal
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const Dashboard = req<any>('src/screens/main/DashboardScreen').default;
   const Session = req<any>('src/screens/revision/ActiveRevisionScreen').default;
-  const Journal = req<any>('src/screens/journal/JournalEntryScreen').default;
   const Manager = req<any>('src/screens/main/MemorizationScreen').default;
   const ActivityDayScreen = req<any>('src/screens/activity/ActivityDayScreen').default;
   const nav = req<{ navigation: { current: unknown } }>('./navRef');
@@ -85,10 +101,9 @@ function homeStackWith(mods: Booted, real: Record<string, unknown>, appRef = fal
       { screenOptions: { headerShown: false, animation: 'none' } },
       h(Stack.Screen, { name: 'Dashboard', component: Dashboard }),
       h(Stack.Screen, { name: 'ActiveRevision', component: Session }),
-      h(Stack.Screen, { name: 'JournalEntry', component: Journal }),
       h(Stack.Screen, { name: 'Memorization', component: Manager }),
       h(Stack.Screen, { name: 'ActivityDay', component: ActivityDayScreen }),
-      ...['Settings', 'PlanEdit', 'PlanDayEdit', 'Activity', 'ActivityAll', 'Insights', 'QuranReader'].map(
+      ...['Settings', 'PlanEdit', 'PlanDayEdit', 'Activity', 'ActivityAll', 'Insights', 'QuranReader', 'LastRevised', 'ActivitySection', 'ActivityMonth', 'ActivityRamadan'].map(
         (name) => h(Stack.Screen, { key: name, name, component: real[name] ?? Elsewhere }),
       ),
     ),
@@ -96,7 +111,7 @@ function homeStackWith(mods: Booted, real: Record<string, unknown>, appRef = fal
   );
 }
 
-/** Pass to Phone.open: the app opens on onboarding's "Select memorized portions" (in progress). */
+/** Pass to Phone.open: the app opens on onboarding's "Which juz?" (Part of it). */
 export function onboardingStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
   const { NavigationContainer } = req<any>('@react-navigation/native');
@@ -105,7 +120,7 @@ export function onboardingStack(mods: Booted): ReactElement {
   const nav = req<{ navigation: { current: unknown } }>('./navRef');
   const Stack = createNativeStackNavigator();
   const h = React.createElement;
-  const Schedule = () => null;
+  const DailyAmount = () => null;
   return h(
     NavigationContainer,
     { ref: nav.navigation },
@@ -113,19 +128,51 @@ export function onboardingStack(mods: Booted): ReactElement {
       Stack.Navigator,
       { screenOptions: { headerShown: false, animation: 'none' } },
       h(Stack.Screen, { name: 'JuzSelection', component: JuzSelection, initialParams: { journeyStage: 'in_progress' } }),
-      h(Stack.Screen, { name: 'Schedule', component: Schedule }),
+      h(Stack.Screen, { name: 'DailyAmount', component: DailyAmount }),
     ),
   );
 }
 
-/** Onboarding's "Select memorized portions", read and driven through its own elements. */
+/** Pass to Phone.open: the whole of onboarding, from the welcome. */
+export function onboardingFlow(mods: Booted): ReactElement {
+  const { React, require: req } = mods;
+  const { NavigationContainer } = req<any>('@react-navigation/native');
+  const { OnboardingNavigator } = req<any>('src/navigation/OnboardingNavigator');
+  const nav = req<{ navigation: { current: unknown } }>('./navRef');
+  return React.createElement(NavigationContainer, { ref: nav.navigation }, React.createElement(OnboardingNavigator));
+}
+
+/** Pass to Phone.open: Settings with Preview onboarding open over it (ONBOARD-5). */
+export function onboardingPreviewStack(mods: Booted): ReactElement {
+  const { React, require: req } = mods;
+  const { NavigationContainer } = req<any>('@react-navigation/native');
+  const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
+  const { View } = req<any>('react-native');
+  const Preview = req<any>('src/screens/onboarding/OnboardingPreviewScreen').default;
+  const nav = req<{ navigation: { current: unknown } }>('./navRef');
+  const Stack = createNativeStackNavigator();
+  const h = React.createElement;
+  const Settings = () => h(View, { testID: 'settings-stub' });
+  return h(
+    NavigationContainer,
+    { ref: nav.navigation, initialState: { index: 1, routes: [{ name: 'Settings' }, { name: 'OnboardingPreview' }] } },
+    h(
+      Stack.Navigator,
+      { screenOptions: { headerShown: false, animation: 'none' } },
+      h(Stack.Screen, { name: 'Settings', component: Settings }),
+      h(Stack.Screen, { name: 'OnboardingPreview', component: Preview }),
+    ),
+  );
+}
+
+/** Onboarding's questions, read and driven through their own elements. */
 export class Onboarding {
   constructor(private readonly app: OpenApp) {}
 
-  /** The count at the foot: "24 of 604 pages memorized". */
+  /** What's chosen, at the foot: "Al-Fatihah and Juz 30 chosen" (without its no-break characters). */
   summary(): string {
     const el = this.app.screen.queryByTestId('juz-selection-summary');
-    return el ? flatText(el) : '';
+    return el ? flatText(el).replace(/\u2011/g, '-').replace(/\u00a0/g, ' ') : '';
   }
 
   continueEnabled(): boolean {
@@ -133,17 +180,22 @@ export class Onboarding {
     return !!el && el.props.accessibilityState?.disabled !== true;
   }
 
-  /**
-   * Marks a juz as its row's check does (MemorizationBrowser.applyBulk: every
-   * page of the juz by number, loaded or not). Its row isn't drawn here, the
-   * list being virtualized, so the browser's change goes in directly.
-   */
-  async markJuz(pages: number[]): Promise<void> {
-    const { MemorizationBrowser } = this.app.mods.require<any>('src/components/MemorizationBrowser');
-    const browser = this.app.screen.UNSAFE_getByType(MemorizationBrowser);
-    const next = new Map(browser.props.pendingChanges as Map<number, string>);
-    for (const p of pages) next.set(p, 'memorized');
-    await this.app.act(async () => browser.props.onChange(next));
+  /** A tap on a juz in the grid. */
+  async tapJuz(juz: number): Promise<void> {
+    await this.press(`juz-cell-${juz}`);
+  }
+
+  /** A tap on anything in the flow, by its testID. */
+  async press(testID: string): Promise<void> {
+    const { fireEvent } = this.app.mods.rtl;
+    await this.app.act(async () => {
+      fireEvent.press(this.app.screen.getByTestId(testID));
+    });
+  }
+
+  /** Until a question's screen is up. */
+  async reach(testID: string): Promise<void> {
+    await this.app.until(() => this.app.screen.queryByTestId(testID) != null, `onboarding's ${testID}`);
   }
 
   async continue(): Promise<void> {
@@ -154,13 +206,50 @@ export class Onboarding {
   }
 }
 
-/** What Home shows, read from its own elements (testIDs in components/home/feed/TodayPost). */
+/**
+ * What Home shows, read from its own elements (testIDs in components/home/feed/TodayPost and TodayRing). From 1.0.5 the ring is
+ * the button (HOME-15): the catch-up, Add to today, the next day's pages and Jump to are in Today, the sheet it opens
+ * (TodaySheet). Reads take them from that sheet's own props (it is on Home, closed, while there are any); a tap on one of
+ * them opens Today and taps it there, as a finger would, and the sheet acts once it has gone.
+ */
 export class Home {
   constructor(private readonly app: OpenApp) {}
 
-  private text(testID: string): string | null {
+  /** Today's sheet as Home holds it (closed or open): its props, or null where Home has none. */
+  private todaySheet(): { ahead: { text: string } | null; onAhead?: unknown; catchUp: { title: string } | null } | null {
+    const { TodaySheet } = this.app.mods.require<{ TodaySheet: unknown }>('src/components/home/feed/TodaySheet');
+    const found = this.app.screen.UNSAFE_queryAllByType(TodaySheet as never);
+    return found.length > 0 ? (found[0].props as never) : null;
+  }
+
+  /** The Today sheet's row for a part of Home that moved into it (HOME-15). */
+  private static readonly IN_SHEET: Readonly<Record<string, string>> = {
+    'today-carry-over': 'today-sheet-carry-over',
+    'today-ahead': 'today-sheet-ahead',
+    'today-summary-in-sheet': 'today-sheet-revision',
+  };
+
+  /** Opens Today (the ring, or tomorrow's line once the day is done: HOME-15, HOME-16). */
+  async openToday(): Promise<void> {
+    const opener = this.app.screen.queryByTestId('today-ring-button') ?? this.app.screen.queryByTestId('today-tomorrow');
+    if (!opener) throw new Error('Home has no ring to open Today with');
+    await this.app.act(async () => {
+      this.app.mods.rtl.fireEvent.press(opener);
+    });
+    await this.app.until(() => this.app.screen.queryByTestId('today-sheet') != null, 'Today, opened from the ring');
+  }
+
+  /** A part of Home, or its row in Today when it moved there (opening Today first). */
+  private async reach(testID: string): Promise<string> {
+    const sheetID = Home.IN_SHEET[testID];
+    if (this.app.screen.queryByTestId(testID) != null || !sheetID) return testID;
+    if (this.app.screen.queryByTestId(sheetID) == null) await this.openToday();
+    return sheetID;
+  }
+
+  private text(testID: string, hidden = false): string | null {
     const { queryByTestId } = this.app.screen;
-    const el = queryByTestId(testID);
+    const el = queryByTestId(testID, hidden ? { includeHiddenElements: true } : undefined);
     if (!el) return null;
     return flatText(el);
   }
@@ -174,8 +263,10 @@ export class Home {
     return this.text('today-post') ?? '';
   }
 
+  /** Where today starts, without the "Change" after it (HOME-3: it opens Jump to). */
   title(): string | null {
-    return this.text('today-title');
+    const text = this.text('today-title');
+    return text == null ? null : text.replace(/\s*Change$/, '');
   }
 
   detail(): string | null {
@@ -184,22 +275,44 @@ export class Home {
 
   /** "Tomorrow starts at …" (or "Thu starts at …") once today is done; null otherwise. */
   ahead(): string | null {
-    return this.text('today-ahead');
+    const sheet = this.todaySheet();
+    return this.text('today-ahead') ?? (sheet?.ahead && sheet.onAhead ? sheet.ahead.text : null);
   }
 
   /** The button that adds the catch-up pages to today ("Add to today"). */
   carryOver(): string | null {
-    return this.text('today-carry-over');
+    return this.text('today-carry-over') ?? (this.todaySheet()?.catchUp ? this.app.mods.require<typeof import('../../../src/i18n')>('src/i18n').t('home.today.addToToday') : null);
   }
 
   /** The catch-up line above it: "Missed yesterday · Revise Al-Fatihah to Al-Baqarah" (harness/words catchUpWhat). */
   catchUp(): string | null {
-    return this.text('today-catch-up');
+    return this.text('today-catch-up') ?? this.todaySheet()?.catchUp?.title ?? null;
+  }
+
+  /** The ring's figure as one line (HOME-10): "5 pages today", "2 of 5 pages"; the count Today's detail had before 1.0.5. */
+  ring(): string | null {
+    // The ring is a picture, hidden from VoiceOver (its lines say it): read with the hidden elements.
+    const count = this.text('today-ring-count', true);
+    const label = this.text('today-ring-label', true);
+    return count == null ? label : `${count} ${label ?? ''}`.trim();
+  }
+
+  /**
+   * Today done (HOME-10, HOME-15): what the ring says under its check, "5 pages" (Today's title is then "Done for today", the
+   * count in the ring rather than "Done · 5 pages"); null while today isn't done.
+   */
+  done(): string | null {
+    return this.app.screen.queryByTestId('today-ring-check', { includeHiddenElements: true }) != null ? this.text('today-ring-label', true) : null;
   }
 
   /** The Today post's button: Start, Continue, Review session… */
   cta(): string | null {
     return this.text('today-cta');
+  }
+
+  /** Friday's Al-Kahf card as one line of text, or null when Home doesn't show it (KAHF-1). */
+  kahf(): string | null {
+    return this.text('kahf-post');
   }
 
   /** The memorized line under it: "3.4% of the Quran memorized" (MEM-2). */
@@ -244,21 +357,24 @@ export class Home {
 
   async tap(testID: string): Promise<void> {
     const { fireEvent } = this.app.mods.rtl;
-    const el = this.app.screen.getByTestId(testID);
-    assertTouchable(this.app, el, testID);
+    const id = await this.reach(testID);
+    const el = this.app.screen.getByTestId(id);
+    assertTouchable(this.app, el, id);
     await this.app.act(async () => {
       fireEvent.press(el);
     });
+    // A row of Today acts once the sheet has gone (SHEET-1).
+    if (id !== testID) await this.app.until(() => this.app.screen.queryByTestId('today-sheet') == null, 'Today to close');
     await this.app.idle(50);
   }
 
   /**
-   * Jump to…: the Today menu's action, then a row of the sheet (`rowTestID`, e.g.
+   * Jump to: today's line ("Change", HOME-3), then a row of the sheet (`rowTestID`, e.g.
    * "jump-juz-28"), then "Start today at …".
    */
   async jumpTo(rowTestID: string): Promise<void> {
-    await this.tap('today-summary');
-    await this.tap('sheet-action-jump');
+    // From 1.0.5 the ring opens Today, whose first row is Jump to (HOME-15); before, Today's line itself.
+    await this.tap(this.app.screen.queryByTestId('today-ring-button') != null ? 'today-summary-in-sheet' : 'today-summary');
     await this.app.until(() => this.app.screen.queryByTestId('jump-go') != null, 'the Jump to… sheet');
     await this.tap(rowTestID);
     await this.tap('jump-go');
@@ -319,6 +435,61 @@ export class Home {
   }
 }
 
+/** A day's review (Home's Review session, components/EditSessionModal) once open: its ✓ per page, and Close and save. */
+export class Review {
+  constructor(private readonly app: OpenApp) {}
+
+  /** The page on screen. */
+  current(): number | null {
+    return pagerState().current;
+  }
+
+  /** Whether the ✓ shows the page on screen as revised (its label then offers to unmark it). */
+  isChecked(): boolean {
+    return this.app.screen.queryByLabelText('Unmark current page') != null;
+  }
+
+  /** Each page's ✓, in the review's order: page → checked. */
+  async checks(): Promise<Record<number, boolean>> {
+    const out: Record<number, boolean> = {};
+    for (const page of pagerState().props?.pages ?? []) {
+      await this.goTo(page);
+      out[page] = this.isChecked();
+    }
+    return out;
+  }
+
+  /** Turns to `page`, as a swipe would. */
+  async goTo(page: number): Promise<void> {
+    const state = pagerState();
+    if (!state.props?.pages.includes(page)) throw new Error(`the review doesn't hold page ${page}`);
+    await this.app.act(async () => {
+      state.current = page;
+      state.props?.onPageChange?.(page, state.props.pages.indexOf(page));
+    });
+  }
+
+  /** The ✓: marks or unmarks the page on screen. */
+  async toggle(): Promise<void> {
+    const { fireEvent } = this.app.mods.rtl;
+    const before = this.isChecked();
+    const el = this.app.screen.getByLabelText(before ? 'Unmark current page' : 'Mark current page as revised');
+    await this.app.act(async () => {
+      fireEvent.press(el);
+    });
+    await this.app.until(() => this.isChecked() !== before, 'the ✓ to change');
+  }
+
+  /** ✕: closes the review, saving it. */
+  async close(): Promise<void> {
+    const { fireEvent } = this.app.mods.rtl;
+    await this.app.act(async () => {
+      fireEvent.press(this.app.screen.getByLabelText('Close and save'));
+    });
+    await this.app.until(() => this.app.screen.queryByTestId('edit-session') == null, 'the review to close');
+  }
+}
+
 /** The revision session on screen, driven as a finger would. */
 export class Session {
   constructor(private readonly app: OpenApp) {}
@@ -362,13 +533,53 @@ export class Session {
     await this.app.idle(30);
   }
 
-  /** The check: marks the page on screen as revised (or unmarks it). */
+  /** The Pages sheet's circle for the page on screen, as a user reaches it: Pages, the circle, a tap outside. */
+  private async toggleHere(): Promise<void> {
+    const { fireEvent } = this.app.mods.rtl;
+    await this.openPages();
+    await this.app.act(async () => {
+      fireEvent.press(this.app.screen.getByTestId('session-pages-toggle-here'));
+    });
+    await this.closePages();
+  }
+
+  /** Opens the Pages sheet (SESS-1). */
+  async openPages(): Promise<void> {
+    await this.press('Pages');
+    await this.app.until(() => this.app.screen.queryByTestId('session-pages-toggle-here') != null, 'the Pages sheet');
+  }
+
+  /** Closes it with a tap on its backdrop. */
+  async closePages(): Promise<void> {
+    const { fireEvent } = this.app.mods.rtl;
+    await this.app.act(async () => {
+      fireEvent.press(this.app.screen.getByTestId('backdrop'));
+    });
+    await this.app.until(() => this.app.screen.queryByTestId('session-pages-toggle-here') == null, 'the Pages sheet to close');
+    await this.app.idle(30);
+  }
+
+  /** A row of the Pages sheet: goes to that page and marks nothing (SESS-1). */
+  async goTo(page: number): Promise<void> {
+    await this.openPages();
+    const { fireEvent } = this.app.mods.rtl;
+    await this.app.act(async () => {
+      fireEvent.press(this.app.screen.getByTestId(`session-pages-go-${page}`));
+    });
+    await this.app.until(() => pagerState().current === page, `the session to go to page ${page}`);
+    await this.app.until(() => this.app.screen.queryByTestId('session-pages-toggle-here') == null, 'the Pages sheet to close');
+    await this.app.idle(30);
+  }
+
+  /** Marks the page on screen as revised, in the Pages sheet. */
   async check(): Promise<void> {
-    await this.press('Mark current page as revised');
+    if (await this.isChecked()) throw new Error('the page on screen is already marked');
+    await this.toggleHere();
   }
 
   async uncheck(): Promise<void> {
-    await this.press('Unmark current page');
+    if (!(await this.isChecked())) throw new Error('the page on screen is not marked');
+    await this.toggleHere();
   }
 
   /** A swipe to the next page (the pager's own callbacks, in its order); past the last page, the end card. */
@@ -389,6 +600,37 @@ export class Session {
       state.current = next;
       props.onPageChange?.(next, i + 1);
       props.onAdvance?.(left, next);
+    });
+    await this.app.idle(30);
+  }
+
+  /**
+   * `n` swipes that reach the app's JavaScript together, as on a phone whose JavaScript was held
+   * up meanwhile (a long job, a slow phone): the list turned `n` pages natively, and MushafPager
+   * credits each page they left, in order, then reports the one it landed on (or the end card),
+   * before the screen has heard of any page between. E2E 04 on iOS CI, run 42746203992.
+   */
+  async swipeTogether(n: number): Promise<void> {
+    const state = pagerState();
+    const props = state.props;
+    if (!props || state.current == null) throw new Error('no page on screen');
+    const i = props.pages.indexOf(state.current);
+    const last = props.pages.length - 1;
+    if (i + n > last + 1) throw new Error(`only ${last + 1 - i} swipes left`);
+    const left = props.pages.slice(i, i + n);
+    await this.app.act(async () => {
+      if (i + n === last + 1) {
+        // Onto the end card: the pages before the last are advances, the last is the end card's.
+        for (const page of left.slice(0, -1)) props.onAdvance?.(page, props.pages[last]);
+        props.onUserSwipe?.();
+        props.onReachEnd?.(props.pages[last], true);
+        return;
+      }
+      const next = props.pages[i + n];
+      for (const page of left) props.onAdvance?.(page, next);
+      props.onUserSwipe?.();
+      state.current = next;
+      props.onPageChange?.(next, i + n);
     });
     await this.app.idle(30);
   }
@@ -447,12 +689,9 @@ export class Session {
     return el ? flatText(el) : '';
   }
 
-  /** Whether the page on screen is checked (its check reads "Unmark current page"). */
+  /** Whether the page on screen is marked: "Revised" beside its number, shown or waiting behind the controls. */
   async isChecked(): Promise<boolean> {
-    if (!this.app.screen.queryByLabelText('Unmark current page') && !this.app.screen.queryByLabelText('Mark current page as revised')) {
-      await this.tapPage();
-    }
-    return this.app.screen.queryByLabelText('Unmark current page') != null;
+    return this.app.screen.queryByTestId('session-page-revised', { includeHiddenElements: true }) != null;
   }
 
   /** Back to Home (the session saves as it goes). */
@@ -462,36 +701,41 @@ export class Session {
   }
 }
 
-/** The daily log of a day (JournalEntryScreen), as a user writes in it. */
+/** A day's notes in Activity, as a user writes them: the day's + adds one, a hold on one edits, copies or deletes it (ACT-6). */
 export class DailyLog {
   constructor(private readonly app: OpenApp) {}
 
-  /** Opens the log of `date` ('YYYY-MM-DD'; today's revision day when left out), as Activity's day does. */
+  /** Opens the day `date` ('YYYY-MM-DD'; today's revision day when left out). */
   async open(date?: string): Promise<void> {
     const nav = this.app.mods.require<{ navigation: { current: any } }>('./navRef').navigation;
+    const { getRevisionDayForUser } = this.app.mods.require<typeof import('../../../src/lib/fajrBoundary')>('src/lib/fajrBoundary');
+    const day = date ?? getRevisionDayForUser(this.app.app.user);
     await this.app.act(async () => {
-      nav.current.navigate('JournalEntry', date ? { date } : undefined);
+      nav.current.navigate('ActivityDay', { date: day });
     });
-    await this.app.until(() => this.app.screen.queryByTestId('journal-composer') != null, 'the daily log to open');
-    // Confirmations (Delete this entry?) are answered yes.
+    await this.app.until(() => this.app.screen.queryByTestId('activity-day-v2') != null, 'the day to open');
+    // Confirmations are answered yes.
     const { Alert } = this.app.mods.require<typeof import('react-native')>('react-native');
     (Alert as { alert: unknown }).alert = (_t: string, _m?: string, buttons?: { style?: string; onPress?: () => void }[]) =>
       buttons?.find((b) => b.style === 'destructive')?.onPress?.();
   }
 
-  /** The day's entries, oldest first: kind and text. */
+  /** The day's entries: kind and text. */
   entries(): { kind: string; text: string }[] {
     return this.rows().map(({ kind, text }) => ({ kind, text }));
   }
 
-  /** The day's entries, oldest first, with the time each shows ("12:40 am", or "12:40 am Wed"). */
+  /** The day's entries, with the time each shows ("12:40 am", or "12:40 am Wed"). */
   rows(): { kind: string; text: string; time: string }[] {
-    const rows = this.app.screen.queryAllByTestId(/^journal-note-(?!menu)[^-]+$/);
-    return rows.map((r) => {
+    return this.noteRows().map((r) => {
       const label: string = r.props.accessibilityLabel ?? '';
       const parts = label.split(', ');
       return { kind: parts[0], text: parts.slice(1, -1).join(', '), time: parts[parts.length - 1] };
     });
+  }
+
+  private noteRows() {
+    return this.app.screen.queryAllByTestId(/^day-note-/);
   }
 
   private async press(el: unknown): Promise<void> {
@@ -502,51 +746,73 @@ export class DailyLog {
     await this.app.idle(50);
   }
 
-  /** Writes a note of `kind` ('Note', 'Revision', 'Memorization') and taps Add. */
-  async add(text: string, kind = 'Note'): Promise<void> {
-    const { fireEvent, within } = this.app.mods.rtl;
-    await this.press(within(this.app.screen.getByTestId('journal-kind')).getByText(kind));
+  /** The day's +, Note, the text, Add: returns once the sheet has been sent, before the note need show. */
+  async write(text: string): Promise<void> {
+    const { fireEvent } = this.app.mods.rtl;
+    await this.press(this.app.screen.getByTestId('day-add'));
+    // Today and yesterday have a menu first; an older day's + opens the note at once (ACT-17).
+    await this.app.until(
+      () => this.app.screen.queryByTestId('add-note-text') != null || this.app.screen.queryByTestId('sheet-action-note') != null,
+      'the + to open',
+    );
+    const row = this.app.screen.queryByTestId('sheet-action-note');
+    if (row) await this.press(row);
+    await this.app.until(() => this.app.screen.queryByTestId('add-note-text') != null, 'the Note sheet');
     await this.app.act(async () => {
-      fireEvent.changeText(this.app.screen.getByTestId('journal-text-input'), text);
+      fireEvent.changeText(this.app.screen.getByTestId('add-note-text'), text);
     });
-    await this.press(this.app.screen.getByTestId('journal-send'));
-    await this.app.until(() => this.entries().some((e) => e.text === text), `"${text}" to show in the log`);
+    await this.press(this.app.screen.getByTestId('add-note-add'));
   }
 
-  private row(text: string) {
-    const row = this.app.screen
-      .queryAllByTestId(/^journal-note-(?!menu)[^-]+$/)
-      .find((r) => (r.props.accessibilityLabel ?? '').includes(`, ${text}, `));
+  /** Adds a note from the day's +. */
+  async add(text: string): Promise<void> {
+    await this.write(text);
+    await this.app.until(() => this.app.screen.queryByTestId('add-note-text') == null, 'the Note sheet to close');
+    await this.app.until(() => this.entries().some((e) => e.text === text), `"${text}" to show on the day`);
+    // The sheet has gone before the next one can open (one modal at a time).
+    await this.app.idle(400);
+  }
+
+  row(text: string) {
+    const row = this.noteRows().find((r) => (r.props.accessibilityLabel ?? '').includes(`, ${text}, `));
     if (!row) throw new Error(`no entry "${text}" in ${JSON.stringify(this.entries())}`);
     return row;
+  }
+
+  /** Holds an entry: its menu (Edit, Copy, Delete). */
+  async menu(text: string) {
+    const { fireEvent } = this.app.mods.rtl;
+    const row = this.row(text);
+    await this.app.act(async () => {
+      fireEvent(row, 'longPress');
+    });
+    await this.app.until(() => this.app.screen.queryByTestId('activity-row-menu') != null, 'the note’s menu');
+    return this.app.screen.getByTestId('activity-row-menu');
   }
 
   /** Hold on an entry, Edit, change its text, Save. */
   async edit(text: string, next: string): Promise<void> {
     const { fireEvent, within } = this.app.mods.rtl;
-    const row = this.row(text);
+    const menu = await this.menu(text);
+    await this.press(within(menu).getByText('Edit'));
+    // A menu's action runs as it closes, and the sheet waits for it to go.
+    await this.app.until(() => this.app.screen.queryByTestId('add-note-text') != null, 'the Note sheet, filled in');
     await this.app.act(async () => {
-      fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'options' } });
+      fireEvent.changeText(this.app.screen.getByTestId('add-note-text'), next);
     });
-    await this.app.idle(50);
-    await this.press(within(this.app.screen.getByTestId('journal-note-menu')).getByText('Edit'));
-    // A menu's action runs once the sheet has gone (v2/ActionSheet).
-    await this.app.until(() => this.app.screen.queryByLabelText('Save entry') != null, 'the note to be in the composer');
-    await this.app.act(async () => {
-      fireEvent.changeText(this.app.screen.getByTestId('journal-text-input'), next);
-    });
-    await this.press(this.app.screen.getByLabelText('Save entry'));
-    await this.app.until(() => this.entries().some((e) => e.text === next), `"${next}" to show in the log`);
+    await this.press(this.app.screen.getByTestId('add-note-add'));
+    await this.app.until(() => this.app.screen.queryByTestId('add-note-text') == null, 'the Note sheet to close');
+    await this.app.until(() => this.entries().some((e) => e.text === next), `"${next}" to show on the day`);
+    await this.app.idle(400);
   }
 
-  /** Swipe an entry away (Delete, confirmed). */
+  /** Hold on an entry, Delete: it goes at once, with Undo. */
   async delete(text: string): Promise<void> {
-    const { fireEvent } = this.app.mods.rtl;
-    const row = this.row(text);
-    await this.app.act(async () => {
-      fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
-    });
+    const { within } = this.app.mods.rtl;
+    const menu = await this.menu(text);
+    await this.press(within(menu).getByText('Delete'));
     await this.app.until(() => !this.entries().some((e) => e.text === text), `"${text}" to go`);
+    await this.app.until(() => this.app.screen.queryByTestId('activity-row-menu') == null, 'the menu to close');
   }
 
   async back(): Promise<void> {
@@ -575,6 +841,10 @@ export function flatText(node: unknown): string {
 }
 
 /** The memorization manager (Memorization): mark a juz in mark mode and save it. */
+/**
+ * Memorized pages (MEM-9; Memorization opens it from 1.0.5): the Settings-style editor, by the ayah (MEM-13). It opens ready
+ * to edit; a bar with Cancel and Save shows once something changed.
+ */
 export class Manager {
   constructor(private readonly app: OpenApp) {}
 
@@ -583,16 +853,17 @@ export class Manager {
     await this.app.act(async () => {
       nav.current.navigate('Memorization');
     });
-    await this.app.until(() => this.app.screen.queryByTestId('memorization-v2') != null, 'the memorization manager to open');
+    await this.app.until(() => this.app.screen.queryByTestId('memorized-pages') != null, 'the memorization manager to open');
   }
 
-  /**
-   * Edits, marks or unmarks `changes` (page → status) as the browser's checks do,
-   * then Save and Save in its sheet. "When did you memorize these?" is answered
-   * with `answer`; returns the question's buttons in order (null when not asked).
-   */
-  async save(changes: Record<number, 'memorized' | 'not_memorized'>, answer: string): Promise<string[] | null> {
-    const { fireEvent } = this.app.mods.rtl;
+  /** The list's toggles (MemorizedEditor), as a row's checks use them. */
+  private toggles(): { getStatus: (page: number) => string; togglePage: (page: number) => void } {
+    const { MemorizedList } = this.app.mods.require<any>('src/components/memorization/MemorizedEditor');
+    return this.app.screen.UNSAFE_getByType(MemorizedList).props.toggles;
+  }
+
+  /** Answers "When did you memorize these?" with `answer`; returns its buttons (null until asked). */
+  private answer(answer: string): () => string[] | null {
     const { Alert } = this.app.mods.require<typeof import('react-native')>('react-native');
     let asked: string[] | null = null;
     (Alert as { alert: unknown }).alert = (title: string, _m?: string, buttons?: { text?: string; onPress?: () => void }[]) => {
@@ -600,42 +871,49 @@ export class Manager {
       asked = (buttons ?? []).map((b) => b.text ?? '');
       buttons?.find((b) => b.text === answer)?.onPress?.();
     };
-    await this.app.until(() => this.app.screen.queryByTestId('memorization-edit') != null, 'the edit control');
-    await this.app.act(async () => {
-      fireEvent.press(this.app.screen.getByTestId('memorization-edit'));
-    });
-    const { MemorizationBrowser } = this.app.mods.require<any>('src/components/MemorizationBrowser');
-    const browser = this.app.screen.UNSAFE_getByType(MemorizationBrowser);
-    const next = new Map(browser.props.pendingChanges as Map<number, string>);
-    for (const [page, status] of Object.entries(changes)) next.set(Number(page), status);
-    await this.app.act(async () => browser.props.onChange(next));
-    await this.app.act(async () => {
-      fireEvent.press(this.app.screen.getByTestId('memorization-save'));
-    });
-    await this.app.until(() => this.app.screen.queryByTestId('confirm-save') != null, 'the save sheet');
-    await this.app.act(async () => {
-      fireEvent.press(this.app.screen.getByTestId('confirm-save'));
-    });
-    await this.app.until(() => this.app.screen.queryByTestId('memorization-edit') != null, 'the save to finish');
-    await this.app.untilSynced();
-    return asked;
+    return () => asked;
   }
 
-  /** Marks a whole juz (mark mode, its check) and saves; "Today" answers the When question. */
+  private async saveBar(): Promise<void> {
+    const { fireEvent } = this.app.mods.rtl;
+    await this.app.until(() => this.app.screen.queryByTestId('memorized-save') != null, 'the save bar');
+    await this.app.act(async () => {
+      fireEvent.press(this.app.screen.getByTestId('memorized-save'));
+    });
+    await this.app.until(() => this.app.screen.queryByTestId('memorized-save') == null, 'the save to finish');
+    await this.app.untilSynced();
+  }
+
+  /**
+   * Marks or unmarks `changes` (page → status) as each page's cell does, then Save. "When did you memorize these?" is
+   * answered with `answer`; returns the question's buttons in order (null when not asked).
+   */
+  async save(changes: Record<number, 'memorized' | 'not_memorized'>, answer: string): Promise<string[] | null> {
+    const asked = this.answer(answer);
+    await this.app.until(() => this.app.screen.queryByTestId('memorized-list') != null, 'the list');
+    for (const [page, status] of Object.entries(changes)) {
+      const t = this.toggles();
+      const on = t.getStatus(Number(page)) === 'memorized';
+      if (on !== (status === 'memorized')) await this.app.act(async () => t.togglePage(Number(page)));
+    }
+    await this.saveBar();
+    return asked();
+  }
+
+  /** Marks a whole juz (its row's circle, Show by Juz) and saves; "Today" answers the When question. */
   async markJuzToday(juz: number): Promise<void> {
     const { fireEvent } = this.app.mods.rtl;
-    const { Alert } = this.app.mods.require<typeof import('react-native')>('react-native');
-    (Alert as { alert: unknown }).alert = (_t: string, _m?: string, buttons?: { text?: string; onPress?: () => void }[]) =>
-      buttons?.find((b) => b.text === 'Today')?.onPress?.();
-    await this.app.until(() => this.app.screen.queryByTestId('memorization-edit') != null, 'the edit control');
-    fireEvent.press(this.app.screen.getByTestId('memorization-edit'));
-    // The browser opens on Surahs: the Juz tab shows the juz checks.
-    fireEvent.press(this.app.screen.getByText('Juz'));
-    await this.app.until(() => this.app.screen.queryByTestId(`juz-${juz}-check`) != null, 'the juz check');
-    fireEvent.press(this.app.screen.getByTestId(`juz-${juz}-check`));
-    fireEvent.press(this.app.screen.getByTestId('memorization-save'));
-    await this.app.until(() => this.app.screen.queryByTestId('confirm-save') != null, 'the save sheet');
-    fireEvent.press(this.app.screen.getByTestId('confirm-save'));
+    this.answer('Today');
+    if (this.app.screen.queryByTestId(`memorized-juz-${juz}-check`) == null) {
+      await this.app.act(async () => {
+        fireEvent.press(this.app.screen.getByTestId('memorized-mode-juz'));
+      });
+    }
+    await this.app.until(() => this.app.screen.queryByTestId(`memorized-juz-${juz}-check`) != null, 'the juz check');
+    await this.app.act(async () => {
+      fireEvent.press(this.app.screen.getByTestId(`memorized-juz-${juz}-check`));
+    });
+    await this.saveBar();
   }
 }
 

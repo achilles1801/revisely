@@ -1,12 +1,13 @@
 // Pages revised ahead are revised that day (AHEAD-6). Majd, Nov 9 2026, testing the release: "when i
 // revise ahead, does that show up in coverage because i don't see it?" Coverage read each revision item by
 // the day it is credited to, and skipped a credit for a later day: pages revised ahead with Keep going were
-// missing from Coverage's figure and its views until their own day came.
+// missing from Coverage's figure and its views until their own day came. As 1.0.5 ships it: the one Activity tab's Coverage
+// row, its shelf (ACT-60) and Last revised behind the shelf's list button (ACT-30).
 
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester } from '../harness/admin';
 import { setNow, setZone, ZONES } from '../harness/clock';
-import { Home, activityStack, homeStack } from '../harness/screens';
+import { Home, activityStack, flatText, homeStack } from '../harness/screens';
 import { Phone, type OpenApp } from '../harness/phone';
 
 async function tap(app: OpenApp, testID: string): Promise<void> {
@@ -19,8 +20,39 @@ async function tap(app: OpenApp, testID: string): Promise<void> {
   await app.idle(50);
 }
 const label = (app: OpenApp, testID: string) => app.screen.getByTestId(testID).props.accessibilityLabel as string;
+const text = (app: OpenApp, testID: string) => flatText(app.screen.getByTestId(testID)).replace(/\u00a0/g, ' ');
 
-it('[AHEAD-6] [ACT-26] today’s pages and the next day’s revised ahead: Coverage counts both, and the Page view shows them this week', async () => {
+/** A chip's menu, then one of its rows; the menu gone before the next (one modal at a time, SHEET-1). */
+async function pick(app: OpenApp, chip: string, row: string): Promise<void> {
+  await tap(app, chip);
+  await tap(app, row);
+  await app.act(async () => {
+    const { Modal } = app.mods.require<any>('react-native');
+    app.screen.UNSAFE_getAllByType(Modal).forEach((m: { props: { onDismiss?: () => void } }) => m.props.onDismiss?.());
+  });
+  await app.idle(50);
+}
+
+/**
+ * Waits until the element reads `expected` (its label, or what `read` gives). An element can be there before its
+ * figures: Coverage's once read "0% 0 of 23" the moment it appeared, before the account's items had come (#558's CI).
+ */
+async function untilReads(
+  app: OpenApp,
+  testID: string,
+  expected: string | RegExp,
+  read: (app: OpenApp, testID: string) => string = label,
+): Promise<void> {
+  const matches = (s: string) => (typeof expected === 'string' ? s === expected : expected.test(s));
+  let last: string | undefined;
+  try {
+    await app.until(() => matches((last = read(app, testID))), `${testID} to read ${expected}`);
+  } catch (e) {
+    throw new Error(`${(e as Error).message}\nlast read: ${JSON.stringify(last)}`);
+  }
+}
+
+it('[AHEAD-6] [ACT-60] [ACT-30] today’s pages and the next day’s revised ahead: Coverage counts both, and Last revised has both today', async () => {
   setZone(ZONES.chicago);
   setNow('2026-11-02 20:00');
   const phone = new Phone();
@@ -43,6 +75,11 @@ it('[AHEAD-6] [ACT-26] today’s pages and the next day’s revised ahead: Cover
   await session.swipeThrough(5);
   await session.back();
   await h.untilSynced();
+  // Last revised and the shelf read each page's own record: the next day's five are revised today there too, after the
+  // save's re-derive from the logs (Dec 10 2026: it dropped pages caught up from a missed day, checklistCatchUp).
+  const { lastRevisedInput } = h.mods.require<typeof import('../../../src/lib/lastRevised')>('src/lib/lastRevised');
+  await h.idle(1500);
+  expect(pagesRange(587, 596).map((p) => lastRevisedInput(h.app.user, h.app.pages, '2026-11-03').last(p))).toEqual(pagesRange(587, 596).map(() => '2026-11-03'));
   await h.close();
 
   const app = await phone.open(activityStack);
@@ -52,18 +89,20 @@ it('[AHEAD-6] [ACT-26] today’s pages and the next day’s revised ahead: Cover
     nav.current.navigate('Activity');
   });
   await app.until(() => app.screen.queryByTestId('activity-blocks-views') != null, 'Activity');
-  await tap(app, 'pill-insights');
-  await app.until(() => app.screen.queryByTestId('insights-coverage-figure') != null, 'Coverage');
-  // Ten pages revised today: the five of today and the five ahead.
-  expect(label(app, 'insights-coverage-figure')).toBe('43% 10 of 23 memorized pages in 30 days');
-  expect(label(app, 'juz-tile-30')).toBe('Juz 30, 10 of 23 pages revised, the rest not revised yet');
-  await tap(app, 'pill-page');
-  expect(label(app, 'coverage-page-594')).toMatch(/, page 594, revised this week$/);
-  expect(label(app, 'coverage-page-589')).toMatch(/, page 589, revised this week$/);
-  expect(label(app, 'coverage-page-597')).toMatch(/, page 597, not revised yet$/);
-  // The juz sheet counts today once, for both.
-  await tap(app, 'coverage-page-row-30');
-  await app.until(() => app.screen.queryByTestId('juz-sheet-headline') != null, 'the juz sheet');
-  expect(app.screen.getByTestId('juz-sheet-headline').props.children).toBe('Last revised today');
+  // Ten pages revised today, the five of today and the five ahead: Coverage's row, from the pages themselves (ACT-60).
+  await untilReads(app, 'insights-row-coverage-figure', /^10\s*of 23 pages$/, text);
+  await tap(app, 'insights-row-coverage');
+  await app.until(() => app.screen.queryByTestId('shelf-words') != null, 'the shelf');
+  // Its list: Last revised, by Pages, recent first. The ten revised today at the top (the list draws its first rows).
+  await tap(app, 'shelf-list');
+  await app.until(() => app.screen.queryByTestId('last-revised-unit') != null, 'Last revised');
+  await pick(app, 'last-revised-unit', 'sheet-action-unit-page');
+  await pick(app, 'last-revised-sort', 'sheet-action-sort-recent');
+  await app.until(() => app.screen.queryAllByTestId(/^last-revised-row-page-\d+$/).length >= 10, 'the pages, recent first');
+  const rows = app.screen.getAllByTestId(/^last-revised-row-page-\d+$/).slice(0, 10);
+  const pages = rows.map((r) => Number(String(r.props.testID).split('-').pop()));
+  const said = rows.map((r) => String(r.props.accessibilityLabel).replace(/\u00a0/g, ' '));
+  expect([...pages].sort((x, y) => x - y)).toEqual(pagesRange(587, 596));
+  for (const l of said) expect(l).toMatch(/\bToday\b/);
   await app.close();
 });

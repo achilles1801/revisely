@@ -62,9 +62,15 @@ import { JournalEntry, JournalNote, ReadingSession } from '../types';
 import { journalDayFromEntries, legacyJournalNotes, LEGACY_NOTE_ID } from '../lib/journal';
 import { db, auth } from '../lib/firebase';
 import { logger } from '../lib/logger';
+import { askAuth, type AuthAnswer } from '../lib/askAuth';
 import { isDeadlineError, withTimeLimit } from '../lib/timeLimit';
 import { memorizedMinutesAfter } from '../lib/activityAdd';
+import { readsTimedPages } from '../lib/release/countTime';
+import { anyPageSecs, pageSecsOf, type PageSecs } from '../lib/time/pageSecs';
+import { memorizingEnabled } from '../lib/release/memorizing';
 import { ayahsOfPages, pageOfAyah, sortedAyahs } from '../lib/ayahKeys';
+import { entryAfterEdit } from '../lib/memorizedEntry';
+import { readSession, type MemorizingSession } from '../lib/memorizing/session';
 
 // ============================================================================
 // REFERENCE HELPERS
@@ -167,40 +173,116 @@ function newPageData(pageNumber: number, now: Timestamp): FirestorePage {
   };
 }
 
-// Accounts whose pages this app is writing now (initializeAllPages): their page
-// list is short on purpose until the last batch lands.
-const initializingPages = new Set<string>();
+// Accounts whose pages this app is writing now (initializeAllPages), with the
+// pages written: their page list on the server is short on purpose until the
+// last batch lands.
+const initializingPages = new Map<string, FirestorePage[]>();
 
 /** Whether this app is creating `uid`'s pages right now. */
 export function isInitializingPages(uid: string | undefined | null): boolean {
   return !!uid && initializingPages.has(uid);
 }
 
+/** The pages this app is writing for `uid` right now (initializeAllPages), or null. */
+export function pagesBeingWritten(uid: string | undefined | null): FirestorePage[] | null {
+  return (uid && initializingPages.get(uid)) || null;
+}
+
+type PagesWrittenListener = (uid: string, pages: FirestorePage[]) => void;
+const pagesWrittenListeners = new Set<PagesWrittenListener>();
+
+/**
+ * Hears the pages this app writes for an account that had none (initializeAllPages),
+ * as soon as they are written on the phone, before the server acknowledges them.
+ */
+export function onPagesWritten(listener: PagesWrittenListener): () => void {
+  pagesWrittenListeners.add(listener);
+  return () => {
+    pagesWrittenListeners.delete(listener);
+  };
+}
+
+// ============================================================================
+// WHO CREATES A NEW ACCOUNT'S DOCUMENTS
+// ============================================================================
+
+// Signing up or in (AuthContext) creates the user document and pages of an
+// account that has none, with what only it knows: the name typed at sign-up,
+// the name Apple sends on the first sign-in only. The account's listeners
+// (AppContext) create them too when the server says there are none, and on a
+// phone they heard that while sign-up was still setting the name: both wrote
+// the user document, the rules refused one ("appeared while creating them"),
+// and when the listener's write won, the account had no name (SYNC-4, Nov 2026).
+// So while a sign-in runs, the listeners leave the creating to it and look again
+// once it is done.
+let accountCreator: Promise<void> | null = null;
+/** How long the listeners wait for a sign-in that never ends (no connection) before looking again. */
+export const ACCOUNT_CREATOR_WAIT_MS = 30_000;
+
+/** Runs a sign-in that may create the account's documents, as their one creator. */
+export function asAccountCreator<T>(signIn: () => Promise<T>): Promise<T> {
+  const run = signIn();
+  const done: Promise<void> = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  accountCreator = done;
+  done.then(() => {
+    if (accountCreator === done) accountCreator = null;
+  });
+  return run;
+}
+
+/** Resolves once no sign-in is creating an account's documents (at once if none is). */
+export function accountCreatorDone(): Promise<void> {
+  const running = accountCreator;
+  if (!running) return Promise.resolve();
+  return Promise.race([running, new Promise<void>((resolve) => setTimeout(resolve, ACCOUNT_CREATOR_WAIT_MS))]);
+}
+
 /**
  * Initialize all 604 page documents with default values, in batches under
  * Firestore's 500-op limit. The batches are committed together, not one after
- * the other's acknowledgement: each commit puts its pages in the phone's view at
- * once, and a slow server ack (about 100 s on a CI simulator) kept pages
- * 451–604 off the phone that long, so onboarding couldn't count or save a juz
- * from them (ONBOARD-1). Firestore applies the batches in the order they were made.
+ * the other's acknowledgement (a slow server ack, about 100 s on a CI simulator,
+ * kept pages 451–604 back that long; ONBOARD-1). Firestore applies the batches in
+ * the order they were made.
+ *
+ * The account's pages listener waits meanwhile and reads the pages once they are
+ * all on the server: listening, each page went through it three times (written,
+ * confirmed, sent back), and sign-up froze the phone for about 5 s (Nov 10 2026).
+ * The app shows the pages written at once (`onPagesWritten`, AppContext): waiting
+ * for the server's acknowledgement and that read kept a new account on "loading"
+ * for as long as they took, over a minute on a CI simulator (SYNC-4, Nov 2026).
+ * Onboarding counts a marked juz before its pages arrive (ONBOARD-1).
  */
 export async function initializeAllPages(userId: string): Promise<void> {
   const BATCH_SIZE = 450;
   const now = Timestamp.now();
-  initializingPages.add(userId);
+  const written: FirestorePage[] = [];
+  for (let pageNumber = 1; pageNumber <= TOTAL_QURAN_PAGES; pageNumber++) written.push(newPageData(pageNumber, now));
+  initializingPages.set(userId, written);
+  const resumePages = pauseAccountListeners(userId, ['pages']);
   try {
     const commits: Promise<void>[] = [];
     for (let batchStart = 1; batchStart <= TOTAL_QURAN_PAGES; batchStart += BATCH_SIZE) {
       const batch = writeBatch(db);
       const batchEnd = Math.min(batchStart + BATCH_SIZE - 1, TOTAL_QURAN_PAGES);
       for (let pageNumber = batchStart; pageNumber <= batchEnd; pageNumber++) {
-        batch.set(getPageRef(pageNumber, userId), newPageData(pageNumber, now));
+        batch.set(getPageRef(pageNumber, userId), written[pageNumber - 1]);
       }
       commits.push(batch.commit());
+    }
+    for (const listener of pagesWrittenListeners) {
+      try {
+        listener(userId, written);
+      } catch (err) {
+        logger.warn('A pages-written listener failed', err);
+      }
     }
     await Promise.all(commits);
   } finally {
     initializingPages.delete(userId);
+    resumePages();
   }
 }
 
@@ -224,6 +306,8 @@ export async function createMissingPages(userId: string): Promise<number> {
   for (let i = 0; i < missing.length; i += CHUNK) {
     const chunk = missing.slice(i, i + CHUNK);
     created += await runTransaction(db, async (tx) => {
+      // Pages going one by one may be the account being deleted on another phone: none without its document (ACCOUNT-9).
+      if (!(await tx.get(getUserRef(userId))).exists()) return 0;
       const refs = chunk.map((p) => getPageRef(p, userId));
       const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
       let n = 0;
@@ -250,12 +334,40 @@ export async function getUser(userId?: string): Promise<FirestoreUser | null> {
 export function userUpdateFields(updates: UpdateUserInput): Record<string, unknown> {
   const fields: Record<string, unknown> = {};
   const keys = [
-    'displayName', 'dailyPageCapacity', 'scheduleMode', 'dailyJuzCount', 'smartTrackingEnabled',
-    'hasSeenSmartTrackingPreview', 'theme', 'currentMemorizationJuz', 'currentMemorizationPage',
-    'currentKhatamPage', 'customPlan', 'savedPlans', 'onboardingComplete', 'totalMemorizedPages',
-    'streak', 'lastRevisionDate', 'memorizedSurahs', 'fajrBoundaryEnabled', 'locationCoords',
-    'fajrCalculationMethod', 'scheduleAnchorDate', 'carryOverMode', 'accent', 'carryOver',
-    'scheduleShiftPages', 'translationId', 'recordingBackup', 'recordingBackupCellular', 'reciter',
+    'displayName',
+    'dailyPageCapacity',
+    'scheduleMode',
+    'dailyJuzCount',
+    'smartTrackingEnabled',
+    'hasSeenSmartTrackingPreview',
+    'theme',
+    'currentMemorizationJuz',
+    'currentMemorizationPage',
+    'currentKhatamPage',
+    'customPlan',
+    'savedPlans',
+    'onboardingComplete',
+    'totalMemorizedPages',
+    'streak',
+    'lastRevisionDate',
+    'memorizedSurahs',
+    'fajrBoundaryEnabled',
+    'locationCoords',
+    'fajrCalculationMethod',
+    'scheduleAnchorDate',
+    'carryOverMode',
+    'accent',
+    'carryOver',
+    'scheduleShiftPages',
+    'translationId',
+    'recordingBackup',
+    'recordingBackupCellular',
+    'reciter',
+    // The path setup put the account on (PATH-1); null clears it.
+    'path',
+    // A beginner's Home switched by itself, or turned on or off in Settings (BEGIN-10, BEGIN-11); null: the path's own.
+    'beginnerHome',
+    'countTime',
   ] as const;
   for (const k of keys) {
     if (updates[k] !== undefined) fields[k] = updates[k];
@@ -292,6 +404,78 @@ export async function updateUser(updates: UpdateUserInput, userId?: string): Pro
   await applyUserFields(userUpdateFields(updates), userId);
 }
 
+// ============================================================================
+// LISTENERS ON AN ACCOUNT
+// ============================================================================
+
+// The app's listeners on an account (its user document, pages and sessions) go
+// through here, so they can stand still while a lot of the account changes at
+// once. Every change a listener hears costs the phone's JavaScript, and Firestore
+// is slow at it on Hermes: deleting an account streamed its hundreds of removals
+// into the listeners and froze the app for about 20 s on a fast Mac before
+// "Account deleted" (two or three times that on an older phone, past the 30 s the
+// app waits for the server), and sign-up's 604 pages froze it for about 5 s
+// (Nov 10 2026). A paused listener is unsubscribed from Firestore, and subscribed
+// again on resume, which reads the documents afresh.
+
+export type AccountListenerKind = 'user' | 'pages' | 'sessions';
+const LISTENER_KINDS: AccountListenerKind[] = ['user', 'pages', 'sessions'];
+
+interface AccountListener {
+  uid: string;
+  kind: AccountListenerKind;
+  start: () => Unsubscribe;
+  /** Firestore's unsubscribe while listening; null while paused. */
+  stop: Unsubscribe | null;
+}
+
+const accountListeners = new Set<AccountListener>();
+// How many pauses hold each `uid/kind`: a listener runs only when none do.
+const listenerPauses = new Map<string, number>();
+const pauseKey = (uid: string, kind: AccountListenerKind) => `${uid}/${kind}`;
+const isListenerPaused = (uid: string, kind: AccountListenerKind) => (listenerPauses.get(pauseKey(uid, kind)) ?? 0) > 0;
+
+function listenToAccount(uid: string, kind: AccountListenerKind, start: () => Unsubscribe): Unsubscribe {
+  const entry: AccountListener = { uid, kind, start, stop: null };
+  if (!isListenerPaused(uid, kind)) entry.stop = start();
+  accountListeners.add(entry);
+  return () => {
+    accountListeners.delete(entry);
+    const stop = entry.stop;
+    entry.stop = null;
+    stop?.();
+  };
+}
+
+/**
+ * Stops `uid`'s listeners (all, or those of `kinds`) until the returned resume is
+ * called. Listeners subscribed meanwhile wait too. Pauses nest: a listener starts
+ * again once every pause that holds it has resumed. Resuming twice does nothing.
+ */
+export function pauseAccountListeners(uid: string, kinds: AccountListenerKind[] = LISTENER_KINDS): () => void {
+  for (const kind of kinds) listenerPauses.set(pauseKey(uid, kind), (listenerPauses.get(pauseKey(uid, kind)) ?? 0) + 1);
+  for (const entry of accountListeners) {
+    if (entry.uid !== uid || !kinds.includes(entry.kind) || !entry.stop) continue;
+    const stop = entry.stop;
+    entry.stop = null;
+    stop();
+  }
+  let resumed = false;
+  return () => {
+    if (resumed) return;
+    resumed = true;
+    for (const kind of kinds) {
+      const n = (listenerPauses.get(pauseKey(uid, kind)) ?? 1) - 1;
+      if (n > 0) listenerPauses.set(pauseKey(uid, kind), n);
+      else listenerPauses.delete(pauseKey(uid, kind));
+    }
+    for (const entry of accountListeners) {
+      if (entry.uid !== uid || entry.stop || isListenerPaused(uid, entry.kind)) continue;
+      entry.stop = entry.start();
+    }
+  };
+}
+
 /**
  * The user document as it changes. `fromCache` snapshots (the SDK's memory:
  * offline, or not yet heard from the server) come too, with metadata changes,
@@ -302,18 +486,21 @@ export function subscribeToUser(
   userId?: string,
   onError?: (error: unknown) => void,
 ): Unsubscribe {
-  return onSnapshot(
-    getUserRef(userId),
-    { includeMetadataChanges: true },
-    (snapshot) => {
-      callback(snapshot.exists() ? (snapshot.data() as FirestoreUser) : null, {
-        fromCache: snapshot.metadata.fromCache,
-      });
-    },
-    (error) => {
-      logger.error('subscribeToUser failed', error);
-      onError?.(error);
-    },
+  const ref = getUserRef(userId);
+  return listenToAccount(ref.id, 'user', () =>
+    onSnapshot(
+      ref,
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        callback(snapshot.exists() ? (snapshot.data() as FirestoreUser) : null, {
+          fromCache: snapshot.metadata.fromCache,
+        });
+      },
+      (error) => {
+        logger.error('subscribeToUser failed', error);
+        onError?.(error);
+      },
+    ),
   );
 }
 
@@ -351,10 +538,20 @@ function onQuerySnapshot<T>(
       const fromCache = snapshot.metadata.fromCache;
       if (fromCache === lastFromCache && snapshot.docChanges().length === 0) return;
       lastFromCache = fromCache;
-      callback(snapshot.docs.map((d) => d.data() as T), { fromCache });
+      callback(
+        snapshot.docs.map((d) => d.data() as T),
+        { fromCache },
+      );
     },
     onError,
   );
+}
+
+/** The uid of `users/<uid>/…`, from a collection under the user document. */
+function accountOf(collectionRef: { parent: DocumentReference | null }): string {
+  const parent = collectionRef.parent;
+  if (!parent) throw new Error('Not a collection of an account');
+  return parent.id;
 }
 
 // ============================================================================
@@ -368,11 +565,7 @@ export async function getAllPages(userId?: string): Promise<FirestorePage[]> {
   return snapshot.docs.map((d) => d.data() as FirestorePage);
 }
 
-export async function updatePage(
-  pageNumber: number,
-  updates: UpdatePageInput,
-  userId?: string,
-): Promise<void> {
+export async function updatePage(pageNumber: number, updates: UpdatePageInput, userId?: string): Promise<void> {
   const updateData: Record<string, unknown> = { updatedAt: serverTimestamp() };
 
   if (updates.status !== undefined) updateData.status = updates.status;
@@ -389,10 +582,7 @@ export async function updatePage(
  * Batch update multiple pages — the primary write operation used at the end
  * of a revision session. Chunks at 450 ops to stay under Firestore's limit.
  */
-export async function batchUpdatePages(
-  updates: BatchPageUpdate[],
-  userId?: string,
-): Promise<void> {
+export async function batchUpdatePages(updates: BatchPageUpdate[], userId?: string): Promise<void> {
   if (updates.length === 0) return;
 
   const uid = userId || getCurrentUserId();
@@ -445,11 +635,14 @@ export function subscribeToPages(
   userId?: string,
   onError?: (error: unknown) => void,
 ): Unsubscribe {
-  const q = query(getPagesCollectionRef(userId), orderBy('pageNumber', 'asc'));
-  return onQuerySnapshot<FirestorePage>(q, callback, (error) => {
-    logger.error('subscribeToPages failed', error);
-    onError?.(error);
-  });
+  const pages = getPagesCollectionRef(userId);
+  const q = query(pages, orderBy('pageNumber', 'asc'));
+  return listenToAccount(accountOf(pages), 'pages', () =>
+    onQuerySnapshot<FirestorePage>(q, callback, (error) => {
+      logger.error('subscribeToPages failed', error);
+      onError?.(error);
+    }),
+  );
 }
 
 /** Whether the user has any page documents, asked of the server (not the local cache). */
@@ -462,10 +655,7 @@ export async function pagesExistOnServer(userId?: string): Promise<boolean> {
 // ============================================================================
 
 /** Create a new session keyed by date for uniqueness. */
-export async function createSession(
-  input: CreateSessionInput,
-  userId?: string,
-): Promise<FirestoreSession> {
+export async function createSession(input: CreateSessionInput, userId?: string): Promise<FirestoreSession> {
   const now = Timestamp.now();
   const sessionId = input.date;
 
@@ -489,19 +679,12 @@ export async function createSession(
   return sessionData;
 }
 
-export async function getSession(
-  sessionId: string,
-  userId?: string,
-): Promise<FirestoreSession | null> {
+export async function getSession(sessionId: string, userId?: string): Promise<FirestoreSession | null> {
   const snapshot = await getDoc(getSessionRef(sessionId, userId));
   return snapshot.exists() ? (snapshot.data() as FirestoreSession) : null;
 }
 
-export async function updateSession(
-  sessionId: string,
-  updates: UpdateSessionInput,
-  userId?: string,
-): Promise<void> {
+export async function updateSession(sessionId: string, updates: UpdateSessionInput, userId?: string): Promise<void> {
   const updateData: Record<string, unknown> = { updatedAt: serverTimestamp() };
 
   if (updates.state !== undefined) updateData.state = updates.state;
@@ -517,15 +700,16 @@ export async function updateSession(
   await updateDoc(getSessionRef(sessionId, userId), updateData);
 }
 
-export async function getRecentSessions(
-  limitCount: number = 30,
-  userId?: string,
-): Promise<FirestoreSession[]> {
-  const q = query(
-    getSessionsCollectionRef(userId),
-    orderBy('date', 'desc'),
-    limit(limitCount),
-  );
+/**
+ * Keeps the pages added to a day from earlier days with its session (ACT-32), on their own: a session save never carries them, so
+ * rules that don't know the field yet refuse this write alone.
+ */
+export async function setSessionCarriedPages(day: string, carriedPages: number[], userId: string): Promise<void> {
+  await updateDoc(getSessionRef(day, userId), { carriedPages, updatedAt: serverTimestamp() });
+}
+
+export async function getRecentSessions(limitCount: number = 30, userId?: string): Promise<FirestoreSession[]> {
+  const q = query(getSessionsCollectionRef(userId), orderBy('date', 'desc'), limit(limitCount));
   const snapshot = await getDocs(q);
   return snapshot.docs.map((d) => d.data() as FirestoreSession);
 }
@@ -537,11 +721,14 @@ export function subscribeToSessions(
   limitCount = 100,
   onError?: (error: unknown) => void,
 ): Unsubscribe {
-  const q = query(getSessionsCollectionRef(userId), orderBy('date', 'desc'), limit(limitCount));
-  return onQuerySnapshot<FirestoreSession>(q, callback, (error) => {
-    logger.error('subscribeToSessions failed', error);
-    onError?.(error);
-  });
+  const sessions = getSessionsCollectionRef(userId);
+  const q = query(sessions, orderBy('date', 'desc'), limit(limitCount));
+  return listenToAccount(accountOf(sessions), 'sessions', () =>
+    onQuerySnapshot<FirestoreSession>(q, callback, (error) => {
+      logger.error('subscribeToSessions failed', error);
+      onError?.(error);
+    }),
+  );
 }
 
 /**
@@ -592,9 +779,14 @@ export async function deleteRevisionItem(id: string, userId?: string): Promise<v
  * only: a partial copy from the phone's memory would leave some out.
  */
 export async function getManualRevisionItems(userId: string): Promise<{ id: string; day: string; pages: number[] }[]> {
-  const snap = await getDocsFromServer(query(collection(db, 'users', userId, 'revisions'), where('source', '==', 'manual')));
+  const snap = await getDocsFromServer(
+    query(collection(db, 'users', userId, 'revisions'), where('source', '==', 'manual')),
+  );
   return snap.docs.map((d) => ({ id: d.id, day: d.data().day, pages: d.data().pages ?? [] }));
 }
+
+/** New items in one commit (replaceRevisionItems). */
+export const REVISION_ITEMS_A_COMMIT = 8;
 
 /**
  * Makes a day's session items (users/{uid}/revisions) exactly `items`: each is
@@ -602,16 +794,26 @@ export async function getManualRevisionItems(userId: string): Promise<{ id: stri
  * dropped an ahead credit, or a deleted session). Items added by hand
  * (source 'manual') are the user's own and stay (ACT-14: a session save deleted
  * them, Nov 2026). Items of other days are not touched.
+ *
+ * A few at a time: a day can hold one item for each day credited ahead (a juz on
+ * a plan of one page a day is twenty), the rules look at the account's document
+ * for each new one (ACCOUNT-9), and a request may look 10 times. What is dropped
+ * goes in the last commit, so one that stopped part way has only added; asked
+ * again, it ends the same.
  */
 export async function replaceRevisionItems(day: string, items: RevisionItem[], userId?: string): Promise<void> {
   const uid = userId || getCurrentUserId();
   const itemsRef = collection(db, 'users', uid, 'revisions');
   const existing = await getDocs(query(itemsRef, where('day', '==', day)));
   const keep = new Set(items.map((i) => i.id));
-  const batch = writeBatch(db);
-  for (const item of items) batch.set(doc(itemsRef, item.id), item);
-  for (const d of existing.docs) if (!keep.has(d.id) && d.data().source !== 'manual') batch.delete(d.ref);
-  await batch.commit();
+  for (let i = 0; ; i += REVISION_ITEMS_A_COMMIT) {
+    const batch = writeBatch(db);
+    for (const item of items.slice(i, i + REVISION_ITEMS_A_COMMIT)) batch.set(doc(itemsRef, item.id), item);
+    const last = i + REVISION_ITEMS_A_COMMIT >= items.length;
+    if (last) for (const d of existing.docs) if (!keep.has(d.id) && d.data().source !== 'manual') batch.delete(d.ref);
+    await batch.commit();
+    if (last) return;
+  }
 }
 
 // ============================================================================
@@ -661,7 +863,14 @@ function mergeNotes(legacy: JournalNote[], notes: JournalNote[]): JournalNote[] 
 }
 
 function noteFromFirestore(id: string, data: FirestoreJournalNote): JournalNote {
-  return { id, at: data.at, kind: data.kind, text: data.text ?? '', minutes: data.minutes ?? null, tag: data.tag ?? null };
+  return {
+    id,
+    at: data.at,
+    kind: data.kind,
+    text: data.text ?? '',
+    minutes: data.minutes ?? null,
+    tag: data.tag ?? null,
+  };
 }
 
 function noteToFirestore(note: JournalNote, uid: string, date: string): FirestoreJournalNote {
@@ -703,20 +912,21 @@ function journalDaysFrom(
 export async function getJournalEntries(
   limitCount: number = 400,
   userId?: string,
+  fromServer = false,
 ): Promise<JournalEntry[]> {
   const uid = userId || getCurrentUserId();
+  // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
+  // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
+  const read = fromServer ? getDocsFromServer : getDocs;
   const [dayDocs, noteDocs] = await Promise.all([
-    getDocs(query(collection(db, 'users', uid, 'journal'), orderBy('date', 'desc'), limit(limitCount))),
-    getDocs(query(collectionGroup(db, 'entries'), where('uid', '==', uid))),
+    read(query(collection(db, 'users', uid, 'journal'), orderBy('date', 'desc'), limit(limitCount))),
+    read(query(collectionGroup(db, 'entries'), where('uid', '==', uid))),
   ]);
   return journalDaysFrom(dayDocs.docs, noteDocs.docs);
 }
 
 /** One day's log: its notes oldest first, null when it has none. */
-export async function getJournalEntry(
-  date: string,
-  userId?: string,
-): Promise<JournalEntry | null> {
+export async function getJournalEntry(date: string, userId?: string): Promise<JournalEntry | null> {
   const dayRef = getJournalRef(date, userId);
   const [dayDoc, noteDocs] = await Promise.all([getDoc(dayRef), getDocs(collection(dayRef, 'entries'))]);
   const legacy = dayDoc.exists() ? legacyNotesOf(dayDoc.data() as FirestoreJournalEntry, date) : [];
@@ -743,11 +953,7 @@ const EMPTY_JOURNAL_BLOCK = {
  * block into its first entry in the same transaction (the block's fields are
  * cleared, so it isn't read twice). Repeating a change gives the same result.
  */
-export async function applyJournalNote(
-  date: string,
-  change: JournalNoteChange,
-  userId?: string,
-): Promise<void> {
+export async function applyJournalNote(date: string, change: JournalNoteChange, userId?: string): Promise<void> {
   const uid = userId || getCurrentUserId();
   const dayRef = getJournalRef(date, uid);
   await runTransaction(db, async (tx) => {
@@ -823,24 +1029,20 @@ function readingSessionFromFirestore(id: string, data: FirestoreReadingSession):
 export async function getReadingSessions(
   limitCount: number = 500,
   userId?: string,
+  fromServer = false,
 ): Promise<ReadingSession[]> {
   const q = query(getReadingSessionsRef(userId), orderBy('startedAt', 'desc'), limit(limitCount));
-  const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) =>
-    readingSessionFromFirestore(d.id, d.data() as FirestoreReadingSession),
-  );
+  // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
+  // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
+  const snapshot = await (fromServer ? getDocsFromServer : getDocs)(q);
+  return snapshot.docs.map((d) => readingSessionFromFirestore(d.id, d.data() as FirestoreReadingSession));
 }
 
 /** Sessions on one revision day (no ordering: sorted by the caller). */
-export async function getReadingSessionsForDay(
-  date: string,
-  userId?: string,
-): Promise<ReadingSession[]> {
+export async function getReadingSessionsForDay(date: string, userId?: string): Promise<ReadingSession[]> {
   const q = query(getReadingSessionsRef(userId), where('date', '==', date));
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) =>
-    readingSessionFromFirestore(d.id, d.data() as FirestoreReadingSession),
-  );
+  return snapshot.docs.map((d) => readingSessionFromFirestore(d.id, d.data() as FirestoreReadingSession));
 }
 
 /**
@@ -852,19 +1054,43 @@ export async function getActivityItemsForDay(
   day: string,
   userId?: string,
 ): Promise<{
-  revisions: { id: string; day: string; countsFor: string; pages: number[]; skipped: number[]; assigned: number[]; minutes: number | null }[];
+  revisions: {
+    id: string;
+    day: string;
+    countsFor: string;
+    pages: number[];
+    skipped: number[];
+    assigned: number[];
+    minutes: number | null;
+  }[];
   /** `updatedAt`: when the item last took minutes from an add (ms), so the same add is never counted twice. */
-  memorized: { id: string; day: string; pages: number[]; minutes?: number | null; updatedAt?: number | null; verses?: number[] }[];
+  memorized: {
+    id: string;
+    day: string;
+    pages: number[];
+    minutes?: number | null;
+    updatedAt?: number | null;
+    verses?: number[];
+  }[];
   reads: { id: string; day: string; pages: number[]; minutes: number | null; occurredAt: number | null }[];
   /** Pages revised in an earlier session, credited to this day ("done ahead"). */
   doneAhead: { fromDay: string; pages: number[] }[];
+  /** The day's memorizing sessions (MEM-19); with the switch off they aren't read. */
+  sessions?: MemorizingSession[];
 }> {
   const uid = userId || getCurrentUserId();
-  const [rev, mem, read, ahead] = await Promise.all([
+  const [rev, mem, read, ahead, sessions] = await Promise.all([
     getDocs(query(collection(db, 'users', uid, 'revisions'), where('day', '==', day))),
     getDocs(query(collection(db, 'users', uid, 'memorizations'), where('day', '==', day))),
     getDocs(query(collection(db, 'users', uid, 'reads'), where('day', '==', day))),
     getDocs(query(collection(db, 'users', uid, 'revisions'), where('countsFor', '==', day))),
+    memorizingEnabled()
+      ? getMemorizingSessionsBetween(day, day, uid).catch((err) => {
+          // The day's other items never wait on them.
+          logger.warn('Could not read the day’s memorizing sessions', err);
+          return [];
+        })
+      : undefined,
   ]);
   return {
     revisions: rev.docs.map((d) => {
@@ -888,11 +1114,67 @@ export async function getActivityItemsForDay(
       // Added by the ayah: its ayahs (MEM-2).
       ...(Array.isArray(d.data().verses) ? { verses: d.data().verses as number[] } : {}),
     })),
-    reads: read.docs.map((d) => ({ id: d.id, day: d.data().day, pages: d.data().pages ?? [], minutes: d.data().minutes ?? null, occurredAt: d.data().occurredAt ?? null })),
+    reads: read.docs.map((d) => ({
+      id: d.id,
+      day: d.data().day,
+      pages: d.data().pages ?? [],
+      minutes: d.data().minutes ?? null,
+      occurredAt: d.data().occurredAt ?? null,
+    })),
     doneAhead: ahead.docs
       .filter((d) => d.data().day !== day)
       .map((d) => ({ fromDay: d.data().day, pages: d.data().pages ?? [] })),
+    ...(sessions ? { sessions } : {}),
   };
+}
+
+/** A memorizing session (MEM-19), whole: the same one sent twice is one document. */
+export async function putMemorizingSession(session: MemorizingSession, userId: string): Promise<void> {
+  const { id, ...record } = session;
+  await setDoc(doc(collection(db, 'users', userId, 'memorizing'), id), { ...record, updatedAt: serverTimestamp() });
+}
+
+export async function deleteMemorizingSession(id: string, userId: string): Promise<void> {
+  await deleteDoc(doc(collection(db, 'users', userId, 'memorizing'), id));
+}
+
+/** The memorizing sessions between two revision days, inclusive (MEM-19), oldest first. `fromServer`: never Firestore's memory. */
+export async function getMemorizingSessionsBetween(
+  from: string,
+  to: string,
+  userId?: string,
+  fromServer = false,
+): Promise<MemorizingSession[]> {
+  const uid = userId || getCurrentUserId();
+  const snap = await (fromServer ? getDocsFromServer : getDocs)(
+    query(collection(db, 'users', uid, 'memorizing'), where('day', '>=', from), where('day', '<=', to)),
+  );
+  return snap.docs
+    .map((d) => readSession(d.id, d.data()))
+    .filter((s): s is MemorizingSession => s != null)
+    .sort((a, b) => a.startedAt - b.startedAt);
+}
+
+/** A day's memorized items alone, from the server (Home's ring, HOME-11): never Firestore's memory, empty on a cold start. */
+export async function getMemorizationItemsForDay(
+  day: string,
+  userId?: string,
+): Promise<
+  { id: string; day: string; pages: number[]; minutes: number | null; updatedAt: number | null; verses?: number[] }[]
+> {
+  const uid = userId || getCurrentUserId();
+  const snap = await getDocsFromServer(query(collection(db, 'users', uid, 'memorizations'), where('day', '==', day)));
+  return snap.docs.map((d) => {
+    const x = d.data();
+    return {
+      id: d.id,
+      day: x.day,
+      pages: x.pages ?? [],
+      minutes: x.minutes ?? null,
+      updatedAt: typeof x.updatedAt === 'number' ? x.updatedAt : null,
+      ...(Array.isArray(x.verses) ? { verses: x.verses as number[] } : {}),
+    };
+  });
 }
 
 /**
@@ -912,7 +1194,13 @@ export async function addMemorizationPages(
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     const prev = snap.exists()
-      ? (snap.data() as { pages?: number[]; occurredAt?: number; minutes?: number | null; updatedAt?: unknown; verses?: number[] })
+      ? (snap.data() as {
+          pages?: number[];
+          occurredAt?: number;
+          minutes?: number | null;
+          updatedAt?: unknown;
+          verses?: number[];
+        })
       : null;
     const merged = [...new Set([...(prev?.pages ?? []), ...pages])].sort((a, b) => a - b);
     // The add sheet's minutes join the day's once (ACT-5): a change sent again adds nothing.
@@ -920,7 +1208,13 @@ export async function addMemorizationPages(
     // An item keeps every ayah it was given by the ayah; whole pages added beside them bring their
     // own, so the item counts by its ayahs alone (lib/memorizedAyahs memorizedItemShare).
     const byAyah = (verses && verses.length > 0) || (prev?.verses && prev.verses.length > 0);
-    const ayahs = byAyah ? sortedAyahs([...(prev?.verses ?? []), ...(verses ?? []), ...(verses && verses.length > 0 ? [] : ayahsOfPages(pages))]) : null;
+    const ayahs = byAyah
+      ? sortedAyahs([
+          ...(prev?.verses ?? []),
+          ...(verses ?? []),
+          ...(verses && verses.length > 0 ? [] : ayahsOfPages(pages)),
+        ])
+      : null;
     tx.set(ref, {
       id: day,
       uid: userId,
@@ -940,7 +1234,12 @@ export async function addMemorizationPages(
  * Pages un-memorized: removed from every item that holds them; an item left empty is removed. With
  * `day`, from that day's item alone (Undo of an add on the Day, ACT-7: another day's item keeps them).
  */
-export async function removeMemorizationPages(pages: number[], userId: string, verses?: number[], day?: string): Promise<void> {
+export async function removeMemorizationPages(
+  pages: number[],
+  userId: string,
+  verses?: number[],
+  day?: string,
+): Promise<void> {
   const drop = new Set(pages);
   const dropAyahs = new Set(verses ?? []);
   const items = collection(db, 'users', userId, 'memorizations');
@@ -961,9 +1260,53 @@ export async function removeMemorizationPages(pages: number[], userId: string, v
       // An item left with no pages goes. One left with whole pages but no ayahs keeps the pages
       // (added whole before any ayah that day), as a whole-pages item.
       if (rest.length === 0) await deleteDoc(d.ref);
-      else await updateDoc(d.ref, { pages: rest, ...(ayahsChanged ? { verses: restAyahs!.length > 0 ? restAyahs : deleteField() } : {}) });
+      else
+        await updateDoc(d.ref, {
+          pages: rest,
+          ...(ayahsChanged ? { verses: restAyahs!.length > 0 ? restAyahs : deleteField() } : {}),
+        });
     }),
   );
+}
+
+/**
+ * A day's Memorized entry edited (MEM-15): the ayahs that join it and those that leave it, in a transaction, so what
+ * another phone added meanwhile stays. Nothing left: the item goes. Its minutes are written when they changed.
+ */
+export async function editMemorizationItem(
+  edit: { id: string; day: string; add: number[]; remove: number[]; minutes?: number | null; at: number },
+  userId: string,
+): Promise<void> {
+  const ref = doc(collection(db, 'users', userId, 'memorizations'), edit.id);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const prev = snap.exists() ? (snap.data() as { pages?: number[]; verses?: number[] }) : null;
+    const after = entryAfterEdit(prev ? { pages: prev.pages ?? [], verses: prev.verses } : null, edit);
+    if (!after) {
+      if (prev) tx.delete(ref);
+      return;
+    }
+    if (prev) {
+      tx.update(ref, {
+        pages: after.pages,
+        verses: after.verses ?? deleteField(),
+        ...(edit.minutes !== undefined ? { minutes: edit.minutes } : {}),
+      });
+      return;
+    }
+    tx.set(ref, {
+      id: edit.id,
+      uid: userId,
+      day: edit.day,
+      occurredAt: edit.at,
+      source: 'manual',
+      pages: after.pages,
+      minutes: edit.minutes ?? null,
+      updatedAt: edit.at,
+      recordings: [],
+      ...(after.verses ? { verses: after.verses } : {}),
+    });
+  });
 }
 
 /** Removes a memorization item (C4): its pages are un-marked by their own change. */
@@ -981,6 +1324,13 @@ export async function patchReadItemPages(id: string, pages: number[], userId: st
   await updateDoc(doc(collection(db, 'users', userId, 'reads'), id), { pages });
 }
 
+/** A timed reading's minutes edited (ACT-64): its Read item's with it. */
+export async function patchReadItemMinutes(id: string, minutes: number, userId: string): Promise<void> {
+  await updateDoc(doc(collection(db, 'users', userId, 'reads'), id), {
+    minutes: Math.max(0, Math.min(1440, Math.round(minutes))),
+  });
+}
+
 /** A session was deleted: its Read item goes with it. */
 export async function deleteReadItem(id: string, userId: string): Promise<void> {
   await deleteDoc(doc(collection(db, 'users', userId, 'reads'), id));
@@ -994,55 +1344,195 @@ export async function getActivityItemsBetween(
   from: string,
   to: string,
   userId?: string,
+  fromServer = false,
 ): Promise<{
-  revisions: { id: string; day: string; countsFor: string; pages: number[]; skipped: number[]; assigned: number[]; minutes: number | null; occurredAt: number | null }[];
-  memorized: { id: string; day: string; pages: number[]; minutes?: number | null }[];
-  reads: { id: string; day: string; pages: number[]; minutes: number | null; occurredAt: number | null }[];
+  revisions: {
+    id: string;
+    day: string;
+    countsFor: string;
+    pages: number[];
+    skipped: number[];
+    assigned: number[];
+    minutes: number | null;
+    /** The pages the minutes went into (SESS-10), where that is known. */
+    timedPages?: number[];
+    /** How long each page was in front (SESS-12), where that is kept. */
+    pageSecs?: PageSecs;
+    occurredAt: number | null;
+  }[];
+  memorized: { id: string; day: string; pages: number[]; minutes?: number | null; verses?: number[] }[];
+  reads: {
+    id: string;
+    day: string;
+    pages: number[];
+    minutes: number | null;
+    pageSecs?: PageSecs;
+    occurredAt: number | null;
+  }[];
 }> {
   const uid = userId || getCurrentUserId();
+  // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
+  // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
   const range = (c: string) =>
-    getDocs(query(collection(db, 'users', uid, c), where('day', '>=', from), where('day', '<=', to)));
+    (fromServer ? getDocsFromServer : getDocs)(
+      query(collection(db, 'users', uid, c), where('day', '>=', from), where('day', '<=', to)),
+    );
   const [rev, mem, read] = await Promise.all([range('revisions'), range('memorizations'), range('reads')]);
   return {
     revisions: rev.docs.map((d) => {
       const x = d.data();
-      const occurred = x.occurredAt && typeof x.occurredAt.toMillis === 'function' ? x.occurredAt.toMillis() : typeof x.occurredAt === 'number' ? x.occurredAt : null;
-      return { id: d.id, day: x.day, countsFor: x.countsFor, pages: x.pages ?? [], skipped: x.skipped ?? [], assigned: x.assigned ?? [], minutes: x.minutes ?? null, occurredAt: occurred };
+      const occurred =
+        x.occurredAt && typeof x.occurredAt.toMillis === 'function'
+          ? x.occurredAt.toMillis()
+          : typeof x.occurredAt === 'number'
+            ? x.occurredAt
+            : null;
+      return {
+        id: d.id,
+        day: x.day,
+        countsFor: x.countsFor,
+        pages: x.pages ?? [],
+        skipped: x.skipped ?? [],
+        assigned: x.assigned ?? [],
+        minutes: x.minutes ?? null,
+        ...(readsTimedPages() && Array.isArray(x.timedPages) && x.timedPages.length > 0
+          ? { timedPages: x.timedPages as number[] }
+          : {}),
+        ...secsIn(x.pageSecs),
+        occurredAt: occurred,
+      };
     }),
-    memorized: mem.docs.map((d) => ({ id: d.id, day: d.data().day, pages: d.data().pages ?? [], minutes: d.data().minutes ?? null })),
+    memorized: mem.docs.map((d) => ({
+      id: d.id,
+      day: d.data().day,
+      pages: d.data().pages ?? [],
+      minutes: d.data().minutes ?? null,
+      // Added by the ayah: its ayahs (MEM-2), so a day of one ayah is never "1 page" (ACT-45).
+      ...(Array.isArray(d.data().verses) ? { verses: d.data().verses as number[] } : {}),
+    })),
     reads: read.docs.map((d) => {
       const x = d.data();
-      const occurred = x.occurredAt && typeof x.occurredAt.toMillis === 'function' ? x.occurredAt.toMillis() : typeof x.occurredAt === 'number' ? x.occurredAt : null;
-      return { id: d.id, day: x.day, pages: x.pages ?? [], minutes: x.minutes ?? null, occurredAt: occurred };
+      const occurred =
+        x.occurredAt && typeof x.occurredAt.toMillis === 'function'
+          ? x.occurredAt.toMillis()
+          : typeof x.occurredAt === 'number'
+            ? x.occurredAt
+            : null;
+      return {
+        id: d.id,
+        day: x.day,
+        pages: x.pages ?? [],
+        minutes: x.minutes ?? null,
+        ...secsIn(x.pageSecs),
+        occurredAt: occurred,
+      };
     }),
   };
 }
 
+/** A document's times by page (SESS-12), where this app reads them and there are any. */
+const secsIn = (value: unknown): { pageSecs?: PageSecs } => {
+  const pageSecs = readsTimedPages() ? pageSecsOf(value) : {};
+  return anyPageSecs(pageSecs) ? { pageSecs } : {};
+};
+
+/**
+ * The account's revision items from before `day` (pages revised all along, lib/accountJourney): the ones older than the
+ * history Home reads (lib/activityHistory's HISTORY_DAYS). Usually none.
+ */
+export async function getRevisionItemsBefore(
+  day: string,
+  userId?: string,
+): Promise<
+  { id: string; day: string; countsFor: string; pages: number[]; assigned: number[]; occurredAt: number | null }[]
+> {
+  const uid = userId || getCurrentUserId();
+  const snap = await getDocs(query(collection(db, 'users', uid, 'revisions'), where('day', '<', day)));
+  return snap.docs.map((d) => {
+    const x = d.data();
+    const occurred =
+      x.occurredAt && typeof x.occurredAt.toMillis === 'function'
+        ? x.occurredAt.toMillis()
+        : typeof x.occurredAt === 'number'
+          ? x.occurredAt
+          : null;
+    return {
+      id: d.id,
+      day: x.day,
+      countsFor: x.countsFor,
+      pages: x.pages ?? [],
+      assigned: x.assigned ?? [],
+      occurredAt: occurred,
+    };
+  });
+}
+
 /** Every memorization item of the account, with its ayahs when added by the ayah (deleting one, ACT-7). */
-export async function getMemorizationItems(userId: string): Promise<{ id: string; day: string; pages: number[]; verses?: number[] }[]> {
+export async function getMemorizationItems(
+  userId: string,
+): Promise<{ id: string; day: string; pages: number[]; verses?: number[]; minutes?: number }[]> {
   const snap = await getDocs(collection(db, 'users', userId, 'memorizations'));
   return snap.docs.map((d) => {
     const data = d.data();
-    return { id: d.id, day: data.day, pages: data.pages ?? [], ...(Array.isArray(data.verses) ? { verses: data.verses as number[] } : {}) };
+    return {
+      id: d.id,
+      day: data.day,
+      pages: data.pages ?? [],
+      ...(Array.isArray(data.verses) ? { verses: data.verses as number[] } : {}),
+    };
   });
 }
 
 /** The memorization items between two revision days, inclusive (Insights' twelve months). */
-export async function getMemorizationsBetween(from: string, to: string, userId?: string): Promise<{ day: string; pages: number[]; verses?: number[] }[]> {
+export async function getMemorizationsBetween(
+  from: string,
+  to: string,
+  userId?: string,
+  fromServer = false,
+): Promise<{ id: string; day: string; pages: number[]; verses?: number[] }[]> {
   const uid = userId || getCurrentUserId();
-  const snap = await getDocs(query(collection(db, 'users', uid, 'memorizations'), where('day', '>=', from), where('day', '<=', to)));
+  // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
+  // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
+  const snap = await (fromServer ? getDocsFromServer : getDocs)(
+    query(collection(db, 'users', uid, 'memorizations'), where('day', '>=', from), where('day', '<=', to)),
+  );
   // An item added by the ayah carries its ayahs (MEM-2: it counts by their share of the page).
   return snap.docs.map((d) => {
     const data = d.data();
-    return { day: data.day, pages: data.pages ?? [], ...(Array.isArray(data.verses) ? { verses: data.verses as number[] } : {}) };
+    return {
+      id: d.id,
+      day: data.day,
+      pages: data.pages ?? [],
+      ...(Array.isArray(data.verses) ? { verses: data.verses as number[] } : {}),
+      // How long it took, when that was kept (ACT-49).
+      ...(typeof data.minutes === 'number' && data.minutes > 0 ? { minutes: data.minutes as number } : {}),
+    };
+  });
+}
+
+/** The memorization items before a day, newest first, at most `most` of them (MEM-14, MEM-18). */
+export async function getMemorizationsBefore(
+  day: string,
+  most: number,
+  userId?: string,
+): Promise<{ id: string; day: string; pages: number[]; verses?: number[] }[]> {
+  const uid = userId || getCurrentUserId();
+  const snap = await getDocsFromServer(
+    query(collection(db, 'users', uid, 'memorizations'), where('day', '<', day), orderBy('day', 'desc'), limit(most)),
+  );
+  return snap.docs.map((d) => {
+    const data = d.data();
+    return {
+      id: d.id,
+      day: data.day,
+      pages: data.pages ?? [],
+      ...(Array.isArray(data.verses) ? { verses: data.verses as number[] } : {}),
+    };
   });
 }
 
 /** Save a finished session. Returns the new document id. */
-export async function addReadingSession(
-  session: Omit<ReadingSession, 'id'>,
-  userId?: string,
-): Promise<string> {
+export async function addReadingSession(session: Omit<ReadingSession, 'id'>, userId?: string): Promise<string> {
   const ref = await addDoc(getReadingSessionsRef(userId), {
     date: session.date,
     startedAt: Timestamp.fromMillis(session.startedAt),
@@ -1078,19 +1568,30 @@ export async function putReadingSession(
     targetSeconds: session.targetSeconds,
     pages: session.pages,
     pagesVisited: session.pagesVisited,
+    ...(session.pageSecs ? { pageSecs: session.pageSecs } : {}),
     createdAt: Timestamp.fromMillis(createdAtMs),
     updatedAt: serverTimestamp(),
   });
 }
 
 /** Only the page assignment is editable after the fact. */
-export async function updateReadingSessionPages(
-  sessionId: string,
-  pages: number[],
-  userId?: string,
-): Promise<void> {
+export async function updateReadingSessionPages(sessionId: string, pages: number[], userId?: string): Promise<void> {
   await updateDoc(doc(getReadingSessionsRef(userId), sessionId), {
     pages,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/** A timed reading's minutes edited by hand (ACT-64): its seconds, its end its start plus them. Gone already: nothing. */
+export async function updateReadingSessionTime(sessionId: string, seconds: number, userId?: string): Promise<void> {
+  const ref = doc(getReadingSessionsRef(userId), sessionId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const started = snap.data().startedAt as Timestamp | undefined;
+  const durationSeconds = Math.max(0, Math.min(86_400, Math.round(seconds)));
+  await updateDoc(ref, {
+    durationSeconds,
+    ...(started ? { endedAt: Timestamp.fromMillis(started.toMillis() + durationSeconds * 1000) } : {}),
     updatedAt: serverTimestamp(),
   });
 }
@@ -1109,7 +1610,7 @@ function getUsageRef(userId?: string): DocumentReference {
 
 export async function getAppUsageSeconds(userId?: string): Promise<number> {
   const snapshot = await getDoc(getUsageRef(userId));
-  return snapshot.exists() ? (snapshot.data() as FirestoreUsageStats).appSeconds ?? 0 : 0;
+  return snapshot.exists() ? ((snapshot.data() as FirestoreUsageStats).appSeconds ?? 0) : 0;
 }
 
 /** Atomically add foreground seconds to the running total. */
@@ -1152,6 +1653,10 @@ export async function deleteAccount(): Promise<void> {
   const user = auth.currentUser;
   if (!user) throw new Error('No signed-in user.');
   deletingUid = user.uid;
+  // Nothing listens to the account while the server deletes it: its removals
+  // streamed into the listeners froze the phone for longer than the server took
+  // (ACCOUNT-3). Deleted, the listeners go with the sign-out; not, they start again.
+  const resumeListeners = pauseAccountListeners(user.uid);
   try {
     await callFunction(user, 'deleteUserAccount', {}, { timeoutMs: DELETE_ACCOUNT_TIMEOUT_MS });
   } catch (err) {
@@ -1159,9 +1664,12 @@ export async function deleteAccount(): Promise<void> {
     // after it had. The account is gone when Auth no longer knows it.
     if (await accountGone(user)) return;
     deletingUid = null;
+    resumeListeners();
     if (isDeadlineError(err)) {
       throw Object.assign(
-        new Error("The server didn't answer in time, so your account may not be deleted. Check your connection and try again."),
+        new Error(
+          "The server didn't answer in time, so your account may not be deleted. Check your connection and try again.",
+        ),
         { code: 'deadline-exceeded' },
       );
     }
@@ -1184,6 +1692,16 @@ async function accountGone(user: NonNullable<typeof auth.currentUser>): Promise<
     const code = (err as { code?: unknown } | null)?.code;
     return code === 'auth/user-token-expired' || code === 'auth/user-not-found';
   }
+}
+
+/** Whether Auth still knows this account, asked without touching the sign-in (lib/askAuth, ACCOUNT-9). */
+export function askAuthForAccount(user: NonNullable<typeof auth.currentUser>): Promise<AuthAnswer> {
+  return askAuth(user, auth, async () => {
+    // Loaded when first needed, as callableTarget does.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { getAppCheckToken } = require('../lib/appCheck') as typeof import('../lib/appCheck');
+    return getAppCheckToken();
+  });
 }
 
 // The account whose data is being reset (Settings → Reset my data, testers):
@@ -1213,9 +1731,27 @@ export interface TesterResetResult {
 export async function resetMyDataOnServer(): Promise<TesterResetResult> {
   const user = auth.currentUser;
   if (!user) throw new Error('No signed-in user.');
-  const out = (await callFunction(user, 'resetMyData', { confirm: 'RESET' })) as { result?: TesterResetResult } | null;
+  const out = (await whileServerRewrites(user.uid, () => callFunction(user, 'resetMyData', { confirm: 'RESET' }))) as {
+    result?: TesterResetResult;
+  } | null;
   if (!out?.result?.ok) throw new Error('The reset did not answer as expected.');
   return out.result;
+}
+
+/**
+ * `call`, a server function that rewrites the whole account (Reset my data, Load
+ * test scenario), with the account's listeners paused: its changes don't stream
+ * into the phone one by one, as account deletion's did (ACCOUNT-3). Once the
+ * server answers, refused or not, they start again and read the account afresh,
+ * which is how the phone sees the reset (lib/offline/reset).
+ */
+async function whileServerRewrites<T>(uid: string, call: () => Promise<T>): Promise<T> {
+  const resumeListeners = pauseAccountListeners(uid);
+  try {
+    return await call();
+  } finally {
+    resumeListeners();
+  }
 }
 
 /** What loadTestScenario answers (functions/src/testScenarios.ts). */
@@ -1240,7 +1776,9 @@ export async function loadTestScenarioOnServer(data: {
 }): Promise<TestScenarioResult> {
   const user = auth.currentUser;
   if (!user) throw new Error('No signed-in user.');
-  const out = (await callFunction(user, 'loadTestScenario', { confirm: 'RESET', ...data })) as {
+  const out = (await whileServerRewrites(user.uid, () =>
+    callFunction(user, 'loadTestScenario', { confirm: 'RESET', ...data }),
+  )) as {
     result?: TestScenarioResult;
   } | null;
   if (!out?.result?.ok) throw new Error('The scenario did not answer as expected.');
@@ -1264,17 +1802,16 @@ export async function callFunction(
   return withTimeLimit(
     callFunctionNow(user, name, data, controller.signal),
     opts.timeoutMs,
-    `${name} didn't answer in time.`,
+    `${name} didn't answer in time.`, // i18n-ignore (an error for logs)
     () => controller.abort(),
   );
 }
 
-async function callFunctionNow(
+/** Where a callable is and the headers it needs: the account's ID token and App Check. */
+async function callableTarget(
   user: NonNullable<typeof auth.currentUser>,
   name: string,
-  data: Record<string, unknown>,
-  signal?: AbortSignal,
-): Promise<unknown> {
+): Promise<{ url: string; headers: Record<string, string> }> {
   const idToken = await user.getIdToken(/* forceRefresh */ true);
 
   let appCheckToken: string | null = null;
@@ -1306,6 +1843,32 @@ async function callFunctionNow(
     url = e2e.url;
     Object.assign(headers, e2e.headers);
   }
+  return { url, headers };
+}
+
+/** A callable's error as callers read it: its message, status (e.g. RESOURCE_EXHAUSTED) and details. */
+function callableError(httpStatus: number, text: string): Error {
+  let message = `HTTP ${httpStatus}: ${text.slice(0, 200)}`; // i18n-ignore (an error for logs)
+  let code: string | undefined;
+  let details: unknown;
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed?.error?.message) message = parsed.error.message;
+    if (typeof parsed?.error?.status === 'string') code = parsed.error.status;
+    details = parsed?.error?.details;
+  } catch {
+    // keep raw
+  }
+  return Object.assign(new Error(message), { code, details, httpStatus });
+}
+
+async function callFunctionNow(
+  user: NonNullable<typeof auth.currentUser>,
+  name: string,
+  data: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  const { url, headers } = await callableTarget(user, name);
   const resp = await fetch(url, {
     method: 'POST',
     headers,
@@ -1313,27 +1876,91 @@ async function callFunctionNow(
     ...(signal ? { signal } : {}),
   });
 
-  if (!resp.ok) {
-    const text = await resp.text();
-    let message = `HTTP ${resp.status}: ${text.slice(0, 200)}`;
-    // The callable's error status (e.g. RESOURCE_EXHAUSTED) and details, for callers that tell cases apart.
-    let code: string | undefined;
-    let details: unknown;
-    try {
-      const parsed = JSON.parse(text);
-      if (parsed?.error?.message) message = parsed.error.message;
-      if (typeof parsed?.error?.status === 'string') code = parsed.error.status;
-      details = parsed?.error?.details;
-    } catch {
-      // keep raw
-    }
-    throw Object.assign(new Error(message), { code, details, httpStatus: resp.status });
-  }
+  // The callable's error status (e.g. RESOURCE_EXHAUSTED) and details, for callers that tell cases apart.
+  if (!resp.ok) throw callableError(resp.status, await resp.text());
   try {
     return await resp.json();
   } catch {
     return null;
   }
+}
+
+/**
+ * A callable whose answer streams (the callable protocol's server-sent events: `{ message }` for each piece, then
+ * `{ result }` or `{ error }`). Read with expo/fetch, whose reply body arrives as it comes (React Native's own fetch
+ * reads the whole body first). Each piece goes to `onChunk`; the answer is `{ result }`, as callFunction returns it.
+ * A server that doesn't stream answers as before.
+ */
+export async function callFunctionStreaming(
+  user: NonNullable<typeof auth.currentUser>,
+  name: string,
+  data: Record<string, unknown>,
+  onChunk: (chunk: unknown) => void,
+): Promise<unknown> {
+  const { url, headers } = await callableTarget(user, name);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { fetch: streamingFetch } = require('expo/fetch') as typeof import('expo/fetch');
+  const resp = await streamingFetch(url, {
+    method: 'POST',
+    headers: { ...headers, Accept: 'text/event-stream' },
+    body: JSON.stringify({ data }),
+  });
+  if (!resp.ok) throw callableError(resp.status, await resp.text());
+  // The events carry no content type of their own (firebase-functions writes them as they come), so the body says
+  // which it is: `data:` lines, or a server that didn't stream and sent its JSON.
+  const read = resp.body?.getReader();
+  if (!read) return answerOfText(await resp.text(), onChunk);
+  const decoder = new TextDecoder();
+  let whole = '';
+  let buffer = '';
+  let answer: unknown = null;
+  for (;;) {
+    const { done, value } = await read.read();
+    const text = done ? decoder.decode() : decoder.decode(value, { stream: true });
+    whole += text;
+    if (!whole.trimStart().startsWith('{')) {
+      buffer += text;
+      const parts = (done ? `${buffer}\n\n` : buffer).split('\n\n');
+      buffer = parts.pop() ?? '';
+      for (const part of parts) answer = eventOf(part, onChunk) ?? answer;
+    }
+    if (done) break;
+  }
+  if (whole.trimStart().startsWith('{')) return JSON.parse(whole);
+  return answerOf(answer);
+}
+
+/** A streamed callable's body read whole: its JSON, or its events. */
+function answerOfText(text: string, onChunk: (chunk: unknown) => void): unknown {
+  if (text.trimStart().startsWith('{')) return JSON.parse(text);
+  return answerOf(text.split('\n\n').reduce<unknown>((answer, part) => eventOf(part, onChunk) ?? answer, null));
+}
+
+/** A streamed callable's last event: `{ result }`, or its `{ error }` thrown as callFunction throws it. */
+function answerOf(answer: unknown): unknown {
+  if (answer && typeof answer === 'object' && 'error' in answer) throw callableError(500, JSON.stringify(answer));
+  return answer;
+}
+
+/** One server-sent event of a streamed callable: a piece goes to `onChunk`; the answer (`{ result }` or `{ error }`) is returned. */
+function eventOf(part: string, onChunk: (chunk: unknown) => void): unknown {
+  const data = part
+    .split('\n')
+    .filter((line) => line.startsWith('data:'))
+    .map((line) => line.slice(5).trim())
+    .join('');
+  if (!data) return undefined; // a heartbeat (": ping")
+  let event: unknown;
+  try {
+    event = JSON.parse(data);
+  } catch {
+    return undefined;
+  }
+  if (event && typeof event === 'object' && 'message' in event) {
+    onChunk((event as { message: unknown }).message);
+    return undefined;
+  }
+  return event;
 }
 
 // ============================================================================

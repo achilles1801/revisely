@@ -1,6 +1,6 @@
-// Activity's Overview (ACT-18): two tabs, Overview and Insights. Week or Month is the calendar's own
-// choice (a chip beside its title), not a second row of tabs; Today brings back today's month or week;
-// the picked day's whole preview opens the day. (Majd, Nov 8 2026.)
+// Activity's full calendar (ACT-18) as 1.0.5 ships it: the one tab (ACT-35) shows this week, and "Month ›" opens the
+// calendar on a page of its own. There Week or Month is the calendar's own choice (a chip beside its title), not a second row
+// of tabs; Today brings back today's month or week; the picked day is one button that opens the day. (Majd, Nov 8 2026.)
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -44,24 +44,27 @@ jest.mock('../../../src/components/activity/useActivityReload', () => {
 
 const METRICS = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top: 59, left: 0, right: 0, bottom: 34 } };
 
-function open() {
+function open(opts: { monthPage?: boolean } = {}) {
   const onOpenDay = jest.fn();
+  const onOpenMonth = jest.fn();
   render(
     <SafeAreaProvider initialMetrics={METRICS}>
       <ActivityBlocksViews
         today={TODAY}
         noteDays={new Set()}
         onOpenDay={onOpenDay}
+        onOpenMonth={onOpenMonth}
         onReviseTomorrow={jest.fn()}
         onPlanIt={jest.fn()}
         onOpenPage={jest.fn()}
+        monthPage={opts.monthPage}
       />
     </SafeAreaProvider>,
   );
-  return { onOpenDay };
+  return { onOpenDay, onOpenMonth };
 }
 
-describe('Activity: Overview', () => {
+describe('Activity: the calendar', () => {
   // A sheet's closing animation ends on a timer: let it end while the test's world still stands.
   afterEach(async () => {
     await act(async () => {
@@ -73,10 +76,19 @@ describe('Activity: Overview', () => {
     await AsyncStorage.clear();
   });
 
-  it('[ACT-18] two tabs only; Week or Month is a chip beside the title, kept on the phone', async () => {
-    open();
+  it('[ACT-18] [ACT-35] one tab, no tabs: this week on top, and Month › opens the full calendar', async () => {
+    const { onOpenMonth } = open();
+    expect(await screen.findByText('This week')).toBeTruthy();
+    expect(screen.queryAllByRole('tab')).toEqual([]);
+    expect(screen.queryByTestId('calendar-month')).toBeNull();
+    fireEvent.press(screen.getByTestId('calendar-month-link'));
+    expect(onOpenMonth).toHaveBeenCalledTimes(1);
+  });
+
+  it('[ACT-18] the month page: Week or Month is a chip beside the title, kept on the phone', async () => {
+    open({ monthPage: true });
     expect(await screen.findByText('November 2026')).toBeTruthy();
-    expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Overview, selected', 'Insights']);
+    expect(screen.queryAllByRole('tab')).toEqual([]);
     // No second row of pills: Week and Month are in the chip's menu.
     expect(screen.queryByTestId('pill-week')).toBeNull();
     expect(screen.queryByTestId('pill-month')).toBeNull();
@@ -89,13 +101,14 @@ describe('Activity: Overview', () => {
   });
 
   it('[ACT-18] away from today’s month, Today brings it back with today picked and highlighted', async () => {
-    open();
+    open({ monthPage: true });
     await screen.findByText('November 2026');
     expect(screen.queryByTestId('calendar-today')).toBeNull();
     fireEvent.press(screen.getByLabelText('Previous month'));
     fireEvent.press(screen.getByLabelText('Previous month'));
     expect(await screen.findByText('September 2026')).toBeTruthy();
     fireEvent.press(screen.getByTestId('calendar-day-2026-09-10'));
+    expect(screen.getByTestId('preview-date').props.children).toBe('Thursday 10 September');
     fireEvent.press(screen.getByTestId('calendar-today'));
     expect(await screen.findByText('November 2026')).toBeTruthy();
     expect(screen.queryByTestId('calendar-today')).toBeNull();
@@ -106,14 +119,16 @@ describe('Activity: Overview', () => {
     expect(flat(screen.getByTestId('calendar-day-2026-11-04').props.style).backgroundColor).toBeUndefined();
   });
 
-  it('[ACT-18] the picked day’s whole preview opens the day: its date and Open at the top, each row at its block', async () => {
-    const { onOpenDay } = open();
-    const revised = await screen.findByTestId('preview-row-revised');
-    fireEvent.press(revised);
-    fireEvent.press(screen.getByTestId('preview-row-read'));
-    fireEvent.press(screen.getByTestId('preview-date'));
-    fireEvent.press(screen.getByLabelText('Open the day'));
-    expect(onOpenDay.mock.calls).toEqual([[TODAY, 'revised'], [TODAY, 'read'], [TODAY], [TODAY]]);
+  it('[ACT-18] [ACT-34] the month page’s picked day is one button that opens the day, with no rows of its own and no note', async () => {
+    const { onOpenDay } = open({ monthPage: true });
+    // C2's form: the revision as a ring with its figure, the reading in the grey line under it.
+    await waitFor(() => expect(screen.getByTestId('preview-ring-figure')).toBeTruthy());
+    expect(screen.getByTestId('preview-extra-read')).toBeTruthy();
+    expect(screen.queryByTestId('preview-row-revised')).toBeNull();
+    expect(screen.queryByTestId('preview-row-read')).toBeNull();
+    expect(screen.queryByTestId('preview-add-note')).toBeNull();
+    fireEvent.press(screen.getByTestId('preview-open'));
+    expect(onOpenDay.mock.calls).toEqual([[TODAY]]);
   });
 
   it('[ACT-18] the day opened at a block tells where that block is, once, to scroll to', async () => {
@@ -127,7 +142,7 @@ describe('Activity: Overview', () => {
         readings={[]}
         notes={[]}
         onEditReading={noop}
-        onOpenLog={noop}
+        onEditNote={noop} onDeleteNote={noop} onDeleteAllNotes={noop}
         revisedLog={null}
         onDeleteRevised={noop}
         onDeleteMemorized={noop}

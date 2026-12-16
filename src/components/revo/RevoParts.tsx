@@ -1,30 +1,40 @@
 import React, { useEffect, useRef } from 'react';
 import { plainText } from '../../lib/passages';
-import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useReduceMotion } from '../../design/motion';
 import { Tap } from '../v2/Tap';
 import { RevoMark } from './RevoMark';
+import { MarkCrescent } from '../ramadan/MarkCrescent';
+import { Sparkle } from '../ramadan/art';
+import { useRamadanDecor } from '../ramadan/quiet';
+import { ramadanV2 } from '../../theme/v2';
+import { t, formatTime } from '../../i18n';
+import { forwardIcon, backIcon, wordsStart } from '../../i18n/direction';
 
 /** Revo's header: the "Revo" capsule, then History and Memory. */
 export function RevoHeader({ onHistory, onMemory }: { onHistory: () => void; onMemory: () => void }) {
   const { palette } = useTheme();
   return (
     <View style={styles.header}>
-      <View style={[styles.capsule, { backgroundColor: palette.bubble }]} accessibilityRole="header" accessibilityLabel="Revo">
-        <RevoMark size={28} />
+      <View style={[styles.capsule, { backgroundColor: palette.bubble }]} accessibilityRole="header" accessibilityLabel={t('revo.revo')}>
+        <View>
+          <RevoMark size={28} />
+          <MarkCrescent size={12} />
+        </View>
         <Text style={[styles.capsuleText, { color: palette.text }]} maxFontSizeMultiplier={1.3}>
-          Revo
+          {t('revo.revo')}
         </Text>
       </View>
       <View style={styles.headerRight}>
-        <Tap onPress={onHistory} hitSlop={10} accessibilityRole="button" accessibilityLabel="History" testID="revo-history">
+        <Tap onPress={onHistory} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('revo.history')} testID="revo-history">
           <Ionicons name="time-outline" size={22} color={palette.text} />
         </Tap>
-        <Tap onPress={onMemory} hitSlop={10} style={styles.memory} accessibilityRole="button" accessibilityLabel="Memory" testID="revo-memory">
+        <Tap onPress={onMemory} hitSlop={10} style={styles.memory} accessibilityRole="button" accessibilityLabel={t('revo.memory')} testID="revo-memory">
           <Text style={[styles.memoryText, { color: palette.text }]} maxFontSizeMultiplier={1.3}>
-            Memory
+            {t('revo.memory')}
           </Text>
           <Ionicons name="bulb-outline" size={21} color={palette.text} />
         </Tap>
@@ -46,8 +56,8 @@ export function RevoSubHeader({
   const { palette } = useTheme();
   return (
     <View style={styles.subHeader}>
-      <Tap onPress={onBack} hitSlop={10} style={styles.side} accessibilityRole="button" accessibilityLabel="Back" testID="revo-back">
-        <Ionicons name="chevron-back" size={26} color={palette.text} />
+      <Tap onPress={onBack} hitSlop={10} style={styles.side} accessibilityRole="button" accessibilityLabel={t('common.back')} testID="revo-back">
+        <Ionicons name={backIcon()} size={26} color={palette.text} />
       </Tap>
       <Text style={[styles.subTitle, { color: palette.text }]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
         {title}
@@ -67,7 +77,7 @@ export function RevoSubHeader({
 export function RevoText({ text, greeting = false, testID }: { text: string; greeting?: boolean; testID?: string }) {
   const { palette } = useTheme();
   return (
-    <Text style={[greeting ? styles.greeting : styles.answer, { color: palette.text }]} selectable testID={testID}>
+    <Text style={[greeting ? styles.greeting : styles.answer, wordsStart(text), { color: palette.text }]} selectable testID={testID}>
       {text}
     </Text>
   );
@@ -93,7 +103,7 @@ export function FeedbackRow({
         onPress={() => onFeedback?.(on ? null : which)}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel={which === 'up' ? 'Good answer' : 'Bad answer'}
+        accessibilityLabel={which === 'up' ? t('revo.parts.good') : t('revo.parts.bad')}
         accessibilityState={{ selected: on }}
         testID={testID ? `${testID}-${which}` : undefined}
       >
@@ -107,7 +117,7 @@ export function FeedbackRow({
   };
   return (
     <View style={styles.feedback}>
-      <Tap onPress={onCopy} hitSlop={8} accessibilityRole="button" accessibilityLabel="Copy" testID={testID ? `${testID}-copy` : undefined}>
+      <Tap onPress={onCopy} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.copy')} testID={testID ? `${testID}-copy` : undefined}>
         <Ionicons name="copy-outline" size={19} color={palette.secondary} />
       </Tap>
       {onFeedback ? thumb('up') : null}
@@ -129,7 +139,7 @@ export function UserBubble({ text, attached = [], testID }: { text: string; atta
         </View>
       ) : null}
       <View style={[styles.userBubble, { backgroundColor: palette.primary }]} testID={testID}>
-        <Text style={[styles.userText, { color: palette.onPrimary }]}>{text}</Text>
+        <Text style={[styles.userText, wordsStart(text), { color: palette.onPrimary }]}>{text}</Text>
       </View>
     </View>
   );
@@ -137,6 +147,7 @@ export function UserBubble({ text, attached = [], testID }: { text: string; atta
 
 export const ATTACH_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   revisionDay: 'calendar-outline',
+  quran: 'book-outline',
   surah: 'book-outline',
   juz: 'albums-outline',
   pages: 'document-outline',
@@ -158,7 +169,7 @@ export function ContextChip({ label, kind, onRemove }: { label: string; kind: st
         {label}
       </Text>
       {onRemove ? (
-        <Tap onPress={onRemove} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove ${label}`} testID="revo-context-remove">
+        <Tap onPress={onRemove} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('revo.parts.remove', { label })} testID="revo-context-remove">
           <Ionicons name="close-circle" size={18} color={palette.accentText} />
         </Tap>
       ) : null}
@@ -179,10 +190,10 @@ export function Chips({ chips, onPick, disabled }: { chips: string[]; onPick: (c
           disabled={disabled}
           style={[styles.chip, { borderColor: palette.outline }, disabled && styles.dim]}
           accessibilityRole="button"
-          accessibilityLabel={`Ask: ${c}`}
+          accessibilityLabel={t('revo.parts.ask', { chip: c })}
           testID={`revo-chip-${plainText(c)}`}
         >
-          <Text style={[styles.chipText, { color: palette.text }]} maxFontSizeMultiplier={1.3}>
+          <Text style={[styles.chipText, wordsStart(c), { color: palette.text }]} maxFontSizeMultiplier={1.3}>
             {c}
           </Text>
         </Tap>
@@ -215,33 +226,36 @@ export function LimitCard({ title, body }: { title: string; body: string }) {
  */
 export function ReviewRow({ at, onOpen }: { at: number; onOpen: () => void }) {
   const { palette } = useTheme();
-  const time = new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const time = formatTime(new Date(at));
   return (
     <Tap
       onPress={onOpen}
       style={[styles.review, { backgroundColor: palette.bubble }]}
       accessibilityRole="button"
-      accessibilityLabel={`Day in review, ${time}`}
+      accessibilityLabel={t('revo.parts.reviewAt', { time })}
       testID="revo-review"
     >
       <Ionicons name="moon-outline" size={22} color={palette.text} />
       <View style={styles.reviewText}>
         <Text style={[styles.reviewTitle, { color: palette.text }]} maxFontSizeMultiplier={1.3}>
-          Day in review
+          {t('revo.parts.review')}
         </Text>
         <Text style={[styles.reviewLine, { color: palette.secondary }]} maxFontSizeMultiplier={1.4}>
           {time}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={palette.secondary} />
+      <Ionicons name={forwardIcon()} size={18} color={palette.secondary} />
     </Tap>
   );
 }
 
 /** Revo is thinking: three dots that pulse (still with Reduce Motion). */
 export function Typing() {
-  const { palette } = useTheme();
+  const { palette, isDark } = useTheme();
   const reduceMotion = useReduceMotion();
+  // The Ramadan theme (THEME-8): three gold sparkles in place of the grey dots.
+  const ramadan = useRamadanDecor();
+  const gold = ramadanV2(isDark, palette.accent).gold;
   const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (reduceMotion) return;
@@ -250,18 +264,20 @@ export function Typing() {
     return () => loop.stop();
   }, [pulse, reduceMotion]);
   return (
-    <View style={styles.typing} accessibilityLabel="Revo is thinking" accessible testID="revo-typing">
+    <View style={styles.typing} accessibilityLabel={t('revo.parts.thinking')} accessible testID="revo-typing">
       {[0, 1, 2].map((i) => (
         <Animated.View
           key={i}
           style={[
-            styles.typingDot,
-            { backgroundColor: palette.secondary },
+            ramadan ? styles.typingSparkle : [styles.typingDot, { backgroundColor: palette.secondary }],
             !reduceMotion && {
               opacity: pulse.interpolate({ inputRange: [0, (i + 1) / 4, 1], outputRange: [0.3, 1, 0.3] }),
             },
           ]}
-        />
+          testID={ramadan ? 'revo-typing-sparkle' : undefined}
+        >
+          {ramadan ? <Sparkle size={i === 1 ? 11 : 9} color={gold} /> : null}
+        </Animated.View>
       ))}
     </View>
   );
@@ -309,4 +325,5 @@ const styles = StyleSheet.create({
   reviewLine: { fontSize: 13 },
   typing: { flexDirection: 'row', gap: 6, paddingVertical: 10 },
   typingDot: { width: 7, height: 7, borderRadius: 3.5 },
+  typingSparkle: { width: 11, height: 11, alignItems: 'center', justifyContent: 'center' },
 });

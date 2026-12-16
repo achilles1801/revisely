@@ -1,9 +1,13 @@
 import React from 'react';
-import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CHROME_SCALE, NameValue, useLargeText } from '../v2/NameValue';
 import { Tap } from '../v2/Tap';
+import { Text } from '../v2/Text';
 import { useTheme } from '../../context/ThemeContext';
 import { layoutV2, typeV2 } from '../../theme/v2';
+import { t } from '../../i18n';
+import { forwardIcon } from '../../i18n/direction';
 
 /**
  * Grouped list primitives, as in Settings.
@@ -52,14 +56,14 @@ export function SectionHeader({
           onPress={onToggle}
           hitSlop={{ top: 10, bottom: 10, left: 12, right: 12 }}
           accessibilityRole="button"
-          accessibilityLabel={`${title}, ${collapsed ? 'collapsed' : 'expanded'}`}
-          accessibilityHint={collapsed ? 'Shows the section' : 'Hides the section'}
+          accessibilityLabel={t(collapsed ? 'plan.section.collapsed' : 'plan.section.expanded', { title })}
+          accessibilityHint={collapsed ? t('plan.section.show') : t('plan.section.hide')}
           accessibilityState={{ expanded: !collapsed }}
           style={v2.headerToggle}
           testID={`section-toggle-${title}`}
         >
           {text}
-          <Ionicons name={collapsed ? 'chevron-forward' : 'chevron-down'} size={16} color={palette.secondary} />
+          <Ionicons name={collapsed ? forwardIcon() : 'chevron-down'} size={16} color={palette.secondary} />
         </Tap>
       ) : (
         text
@@ -80,7 +84,7 @@ export function SectionFooter({
   // A warning is advice, not an error (red is for errors and deleting):
   // full ink, so it stands out from the grey footers.
   return (
-    <Text style={[typeV2.meta, v2.footer, { color: tone === 'warning' ? palette.text : palette.secondary }]}>
+    <Text style={[typeV2.meta, v2.footer, { color: tone === 'warning' ? palette.text : palette.secondary }]} maxFontSizeMultiplier={CHROME_SCALE}>
       {children}
     </Text>
   );
@@ -196,6 +200,9 @@ export interface GroupedRowProps {
  * A row: a 24pt outline glyph in ink (red when destructive), the label in
  * 15pt, a second line in 13pt, the value in grey, a chevron. Actions read in
  * ink; `link` rows in the accent's link colour.
+ *
+ * Nothing of a row is cut for the rest of it (TEXT-1): the value goes under the name where both don't fit, and at large text
+ * always, as a grey second line; the name then wraps.
  */
 export function GroupedRow({
   title,
@@ -217,6 +224,7 @@ export function GroupedRow({
   testID,
 }: GroupedRowProps) {
   const { palette } = useTheme();
+  const large = useLargeText();
   const interactive = !!(onPress || onLongPress) && !disabled;
   const titleColor =
     tone === 'destructive'
@@ -227,6 +235,13 @@ export function GroupedRow({
           ? palette.secondary
           : palette.text;
 
+  const name = (
+    <Text style={[typeV2.body, { color: titleColor }]} numberOfLines={large ? undefined : titleLines} maxFontSizeMultiplier={CHROME_SCALE}>
+      {title}
+    </Text>
+  );
+  // Beside a name with a line under it, the value keeps to the middle of the row.
+  const beside = !large && value != null && value !== '' && subtitle != null && subtitle !== '';
   const content = (
     <>
       {icon ? (
@@ -234,22 +249,34 @@ export function GroupedRow({
       ) : null}
       {leading}
       <View style={v2.rowText}>
-        <Text style={[typeV2.body, { color: titleColor }]} numberOfLines={titleLines}>
-          {title}
-        </Text>
+        {value && !beside && !large ? (
+          <NameValue gap={16}>
+            {name}
+            <Text style={[typeV2.body, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_SCALE} testID={testID ? `${testID}-value` : undefined}>
+              {value}
+            </Text>
+          </NameValue>
+        ) : (
+          name
+        )}
+        {value && large ? (
+          <Text style={[typeV2.meta, v2.subtitle, { color: palette.secondary }]} maxFontSizeMultiplier={CHROME_SCALE} testID={testID ? `${testID}-value` : undefined}>
+            {value}
+          </Text>
+        ) : null}
         {subtitle ? (
-          <Text style={[typeV2.meta, v2.subtitle, { color: palette.secondary }]} numberOfLines={2}>
+          <Text style={[typeV2.meta, v2.subtitle, { color: palette.secondary }]} numberOfLines={large ? undefined : 2} maxFontSizeMultiplier={CHROME_SCALE}>
             {subtitle}
           </Text>
         ) : null}
       </View>
-      {value ? (
-        <Text style={[typeV2.body, v2.value, { color: palette.secondary }]} numberOfLines={1}>
+      {beside ? (
+        <Text style={[typeV2.body, v2.value, { color: palette.secondary }]} numberOfLines={1} maxFontSizeMultiplier={CHROME_SCALE} testID={testID ? `${testID}-value` : undefined}>
           {value}
         </Text>
       ) : null}
       {trailing}
-      {accessory === 'chevron' ? <Ionicons name="chevron-forward" size={16} color={palette.secondary} /> : null}
+      {accessory === 'chevron' ? <Ionicons name={forwardIcon()} size={16} color={palette.secondary} /> : null}
       {accessory === 'check' ? <Ionicons name="checkmark" size={20} color={palette.text} /> : null}
     </>
   );

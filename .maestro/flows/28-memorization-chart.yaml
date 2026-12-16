@@ -1,0 +1,81 @@
+# Memorization's page, as 1.0.5 has it (the timeline, MEM-14; the chart before it, MEM-10 and MEM-12), with nothing in the
+# last 30 days, one page, a few, ten months and a full year: its top and its end, light, then two of them dark, then three
+# in Arabic, right to left. It looks; the scenarios test the rules. For the other sizes, by hand (.maestro/README.md):
+# -f device=se or promax, -f text=largest.
+# Rules (BEHAVIOUR.md): MEM-14, ACT-41
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-28T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow:
+    file: ../subflows/memorization-timeline.yaml
+    env:
+      DATA: earlier
+      NAME: light
+- runFlow:
+    file: ../subflows/memorization-timeline.yaml
+    env:
+      DATA: one
+      NAME: light
+- runFlow:
+    file: ../subflows/memorization-timeline.yaml
+    env:
+      DATA: few
+      NAME: light
+- runFlow:
+    file: ../subflows/memorization-timeline.yaml
+    env:
+      DATA: ten
+      NAME: light
+- runFlow:
+    file: ../subflows/memorization-timeline.yaml
+    env:
+      DATA: many
+      NAME: light
+# Dark from the next cold start.
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/memorization-timeline.yaml
+    env:
+      DATA: one
+      NAME: dark
+- runFlow:
+    file: ../subflows/memorization-timeline.yaml
+    env:
+      DATA: many
+      NAME: dark
+# Arabic, back in light.
+- openLink:
+    link: revisely://e2e/theme?choice=light
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- runFlow:
+    file: ../subflows/memorization-timeline.yaml
+    env:
+      DATA: few
+      NAME: ar
+- runFlow:
+    file: ../subflows/memorization-timeline.yaml
+    env:
+      DATA: ten
+      NAME: ar
+- runFlow:
+    file: ../subflows/memorization-timeline.yaml
+    env:
+      DATA: many
+      NAME: ar

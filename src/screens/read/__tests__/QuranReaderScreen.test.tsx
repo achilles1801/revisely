@@ -2,7 +2,10 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import QuranReaderScreen from '../QuranReaderScreen';
+import { i18n } from '../../../i18n';
 import { pageOfVerse } from '../../../lib/verses';
+import { navigateToActivityDay } from '../../../navigation/navigationRef';
+
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
@@ -64,6 +67,8 @@ const mockState: {
   phase: string;
   calls: string[];
   onFinished?: (info: { day: string; recordingId: string }) => void;
+  /** What the timer's finish answers (the session it saved). */
+  saved?: { sessionId: string | null };
 } = { user: null, timer: null, phase: 'idle', calls: [] };
 jest.mock('../../../context/ReadingTimerContext', () => ({
   useReadingTimer: () => ({
@@ -73,7 +78,7 @@ jest.mock('../../../context/ReadingTimerContext', () => ({
     resume: jest.fn(),
     finish: jest.fn(async () => {
       mockState.calls.push('timer saved');
-      return true;
+      return mockState.saved ?? { sessionId: null };
     }),
     discard: jest.fn(),
     notePage: jest.fn(),
@@ -116,6 +121,7 @@ beforeEach(async () => {
   mockState.timer = null;
   mockState.phase = 'idle';
   mockState.calls = [];
+  mockState.saved = undefined;
   mockParams = { pageNumber: 3 };
   await AsyncStorage.clear();
 });
@@ -134,6 +140,17 @@ describe('QuranReaderScreen: reading, and the controls on a tap', () => {
     expect(byTestId('reader-header').props.accessibilityElementsHidden).toBe(true);
     expect(byTestId('reader-footer').props.pointerEvents).toBe('none');
     expect(screen.queryByLabelText('Play from this page')).toBeNull();
+  });
+
+  it('[LANG-3] in Arabic, the number below the page is in Arabic digits, as in a session', async () => {
+    await i18n.changeLanguage('ar');
+    try {
+      await open();
+      expect(screen.getByText('٣')).toBeTruthy();
+      expect(screen.queryByText('3')).toBeNull();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('a tap shows everything: back, the title with the page, the page bar, ▶, record, timer', async () => {
@@ -249,7 +266,7 @@ describe('QuranReaderScreen: a sitting, the timer and a recording (REC-1)', () =
     mockState.timer = runningOn(3);
     await endTheTimer();
     expect(mockState.calls).toEqual(['recording saved', 'timer saved']);
-    expect(screen.getByText(/^Saved to (today|Tuesday): Al.Baqarah, ayahs 6–16, 41 min$/)).toBeTruthy();
+    expect(screen.getByText(/^Saved to (today|Tuesday): Al.Baqarah, 2nd.page, 41 min$/)).toBeTruthy();
     expect(screen.queryByText('Recording saved')).toBeNull();
   });
 
@@ -259,6 +276,39 @@ describe('QuranReaderScreen: a sitting, the timer and a recording (REC-1)', () =
     await endTheTimer();
     expect(mockState.calls).toEqual(['timer saved']);
     expect(screen.getByText(/^Saved to (today|Tuesday): /)).toBeTruthy();
+  });
+
+  // E2E flows don't press the notes' View (a note lasts 6 s; .maestro/README.md, Notes): these do.
+  it('[REC-1] the sitting’s note opens the day it was saved to', async () => {
+    mockState.user = { previewTester: true };
+    mockState.phase = 'recording';
+    mockState.timer = runningOn(3);
+    await endTheTimer();
+    fireEvent.press(screen.getByText('View'));
+    expect(navigateToActivityDay).toHaveBeenCalledWith('2026-11-03');
+    expect(screen.queryByText(/^Saved to /)).toBeNull();
+  });
+
+  it('[REC-1] the sitting’s note offers Undo, which takes back the sitting and the recording that ended with it', async () => {
+    const undoSitting = jest.spyOn(jest.requireActual('../../../lib/sitting'), 'undoSitting').mockResolvedValue('done' as never);
+    mockState.user = { previewTester: true };
+    mockState.phase = 'recording';
+    mockState.timer = runningOn(3);
+    mockState.saved = { sessionId: 's1' };
+    await endTheTimer();
+    fireEvent.press(screen.getByTestId('sitting-saved-undo'));
+    await act(async () => {});
+    expect(undoSitting).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 's1', recording: expect.objectContaining({ recordingId: 'r1' }) }));
+    expect(screen.queryByText(/^Saved to /)).toBeNull();
+    undoSitting.mockRestore();
+  });
+
+  it('a recording ended alone: "Recording saved · View" opens its day at the recording', async () => {
+    await open();
+    act(() => mockState.onFinished?.({ day: '2026-11-03', recordingId: 'r1' }));
+    expect(screen.getByText('Recording saved')).toBeTruthy();
+    fireEvent.press(screen.getByText('View'));
+    expect(navigateToActivityDay).toHaveBeenCalledWith('2026-11-03', 'r1');
   });
 
   it('[REC-1] not a tester: End leaves a running recording alone, as before', async () => {

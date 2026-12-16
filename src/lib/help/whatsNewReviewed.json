@@ -1,27 +1,27 @@
 {
   "2026-11/activity": {
-    "ACT-18": "bf9231cef3097199",
+    "ACT-18": "6e36a4d80a06ade7",
     "ACT-3": "66440e5b3b9fbfc8",
-    "ACT-2": "b6d467706da2f368"
+    "ACT-2": "eab521c52fb8dfd8"
   },
   "2026-11/elsewhere": {
-    "ACT-5": "492efd0797908129",
-    "ACT-15": "1f59a177e3e269e2",
+    "ACT-5": "ab9bbb1d866c1db7",
+    "ACT-15": "6fccbe28d21a0e53",
     "ACT-17": "62b54494328e1e9d"
   },
   "2026-11/ayah": {
     "MEM-1": "c433d43bc16e7ffb",
-    "MEM-2": "fa6bccea850e23b7",
-    "MEM-5": "2b610dd93d4012d9",
-    "REC-1": "971b7fa368411aaa",
-    "REC-2": "06be0811d7eedf49"
+    "MEM-2": "0319288cfee9fce3",
+    "MEM-5": "2be5569facc76738",
+    "REC-1": "a862b6861cbd8a65",
+    "REC-2": "89b0e5f74e690dbb"
   },
   "2026-11/revo": {
     "REVO-1": "d594baab4a320cd1",
-    "REVO-30": "95241035142afa83"
+    "REVO-30": "fb8155cdb572992a"
   },
   "2026-11/more.help": {
-    "HELP-1": "7e48d56eedfa411b"
+    "HELP-1": "f654f7dffaa4e084"
   },
   "2026-11/more.translations": {
     "TRANS-1": "c9b3f2b5d24defef"
@@ -29,5 +29,106 @@
   "2026-11/more.offline": {
     "SYNC-1": "3aa465bb16dd8ce1",
     "SYNC-2": "bd1eb7381947a8a7"
+  },
+  "1.0.5/recite": {
+    "RECITE-1": "c93d694c7ccaddb2",
+    "RECITE-2": "be2190fc0fbb9a87"
+  },
+  "1.0.5/marks": {
+    "RECITE-3": "b634371d6a67ec19",
+    "RECITE-4": "513d0ce716bbf002"
+  },
+  "1.0.5/again": {
+    "RMEM-2": "d099ae1a78157e30",
+    "RMEM-3": "0acdad49f616daa5"
+  },
+  "1.0.5/gaps": {
+    "ACT-28": "5d48b9b1682299a9",
+    "ACT-30": "0b4944a64ea87545"
+  },
+  "1.0.5/more.test": {
+    "RECITE-8": "4bcf5ddad2464029"
+  },
+  "1.0.5/more.recitation": {
+    "RINS-2": "a5648df8f0d1f29b",
+    "RINS-1": "804db16c46a96b4d",
+    "RINS-3": "2072221743aa2f49"
+  },
+  "1.0.5/more.premium": {
+    "PREM-1": "d8265178a91e50af"
+  },
+  "1.0.5/more.search": {
+    "SEARCH-1": "25d3ce6d14ad81fe"
+  },
+  "1.0.6/recite": {
+    "RECITE-1": "c93d694c7ccaddb2",
+    "RECITE-2": "be2190fc0fbb9a87"
+  },
+  "1.0.6/marks": {
+    "RECITE-3": "b634371d6a67ec19",
+    "RECITE-4": "513d0ce716bbf002"
+  },
+  "1.0.6/again": {
+    "RMEM-2": "d099ae1a78157e30",
+    "RMEM-3": "0acdad49f616daa5"
+  },
+  "1.0.6/ask": {
+    "REVO-45": "4f52781fddedcda6",
+    "REVO-44": "df1a2d34310c8eb4"
+  },
+  "1.0.6/books": {
+    "REVO-44": "df1a2d34310c8eb4",
+    "REVO-47": "b6ed8074ee526979"
+  },
+  "1.0.6/schedule": {
+    "REVO-43": "dfe800a1cc47d16d",
+    "REVO-42": "e3a3d8c696cf827a"
+  },
+  "1.0.6/spot": {
+    "RECITE-8": "4bcf5ddad2464029",
+    "ACT-34": "6e884942cbbb7733",
+    "RMEM-5": "73a1473d1748090d"
+  },
+  "1.0.6/activity": {
+    "ACT-35": "5e77823f24859e9b"
+  },
+  "1.0.6/home": {
+    "HOME-4": "1d09ccae4071e947",
+    "HOME-5": "2e14ecdb2824dd4a",
+    "HOME-10": "96bee6f1192ad3c1",
+    "HOME-15": "16337e451af39af3"
+  },
+  "1.0.6/memorizing": {
+    "MEM-17": "2ebfeeb3f3910c6b",
+    "HOME-11": "1de56d5127613f37",
+    "HOME-12": "8b506d6dfdfeaf22"
+  },
+  "1.0.6/badges": {
+    "ACCOUNT-4": "2d3c9216a1b5862b",
+    "ACCOUNT-5": "56a973caa996a873",
+    "ACCOUNT-7": "395270a1fcc3eba7",
+    "ACCOUNT-8": "1651e0dd8ec19f29"
+  },
+  "1.0.6/more.premium": {
+    "PREM-1": "d8265178a91e50af"
+  },
+  "1.0.6/more.gaps": {
+    "ACT-28": "5d48b9b1682299a9",
+    "ACT-30": "0b4944a64ea87545"
+  },
+  "1.0.6/more.kahf": {
+    "KAHF-1": "96fcb647b00e77f8",
+    "KAHF-2": "596e6bbf8614f944",
+    "KAHF-3": "9d7405a929caa856"
+  },
+  "1.0.6/more.athan": {
+    "ATHAN-1": "65d9dbecfc9ae200",
+    "ATHAN-2": "b4393780c9202933"
+  },
+  "1.0.6/ramadan": {
+    "THEME-2": "ed3aea2e0e80219d",
+    "THEME-5": "aa9da5fcdc45a20b",
+    "THEME-6": "19c3387ef94e1069",
+    "THEME-8": "85d4abd25604c758"
   }
 }

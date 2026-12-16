@@ -33,5 +33,69 @@
   },
   "storage": {
     "rules": "storage.rules"
+  },
+  "hosting": {
+    "public": "admin",
+    "ignore": [
+      "**/.*"
+    ],
+    "cleanUrls": true,
+    "rewrites": [
+      {
+        "source": "/open-door",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/open-door/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/audit",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/accounts",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/accounts/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/premium",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/staff",
+        "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "no-referrer"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "DENY"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          }
+        ]
+      }
+    ]
   }
 }

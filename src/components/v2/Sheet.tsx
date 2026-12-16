@@ -2,17 +2,18 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Animated,
   Easing,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
   StyleProp,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
   ViewStyle,
 } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Reanimated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -22,7 +23,10 @@ import { Backdrop } from '../Backdrop';
 import { layoutV2, radiusV2, typeV2 } from '../../theme/v2';
 import { Tap } from './Tap';
 import { ModalNest, useInsideModal, useModalTurn } from './modalTurn';
+import { StringLights } from '../ramadan/StringLights';
+import { useRamadanDecor } from '../ramadan/quiet';
 import { Ionicons } from '@expo/vector-icons';
+import { t } from '../../i18n';
 
 /**
  * iOS: how long a closed sheet waits for its modal to report it has gone (onDismiss, normally a few
@@ -30,6 +34,11 @@ import { Ionicons } from '@expo/vector-icons';
  * stay over the screen, invisible, taking every touch.
  */
 export const DISMISS_FALLBACK_MS = 1000;
+
+// E2E builds log when a sheet's native modal is presented and dismissed (lib/e2e/screens); every
+// other build drops this (the bundler inlines the variable).
+const e2eModal =
+  process.env.EXPO_PUBLIC_E2E === '1' ? (require('../../lib/e2e/screens') as typeof import('../../lib/e2e/screens')).sayModal : undefined;
 
 /** A button in a sheet's header: text ("Cancel", "Save") or an icon (✕, ▶). */
 export interface SheetHeaderAction {
@@ -53,6 +62,38 @@ export const DISMISS_DISTANCE = 120;
 /** A downward fling this fast (pt/s) closes it, however short. */
 export const DISMISS_VELOCITY = 800;
 const SPRING_BACK = { damping: 22, stiffness: 320, mass: 0.8 };
+
+/** With the keyboard up, the room kept between the sheet's top and the status bar (pt). */
+export const KEYBOARD_TOP_GAP = 8;
+
+/**
+ * The tallest a sheet may be: 90% of the window, and with the keyboard up, what is left above the keyboard
+ * under the status bar (SHEET-2). The keyboard's lift (KeyboardAvoidingView) used to push a tall sheet's
+ * header, Cancel and Add, under the status bar, where no tap reached them (the Note sheet with a long note,
+ * Nov 26 2026). Its content shrinks instead: a text field scrolls inside itself.
+ */
+export function sheetMaxHeight(windowHeight: number, keyboardHeight: number, topInset: number): number {
+  const most = windowHeight * 0.9;
+  if (keyboardHeight <= 0) return most;
+  return Math.max(0, Math.min(most, windowHeight - keyboardHeight - topInset - KEYBOARD_TOP_GAP));
+}
+
+/** How tall the keyboard is while it is up over a sheet with a text field (`on`); 0 otherwise. */
+function useKeyboardHeight(on: boolean): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    const ios = Platform.OS === 'ios';
+    const subs = [
+      Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setHeight(e?.endCoordinates?.height ?? 0)),
+      // The predictive bar coming or going moves the keyboard's top while it stays up.
+      ...(ios ? [Keyboard.addListener('keyboardWillChangeFrame', (e) => e?.endCoordinates?.height && setHeight(e.endCoordinates.height))] : []),
+      Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setHeight(0)),
+    ];
+    return () => subs.forEach((s) => s.remove());
+  }, [on]);
+  return on ? height : 0;
+}
 
 /** Whether a drag of the handle or header that ended here closes the sheet. */
 export function shouldDismiss(translationY: number, velocityY: number, sheetHeight: number): boolean {
@@ -94,6 +135,7 @@ export function Sheet({
   right,
   children,
   footer,
+  pinned,
   scroll = false,
   keyboard = false,
   onShow,
@@ -116,6 +158,11 @@ export function Sheet({
   children?: React.ReactNode;
   /** A full-width bar at the bottom (e.g. "Cancel", "Done"). */
   footer?: { label: string; onPress: () => void; testID?: string };
+  /**
+   * Kept under the scrolling content, always on screen: a sheet's own main action (the recite notice's "I understand"
+   * at the largest text, where it sat at the end of a long scroll on an SE).
+   */
+  pinned?: React.ReactNode;
   /** Wrap the content in a scroll view (bounded by the sheet's max height). */
   scroll?: boolean;
   /** Lift the sheet above the keyboard (sheets with a text field). */
@@ -127,7 +174,9 @@ export function Sheet({
 }) {
   const { palette } = useTheme();
   const insets = useSafeAreaInsets();
+  const ramadanLights = useRamadanDecor();
   const { height } = useWindowDimensions();
+  const keyboardHeight = useKeyboardHeight(keyboard);
   // Shown only once it has its turn: no other sheet up or still going.
   const nested = useInsideModal();
   const { turn, release } = useModalTurn(visible, nested);
@@ -233,12 +282,13 @@ export function Sheet({
   // nothing), so it can't stay over the screen; the turn passes on and onHidden runs as if it had.
   useEffect(() => {
     if (!dismissing) return;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
+      e2eModal?.(testID, 'replaced');
       setModalKey((k) => k + 1);
       finish();
     }, DISMISS_FALLBACK_MS);
-    return () => clearTimeout(t);
-  }, [dismissing, finish]);
+    return () => clearTimeout(timer);
+  }, [dismissing, finish, testID]);
 
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [height * 0.6, 0] });
   const hasHeader = !!(title || left || right);
@@ -256,13 +306,26 @@ export function Sheet({
             styles.sheet,
             {
               backgroundColor: palette.sheet,
-              paddingBottom: Math.max(insets.bottom, layoutV2.gutter),
-              maxHeight: height * 0.9,
+              // With the keyboard up the home indicator is under it: no room kept for it between the content and the keys (SHEET-2).
+              paddingBottom: keyboardHeight > 0 ? layoutV2.gutter : Math.max(insets.bottom, layoutV2.gutter),
+              maxHeight: sheetMaxHeight(height, keyboardHeight, insets.top),
               transform: [{ translateY }],
             },
           ]}
           testID={testID}
         >
+          {/* With the keyboard up, the sheet's colour runs on down behind it (SHEET-2): the screen never shows between the sheet
+              and the keys, nor round the keyboard's rounded corners (iOS 26), whatever the keyboard draws over its top. */}
+          {keyboardHeight > 0 ? (
+            <View
+              pointerEvents="none"
+              style={[styles.underKeyboard, { height: keyboardHeight + radiusV2.sheet, backgroundColor: palette.sheet }]}
+              testID={`${testID ?? 'sheet'}-under-keyboard`}
+            />
+          ) : null}
+          {/* The Ramadan theme (THEME-4): string lights along the top edge, inside the rounded corners. Not over the
+              reader or a session (RamadanQuiet). */}
+          {ramadanLights ? <StringLights inset={radiusV2.sheet} testID="ramadan-sheet-lights" /> : null}
           {/* The handle and the header: drag them down to close. */}
           <GestureDetector gesture={pan}>
             <View collapsable={false} testID={`${testID ?? 'sheet'}-grab`}>
@@ -270,8 +333,8 @@ export function Sheet({
                 style={styles.grab}
                 accessible
                 accessibilityRole="button"
-                accessibilityLabel="Close"
-                accessibilityActions={[{ name: 'activate', label: 'Close' }]}
+                accessibilityLabel={t('common.close')}
+                accessibilityActions={[{ name: 'activate', label: t('common.close') }]}
                 onAccessibilityAction={(e) => {
                   if (e.nativeEvent.actionName === 'activate') onClose();
                 }}
@@ -331,10 +394,12 @@ export function Sheet({
               <ModalNest>{children}</ModalNest>
             </ScrollView>
           ) : (
-            <View style={contentStyle}>
+            // Shrinks when the sheet is at its tallest (a text field then scrolls inside itself, SHEET-2).
+            <View style={[styles.content, contentStyle]}>
               <ModalNest>{children}</ModalNest>
             </View>
           )}
+          {pinned ? <ModalNest>{pinned}</ModalNest> : null}
           {footer ? (
             <Tap
               onPress={footer.onPress}
@@ -343,7 +408,10 @@ export function Sheet({
               style={[styles.footer, { backgroundColor: palette.fill }]}
               testID={footer.testID ?? 'sheet-footer'}
             >
-              <Text style={[typeV2.button, styles.footerText, { color: palette.text }]}>{footer.label}</Text>
+              {/* Chrome, as the title and the header's buttons: at the largest text it was a seventh of an SE's screen. */}
+              <Text style={[typeV2.button, styles.footerText, { color: palette.text }]} maxFontSizeMultiplier={1.4}>
+                {footer.label}
+              </Text>
             </Tap>
           ) : null}
         </Animated.View>
@@ -358,14 +426,24 @@ export function Sheet({
       transparent
       animationType="none"
       onRequestClose={onClose}
-      onShow={onShow}
-      onDismiss={finish}
+      onShow={
+        e2eModal
+          ? () => {
+              e2eModal(testID, 'shown');
+              onShow?.();
+            }
+          : onShow
+      }
+      onDismiss={() => {
+        e2eModal?.(testID, 'dismissed');
+        finish();
+      }}
     >
       {/* Gestures inside a native modal need their own root (iOS). */}
       <GestureHandlerRootView style={styles.fill}>
         <Reanimated.View style={[StyleSheet.absoluteFill, dimmed]}>
           <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: palette.overlay, opacity: progress }]}>
-            <Backdrop onPress={onClose} label="Close" />
+            <Backdrop onPress={onClose} label={t('common.close')} />
           </Animated.View>
         </Reanimated.View>
         {keyboard ? (
@@ -457,6 +535,9 @@ const styles = StyleSheet.create({
   message: { marginTop: 4 },
   strong: { fontWeight: '600' },
   scroll: { flexGrow: 0 },
+  // Under the sheet's foot, as wide as the sheet (its gutter too).
+  underKeyboard: { position: 'absolute', left: 0, right: 0, top: '100%' },
+  content: { flexShrink: 1 },
   footer: { borderRadius: radiusV2.cancel, paddingVertical: 15, marginTop: 12, alignItems: 'center' },
   footerText: { fontSize: 16 },
 });

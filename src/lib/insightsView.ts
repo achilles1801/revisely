@@ -3,11 +3,14 @@
 // rows, the months of memorization and the pace tiles. Pure: the screen passes the data in.
 // Days are YYYY-MM-DD revision days; definitions follow ACT-4 (lib/activityInsights).
 
-import { getPagesForJuz, getSurahsForPage } from './quranData';
-import { describePassage, pagesNote } from './passages';
+import { timedPageCount } from './time/timed';
+import { getPagesForJuz } from './quranData';
+import { describePagesToRevise, describePassage, pagesNote, surahNameIn, type PartialPages } from './passages';
+import { firstSurahOfPage } from './pageSurahs';
 import { PACE_MIN_ITEMS } from './activityInsights';
-import { memorizedByMonth, type MemorizationItemLike } from './memorizedAyahs';
+import { memorizedByMonth, memorizedItemShare, shareTenths, type MemorizationItemLike } from './memorizedAyahs';
 import { coverageRecency, type CoverageRecency } from './recency';
+import { between, formatDate, t, weekdayLetters, formatNumeral, formatPercentage } from '../i18n';
 
 const dayNumber = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
 const daysBetween = (from: string, to: string) => dayNumber(to) - dayNumber(from);
@@ -108,14 +111,17 @@ export function coverageCount(memorized: Set<number>, last: Map<number, string>,
 
 // ── Consistency ──────────────────────────────────────────────────────────
 
-const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-/** The last seven days, oldest first, each with its weekday letter and whether it was active. */
-export function weekCircles(active: Set<string>, today: string): { day: string; letter: string; done: boolean }[] {
-  const out: { day: string; letter: string; done: boolean }[] = [];
+/**
+ * The last seven days, oldest first, each with its weekday letter, whether it was active, and whether it came before
+ * the account's first day (drawn faintly, never "missed": ACT-31).
+ */
+export function weekCircles(active: Set<string>, today: string, firstDay?: string | null): { day: string; letter: string; done: boolean; before: boolean }[] {
+  const out: { day: string; letter: string; done: boolean; before: boolean }[] = [];
+  const first = firstDay ? firstDay.slice(0, 10) : null;
   for (let k = 6; k >= 0; k--) {
     const day = shiftDay(today, -k);
-    out.push({ day, letter: LETTERS[new Date(`${day}T00:00:00Z`).getUTCDay()], done: active.has(day) });
+    out.push({ day, letter: weekdayLetters()[new Date(`${day}T00:00:00Z`).getUTCDay()], done: active.has(day), before: first != null && day < first });
   }
   return out;
 }
@@ -132,17 +138,23 @@ export function reportMonth(today: string): string {
 
 /** "October". */
 export function monthName(month: string): string {
-  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
+  return formatDate(new Date(`${month}-01T00:00:00Z`), { month: 'long', timeZone: 'UTC' });
 }
 
-/** Active days in the month, out of its days so far (all of them once it is over). */
-export function monthCount(active: Set<string>, month: string, today: string): { done: number; of: number } {
+/**
+ * Active days in the month, out of its days so far (all of them once it is over). An account begun in the month counts
+ * from its first day (`from`: "10 of 12 since 8 November"); one begun after it has nothing to count (null).
+ */
+export function monthCount(active: Set<string>, month: string, today: string, firstDay?: string | null): { done: number; of: number; from: string | null } | null {
   const [y, m] = month.split('-').map(Number);
   const length = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const of = today.startsWith(month) ? Number(today.slice(8, 10)) : length;
+  const end = today.startsWith(month) ? Number(today.slice(8, 10)) : length;
+  const first = firstDay ? firstDay.slice(0, 10) : null;
+  if (first && first.slice(0, 7) > month) return null;
+  const start = first && first.startsWith(month) ? Number(first.slice(8, 10)) : 1;
   let done = 0;
-  for (let d = 1; d <= of; d++) if (active.has(`${month}-${String(d).padStart(2, '0')}`)) done++;
-  return { done, of };
+  for (let d = start; d <= end; d++) if (active.has(`${month}-${String(d).padStart(2, '0')}`)) done++;
+  return { done, of: Math.max(0, end - start + 1), from: start > 1 ? first : null };
 }
 
 /**
@@ -170,12 +182,24 @@ export function minutesByHour(
   return hours;
 }
 
-const hourParts = (h: number) => ({ n: h % 12 === 0 ? 12 : h % 12, p: h % 24 < 12 ? 'AM' : 'PM' });
-/** Hours [from, to) as "5–7 AM", "11 AM–1 PM". */
+/** Consistency's hours show once timed revisions or reads fall on this many days of the range (ACT-31). */
+export const HOURS_FROM_DAYS = 3;
+
+/** The days of the range with a timed revision or read: the hours say little from fewer than HOURS_FROM_DAYS. */
+export function timedDays(items: { day: string; occurredAt?: number | null; minutes: number | null }[], today: string, window: number): number {
+  const days = new Set<string>();
+  for (const i of items) if (i.occurredAt != null && i.minutes != null && i.minutes > 0 && within(i.day, today, window)) days.add(i.day);
+  return days.size;
+}
+
+const hourParts = (h: number) => ({ n: h % 12 === 0 ? 12 : h % 12, p: h % 24 < 12 ? t('lib.insights.am') : t('lib.insights.pm') });
+/** Hours [from, to) as "5–7 AM", "11 AM–1 PM"; in Arabic «٥–٧ ص». */
 export function hourRange(from: number, to: number): string {
   const a = hourParts(from);
   const b = hourParts(to);
-  return a.p === b.p ? `${a.n}–${b.n} ${b.p}` : `${a.n} ${a.p}–${b.n} ${b.p}`;
+  return a.p === b.p
+    ? t('lib.insights.hoursSame', { from: a.n, to: b.n, period: b.p })
+    : t('lib.insights.hoursAcross', { from: a.n, fromPeriod: a.p, to: b.n, toPeriod: b.p });
 }
 
 /**
@@ -183,8 +207,24 @@ export function hourRange(from: number, to: number): string {
  * the biggest first. Null with no timed minutes.
  */
 export function busiestHours(hours: number[]): string | null {
+  const runs = busiestRuns(hours);
+  if (runs.length === 0) return null;
+  const [first, second] = runs;
+  return second
+    ? t('lib.insights.mostlyThen', { hours: hourRange(first.from, first.to), next: hourRange(second.from, second.to) })
+    : t('lib.insights.mostly', { hours: hourRange(first.from, first.to) });
+}
+
+/** The busiest hours as words for the middle of a line ("5–7 AM"); null with no timed minutes (Consistency's Reading). */
+export function busiestRun(hours: number[]): string | null {
+  const [first] = busiestRuns(hours);
+  return first ? hourRange(first.from, first.to) : null;
+}
+
+/** The runs of hours each at least half the busiest, the biggest first. */
+function busiestRuns(hours: number[]): { from: number; to: number; total: number }[] {
   const max = Math.max(0, ...hours);
-  if (max <= 0) return null;
+  if (max <= 0) return [];
   const runs: { from: number; to: number; total: number }[] = [];
   for (let h = 0; h < 24; h++) {
     if (hours[h] < max / 2) continue;
@@ -195,8 +235,7 @@ export function busiestHours(hours: number[]): string | null {
     } else runs.push({ from: h, to: h + 1, total: hours[h] });
   }
   runs.sort((a, b) => b.total - a.total || a.from - b.from);
-  const [first, second] = runs;
-  return second ? `Mostly ${hourRange(first.from, first.to)}, then ${hourRange(second.from, second.to)}` : `Mostly ${hourRange(first.from, first.to)}`;
+  return runs;
 }
 
 // ── Weak spots ───────────────────────────────────────────────────────────
@@ -231,9 +270,11 @@ export function weakSpotRows(input: {
   /** The window in words ("in 30 days", "since 9 September"); `in ${window} days` when not given. */
   inWords?: string;
   limit?: number;
+  /** The partly memorized pages and their memorized ayahs: a page two surahs share is named by them (MEM-24). */
+  partial?: PartialPages;
 }): WeakSpotRow[] {
   const window = input.window ?? 30;
-  const span = input.inWords ?? `in ${window} days`;
+  const span = input.inWords ?? t('lib.insights.inDays', { count: window });
   const skips = new Map<number, number>();
   for (const r of input.revisions) {
     if (!within(r.day, input.today, window)) continue;
@@ -242,7 +283,11 @@ export function weakSpotRows(input: {
   const flagged = [...input.memorized]
     .filter((p) => (input.rating(p) ?? 5) <= 2 || (skips.get(p) ?? 0) >= 2)
     .sort((a, b) => a - b);
-  const surahOf = (p: number) => getSurahsForPage(p)[0]?.name ?? '';
+  // By the surah it counts for (MEM-24): a weak page where Yusuf begins, with none of Hud memorized, is Yusuf's.
+  const surahOf = (p: number) => {
+    const s = firstSurahOfPage(p, input.partial);
+    return s ? surahNameIn(s) : '';
+  };
   const rows: WeakSpotRow[] = [];
   let run: number[] = [];
   const flush = () => {
@@ -251,19 +296,19 @@ export function weakSpotRows(input: {
     const ratedWeak = Math.max(...run.map((p) => input.ratedWeak.get(p) ?? 0));
     const skipped = Math.max(...run.map((p) => skips.get(p) ?? 0));
     const parts = [
-      weakNow ? 'Weak now' : null,
-      weakNow && ratedWeak >= 2 ? `rated weak ${ratedWeak} times ${span}` : null,
-      skipped >= 2 ? `${weakNow ? 'skipped' : 'Skipped'} ${skipped} times ${span}` : null,
+      weakNow ? t('lib.insights.weakNow') : null,
+      weakNow && ratedWeak >= 2 ? t('lib.insights.ratedWeak', { count: ratedWeak, span }) : null,
+      skipped >= 2 ? t(weakNow ? 'lib.insights.skippedLower' : 'lib.insights.skipped', { count: skipped, span }) : null,
     ].filter(Boolean);
     rows.push({
       surah: surahOf(run[0]),
       pages: run,
-      label: describePassage(run),
+      label: input.partial ? describePagesToRevise(run, input.partial) : describePassage(run),
       pagesNote: pagesNote(run),
       weakNow,
       ratedWeak,
       skipped,
-      reason: parts.slice(0, 2).join(' · '),
+      reason: parts.slice(0, 2).join(between()),
     });
     run = [];
   };
@@ -296,26 +341,59 @@ export function memorizationMonths(items: MemorizationItemLike[], last: string):
   return memorizedByMonth(items, last).map(({ month, pages }) => ({ month, pages }));
 }
 
+/**
+ * Memorization's chart (MEM-10; Majd, Nov 27 2026: "not necessarily having to show a bunch of empty previous months of no
+ * memorization especially if someone just joined revisely and also having a daily view"). By month: the twelve months
+ * ending `today`'s, from the first with a page memorized. By day: the 30 days ending `today`, from the first day with a page
+ * memorized. Pages by their share (MEM-2), oldest first; empty when nothing was memorized in the span.
+ */
+export function memorizationSeries(
+  items: MemorizationItemLike[],
+  today: string,
+  unit: 'month' | 'day',
+): { key: string; pages: number }[] {
+  if (unit === 'month') {
+    const months = memorizedByMonth(items, today.slice(0, 7)).map(({ month, pages }) => ({ key: month, pages }));
+    const first = months.findIndex((m) => m.pages > 0);
+    return first < 0 ? [] : months.slice(first);
+  }
+  const from = shiftDay(today, -29);
+  const sums = new Map<string, number>();
+  for (const i of items) {
+    if (i.day < from || i.day > today) continue;
+    sums.set(i.day, (sums.get(i.day) ?? 0) + memorizedItemShare(i));
+  }
+  const days: { key: string; pages: number }[] = [];
+  for (let d = 0; d < 30; d++) {
+    const day = shiftDay(from, d);
+    days.push({ key: day, pages: shareTenths(sums.get(day) ?? 0) });
+  }
+  const first = days.findIndex((d) => d.pages > 0);
+  return first < 0 ? [] : days.slice(first);
+}
+
 /** A month's label under its bar: its initial, or "Nov" at either end. */
 export function monthLabel(month: string, first: boolean): string {
-  const short = new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+  const short = formatDate(new Date(`${month}-01T00:00:00Z`), { month: 'short', timeZone: 'UTC' });
   return first ? short : short.charAt(0);
 }
 
 /** How much of the Quran `pages` is, in words when it is near a simple share ("half the Quran"). */
 export function quranShare(pages: number): string | null {
   if (pages <= 0) return null;
-  if (pages >= 604) return 'all of the Quran';
+  if (pages >= 604) return t('lib.insights.allQuran');
   const f = pages / 604;
   const words: [number, string][] = [
-    [1 / 4, 'a quarter of the Quran'],
-    [1 / 3, 'a third of the Quran'],
-    [1 / 2, 'half the Quran'],
-    [2 / 3, 'two thirds of the Quran'],
-    [3 / 4, 'three quarters of the Quran'],
+    [1 / 4, t('lib.insights.quarter')],
+    [1 / 3, t('lib.insights.third')],
+    [1 / 2, t('lib.insights.half')],
+    [2 / 3, t('lib.insights.twoThirds')],
+    [3 / 4, t('lib.insights.threeQuarters')],
   ];
   for (const [v, w] of words) if (Math.abs(f - v) <= 0.02) return w;
-  return `${Math.max(1, Math.round(f * 100))}% of the Quran`;
+  // Under 1%: "under 1% of the Quran", as Home says it (Majd, Nov 27 2026).
+  if (f < 0.01) return t('lib.insights.underOneQuran');
+  return t('lib.insights.percentQuran', { percent: Math.round(f * 100) });
 }
 
 // ── Pace ─────────────────────────────────────────────────────────────────
@@ -334,8 +412,8 @@ export interface PaceView {
   readingPerPage: number | null;
 }
 
-const rate = (items: { pages: number[]; minutes: number | null }[]) => {
-  const pages = items.reduce((n, i) => n + i.pages.length, 0);
+const rate = (items: { pages: number[]; timedPages?: number[]; minutes: number | null }[]) => {
+  const pages = items.reduce((n, i) => n + timedPageCount(i), 0);
   const minutes = items.reduce((n, i) => n + (i.minutes ?? 0), 0);
   return pages > 0 ? minutes / pages : null;
 };
@@ -368,7 +446,8 @@ export function paceView(input: {
 
 /** "1.8", "6", "12": a pace to one decimal under 10 (no ".0"), whole from there. */
 export function formatPace(minutesPerPage: number): string {
-  return minutesPerPage < 10 ? minutesPerPage.toFixed(1).replace(/\.0$/, '') : String(Math.round(minutesPerPage));
+  // In the language's digits («١٫٨» in Arabic).
+  return formatNumeral(minutesPerPage < 10 ? minutesPerPage.toFixed(1).replace(/\.0$/, '') : String(Math.round(minutesPerPage)));
 }
 
 /**
@@ -376,6 +455,6 @@ export function formatPace(minutesPerPage: number): string {
  * first tomorrow"), several are "these weak spots".
  */
 export function reviseFirstLabel(rows: { pages: number[] }[]): string {
-  if (rows.length === 1) return `Revise ${describePassage(rows[0].pages, { form: 'short', sentence: true })} first tomorrow`;
-  return 'Revise these weak spots first tomorrow';
+  if (rows.length === 1) return t('lib.insights.reviseFirst', { what: describePassage(rows[0].pages, { form: 'short', sentence: true }) });
+  return t('lib.insights.reviseTheseFirst');
 }

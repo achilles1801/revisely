@@ -22,15 +22,19 @@
 import * as firestoreService from '../services/firestoreService';
 import type { TestScenarioResult } from '../services/firestoreService';
 import type { User } from '../types';
+import { forgetWhatTheyDid } from './offline/forgetAccount';
 import { clearOutbox } from './offline/outbox';
 import { queueChange } from './offline/queue';
 import { holdSync, settleSync } from './offline/sync';
 import { whenResetAdopted } from './offline/reset';
 import type { OutboxOp } from './offline/ops';
 import { deleteAllRecordings, forgetCloudDeletes } from './recordings';
+import { forgetActivity } from './activityKept';
+import { forgetTime } from './time/forget';
 import { DEFAULT_FAJR_METHOD, getFajrTimeFor } from './fajrBoundary';
 import { auth } from './firebase';
 import { logger } from './logger';
+import { t } from '../i18n';
 
 export interface TestScenario {
   id: string;
@@ -38,18 +42,39 @@ export interface TestScenario {
   detail: string;
 }
 
-/** The scenarios, in the order Settings lists them (ids as functions/src/testScenarios.ts). */
+/**
+ * The scenarios, in the order Settings lists them (ids as functions/src/testScenarios.ts's SCENARIO_IDS; Majd,
+ * Nov 17 2026: three, the main one a heavy user with months of data). The older, narrow ones stay on the server for
+ * the automated tests (CHECK_SCENARIO_IDS) and aren't listed.
+ */
 export const TEST_SCENARIOS: TestScenario[] = [
-  { id: 'new', title: 'New account', detail: 'Just onboarded: Juz 30, five pages a day, nothing done yet.' },
-  { id: 'beginner', title: 'Beginner', detail: 'Juz 30, two pages a day, a week of history with gaps.' },
-  { id: 'hafiz', title: 'Hafiz', detail: 'All 604 pages, one juz a day, 60 days of history, ratings, recordings.' },
-  { id: 'partial-today', title: 'Partly done today', detail: 'Today’s session half done; yesterday left two pages.' },
-  { id: 'missed-days', title: 'Missed days', detail: 'The last session was three days ago.' },
-  { id: 'revise-ahead', title: 'Revised ahead', detail: 'Today done, and two of tomorrow’s pages revised ahead.' },
-  { id: 'fajr-edge', title: 'Fajr edge', detail: 'Fajr boundary on; sessions after midnight and just before Fajr.' },
-  { id: 'custom-reverse', title: 'Custom reverse plan', detail: 'Juz 30 backwards, a page on two neighbouring days.' },
-  { id: 'heavy-activity', title: 'Heavy Activity', detail: 'Three months of sessions, readings, notes and memorizing.' },
-  { id: 'offline-queue', title: 'Offline queue', detail: 'Today’s session, a note and a reading held until you send them.' },
+  {
+    id: 'heavy',
+    get title() {
+      return t('settings.scenario.heavy');
+    },
+    get detail() {
+      return t('settings.scenario.heavyDetail');
+    },
+  },
+  {
+    id: 'steady',
+    get title() {
+      return t('settings.scenario.steady');
+    },
+    get detail() {
+      return t('settings.scenario.steadyDetail');
+    },
+  },
+  {
+    id: 'starting',
+    get title() {
+      return t('settings.scenario.starting');
+    },
+    get detail() {
+      return t('settings.scenario.startingDetail');
+    },
+  },
 ];
 
 /** Who sees Load test scenario: a previewTester account, as the server requires. */
@@ -107,6 +132,9 @@ export async function loadTestScenario(scenario: string, user: User | null | und
     await settleSync(uid);
     const result = await firestoreService.loadTestScenarioOnServer({ scenario, context: buildSeedContext(scenario, user) });
     await clearOutbox(uid);
+    await forgetTime(uid);
+    await forgetActivity(uid);
+    await forgetWhatTheyDid(uid);
     try {
       await deleteAllRecordings(uid);
       forgetCloudDeletes(uid);

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, type KeyboardEvent, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { I18nManager, Keyboard, type KeyboardEvent, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Reanimated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { Backdrop } from '../Backdrop';
 import { DISMISS_FALLBACK_MS, shouldDismiss } from '../v2/Sheet';
 import { ModalNest, useModalTurn } from '../v2/modalTurn';
 import { REVO_KEYBOARD_PAD, REVO_TOP_GAP, keyboardCover, keyboardOverSheet, revoHeights, revoSheetFit } from '../../lib/revo/sheetFit';
+import { t } from '../../i18n';
 
 /** Revo opens at about half the screen; a conversation, or a drag up, takes it to full height. */
 export const REVO_MEDIUM = 0.55;
@@ -38,7 +39,7 @@ function useKeyboardCover(frameHeight: number, bottomInset: number): { cover: nu
 
 /**
  * Revo's sheet: the `sheet` ground, radius 22, a 40 × 4 handle, and one soft Indigo glow at
- * the top-left. Two heights: medium (55%) and full. Dragging the handle up expands it; down
+ * the top-left (top-right in Arabic). Two heights: medium (55%) and full. Dragging the handle up expands it; down
  * shrinks a full sheet, or closes a medium one (as every sheet closes: past the distance or a
  * fling). A tap on the backdrop closes it; VoiceOver's escape too. With the keyboard up it sits on
  * the keyboard and gets shorter (revoSheetFit): the header stays, the composer rides up.
@@ -83,8 +84,8 @@ export function RevoSheetFrame({
       release();
       return;
     }
-    const t = setTimeout(release, DISMISS_FALLBACK_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(release, DISMISS_FALLBACK_MS);
+    return () => clearTimeout(timer);
   }, [shown, turn, release]);
 
   // How far the sheet sits below its place: 0 shown, a sheet's height gone.
@@ -176,7 +177,7 @@ export function RevoSheetFrame({
     >
       <GestureHandlerRootView style={styles.fill}>
         <Reanimated.View style={[StyleSheet.absoluteFill, { backgroundColor: palette.overlay }, dim]}>
-          <Backdrop onPress={onClose} label="Close Revo" />
+          <Backdrop onPress={onClose} label={t('revo.sheet.closeRevo')} />
         </Reanimated.View>
         <View style={styles.bottom} pointerEvents="box-none" onLayout={(e) => setFrameHeight(e.nativeEvent.layout.height)} testID={`${testID}-frame`}>
           <Reanimated.View
@@ -185,11 +186,12 @@ export function RevoSheetFrame({
             style={[styles.sheet, { backgroundColor: palette.sheet, paddingBottom: cover > 0 ? REVO_KEYBOARD_PAD : Math.max(insets.bottom, 12) }, sheetStyle]}
             testID={testID}
           >
-            {/* One soft glow, top-left, in the accent (none for Jade in dark, as on Home). */}
+            {/* One soft glow, at the top where the line starts (left; right in Arabic), in the accent (none for Jade in dark,
+                as on Home). Its box is narrower than a large phone's sheet, so it fades to nothing at the side it ends in. */}
             {glow ? (
               <Svg pointerEvents="none" style={styles.glow} width={420} height={260}>
                 <Defs>
-                  <RadialGradient id="revoGlow" cx="20%" cy="0%" rx="80%" ry="100%">
+                  <RadialGradient id="revoGlow" cx={I18nManager.isRTL ? '80%' : '20%'} cy="0%" rx="80%" ry="100%">
                     <Stop offset="0" stopColor={glow.color} stopOpacity={glow.opacity} />
                     <Stop offset="1" stopColor={glow.color} stopOpacity={0} />
                   </RadialGradient>
@@ -203,8 +205,11 @@ export function RevoSheetFrame({
                 style={styles.grab}
                 accessible
                 accessibilityRole="button"
-                accessibilityLabel={full ? 'Close' : 'Close. Swipe up to expand'}
-                accessibilityActions={[{ name: 'activate', label: 'Close' }, { name: 'increment', label: 'Expand' }]}
+                accessibilityLabel={full ? t('common.close') : t('revo.sheet.closeExpand')}
+                accessibilityActions={[
+                  { name: 'activate', label: t('common.close') },
+                  { name: 'increment', label: t('revo.sheet.expand') },
+                ]}
                 onAccessibilityAction={(e) => {
                   if (e.nativeEvent.actionName === 'increment') onFullChange(true);
                   else onClose();
