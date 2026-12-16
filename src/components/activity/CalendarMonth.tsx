@@ -101,6 +101,8 @@ export interface CalendarData {
   /** A day's plan where no session of its own holds one, and the days a page revised ahead stays done (lib/activityInsights DayInput). */
   planOf?: (day: string) => readonly number[];
   aheadWindow?: number;
+  /** Today's pages added from earlier days, which its figure counts as Home does (lib/activityInsights DayInput, ACT-32). */
+  carriedOn?: (day: string) => readonly number[];
 }
 
 export function CalendarMonth({

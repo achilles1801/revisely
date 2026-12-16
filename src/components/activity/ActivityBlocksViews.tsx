@@ -63,7 +63,7 @@ import { pushBack } from '../../lib/gapsCycle';
 import { shelfData } from '../../lib/shelf/data';
 import { ONE_NUMBER_PACE, paceOwnPage, usePaceVariant } from '../../lib/release/paceVariant';
 import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
-import { planDuePages } from '../../lib/carryOver';
+import { carriedPagesFor, planDuePages } from '../../lib/carryOver';
 import { creditWindow } from '../../lib/aheadCredit';
 import { withCreditPages } from '../../lib/time/timed';
 import { lastRevisedDay } from '../../lib/recency';
@@ -551,6 +551,9 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const revisable = useMemo(() => revisablePages(pages), [pages]);
   const planOf = useCallback((day: string): readonly number[] => (user && day <= today ? planDuePages(user, day, revisable) : []), [user, today, revisable]);
   const aheadWindow = user ? creditWindow(user, revisable.length) : 0;
+  // Today's pages added from earlier days (CARRY-2, CARRY-3): its figure counts them as Home's ring does, "1 of 10", not its own
+  // plan alone, "0 of 1" beside the page caught up (ACT-32; Majd's Dev, Dec 15 2026).
+  const carriedOn = useCallback((day: string): readonly number[] => (user && day === today ? [...carriedPagesFor(user, day)] : []), [user, today]);
   // Each day's memorizing minutes for its card (ACT-64): Memorized's and Worked on's, each moment once (Revisely Dev).
   const memorizingMinutes = useMemo(
     () => (memorizingEnabled() ? memorizingByDay(yearOfMemorizing, yearOfSessions, read) : undefined),
@@ -698,7 +701,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         onPick={setPicked}
         onOpen={onOpenDay}
         onMonth={onOpenMonth}
-        data={{ revised, memorized, read, noteDays, worked, memorizing: memorizingMinutes, waiting: calendarWaiting, planOf, aheadWindow }}
+        data={{ revised, memorized, read, noteDays, worked, memorizing: memorizingMinutes, waiting: calendarWaiting, planOf, aheadWindow, carriedOn }}
         countedFrom={counted.revised ?? firstDay}
         start={startToday}
         // With Your surahs the memorize card's bar carries memorizing (HOME-11): no ring of its own.
@@ -720,7 +723,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         onToday={showsToday(span, { month, week }, today) ? undefined : toToday}
         today={today}
         picked={picked}
-        data={{ revised, memorized, read, noteDays, worked, memorizing: memorizingMinutes, waiting: calendarWaiting, planOf, aheadWindow }}
+        data={{ revised, memorized, read, noteDays, worked, memorizing: memorizingMinutes, waiting: calendarWaiting, planOf, aheadWindow, carriedOn }}
         partial={partialPages}
         onStep={(delta) => stepRef.current(delta)}
         onPick={setPicked}

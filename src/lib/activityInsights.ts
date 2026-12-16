@@ -120,10 +120,12 @@ function revisedAgainstPlan(
   own: Pick<Revised, 'pages' | 'assigned'>[],
   before: Pick<Revised, 'day' | 'pages'>[] = [],
   scheduled?: () => readonly number[],
+  carried: readonly number[] = [],
 ): { done: number; assigned: number; pages: number[]; ahead: RevisedAhead[] } {
   const held = own.flatMap((r) => r.assigned ?? []);
-  // No session of its own holds the day's plan (done ahead whole, or partly and then not opened): the schedule's.
-  const plan = new Set(held.length === 0 && before.length > 0 && scheduled ? scheduled() : held);
+  // No session of its own holds the day's plan (done ahead whole, or partly and then not opened): the schedule's. And the
+  // pages added to it from earlier days, which its session holds too (ACT-32, CARRY-2): Home's "1 of 10".
+  const plan = new Set([...(held.length === 0 && before.length > 0 && scheduled ? scheduled() : held), ...carried]);
   const pages = [...new Set(own.flatMap((r) => r.pages))].sort((a, b) => a - b);
   const onDay = new Set(pages);
   const aheadOn = new Map<number, string>();
@@ -163,11 +165,21 @@ export interface DayInput {
   planOf?: (day: string) => readonly number[];
   /** How many days a page revised ahead stays done after the day it counted for (lib/aheadCredit creditWindow). */
   aheadWindow?: number;
+  /**
+   * The pages added to a day from earlier days (its carry-over, CARRY-2, CARRY-3), which its session holds and Home's ring counts:
+   * today's alone, while the account has them (ACT-32).
+   */
+  carriedOn?: (day: string) => readonly number[];
 }
 
 /** A day's revision against its plan, from what was revised on it and ahead for it. */
 const countedOn = (input: DayInput, day: string) =>
-  revisedAgainstPlan(doneOn(input.revised, day), aheadFor(input.revised, day, input.aheadWindow), input.planOf && (() => input.planOf!(day)));
+  revisedAgainstPlan(
+    doneOn(input.revised, day),
+    aheadFor(input.revised, day, input.aheadWindow),
+    input.planOf && (() => input.planOf!(day)),
+    input.carriedOn?.(day),
+  );
 
 /**
  * What was revised on a day: its own items, and the pages of earlier days caught up on it (SESS-7, AHEAD-6). Its own
