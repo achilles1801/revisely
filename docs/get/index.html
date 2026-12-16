@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Get Revisely</title>
-  <meta name="description" content="Revisely gives you a little revision every day, rotating through everything you’ve memorized. Free on the App Store.">
+  <meta name="description" content="Even one verse counts. Revisely gives you a little revision every day, rotating through everything you’ve memorized. Free on the App Store and Google Play.">
   <meta name="robots" content="noindex">
   <link rel="canonical" href="https://revisely.app/">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -13,7 +13,7 @@
   <meta property="og:site_name" content="Revisely">
   <meta property="og:url" content="https://revisely.app/get/">
   <meta property="og:title" content="Get Revisely">
-  <meta property="og:description" content="A little revision every day across everything you’ve memorized. Free on iPhone.">
+  <meta property="og:description" content="Even one verse counts: a little revision every day, across everything you’ve memorized. Free on iPhone and Android.">
   <meta property="og:image" content="https://revisely.app/assets/img/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -33,7 +33,7 @@
       // Generate campaign link (the pt= number). Public, the same for every campaign. Empty: plain links, no ct.
       var PT = '';
       // Google Play production: set to true once Revisely is live there for everyone.
-      var PLAY_LIVE = false;
+      var PLAY_LIVE = true;
 
       var SOURCES = { ig: 'instagram', tt: 'tiktok', yt: 'youtube', x: 'x', th: 'threads', fb: 'facebook' };
       var q = new URLSearchParams(location.search);
@@ -78,6 +78,9 @@
     .get-stores { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 32px; }
     .get-stores .badge-link { display: inline-block; border-radius: 9px; line-height: 0; }
     .get-stores .badge-link img { width: auto; height: 52px; }
+    /* Google Play's badge: its artwork sits inside a margin of about 16% of its height, so it is drawn larger and the
+       margin taken back, to stand as tall as the App Store's. */
+    .get-stores .badge-link.play img { height: 77px; margin: -12.5px -12px; }
     .get-soon {
       display: inline-flex; flex-direction: column; justify-content: center; text-align: left;
       min-height: 52px; margin: 0; padding: 0 18px; border-radius: 9px;
@@ -126,7 +129,7 @@
     <section class="give-hero get-hero" aria-labelledby="get-title">
       <div class="wrap">
         <img class="icon" src="/apple-touch-icon.png" width="72" height="72" alt="">
-        <h1 id="get-title" class="give-title">Keep the Qur’an you’ve memorized.</h1>
+        <h1 id="get-title" class="give-title">Even one verse counts.</h1>
         <p class="lede">Revisely gives you a little revision every day, rotating through everything you’ve memorized.</p>
         <div class="get-stores">
           <a class="badge-link" id="app-store" href="https://apps.apple.com/app/revisely/id6767990248">
@@ -135,7 +138,9 @@
               <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" width="156" height="52" alt="Download on the App Store">
             </picture>
           </a>
-          <p class="get-soon" id="android"><small>Coming to</small> <b>Google Play</b></p>
+          <a class="badge-link play" id="android" href="https://play.google.com/store/apps/details?id=com.revisionbuddy.app">
+            <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" width="646" height="250" alt="Get it on Google Play">
+          </a>
         </div>
         <p class="get-more"><a class="give-link" href="/">What is Revisely?</a></p>
       </div>
@@ -162,14 +167,8 @@
       var g = window.REVISELY_GET;
       if (!g) return;
       document.getElementById('app-store').href = g.appStore;
-      if (g.playLive) {
-        var a = document.createElement('a');
-        a.href = g.play;
-        a.innerHTML = '<small>Get it on</small> <b>Google Play</b>';
-        var p = document.getElementById('android');
-        p.textContent = '';
-        p.appendChild(a);
-      }
+      // Play's link with the referrer, as Android phones are sent.
+      if (g.playLive) document.getElementById('android').href = g.play;
     })();
   </script>
 <script src="/assets/strings.js"></script>
