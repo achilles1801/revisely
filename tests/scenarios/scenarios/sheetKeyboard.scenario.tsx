@@ -77,8 +77,10 @@ describe('a sheet over the keyboard (SHEET-2)', () => {
     // #1440's and #1466's iOS E2E, 05-daily-log (Dec 16 2026, 3 openings in about 20): the Note sheet's second opening stayed
     // 0.6 of the screen down (y 857 of 874, its container rightly above the keys), the day dimmed and the typed note out of
     // sight with its Add. The keyboard resizes the sheet as it slides in, and on iOS a view whose size changes takes its
-    // transform again from its props, which a native-driven slide leaves at its start. A sheet with a text field slides on
-    // the JS thread, so its props always hold where it is: every slide it makes, in and out, again and again.
+    // transform again from its props. E2E logs showed the keyboard's render landing after the native slide had ended and
+    // before JS heard so (its value still 0), so the resize put the view back at the start; 5 of 24 runs failed that way, none
+    // of 24 that slid on JS. A sheet with a text field slides on the JS thread, so its props always hold where it is: every slide
+    // it makes, in and out, again and again.
     const window = Dimensions.get('window');
     const timing = jest.spyOn(Animated, 'timing');
     const slides = () =>

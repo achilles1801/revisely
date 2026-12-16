@@ -266,11 +266,12 @@ export function Sheet({
 
   // A sheet with a text field slides on the JS thread, so its view's props always say where it is (SHEET-2). Its size
   // changes as it slides in, with the keyboard (its maxHeight and foot, above). On iOS a view whose size changes takes its
-  // transform again from its props (RCTViewComponentView's updateLayoutMetrics), and with the native driver a React commit
-  // during the slide leaves those at the slide's start, while the commit after the slide, with the end, no longer reaches a
-  // transform Animated has moved. So the Note sheet stayed 0.6 of the screen down, under the keys, the day dimmed and its
-  // Add out of reach (#1440's and #1466's iOS E2E, 05-daily-log, 3 openings in about 20, Dec 16 2026). The other sheets keep
-  // the native driver, smoother when the JS thread is busy: no keyboard resizes them as they slide.
+  // transform again from its props (RCTViewComponentView's updateLayoutMetrics). With the native driver, the keyboard's render
+  // could commit after the 260 ms slide had ended on the UI thread but before JS heard it ended (E2E logs: at +283 to +2893 ms,
+  // the value still 0 in JS): the resize put the view back at the slide's start, and the end's update no longer reaches a
+  // transform Animated has moved. JS measured the sheet in place (y 333) while the view sat 0.6 of the screen down, under the
+  // keys, the day dimmed and its Add out of reach (iOS E2E, 05-daily-log, 5 of 24 runs without this, none of 24 with it
+  // in that state, Dec 16 2026). The other sheets keep the native driver, smoother when the JS thread is busy: no keyboard resizes them as they slide.
   const nativeSlide = !keyboard;
 
   useEffect(() => {
